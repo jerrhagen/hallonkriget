@@ -237,6 +237,22 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
 
+## Arons beslut 25 december 2026: liv i bilden och ljudet (F38–F41)
+
+Aron frågade efter idéer som gör grafiken, upplevelsen, effekterna, animationerna och ljudet bättre utan att ändra något i hur spelet fungerar. Av den styrande sessionens förslag ville han ha alla utom ett: "Angående dina idéer så vill jag ha alla, utom den med ceremonier som jag tycker verkar onödig." Taklagskransen görs alltså inte. Han lade till två egna:
+
+- **Stridens egna rörelser.** "om man kan få in lite mer speciella 'moves' i striderna? Inte som gör något annorlunda rent funktionellt, utan bara rent estetiskt, att någon ibland svingar sina vapen på ett annat sätt, gör en volt, snurrar runt sin räfsa, fintar lite etc, gärna lite humoristiskt, så att det ser mer levande ut."
+- **Röken.** "röken ur skorstenar, den är ganska bra, men skulle den gå att få ännu bättre? Den ska ju dels se ut som rök, men också passa in i stilen så jag vet inte riktigt hur jag själv tänker mig att den ska se ut för att vara perfekt." Han får därför välja mellan varianter i film.
+
+Allt är bara vy och ljud: reglerna, kontrollsummorna och det som spelaren kan göra är orört. Stegen:
+
+- **F38 Vinden och röken.** En vind som går över kartan i byar: gräset, säden, träden, tvätten, flaggorna och röken följer den, och den tar i före regnet som ljudet redan gör. Röken i tre eller fyra utföranden att välja mellan.
+- **F39 Stridens egna rörelser, och folk som märker vad som händer.** Ibland ett annat slag, en snurr med räfsan, en fint eller ett snubblande, sällan nog att vara en överraskning och aldrig så att ett slag syns på fel ställe. Och folket reagerar på regnet, ett färdigt hus, en strid intill och en seger.
+- **F40 Röster utan ord, och musikens varianter.** Korta läten när man väljer någon eller ger en order, olika för Torpet och Storgården, först som ett prov i film. Fler varianter av den lugna musiken.
+- **F41 Vädrets ögonblick, natten, vattnet och menyerna.** Åska, regnbåge och mark som torkar; nattfjärilar och fladdrande fönsterljus; vass, ringar och himlens ton i vattnet; sidor som bläddras mellan meny, match och tidning.
+
+Det som ska undvikas står kvar: glöd, partiklar och skakande kamera av det slag som bryter tusch och akvarell eller skymmer det spelaren behöver se.
+
 ## Arons synpunkt 25 december 2026: cyklarna i strid (F37)
 
 Aron såg filmen av djurförbanden och ekipagen i strid och skrev: "Cyklarna i strid såg lite konstiga ut, av flera anledningar. Dels så ser det ut som att de upphör att ge spår efter sig, kanske när de engagerar sig i strid? Men också att de sitter på cykel och slåss genom att studsa fram och tillbaka ser ganska konstigt ut...?"
