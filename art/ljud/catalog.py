@@ -38,7 +38,7 @@ EFFECTS = {
     "traktor": (1, -26), "angmaskin": (1, -28), "skrinda": (1, -28), "bil": (1, -29), "suck": (3, -25),
     # Stridens egna rörelser: de hörs någon gång per strid, och aldrig över slagen
     "spott": (3, -31), "mossa_ner": (2, -34), "mossa_damm": (3, -34), "mossa_svep": (3, -37), "rafsa_faller": (3, -28), "nasan": (2, -24), "riv": (3, -28), "tjuga_ur": (2, -28),
-    "baktandning": (2, -20), "ventil": (2, -27), "hurra": (3, -28), "hurra_ensam": (2, -30),
+    "baktandning": (2, -20), "ventil": (2, -24), "hurra": (3, -28), "hurra_ensam": (2, -30),
     # Stunderna
     "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "snarklocka": (1, -23), "snarklocka_granne": (1, -23), "tick": (2, -28),
     # Vädret, och bladen i menyerna
