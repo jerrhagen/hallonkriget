@@ -204,7 +204,7 @@ def traktor() -> dict:
         c.band([(0, -24), (0, -16), (4, -12), (0, -9), (-3.4, -12)], 2.6, "#4f4a46", 1.0)
 
     def ror(c: Duk):
-        c.band([(12, -66), (12, -92), (12, -98)], 5, "#4f4a46", 1.2)
+        c.band([(13, -62), (19, -66), (20, -92), (20, -98)], 5, "#4f4a46", 1.2)
 
     def huvbak(c: Duk):
         """Motorhuven bakifrån, bortom förarens knän."""
@@ -227,13 +227,13 @@ def traktor() -> dict:
 
     def rok(c: Duk):
         c.form(oval(0, -7, 6, 5), "#d8d2c6", 1.1, skugga=0.12)
-        c.form(oval(-4, -17, 8, 6.5), "#e0dace", 1.1, skugga=0.12)
-        c.form(oval(-8, -29, 10, 7.5), "#e8e3d8", 1.0, skugga=0.12)
+        c.form(oval(4, -17, 8, 6.5), "#e0dace", 1.1, skugga=0.12)
+        c.form(oval(9, -29, 10, 7.5), "#e8e3d8", 1.0, skugga=0.12)
 
     def delar(h):
         b = h < 0
         f, r = (7, -9) if not b else (-13, 5)
-        d = {"kropp": (None, (0, -30), bakstam if b else huv), "ror": ("kropp", (0, -30), ror), "rok": ("kropp", (12, -99), rok), "huvbak": ("kropp", (0, -30), huvbak if b else None), "sits": ("kropp", (0, -76 if b else -82), None),
+        d = {"kropp": (None, (0, -30), bakstam if b else huv), "ror": ("kropp", (0, -30), ror), "rok": ("kropp", (20, -99), rok), "huvbak": ("kropp", (0, -30), huvbak if b else None), "sits": ("kropp", (0, -76 if b else -82), None),
              "sate": ("kropp", (0, -30), sate), "ratt": ("kropp", (0, -30 if not b else -36), ratt), "skarm": ("kropp", (0, -30), skarmar(0 if not b else 4))}
         for k, x in (("hjul1", -h * 21), ("hjul3", h * 21)):
             d[k] = (None, (x, f), fronthjul(x, f))
@@ -249,7 +249,7 @@ def traktor() -> dict:
 def _bolmar(p: Pose, t: float) -> None:
     q = (t * 3) % 1
     p.skala("rok", 0.55 + 0.55 * q, 0.55 + 0.55 * q)
-    p.v["rok"][1], p.v["rok"][2] = 2 * q, -8 * q
+    p.v["rok"][1], p.v["rok"][2] = 4 * q, -8 * q
 
 
 def traktor_kor(p: Pose, t: float) -> None:

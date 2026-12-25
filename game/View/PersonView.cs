@@ -766,7 +766,7 @@ public partial class PersonView : Node2D
         if (u.Fuel is not null)
         {
             if (Person.Fuel > 0 && (state.TickCount + Person.Id) % (stepping ? 4 : 9) == 0)
-                _world.Effects.Puff(_to + new Vector2(_doll.Straight ? 5 : Heading * 14, 0), Tall * 0.72f, stepping ? 0.42f : 0.3f, exhaust: true);
+                _world.Effects.Puff(_to + new Vector2(_doll.Straight ? 13 : Heading * 14, 0), Tall * 0.72f, stepping ? 0.42f : 0.3f, exhaust: true);
             return;
         }
         if (u.Scare is not { TimidOnly: false } scare || (state.TickCount + Person.Id * 7) % 13 != 0) return;
