@@ -113,7 +113,7 @@ public sealed record FuelDef(int Good, int Ticks);
 public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int MaxShots, int SoldierHungerPercent,
     int CombatHungerPercent, int MedalAfter, int CaptureTicks, int BarracksStock,
     int BreakEveryTicks = 6000, int BreakTicks = 600, int NoCoffeeMood = 20, int Tray = 4, int SoldierEatAt = 60,
-    int TrayCoffee = 10, int ServeRadius = 2, int SurrogateMood = 5, int HouseStrength = 150)
+    int TrayCoffee = 10, int ServeRadius = 2, int SurrogateMood = 5, int HouseStrength = 150, int HoldRadius = 8)
 {
     /// <summary>
     /// Per vara: ligger så många färdiga på gården gör husen inga fler, noll när det inte finns någon gräns. Raden GearPerRecruit
@@ -852,7 +852,7 @@ public sealed class GameData
             Rule("soldier_hunger_percent"), Rule("combat_hunger_percent"), Rule("medal_after"),
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
-            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"));
+            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"), Rule("hold_radius"));
         if (r.TryGetProperty("storm", out var st))
         {
             int Of(string name) => st.GetProperty(name).GetInt32();
@@ -1096,6 +1096,7 @@ public sealed class GameData
         h.Add(Combat.NoCoffeeMood);
         h.Add(Combat.Tray);
         h.Add(Combat.SoldierEatAt);
+        h.Add(Combat.HoldRadius);
         h.Add(Combat.TrayCoffee);
         h.Add(Combat.ServeRadius);
         h.Add(Combat.SurrogateMood);
