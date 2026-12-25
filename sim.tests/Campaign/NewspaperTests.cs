@@ -70,6 +70,22 @@ public class NewspaperTests
         Assert.Contains("40 minuter", Ads(Paper.Write("midsommar", Ordinary with { Minutes = 40 }, war: false)));
     }
 
+    /// <summary>Femte speltestet: samma skämt om kyrkklockan stod i två tidningar i rad.</summary>
+    [Fact]
+    public void TheSameJokeIsNotInTwoPapersInARow()
+    {
+        using var doc = JsonDocument.Parse(Json);
+        var titles = doc.RootElement.GetProperty("nummer").EnumerateObject().ToDictionary(n => n.Name, n => n.Value.GetProperty("annonser").EnumerateArray().Select(a => a[0].GetString() + a[1].GetString()).ToHashSet());
+        // Rubriken och slutet av raden säger vilken annons det är, vilka tal som än står i den.
+        List<string> About(string id, MissionResult r) => Paper.Write(id, r, war: true).Adverts.Where(a => !titles[id].Contains(a.Title + a.Text)).Select(a => a.Title + a.Text[^12..]).ToList();
+        var missions = TestData.Game.Campaign.Missions;
+        for (int i = 1; i < missions.Count; i++)
+            foreach (int minutes in new[] { 5, 6, 7, 95, 96, 97 })
+            foreach (int next in new[] { 5, 6, 7, 95, 96, 97 })
+            foreach (int home in new[] { 0, 1, 4, 14 })
+                Assert.Empty(About(missions[i - 1].Id, Ordinary with { Minutes = minutes, Home = home }).Intersect(About(missions[i].Id, Ordinary with { Minutes = next, Home = home })));
+    }
+
     [Fact]
     public void InPeaceNobodyHasStayedOutOfTheWar()
     {

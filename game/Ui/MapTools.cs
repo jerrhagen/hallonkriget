@@ -169,9 +169,26 @@ public sealed class MapTools
         return "";
     }
 
-    /// <summary>Det som är bra att veta om platsen när inget hindrar. Det får inte se ut som ett nej.</summary>
-    public string PlacingNote() => Current == Tool.Build && Placing is { IsWall: false } def && OriginFor(def, Hover) is var origin
-        && CanPlace(def, origin) && State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna lägger grunden först." : "";
+    /// <summary>
+    /// Det som är bra att veta om platsen när inget hindrar. Det får inte se ut som ett nej. En stig under huset försvinner,
+    /// och i femte speltestet klippte en loge av vägen till fiskarna utan att någon sade det.
+    /// </summary>
+    public string PlacingNote()
+    {
+        if (Current != Tool.Build || Placing is not { IsWall: false } def || OriginFor(def, Hover) is var origin && !CanPlace(def, origin)) return "";
+        for (int y = 0; y < def.Height; y++)
+        for (int x = 0; x < def.Width; x++)
+        {
+            var tile = new TilePoint(origin.X + x, origin.Y + y);
+            if (State.Map.IsTrodden(tile)) return "Det går bra, men stigen under huset försvinner.";
+            if (IsStaked(tile)) return "Det går bra, men stigen som ska trampas här bryts.";
+        }
+        return State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna lägger grunden först." : "";
+    }
+
+    /// <summary>Är rutan utstakad för en stig, också en som är dragen i paus?</summary>
+    private bool IsStaked(TilePoint p) =>
+        (State.Map.PathAt(p) == PathState.Planned && State.Map.OwnerAt(p) == _hud.Me) || _hud.Waiting.Paths.Contains(p);
 
     private (BuildingDef Def, TilePoint Origin, int Version, string Text) _shut;
 
@@ -195,6 +212,29 @@ public sealed class MapTools
     /// <summary>Det huset hämtar ute på marken.</summary>
     public static IEnumerable<GatherDef> Gathers(BuildingDef def) =>
         def.Gather is { } own ? new[] { own } : def.Recipes.Where(r => r.Gather is not null).Select(r => r.Gather!);
+
+    private readonly HashSet<TilePoint> _meadow = new();
+    private int _meadowVersion = -1;
+
+    /// <summary>
+    /// Ängen eller den steniga marken som huset hamnar på, hela vägen till kanten. Tom när inget av dem är i vägen. I femte
+    /// speltestet nekades fyra hus i rad av en äng som såg ut som gräs. Räknas ut en gång per äng.
+    /// </summary>
+    public HashSet<TilePoint> MeadowUnder(BuildingDef def, TilePoint origin)
+    {
+        var map = State.Map;
+        bool IsHard(TilePoint p) => map.Inside(p) && (map.TerrainAt(p) is Terrain.Meadow or Terrain.Stony);
+        var under = Enumerable.Range(0, def.Width * def.Height).Select(i => new TilePoint(origin.X + i % def.Width, origin.Y + i / def.Width)).Where(IsHard).ToList();
+        if (under.Count > 0 && _meadowVersion == map.Version && under.All(_meadow.Contains)) return _meadow;
+        _meadow.Clear();
+        _meadowVersion = map.Version;
+        var next = new Queue<TilePoint>(under);
+        foreach (var p in under) _meadow.Add(p);
+        while (next.TryDequeue(out var p))
+            foreach (var q in new TilePoint[] { new(p.X + 1, p.Y), new(p.X - 1, p.Y), new(p.X, p.Y + 1), new(p.X, p.Y - 1) })
+                if (IsHard(q) && map.TerrainAt(q) == map.TerrainAt(p) && _meadow.Add(q)) next.Enqueue(q);
+        return _meadow;
+    }
 
     /// <summary>Rutorna som huset skulle kunna hämta från om det stod här.</summary>
     public IEnumerable<TilePoint> Harvest(BuildingDef def, TilePoint origin)

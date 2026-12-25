@@ -37,6 +37,7 @@ public enum WarningKind : byte
     SchoolWaits,
     HandWork,
     NoTrader,
+    SiteWaits,
 }
 
 /// <summary>En pratbubbla. Warning är null för pratet.</summary>
@@ -50,17 +51,24 @@ public sealed class AdvisorLines
         "hus_faller", "snaret_faller", "snaret_utan_sylt", "anfall_pa_vag", "anfall_mot_hus", "anfall_mot_snaret", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
         "instangt_hus", "instangt_folk", "instangd_gard",
         "inget_kafferep", "inget_pa_bordet", "svalt", "gav_upp", "lite_kaffe_lordag",
-        "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "for_hand", "ingen_handlare",
+        "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "for_hand", "ingen_handlare", "bygget_vantar",
     };
+
+    /// <summary>Raderna om vad ett bygge hänger på, en per ShortageKind i den ordningen.</summary>
+    public static readonly string[] ShortageIds = { "racker_inte", "delas", "slut_i_marken", "sparrat", "ligger_kvar", "ingen_hamtar" };
 
     public string Name { get; }
     public IReadOnlyList<string[]> Warnings { get; }
     public IReadOnlyList<string> Chatter { get; }
 
-    private AdvisorLines(string name, string[][] warnings, string[] chatter)
+    /// <summary>Vad bygget hänger på, per ShortageKind. Det är de raderna som sägs, och Warnings har alla i en följd.</summary>
+    public IReadOnlyList<string[]> Shortages { get; }
+
+    private AdvisorLines(string name, string[][] warnings, string[][] shortages, string[] chatter)
     {
         Name = name;
         Warnings = warnings;
+        Shortages = shortages;
         Chatter = chatter;
     }
 
@@ -71,13 +79,20 @@ public sealed class AdvisorLines
         var root = doc.RootElement.GetProperty(faction == Faction.Torpet ? "sixten" : "major");
         var warnings = new string[WarningIds.Length][];
         var w = root.GetProperty("varningar");
+        var shortages = new string[ShortageIds.Length][];
+        for (int i = 0; i < ShortageIds.Length; i++) shortages[i] = Strings(w.GetProperty(WarningIds[(int)WarningKind.SiteWaits]).GetProperty(ShortageIds[i]));
         for (int i = 0; i < WarningIds.Length; i++)
         {
+            if (i == (int)WarningKind.SiteWaits)
+            {
+                warnings[i] = Array.ConvertAll(shortages, l => l[0]);
+                continue;
+            }
             if (!w.TryGetProperty(WarningIds[i], out var list) || list.GetArrayLength() == 0)
                 throw new FormatException($"radgivare.json: {WarningIds[i]} saknas");
             warnings[i] = Strings(list);
         }
-        return new AdvisorLines(root.GetProperty("namn").GetString()!, warnings, Strings(root.GetProperty("prat")));
+        return new AdvisorLines(root.GetProperty("namn").GetString()!, warnings, shortages, Strings(root.GetProperty("prat")));
     }
 
     private static string[] Strings(JsonElement list)
@@ -107,6 +122,9 @@ public sealed class Advisor
 
     /// <summary>Hur länge ett läge ska ha hållit i sig innan det är värt en varning.</summary>
     public const int Grace = 20 * GameState.TicksPerSecond;
+
+    /// <summary>Så länge har ett bygge hängt på samma hus innan rådgivaren säger det. Kortare än så är det vanlig väntan.</summary>
+    public const int SitePatience = 45 * GameState.TicksPerSecond;
 
     /// <summary>Varningar kollas inte varje tick.</summary>
     public const int CheckInterval = GameState.TicksPerSecond;
@@ -150,6 +168,8 @@ public sealed class Advisor
     private readonly int[] _lineIndex = new int[WarningCount];
     private readonly int[] _times = new int[WarningCount], _lastOn = new int[WarningCount]; // hur många gånger läget är sagt, och när det gällde senast
     private readonly Lookout _lookout;
+    private readonly ShortageWatch _chain = new();
+    private Shortage? _shortage; // det som bygget hänger på, när SiteWaits gäller
     private Warning? _news; // varslet som är på väg att sägas
     private int _newsTick, _newsSaid = -NewsPause;
     private bool _war;
@@ -197,6 +217,9 @@ public sealed class Advisor
 
     /// <summary>Gränssnittet har låtit honom säga något annat (hur striden gick). Råden och pratet väntar som om han hade sagt det själv.</summary>
     public void Interrupt(int tick) => _lastBubble = tick;
+
+    /// <summary>Huset som varningen gäller, eller -1.</summary>
+    public int SubjectOf(WarningKind kind) => _subject[(int)kind];
 
     /// <summary>Lägena som gäller just nu, viktigast först, oavsett om de har varnats för.</summary>
     public List<WarningKind> Active { get; } = new();
@@ -332,7 +355,7 @@ public sealed class Advisor
     {
         (_spoken[(int)kind], _spokenOf[(int)kind]) = (s.TickCount, subject);
         _times[(int)kind]++;
-        var options = _lines.Warnings[(int)kind];
+        var options = kind == WarningKind.SiteWaits ? _lines.Shortages[(int)_shortage!.Kind] : _lines.Warnings[(int)kind];
         // Små tal skrivs ut: "7 gav upp" är en tabell och inget en katt säger.
         string many = count >= 0 && count < Words.Length ? Words[count] : count.ToString();
         var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", many)
@@ -353,6 +376,9 @@ public sealed class Advisor
             text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant());
         if (extra >= 0 && kind == WarningKind.HandWork)
             text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant()).Replace("{hus}", MissingMaker(s, extra)!.Name);
+        if (kind == WarningKind.SiteWaits)
+            text = text.Replace("{vara}", s.Data.Goods[_shortage!.Good].Name.ToLowerInvariant()).Replace("{material}", s.Data.Goods[_shortage.Material].Name.ToLowerInvariant())
+                .Replace("{kalla}", _shortage.Source?.Def.Name).Replace("{annat}", _shortage.Other?.Def.Name);
         if (IsNews(kind)) (_news, _newsSaid) = (null, s.TickCount);
         return new Remark(s.TickCount, text, kind);
     }
@@ -596,6 +622,12 @@ public sealed class Advisor
         // Hantlangarna gör materialet för hand, och huset som skulle göra det är inte ens påtänkt.
         if (s.MissingMaterial(_player) is >= 0 and var material && MissingMaker(s, material) is not null)
             found[(int)WarningKind.HandWork] = (true, 1, -1, material);
+
+        // Ett bygge som väntar fast alla hus i kedjan finns. Då är det något längre bak som står still.
+        _shortage = _chain.Update(s, _player, SitePatience);
+        // Hinner bärarna inte med behövs det fler, och de kommer ur Lillstugan. Säger CarriersBusy det redan räcker det.
+        if (_shortage is { Kind: ShortageKind.NotFetched } && (!more || !school || found[(int)WarningKind.CarriersBusy].On)) _shortage = null;
+        if (_shortage is { } shortage) found[(int)WarningKind.SiteWaits] = (true, 1, shortage.House.Id, -1);
     }
 
     /// <summary>Huset som gör varan och som gården varken har eller har ställt ut, eller det som gör råvaran till den. Null om alla är på väg.</summary>

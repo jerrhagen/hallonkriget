@@ -7,7 +7,7 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Det som sägs när en strid är över: berättaren säger hur det gick (slag_slut i data/berattaren.json) och rådgivaren vad det
-/// betyder (slaget i data/radgivare.json).
+/// betyder (slaget i data/radgivare.json), och efter en förlust vid hallonsnåret vad som avgjorde (snaret_forlorat).
 ///
 /// Utan Godot, så att den provas av sim.tests (Diary).
 /// </summary>
@@ -28,14 +28,15 @@ public static class BattleReport
         voice.Say("slaget." + Meaning(s, b, me), b.Tick / GameState.TicksPerSecond, ("antal", NarratorLines.Word(b.OurMenHome)));
 
     /// <summary>
-    /// vunnet, dyrt (vi höll platsen men förlorade fler), hemma, borta och emellan (vi förlorade, på vår mark, deras eller ingens), djuren (bara djur
+    /// vunnet (vunnet_utan_gard när grannen inte har något hus att gå till), dyrt (vi höll platsen men förlorade fler), hemma, borta och emellan (vi förlorade, på vår mark, deras eller ingens), djuren (bara djur
     /// sprang hem, och de kommer inte tillbaka) eller jamnt. Vid hallonsnåret är det viktigaste vems klocka
     /// som går: snaret_vi, snaret_de och snaret_tomt när den står. Den som vann slaget kan ha jagat ut ur snåret eller gått hem och ätit.
     /// </summary>
     public static string Meaning(GameState s, Battle b, byte me)
     {
         if (IsAtThicket(s, b)) return s.ThicketHolder == Sim.Map.GameMap.NoOwner ? "snaret_tomt" : s.AreEnemies(s.ThicketHolder, me) ? "snaret_de" : "snaret_vi";
-        if (b.End == BattleEnd.Ours && b.OursHome <= b.TheirsHome) return "vunnet";
+        if (b.End == BattleEnd.Ours && b.OursHome <= b.TheirsHome)
+            return s.Buildings.Any(h => s.AreEnemies(h.Owner, me) && !h.Def.IsWall && !h.IsTaken && h.Stage != BuildingStage.Ruined) ? "vunnet" : "vunnet_utan_gard";
         // Den som blir av med platsen har förlorat, också när lika många gick hem på båda sidor.
         bool lost = b.OursHome > 0 && (b.End == BattleEnd.Theirs || b.End == BattleEnd.Neither && b.OursHome > b.TheirsHome);
         if (!lost && b.End != BattleEnd.Ours) return "jamnt";
@@ -43,6 +44,34 @@ public static class BattleReport
         if (b.End == BattleEnd.Ours) return "dyrt";
         return IsNear(s, b, o => o == me) ? "hemma" : IsNear(s, b, o => s.AreEnemies(o, me)) ? "borta" : "emellan";
     }
+
+    /// <summary>
+    /// Efter en förlust vid hallonsnåret: vad som avgjorde och vad man kan göra nästa gång, i rådgivarens röst. Det står på slutets bild.
+    /// </summary>
+    public static string LastWord(NarratorLines voice, GameState s, MatchMemory m)
+    {
+        var fight = Biggest(s, m);
+        return voice.Say("snaret_forlorat." + WhyLost(s, m), 0, ("vi", NarratorLines.Word(m.TheyTookThicket?.Ours ?? 0)), ("de", NarratorLines.Word(m.TheyTookThicket?.Theirs ?? 0)),
+            ("vi_slaget", NarratorLines.Word(fight?.Ours ?? 0)), ("de_slaget", NarratorLines.Word(fight?.Theirs ?? 0)));
+    }
+
+    /// <summary>
+    /// Det tydligaste först: sylten (tiden var vår men inte burkarna) och gick (vi vann det sista slaget där och gick sedan därifrån). Kom de dit
+    /// innan vi hade slagits där var vi sena: inga_man (vi hade ingen soldat då) eller fa_man (färre på hela gården än de var där). Sedan
+    /// aldrig_dar, farre (vi förlorade det största slaget där, och var färre) och annars langst: de stod där längre än vi.
+    /// </summary>
+    public static string WhyLost(GameState s, MatchMemory m)
+    {
+        if (m.HadTheTime) return "sylten";
+        var fights = m.Battles.Where(b => b.Ours > 0 && b.Theirs > 0 && IsAtThicket(s, b)).ToList();
+        if (fights.Count > 0 && fights[^1] is { EndedAt: >= 0, End: BattleEnd.Ours }) return "gick";
+        if (m.TheyTookThicket is { } first && (fights.Count == 0 || first.Tick < fights[0].Tick) && first.Ours < first.Theirs) return first.Ours == 0 ? "inga_man" : "fa_man";
+        if (!m.HeldThicket && fights.Count == 0) return "aldrig_dar";
+        return Biggest(s, m) is { End: not BattleEnd.Ours } big && big.Ours < big.Theirs ? "farre" : "langst";
+    }
+
+    private static Battle? Biggest(GameState s, MatchMemory m) =>
+        m.Battles.Where(b => b.Ours > 0 && b.Theirs > 0 && IsAtThicket(s, b)).OrderByDescending(b => b.Ours + b.Theirs).ThenBy(b => b.Tick).FirstOrDefault();
 
     private static bool IsAtThicket(GameState s, Battle b) => s.HasThicketVictory && s.Thicket is { } t
         && b.At.X >= t.X0 - Near && b.At.X <= t.X1 + Near && b.At.Y >= t.Y0 - Near && b.At.Y <= t.Y1 + Near;

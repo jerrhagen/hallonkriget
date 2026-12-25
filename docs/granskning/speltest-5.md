@@ -108,6 +108,7 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen o
 - 17:40 Rosteriet: "Väntar på säd". Åkern fyra rutor bort: "Utlagret är fullt". Då klickade jag på tre bärare. Två bar varsin abborre från sjön till kafferepet, den tredje gick efter kaffe till Lillstugan. Då förstod jag: för få bärare, inte ett fel. Att klicka på folk är det bästa som har hänt sedan förra rundan.
 - 21:15 En älg står och tittar på bygget av den tredje skogshuggarkojan. Alla stannar upp. (bild algen)
 - 20:20 Brädor: 0 i fem minuter. Allt timmer blev ved, och all ved blev kaffe i Lanthandeln, medan sex ägg låg orörda. Ingen sade till. Sixten har varit tyst om bygget sedan 16:00. Det är här en ny spelare undrar varför inget händer.
+  - *(Efteråt spelade jag upp reprisen, och det där om veden var fel. Tio stockar låg färdiga hos skogshuggarna i tre minuter, sågen var tom, och alla åtta bärarna gick med var sin fisk eller sitt vedträ.)*
 - 22:14 Flygplanet över gården: "UPPHITTAD: FEL HATT". Och älgen mitt på gårdsplanen. (bild fel_hatt) Bröd efter 22 minuter, och först nu säger Sixten "då kan vi tänka på Holger".
 - 26:00–30:00 "Ingen snickare", ringen runt Snickarboden, "Klicka på Logen": varje steg pekas ut på kartan. Men bubblan lägger sig över den ringade logen när den står nere till höger (bild bubblan_over_logen).
 - 29:00 Mina brädor är 0 hela tiden. Två sågbodar, fyra skogshuggare, ändå noll: allt går åt direkt. Det är bra: jag bygger så fort jag hinner. 
@@ -161,3 +162,50 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen o
 - 23:00 Snåret är vårt igen. Åtta man går hem och äter med 38 sekunder kvar.
 - **24:42 Vinst.** "03.07, vid hallonsnåret. Vårt folk står kvar, och ingen annan gör det. Sylten är inburen." En sekund stod kvar på klockan när jag senast tittade. Elva koppar på muren, elva man kvar (bild vinst_svar). Rundans bästa tio minuter.
 - Snabbstarten är den match jag skulle visa en kompis först. Den börjar där det roliga börjar, och man hinner förstå klockan innan någon annan har tagit den.
+
+## Slätten, Storgården, snabbstart mot normal (main 7bc2232, commit c88e178, reglerna i version 26)
+
+Förlorad vid 19:27: grannen höll snåret i tio minuter och kokade sina tio burkar.
+
+- **0:11** Major: "Allt enligt plan, fast ingen har visat mig planen." Den bästa inledningen hittills.
+- **3:18** Logen har nio rader nu. Två är nya för mig: en vagn och en cykel. Kortet när jag pekar säger allt på fyra rader: "Två pojkar med slangbella uppe på ett hölass. Når långt och tål mer än den som står på marken." Och i rött: "Väntar på rekryter, häst och skrinda."
+- **3:18** Var får jag en häst? B på raden slår upp Höskrindan i Gårdsboken, ett klick på hästen säger Ladugården, ett klick på skrindan säger Maskinhallen. Tre klick, och jag visste hela vägen. Hästen heter Brunte och "är den ende i uppbådet som inte har frågat vad det gäller".
+- **4:14** Ängen igen. Köket och Smedjan nekades: "Det går inte att bygga på ängen." Kanten syns bara när man håller i Ängen. Tredje matchen i rad som det händer.
+- **4:50** Första gången det regnar medan jag bygger. Pölar, streck, mörkare ton. Husen och pilarna vid dörrarna syns lika bra som förut.
+- **8:57** Grannen står i snåret med sex man. Jag har tre. På snabbstart mot normal är det tidigt.
+- **8:25** Lanthandeln har nio byten. Cykeln står sist: tre mjölk eller två korvar. Jag hittade den för att boken hade sagt "Lanthandeln".
+- **11:40** Första cykeln står i Logen. Skrindan gjordes av Maskinhallen så fort den var beställd, utan att jag valde något där.
+- **13:15** Höskrindan låg först i kön utan häst och utan två rekryter. Räfsorna bakom den gick förbi. Bra: kön spärrar inte.
+- **14:20–16:20** Natt. Folket har röda ringar, dörrarna har lyktor, stigarna är ljusa. Jag tappade inte bort någon.
+- **15:45** Anfallet mitt i natten: åtta räfsor och två cyklar. Cyklarna tog omvägen över landsvägen och var framme långt före de andra, två man mot ett dussin. Ingen på skärmen sade att "alla på en gång" inte betyder samtidigt framme.
+- **15:57** Cyklarna ligger kvar i buskarna när de som åkte dem har gått hem. Den gjorde mig glad mitt i en förlust.
+- **19:15** Tre sekunder kvar på klockan. Major har sagt att en enda man stoppar den, och jag har två på cykel. Jag klickade bredvid dem. Mitt fel.
+- **Osäker på:** varför höskrindan aldrig kom fram. Hästen, skrindan stod på 1/1 från 14:19, men de elva rekryterna "vilar hemma". Det stod i Logen, men först efter att jag hade letat.
+
+**Andra gången, från snabbsparet vid 12:13** (F9 gör ingenting i slutscenen, men Fortsätt i huvudmenyn erbjuder just det: "Slätten, Storgården, snabbstart, tisdag 16:21").
+
+- **14:01** Nu ser jag det. Häst 1/1, skrinda 1/1, rekryt 0/2, och varje rekryt som kommer in går till räfsorna bakom i kön. Skrindan vill ha två på en gång, och de kommer en i taget. Med räfsor i kön kommer Brunte aldrig ut. (Efteråt tittade jag i koden: datorns loge sparar rekryterna åt en maskin som väntar på folk, `GameState.Computer.cs`. Spelarens gör det inte.)
+- **15:05** Jag tog bort räfsorna ur kön, och skrindan kom ut så fort två rekryter var inne. Brunte har hatt på riktigt.
+- **17:54** Och han står still: "Slut på skott. Saknas i logen: kårt." Skrindan kommer ut utan ett enda skott om gården inte plockar kårt. Raden säger varför, och skylten över huvudet visar kårten.
+- **18:10** De två cyklisterna skickade mitt i ringen: 25 sekunder, och klockan stod stilla så länge. Det är vad de är till för.
+- **18:06** Mitt i det sade Major "Posta fyra man i hallonsnåret", fast tjugo av grannens stod där. Tio sekunder senare: "Fienden håller hallonen." De två raderna säger emot varandra. *(Rättat.)*
+
+## Slätten, Torpet, snabbstart mot normal (main 7bc2232, reglerna i version 26)
+
+Vunnen vid 40:10. Från 24:15 var klockslaget låst till midnatt och regnet till det värsta (`--timme=0 --regn=1`), för att prova om det går att spela då.
+
+- **0:27** Raden om stigen, som jag skrev in efter förra matchen: "Det går bra, men stigen under huset försvinner." Den kom på tre ställen, och jag ställde logen på ett fjärde.
+- **2:38** Ängen nekade ett hus igen. *(Rättat: ängens kant syns nu också när man håller i ett annat hus.)*
+- **4:22** Logens två nya rader. Rosa: "Går rakt igenom gärdsgårdar och står pall för det mesta. Går dit höet går, och inte alltid dit man vill." Ångpiskan: "Fyra mattpiskor som går runt. Den som stormar rakt på den ångrar sig." Jag beställde båda.
+- **10:00** Rosa ute. Hon har en morot på ett spö framför sig. Jag behövde ladugård, äng och brunn, och ladugården valde kon själv när Rosa var beställd.
+- **11:06** Kortet på Ångpiskan i kön: "Den tar två rekryter på en gång. Krattkompaniet i samma kö tar dem en och en." Jag tog bort krattorna ur kön, och den kom ut vid 12:50. Verkstan valde själv att göra ångpiskan.
+- **14:33** Snåret var tomt och blev vårt, mitt i natten.
+- **18:22** Jag klickade på råttfällan och trodde att det var mat. Den ser ut som ett knäckebröd, och den ligger ensam längst ner i Armé-fliken.
+- **19:40** Jag tryckte på Mata för hela styrkan i snåret. Kaffepysslingen hade fyra koppar, så tolv man gick hem för att äta, och två stod kvar. Grannen kom medan de åt. Kortet säger att det blir så ("Annars går de själva till kafferepet"), men inte hur många som går. **Femton man borta på två minuter, och det var min knapp.**
+- **21:09** Och Rosa? "Rosa har gjort halt vid höet. Framryckningen fortsätter när hon är klar." Hon kom fram när de andra redan hade gått hem.
+- **24:15** "16 vilar hemma efter striden. Den första är tillbaka om 39 s." *(Ny rad, skriven medan matchen låg sparad.)*
+- **24:15–40:10** Midnatt och hällregn hela tiden. Folket är det ljusaste i bilden, dörrarna har lyktor, ringarna under grupperna syns, och hallonplockarna har röda hattar. Jag räknade till elva av grannens i snåret innan jag anföll, och elva gick hem.
+- **30:44** "Kaffepysslingen bjöd grannens soldat på kaffe. Nu måste han stanna och tacka. En armé som tackar anfaller ingen."
+- **30:44** Rosa och Ångpiskan stod ensamma kvar i snåret efter en strid där tretton av våra och elva av deras gick hem. De två är värda sitt pris.
+- **26–40** Klockan gick fram och tillbaka fem gånger: 4:14, 5:31, 2:47, 3:18, 0:22. Den bästa kvarten i hela speltestet.
+- **40:10** "Vårt folk står kvar, och ingen annan gör det. Sylten är inburen." 26 burkar kokta, 116 man gick hem och lade sig.

@@ -211,6 +211,19 @@ public sealed class Waiting
         return (away, resting);
     }
 
+    /// <summary>Tick tills den första av dem som gav upp har vilat klart, eller 0 om ingen vilar. Den som är på väg hem har hela vilan kvar.</summary>
+    public int BackIn(byte player)
+    {
+        int first = 0;
+        foreach (var p in State.People)
+        {
+            if (p.Owner != player || p.Role != PersonRole.Recruit || p.Job is not (PersonJob.ToHome or PersonJob.Resting)) continue;
+            int left = p.Job == PersonJob.Resting ? p.Timer : State.Data.Mood.RestTicks;
+            if (first == 0 || left < first) first = left;
+        }
+        return first;
+    }
+
     /// <summary>Varan i logen som inte redan är beställd till en enhet.</summary>
     public int Gear(Building b, int good) => b.InputCount(good) - Equipping(b).Sum(u => u.Gear.Where(a => a.Good == good).Sum(a => a.Count * u.Squad));
 

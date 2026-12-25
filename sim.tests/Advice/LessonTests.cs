@@ -182,7 +182,6 @@ public class LessonTests
         Assert.True(advice.IsDue(farm.State, 0));
     }
 
-    /// <summary>Ett råd som bara ber om ett val är följt när varan är vald, och inte förr.</summary>
     /// <summary>Femte speltestet: "ställ fyra man i hallonsnåret" sades när åtta av grannens stod där. Ingen av de fem jag skickade blev kvar.</summary>
     [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
     public void FourMenAreNotSentToAThicketTheNeighbourHolds(Faction me)
@@ -200,6 +199,13 @@ public class LessonTests
         s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 8, new TilePoint(47, 19));
         s.Run(20);
         Assert.Equal(1, s.ThicketHolder);
+        Assert.False(free.IsDue(s, 0));
+        Assert.True(taken.IsDue(s, 0));
+
+        // Två av våra i samma ring: då håller ingen den, men grannens åtta står kvar.
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 2, new TilePoint(47, 23));
+        s.Run(10);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
         Assert.False(free.IsDue(s, 0));
         Assert.True(taken.IsDue(s, 0));
     }
@@ -303,6 +309,25 @@ public class LessonTests
         Assert.Equal(lessons[0].Text, Listen(farm.State, Teacher(lessons), 100)[0].Text);
     }
 
+    /// <summary>
+    /// Femte speltestet: i uppdrag 10 tog kaffet slut på söndagen, när lanthandeln är stängd. Varningen för lite kaffe på lördagen
+    /// kommer vid två koppar, och uppdraget börjar med 38. Då är det ett råd som säger till.
+    /// </summary>
+    [Fact]
+    public void TheLastMissionWarnsOfSundayWhileTheShopIsOpen()
+    {
+        var s = GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find("mobilisering")!, TestData.Game));
+        var plan = new MissionPlanPlayer(MissionPlan.Parse(TestData.Read("ai/uppdrag/mobilisering.json"), TestData.Game));
+        var advisor = Teacher(Of("mobilisering"));
+        int said = 0;
+        while (!GameClock.IsSunday(s.Clock))
+        {
+            s.Tick(plan.Next(s));
+            if (advisor.Update(s) is { } r && r.Text.Contains("I morgon är lanthandeln stängd")) said++;
+        }
+        Assert.Equal(1, said);
+    }
+
     /// <summary>Varje uppdrag börjar med ett råd om något som inte är gjort, och råden handlar bara om det som är upplåst.</summary>
     [Theory, MemberData(nameof(CampaignTests.All), MemberType = typeof(CampaignTests))]
     public void EveryMissionHasATeacher(string id)
@@ -310,7 +335,7 @@ public class LessonTests
         var mission = TestData.Game.Campaign.Find(id)!;
         var lessons = Of(id);
         // De sista uppdragen är långa, och striden där har råd om både det som ska rustas och var alla ska stå.
-        Assert.InRange(lessons.Length, 5, mission.Number < 9 ? 13 : 16);
+        Assert.InRange(lessons.Length, 5, mission.Number < 9 ? 13 : 17);
         var s = GameState.NewMatch(MatchSetup.ForMission(mission, TestData.Game));
         foreach (var l in lessons.Where(l => l.IsDue(s, 0))) Assert.False(l.IsFollowed(s, 0), $"redan gjort från början: {l.Text}");
         foreach (var c in lessons.SelectMany(l => l.Until))
