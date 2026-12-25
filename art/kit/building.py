@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from svglib import Point
 
-from kit import liv, props
+from kit import bitar, liv, props
 from kit.house import ribbon
 from kit.sheet import TILE, Sheet
 
@@ -32,19 +32,22 @@ def dressed(draw, faction: str, look: int, frame: bool = False) -> Sheet:
 
 def variants(name: str, draw, factions: tuple[str, ...] = ("torpet", "storgarden")) -> dict:
     """
-    {filnamn: bild} för varje läger. draw(faction, frame) ger ett Sheet. Ett hus blir fyra bilder: det färdiga
-    huset, stommen, arket med de delar som rör sig (_delar) och tidkartan över bygget (_tid). Se kit/liv.py.
+    {filnamn: bild} för varje läger. draw(faction, frame) ger ett Sheet. Ett hus blir fem bilder: det färdiga
+    huset, stommen, arket med de delar som rör sig (_delar) och tidkartan över bygget (_tid), och så marken på tomten
+    (_mark). Huset och stommen är delade i bitar (kit/bitar.py). Se också kit/liv.py.
     Varianterna (looks) har samma mått och samma stomme, men andra fläckar, lappar och saker runt knuten.
     """
     out: dict = {}
     for f in factions:
         for i, look in enumerate(looks(name)):
             c = finished(dressed(draw, f, i))
-            out[f"{name}_{f}{look}"] = c.to_svg()
+            if not i:
+                out[f"{name}_{f}_mark"] = bitar.marken(c)[0]
+            out[f"{name}_{f}{look}"] = bitar.atlas(c)[0]
             if sheet := liv.ark(c):
                 out[f"{name}_{f}{look}_delar"] = sheet
-            out[f"{name}_{f}{look}_tid"] = timemap(draw, f, i)
-        out[f"{name}_{f}_stomme"] = draw(f, True).to_svg()
+            out[f"{name}_{f}{look}_tid"] = timemap(c, draw, f, i)[0]
+        out[f"{name}_{f}_stomme"] = bitar.atlas(draw(f, True))[0]
     return out
 
 
@@ -59,14 +62,18 @@ def finished(c: Sheet) -> Sheet:
     return c
 
 
-def timemap(draw, faction: str, look: int = 0) -> liv.Tidkarta:
-    """Ritar huset och stommen en gång till som tidkarta."""
+def timemap(c: Sheet, draw, faction: str, look: int = 0):
+    """Ritar huset c och stommen en gång till som tidkarta. Svarar bilden och var varje hus karta ligger (bitar.tidkarta)."""
+    stomme = draw(faction, True)
+    bitar.ordna(stomme)
     Sheet.KARTA = True
     try:
-        c = dressed(draw, faction, look)
-        return liv.Tidkarta(*c.tidlager(), *draw(faction, True).tidlager(), eget=not c.houses)
+        klar, bak = dressed(draw, faction, look), draw(faction, True)
     finally:
         Sheet.KARTA = False
+    bitar.ordna(klar, c)
+    bitar.ordna(bak, stomme)
+    return bitar.tidkarta(c, klar, bak)
 
 
 def site_clutter(c: Sheet) -> None:

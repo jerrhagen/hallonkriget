@@ -39,9 +39,11 @@ def draw(faction: str, frame: bool):
     lift = 16
     x, w, d = 70, 120, 80
     # Pelarna och mörkret under golvet
-    c.shade([(x - 2, y - lift), (x + w, y - lift), (x + w + 30, y - lift - 78), (x + w + 34, y - 62), (x + w + 10, y + 5), (x - 4, y + 5)], opacity=0.62, blur=3)
-    for a, q in ((x + w + 24, y - 66), (x + w + 13, y - 34), (x + 8, y + 1), (x + w * 0.42, y + 2), (x + w - 7, y + 1)):
-        pillar(c, a, q)
+    pelare = ((x + w + 24, y - 66), (x + w + 13, y - 34), (x + 8, y + 1), (x + w * 0.42, y + 2), (x + w - 7, y + 1))
+    with c.hus("bod", fot=[((a - 9, q), (a + 9, q)) for a, q in pelare]):
+        c.shade([(x - 2, y - lift), (x + w, y - lift), (x + w + 30, y - lift - 78), (x + w + 34, y - 62), (x + w + 10, y + 5), (x - 4, y + 5)], opacity=0.62, blur=3)
+        for a, q in pelare:
+            pillar(c, a, q)
     low = House(x=x, y=y - lift, w=w, d=d, wall=58, rise=20, form="gavel", walls={"torpet": "timmer", "storgarden": "panel"}, base=0, shadow=False, seed="nere",
                 corners=False if c.torpet else None, lean=0.02,
                 openings=[Gate(90, 46, 47, leaves=2, inside=_stock), Window(26, 20, 18, 18, panes=(2, 2))])
@@ -51,36 +53,39 @@ def draw(faction: str, frame: bool):
                roof={"torpet": "torv", "storgarden": "tegel"}, base=0, overhang=9, shadow=False, seed="loft", lean=0.02,
                openings=[Hatch(w / 2 + o, 26, 34, 34)])
     if frame:
-        low.draw_frame(c, battens=False)
-        up.draw_frame(c)
+        with c.hus("bod"):
+            low.draw_frame(c, battens=False)
+            up.draw_frame(c)
         site_clutter(c)
         return c
-    low.draw(c)
-    f = low.front()
-    c.shade(f.path([(-2, 40), (w + 2, 40), (w + 2, 62), (-2, 62)]), opacity=0.7, blur=4)
-    up.draw(c)
-    front = up.front()
-    # Bjälklagets ändar under loftet
-    for i in range(7):
-        px, py = front.at(8 + i * (w + 2 * o - 16) / 6, 0)
-        c.fill([(px - 3.6, py - 2), (px + 3.6, py - 2), (px + 3.4, py + 5), (px - 3.4, py + 5)], "#c3ae88" if c.torpet else "#c9b48c", width=0.95)
-    # Hissbommen med säcken i luften
-    m = w / 2 + o
-    bx, by = front.at(m, 84)
-    ex, ey = bx - 8, by + 21
-    ribbon(c, [(bx + 3, by - 6), (ex, ey - 8)], 6, "nytt_tra_mork" if not c.torpet else "gratt_tra", ink=1.2)
-    c.ink(ellipse_points(ex + 1, ey, 4.6, 5, n=12), width=1.6, closed=True)
-    c.path(ellipse_points(ex + 1, ey, 4, 4.4, n=12), "#7b6146", 1.0)
-    sx, sy = ex + 1, y - 66
-    with c.part("hisssack", (ex + 2, ey + 4), "pendel", grader=5):
-        c.ink([(ex + 2, ey + 4), (sx, sy - 26)], width=1.5, color="#7d5c30", opacity=1)
-        props.sack(c, sx, sy, s=1.0)
-    # Trappan av kluvna stockar upp till dörren
-    dx, dy = low.front().at(90, 0)
-    for i, (v, k) in enumerate(((3, 25), (11, 28))):
-        q = [(dx - k, dy + v), (dx + k, dy + v), (dx + k + 1, dy + v + 7.5), (dx - k - 1, dy + v + 7.5)]
-        c.shade([(a + 2, e + 4) for a, e in q], opacity=0.4, blur=2)
-        c.fill(densify(q, True, 7), "#a08f74" if c.torpet else "#c9b48c", width=1.1)
+    with c.hus("bod"):
+        low.draw(c)
+        f = low.front()
+        c.shade(f.path([(-2, 40), (w + 2, 40), (w + 2, 62), (-2, 62)]), opacity=0.7, blur=4)
+        up.draw(c)
+        front = up.front()
+        # Bjälklagets ändar under loftet
+        for i in range(7):
+            px, py = front.at(8 + i * (w + 2 * o - 16) / 6, 0)
+            c.fill([(px - 3.6, py - 2), (px + 3.6, py - 2), (px + 3.4, py + 5), (px - 3.4, py + 5)], "#c3ae88" if c.torpet else "#c9b48c", width=0.95)
+        # Hissbommen med säcken i luften
+        m = w / 2 + o
+        bx, by = front.at(m, 84)
+        ex, ey = bx - 8, by + 21
+        ribbon(c, [(bx + 3, by - 6), (ex, ey - 8)], 6, "nytt_tra_mork" if not c.torpet else "gratt_tra", ink=1.2)
+        c.ink(ellipse_points(ex + 1, ey, 4.6, 5, n=12), width=1.6, closed=True)
+        c.path(ellipse_points(ex + 1, ey, 4, 4.4, n=12), "#7b6146", 1.0)
+        sx, sy = ex + 1, y - 66
+        with c.part("hisssack", (ex + 2, ey + 4), "pendel", grader=5):
+            c.ink([(ex + 2, ey + 4), (sx, sy - 26)], width=1.5, color="#7d5c30", opacity=1)
+            props.sack(c, sx, sy, s=1.0)
+        # Trappan av kluvna stockar upp till dörren
+        dx, dy = low.front().at(90, 0)
+        for i, (v, k) in enumerate(((3, 25), (11, 28))):
+            q = [(dx - k, dy + v), (dx + k, dy + v), (dx + k + 1, dy + v + 7.5), (dx - k - 1, dy + v + 7.5)]
+            c.shade([(a + 2, e + 4) for a, e in q], opacity=0.4, blur=2)
+            c.fill(densify(q, True, 7), "#a08f74" if c.torpet else "#c9b48c", width=1.1)
+        c.i_hus().steg.append(((dx, dy + 18), 28))
     # Varorna som inte får plats
     props.barrel(c, 36, y + 4, lid=True)
     props.barrel(c, 54, y + 13, lid=True, s=0.92)

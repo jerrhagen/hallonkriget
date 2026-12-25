@@ -1,23 +1,27 @@
 """
-Mäter husen åt spelet: var framväggens fot står, var det ryker och var djuren går.
-Skriver game/art/buildings/husmatt.json, som game/View/HouseArt.cs läser.
+Mäter husen åt spelet: var bitarna ligger i husets bild, var väggarna och sakerna står på marken, var det ryker och var
+djuren går. Skriver game/art/buildings/husmatt.json, som game/View/HouseArt.cs läser.
 
     python art/husmatt.py        # alla hus; render.py gör det av sig själv när ett hus har ritats om
 
-Foten och kitets skorstenar tas ur ritkoden: House lyssnas av medan modulen ritar. Det som ett hus ritar
-själv (en bakugn, en hage) står för hand i EGNA. Allt är i 1×-pixlar från bildens nedre vänstra hörn, med
-y uppåt.
+Måtten tas ur ritkoden: arket vet vilka bitar det består av (kit/bitar.py). Det som ett hus ritar själv (en bakugn, en
+hage) står för hand i EGNA. Allt är i 1×-pixlar från fotavtryckets nedre vänstra hörn, med y uppåt. Det som sitter på
+något (en skorsten, en dörr, en källa till ånga) har sist numret på biten det sitter på, eller -1 för marken.
 """
 from __future__ import annotations
 
 import importlib
-import itertools
 import json
+import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from PIL import Image
+
 ART = Path(__file__).resolve().parent
-OUT = ART.parent / "game" / "art" / "buildings" / "husmatt.json"
+HUS = ART.parent / "game" / "art" / "buildings"
+OUT = HUS / "husmatt.json"
 sys.path.insert(0, str(ART))
 
 # rok: skorstenens mynning. hage: rutan (vänster, ner, höger, upp) där djurens fötter håller sig, innanför
@@ -39,58 +43,73 @@ EGNA: dict[str, dict] = {
 SKIP = {"__init__", "byggplats", "honshus"}
 
 
-def measure() -> dict[str, dict]:
-    from kit import building, house, liv
-    from kit import house as kit_house
+def _modul(stem: str) -> dict[str, dict]:
+    """Måtten på alla utseenden av ett hus."""
+    module = importlib.import_module(f"buildings.{stem}")
+    ut: dict[str, dict] = {}
+    if hasattr(module, "variants"):
+        module.variants = lambda name, draw, factions=("torpet", "storgarden"): ut.update(_hus(name, draw, factions)) or {}
+        module.build()
+    return ut
 
-    houses: list = []
-    draw_house = house.House.draw
 
-    def listen(self, c):
-        houses.append(self)
-        return draw_house(self, c)
+def _hus(name: str, draw, factions) -> dict[str, dict]:
+    from kit import bitar, building, house, liv
 
-    out: dict[str, dict] = {}
-
-    def one(name: str, draw, factions=("torpet", "storgarden")) -> dict[str, str]:
-        for f, (i, look) in itertools.product(factions, enumerate(building.looks(name))):
-            houses.clear()
-            c = building.dressed(draw, f, i)
+    ut: dict[str, dict] = {}
+    for f in factions:
+        marken = None
+        for i, look in enumerate(building.looks(name)):
+            c = building.finished(building.dressed(draw, f, i))         # dörrarna som inte används är fasta
+            marken = marken or bitar.marken(c)[1]
+            bilden = bitar.atlas(c)[1]
             up = lambda p: [round(p[0]), round(c.height - p[1])]  # noqa: E731
-            m: dict = {}
-            if houses:
-                m["fot"] = round(c.height - max(h.y for h in houses))
-                m["rok"] = [up(h.smoke) for h in houses if getattr(h, "smoke", None)]
+            nr = lambda h: next((k for k, b in enumerate(c.bitar) if any(q is h for q in b.hus)), -1)  # noqa: E731
+            for k, tid in building.timemap(c, draw, f, i)[1].items():
+                bilden[k] |= tid
+            m: dict = {"ark": [c.width, c.height], "mark": marken, "bitar": bilden}
+            if c.houses:
+                m["fot"] = round(c.height - max(h.y for h in c.houses))
+                m["rok"] = [[*up(h.smoke), nr(h)] for h in c.houses if getattr(h, "smoke", None)]
             if hasattr(c, "nav"):           # axeln som kvarnens vingar snurrar kring
-                m["nav"] = up(c.nav)
-            building.finished(c)            # dörrarna som inte används är fasta
+                m["nav"] = [*up(c.nav), bitar.vems(c, c.nav, False)]
             if c.parts:
-                m["delar"] = liv.delmatt(c)
+                m["delar"] = [d | {"bit": c.bitar.index(p.bit)} for p, d in zip(c.parts, liv.delmatt(c))]
             if c.kallor:
-                m["kallor"] = [[kind, *up(at), when] for kind, at, when in c.kallor]
-            if houses:
-                m["bygge"] = liv.bygghus(houses, c.height)
-                walls = kit_house.pick(c, max(houses, key=lambda h: h.w * h.wall).walls)
+                m["kallor"] = [[kind, *up(at), when, c.bitar.index(b) if b in c.bitar else bitar.vems(c, at)] for kind, at, when, b in c.kallor]
+            if c.houses:
+                m["bygge"] = [d | {"bit": nr(h)} for h, d in zip(c.houses, liv.bygghus(c.houses, c.height))]
+                walls = house.pick(c, max(c.houses, key=lambda h: h.w * h.wall).walls)
                 m["vagg"] = "sten" if walls in ("sten", "g3b_sten_och_panel") else "tra"
-            out[f"{name}_{f}{look}"] = m | EGNA.get(name, {})
-        return {}
+            m |= EGNA.get(name, {})
+            m["rok"] = [p if len(p) > 2 else [*p, bitar.vems(c, (p[0], c.height - p[1]), False)] for p in m.get("rok", [])]
+            ut[f"{name}_{f}{look}"] = m
+        c = draw(f, True)
+        ut[f"{name}_{f}_stomme"] = {"ark": [c.width, c.height], "mark": marken, "bitar": bitar.atlas(c)[1]}
+    return ut
 
-    house.House.draw = listen
-    try:
-        for p in sorted((ART / "buildings").glob("*.py")):
-            if p.stem in SKIP:
-                continue
-            module = importlib.import_module(f"buildings.{p.stem}")
-            if not hasattr(module, "variants"):
-                continue
-            real, module.variants = module.variants, one
-            try:
-                module.build()
-            finally:
-                module.variants = real
-    finally:
-        house.House.draw = draw_house
+
+def measure() -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    with ProcessPoolExecutor(os.cpu_count()) as pool:
+        for m in pool.map(_modul, [p.stem for p in sorted((ART / "buildings").glob("*.py")) if p.stem not in SKIP]):
+            out |= m
     return out
+
+
+def hel(namn: str) -> Image.Image:
+    """Husets bild med alla bitar på plats, som på plan mark. Läses ur spelets bilder."""
+    m = json.loads(OUT.read_text(encoding="utf-8"))[namn]
+    ark = Image.open(HUS / f"{namn}.png").convert("RGBA")
+    b, h = (2 * v for v in m["ark"])
+    ut = Image.new("RGBA", (b, h))
+    x, y, w, hojd = (2 * v for v in m["mark"])
+    ut.alpha_composite(Image.open(HUS / f"{'_'.join(namn.split('_')[:2])}_mark.png").convert("RGBA").resize((w, hojd), Image.BICUBIC), (x, h - y))
+    for q in m["bitar"]:
+        if "ark" in q:
+            x, y, w, hojd = (2 * v for v in q["ark"])
+            ut.alpha_composite(ark.crop((x, y, x + w, y + hojd)), (2 * q["vid"][0], h - 2 * q["vid"][1]))
+    return ut
 
 
 def write() -> None:

@@ -58,7 +58,8 @@ def draw(faction: str, frame: bool):
                             Window(46, 26, 34, 24, panes=(2, 2), wall="side")],
                   chimneys=[Chimney(0.90, w=11, h=20, d=12, lean={"torpet": 3, "storgarden": 0}, drop=0.25)])
     house.render(c)
-    _stol(c, *house.ridge(0.30), s=1.0)
+    with c.pa(house.front()):
+        _stol(c, *house.ridge(0.30), s=1.0)
     if frame:
         site_clutter(c)
         return c

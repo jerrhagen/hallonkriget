@@ -22,7 +22,7 @@ from typing import Callable
 
 from svglib import Point, densify, ellipse_points, smooth_path, translate
 
-from kit import liv
+from kit import bitar, liv
 from kit.roofs import RIDGE, ROOFS
 from kit.sheet import Sheet, Surface
 from kit.walls import WALLS, stones
@@ -220,10 +220,24 @@ class House:
 
     # --- det färdiga huset -------------------------------------------------------
 
+    def foten(self) -> list:
+        """Där grunden möter marken: framväggen och högra sidan."""
+        b = -self.base
+        return [(self.P(0, 0, b), self.P(self.w, 0, b), "fram"), (self.P(self.w, 0, b), self.P(self.w, self.d, b), "sida")]
+
+    def omfattar(self, p: Point, over: float = 0, vid: float = 0) -> bool:
+        """Sitter punkten på huset i bilden? over är hur långt ovanför väggens fot den måste vara, vid en marginal åt alla håll."""
+        P, w, d = self.P, self.w, self.d
+        prov = [p] if not vid else [(p[0] + a, p[1] + b) for a, b in ((0, 0), (vid, 0), (-vid, 0), (0, vid), (0, -vid))]
+        poly = [[P(0, 0, over), P(w, 0, over), P(w, 0, self.top(w, 0)), P(w / 2, 0, self.top(w / 2, 0)), P(0, 0, self.top(0, 0))],
+                [P(w, 0, over), P(w, d, over), P(w, d, self.top(w, d)), P(w, d / 2, self.top(w, d / 2)), P(w, 0, self.top(w, 0))]]
+        poly += [[s.at(0, 0), s.at(s.w, 0), s.at(s.w, s.h), s.at(0, s.h)] for _, s in self.slopes()]
+        return any(bitar.inne(q, k) for q in prov for k in poly)
+
     def draw(self, c: Sheet) -> "House":
         self._bind(c)
         c.houses.append(self)
-        with c.own_rng(self.seed, self.x, self.y, *([c.variant] if c.variant else [])):
+        with c.husbit(self), c.own_rng(self.seed, self.x, self.y, *([c.variant] if c.variant else [])):
             if self.shadow:
                 self._shadow(c)
             walls, roof = pick(c, self.walls), pick(c, self.roof)
@@ -303,6 +317,10 @@ class House:
         c.tidrutor(s, [(0, 0), (s.w, 0), (s.w, s.h), (0, s.h)], 7, 5, fn)
 
     def _shadow(self, c: Sheet) -> None:
+        with c.bit("mark"):
+            self._slagskugga(c)
+
+    def _slagskugga(self, c: Sheet) -> None:
         reach = 12 + 0.13 * (self.wall + self.rise)
         w, d = self.w, self.d
         a, b = self.P(w - 6, 0, 0), self.P(w, d * 0.92, 0)
@@ -499,7 +517,7 @@ class House:
             with c.skede(*tid) if tid else nullcontext():
                 _beam(c, P(*a), P(*b), t, dark)
 
-        with c.own_rng(self.seed, "stomme", self.x, self.y):
+        with c.husbit(self), c.own_rng(self.seed, "stomme", self.x, self.y):
             if self.shadow:
                 self._shadow(c)
             # Golvet: jord och några bjälkar
@@ -661,6 +679,10 @@ class Porch:
     rail: bool = True
 
     def render(self, c: Sheet) -> "Porch":
+        with c.pa(self.house.front()):
+            return self._rita(c)
+
+    def _rita(self, c: Sheet) -> "Porch":
         hs = self.house
         x, y = hs.x + self.u - self.w / 2 - KX * self.d, hs.y - KY * self.d
         p = House(x=x, y=y, w=self.w, d=self.d, wall=self.h + self.floor, rise=self.rise, form="gavel", roof=self.roof,
@@ -670,6 +692,10 @@ class Porch:
             return self
         p._bind(c)
         w, d, f = self.w, self.d, self.floor
+        if b := c.i_hus():
+            b.hus.append(p)
+            b.sten += p.foten()
+            b.steg.append((p.P(w / 2, -20, 0), 18))
         with c.own_rng("kvist", self.u), c.skede(liv.DORR, 0.02, raw=liv.TRA, r=0.96):
             a, b = p.P(0, 0, 0), p.P(w, 0, 0)
             c.glaze([(a[0] - 4, a[1] - 3), (b[0] + 16, b[1] - 6), (b[0] + 18, b[1] + 5), (a[0], a[1] + 6)], "skugga", opacity=0.42, blur=3)
@@ -966,6 +992,9 @@ def _leaf(c: Sheet, s: Surface, o: Door, color: str, u0: float, u1: float, v0: f
 def door_step(c: Sheet, s: Surface, u: float, w: float, v: float = 0) -> None:
     """Trappsteg av sten: en flat häll, eller flera om tröskeln sitter högt."""
     n = max(1, round(v / 7))
+    if b := c.i_hus():
+        x, y = s.at(u, 0)
+        b.steg.append(((x, y + 9), w * 0.62 + 4))
     for i in range(n, -1, -1) if v > 4 else (0,):
         x, y = s.at(u, v - i * 7 if v > 4 else 0)
         ww = w * 0.62 + (i if v > 4 else 1) * 5

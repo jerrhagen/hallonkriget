@@ -99,25 +99,29 @@ def draw(faction: str, frame: bool):
     y = b - 26
     h = 74
     c.ground(64, y - 4, 59, 27)
-    c.glaze(ellipse_points(CX + 9, y - 6, RX + 8, RY + 4, n=20), "skugga", opacity=0.45, blur=4)
+    with c.bit("mark"):
+        c.glaze(ellipse_points(CX + 9, y - 6, RX + 8, RY + 4, n=20), "skugga", opacity=0.45, blur=4)
+    bage = [(CX - RX * math.cos(math.pi * i / 6), y - RY * 0.5 + RY * math.sin(math.pi * i / 6)) for i in range(7)]
+    fot = [(a, q, "sida" if i > 3 else "fram") for i, (a, q) in enumerate(zip(bage, bage[1:]))]
     ty = y - RY * 0.5 - h
     if frame:
-        # Mittstolpe, ställning och de första varven
-        for a in (-1, 1):
-            ribbon(c, [(CX + a * 34, y - 24), (CX + a * 30, ty - 2)], 4.4, "nytt_tra_mork", ink=1.0)
-        ribbon(c, [(CX, y - 16), (CX, ty - 12)], 6, "nytt_tra_mork", ink=1.1)
-        with c.own_rng("trumma"):
-            _drum(c, CX, y, 22, True)
-        ribbon(c, [(CX - 42, y + 2), (CX - 36, ty - 4)], 4.8, "nytt_tra", ink=1.1)
-        ribbon(c, [(CX + 42, y + 2), (CX + 36, ty - 4)], 4.8, "nytt_tra", ink=1.1)
-        for v in (0.45, 0.98):
-            ribbon(c, [(CX - 43 + 4 * v, y - 74 * v), (CX + 43 - 4 * v, y - 74 * v + 2)], 4.2, "nytt_tra", ink=1.0)
-        ribbon(c, [(CX - 34, ty - 2), (CX + 34, ty + 1)], 4.2, "nytt_tra", ink=1.0)
-        ribbon(c, [(CX - 40, y - 30), (CX + 38, ty + 4)], 3.4, "nytt_tra", ink=0.9)
+        with c.hus("trave", fot=fot):
+            # Mittstolpe, ställning och de första varven
+            for a in (-1, 1):
+                ribbon(c, [(CX + a * 34, y - 24), (CX + a * 30, ty - 2)], 4.4, "nytt_tra_mork", ink=1.0)
+            ribbon(c, [(CX, y - 16), (CX, ty - 12)], 6, "nytt_tra_mork", ink=1.1)
+            with c.own_rng("trumma"):
+                _drum(c, CX, y, 22, True)
+            ribbon(c, [(CX - 42, y + 2), (CX - 36, ty - 4)], 4.8, "nytt_tra", ink=1.1)
+            ribbon(c, [(CX + 42, y + 2), (CX + 36, ty - 4)], 4.8, "nytt_tra", ink=1.1)
+            for v in (0.45, 0.98):
+                ribbon(c, [(CX - 43 + 4 * v, y - 74 * v), (CX + 43 - 4 * v, y - 74 * v + 2)], 4.2, "nytt_tra", ink=1.0)
+            ribbon(c, [(CX - 34, ty - 2), (CX + 34, ty + 1)], 4.2, "nytt_tra", ink=1.0)
+            ribbon(c, [(CX - 40, y - 30), (CX + 38, ty + 4)], 3.4, "nytt_tra", ink=0.9)
         props.split_wood(c, 34, b - 9, n=7, spread=17)
         props.bucket(c, 112, b - 10, s=0.8)
         return c
-    with c.own_rng("trumma"):
+    with c.hus("trave", fot=fot), c.own_rng("trumma"):
         _drum(c, CX, y, h, c.torpet)
         _deck(c, CX, ty)
         _rail(c, CX, ty, True)

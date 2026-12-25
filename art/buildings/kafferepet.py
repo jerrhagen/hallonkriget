@@ -68,7 +68,8 @@ def _trunk(c, x, y, h):
 def _table(c, P, frame=False):
     """Långbordet: bockar, skivor och duken som hänger ner fram."""
     a, b, e, g = P(0, 0, H), P(W, 0, H), P(W, D, H), P(0, D, H)
-    c.shade([P(-4, -6), P(W + 14, -6), P(W + 16, D * 0.8), P(4, D)], opacity=0.5, blur=4)
+    with c.bit("mark"):
+        c.shade([P(-4, -6), P(W + 14, -6), P(W + 16, D * 0.8), P(4, D)], opacity=0.5, blur=4)
     wood = "nytt_tra" if frame else "gratt_tra" if c.torpet else "#c9a878"
     for u in (14, W / 2, W - 14):
         for d in ((D - 6, 4) if frame else (4,)):
@@ -138,6 +139,7 @@ def draw(faction: str, frame: bool):
     b = c.height
     c.ground(130, b - 74, 121, 62)
     P = ground_plane(38, b - 62)
+    ben = [((P(u + k, 4)[0] - 6, P(u, 4)[1] + 1), (P(u + k, 4)[0] + 6, P(u, 4)[1] + 1)) for u in (14, W / 2, W - 14) for k in (-7, 7)]
     # Trädet står bakom bordet
     tx, ty = 92, b - 122
     if c.torpet:
@@ -146,7 +148,7 @@ def draw(faction: str, frame: bool):
         blobs = [(40, 92, 28, 22), (146, 90, 30, 23), (92, 96, 36, 20), (54, 60, 34, 28), (130, 58, 36, 29), (92, 66, 38, 28), (92, 32, 36, 22)]
         if not frame:
             props.fence_line(c, (22, b - 116), (236, b - 116), h=19)
-    with c.own_rng("trad"):
+    with c.bit("sak", (tx, ty), namn="trad"), c.own_rng("trad"):
         _trunk(c, tx, ty, 74)
         with c.part("krona", (tx, ty), "topp", styrka=0.8):
             crown(c, blobs, colors=APEL if c.torpet else LIND, size=8.5, dense=8.0)
@@ -156,23 +158,25 @@ def draw(faction: str, frame: bool):
                     q = ellipse_points(x + c.rng.uniform(-0.8, 0.8) * rx, y + c.rng.uniform(-0.5, 0.9) * ry, 3.1, 3.1, n=9)
                     c.fill(q, c.rng.choice(["#c9543a", "#d0803e", "#c9b34a"]), width=0.7)
     if frame:
-        with c.own_rng("bord"):
+        with c.hus("bord", fot=ben), c.own_rng("bord"):
             _table(c, P, True)
         site_clutter(c)
         return c
-    lantern(c, 164, 146, rope=20)
-    lantern(c, 30, 140, rope=18)
-    if c.torpet:
-        lantern(c, 130, 118, rope=16, s=0.9)
+    with c.bit("sak", (tx, ty), namn="lyktor"):       # de hänger i trädet
+        lantern(c, 164, 146, rope=20)
+        lantern(c, 30, 140, rope=18)
+        if c.torpet:
+            lantern(c, 130, 118, rope=16, s=0.9)
     # Stolarna på andra sidan bordet
     seat = "gratt_tra" if c.torpet else "vitt_tra"
     for u in (40, 124):
         chair(c, *P(u, D + 10), back=False, color="gron_farg" if c.torpet and u == 40 else None)
     stool(c, *P(80, D + 13)) if c.torpet else chair(c, *P(82, D + 10), back=False)
     keg(c, 230, b - 92, s=0.98)
-    with c.own_rng("bord"):
-        _table(c, P)
-    _spread(c, P)
+    with c.hus("bord", fot=ben):
+        with c.own_rng("bord"):
+            _table(c, P)
+        _spread(c, P)
     # Framsidan: bänk, stol och på Torpet en kubbe
     props.bench(c, 78, b - 34, s=1.12, w=62, color=seat)
     chair(c, 142, b - 32, color="#8c6d4a" if c.torpet else None)

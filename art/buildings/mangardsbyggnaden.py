@@ -12,7 +12,10 @@ def _portico(c, house, u, w=78, d=32, h=70, frame=False):
     P = lambda a, q, v: house.P(u - w / 2 + a, -q, v)  # noqa: E731
     white = "nytt_tra" if frame else "#fbf8f0"
     a0, a1 = P(-3, d + 4, 0), P(w + 3, d + 4, 0)
-    c.glaze([(a0[0] - 2, a0[1] - 3), (a1[0] + 14, a1[1] - 8), (a1[0] + 18, a1[1] + 6), (a0[0] + 2, a0[1] + 7)], "skugga", opacity=0.42, blur=3)
+    with c.bit("mark"):
+        c.glaze([(a0[0] - 2, a0[1] - 3), (a1[0] + 14, a1[1] - 8), (a1[0] + 18, a1[1] + 6), (a0[0] + 2, a0[1] + 7)], "skugga", opacity=0.42, blur=3)
+    c.i_hus().sten += [(P(-3, d + 3, 0), P(w + 3, d + 3, 0), "fram"), (P(w + 3, d + 3, 0), P(w + 3, 0, 0), "sida")]
+    c.i_hus().steg.append((P(w / 2, d + 28, -4), 27))
     f = 9
     if not frame:
         c.fill([P(w + 3, d + 3, 0), P(w + 3, 0, 0), P(w + 3, 0, f), P(w + 3, d + 3, f)], "granit_mork", width=1.0)
@@ -123,28 +126,11 @@ def flower_ring(p, rx=30, ry=13):
             props.stone(p.c, p.x + rx * math.cos(t), p.y + ry * math.sin(t) + 2, s=0.56, color="#d3ccc1")
 
 
-def draw(faction: str = "storgarden", frame: bool = False):
-    c = Sheet(3, 3, over=62, seed=190, faction=faction, frame=frame)
-    b = c.height
-    y = b - 108
-    c.ground(192, y + 32, 187, 68, color="grus", opacity=0.55)
-    m = 132
-    lace = "#f3eee0"
-    low, high = 27, 95
-    house = House(x=60, y=y, w=264, d=94, wall=144, rise=56, form="langsida", walls="panel", roof="tegel", base=11, overhang=9,
-                  openings=[Door(m, w=32, h=54, v=9, style="spegel", color="skiffer", step=False)]
-                  + [Window(u, low, 25, 36, curtain=lace) for u in (30, 72, 192, 234)]
-                  + [Window(u, high, 23, 29, curtain=lace, panes=(2, 2)) for u in (30, 72, 192, 234)]
-                  + [Window(54, v, 38, h, curtain=lace, panes=p, wall="side") for v, h, p in ((30, 34, (2, 3)), (97, 28, (2, 2)))],
-                  chimneys=[Chimney(0.22, w=24, h=34, d=16), Chimney(0.77, w=24, h=34, d=16)])
-    house.render(c)
-    if frame:
-        gable_front(c, house, m, 86, 46)
-        _portico(c, house, m, frame=True)
-        site_clutter(c)
-        return c
-    front = house.front()
-    # Frontespisen med det runda fönstret
+LACE = "#f3eee0"
+
+
+def _fasad(c, house, front, m):
+    """Frontespisen med det runda fönstret, bandet mellan våningarna och förstukvisten."""
     bay = gable_front(c, house, m, 86, 46, openings=[Door(43, w=32, h=54, v=9, style="spegel", color="skiffer", step=False),
                                                       Door(43, w=24, h=40, v=78, color="#fbf8f0", window=True, step=False)])
     wx, wy = bay.front().at(43, 150)
@@ -157,6 +143,32 @@ def draw(faction: str = "storgarden", frame: bool = False):
     for u0, u1 in ((5, m - 44), (m + 44, house.w - 5)):
         ribbon(c, front.line((u0, 80), (u1, 80)), 4.6, "skiffer_ljus", ink=0.8)
     _portico(c, house, m)
+
+
+def draw(faction: str = "storgarden", frame: bool = False):
+    c = Sheet(3, 3, over=62, seed=190, faction=faction, frame=frame)
+    b = c.height
+    y = b - 108
+    c.ground(192, y + 32, 187, 68, color="grus", opacity=0.55)
+    m = 132
+    low, high = 27, 95
+    house = House(x=60, y=y, w=264, d=94, wall=144, rise=56, form="langsida", walls="panel", roof="tegel", base=11, overhang=9,
+                  openings=[Door(m, w=32, h=54, v=9, style="spegel", color="skiffer", step=False)]
+                  + [Window(u, low, 25, 36, curtain=LACE) for u in (30, 72, 192, 234)]
+                  + [Window(u, high, 23, 29, curtain=LACE, panes=(2, 2)) for u in (30, 72, 192, 234)]
+                  + [Window(54, v, 38, h, curtain=LACE, panes=p, wall="side") for v, h, p in ((30, 34, (2, 3)), (97, 28, (2, 2)))],
+                  chimneys=[Chimney(0.22, w=24, h=34, d=16), Chimney(0.77, w=24, h=34, d=16)])
+    house.render(c)
+    if frame:
+        with c.pa(house.front()):
+            gable_front(c, house, m, 86, 46)
+            _portico(c, house, m, frame=True)
+        site_clutter(c)
+        return c
+    front = house.front()
+    # Frontespisen med det runda fönstret
+    with c.pa(front):
+        _fasad(c, house, front, m)
     flagpole(c, 358, b - 52, h=262)
     box_ball(c, 128, y + 38, r=12)
     box_ball(c, 236, y + 38, r=12)
