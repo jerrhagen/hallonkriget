@@ -12,7 +12,7 @@ public sealed class HouseLight
     private const int Most = 10;
 
     /// <summary>Materialet för husets bild. Eget för varje hus, eftersom olika fönster är tända.</summary>
-    public ShaderMaterial Material { get; } = new() { Shader = GD.Load<Shader>("res://Shaders/hus.gdshader") };
+    public ShaderMaterial Material { get; } = new() { Shader = Pictures.Shader("hus") };
 
     private readonly Rect2[] _windows;
     private readonly float[] _lit;

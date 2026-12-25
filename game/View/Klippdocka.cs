@@ -405,7 +405,7 @@ public partial class Klippdocka : Node2D
         {
             var path = $"res://art/goods/{name}.png";
             if (!ResourceLoader.Exists(path)) continue;
-            texture = GD.Load<Texture2D>(path);
+            texture = Pictures.Get(path);
             break;
         }
         return GoodTextures[id] = texture;

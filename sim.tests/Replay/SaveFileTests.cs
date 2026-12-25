@@ -130,26 +130,60 @@ public class SaveFileTests
             ("båda har folk vid snåret", s => s.ThicketHolder > 1 && s.Players.All(p => p.ThicketTicks > 0) && s.People.Any(p => p.Foe >= 0 && s.IsAtThicket(p.Tile))),
             ("någon har vunnit vid snåret", s => s.WonAtThicket),
         };
+        // De fyra första fröna räcker i dag. Ändras siffrorna i data/ så att något inte händer i dem provas fler.
+        SaveWhen(wonders, 46, Enumerable.Range(20, 16).Select(seed => ($"frö {seed}",
+            MatchSetup.OnMap((ulong)seed, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)) with { Start = MatchStart.Quick })).ToArray());
+    }
+
+    /// <summary>
+    /// Två lag i backarna, på natten: ett hus vars mark är halvt jämnad, ett lass på väg till en lagkamrat, en strid efter
+    /// mörkrets inbrott, och ett hus som rivs. Sparas och laddas som ovan.
+    /// </summary>
+    [Fact]
+    public void ATeamMatchSavedInTheHillsAtNightGoesOnTheSame()
+    {
+        static bool Night(GameState s) => GameClock.Hour(s.Clock) is >= 22 or < 4;
+        SaveWhen(new (string, Func<GameState, bool>)[]
+        {
+            ("marken under ett bygge är halvt jämnad", s => s.Buildings.Any(b => b.GroundPlan is not null && b.GroundWork < b.GroundWorkTotal / 2)),
+            ("marken under ett bygge är halvt jämnad, på natten", s => Night(s) && s.Buildings.Any(b => b.GroundPlan is not null && b.GroundWork < b.GroundWorkTotal)),
+            ("lagen slåss på natten", s => Night(s) && s.People.Any(p => p.Foe >= 0 && p.CombatTicks > 0)),
+            ("ett lass har just skickats", s => s.TickCount > 6000 && s.TickCount % 600 == 1),
+        }, 50, Enumerable.Range(0, 4).SelectMany(i => new[] { ("hallonbacken", i), ("myrbacken", i) }).Select(m =>
+        {
+            var map = TestData.Map(m.Item1);
+            var players = map.Starts.Select((_, p) => new PlayerSetup(p % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true, null, Difficulty.Hard, Team: (byte)(1 + p % 2))).ToArray();
+            return ($"{m.Item1} {m.Item2}", MatchSetup.OnMap((ulong)(300 + m.Item2), map, TestData.Game, players) with { Start = MatchStart.Quick });
+        }).ToArray());
+    }
+
+    /// <summary>
+    /// Spelar matcherna, sparar första gången varje läge uppstår och låter den laddade gå hundra tick bredvid den som aldrig
+    /// sparades. Alla lägen ska ha uppstått i någon av matcherna. En gång i minuten går det lass mellan lagkamrater.
+    /// </summary>
+    private static void SaveWhen((string Name, Func<GameState, bool> Happens)[] wonders, int minutes, (string Name, MatchSetup Setup)[] matches)
+    {
         var seen = new ConcurrentDictionary<string, string>();
         var wrong = new ConcurrentBag<string>();
-        // De fyra första fröna räcker i dag. Ändras siffrorna i data/ så att något inte händer i dem provas fler.
-        for (int first = 20; first < 36 && seen.Count < wonders.Length && wrong.IsEmpty; first += 4) Parallel.For(first, first + 4, seed =>
+        for (int first = 0; first < matches.Length && seen.Count < wonders.Length && wrong.IsEmpty; first += 4) Parallel.ForEach(matches.Skip(first).Take(4), match =>
         {
-            var map = TestData.Map("grannarna");
-            var game = new Game(MatchSetup.OnMap((ulong)seed, map, TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)) with { Start = MatchStart.Quick });
-            var none = Array.Empty<Command>();
+            var (name, setup) = match;
+            var game = new Game(setup);
+            var loads = new Rng(setup.Seed + 1);
             var copies = new List<(string Name, Moment Moment, List<string> Said, int Until)>();
             var left = wonders.ToList();
-            for (int t = 0; t < 46 * 600 && (left.Count > 0 || copies.Count > 0); t++)
+            for (int t = 0; t < minutes * 600 && (left.Count > 0 || copies.Count > 0); t++)
             {
-                game.Tick(none);
+                var commands = new List<Command>();
+                LongMatchTests.SendLoads(game.Moment.State, commands, loads);
+                game.Tick(commands);
                 var state = game.Moment.State;
-                foreach (var (name, copy, said, until) in copies)
+                foreach (var (what, copy, said, until) in copies)
                 {
-                    Follow(copy, none, said);
-                    if (copy.State.Hash() != state.Hash()) wrong.Add($"frö {seed}, {name}: en annan match vid tick {state.TickCount}");
+                    Follow(copy, commands, said);
+                    if (copy.State.Hash() != state.Hash()) wrong.Add($"{name}, {what}: en annan match vid tick {state.TickCount}");
                     if (state.TickCount == until && !Snapshot.Write(copy, TestData.Game).AsSpan().SequenceEqual(Snapshot.Write(game.Moment, TestData.Game)))
-                        wrong.Add($"frö {seed}, {name}: något skiljer efter hundra tick: {Diff(copy, game.Moment, "", new())}");
+                        wrong.Add($"{name}, {what}: något skiljer efter hundra tick: {Diff(copy, game.Moment, "", new())}");
                 }
                 if (!wrong.IsEmpty) return;
                 copies.RemoveAll(c => c.Until == state.TickCount);
@@ -157,9 +191,9 @@ public class SaveFileTests
                 {
                     if (!left[k].Happens(state)) continue;
                     var copy = SaveFile.Read(game.Save(), TestData.Game).Moment;
-                    if (copy is null || copy.State.Hash() != state.Hash()) wrong.Add($"frö {seed}, {left[k].Name}: bilden är en annan");
+                    if (copy is null || copy.State.Hash() != state.Hash()) wrong.Add($"{name}, {left[k].Name}: bilden är en annan");
                     else copies.Add((left[k].Name, copy, new List<string>(), state.TickCount + 100));
-                    seen.TryAdd(left[k].Name, $"frö {seed}, tick {state.TickCount}");
+                    seen.TryAdd(left[k].Name, $"{name}, tick {state.TickCount}");
                     left.RemoveAt(k);
                 }
             }

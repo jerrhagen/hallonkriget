@@ -151,13 +151,14 @@ public partial class BuildingPage : Page
         }
         AddChild(header.With(close));
 
-        var meter = new Meter("gul");
+        // Bara när den visas: en nod som aldrig läggs ut blir kvar i minnet.
+        Meter? meter = null;
         if (b.Owner == Hud.Me && !b.IsTaken)
         {
             var row = Row(3);
             // Lillstugans mätare står under kön, och här står kaffet och verktygen i stället, så att alla yrken får plats under.
             bool school = b.Stage == BuildingStage.Done && b.Def.School is not null;
-            Control first = school ? InputGrid(b, InputsOf(b)) : meter;
+            Control first = school ? InputGrid(b, InputsOf(b)) : meter = new Meter("gul");
             row.With(Row(0).Fill().With(first), new Control { CustomMinimumSize = new Vector2(4, 0) });
             if (b.Stage == BuildingStage.Done && b.WorkerId < 0 && Worker(b) is { } missing) row.AddChild(TrainButton(missing));
             if (b.Stage != BuildingStage.Demolishing)
@@ -173,6 +174,7 @@ public partial class BuildingPage : Page
             var (text, color) = Status(b);
             status.Text = text;
             status.AddThemeColorOverride("font_color", color);
+            if (meter is null) return;
             var (percent, kind) = Progress(b);
             meter.Visible = percent >= 0;
             meter.SetColor(kind);

@@ -22,7 +22,7 @@ namespace Hallonkriget.Game;
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
 /// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
-/// rymmer, --dator låter datorn spela alla gårdarna, --snabbstart ger alla en färdig gård, --bara-bodarna stänger av snåret som ett sätt att vinna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
+/// rymmer, --dator låter datorn spela alla gårdarna, --lag=1,2,1,2 ger varje gård ett lag, --snabbstart ger alla en färdig gård, --bara-bodarna stänger av snåret som ett sätt att vinna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
@@ -99,7 +99,7 @@ public partial class Gard : Node2D
         var net = NetGame.TakeNext();
         if (net is null && Loaded is null && Watched is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
         var data = net?.Data ?? Loaded?.Data ?? Watched?.Data ?? Data ?? GameFiles.LoadData();
-        var local = net is not null || Watched is not null ? null : Loaded ?? Choice?.Begin(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Begin(data));
+        var local = net is not null || Watched is not null ? null : Loaded ?? Choice?.Begin(data) ?? (Args.ContainsKey("dator") || Args.ContainsKey("lag") ? FromArgs().StartPosed(data, Args.ContainsKey("dator"), Teams()) : FromArgs().Begin(data));
         _match = (IMatch?)net ?? (IMatch?)Watched ?? local!;
         Icons.Begin(BuildPage.Pictures(data, _match.State, _match.LocalPlayer));
 
@@ -226,7 +226,12 @@ public partial class Gard : Node2D
         if (_replay is null && _match.IsNetwork && !Regi.Posed) ReplayFiles.Keep(_match, _replayFile);
         // Så att de andra slipper vänta på den som har gått.
         (_match as NetMatch)?.Dispose();
+        // I en repris läggs rådgivaren aldrig ut, och då städas han inte bort med gården.
+        if (_advisor.GetParent() is null) _advisor.QueueFree();
     }
+
+    /// <summary>--lag=1,2,1,2: laget för varje gård, i startplatsernas ordning.</summary>
+    private byte[] Teams() => Args.TryGetValue("lag", out var teams) ? teams.Split(',').Select(byte.Parse).ToArray() : System.Array.Empty<byte>();
 
     private MatchChoice FromArgs() => new(
         Args.GetValueOrDefault("karta", "hemmanet"),
@@ -348,7 +353,7 @@ public partial class Gard : Node2D
     }
 
     /// <summary>Den laddade filen gick inte att spela upp.</summary>
-    public void LoadFailed() => _hud.Notify("Det gick inte att ladda.");
+    public void LoadFailed(string? why) => _hud.Notify(why is null ? "Det gick inte att ladda." : $"Det gick inte att ladda. {why}");
 
     /// <summary>--provspara: sparar, laddar och jämför kontrollsumman. Skriver resultatet.</summary>
     private void TrySaveAndLoad()
@@ -562,8 +567,8 @@ public partial class Gard : Node2D
         // Under gränssnittet: panelens material har sitt eget papper, och texten ska vara lätt att läsa.
         _paper = new CanvasLayer { Name = "Papper", Layer = 4 };
         AddChild(_paper);
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/papper.gdshader") };
-        material.SetShaderParameter("paper_texture", GD.Load<Texture2D>("res://art/ui/papper.png"));
+        var material = new ShaderMaterial { Shader = Pictures.Shader("papper") };
+        material.SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _paper.AddChild(rect);

@@ -31,7 +31,7 @@ public sealed partial class Thicket : YieldingPlant
     private static void Load()
     {
         if (_sheet is not null) return;
-        _sheet = GD.Load<Texture2D>("res://art/terrain/revor@2x.png");
+        _sheet = Pictures.Get("res://art/terrain/revor@2x.png");
         using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/terrain/revor.json"));
         foreach (var bush in doc.RootElement.EnumerateObject())
         {

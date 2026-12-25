@@ -37,12 +37,15 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
 
     /// <summary>
     /// Datorn spelar alla gårdarna, för skärmbilder och för att titta på. En sparfil utan ett enda tick är en
-    /// match som just ska börja, så uppsättningen går samma väg som en laddad match.
+    /// match som just ska börja, så uppsättningen går samma väg som en laddad match. Med lag (från 1) för varje gård går också
+    /// en lagmatch att prova utan lobbyn.
     /// </summary>
-    public LocalMatch StartWithComputer(GameData data)
+    public LocalMatch StartPosed(GameData data, bool computer, IReadOnlyList<byte> teams)
     {
         var map = GameFiles.LoadMap(Map);
-        var setup = MatchSetup.OnMap(Seed, map, data, LocalMatch.Players(map, Faction, Difficulty, Neighbours, computer: true)) with { Start = Start, Victory = Victory };
+        var players = LocalMatch.Players(map, Faction, Difficulty, Neighbours, computer);
+        for (int i = 0; i < players.Length && i < teams.Count; i++) players[i] = players[i] with { Team = teams[i] };
+        var setup = MatchSetup.OnMap(Seed, map, data, players) with { Start = Start, Victory = Victory };
         string file = Path.GetTempFileName();
         try
         {

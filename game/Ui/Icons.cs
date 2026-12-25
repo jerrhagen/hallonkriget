@@ -35,17 +35,17 @@ public static class Icons
     {
         if (Sources.TryGetValue(path, out var known)) return known;
         if (!ResourceLoader.Exists(path)) return Sources[path] = null;
-        if (IsHouse(path)) return Full(Read(path));
-        return Sources[path] = Full(Read(path));
+        var source = Read(path) is { } read ? Full(read) : null;
+        return IsHouse(path) ? source : Sources[path] = source;
     }
 
     private static bool IsHouse(string path) => path.Contains("/buildings/");
 
-    /// <summary>Det som måste hämtas på huvudtråden: bilden, och för ett hus delarna som rör sig.</summary>
-    private static (string Path, Image Image, (Image Sheet, PartSpec[] Parts)? Parts) Read(string path)
+    /// <summary>Det som måste hämtas på huvudtråden: bilden, och för ett hus delarna som rör sig. Null: se HousePictures.Look.</summary>
+    private static (string Path, Image Image, (Image Sheet, PartSpec[] Parts)? Parts)? Read(string path)
     {
         var image = IsHouse(path) ? HousePictures.Look(path) : Pictures.Get(path).GetImage();
-        return (path, image, HouseArt.PartsOn(path, image.GetWidth()));
+        return image is null ? null : (path, image, HouseArt.PartsOn(path, image.GetWidth()));
     }
 
     private static Image Full((string Path, Image Image, (Image Sheet, PartSpec[] Parts)? Parts) from)
@@ -77,7 +77,7 @@ public static class Icons
         int pixels = Mathf.RoundToInt(size * PixelScale(on));
         var read = new List<(string Path, Image Image, (Image, PartSpec[])? Parts)>();
         foreach (string path in houses)
-            if (!Scaled.ContainsKey((path, pixels)) && ResourceLoader.Exists(path)) read.Add(Read(path));
+            if (!Scaled.ContainsKey((path, pixels)) && ResourceLoader.Exists(path) && Read(path) is { } picture) read.Add(picture);
         var done = new Image[read.Count];
         Parallel.For(0, done.Length, i => done[i] = Resized(Full(read[i]), pixels));
         for (int i = 0; i < done.Length; i++)

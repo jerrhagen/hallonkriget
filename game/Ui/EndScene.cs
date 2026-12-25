@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using Hallonkriget.Game.View;
 using Hallonkriget.Game.Net;
 using Hallonkriget.Net;
 using Hallonkriget.Sim;
@@ -176,7 +177,7 @@ public partial class EndPicture : Control
     private static readonly Color Dusk = new(1, 0.94f, 0.86f);
 
     private readonly JsonDocument _json = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/ui/slutscen.json"));
-    private readonly Texture2D _back, _wall = Load("mur"), _cup = Load("kopp"), _stream = Load("strale"), _animals = Load("djur"), _thermos = Load("termos"), _sitter, _server;
+    private readonly Texture2D _back, _wall, _cup, _stream, _animals, _thermos, _sitter, _server;
     private readonly Texture2D? _folk;
     private readonly bool? _won;
 
@@ -190,7 +191,7 @@ public partial class EndPicture : Control
     private double _clock;
     private (int, int, int) _drawn = (-1, -1, -1);
 
-    private static Texture2D Load(string name) => GD.Load<Texture2D>(Icons.Symbol("slutscen_" + name));
+    private Texture2D Load(string name) => HousePictures.For(this, Icons.Symbol("slutscen_" + name));
 
     private JsonElement At(string name) => _json.RootElement.GetProperty(name);
     private static Vector2 Pair(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle());
@@ -207,6 +208,7 @@ public partial class EndPicture : Control
         _serverIsLeft = !_mineIsLeft;
         _size = Pair(At("storlek"));
         _back = Load(won == true ? "dag" : "kvall");
+        (_wall, _cup, _stream, _animals, _thermos) = (Load("mur"), Load("kopp"), Load("strale"), Load("djur"), Load("termos"));
         _light = won == true ? Colors.White : Dusk;
         _sitter = Load(Man(_mineIsLeft));
         _server = Load(Man(_serverIsLeft) + "_haller");

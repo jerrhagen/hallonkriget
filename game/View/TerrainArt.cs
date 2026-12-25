@@ -31,7 +31,7 @@ public static class TerrainArt
         using var doc = JsonDocument.Parse(FileAccess.GetFileAsBytes("res://art/terrain/terrang.json"));
         foreach (var sheet in doc.RootElement.EnumerateObject())
         {
-            var texture = GD.Load<Texture2D>($"res://art/terrain/{sheet.Name}@2x.png");
+            var texture = Pictures.Get($"res://art/terrain/{sheet.Name}@2x.png");
             var size = texture.GetSize();
             foreach (var s in sheet.Value.GetProperty("sprites").EnumerateObject())
             {

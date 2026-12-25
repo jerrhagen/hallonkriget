@@ -411,4 +411,23 @@ public class ScoutTests
         n.RunUntil(() => n.Saw(GameEventKind.BroughtHome));
         Assert.Equal((1, 9), (n.State.JarsMade(0), n.State.JarsMade(1)));
     }
+
+    /// <summary>
+    /// Ställs ett hus ut på rutan där spejaren sitter går vägen hem genom huset, som för folket. Spejaren släpptes bara fram
+    /// till öppna rutor, räknade ut samma väg igen och satt kvar i huset resten av matchen. Inspektionen hittade Sixten i ett
+    /// av grannens hus på Hallonbacken, på flykt i en kvart.
+    /// </summary>
+    [Fact]
+    public void AHouseBuiltOnTheScoutDoesNotKeepHim()
+    {
+        var n = new Neighbours();
+        n.Send(0, 36, 20);
+        n.RunUntil(() => n.Cat.State == ScoutState.Busy);
+        var at = n.Cat.Tile;
+        var house = n.House(1, "logen", at.X - 2, at.Y - 1);
+        Assert.NotEqual(0, n.State.Map.OccupantAt(at));
+        Assert.NotEqual(0, n.State.Map.OccupantAt(new TilePoint(at.X - 1, at.Y)));
+        n.RunUntil(() => n.Cat.State == ScoutState.Home);
+        Assert.Equal(1, house.Owner);
+    }
 }

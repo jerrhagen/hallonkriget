@@ -9,7 +9,7 @@ namespace Hallonkriget.Game.View;
 public partial class Rain : CanvasLayer
 {
     private readonly ColorRect _drops = new() { Name = "Droppar", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-    private readonly ShaderMaterial _material = new() { Shader = GD.Load<Shader>("res://Shaders/regn.gdshader") };
+    private readonly ShaderMaterial _material = new() { Shader = Pictures.Shader("regn") };
     private double _time;
     private Vector2 _middle, _shift;
 
