@@ -147,6 +147,19 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `nattskarra.flac` | kvall | [Nightjar short.aif](https://freesound.org/people/surrey_film/sounds/86343/) | surrey_film | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 665 kB |
 | `lov.flac` | eftermiddag (vind i löven) | [WIND CROSSING REEDS - 2](https://freesound.org/people/SamuelGremaud/sounds/411846/), 2.2–10 s | SamuelGremaud | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 894 kB |
 | `fluga.flac` | eftermiddag | [Flies_Fighting.wav](https://freesound.org/people/Department64/sounds/103048/), 2.2–7.4 s | Department64 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1434 kB |
+| `spott_1.flac` | spott 1 | [NPX Breath and Spit %22tuh%22 2.wav](https://freesound.org/people/noahpardo/sounds/352389/) | noahpardo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 165 kB |
+| `spott_2.flac` | spott 2 | [NPX Breath and Spit %22tuh%22.wav](https://freesound.org/people/noahpardo/sounds/352395/) | noahpardo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 176 kB |
+| `spott_3.flac` | spott 3 | [NPX Breath and Spit %22puh%22.wav](https://freesound.org/people/noahpardo/sounds/352391/) | noahpardo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 132 kB |
+| `handflator.flac` | spott | [Rubbing Hands Together.wav](https://freesound.org/people/bbrocer/sounds/382658/) | bbrocer | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 397 kB |
+| `tyg_1.flac` | riv 1 | [Tearing Cotton Cloth.wav](https://freesound.org/people/krnash/sounds/389805/) | krnash | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 203 kB |
+| `tyg_2.flac` | riv 2, tjuga_ur 1 | [Ripping Clothing](https://freesound.org/people/CraigSnedeker/sounds/221679/) | CraigSnedeker | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 60 kB |
+| `tyg_3.flac` | riv 3, tjuga_ur 2 | [tearing canvas.wav](https://freesound.org/people/13GPanska_Langerova_Lucie/sounds/378297/) | 13GPanska_Langerova_Lucie | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 152 kB |
+| `baktandning.flac` | baktandning | [S012_Engine_Backfire_Mono.wav](https://freesound.org/people/Pól/sounds/385935/) | Pól | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 44 kB |
+| `anga.flac` | ventil | [Ironer Steam](https://freesound.org/people/BEDEEN/sounds/425046/), 2,6–12,6 s | BEDEEN | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2606 kB |
+| `hurra_1.flac` | hurra 1 | [Group of people - Screaming Yeaaaah - Outside - 02.wav](https://freesound.org/people/Sirderf/sounds/332316/) | Sirderf | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 181 kB |
+| `hurra_2.flac` | hurra 2 | [Woo 1 just guys.wav](https://freesound.org/people/jayfrosting/sounds/333418/), 0–0,56 s | jayfrosting | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 97 kB |
+| `hurra_3.flac` | hurra 3 | [Group of people - Screaming Aribaaaa - Outside - 02.wav](https://freesound.org/people/Sirderf/sounds/332310/) | Sirderf | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 159 kB |
+| `hurra_ensam.flac` | hurra_ensam | [US Military Soldier Shouting "Whoo!"](https://freesound.org/people/qubodup/sounds/161340/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
 
 ## Ljud ur Wikimedia Commons
 
@@ -212,6 +225,20 @@ for modular composition of turn-taking conversations*, I3DA 2025. Visslingarna �
 | `rost/vissling_3.flac` | rösterna | [whistle_recordings/s26_trial16_D6_F6sharp_F6_A6_F6sharp.wav](https://zenodo.org/records/5001716), 6,7–9,9 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2155 kB |
 | `rost/vissling_4.flac` | rösterna | [whistle_recordings/s16_trial32_E6_C6sharp_D6_A5sharp_C6.wav](https://zenodo.org/records/5001716), 5,4–8,7 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2155 kB |
 | `rost/vissling_5.flac` | rösterna | [whistle_recordings/s12_trial22_E6_G6sharp_F6_C6sharp_A5sharp.wav](https://zenodo.org/records/5001716), 6–9,6 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2163 kB |
+| `rost/oj_61_1.flac` | rösterna | [The Montreal Affective Voices, 61_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 45 kB |
+| `rost/oj_61_2.flac` | rösterna | [The Montreal Affective Voices, 61_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 51 kB |
+| `rost/oj_42_1.flac` | rösterna | [The Montreal Affective Voices, 42_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 52 kB |
+| `rost/oj_42_2.flac` | rösterna | [The Montreal Affective Voices, 42_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 52 kB |
+| `rost/oj_55_1.flac` | rösterna | [The Montreal Affective Voices, 55_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 23 kB |
+| `rost/oj_55_2.flac` | rösterna | [The Montreal Affective Voices, 55_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 50 kB |
+| `rost/oj_6_1.flac` | rösterna | [The Montreal Affective Voices, 6_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 23 kB |
+| `rost/oj_6_2.flac` | rösterna | [The Montreal Affective Voices, 6_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 66 kB |
+| `rost/oj_59_1.flac` | rösterna | [The Montreal Affective Voices, 59_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 51 kB |
+| `rost/oj_59_2.flac` | rösterna | [The Montreal Affective Voices, 59_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 62 kB |
+| `rost/oj_53_1.flac` | rösterna | [The Montreal Affective Voices, 53_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 34 kB |
+| `rost/oj_53_2.flac` | rösterna | [The Montreal Affective Voices, 53_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 117 kB |
+| `rost/oj_58_1.flac` | rösterna | [The Montreal Affective Voices, 58_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 29 kB |
+| `rost/oj_58_2.flac` | rösterna | [The Montreal Affective Voices, 58_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 51 kB |
 
 ## Instrumenten
 

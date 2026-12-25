@@ -1188,10 +1188,10 @@ def konster(m) -> dict[str, Rorelse]:
     ny("rafsslag_volt", volt, VOLT_N, VOLT_TAR, RAFSA, efter=_volt_efter, tecken=((10, "landar"),))
     ny("rafsslag_majstang", majstang, STANG_N, STANG_TAR, RAFSA, efter=_majstang_efter, varv=STANG_VARV, sist=("huvud", "hatt"), stang=STANG_R * (1 if m.namn == "pyssling" else 1.28))
     ny("rafsslag_yr", YR, EFTER, 6, RAFSA, varv=YR_VARV)
-    ny("rafsslag_mossa", mossan, EFTER, 6, RAFSA, efter=_mossan_efter, sist=("hatt",))
+    ny("rafsslag_mossa", mossan, EFTER, 6, RAFSA, efter=_mossan_efter, sist=("hatt",), tecken=((9, "mossan_ner"), (16, "mossan_damm"), (17, "mossan_damm")))
     if m.typ in ("pojke", "manniska"):
         ny("rafsslag_klamma", klamma, EFTER, 6, RAFSA)
-    ny("rafsslag_trampa", trampa, EFTER, 6, RAFSA, efter=_trampa_efter, tecken=((11, "nasan"),))
+    ny("rafsslag_trampa", trampa, EFTER, 6, RAFSA, efter=_trampa_efter, tecken=((11, "nasan"), (12, "oj"), (15, "faller")))
 
     ny("stota_locket", KNUFFEN, 13, 5, TJUGA)
     ny("stota_trumma", _trumma(), 18, 11, TJUGA, tecken=((3, "lock"), (6, "lock")))
@@ -1214,20 +1214,21 @@ def konster(m) -> dict[str, Rorelse]:
     for vapen, hor, rita, kw, stanna in (("slang", slang, sikta, SPAND, 1.0), ("klyka", klyk, klyka, KLYKAN, 0.88)):
         ny(f"skjut_{vapen}_kna", pa_kna(rita, 14, 8), 14, 8, hor, **kw)
         ny(f"skjut_{vapen}_titt", tittar(rita, 14, 22, stanna), 22, 8, hor, sist=ARMEN, **kw)
-    ny("skjut_slang_aj", smiskad(sikta, 14, 22), 22, 8, slang, sist=ARMEN, **SPAND)
+    ny("skjut_slang_aj", smiskad(sikta, 14, 22), 22, 8, slang, sist=ARMEN, tecken=((9, "oj"),), **SPAND)
     ny("skjut_klyka_andan", pa_andan(klyka, 14, 22), 22, 8, klyk, tecken=((10, "sitter"),), **KLYKAN)
     ny("skjut_bossa_blas", blaser(bosskott, 16, 22), 22, 8, boss, tecken=((15, "blas"),))
     ny("skjut_bossa_hatt", hatt_i_ogonen(bosskott, 16, 21), 21, 8, boss)
 
     for namn, lock, hor in (("", False, RAFSA), ("_lock", True, TJUGA)):
         rita, n = seger_lyft(lock)
-        ny(f"seger_lyft{namn}", rita, n, -1, hor, humor="")
-    ny("seger_snurr", seger_snurr, 30, -1, RAFSA, humor="", tecken=((25, "duns"),))
-    ny("seger_tappar", seger_tappar, TAPPAR_N, -1, RAFSA, efter=_tappar_efter, humor="ledsen", tecken=((18, "tan"),))
+        ny(f"seger_lyft{namn}", rita, n, -1, hor, humor="", tecken=((6, "hurra"),))
+    ny("seger_snurr", seger_snurr, 30, -1, RAFSA, humor="", tecken=((13, "hurra"), (25, "duns")))
+    ny("seger_tappar", seger_tappar, TAPPAR_N, -1, RAFSA, efter=_tappar_efter, humor="ledsen", tecken=((18, "tan"), (19, "oj"), (21, "faller")))
     ny("seger_trumma_lock", seger_trumma, 28, -1, TJUGA, humor="", tecken=tuple((round(s), "lock") for s in TRUM))
     # Mössan i vädret går också för den som stod bredvid och såg på
     for hall, hor in (("vapen", RAFSA), ("hand", slang), ("gevar", klyk), ("fri", ()), ("axel", ())):
-        ny(f"seger_mossa_{hall}", over_gang(seger_mossa, _vilan(hall)), 34, -1, hor, humor="", efter=_seger_mossa_efter, sist=("hatt",))
+        ny(f"seger_mossa_{hall}", over_gang(seger_mossa, _vilan(hall)), 34, -1, hor, humor="", efter=_seger_mossa_efter, sist=("hatt",),
+           tecken=((8, "hurra"), (9, "mossan_svep"), (14, "mossan_svep"), (19, "mossan_svep"), (26, "mossan_pa")))
     return ut
 
 

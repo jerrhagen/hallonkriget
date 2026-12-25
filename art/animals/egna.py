@@ -328,7 +328,7 @@ def _gassen(rigg) -> None:
         for b, k in (("vinge", 1), ("vinge2", -1)):
             p.lagg(b, k * ((26 + 40 * r) * h + 88 * ner))
 
-    _ny(rigg, "gas", "sla_drar", 22, drar_sida, drar_rakt, tecken=((16, "duns"),))
+    _ny(rigg, "gas", "sla_drar", 22, drar_sida, drar_rakt, tecken=((15, "river"), (16, "duns")))
 
 
 def djuren(rigg) -> None:
