@@ -17,7 +17,7 @@ public partial class ChainDog : Node2D
     private readonly Vector2 _post, _seat;
     private bool _bite;
 
-    /// <summary>post är kedjans fäste på kojan och seat var hunden sitter, båda räknat från husets nod.</summary>
+    /// <summary>post är ringen där bildens kedja slutar och seat var hunden sitter, båda räknat från husets nod.</summary>
     public ChainDog(string figure, Vector2 post, Vector2 seat)
     {
         (_post, _seat) = (post, seat);
@@ -51,7 +51,7 @@ public partial class ChainDog : Node2D
         float step = Mathf.Min(Position.DistanceTo(goal), (Prey is null ? Trot : Run) * seconds);
         if (step > 0.4f)
         {
-            _doll.Face(new Vector2(goal.X - Position.X, 0));
+            _doll.Face(goal - Position);
             _doll.Walk();
             Position = Position.MoveToward(goal, step);
         }
@@ -65,6 +65,8 @@ public partial class ChainDog : Node2D
         else
         {
             _bite = false;
+            // Hemma sitter den med sidan till, vart den än kom ifrån
+            _doll.Face(new Vector2(Heading, 0));
             _doll.Play("sitta");
         }
         _doll.Advance(seconds, step / _doll.Scale.X * 0.7f);
@@ -74,13 +76,13 @@ public partial class ChainDog : Node2D
     public override void _Draw()
     {
         // Kedjan hänger ner i gräset när hunden är nära och spänns när den rusar.
-        Vector2 a = _post - Position, b = new(_doll.Mirrored ? -9 : 9, -19);
-        float slack = Mathf.Clamp(1 - a.DistanceTo(b) / Chain, 0.03f, 1);
+        Vector2 a = _post - Position, b = _doll.Straight ? new(0, -22) : new(Heading * 9, -19);
+        float slack = Mathf.Clamp(1 - a.DistanceTo(b) / Chain, 0.03f, 1), loose = Mathf.Min(1, 0.25f + a.DistanceTo(b) * 0.012f);
         var line = new Vector2[21];
         for (int i = 0; i < line.Length; i++)
         {
             float t = i / 20f;
-            line[i] = a.Lerp(b, t) + new Vector2(Mathf.Sin(t * 9) * 5 * slack, 4 * t * (1 - t) * 26 * Mathf.Min(1, slack * 1.6f));
+            line[i] = a.Lerp(b, t) + new Vector2(Mathf.Sin(t * 9) * 5 * slack, 4 * t * (1 - t) * 26 * Mathf.Min(1, slack * 1.6f)) * loose;
         }
         DrawPolyline(line, Ink, 2.7f, true);
         for (int i = 0; i + 1 < line.Length; i++) DrawLine(line[i].Lerp(line[i + 1], 0.12f), line[i].Lerp(line[i + 1], 0.88f), Iron, 1.3f, true);

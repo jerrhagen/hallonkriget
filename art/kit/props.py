@@ -93,7 +93,11 @@ def krafs(c: Sheet) -> None:
     r = c.annan("krafs")
     if not r or not c.houses:
         return
-    h = max(c.houses, key=lambda q: q.w)
+    # Ett loft som skjuter ut är bredare än huset under, men vid dess fot kan ingenting stå
+    h = max((q for q in c.houses if not q.uppe(c.houses)), key=lambda q: q.w)
+    # Står huset på pelare eller fötter är marken där de slutar
+    golv = max([p[1] for b in c.bitar if h in b.hus and b.fast for f in b.sten for p in f[:2]], default=h.y)
+    golv = golv if golv > h.y + 10 else h.y
     dorrar = [h.front().at(o.u, 0)[0] for o in h.openings if o.wall == "front" and type(o).__name__ in ("Door", "Gate")]
     bredd = [o.w for o in h.openings if o.wall == "front" and type(o).__name__ in ("Door", "Gate")]
     platser = [h.x + 4 + i * 11 for i in range(int(h.w / 11))]
@@ -102,12 +106,16 @@ def krafs(c: Sheet) -> None:
     r.shuffle(val)
     kvar = 2 if c.tiles[0] > 1 else 1
     for x in platser:
-        y = h.y + r.uniform(5, 9)
+        y = golv + r.uniform(5, 9)
         if any(abs(x - d) < b * 0.75 + 12 for d, b in zip(dorrar, bredd)) or abs(x - c.door_x) < 24:
             continue
         if any(abs(x - a) < 19 and abs(y - b) < 26 for a, b in c.ground_props):
             continue
-        globals()[val.pop()](c, x, y, s=0.85)
+        vad, fore = val.pop(), len(c.bitar)
+        globals()[vad](c, x, y, s=0.85)
+        for b in c.bitar[fore:]:
+            b.krafs = True
+        c.krafs.append((vad, x, y))
         kvar -= 1
         if not kvar:
             return

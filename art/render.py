@@ -42,12 +42,14 @@ from kit import bitar, liv  # noqa: E402
 ASSETS = [
     *(("buildings", f"buildings.{p.stem}") for p in sorted((ART / "buildings").glob("*.py")) if p.stem != "__init__"),
     ("people", "people.folk"),
+    ("people", "people.attariktningar"),
     ("animals", "animals.djur"),
     ("terrain", "terrain.ang"),
     ("terrain", "terrain.ang_ton"),
     ("terrain", "terrain.stig_prov"),
     ("terrain", "terrain.terrang"),
     ("terrain", "terrain.revor"),
+    ("terrain", "terrain.hjulspar"),
     ("terrain", "terrain.stigar"),
     ("ui", "ui.papper"),
     ("ui", "ui.radgivare"),
@@ -60,6 +62,7 @@ ASSETS = [
     ("vilt", "vilt.vilt"),
     ("gomt", "gomt.figurer"),
     ("gomt", "gomt.bilder"),
+    ("gomt", "gomt.mejeribil"),
     ("ui", "ui.symboler"),
     ("ui", "ui.pekare"),
     ("ui", "ui.material"),
@@ -154,13 +157,11 @@ def _job(job) -> Image.Image:
             img.paste(_tidkarta(karta).crop((x0, y0, x0 + w, y0 + h)), (x, y))
         img.save(out, optimize=True)
         return img
-    if isinstance(svg, bitar.Atlas):
+    if isinstance(svg, (bitar.Atlas, liv.Ark)):
         img = svg.rita(zoom)
         img.save(out, optimize=True)
         _mipmaps(out)
         return img
-    if isinstance(svg, liv.Ark):
-        svg = svg.svg
     img = render(svg, zoom)
     if out is not None:
         img.save(out, optimize=True)

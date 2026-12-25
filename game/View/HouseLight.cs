@@ -74,7 +74,7 @@ public sealed class HouseLight
         foreach (var p in art.Parts)
             if (p.Name == "lykta") return new HouseArt.OnBit(p.Pivot, p.Bit);
         foreach (var p in art.Parts)
-            if (p.IsDoor) return new HouseArt.OnBit(p.Pivot + new Vector2(p.Width + Mathf.Sign(p.Width) * 11, -58), p.Bit);
+            if (p.IsDoor) return new HouseArt.OnBit(art.Hook ?? p.Pivot + new Vector2(p.Width + Mathf.Sign(p.Width) * 11, -58), p.Bit);
         if (art.Shapes.Length == 0) return null;
         var s = art.Shapes[0];
         return new HouseArt.OnBit(new Vector2(s.Right.X - 9, Mathf.Max(s.EaveRight.Y + 12, s.Right.Y - 62)), s.Bit);

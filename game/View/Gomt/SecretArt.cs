@@ -4,46 +4,52 @@ using Godot;
 
 namespace Hallonkriget.Game.View;
 
-/// <summary>Bilderna i art/gomt/bilder.py. Samma format som effekternas atlas. Figurerna i art/gomt/figurer.py är klippdockor.</summary>
+/// <summary>
+/// Bilderna i art/gomt/bilder.py, och mejeribilen från alla håll i art/gomt/mejeribil.py. Samma format som effekternas atlas.
+/// Figurerna i art/gomt/figurer.py är klippdockor.
+/// </summary>
 public static class SecretArt
 {
-    private static readonly Dictionary<string, EffectSprite> Sprites = new();
-    private static Texture2D? _texture;
+    /// <summary>Arken i game/art/gomt, i den ordning de letas igenom. Bilens läses först när en karta har en landsväg att köra på.</summary>
+    private static readonly string[] Sheets = { "gomt", "mejeribil" };
 
-    private static Texture2D Texture
+    private static readonly Dictionary<string, (Texture2D Texture, EffectSprite Sprite)> Sprites = new();
+    private static int _read;
+
+    private static (Texture2D Texture, EffectSprite Sprite) Find(string name)
     {
-        get
+        while (!Sprites.ContainsKey(name) && _read < Sheets.Length)
         {
-            if (_texture is not null) return _texture;
-            _texture = Pictures.Get("res://art/gomt/gomt@2x.png");
-            using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/gomt/gomt.json"));
+            string file = $"res://art/gomt/{Sheets[_read++]}";
+            var texture = Pictures.Get(file + "@2x.png");
+            using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(file + ".json"));
             foreach (var e in doc.RootElement.EnumerateObject())
             {
                 var v = e.Value;
                 var size = new Vector2(v[2].GetSingle(), v[3].GetSingle());
                 float scale = v[6].GetSingle() / 2;
-                Sprites[e.Name] = new EffectSprite(new Rect2(v[0].GetSingle(), v[1].GetSingle(), size), new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) * scale, size * scale));
+                Sprites[e.Name] = (texture, new EffectSprite(new Rect2(v[0].GetSingle(), v[1].GetSingle(), size), new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) * scale, size * scale)));
             }
-            return _texture;
         }
-    }
-
-    public static EffectSprite Get(string name)
-    {
-        _ = Texture;
         return Sprites[name];
     }
 
-    public static void Draw(CanvasItem on, string name, Color? tone = null) => on.DrawTextureRectRegion(Texture, Get(name).Target, Get(name).Region, tone ?? Colors.White);
+    public static EffectSprite Get(string name) => Find(name).Sprite;
+
+    public static void Draw(CanvasItem on, string name, Color? tone = null)
+    {
+        var (texture, s) = Find(name);
+        on.DrawTextureRectRegion(texture, s.Target, s.Region, tone ?? Colors.White);
+    }
 
     /// <summary>Bara det som är ovanför linjen y = 0, för det som sticker upp ur vattnet. depth är hur långt ner det har sjunkit.</summary>
     public static void DrawAboveWater(CanvasItem on, string name, float depth)
     {
-        var s = Get(name);
+        var (texture, s) = Find(name);
         float shown = Mathf.Min(s.Target.Size.Y, -s.Target.Position.Y - depth);
         if (shown <= 0.5f) return;
         float part = shown / s.Target.Size.Y;
-        on.DrawTextureRectRegion(Texture, new Rect2(s.Target.Position + new Vector2(0, depth), new Vector2(s.Target.Size.X, shown)), new Rect2(s.Region.Position, new Vector2(s.Region.Size.X, s.Region.Size.Y * part)));
+        on.DrawTextureRectRegion(texture, new Rect2(s.Target.Position + new Vector2(0, depth), new Vector2(s.Target.Size.X, shown)), new Rect2(s.Region.Position, new Vector2(s.Region.Size.X, s.Region.Size.Y * part)));
     }
 
     /// <summary>
@@ -51,8 +57,8 @@ public static class SecretArt
     /// </summary>
     public static void DrawCloth(CanvasItem on, string name, Transform2D at, float time, float strength, int home, int strips = 22)
     {
-        var s = Get(name);
-        var sheet = Texture.GetSize();
+        var (texture, s) = Find(name);
+        var sheet = texture.GetSize();
         // Punkten t (0 till 1) längs tyget: hur mycket den har lyfts av vinden, och ljuset i vecket.
         (float Lift, Color Tone) At(float t)
         {
@@ -77,17 +83,17 @@ public static class SecretArt
             (indices[k], indices[k + 1], indices[k + 2], indices[k + 3], indices[k + 4], indices[k + 5]) = (i, i + 1, n + i + 1, i, n + i + 1, n + i);
         }
         on.DrawSetTransformMatrix(Transform2D.Identity);
-        RenderingServer.CanvasItemAddTriangleArray(on.GetCanvasItem(), indices, points, colors, uvs, null, null, Texture.GetRid());
+        RenderingServer.CanvasItemAddTriangleArray(on.GetCanvasItem(), indices, points, colors, uvs, null, null, texture.GetRid());
     }
 
     /// <summary>Bilden som en egen nod, med origo i fästet.</summary>
     public static Sprite2D Node(string name)
     {
-        var s = Get(name);
+        var (texture, s) = Find(name);
         float scale = s.Target.Size.X / s.Region.Size.X;
         return new Sprite2D
         {
-            Texture = Texture, RegionEnabled = true, RegionRect = s.Region, Centered = false, Scale = Vector2.One * scale, Offset = s.Target.Position / scale, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+            Texture = texture, RegionEnabled = true, RegionRect = s.Region, Centered = false, Scale = Vector2.One * scale, Offset = s.Target.Position / scale, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
         };
     }
 }

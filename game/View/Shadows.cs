@@ -73,7 +73,7 @@ public sealed class Shadows
             var figure = doll.Figure;
             float size = doll.Scale.Y, height = figure.Height * size;
             bool upright = figure.IsPerson;
-            _people.Add(at, Vector2.One, new Color(upright ? height * 0.5f : figure.ShadowWidth * size * 1.25f, height, upright ? 1 : 2, doll.StepPhase));
+            _people.Add(at, Vector2.One, new Color(upright ? height * 0.5f : doll.Breadth * size * 1.25f, height, upright ? 1 : 2, doll.StepPhase));
         }
         _people.End();
         _lamps.Begin();

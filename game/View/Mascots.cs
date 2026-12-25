@@ -75,7 +75,7 @@ public sealed partial class Mascots
         public int AskedHouse = -1, AskedAt;
     }
 
-    /// <summary>För skärmbilder: början på nyckeln till det de helst gör (trapp, ved, hons, bord, runda, dorr, grans, spanar, foljer).</summary>
+    /// <summary>För skärmbilder: början på nyckeln till det de helst gör (trapp, ved, hons, bord, runda, dorr, grans, spanar, foljer), eller varv, som de bara gör här.</summary>
     public string? Wish { get; set; }
 
     /// <summary>Huset som rådgivaren hos spelaren vid den här datorn talar om, och om det är en varning.</summary>
@@ -394,6 +394,12 @@ public sealed partial class Mascots
         if (home is null) Post();
         else if (pet.IsCat) CatDay(home);
         else DogDay(home);
+        if (Wish == "varv" && home is not null)
+        {
+            // Börjar på trappan och går därifrån med en gång.
+            if (!_placed) return (k.Life = Steps(home, "Ska gå ett varv."), k.LifeEnds = turn).Item1;
+            Around(home);
+        }
         if (Wish is { } wish && choices.Any(c => c.Post.Key.StartsWith(wish))) choices.RemoveAll(c => !c.Post.Key.StartsWith(wish));
         // Inte samma sak två gånger i rad, om det finns något annat.
         if (choices.Count > 1 && k.Life is { } last) choices.RemoveAll(c => Kind(c.Post) == Kind(last));
@@ -415,6 +421,15 @@ public sealed partial class Mascots
         void Add(float weight, MascotPost? post)
         {
             if (post is not null) choices.Add((weight, post));
+        }
+
+        // Bara för prov och film: ett varv runt huset, så att man ser hen från alla håll.
+        void Around(Building home)
+        {
+            var (at, w, h) = (home.Origin, home.Def.Width, home.Def.Height);
+            var corners = new[] { new TilePoint(at.X - 2, at.Y + h + 1), new(at.X - 2, at.Y - 2), new(at.X + w + 1, at.Y - 2), new(at.X + w + 1, at.Y + h + 1) };
+            var round = corners.Select(c => NearestFree(_map, c, 2)).OfType<TilePoint>().ToArray();
+            if (round.Length > 1) Add(1, Steps(home, "Har gått ett varv.") with { Key = "varv", Round = round, Going = "Går ett varv runt gården." });
         }
 
         void CatDay(Building home)

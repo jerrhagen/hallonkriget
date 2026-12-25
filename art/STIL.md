@@ -120,8 +120,18 @@ with c.hus("bord", fot=ben, lutar=True): ...  # byggs som ett hus men har ingen 
 ```
 
 - `python art/bitprov.py kvarnen` visar bitarna i var sin färg. Titta på den när du har ritat ett hus: det som hör till väggen (en stege, en hylla, en skylt) ska ha husets färg, annars blir det kvar på marken när huset står högre.
-- Rita inte en trappa som slutar i luften, och ingen egen hög sockel: foten och högst två trappstenar vid dörren läggs dit av spelet där de behövs.
+- Rita inte en trappa som slutar i luften, och ingen egen hög sockel: foten och trappstenarna vid dörren läggs dit av spelet där de behövs. Ett öppet skjul (`Gate(leaves=0)`) får ingen trappa: det står med öppningen i marknivå. En port man kör in genom gör detsamma med `infart=True`.
 - I spelet, i den brantaste backen: `Vyprov --backe=kvarnen` (`CLAUDE.md`).
+
+### Vad som ligger framför vad
+
+Ordningen du ritar i är ordningen i spelet. Varje drag får ett nummer när det läggs på (`Drag` i `art/kit/bitar.py`), och bitarna och de rörliga delarna behåller den ordningen. Det som ritas efter en dörr ligger framför dörren, också när den svänger ut.
+
+- **En öppen dörr** ligger framför väggen och fönstren bredvid, men bakom takfoten, farstutaket och markisen. Rita taket efter väggen, så blir det så av sig självt.
+- **Portblad som står öppna** (`Gate` med `leaves`) läggs på sist på väggen (`c.sist()`), efter alla fönster.
+- **Lappen.** Det som är målat framför en rörlig del, i samma bit, räknas ut av `art/kit/framfor.py`: delen förs genom hela sin rörelse, och det som då skymmer den blir en liten bild bredvid delen i `_delar.png` (`lapp` i `husmatt.json`). Är det en annan bit står dess nummer i `bakom`. Spelet gömmer delen där (`game/Shaders/bakom.gdshaderinc`). Golvet i en farstu räknas aldrig som framför.
+- **`python3 art/ordning.py`** säger till när något ligger fel: drag i fel ordning, ett fönster på ett portblad, en sak i luften eller ett ark som inte är omritat. Kör den när ett hus har ändrats. `--ark ut.png` visar varje del som har något framför sig.
+- **`python3 tools/husark.py`** fotar alla hus i spelet, med dörren stängd, på glänt och öppen, medan någon går in, om natten, taget och under bygget.
 
 ## Det som rör sig
 
@@ -239,6 +249,18 @@ Torpets folk bor under golvtiljorna och klär sig i det som ramlat ner. De är n
 - Skuggan är en tunn lavering med snedstreck ovanpå. Inga mjuka toningar. Barn, kvinnor och pysslingar får ingen streckning i ansiktet: den läses som skäggstubb.
 - Färgen glider mot skuggan, så att en ljus kant blir kvar mot ljuset. I lederna går färgen ända ut, annars syns skarvarna.
 - Hår, skägg och ull ritas med `lurv`, som gör kanten tofsig.
+
+## Djur och fordon från alla håll
+
+Det som går på kartan syns från sidan, framifrån och bakifrån. En vy framifrån är inte sidovyn hoptryckt. Ett ekipage på hjul syns dessutom i åtta vinklar däremellan.
+
+- **Rita det som syns därifrån:** framifrån huvudet och bringan, bakifrån bakdelen och svansen. Kroppen är smal, ungefär en tredjedel av längden från sidan, och figuren är lika hög i alla vyer.
+- **Djupet ligger i höjdled.** Kartan ses snett uppifrån, så det som är längre bort står några enheter högre upp: bakbenen framifrån, frambenen bakifrån. De är också lite mörkare.
+- **Ben som kommer mot en** flyttar sig ner och blir längre, inte åt sidan. Ett steg syns som att foten går upp och ner.
+- **Personligheten är densamma.** Sixten har svansen rakt upp från alla håll. Majors bakdel går åt sidorna, och det syns bäst bakifrån.
+- **Ett ekipage är en modell** (`art/animals/modell.py`): ge varje del en plats framåt, åt sidan och uppåt, och låt samma kod rita alla vinklarna. Marken lutar 0,42, så ett steg bort från oss är knappt hälften så långt i bild som ett steg åt sidan. Plåt som buktar ritas med `bage`, hjulen med `hjulben`, och ordningen räknas ut av hur nära oss delen är (`ordna`). Bilden från sidan är ritad för hand, och den första vinkeln, tio grader, ska vara så lik den att bytet inte syns. Titta på hela varvet med `python3 art/animals/vyark.py traktorn --varv --ror=ga,sla`.
+- **Den som sitter på eller kör** hör till ekipaget och har samma vy. Armar som pekar mot en förkortas; annars ser de ut att stå rakt ut.
+- **Bara från sidan** är det som är för litet eller för snabbt för att hinna synas (haren, kråkan, svalan, grodan), och det som har sin form från sidan: sittandet, sömnen, hönans hugg och hundens skall.
 
 ## Den lilla skalan
 

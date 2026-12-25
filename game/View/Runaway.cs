@@ -28,6 +28,16 @@ public partial class Runaway : Node2D
         _doll.Walk();
     }
 
+    /// <summary>Det på hjul står kvar som det stod: lutat efter backen och vänt åt samma håll.</summary>
+    public Klippdocka Stands
+    {
+        init
+        {
+            _doll.Transform = value.Transform;
+            _doll.FaceLike(value);
+        }
+    }
+
     /// <summary>Svarar false när den är borta.</summary>
     public bool Advance(float seconds)
     {

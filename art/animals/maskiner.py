@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 
+from animals import snett
 from people.docka import Figur, Pose, Rorelse, Skelett
 from people.dockstil import Duk, ljusare, oval, randigt, tvarrandigt
 from people.rorelser import nyckla
@@ -192,3 +193,5 @@ def _traktor(rigg) -> None:
 def samla(rigg) -> None:
     _katapult(rigg)
     _traktor(rigg)
+    snett.traktor(rigg)
+    snett.katapult(rigg)

@@ -368,22 +368,6 @@ def _trampat(c, cx, cy, rx, ry, i) -> None:
         stroke(c, [(x - 4, y), (x + 5, y + r.uniform(-2, 2))], 0.9, "#4a4a2c", 0.36, amp=0.4)
 
 
-def _dack(c, x0, x1, y, w, klackar) -> None:
-    """Ett stycke hjulspår, 32 långt med lite till för skarven: nedtryckt jord med märken efter däcket."""
-    r = c.rng
-    group_wash(c, [([(x0, y - w), (x1, y - w), (x1, y + w), (x0, y + w)], "#7b6440", 0.62)], wet=1.1, grain=1.2, amp=0.5)
-    if klackar:
-        for k in range(5):
-            x = x0 + 3 + k * 6.4
-            c.ink([(x, y - w + 0.6), (x + 2.6, y), (x, y + w - 0.6)], width=1.3, opacity=0.42, amp=0.25)
-    else:
-        for s in (-1, 1):
-            c.ink([(x0 + 1, y + s * w * 0.8), (x1 - 1, y + s * w * 0.8)], width=0.7, opacity=0.34, amp=0.4)
-    for _ in range(4):
-        x = r.uniform(x0 + 3, x1 - 5)
-        stroke(c, [(x, y + r.choice([-1, 1]) * (w + 0.8)), (x + r.uniform(3, 6), y + r.choice([-1, 1]) * (w + 1.6))], 0.8, r.choice(["#a7a65a", "#6f7b3f"]), 0.6, amp=0.2)
-
-
 def sheet() -> Sheet:
     s = Sheet()
     for i, (rx, ry) in enumerate([(58, 24), (42, 19), (72, 31), (34, 14), (52, 27)]):
@@ -427,14 +411,8 @@ def sheet() -> Sheet:
     for i, (w, h) in enumerate([(62, 38), (48, 30)]):
         c = s.new(f"myrstack_{i}", w + 34, h + 26, (w / 2 + 15, h + 14), seed=9405 + i)
         _myrstack(c, w / 2 + 15, h + 14, w, h)
-    # Spåren efter det som har hänt (game/View/Traces.cs)
+    # Gräset där någon har slagits (game/View/Traces.cs). Hjulspåren ritas av hjulspar.py.
     for i, (rx, ry) in enumerate([(66, 40), (60, 44), (70, 37), (62, 41)]):
         c = s.new(f"trampat_{i}", rx * 2 + 26, ry * 2 + 24, (rx + 13, ry + 12), seed=9420 + i)
         _trampat(c, rx + 13, ry + 12, rx, ry, i)
-    for i in range(3):
-        c = s.new(f"dack_{i}", 40, 18, (20, 9), seed=9430 + i)
-        _dack(c, 3, 37, 9, 3.6, True)
-    for i in range(3):
-        c = s.new(f"dack_smal_{i}", 40, 14, (20, 7), seed=9435 + i)
-        _dack(c, 3, 37, 7, 2.2, False)
     return s

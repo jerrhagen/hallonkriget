@@ -21,7 +21,6 @@ def _bay(c, s, u0, u1, v0, v1):
         c.fill([(t[0] - 5, t[1] + 14), (t[0] + 5, t[1] + 14), (t[0] + 4, t[1] + 24), (t[0] - 4, t[1] + 24)], "halmgult", width=1.0)
     g.tractor(c, x + 6, y, s=0.98)
     c.kalla("svets", (x - 48, y - 34))
-    c.kalla("avgas", (x - 20, y - 92))
 
 
 def draw(faction: str = "storgarden", frame: bool = False):
@@ -55,6 +54,9 @@ def draw(faction: str = "storgarden", frame: bool = False):
     with c.skede(liv.SKORSTEN, 0.6):
         g.stovepipe(c, px, py + 5, h=22, r=9, color="#a9b0ac")
         c.fill([(px - 15, py - 17), (px, py - 29), (px + 15, py - 17), (px + 9, py - 14.5), (px - 9, py - 14.5)], "#8d9795", width=1.3)
+    # Traktorns avgaser går upp genom huven och inte genom gaveln
+    with c.pa(front):
+        c.kalla("avgas", (px, py - 27))
     # Gården: framhjulet, järnet och bensinfaten
     g.tractor_wheel(c, 98, b - 26, s=1.3)
     g.ingots(c, 46, b - 30, n=3, s=1.05)

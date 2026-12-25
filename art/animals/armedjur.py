@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import math
 
+from animals import snett
+from animals.vyer import haller
 from people.docka import Figur, Pose, Rorelse, Skelett
 from people.dockstil import Duk, ljusare, lurv, morkare, oval, prickigt, randigt, tvarrandigt
 from people.rorelser import nyckla
@@ -59,7 +61,9 @@ def _blomma(c: Duk, x, y, farg, r=2.6, mitt="#e6bf45"):
 
 def rosa(rigg) -> None:
     """Kon Rosa: trasmatta till sadel, midsommarkrans om hornen, och en pyssling med en hötapp på ett metspö."""
-    ko, sk = rigg.figurer["ko"], rigg.skelett["ko"]
+    from animals import boskap
+    from animals.djur import pa_sig
+    ko = rigg.figurer["ko"]
     fot = [("ben1u", 39, 0), ("ben2u", 29, 0), ("ben3u", -45, 0), ("ben4u", -54, 0)]
 
     def matta(c: Duk):
@@ -105,13 +109,10 @@ def rosa(rigg) -> None:
         p.vrid("svans", 14 * math.sin(TAU * t * 2))
         _mark(p, fot)
 
-    rigg.rorelser["ko"] |= {"stanga": Rorelse(stanga, 12, om=False, slag=6), "vagra": Rorelse(vagra, 28, fart=8)}
-    d = dict(ko.delar["sida"])
-    for k, r in (("tacke", matta), ("krans", krans)):
-        piv = sk.matt[k]
-        d[k] = (rigg.del_(f"rosa_{k}", r, 60), 1, -piv[0], -piv[1])
-    rigg.figurer["rosa"] = Figur("rosa", "ko", {"sida": d}, "", "vila", "stanga", 165, [
-        {"plats": "barn1", "ben": "sits", "figur": "t_kodrivare", "x": 0, "y": 0, "rorelser": {"*": "rida_locka"}}], skugga=150)
+    rigg.rorelser["ko"] |= {"stanga": Rorelse(haller(stanga, boskap.stangar), 12, om=False, slag=6), "vagra": Rorelse(haller(vagra, boskap.vagrar), 28, fart=8)}
+    d = pa_sig(ko, {"sida": {"tacke": matta, "krans": krans}, "fram": boskap.rosas("fram", _blomma), "bak": boskap.rosas("bak", _blomma)}, "rosa")
+    rigg.figurer["rosa"] = Figur("rosa", "ko", d, "", "vila", "stanga", 165, [
+        {"plats": "barn1", "ben": "sits", "figur": "t_kodrivare", "x": 0, "y": 0, "rorelser": {"*": "rida_locka"}}], skugga=150, skugga_rakt=ko.skugga_rakt)
 
 
 def _mark(p: Pose, fotter):
@@ -222,6 +223,7 @@ def angpiska(rigg) -> None:
     _satt(rigg, "angpiskan", delar,
           ["rok", "barn2", "kropp", "svang", "hjul2", "hjul1", "piskor", "barn1"],
           {"ga": Rorelse(ga, 12, TAU * r / 3), "vila": Rorelse(gang(1, 0.4), 16), "sla": Rorelse(sla, 12, om=False, slag=5)}, 150, 230, -6, folket)
+    snett.angpiska(rigg, _mattpiska)
 
 
 # ---------------------------------------------------------------------------
@@ -372,13 +374,14 @@ def skrinda(rigg) -> None:
         p.vrid("hatt", -10 * small)
         p.vrid("svans", 16 * small)
 
-    pojkar = {"*": "vila_hand", "ga": "vila_hand", "sla": "skjut_slang"}
+    pojkar = {"*": "vila_hand", "ga": "vila_hand", "sla": "skjut_lass"}
     folket = [{"plats": "barn1", "ben": "sits1", "figur": "s_slangbellepojkarna", "x": 0, "y": 0, "rorelser": pojkar},
               {"plats": "barn2", "ben": "sits2", "figur": "s_slangbellepojkarna_2", "x": 0, "y": 0, "rorelser": pojkar},
               {"plats": "barn3", "ben": "sits3", "figur": "s_kusk", "x": 0, "y": 0, "rorelser": {"*": "kora"}}]
     _satt(rigg, "hoskrindan", delar,
           ["ben2", "ben2u", "ben4", "ben4u", "svans", "ho_bak", "barn1", "barn2", "ho_fram", "vagn", "hack", "barn3", "hast", "ben1", "ben1u", "ben3", "ben3u", "huvud", "hatt", "tom", "hjul2", "hjul1"],
           {"ga": Rorelse(ga, 16, TAU * r / 4), "vila": Rorelse(vila, 28, fart=8), "sla": Rorelse(sla, 14, om=False, slag=8)}, 190, 330, 0, folket)
+    snett.skrinda(rigg, _blomma)
 
 
 # ---------------------------------------------------------------------------
@@ -477,6 +480,7 @@ def cykel(rigg) -> None:
     _satt(rigg, "cykelkaren", delar, ["hjul2", "hjul1", "kropp", "vev", "rafsa", "barn1"],
           {"ga": Rorelse(ga, 24, varv), "storma": Rorelse(ga, 24, varv), "vila": Rorelse(vila, 24, fart=8), "sla": Rorelse(sla, 12, om=False, slag=6)}, 175, 128, 2,
           varianter={"cykelkaren": ({}, barn("s_cyklist")), "cykelkaren_2": ({"kropp": ram("#5f7f6e", True)}, barn("s_cyklist_2"))})
+    snett.cykel(rigg)
 
 
 def samla(rigg) -> None:
