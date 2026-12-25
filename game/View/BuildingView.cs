@@ -120,6 +120,9 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         _ => 0,
     };
 
+    /// <summary>Det som rör sig på huset. Null medan det byggs.</summary>
+    internal HouseLife? Life => _life;
+
     /// <summary>Djuren på gården. Deras läge är räknat från husets.</summary>
     public IReadOnlyList<YardAnimal> Animals => _animals;
 

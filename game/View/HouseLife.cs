@@ -76,6 +76,11 @@ public partial class HouseLife : Node2D
         return shut;
     }
 
+    /// <summary>Håller dörren så här öppen, 0 till 1, tills någon säger null. För provscenen (Husprov).</summary>
+    internal void HoldDoor(float? open) => _held = open;
+
+    private float? _held;
+
     /// <summary>Marken vid dörren, i världen, och hur högt över den tröskeln är.</summary>
     public (Vector2 At, float Up)? Door
     {
@@ -141,7 +146,7 @@ public partial class HouseLife : Node2D
         _clock += seconds;
         float wind = Wind.At(_corner);
         _doorLeft = Mathf.Max(0, _doorLeft - seconds);
-        _open = Mathf.MoveToward(_open, _doorLeft > 0.25f ? 1 : 0, seconds * 5);
+        _open = _held ?? Mathf.MoveToward(_open, _doorLeft > 0.25f ? 1 : 0, seconds * 5);
         foreach (var p in _parts)
             p.Advance(seconds, _clock, p.Spec.When switch { "arbete" => working, "eld" => fire, _ => true }, _open, wind);
         foreach (var s in _swarms) s.Advance(seconds, !_taken);

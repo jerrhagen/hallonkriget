@@ -29,6 +29,9 @@ public sealed class HouseArt
         (_name, _base, _hasFrame, _isMill, _hub, Look) = (name, plain, hasFrame, hub is not null && Exists(plain + "_vingar"), hub ?? default, look);
     }
 
+    /// <summary>Husets namn med läger och utseende, som filen och raden i husmatt.json heter.</summary>
+    public string Name => _name;
+
     private string FileOf(string part) => PathOf((part is "_stomme" or "_vingar" or "_mark" ? _base : _name) + part);
 
     /// <summary>Bitarna i det färdiga huset, och i stommen.</summary>
@@ -221,9 +224,11 @@ public sealed class HouseArt
     public static HouseArt? Find(string id, string faction, int tiles, int number)
     {
         string name = $"{id}_{faction}";
-        int looks = !Exists(name + "_b") ? 1 : !Exists(name + "_c") ? 2 : 3;
-        return InLook(name, Looks[Mathf.PosMod(number, looks)], tiles);
+        return InLook(name, Looks[Mathf.PosMod(number, LooksOf(name))], tiles);
     }
+
+    /// <summary>Så många utseenden har huset: ett, två eller tre. plain är huset och lägret.</summary>
+    internal static int LooksOf(string plain) => !Exists(plain + "_b") ? 1 : !Exists(plain + "_c") ? 2 : 3;
 
     private static readonly string[] Looks = { "", "_b", "_c" };
 
