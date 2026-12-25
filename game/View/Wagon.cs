@@ -113,8 +113,8 @@ public sealed class Wagon
     /// <summary>Åt vilket håll den ska titta när den står. Den vänder bara om det är bakåt. now: en fiende väntar inte.</summary>
     public void Look(Vector2 way, bool now)
     {
-        if (Mathf.Abs(way.X) < 0.01f) return;
-        (_look, _hurries) = (new Vector2(Mathf.Sign(way.X), 0), now);
+        if (!_allRound) way = new Vector2(Mathf.Abs(way.X) < 0.01f ? 0 : Mathf.Sign(way.X), 0);
+        if (way != Vector2.Zero) (_look, _hurries) = (way.Normalized(), now);
     }
 
     /// <summary>Ett tick. offset är platsen i ledet, räknad från rutan, och fights att den står i en strid och trängs med de andra.</summary>
@@ -171,7 +171,7 @@ public sealed class Wagon
         Rolls = at.DistanceTo(_second.At) > 0.4f;
         Skids = fights;
         // Den som slåss vänder sig mot fienden, den som har stannat åt det håll gruppen ska titta
-        if (_look is { } look && (!Rolls || fights) && (Mathf.Cos(heading) * look.X < 0.05f || _hurries && Mathf.Abs(Mathf.AngleDifference(heading, look.Angle())) > 0.3f))
+        if (_look is { } look && (!Rolls || fights) && Mathf.Abs(Mathf.AngleDifference(heading, look.Angle())) > (_hurries ? 0.3f : 1.5f))
         {
             heading = Turned(heading, look.Angle(), _hurries && fights ? 0.8f : 0.3f);
             Skids = true;
@@ -293,7 +293,9 @@ public sealed class Wagon
         var across = new Vector2(-along.Y / Depth, along.X * Depth) * (_axles.Half * _size);
         // Från sidan står figuren på de närmaste hjulen, så mitten mellan spåren är lite längre in. Rakt uppåt går spåren ut mitt under den.
         float shown = (1 - pose.Straight) * Mathf.SmoothStep(1, 0.7f, Mathf.Abs(way.Y));
-        var middle = pose.At + along.Lerp(Axis(pose with { Straight = 0 }), shown) * (_axles.Rear * _size) - new Vector2(0, Mathf.Abs(across.Y) * shown);
+        // Figuren som syns bakifrån står på bakhjulen
+        float rear = _axles.Rear * _size * (1 - pose.Straight * Mathf.Max(0, -way.Y));
+        var middle = pose.At + along.Lerp(Axis(pose with { Straight = 0 }), shown) * rear - new Vector2(0, Mathf.Abs(across.Y) * shown);
         return (middle + across, middle - across, way);
     }
 }
