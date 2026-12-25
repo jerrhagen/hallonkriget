@@ -68,7 +68,7 @@ Ingen människa har lyssnat. Vad ljuden liknar är prövat med ett nät som kän
 | Klockan och kyrktiden (F28) | söndag klockan tio | kyrkklocka | Håller, oförändrad |
 | Sixten | vald, skickad, hemkommen | tyst | jama. Blir han bortjagad: kattilska |
 | Major | vald, skickad | tyst | hund |
-| En person man klickar på | `--valj=folk:barare` | tyst | trasko: ett par steg i träskor. Ingen röst |
+| En person man klickar på | `--valj=folk:barare` | tyst | trasko: ett par steg i träskor. Sedan F40 en röst utan ord (`rost_*`), och träskorna när någon annan just har svarat |
 | Den som blir skrämd | vanlig match | suck, som om hen gav upp | Ingenting, eller det hen tappade |
 | Öppningen från snåret | `--oppning` | Tyst tills tolv sekunder in i matchen | Gånglåten börjar när kameran glider hem |
 

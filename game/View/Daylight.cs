@@ -110,6 +110,8 @@ public static class Daylight
         }
         if (args.TryGetValue("regn", out var rain)) FixedRain = Number(rain);
         if (args.TryGetValue("dygnsfart", out var pace)) Pace = Number(pace);
+        Wind.Read(args);
+        Smoke.Read(args);
 
         static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
     }

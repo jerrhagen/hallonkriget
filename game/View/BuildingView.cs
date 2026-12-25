@@ -291,7 +291,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             case BuildingStage.Done when _art is not null:
                 _house = Whole(_art, _stand!, Doorway.Apart(_art));
                 if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, _stand!.Seen(mill.Hub.Bit, mill.Hub.At), _front) { At = Position });
-                _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(_stand!.Seen(at.Bit, at.At), _front, new TileRandom(_seed, 1, 61).Next()));
+                _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(_stand!.Seen(at.Bit, at.At), _front, new TileRandom(_seed, 1, 61).Next(), Fire.In(Building.Def.Id)));
                 foreach (var s in _smoke) AddChild(s);
                 AddChild(_life = new HouseLife(_art, _stand!, _world, Position, _faction, _seed));
                 Light = new HouseLight(_art, _stand!, _life, Position, _seed);
@@ -661,7 +661,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
 
         // Hemma eldas det alltid, i de andra husen när någon arbetar eller sitter vid bordet.
         // Samlarna har receptet i gång medan de är ute, så deras skorstenar ryker också då.
-        bool fire = !Building.IsTaken && (Building.Def.StartPeople.Length > 0 || (busy && (Building.HasWorker || Building.Def.Worker is null))
+        bool fire = !Building.IsTaken && (Smoke.Everywhere || Building.Def.StartPeople.Length > 0 || (busy && (Building.HasWorker || Building.Def.Worker is null))
             || (Building.Def.Table > 0 && Building.InputTotal > 0));
         foreach (var s in _smoke)
             if (s.Burning != fire) s.Set(fire, already: _firstSync);
