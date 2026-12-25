@@ -31,7 +31,10 @@ public sealed partial class DairyTruckSecret : Secret
 
     private bool Drives => _at >= 0;
 
-    /// <summary>Landsvägens mitt från kartans vänstra kant till den högra, eller null när den inte går hela vägen.</summary>
+    /// <summary>
+    /// Landsvägens mitt på marken från kartans vänstra kant till den högra, eller null när den inte går hela vägen.
+    /// Lagret som bilen ligger i följer marken, så här räknas inget lyft.
+    /// </summary>
     private Trail? FindRoad()
     {
         var rows = new List<float>();
@@ -58,7 +61,7 @@ public sealed partial class DairyTruckSecret : Secret
             float sum = 0;
             int n = 0;
             for (int k = Mathf.Max(0, x - 3); k <= Mathf.Min(rows.Count - 1, x + 3); k++, n++) sum += rows[k];
-            points.Add(Lay.Point(new Vector2((x + 0.5f) * T, (sum / n + 0.62f) * T)));
+            points.Add(new Vector2((x + 0.5f) * T, (sum / n + 0.62f) * T));
         }
         points.Add(new Vector2((Map.Width + 2) * T, (rows[^1] + 0.5f) * T));
         return new Trail(points);
@@ -92,10 +95,10 @@ public sealed partial class DairyTruckSecret : Secret
         }
         // Ett stycke hjulspår i gruset för var trettioandra pixel, bakom bakhjulen
         for (int piece = (int)((_at - 70) / 32); piece >= 1 && piece < (int)((_at - 70 + _speed * seconds) / 32); piece++)
-            World.Traces.Roll(Lay.Ground(_road.At(piece * 32) - new Vector2(0, 8)), Lay.Ground(_road.At(piece * 32 + 32) - new Vector2(0, 8)), 11, narrow: false);
+            World.Traces.Roll(_road.At(piece * 32) - new Vector2(0, 8), _road.At(piece * 32 + 32) - new Vector2(0, 8), 11, narrow: false);
         _at += _speed * seconds;
         _honks = Mathf.Max(0, _honks - seconds);
-        _node.Visible = All.View.Grow(2 * T).HasPoint(at);
+        _node.Visible = All.View.Grow(2 * T).HasPoint(Lay.Point(at));
         _node.Position = _road.At(_at);
         _node.Turn(_speed * seconds / Wheel, seconds, _speed > 20);
         if (Audio.GameAudio.Instance is { } audio) audio.DairyTruck = _at < _road.Length ? at : null;
@@ -137,7 +140,7 @@ public sealed partial class DairyTruckSecret : Secret
     public override void Force()
     {
         if (_road is null) return;
-        _at = Mathf.Max(0, _road.Nearest(All.View.GetCenter()) - All.View.Size.X / 2 - 120);
+        _at = Mathf.Max(0, _road.Nearest(Lay.Ground(All.View.GetCenter())) - All.View.Size.X / 2 - 120);
         (_speed, _waited) = (Speed, 0);
     }
 

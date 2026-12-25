@@ -54,6 +54,42 @@ def hammare(rng, v):
     return dry(clip(name, a, b, SR, hp=90, clean=9, fade_in=.001, fade_out=.18), rng)
 
 
+def hammarslag(rng, v):
+    """Ett enda slag med hammaren. Spelet spelar det i bildrutan där hammaren tar, så takten är figurens."""
+    name, near = (("spik_1", .32), ("spik_1", .8), ("spik_1", 1.3), ("spik_2", 1.32), ("spik_2", 2.08))[v]
+    a = hit(name, near, SR)
+    return dry(clip(name, a, a + .4, SR, hp=90, clean=9, fade_in=.001, fade_out=.18), rng)
+
+
+def sagdrag(rng, v):
+    """Sågen ut och tillbaka en gång, lika långt som figurens drag (0,67 sekunder)."""
+    a, b = ((19.55, 20.08), (20.08, 20.6), (20.6, 21.1), (5.2, 5.75))[v]
+    a, b = gap("sag_1", a, SR, .07), gap("sag_1", b, SR, .07)
+    return dry(clip("sag_1", a, b, SR, hp=120, fade_in=.03, fade_out=.06, speed=(b - a) / .64), rng, .1)
+
+
+def hacka(rng, v):
+    """Hackan i stenen: ett hårt slag, och skärvor som ramlar."""
+    near = (4.85, 8.1, 12.7)[v]
+    s = hit("stenfall", near, SR)
+    thud = unit(clip("stenfall", s, s + .6, SR, hp=95, fade_in=.001, fade_out=.25, speed=(1.15, 1.05, 1.25)[v]))
+    out = silence(.8)
+    mix_in(out, unit(lifted(thud, 900, 5000, 2)), 0, SR)
+    mix_in(out, unit(decay(clip(f"stad_{v + 1}", 0, .2, SR, hp=1200, lp=6500, fade_in=.0005, speed=.8), .03)), 0, SR, .25)
+    return dry(fade(out, SR, .001, .15), rng, .1)
+
+
+def kratta(rng, v):
+    """Ett drag med krattan genom gruset."""
+    a = (.55, 1.55, 2.6)[v]
+    x = clip("stenar", a, a + .42, SR, hp=350, lp=8000, clean=9, fade_in=.07, fade_out=.16, speed=.95)
+    b = gap("grussteg", (1.45, 3.75, 6.05)[v], SR, .15)
+    out = silence(.6)
+    mix_in(out, unit(x), 0, SR, .6)
+    mix_in(out, unit(clip("grussteg", b + .05, b + .45, SR, hp=400, fade_in=.1, fade_out=.2, speed=.9)), .03, SR, .6)
+    return fade(out, SR, .01, .08)
+
+
 def sten(rng, v):
     """Stenar som skrapar mot varandra, och en som faller på högen."""
     a, drop, length = ((1.35, 4.85, .55), (2.45, 8.1, .5), (.45, 12.7, .6))[v]
@@ -130,7 +166,7 @@ def brak(rng, v):
     out = silence(3.2)
     mix_in(out, unit(clip("stam", (.55, .85)[v], 2.2, SR, hp=70, fade_in=.01, fade_out=.8, speed=(.92, .84)[v])), 0, SR, .5)
     mix_in(out, unit(clip("stock", 0, 2.4, SR, hp=60, fade_in=.02, fade_out=.8, speed=(.85, .78)[v])), .25, SR, 1)
-    for at, level, speed in ((.5, .7, .85), (.85, .8, .75), (1.2, .6, .9), (1.6, .45, .8), (2.05, .28, 1)):
+    for at, level, speed in ((.05, .75, .8), (.5, .7, .85), (.85, .8, .75), (1.2, .6, .9), (1.6, .45, .8), (2.05, .28, 1)):
         k = int(rng.integers(1, 4))
         s = hit(f"vedtra_{k}", (.3, .36, .49)[k - 1], SR)
         mix_in(out, unit(clip(f"vedtra_{k}", s, s + .8, SR, hp=60, fade_in=.001, fade_out=.3, speed=speed * rng.uniform(.95, 1.05))),
@@ -304,10 +340,14 @@ def varning(rng, v):
 
 # ---- Striden ----
 
+# I de här två kommer ett svagt anslag först. I spelet ska det stora höras i samma bildruta som slaget tar, så där börjar klippet.
+MAIN = {"duns_5": .355, "vedtra_1": .335}
+
+
 def traff(rng, v):
     """En räfsa mot en rock: en duns i något mjukt, med lite trä."""
     name, near, speed = (("duns_1", .62, 1), ("duns_2", .47, 1.05), ("duns_3", .36, .85), ("duns_4", .15, 1), ("duns_5", .28, .95))[v]
-    a = hit(name, near, SR)
+    a = MAIN.get(name) or hit(name, near, SR)
     out = silence(.45)
     thud = unit(clip(name, a, a + .4, SR, hp=110, fade_in=.001, fade_out=.2, speed=speed))
     mix_in(out, unit(lifted(thud, 250, 1600, 4)), 0, SR)
@@ -318,14 +358,14 @@ def traff(rng, v):
 
 
 def katapult(rng, v):
-    """Vedkatapultens arm: repet knarrar, armen slår i stoppet och veden susar iväg."""
-    out = silence(1.0)
-    mix_in(out, unit(clip("stam", .3, .75, SR, hp=150, fade_in=.03, fade_out=.12, speed=(1.1, 1)[v])), 0, SR, .22)
+    """Vedkatapultens arm slår i stoppet, veden susar iväg och repet knarrar efter. Smällen är först: då släpper armen."""
+    out = silence(.95)
+    mix_in(out, unit(clip("stam", .3, .75, SR, hp=150, fade_in=.03, fade_out=.12, speed=(1.1, 1)[v])), .3, SR, .16)
     a = hit("trabit_5", .01, SR, .01)
-    mix_in(out, unit(lifted(clip("trabit_5", a, a + .25, SR, hp=80, fade_in=.0005, fade_out=.1, speed=(.42, .38)[v]), 250, 1800, 2)), .3, SR, 1)
+    mix_in(out, unit(lifted(clip("trabit_5", a, a + .25, SR, hp=80, fade_in=.0005, fade_out=.1, speed=(.42, .38)[v]), 250, 1800, 2)), 0, SR, 1)
     d = hit("duns_1", .62, SR)
-    mix_in(out, unit(clip("duns_1", d, d + .35, SR, hp=60, fade_in=.001, fade_out=.2, speed=.7)), .3, SR, .6)
-    mix_in(out, unit(clip("kvist", (3.77, 4.77)[v], (4.06, 5.06)[v], SR, hp=180, fade_in=.05, fade_out=.2, speed=.45)), .32, SR, .5)
+    mix_in(out, unit(clip("duns_1", d, d + .35, SR, hp=60, fade_in=.001, fade_out=.2, speed=.7)), 0, SR, .6)
+    mix_in(out, unit(clip("kvist", (3.77, 4.77)[v], (4.06, 5.06)[v], SR, hp=180, fade_in=.05, fade_out=.2, speed=.45)), .02, SR, .5)
     return dry(fade(out, SR, .004, .1), rng, .12)
 
 
@@ -353,10 +393,10 @@ def lock(rng, v):
 
 
 def piska(rng, v):
-    """Ångpiskans mattpiskor: vinandet och smällen, som när mattorna piskas till jul."""
-    out = silence(.6)
-    mix_in(out, unit(clip("kapp", .02, .3, SR, hp=250, fade_in=.03, fade_out=.1, speed=(.8, .72, .88)[v])), 0, SR, .3)
-    mix_in(out, unit(lifted(clip("madrass", .01, .5, SR, hp=90, fade_in=.001, fade_out=.25, speed=(1, .9, 1.12)[v]), 400, 4000, 2.5)), .13, SR, 1)
+    """Ångpiskans mattpiskor: smällen när de tar, som när mattorna piskas till jul. Vinandet är bara det sista av svepet."""
+    out = silence(.5)
+    mix_in(out, unit(clip("kapp", .12, .3, SR, hp=250, fade_in=.02, fade_out=.1, speed=(.8, .72, .88)[v])), 0, SR, .2)
+    mix_in(out, unit(lifted(clip("madrass", .025, .5, SR, hp=90, fade_in=.001, fade_out=.25, speed=(1, .9, 1.12)[v]), 400, 4000, 2.5)), 0, SR, 1)
     return dry(fade(out, SR, .004, .1), rng, .15)
 
 
@@ -365,7 +405,7 @@ def tung(rng, v):
     out = silence(.75)
     for name, near, speed, at, level in ((("duns_1", .62, .62, 0, 1), ("duns_4", .15, .7, .05, .7), ("duns_2", .47, .8, .17, .3)),
                                          (("duns_5", .28, .58, 0, 1), ("duns_1", .62, .75, .06, .6), ("duns_4", .32, .85, .2, .3)))[v]:
-        a = hit(name, near, SR)
+        a = MAIN.get(name) or hit(name, near, SR)
         x = unit(clip(name, a, a + .4, SR, hp=70, fade_in=.001, fade_out=.2, speed=speed))
         mix_in(out, unit(lifted(x, 200, 1400, 3)), at, SR, level)
     return dry(fade(out, SR), rng, .12)
@@ -410,7 +450,7 @@ def cykelklocka(rng, v):
 def vedtra(rng, v):
     """Vedträn som dunsar i marken och rullar."""
     name, near, length = (("vedtra_1", .3, .85), ("vedtra_2", .36, .75), ("vedtra_3", .49, .85))[v]
-    a = hit(name, near, SR)
+    a = MAIN.get(name) or hit(name, near, SR)
     return dry(clip(name, a, a + length, SR, hp=60, fade_in=.001, fade_out=.3, speed=.92), rng, .1)
 
 

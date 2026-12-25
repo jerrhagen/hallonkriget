@@ -15,7 +15,7 @@ namespace Hallonkriget.Game.Audio;
 /// Ett eget ljud från gränssnittet: GameAudio.Instance?.Play("klick"). Knappar klickar av sig själva.
 ///
 /// Från kommandoraden, efter "--": --ljudprov=fil.wav spelar in det som hörs i --ljudsekunder=60,
-/// skriver vad som spelades och avslutar. Spelet är tyst när det tar skärmbilder.
+/// skriver vad som spelades och avslutar. --ljudlista skriver varje ljud när det kommer. Spelet är tyst när det tar skärmbilder.
 /// </summary>
 public partial class GameAudio : Node
 {
@@ -41,7 +41,7 @@ public partial class GameAudio : Node
         ["plask"] = (4, 8), ["kvarn"] = (4, 7), ["stad"] = (1.6, 3.4), ["stickor"] = (5, 10), ["kaffepanna"] = (12, 22),
         ["hona"] = (7, 16), ["gas"] = (14, 30), ["gris"] = (10, 22), ["ko"] = (22, 50), ["far"] = (16, 36), ["hund"] = (35, 80),
         ["vas"] = (1.4, 3.0), ["steg"] = (2.6, 5.5),
-        ["spade"] = (1.3, 2.4), ["koppar"] = (3.5, 8), ["frusta"] = (14, 34), ["cykelklocka"] = (9, 22),
+        ["frusta"] = (14, 34), ["cykelklocka"] = (9, 22),
     };
 
     /// <summary>Kortaste tid mellan två likadana ljud av något som händer: tjugo slag i samma tick blir ett.</summary>
@@ -110,6 +110,9 @@ public partial class GameAudio : Node
     private string? _recordPath;
     private double _recordLeft;
     private ulong _recordFrom;
+
+    /// <summary>--ljudlista skriver varje ljud med bildrutan, platsen i bild och matchens tick, för att jämföra en film med det som hörs.</summary>
+    private bool _lists;
 
     /// <summary>Så många sekunder skrivs ut per ljud i slutet av ett ljudprov.</summary>
     private const int TimesShown = 12;
@@ -285,6 +288,7 @@ public partial class GameAudio : Node
             if (arg.StartsWith("--ljudprov=")) _recordPath = arg["--ljudprov=".Length..];
             if (arg.StartsWith("--ljudsekunder=")) seconds = double.Parse(arg["--ljudsekunder=".Length..], CultureInfo.InvariantCulture);
             if (arg.StartsWith("--skarmbild")) still = true;
+            if (arg == "--ljudlista") _lists = true;
             if (arg == "--utan-musik") AudioServer.SetBusMute(AudioServer.GetBusIndex(MusicBus), true);
         }
         if (_recordPath is null)
@@ -326,6 +330,7 @@ public partial class GameAudio : Node
             bool running = _listener.Match.Speed > 0;
             UpdateEngines(running, delta);
             UpdateTimeOfDay(running, delta);
+            if (running) ForgetRuns();
             if (running && (_untilWork -= delta) <= 0)
             {
                 _untilWork = 0.12;
@@ -340,6 +345,7 @@ public partial class GameAudio : Node
         _listener?.Detach();
         _listener = null;
         _next.Clear();
+        _runs.Clear();
         _music.Reset();
         // Motorerna hör till gården man lämnade. Utan en match är det ingen som sänker dem.
         StopEngines();
@@ -385,20 +391,24 @@ public partial class GameAudio : Node
             float gain = GainAt(source.Position);
             if (gain <= Inaudible) continue;
             _audible.Add(source.Name);
-            if (_next.TryGetValue(source.Name, out double next) && next > _clock) continue;
+            if (_next.TryGetValue(source.Name, out double next) && next > _clock || source.Person >= 0 && !MayRun(source)) continue;
             double weight = Mathf.DbToLinear(gain);
             total += weight;
             if (_random.NextDouble() * total < weight) (pick, pickGain) = (source, gain);
         }
         if (pick is not { } chosen) return;
 
-        // Ju fler slags ljud som finns i bilden, desto glesare kommer vart och ett.
-        double calm = 1 + 0.18 * Math.Max(0, _audible.Count - 2);
+        // Det som följer någons rörelse hörs när slaget tar, inte nu.
+        if (chosen.Person >= 0)
+        {
+            StartRun(chosen);
+            return;
+        }
         var (min, max) = Rhythm[chosen.Name];
         // Första gången något syns i bild: vänta en slumpad stund, så att inte allt låter på en gång.
         bool first = !_next.ContainsKey(chosen.Name);
         if (!first && !PlayAt(chosen, pickGain)) return;
-        _next[chosen.Name] = _clock + (first ? _random.NextDouble() * min : (min + _random.NextDouble() * (max - min)) * calm);
+        _next[chosen.Name] = _clock + (first ? _random.NextDouble() * min : (min + _random.NextDouble() * (max - min)) * Calm);
     }
 
     // ---- Att spela ----
@@ -450,7 +460,7 @@ public partial class GameAudio : Node
         voice.Player.PitchScale = pitch * (1 + (float)(_random.NextDouble() - 0.5) * 0.12f);
         voice.Player.GlobalPosition = PanPosition(source.Position);
         voice.Player.Play(from);
-        Count(source.Name);
+        Count(source.Name, source.Position);
         return true;
     }
 
@@ -486,8 +496,13 @@ public partial class GameAudio : Node
 
     // ---- Ljudprovet ----
 
-    private void Count(string name)
+    private void Count(string name, Vector2? at = null)
     {
+        if (_lists)
+        {
+            var on = at is { } p ? GetViewport().CanvasTransform * View.Lay.Point(p) : Vector2.Zero;
+            GD.Print(string.Create(CultureInfo.InvariantCulture, $"Ljud {Godot.Engine.GetFramesDrawn()} {name} {on.X:F0},{on.Y:F0} tick {_listener?.Match.State.TickCount ?? 0}"));
+        }
         if (_recorder is null) return;
         if (!_played.TryGetValue(name, out var times)) _played[name] = times = new List<double>();
         times.Add((Time.GetTicksMsec() - _recordFrom) / 1000.0);

@@ -20,6 +20,7 @@ WINDOW = 0.1
 EFFECTS = {
     # Arbetet
     "yxa": (3, -23), "sag": (3, -26), "hammare": (3, -24), "sten": (3, -24), "lie": (3, -27),
+    "hammarslag": (5, -24), "sagdrag": (4, -26), "hacka": (3, -25), "kratta": (3, -31),
     "plask": (3, -25), "kvarn": (1, -28), "stad": (3, -26), "stickor": (1, -32),
     "spade": (3, -27), "bryta": (3, -25), "brak": (2, -19), "trad_faller": (1, -23),
     # Folket

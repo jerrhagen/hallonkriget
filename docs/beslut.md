@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Ljudet i takt med rörelsen (efter F31)
+
+Aron ville se bilden till ljuden, och när hörprovet blev film syntes det att en del låg fel i tiden. Slagen i en strid satt redan i rätt bildruta. Det här gjorde det inte:
+
+- **Arbetet gick i sin egen takt.** Hammaren lät när det var dags för en hammare, inte när någon slog. Nu säger figuren till i den bildruta där yxan tar, bladet går i jorden eller koppen sänks, och ljudet är ett slag långt (`game/Audio/GameAudio.Strokes.cs`). Nära (zoom 0,8 och uppåt) hörs varje slag av högst två av samma sort. Längre ut hörs några slag från en, sedan en paus, och sedan någon annan.
+- **Ljudet följer det som syns, inte yrket.** Skogshuggaren som planterar är tyst, och snickaren som sågar låter såg. Stenröjaren har fått en hacka och den som krattar en kratta. Fiskaren plaskar när hen drar upp fisken, inte annars. Den som arbetar inne i ett hus hörs som förut.
+- **Skotten hörs när handen släpper.** Förut hördes slangbellan, katapulten, hagelbössan, hönsen och gässen när simuleringen räknade skottet.
+- **Smällen ligger först i filen.** Mattpiskan slog 0,15 sekunder in i sitt ljud och vedkatapulten 0,3. En duns, en träff och ett vedträ hade ett svagt anslag före det riktiga. Raset har fått ett första brak när väggen släpper; förut kom kraften en halv sekund efter dammet.
+- **Filmer till Aron** görs med `--write-movie`. `--ljudlista` skriver varje ljud med bildrutan och platsen i bild, så att det går att lägga dem bredvid varandra och se efter. `--pekare` ritar musen, som annars inte kommer med.
+
 ## 2026-12-25: Husen står på egen grund i backen (F32)
 
 Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligger som det låg. Provet på tre hus i Myrbackens brantaste backar höll på nära håll, på långt håll och på natten, så alternativ 2 (marken grävd plan) behövdes inte. Före och efter: `docs/stilprov/f32-nara.jpg`, `f32-fot.jpg` (foten utan och med taket), `f32-gard.jpg`, `f32-natt.jpg`, `f32-bygget.jpg`, `f32-myrbacken.jpg` och `f32-skogstjarnen.jpg`. Det här går före det som står om avsatsen i kullarnas andra del (F16) och om stödmuren i Helheten (F7).
