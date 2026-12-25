@@ -56,7 +56,7 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen, 
 - 42:50 Tar tillbaka snåret med elva man. Jag högerklickade på grannarna som stod mitt i ringen. När de sprang hem sprang mina efter, hela vägen till Torpet, och kom fram en och en. Elva hemgångna mot tre. Jag hade vunnit snåret och förlorade det för att jag klickade på en gubbe i stället för på gräset bredvid.
 - 51:00 Sexton räfsor och tre kaffepigor, klick på gräset den här gången. 51:30 är snåret mitt igen, fem hemgångna mot en.
 - 53:00 "Söndag. Kyrktid. Ingen slår och inga hus tas förrän klockorna tystnat. Djuren har inte fått ordern." Alla nio soldater står med böjt huvud i buskarna, och min klocka går vidare. Bra tajming av spelet.
-- 57:15 Fem minuter kvar, tjugofem man, och bärarna ställer upp dem i fyra små grupper. En grupp per beställning i logen: sju rader i arméfliken.
+- 57:15 Fem minuter kvar, tjugofem man i sju grupper. Var beställning i logen blir en egen grupp, och arméfliken får en rullist.
 - 58:40 Med 3:50 kvar kommer hela Torpet. 24 av våra gick hem, tolv av deras. Tjugofem mot tjugonio, och en tredjedel av mina hade matskålen över huvudet.
 - 60:07 till 64:10 finns inget att göra. Alla tjugofyra vilar hemma i nästan tre minuter, och grannens klocka går. "24 vilar hemma efter striden. Den första är tillbaka om 2 min 48 s" är åtminstone ett ärligt besked.
 - 64:15 Tjugo man går dit. Klicket "mitt i ringen" träffade grannens fana, och hälften sprang efter dem österut. 20 hemgångna mot tio.

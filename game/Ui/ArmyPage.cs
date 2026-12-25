@@ -319,7 +319,9 @@ public partial class ArmyPage : Page
             foreach (var g in chosen) Hud.Submit(type, g.Id, a?.Invoke(g) ?? 0);
         }
 
-        var attack = Add("anfall", "Anfall", "Högerklicka på en fiende eller ett fiendehus, eller klicka här först.", () => Hud.Tools.Toggle(MapTools.Tool.Attack));
+        var attack = Add("anfall", "Anfall", Hud.State.HasThicketVictory
+            ? "Högerklicka på en fiende eller ett fiendehus. Står fienden i hallonsnåret går de dit och håller det. Klicka här först om de ska jaga i stället."
+            : "Högerklicka på en fiende eller ett fiendehus, eller klicka här först.", () => Hud.Tools.Toggle(MapTools.Tool.Attack));
         var storm = Add("storma", "Storma", "", () =>
         {
             foreach (var g in chosen.Where(g => Hud.State.CanStorm(Hud.Me, g.Id))) Hud.Submit(CommandType.StormGroup, g.Id);

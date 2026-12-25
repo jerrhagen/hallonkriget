@@ -434,7 +434,7 @@ public sealed class MapTools
                 Use(Tool.None);
                 return;
             case Tool.Attack:
-                if (Attack(tile, world)) Use(Tool.None);
+                if (Attack(tile, world, chase: true)) Use(Tool.None);
                 return;
             case Tool.Point when State.Map.Inside(tile):
                 _hud.Marks?.Point(tile, world);
@@ -541,6 +541,13 @@ public sealed class MapTools
     {
         var groups = _hud.SelectedGroups.Select(id => State.Groups[id]).ToList();
         if (groups.Count == 0) return;
+        LineUp(groups, to, facing);
+        _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
+        foreach (var g in groups) _hud.Answered(g.Id);
+    }
+
+    private void LineUp(List<Group> groups, TilePoint to, int facing)
+    {
         var middle = new TilePoint((int)groups.Average(g => State.GroupCenter(g).X), (int)groups.Average(g => State.GroupCenter(g).Y));
         int toward = facing >= 0 ? facing : Group.DirectionTo(middle, to, groups[0].Facing);
         var (fx, fy) = Group.Directions[toward];
@@ -563,16 +570,23 @@ public sealed class MapTools
             // Utan ett utpekat håll ställer sig en ensam grupp som den går. Flera ska stå på linje.
             if (facing >= 0 || groups.Count > 1) _hud.Submit(CommandType.TurnGroup, groups[i].Id, toward);
         }
-        _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
-        foreach (var g in groups) _hud.Answered(g.Id);
     }
 
-    /// <summary>Anfaller fienden eller fiendehuset på rutan med alla valda grupper. Svarar false om det inte står någon där.</summary>
-    private bool Attack(TilePoint tile, Vector2 world)
+    /// <summary>
+    /// Anfaller fienden eller fiendehuset på rutan med alla valda grupper. Svarar false om det inte står någon där. Den som
+    /// högerklickar på grannen i hallonsnåret vill ha snåret: de går dit och stannar, i stället för att jaga hem hen
+    /// (sim/Advice/ThicketOrders.cs). Chase är knappen Anfall, och då jagar de.
+    /// </summary>
+    private bool Attack(TilePoint tile, Vector2 world, bool chase = false)
     {
         if (TargetAt(tile, world) is not { } target) return false;
+        var stays = new List<Group>();
         foreach (int id in _hud.SelectedGroups)
-            _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);
+        {
+            if (!chase && target.Group >= 0 && ThicketOrders.TakesThePlace(State, State.Groups[id], State.Groups[target.Group])) stays.Add(State.Groups[id]);
+            else _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);
+        }
+        if (stays.Count > 0) LineUp(stays, State.IsAtThicket(tile) ? tile : State.GroupCenter(State.Groups[target.Group]), -1);
         _marks.Add(new OrderMark { Tile = target.Group >= 0 ? State.GroupCenter(State.Groups[target.Group]) : State.Buildings[target.Building].Entrance, Attack = true });
         foreach (int id in _hud.SelectedGroups) _hud.Answered(id);
         return true;
