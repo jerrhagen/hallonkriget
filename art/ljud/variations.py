@@ -149,7 +149,7 @@ def polska_3():
 def polska_natt():
     """Nyckelharpan för sig själv, i halva farten mot dansen."""
     return arrange("polska_natt", POLSKA, "polska", [
-        ("A", {"harpa ned": 1}), ("B", {"harpa ned": 1, "gitarr vila": .7})], wetness=.5, bpm=78, swing=.55, tail=2.5)
+        ("A", {"harpa ned": 1}), ("B", {"harpa ned": 1, "gitarr vila": .7}), ("A", {"klarinett ned": 1, "gitarr vila": .8})], wetness=.5, bpm=78, swing=.55, tail=2.5)
 
 
 # ---- Valsen ----
@@ -171,7 +171,8 @@ def vals_3():
 def vals_natt():
     """Klarinetten lågt och gitarren under, som när de flesta har gått hem från dansbanan."""
     return arrange("vals_natt", VALS, "vals", [
-        ("A", {"klarinett ned": 1, "gitarr": .9}), ("B", {"gitarr 1": 1, "gitarr": .55})], wetness=.45, bpm=106, tail=2.5)
+        ("A", {"klarinett ned": 1, "gitarr": .6}), ("B", {"gitarr 1": 1.7, "gitarr": .7}),
+        ("B", {"klarinett ned": .9, "gitarr": .6})], wetness=.45, bpm=106, tail=2.5)
 
 
 # ---- Schottisen ----
@@ -204,7 +205,7 @@ def visa_2():
 def visa_3():
     """Durspelet drar fram melodin, och flöjten lägger sig ovanpå."""
     return arrange("visa_3", VISA, "visa", [
-        ("B", {"dragspel": 1, "gitarr": .9}), ("A", {"flojt": 1, "ackord": .8, "bas": .8}),
+        ("B", {"dragspel": 1, "gitarr": .9}), ("A", {"flojt": 1, "gitarr": 1, "ackord": .35, "bas": .9}),
         ("B", {"fiol": 1, "dragspel": .7, "gitarr": .9, "bas": .9}), ("A", {"flojt": 1, "harpa 2": .8, "gitarr": .9})])
 
 

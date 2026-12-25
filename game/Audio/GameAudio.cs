@@ -255,6 +255,7 @@ public partial class GameAudio : Node
         _music = new MusicPlayer { Name = "Musik" };
         AddChild(_music);
         _music.Setup(_bank, _random, MusicBus);
+        _music.Started += name => Count($"musik/{name}");
 
         foreach (var name in _bank.Missing) GD.PushWarning($"Ljudet {name} saknas i res://Audio/");
         ReadArguments();

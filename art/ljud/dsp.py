@@ -154,9 +154,9 @@ def write_wav(file, x, sr, loop=False):
             f.write(struct.pack("<I", size - 8))
 
 
-def write_ogg(file, x, sr):
+def write_ogg(file, x, sr, quality=.65):
     """OGG Vorbis, till det som är långt. Skrivs i bitar: biblioteket klarar inte minuter i ett svep."""
-    with soundfile.SoundFile(str(file), "w", sr, 1 if x.ndim == 1 else x.shape[1], "VORBIS", format="OGG", compression_level=.35) as f:
+    with soundfile.SoundFile(str(file), "w", sr, 1 if x.ndim == 1 else x.shape[1], "VORBIS", format="OGG", compression_level=1 - quality) as f:
         for i in range(0, len(x), sr):
             f.write(x[i:i + sr])
     same_serial(Path(file))

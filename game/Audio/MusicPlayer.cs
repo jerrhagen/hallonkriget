@@ -17,28 +17,31 @@ public enum MusicMode
 }
 
 /// <summary>
-/// Gården har fem låtar som turas om, med gånglåten först i varje match. Marschen och stridslåten är
-/// gånglåtens melodi igen. Utanför strid spelas en låt ett varv och sedan är det tyst en stund, så att man
-/// hör gården. Vid byte tonar den gamla ut medan den nya tonar in.
+/// Gården har fem låtar i flera kläder som turas om (TuneOrder), med gånglåten först i varje match. Marschen och stridslåten är
+/// gånglåtens melodi igen. Marschen hörs när armén samlas, och sedan var fjärde gång. Utanför strid spelas en låt ett varv och sedan
+/// är det tyst en stund, så att man hör gården. På natten är låtarna långsamma, svagare, och det är längre mellan dem. Vid byte
+/// tonar den gamla ut medan den nya tonar in.
 /// </summary>
 public partial class MusicPlayer : Node
 {
     private const double FirstPause = 12, ShortestPause = 100, LongestPause = 190, PauseAfterBattle = 45;
     private const float Silent = -60;
 
-    private static readonly string[] FarmTunes = { "garden", "polska", "vals", "schottis", "visa" };
+    /// <summary>Så många dB svagare är den lugna musiken mitt i natten, och så fort går pausen då. Kvällen och gryningen tonar emellan.</summary>
+    private const float NightHush = 4;
+    private const double NightPace = 0.6;
+    private const float Dusk = 19.5f, Dark = 21.5f, Dawn = 3.5f, Light = 5;
 
-    private readonly List<AudioStream> _farm = new();
-
-    /// <summary>De av gårdens låtar som är kvar innan alla har spelats och de blandas om, som nummer i _farm.</summary>
-    private readonly List<int> _left = new();
-    private AudioStream? _march, _battle;
-    private int _lastFarm = -1;
+    private readonly Dictionary<string, AudioStream> _tracks = new();
     private readonly AudioStreamPlayer[] _decks = new AudioStreamPlayer[2];
     private readonly float[] _gain = { Silent, Silent };
     private readonly float[] _target = { Silent, Silent };
     private readonly float[] _fadeSpeed = { 20, 20 };
+
+    /// <summary>Stridslåten blir inte svagare på natten.</summary>
+    private readonly bool[] _calm = { true, true };
     private Random _random = null!;
+    private TuneOrder _order = null!;
     private int _deck;
     private double _pause = FirstPause;
     private double _playedFor;
@@ -48,19 +51,39 @@ public partial class MusicPlayer : Node
     /// <summary>Låten som hörs, eller null i pausen mellan två varv.</summary>
     public MusicMode? Playing { get; private set; }
 
+    /// <summary>Timmen på dygnet som syns, 0 till 24.</summary>
+    public float Hour { get; set; } = 10;
+
+    /// <summary>En låt började, med namnet i art/ljud/catalog.py.</summary>
+    public event Action<string>? Started;
+
     public void Setup(SoundBank bank, Random random, string bus)
     {
         _random = random;
-        foreach (var name in FarmTunes)
-            if (bank.Track($"music/{name}", loop: false) is { } tune) _farm.Add(tune);
-        _march = bank.Track("music/mobilisering", loop: true);
-        _battle = bank.Track("music/strid", loop: true);
+        _order = new TuneOrder(random);
+        foreach (var tune in TuneOrder.Tunes)
+        {
+            foreach (var name in tune.Day) Add(name, loop: false);
+            if (tune.Night is { } night) Add(night, loop: false);
+        }
+        Add(TuneOrder.March, loop: true);
+        Add(Battle, loop: true);
         for (int i = 0; i < 2; i++)
         {
             _decks[i] = new AudioStreamPlayer { Bus = bus, VolumeDb = Silent };
             AddChild(_decks[i]);
         }
+
+        void Add(string name, bool loop)
+        {
+            if (bank.Track($"music/{name}", loop) is { } track) _tracks[name] = track;
+        }
     }
+
+    private const string Battle = "strid";
+
+    /// <summary>Hur långt in i natten det är: 0 på dagen, 1 när det är mörkt.</summary>
+    private float Darkness => Hour >= 12 ? Mathf.Clamp((Hour - Dusk) / (Dark - Dusk), 0, 1) : Mathf.Clamp((Light - Hour) / (Light - Dawn), 0, 1);
 
     /// <summary>Läget i matchen. Att gå upp ett steg (samling, strid) byter låt genast.</summary>
     public void SetMode(MusicMode mode)
@@ -69,7 +92,7 @@ public partial class MusicPlayer : Node
         bool up = mode > Mode;
         bool wasBattle = Mode == MusicMode.Battle;
         Mode = mode;
-        if (up) Start();
+        if (up) Start(mode == MusicMode.Battle ? Battle : _order.Gather());
         else if (wasBattle)
         {
             Stop(5);
@@ -82,54 +105,32 @@ public partial class MusicPlayer : Node
     {
         Stop(1);
         Mode = MusicMode.Farm;
-        _left.Clear();
-        _lastFarm = -1;
+        _order.Reset();
         _pause = FirstPause;
     }
 
     /// <summary>Första låten kommer så här snart. Räknas från tystnaden efter Reset.</summary>
     public void StartsIn(double seconds) => _pause = seconds;
 
-    /// <summary>Gånglåten först, sedan alla i slumpad ordning, och aldrig samma två gånger i rad.</summary>
-    private AudioStream? NextFarmTune()
+    private void Start(string name)
     {
-        if (_farm.Count == 0) return null;
-        if (_lastFarm < 0)
-        {
-            for (int i = 1; i < _farm.Count; i++) _left.Add(i);
-            _lastFarm = 0;
-            return _farm[0];
-        }
-        if (_left.Count == 0)
-            for (int i = 0; i < _farm.Count; i++)
-                if (i != _lastFarm || _farm.Count == 1) _left.Add(i);
-        int pick = _random.Next(_left.Count);
-        _lastFarm = _left[pick];
-        _left.RemoveAt(pick);
-        return _farm[_lastFarm];
-    }
-
-    private void Start()
-    {
-        var next = Mode switch
-        {
-            MusicMode.Battle => _battle,
-            MusicMode.Mobilising => _march,
-            _ => NextFarmTune(),
-        };
-        if (next is not { } track) return;
+        if (!_tracks.TryGetValue(name, out var track)) return;
         bool crossfade = Playing is not null;
         if (crossfade) Stop(2.5);
         _deck = 1 - _deck;
+        _calm[_deck] = name != Battle;
         _decks[_deck].Stream = track;
         _gain[_deck] = crossfade ? -24 : 0;
         _target[_deck] = 0;
         _fadeSpeed[_deck] = 12;
-        _decks[_deck].VolumeDb = _gain[_deck];
+        _decks[_deck].VolumeDb = Heard(_deck);
         _decks[_deck].Play();
         _playedFor = 0;
         Playing = Mode;
+        Started?.Invoke(name);
     }
+
+    private float Heard(int deck) => _gain[deck] - (_calm[deck] ? NightHush * Darkness : 0);
 
     private void Stop(double seconds)
     {
@@ -144,7 +145,7 @@ public partial class MusicPlayer : Node
         {
             if (!_decks[i].Playing) continue;
             _gain[i] = Mathf.MoveToward(_gain[i], _target[i], _fadeSpeed[i] * (float)delta);
-            _decks[i].VolumeDb = _gain[i];
+            _decks[i].VolumeDb = Heard(i);
             if (_gain[i] <= Silent) _decks[i].Stop();
         }
 
@@ -162,7 +163,7 @@ public partial class MusicPlayer : Node
             return;
         }
 
-        _pause -= delta;
-        if (_pause <= 0) Start();
+        _pause -= delta * Mathf.Lerp(1, NightPace, Darkness);
+        if (_pause <= 0) Start(Mode == MusicMode.Battle ? Battle : _order.Next(Mode == MusicMode.Mobilising, TuneOrder.IsNight(Hour)));
     }
 }

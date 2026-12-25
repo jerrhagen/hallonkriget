@@ -10,6 +10,7 @@ from pathlib import Path
 import background
 import effects
 import music
+import variations
 from dsp import seeded_rng
 
 FOLDER = Path(__file__).resolve().parents[2] / "game" / "Audio"
@@ -48,6 +49,12 @@ MUSIC = {
     "garden": (-26, False), "polska": (-26, False), "vals": (-26, False), "schottis": (-26, False), "visa": (-27, False),
     "mobilisering": (-25, True), "strid": (-24, True),
 }
+# Samma låtar i andra kläder. De är så många att de packas lite hårdare.
+VARIATIONS = {
+    "garden_2": -26, "garden_3": -26, "polska_2": -26, "polska_3": -26, "vals_2": -26, "vals_3": -26, "schottis_2": -26, "schottis_3": -26,
+    "visa_2": -27, "visa_3": -27, "garden_natt": -28, "polska_natt": -28, "vals_natt": -28, "visa_natt": -28,
+}
+VARIATION_QUALITY = .4
 
 
 def files():
@@ -59,3 +66,5 @@ def files():
     for folder, module, entries in (("background", background, BACKGROUND), ("music", music, MUSIC)):
         for name, (target, loop) in entries.items():
             yield FOLDER / folder / f"{name}.ogg", getattr(module, name), module.SR, target, True, loop
+    for name, target in VARIATIONS.items():
+        yield FOLDER / "music" / f"{name}.ogg", getattr(variations, name), music.SR, target, True, False

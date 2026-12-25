@@ -127,6 +127,7 @@ public partial class GameAudio
         float hour = Daylight.Still
             ? Mathf.Clamp((float)(Weather.HoursOf(_listener!.Match.State.Clock, 0) % 24), EarliestInDaylight, LatestInDaylight)
             : Mathf.PosMod(Daylight.Hour, 24);
+        _music.Hour = hour;
         var sky = Daylight.Sky;
         SetBackground(hour, sky, 6 * (float)delta);
 
@@ -144,5 +145,9 @@ public partial class GameAudio
     }
 
     /// <summary>Matchen är slut och menyn tar vid, eller spelet har just startat: förmiddag och uppehåll, genast.</summary>
-    private void ClearSky() => SetBackground(MenuHour, Weather.Fair, 1000);
+    private void ClearSky()
+    {
+        if (_music is not null) _music.Hour = MenuHour;
+        SetBackground(MenuHour, Weather.Fair, 1000);
+    }
 }
