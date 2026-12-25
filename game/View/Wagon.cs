@@ -60,9 +60,11 @@ public sealed class Wagon
     private float _side;
     private Vector2? _look;
     private int _stood;
-    private bool _hurries, _swings;
+    private readonly bool _allRound;
+    private bool _hurries, _swings, _straight;
 
-    public Wagon(Axles axles, float size) => (_axles, _size) = (axles, size);
+    /// <summary>allRound är att figuren också är ritad framifrån och bakifrån. Då lutar den inte när den kör rakt upp eller ner.</summary>
+    public Wagon(Axles axles, float size, bool allRound) => (_axles, _size, _allRound) = (axles, size, allRound);
 
     /// <summary>
     /// Hur den står: var på marken, åt vilket håll den pekar (radianer), vilken sida av figuren som syns (1 är åt höger, -1 speglad, och
@@ -103,7 +105,7 @@ public sealed class Wagon
     public void Place(Vector2 at, Vector2 way)
     {
         _first = _second = _third = new Pose(at, way == Vector2.Zero ? 0 : way.Angle(), way.X < 0 ? -1 : 1, 0);
-        (_speed, _offset, _swings, _look) = (Vector2.Zero, Vector2.Zero, false, null);
+        (_speed, _offset, _swings, _straight, _look) = (Vector2.Zero, Vector2.Zero, false, false, null);
         _side = _third.Side;
         _behind.Clear();
     }
@@ -178,11 +180,10 @@ public sealed class Wagon
         // Rakt upp eller ner är den vänd som den var
         float x = Mathf.Cos(heading);
         if (Mathf.Abs(x) > 0.12f) _side = Mathf.Sign(x);
-        _third = new Pose(at, heading, Mathf.MoveToward(_second.Side, _side, _hurries && Skids ? 1 : 0.5f), _second.Straight);
+        // Samma gränser som när dockan byter vy (Klippdocka.Face), men räknat här: spåren får inte bero på vad som har ritats
+        _straight = _allRound && Mathf.Abs(Mathf.Sin(heading)) > Mathf.Abs(x) * (_straight ? 0.9f : 1.3f);
+        _third = new Pose(at, heading, Mathf.MoveToward(_second.Side, _side, _hurries && Skids ? 1 : 0.5f), Mathf.MoveToward(_second.Straight, _straight ? 1 : 0, 0.35f));
     }
-
-    /// <summary>straight är att figuren har en vy framifrån eller bakifrån och visar den nu.</summary>
-    public void Show(bool straight) => _third = _third with { Straight = Mathf.MoveToward(_second.Straight, straight ? 1 : 0, 0.35f) };
 
     /// <summary>Ett stycke mot vinkeln. Rakt om går den över framsidan, mot oss.</summary>
     private static float Turned(float from, float to, float most)

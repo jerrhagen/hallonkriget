@@ -179,7 +179,9 @@ public partial class PersonView : Node2D
         }
         (_wagon, _rut) = (null, null);
         if (_unit < 0 || Wagon.Of(_data.Units[_unit].Id) is not { } axles) return;
-        (_wagon, _rut) = (new Wagon(axles, _size), _world.Traces.Open(axles.Narrow, axles.One));
+        const int front = (int)DollView.Front;
+        bool allRound = _doll.Figure.Skeleton.Views[front] is not null && _doll.Figure.Pieces[front] is not null;
+        (_wagon, _rut) = (new Wagon(axles, _size, allRound), _world.Traces.Open(axles.Narrow, axles.One));
         var (x, y) = Group.Directions[Person.Facing];
         _wagon.Place(StandsAt(Person) + _offset, new Vector2(x, y));
     }
@@ -195,7 +197,6 @@ public partial class PersonView : Node2D
         _shuffling = _wagon.Rolls;
         var way = _wagon.Now.Way;
         _doll.Face(new Vector2((_doll.Mirrored ? -1 : 1) * Mathf.Max(0.02f, Mathf.Abs(way.X)), way.Y));
-        _wagon.Show(straight: _doll.View != DollView.Side && _doll.Figure.Skeleton.Views[(int)_doll.View] is not null && _doll.Figure.Pieces[(int)_doll.View] is not null);
         if (Person.Inside || _wagon.Skids && skidded)
         {
             _rut!.Lift();
