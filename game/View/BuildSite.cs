@@ -154,6 +154,7 @@ public partial class BuildSite : Node2D
             void Show(string name, Texture2D texture, Rect2 sheet, Vector2 at)
             {
                 material.SetShaderParameter(name, texture);
+                material.SetShaderParameter(name + "_matt", texture.GetSize());
                 material.SetShaderParameter(name + "_ark", new Vector4(sheet.Position.X, sheet.Position.Y, sheet.Size.X, sheet.Size.Y));
                 material.SetShaderParameter(name + "_vid", at + new Vector2(0, done.Size.Y));
             }

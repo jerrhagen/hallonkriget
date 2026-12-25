@@ -7,8 +7,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <!-- Det färdiga spelet har koden översatt till maskinkod i förväg. Menyn kommer 0,3 s tidigare, och paketet blir 5 MB större. -->
-  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+  <!-- Det färdiga spelet har koden översatt till maskinkod i förväg. Menyn kommer 0,3 s tidigare, och paketet blir 5 MB större.
+       På Android kör Godot koden i Mono, som inte kan läsa det formatet, och där faller översättningen. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease' and '$(GodotTargetPlatform)' != 'android'">
     <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 

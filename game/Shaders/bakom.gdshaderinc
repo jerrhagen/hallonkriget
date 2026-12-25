@@ -4,6 +4,8 @@
 const int BAKOM_BITAR = 4;
 uniform sampler2D bakom_delar : filter_linear_mipmap, repeat_disable;   // arket med delarna, där lappen ligger
 uniform sampler2D bakom_hus : filter_linear_mipmap, repeat_disable;     // husets ark, där bitarna ligger
+uniform vec2 bakom_delar_matt = vec2(1.0);   // arkens mått, som inte är bildens när bilderna är lätta (LightPictures)
+uniform vec2 bakom_hus_matt = vec2(1.0);
 uniform vec2 bakom_x = vec2(1.0, 0.0);   // delens läge just nu
 uniform vec2 bakom_y = vec2(0.0, 1.0);
 uniform vec2 bakom_o = vec2(0.0);
@@ -46,11 +48,11 @@ float bakom_syns(vec2 plats) {
 	float syns = 1.0;
 	if (lapp_vid.z > 0.0) {
 		vec2 i_ark = bakom_i_arket(plats, lapp_vid, lapp_ark, lapp_lyft);
-		if (i_ark.x >= 0.0) syns = 1.0 - textureLod(bakom_delar, i_ark / vec2(textureSize(bakom_delar, 0)), 0.0).a * (bakom_byggs ? bakom_star(plats) : 1.0);
+		if (i_ark.x >= 0.0) syns = 1.0 - textureLod(bakom_delar, i_ark / bakom_delar_matt, 0.0).a * (bakom_byggs ? bakom_star(plats) : 1.0);
 	}
 	for (int i = 0; i < bakom_antal; i++) {
 		vec2 i_ark = bakom_i_arket(plats, bit_vid[i], bit_ark[i], bit_lyft[i]);
-		if (i_ark.x >= 0.0) syns *= 1.0 - textureLod(bakom_hus, i_ark / vec2(textureSize(bakom_hus, 0)), 0.0).a;
+		if (i_ark.x >= 0.0) syns *= 1.0 - textureLod(bakom_hus, i_ark / bakom_hus_matt, 0.0).a;
 	}
 	return syns;
 }

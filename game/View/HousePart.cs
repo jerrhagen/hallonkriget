@@ -107,6 +107,7 @@ public partial class HousePart : Node2D
         if (_spec.Cover is { } cover)
         {
             _behind.SetShaderParameter("bakom_delar", art.PartSheet);
+            _behind.SetShaderParameter("bakom_delar_matt", art.PartSheet.GetSize());
             _behind.SetShaderParameter("lapp_vid", Box(cover));
             _behind.SetShaderParameter("lapp_ark", cover.Sheet.Position);
             _behind.SetShaderParameter("lapp_lyft", Lifts(cover));
@@ -115,6 +116,7 @@ public partial class HousePart : Node2D
         {
             Array.Resize(ref front, MostInFront);
             _behind.SetShaderParameter("bakom_hus", art.Done);
+            _behind.SetShaderParameter("bakom_hus_matt", art.Done.GetSize());
             _behind.SetShaderParameter("bakom_antal", Math.Min(_spec.InFront.Length, MostInFront));
             _behind.SetShaderParameter("bit_vid", Array.ConvertAll(front, b => b is null ? Vector4.Zero : Box(b)));
             _behind.SetShaderParameter("bit_ark", Array.ConvertAll(front, b => b?.Sheet.Position ?? Vector2.Zero));
