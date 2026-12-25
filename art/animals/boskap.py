@@ -267,12 +267,13 @@ def _ko(bak: bool) -> dict:
         for k, x in (("ben3", -17), ("ben4", 17)):
             d[k] = ("hoft", (x, -56), _ben(x, -58, -10, 11.6, mork, morkare(VIT, 0.16), 7, kna=24))
     d |= {"huvud": ("kropp", (0, -98), nacke if bak else huvud), "skalla": ("kropp", (0, -80), None if bak else skalla), "svans": ("hoft", (0, -98), svans if bak else None),
-          "tacke": ("kropp", (0, -100), None), "sits": ("kropp", (0, -101), None), "krans": ("huvud", (0, -114), None)}
+          "tacke": ("kropp", (0, -100), None), "sits": ("kropp", (0, -101), None), "krans": ("huvud", (0, -114), None),
+          "bete": ("kropp", (0, -132), None)}
     return d
 
 
-KOORDNING = {"fram": ["ben3", "ben4", "hoft", "tacke", "barn1", "ben1", "ben2", "kropp", "skalla", "huvud", "krans"],
-             "bak": ["huvud", "krans", "ben1", "ben2", "kropp", "tacke", "barn1", "juver", "ben3", "ben4", "hoft", "svans"]}
+KOORDNING = {"fram": ["ben3", "ben4", "hoft", "tacke", "barn1", "ben1", "ben2", "kropp", "skalla", "bete", "huvud", "krans"],
+             "bak": ["bete", "huvud", "krans", "ben1", "ben2", "kropp", "tacke", "barn1", "juver", "ben3", "ben4", "hoft", "svans"]}
 
 
 def kon() -> Rakt:
@@ -348,7 +349,20 @@ def rosas(vy: str, blomma) -> dict:
         for x, y, f in ((-14, -114, "#f7f1e2"), (-7.4, -119, "#5b7fb8"), (0, -121, "#f7f1e2"), (7.4, -119, "#c8405a"), (14, -114, "#5b7fb8")):
             blomma(c, x, y + dy, f)
 
-    return {"tacke": matta, "krans": krans}
+    def bete(c: Duk):
+        """Metspöet pekar mot oss (eller från oss) och är kort; hötappen hänger bredvid mulen, så att ansiktet syns."""
+        s = 1 if vy == "fram" else -1
+        x, y = s * 27, (-126 if vy == "fram" else -146)
+        c.band([(s * 12, -108), (s * 20, -124), (x, y)] if vy == "fram" else [(s * 5, -136), (s * 14, -146), (x, y)], 2.6, "#c9a65c", 1.0)
+        ner = 0 if vy == "fram" else 8
+        c.strek([(x, y), (x + 0.6, y + 26 + ner)], 0.9)
+        q = [(2.6, 24), (6, 17, 1), (0, 18), (-4, 15, 1), (-2.6, 24), (-10, 34), (-15, 47, 1), (-8, 42), (-7, 52, 1), (0, 45), (6, 53, 1), (8, 42), (15, 48, 1), (10, 34)]
+        c.form([(x + a, y + ner + b, *r) for a, b, *r in q], "#d8bb62", 1.3, skugga=0.2)
+        for k in (-10, -5, 0, 5, 10):
+            c.strek([(x + k * .24, y + ner + 27), (x + k, y + ner + 43)], 0.8, "#8f7430")
+        c.strek([(x - 4, y + ner + 24), (x + 4.4, y + ner + 24.6)], 2.4, "#a8382c", spets=False)
+
+    return {"tacke": matta, "krans": krans, "bete": bete}
 
 
 # ---------------------------------------------------------------------------

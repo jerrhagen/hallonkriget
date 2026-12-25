@@ -1071,6 +1071,7 @@ SIDA = ("sida",)
 def rorelser(m: Matt) -> dict[str, Rorelse]:
     """Allt folket kan: det som står här, närstriden (stridsrorelser.py) och småsakerna i väntan (gester.py)."""
     from people.gester import gester
+    from people.pa_ekipage import koppla
     from people.stridsrorelser import strid
     liten = m.namn == "pyssling"
     b = sum(m.ben)
@@ -1137,4 +1138,5 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         ut["bjud_panna"] = Rorelse(bjud_panna, 18, vyer=SIDA, verktyg="kopp")
     if liten:
         ut["skjut_klyka"] = Rorelse(klyka, 14, om=False, humor="arg", verktyg="armborst_spand", verktyg_till=8, slag=8, vyer=SIDA, hallen=("gevar",))
+    koppla(ut)
     return ut | strid(m) | gester()
