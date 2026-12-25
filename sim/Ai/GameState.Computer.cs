@@ -45,12 +45,12 @@ public sealed partial class GameState
             if (HomeOf(player.Id) is not { } home) continue;
             var ai = _computers[player.Id]!;
             var level = plan.For(player.Difficulty);
-            bool arming = StandReady(player, ai, level, home);
+            bool arming = StandReady(player, ai, plan, level, home);
             // Medan logen byggs i all hast väntar resten av byggordningen: brädorna räcker inte till båda.
             if (!arming || NearestOwn(player.Id, b => b.Def.Barracks && b.Stage == BuildingStage.Done) is not null) Build(player, ai, plan, level, home);
             MendPaths(player.Id, home);
             GravelMainStreet(player, plan, home);
-            Staff(player, plan, level, arming);
+            Staff(player, ai, plan, level, arming);
             Trade(player, plan);
             ChooseRecipes(player, plan);
             Arm(player, plan, level);
@@ -115,8 +115,7 @@ public sealed partial class GameState
         }
 
         // Steg som bara gäller det andra lägret eller en svårare dator, och hus som redan stod när datorn tog över, kostar ingen tid.
-        while (ai.NextStep < plan.Steps.Length && (!Data.Buildings[plan.Steps[ai.NextStep].Building].AllowedFor(player.Faction)
-            || plan.Steps[ai.NextStep].From > player.Difficulty || !plan.Steps[ai.NextStep].IsFor(player.Faction) || ai.TakeInherited(plan.Steps[ai.NextStep].Building))) ai.NextStep++;
+        while (ai.NextStep < plan.Steps.Length && (!IsStepOf(player, plan.Steps[ai.NextStep]) || ai.TakeInherited(plan.Steps[ai.NextStep].Building))) ai.NextStep++;
         if (ai.NextStep >= IntMath.Min(level.Steps, plan.Steps.Length)) return;
         // Inte fler hus än folket hinner med: högst två färdiga byggnader får vänta på sin arbetare (när Lillstugan är på gång).
         int unstaffed = 0;
@@ -131,6 +130,10 @@ public sealed partial class GameState
         ai.NextStepTick = TickCount + StepDelay(level);
         Place(player, Data.Buildings[step.Building], step.Recipe, step.Count, home);
     }
+
+    /// <summary>Gäller steget i byggordningen den här gården: lägret och svårigheten?</summary>
+    private bool IsStepOf(Player player, ComputerStep step) =>
+        Data.Buildings[step.Building].AllowedFor(player.Faction) && step.From <= player.Difficulty && step.IsFor(player.Faction);
 
     /// <summary>Tiden till nästa bygge, en fjärdedel hit eller dit, så att två datorer inte spelar samma match varje gång.</summary>
     private int StepDelay(DifficultyPlan level) => level.StepTicks * Rng.Range(75, 125) / 100;
@@ -291,7 +294,7 @@ public sealed partial class GameState
     /// Lillstugans kö hålls kort, så att det viktigaste kommer först: handlaren (som köper kaffet som
     /// betalar utbildningen), sedan arbetare till byggnader som saknar, bärare, hantlangare och rekryter.
     /// </summary>
-    private void Staff(Player player, ComputerPlan plan, DifficultyPlan level, bool arming)
+    private void Staff(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, bool arming)
     {
         // Lillstugan med kortast kö tar nästa.
         Building? school = null;
@@ -308,7 +311,7 @@ public sealed partial class GameState
         }
         // Utan handlare finns bara startförrådets kaffe och verktyg: det sista paret är hens.
         if (NoTrader(player.Id) && (CoffeeCups(player.Id) < 2 || Available(player.Id, Data.GoodIndex("verktyg")) < 2)) return;
-        if (arming && TrainTheSquad(player, school)) return;
+        if (arming && TrainTheSquad(player, ai, level, school)) return;
 
         int buildings = 0;
         foreach (var b in _buildings)
@@ -393,11 +396,16 @@ public sealed partial class GameState
     private bool RecruitsWanted(byte player)
     {
         if (NearestOwn(player, b => b.Def.Barracks && b.Stage == BuildingStage.Done) is not { } barn) return false;
-        int recruits = RecruitsIn(barn).Count;
-        recruits += InTraining(player, PersonRole.Recruit);
+        return RecruitsIn(barn).Count + RecruitsComing(player) < IntMath.Max(3, RecruitsOrdered(barn));
+    }
+
+    /// <summary>Rekryterna i Lillstugan och de som är på väg till logen, eller väntar på att den ska bli färdig.</summary>
+    private int RecruitsComing(byte player)
+    {
+        int recruits = InTraining(player, PersonRole.Recruit);
         foreach (var p in _people)
             if (p.Owner == player && p.Role == PersonRole.Recruit && p.Job != PersonJob.InBarracks) recruits++;
-        return recruits < IntMath.Max(3, RecruitsOrdered(barn));
+        return recruits;
     }
 
     /// <summary>Gården har ingen handlare, varken utbildad eller i kö.</summary>
@@ -413,15 +421,19 @@ public sealed partial class GameState
         return true;
     }
 
-    /// <summary>Yrket för första färdiga byggnaden utan arbetare, om ingen ledig eller i kön redan finns för den.</summary>
-    private string? MissingWorker(byte player, System.Func<Building, bool> which)
+    /// <summary>
+    /// Yrket för första färdiga byggnaden utan arbetare, om ingen ledig eller i kön redan finns för den. early räknar också de hus
+    /// som byggs.
+    /// </summary>
+    private string? MissingWorker(byte player, System.Func<Building, bool> which, bool early = false)
     {
+        bool Open(Building b) => b.Owner == player && (b.Stage == BuildingStage.Done || (early && b.Stage == BuildingStage.Construction)) && b.WorkerId < 0 && !b.IsTaken;
         foreach (var b in _buildings)
         {
-            if (b.Owner != player || b.Stage != BuildingStage.Done || b.Def.Worker is not { } job || b.WorkerId >= 0 || b.IsTaken || !which(b)) continue;
+            if (b.Def.Worker is not { } job || !Open(b) || !which(b)) continue;
             int wanted = 0, have = 0;
             foreach (var o in _buildings)
-                if (o.Owner == player && o.Stage == BuildingStage.Done && o.Def.Worker == job && o.WorkerId < 0 && !o.IsTaken) wanted++;
+                if (o.Def.Worker == job && Open(o)) wanted++;
             foreach (var p in _people)
                 if (p.Owner == player && p.Profession == job && p.Job is PersonJob.Idle or PersonJob.ToEat or PersonJob.Eating or PersonJob.ToHome or PersonJob.Resting) have++;
             have += InTraining(player, job);
@@ -1000,6 +1012,8 @@ public sealed class ComputerState
     public bool Attacking { get; internal set; }
     /// <summary>Den första truppen har stått uppställd: beredskapen har gjort sitt (StandReady).</summary>
     public bool StoodReady { get; internal set; }
+    /// <summary>Överrumplad: en granne hade sin loge klar långt innan gården skulle bygga sin (StandReady).</summary>
+    public bool Behind { get; internal set; }
     /// <summary>Grannen som anfallet gäller. Det tar slut när hen är ute, och nästa granne är ett nytt anfall.</summary>
     public byte Against { get; internal set; } = GameMap.NoOwner;
     /// <summary>När den senaste vågen började gå, och var den samlas.</summary>
@@ -1049,6 +1063,7 @@ public sealed class ComputerState
         h.Add(WasAttacked);
         h.Add(Attacking);
         h.Add(StoodReady);
+        h.Add(Behind);
         h.Add(Against);
         h.Add(WaveStart);
         h.Add(Rally.X);

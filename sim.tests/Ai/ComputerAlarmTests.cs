@@ -82,18 +82,92 @@ public class ComputerAlarmTests
         Assert.NotNull(Barn(s, 1));
     }
 
-    /// <summary>Sex räfsor vid minut 20, med logen åtta minuter tidigare: av 256 frön klarade datorn 86 procent. Före larmet inget.</summary>
+    /// <summary>Sex räfsor vid minut 20, med logen åtta minuter tidigare: av 512 frön klarade datorn 90 procent. Före larmet inget.</summary>
     [Fact]
     public void SixEarlyRakesDoNotWinTheMatch()
     {
-        var survived = new bool[16];
-        Parallel.For(0, survived.Length, i =>
+        int survived = Raid(16, 20, 6);
+        Assert.True(survived >= 12, $"{survived} av 16");
+    }
+
+    /// <summary>
+    /// Tio räfsor vid minut 30, med logen åtta minuter tidigare. Det slog ut datorn i 57 procent av matcherna: rekryterna började
+    /// läras upp först när dess egen loge var klar vid minut 26, och de första sex räfsorna gick till hallonsnåret. Nu klarar den 98
+    /// procent av 512 frön.
+    /// </summary>
+    [Fact]
+    public void TenRakesDoNotWinTheMatch()
+    {
+        int survived = Raid(24, 30, 10);
+        Assert.True(survived >= 21, $"{survived} av 24");
+    }
+
+    /// <summary>Rekryterna till den första truppen lärs upp medan logen byggs, och står utanför när den är klar.</summary>
+    [Fact]
+    public void RecruitsAreTrainedWhileTheBarnIsBuilt()
+    {
+        foreach (int seed in new[] { 0, 1 })
+        {
+            var s = Against(seed);
+            BuildABarnAt(s, 22 * Minute);
+            while (Barn(s, 1)?.Stage != BuildingStage.Done && s.TickCount < 30 * Minute) s.Run(10);
+            int recruits = s.People.Count(p => p.Owner == 1 && p.Role == PersonRole.Recruit);
+            Assert.True(recruits >= 2, $"frö {seed}: {recruits} rekryter när logen blev klar minut {s.TickCount / Minute}");
+        }
+    }
+
+    /// <summary>
+    /// Den överrumplade datorn skickar ingen till hallonsnåret förrän den första truppen är fulltalig, och den truppen är större än
+    /// den som en dator har redo när grannen rustar samtidigt.
+    /// </summary>
+    [Fact]
+    public void TheFirstTroopStaysHomeUntilItIsComplete()
+    {
+        foreach (int seed in new[] { 0, 1, 2, 3 })
+        {
+            var s = Against(seed);
+            BuildABarnAt(s, 22 * Minute);
+            var ai = s.Computer(1)!;
+            var home = s.Buildings.First(b => b.Owner == 1).Entrance;
+            int most = 0;
+            while (!ai.StoodReady && s.TickCount < 45 * Minute)
+            {
+                s.Run(10);
+                Assert.True(ai.Behind || s.TickCount < 22 * Minute + 3 * GameState.TicksPerSecond, $"frö {seed}: inte överrumplad");
+                most = Math.Max(most, s.ArmySize(1));
+                var away = s.Groups.FirstOrDefault(g => g.Owner == 1 && !g.IsEmpty && Math.Max(Math.Abs(g.Anchor.X - home.X), Math.Abs(g.Anchor.Y - home.Y)) > 25);
+                Assert.True(away is null || ai.StoodReady, $"frö {seed}: {s.ArmySize(1)} soldater, och en grupp är på väg bort minut {s.TickCount / Minute}");
+            }
+            Assert.True(ai.StoodReady && most >= s.Data.Computer!.Normal.SquadBehind, $"frö {seed}: {most} soldater minut {s.TickCount / Minute}");
+        }
+    }
+
+    /// <summary>Två datorer bygger sina loger ungefär samtidigt, så ingen av dem är överrumplad, och matchen dem emellan är som förut.</summary>
+    [Fact]
+    public void TwoComputersDoNotSurpriseEachOther()
+    {
+        var behind = new bool[8];
+        Parallel.For(0, behind.Length, i =>
+        {
+            var s = GameState.NewMatch(MatchSetup.OnMap((ulong)(500 + i), TestData.Map("grannarna"), TestData.Game,
+                new PlayerSetup(Faction.Torpet, true), new PlayerSetup(Faction.Storgarden, true)));
+            while (s.TickCount < 40 * Minute && !(Barn(s, 0)?.Stage == BuildingStage.Done && Barn(s, 1)?.Stage == BuildingStage.Done)) s.Run(10);
+            behind[i] = s.Computer(0)!.Behind || s.Computer(1)!.Behind;
+        });
+        Assert.True(behind.Count(b => b) <= 1, $"{behind.Count(b => b)} av {behind.Length}");
+    }
+
+    /// <summary>Så många matcher klarar datorn när grannen har byggt sin loge åtta minuter innan räfsorna kommer. De tar hus tills de är slut.</summary>
+    private static int Raid(int matches, int minute, int count)
+    {
+        var survived = new bool[matches];
+        Parallel.For(0, matches, i =>
         {
             var s = Against(i);
-            BuildABarnAt(s, 12 * Minute);
+            BuildABarnAt(s, (minute - 8) * Minute);
             s.Run(8 * Minute);
             var home = s.Buildings[0];
-            var rakes = s.SpawnGroupForTest(0, s.Data.Unit("rafsbrigaden"), 6, new TilePoint(home.Entrance.X + 6, home.Entrance.Y + 4));
+            var rakes = s.SpawnGroupForTest(0, s.Data.Unit("rafsbrigaden"), count, new TilePoint(home.Entrance.X + 6, home.Entrance.Y + 4));
             for (int sec = 0; sec < 15 * 60 && !rakes.IsEmpty && !s.Players[1].Defeated; sec++)
             {
                 if (sec % 5 == 0 && rakes.Order == GroupOrder.Idle && s.EnemyBuildingToTake(0, home) is { } target)
@@ -102,7 +176,7 @@ public class ComputerAlarmTests
             }
             survived[i] = !s.Players[1].Defeated && s.Winner < 0;
         });
-        Assert.True(survived.Count(x => x) >= 12, $"{survived.Count(x => x)} av {survived.Length}");
+        return survived.Count(x => x);
     }
 
     /// <summary>

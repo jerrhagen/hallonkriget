@@ -71,7 +71,10 @@ public sealed partial class GameState
         // där och har blivit för få går hem och kommer tillbaka när de är fler, i stället för att gå åt en och en.
         bool enough = guards + atHome >= wanted && (worried || ending || wanted <= guard * Rake * plan.Thicket.MostPercent / 100);
         // Under ett anfall håller armén ihop. Delad i två räcker den varken till grannens loge eller till snåret.
-        bool goes = (enough && !ai.Attacking && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
+        // Den som är överrumplad behåller sin första trupp hemma tills den är fulltalig: annars stod sex av de nio första räfsorna vid
+        // snåret när grannens tio kom till logen, och de var hemma igen först när gården var slagen.
+        bool atHomeFirst = ai.Behind && !ai.StoodReady && !worried;
+        bool goes = (enough && !ai.Attacking && !atHomeFirst && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
         if (goes && guards < wanted) SendGuards(player.Id, ai, home, wanted - guards, middle);
         else if (!goes && foes > guards && guards > 0 && !worried && !ending)
         {
