@@ -2,6 +2,24 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Vädrets ögonblick, natten, vattnet och menyerna (F41)
+
+Aron ville ha mer liv i bilden och ljudet. Det här är det som händer sällan eller syns i ögonvrån. Bara vyn är ändrad: summorna är desamma.
+
+**Åskan** (`game/View/Storm.cs`). Den kommer bara i de hårdaste skurarna, ungefär var tredje, och följer matchens frö och klocka som allt väder, så en repris har samma blixt på samma ställe. En blixt är ett enda mjukt sken: det tilltar på en tiondel, klingar av på en knapp sekund och ger skuggor från det håll det slog ner. Det blir aldrig vitt, det blinkar aldrig två gånger, och det går minst fem sekunder på väggklockan till nästa, också i en repris i åtta gångers fart. Det är för den som är känslig för blinkande ljus. Mullret kommer efter 0,7 till 6,5 sekunder, senare och dovare ju längre bort det var. Den som har valt alltid dagsljus får ingen åska.
+
+**Regnbågen** (`Rainbow.cs`) står mitt emot solen när regnet drar bort och solen är låg, i sju skurar av tio där det går. Den är målad i vattenfärg, ligger under gränssnittet och är borta efter en halv minut.
+
+**Marken torkar.** Efter regnet är den mörkare och blank, och pölarna på stigar och gårdar krymper. Regnet hörs över skogen innan det når gården och när det har dragit bort, och det droppar från taken så länge det är blött.
+
+**Natten.** Fönstren fladdrar som fotogenlampor, och skuggaren och lampskenet på marken räknar med samma formel, så att de går i takt. Lampan skruvas ner innan den släcks, i stället för att fönstret slocknar på en gång. En fjärdedel av fönstren lyser hela natten (förut en tredjedel). Nattfjärilarna är en till fyra vid varje lykta och en vid vart tredje fönster, inte i regn och inte när man ser gården på långt håll. De ligger under pratbubblorna.
+
+**Vattnet** speglar himlen efter klockslag och väder, mest i gryningen och skymningen, och skogen mörknar i kanten. Stranden är mjuk: blöt sand, grunt vatten och ett litet svall. Vassen har en egen skuggare (`vass.gdshader`) där varje strå rör sig för sig. Vinden (F38) lutar den i vågor som i säden, och en stilla kväll rör den sig bara av krusningarna. Fisken som vakar (`Fish.cs`) är som humlorna: den finns där kameran är och hör inte till matchens frö.
+
+**Menyerna.** Ett blad vänds på 0,4 sekunder mellan menyn, kartbordet, bilderbokens sidor och tidningen, och bakåt när man går tillbaka. Papper läggs på bordet på 0,2. Det nya är på plats redan när bladet börjar vändas, och bara bilden rör sig: ett klick träffar det nya direkt, och den som klickar fort byter blad mitt i vändningen. Skärmbilder, `--spela` och spel utan fönster hoppar över alltihop.
+
+**Ljuden** är klippta ur inspelningar som redan fanns. Åskan är hagelbössan, stockarna och stenfallet i en femtedel av farten, bladet är torrt gräs, och regnet över skogen är regnet med ljusa toner borttagna.
+
 ## 2026-12-25: Vinden och röken (F38)
 
 Vinden fanns, men den var lika stark dygnet runt, i sol och i regn, och kom alltid från vänster. Nu har den ett väder, och mer följer den (`game/View/Wind.cs`, `game/Shaders/vind.gdshaderinc`). Bara vy: `sim/`, `net/` och `data/` är orörda.

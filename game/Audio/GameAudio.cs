@@ -341,6 +341,7 @@ public partial class GameAudio : Node
         _music.Reset();
         // Motorerna hör till gården man lämnade. Utan en match är det ingen som sänker dem.
         StopEngines();
+        StopThunder();
         if (_musicIn is { } seconds) _music.StartsIn(seconds);
         _musicIn = null;
         if (match is null)

@@ -15,9 +15,10 @@ public static class Weather
 {
     /// <summary>
     /// Hur det är just nu: hur mycket moln (0–1), hur det regnar (0–1), hur blöt marken är (0–1) och hur nära regnet är (0–1).
-    /// Near stiger innan de första dropparna och är 1 så länge det regnar. Den syns inte: det är den fåglarna känner av.
+    /// Near stiger innan de första dropparna och är 1 så länge det regnar. Den syns inte: det är den fåglarna känner av. Far är regnet
+    /// över skogen, som hörs strax innan det når gården och en stund efter att det har dragit vidare.
     /// </summary>
-    public readonly record struct Sky(float Clouds, float Rain, float Wet, float Near = 0);
+    public readonly record struct Sky(float Clouds, float Rain, float Wet, float Near = 0, float Far = 0);
 
     /// <summary>Så ofta kommer en skur, i dagar av hundra.</summary>
     private const int RainyDays = 55;
@@ -26,7 +27,7 @@ public static class Weather
     /// Timmar: molnen drar ihop sig innan, regnet tilltar och avtar, och marken torkar efteråt. Det tystnar under timmen innan och
     /// är tyst den sista biten.
     /// </summary>
-    private const float Gathers = 1.1f, Swells = 0.35f, Clears = 0.9f, Dries = 3.4f, Hushes = 1.0f, Hushed = 0.35f;
+    private const float Gathers = 1.1f, Swells = 0.35f, Clears = 0.9f, Dries = 4.4f, Hushes = 1.0f, Hushed = 0.35f, Comes = 0.45f, Leaves = 1.1f;
 
     /// <summary>Klart väder, med några vita moln.</summary>
     public static readonly Sky Fair = new(0.32f, 0, 0);
@@ -45,14 +46,19 @@ public static class Weather
             float rain = strength * Mathf.SmoothStep(from, from + Swells, t) * (1 - Mathf.SmoothStep(to - Swells, to, t));
             float wet = Mathf.SmoothStep(from, from + 3 * Swells, t) * (1 - Mathf.SmoothStep(to, to + Dries, t));
             float near = Mathf.SmoothStep(from - Hushes, from - Hushed, t) * (1 - Mathf.SmoothStep(to - Swells, to + Clears, t));
-            sky = new Sky(Mathf.Max(sky.Clouds, clouds), Mathf.Max(sky.Rain, rain), Mathf.Max(sky.Wet, wet), Mathf.Max(sky.Near, near));
+            float far = Mathf.SmoothStep(from - Comes, from, t) * (1 - Mathf.SmoothStep(to, to + Leaves, t));
+            sky = new Sky(Mathf.Max(sky.Clouds, clouds), Mathf.Max(sky.Rain, rain), Mathf.Max(sky.Wet, wet), Mathf.Max(sky.Near, near), Mathf.Max(sky.Far, far));
         }
         return sky;
     }
 
+    /// <summary>Den som granskar bestämmer skuren (--skur=16,2,1): när den börjar varje dag, hur många timmar den varar och hur mycket det regnar.</summary>
+    public static (float From, float Length, float Strength)? Fixed { get; set; }
+
     /// <summary>Dagens skur: när den börjar och slutar, i timmar, och hur mycket det regnar. Null för en dag utan regn.</summary>
     public static (float From, float To, float Strength)? Shower(ulong seed, int day, int start)
     {
+        if (Fixed is { } shower) return (shower.From, shower.From + shower.Length, shower.Strength);
         ulong r = Mix(seed ^ (ulong)(day + 1) * 0x9E3779B97F4A7C15);
         if (r % 100 >= RainyDays) return null;
         // Aldrig de första sex timmarna: den som börjar en match eller ett uppdrag ska få se gården i sol först.
