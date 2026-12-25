@@ -77,6 +77,7 @@
     { "terrain": "road", "band": [[46, 77], [52, 80], [63, 82], [75, 81], [81, 77]], "symmetry": "none" },
     { "terrain": "road", "band": [[109, 37], [114, 47], [111, 62], [114, 78], [109, 90]], "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [43, 46, 8, 4], "rough": 3, "seed": 4 },
+    { "terrain": "meadow", "ellipse": [50, 29, 5, 6], "rough": 3, "seed": 9 },
     { "terrain": "forest", "ellipse": [14, 27, 5, 7], "rough": 4, "seed": 1 },
     { "terrain": "forest", "ellipse": [50, 13, 4, 5], "rough": 3 },
     { "terrain": "stony", "ellipse": [20, 17, 4, 4], "rough": 3 },
