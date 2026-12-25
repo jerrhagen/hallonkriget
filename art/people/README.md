@@ -29,12 +29,13 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `stridsrorelser.py` | Närstriden: gard, slagen i tre varianter per vapen, parering, språnget när man stormar (`storma`, `storma_lock`) och att hämta andan efteråt (`andfadd`), uppställd vila och att slänga räfsan och ge upp. Från sidan, framifrån och bakifrån |
 | `gester.py` | Småsakerna i väntan (prata och lyssna, klia sig, gäspa, titta på molnen, luta sig mot räfsan) och ryckningen när man får ett slag. Läggs ovanpå viloläget |
 | `vantark.py` | Mäter småsakerna på alla kroppar, så att ingen av dem ser ut som ett slag, och ritar dem på ark |
-| `bara_rorelser.py` | Skriver om rörelserna i `folk_rig.json` utan att röra arken. Räcker när ingen del är omritad |
+| `bara_rorelser.py` | Skriver om rörelserna i `folk_rig.json` utan att röra arken. Räcker när ingen del är omritad. `bara_rorelser.py djur` gör detsamma med djurens och ekipagens `djur_rig.json` |
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar och Algot), `s_` Storgården (människor) |
 | `vinklar.py` | De fem hållen (`sida`, `f45`, `fram`, `b45`, `bak`), och hur en punkt framåt, åt höger och i höjdled hamnar i bild (`bild`, `runt`) |
 | `halvkropp.py` | Kropparna, kjolarna, skorna och ansiktena snett framifrån och snett bakifrån. Bålen är rund (`Bal`): så djup som från sidan och så bred som framifrån |
 | `halvprofil.py` | Skelettet och rörelserna snett. `ur_sidan` tar hur långt fram och hur högt ur sidovyn och hur långt åt sidan ur framvyn, och `koppla` ger de två vyerna till varje rörelse som finns både från sidan och framifrån |
 | `pa_ekipage.py` | Den som rider, cyklar, kör eller knuffar, framifrån och bakifrån. Kopplas till sidans rörelser av `koppla` |
+| `pa_cykeln.py` | Cykelkåren: att cykla, storma med räfsan fälld, stöta från sadeln, kliva av (`kliver_av`), hoppa av med räfsan i handen (`hoppar_av`) och sitta upp (`kliver_pa`). Till fots har cyklisten Räfsbrigadens rörelser |
 | `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
 | `../animals/armedjur.py` | Rosa, ångpiskan, höskrindan och cykelkåren |

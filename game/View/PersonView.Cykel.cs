@@ -61,11 +61,11 @@ public partial class PersonView
         switch (_ride)
         {
             case Ride.Up:
-                _wished = WantsDown(state) ? _wished + 1 : 0;
+                _wished = WantsDown() ? _wished + 1 : 0;
                 if (Person.StormTicks > 0) (_stormAt, _couched) = (state.TickCount, true);
                 else if (_wished == 0 && state.TickCount - _stormAt > 15) _couched = false;
                 // Den som stormar kör ända fram, och stöten görs färdig först
-                _wagon!.Brakes = _wished > 0 && state.TickCount - _thrustAt > 3 && (_wished > 8 || FoeView is { } foe && _to.DistanceTo(foe._to) < 96);
+                _wagon!.Brakes = _wished > 1 && state.TickCount - _thrustAt > 3 && (state.TickCount - _stormAt > 10 || _wished > 8 || FoeView is { } foe && _to.DistanceTo(foe._to) < 96);
                 if (_wished > 0 && state.TickCount - _thrustAt >= 6 && (_wagon.Speed < 20 || _wished > 18)) StepOff(state, _couched);
                 break;
             case Ride.Off when since >= (_jumped ? JumpsOff : StepsOff):
@@ -74,7 +74,7 @@ public partial class PersonView
                 if (_onHit is not null) _doll.Strike(Variant);
                 break;
             case Ride.Foot:
-                _wished = WantsUp(state) ? _wished + 1 : 0;
+                _wished = WantsUp() ? _wished + 1 : 0;
                 if (_wished < 5 || _doll.Striking) break;
                 (_ride, _mounts, _wished) = (Ride.On, false, 0);
                 break;
@@ -82,7 +82,7 @@ public partial class PersonView
                 if (since >= StepsOn) SitUp();
                 break;
             case Ride.On:
-                if (WantsDown(state)) (_ride, _wished) = (Ride.Foot, 0);
+                if (WantsDown()) (_ride, _wished) = (Ride.Foot, 0);
                 else if (_to.DistanceTo(Saddle + _beside) > 1) _wished = 0;
                 // Vänder sig mot styret, och sedan upp
                 else if (++_wished > 3)
@@ -114,12 +114,16 @@ public partial class PersonView
     private int FoeTiles => Person.Foe >= 0 && _world.PersonById(Person.Foe) is { } foe
         ? Math.Max(Math.Abs(foe.Tile.X - Person.Tile.X), Math.Abs(foe.Tile.Y - Person.Tile.Y)) : int.MaxValue;
 
-    private bool WantsDown(GameState state) =>
-        Person.Job == PersonJob.Soldiering && Person.StormTicks == 0 && Person.StepProgress >= Person.StepTotal
-        && (FoeTiles <= 2 || Person.FoeBuilding >= 0 && Person.StrikeTimer > 0);
+    /// <summary>
+    /// Av två rutor före fienden: då står cykeln bakom hen när de slåss, och inte mitt i striden. Den som bara stormar kör ända fram.
+    /// </summary>
+    private bool WantsDown() =>
+        Person.Job == PersonJob.Soldiering && Person.StormTicks == 0
+        && (FoeTiles <= 2 || Person.FoeBuilding >= 0 && Person.StrikeTimer > 0 && Person.StepProgress >= Person.StepTotal);
 
-    private bool WantsUp(GameState state) =>
-        Person.Job != PersonJob.Soldiering || Person.FoeBuilding < 0 && FoeTiles > 3 && (Person.IsMoving || Person.StepProgress < Person.StepTotal || Person.CombatTicks == 0);
+    /// <summary>Upp när ingen är nära och det har varit lugnt en liten stund, eller när gruppen redan är på väg.</summary>
+    private bool WantsUp() =>
+        Person.Job != PersonJob.Soldiering || Person.FoeBuilding < 0 && FoeTiles > 3 && (Person.IsMoving || Person.CombatTicks < _data.Combat.StrikeTicks + 6);
 
     /// <summary>Kliver av. armed: hen har räfsan i handen sedan stormningen. Cykeln blir stående på stödet precis som den stod.</summary>
     private void StepOff(GameState state, bool armed)

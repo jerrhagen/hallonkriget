@@ -2,6 +2,38 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Cyklarna, ekipagen och djuren i strid (F37)
+
+Aron såg att cyklisterna slogs från sadeln genom att studsa fram och tillbaka, och att spåren tog slut där striden började. Båda hade samma orsak: på sin plats i striden sköts alla figurer fram och tillbaka av samma kod, som är gjord för folk som tar ett steg i slaget. Ett hjul kan inte det, och därför ritades inga spår då. Bara vyn är ändrad.
+
+**Cykelkåren.** Räfsan fälls när stormningen börjar, och den första stöten görs från sadeln i full fart. Sedan kliver cyklisten av (`game/View/PersonView.Cykel.cs`):
+
+- Den som har räfsan fälld hoppar av med den i handen. Den som kom cyklande utan att storma ställer cykeln på stödet och tar räfsan från ramen. Det tar en knapp sekund respektive drygt en.
+- Till fots är hen en räfsa bland de andra: samma ansats, slag, träff och parering, i alla fem vyerna. Slår reglerna medan hen kliver av kommer slaget när hen står på marken.
+- Cykeln står kvar på stödet där den lämnades, och ingen ställer sig i den. När ingen fiende är inom tre rutor och det har varit lugnt i ett par sekunder, eller när gruppen får order att gå, springer hen till cykeln, lägger räfsan på ramen och sitter upp.
+- Den som blir slagen slänger räfsan och går hem till fots. Cykeln står kvar en stund och bleknar bort, som traktorn och katapulten gör. Den som ger upp i sadeln kliver av först. Den lämnas hellre än leds hem: den som går hem ser likadan ut som alla andra slagna, och det läses på håll.
+
+**Spåren** följer hjulen ända in i striden och ut igen. Den som står still, svänger runt på fläcken eller har klivit av lämnar inga. De räknas som förut en gång per tick ur simuleringen, och provet ger samma summa med kameran nära, långt borta och i 60 bilder i sekunden.
+
+**De andra.** Provet `--studs` räknar hur ofta någon byter håll medan hen slåss, i vändningar per sekund:
+
+| | Förut | Nu | Före | Efter |
+|---|---|---|---|---|
+| Traktorn | Knuffades fram och tillbaka i varje slag | Står emot med bakhjulen spinnande och nosen som lyfter. Var tredje stöt backar den, om det är fritt bakom, och kör på med fart | 1,26 | 0,23 |
+| Höskrindan | Gled fram och tillbaka medan pojkarna sköt | Står still. Pojkarna skjuter, och hästen står | 0,80 | 0,04 |
+| Ångpiskan | Gled fram i varje slag | Står still med pannan i gång. Piskan gör arbetet, och mellan slagen snurrar den sakta | 1,10 | 0,05 |
+| Vedkatapulten | Kunde rulla åt sidan i trängseln | Står där den står och vänder sig mot den fiende som syns | – | – |
+| Rosa | Gled mot fienden i varje stöt | Står på sina fyra ben, stångas med huvudet och krafsar i marken mellan stötarna | 1,00 | 0,00 |
+| Fläskkavalleriet | Gled som Rosa | Suggan buffar med trynet och bökar emellan, och ryttaren har lansen fälld | 0,56 | 0,18 |
+| Hönsen | For rakt in och ut | Springer runt den de retar, kastar ägg och nyper när äggen är slut | 0,68 | 0,38 |
+| Gässen | Tog språng fram och tillbaka | Står med sträckt hals och väser, och hugger med näbben | 0,96 | 0,28 |
+
+Cykelkåren går från 0,80 till ungefär detsamma, för nu tar de fotfolkets steg i slaget, och fotfolket ligger på 0,8–1,0. Vedkatapulten byter inte håll så ofta att provet säger något.
+
+**Ljudet:** stödet som fälls ut med en liten skräll i ringklockan, och räfsans skaft mot ramen när den tas och läggs tillbaka. Den som slåss till fots ringer inte i klockan.
+
+**Det som inte är perfekt:** i en trång strid står cyklar och folk ibland framför varandra. Hönsen är så många på så liten yta att de fortfarande täcker varandra.
+
 ## 2026-12-25: Djuren åt åtta håll (F36, andra delen)
 
 Nu vrider sig allt som går på kartan på samma sätt. Sixten, Major och vakthunden, höns, gäss, grisar, suggor, kor och får, hönschocktruppen, gässen, fläskkavalleriet och Rosa med sina ryttare, och rådjuren har fått vyerna snett framifrån och snett bakifrån. Bild: `docs/stilprov/f36-djuren.jpg`.

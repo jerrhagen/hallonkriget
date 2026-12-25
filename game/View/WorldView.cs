@@ -324,7 +324,7 @@ public partial class WorldView : Node2D
     {
         var state = _match.State;
         if (snap) SyncMap(everything: true);
-        Order.Update(state, PersonById, ViewOf);
+        Order.Update(state, PersonById, ViewOf, _runaways.Where(r => r.Waits).Select(r => r.Position));
 
         Crowd.NextTick(state.TickCount);
         Places.NextTick(state, Mascots?.All.Where(m => m.Visible).Select(m => m.Position) ?? Enumerable.Empty<Vector2>());

@@ -992,7 +992,8 @@ public partial class PersonView : Node2D
             _settled = true;
             return;
         }
-        if (Birds && Person.Foe >= 0 && _world.ViewOf(Person.Foe) is { } prey)
+        // De som trängs i en strid står inte där rutorna säger. Fåglarna och det på hjul vänder sig dit fienden syns.
+        if ((Birds || _wagon is not null) && Person.Foe >= 0 && _world.ViewOf(Person.Foe) is { } prey)
         {
             Face(prey._to - _to);
             return;

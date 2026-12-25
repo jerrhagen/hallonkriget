@@ -100,8 +100,16 @@ public sealed class BattleOrder
         return true;
     }
 
-    public void Update(GameState state, Func<int, Person?> person, Func<int, PersonView?> view)
+    /// <summary>Var cyklarna står medan cyklisterna slåss. Ingen ställer sig i en cykel.</summary>
+    private readonly List<Vector2> _bikes = new();
+
+    /// <summary>Så långt från mitten av en cykel står man, i sidled och på djupet.</summary>
+    private static readonly Vector2 Bike = new(46, 27);
+
+    public void Update(GameState state, Func<int, Person?> person, Func<int, PersonView?> view, IEnumerable<Vector2> bikes)
     {
+        _bikes.Clear();
+        _bikes.AddRange(bikes);
         _byId.Clear();
         _fighters.Clear();
         _middlesBefore.Clear();
@@ -289,6 +297,14 @@ public sealed class BattleOrder
             if (a.Fixed && b.Fixed) continue;
             if (!a.Fixed) a.At -= b.Fixed ? push * 2 : push;
             if (!b.Fixed) b.At += a.Fixed ? push * 2 : push;
+        }
+        foreach (var f in all)
+        foreach (var bike in _bikes)
+        {
+            if (!f.Still || f.Fixed) continue;
+            var d = f.At - bike;
+            float near = (d / Bike).Length();
+            if (near < 1) f.At = near < 0.05f ? bike + new Vector2(0, Bike.Y) : bike + d / near;
         }
 
         foreach (var f in all)
