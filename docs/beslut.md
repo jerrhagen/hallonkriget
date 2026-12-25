@@ -18,12 +18,28 @@ Fyra saker som låg fel var för sig: Maskinhallens avgaser kom ur väggen och k
 
 `python3 art/ordning.py` säger till om något hamnar fel igen, och `python3 tools/husark.py` fotar alla hus i spelet. Hus som bara har öppna portar har ingen dörr att gå in genom: där slutar den som går in vid porten, som förut.
 
+## 2026-12-25: Ekipagen vrids genom svängen (F33, andra delen)
+
+Det som inte blev bra i F33 är gjort. Ett ekipage i en sväng bytte bild mitt i den, från sidan till framifrån. Aron sade om mejeribilen att den saknade flyt just där.
+
+- **Traktorn, höskrindan, ångpiskan, vedkatapulten och cykelkåren är modeller i kod** (`art/animals/modell.py` och `snett.py`), på samma sätt som mejeribilen: varje del har en plats i tre led, och samma kod ritar tio vinklar runt om (10, 22, 45, 68 och 90 grader mot oss och ifrån oss) utöver bilden från sidan, som är den gamla. Speglat blir det tjugo håll. Spelet tar den närmaste vinkeln och skjuvar resten, som mest en femtedel. Hästen, föraren, hjulen, slagen och skuggan har varsin bild i varje vinkel.
+- **Bortvalt: att trycka ihop bilden i svängen**, som djuren gör. Det går fort nog för en katt. Ett ekipage svänger i en båge under en dryg sekund, och då syns det att det inte vrids.
+- **Den som kör snett syns snett.** I F34 syntes den från sidan, för att grannarna i ett led inte skulle visas i två vyer. Med så här många vinklar ser det ut som ett led som svänger.
+- **Flaggan sitter fast i ekipaget**, i ett eget fäste baktill, och följer med runt. På Rosa och de andra djuren står den bakom ryggen när de kommer mot oss och närmast oss när de går ifrån oss.
+- **Röken kommer ur röret** i alla vinklar och har farten med sig. Framifrån tar vinden den åt samma håll som flaggan, så att förarens ansikte är fritt.
+- **I en riktig match** höll grisen, suggan, fåret, kon och gässen från alla håll, men två saker gjorde det inte. Djuren i en hage ställde sig i varandra, så att fyra får såg ut som ett: nu väljer var och en en ledig fläck. Vakthunden satt bakom korven och syntes knappt: nu sitter den på sin nötta fläck, och kedjan fortsätter från ringen där bildens kedja slutar.
+- **Kvar från sidan** är sittandet, sömnen, hönans hugg och hundens skall. De har sin form därifrån, och i en match syns det inte att de andra hållen saknas.
+
+Bara vy och bilder. Kontrollsummorna ur 20 matcher och de vilda djurens är desamma, och ekipagen rullar precis lika jämnt som efter F34 (`--jamnhet`). Folket syns lika bra i alla sju ljusen.
+
+**Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: 7 170 ritade ting på långt håll båda gångerna, 1 699 och 1 706 ritanrop, bilderna 443 och 488 MB. Före och efter i bild: `docs/stilprov/f33-svangen.jpg`.
+
 ## 2026-12-25: Det som har hjul rullar (F34)
 
 Aron tyckte att mejeribilen saknade flyt och att hjulspåren hackade fram ruta för ruta. Simuleringen flyttar allt från rutmitt till rutmitt i åtta riktningar, och vyn ritade det rakt av. Nu räknar vyn ut hur ett ekipage på hjul skulle ha kört samma väg. Reglerna är orörda.
 
 - **Mejeribilen är ritad i nitton vinklar** ur en modell i kod (`art/gomt/mejeribil.py`), från 36 grader uppför bilden till 36 nedför, var fjärde grad. Spelet tar den närmaste och vrider resten, högst ett par grader. Körlinjen (`Highway` i `DairyTruck.cs`) är en mjuk kurva genom den målade vägens mitt. Den genar ungefär 20 pixlar (en ruta är 128) i de tväraste krökarna. Bilen saktar till två tredjedelar av farten i kurvorna, och båda axlarna står på marken i en backe.
-- **Traktorn, cyklarna, skrindan, ångpiskan och vedkatapulten** kör med framhjulen, och bakhjulen dras efter (`game/View/Wagon.cs`). Hörnen mellan rutorna jämnas till bågar, farten växer och avtar, och den som ska tillbaka svänger runt i stället för att spegelvändas. Snett uppför och nedför skjuvas bilden från sidan lite, och kör de brantare än så tar vyerna framifrån och bakifrån (F33) vid. Bytet går på en knapp halv sekund.
+- **Traktorn, cyklarna, skrindan, ångpiskan och vedkatapulten** kör med framhjulen, och bakhjulen dras efter (`game/View/Wagon.cs`). Hörnen mellan rutorna jämnas till bågar, farten växer och avtar, och den som ska tillbaka svänger runt i stället för att spegelvändas. Hur de ser ut i svängen står i avsnittet ovanför.
 - **De ligger lite efter simuleringen**, ungefär en tredjedels sekund. I strid får de tränga sig fram som förut, utan spår.
 - **Suggorna och Rosa har klövar** och rör sig som förut, fast de räknas som ekipage i `units.json`. **Skottkärran** finns bara i texterna: ingen kör en på kartan.
 - **Hjulspåren** är sammanhängande band med ett mönster som är målat för sig (`art/terrain/hjulspar.py`), inte frimärken på rad. Det som ligger kvar läggs en gång per tick ur simuleringen, och den sista biten fram till hjulet ritas i varje bildruta. De ligger därför lika hos alla spelare och bleknar som förut. `--jamnhet` i Stridsprov och `--kontroll` i Viltprov skriver en summa av spåren som ska bli densamma var kameran än står.
@@ -55,7 +71,7 @@ Aron frågade varför katten och hunden alltid syns från sidan, och om det gäl
 
 **Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: 7 139 och 7 169 ritade ting på långt håll, 1 698 ritanrop båda gångerna, bilderna 432 och 444 MB. Folket syns lika bra i alla sju ljusen, på tiondelen (`tools/lasbarhet.py`; det mäter folket, inte djuren).
 
-**Det som skaver.** Bara fyra vyer finns: sida åt två håll, fram och bak. Den som går snett visas från sidan, och ett ekipage som svänger vrider sig alltså inte gradvis utan byter bild mitt i svängen. I Sixtens och Majors sittande bilder finns ingen vy bakifrån. Vimpeln på ett förband står kvar på sin sida när ekipaget syns framifrån.
+**Det som skaver.** Ett djur har fyra vyer: sida åt två håll, fram och bak. Den som går snett visas från sidan. I Sixtens och Majors sittande bilder finns ingen vy bakifrån. Ekipagen och vimpeln rättades i andra delen, se överst.
 
 ## 2026-12-25: Bakgrundsljudet följer dygnet och vädret (efter F31)
 
