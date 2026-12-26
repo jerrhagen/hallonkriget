@@ -59,6 +59,8 @@ public partial class Workman : Node2D
     {
         (_front, _life, _seed, _corner) = (front, life, seed, corner);
         Doll = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale };
+        foreach (var b in benches)
+            if (!Doll.Can(b.Motion)) GD.PushError($"{figure} har inte rörelsen {b.Motion}: lägg till kroppen i VEM i art/people/arbete.py");
         _posts = benches.Where(b => Doll.Can(b.Motion)).Select(b => OnFloor(Measure(b))).ToArray();
         if (_posts.Length == 0) _posts = new[] { new Post(null, at, 0, default, default) };
         _post = _posts[0];

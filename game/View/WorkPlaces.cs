@@ -74,7 +74,7 @@ public static class WorkPlaces
         {
             new Bench("hamra", -1, 18) { Hit = P(88, 65), Tool = "hammare", Head = 7, Steady = P(105, 66), Thing = "glodjarn", ThingAt = P(86, 12), ThingUp = 52, Spray = "gnistor" },
             new Bench("pumpa", 1, 56) { OnHouse = true, Part = "balg", Shaft = (P(118, 93), P(128, 91)), BothHands = true, Tool = "" },
-            new Bench("veva_rost", -1, 20) { X = 252, Part = "slipsten", Shaft = (P(226, 31), P(226, 31)), Round = true, Tool = "" },
+            new Bench("veva_rost", -1, 16) { Part = "slipsten", Shaft = (P(237, 39), P(237, 39)), Round = true, Tool = "" },
         },
         ["sagboden"] = new[] { new Bench("skjuta", 1, 60) { OnHouse = true, Part = "stock", Shaft = (P(8, 98), P(8, 108)), BothHands = true, Tool = "", Feeds = 84, NoCrate = true } },
         ["vedboden"] = new[] { new Bench("klyva", -1, 14) { Hit = P(42, 30), Thing = "klabb", ThingAt = P(42, 9), ThingUp = 18, Spray = "flis" } },

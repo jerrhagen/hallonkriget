@@ -9,7 +9,7 @@ Aron undrade om något ser konstigt eller ologiskt ut när folk arbetar. Det gjo
 - arbetet ute på kartan (`Putsprov`), bygget och rivningen (`Vyprov`), och folk i dörrarna (`tools/husark.py`)
 - i en vanlig match på det avstånd man spelar
 
-Ljuden är kontrollerade mot en lista över vad som spelas och när, och på nivå och spektrum. **Ingen har lyssnat på dem.** Det får Aron göra i filmerna.
+Ljuden är kontrollerade hus för hus mot en lista över vad som spelas och när, och på nivå och spektrum. **Ingen har lyssnat på dem.** Det får Aron göra i filmerna.
 
 ## Det stora felet
 
@@ -62,7 +62,8 @@ I en backe är huset lyft på en stenfot. Den som arbetar vid ugnen, ässjan ell
 ## Kvar, kunde vara finare
 
 - Taljan i maskinhallen gungar av sig själv när någon arbetar.
-- Trampan i uppfinnarverkstan och veven i rosteriet är tysta, och järnhögen ligger delvis framför tramphjulet.
+- Bagarstugan, köket, bryggstugan, garveriet och uppfinnarverkstan låter inte när någon arbetar där. Det gjorde de inte förut heller.
+- Järnhögen i uppfinnarverkstan ligger delvis framför tramphjulet.
 - Mössorna i stickstugan ligger framför korgen med garnnystan.
 - Slaktaren hackar utan paus i en halv minut.
 - Röken från slakteriets rökugn kan driva in framför slaktaren när det blåser från höger.
@@ -80,8 +81,8 @@ Klockan är hur länge en omgång tar i simuleringen. Arbetet syns hela den tide
 | Brunnen | vattenbärare | drar i stången bakom karet | hinken och stången | 10 s | plask |
 | Åkern | bonde | sår, gräver och skördar på åkern | säden växer och tas | 25 s | spade, lie |
 | Kvarnen | mjölnare | häller i säd, trycker ihop säcken | vingarna | 12 s | kvarnen |
-| Bagarstugan | bagare | spaden in i ugnen till vänster | elden, röken | 18 s | elden |
-| Rosteriet (Torpet) | rostare | vevar trumman | trumman, veven | 18 s | elden |
+| Bagarstugan | bagare | spaden in i ugnen till vänster | elden, röken | 18 s | – |
+| Rosteriet (Torpet) | rostare | vevar trumman | veven | 18 s | kaffepannan |
 | Ängen | slåtterkarl | slår gräset med lien och krattar | gräset | 25 s | lie, kratta |
 | Hönshuset | hönsvakterska | strör säd åt hönsen | hönsen | 30, 20 s | hönsen |
 | Gåshagen | gåsvaktare | strör säd åt gässen | gässen | 45 s | gässen |
@@ -90,14 +91,14 @@ Klockan är hur länge en omgång tar i simuleringen. Arbetet syns hela den tide
 | Fårhagen | faraherde | klipper ett får | fåren | 40 s | saxen, fåren |
 | Fiskeboden | fiskare | metar vid vattnet | flötet, ringarna | 20 s | plask |
 | Bärplockarstugan | bärplockare | plockar i buskarna | bären minskar | 25 s | – |
-| Köket | kokerska | rör i grytan till vänster | sleven, elden | 30 s | elden |
+| Köket | kokerska | rör i grytan till vänster | sleven, elden | 30 s | – |
 | Slakteriet | slaktare | hackar på blocket i porten | röken | 30 s | en lättare yxa |
-| Bryggstugan | bryggare | rör i karet med paddeln | paddeln | 35, 30 s | elden |
+| Bryggstugan | bryggare | rör i karet med paddeln | paddeln | 35, 30 s | – |
 | Skrotboden | skrotsamlare | plockar i skrothögen på kartan | högen minskar | 25 s | hacka, sten |
 | Smedjan | smed | slår på städet, drar bälgen, slipar | järnet, bälgen, slipstenen, elden, gnistorna | 25, 20 s | städet, bälgen, slipstenen |
 | Snickarboden | snickare | hyvlar vid bänken, sågar vid bocken | hyveln, sågen | 30, 20 s | hyveln, sågen |
 | Stickstugan | stickerska | stickar | stickorna | 30 s | stickorna |
-| Garveriet | garvare | rör i karet, vänder skinnet | paddeln | 25 s | elden |
+| Garveriet | garvare | rör i karet, vänder skinnet | paddeln | 25 s | – |
 | Uppfinnarverkstan (Torpet) | uppfinnare | skruvar, trampar hjulet | tramphjulet | 60, 75 s | – |
 | Maskinhallen (Storgården) | maskinist | hamrar plåt, skruvar | gnistorna, taljan | 90, 60 s | hammaren |
 | Lanthandeln | handlare | står vid varorna och byter | – | – | – |

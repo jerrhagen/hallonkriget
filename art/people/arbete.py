@@ -22,7 +22,7 @@ VEM = {
     "hyvla": ("p_lang", "lang"),
     "rora_tungt": ("p_rund", "p_lang", "rund", "lang"),
     "hissa": ("pyssling", "lang"),
-    "veva_rost": ("pyssling",),
+    "veva_rost": ("pyssling", "p_rund", "bred"),
     "gradda": ("p_rund", "rund"),
     "mjolka": ("pyssling", "stadig"),
     "klippa": ("p_lang", "lang"),
