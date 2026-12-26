@@ -179,7 +179,8 @@ public partial class ArmyPage : Page
         var order = new IconView(Icons.Symbol("halt"), 26);
         b.AddChild(row.With(Icons.Unit(Hud.Data, unit, Hud.Faction, 36), count, mood, order));
         Hud.Card.Explain(b, c => c.Title(Catalog.UnitName(unit, Hud.Faction)).About(BookTopic.Of(unit)).Line(GroupStatus.Of(Hud, g).Text)
-            .Line(Hud.Sees(WorldView.TileCenter(Hud.State.GroupCenter(g))) ? "" : Hud.SelectedGroups.Contains(g.Id) ? "Klicka igen för att se den på kartan." : "Klicka för att välja den, och igen för att se den."));
+            .Line(c.IsHeld || Hud.Sees(WorldView.TileCenter(Hud.State.GroupCenter(g))) ? "" : Hud.SelectedGroups.Contains(g.Id) ? "Klicka igen för att se den på kartan." : "Klicka för att välja den, och igen för att se den.")
+            .Do("Visa på kartan", () => Hud.LookAt(WorldView.TileCenter(Hud.State.GroupCenter(g)))));
         Live(() =>
         {
             count.Text = g.Members.Count.ToString();
@@ -313,7 +314,7 @@ public partial class ArmyPage : Page
     /// <summary>Skålen bredvid humöret: mata de valda.</summary>
     private IconButton FeedButton(List<Group> chosen)
     {
-        var feed = new IconButton(Icons.Symbol("mata"), Cell, Style.BigButton) { IconSize = 36, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var feed = new IconButton(Icons.Symbol("mata"), Cell, Style.BigButton) { IconSize = Tablet.IsOn ? 28 : 36, Caption = Tablet.IsOn ? "Mata" : "", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         feed.OnPress(() =>
         {
             foreach (var g in chosen.Where(g => Hud.State.CanFeed(Hud.Me, g.Id))) Hud.Submit(CommandType.FeedGroup, g.Id);

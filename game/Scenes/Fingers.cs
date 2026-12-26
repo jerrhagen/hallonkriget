@@ -14,7 +14,7 @@ namespace Hallonkriget.Game;
 /// i Ui/MapTools.Fingers.cs.
 ///
 /// I gränssnittet blir fingret en mus: ett tryck är vänsterklick, och det man tryckte på förklarar sig en stund efteråt. Håll kvar
-/// på en knapp visar bara vad den är, och på minikartan är det en order. En lista rullar när man drar i den.
+/// på en knapp visar vad den är och vad mer som går att göra med den (Ui/Card.cs), och på minikartan är det en order. En lista rullar när man drar i den.
 ///
 /// En riktig mus går inte hit: den har egna händelser. Vad som återstår står i docs/surfplatta.md.
 /// </summary>
@@ -51,6 +51,9 @@ public sealed partial class Fingers : CanvasLayer
     private Vector2 _from, _at;
     private double _age, _leaves;
     private ScrollContainer? _list;
+
+    /// <summary>Trycket lade undan rutan som stod kvar, och ska inte också ge en order på kartan under den.</summary>
+    private bool _putAway;
 
     // Mitten mellan två fingrar, och hur långt det är mellan dem.
     private Vector2 _middle;
@@ -122,10 +125,16 @@ public sealed partial class Fingers : CanvasLayer
         else if (_doing == Doing.Pinching) (_middle, _apart) = Between();
         if (_down.Count != 1) return;
         (_doing, _finger, _from, _at, _age, _leaves) = (Doing.Waiting, finger, at, at, 0, 0);
+        _putAway = false;
         if (Gard.Open is { } farm)
         {
             farm.StopMap();
             farm.Tools.IsPointing = false;
+            if (farm.Card.IsHeld && !farm.Card.GetGlobalRect().HasPoint(at))
+            {
+                farm.Card.PutAway();
+                _putAway = true;
+            }
         }
         Point(at);
     }
@@ -177,7 +186,7 @@ public sealed partial class Fingers : CanvasLayer
         if (_doing == Doing.Waiting && Farm is { } map)
         {
             // Där fingret kom ner: det rullar lite när man lyfter det.
-            map.Tap(_from);
+            if (!_putAway) map.Tap(_from);
             _leaves = LingersOnMap;
             return;
         }
@@ -291,7 +300,13 @@ public sealed partial class Fingers : CanvasLayer
             _doing = Doing.Ordering;
             Click(MouseButton.Right, true, _at);
         }
-        else if (Hovered is not null) _doing = Doing.Reading;
+        else if (Hovered is { } what)
+        {
+            _doing = Doing.Reading;
+            // Rutan stannar när man lyfter fingret. Det som ligger inne i en knapp, som en bild, talar för knappen.
+            for (Control? c = what; Gard.Open is { } open && c is not null; c = c.GetParent() as Control)
+                if (open.Card.Hold(c)) break;
+        }
     }
 
     /// <summary>Betyder det något att hålla kvar fingret här? På kartan och minikartan, när inget verktyg är valt.</summary>
