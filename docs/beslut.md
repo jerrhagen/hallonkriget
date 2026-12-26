@@ -2,6 +2,19 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Åttonde speltestet (F7): rådet när ringen anfalls, och stigar som inte går att lägga
+
+Bara råd, text och vy. Inga regler är ändrade, och regelversionen är fortfarande 30.
+
+- **"Anfallsmål: grannens bod" väntar också medan vi slåss om snåret**, inte bara medan klockan går. Klockan stannar när grannen kliver in, så rådet kom i samma sekund som störningen på halva vägen.
+- **Rådgivaren ber inte om en stig som inte går att lägga.** Hamnar husets dörr på ängen, i skogen eller på stenig mark räknas rådet som följt. I stället säger raden vid musen det medan huset placeras, och det går fortfarande att ställa ut det där.
+- **Raden vid musen säger när en åker tar bort en stig**, som den redan gjorde för hus.
+- **Det som är beställt är tyst också i bubblan.** Rådet finns kvar och visas när man klickar på porträttet, så att ordningen på råden är densamma (se Sjunde speltestet).
+- **När bärarna inte hinner säger varannan rad att staplarna i ett hus får det att gå först.** Fler bärare är fortfarande svaret. Staplarna hjälper medan man väntar.
+- **Störningen på halva vägen är lagom och ändras inte.** Skälen står i `docs/speltest.md`, åttonde omgången.
+
+Den låtsade nybörjaren på normal, 400 matcher per karta, samma frön före och efter: Skogstjärnen 52,5 → 53 procent som Torpet och 35 → 35 som Storgården, Slätten 86 → 86 och 58,5 → 58,5.
+
 ## 2026-12-26: Klockan i hallonsnåret störs på halva vägen (F7), regelversion 30
 
 Sjunde speltestet stod arton man i ringen på normal i nio minuter utan att någon kom, och sedan kom hela armén den sista halvminuten. Orsaken: datorn går bara till snåret när den är 130 procent av dem som står där. Mot femton man är den nästan aldrig det, så ingenting hände förrän vid 90 procent, då alla går.
