@@ -3,14 +3,26 @@
   "match": {
     "karta": "grannarna",
     "fro": 1958,
-    "dator": true
+    "dator": true,
+    "timme": 21.8,
+    "regn": 0
   },
   "motiv": "arbete:smedjan",
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -0.4, 0.5, 1.8],
-      [4, 0.2, 0.6, 2.1]
+      [
+        0,
+        -0.45,
+        0.35,
+        2.9
+      ],
+      [
+        4,
+        -0.3,
+        0.35,
+        3.4
+      ]
     ]
   }
 }

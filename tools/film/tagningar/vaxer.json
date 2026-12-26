@@ -5,14 +5,26 @@
     "karta": "grannarna",
     "fro": 1958,
     "dator": true,
-    "spola": 4
+    "spola": 4,
+    "timme": 10.5,
+    "regn": 0
   },
   "motiv": "stugan",
   "ljud": 0,
   "kamera": {
     "bana": [
-      [0, 1, 2.2, 0.56],
-      [8.5, 1, 2.6, 0.37]
+      [
+        0,
+        1,
+        2.2,
+        0.56
+      ],
+      [
+        8.5,
+        1,
+        2.6,
+        0.37
+      ]
     ]
   }
 }

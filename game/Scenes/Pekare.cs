@@ -26,6 +26,9 @@ public partial class Pekare : CanvasLayer
 
     public void Goto(Vector2 at) => _to = at;
 
+    /// <summary>Där musen är när filmen börjar.</summary>
+    public void Start(Vector2 at) => _to = _drawing.Position = at;
+
     public void Click(Vector2 at)
     {
         _to = _drawing.Position = at;

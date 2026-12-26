@@ -5,6 +5,7 @@
     python tools/trailer.py --utkast                 1280×720 och högst 25 MB
     python tools/trailer.py --behall                 tagningar som inte har ändrats spelas inte in igen (bra när bara klippningen ändras)
     python tools/trailer.py --prov slaget rasten     spelar in de tagningarna och lägger tolv bilder ur var och en på ett ark
+    python tools/trailer.py --prov slaget --glest    samma ark på en femtedel av tiden, med sex bildrutor i sekunden (för den som ställer in kameran)
     python tools/trailer.py --lista                  tagningarna, och vad var och en väntar på
     python tools/trailer.py --stillbilder            sparar också en bild ur varje klipp som är märkt "stillbild"
 
@@ -77,8 +78,8 @@ def argument(t: dict, staende: bool) -> list[str]:
     else:
         zoom = egen.get("zoom", STAENDE_ZOOM) if staende else 1
     bana = (["jamn"] if kamera.get("jamn") else []) + [f"{s:g}:{x:g},{y:g},{z * zoom:g}" for s, x, y, z in kamera["bana"]]
-    delar = {"film": t.get("granssnitt", ""), "forsprang": FORSPRANG, "bana": ";".join(bana), **t.get("match", {})}
-    for nyckel in ("motiv", "sida", "drojsmal", "tempo"):
+    delar = {"film": t.get("granssnitt", ""), "utan-gomt": "", "ljudfro": 58, "ljudlista": "", "forsprang": FORSPRANG, "bana": ";".join(bana), **t.get("match", {})}
+    for nyckel in ("motiv", "sida", "drojsmal", "tempo", "klick"):
         if nyckel in t:
             delar[nyckel] = t[nyckel]
     if t.get("folja"):
@@ -143,13 +144,13 @@ def aka_over(bild: Path, t: dict, storlek: tuple[int, int], rutor: int, ut: Path
         sys.exit(f"Kunde inte skriva {ut}")
 
 
-def spela_in(t: dict, storlek: tuple[int, int], sekunder: float, behall: bool) -> Path:
+def spela_in(t: dict, storlek: tuple[int, int], sekunder: float, behall: bool, fps: int = FPS) -> Path:
     """Godot spelar matchen och skriver varje bildruta, hur lång tid den än tar att rita."""
     w, h = storlek
-    rutor = FORSPRANG + math.ceil(sekunder * FPS) + 2
+    rutor = FORSPRANG + math.ceil(sekunder * fps) + 2
     args = argument(t, h > w)
     scen = ["res://Scenes/Stridsprov.tscn"] if t.get("scen") == "strid" else []
-    marke = hashlib.sha256(json.dumps([args, scen, w, h, rutor, t.get("bild")]).encode()).hexdigest()[:10]
+    marke = hashlib.sha256(json.dumps([args, scen, w, h, rutor, t.get("bild"), *([fps] if fps != FPS else [])]).encode()).hexdigest()[:10]
     mapp = UT / "tagningar"
     mapp.mkdir(parents=True, exist_ok=True)
     fil = mapp / f"{t['namn']}_{w}x{h}_{marke}.avi"
@@ -163,7 +164,7 @@ def spela_in(t: dict, storlek: tuple[int, int], sekunder: float, behall: bool) -
         halv.replace(fil)
         print(f"  {t['namn']}: klar", flush=True)
         return fil
-    svar = spelet(storlek, "--fixed-fps", FPS, "--write-movie", halv, "--quit-after", rutor, *scen, "--", *args)
+    svar = spelet(storlek, "--fixed-fps", fps, "--write-movie", halv, "--quit-after", rutor, *scen, "--", *args)
     logg = svar.stdout + svar.stderr
     fil.with_suffix(".txt").write_text(logg, encoding="utf-8")
     fel = re.search(r"Filmning: motivet .* finns inte|Unhandled exception.*|ERROR: .*Exception.*", logg)
@@ -445,9 +446,10 @@ def ark(namn: str, storlek: tuple[int, int], a: argparse.Namespace) -> None:
     """Tolv bilder ur en tagning, för den som ställer in kameran."""
     t = tagning(namn)
     sekunder = a.sekunder or max(6, t["kamera"]["bana"][-1][0])
-    fil = spela_in(t, storlek, sekunder, a.behall)
-    ut = UT / f"prov_{namn}.jpg"
-    per = max(1, int(sekunder * FPS / 12))
+    fps = 6 if a.glest and "bild" not in t else FPS
+    fil = spela_in(t, storlek, sekunder, a.behall, fps)
+    ut = UT / f"prov_{namn}{'_staende' if storlek[1] > storlek[0] else ''}.jpg"
+    per = max(1, int(sekunder * fps / 12))
     bred = 640 if storlek[0] > storlek[1] else 320
     ffmpeg("-i", fil, "-vf", f"trim=start_frame={FORSPRANG},setpts=PTS-STARTPTS,select='not(mod(n,{per}))',scale={bred}:-2,tile={'4x3' if bred > 400 else '6x2'}", "-frames:v", 1, "-q:v", 3, ut)
     print(ut)
@@ -466,6 +468,7 @@ def main() -> None:
     p.add_argument("--samtidigt", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     p.add_argument("--stillbilder", action="store_true")
     p.add_argument("--prov", action="store_true")
+    p.add_argument("--glest", action="store_true")
     p.add_argument("--sekunder", type=float)
     p.add_argument("--lista", action="store_true")
     a = p.parse_args()

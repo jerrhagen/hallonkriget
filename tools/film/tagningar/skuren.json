@@ -1,0 +1,29 @@
+{
+  "om": "En skur drar förbi, och regnbågen kommer",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 26,
+    "skur": "14,2,1",
+    "timme": 15.0,
+    "dygnsfart": 8
+  },
+  "motiv": "stugan",
+  "kamera": {
+    "bana": [
+      [
+        0,
+        1.2,
+        1.0,
+        0.95
+      ],
+      [
+        6,
+        1.2,
+        0.6,
+        0.8
+      ]
+    ]
+  }
+}

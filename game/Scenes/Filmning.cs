@@ -18,13 +18,15 @@ namespace Hallonkriget.Game;
 /// Kameramannen: en tagning till filmen om spelet. Godot skriver själva filmen (--write-movie), och
 /// tools/trailer.py sätter ihop argumenten ur en liten fil per tagning. Reglerna och matchen är orörda.
 ///
-/// --film filmar gården utan gränssnitt och utan musik, som läggs på i klippningen. --film=allt låter gränssnittet synas.
+/// --film filmar gården utan gränssnitt och utan musik, som läggs på i klippningen. --film=allt låter gränssnittet synas, och
+/// --film=person bara personens sida, som ett kort bredvid motivet: --klick=1.3 är sekunden då musen klickar på hen.
 /// --motiv=sort:id:antal är det tagningen handlar om. Matchen spolas fram tills det finns, och kamerans väg räknas
 /// från det i stället för från kartans hörn. Då håller tagningen också när reglerna ändras och matchen går annorlunda:
 ///     hus:kvarnen          det färdiga huset (hus::12 är när gården har tolv, och då är stugan motivet)
 ///     arbete:smedjan       huset medan någon arbetar där, med minst sex sekunder kvar
 ///     bygge:kvarnen        huset medan det byggs
 ///     tomt:kvarnen         huset så fort tomten är utstakad
+///     bord:kafferepet:5    huset medan så många sitter till bords där
 ///     strid::10            tio soldater i strid, där de är som tätast
 ///     enhet:gubben:1       så många av enheten ute på kartan
 ///     yrke:smed            någon med yrket, utomhus
@@ -34,7 +36,8 @@ namespace Hallonkriget.Game;
 ///     sixten, major        katten och hunden
 /// --sida=1 letar hos grannen i stället för hos Torpet (0 är den egna gården). --drojsmal=20 låter så många sekunder till gå.
 /// --bana=0:-2,1,0.5;6:3,0,0.8 är kamerans väg: sekund:x,y,zoom, i rutor. Den börjar och slutar mjukt; med jamn; först
-/// håller den farten rakt igenom, vilket är bättre när bilden klipps bort mitt i rörelsen.
+/// håller den farten rakt igenom, vilket är bättre när bilden klipps bort mitt i rörelsen. Motivet är där det syns, också uppe på
+/// en kulle, och banan räknas i bilden: kameran går rakt och jämnt hur marken än lutar.
 /// --folja låter kameran gå med motivet (en person, Sixten eller Major) och banan läggs ovanpå.
 /// --hopp=0.7:+1;1.4:12 hoppar i matchen vid den sekunden: +1 är tills ett hus till står klart, 12 är minut tolv.
 /// --tempo=0.5 är halva farten, och --hastighet=4 (Gard.cs) fyra gånger så fort. --forsprang=15 är bildrutor innan klockan
@@ -48,6 +51,7 @@ public partial class Filmning : Node
     private readonly List<Key> _path = new();
     private readonly Queue<(double At, string To)> _jumps = new();
     private readonly bool _steady, _bare;
+    private readonly PersonCard? _card;
     private readonly Motiv? _motif;
     private readonly float _tempo = 1;
     private Vector2 _origin;
@@ -61,6 +65,7 @@ public partial class Filmning : Node
         _args = args;
         ProcessPriority = 100; // Efter gården, som annars flyttar tillbaka kameran och tänder rådgivaren.
         _bare = args.GetValueOrDefault("film") != "allt";
+        if (args.GetValueOrDefault("film") == "person") _card = new PersonCard(Number(args.GetValueOrDefault("klick", "1.3")));
         _lead = int.Parse(args.GetValueOrDefault("forsprang", "15"));
         if (args.TryGetValue("tempo", out var tempo)) _tempo = Number(tempo);
         _motif = Motiv.From(args);
@@ -105,6 +110,7 @@ public partial class Filmning : Node
                 return;
             }
             (_origin, _followed) = Motiv.Densest(found);
+            if (motif.Pet is null) _origin = Lay.Point(_origin * WorldView.Tile) / WorldView.Tile;
             GD.Print(string.Create(CultureInfo.InvariantCulture, $"Filmning: {_args["motiv"]}{(motif.Pet is null ? $" vid {_origin.X:F1},{_origin.Y:F1}" : "")}, minut {farm.Match.State.TickCount / 600.0:F1}"));
         }
         Aim(farm);
@@ -124,6 +130,7 @@ public partial class Filmning : Node
         if (_lead > 0 && _motif is { Pet: not null } && Followed(farm) is { } pet) _origin = pet;
         while (_jumps.TryPeek(out var jump) && _clock >= jump.At) Jump(farm, _jumps.Dequeue().To);
         Aim(farm);
+        if (_card is not null && farm.Match.State.People.FirstOrDefault(p => p.Id == _followed) is { } person) _card.Show(this, farm, person, _clock, delta / _tempo);
     }
 
     /// <summary>Allt som inte är gården släcks. Gården tänder rådgivaren i varje bildruta, så det görs om varje gång.</summary>
@@ -163,7 +170,7 @@ public partial class Filmning : Node
         var map = farm.Match.State.Map;
         var half = GetViewport().GetVisibleRect().Size / 2 / zoom / WorldView.Tile;
         var middle = origin + place;
-        // Aldrig utanför kartan, om inte hela kartan får plats.
+        // Aldrig utanför kartan, om inte hela kartan får plats. Där marken är hög når den högre upp i bilden.
         middle = new Vector2(Inside(middle.X, half.X, map.Width), Inside(middle.Y, half.Y, map.Height));
         farm.Camera.Zoom = Vector2.One * zoom;
         farm.Camera.Position = middle * WorldView.Tile;
@@ -176,7 +183,7 @@ public partial class Filmning : Node
     {
         // Där den syns, också i en backe: den som går runt huset går upp och ner.
         if (_motif is { Pet: { } cat }) return farm.World.Mascots.All.FirstOrDefault(m => m.IsCat == cat) is { } pet ? Lay.Point(pet.Position) / WorldView.Tile : null;
-        return farm.Match.State.People.FirstOrDefault(p => p.Id == _followed) is { } person ? farm.World.PositionOf(person) / WorldView.Tile : null;
+        return farm.Match.State.People.FirstOrDefault(p => p.Id == _followed) is { } person && farm.World.PositionOf(person) is { } at ? Lay.Point(at) / WorldView.Tile : null;
     }
 
     /// <summary>Platsen och zoomen vid en sekund: en mjuk kurva genom punkterna.</summary>
@@ -262,7 +269,7 @@ public sealed record Motiv(string Kind, string Id, int Least, int Side, int Dwel
     /// <summary>Spolar matchen tills motivet finns, och drojsmal sekunder till. Görs innan gården ritas.</summary>
     public void Await(LocalMatch match)
     {
-        for (int i = 0; i < LongestWait && Pet is null && Find(match.State, match.Data).Count < Math.Max(1, Kind == "hus" ? 1 : Least); i++) match.Step();
+        for (int i = 0; i < LongestWait && Pet is null && Find(match.State, match.Data).Count < Math.Max(1, Kind is "hus" or "bord" ? 1 : Least); i++) match.Step();
         for (int i = 0; i < Dwell; i++) match.Step();
     }
 
@@ -282,6 +289,7 @@ public sealed record Motiv(string Kind, string Id, int Least, int Side, int Dwel
             "arbete" => Houses(b => b.Def.Id == Id && b.CurrentRecipe >= 0 && b.CycleTicksLeft > LongEnough).Take(1),
             "bygge" => Houses(b => (Id == "" || b.Def.Id == Id) && b.Stage != BuildingStage.Done && b.WorkDone > 0).Take(1),
             "tomt" => Houses(b => b.Def.Id == Id && b.Stage == BuildingStage.Construction).Take(1),
+            "bord" => Houses(b => b.Def.Id == Id && s.SeatsTaken(b) >= Least).Take(1),
             "strid" => People(p => p.CombatTicks > 0 && p.Unit >= 0),
             "enhet" => People(p => p.Owner == Side && p.Unit >= 0 && data.Units[p.Unit].Id == Id),
             "yrke" => People(p => p.Owner == Side && p.Profession == Id),

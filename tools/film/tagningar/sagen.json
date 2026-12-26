@@ -4,14 +4,26 @@
     "karta": "grannarna",
     "fro": 1958,
     "dator": true,
-    "spola": 20
+    "spola": 20,
+    "timme": 9.5,
+    "regn": 0
   },
   "motiv": "arbete:sagboden",
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -0.4, 0.6, 1.8],
-      [4, 0.2, 0.7, 2.0]
+      [
+        0,
+        -0.55,
+        0.25,
+        2.7
+      ],
+      [
+        4,
+        -0.4,
+        0.3,
+        3.1
+      ]
     ]
   }
 }

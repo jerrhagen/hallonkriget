@@ -1,0 +1,28 @@
+{
+  "om": "Vattenbäraren vevar upp hinken",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "timme": 11,
+    "regn": 0
+  },
+  "motiv": "arbete:brunnen",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        0.1,
+        0.0,
+        2.8
+      ],
+      [
+        4,
+        0.1,
+        0.05,
+        3.2
+      ]
+    ]
+  }
+}
