@@ -213,8 +213,8 @@ class Game:
 
     def go_home(self, start: Image.Image) -> None:
         """
-        Kartan rullar vidare när ett finger släpper den, och hur långt beror på hur bildrutorna faller. H ställer den där matchen
-        började, så att stugan ligger där musen klickar.
+        Kartan rullar vidare när ett finger släpper den, och hur långt beror på hur bildrutorna faller. I en halv bild i sekunden stod
+        den mer än hundra enheter fel i två varv av fjorton, och då klickar musen bredvid stugan. H ställer den där matchen började.
         """
         self.stands("efter fingrarna", start, self.still())
         shell("input keyevent KEYCODE_H")
@@ -439,7 +439,9 @@ def try_mouse(game: Game, start: Image.Image) -> None:
             chosen = game.answers("mus-vanster", before, PANEL, 5, "musens vänsterknapp valde inte stugan")
         except Failure as why:
             # Provet faller ändå, men loggen ska säga om det var klicket som försvann, kartan som stod fel eller musen som inte hörs.
-            game.stands("efter klicket som inte gav något", start, game.look())
+            now, near = game.look(), (COTTAGE[0] - 60, COTTAGE[1] - 50, COTTAGE[0] + 60, COTTAGE[1] + 50)
+            game.stands("efter klicket som inte gav något", start, now)
+            print(f"    Under pilen skiljer bilden {differs(start, now, near):.1f} från gården från början: under 30 är det stugan, närmare 100 ligger en ruta där", flush=True)
             mouse.press(Mouse.LEFT)
             time.sleep(20 * patience)
             how = differs(before, game.picture("mus-vanster-igen"), PANEL)
