@@ -67,6 +67,22 @@
     "Grannens folk har ställt sig i hallonsnåret. De säger att de väntar på bussen.",
     "Hallonsnåret är i grannens händer. Det går ingen buss där."
   ],
+  "snaret_vantar_vi": [
+    "Vårt folk har ställt sig i hallonsnåret. Klockan där väntar på den första burken sylt.",
+    "Hallonsnåret är i våra händer, men det räknas från den första burken. Köket är underrättat."
+  ],
+  "snaret_vantar_grannen": [
+    "Grannens folk har ställt sig i hallonsnåret. De har ingen sylt än, så klockan står.",
+    "Hallonsnåret är i grannens händer. Så länge hans första burk inte är kokt räknas det inte."
+  ],
+  "snaret_borjar_vi": [
+    "Den första burken är kokt, och klockan vid snåret går för oss. {Minuter} ska det stå någon där.",
+    "Det luktar sylt från Köket. Från och med nu räknas varje minut i snåret åt vårt håll. Det behövs {minuter}."
+  ],
+  "snaret_borjar_grannen": [
+    "Grannen har kokat sin första burk, och klockan vid snåret går för honom. {Minuter}, sedan är det avgjort.",
+    "Det luktar sylt från grannens håll. Från och med nu räknas varje minut i snåret åt honom. Det behövs {minuter}."
+  ],
   "snaret_tid_vi": [
     "Snåret är vårt sedan en god stund, och sylten är kokad. {Minuter} till, så är det avgjort.",
     "{Minuter} till vid snåret. Grannen har inte invänt, men har hörts harkla sig."

@@ -27,6 +27,9 @@ public partial class AdvisorCorner : CanvasLayer
     private Remark? _last;
     private double _shown;
     private bool _hushed;
+
+    /// <summary>Hur många strider han har sagt något om. Raderna om dem går i tur och ordning.</summary>
+    private int _battles;
     private bool _asked; // spelaren har klickat för att höra rådet igen
     private string? _hushedText;
     private Control _root = null!;
@@ -108,7 +111,7 @@ public partial class AdvisorCorner : CanvasLayer
         // En varning går före, men hur striden gick går före prat och råd.
         if (said?.Warning is null && _advisor.Chatter && _match.Memory.JustEnded.LastOrDefault(BattleReport.IsWorthTelling) is { } battle)
         {
-            said = new Remark(_match.State.TickCount, BattleReport.Explain(_voice ??= VoiceOf(_match), _match.State, battle, _match.LocalPlayer), null);
+            said = new Remark(_match.State.TickCount, BattleReport.Explain(_voice ??= VoiceOf(_match), _match.State, battle, _match.LocalPlayer, _battles++), null);
             _advisor.Interrupt(_match.State.TickCount);
         }
         if (said is not { } remark) return;

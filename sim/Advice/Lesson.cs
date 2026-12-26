@@ -54,7 +54,10 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
         if (Choose < 0) return false;
         foreach (var b in s.Buildings)
         {
-            if (b.Owner != player || b.SelectedRecipe < 0) continue;
+            if (b.Owner != player) continue;
+            // Handlaren som turas om köper det rådet bad om, fast det är något annat hen håller på med just nu.
+            if (b.TradesInTurn && Array.IndexOf(s.Data.Trade.Turns, Choose) >= 0) return true;
+            if (b.SelectedRecipe < 0) continue;
             foreach (var a in b.Def.Recipes[b.SelectedRecipe].Out) if (a.Good == Choose) return true;
         }
         return false;

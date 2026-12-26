@@ -249,7 +249,10 @@ public partial class Narrator : PanelContainer
         string who = r.Ours ? "vi" : "grannen";
         string key = r.News switch
         {
+            // Den som ställer sig där utan sylt ska få veta att klockan väntar, och sedan när den går.
+            Hallonkriget.Sim.Advice.ThicketNews.Taken when !r.Counts => $"snaret_vantar_{who}",
             Hallonkriget.Sim.Advice.ThicketNews.Taken => $"snaret_{who}",
+            Hallonkriget.Sim.Advice.ThicketNews.Started => $"snaret_borjar_{who}",
             Hallonkriget.Sim.Advice.ThicketNews.JamMissing => $"snaret_utan_sylt_{who}",
             // Utan sylten är det ingen brådska, och det ska sägas.
             _ when !r.HasJam => $"snaret_tid_utan_sylt_{who}",

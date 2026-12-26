@@ -37,7 +37,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         var each = groups.Select(g => (Group: g, Status: One(hud, g))).OrderBy(x => x.Status.What).ToList();
         var first = each[0];
         if (each.All(x => x.Status.What == first.Status.What))
-            return first.Status.What == Kind.WaitsForCoffee ? Coffee(hud, groups.SelectMany(g => Members(hud, g)).ToList()) : first.Status;
+            return first.Status.What == Kind.WaitsForCoffee ? Coffee(hud, groups.SelectMany(g => Members(hud, g)).ToList(), Then(hud, groups)) : first.Status;
         // Med namnet framför får bara det första av två besked plats.
         string text = first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame or Kind.Hungry ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
         return first.Status with { Text = $"{Catalog.UnitName(hud.Data.Units[first.Group.Unit], hud.Faction)}: {NarratorLines.Small(text)}" };
@@ -52,12 +52,13 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, members.Count(p => p.WindedTicks > 0) * 2 > members.Count ? "I strid. Andfådda." : "I strid.", attack);
         if (g.StillUntil > hud.State.TickCount)
         {
+            string then = Then(hud, new[] { g });
             if (members.Any(hud.State.IsInChurch)) return new(Kind.Rests, "Kyrktid. Slår ingen förrän klockorna har tystnat.", Icons.Symbol("varning"));
             // Den som blev bjuden av grannen står kvar kortare än den som blev utan.
             int since = hud.State.TickCount - hud.State.TickCount % hud.Data.Combat.BreakEveryTicks;
-            if (!hud.State.IsCoffeeBreak && g.StillUntil < since + 2 * hud.Data.Combat.BreakTicks) return new(Kind.Rests, "Tackar grannen för kaffet. Det tar en stund.", coffee);
-            if (!hud.State.IsCoffeeBreak) return new(Kind.NoCoffeeCame, "Inget kaffe kom. Står still en stund.", coffee);
-            return members.Any(p => p.CoffeeDue) ? Coffee(hud, members) : new(Kind.Rests, "Rast. Alla har druckit.", coffee);
+            if (!hud.State.IsCoffeeBreak && g.StillUntil < since + 2 * hud.Data.Combat.BreakTicks) return new(Kind.Rests, "Tackar grannen för kaffet. " + (then == "" ? "Det tar en stund." : then.Trim()), coffee);
+            if (!hud.State.IsCoffeeBreak) return new(Kind.NoCoffeeCame, "Inget kaffe kom. " + (then == "" ? "Står still en stund." : then.Trim()), coffee);
+            return members.Any(p => p.CoffeeDue) ? Coffee(hud, members, then) : new(Kind.Rests, "Rast. Alla har druckit." + then, coffee);
         }
         if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, "Slut på bensin.", Icons.Good(hud.Data, tank.Good));
         if (unit.IsRanged && members.All(p => p.Shots == 0))
@@ -95,10 +96,15 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     private static bool IsAmmoGone(Hud hud, UnitDef unit) =>
         unit.Ammo is { } ammo && hud.MyBuildings.Where(b => b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken).All(b => b.InputCount(ammo.Good) == 0);
 
-    private static GroupStatus Coffee(Hud hud, List<Person> members)
+    /// <summary>
+    /// En order under rasten gäller först när den är slut. Utan ett ord om det såg det ut som om gruppen inte lydde (sjätte speltestet).
+    /// </summary>
+    private static string Then(Hud hud, IEnumerable<Group> groups) => groups.All(g => hud.Waiting.Order(g) != GroupOrder.Idle) ? " Går sedan." : "";
+
+    private static GroupStatus Coffee(Hud hud, List<Person> members, string then)
     {
         int waiting = members.Count(p => p.CoffeeDue);
-        return new(Kind.WaitsForCoffee, waiting == members.Count ? "Rast. Väntar på kaffe." : $"Rast. {waiting} väntar på kaffe.", Icons.Good(hud.Data, hud.Data.GoodIndex("kaffe")));
+        return new(Kind.WaitsForCoffee, (waiting == members.Count ? "Rast. Väntar på kaffe." : $"Rast. {waiting} väntar på kaffe.") + then, Icons.Good(hud.Data, hud.Data.GoodIndex("kaffe")));
     }
 
     /// <summary>Hur det går med huset: på väg, eller hur länge det är kvar.</summary>

@@ -23,9 +23,12 @@ public static class BattleReport
         return lines.Say("slag_slut." + Holder(b), b.Tick / GameState.TicksPerSecond, ("tid", clock), ("plats", b.Place), ("hem", home));
     }
 
-    /// <summary>Vad det betyder, i rådgivarens röst. voice är hans del av data/radgivare.json.</summary>
-    public static string Explain(NarratorLines voice, GameState s, Battle b, byte me) =>
-        voice.Say("slaget." + Meaning(s, b, me), b.Tick / GameState.TicksPerSecond, ("antal", NarratorLines.Word(b.OurMenHome)));
+    /// <summary>
+    /// Vad det betyder, i rådgivarens röst. voice är hans del av data/radgivare.json, och told hur många strider han har talat om förut: raderna
+    /// går i tur och ordning. I sjätte speltestet valdes de av klockan, och samma rad kom tre strider i rad.
+    /// </summary>
+    public static string Explain(NarratorLines voice, GameState s, Battle b, byte me, int told) =>
+        voice.Say("slaget." + Meaning(s, b, me), told, ("antal", NarratorLines.Word(b.OurMenHome)));
 
     /// <summary>
     /// vunnet (vunnet_utan_gard när grannen inte har något hus att gå till), dyrt (vi höll platsen men förlorade fler), hemma, borta och emellan (vi förlorade, på vår mark, deras eller ingens), djuren (bara djur
