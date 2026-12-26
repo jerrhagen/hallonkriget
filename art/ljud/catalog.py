@@ -45,8 +45,9 @@ EFFECTS = {
     # Vädret, och bladen i menyerna
     "aska": (3, -20), "blad": (3, -33), "papper": (2, -32),
 }
-# Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under arbetet: man hör dem för att man just har klickat.
-VOICES = {"val": -29, "svar": -29, "mutter": -30, "oj": -29}
+# Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under yxan och hammaren. Musiken viker undan för dem (game/Audio/MusicAside.cs),
+# så höj hellre det än rösterna.
+VOICES = {"val": -27, "svar": -27, "mutter": -28, "oj": -29}
 LOOPS = {"traktor", "angmaskin", "skrinda", "bil"}
 
 # namn: (mål i medelnivå, slinga)

@@ -33,7 +33,7 @@
     <Compile Include="..\game\Net\IMatch.cs;..\game\Net\ReplayMatch.cs" LinkBase="Replay\Net" />
     <!-- Och almanackan och texterna till det gömda i vyn, i Gomt/. -->
     <!-- Vad som spelas och vem som svarar, i Audio/. -->
-    <Compile Include="..\game\Audio\TuneOrder.cs;..\game\Audio\Voices.cs" LinkBase="Audio\Game" />
+    <Compile Include="..\game\Audio\TuneOrder.cs;..\game\Audio\MusicAside.cs;..\game\Audio\Voices.cs" LinkBase="Audio\Game" />
     <Compile Include="..\game\View\Gomt\Almanac.cs;..\game\View\Gomt\SecretTexts.cs" LinkBase="Gomt\View" />
   </ItemGroup>
 
