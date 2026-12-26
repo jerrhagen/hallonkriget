@@ -65,6 +65,46 @@ def majstang(c, fot, topp, s=1.0) -> None:
     lovgirland(c, [topp, (topp[0] + ux * 8 * s, topp[1] + uy * 8 * s)], 9 * s)
 
 
+def majstang_buren(c, fot, topp, s=1.0) -> None:
+    """
+    Stången liggande, som den bärs: en enda hel stock från ände till ände med en lövranka lindad runt sig. Slån sitter
+    tvärs över och syns snett, med ena änden mot oss, och kransarna hänger rakt ner från den i var sitt band.
+    """
+    dx, dy = topp[0] - fot[0], topp[1] - fot[1]
+
+    def pa(t, u=0.0):
+        ln = math.hypot(dx, dy)
+        return fot[0] + dx * t - dy / ln * u, fot[1] + dy * t + dx / ln * u
+    kors = pa(.86)
+    bort, hit = (kors[0] - 26 * s, kors[1] - 84 * s), (kors[0] + 24 * s, kors[1] + 44 * s)
+
+    def hanger(p, band, rad, tj):
+        for sida in (-1, 1):
+            c.ink([(p[0], p[1] + 2 * s), (p[0] + sida * 5 * s, p[1] + band)], width=1.8 * s, color="#b8402f", taper=False)
+        krans(c, p[0], p[1] + band + rad * .92, rad, tj)
+    # Slåns bortre arm och dess krans, bakom stången
+    c.form(stav(kors, bort, 7.4 * s, 6.4 * s), "#b99a6a", 1.4, skugga=None)
+    lovgirland(c, [bort, (kors[0] - 6 * s, kors[1] - 14 * s)], 4.6 * s, 5)
+    hanger((bort[0] - 1 * s, bort[1] + 5 * s), 10 * s, 20 * s, 5.4 * s)
+    # Stocken
+    c.form(stav(fot, topp, 13 * s, 8.5 * s), "#c9a873", 1.8, skugga=(-3, -4))
+    c.ink([pa(.02, -2.4 * s), pa(.35, -2.2 * s), pa(.8, -1.6 * s)], width=1.1, color="#efe0ba", opacity=.8)
+    c.form(oval(*fot, 3.4 * s, 6.6 * s), "#e3cb98", 1.4, skugga=None)
+    # Rankan ligger i varv, så att träet syns emellan
+    varv = 11
+    for i in range(varv):
+        t = .05 + .74 * i / varv
+        b = .74 / varv * .52
+        lovgirland(c, [pa(t, 6 * s), pa(t + b * .5, 0), pa(t + b, -6 * s)], 4.4 * s, 4.6, blom=i % 2 == 0)
+    lovgirland(c, [pa(.80), pa(1.0)], 8 * s)
+    lovgirland(c, [pa(1.0), pa(1.012, -3)], 10 * s)
+    # Den hitre armen, framför
+    c.form(stav(kors, hit, 8 * s, 8.8 * s), "#c9a873", 1.6, skugga=(-3, 0))
+    c.form(oval(*hit, 4.6 * s, 4.4 * s), "#e3cb98", 1.3, skugga=None)
+    lovgirland(c, [(kors[0] - 2 * s, kors[1] - 4 * s), (hit[0] - 5 * s, hit[1] - 8 * s)], 5.4 * s, 5)
+    hanger((hit[0] - 2 * s, hit[1] - 1 * s), 11 * s, 23 * s, 6 * s)
+
+
 def bord(c, x0, x1, y, djup=26, hojd=78, duk="#f7f1e2", rand="#48688f", ben=TRA, ner=.55, fall=True) -> None:
     """Ett bord sett lite uppifrån. y är framkanten på skivan. Utan duk syns plankorna."""
     r = c.rng

@@ -18,6 +18,24 @@ def _lyfter(gar, F_=(.35, -1.02), B_=(-.05, -1.0), kropp=2, huvud=-4):
     return pose(kropp=kropp, huvud=huvud, F=F_, B=B_, gar=gar)
 
 
+def _bar_pa_axeln(gar, hander, px, y, k):
+    """
+    Går med en stång på den närmaste axeln. Händerna om stången läggs till i hander som (x, y, skala, bortre), för de
+    ritas efter stången.
+    """
+    def efter(p):
+        from people.rorelser import na
+        x0 = 4                                          # där stången korsar axeln, i figurens rum
+        lyft = -55
+        na(p, "F", x0 + 9, lyft + 1)
+        na(p, "B", x0 + 24, lyft + 1)
+        for ben, bort in (("armF_u", False), ("armB_u", True)):
+            m = p.sk.matt
+            hx, hy = p.punkt(ben, 0, m.arm[1] + m.hand * .5)
+            hander.append((px - 4 * k + hx * k, y + (lyft + (0 if not bort else -1)) * k, k * .98, bort))
+    return pose(kropp=5, huvud=-2, gar=gar, extra=efter)
+
+
 def _bank(s, *folk, y, skala, bild0=0, vy="fram") -> None:
     """Folk på rad bakom ett bord, framifrån."""
     for i, (figur, x, *mer) in enumerate(folk):
@@ -32,8 +50,8 @@ def _backe(x):
 
 def midsommar_fore(s):
     """
-    Morgonen på midsommarafton. Fyra pysslingar bär majstången över gården, Algot dirigerar och Sixten har redan somnat
-    på den. Långt borta, på Storgården, bär Holger ut en stol till ett bord som redan har en.
+    Morgonen på midsommarafton. Fyra pysslingar bär majstången på axeln över gården, Algot dirigerar och Sixten har redan
+    somnat på den. Långt borta, på Storgården, bär Holger ut en stol till ett bord som redan har en.
     """
     with s.duk() as c:
         N.himmel(c, SOMMAR, 330)
@@ -45,13 +63,16 @@ def midsommar_fore(s):
         # Åkerlappar och en mur på håll
         N.lavering(c, [(430, 300), (640, 286), (690, 316), (470, 330)], "#dcc774", .8)
         N.lavering(c, [(700, 318), (900, 292), (960, 312), (760, 344)], "#9fb06a", .8)
+    # Storgården uppe på åsen
+    s.hus_bort("ladugarden_storgarden", 938, 262, 122)
+    s.hus_bort("mangardsbyggnaden_storgarden", 1146, 258, 136, rok=.34)
+    with s.duk() as c:
         for i in range(34):
             x = 690 + i * 18
             N.sten(c, x, 352 - i * 1.5 + c.rng.uniform(-2, 2), 9, 6, c.rng.choice(N.STENFARG), .9)
-    s.hus("mangardsbyggnaden_storgarden", 1150, 262, 170, dis=.22)
-    s.hus("ladugarden_storgarden", 940, 262, 120, dis=.24)
     # Bordet för två på Storgården
     with s.duk(.7) as c:
+        c.glaze(oval(1040, 295, 48, 4), "#33351f", .4, 2)
         T.bord(c, 1008, 1064, 272, 7, 22, ner=.5, rand=None)
         T.stol(c, 998, 294, 38, farg="#6d6252")
         c.line((1036, 268), (1036, 260), 1.2, "#5f7639")
@@ -60,41 +81,44 @@ def midsommar_fore(s):
     with s.duk(.7) as c:
         T.stol(c, 1088, 288, 34, spegel=True, farg="#6d6252")
     s.djur("major", 1160, 300, .36, "ga", 2, spegel=True, dis=.06)
-    s.hus("stugan_torpet", 196, 424, 350, dis=.04)
+    P = s.hus("stugan_torpet", 176, 404, 340, rok=.8)
+    with s.duk(.9) as c:
+        # Björkris på båda sidor om farstun
+        for hx in (133, 214):
+            x, y = P(hx, 88)
+            N.buske(c, x, y + 4, 26, 74, n=80)
     with s.duk() as c:
-        N.rok(c, 228, 92, .8)
         N.angsmark(c, lambda x: 408 - 7 * math.sin(x / 210), "ang", H, 260)
         # Tunet är upptrampat
         N.lavering(c, [(60, 424), (330, 414), (560, 452), (700, 560), (420, 580), (160, 520)], "#d2c08a", .55, 2)
-        N.gardsgard(c, (790, 432), (1300, 418), 62, 60)
-        N.lovtrad(c, 560, 424, 190, 1)
         N.strack(c, 424, 470, 60)
-        # Björkris vid farstun
-        for x in (142, 262):
-            N.buske(c, x, 428, 34, 70, n=70)
-    s.djur("hona", 676, 470, .9, "ata", 6)
-    s.djur("hona_brun", 736, 458, .8, "ga", 2, spegel=True)
-    # Bakre bärarna, sedan stången, sedan de främre
-    y = 560
-    bakre = [("t_barare_3", 470, .10), ("t_skogshuggare", 790, .62)]
-    framre = [("t_barare", 372, .35), ("t_vedhuggare", 636, .85), ("t_barare_2", 934, .20)]
-    for figur, x, gar in bakre:
-        s.folk(figur, x, y - 16, 1.9, _lyfter(gar), verktyg="", byt={"mes": None, "rem": None, "rygg": None})
+    # Stången vilar på fyra axlar. Fötterna står där stångens höjd säger att de ska stå.
+    fot, topp = (166, 470), (1078, 428)
+
+    def stang(x):
+        return fot[1] + (topp[1] - fot[1]) * (x - fot[0]) / (topp[0] - fot[0])
+    barare = [("t_barare_3", 262, 2.06, .10), ("t_skogshuggare", 392, 2.06, .62), ("t_barare", 694, 2.06, .35), ("t_barare_2", 824, 2.06, .85)]
+    hander = []
+    for figur, x, k, gar in barare:
+        px = x + 4 * k
+        y = stang(px) + 55 * k
+        p = _bar_pa_axeln(gar, hander, px, y, k)
+        s.folk(figur, x, y, k, p, verktyg="", byt={"mes": None, "rem": None, "rygg": None})
     with s.duk(1.0) as c:
-        T.majstang(c, (300, 398), (1010, 382), 1.25)
-    s.djur("sixten_sover", 560, 402, 1.55, "vila", kontakt=0, skugga=(0, 0, 0))
-    for figur, x, gar in framre:
-        s.folk(figur, x, y, 1.95, _lyfter(gar), verktyg="", byt={"mes": None, "rem": None, "rygg": None})
+        T.majstang_buren(c, fot, topp, 1.25)
+    for x, y, k, bort in hander:
+        s.grepp(x, y, k, -3, bort=bort, hud="#ecc49a")
+    s.djur("sixten_pa_stang", 552, stang(552) - 7, 1.9, "vila", kontakt=0, skugga=(0, 0, 0))
     # Algot går baklänges före och visar vägen
-    s.folk("t_gubben", 1140, 580, 1.95, pose(kropp=-6, huvud=2, F=(.62, -.72), B=(.80, -.30), brett=13, kna=5), verktyg="", spegel=True, humor="glad")
+    s.folk("t_gubben", 1196, 588, 1.95, pose(kropp=-6, huvud=2, F=(.92, .02), B=(.72, -.70), brett=13, kna=5), verktyg="", spegel=True, humor="glad")
     with s.duk() as c:
-        N.tuvor(c, 580, 690, 40, (12, 22))
-        N.blommor(c, 575, 700, 46)
+        N.tuvor(c, 596, 690, 40, (12, 22))
+        N.blommor(c, 592, 700, 46)
     # Hönorna följer efter i led; den sista har fått en krans
-    for i, (d, x) in enumerate((("hona", 226), ("hona_brun", 146), ("hona", 62))):
-        s.djur(d, x, 588 + i * 3, 1.5, "ga", i * 3)
+    for i, (d, x) in enumerate((("hona", 160), ("hona_brun", 96), ("hona", 34))):
+        s.djur(d, x, 604 + i * 3, 1.35, "ga", i * 3)
     with s.duk(.8) as c:
-        T.lovgirland(c, [(66, 517), (80, 511), (97, 515), (92, 523), (74, 525), (66, 517)], 3.4, 3.4)
+        T.lovgirland(c, [(38, 540), (52, 534), (69, 538), (64, 546), (46, 548), (38, 540)], 3.2, 3.4)
         N.marktuft(c, 714)
 
 

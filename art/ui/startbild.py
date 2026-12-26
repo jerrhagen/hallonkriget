@@ -100,8 +100,7 @@ def _muren() -> str:
 
 def _djuren() -> Image.Image:
     from animals import djur, sittande
-    sittande.samla()
-    with _utklippt(djur.RIGG, {}, {}):
+    with sittande.inlagda(), _utklippt(djur.RIGG, {}, {}):
         return _ark(djur.RIGG, [("sixten_hanger", "vila", 0, False), ("major_stor", "vila", 0, True)], RUTA, SATE, DJUR)
 
 

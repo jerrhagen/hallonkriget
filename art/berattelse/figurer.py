@@ -18,9 +18,12 @@ def prosthatt():
 
 def samla() -> None:
     """Lägger till personerna i folkets rigg."""
+    from animals import sittande
     from people import folk
     from people import hattar as H
     from people.folk import Sida, _folk
+
+    sittande.samla()
 
     folk.HATTAR["prosthatt"] = prosthatt()
     folk.HATTAR["mejerikeps"] = H.keps("#f1ebdc", "#2f2b2a", knapp=False, blank=True)
@@ -47,6 +50,30 @@ def servetten(c: Duk, m, vy: str) -> None:
     c.form([(x - 9, t + 1), (x - 19, t - 5), (x - 17, t + 5)], "#fdfaf0", 1.2, skugga=.1)
     c.form([(x - 9, t + 1), (x - 17, t + 9), (x - 9, t + 13)], "#fdfaf0", 1.2, skugga=.1)
     c.strek([(x + 6, t + 8), (x + 8, t + 26)], .8, opacity=.4)
+
+
+# --- händer om något ------------------------------------------------------
+
+
+def nave(hud: str = "hud"):
+    """En knuten hand om något vågrätt, sedd utifrån: fingrarna går över det och knogarna är mot oss."""
+    def rita(c: Duk) -> None:
+        c.form([(-6.2, -3), (-5.6, -6.6), (-2, -7.6), (3, -7.4), (6.2, -5.6), (6.4, 0), (5, 4.6), (0, 6), (-4.8, 4.8)], hud, 1.4, skugga=.16)
+        for x in (-2.8, .4, 3.4):
+            c.strek([(x, -6.6), (x + .3, -3.4), (x + .1, -.6)], .9, opacity=.75)
+        c.form([(-6.4, 1.4), (-3.4, -.4), (.6, 1), (.4, 3.8), (-4, 4.6)], hud, 1.1, skugga=.1)
+    return rita
+
+
+def fingrar(hud: str = "hud"):
+    """Fyra fingrar som kommer över kanten bakifrån."""
+    from people.dockstil import morkare
+
+    def rita(c: Duk) -> None:
+        for i in range(4):
+            x = -5.4 + i * 3.6
+            c.form([(x - 1.9, -5), (x, -6.4), (x + 1.9, -5), (x + 1.8, -.4), (x, .8), (x - 1.8, -.4)], morkare(hud, .16), 1.1, skugga=.1)
+    return rita
 
 
 # --- sakerna --------------------------------------------------------------

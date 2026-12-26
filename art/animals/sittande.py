@@ -5,21 +5,22 @@ I spelets storlek räcker det med få och enkla delar (sixten_major.py, och Majo
 skärmen syns varje skarv. Därför är kroppen här en enda form ihop med frambenet, låret ligger på den utan egen kontur
 bakåt, och tassarna står platt på marken. Huvudena är spelets egna, så att det är samma katt och samma hund.
 
-    samla()     lägger till figurerna i djurens rigg, för den som har öppnat den för en bild (scen.py, startbild.py)
+    samla()      lägger till figurerna i djurens rigg, för den som själv ställer tillbaka den (scen.py)
+    inlagda()    detsamma så länge ett block varar (startbild.py, slutscen.py)
 
     sixten_stor   vila (ser rakt fram), stirra (huvudet lågt och fram), upp (tittar uppåt)
     major_stor    vila, sank (huvudet lågt), upp
     sixten_hanger  samma, med svansen ner för kanten av det han sitter på
-
-    python art/animals/sittande.py prov.png     # alla lägena, stora
+    sixten_pa_stang  sover hängande över en stång
 """
 from __future__ import annotations
 
 import math
+from contextlib import contextmanager
 
 from people.docka import Rorelse
 from people.dockstil import Duk, mjuk, morkare, oval
-from animals.sixten_major import BRUN, GRA, HALSDUK, MORK, RAND, VIT, flyttad
+from animals.sixten_major import BRUN, GRA, MORK, RAND, VIT, _rand, flyttad
 
 GRA_BORT = morkare("#9a958b", 0.20)      # benen på andra sidan
 BRUN_BORT = morkare("#9a6a3e", 0.22)
@@ -123,6 +124,36 @@ def svans_hanger(c: Duk) -> None:
     _svans(c, HANGER, (6.4, 6.8, 7.0, 6.8, 6.2, 4.4), GRA, (.34, .48, .62, .76, .90))
 
 
+def _pa_stang(huvud):
+    """
+    Sover på en stång, som på en gren: magen mot den, ett ben på var sida och svansen rakt ner. y = 0 är stångens
+    ovansida, och benen hänger framför den.
+    """
+    def kropp(c):
+        q = c.form([(-29, -5), (-28, -14), (-19, -20.5), (-4, -21), (10, -19), (20, -13), (21, -3), (12, 1.4), (-6, 2.2), (-22, 2)], GRA, 1.6, skugga=.2)
+        with c.klipp(q):
+            _rand(c, [(-20, -23), (-17, -13)], [(-12, -23), (-9.6, -13)], [(-4, -24), (-2, -13.6)], [(4, -24), (4.6, -13.6)], bredd=3)
+        c.ink(q, closed=True, width=1.4, amp=.4)
+
+    def ben(x, y0, langd, bred):
+        def rita(c):
+            q = c.form([(x - bred, y0), (x - bred * .4, y0 - 8), (x + bred * .6, y0 - 8), (x + bred, y0), (x + 4.4, y0 + 10), (x + 4, langd - 6), (x + 4.6, langd - 1.6), (x + 1, langd + .8), (x - 3.4, langd - .4), (x - 3.6, langd - 6),
+                         (x - 4, y0 + 10)], GRA, 1.5, skugga=.14, utom=lambda px, py: py < y0 - 5)
+            with c.klipp(q):
+                c.yta(mjuk([(x - 6, langd - 9), (x, langd - 10.4), (x + 7, langd - 8.6), (x + 7, langd + 3), (x - 6, langd + 3)]), VIT)
+                for y in (y0 + 5, y0 + 10):
+                    c.strek([(x - 5.4, y - .6), (x - 1, y + .9), (x + 1.4, y + .2)], 2.2, RAND, .85)
+            for dx in (-1.2, 1.4):
+                c.strek([(x + dx, langd - 3.4), (x + dx - .1, langd - .2)], .8, opacity=.75)
+        return rita
+
+    def svans(c):
+        _svans(c, [(-26, -8), (-32, -4), (-34.5, 5), (-33.5, 15), (-35, 24), (-40.5, 28)], (6.0, 6.6, 6.8, 6.6, 6.0, 4.2), GRA, (.32, .47, .62, .77, .90))
+
+    return {"kropp": (None, (0, 0), kropp), "svans": ("kropp", (-26, -8), svans), "bak": ("kropp", (-17, -6), ben(-17, -5, 19, 9)),
+            "fram": ("kropp", (11, -4), ben(12, -4, 21, 6.5)), "huvud": ("kropp", (18, -4), flyttad(huvud, 7, -1.5))}
+
+
 # --- Major ----------------------------------------------------------------
 
 
@@ -193,11 +224,20 @@ def samla() -> None:
         return
     djur.docka("sixten_stor", _katt(djur.RIGG.delar["sixten_huvud"][0]), ORDNING, {"vila": _huvudet(0), "stirra": _huvudet(9, 1.5, 1.5), "upp": _huvudet(-14, -1)},
                74, {"sixten_stor": {}, "sixten_hanger": {"svans": svans_hanger}}, arbete="vila", slag="vila", skugga=56, skugga_x=-3)
+    djur.docka("sixten_pa_stang", _pa_stang(djur.RIGG.delar["sixten_sover_huvud"][0]), ["svans", "kropp", "bak", "fram", "huvud"], {"vila": Rorelse(lambda p, t: None, 1, vyer=("sida",))},
+               30, arbete="vila", slag="vila", skugga=1)
     djur.docka("major_stor", _hund(_majors_huvud), ORDNING, {"vila": _huvudet(4), "sank": _huvudet(17, 2, 2), "upp": _huvudet(-9, -1)},
                86, arbete="vila", slag="vila", skugga=66, skugga_x=-4)
 
 
-if __name__ == "__main__":
-    import sys
-    from pathlib import Path
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+@contextmanager
+def inlagda():
+    """Figurerna finns i riggen så länge blocket varar, och hamnar aldrig i spelets ark."""
+    from animals import djur
+    r = djur.RIGG
+    fore = dict(r.delar), dict(r.figurer), dict(r.skelett), dict(r.rorelser)
+    samla()
+    try:
+        yield
+    finally:
+        r.delar, r.figurer, r.skelett, r.rorelser = fore

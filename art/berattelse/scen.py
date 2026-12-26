@@ -247,13 +247,82 @@ class Scen:
         s.putalpha(m)
         self.klistra(s, X - fx - ax, Y - bas)
 
-    def hus(self, namn: str, x: float, y: float, bredd: float, **kw) -> None:
-        """Ett av spelets hus. x är mitten och y där det står."""
-        from husmatt import hel
-        bild = hel(namn)
-        bild = bild.crop(bild.getbbox())
+    def hus(self, namn: str, x: float, y: float, bredd: float, rok: float = 0, gras=None, delar: bool = False, **kw):
+        """
+        Ett av spelets hus med det som står på tomten. x är mitten och y där det slutar. rok: så stor är röken ur
+        skorstenarna. Ger en funktion från husets egna mått (enheter från bildens nedre vänstra hörn) till scenens.
+        """
+        return self._huset(namn, x, y, bredd, rok, gras, delar, True, **kw)
+
+    def hus_bort(self, namn: str, x: float, y: float, bredd: float, rok: float = 0, gras=None, delar: bool = True, **kw):
+        """
+        Ett hus på håll: bara huset, med dörren stängd, och marken som möter det. y är där väggen står i gräset, bredd
+        husets egen. Staket, bänkar och den trampade tomten är borta: på håll ser de ut som dimma som huset svävar på.
+        """
+        return self._huset(namn, x, y, bredd, rok, gras, delar, False, **kw)
+
+    def _huset(self, namn, x, y, bredd, rok, gras, delar, tomt, **kw):
+        import husmatt
+        from berattelse import natur as N
+        from terrain.rit import tuft
+        m = json.loads(husmatt.OUT.read_text(encoding="utf-8"))[namn]
+        bild = husmatt.hel(namn, delar=delar, mark=tomt, slag=("hus", "sak") if tomt else ("hus",))
+        ruta = bild.getbbox()
+        k = bredd / (ruta[2] - ruta[0])                 # scenenheter per bildpunkt
+        fot = [f for q in m["bitar"] if q["slag"] == "hus" for f in q.get("fot", []) if len(f) == 5]
+        framme = [f for f in fot if not f[4]]
+        if tomt or not framme:
+            nere = ruta[3]
+        else:
+            nere = bild.height - 2 * (framme[0][1] + framme[0][3]) / 2
+        x0 = x - (ruta[0] + ruta[2]) / 2 * k
+
+        def P(hx, hy):
+            """(hx, hy) i husets enheter, med y uppåt från bildens nederkant."""
+            return x0 + 2 * hx * k, y + (bild.height - 2 * hy - nere) * k
+
+        s = 2 * k                                       # scenenheter per enhet i spelet
+        if not tomt and fot:
+            # Skuggan på marken, åt det håll ljuset faller
+            sx = self.skuggan[0]
+            langd = 74 * s * min(1.2, abs(sx) + .5)
+            sidor = [f for f in fot if f[4]]
+            if sx >= 0:
+                a, b = P(*(sidor[0][:2] if sidor else framme[0][2:4])), P(*(sidor[0][2:4] if sidor else framme[0][2:4]))
+                skugga = [a, b, (b[0] + langd, b[1] + 3 * s), (a[0] + langd * .8, a[1] + 5 * s)]
+            else:
+                a = P(*framme[0][:2])
+                skugga = [(a[0] + 4 * s, a[1] - 34 * s), a, (a[0] - langd * .8, a[1] + 4 * s), (a[0] - langd, a[1] - 26 * s)]
+            with self.duk(.7) as c:
+                c.glaze(skugga, "#33351f", .42, max(1.2, 5 * s))
+                for f in fot:
+                    (ax, ay), (bx, by) = P(*f[:2]), P(*f[2:4])
+                    c.glaze([(ax - 3 * s, ay - 3 * s), (bx + 3 * s, by - 3 * s), (bx + 5 * s, by + 8 * s), (ax - 4 * s, ay + 8 * s)], "#33351f", .5, max(1, 3 * s))
         kw.setdefault("skugga", (0, 0, 0))
-        self._stall(bild, (bild.width / 2, bild.height), x, y, bredd * ZOOM / bild.width, **kw)
+        fx = (bild.width / 2 if tomt else (ruta[0] + ruta[2]) / 2)
+        if tomt:
+            klippt = bild.crop(ruta)
+            self._stall(klippt, (klippt.width / 2, klippt.height), x, y, k * ZOOM, **kw)
+        else:
+            self._stall(bild, (fx, nere), x, y, k * ZOOM, **kw)
+        if not tomt and fot:
+            # Gräset möter väggen
+            steg = [q["steg"] for q in m["bitar"] if "steg" in q]
+            with self.duk(.7) as c:
+                for f in fot:
+                    (ax, ay), (bx, by) = P(*f[:2]), P(*f[2:4])
+                    n = max(4, round(math.dist((ax, ay), (bx, by)) / max(2.2, 4.4 * s)))
+                    for i in range(n + 1):
+                        t = (i + c.rng.uniform(-.3, .3)) / n
+                        px, py = ax + (bx - ax) * t, ay + (by - ay) * t
+                        if not f[4] and any(abs((px - x0) / (2 * k) - q[0]) < q[2] * .8 for q in steg):
+                            continue
+                        tuft(c, px, py + 2.4 * s, max(2.4, c.rng.uniform(8, 15) * s), gras or N.GRON, n=4, width=max(.8, 2.4 * s))
+        if rok:
+            with self.duk() as c:
+                for hx, hy, *_ in m.get("rok", []):
+                    N.rok(c, *P(hx, hy), rok, vind=1.0 if self.skuggan[0] >= 0 else -1.0)
+        return P
 
     def sprite(self, namn: str, x: float, y: float, skala: float = 1.0, **kw) -> None:
         """Något ur terrängens ark. Skala 1 är dess egen storlek, och de tål ungefär 1,4."""
@@ -323,6 +392,14 @@ class Scen:
         rorelse = rorelse or "vila_" + folk.RIGG.figurer[figur].hall
         kw.setdefault("kontakt", (15 if folk.RIGG.figurer[figur].skelett.startswith("p") and folk.RIGG.figurer[figur].skelett != "pojke" else 22) * skala)
         self._docka(folk.RIGG, figur, x, y, skala, rorelse, bild, vy, humor, verktyg, andra, ram, **kw)
+
+    def grepp(self, x, y, skala=1.0, vrid=0.0, bort=False, hud="hud", **kw) -> None:
+        """
+        En knuten hand om något: läggs ovanpå handen i (x, y) när det den håller är ritat efter figuren. vrid 0 är en
+        hand underifrån om något vågrätt. bort: handen på andra sidan, där bara fingrarna syns över kanten.
+        """
+        from berattelse import figurer
+        self.sak(figurer.fingrar(hud) if bort else figurer.nave(hud), x, y, skala, vrid=vrid, **kw)
 
     def sak(self, rita, x, y, skala=1.0, **kw) -> None:
         """En lös sak, ritad som klippdockornas delar: rita(duk) med origo i (x, y)."""
