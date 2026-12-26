@@ -68,6 +68,9 @@ public sealed record Bench(string Motion, int Way, float Ground)
     /// <summary>Så mycket närmare oss står en människa: hennes händer är högre upp, så det hon klipper ska vara längre bort.</summary>
     public float Nearer { get; init; }
 
+    /// <summary>Så mycket närmare det hen vevar på står en människa, för att nå runt hela varvet.</summary>
+    public float Closer { get; init; }
+
     /// <summary>Så mycket högre står en pyssling än hen måste för att nå, så att skaftet inte går över ansiktet.</summary>
     public float Higher { get; init; }
 
@@ -92,7 +95,7 @@ public static class WorkPlaces
         {
             new Bench("hamra", -1, 18) { Over = 10, Hit = P(88, 70), Tool = "hammare", Head = 7, Steady = P(105, 66), Thing = "glodjarn", ThingAt = P(86, 12), ThingUp = 52, Spray = "gnistor" },
             new Bench("pumpa", 1, 56) { OnHouse = true, Part = "balg", Shaft = (P(118, 93), P(128, 91)), BothHands = true, Tool = "" },
-            new Bench("veva_rost", -1, 16) { Part = "slipsten", Shaft = (P(237, 39), P(237, 39)), Round = true, Tool = "" },
+            new Bench("veva_rost", -1, 16) { Over = 12, Part = "slipsten", Shaft = (P(226, 33.2f), P(226, 33.2f)), Round = true, Tool = "", Higher = 6, Closer = 7, Steady = P(233, 52.5f), Thing = "slipyxa", ThingAt = P(219.5f, 12.5f), ThingUp = 35 },
         },
         ["sagboden"] = new[] { new Bench("skjuta", 1, 60) { OnHouse = true, Part = "stock", Shaft = (P(8, 98), P(8, 108)), BothHands = true, Tool = "", Feeds = 84, NoCrate = true } },
         ["vedboden"] = new[] { new Bench("klyva", -1, 14) { Hit = P(42, 30), Thing = "klabb", ThingAt = P(42, 9), ThingUp = 18, Spray = "flis" } },

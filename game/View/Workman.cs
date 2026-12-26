@@ -123,7 +123,7 @@ public partial class Workman : Node2D
         var second = grip.MoveToward(-a.Y < -e.Y ? a : e, tall ? 7 : 4);
         if (grip.DistanceTo(second) < 3 && a != e) second = grip.MoveToward(-a.Y < -e.Y ? e : a, tall ? 7 : 4);
         var middle = b.Round && _life?.Part(b.Part!) is { } wheel ? wheel.Spec.Pivot : grip;
-        return new Post(b, new Vector2(b.X != 0 ? b.X : middle.X - b.Way * (hand.X + b.Away * (tall ? 1 : 1.2f)), -floor), raised, grip, second);
+        return new Post(b, new Vector2(b.X != 0 ? b.X : middle.X - b.Way * (hand.X + b.Away * (tall ? 1 : 1.2f) - (tall ? b.Closer : 0)), -floor), raised, grip, second);
     }
 
     /// <summary>I en backe står huset på en stenfot, och den som arbetar vid ugnen eller inne i porten följer med upp. Den som sår framför dörren står på trappans sten.</summary>

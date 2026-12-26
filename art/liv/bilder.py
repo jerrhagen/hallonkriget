@@ -317,6 +317,14 @@ def glodjarn(c: Duk):
     c.form([(-7, -2.2), (4, -2.4), (4, -0.8), (-7, -0.8)], "#ffd05c", 0, skugga=0)
 
 
+@bild("slipyxa")
+def slipyxa(c: Duk):
+    """Yxan som slipas, med eggen mot stenens vänstra kant och skaftet åt höger mot smeden. Origo är där eggen ligger."""
+    c.band([(-4.6, -5.4), (16, -5.0)], 2.0, "#c79a5c", 0.7)
+    c.form([(-3.0, 2.0, 1), (4.1, -1.2, 1), (0.5, -4.8), (-0.7, -8.0, 1), (-4.9, -5.7, 1), (-3.4, -3.1)], "#8b9196", 0.85, skugga=0.1)
+    c.strek([(-2.7, 1.3), (3.3, -1.4)], 0.9, "#f1f1ec")
+
+
 @bild("kottbit")
 def kottbit(c: Duk):
     """Skinkan på slaktarens kubbe. Origo är mitt under den."""

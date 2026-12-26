@@ -481,17 +481,21 @@ def wheelbarrow(p: Pen, load=None):
 
 @prop
 def grindstone(p: Pen):
-    """Slipsten på ställning med vev."""
+    """Slipsten på ställning med vev. Axeln sitter i midjehöjd, och veven är kort: den som vevar ska nå runt hela varvet."""
+    y = -26
     p.shadow(15)
-    p.stick((-12, 0), (-5, -16), 3, "#9c8a6c")
-    p.stick((12, 0), (5, -16), 3, "#9c8a6c")
-    with p.part("slipsten", (0, -18), "snurr", "arbete", varv=1.6):
-        p.ell(0, -18, 10.5, 10.5, "#a9a49b", width=1.3)
-        p.ink(ellipse_points(0, -18, 7, 7, n=14), width=0.5, closed=True, opacity=0.5)
-        p.ink([(-6, -21), (-2, -25)], width=1.2, color="#d8d4ca", opacity=0.9)
-        p.ell(0, -18, 2, 2, "#4a5154", width=0.8, n=8)
-        p.ink([(0, -18), (6, -26), (11, -26)], width=1.6)
-    p.stick((-15, -12), (15, -12), 2.8, "#b9935a")
+    p.stick((-13, 0), (-5, y + 1), 3, "#9c8a6c")
+    p.stick((13, 0), (5, y + 1), 3, "#9c8a6c")
+    p.stick((-9.6, -8), (9.6, -8), 2.2, "#9c8a6c")
+    with p.part("slipsten", (0, y), "snurr", "arbete", varv=1.6):
+        p.ell(0, y, 10.5, 10.5, "#a9a49b", width=1.3)
+        p.ink(ellipse_points(0, y, 7.6, 7.6, n=14), width=0.5, closed=True, opacity=0.5)
+        p.ink([(-6, y - 3), (-2, y - 7)], width=1.2, color="#d8d4ca", opacity=0.9)
+        p.ell(0, y, 2, 2, "#4a5154", width=0.8, n=8)
+        # Handtaget pekar mot oss: en knopp i änden på armen, som på rosten
+        p.ink([(0, y), (0, y + 5.4)], width=2.4, opacity=1, amp=0.1)
+        p.ell(0, y + 5.8, 2.6, 2.6, "#c79a5c", width=0.9, n=12)
+    p.stick((-15, y + 6), (-8, y + 6), 2.8, "#b9935a")
 
 
 @prop
