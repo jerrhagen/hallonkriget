@@ -259,10 +259,15 @@ public partial class Klippdocka : Node2D
     private float EighthTurn => _figure.IsPerson ? 0.055f : Mathf.Clamp(_figure.ShadowWidth / 840, 0.07f, 0.16f);
 
     /// <summary>Det av de åtta hållen som är närmast riktningen. Hen byter först när det är tydligt närmare ett annat.</summary>
-    private void Head(Vector2 way)
+    public int Toward(Vector2 way)
     {
         float turn = Mathf.Wrap(way.Angle() * 4 / Mathf.Pi - _bound, -4, 4);
-        if (Mathf.Abs(turn) > 0.6f) _bound = Mathf.PosMod(_bound + Mathf.RoundToInt(turn), 8);
+        return Mathf.Abs(turn) > 0.6f ? Mathf.PosMod(_bound + Mathf.RoundToInt(turn), 8) : _bound;
+    }
+
+    private void Head(Vector2 way)
+    {
+        _bound = Toward(way);
         if ((Plain || !OnScreen || _drawnFrame < 0) && _heading != _bound) Show(_bound);
     }
 

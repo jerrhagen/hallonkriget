@@ -19,9 +19,11 @@ public partial class Klippdocka
         var doll = DollLibrary.Get(figure);
         var (seen, mirrored) = Round[heading];
         var span = new Vector2(float.MaxValue, float.MinValue);
+        // Rakt mot oss och rakt ifrån oss är den vänd som den var, så då räknas båda sätten
         if (doll.Skeleton.Motions.TryGetValue(motion, out var m))
             for (int frame = 0; frame < m.Frames; frame++)
-                Corners(doll, m, frame, ViewOf(doll, m, seen), mirrored, p => span = new Vector2(Mathf.Min(span.X, p.X + lean * p.Y), Mathf.Max(span.Y, p.X + lean * p.Y)));
+            for (int way = 0; way < (heading is 2 or 6 ? 2 : 1); way++)
+                Corners(doll, m, frame, ViewOf(doll, m, seen), mirrored ^ way == 1, p => span = new Vector2(Mathf.Min(span.X, p.X + lean * p.Y), Mathf.Max(span.Y, p.X + lean * p.Y)));
         if (span.X > span.Y) span = Vector2.Zero;
         return Spans[(figure, motion, heading, lean)] = span;
     }

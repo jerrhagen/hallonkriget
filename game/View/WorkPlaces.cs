@@ -65,6 +65,9 @@ public sealed record Bench(string Motion, int Way, float Ground)
     /// <summary>Så många pixlar längre bort än vanligt står hen, för en människa. En pyssling lite mindre.</summary>
     public float Away { get; init; }
 
+    /// <summary>Så mycket närmare oss står en människa: hennes händer är högre upp, så det hon klipper ska vara längre bort.</summary>
+    public float Nearer { get; init; }
+
     /// <summary>Degen hämtas där och brödet läggs där: pallen vid ugnen. Se Workman.Baking.cs.</summary>
     public (Vector2 Dough, Vector2 Bread)? Bakes { get; init; }
 
@@ -115,7 +118,7 @@ public static class WorkPlaces
         ["ladugarden"] = new[] { new Bench("mjolka", -1, 28) { X = 214, Tool = "", Thing = "mjolkhink", ThingAt = P(196, 27), Animal = (P(182, 36), -1), NoCrate = true } },
         ["grisstian"] = new[] { new Bench("mata", -1, 57) { X = 138 } },
         ["gashagen"] = new[] { new Bench("sa", -1, 62) { X = 182, Tool = "", Other = "skoppa" } },
-        ["farhagen"] = new[] { new Bench("klippa", -1, 77) { X = 182, Tool = "farsax", Animal = (P(150, 78), -1), NoCrate = true } },
+        ["farhagen"] = new[] { new Bench("klippa", -1, 77) { X = 182, Nearer = 9, Tool = "farsax", Animal = (P(150, 78), -1), NoCrate = true } },
         ["honshuset"] = new[] { new Bench("sa", -1, 16) { X = 182, Tool = "", Other = "skoppa" } },
         ["uppfinnarverkstan"] = new[]
         {
@@ -160,7 +163,7 @@ public static class WorkPlaces
 
     /// <summary>Fläckarna där djuren ska hålla sig borta: där någon står, och en bit framför.</summary>
     public static Rect2[] Clear(string house) => At(house).Where(b => b.X != 0 || b is { Hit: not null, OnHouse: false })
-        .Select(b => b.Animal is { } a ? new Rect2(Mathf.Min(b.X, a.At.X) - 46, a.At.Y - 12, Mathf.Abs(b.X - a.At.X) + 92, 400)
+        .Select(b => b.Animal is { } a ? new Rect2(Mathf.Min(b.X, a.At.X) - 46, a.At.Y - 20, Mathf.Abs(b.X - a.At.X) + 92, 400)
             : new Rect2((b.X != 0 ? b.X : b.Hit!.Value.X - b.Way * 34) - 34, -b.Ground - 7, 68, b.X != 0 ? 24 : 38)).ToArray();
 
     // ---- Högarna ----

@@ -20,7 +20,7 @@ public sealed class Yard
     private readonly Rect2 _feet;
     private readonly float _left, _right;
     private readonly List<Thing> _things = new();
-    private readonly List<(Vector2 Front, Vector2 Corner, float Side)> _houses = new();
+    private readonly List<(Vector2 Front, Vector2 Corner)> _houses = new();
     private readonly Dictionary<string, List<Vector2>> _spots = new();
 
     /// <summary>Så mycket går gärdsgården åt höger för varje pixel uppåt i bild. Noll där det inte finns någon.</summary>
@@ -46,8 +46,7 @@ public sealed class Yard
             if (b.IsHouse)
             {
                 var front = b.Walls.Where(w => !w.Side).ToArray();
-                var side = b.Walls.FirstOrDefault(w => w.Side);
-                if (front.Length > 0) _houses.Add((front[0].From, front[^1].To, side.Side ? side.To.X : front[^1].To.X));
+                if (front.Length > 0) _houses.Add((front[0].From, front[^1].To));
             }
             else if (b.Feet.Length > 0 && !b.IsGround && !IsSide(b)) _things.Add(new Thing(b.Place.Position.X + 3, b.Place.End.X - 3, b.Place.Position.Y, b.Feet.Max(f => f.Y) + 2));
         foreach (var r in taken ?? Array.Empty<Rect2>()) _things.Add(new Thing(r.Position.X, r.End.X, r.Position.Y, r.End.Y));
@@ -66,8 +65,14 @@ public sealed class Yard
     {
         foreach (var t in _things)
             if (feet.X + half > t.Left && feet.X - half < t.Right && feet.Y > t.Top && feet.Y < t.Foot) return true;
-        foreach (var (front, corner, _) in _houses)
-            if (feet.Y < front.Y + 3 && feet.X + half > front.X && Along(feet) - half < Along(corner) + 6) return true;
+        return InHouse(feet, new Vector2(-half, half), 0);
+    }
+
+    /// <summary>Når något från x till y om fötterna in över husväggen? eaves är så långt taket sticker ut.</summary>
+    private bool InHouse(Vector2 feet, Vector2 span, float eaves)
+    {
+        foreach (var (front, corner) in _houses)
+            if (feet.Y < front.Y + 3 && Along(feet) + span.Y > Along(front) - eaves && Along(feet) + span.X < Along(corner) + eaves) return true;
         return false;
     }
 
@@ -75,7 +80,8 @@ public sealed class Yard
     public bool Fits(string figure, Vector2 at, int heading, string motion)
     {
         float scale = PersonView.ScaleOf(figure);
-        return _feet.HasPoint(at) && Outside(at, Klippdocka.Span(figure, motion, heading, Lean) * scale) <= 0 && !OnSomething(at, HoofsOf(figure));
+        var span = Klippdocka.Span(figure, motion, heading, Lean) * scale;
+        return _feet.HasPoint(at) && Outside(at, span) <= 0 && !OnSomething(at, HoofsOf(figure)) && !InHouse(at, span, 7);
     }
 
     /// <summary>Halva avståndet mellan fram- och bakben, från sidan.</summary>
@@ -93,9 +99,9 @@ public sealed class Yard
     }
 
     /// <summary>Går det att gå raka vägen dit? Den som står fel, där någon har mjölkat den, får gå därifrån.</summary>
-    public bool CanWalk(string figure, Vector2 from, Vector2 to)
+    public bool CanWalk(string figure, Vector2 from, Vector2 to, int heading)
     {
-        int heading = Heading(to - from), steps = Mathf.Max(1, Mathf.CeilToInt(from.DistanceTo(to) / 5));
+        int steps = Mathf.Max(1, Mathf.CeilToInt(from.DistanceTo(to) / 3));
         bool inside = false;
         for (int i = 0; i <= steps; i++)
         {
@@ -105,7 +111,4 @@ public sealed class Yard
         }
         return Fits(figure, to, heading, "vila");
     }
-
-    /// <summary>Vilket av de åtta hållen en riktning är närmast, medurs från höger.</summary>
-    public static int Heading(Vector2 way) => Mathf.PosMod(Mathf.RoundToInt(way.Angle() * 4 / Mathf.Pi), 8);
 }

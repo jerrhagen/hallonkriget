@@ -56,7 +56,7 @@ public partial class YardAnimal : Node2D
         for (int i = 0; i < 16 && room < Elbow; i++)
         {
             var spot = spots is { Count: > 0 } ? spots[(int)(_random.Next() * spots.Count)] : _area.Position + new Vector2(_random.Next() * _area.Size.X, _random.Next() * _area.Size.Y);
-            if (!_new && _yard is not null && (spot.DistanceTo(_at) < 12 || !CanTurn(Yard.Heading(spot - _at)) || !_yard.CanWalk(Figure, _at, spot))) continue;
+            if (!_new && _yard is not null && (spot.DistanceTo(_at) < 12 || !CanTurn(_doll.Toward(spot - _at)) || !_yard.CanWalk(Figure, _at, spot, _doll.Toward(spot - _at)))) continue;
             float free = float.MaxValue;
             foreach (var other in _herd ?? System.Array.Empty<YardAnimal>())
                 if (other != this) free = Mathf.Min(free, ((other._goal - spot) * new Vector2(1, Behind)).Length());
@@ -108,12 +108,12 @@ public partial class YardAnimal : Node2D
         _at = _at.MoveToward(post, step);
         if (step > 0.01f)
         {
-            _doll.Face(post - _at + new Vector2(way * 0.1f, 0));
+            Face(post - _at + new Vector2(way * 0.1f, 0));
             _doll.Walk();
         }
         else
         {
-            _doll.Face(new Vector2(way, 0));
+            Face(new Vector2(way, 0));
             _doll.Play("vila");
         }
         _wait = 1;
@@ -139,7 +139,7 @@ public partial class YardAnimal : Node2D
         var reach = _area.Grow(WorldView.Tile * 1.6f);
         _goal = prey.Clamp(reach.Position, reach.End);
         _wait = 0.4f;
-        _doll.Face(_goal - _at);
+        Face(_goal - _at);
         float step = Mathf.Min(150 * seconds, Mathf.Max(0, _at.DistanceTo(_goal) - 24));
         if (step > 0.2f) _doll.Walk();
         else _doll.Play("vila");
@@ -158,10 +158,11 @@ public partial class YardAnimal : Node2D
     {
         _wait = _random.Range(1.5f, 7);
         // Oftast stannar den som den gick, och ibland vänder den sig om efter något. Aldrig så att nosen hamnar på fel sida om gärdsgården
-        int way = _random.Chance(0.5f) ? 1 : -1;
+        int way = _random.Chance(0.5f) ? 1 : -1, came = _heading;
         if (_random.Chance(0.35f) && CanTurn(way < 0 ? 4 : 0)) Face(new Vector2(way, 0));
         else if (!Fits(_heading, "vila") && Fits(_heading is > 2 and < 6 ? 0 : 4, "vila")) Face(new Vector2(_heading is > 2 and < 6 ? 1 : -1, 0));
-        _doll.Play(_random.Chance(0.6f) && Fits(_heading, "ata") ? "ata" : "vila");
+        // Den som har vänt sig om betar inte förrän nästa gång: nosen får inte svepa över gärdsgården
+        _doll.Play(_random.Chance(0.6f) && _heading == came && Fits(_heading, "ata") ? "ata" : "vila");
     }
 
     private int _heading;
@@ -180,7 +181,7 @@ public partial class YardAnimal : Node2D
 
     private void Face(Vector2 way)
     {
-        _heading = Yard.Heading(way);
+        _heading = _doll.Toward(way);
         _doll.Face(way);
     }
 

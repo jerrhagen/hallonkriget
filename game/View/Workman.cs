@@ -103,7 +103,7 @@ public partial class Workman : Node2D
     {
         const float s = PersonView.FigureScale;
         bool tall = Doll.Figure.Height > 120;
-        if (b.Hit is null && (b.Part is null || b.X != 0) && !b.Round) return new Post(b, new Vector2(b.X, -b.Ground), 0, b.Shaft.A, b.Shaft.B);
+        if (b.Hit is null && (b.Part is null || b.X != 0) && !b.Round) return new Post(b, new Vector2(b.X, -b.Ground + (tall ? b.Nearer : 0)), 0, b.Shaft.A, b.Shaft.B);
         if (b.Hit is { } hit)
         {
             var tip = Lowest(b.Motion, Doll.ToolTip(b.Tool, b.Head)) * s;
