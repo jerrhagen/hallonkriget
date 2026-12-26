@@ -158,7 +158,6 @@ Provscenen lade in högst två av varje vara i husen, och uppfinnaren och maskin
 
 - I kartans allra brantaste backe tränger korna ihop sig vid silon, och kon som mjölkas står med fötterna på nedersta trappsteget.
 - I samma backe står bagaren och sågaren på flera lådor på varandra. Det är med flit, men det är nätt och jämnt.
-- Slåtterkarlens lie går framför mössan när hen går.
 - Bryggarens paddel når näsan i någon enstaka bildruta, och hammaren går framför mössan på smeden på Torpet och framför kepsskärmen på maskinisten när den är som högst.
 - Den som reser sig från bänken vid kaffet går framför knäna på dem som sitter kvar.
 
@@ -199,4 +198,5 @@ Klockan är hur länge en omgång tar i simuleringen. Arbetet syns hela den tide
 | Vedtraven | vedkastare | kastar ved på den som kommer | – | – | kastet |
 | Kafferepet | de som äter | sitter på bänken med kopp | ångan ur pannan | – | koppar, pannan |
 | Lillstugan, Logen | – | de går in och kommer ut som något annat | dörren | – | dörren |
-| Bygget, rivningen, stigen | hantlangare | hamrar, sågar, gräver, bär och trampar | huset, stegvis | – | slagen, i takt |
+| Bygget och stigen | hantlangare | hamrar, sågar, gräver, bär och trampar | huset, stegvis | – | slagen, i takt |
+| Rivningen | – | huset tas ner bit för bit av sig självt | huset, stegvis | – | brak |
