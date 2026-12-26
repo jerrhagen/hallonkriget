@@ -66,13 +66,13 @@ Om det inte går:
 
 ## På en surfplatta med Android
 
-**Det här är ett prov.** Spelet är gjort för datorer med mus. Det startar och går att spela på en låtsad platta, men när det här skrivs har ingen spelat det på en riktig. Det kan gå långsamt, och något kan vara galet. Säg gärna till hur det gick.
+**Det här är ett prov.** Spelet är gjort för datorer med mus, och styrningen med fingrar håller på att byggas. Det startar och går att spela på en låtsad platta, men när det här skrivs har ingen spelat det på en riktig. Det kan gå långsamt, och något kan vara galet. Säg gärna till hur det gick.
 
 Du behöver:
 
 - en surfplatta med Android, helst elva tum och med minst 4 GB minne. Det går inte på en iPad
 - filen som heter `Hallonkriget-` och ett nummer och slutar på **`-android.apk`**. Den ligger inte bland de andra filerna, utan du får den av Aron. Den är på drygt 200 MB
-- helst en **mus**. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går att spela med fingrarna, men det är krångligare
+- gärna en **mus**, men det går att spela med bara fingrarna. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går fortfarande fortare med mus
 
 ### Lägg in spelet
 
@@ -103,10 +103,13 @@ Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjuda
 
 ### Med fingrarna
 
-- **Tryck** väljer, och förklarar det du tryckte på.
-- **Håll kvar** på marken skickar dit dem du har valt. En ring fylls runt fingret, och när den blir röd har det tagit.
-- **Dra** med ett finger ritar en ruta runt soldaterna, eller en stig när du bygger. Ett hus följer fingret och ställs där du släpper.
-- **Två fingrar** flyttar kartan. Nyp för att komma närmare eller längre bort.
+- **Dra** med ett finger flyttar kartan. **Nyp** med två för att komma närmare eller längre bort.
+- **Tryck** på ett hus, en person eller en grupp väljer. I panelen till vänster förklarar det också det du tryckte på.
+- **Order:** välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Tryck på krysset nere till höger när du är klar med den.
+- **Åt vilket håll de ska stå:** håll kvar fingret tills ringen är hel, och dra.
+- **Flera grupper på en gång:** ha ingen vald, håll kvar fingret på marken tills ringen är hel, och dra en ruta runt dem.
+- **Ett hus:** välj det i byggfliken, så ligger det på marken. Tryck där du vill ha det eller dra det dit, och tryck på bocken.
+- **En stig:** dra den med ett finger. Då flyttar du kartan med två. Blev det fel finns ångra nere till höger.
 - **Bakåtknappen** är ett steg tillbaka, och öppnar menyn när inget är valt.
 
 ### Om det inte går
