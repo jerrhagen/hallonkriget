@@ -12,6 +12,7 @@ Spelets sida av multiplayer. Logiken ligger i `net/`; här finns ENet, matchen s
 | `Talk.cs` | Pratet från lobbyn till lobbyn igen, med det spelet själv säger om de andra |
 | `EnetTransport.cs` | Transporten med `ENetConnection`, port 7958 (UDP): en pålitlig kanal och en snabb. Den som blir värd mitt i matchen öppnar 7958 plus sitt spelarnummer (`EnetHeirs`) |
 | `RouterPort.cs`, `OwnAddresses.cs` | Porten i routern med UPnP, och datorns egna adresser |
+| `HomeSearch.cs`, `EnetCall.cs` | En platta letar efter värdar i samma hem. Värden märker ingenting och behöver inget nytt |
 | `Natprov.tscn`, `natprov.py`, `storning.py` | Provet mellan processer, och en dålig ledning att lägga emellan |
 
 ## Så används det

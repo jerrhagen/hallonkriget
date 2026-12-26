@@ -43,14 +43,22 @@ public sealed partial class FrameMeter : CanvasLayer
         foreach (double w in _worst) worst = Math.Max(worst, w);
         _all += _frames;
         string memory = $"Bilder {Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed) / 1e6:F0} MB, hela spelet {System.Environment.WorkingSet / 1e6:F0} MB.";
-        if (Visible) _text.Text = $"{_frames / _second:F0} bilder i sekunden, den sämsta senaste minuten {worst * 1000:F0} ms. {memory}";
+        if (Visible) _text.Text = $"{_frames / _second:F0} bilder i sekunden, den sämsta senaste minuten {worst * 1000:F0} ms. {memory}{Edges()}";
         if (now - _told > 60_000_000)
         {
-            GD.Print($"Mätare: {_all * 1e6 / (now - _told):F1} bilder i sekunden, den sämsta {worst * 1000:F0} ms. {memory}");
+            GD.Print($"Mätare: {_all * 1e6 / (now - _told):F1} bilder i sekunden, den sämsta {worst * 1000:F0} ms. {memory}{Edges()}");
             (_told, _all) = (now, 0);
         }
         (_frames, _second) = (0, 0);
         _at = (_at + 1) % _worst.Length;
         _worst[_at] = 0;
+    }
+
+    /// <summary>Hur mycket av skärmen som en kamera eller ett runt hörn tar, om något. Gränssnittet räknar inte med det än.</summary>
+    private static string Edges()
+    {
+        var (safe, size) = (DisplayServer.GetDisplaySafeArea(), DisplayServer.WindowGetSize());
+        int left = Math.Max(0, safe.Position.X), top = Math.Max(0, safe.Position.Y), right = Math.Max(0, size.X - safe.End.X), bottom = Math.Max(0, size.Y - safe.End.Y);
+        return !Tablet.IsOn || !OS.HasFeature("android") || safe.Size.X <= 0 || left + top + right + bottom == 0 ? "" : $" Kanter: {left} till vänster, {right} till höger, {top} uppe, {bottom} nere.";
     }
 }

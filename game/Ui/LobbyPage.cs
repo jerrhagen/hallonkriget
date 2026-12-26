@@ -106,6 +106,11 @@ public partial class LobbyPage : CenterContainer
             });
             return;
         }
+        Join(name, places);
+    }
+
+    private void Join(string name, IReadOnlyList<Place> places)
+    {
         _places = places;
         Use(NetGame.Join(_data, name.Trim(), places));
     }
@@ -205,6 +210,8 @@ public partial class LobbyPage : CenterContainer
             invite.Text = DisplayServer.ClipboardGet().Trim();
             Settings.SetHostAddress(invite.Text);
             Check();
+            // Den som trycker här på en platta vill vara med, och slipper leta upp en knapp till.
+            if (Tablet.IsOn && !join.Disabled && Invite.Read(invite.Text).Problem == InviteProblem.None) Join(name.Text, invite.Text);
         });
         host.OnPress(() => Host(name.Text));
         join.OnPress(() => Join(name.Text, invite.Text));
@@ -212,7 +219,9 @@ public partial class LobbyPage : CenterContainer
 
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
-        sheet.Rows.With(MenuParts.Line("Ditt namn", name, 100), Style.Divider(), Beside(hostLine, host), Style.Divider(),
+        sheet.Rows.AddChild(MenuParts.Line("Ditt namn", name, 100));
+        if (Tablet.IsOn) sheet.Rows.With(Style.Divider(), new HomeMatches(_port, place => Join(name.Text, new[] { place })) { HasName = () => name.Text.Trim() != "" });
+        sheet.Rows.With(Style.Divider(), Beside(hostLine, host), Style.Divider(),
             MenuParts.Line("Inbjudan", row.With(invite, paste).Fill(), 100), Beside(joinLine, join));
         if (_error.What is { Length: > 0 })
         {
