@@ -164,6 +164,8 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 | Huvudmenyn | De knappar man trycker på mer sällan står två och två, så att alla syns | `Ui/MainMenu.cs` |
 | Fingret | Cirkeln runt det är fem millimeter, som på plattan | `Ui/MapTools.Fingers.cs`, `Scenes/Fingers.cs` |
 
+**Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
+
 `Hud.MapLeft` är där kartan börjar: panelens bredd på en dator och en platta, och på telefonen flikarna eller lådan. Det som ligger över kartan och kameran frågar den, aldrig `Hud.PanelWidth`.
 
 **Underlaget.** Så här såg det ut innan något var byggt, när spelet på en dator fick en telefons skärm, 2400 gånger 1080 punkter (20:9), på sex tum, alltså ungefär 140 gånger 63 mm.
@@ -196,7 +198,7 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 $GODOT --path game --resolution 2000x1200 -- --surfplatta                          # låtsas vara plattan på en dator
 ... --surfplatta --klicka="f700,320;v20;f600,300~40-700,300;nyp:640,360*2"         # fingrar: tryck, håll och dra, nyp (Regi.cs)
 ... --surfplatta --meny=flera --skarmtangentbord=0.5                               # som om ett tangentbord täckte halva skärmen
-$GODOT --path game --resolution 2400x1080 -- --telefon --kanter=110,60               # en telefon, med kameran till vänster och ett runt hörn till höger
+$GODOT --path game --resolution 2424x1080 -- --telefon --kanter=173,0                # en Pixel 9 med kameran till vänster (0,173 när den är vänd)
 ... --latta-bilder                                                                 # de lätta bilderna, men allt annat som på en dator
 python3 tools/exportera.py android                                                 # apk:n till plattan (ANDROID_HOME, Java)
 python3 tools/exportera.py emulator                                                # samma till en emulator på en vanlig dator

@@ -48,7 +48,7 @@ class Game:
         home.mkdir(exist_ok=True)
         env = os.environ | {"APPDATA": str(home), "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home)}
         project = Path(__file__).resolve().parent.parent / "game"
-        command = [os.environ["GODOT"], "--path", str(project), "--resolution", "1600x720" if "--telefon" in args else "1280x720", "--audio-driver", "Dummy", "--disable-vsync"]
+        command = [os.environ["GODOT"], "--path", str(project), "--resolution", "1616x720" if "--telefon" in args else "1280x720", "--audio-driver", "Dummy", "--disable-vsync"]
         # Fingrarna räknar tiden de ligger stilla, så där ska en bildruta vara lika lång hur fort det än går.
         command += ([] if window else ["--headless"]) + (["--fixed-fps", "60"] if {"--surfplatta", "--telefon"} & set(args) else []) + ["--", f"--spela={room}"] + ([] if window else ["--tatt"]) + args
         self.log = room / "logg.txt"
@@ -151,11 +151,11 @@ def step(rng, mode):
 
 def finger(rng, plain, phone=False):
     """
-    Samma steg på en surfplatta: gränssnittet är 15 procent större, och hälften av stegen görs med fingrarna. En telefon är 889 gånger
-    400 enheter, och där är alla steg fingrar.
+    Samma steg på en surfplatta: gränssnittet är 15 procent större, och hälften av stegen görs med fingrarna. En telefon är 898 gånger
+    400 enheter (en Pixel 9), och där är alla steg fingrar.
     """
     if phone:
-        plain = re.sub(r"(\d+),(\d+)", lambda m: f"{round(int(m[1]) * 889 / 1280)},{round(int(m[2]) * 400 / 720)}", plain) if re.match(r"[hsp]?\d+,", plain) else plain
+        plain = re.sub(r"(\d+),(\d+)", lambda m: f"{round(int(m[1]) * 898 / 1280)},{round(int(m[2]) * 400 / 720)}", plain) if re.match(r"[hsp]?\d+,", plain) else plain
         # Flikarna till vänster, raden överst, orderna vid tummen och bocken har var sin plats, som slumpen sällan träffar.
         if rng.random() < 0.2:
             return f"f{rng.choice([36, 74])},{rng.choice([60, 130, 200, 270, 340])}"
@@ -231,7 +231,7 @@ def weather(rng, turn):
 
 def pretend(opts, turn=0):
     """Plattan eller telefonen, som spelet låtsas vara."""
-    return (["--surfplatta"] if opts.surfplatta else []) + (["--telefon"] + ([["--kanter=80,0"], [], ["--kanter=0,80"], []][turn % 4]) if opts.telefon else [])
+    return (["--surfplatta"] if opts.surfplatta else []) + (["--telefon"] + ([["--kanter=115,0"], [], ["--kanter=0,115"], []][turn % 4]) if opts.telefon else [])
 
 
 def tour(opts):

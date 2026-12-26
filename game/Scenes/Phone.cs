@@ -8,8 +8,8 @@ namespace Hallonkriget.Game;
 /// de lätta bilderna och texterna är desamma. Det som skiljer är platsen. Allt måste vara större för att gå att träffa, och då ryms inte
 /// panelen bredvid kartan (Ui/Hud.Phone.cs).
 ///
-/// På en dator och på en platta är IsOn falskt. --telefon låtsas på datorn, gärna med --resolution 2400x1080, och
-/// --kanter=110,60 låtsas att en kamera eller ett runt hörn tar så många punkter till vänster och till höger.
+/// På en dator och på en platta är IsOn falskt. --telefon låtsas på datorn, gärna med --resolution 2424x1080, och
+/// --kanter=173,0 låtsas att en kamera tar så många punkter till vänster och till höger. Det är måtten på en Pixel 9.
 /// </summary>
 public static class Phone
 {
