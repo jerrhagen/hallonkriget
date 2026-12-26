@@ -593,7 +593,7 @@ Den tredje bröts av att maskinen jag spelade på startades om. Jag hade tre rä
 
 **Normal är lagom svår på Grannarna och Slätten.** I båda tog grannen snåret från min första lilla styrka (minut 24 och 27), och slutanfallet kom med 0:48 och 0:35 kvar. Jag vann, men var inte säker på det förrän på slutet.
 
-**Skogstjärnen är svår som Storgården.** Sjunde omgången slutade också med en förlust där. Stenen ligger tolv rutor bort och var slut i elva minuter, ängen tar platsen där man vill bygga, och Logen stod först 20:40, mot 17 på de andra. Den låtsade nybörjaren vinner 39 procent där som Storgården och 52 som Torpet. Hens matcher ser ut som min: tolv man var minut 40, och sju mot tjugotre minut 55. Jag skulle inte ändra reglerna för det. Kartan är den svåra, och det kan den få vara.
+**Skogstjärnen är svår som Storgården.** Sjunde omgången slutade också med en förlust där. Stenen ligger tolv rutor bort och var slut i elva minuter, ängen tar platsen där man vill bygga, och Logen stod först 20:40, mot 17 på de andra. Den låtsade nybörjaren vinner 39 procent där som Storgården och 52 som Torpet. Hens matcher ser ut som min: jämnt minut 40, och sju mot tjugotre minut 55. Jag skulle inte ändra reglerna för det. Kartan är den svåra, och det kan den få vara.
 
 **Arbetet vid husen, del två till fyra**, ser rätt ut överallt där jag har tittat. Ingenting stör.
 
