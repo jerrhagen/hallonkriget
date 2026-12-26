@@ -1234,10 +1234,10 @@ public partial class PersonView : Node2D
 
     private string StormMotion => _doll.HasShield ? "storma_lock" : "storma";
 
-    /// <summary>Slaget i språng tog: den träffade flyger bakåt i en dammsky.</summary>
+    /// <summary>Slaget i språng tog: den träffade flyger bakåt i en dammsky. Den som sprang kan ha gett upp i samma tick och är då ingen soldat.</summary>
     public void Shocked(PersonView by)
     {
-        _world.Effects.Thud(Position, _data.Units[by.Person.Unit].Vehicle ? 1.3f : 0.8f, splinters: false);
+        _world.Effects.Thud(Position, by.Person.Unit >= 0 && _data.Units[by.Person.Unit].Vehicle ? 1.3f : 0.8f, splinters: false);
         Audio.GameAudio.Hear("tung", Position, Audio.SoundKind.Combat);
         Flinch((Position - by.Position).Normalized() * 20 * Mathf.Max(Sway, 0.3f));
         if (Person.Unit >= 0) _doll.Gesture("rycka", atOnce: true);
