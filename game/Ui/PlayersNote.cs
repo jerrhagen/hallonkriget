@@ -185,6 +185,8 @@ public partial class PlayersNote : PanelContainer
             _shown = State;
             Build();
         }
+        // Raden överst blir smalare när farterna göms, och på en platta avgör det om lappen får plats bredvid.
+        else if (Tablet.IsOn) Fit();
         foreach (var row in _farms)
         {
             var (text, color) = StateOf(row.Player);

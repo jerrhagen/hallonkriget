@@ -206,7 +206,7 @@ public partial class Gard : Node2D
         }
         _camera.ForceUpdateScroll();
         _world.ShowFirst();
-        if (Loaded is not null) _hud.Notify($"Spelet står still. {Tablet.Say("Mellanslag", "Pilen överst")} startar det igen.");
+        if (Loaded is not null) _hud.Notify($"Spelet står still. {Tablet.Say("Mellanslag startar", "Tryck på lappen Paus, så går")} det igen.");
     }
 
     /// <summary>

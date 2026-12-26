@@ -98,6 +98,10 @@ public partial class Card : PanelContainer
         if (_hud.Hand is { } hand)
             foreach (var box in hand.Taken)
                 if (box.Intersects(new Rect2(at, Size))) at.Y = box.Position.Y - Size.Y - 6;
+        // Rådgivarens bubbla ligger ovanpå, och med fingrarna vilar inget på porträttet när man vill läsa rutan.
+        if (Tablet.Fingers && _hud.Taken?.Invoke() is { } taken)
+            foreach (var box in taken)
+                if (box.Intersects(new Rect2(at, Size))) at.X = box.Position.X - Size.X - 6;
         Position = at.Clamp(new Vector2(4, 4), (screen - Size - new Vector2(4, 4)).Max(new Vector2(4, 4)));
     }
 
