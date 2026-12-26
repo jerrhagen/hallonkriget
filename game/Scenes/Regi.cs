@@ -29,6 +29,7 @@ namespace Hallonkriget.Game;
 /// gomt:algen får något gömt att hända (View/Gomt/Secrets.cs).
 /// bokprov bläddrar igenom hela Gårdsboken, när den är uppslagen, och skriver vilka sidor som är för breda.
 /// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
+/// smatt skriver vilka knappar som syns och är mindre än ett finger på en telefon (TooSmall.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -345,6 +346,11 @@ public partial class Regi : Node
         {
             var (times, seed) = (int.Parse(step[6..].Split('*')[0]), int.Parse(step[6..].Split('*')[1]));
             _steps.Enqueue(() => GetTree().Root.AddChild(new GripTrial(times, seed)));
+            return;
+        }
+        if (step == "smatt")
+        {
+            _steps.Enqueue(() => TooSmall.Print(GetTree().Root));
             return;
         }
         if (step == "losa")
