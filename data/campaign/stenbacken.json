@@ -17,8 +17,8 @@
     "kind": "rapport",
     "title": "Majors rapport, lördag kväll",
     "text": [
-      "Backen är borta. Har sökt igenom platsen. Backen ej återfunnen.",
-      "Husbonden stod kvar till kvällen med måttbandet. Han mätte ingenting. Sedan frågade han om det brukar vara så här tyst. Jag svarade inte. Jag var i tjänst."
+      "Backen är borta. Jag har sökt igenom hela platsen och inte hittat den.",
+      "Husbonden stod kvar till kvällen med måttbandet. Han mätte ingenting. Sedan frågade han om det brukar vara så här tyst. Jag satte mig närmare."
     ]
   },
   "start": {
@@ -73,8 +73,8 @@
     { "build": "boden", "count": 2, "text": "En bod till" }
   ],
   "events": [
-    { "when": { "built": "stenrojarboden" }, "say": "Röjningen av stenbacken har inletts. Stenen gör motstånd." },
-    { "when": { "built": { "boden": 2 } }, "say": "Boden är rest. Den är tom, men det går över." },
+    { "when": { "built": "stenrojarboden" }, "say": "Röjningen av stenbacken har inletts. Arbetet utförs med spett." },
+    { "when": { "built": { "boden": 2 } }, "say": "Boden är rest. Den första stenen väntas inom kort." },
     { "minute": 20, "say": "Kommunalnämnden har fått en förfrågan om stenbacken. Den är undertecknad av nämndens ordförande." },
     { "minute": 25, "say": "Fem minuter återstår av nämndens frist. På Storgården är havren redan beställd." }
   ]

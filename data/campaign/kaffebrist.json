@@ -11,7 +11,7 @@
     "Den sista bönan visas för folket klockan nio, under tystnad. Algot säger att det aldrig har handlat om kaffet. Ingen frågar vad det har handlat om."
   ],
   "task": [
-    "Riktigt kaffe kommer bara med mejeribilen, klockan åtta, till Storgårdens mjölkpall. Den är vaktad mot det mesta, men ingen har tänkt på höns. Tio ska rustas, och pallen ska tas inom femtio minuter. Så länge gör rosteriet kaffe av säd. Det smakar som det låter."
+    "Riktigt kaffe kommer bara med mejeribilen, klockan åtta, till Storgårdens mjölkpall. Den är vaktad mot det mesta, men ingen har tänkt på höns. Tio ska rustas, och pallen ska tas inom femtio minuter. Så länge gör rosteriet kaffe av säd."
   ],
   "after": {
     "kind": "dagbok",
@@ -155,10 +155,10 @@
     { "take": "mjolkpallen", "text": "Ta Storgårdens mjölkpall" }
   ],
   "events": [
-    { "when": { "built": "rosteriet" }, "say": "Rosteriet är igång. Röken är brun. Folket säger att man vänjer sig." },
+    { "when": { "built": "rosteriet" }, "say": "Rosteriet är igång. Röken är brun. De första kopparna är serverade." },
     {
       "minute": 8,
-      "say": "Räfsor har siktats på landsvägen. Holger skickar dem för att se om vi har kaffe.",
+      "say": "Räfsor har siktats på landsvägen. De ska ta reda på om vi har kaffe.",
       "wave": [{ "unit": "rafsbrigaden", "count": 4, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] }]
     },
     {
@@ -167,12 +167,12 @@
     },
     {
       "minute": 13,
-      "say": "Drängarna kommer igen. De har fortfarande inte fått svar om kaffet.",
+      "say": "Drängarna kommer igen, i samma ärende.",
       "wave": [{ "unit": "rafsbrigaden", "count": 7, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] }]
     },
     {
       "minute": 17,
-      "say": "Holger har slutat fråga om kaffet. Han skickar gardet och kavalleriet.",
+      "say": "Holger skickar nu gardet och kavalleriet.",
       "wave": [
         { "unit": "hogaffelgardet", "count": 2, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] },
         { "unit": "flaskkavalleriet", "count": 2, "at": [60, 35], "targets": ["rosteriet", "kafferepet"] }

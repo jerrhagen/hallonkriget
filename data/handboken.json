@@ -419,16 +419,16 @@
   "kartor": ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"],
 
   "rad": [
-    { "rubrik": "Bygg kafferepet innan någon frågar", "text": "Hungriga människor frågar inte. De går hem." },
-    { "rubrik": "Dra en stig till allt som bärs", "text": "Själv går jag i gräset. Men jag bär inget." },
-    { "rubrik": "Skaffa fler bärare", "text": "Ligger det högar utanför husen är det bärare som fattas, inte hus." },
-    { "rubrik": "Köp kaffe i dag", "text": "I morgon kan det vara söndag." },
-    { "rubrik": "Koka sylt medan de andra slåss", "text": "Den som vaktar ett hallonsnår utan sylt vaktar buskar." },
-    { "rubrik": "Bygg en bagarstuga till", "text": "Bröd märks bara när det är slut." },
-    { "rubrik": "Skicka aldrig räfsorna en och en", "text": "Kommer de tillsammans är det ett anfall. Annars är det besök." },
-    { "rubrik": "Gå runt", "text": "Den som får en räfsa i ryggen tappar dubbelt. Det gäller också svansar." },
-    { "rubrik": "Ta med den som bär kaffet", "text": "En armé utan kaffe är folk som sitter på en äng och är sura." },
-    { "rubrik": "Skicka mig", "text": "Jag kostar ingenting och kommer oftast hem med fisk. Inte alltid med hela." }
+    { "rubrik": "Bygg kafferepet i tid", "text": "I våras glömde vi det. Hantlangarna satt på marken och tittade på mig." },
+    { "rubrik": "Dra en stig till allt som bärs", "text": "I gräset lyfter bärarna på fötterna för varje steg. Jag har sett det." },
+    { "rubrik": "Skaffa fler bärare", "text": "Det låg en hög utanför vedboden så länge att jag sov middag på den." },
+    { "rubrik": "Köp kaffe på lördagen", "text": "På söndagen satt Algot med tom kopp och tittade mot Lanthandeln." },
+    { "rubrik": "Koka sylt medan de andra slåss", "text": "Vi stod i snåret utan en enda burk, och klockan rörde sig inte." },
+    { "rubrik": "Bygg en bagarstuga till", "text": "I går fanns det bara smulor på bordet, och dem åt jag upp." },
+    { "rubrik": "Skicka alla räfsor på en gång", "text": "Förra gången gick de en och en. De kom hem en och en också." },
+    { "rubrik": "Gå runt", "text": "En räfsa i ryggen tar dubbelt. Major hann inte vända sig om." },
+    { "rubrik": "Ta med kaffet", "text": "I går glömde de kaffepysslingen hemma. När det blev rast satte sig alla på ängen och väntade. Jag satt där också. Det kom inget kaffe." },
+    { "rubrik": "Skicka mig", "text": "Klicka på mig och högerklicka på ett av grannens hus. I går kom jag hem med en abborre." }
   ],
 
   "tangenter": [
