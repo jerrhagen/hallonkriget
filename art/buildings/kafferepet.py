@@ -128,7 +128,7 @@ def _spread(c, P):
     plate(c, *at(30, 22), s=1.2, kind="tarta")
     plate(c, *at(91, 21), s=1.25, kind="bullar")
     coffee_pot(c, *at(126, 18), s=1.55, color=pot)
-    c.kalla("anga", (at(126, 18)[0] - 8, at(126, 18)[1] - 24), "bord")
+    c.kalla("anga", (at(126, 18)[0] - 21, at(126, 18)[1] - 28), "bord")       # ur pipen
     plate(c, *at(60, 12), s=1.0, kind="brod")
     for i, u in enumerate((14, 42, 78, 104, 146)):
         cup(c, *at(u, 5), s=1.0, color=mixed[(i + 2) % 5], band=band)

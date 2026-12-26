@@ -152,6 +152,26 @@ Aron undrade om något såg konstigt eller ologiskt ut när folk arbetar. Alla f
 - **Varuhögarna i elva hus är flyttade** så att de inte skymmer arbetet. Varje vara ligger fortfarande på samma ställe varje gång.
 - **Stenen och skrotet på kartan minskar i den takt reglerna säger.** Förut tog bilden slut halvvägs, och stenröjaren bände i tomt gräs.
 
+**Del två.** Det som stod som kvar i granskningen:
+
+- **De tysta husen låter.** Brödspaden, sleven, paddeln, skinnet, skiftnyckeln, tramporna och slaktarens raka har egna ljud, gjorda av inspelningar som redan fanns. De är lägre än yxan och hammaren, för de hörs vid varje varv när man är nära. Bryggstugan och garveriet delar paddeln.
+- **Slaktaren har två ställen.** Han hackar, och går sedan till röktunnan och rakar i glöden (`elda` i `art/people/arbete.py`). Hellre ett arbete till än en paus där han står still. Bilan sitter i kubben så länge.
+- **Taljan i maskinhallen hänger still** i stället för att få någon som drar i den. Maskinisten har redan två arbeten.
+- **Röken ur något som står på gården** (`Effects.Wisp` med `low`) stiger brantare än skorstenarnas, så att den inte lägger sig framför den som arbetar bredvid.
+
+**Arons ord om filmerna, och det som följde.** "Hinken går utanför brunnen när den sänks ner. Bagaren stod på väggen, och håller brödet 90 grader så att det ser ut som att det borde ramla av. Gässen gick på staketen och pickade utanför. Fanns lite andra liknande tendenser med, men annars bra!" Alla tre är rättade, och allt arbete är genomgånget en gång till bildruta för bildruta. Fynden, och vad som är sett hur noga, står i granskningen. Det som bestämdes:
+
+- **Granska rörelse i rörelse.** Alla tre felen fanns i bilder jag hade tittat på. En enstaka bild visar inte att en hink går framför karmen i stället för bakom den. En ny arbetsrörelse ses bildruta för bildruta (`tools/arbetsark.py hus --bilder 36 --var 2` är varje bild figurerna har), och frågorna är tre: lämnar något det det hör till, står någon på något som inte går att stå på, hålls något så att det skulle ramla?
+- **Bagaren arbetar i två varv:** degen in, brödet ut, och brödet läggs på en pall vid ugnen. Spaden är ritad från sidan, för bara så kan något ligga på den.
+- **Djuren vet var gärdsgården går** (`game/View/Yard.cs`): dess lutning i bild, det som står på gården, trappan i en backe och hur långt just det djuret når åt det håll det är vänt. `Arbetsprov.tscn -- --hagar=300 --lager=torpet` räknar hur ofta något står fel, och det ska vara så gott som aldrig.
+- **Inga målade djur på husen.** De tre hönsen vid hönshuset stod still bredvid dem som gick.
+- **Det som hänger i något följer det** och inte sin egen klocka: brunnens stång i vipparmen (`HangFrom`), och slipstenen efter tramporna (`Drives`).
+- **Det som leder upp till ett hus, som hönsens trappa, är en egen sorts bit** (`mot=True`, se Bitarna i `art/STIL.md`): foten på marken och överänden vid huset, hur brant det än är.
+- **Inget verktyg går över ansiktet.** Hammaren lyfts framför näsan, och skaften på slev och paddel är korta, och den som bär en hacka, lie eller yxa på axeln har bladet bakåt.
+- **Den som arbetar ute på kartan står framför det hen arbetar med** och går direkt dit, inte genom buskens mitt (`FieldWork.InFront`).
+- **Skrotsamlaren har en egen rörelse** (`magnet`): något fastnar, rycks loss och läggs i säcken. Ljudet är cykelstödets, lite ljusare, så ingen ny inspelning behövdes.
+- **Den som sätter sig vid kaffet ställer ifrån sig oket.** Det syns ingenstans medan hen fikar, och det får vara så.
+
 ## Arons dom 26 december 2026: musiken ska inte vika undan för rösterna
 
 Den styrande sessionen lät musiken sjunka fem decibel medan någon svarar (pull request 146). Aron hörde filmen och skrev: "Angående röster, så funderar jag på om dämpandet av musiken är lite konstigt, brukar man göra så? Blir liksom subtilt men påtagligt och musiken går från bakgrund till något som tar plats. Räcker det inte att justera nivåerna en aning? Och kanske låta spelaren sen ställa music volume? (Inte bara på/av)"

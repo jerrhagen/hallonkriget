@@ -9,10 +9,29 @@ NER = 25            # så många grader går vippan ner när hinken når vattnet
 GUNG = 6            # och så mycket lutar stången då: hinken går rakt ner, fast vippans ände går i en båge
 
 
-def _ring(c, x, y, rx, ry, h):
-    """Brunnskaret av sten: rundat, med mörker och en glimt av vatten."""
+def _framkant(x, y, rx, ry, h):
+    """Den halva av karet som är närmast oss, från mynningens främre kant och nedåt."""
+    bage = [(x + (rx - 7) * math.cos(math.pi * i / 16), y - h - 0.7 + (ry - 4.5) * math.sin(math.pi * i / 16)) for i in range(17)]
+    return [*bage, (x - rx - 8, y - h), (x - rx - 8, y + ry + 6), (x + rx + 8, y + ry + 6), (x + rx + 8, y - h)]
+
+
+def _ring(c, x, y, rx, ry, h, fram=False):
+    """Brunnskaret av sten: rundat, med mörker och en glimt av vatten. fram: en gång till, bara den främre halvan."""
+    if fram:
+        with c.clip(_framkant(x, y, rx, ry, h)):
+            _kar(c, x, y, rx, ry, h)
+        return
     with c.bit("mark"):
         c.glaze(ellipse_points(x + 6, y + 3, rx + 9, ry + 5, n=20), "skugga", opacity=0.45, blur=3)
+    _kar(c, x, y, rx, ry, h)
+
+
+def _kar(c, x, y, rx, ry, h):
+    with c.own_rng("kar"):
+        _stenar(c, x, y, rx, ry, h)
+
+
+def _stenar(c, x, y, rx, ry, h):
     arc = [(x + rx * math.cos(t), y + ry * math.sin(t)) for t in [math.pi * i / 16 for i in range(17)]]
     top = [(a, q - h) for a, q in arc]
     face = arc + top[::-1]
@@ -97,6 +116,8 @@ def draw(faction: str, frame: bool):
         with c.part("hink", tip, "folj", "arbete", dx=round(ner[0], 1), dy=round(ner[1], 1), grader=GUNG, takt=3.8):
             ribbon(c, [tip, (wx + 2, wy - 43)], 2.6, pole, ink=0.8)
             props.bucket(c, wx + 2, wy - 18, s=1.12, color="#a5835a")
+        # Det som målas efter delen skymmer den: hinken går ner i brunnen, bakom karets främre kant
+        _ring(c, wx, wy + 10, 33, 18, 20, fram=True)
     if c.torpet:
         props.weeds(c, 111, y + 12, n=5, h=11)
         props.weeds(c, 17, py + 6, n=4, h=9)

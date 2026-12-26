@@ -55,6 +55,13 @@ public partial class HouseLife : Node2D
             _parts.Add(part);
             holder.AddChild(part);
         }
+        // Vippan och stången rörs av samma händer
+        foreach (var hanging in _parts.Where(p => p.Spec.Motion == "folj"))
+            if (_parts.Find(p => p.Spec.Motion == "gung" && p.Spec.Bit == hanging.Spec.Bit) is { } beam)
+            {
+                hanging.HangFrom(beam);
+                if (_inHands.Contains(hanging.Spec.Name)) _inHands.Add(beam.Spec.Name);
+            }
         // Det som sprutar där någon håller i något sprutar bara då, och där ett slag tar bara när det tar
         _sourcePart = art.Sources.Select(s => WorkPlaces.At(house).Any(b => b.Spray == s.Kind && b.Hit!.Value.DistanceTo(s.At) < 34) ? "" : s.When != "arbete" ? null
             : art.Parts.FirstOrDefault(p => _inHands.Contains(p.Name) && p.Place.Grow(12).HasPoint(s.At))?.Name).ToArray();
@@ -104,6 +111,9 @@ public partial class HouseLife : Node2D
 
     /// <summary>Så högt över marken i den punkten sitter det som hör till huset, mot hur det är ritat: i en backe står huset på en stenfot.</summary>
     public float Under(Vector2 at) => Mathf.Max(0, _stand.Under(at, HouseAt(at.X)));
+
+    /// <summary>Så högt upp står den som står där, om det är på farstutrappan.</summary>
+    public float OnStairs(Vector2 at) => _stand.OnStairs(at);
 
     /// <summary>Trappan vid en av dörrarna går förbi där, så att den som är uppe vid huset har något att stå på.</summary>
     public bool HasStep(float x) => _art.Look.Bits.Any(b => b.Step is { } s && Mathf.Abs(x - s.At.X) < s.Half + 4);
@@ -343,7 +353,7 @@ public partial class HouseLife : Node2D
                 _world.Effects.Wisp(ground, height, 0.55f);
                 return 0.35f;
             case "rok":
-                _world.Effects.Wisp(ground, height, 0.3f);
+                _world.Effects.Wisp(ground, height, 0.3f, low: true);
                 return 0.8f;
             case "bubblor":
                 _world.Effects.Ripple(new Vector2(_corner.X + at.X + _random.RandfRange(-14, 14), _corner.Y + at.Y + _random.RandfRange(-4, 4)), 0.34f);

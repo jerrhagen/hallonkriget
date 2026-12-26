@@ -28,18 +28,24 @@ public partial class GameAudio
         ["hamra"] = new("hammarslag", 6, 2, 5, 1.2, 3), ["saga"] = new("sagdrag", 0, 3, 5, 1.5, 4), ["kapa"] = new("sagdrag", 0, 3, 5, 1.5, 4),
         ["grava"] = new("spade", 3, 1, 3, 1.5, 3), ["kratta"] = new("kratta", 6, 2, 4, 2, 5), ["bryta"] = new("hacka", 31, 1, 2, 2, 4),
         ["meja"] = new("lie", 3, 2, 4, 1.5, 3), ["skorda"] = new("lie", 3, 2, 4, 1.5, 3), ["plocka"] = new("sten", 5, 1, 2, 2, 5),
+        // Något av järn slår i magneten
+        ["magnet"] = new("cykelstod", 22, 1, 1, 2, 4) { Pitch = 1.25f },
         ["fika"] = new("koppar", 21, 1, 1, 2, 6),
         // Arbetet vid husens redskap (WorkPlaces). Hyveln, stocken, bälgen och hinken hörs medan de går åt det håll där något händer.
         ["klyva"] = new("yxa", 25, 2, 3, 1.5, 3.5), ["hacka"] = new("yxa", 6, 2, 4, 1.5, 3.5) { Pitch = 1.3f },
         ["hyvla"] = new("hyvel", 1, 2, 4, 2, 4), ["skjuta"] = new("klinga", 6, 2, 3, 2, 4), ["pumpa"] = new("balg", 1, 2, 3, 2, 5),
         ["veva_rost"] = new("slip", 1, 2, 4, 2, 5), ["klippa"] = new("klipp", 1, 1, 2, 2, 5), ["mjolka"] = new("mjolk", 2, 4, 8, 2, 5),
         ["hissa"] = new("plask", 22, 1, 2, 3, 6),
+        // Brödspaden och paddeln hörs hela varvet: in och ut, fram och tillbaka
+        ["gradda"] = new("grissla", 8, 1, 2, 3, 6), ["rora_tungt"] = new("paddel", 18, 2, 3, 2, 5), ["rora"] = new("slev", 5, 2, 4, 2, 5),
+        ["skruva"] = new("skruva", 1, 1, 3, 2, 5), ["skaka"] = new("skinn", 3, 1, 1, 2, 5),
+        ["trampa"] = new("trampa", 0, 3, 5, 2, 5), ["elda"] = new("eldraka", 7, 1, 2, 3, 6),
     };
 
-    /// <summary>Samma rörelse låter olika vid olika hus: smedens hammare är på städet, och mjölnaren trycker ihop en säck.</summary>
+    /// <summary>Samma rörelse låter olika vid olika hus: smedens hammare är på städet, och rosteriet låter av sig självt.</summary>
     private static readonly Dictionary<(string House, string Motion), string?> ByHouse = new()
     {
-        [("smedjan", "hamra")] = "stad", [("kvarnen", "pumpa")] = null, [("rosteriet", "veva_rost")] = null,
+        [("smedjan", "hamra")] = "stad", [("rosteriet", "veva_rost")] = null,
     };
 
     /// <summary>Ljudet till det någon syns göra vid huset, eller null när det är tyst.</summary>
@@ -56,8 +62,11 @@ public partial class GameAudio
     /// <summary>Från den zoomen är man så nära att varje slag ska höras.</summary>
     private const float Near = 0.8f;
 
-    /// <summary>Det längsta varvet är hackans, tre sekunder. Hörs inget på så här länge har hen slutat.</summary>
-    private const double Forgotten = 4;
+    /// <summary>De här är lika långa som rörelsen och går precis så fort som den som arbetar.</summary>
+    private static readonly HashSet<string> InStep = new() { "sagdrag", "hyvel", "klipp", "klinga", "grissla", "paddel", "trampa", "eldraka" };
+
+    /// <summary>Det längsta varvet är bagarens, knappt fem sekunder. Hörs inget på så här länge har hen slutat.</summary>
+    private const double Forgotten = 6;
 
     /// <summary>I dubbel fart slår de tätare än så här, och då hörs vartannat.</summary>
     private const double StrokeGap = 0.3;
@@ -112,8 +121,7 @@ public partial class GameAudio
         if (gain > Inaudible)
         {
             if (_clock - _lastStroke < StrokeGap && _listener is { Match.Speed: > 1 }) return;
-            // Sågen går precis så fort som den som sågar.
-            if (PlayAt(new SoundSource(run.Sound, at, SoundKind.Work), gain, run.Sound is "sagdrag" or "hyvel" or "klipp" or "klinga" ? tempo : Strokes[run.Motion].Pitch)) _lastStroke = _clock;
+            if (PlayAt(new SoundSource(run.Sound, at, SoundKind.Work), gain, InStep.Contains(run.Sound) ? tempo : Strokes[run.Motion].Pitch)) _lastStroke = _clock;
         }
         else run.Left = 1;
         if (--run.Left <= 0) EndRun(i);

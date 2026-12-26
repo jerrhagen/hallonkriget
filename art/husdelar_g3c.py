@@ -85,7 +85,8 @@ def jam_pot(p: Pen, r=17):
     p.ell(0, t + 0.4, r * 0.95, r * 0.22, "#a52a40", width=0.8)
     p.flat(ellipse_points(-r * 0.3, t, r * 0.32, r * 0.08, n=10), "#dc8494", 0.9)
     with p.part("slev", (r * 0.1, t), "pendel", "arbete", grader=16, takt=1.3):
-        p.stick((r * 0.1, t), (r * 0.95, t - r * 1.15), 2.4, "#c79a5c")
+        # Skaftet tar slut strax ovanför handen: ett längre gick över ansiktet i varje varv
+        p.stick((r * 0.1, t), (r * 0.66, t - r * 0.76), 2.6, "#c79a5c")
     p.ink(arc(-r * 1.1, t + 4, 3.2, 3.6, 60, 300, 8), width=1.5)
     p.ink(arc(r * 1.1, t + 4, 3.2, 3.6, 120, -120, 8), width=1.5)
 
@@ -673,22 +674,29 @@ def bent_pipe(p: Pen, r=4.6):
 def bench_grinder(p: Pen):
     """Trampcykeln som driver slipstenen: en av sakerna som nästan fungerar."""
     p.shadow(24, 4)
-    p.stick((-22, 0), (-14, -20), 2.8)
-    p.stick((22, 0), (15, -18), 2.8)
-    p.stick((-14, -10), (16, -10), 2.8, "#b9935a")
-    with p.part("tramphjul", (-12, -18), "snurr", "arbete", varv=1.4):
-        p.ink(ellipse_points(-12, -18, 11, 11, n=22), width=2.6, closed=True, color=JARN_MORK, opacity=1)
-        for i in range(4):
-            t = i * math.pi / 4 + 0.3
-            p.ink([(-12 + 10 * math.cos(t), -18 + 10 * math.sin(t)), (-12 - 10 * math.cos(t), -18 - 10 * math.sin(t))], width=0.6)
-    p.ink([(-12, -29), (16, -26.5)], width=1.2, color="#5e3d22", opacity=1)
-    p.ink([(-12, -7), (16, -13.5)], width=1.2, color="#5e3d22", opacity=1)
-    p.ell(16, -20, 7, 7, "#a9a49b", width=1.2)
-    p.ell(16, -20, 1.8, 1.8, JARN_MORK, width=0.8, n=8)
-    p.stick((-12, -18), (-6, -10), 2.0, "#7f8785")
-    p.fill([(-10, -10.5), (-2, -10.5), (-2, -8), (-10, -8)], "#5e3d22", width=0.8)
-    p.stick((-1, -10), (-2, -34), 2.8, "#7f8785")
-    p.fill([(-9, -34), (-8, -38), (5, -37), (6, -34)], "mossa_rod", width=1.0)
+    # Sadeln, trampan och styret sitter så att en pyssling når: höften på (-7, -34) och händerna i (2.2, -36.5).
+    # Uppfinnaren ritas framför alltihop (rörelsen "trampa" i art/people/arbete.py och "uppfinnarverkstan" i WorkPlaces.cs).
+    p.stick((-17, 0), (-8, -24), 2.8)
+    p.stick((23, 0), (16, -18), 2.8)
+    p.stick((-13, -9), (18, -9), 2.8, "#b9935a")
+    p.stick((-4, -9), (-7, -32), 2.6, "#7f8785")
+    p.stick((1, -9), (4, -36), 2.4, "#7f8785")
+    p.stick((4, -36), (0.5, -37), 2.6, "#5e3d22")
+    p.ink([(-6, -32.4), (16, -26.7)], width=1.2, color="#5e3d22", opacity=1)
+    p.ink([(-6, -21.6), (16, -13.3)], width=1.2, color="#5e3d22", opacity=1)
+    with p.part("slipsten", (16, -20), "snurr", "arbete", varv=1.4):
+        p.ell(16, -20, 7, 7, "#a9a49b", width=1.2)
+        for i in range(3):
+            t = i * math.tau / 3 + 0.5
+            p.ink([(16 + 3 * math.cos(t), -20 + 3 * math.sin(t)), (16 + 5.4 * math.cos(t + 0.35), -20 + 5.4 * math.sin(t + 0.35))], width=0.7, opacity=0.7)
+        p.ell(16, -20, 1.8, 1.8, JARN_MORK, width=0.8, n=8)
+    with p.part("tramphjul", (-6, -27), "snurr", "arbete", varv=1.4):
+        p.ell(-6, -27, 5.4, 5.4, "#8d9594", width=1.4, n=18)
+        for i in range(5):
+            t = i * math.tau / 5
+            p.dot(-6 + 3.6 * math.cos(t), -27 + 3.6 * math.sin(t), 1.0, color="#4a4f50", opacity=1)
+        p.stick((-6, -29), (-6, -25), 1.8, JARN_MORK, ink=0.6)
+    p.fill([(-13, -33), (-12.5, -36), (-4, -35.4), (-1, -34), (-2, -32.6)], "mossa_rod", width=1.0)
 
 
 @prop
@@ -743,8 +751,10 @@ def roaster(p: Pen, w=38, r=11):
             p.dot(-w / 2 + 10 + i * (w - 18) / 4, b - r * 0.3 + j * r * 0.45, 0.9, opacity=0.9)
     p.ink([(w / 2 - 3, b), (w / 2 + 8, b)], width=2.6, opacity=1, amp=0.1)
     with p.part("vev", (w / 2 + 8, b), "vev", "arbete", varv=1.5):
-        p.ink([(w / 2 + 8, b), (w / 2 + 8, b + 9), (w / 2 + 14, b + 9)], width=2.6, opacity=1, amp=0.1)
-        p.stick((w / 2 + 9, b + 9), (w / 2 + 17, b + 9), 3.6, "#c79a5c")
+        # Veven går runt i bildens plan, så handtaget pekar mot oss: en knopp i änden på armen
+        p.ink([(w / 2 + 8, b), (w / 2 + 8, b + 5.8)], width=2.6, opacity=1, amp=0.1)
+        p.ell(w / 2 + 8, b, 1.9, 1.9, JARN_MORK, width=0.8, n=9)
+        p.ell(w / 2 + 8, b + 6.2, 2.7, 2.7, "#c79a5c", width=0.9, n=12)
 
 
 @prop
