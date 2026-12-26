@@ -6,7 +6,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Aron föreslog "värdekedjebaserad stadsbyggarstrategi i klassisk svensk akvarellidyll". Ur det kom två rader:
 
-- **Med glimt:** Värdekedjebaserat grannkrig i småländsk bilderboksidyll. Den står på slutskylten i alla tre filmerna.
+- **Med glimt:** Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Den står på slutskylten i alla tre filmerna.
 - **Sakligt:** Gårdsbyggarstrategi i realtid. Den står där repot beskriver spelet för någon som är ny: `README.md`, `docs/installera.md` och utgåvans text (`tools/utgava.py`).
 
 ## 2026-12-26: Filmen om spelet är tagen om (F8)
@@ -29,6 +29,78 @@ Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och ver
 - **Ingen topp i ljudet är över −1,5 dB**, mätt på den packade filen.
 - **Allt spelas in med `--utan-gomt`.** Verktyget lägger till det själv, mäter gårdens ljud i varje klipp och varnar när ett är nästan tyst.
 - **Ett fel i spelet hittades på vägen.** När den som rusade in gav upp i samma tick som slaget tog blev det ett fel i `PersonView.Shocked`. Spelet stängdes inte och simuleringen påverkades inte, men resten av det tickets bild och ljud föll bort. Det är rättat, och det hade kunnat hända i vilken match som helst.
+
+## 2026-12-26: Lugnare vind på ängen, pölar i skuggan och träd som rör sig (F48)
+
+Aron spelade på sin telefon och såg tre saker: skuggor som drog över landskapet men inte över pölarna när det regnade, "vågor" över fälten som var störande tydliga och där nästan hela tiden, och träd som stod still. Bara vy.
+
+Han förtydligade sedan att det var vindbyarna som störde, "för synliga och för vågiga", och att de "såg lite fel ut i samspelet med pölarna".
+
+**Vad han såg.** I regnet finns inga molnskuggor. Det som drog fram var vindens krusning i gräset, som slutade vid pölens kant. Efter regnet, när solen är framme och pölarna ligger kvar, var det molnen, och då speglade pölarna lika ljus himmel i skuggan som i solen. En vanlig dag var vågorna båda delarna: tre fjärdedelar moln och resten vind. Molnen låg över 18 till 43 procent av marken, och någonstans i bild gick alltid en by.
+
+**Skuggan ligger på allt.** Pölarna, det blöta gruset och tjärnen speglar mindre himmel i en skugga. Ett moln mörkar lika mycket på marken, på det som ligger på den och på det som står där (`MOLNSKUGGA` i `dygn.gdshaderinc`; förut var det tre olika tal).
+
+**Molnen** är färre (5 till 22 procent av marken en vacker dag), har mjukare kant och mörkar ungefär en fjärdedel mindre.
+
+**Byarna är något som händer.** En by är bara toppen av de fyra vågorna, och hur byigt det är går upp och ner (`Wind.Gusting`): inga när det är stilla, en eller ett par i minuten en vanlig dag, oftare när det blåser upp. Ett ställe på ängen låg förut i en by halva tiden, nu sex procent av tiden i vanlig vind och sexton i full blåst. Mellan byarna syns ingenting i gräset. I byn blir det korta drag som strån, högst 8 procent ljusare (förut 11, och ett mörkt band bakom). Säden, vassen och blommorna böjer sig efter samma byar.
+
+**En by över en pöl krusar vattnet och ljusnar inte gräset.** Blött gräs är tungt: det ljusnar bara en tredjedel så mycket som torrt, och det som står i vatten vid pölens kant inte alls. I pölen och svagare i tjärnen drar byn i stället korta, vågräta kammar över ytan, i samma by och samma takt som resten av vinden. Kammarna följer inte vindens håll, för då skulle de rusa iväg när den vrider sig.
+
+| Så mycket svänger ljuset i bild | Gräset före | nu | Pölarna före | nu |
+| --- | --- | --- | --- | --- |
+| Regn | 11,0 % | 5,5 % | 8,0 % | 8,0 % |
+| Regn och blåsigt | 11,2 % | 5,0 % | 7,3 % | 7,6 % |
+| Efter regnet, sol och moln | 21,1 % | 13,5 % | 22,6 % | 18,9 % |
+| Vacker dag | 16,1 % | 9,3 % | | |
+
+Mätt på samma ställe på Slätten i två minuter (blåsigt i en och en halv), med samma väder före och efter. Det som är kvar en vacker dag är molnen, som ska synas, men glesare. Efter regnet går klockan medan det mäts, så där är en del av talet kvällsljuset, både före och efter.
+
+**Träden rörde sig redan, men så lite att det inte syntes.** Toppen av ett stort träd flyttade sig ungefär sex bildpunkter i vanlig vind vid full inzoomning, tre på halva, långsamt och lika för alla slag. Nu står det nästan still när det är lugnt (en björk en halv punkt). I vanlig vind rör sig björkens topp sex punkter och granens fyra, och när en by går igenom dem tolv till tjugo och åtta till fjorton. Löven rör sig i klungor och vänder den ljusa sidan upp. Granar, tallar och enar gungar mindre, och deras grenar går upp och ner. Stammen står vid foten, slagskuggan följer med, och skogen utanför kartan rör sig i samma vind och samma by. Folk, hus och markeringar rör sig inte, som förut.
+
+**Folket syns lika bra** (`tools/lasbarhet.py`): den svagaste tiondelen ligger på 90 procent av dagens värde som lägst (klockan 21), för att dagen själv har blivit klarare. I sig är talet detsamma som förut, 21,7 mot 21,8.
+
+**Inställningen Träden i vinden:** Löv för löv eller Enkelt, där trädet gungar i ett stycke. Löv för löv är valt från början på en dator och på en telefon, Enkelt på en surfplatta. Utan grafikkort mätt kostar löven inget som märks på datorn, och ungefär tre procent mer ritning på plattans och telefonens läge när halva skärmen är skog. Ingen har mätt det på en riktig platta: Aron kan slå på det och titta på Mätaren.
+
+## 2026-12-26: Hus som står stilla: rådgivaren och husets sida säger varför
+
+I sjunde och åttonde speltestet tog veden slut, köken och Lanthandeln stod, och ingen sade varför. Bara råd, text och vy: kontrollsummorna är lika före och efter i alla matcher som `prestanda summor` spelar.
+
+- **Rådgivaren säger till när ett hus har stått för att en vara är slut**, och vad man gör åt det: "Det är slut på ved, och Lanthandeln står still. Vedboden väntar i sin tur på timmer. Det ligger vid Skogshuggarkojan, men ingen hinner bära det. Utbilda fler bärare." Han följer varan två led bakåt, som han redan gör för ett bygge, och huset där felet sitter ringas in (`sim/Advice/Standstill.cs`, bilden `docs/granskning/bilder/s8-huset_som_star.jpg`).
+- **Det gäller alla varor, inte bara veden.** I genomgången (två egna matcher och hundra med den låtsade nybörjaren på Slätten och på Grannarna) stod husen längst för ved till Lanthandeln, potatis till Grisstian (Åkern var inställd på säd), säd till Kvarnen, Ladugården och Rosteriet, hö till Ladugården, hallon till Köket, och vatten till Bagarstugan när ingen hade byggt en brunn. Alla går genom samma regel.
+- **Husets sida säger det direkt**, utan att vänta: "Slut på vatten" i rött när det inte finns något på gården, och en rad under det som bärs hit om varför ("Brunnen byggs.", "Vedboden gör mer så fort det går. Bagarstugan tar av samma."). Raden vid musen säger samma sak. Saknas flera varor nämns den som är slut och inte den första i listan.
+- **Han tiger** när gården har gott om det huset gör, när ett hus längre fram i kedjan säger samma sak, när ett annat råd snart ber om huset, i ett uppdrag så länge ett råd väntar, och efter två gånger om samma vara. Det blir två till tre sådana rader per match.
+- **"Bygg en till när brädorna räcker"**, och för handelns skull "när det är lugnt". Först sade han bara "bygg en till". Den som lydde genast vann 84,5 procent som Torpet på Slätten, och den som lät bli 90,8. Brädorna behövs till armén, och handeln får ändå bara det som blir över. Rådet om fler bärare är det som hjälper mest: utan det vann nybörjaren tio procentenheter mer sällan än med.
+- **Ett råd som sägs om väntar tolv sekunder efter en varning.** Förut kunde det ta bubblan en sekund efter att varningen kom.
+
+Den låtsade nybörjaren på normal, samma frön före och efter, 400 matcher per karta och 1200 på Slätten. Nu görs det som rådet säger:
+
+| Karta | Torpet | Storgården | Båda |
+| --- | --- | --- | --- |
+| Grannarna | 85 → 86,5 | 57 → 59 | 71 → 72,8 |
+| Slätten | 87 → 88,8 | 59,5 → 64,8 | 73,3 → 76,8 |
+| Myrbäcken | 75 → 76,5 | 75 → 87,5 | 75 → 82 |
+| Skogstjärnen | 53 → 51,5 | 35 → 44,5 | 44 → 48 |
+
+Torpet på Skogstjärnen är tre matcher av 200, och det är inom slumpen.
+
+## 2026-12-26: Texterna och Gårdsbokens armésida (F47)
+
+Aron tyckte att texterna ibland låter som en AI som försöker vara rolig, och att armésidan var konstig: alla unika förband syntes för båda gårdarna, och de gemensamma bara i det egna utseendet. Reglerna är orörda, och regelversionen är fortfarande 30.
+
+**Tonen väljer Aron.** `docs/granskning/texterna/stilprov.pdf` visar samma texter i tre stilar. Ingen text är omskriven i en ny stil förrän han har valt. Det som var fel oavsett stil är rättat, och listan står i `docs/granskning/texterna/rattat.md`.
+
+**Armésidan delas upp efter gård**, i Gårdsboken och i häftet:
+
+- *Båda gårdarna* först. Ett förband som båda har visas en gång, med båda figurerna i samma ruta. På sidan står båda namnen lika stora och båda berättelserna. Det ersätter beslutet i F21 att bilden är den egna gårdens med grannens namn intill.
+- *Bara på Torpet* och *Bara på Storgården* sedan, den egna gården först. Grannens förband finns kvar, för den som blir anfallen av en traktor ska kunna slå upp vad den tål.
+- *Vaktar gården* sist: vedtraven och hundkojan.
+- **Algot och Holger är ett förband**, Gubben, med båda två i rutan. Förut syntes bara den egna.
+
+**Samma sak i Hus, Varor och Folk.** Det som bara den ena gården har får en prick i gårdens färg, med en förklaring under bilderna. Pricken har samma färg som gården har i resten av spelet. Gårdens huvudmärke provades först, men skymde bilden. Häftet skriver ut gårdens namn i stället. Vilken gård en vara hör till räknas ut av vem som kan få tag i den och har nytta av den (`Links.Owner`), så en ny vara hamnar rätt av sig själv: syfingerborgar går att smida på Storgården, men ingen där bär dem.
+
+**Det heter kart, och vi undviker hen** (Arons svar 26 december). Frukten under plommonträden hette kårt i designdokumentet och Produktionskedjor; de är rättade, och spelet säger kart överallt. Varans id var redan `kart` och ligger ensamt i fingeravtrycket, så sparfiler och repriser är som förut. *Hen* skrivs om så att ordet inte behövs: yrket, namnet, "den som" eller flera. Inte "han eller hon". Det gäller allt som spelaren eller Aron läser, och nya kommentarer.
+
+**På telefon tar Gårdsboken hela skärmen**, också från huvudmenyn. Där var bladet för smalt redan förut, och sidorna krymptes för att få plats. Datorns och plattans blad är lika stora som förut.
 
 ## 2026-12-26: De stora bilderna ritas om (F46)
 
@@ -1237,7 +1309,7 @@ De fyra som ritades i F13 är påslagna. `"off": true` finns kvar i koden för n
 | --- | --- | --- | --- |
 | **Rosa** | anfall 8, försvar 5, humör 220 | rekryt och ko. Kon: 4 hö och 3 vatten | Höet är borta ur utrustningen: det ligger i kons recept, och Logen skulle annars hämta foder. En per gård |
 | **Ångpiskan** | anfall 12, försvar 5, humör 110 | 2 rekryter, ångpiska, 2 ved. Ångpiskan: 3 järn och 2 brädor | Inget läder: Torpet får sitt garveri så sent att den aldrig hann bli av |
-| **Höskrindan** | anfall 20 på sex rutor, försvar 3, humör 130 | 2 rekryter, häst och skrinda, kårt | 2 rekryter i stället för 3, anfall 20 i stället för 16, inga slangbellor (Storgården gör inga i tid). En per gård |
+| **Höskrindan** | anfall 20 på sex rutor, försvar 3, humör 130 | 2 rekryter, häst och skrinda, kart | 2 rekryter i stället för 3, anfall 20 i stället för 16, inga slangbellor (Storgården gör inga i tid). En per gård |
 | **Cykelkåren** | anfall 4, storm +10, humör 50 | rekryt, räfsa och cykel | Cykeln kostar 3 mjölk eller 2 korv i stället för 5 eller 3 |
 
 - **En per gård** (`most_per_farm` i `units.json`): det går att ställa en till i kö, och hon kommer när den första har gått hem. Ladugården gör ingen ko till så länge en står i logen eller Rosa är ute.
@@ -2034,7 +2106,7 @@ Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **
 
 - *Spelet står still* medan boken är uppe, som för menyn. I en match mot andra går det vidare.
 - *Topplisten och rådgivaren går undan* medan man läser. De låg annars halvt bakom bladet.
-- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda, och vilka de är står på sidan Två gårdar (`story` i `units.json`).
+- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Recepten är den egna gårdens, och det båda har visas med båda gårdarnas utseende (F47). Häftet visar båda, och vilka de är står på sidan Två gårdar (`story` i `units.json`).
 - *Hela kedjan* står på varans sida och på husets om det gör högst två saker. Smedjan hade annars fått fyra under varandra.
 - *Ingen sökruta och inget bokmärke.* Alla 39 husen syns på en gång, och B hittar det man undrar över.
 
@@ -2109,7 +2181,7 @@ Aron: gubben på torpet är en enstöring, så hans armé borde vara småfolk, h
 | --- | --- | --- | --- |
 | **Rosa** (Torpet) | En ko. Går långsamt rakt igenom gärdsgårdar och tål mest i spelet. En pyssling på ryggen styr med en hötapp på ett metspö | rekryt, ko, 2 hö. Kon: 4 hö och 3 vatten | Ladugården |
 | **Ångpiskan** (Torpet) | Fyra mattpiskor drivna av brygghuspannan. Den som stormar rakt på den får det dubbelt tillbaka: Torpets svar på suggorna. Långsam, eldas med ved | 2 rekryter, ångpiska, 2 ved. Ångpiskan: 3 järn, 2 brädor, läder | Uppfinnarverkstan |
-| **Höskrindan** (Storgården) | Hästen Brunte drar två pojkar med slangbella uppe på lasset. En skytt som tål stryk och kan flytta sig | 3 rekryter, häst, skrinda, 2 slangbellor, kårt. Hästen: 4 hö och 3 säd. Skrindan: 4 brädor och järn | Ladugården och Maskinhallen |
+| **Höskrindan** (Storgården) | Hästen Brunte drar två pojkar med slangbella uppe på lasset. En skytt som tål stryk och kan flytta sig | 3 rekryter, häst, skrinda, 2 slangbellor, kart. Hästen: 4 hö och 3 säd. Skrindan: 4 brädor och järn | Ladugården och Maskinhallen |
 | **Cykelkåren** (Storgården) | Prästens cyklar med räfsan längs ramen. Fortast av allt folk och kan ta hus, men tål nästan inget | rekryt, räfsa, cykel | Lanthandeln, mot 5 mjölk eller 3 korv |
 
 - *Valda bort:* en bikupa på hjul (gör samma sak som gässen) och en oxe (gör samma sak som Rosa).
@@ -2714,7 +2786,7 @@ Felen utanför gränssnittet som tredje speltestet hittade, och ett till som syn
 
 **Nog av utrustning.** `gear_enough` i `units.json` säger hur mycket som får ligga färdigt på gården, räknat i logen, förråden, husen och hos bärarna: sex av varje sak som en rekryt bär och en till för varje rekryt som väntar, tjugo syfingerborgar, två katapulter och en traktor. Sedan gör husen inga fler, och de begär inte heller järnet och brädorna till dem. Panelen säger "Väntar tills fler behövs". Förkastat: att bara sänka `logen_stock`. Då fylls verkstan och boden i stället. Det ett uppdrags mål räknar har ingen gräns.
 
-**Veden i logen** släpps in när den första katapulten bärs dit, så att den rullar ut laddad. Förut släppte spärren först när katapulten rustades. Den som själv har klickat på låset får ha det som hen vill, också med ägg och kårt.
+**Veden i logen** släpps in när den första katapulten bärs dit, så att den rullar ut laddad. Förut släppte spärren först när katapulten rustades. Den som själv har klickat på låset får ha det som hen vill, också med ägg och kart.
 
 **Surrogat på rasten.** Finns inget kaffe på gården tar kaffedrängen surrogat. Den som får det tappar 5 i humör (`surrogate_mood`) i stället för 20 och står inte still en minut till. Kaffet räcks först. Bara kaffedrängen bär surrogatet, det ställs inte på kafferepet.
 
@@ -3057,7 +3129,7 @@ Ett hus som är högt från början går alltså inte före byggplatserna förr�
 | Grisstian, garveriet | 45, 40 s | 30, 25 s | Längsta kedjan i spelet |
 | Hönor | en för 3 säd, 30 s | två för 2 säd, 20 s | En trupp är tio hönor |
 | Vedkatapult, traktor | 90 s; 6 järn, 120 s | 60 s; 4 järn, 90 s | De kom aldrig med i en match |
-| Logens lager | 20 av varje | 12 | Tjugo ved och kårt låste varor som gården behövde |
+| Logens lager | 20 av varje | 12 | Tjugo ved och kart låste varor som gården behövde |
 
 **Enheterna** (anfall/försvar/humör; de andra är oförändrade):
 
@@ -3226,7 +3298,7 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 - Enheternas utrustning:
   - Räfsbrigaden: rekryt + räfsa.
   - Högaffelgardet: rekryt + högaffel + kastrullock + mössa.
-  - Slangbellepojkarna: rekryt + slangbella, skjuter kårt.
+  - Slangbellepojkarna: rekryt + slangbella, skjuter kart.
   - Gåsskvadronen: gås ×5.
   - Kaffedrängen: rekryt, ingen bricka.
   - Höns-chocktruppen (Torpet): höna ×10 + syfingerborgar ×10, kastar ägg (ett ägg räcker till tio kast).
@@ -3243,7 +3315,7 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 - Åkern odlar säd om spelaren inte väljer potatis. Förut turades den om mellan alla grödor.
 - Tiderna som beslutet inte sa något om: järn och högaffel 35 sekunder, kastrullock och syfingerborgar 30, korv 30, sylt 30, mössa 30, vedkatapulten 90 och traktorn 120.
 - Ett inlager rymmer alltid en hel omgång av ett recept: maskinhallen tar sex järn, fast gränsen annars är fem.
-- Utrustningen i logen är bara det som står i beslutet. Ammunitionen (kårt, ägg, ved) ligger för sig i logen och fylls på när soldaten ställer upp eller har skjutit slut. Utan ammunition väntar hen vid logen. Traktorn får en dunk bensin med sig från början.
+- Utrustningen i logen är bara det som står i beslutet. Ammunitionen (kart, ägg, ved) ligger för sig i logen och fylls på när soldaten ställer upp eller har skjutit slut. Utan ammunition väntar hen vid logen. Traktorn får en dunk bensin med sig från början.
 - Logen begär bara varor som ägarens läger har användning för. Veden är spärrad tills Torpet har fått en vedkatapult; då hävs spärren av sig själv.
 - Gubben laddar om vid stugans dörr på 30 sekunder och får sex skott. Han kan inte ladda om medan stugan är tagen.
 - Gränsen för hundkojor står i `buildings.json` (`max_per_player`), och byggplatser räknas.

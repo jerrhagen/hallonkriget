@@ -241,7 +241,7 @@ public partial class SettingsPage : Sheet
             MenuParts.Line("Ljud", new Volume(Settings.Sound, Settings.SetSound)),
             MenuParts.Line("Musik", new Volume(Settings.Music, Settings.SetMusic)),
             MenuParts.Line("Röster", new Volume(Settings.Voices, Settings.SetVoices)
-                { TooltipText = Tablet.Words("Folket hummar och grymtar när man klickar på dem eller ger en order. De följer också ljudets volym.") }),
+                { TooltipText = Tablet.Words("Folket hummar och grymtar när man klickar på dem eller ger en order. Rösterna följer också ljudets volym.") }),
             Style.Divider(),
             MenuParts.Line("Rådgivarens prat", new Choice<bool>(Settings.Chatter, Settings.SetChatter, (true, "På"), (false, "Av"))),
             Tablet.IsOn ? MenuParts.Line("Mätare", new Choice<bool>(Settings.Meter, Settings.SetMeter, (true, "På"), (false, "Av"))
@@ -263,6 +263,8 @@ public partial class SettingsPage : Sheet
                 { TooltipText = Tablet.Words("Det berättaren och rådgivaren säger, och förklaringarna när man pekar.") }),
             MenuParts.Line("Dygnets ljus", new Choice<bool>(Settings.DayAndNight, Settings.SetDayAndNight, (true, "På"), (false, "Alltid dag"))
                 { TooltipText = "Morgon, kväll och ljus sommarnatt, och en skur ibland. Alltid dag är samma klara ljus hela tiden." }),
+            MenuParts.Line("Träden i vinden", new Choice<bool>(Settings.LivelyTrees, Settings.SetLivelyTrees, (true, "Löv för löv"), (false, "Enkelt"))
+                { TooltipText = "Löven vänder sig och grenarna gungar när det blåser. Enkelt är lättare för en långsam dator eller surfplatta: då gungar trädet i ett stycke." }),
             Style.Divider(),
             MenuParts.Line("Kartans fart", new Choice<int>(Settings.MapSpeed, Settings.SetMapSpeed,
                 (Settings.MapSpeeds[0], "Långsam"), (Settings.MapSpeeds[1], "Vanlig"), (Settings.MapSpeeds[2], "Snabb"))),

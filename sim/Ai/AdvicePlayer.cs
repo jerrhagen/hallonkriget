@@ -124,11 +124,39 @@ public sealed class AdvicePlayer
             case WarningKind.LowCoffeeSaturday: return Choose(s, _data.GoodIndex("kaffe"), commands);
             case WarningKind.SiteWaits when _advisor.Shortage is { } shortage:
                 return shortage.Kind == ShortageKind.NotFetched ? Train(s, Carrier, commands) : Place(s, (shortage.Source ?? shortage.House).Def, commands, MostAlike);
+            case WarningKind.HouseWaits when _advisor.Standstill is { } why: return Unblock(s, why, commands);
             case WarningKind.RecruitsReady:
             case WarningKind.RecruitsWithoutGear: return Order(s, Rakes, 5, commands);
             case WarningKind.GearWithoutRecruits: return TrainRecruit(s, commands);
             default: return false;
         }
+    }
+
+    /// <summary>Huset som står stilla: staplarna först, för det är ett klick, och sedan det som kostar något.</summary>
+    private bool Unblock(GameState s, Standstill why, List<Command> commands)
+    {
+        if (why.HelpsToPrioritize) return Do(s, commands, CommandType.SetPriority, why.Stops.Id, (int)Priority.High);
+        switch (why.Kind)
+        {
+            case StandstillKind.NotFetched: return Train(s, Carrier, commands);
+            case StandstillKind.Unstaffed: return Train(s, _data.Professions[_data.ProfessionIndex(why.Source!.Worker!)], commands);
+            case StandstillKind.NotChosen:
+                for (int r = 0; r < why.Source!.Recipes.Length; r++)
+                    if (why.Source.Recipes[r].Out[0].Good == why.Lacks) return Do(s, commands, CommandType.SelectRecipe, why.At!.Id, r);
+                return false;
+            // "När brädorna räcker": inte medan något annat byggs, och inte för de sista. "När det är lugnt" blir det aldrig i en match.
+            case StandstillKind.TooSlow:
+            case StandstillKind.Shared: return why.IsWorthBuildingFor && Affords(s, why.Source!) && Place(s, why.Source, commands, MostAlike);
+            default: return why.WantsHouse && Place(s, why.Source, commands, MostAlike);
+        }
+    }
+
+    /// <summary>Finns det till huset i förråden, utan att något annat bygge väntar på det?</summary>
+    private bool Affords(GameState s, BuildingDef def)
+    {
+        foreach (var b in s.Buildings) if (Mine(b) && b.Stage == BuildingStage.Construction) return false;
+        foreach (var c in def.Cost) if (s.OnHand(_player, c.Good) < c.Count) return false;
+        return true;
     }
 
     /// <summary>"En åker till, eller en fiskebod": fiskeboden först, sedan det som ger bröd.</summary>
@@ -188,7 +216,7 @@ public sealed class AdvicePlayer
         return Do(s, commands, CommandType.PlaceBuilding, def.Index, spot.X, spot.Y);
     }
 
-    /// <summary>Receptet som plockar i hallonsnåret, eller -1. Rådet säger "vid snåret", och utan det hamnade stugan vid mossen där kårten växer.</summary>
+    /// <summary>Receptet som plockar i hallonsnåret, eller -1. Rådet säger "vid snåret", och utan det hamnade stugan vid mossen där karten växer.</summary>
     private static int AtThicket(BuildingDef def)
     {
         for (int r = 0; r < def.Recipes.Length; r++) if (def.Recipes[r].Gather?.Terrain == Terrain.RaspberryThicket) return r;

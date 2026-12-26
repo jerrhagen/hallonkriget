@@ -52,6 +52,19 @@ public class LessonTests
         Assert.Single(said, r => r.Text == "Tre minuter.");
     }
 
+    [Fact]
+    public void AnAdviceThatIsRepeatedLetsAWarningBeReadFirst()
+    {
+        // En sekund efter varningen om bagaren utan vatten kom rådet om rekryterna en gång till och tog bubblan.
+        var s = Empty();
+        var advisor = Teacher(Two);
+        Assert.Single(Listen(s, advisor, Advisor.LessonRepeat - 20));
+        int warned = s.TickCount;
+        advisor.Interrupt(warned);
+        var again = Listen(s, advisor, Advisor.LessonPause + 50).First(r => r.Text == "Bygg brunnen.");
+        Assert.True(again.Tick - warned >= Advisor.LessonPause);
+    }
+
     /// <summary>
     /// Speltestet: efter en laddning sades råden en gång till. Den som laddar spelar upp reprisen, och en rådgivare som
     /// lyssnar under tiden minns allt: den säger samma saker härefter som den som var med från början.

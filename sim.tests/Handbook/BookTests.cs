@@ -39,6 +39,53 @@ public class BookTests
         Assert.Equal(":Vedtraven", Names("vedtraven"));
     }
 
+    /// <summary>Armén står efter gård: det som båda har en gång, och sedan det som bara den ena har. Den egna gården kommer först.</summary>
+    [Fact]
+    public void TheArmyIsSortedByFarm()
+    {
+        string Titles(Faction? own) => string.Join(", ", Links.Army(TestData.Game, own).Select(g => g.Title));
+        Assert.Equal("Båda gårdarna, Bara på Torpet, Bara på Storgården, Vaktar gården", Titles(null));
+        Assert.Equal(Titles(null), Titles(Faction.Torpet));
+        Assert.Equal("Båda gårdarna, Bara på Storgården, Bara på Torpet, Vaktar gården", Titles(Faction.Storgarden));
+
+        var groups = Links.Army(TestData.Game, null);
+        Assert.Equal(TestData.Game.Units.Select(u => u.Index), groups.SelectMany(g => g.Units).Select(u => u.Index).Order());
+        foreach (var g in groups) Assert.All(g.Units, u => Assert.Equal(g.Camp, Links.Camps(u.Faction, null) is { Count: 1 } only ? only[0] : null));
+        Assert.All(groups[^1].Units, u => Assert.NotNull(u.Fixed));
+    }
+
+    /// <summary>Det båda gårdarna har visas med bådas utseende och berättelse, så båda måste finnas. Algot och Holger är ett par som de andra.</summary>
+    [Fact]
+    public void AUnitOnBothFarmsHasALookAndAStoryOnEach()
+    {
+        var both = Links.Army(TestData.Game, null)[0].Units;
+        Assert.Contains(both, u => u.NameIn(Faction.Torpet) == "Algot" && u.NameIn(Faction.Storgarden) == "Holger");
+        foreach (var u in both)
+        {
+            Assert.Equal(2, Links.Names(u).Count);
+            Assert.NotEqual(u.LookOf(Faction.Torpet).Figure, u.LookOf(Faction.Storgarden).Figure);
+            Assert.All(Enum.GetValues<Faction>(), f => Assert.NotEqual("", u.LookOf(f).Story));
+        }
+    }
+
+    [Fact]
+    public void TheOwnFarmComesFirst()
+    {
+        Assert.Equal(new[] { Faction.Torpet, Faction.Storgarden }, Links.Camps(FactionRule.Both, null));
+        Assert.Equal(new[] { Faction.Storgarden, Faction.Torpet }, Links.Camps(FactionRule.Both, Faction.Storgarden));
+        Assert.Equal(new[] { Faction.Torpet }, Links.Camps(FactionRule.Torpet, Faction.Storgarden));
+    }
+
+    /// <summary>En vara hör till den gård som både kan få tag i den och har nytta av den.</summary>
+    [Fact]
+    public void AGoodBelongsToTheFarmThatUsesIt()
+    {
+        FactionRule Owner(string id) => Links.Owner(TestData.Game, TestData.Game.GoodIndex(id));
+        Assert.Equal(FactionRule.Both, Owner("rafsa"));
+        Assert.Equal(FactionRule.Torpet, Owner("surrogatkaffe"));
+        Assert.Equal(FactionRule.Storgarden, Owner("tralans"));
+    }
+
     [Fact]
     public void NoTextIsAboutSomethingThatIsGone()
     {

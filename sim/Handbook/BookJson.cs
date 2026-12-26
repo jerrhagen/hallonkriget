@@ -100,6 +100,7 @@ public static class BookJson
                 w.WriteString("id", g.Id);
                 w.WriteString("name", g.Name);
                 w.WriteString("text", book.For(g));
+                w.WriteString("faction", Side(Links.Owner(data, g.Index)));
                 List(w, "from", Links.Sources(data, g.Index, null), s =>
                 {
                     w.WriteString("house", s.House.Id);
@@ -153,6 +154,12 @@ public static class BookJson
                 Amounts(w, "gear", data, u.Gear);
                 w.WriteString("ammo", u.Ammo is { } a ? data.Goods[a.Good].Id : "");
                 w.WriteString("fuel", u.Fuel is { } f ? data.Goods[f.Good].Id : "");
+            });
+            List(w, "army", Links.Army(data, null), g =>
+            {
+                w.WriteString("title", g.Title);
+                w.WriteString("faction", g.Camp switch { Faction.Torpet => "torpet", Faction.Storgarden => "storgarden", _ => "" });
+                Strings(w, "items", Array.ConvertAll(g.Units, u => u.Id));
             });
             List(w, "chains", book.Chains, c =>
             {

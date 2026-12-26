@@ -229,7 +229,7 @@ Börjar adressen utifrån på 10, 172.16–172.31, 192.168 eller 100.64–100.12
 - **E**, eller knappen Peka, pekar på kartan. Det blir "anfall här" hos en fiende, "hjälp här" på din egen mark och annars "titta här". I ett lag ser bara laget det.
 - **Uppe till höger** står alla som är med. Klicka på ett namn för att se den gården. Bredvid en lagkamrat finns knappen som skickar varor.
 - **Mellanslag** pausar för alla. Det syns vem som gjorde det, och vem som helst kan sätta igång igen.
-- **Tappar någon kontakten** väntar spelet i 30 sekunder. Sedan tar datorn över gården. Kommer hen tillbaka senare, genom att ansluta igen med samma inbjudan och samma namn, får hen sin gård åter.
+- **Tappar någon kontakten** väntar spelet i 30 sekunder. Sedan tar datorn över gården. Den som ansluter igen senare, med samma inbjudan och samma namn, får tillbaka sin gård.
 - **Försvinner värden** blir en av de andra värd och matchen går vidare. Det förutsätter att de andra kan nå varandra: i samma hem, i samma nät i ZeroTier, eller genom en router som släpper in dem. Kan de inte det får var och en frågan om datorn ska spela de andras gårdar.
 - **Efter matchen** öppnar värden lobbyn igen med Spela igen, och alla är kvar.
 

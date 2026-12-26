@@ -261,7 +261,7 @@ Rättningarna gjordes efter hand, så uppdragen är spelade före de flesta av d
 **Går det att förstå de nya enheterna?** Ja, utan att fråga någon. Kortet i Logen säger vad de är till för och i rött vad som fattas, och B på raden slår upp vägen dit: Höskrindan, hästen, Ladugården, tre klick. Första cykeln stod klar vid 11:40, Rosa vid 10:00 och Ångpiskan vid 12:50. Tre saker störde:
 
 - **De som tar två rekryter kommer aldrig ut om det finns räfsor i samma kö.** Rekryterna kommer en i taget, och räfsan bakom tar var och en. Brunte väntade i tio minuter med häst, skrinda och elva man på gården. Tog jag bort räfsorna ur kön kom han ut så fort två var inne. Kortet i Logen säger det nu. *Logen sparar dem sedan regelversion 28.*
-- **Höskrindan kommer ut utan ett enda skott** om gården inte plockar kårt. Raden säger varför, men först när den redan står där.
+- **Höskrindan kommer ut utan ett enda skott** om gården inte plockar kart. Raden säger varför, men först när den redan står där.
 - **"Alla på en gång" är inte samtidigt framme.** Cyklarna tog landsvägen och var två mot ett dussin långt före räfsorna.
 
 Och Rosa stannar vid höet, vems det än är. Det är hela hon, och det stod på kortet.
@@ -331,7 +331,7 @@ Den enda långa bildrutan är skräpsamlaren, var trettioandra sekund. Den komme
 ## Kvar
 
 - **Råttfällan ser ut som ett knäckebröd** längst ner i arméfliken. Jag klickade på den och trodde att det var mat.
-- **Höskrindan utan kårt:** rådgivaren kunde säga det när den beställs, inte när den står still i snåret.
+- **Höskrindan utan kart:** rådgivaren kunde säga det när den beställs, inte när den står still i snåret.
 - **Cyklarna kommer fram före alla andra** när man skickar allt på en gång. Rutan på cyklisterna kunde säga det.
 
 ## Det som kräver en regeländring
@@ -412,7 +412,7 @@ Nästan. **Minut 5 till 12 och minut 19 till 22 väntar man på brädor.** Fem t
 | 9. Kaffepysslingen hamnar sist i kön | **Löst.** Kom ut före räfsorna varje gång |
 | 10. Bubblan ligger över det den talar om | **Löst** |
 | Kvar: råttfällan ser ut som ett knäckebröd | Kvar |
-| Kvar: skrindan kommer ut utan kårt | Rättat: det står i rött i Logen innan man beställer |
+| Kvar: skrindan kommer ut utan kart | Rättat: det står i rött i Logen innan man beställer |
 | Kvar: cyklarna kommer fram före alla andra | Kvar |
 
 ## De nya enheterna
@@ -458,12 +458,12 @@ Jag ser bilder och läser listan över det som spelades (`--ljudlista`). **Jag h
 | Strider mitt i snåret hette "på grannens gård" om grannen hade en bärplockarstuga där | "Vid hallonsnåret" |
 | Slutets kamera visade en tom äng | Den visar dem som står kvar i snåret |
 | "Välj verktyg mot ved" till den som valt Turas om | Turas om räknas |
-| "Inget kvar i närheten" om kårt, som växer på plommonträd | "Behöver plommonträd inom 10 rutor" |
+| "Inget kvar i närheten" om kart, som växer på plommonträd | "Behöver plommonträd inom 10 rutor" |
 | "Skift ger fem" på Rosa, som man bara får ha en av | Borta |
 | Kaffet räcker inte, och man får veta det efteråt | Rådgivaren ber om en kaffepyssling till när man är fler än tio, och säger att de ska med när folket går långt |
 | "Klicka på Logen och beställ", med rekryter som redan är tingade | Tyst om dem som väntar på sin utrustning |
 | En order under rasten såg ut att inte gå fram | "Rast. Väntar på kaffe. Går sedan." |
-| Skrindan och slangbellan gick ut utan skott, och det stod först när de var i snåret | "Går ut utan ett enda skott. Saknas i logen: kårt", i Logen, innan man beställer |
+| Skrindan och slangbellan gick ut utan skott, och det stod först när de var i snåret | "Går ut utan ett enda skott. Saknas i logen: kart", i Logen, innan man beställer |
 | "Vi vann. De gick hem till sitt …" tre strider i rad | Raderna går i tur och ordning |
 | Sågboden gick för fullt med timret på hög, sju byggen väntade på brädor, och ingen sade vad som hjälper | "Bygg en till och utbilda en sågare", när det har varit så i drygt en minut och Lillstugan står |
 | Efter en förlust stod det inte att folket kommer tillbaka | "Den som har sovit ut är rekryt igen och vill ha nya redskap" |
@@ -609,7 +609,7 @@ Den tredje bröts av att maskinen jag spelade på startades om. Jag hade tre rä
 
 ## Kvar
 
-- **Veden tog slut och ingen sade det**, igen (Storgården på Slätten, minut 27). Kaffe, bröd och verktyg stod på noll av samma skäl. Rådgivaren följer en vara bakåt när ett bygge väntar, men inte när ett kök eller Lanthandeln gör det. Det är nu två omgångar i rad, och det är värt ett eget steg.
+- **Veden tog slut och ingen sade det**, igen (Storgården på Slätten, minut 27). Kaffe, bröd och verktyg stod på noll av samma skäl. Rådgivaren följer en vara bakåt när ett bygge väntar, men inte när ett kök eller Lanthandeln gör det. Det är nu två omgångar i rad, och det är värt ett eget steg. *Rättat samma dag, för alla varor: se "Hus som står stilla" i `docs/beslut.md` och `s8-huset_som_star.jpg`.*
 - Kommer kaffepigan precis när man ger order dricker hela styrkan i en minut innan den går. Listan säger "Rast. Går sedan", men det ser man bara om man tittar där.
 
 ## Det som kräver en regeländring
