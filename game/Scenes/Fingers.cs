@@ -26,6 +26,9 @@ public sealed partial class Fingers : CanvasLayer
     /// <summary>Så långt får fingret glida och ändå vara ett tryck, i gränssnittets enheter. Ett finger är inte så stilla som en mus.</summary>
     private const float Slip = 12;
 
+    /// <summary>Så långt ska musen flyttas innan den tar över efter fingrarna.</summary>
+    private const float MouseWakes = 20;
+
     /// <summary>Så länge står rutan med förklaringen kvar efter ett tryck, och raden vid det man pekade på på kartan.</summary>
     private const double Lingers = 4, LingersOnMap = 2.5;
 
@@ -53,6 +56,9 @@ public sealed partial class Fingers : CanvasLayer
     private double _age, _leaves;
     private ScrollContainer? _list;
 
+    // Där musen låg när den började röra sig, efter det senaste fingret.
+    private Vector2? _mouseFrom;
+
     /// <summary>Trycket lade undan rutan som stod kvar, och ska inte också ge en order på kartan under den.</summary>
     private bool _putAway;
 
@@ -72,11 +78,24 @@ public sealed partial class Fingers : CanvasLayer
 
     public override void _Input(InputEvent e)
     {
-        if (e is InputEventMouse && e.Device != Made) Tablet.HasMouse = true;
+        if (e is InputEventMouse mouse && e.Device != Made && _down.Count == 0) TakeMouse(mouse);
         if (e is not (InputEventScreenTouch or InputEventScreenDrag)) return;
-        Tablet.HasMouse = false;
+        (Tablet.HasMouse, _mouseFrom) = (false, null);
         _events.Enqueue(e);
         GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>
+    /// Musen tas i bruk när den klickar, rullar eller flyttas en bit. En mus som ligger på bordet och darrar när någon trycker på plattan
+    /// får inte byta styrning mitt i en strid.
+    /// </summary>
+    private void TakeMouse(InputEventMouse mouse)
+    {
+        if (Tablet.HasMouse) return;
+        _mouseFrom ??= mouse.Position;
+        if (mouse is not InputEventMouseButton && _mouseFrom.Value.DistanceTo(mouse.Position) < MouseWakes) return;
+        Tablet.HasMouse = true;
+        _note.Hide();
     }
 
     public override void _Process(double delta)

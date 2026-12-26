@@ -44,6 +44,11 @@ Det gäller:
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
 
+## 2026-12-26: Mus och finger om vartannat (F44, del sex)
+
+- **Det senast använda gäller,** utan inställning och utan omstart. Musen måste flyttas en bit eller klicka innan den tar över, så att en mus på bordet inte byter styrning mitt i en strid.
+- **Säkra kanter väntar till telefonen.** Mätaren säger om skärmen har några, så att det syns på Arons apparater. Att flytta hela gränssnittet för en kant som plattorna kanske inte har vore att gissa.
+
 ## 2026-12-26: Vägen in i en match på plattan (F44, del fem)
 
 - **Plattan hittar värdar i samma hem själv.** Den skickar det första paketet i ENets anslutning till alla i hemnätet, och den som har en lobby öppen svarar. En fyr hos värden hade kunnat säga namnet också, men då måste datorn lyssna på en port till för plattans skull, och datorn går först.

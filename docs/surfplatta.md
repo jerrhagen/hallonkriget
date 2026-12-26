@@ -90,6 +90,10 @@ Allt i spelet är skrivet för en mus: "klicka", "högerklicka", "håll skift". 
 - **Klistra in** ansluter genast när raden är hel och namnet är skrivet.
 - **Skriv** i matchen visar först färdiga rader, till laget eller till alla. Ett tryck i fältet tar fram tangentbordet.
 
+**Mus och finger om vartannat**
+
+En mus går att koppla in och ur mitt i en match. Den tar över när den klickar, rullar eller flyttas tjugo punkter, och nästa finger tar tillbaka. Ordrarna vid tummen, rutorna att kryssa i och texterna byts genast; det man har valt eller håller på att bygga är kvar. En mus som bara darrar på bordet gör ingenting.
+
 ## Vad en riktig pekstyrning skulle kräva
 
 Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två), rutan med förklaringar (del tre) texterna (del fyra) och vägen in i en match (del fem) är gjorda och står ovan. Kvar på kartan:
@@ -131,7 +135,7 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 **Skärmen**
 
 - Telefoner är för små för det här gränssnittet. Det skulle vara ett eget.
-- Har en platta rundade hörn eller en kamera i bilden hamnar minikartans ram och porträttet delvis under dem. Då måste kanterna läsas ur `DisplayServer.GetDisplaySafeArea`.
+- Har en platta rundade hörn eller en kamera i bilden hamnar minikartans ram och porträttet delvis under dem. Mätaren säger hur mycket av varje kant som är borta (`DisplayServer.GetDisplaySafeArea`), men gränssnittet räknar inte med det än. Det hör till telefonen, F45.
 
 ## Prova utan platta
 
