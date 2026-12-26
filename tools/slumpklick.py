@@ -4,6 +4,8 @@
     python tools/slumpklick.py uppdrag --klick 20000 --fro 2  uppdragen i kampanjen, ett nytt för varje omstart
     python tools/slumpklick.py meny                           huvudmenyn, och det man hamnar i därifrån
     python tools/slumpklick.py slut                           slutscenerna och sidorna efter uppdragen
+    python tools/slumpklick.py sidor                          ingen slump: varje sida i menyn, flikarna och boken en gång, med repriser
+                                                              och sparade spel på plats (tre minuter)
     python tools/slumpklick.py match --surfplatta             som på en surfplatta, med fingrar i hälften av stegen
 
 Spelet körs utan fönster och går så fort datorn hinner (--fonster visar det). Klicken går genom Regi (tools/spela.py),
@@ -14,6 +16,7 @@ import argparse
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -87,10 +90,29 @@ class Game:
         return [m.start() for m in WRONG.finditer(real)], real
 
 
+def strays(game):
+    """Noderna som inte är med i trädet just nu: nummer och vad det är."""
+    read = game.log.stat().st_size
+    if game.play(["losa", "v1"]) is None:
+        return {}
+    with open(game.log, "rb") as log:
+        log.seek(read)
+        new = log.read().decode("utf-8", errors="replace")
+    # I en repris väntar rådgivaren utanför trädet tills gården stängs (Gard._ExitTree).
+    return {id: f"{kind} {name}".strip() for id, name, kind in re.findall(r"^(\d+) - Stray Node: (.*) \(Type: (\w+)\)", new, re.M) if name != "Radgivare"}
+
+
 def orphans(game):
-    """Så många noder som är skapade men aldrig utlagda. De städas aldrig bort med det de hör till."""
-    found = re.search(r"losa (\d+)", game.play(["matt"]) or "")
-    return int(found[1]) if found else 0
+    """
+    Det som är skapat men aldrig utlagt, som "Panel" eller "Label Rubrik". Det städas aldrig bort med det det hör till. En sida som
+    ritas om lyfter ut det gamla och frigör det när bildrutan är slut, så bara samma nod två gånger i rad är glömd.
+    """
+    first = strays(game)
+    return sorted(what for id, what in (strays(game) if first else {}).items() if id in first)
+
+
+def forgotten(left):
+    return f"{len(left)} noder ligger kvar i minnet utan att vara med i trädet: " + ", ".join(f"{n} {what}" for what, n in Counter(left).items())
 
 
 def step(rng, mode):
@@ -193,9 +215,50 @@ def weather(rng, turn):
     return [] if turn % 3 == 0 else [f"--timme={rng.choice([5, 13, 21.5, 23, 2])}", f"--regn={rng.choice([0, 0.5, 1])}"]
 
 
+def tour(opts):
+    """Varje sida en gång. Först en match som sparas och en som tar slut, så att listorna över sparade spel och repriser inte är tomma."""
+    farm = ["--karta=grannarna", "--snabbstart", "--spola=5"]
+    stops = [(farm, ["F5", "v5"]), (["--karta=grannarna", "--fro=9172", "--snabbstart", "--spola=60"], ["v5"])]
+    stops += [([f"--meny={page}"], ["v5"]) for page in ("nytt", "ladda", "repriser", "flera", "installningar", "boken")]
+    stops += [(["--meny=kampanj", "--klarade=4"], ["v5"]), (["--lobby=vard", "--namn=Aron"], ["v5"])]
+    stops += [(["--berattelse=gassen", f"--sida={page}"], ["v5"]) for page in ("fore", "efter", "tidning")] + [(["--berattelse=epilog"], ["v5"])]
+    stops += [(farm + [f"--flik={tab}"], ["v5"]) for tab in ("bygg", "forrad", "folk", "arme")]
+    stops += [(farm + [f"--valj={house}"], ["v5"]) for house in ("lillstugan", "lanthandeln", "logen", "stugan", "!stugan", "folk:barare", "folk:!barare")]
+    stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
+    stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
+    room = Path(opts.mapp) / "sidor"
+    # Varje gång från början, så att det blir samma sak som förra gången.
+    shutil.rmtree(room, ignore_errors=True)
+    kept = room / "anvandare/godot/app_userdata/Hallonkriget"
+    bad = 0
+    for args, steps in stops:
+        game, trouble = Game(room, args, opts.fonster), None
+        try:
+            if game.play(steps) is None:
+                trouble = f"spelet dog med {game.process.returncode}"
+            elif left := orphans(game):
+                trouble = forgotten(left)
+        except Stuck as e:
+            trouble = str(e)
+        game.close()
+        found, text = game.errors()
+        if found:
+            trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
+        bad += trouble is not None
+        print(f"{'FEL ' if trouble else 'bra '} {' '.join(args)}" + (f": {trouble}" if trouble else ""), flush=True)
+        if (args, steps) == stops[1]:
+            replays = list(kept.glob("repriser/*.hkr"))
+            stops += [([f"--titta={file}"], ["v5", "Escape", "v5"]) for file in replays[:1]]
+            if not replays or not list(kept.glob("spara/*")):
+                bad += 1
+                print("FEL  ingen match blev sparad eller ingen repris, så listorna är tomma", flush=True)
+    print(f"{len(stops)} sidor, {bad} med fel")
+    return 1 if bad else 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut"])
+    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut", "sidor"])
     parser.add_argument("--klick", type=int, default=10000)
     parser.add_argument("--fro", type=int, default=1)
     parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
@@ -206,6 +269,8 @@ def main():
     parser.add_argument("--mapp", default=str(Path(tempfile.gettempdir()) / "hallonkriget-slump"))
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
+    if opts.lage == "sidor":
+        return tour(opts)
     rng = random.Random(opts.fro)
     room = Path(opts.mapp) / f"{opts.lage}{opts.fro}"
     done = turn = bad = quits = 0
@@ -237,10 +302,8 @@ def main():
                     break
                 if game.errors()[0]:
                     break
-                # I en repris väntar rådgivaren utanför trädet tills gården stängs. En panel som ritas om lyfter ut det gamla och
-                # frigör det när bildrutan är slut, så bara det som finns kvar när man frågar igen är glömt.
-                if orphans(game) > 1 and (left := orphans(game)) > 1:
-                    trouble = f"{left} noder ligger kvar i minnet utan att vara med i trädet. Node.PrintOrphanNodes() säger vilka"
+                if left := orphans(game):
+                    trouble = forgotten(left)
                     break
         except Stuck as e:
             trouble = str(e)
