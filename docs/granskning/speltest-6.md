@@ -86,7 +86,7 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen, 
 
 ## Match 5: Slätten, Storgården, lätt, snabbstart, frö 707: Höskrindan och Cykelkåren (avbruten 29 min)
 
-- Höskrindan är ute omkring 14 utan ett enda skott: "Slut på skott. Saknas i logen: kårt." Jag byggde en bärplockarstuga vid snåret och valde kårt. Den svarade "Inget kvar i närheten". Kårten växer på plommonträd, och det stod ingenstans. Nu står det "Behöver plommonträd inom 10 rutor", och detsamma för skrotboden som jag också ställde fel.
+- Höskrindan är ute omkring 14 utan ett enda skott: "Slut på skott. Saknas i logen: kart." Jag byggde en bärplockarstuga vid snåret och valde kart. Den svarade "Inget kvar i närheten". Karten växer på plommonträd, och det stod ingenstans. Nu står det "Behöver plommonträd inom 10 rutor", och detsamma för skrotboden som jag också ställde fel.
 - Den första cyklisten är ute omkring 16. De plingar när de kör.
 - 21:15 fjorton räfsor, skrindan, tre cyklister och kaffepigan står i snåret. Klockan går inte utan sylt: "Köket är underrättat."
 - 28:50 anfaller jag grannens gård. Cyklisterna hoppar av, ställer cyklarna i gräset och slåss till fots, och cyklarna ligger kvar när de går hem (`s6-skrindan_och_cyklarna.jpg`). Skrindan kommer fram sist, när de första redan går hem. Fjorton av arton gick hem. Skrindan och cyklisterna var på 40 procents humör när vi gick, för de hade stått i snåret i sju minuter utan mat. Raden i arméfliken var gul, och jag såg den. Jag tänkte bara inte på vad den betydde.

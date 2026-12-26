@@ -7,10 +7,10 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 Den första versionen att dela ut. Hela spelet finns, men få har spelat det än: säg gärna till om det som är konstigt.
 
 - **Kampanjen Grannfejden 1958**, tio uppdrag på Torpet från midsommar till skördefest. Börja här. De första uppdragen lär ut hur gården fungerar. Mellan dem går berättelsen vidare i bilder, i Sixtens dagbok, i brev från Norrköping och i Tre Socknars Allehanda, som skriver om hur det gick. Allt går att klicka förbi, och att läsa om från kartbordet.
-- **Match mot datorn** på fem kartor, som Torpet eller Storgården, i tre svårighetsgrader. En vanlig match tar en dryg timme. Med snabbstart står gården redan färdig, och då tar den ungefär fyrtio minuter. Datorn ser när du rustar och gör detsamma, så en handfull räfsor räcker sällan. Den som är ny och gör som rådgivaren säger har en god chans på normal.
+- **Match mot datorn** på fem kartor, som Torpet eller Storgården, i tre svårighetsgrader. En vanlig match tar ungefär en timme. Med snabbstart står gården redan färdig, och då tar den ungefär fyrtio minuter. Datorn ser när du rustar och gör detsamma, så en handfull räfsor räcker sällan. Den som är ny och gör som rådgivaren säger har en god chans på normal.
 - **Två sätt att vinna:** ta grannens förråd, eller koka tio burkar sylt och håll hallonsnåret mitt emellan gårdarna i tio minuter. Klockan börjar gå när du har kokat din första burk. Det andra går att stänga av när du väljer match.
 - **Gårdarna börjar olika.** Torpet har höns och eget rosteri, Storgården ko och mjölkpall.
-- **Kullar.** Landskapet är kuperat: stigar, åkrar och gärdsgårdar går över kullarna, tjärnen ligger i sin sänka och berg i dagen stänger vägen. Ett hus vill stå plant, så på ojämn mark lägger hantlangarna grunden först, och där det är för brant går det inte att bygga. Marken ligger kvar som den låg, och huset står på en stenfot som är hög där backen faller undan. Vedtravar, hagar och tvättlinor står på backen där de står.
+- **Kullar.** Landskapet är kuperat: stigar, åkrar och gärdsgårdar går över kullarna, tjärnen ligger i sin sänka och berg i dagen stänger vägen. Ett hus vill stå plant, så på ojämn mark lägger hantlangarna grunden först, och där det är för brant går det inte att bygga. Huset står på en stenfot som är hög där backen faller undan.
 - **Dygnet syns.** Morgonen kommer med dis över ängarna, skuggorna vrider sig och blir långa på kvällen, och när det skymmer tänds fönstren och lyktorna. Sommarnatten är blå och ljus, så att det går att spela också då. Ibland kommer en skur. Den som hellre har samma dagsljus hela tiden väljer det under Inställningar.
 - **Vädret har sina stunder.** I den hårdaste skuren kan det åska: landskapet ljusnar till, och mullret kommer senare ju längre bort det är. När regnet drar bort droppar det från taken, marken är mörk och blank och torkar sakta, pölarna på stigarna krymper, och ibland står det en regnbåge.
 - **Natten är inte tom.** Nattfjärilar kretsar kring lyktorna, fönstren fladdrar som fotogenlampor, och ett efter ett skruvas de ner när folk går och lägger sig.
@@ -51,10 +51,10 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Spela tillsammans** över nätet, två till fyra gårdar, var för sig eller i lag. Värden skickar en rad i chatten och de andra klistrar in den. Spelet försöker öppna vägen genom routern själv. Tappar någon kontakten väntar matchen, och den som kommer tillbaka får sin gård åter. Alla ska ha samma version av spelet.
 - **Repriser:** varje match går att titta på efteråt, med vems ögon man vill.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.
-- **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först.
+- **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först. Förbanden som båda gårdarna har visas med båda gårdarnas utseende. Det som bara den ena har står för sig, eller är märkt.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.
 - **Snåren och säden viker undan** för den som går där: hallonrevorna böjs åt sidorna och säden läggs i en fåra som sakta reser sig igen. Träden framför en dörr, och framför det hus du har valt, blir bara tusch, så att du ser vad som står där.
-- **Folket har namn.** Klicka på en person för att se vem det är, vad hen gör och hur hen mår, och låt kameran följa med.
+- **Folket har namn.** Klicka på en person för att se namn, syssla och humör, och låt kameran följa med.
 - **På bygget** har var och en sin plats, och ingen står i vägen för hammaren. Den som väntar på virke lutar sig mot spaden bredvid tomten.
 - **Den som väntar** har något för sig: två som står intill varandra pratar, någon rättar till mössan, och soldaten lutar sig mot räfsan.
 - **En del händer bara ibland.** Den som väntar, klickar och tittar efter får se. Var det är står inte här.
