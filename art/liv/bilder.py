@@ -257,6 +257,87 @@ def stallykta(c: Duk):
 
 
 # ---------------------------------------------------------------------------
+# Arbetet vid husen (game/View/WorkPlaces.cs)
+
+
+@bild("lada", antal=2)
+def lada(c: Duk, i: int):
+    """Lådan pysslingen står på där redskapet är gjort för en större: 8 och 16 hög. Origo är mitt under den, på marken."""
+    h, b = (8, 16)[i], (12.5, 11.5)[i]
+    c.glaze(oval(1.5, 0.5, b + 3, 3.6), "skugga", opacity=0.42, blur=1.6)
+    c.form([(-b, -h, 1), (b - 1, -h - 0.4, 1), (b + 2.4, -h - 4, 1), (-b + 3, -h - 3.8, 1)], "#e6c791", 0.9, skugga=0)
+    c.form([(b - 1, -h - 0.4, 1), (b + 2.4, -h - 4, 1), (b + 2.4, -3.6, 1), (b - 1, 0, 1)], MORKT, 0.8, skugga=0.1)
+    c.form([(-b, -h, 1), (b - 1, -h - 0.4, 1), (b - 1, 0, 1), (-b, 0.4, 1)], NYTT2, 0.95, skugga=0.12)
+    for k in range(1, 2 + i):
+        y = -h * k / (2 + i)
+        c.strek([(-b + 0.6, y), (b - 1.6, y - 0.2)], 0.7, opacity=0.75)
+    for x in (-b + 2.4, b - 3.4):
+        c.strek([(x, -h + 0.8), (x, -0.4)], 0.6, opacity=0.5)
+
+
+@bild("mjolkpall")
+def mjolkpall(c: Duk):
+    """Trebent pall, 10 hög. Den som mjölkar sitter på den."""
+    c.glaze(oval(1, 0.6, 9, 2.8), "skugga", opacity=0.4, blur=1.4)
+    for x, z in ((-1, -1.6), (-6, 0), (5.4, 0)):
+        c.band([(x * 0.6, -8), (x, z)], 2.0, MORKT, 0.6)
+    c.form(oval(0, -9, 8, 2.8), NYTT, 0.9, skugga=0.12)
+
+
+@bild("mjolkhink")
+def mjolkhink(c: Duk):
+    """Spannen under kon, 11 hög, med mjölk i."""
+    c.glaze(oval(1, 0.4, 8, 2.4), "skugga", opacity=0.4, blur=1.4)
+    c.form([(-6.4, -10.5), (6.4, -10.5), (4.8, 0, 1), (-4.8, 0, 1)], "#b7bdbf", 0.9, skugga=0.2)
+    c.form(oval(0, -10.6, 6.4, 2.2), "#f6f2e6", 0.8, skugga=0)
+    c.strek([(-6, -10.6), (-7.6, -6.4), (-4, -4.8)], 0.7)
+
+
+@bild("klabb", antal=3)
+def klabb(c: Duk, i: int):
+    """Vedklabben på huggkubben, 12 hög, och de två halvorna. Origo är mitt under den."""
+    if i == 0:
+        c.form([(-5, -11.5), (5, -11.5), (5.2, 0), (0, 1.4), (-5.2, 0)], "#8a6f58", 0.95, skugga=0.2)
+        c.form(oval(0, -11.6, 5, 2.4), "#ecd09b", 0.85, skugga=0)
+        c.strek([(-1.8, -11.6), (0.4, -12.4), (2, -11.4), (0, -10.8)], 0.45, opacity=0.6)
+        c.strek([(-2.4, -8.5), (-2.1, -2)], 0.5, opacity=0.5)
+        return
+    k = -1 if i == 1 else 1
+    c.form([(0, -11.8, 1), (4.8 * k, -11.4), (5 * k, 0), (0, 1, 1)], "#8a6f58", 0.9, skugga=0.1)
+    c.form([(0, -11.8, 1), (2.6 * k, -11.7), (2.4 * k, 0.6), (0, 1, 1)], "#ecd09b", 0.7, skugga=0)
+
+
+@bild("glodjarn")
+def glodjarn(c: Duk):
+    """Järnet i tången, från städet och åt höger mot smeden. Origo är där släggan tar."""
+    c.glaze(oval(0, -1, 12, 5), "#ff8a3a", opacity=0.55, blur=3)
+    c.band([(6, -1.6), (19, -3.4)], 1.7, "#4a4a4c", 0.6)
+    c.band([(6, 0.2), (19, -0.6)], 1.7, "#5a5a5c", 0.6)
+    c.form([(-8, -2.6), (8, -2.8), (8.6, 0.4), (-8, 0.6)], "#ff7a2c", 0.8, skugga=0)
+    c.form([(-7, -2.2), (4, -2.4), (4, -0.8), (-7, -0.8)], "#ffd05c", 0, skugga=0)
+
+
+@bild("farsax")
+def farsax(c: Duk):
+    """Ullsaxen i handen, i dockans mått: greppet i origo och bladen uppåt."""
+    c.band([(-3, 7), (-4.6, -2), (-3.6, -10)], 2.4, "#6b7072", 0.7)
+    c.band([(3, 7), (4.6, -2), (3.6, -10)], 2.4, "#8b9194", 0.7)
+    c.strek([(-3, 7), (0, 10.6), (3, 7)], 2.0, "#6b7072")
+    c.form([(-4.6, -9, 1), (-1.4, -9.6, 1), (1.4, -31, 1)], "#c3cbce", 0.8, skugga=0.1)
+    c.form([(4.6, -9, 1), (1.4, -9.6, 1), (-1.4, -31, 1)], "#dde3e4", 0.8, skugga=0)
+
+
+@bild("ulltuss", antal=2)
+def ulltuss(c: Duk, i: int):
+    """En tuss ull som har ramlat i gräset."""
+    r = c.rng
+    s = (4.6, 3.4)[i]
+    c.form([(s * 1.3 * math.cos(t) * r.uniform(0.85, 1.12), s * 0.75 * math.sin(t) * r.uniform(0.85, 1.12) - s * 0.5) for t in [q * TAU / 9 for q in range(9)]],
+           "#f3eee1", 0.7, skugga=0.12)
+    c.strek([(-s * 0.5, -s * 0.6), (0, -s * 0.9), (s * 0.5, -s * 0.5)], 0.45, opacity=0.5)
+
+
+# ---------------------------------------------------------------------------
 
 
 def _rendera():

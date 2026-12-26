@@ -60,6 +60,20 @@ public static class LifeArt
         return group[Mathf.PosMod(i, group.Length)];
     }
 
+    private static DollSheet? _held;
+
+    /// <summary>En av bilderna att hålla i handen, ritad i dockans mått med greppet i origo. Null när den inte finns.</summary>
+    public static DollPart? Held(string name)
+    {
+        Load();
+        if (!Sprites.TryGetValue(name, out var s)) return null;
+        if (_held is null) (_held = new DollSheet("res://art/liv/liv@2x.png")).Load();
+        if (!Hands.TryGetValue(name, out var part)) Hands[name] = part = new DollPart(_held, s.Region, s.Target);
+        return part;
+    }
+
+    private static readonly Dictionary<string, DollPart> Hands = new();
+
     public static void Draw(CanvasItem on, EffectSprite s, Color color) => on.DrawTextureRectRegion(Texture, s.Target, s.Region, color);
 
     /// <summary>Bilden som en egen nod, med origo i fästet.</summary>

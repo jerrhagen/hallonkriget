@@ -172,10 +172,35 @@ public partial class HousePart : Node2D
 
     private float _whirl;
 
+    private float? _hand;
+    private bool _fed;
+
+    /// <summary>
+    /// Någon håller i delen, och den går så många varv som handen har gått (Workman). power är hur fast greppet är, 0 till 1. Null: den är
+    /// släppt och stannar mjukt.
+    /// </summary>
+    public void InHand(float? rounds, float power)
+    {
+        _hand = rounds;
+        if (rounds is not null) _power = power;
+    }
+
+    /// <summary>Det som matas in i sågen: så många pixlar fram, och lika mycket av andra änden är borta.</summary>
+    public void Feed(float pixels)
+    {
+        _fed = true;
+        Position = _home + new Vector2(pixels, 0);
+        ((Sprite2D)_picture).RegionRect = _spec.Region with { Size = new Vector2(Mathf.Max(2, _spec.Region.Size.X - pixels * 2), _spec.Region.Size.Y) };
+        TellPlace();
+    }
+
+    /// <summary>En punkt på delen, i husets mått där delen är stilla, dit den har flyttat sig nu. Räknat från nodens förälder.</summary>
+    public Vector2 Carried(Vector2 at) => Transform * (at - _spec.Pivot);
+
     /// <summary>on: det som delen hör till är i gång. clock är husets egen klocka, så att vippan och hinken går i takt. open är hur öppen dörren är.</summary>
     public void Advance(float seconds, float clock, bool on, float open, float wind)
     {
-        if (_spec.IsSoft) return;
+        if (_spec.IsSoft || _fed) return;
         if (_behind is null)
         {
             Move(seconds, clock, on, open, wind);
@@ -188,11 +213,14 @@ public partial class HousePart : Node2D
 
     private void Move(float seconds, float clock, bool on, float open, float wind)
     {
-        _power = Mathf.MoveToward(_power, on ? 1 : 0, seconds * 0.8f);
-        float beat = clock / Mathf.Max(0.05f, _spec.Pace), wave = Mathf.Sin(beat * Mathf.Tau);
+        if (_hand is null) _power = Mathf.MoveToward(_power, on ? 1 : 0, seconds * 0.8f);
+        float beat = _hand ?? clock / Mathf.Max(0.05f, _spec.Pace), wave = Mathf.Sin(beat * Mathf.Tau);
         float half = 0.5f - 0.5f * Mathf.Cos(beat * Mathf.Tau);          // 0 till 1 och tillbaka
         switch (_spec.Motion)
         {
+            case "snurr" or "vev" when _hand is { } rounds:
+                Rotation = _angle = rounds * Mathf.Tau;
+                break;
             case "snurr" or "vev":
                 if (_power <= 0) return;
                 Rotation = _angle = Mathf.PosMod(_angle + seconds * _power * Mathf.Tau / _spec.Pace, Mathf.Tau);
@@ -209,6 +237,7 @@ public partial class HousePart : Node2D
                 break;
             case "folj":
                 Position = _home + _spec.Shift * half * _power;
+                Rotation = Mathf.DegToRad(_spec.Degrees) * half * _power;
                 break;
             case "skjut":
                 // Sakta fram och fort tillbaka
