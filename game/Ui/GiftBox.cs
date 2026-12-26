@@ -101,8 +101,14 @@ public partial class GiftBox : PanelContainer
                 Refresh();
             }
             cell.OnPress(() => Send(Input.IsKeyPressed(Key.Shift) ? GameState.ParcelMax : Few));
-            _hud.Card.Explain(cell, c => c.Title(_hud.Data.Goods[good].Name)
-                .Do($"Skicka {Few}", () => Send(Few), Stored(good) > 0).Do($"Skicka {GameState.ParcelMax}", () => Send(GameState.ParcelMax), Stored(good) > Few));
+            _hud.Card.Explain(cell, c =>
+            {
+                c.Title(_hud.Data.Goods[good].Name);
+                // Knappen säger det som åker, också när det inte finns så många.
+                int most = Mathf.Min(Stored(good), GameState.ParcelMax);
+                c.Do($"Skicka {(most > 0 ? Mathf.Min(most, Few) : Few)}", () => Send(Few), most > 0);
+                if (most > Few) c.Do($"Skicka {most}", () => Send(GameState.ParcelMax));
+            });
             grid.AddChild(cell);
             _cells[good] = cell;
         }
