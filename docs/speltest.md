@@ -481,6 +481,8 @@ Jag ser bilder och läser listan över det som spelades (`--ljudlista`). **Jag h
 
 ## Det som kräver en regeländring
 
+Allt det här är ändrat i regelversion 29. Vad det blev och vad mätningarna gav står i `docs/beslut.md`, Fem fel ur sjätte speltestet.
+
 | Vad jag såg | Var |
 |---|---|
 | Hantlangaren tar det bygge som ligger närmast, inte det äldsta. Första skogshuggarkojan stod med alla brädor framme i över tre minuter medan vedboden och kafferepet byggdes, och hela gården väntade på timmer | `FindLaborerJob`. Skogstjärnen, frö 19580714 (Storgården) och frö 611 (Torpet), omkring 4:50 i båda |

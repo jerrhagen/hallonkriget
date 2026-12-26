@@ -2,6 +2,78 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Fem fel ur sjätte speltestet (F7), regelversion 29
+
+Sjätte speltestet lämnade fyra saker som krävde en regeländring, och en skillnad mellan lägren. Alla fem är ändrade. `main` med regelversion 28 är "förut" i tabellerna.
+
+### Hantlangarna och bygget som väntar
+
+Hantlangaren tog det bygge som låg närmast. Nu räknas väntan som närhet: för varje tjugonde sekund som bygget har stått med allt virke framme är det en ruta närmare (`WaitPerTile` i `sim/People/GameState.People.cs`). Murar räknas inte.
+
+Den låtsade nybörjarens första 25 minuter, alla fyra kartorna och båda lägren:
+
+| | Förut | Nu |
+| --- | --- | --- |
+| Fjärde huset klart, minut | 5,75 | 5,35 |
+| Åttonde huset | 10,0 | 8,65 |
+| Tolfte huset | 15,8 | 14,3 |
+| Väntan med allt virke framme, sekunder i snitt | 100 | 92 |
+| Längsta väntan, sekunder | 365 | 264 |
+| Så stor del av tiden hantlangarna går | 22 % | 19 % |
+| Logen klar, minut | 20,9 | 19,9 |
+| Kafferepet klart, minut | 5,5 | 6,55 |
+
+- **De springer inte kors och tvärs**, de går mindre. Åtta takter provades. Räknas en ruta per sekund, alltså i praktiken äldst först, går de lika mycket som förut och väntan blir längre i snitt (110 sekunder). Från femtio sekunder och uppåt händer nästan ingenting i början. Mellan tio och trettio är det jämnt, och tjugo är mitt i.
+- **Kafferepet blir klart en minut senare**, för det ligger nära och fick förut gå före skogshuggarkojan. Ingen hinner bli hungrig till dess.
+
+### Ett anfall släpper den som flyr
+
+En grupp med order att anfalla följde den som flydde hela vägen hem. Nu släpper den när hela den anfallna gruppen är mer än åtta rutor längre bort än när ordern gavs (`chase_radius` i `data/units.json`), och ställer sig där fienden stod. Den som står kvar och slåss, den som kommer emot och ett hus anfalls som förut.
+
+Den låtsade nybörjaren på normal som anfaller grannen i hallonsnåret i stället för att gå dit, 200 matcher per ruta, andel vunna:
+
+| | Går dit | Anfall, 4 rutor | 8 rutor | 12 rutor | 16 rutor | Släpper aldrig (förut) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Skogstjärnen | 34,5 | 25,5 | 27 | 23 | 13 | 8,5 |
+| Grannarna | 68 | 55 | 54,5 | 53,5 | 54,5 | 19,5 |
+
+- **Åtta**, för att det är bäst på Skogstjärnen, inte sämre på Grannarna, och samma mått som för en grupp som står på sin plats.
+- **Högerklicket i snåret är fortfarande en marsch** (`sim/Advice/ThicketOrders.cs`): det är bättre också med den nya regeln.
+- **Anfallet följer inte med ledaren till kaffebordet.** Det siktar på någon i gruppen som är i tjänst.
+
+### Köket och mjölet
+
+Det minsta ingreppet: köket får mjölet sist tills någon har valt vad det ska laga (`last_until_chosen` i `data/buildings.json`). Bagaren får sitt först, och det som blir över går till köket. Att inte bära dit något alls hade gjort huset stumt för den som väntar på pannkakor utan att ha valt. Datorn väljer alltid själv och märker knappt av det.
+
+### Grannen på lätt går till snåret
+
+En lätt dator anfaller aldrig först, och ställde sig därför inte i snåret heller. Nu gör den det tio minuter efter sin tionde burk, med tre man (`guard_wait_minutes` i `data/ai/dator.json`). Mot någon som inte gör något, 32 matcher per karta:
+
+| Lätt | Förut | Nu |
+| --- | --- | --- |
+| Snabbstart: först i snåret, minut | omkring 76, och aldrig i 12 av 16 på Grannarna | 32 till 34, alltid |
+| Vanlig start: först i snåret, minut | | 56 till 57, aldrig i högst 3 av 32 |
+
+Normal och svår står där redan före den tionde burken.
+
+### Varför Storgården var svårare
+
+Det var två olika fel, och inget av dem satt i kartan eller i lägrens tal.
+
+**Nybörjaren: Major bad aldrig om kaffe.** Rådet "Byt nu till kaffe mot ved" räknades som följt så snart gården hade fått en kopp kaffe, och den kom med mejeribilen. Torpet har ingen mejeribil, så där sades rådet. Den som följde Major hade verktyg i mängd och inget kaffe vid minut 32, så rekryterna blev inte utlärda. Nu är rådet följt när handlaren är ställd på kaffe. Startplatsen och vägen till snåret spelade mindre roll: Storgården i öster var sämst, men blev lika bra som i väster när kaffet fanns.
+
+**Datorn: köket gjorde pannkakor medan hallonen låg.** När både pannkakor och sylt är slut avgör ordningen i planen, och där stod pannkakorna först. Torpet har ingen mjölk till dem och kokade därför sylt ändå. Nu står sylten först.
+
+NYTABELL
+
+### Slutmätningen
+
+SLUTTABELL
+
+### Det som inte nådde målet
+
+RESTEN
+
 ## 2026-12-25: Sjätte speltestet: råd, order och stigar
 
 Speltestet står i `docs/speltest.md` (sjätte omgången) och dagboken i `docs/granskning/speltest-6.md`. Bara råd, text, vy och gränssnitt är ändrat: reglerna är orörda, och `prestanda summor` ger samma summor.
@@ -13,7 +85,7 @@ Speltestet står i `docs/speltest.md` (sjätte omgången) och dagboken i `docs/g
 | Skogstjärnen | 32 % | 6,5 % | 20,5 % |
 | Grannarna | 47,5 % | 13,5 % | 32,5 % |
 
-  Den som vill jaga använder knappen Anfall. Utanför snåret är högerklicket som förut.
+  Den som vill jaga använder knappen Anfall. Utanför snåret är högerklicket som förut. (Sedan regelversion 29 släpper anfallet den som flyr, se ovan.)
 - **Rådgivaren ber om en kaffepyssling till när man är fler än tio** (`under_vapen` i `data/radgivare.json`). En räcker till tio, och det fick man veta när rasten redan var slut. Samma nybörjare:
 
 | Normal | Förut | Med rådet |
@@ -171,7 +243,7 @@ Minuten är vald efter nybörjaren. Med en vakt på 200 procent och 150 matcher 
 
 ### En grupp stannar där den ställts
 
-- Utan order att anfalla släpper gruppen en fiende som är mer än åtta rutor från platsen (`hold_radius` i `data/units.json`) och går tillbaka. Den som har fått ett anfall jagar som förut.
+- Utan order att anfalla släpper gruppen en fiende som är mer än åtta rutor från platsen (`hold_radius` i `data/units.json`) och går tillbaka. Den som har fått ett anfall jagar som förut (ändrat i regelversion 29).
 - Vid snåret går högst hälften och äter åt gången. Hur långt man går till ett kafferep är oförändrat, trettio rutor: kortare gjorde att vakten svalt på de kartor där bordet står långt bort.
 
 ### Småreglerna
