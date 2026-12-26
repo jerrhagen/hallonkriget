@@ -11,6 +11,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | | På plattan | Var |
 | --- | --- | --- |
 | Kartans bilder | Halva upplösningen. Fulla går att välja under Inställningar, Kartans bilder | `View/LightPictures.cs` |
+| Träden i vinden | Enkelt från början: trädet gungar i ett stycke. Löv för löv går att välja under Inställningar, och är valt från början på en dator och en telefon | `Shaders/trad.gdshaderinc`, `Ui/Settings.cs` |
 | Markens mönster | Nio lager i en bild i stället för nio bilder: en skuggare får bara läsa sexton | `View/GroundPatterns.cs`, `STAPEL` i `mark.gdshader` |
 | Gränssnittet | Storleken Stor från början | `Ui/Settings.cs` |
 | Fingrar | Egna grepp på kartan. I gränssnittet blir de en mus | `Scenes/Fingers.cs`, `Ui/MapTools.Fingers.cs` |

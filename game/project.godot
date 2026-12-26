@@ -65,6 +65,10 @@ vind_fas={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+vind_by={
+"type": "vec4",
+"value": Vector4(-0.4, 1, 0, 0)
+}
 dag_mark={
 "type": "vec4",
 "value": Vector4(1, 1, 1, 0)
