@@ -31,6 +31,9 @@ public sealed class HouseStand
     /// <summary>Så hög är en trappsten, i världspixlar. Ligger marken olika högt längs öppningen i ett skjul är det högst två sådana upp till golvet.</summary>
     private const float Stair = 11;
 
+    /// <summary>Så långt fram ligger varje sten från den ovanför, och så mycket bredare är den åt vardera hållet.</summary>
+    private const float Tread = 11, Wider = 5;
+
     /// <summary>Lägre fot än så här syns inte: husets egen bild har redan en låg stenfot.</summary>
     private const float Least = 1.5f;
 
@@ -112,6 +115,39 @@ public sealed class HouseStand
         return Mathf.Abs(to.X - from.X) < 6 ? (Ground(from) + Ground(to)) / 2 : Ground(from.Lerp(to, Mathf.Clamp((at.X - from.X) / (to.X - from.X), 0, 1)));
     }
 
+    /// <summary>Där farstutrapporna ligger på marken, för dem som inte ska stå på dem.</summary>
+    public IEnumerable<Rect2> StairRoom()
+    {
+        for (int i = 0; i < _houses.Length; i++)
+        {
+            if (_houses[i].Step is not { } step || Stones(step.At, _level[i]) is not (> 0 and var n)) continue;
+            float half = step.Half + Wider * n;
+            yield return new Rect2(step.At.X - half, step.At.Y, half * 2, Tread * n);
+        }
+    }
+
+    /// <summary>Så högt över marken är stenen som ligger där, eller noll bredvid trappan.</summary>
+    public float OnStairs(Vector2 at)
+    {
+        for (int i = 0; i < _houses.Length; i++)
+        {
+            if (_houses[i].Step is not { } step || Stones(step.At, _level[i]) is not (> 0 and var n)) continue;
+            int nr = Mathf.CeilToInt((at.Y - step.At.Y) / Tread);
+            if (nr < 1 || nr > n || Mathf.Abs(at.X - step.At.X) > step.Half + Wider * nr) continue;
+            var (foot, tall) = Step(step.At, _level[i], nr, n);
+            return Mathf.Max(0, at.Y - Ground(at) - (foot - tall + 6));
+        }
+        return 0;
+    }
+
+    /// <summary>Var sten nummer nr har sin framkant i bild, och hur hög den är med ytan ovanpå.</summary>
+    private (float Foot, float Tall) Step(Vector2 at, float level, int nr, int n)
+    {
+        var last = at + new Vector2(0, Tread * n);
+        float from = at.Y - level, to = last.Y - Ground(last);
+        return (Mathf.Lerp(from, to, nr / (float)n), Mathf.Clamp((to - from) / n + 8, 14, Stone.Rows[_art.IsBigFarm ? "trappa_storgarden" : "trappa_torpet"].Size.Y));
+    }
+
     /// <summary>Punkter runt ett hus fot, tätt nog för att ingen knöl ska gömma sig emellan, och hörnet bakom som inte syns.</summary>
     private static IEnumerable<(Vector2 At, bool Side)> Around(HouseBit b)
     {
@@ -181,7 +217,8 @@ public sealed class HouseStand
         for (int i = 0; i <= n; i++)
         {
             float x = place.Position.X + place.Size.X * i / n, up = Up(b, new Vector2(x, 0));
-            foreach (float y in new[] { place.Position.Y, place.End.Y }) Corner(net, look, b, new Vector2(x, y), up, b.Sheet.Position, size);
+            Corner(net, look, b, new Vector2(x, place.Position.Y), b.Climbs ? Level(0, x) : up, b.Sheet.Position, size);
+            Corner(net, look, b, new Vector2(x, place.End.Y), up, b.Sheet.Position, size);
             if (i > 0) net.Join();
         }
     }
@@ -330,22 +367,24 @@ public sealed class HouseStand
         }
     }
 
+    /// <summary>Så många stenar trappan har. Ingen alls där dörren sitter nästan i höjd med marken.</summary>
+    private int Stones(Vector2 at, float level) => level - Ground(at) is var high and >= 5 ? Mathf.Max(1, Mathf.CeilToInt((high - 1) / Stair)) : 0;
+
     /// <summary>
     /// Farstutrappan: så många stenar som behövs nedanför dörren eller husets egen trappa, när den sitter högre än marken. Bilden har en hög sten: mitten
     /// av framsidan tas bort för en lägre, och mitten i sidled dras ut för en bred port.
     /// </summary>
     private void Steps(Net net, Vector2 at, float half, float level)
     {
-        const float tread = 11, end = 14, bottom = 6;
-        float high = level - Ground(at);
-        if (high < 5) return;
-        int n = Mathf.Max(1, Mathf.CeilToInt((high - 1) / Stair));
+        const float end = 14, bottom = 6;
+        int n = Stones(at, level);
+        if (n == 0) return;
         var row = Stone.Rows[_art.IsBigFarm ? "trappa_storgarden" : "trappa_torpet"];
-        var last = at + new Vector2(0, tread * n);
-        float from = at.Y - level, to = last.Y - Ground(last);
+        float from = at.Y - level;
         for (int i = 1; i <= n; i++)
         {
-            float wide = half + 5 * i, foot = Mathf.Lerp(from, to, i / (float)n), tall = Mathf.Clamp((to - from) / n + 8, 14, row.Size.Y);
+            float wide = half + Wider * i;
+            var (foot, tall) = Step(at, level, i, n);
             var across = new[] { (-wide, 0), (end - wide, end), (wide - end, row.Size.X - end), (wide, row.Size.X) };
             var down = new[] { (foot - tall, 0), (foot - bottom, tall - bottom), (foot - bottom, row.Size.Y - bottom), (foot, row.Size.Y) };
             for (int x = 1; x < across.Length; x++)

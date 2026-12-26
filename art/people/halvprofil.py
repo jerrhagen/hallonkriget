@@ -254,7 +254,7 @@ def ur_sidan(rita, m: Matt, hall: str, gar: bool, lock: bool = False, ekipage: b
             _lem(p, f"arm{sida}_u", b, h, m.arm[1] + m.hand * 0.55)
             if sida == "F":
                 x, y = bild(vy, *skaft, AXEL)
-                bredd = min(1.0, max(0.42, math.hypot(q.v["verktyg"][3], 0)))
+                bredd = math.copysign(min(1.0, max(0.42, abs(q.v["verktyg"][3]))), q.v["verktyg"][3])
                 _satt(p, verktyg, *h, math.degrees(math.atan2(x, -y)), 0.92 * bredd, max(0.16, min(1, math.hypot(x, y) + 0.04)))
             else:
                 _satt(p, verktyg, *h, C * q.global_vridning(verktyg))

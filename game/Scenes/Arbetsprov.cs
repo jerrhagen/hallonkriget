@@ -24,7 +24,8 @@ namespace Hallonkriget.Game;
 /// --lage=arbete, vantar (inga råvaror), tomt (ingen som arbetar) eller taget. --mark=sidled|framat|bakat ställer dem i en backe.
 /// --zoom=2.2 och --timme=22 som i spelet. --utseenden tar också varianterna. --sekunder=12 --vy=0.3,0.2 filmar i stället för att ta bilder:
 /// kameran står på det första huset, flyttad så många rutor, och nästa hus kommer efter lika lång tid. Med --headless --ljudlista står
-/// det i loggen vad som hörs vid vart och ett.
+/// det i loggen vad som hörs vid vart och ett. --hagar=300 ritar ingenting utan låter så många sekunder gå och räknar djur som är på fel
+/// sida om gärdsgården eller står på något.
 /// Tillståndet ändras med reflektion, så matchen är inget värd efteråt.
 /// </summary>
 public partial class Arbetsprov : Node2D
@@ -39,7 +40,8 @@ public partial class Arbetsprov : Node2D
     private Camera2D _camera = null!;
     private string _to = "", _state = "arbete";
     private int _next = -1, _wait, _taken, _pictures, _every, _recipe;
-    private double _seconds, _left;
+    private double _seconds, _left, _pens;
+    private readonly Dictionary<int, (int Seen, int Out, float Far, int On)> _astray = new();
     private Vector2 _aside;
     private float _zoom;
 
@@ -58,6 +60,7 @@ public partial class Arbetsprov : Node2D
         if (args.TryGetValue("plats", out var bench)) Workman.Only = int.Parse(bench);
         (_pictures, _every, _recipe) = (int.Parse(args.GetValueOrDefault("bilder", "10")), int.Parse(args.GetValueOrDefault("var", "6")), int.Parse(args.GetValueOrDefault("recept", "0")));
         _seconds = Number(args.GetValueOrDefault("sekunder", "0"));
+        _pens = Number(args.GetValueOrDefault("hagar", "0"));
         // Utan skärm är fönstret 64 punkter, och då är allt utom bild och tyst
         if (_seconds > 0 && DisplayServer.GetName() == "headless") GetWindow().Size = new Vector2I(1280, 720);
         var aside = args.GetValueOrDefault("vy", "0,0").Split(',').Select(Number).ToArray();
@@ -112,16 +115,19 @@ public partial class Arbetsprov : Node2D
         Set(b, nameof(Building.CycleTicksLeft), works ? Mathf.Max(20, (int)(b.Def.Recipes[recipe].Ticks * (1 - done))) : 0);
     }
 
-    /// <summary>Lagom med varor in, och högst ett par omgångar som ligger färdiga.</summary>
+    /// <summary>Varor in till nästa omgång, och högst ett par omgångar som ligger färdiga.</summary>
     private void Stock(Building b)
     {
         var input = (int[])typeof(Building).GetField("_input", Any)!.GetValue(b)!;
         var output = (int[])typeof(Building).GetField("_output", Any)!.GetValue(b)!;
         for (int g = 0; g < input.Length && !b.Def.IsStorage; g++)
         {
-            bool used = _state is "arbete" or "tomt" && (b.Def.Table > 0 || b.Def.Recipes.Length > 0 && b.Def.Recipes[Mathf.Min(_recipe, b.Def.Recipes.Length - 1)].In.Any(a => a.Good == g));
+            var recipe = b.Def.Recipes.Length > 0 ? b.Def.Recipes[Mathf.Min(_recipe, b.Def.Recipes.Length - 1)] : null;
+            bool used = _state is "arbete" or "tomt" && (b.Def.Table > 0 || recipe is not null && recipe.In.Any(a => a.Good == g));
+            // Traktorn tar fyra järn: med färre står maskinisten och väntar i stället
+            int enough = Math.Max(2, recipe?.In.Where(a => a.Good == g).Sum(a => a.Count) ?? 0);
             if (!used) input[g] = 0;
-            else while (input[g] < 2 && b.PutInput(g)) { }
+            else while (input[g] < enough && b.PutInput(g)) { }
             if (output[g] > 3) output[g] = 1;
         }
     }
@@ -165,6 +171,11 @@ public partial class Arbetsprov : Node2D
     {
         if (_next >= _houses.Count) return;
         _match.Update(delta);
+        if (_pens > 0)
+        {
+            CountAstray(delta);
+            return;
+        }
         if (_seconds > 0)
         {
             if ((_left -= delta) <= 0) LookAtNext();
@@ -178,6 +189,28 @@ public partial class Arbetsprov : Node2D
         _saving.Add(Task.Run(() => image.SaveJpg(file, 0.95f)));
         _wait = _every;
         if (++_taken >= _pictures) LookAtNext();
+    }
+
+    /// <summary>Husen tar sina steg som om de syntes allihop. Varje djur mäts i varje bildruta, i precis den ställning det har.</summary>
+    private void CountAstray(double delta)
+    {
+        foreach (var b in _houses)
+        {
+            var view = _world.HouseOf(b.Id)!;
+            view.Animate((float)delta, new Rect2(-1e6f, -1e6f, 2e6f, 2e6f));
+            var n = _astray.GetValueOrDefault(b.Id);
+            foreach (var animal in view.Animals)
+            {
+                var (far, on) = animal.Astray;
+                n = (n.Seen + 1, n.Out + (far > 0.5f ? 1 : 0), Mathf.Max(n.Far, far), n.On + (on ? 1 : 0));
+            }
+            _astray[b.Id] = n;
+        }
+        if ((_pens -= delta) > 0) return;
+        foreach (var b in _houses)
+            if (_astray[b.Id] is { Seen: > 0 } n)
+                GD.Print($"{b.Def.Id}: {_world.HouseOf(b.Id)!.Animals.Count} djur, utanför {100f * n.Out / n.Seen:0.0} % (som mest {n.Far:0.0} px), på något {100f * n.On / n.Seen:0.0} %");
+        GetTree().Quit();
     }
 
     private static void Set(object target, string property, object value) => target.GetType().GetProperty(property, Any)!.SetValue(target, value);

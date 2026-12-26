@@ -12,6 +12,7 @@ hamnar på det, och är annars en sak för sig. Vill modulen säga något annat:
 
     with c.bit("mark"): ...                       # en ramp, en fläck, spill på marken
     with c.bit("sak", (x0, y), (x1, y)): ...      # något brett som står från x0 till x1
+    with c.bit("sak", (x0, y), (x1, y), mot=True): ...   # en trappa: foten på marken, överänden vid huset
     with c.hus("kvarn", fot=[(a, b)]): ...        # allt i blocket är ett hus, med väggens fot från a till b
 
 `python3 art/bitprov.py kvarnen` visar bitarna i var sin färg.
@@ -78,6 +79,7 @@ class Bit:
     namn: str = ""
     hus: list = field(default_factory=list)           # husen i biten
     sten: list = field(default_factory=list)          # hus: väggarnas fot, [(a, b, "fram" eller "sida")]
+    mot: bool = False                                 # sak: överkanten följer huset och nederkanten marken, som en trappa upp till en lucka
     steg: list = field(default_factory=list)          # hus: dörrarna och portarna i marknivå, [(framkantens mitt, halva bredden, 1 när det saknas trappsteg)]
     oppen: list = field(default_factory=list)         # hus: hörnen på öppningarna i ett öppet skjul, där framväggen möter marken
     lutar: bool = False                               # hus: står utan grund och följer marken
@@ -269,6 +271,8 @@ def atlas(c) -> tuple[Atlas, list[dict]]:
         if b.slag == SAK:
             m["fot"] = [_uppat(c, p) for p in b.fot]
             m["tid"] = round(b.tid, 3)
+            if b.mot:
+                m["mot"] = 1
         elif b.slag == HUS:
             m["namn"] = b.namn
             m["fot"] = [[*_uppat(c, p), *_uppat(c, q), int(vad == "sida")] for p, q, vad in b.sten]

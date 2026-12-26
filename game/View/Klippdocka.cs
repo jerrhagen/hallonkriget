@@ -210,7 +210,7 @@ public partial class Klippdocka : Node2D
     /// </summary>
     public Vector2 ToolTip(string? tool, float head)
     {
-        if ((string.IsNullOrEmpty(tool) ? OwnTool : DollLibrary.Part(tool)) is not { } part) return Vector2.Zero;
+        if ((string.IsNullOrEmpty(tool) ? OwnTool : DollLibrary.Part(tool!) ?? LifeArt.Held(tool!)) is not { } part) return Vector2.Zero;
         return new Vector2(part.Target.End.X * 0.85f, part.Target.Position.Y + head) * ToolScale(_figure);
     }
 
@@ -259,10 +259,15 @@ public partial class Klippdocka : Node2D
     private float EighthTurn => _figure.IsPerson ? 0.055f : Mathf.Clamp(_figure.ShadowWidth / 840, 0.07f, 0.16f);
 
     /// <summary>Det av de åtta hållen som är närmast riktningen. Hen byter först när det är tydligt närmare ett annat.</summary>
-    private void Head(Vector2 way)
+    public int Toward(Vector2 way)
     {
         float turn = Mathf.Wrap(way.Angle() * 4 / Mathf.Pi - _bound, -4, 4);
-        if (Mathf.Abs(turn) > 0.6f) _bound = Mathf.PosMod(_bound + Mathf.RoundToInt(turn), 8);
+        return Mathf.Abs(turn) > 0.6f ? Mathf.PosMod(_bound + Mathf.RoundToInt(turn), 8) : _bound;
+    }
+
+    private void Head(Vector2 way)
+    {
+        _bound = Toward(way);
         if ((Plain || !OnScreen || _drawnFrame < 0) && _heading != _bound) Show(_bound);
     }
 
@@ -724,7 +729,12 @@ public partial class Klippdocka : Node2D
     private const int Fade = 3;
 
     private static DollBone Mix(in DollBone a, in DollBone b, float t) =>
-        t >= 1 ? b : new DollBone(Mathf.LerpAngle(a.Rotation, b.Rotation, t), a.Offset.Lerp(b.Offset, t), a.Scale.Lerp(b.Scale, t));
+        t >= 1 ? b : new DollBone(Mathf.LerpAngle(a.Rotation, b.Rotation, t), a.Offset.Lerp(b.Offset, t), Turned(a.Scale, b.Scale, t));
+
+    /// <summary>Ett redskap som är vänt åt andra hållet i den ena posen byter sida mitt i övergången. Annars krymper det till ett streck på vägen.</summary>
+    private static Vector2 Turned(Vector2 a, Vector2 b, float t) => a.X * b.X >= 0
+        ? a.Lerp(b, t)
+        : new Vector2(Mathf.Lerp(Mathf.Abs(a.X), Mathf.Abs(b.X), t) * Mathf.Sign(t < 0.5f ? a.X : b.X), Mathf.Lerp(a.Y, b.Y, t));
 
     private void DrawFigure(DollFigure figure, DollMotion motion, int frame, int view, Transform2D root, bool carrying)
     {
@@ -782,6 +792,9 @@ public partial class Klippdocka : Node2D
                     break;
                 // Den som bär har händerna fulla: verktyget och den egna bördan är undanlagda.
                 case "verktyg" or "andra" or "rygg" or "over" when carrying && !(slot.Name == "verktyg" && motion.Tool == "pipa"):
+                    continue;
+                // Den som sitter med koppen i handen och ingenting i den andra har ställt ifrån sig oket med hinkarna
+                case "over" when motion.Other == "":
                     continue;
             }
 

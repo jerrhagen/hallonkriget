@@ -9,7 +9,7 @@ Aron undrade om något ser konstigt eller ologiskt ut när folk arbetar. Det gjo
 - arbetet ute på kartan (`Putsprov`), bygget och rivningen (`Vyprov`), och folk i dörrarna (`tools/husark.py`)
 - i en vanlig match på det avstånd man spelar
 
-Ljuden är kontrollerade hus för hus mot en lista över vad som spelas och när, och på nivå och spektrum. **Ingen har lyssnat på dem.** Det får Aron göra i filmerna. I tre av klippen är ljudet jämfört med bilden: slaget hörs i samma bildruta som smedens hammare, vedhuggarens yxa och slaktarens yxa tar.
+Ljuden är kontrollerade hus för hus mot en lista över vad som spelas och när, och på nivå och spektrum. Aron har sett filmerna med ljud. Själv kan jag inte lyssna. I tre av klippen är ljudet jämfört med bilden: slaget hörs i samma bildruta som smedens hammare, vedhuggarens yxa och slaktarens yxa tar.
 
 ## Det stora felet
 
@@ -51,6 +51,8 @@ I en backe är huset lyft på en stenfot. Den som arbetar vid ugnen, ässjan ell
 
 ## Det som var bra och är orört
 
+Så här såg det ut efter den första genomgången. Den andra, längre ner, hittade mer vid träden, buskarna, hönshuset och kafferepet.
+
 - **Ute på kartan:** skogshuggaren, slåtterkarlen, bonden, fiskaren och bärplockaren i båda lägren. Verktyget tar där det ska och varan kommer när arbetet är klart.
 - **Bygget, rivningen och stigarna.** Hantlangarna hamrar, sågar, bär och står på ställningen utan att vara i vägen för varandra. Städet framför en halvbyggd smedja ser först ut att ha kommit för tidigt, men det hör till det som ligger på tomten under bygget.
 - **Dörrarna.** Den som går in försvinner bakom dörrposten, och jag har inte sett någon bärare gå genom den som arbetar.
@@ -59,14 +61,107 @@ I en backe är huset lyft på en stenfot. Den som arbetar vid ugnen, ässjan ell
 - **De som väntar.** Utan råvara står arbetaren kvar vid sitt redskap och ser sig om. Elden är ute och ingenting rör sig. I ett taget eller tomt hus står allt still.
 - **Variationen.** Tio likadana hus går inte i takt: var och en börjar på olika ställe i rörelsen och har sin egen fart.
 
-## Kvar, kunde vara finare
+## Del två, samma dag
 
-- Taljan i maskinhallen gungar av sig själv när någon arbetar.
-- Bagarstugan, köket, bryggstugan, garveriet och uppfinnarverkstan låter inte när någon arbetar där. Det gjorde de inte förut heller.
-- Järnhögen i uppfinnarverkstan ligger delvis framför tramphjulet.
-- Mössorna i stickstugan ligger framför korgen med garnnystan.
-- Slaktaren hackar utan paus i en halv minut.
-- Röken från slakteriets rökugn kan driva in framför slaktaren när det blåser från höger.
+Det som stod som kvar efter första omgången är gjort ([före och efter](arbetet/kvar.jpg)):
+
+| Hus | Vad som var kvar | Nu |
+|---|---|---|
+| Bagarstugan | Tyst | Brödspaden skrapar in över teglet, stöter i bakväggen och dras ut igen, i takt med bagaren |
+| Köket | Tyst | Sleven knackar i grytan och soppan följer med runt |
+| Bryggstugan och garveriet | Tysta | Paddeln plaskar i karet, ett tag fram och ett tillbaka. När garvaren vänder skinnet hörs handen mot det |
+| Uppfinnarverkstan och maskinhallen | Uppfinnaren var tyst, och maskinisten när han skruvade | Skiftnyckeln tar tag och gängan gnisslar. Tramphjulet surrar medan hen trampar |
+| Slakteriet | Slaktaren hackade utan paus i en halv minut | Emellanåt hugger han bilan i kubben, går till röktunnan och rakar i glöden. Rakan hörs |
+| Slakteriet | Röken ur tunnan drev in framför huggkubben när det blåste från höger | Den stiger brantare och löses upp vid tunnan |
+| Slakteriet | Grisarna kunde gå rakt igenom den som stod vid tunnan | De håller sig undan därifrån |
+| Maskinhallen | Taljan gungade av sig själv | Den hänger still. Ingen drar i den |
+| Uppfinnarverkstan | Järnhögen låg framför tramphjulet | Den ligger till höger om bräderna |
+| Stickstugan | Mössorna låg framför korgen med garnnystan | De ligger bredvid korgen |
+
+De sju nya ljuden är gjorda av inspelningar som redan fanns i repot. **Ingen har lyssnat på dem än**, men de hörs i den nya filmen. Jag har kontrollerat hur ofta de kommer (sleven 15 gånger på 14 sekunder, paddeln 8, brödspaden 3), hur starka de är och hur de ser ut i spektrum.
+
+## Andra genomgången, efter Arons ord
+
+Aron såg de tre filmerna och skrev: "Hinken går utanför brunnen när den sänks ner. Bagaren stod på väggen, och håller brödet 90 grader så att det ser ut som att det borde ramla av. Gässen gick på staketen och pickade utanför. Fanns lite andra liknande tendenser med, men annars bra!"
+
+Allt tre hade jag haft framför ögonen och inte sett, för att jag tittade på enstaka bilder. Därför är varje arbete genomgånget en gång till, med bara tre frågor: lämnar något det det hör till, står någon på eller i något som inte går att stå på, och hålls något i en vinkel där det skulle ramla? Bilder före och efter: [det han såg, och två till](arbetet/del2.jpg).
+
+### Det Aron såg
+
+| Var | Vad som var fel | Hur illa | Nu |
+|---|---|---|---|
+| Brunnen | Hinken ritades ovanpå karmen, så den gick ner framför brunnen i stället för i den. Stången gled ur vipparmens ände | stör | Karmens främre halva skymmer hinken. Stången hänger i vipparmen i varje bildruta |
+| Bagarstugan | Bagarens låda svävade framför väggen, och spaden var ritad uppifrån så att brödet stod på högkant | stör | Lådan står på marken. Spaden är ritad från sidan: degen ligger plant på den, går in, och brödet kommer ut och läggs på en pall |
+| Gåshagen och de andra hagarna | Djuren räknade inte med att gärdsgården lutar i bild, och inte med hur långt de själva når | stör | De håller sig innanför, och går runt det som står på gården. Siffrorna står nedan |
+
+### Liknande fel som jag hittade
+
+| Var | Vad som var fel | Slag | Hur illa | Nu |
+|---|---|---|---|---|
+| Skogen, i en backe | Skogshuggaren stod bakom trädet hen högg i, och trädet blev bara streck | står i | stör | Hen står framför det |
+| Hallonsnåret, plommonträden, stenarna och skrothögen | Den som plockade gick in mitt i busken, var borta och kom ut på andra sidan | står i | stör | Hen går direkt till sin plats vid kanten |
+| Smedjans slipsten | Veven snurrade utan handen, och den andra handen höll i luften | lämnar handen | stör | Handen följer veven hela varvet, och den andra håller en yxa mot stenen |
+| Uppfinnarverkstan | Uppfinnaren stod och trampade bredvid cykeln | står i | stör | Hen sitter på sadeln med fötterna på tramporna |
+| Garveriet | Huden stod rakt upp i ansiktet på garvaren | vinkel | stör | Hen skakar vattnet ur den framför sig |
+| Maskinhallen och uppfinnarverkstan | Maskinisten höll oljekannan mot munnen, och uppfinnaren rörde nyckeln i en ring i luften | lämnar handen | stör | Båda drar åt en mutter med skiftnyckeln |
+| Kvarnen | Mjölnarens hink var full med hallon och tömdes i luften | vinkel | stör | Säd ur hinken, ner i ett kar |
+| Hönshuset, i en backe | Hönsens trappa slutade i luften under luckan | lämnar | stör | Den når från marken till luckan hur brant det än är |
+| Smedjan och slakteriet | Hammaren och yxan gick genom ansiktet när de lyftes | går genom | skaver | De lyfts framför näsan |
+| Köket och bryggstugan | Skaftet på sleven och paddeln gick över ansiktet | går genom | skaver | Skaften är kortare |
+| Rosteriet | Handen höll bredvid veven | lämnar handen | skaver | Veven har en knopp som handen håller i |
+| Snickarboden | Hyveln gick i luften ovanför bänken | lämnar | skaver | Den går på en bräda |
+| Slakteriet | Yxan högg i en tom kubbe | – | skaver | Det ligger en köttbit där |
+| Kafferepet | Vattenbäraren satt och drack kaffe med oket och de fulla hinkarna på axlarna, och ångan kom ur pannans lock | vinkel | skaver | Oket är avställt, och det ryker ur pipen |
+| Fårhagen | Den som klippte stod i gärdsgården | står i | skaver | Hen står i hagen |
+| Hönshuset | Tre målade höns stod still för alltid, större än de levande, och en av dem på taket | står på | skaver | De är borta. De levande räcker |
+| Hönshuset och ladugården, i en backe | Höns och kor stod på stentrappan, och den som sådde stod i den | står i | skaver | Djuren går runt den, och hen står på stenen |
+| Dörrarna | Den som gick ut syntes två gånger under en halv sekund, och yxan bytte axel | lämnar handen | skaver | Hen syns en gång |
+| Kvarnen, Storgården | Mjölnaren tryckte med händerna i luften, en halv meter ovanför säcken | lämnar handen | stör | Han böjer sig ner och knyter till säcken |
+| Grisstian | Hinken som grisskötaren tömde låg bakom en målad hink, på Torpet så att varken händerna eller hinken syntes | – | stör | Den målade hinken står bakom hen, vid grinden |
+| Garveriet, Torpet | Paddelns skaft gick bakom och genom huvudet i hälften av bildrutorna | går genom | skaver | Garvaren står på en låda och håller om skaftets topp |
+| Sågboden, Storgården | Sågaren hade den ena handen uppe vid munnen medan den andra sköt | lämnar | skaver | Båda händerna trycker på stockens ände |
+| Fårhagen, Torpet | Saxen och händerna låg bakom fåret | – | skaver | Hen klipper på den sida som syns |
+| Uppfinnarverkstan | Den som väntade på varor höll skiftnyckeln framför munnen | vinkel | skaver | Nyckeln hänger i handen |
+| Skrothögen | Skrotsamlaren stod nästan still med magneten över gräset framför högen | lämnar | skaver | Hen letar i högen, något klonkar fast, och det åker ner i säcken på ryggen. Det hörs |
+| Bonden, slåttern och skogshuggaren på väg | Hackans, liens och yxans blad låg över kinden som en grå bindel när de gick med dem på axeln | vinkel | skaver | Redskapet är vänt i greppet, så att bladet hänger bakom ryggen |
+| Fisket | Fisken försvann från kroken en bildruta innan fiskaren gick | lämnar | skaver | Den hänger kvar tills hen vänder sig om |
+
+### Hagarna i siffror
+
+Fem minuter i varje hage: hur stor del av bildrutorna ett djur är utanför gärdsgården, och hur ofta det står på något (ett kar, en hög, en trappa eller en stolpe). `Arbetsprov.tscn -- --hagar=300 --lager=torpet` räknar.
+
+| Hage | Utanför, före | Som längst ut | På något, före | Utanför, nu | På något, nu |
+|---|---|---|---|---|---|
+| Gåshagen, Torpet | 25,4 % | 33 px | 42,4 % | 0 | 0,3 % |
+| Gåshagen, Storgården | 18,1 % | 32 px | 38,1 % | 0 | 0 |
+| Grisstian, Torpet | 13,3 % | 27 px | 13,7 % | 0 | 0 |
+| Grisstian, Storgården | 12,3 % | 22 px | 12,1 % | 0 | 0 |
+| Fårhagen, Torpet | 8,5 % | 18 px | 14,5 % | 0 | 0 |
+| Fårhagen, Storgården | 7,9 % | 18 px | 14,5 % | 0 | 0 |
+| Hönshuset, båda | 4,0 % | 10 px | 81,8 % | 0 | 0 |
+| Slakteriet, Torpet | 2,8 % | 9 px | 46,0 % | 0 | 0 |
+| Slakteriet, Storgården | 2,4 % | 9 px | 42,3 % | 0 | 0 |
+| Ladugården, Torpet | 0 | – | 59,9 % | 0 | 0 |
+| Ladugården, Storgården | 0 | – | 59,4 % | 0 | 0 |
+
+### Vad jag har tittat på, och hur
+
+Figurerna rör sig tolv bilder i sekunden. Första gången jag gick igenom husen den här omgången tittade jag på varannan av dem, och missade de flesta av de sista raderna i tabellen. Därför gjordes allt om.
+
+- **Varje bild, tre sekunder i följd**, i båda lägren, på plan mark i dagsljus: alla tjugoen husen med någon som arbetar synligt, vid vart och ett av deras arbetsställen, och brunnen, fiskaren vid sin bod, handlaren och vedkastaren. Bagarens varv är längre än så och är sett i var fjärde bild.
+- **Tio bilder i sekunden, fyra sekunder i följd**, i en vanlig match: skogshuggaren, fiskaren och skrotsamlaren i båda lägren, bygget i båda lägren (grunden, stommen och stegen), Storgårdens måltid, och på Torpet måltiden, stenröjaren, bonden, slåttern, bärplockaren och dörrarna. Den som trampar en stig är sedd i Putsprov.
+- **Bara i glesare bildserier** (tre till åtta bilder): husen i backe, när de väntar på råvara och när de är tagna, slipstenen i backe åt alla håll, Lillstugan, logen och hundkojan.
+- **Bara i förbifarten:** bärarna, och rivningen, där ingen arbetar: huset tas ner av sig självt.
+- **Inte sett igen i den här omgången:** arbetet om natten, och hus som står tomma.
+
+Provscenen lade in högst två av varje vara i husen, och uppfinnaren och maskinisten behöver tre och fyra. De stod alltså och väntade i mina första bildserier. Den lägger in så många som omgången tar nu.
+
+### Det som inte är som jag vill ha det
+
+- I kartans allra brantaste backe tränger korna ihop sig vid silon, och kon som mjölkas står med fötterna på nedersta trappsteget.
+- I samma backe står bagaren och sågaren på flera lådor på varandra. Det är med flit, men det är nätt och jämnt.
+- Bryggarens paddel når näsan i någon enstaka bildruta, och hammaren går framför mössan på smeden på Torpet och framför kepsskärmen på maskinisten när den är som högst.
+- Den som reser sig från bänken vid kaffet går framför knäna på dem som sitter kvar.
 
 ## Allt arbete som syns
 
@@ -80,8 +175,8 @@ Klockan är hur länge en omgång tar i simuleringen. Arbetet syns hela den tide
 | Stenröjarboden | stenröjare | bänder loss sten på berget | stenarna minskar | 25 s | hacka |
 | Brunnen | vattenbärare | drar i stången bakom karet | hinken och stången | 10 s | plask |
 | Åkern | bonde | sår, gräver och skördar på åkern | säden växer och tas | 25 s | spade, lie |
-| Kvarnen | mjölnare | häller i säd, trycker ihop säcken | vingarna | 12 s | kvarnen |
-| Bagarstugan | bagare | spaden in i ugnen till vänster | elden, röken | 18 s | – |
+| Kvarnen | mjölnare | häller säd i ett kar, knyter till säcken | vingarna | 12 s | kvarnen |
+| Bagarstugan | bagare | degen in i ugnen på spaden, brödet ut och på pallen | elden, röken | 18 s | brödspaden |
 | Rosteriet (Torpet) | rostare | vevar trumman | veven | 18 s | kaffepannan |
 | Ängen | slåtterkarl | slår gräset med lien och krattar | gräset | 25 s | lie, kratta |
 | Hönshuset | hönsvakterska | strör säd åt hönsen | hönsen | 30, 20 s | hönsen |
@@ -91,18 +186,19 @@ Klockan är hur länge en omgång tar i simuleringen. Arbetet syns hela den tide
 | Fårhagen | faraherde | klipper ett får | fåren | 40 s | saxen, fåren |
 | Fiskeboden | fiskare | metar vid vattnet | flötet, ringarna | 20 s | plask |
 | Bärplockarstugan | bärplockare | plockar i buskarna | bären minskar | 25 s | – |
-| Köket | kokerska | rör i grytan till vänster | sleven, elden | 30 s | – |
-| Slakteriet | slaktare | hackar på blocket i porten | röken | 30 s | en lättare yxa |
-| Bryggstugan | bryggare | rör i karet med paddeln | paddeln | 35, 30 s | – |
-| Skrotboden | skrotsamlare | plockar i skrothögen på kartan | högen minskar | 25 s | hacka, sten |
-| Smedjan | smed | slår på städet, drar bälgen, slipar | järnet, bälgen, slipstenen, elden, gnistorna | 25, 20 s | städet, bälgen, slipstenen |
+| Köket | kokerska | rör i grytan till vänster | sleven, elden | 30 s | sleven |
+| Slakteriet | slaktare | hugger köttet på blocket i porten, rakar i röktunnan | röken | 30 s | en lättare yxa, rakan |
+| Bryggstugan | bryggare | rör i karet med paddeln | paddeln | 35, 30 s | paddeln |
+| Skrotboden | skrotsamlare | letar med magneten i skrothögen på kartan | högen minskar | 25 s | järn mot magneten |
+| Smedjan | smed | slår på städet, drar bälgen, slipar en yxa | järnet, bälgen, slipstenen, elden, gnistorna | 25, 20 s | städet, bälgen, slipstenen |
 | Snickarboden | snickare | hyvlar vid bänken, sågar vid bocken | hyveln, sågen | 30, 20 s | hyveln, sågen |
 | Stickstugan | stickerska | stickar | stickorna | 30 s | stickorna |
-| Garveriet | garvare | rör i karet, vänder skinnet | paddeln | 25 s | – |
-| Uppfinnarverkstan (Torpet) | uppfinnare | skruvar, trampar hjulet | tramphjulet | 60, 75 s | – |
-| Maskinhallen (Storgården) | maskinist | hamrar plåt, skruvar | gnistorna, taljan | 90, 60 s | hammaren |
+| Garveriet | garvare | rör i karet, skakar vattnet ur skinnet | paddeln | 25 s | paddeln, skinnet |
+| Uppfinnarverkstan (Torpet) | uppfinnare | skruvar, sitter på trampcykeln och driver slipstenen | trampan, slipstenen | 60, 75 s | skiftnyckeln, tramporna |
+| Maskinhallen (Storgården) | maskinist | hamrar plåt, skruvar | gnistorna | 90, 60 s | hammaren, skiftnyckeln |
 | Lanthandeln | handlare | står vid varorna och byter | – | – | – |
 | Vedtraven | vedkastare | kastar ved på den som kommer | – | – | kastet |
 | Kafferepet | de som äter | sitter på bänken med kopp | ångan ur pannan | – | koppar, pannan |
 | Lillstugan, Logen | – | de går in och kommer ut som något annat | dörren | – | dörren |
-| Bygget, rivningen, stigen | hantlangare | hamrar, sågar, gräver, bär och trampar | huset, stegvis | – | slagen, i takt |
+| Bygget och stigen | hantlangare | hamrar, sågar, gräver, bär och trampar | huset, stegvis | – | slagen, i takt |
+| Rivningen | – | huset tas ner bit för bit av sig självt | huset, stegvis | – | brak |

@@ -250,6 +250,8 @@ def _hall(p: Pose, hall: str, fas: float, sving: float) -> None:
             still = 1 - min(1, sving / 14)
             na_rel(p, "F", 0.44 - 0.12 * still, 0.24 + 0.10 * still + 0.02 * gung)
             rikta(p, -58 + 18 * still + 2.5 * gung)
+            # Bladet hänger bakåt, bort från nacken. Åt andra hållet låg hackan och lien som en bindel över kinden.
+            p.skala("verktyg", -1, 1)
         else:
             _armar_fria(p, fas, sving, sidor="B")
             x, y = axel(p, "F")
@@ -567,9 +569,10 @@ def tvahands(tabell, grepp=0.55, brett=16, hoppa=0.0):
 HUGG = tvahands([
     (0.0, (0.55, 0.42, 58, 14, 10, 6)), (0.18, (0.42, 0.1, 10, 4, 4, 0)), (0.42, (0.30, -0.62, -72, -13, 0, -10)), (0.52, (0.34, -0.66, -78, -15, 0, -10)),
     (0.66, (0.70, 0.42, 104, 27, 19, 12)), (0.80, (0.68, 0.46, 108, 28, 20, 12)), (1.0, (0.55, 0.42, 58, 14, 10, 6))], grepp=0.5)
+# Hammaren lyfts rakt upp framför näsan. Gick den bakåt låg skaftet och huvudet över ansiktet i varje slag.
 HAMMARE = tvahands([
-    (0.0, (0.62, 0.18, 40, 12, 9, 8)), (0.35, (0.36, -0.42, -34, 4, 6, 4)), (0.5, (0.36, -0.44, -38, 4, 6, 4)), (0.66, (0.74, 0.34, 78, 16, 11, 10)),
-    (0.8, (0.74, 0.34, 74, 16, 11, 10)), (1.0, (0.62, 0.18, 40, 12, 9, 8))], grepp=None, brett=12)
+    (0.0, (0.68, 0.16, 46, 12, 9, 8)), (0.35, (0.74, -0.38, 4, 4, 6, 2)), (0.5, (0.74, -0.42, -4, 3, 6, 2)), (0.66, (0.74, 0.34, 78, 16, 11, 10)),
+    (0.8, (0.74, 0.34, 74, 16, 11, 10)), (1.0, (0.68, 0.16, 46, 12, 9, 8))], grepp=None, brett=12)
 GRAV = tvahands([
     (0.0, (0.52, 0.45, 160, 18, 12, 10)), (0.3, (0.56, 0.66, 164, 26, 22, 14)), (0.5, (0.62, 0.42, 128, 14, 12, 6)), (0.7, (0.60, 0.05, 78, -4, 4, -4)),
     (0.82, (0.60, 0.05, 74, -4, 4, -4)), (1.0, (0.52, 0.45, 160, 18, 12, 10))], grepp=-0.6)
@@ -653,8 +656,13 @@ def fiska(p: Pose, t: float):
     na(p, "B", *langs(p, 0.42 * armlangd(p.sk.matt)))
 
 
+NAPP_BILDER = 28
+
+
 def napp(p: Pose, t: float):
     """Drar upp fisken och håller upp den så att den sprattlar."""
+    # Längre än simuleringen väntar: fisken ska hänga kvar tills hen går, inte försvinna strax innan
+    t = min(1.0, t * NAPP_BILDER / 18)
     upp = nyckla(t, (0, 0.0), (0.22, 1.1), (0.34, 1.0), (1.0, 1.0))
     sprattel = math.sin(TAU * t * 5) * max(0.0, 1 - t)
     sta(p, 14, 6)
@@ -1175,7 +1183,7 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "sticka": Rorelse(sticka, 12, vyer=SIDA),
         "plocka": Rorelse(plocka, 18, vyer=SIDA),
         "fiska": Rorelse(fiska, 36, vyer=SIDA, verktyg="metspo_ute" if liten else "metspo_ute_lang"),
-        "napp": Rorelse(napp, 18, om=False, vyer=SIDA, verktyg="metspo_fisk"),
+        "napp": Rorelse(napp, NAPP_BILDER, om=False, vyer=SIDA, verktyg="metspo_fisk"),
         "sa": Rorelse(sa, 12, slag=5, vyer=SIDA, verktyg="", andra="skoppa"),
         "satta": Rorelse(satta, 16, slag=8, vyer=SIDA, verktyg="", andra="skoppa"),
         "falla": Rorelse(FALLA, 15, slag=10, vyer=SIDA),

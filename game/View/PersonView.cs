@@ -350,6 +350,13 @@ public partial class PersonView : Node2D
     {
         // Den som klev i en råttfälla gjorde det mitt på rutan.
         if (_caught || _hopUntil > state.TickCount) return Vector2.Zero;
+        if (_work is not null)
+        {
+            if (Person.Job == PersonJob.Gathering) return _work.At - sim;
+            // Det sista steget dit går direkt till platsen, och inte över rutans mitt
+            float done = Person.StepTotal <= 0 ? 1 : Mathf.Min(1, Person.StepProgress / (float)Person.StepTotal);
+            return (_world.Life.Offset(Person, sim, _to) ?? _spread).Lerp(_work.At - WorldView.TileCenter(Person.Tile), done);
+        }
         // Stigen och bygget bestämmer var hen går (FarmLife)
         if (_world.Life.Offset(Person, sim, _to) is { } led)
         {
@@ -358,7 +365,6 @@ public partial class PersonView : Node2D
             _world.Places.Reserve(Person.Id, _world.Life.Goal(Person.Id) ?? sim + led, _world.Life.Swings(Person.Id) ? Half + 30 : Half, Height);
             return led;
         }
-        if (_work is not null) return _work.At - sim;
         if (Person.Job == PersonJob.Eating) return _world.Places.Seat(Person.Id, state.Buildings[Person.Target], Half, Height) - sim;
         if (Person.Role == PersonRole.Soldier && Person.Job == PersonJob.Soldiering)
         {
@@ -551,6 +557,18 @@ public partial class PersonView : Node2D
         _from = _to = Position = _drawn = sill;
     }
 
+    /// <summary>De sista stegen in går DoorWalk.</summary>
+    public void GoIn(DoorWalk walk) => walk.FaceLike(_doll);
+
+    /// <summary>DoorWalk är framme på trappan, och hen ritas här igen i samma bildruta.</summary>
+    public void StepOut(Klippdocka door)
+    {
+        if (_inside <= 0 || !IsInstanceValid(this)) return;
+        _inside = 0;
+        _doll.FaceLike(door);
+        Modulate = Colors.White;
+    }
+
     /// <summary>Lämnade nyss det hen bar.</summary>
     public bool DroppedOff { get; private set; }
 
@@ -563,13 +581,15 @@ public partial class PersonView : Node2D
         if (snap) UpdateFigure(state);
         if (Person.IsMoving || _stoodAt != Person.Tile) (_stoodSince, _stoodAt) = (snap ? state.TickCount - 60 * Second : state.TickCount, Person.Tile);
         bool stepping = Person.StepProgress < Person.StepTotal;
-        if (Person.Job != PersonJob.Gathering)
+        bool nearly = Person.Job == PersonJob.ToField && Person.Tile == Person.TargetTile && FieldWork.HasSomethingInTheWay(state.Map.TerrainAt(Person.Tile));
+        if (Person.Job != PersonJob.Gathering && !nearly)
         {
             if (_work is not null) _world.LookAt(_work.Tile);
+            if (_work is { Caught: true }) _doll.EndOnce();
             _work = null;
         }
         else _work ??= new FieldWork(Person, _world, big: state.Players[Person.Owner].Faction == Faction.Storgarden);
-        if (_work?.Tick(state.TickCount) is { } once)
+        if (!nearly && _work?.Tick(state.TickCount) is { } once)
         {
             _doll.PlayOnce(once);
             if (once == "napp") Audio.GameAudio.Hear("plask", Position, Audio.SoundKind.Work);

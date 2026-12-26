@@ -31,7 +31,7 @@ def draw(faction: str, frame: bool):
         c.kalla("bubblor", (112, y - 58), "alltid")
         c.kalla("flugor", (126, y - 78), "alltid")
         trag(c, 78, y - 22, w=78)
-        props.bucket(c, 134, y - 20, s=0.95, water=False)
+        props.bucket(c, 182, y - 50, s=0.95, water=False)
         with c.own_rng("stank"):              # stänk på väggen
             for _ in range(22):
                 p = hus.front().at(c.rng.uniform(4, 130), abs(c.rng.gauss(0, 7)))
