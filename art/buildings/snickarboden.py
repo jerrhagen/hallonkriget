@@ -70,7 +70,7 @@ def draw(faction: str, frame: bool):
         props.grass_edge(c, 22, y + 1, w=40)
     props.lumber(c, 54, b - 20, w=78, n=5)
     props.shavings(c, 150, b - 34, n=26, spread=26)
-    props.sawhorse(c, 214, b - 17, s=0.86)
+    props.sawhorse(c, 214, b - 17, s=0.86, sagar=True)
     props.bucket(c, 214, y + 2, s=0.8, water=False)
     return c
 

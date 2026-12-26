@@ -26,6 +26,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `armeark.py` | Arken över arméerna i `docs/stilprov/`, med namnen ur `data/units.json` |
 | `docka.py` | `Skelett`, `Pose`, `Rorelse`, `Figur` och `Rigg`: cache, packning och export. `satt_ihop` ritar en figur utan Godot |
 | `rorelser.py` | Folkets skelett, gång, vila, arbete, skytte och kafferast |
+| `arbete.py` | Arbetet vid husens redskap: klyva, hyvla, skjuta stocken, pumpa, veva, hissa, grädda, mjölka, klippa, trampa. Handen når redskapet i spelet, så rörelsen är bara kroppen |
 | `stridsrorelser.py` | Närstriden: gard, slagen i tre varianter per vapen, parering, språnget när man stormar (`storma`, `storma_lock`) och att hämta andan efteråt (`andfadd`), uppställd vila och att slänga räfsan och ge upp. Från sidan, framifrån och bakifrån |
 | `konster.py` | Stridens egna rörelser: de andra slagen, finterna, snurrarna och de roliga, pareringarna som nästan går fel, det skyttarna gör efter skottet och det vinnaren gör. I alla fem vyerna |
 | `konstark.py` | Arken över stridens egna rörelser, bildruta för bildruta och vy för vy, utan Godot |
@@ -95,6 +96,9 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 
 - **En gångart**: `Takt` i `rorelser.py`. Foten som är nere flyttas rakt bakåt i markens fart, så att den står still när figuren går.
   `ga_`, `lunka_` och `spring_` finns för varje sätt att hålla händerna; `Klippdocka.Walk(fart)` väljer.
+- **Arbete vid ett hus**: rörelsen i `arbete.py`, och en `Bench` i `game/View/WorkPlaces.cs` som säger var det görs: åt vilket håll, var slaget tar (`Hit`) eller vilken del av huset handen håller i (`Part`, `Shaft`).
+  Ställ aldrig figuren för hand. `Workman.cs` räknar ut var fötterna ska stå, så att en pyssling och en människa når samma punkt, och ställer fram en låda när redskapet sitter för högt. En del i `Part` rör sig bara när någon håller i den.
+  Ska det höras: en rad i `GameAudio.Strokes.cs` med bildrutan där slaget tar. Titta med `python3 tools/arbetsark.py smedjan --plats 0`, i en backe med `--mark sidled` och mot en äldre version med `--mot`.
 - **Arbete ute på kartan**: rörelsen här, och i `game/View/FieldWork.cs` var figuren ställer sig och vad som händer vid slaget. Titta på det med
   `godot --path game --fixed-fps 60 res://View/Putsprov.tscn -- --yrke=skogshuggare --ark=ut.png` (argumenten står i `Putsprov.cs`).
 
