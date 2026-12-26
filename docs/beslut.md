@@ -2,6 +2,288 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## Arons dom 26 december 2026: röken, rösterna och arbetet vid husen (F43)
+
+Aron hade sett och hört filmerna från F38 till F41 och skrev:
+
+- **Röken blir bolmarna (b).** "Det var inget lätt val med röken, men bolmarna är dina och intressanta så de går in i stilen helt, vi kör på det!" De tre andra utförandena tas bort ur koden, och röken som är målad på traktorn och ångpiskan blir av samma slag och följer vinden.
+- **Rösterna fungerar.** "Rösterna funkar, jag hade dock nästan svårt att höra dom genom musiken så det var ingen stor skillnad, men kanske blir tydligare när man själv är den som klickar." Den styrande sessionen har bestämt att rösterna ska gå fram lite bättre: musiken viker undan ett par decibel medan någon svarar, hellre än att rösterna höjs.
+- **Vinden** "ser bra ut", och "i övrigt verkar det bra": åskan, regnbågen, natten, vattnet, menyerna, stridens rörelser och folkets reaktioner står som de är.
+- **Ett nytt steg, F43.** "Något jag funderar på är om en session ska kolla över rörelsemönster och animationer för föremål och folk i hus när arbete utförs, något som ser konstigt eller ologiskt ut? Något som går att förfina?" En session går igenom arbetet vid varje hus: vem som gör vad, var de står, vad de håller i, vart sakerna tar vägen och om ljudet stämmer, och rättar det som ser fel ut. Bara vy.
+
+Frågan om en fast nyckel för plattans apk är inte besvarad och står kvar.
+
+## 2026-12-25: Sjätte speltestet: råd, order och stigar
+
+Speltestet står i `docs/speltest.md` (sjätte omgången) och dagboken i `docs/granskning/speltest-6.md`. Bara råd, text, vy och gränssnitt är ändrat: reglerna är orörda, och `prestanda summor` ger samma summor.
+
+- **Högerklick på en granne som står i hallonsnåret är en marsch, inte ett anfall** (`sim/Advice/ThicketOrders.cs`). Rådet säger "högerklicka mitt i ringen", och mitt i ringen står grannen. Ett anfall följer den som flyr hela vägen hem. Den låtsade nybörjaren på normal, 200 matcher per ruta, andel vunna:
+
+| | Marsch till ringen | Anfall på grannen i ringen | Anfall, och ropas tillbaka |
+|---|---|---|---|
+| Skogstjärnen | 32 % | 6,5 % | 20,5 % |
+| Grannarna | 47,5 % | 13,5 % | 32,5 % |
+
+  Den som vill jaga använder knappen Anfall. Utanför snåret är högerklicket som förut.
+- **Rådgivaren ber om en kaffepyssling till när man är fler än tio** (`under_vapen` i `data/radgivare.json`). En räcker till tio, och det fick man veta när rasten redan var slut. Samma nybörjare:
+
+| Normal | Förut | Med rådet |
+|---|---|---|
+| Grannarna, 400 matcher | 46,8 % | 52,5 % |
+| Skogstjärnen, 1 000 matcher | 35,8 % | 35,6 % |
+
+  Det syns alltså knappt i siffrorna: ingenting på Skogstjärnen (Torpet 43 till 45,8 procent, Storgården 28,6 till 25,4), och på Grannarna kan det vara tur. Rådet får stå kvar för att det svarar på något som hände mig i tre av fem matcher och inte skadar, inte för siffrornas skull.
+
+- **Ett råd om en snickarbod till är prövat och borttaget.** Rekryter väntade på räfsor medan brädorna låg i hög i tre av mina matcher, men nybörjaren vann lika ofta med rådet som utan (46,8 mot 46,8 och 33,8 mot 33,3 procent, 400 matcher per karta). Ett råd som kostar brädor och inte ger något ska inte ges.
+- **Logen tjatar inte om rekryter som är tingade.** Står det redan så många beställningar att högst en rekryt är ledig säger rådgivaren inget om att beställa.
+- **Stigverktyget går fram till dörren** när det fattas några få rutor, högst sex (`sim/Advice/Roads.cs`). Tre omgångar i rad har stigen slutat en ruta för kort.
+- **Berättaren säger när klockan vid snåret börjar gå**, åt vilket håll den går, och slutets kamera visar dem som står kvar i snåret i stället för mitten av ringen.
+- **En order under rasten syns:** "Rast. Väntar på kaffe. Går sedan." Regeln är densamma, ordern gäller när rasten är slut.
+- **Den som går ut utan skott säger det i Logen**, i rött innan man beställer. Antalet är grått som förut, för det hindrar ingen beställning.
+- **Ett hus som aldrig har haft det det plockar i närheten säger vad det behöver** ("Behöver plommonträd inom 10 rutor") i stället för att det är slut.
+- **Raderna efter en strid går i tur och ordning** i stället för att väljas av klockan.
+- **Gräset i solen** är dämpat: det gulaste dras mot grönt i markens skuggare. Morgonens och kvällens ljus är orört.
+- **Efter en förlust vid förråden** står det fortfarande ingen rad om varför på slutets bild. Jag prövade det beslutet genom att förlora så en gång (lätt, snabbstart, frö 903), och det går att förstå ändå: man har sett husen tas ett i taget.
+- **`tools/spela.py`** kan låta matchen stå still mellan följderna (`--stilla`) och ritar bara bilderna som tas (`--rita` ritar allt). `--utan-gomt` gäller också matcher från menyn, lobbyn och repriserna.
+
+## 2026-12-25: Ljuden till stridens egna rörelser (efter F39)
+
+Åtta ljud fattades när rörelserna kom. Bara ljud och tecken i rörelserna: `sim/`, `net/` och `data/` är orörda, och samma strid ger samma rörelser som förut.
+
+| Det som syns | Förut | Nu |
+|---|---|---|
+| Spottar i nävarna | tyst | ett spott, och handflatorna fyra tag mot varandra |
+| Mössan | tyst | landar i gräset, dammas två gånger mot låret, svischar när segraren svingar den och sätts på igen |
+| Räfsan på näsan | ett vanligt slag | ihåligt trä, ett "oj", och räfsan som faller omkull med en liten studs |
+| Gåsen i byxbenet | en duns | tyget som ger sig, och sedan dunsen |
+| Högaffeln som lossnar | något som bryts | rötter som slits av och jord som ramlar |
+| Traktorns baktändning | bössans skott | en smäll i avgasröret, ibland två, och ett eko |
+| Ångpiskans ventil | gåsens väsning | ånga som går ut med ett ryck och sinar i pustar |
+| Oj och hurra | tyst | varje röst har två "oj", och den som vinner jublar |
+
+- **Mössan kastas inte upp.** I listan stod en mössa som kastas och fångas, men i rörelsen håller hen i den hela tiden och svingar den. Ljudet följer det som syns.
+- **De hörs i bildrutan där det syns.** Rörelserna har tecken med bildrutans nummer (`tecken` i `art/people/konster.py` och `art/animals/egna.py`), och `PersonView.Cued` säger vad som låter.
+- **Sällan och lågt.** Tre strider med 38 personer i 80 sekunder gav två, sju och sex av dem, mot ungefär 255 slag i var och en. Bara näsan och baktändningen är nästan så starka som ett slag. Ett "oj" kommer högst var femte sekund, och högst två jublar på tjugo sekunder: först några stycken om minst tre av de egna står inom två rutor, annars en ensam, och sedan en ensam till, svagare.
+- **"Oj" och hurra hör till rösterna** och stängs av med dem i inställningarna. De går vid sidan av den mun som svarar på order, så ett svar försvinner inte.
+- **Oj är vokaler ur The Montreal Affective Voices** (CC BY 4.0), sju personer, en för varje röst. Hurraropen är grupper och en ensam som ropar, klippta inne i vokalen så att det inte är något ord. Ett hurra byggt av samma sju personer blev ett stön, så de som jublar är andra än de som säger oj.
+
+## 2026-12-25: Stridens egna rörelser, och folk som märker vad som händer (F39)
+
+Aron ville ha "lite mer speciella 'moves' i striderna", bara för synens skull och gärna lite humoristiska. Folket skulle också märka vad som händer runt omkring. Bara vyn är ändrad: `sim/`, `net/` och `data/` är orörda och alla summor lika.
+
+**Hur ofta.** Det vanliga slaget är det vanliga. I en strid med 24 på var sida är ungefär vart sjätte slag något annat, i tre sorter (`game/View/Flourishes.cs`):
+
+| Sort | Av slagen i den striden | Exempel |
+|---|---|---|
+| Ett annat slag | 13 av 100 | bakhand, med skaftet, biljardstöten, med locket, på knä, suggan slänger med trynet, två hugg av gåsen |
+| En konst | ett eller två av 100 | snurrar räfsan, fintar, piruetten, trummar på locket, tittut bakom locket, "tog den?", Rosas svans, föraren hytter med näven |
+| Något roligt | knappt ett av 100: några gånger per strid | volten, runt majstången, ett varv för mycket, tappar mössan, trampar på räfsan, fastnar i marken, hjälmen över ögonen, snodden på tummen, ett nytt ägg, traktorn baktänder, Brunte har fått nog |
+
+Två roliga kommer aldrig inom åtta sekunder i samma strid, och den som står bredvid någon som gör en konst gör ingen själv. Chansen växer medan inget händer, så en liten strid får ofta också sin.
+
+**Reglerna som gäller för den som lägger till en:**
+
+- **Träffen flyttar sig aldrig.** Konsten börjar så mycket tidigare att den träffar när simuleringen räknar slaget. Räcker inte tiden, eller väntar sig hen själv ett slag mitt i, blir det det vanliga. Det roliga ligger helst efter träffen, i pausen, och klipps om hen ska vidare.
+- **Valet räknas ur tick, person och matchens frö,** aldrig ur kameran, klockan eller figurens egen animation, och simuleringens slump rörs inte. Samma strid i 23, 30 och 60 bildrutor i sekunden och med kameran långt bort ger samma konster på samma tick.
+- **Den som håller på att förlora gör inga konster.** Under 40 procents humör slår man bara som vanligt, så att det syns vem det är.
+- **Ingen lämnar sin ruta,** och ansiktet, vapnet och färgen är desamma. Volten görs på stället.
+
+**Pareringar och seger.** Ibland går pareringen nästan fel, någon duckar, och locket darrar eller snurrar. När de andra har gett upp jublar ungefär varannan av segrarna: räfsan i vädret, en snurr till, mössan. Den som är slut som artist pustar ut som förut.
+
+**Djuren och ekipagen** har fått varsin egen sak eller två. Pojkarna på vedkatapulten håller för öronen, och ibland glömmer den ene att släppa armen och åker med upp.
+
+**Det folket märker** (`game/View/Notices.cs` läser händelserna och vädret, `PersonView.Marker.cs` säger vad var och en gör):
+
+- **Regnet:** någon känner efter med handen, någon drar upp kragen, och den som går håller i mössan. När det slutar skakar de av sig.
+- **Ett färdigt hus:** hantlangarna rätar på ryggen med en hand i korsryggen och nickar åt det. De står kvar två sekunder längre än förut, om de inget annat har att göra.
+- **En strid intill:** den som inget har för sig vänder sig dit och tittar, och rycker till när det smäller. Vinner det egna lägret åker mössan upp, annars skakar hen på huvudet. Den som går förbi sneglar.
+- **Ett taget hus:** den som såg det tar sig för munnen. De som tog det jublar.
+- **Den slagne på väg hem** ser sig om en gång och skakar på huvudet. De som står bredvid lyfter på mössan i stället för att vinka.
+- **Den som kör förbi på vägen** får en vink, eller en nick av den som har händerna fulla.
+
+Ingen syssla tar längre tid: allt görs i väntan, eller med bara huvudet och en ledig hand ovanpå gången. `art/people/vantark.py` mäter alla på alla kroppar, och ingen är så stor eller snabb att den ser ut som ett slag.
+
+**Riggen läses rörelse för rörelse.** Med de nya rörelserna växte `folk_rig.json` från 15 till 23 MB, och C#-minnet gick från 203 till 355 MB i menyn. Rörelserna själva var bara en tiondel av det: resten var arbetsminnet för att läsa filen som ett enda dokument, och det blev kvar. Nu läses en rörelse i taget, och en rörelses bildrutor ligger i en enda lista i stället för en var. C#-minnet efteråt, före och efter steget:
+
+| | Menyn | En ny match | Efter två timmar |
+|---|---|---|---|
+| Före | 203 MB | 213 MB | 85 MB |
+| Efter | 102 MB | 112 MB | 114 MB |
+
+Efter två timmar har .NET själv lämnat tillbaka det gamla arbetsminnet, och då syns vad rörelserna kostar: 29 MB. Bildminnet är detsamma på megabytet (346, 368 och 533 MB), och det längsta stoppet för skräpsamlaren också.
+
+**Läsbarheten mäts nu också i rörelse.** `tools/lasbarhet.py` tog bilder av en stillastående strid, och där syns ingen ny rörelse. Med `--bilder=16 --mot=…/game` går striden, och samma ögonblick mäts i två versioner:
+
+| | Folk mot mark | Svagast | Yta | Minst yta |
+|---|---|---|---|---|
+| Före | 26,9 | 20,5 | 63 % | 44 % |
+| Efter | 26,9 | 20,4 | 63 % | 45 % |
+| Om nästan varje slag vore en konst: före | 25,2 | 20,6 | 66 % | 52 % |
+| Om nästan varje slag vore en konst: efter | 25,2 | 20,3 | 65 % | 47 % |
+
+**Det som inte är perfekt:** på långt håll ser man att någon gör något annat, men inte vad. Mössan som åker av och hötjugan som fastnar behöver man vara ganska nära för att uppfatta. I en trång strid täcker folk varandra, och då kan en volt gömma sig bakom ryggen på någon.
+
+Ark: `docs/stilprov/f39-rorelser.jpg` och `docs/stilprov/f39-marker.jpg`.
+
+## 2026-12-25: Surfplattan, vad provet blev (F42)
+
+Spelet går att bygga till Android och startar där. **Ingen har kört det på en riktig platta:** det är provat i Androids emulator, som har en vanlig datorprocessor, och på en dator med `--surfplatta`. Farten på plattan vet vi alltså inget om. Vad som är gjort var, och hur man provar, står i `docs/surfplatta.md`. Hur man installerar står i `docs/installera.md`.
+
+**C# på Android** körs i Mono och inte i samma .NET som på datorn.
+
+- **Reglerna blir desamma.** Samma matcher i Mono och i .NET på samma dator, alla uppdrag och alla kartor, gav samma kontrollsummor. Testerna går nu också på en ARM-maskin i flödet Tester, med samma jämförelse där.
+- **Det går långsammare.** Ett tick tar 2,7 gånger så lång tid i Mono: 0,53 ms i medel och 14 ms som sämst, i en match med fyra gårdar i två timmar på byggdatorn. Taket är 100 ms, så också en mycket långsammare platta hinner med reglerna. Det som kan bli för mycket är bilden.
+- **Bara arm64.** Plattor från före ungefär 2017 går bort. Det finns ingen förkompilering (ReadyToRun) för Mono, så den är avstängd för Android och bara där.
+
+**Minnet** var det farligaste, för Android stänger den app som tar för mycket.
+
+- **Kartans bilder läses i halva upplösningen** på plattan. Ingen egen uppsättning bilder: Godots bildfiler har redan de mindre storlekarna i sig, och den största packas aldrig upp. Bildminnet efter en halvtimme på Hallonbacken gick från 464 till 154 MB, och i menyn från 354 till 103. Hela spelet från 1610 till 1416 MB på datorn; i emulatorn tar en gård ungefär 700.
+- På kartan syns det knappt. En skärm på elva tum med 2000 punkter visar ett hus i ungefär den storleken. Texten, gränssnittet, porträtten och berättelsen är i full upplösning.
+- **Det går att ändra** på plattan under Inställningar, Kartans bilder, och gäller nästa gång spelet startar. På datorn finns raden inte: där är det alltid fulla (`--latta-bilder` provar de lätta).
+
+**Marken var osynlig på Android.** Dess skuggare läste sjutton bilder, och en platta lovar bara sexton. På plattan ligger de nio mönstren i lager i en enda bild, och samma skuggare läser dem därifrån (`GroundPatterns.cs`). På datorn är den oförändrad, eftersom bilden ska vara lika på punkten.
+
+**Musen först.** Den fungerar som på en dator, och allt som har en tangent går att klicka på. Undantagen är genvägar: fem på en gång med skift, och H. Gränssnittet är Stort från början på plattan, så att en knapp är 8 till 10 mm.
+
+**Fingrarna blir en mus** på ett enda ställe (`Fingers.cs`): tryck, håll, dra, två fingrar, nyp. Resten av spelet vet inget om fingrar. Det är med flit det minsta: en riktig pekstyrning är ett eget gränssnitt, och listan över den står i `docs/surfplatta.md`. Jag skulle inte börja på den förrän provet har visat att plattan orkar.
+
+**Hemknappen.** Android stannar den som inte syns, också nätet. I en match mot datorn sparas spelet och står i paus. I en match mot andra gäller det som redan fanns för den som tappar nätet: de andra väntar i trettio sekunder, sedan tar datorn över gården, och den som kommer tillbaka får den igen. Provat med hemknappen mitt i en match, i tolv sekunder: samma kontrollsummor hos bägge efteråt. En platta som är **värd** och läggs undan lämnar över värdskapet på samma sätt, men låt datorn vara värd. Skärmen slocknar inte av sig själv.
+
+**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot (`docs/utgavor.md`). Det är Arons sak att bestämma, så inget sådant är gjort.
+
+**Utgåvan är orörd.** Flödet Export gör apk:n när någon kör det för hand. Utgåva frågar inte efter den.
+
+**Datorn är oförändrad.** `sim/`, `net/` och `data/` är inte rörda. Skärmbilder från main och från grenen är lika på varje punkt.
+
+## 2026-12-25: Den sista balansen (F7a, tredje delen), regelversion 28
+
+Fyra saker bestämdes i slutrundan (nedan): den som följer rådgivaren ska kunna vinna, en grupp ska stanna där den ställts, småreglerna ur femte speltestet, och Hallonbackens svaga plats. Här står vad det blev och vad mätningarna gav.
+
+### Den som följer rådgivaren
+
+`sim.cli -- nyborjare` spelar en gård som gör det rådgivaren säger, ett råd i taget, med en nybörjares takt (`sim/Ai/AdvicePlayer.cs`). Det är inte en människa, men den gör samma misstag som femte speltestet: fem man vid minut 31.
+
+- **Klockan vid snåret går för en gård först när den har kokat sin första burk** (`jars_to_start` i `data/snaret.json`). Den som står där utan sylt vrider ändå tillbaka grannens klocka och bestämmer vem som plockar.
+- **Datorns första trupp är en man större än grannens** och inte alltid åtta: minst fyra och högst åtta på normal, fyra på lätt, minst tio på svår. Åtta man stod i snåret strax efter att en ny spelare hade byggt sin loge.
+- **Normal kastar in hela armén vid snåret först när en minut återstår** (`desperate_percent` 90, förut 60). Lätt och svår gör det som förut efter sex minuter.
+- Rådgivaren, tidningen, handboken, rutan uppe till höger och ringen på kartan säger nu när klockan väntar på den första burken.
+- I vilken ordning råden kommer spelade nästan ingen roll: sju olika ordningar gav samma vinst inom fem procentenheter.
+
+| Nybörjaren vinner, % | Normal, förut | Normal, nu | Lätt, förut | Lätt, nu |
+| --- | --- | --- | --- | --- |
+| Grannarna | 17 | 47 | 71,5 | 85 |
+| Slätten | 17 | 35,5 | 70 | 82,5 |
+| Myrbäcken | 17 | 38 | 78 | 83,5 |
+| Skogstjärnen | 13,5 | 32 | 53 | 65 |
+
+Två hundra matcher per karta och svårighet, frön från 880000. Efter den mätningen ändrades bara Hallonbacken och Torpets bärare på gårdar med fler än 54 hus.
+
+Minuten är vald efter nybörjaren. Med en vakt på 200 procent och 150 matcher per karta vann hen på Grannarna och Skogstjärnen 59 och 52 procent när normal aldrig kastade in allt, 52 och 35 när den gjorde det vid 90 procent av tiden, 37 och 35 vid 80, och 25 och 34 vid 70. Utan den sista stöten blev Myrbäcken för lätt (74 procent).
+
+### En grupp stannar där den ställts
+
+- Utan order att anfalla släpper gruppen en fiende som är mer än åtta rutor från platsen (`hold_radius` i `data/units.json`) och går tillbaka. Den som har fått ett anfall jagar som förut.
+- Vid snåret går högst hälften och äter åt gången. Hur långt man går till ett kafferep är oförändrat, trettio rutor: kortare gjorde att vakten svalt på de kartor där bordet står långt bort.
+
+### Småreglerna
+
+- **Låset ärvs.** En vara som spelaren har spärrat i alla hus som tar den är spärrad också i ett nytt hus. Förfining: bara om minst ett av dem är av samma slag, och förråden räknas inte. Annars ärver ett nytt kafferep att kaffet är spärrat i köket.
+- **Handlaren har nog** vid 40 koppar kaffe och en till per man, 5 verktyg och 12 dunkar bensin, och lämnar 4 vedträn åt husen som eldar. Han kan turas om mellan verktyg och kaffe. Med 20 koppar vann Torpet ungefär tio procentenheter oftare, för Storgården köper allt sitt kaffe.
+- **Logens kö går runt**: en av varje i tur och ordning. Det som inte kostar en rekryt går först, och rekryterna sparas till en maskin som har allt annat klart.
+- **"Turas om" hoppar över** den utrustning som ingen i logens kö väntar på, medan någon väntar på något annat som huset kan göra.
+
+### Ett tidigt anfall
+
+Förr byggde datorn sin loge efter grannens, men beställde lika många räfsor som vanligt och lärde upp folk först när den stod klar.
+
+- **Är det minst tre steg kvar till den egna logen när grannens står är gården överrumplad.** Då är första truppen större (`squad_behind`: fyra på lätt, tolv på normal och svår), rekryterna lärs upp medan logen byggs, och ingen går till snåret förrän truppen är fulltalig. Två datorer överrumplar i praktiken aldrig varandra, så vanliga matcher är som förut.
+- **De som är svagare väntar vid logen** med gubben i stället för att gå emot en och en.
+
+Tio räfsor mot en gård på Grannarna, med logen byggd åtta minuter före (frön från 61000):
+
+| Datorn slagen, % av 256 | minut 26 | minut 28 | minut 29 | minut 31 | minut 32 | minut 34 | minut 31, tolv minuters försprång |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Normal, förut | 26 | 11 | 9 | 41 | 27 | 7 | 5 |
+| Normal, nu | 1 | 1 | 0 | 2 | 2 | 0 | 2 |
+| Svår, förut | 47 | 29 | 3 | 29 | 23 | 3 | 5 |
+| Svår, nu | 3 | 4 | 1 | 1 | 1 | 2 | 9 |
+
+**Rättelse av ett äldre tal.** "Tio räfsor vid minut 30 slår en normal dator i 56 procent" (nedan) mättes på minut 30 jämnt, när kafferasten börjar. Provet ställde ut räfsorna ett ögonblick efter att rasten hade börjat, så de slapp den och gick rakt mot en gård där soldaterna satt med sitt kaffe. Dessutom rustade ingen före anfallet, så datorn såg en tom loge. Nu växer truppen fram vid logen, som i en riktig match, och provet går minuterna före och efter rasten.
+
+### Snabbstarten och vakten vid snåret
+
+Med reglerna ovan hade snabbstarten blivit en kapplöpning: den som kom först till snåret vann oftast, matcherna tog 34 minuter i stället för 44, och två av tre avgjordes där. Förut tappade den som höll snåret det när vakten gick hem och åt. Nu gör den inte det, och den andra gården skickade aldrig mer än sex räfsor mot fem.
+
+- **Vakten får vara en och en halv gång så stor** när någon redan står där (`most_percent` 150 i `data/ai/dator.json`, förut 120). Snåret byter ägare fyra till fem gånger i en snabbstart (med de gamla reglerna fem till sex). På vanlig start märks det inte. Med 200 procent avgjorde snåret mer än varannan vanlig match, för då räckte armén inte till något anfall.
+- **Storgården har fyra gäss i boden** i en snabbstart (`data/snabbstart.json`), förut inga. Hönsen i Torpets hönshus blir soldater, men det blir inte kon. Gässen går fem och fem, så skvadronen väntar på den första ungen. Med fem stod den klar med logen, och Torpet vann bara 35 och 38 av hundra (Grannarna och Slätten).
+
+### Kartorna
+
+Startplatserna mäts också med snabbstart, och där syntes skillnader som en vanlig match gömmer.
+
+- **Hallonbacken.** Dörren sitter mitt under huset. På en karta som är speglad också uppifrån och ned har de två i söder därför längre från dörren till mitten: 38 och 40 sekunder mot 31 och 34. Snåret ligger nu två rutor åt öster och sex åt söder, och vägen är 34–37 sekunder för alla (`startplatser --marscher`). Kartans prov kräver det i stället för att snåret ligger mitt på kartan. Äng, skog, sten och sjöar mellan gårdarna ligger också lika långt bort från alla fyra; förut hade de i norr sin äng betydligt närmare.
+- **Plommonträden på Hallonbacken** står nu lika långt från snåret för alla fyra. Tre av gårdarna nådde sina träd från hallonkanten, och bärplockarna lade halva tiden på kart: 9 hallon mot 14 för plats 1 vid minut 48. Nu plockar alla 12 till 15.
+- **Torpets extra bärare på en stor gård** är tre i stället för tolv (`big_farm`). Tolv valdes när Torpet var svagt på Hallonbacken. Med de nya reglerna gav tolv Torpet 64 procent där, och tre ger 55 (408 matcher, frön från 900000).
+- **Myrbäcken.** Landsvägen går över södra vadet i stället för rakt igenom hallonsnåret. Torpet vann 61 procent med den gamla vägen och lika många utan väg, men 54 med den nya (600 matcher var). Varför vägen spelar så stor roll vet jag inte. Plommonträden på östra sidan har flyttats: bärplockarna från plats 2 nådde dem från snåret och plockade kart halva tiden.
+- **Skogstjärnen.** Tjärnen ligger mitt emellan gårdarna. Den bredde ut sig åt öster och skyddade plats 2, som vann 57 av hundra. En skogsudde väster om snåret är borta, så att vägen dit är lika lång för båda.
+
+**Prövat och förkastat:**
+
+- Att datorn plockar kart bara när logen behöver det. Det gjorde ingen nytta på Myrbäcken och gav Torpet sex procentenheter till på Skogstjärnen.
+- Att flytta plommonträden på Skogstjärnen också. Där plockar båda gårdarna lika mycket kart. Utan den kokar de tolv burkar i stället för åtta till minut 48, men snåret avgjorde ändå bara 22 procent av matcherna och Torpet vann 58.
+- Att flytta en hallonkant på Hallonbacken närmare plats 4. En ruta gav antingen ingen skillnad eller dubbelt så många hallon som de andra.
+
+### Slutmätningen
+
+Dator mot dator, `main` med regelversion 27 → nu. Tusen matcher per karta för två, 408 på Hallonbacken och 400 för svårighetsgraderna, frön från 200000 som inget tal är valt med.
+
+| Karta | Torpet vinner, % | Plats 1 vinner, % | Avgjort vid snåret, % | Minuter | Inom 45–75 minuter, % |
+| --- | --- | --- | --- | --- | --- |
+| Grannarna | 47,5 → 51,5 | 45,3 → 47,9 | 33 → 36,1 | 64 → 61 | 83,3 → 88 |
+| Grannarna, snabbstart | 54,5 → 50,2 | 48,1 → 47,2 | 35,5 → 45,4 | 44 → 38 | – |
+| Slätten | 52,7 → 53,8 | 47,2 → 51,2 | 38,5 → 35,1 | 62 → 60 | 85,6 → 88,6 |
+| Slätten, snabbstart | 56,9 → 48,7 | 52,7 → 47,5 | 37,4 → 49,2 | 44 → 38 | – |
+| Myrbäcken | 52,3 → 51,8 | 47,1 → 47,7 | 35,7 → 33,7 | 61 → 60 | 87,6 → 89,3 |
+| Myrbäcken, snabbstart | 56,7 → 49,4 | 48,7 → 49,4 | 38,8 → 48,8 | 41 → 38 | – |
+| Skogstjärnen | 54,5 → 49,3 | 46,7 → 47,9 | 29,2 → 20,6 | 67 → 62 | 73,4 → 85,7 |
+| Skogstjärnen, snabbstart | 54 → 52,3 | 43,4 → 44,7 | 28,6 → 30,5 | 46 → 40 | – |
+
+| Hallonbacken | Plats 1 | Plats 2 | Plats 3 | Plats 4 | Torpet vinner | Avgjort vid snåret | Minuter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Vanlig start, förut | 33,1 | 27,5 | 18,6 | 20,8 | 59,3 | 39,7 | 92 |
+| Vanlig start, nu | 23,8 | 27,2 | 27,7 | 21,1 | 55,6 | 44,4 | 92 |
+| Snabbstart, förut | 37,5 | 28,4 | 20,1 | 14 | 58,8 | 43,9 | 74 |
+| Snabbstart, nu | 27,7 | 27,9 | 23 | 21,3 | 48,5 | 45,8 | 70 |
+
+Svår mot normal: 78,5 → 82,8. Normal mot lätt: 87 → 86.
+
+### Det som inte nådde målet
+
+- **Skogstjärnen avgörs vid snåret i var femte match**, inte var tredje. Målet är minst en fjärdedel. Båda gårdarna plockar mycket kart där, och att flytta träden hjälpte inte.
+- **Nybörjaren på Skogstjärnen** vinner 32 procent på normal och 65 på lätt. Målen är en tredjedel och två tredjedelar, så det är på gränsen.
+- **En snabbstart avgörs vid snåret nästan varannan gång** och tar 38 till 40 minuter i stället för 41 till 46. Den som står kvar i snåret håller det. Det finns inget mål för den siffran, men det är värt att känna efter när Aron spelar.
+- **Plats 1 på Skogstjärnen med snabbstart** vinner 45 procent. Med vanlig start är det 48.
+- **Hallonbacken tar en och en halv timme.** Så var det förut också.
+- **Lätt mot lätt** slutar oavgjort efter två timmar i 3,5 procent av matcherna (200 matcher). Målet är att någon alltid vinner. På `main` var det 3 procent.
+
+## 2026-12-25: Vädrets ögonblick, natten, vattnet och menyerna (F41)
+
+Aron ville ha mer liv i bilden och ljudet. Det här är det som händer sällan eller syns i ögonvrån. Bara vyn är ändrad: summorna är desamma.
+
+**Åskan** (`game/View/Storm.cs`). Den kommer bara i de hårdaste skurarna, ungefär var tredje, och följer matchens frö och klocka som allt väder, så en repris har samma blixt på samma ställe. En blixt är ett enda mjukt sken: det tilltar på en tiondel, klingar av på en knapp sekund och ger skuggor från det håll det slog ner. Det blir aldrig vitt, det blinkar aldrig två gånger, och det går minst fem sekunder på väggklockan till nästa, också i en repris i åtta gångers fart. Det är för den som är känslig för blinkande ljus. Mullret kommer efter 0,7 till 6,5 sekunder, senare och dovare ju längre bort det var. Den som har valt alltid dagsljus får ingen åska.
+
+**Regnbågen** (`Rainbow.cs`) står mitt emot solen när regnet drar bort och solen är låg, i sju skurar av tio där det går. Den är målad i vattenfärg, ligger under gränssnittet och är borta efter en halv minut.
+
+**Marken torkar.** Efter regnet är den mörkare och blank, och pölarna på stigar och gårdar krymper. Regnet hörs över skogen innan det når gården och när det har dragit bort, och det droppar från taken så länge det är blött.
+
+**Natten.** Fönstren fladdrar som fotogenlampor, och skuggaren och lampskenet på marken räknar med samma formel, så att de går i takt. Lampan skruvas ner innan den släcks, i stället för att fönstret slocknar på en gång. En fjärdedel av fönstren lyser hela natten (förut en tredjedel). Nattfjärilarna är en till fyra vid varje lykta och en vid vart tredje fönster, inte i regn och inte när man ser gården på långt håll. De ligger under pratbubblorna.
+
+**Vattnet** speglar himlen efter klockslag och väder, mest i gryningen och skymningen, och skogen mörknar i kanten. Stranden är mjuk: blöt sand, grunt vatten och ett litet svall. Vassen har en egen skuggare (`vass.gdshader`) där varje strå rör sig för sig. Vinden (F38) lutar den i vågor som i säden, och en stilla kväll rör den sig bara av krusningarna. Fisken som vakar (`Fish.cs`) är som humlorna: den finns där kameran är och hör inte till matchens frö.
+
+**Menyerna.** Ett blad vänds på 0,4 sekunder mellan menyn, kartbordet, bilderbokens sidor och tidningen, och bakåt när man går tillbaka. Papper läggs på bordet på 0,2. Det nya är på plats redan när bladet börjar vändas, och bara bilden rör sig: ett klick träffar det nya direkt, och den som klickar fort byter blad mitt i vändningen. Skärmbilder, `--spela` och spel utan fönster hoppar över alltihop.
+
+**Ljuden** är klippta ur inspelningar som redan fanns. Åskan är hagelbössan, stockarna och stenfallet i en femtedel av farten, bladet är torrt gräs, och regnet över skogen är regnet med ljusa toner borttagna.
+
 ## 2026-12-25: Vinden och röken (F38)
 
 Vinden fanns, men den var lika stark dygnet runt, i sol och i regn, och kom alltid från vänster. Nu har den ett väder, och mer följer den (`game/View/Wind.cs`, `game/Shaders/vind.gdshaderinc`). Bara vy: `sim/`, `net/` och `data/` är orörda.
@@ -646,6 +928,18 @@ Före är main (`8e6ba153`, med första delen, kullarna och dygnets ljus), efter
 | Bilder i minnet | 263 MB | 439 MB | 444 MB |
 
 Ett tick kostar i medel 54, 288, 440 och 478 µs per halvtimme, och det dyraste 9,1 ms. Bilderna är 6 MB under målet efter två timmar: nästa stora ark tar det över. Att rita marken med färre trianglar på långt håll är inte gjort. Det gav kullsteget halva den extra tiden när processorn ritar, men för ett grafikkort är nätet litet.
+
+**Efter den sista balansen** (main `52ef149e`, regelversion 28, molnets dator utan grafikkort). Matcherna på Hallonbacken avgörs fortare: fröt som mättes, 13, är slut efter 79 minuter i stället för över tre timmar, och av frö 1 till 48 räcker sju förbi två timmar. `tools/matspelet.py` har bytt till frö 28, som pågår i 149 minuter och har 435 personer och 260 hus efter två timmar. Det är färre än förut (466 och 310), så talen går inte att jämföra med de äldre:
+
+| Frö 28 | Ny match | En timme, nära | En timme, utzoomat | Två timmar, nära | Två timmar, utzoomat |
+| --- | --- | --- | --- | --- | --- |
+| Eget arbete i en bildruta: medel / 99 % / sämsta | 3,2 / 8,8 / 10,9 ms | 4,8 / 12,7 / 22,6 ms | 4,5 / 12,4 / 14,1 ms | 5,9 / 13,9 / 70,7 ms | 5,1 / 12,8 / 16,0 ms |
+| Ritanrop / ritade ting | 289 / 951 | 175 / 561 | 1 546 / 5 554 | 191 / 683 | 1 712 / 5 647 |
+| Bilder i minnet | 368 MB | 519 MB | 519 MB | 532 MB | 532 MB |
+| C# i minnet | 112 MB | 117 MB | 118 MB | 114 MB | 115 MB |
+| Hela programmet | 1 293 MB | 1 795 MB | 1 797 MB | 1 851 MB | 1 816 MB |
+
+I menyn är bilderna 346 MB, C# 102 och hela programmet 1 035. Bilderna är under vakten på 600 MB. Från en timme och framåt tar en bildruta av hundra 12 till 14 ms eller mer, alltså strax över målet 12 ms, på den här datorn. Det längsta stoppet (70,7 ms) kommer en enda gång; vad det är har inte undersökts den här gången. Långkörningens exempel i `CLAUDE.md` har bytt till samma frö.
 
 **Målen**, på en bärbar dator med 8 GB minne som är några år gammal:
 

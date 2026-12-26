@@ -161,7 +161,7 @@ public class BookletTests
         {
             if (at.ValueKind == JsonValueKind.Array) at = int.TryParse(k[i], out int n) ? at[n] : Id(at, k[i])!.Value;
             else if (at.TryGetProperty(k[i], out var next)) at = next;
-            else if (i == 1 && Id(at.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Array).Select(p => p.Value).First(), k[i]) is { } item) at = item;
+            else if (i == 1 && Id(at.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Array).Select(p => p.Value).First(l => l.EnumerateArray().All(e => e.ValueKind == JsonValueKind.Object)), k[i]) is { } item) at = item;
             else throw new Xunit.Sdk.XunitException($"{path} finns inte i data/");
         }
         return at.GetInt32();

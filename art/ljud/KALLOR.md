@@ -25,10 +25,10 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `sag_2.flac` | sag 2 | [WoodSaw1.wav](https://freesound.org/people/Pingel/sounds/9886/) | Pingel | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1240 kB |
 | `spik_1.flac` | hammare 1, 3, klart | [01_hammering_the_nail.wav](https://freesound.org/people/14F_Panska_Dittrichova_Diana/sounds/420105/) | 14F_Panska_Dittrichova_Diana | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2611 kB |
 | `spik_2.flac` | hammare 2 | [Hammering Nails.wav](https://freesound.org/people/14FPanskaSilovsky_Petr/sounds/419927/) | 14FPanskaSilovsky_Petr | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 657 kB |
-| `stenfall.flac` | sten | [Concrete block hitting the ground.flac](https://freesound.org/people/CGEffex/sounds/93959/) | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1987 kB |
+| `stenfall.flac` | sten, aska | [Concrete block hitting the ground.flac](https://freesound.org/people/CGEffex/sounds/93959/) | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1987 kB |
 | `stenar.flac` | sten | [Rocks in a bucket.wav](https://freesound.org/people/Hortilux/sounds/204110/) | Hortilux | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 330 kB |
-| `kvist.flac` | lie | [swish twig.wav](https://freesound.org/people/blukotek/sounds/254866/) | blukotek | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 668 kB |
-| `gras.flac` | lie | [Grass sounds](https://freesound.org/people/RyanPounders12/sounds/140776/) | RyanPounders12 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2297 kB |
+| `kvist.flac` | lie, blad | [swish twig.wav](https://freesound.org/people/blukotek/sounds/254866/) | blukotek | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 668 kB |
+| `gras.flac` | lie, blad, papper | [Grass sounds](https://freesound.org/people/RyanPounders12/sounds/140776/) | RyanPounders12 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2297 kB |
 | `plask_1.flac` | plask 1 | [Water splash 6.wav](https://freesound.org/people/Adam_N/sounds/164595/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 256 kB |
 | `plask_2.flac` | plask 2 | [Water splash](https://freesound.org/people/nilbul/sounds/404829/) | nilbul | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 76 kB |
 | `plask_3.flac` | plask 3 | [water splash 1](https://freesound.org/people/swordofkings128/sounds/398038/) | swordofkings128 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 168 kB |
@@ -58,14 +58,14 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `koskalla_1.flac` | varning | [Cowbell - Single 01.wav](https://freesound.org/people/RP1312/sounds/350711/) | RP1312 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 202 kB |
 | `koskalla_2.flac` | varning | [Cowbell - 01.wav](https://freesound.org/people/RP1312/sounds/350707/) | RP1312 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 258 kB |
 | `duns_1.flac` | traff 1 | [Body fall_01.wav](https://freesound.org/people/Adam_N/sounds/346695/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 138 kB |
-| `duns_2.flac` | traff 2 | [Body fall_04.wav](https://freesound.org/people/Adam_N/sounds/346692/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 121 kB |
+| `duns_2.flac` | traff 2, papper | [Body fall_04.wav](https://freesound.org/people/Adam_N/sounds/346692/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 121 kB |
 | `duns_3.flac` | traff 3 | [BodyFall.wav](https://freesound.org/people/000600/sounds/187136/) | 000600 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 85 kB |
 | `vedtra_1.flac` | vedtra 1 | [Clatter wood_07.wav](https://freesound.org/people/Adam_N/sounds/349268/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 112 kB |
 | `vedtra_2.flac` | vedtra 2 | [Clatter wood_02.wav](https://freesound.org/people/Adam_N/sounds/349265/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 125 kB |
 | `vedtra_3.flac` | vedtra 3 | [Clatter wood_08.wav](https://freesound.org/people/Adam_N/sounds/349267/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 171 kB |
 | `gummiband.flac` | slangbella | [toy_guitar_elastic_11.wav](https://freesound.org/people/sergeeo/sounds/173054/) | sergeeo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 181 kB |
 | `vinande.flac` | slangbella | [Air Cutting 14](https://freesound.org/people/qubodup/sounds/60001/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 36 kB |
-| `hagelbossa.flac` | salthagel | [Mossberg 500A - 1  shot and echo](https://freesound.org/people/AnthonyChan0/sounds/159706/) | AnthonyChan0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 279 kB |
+| `hagelbossa.flac` | salthagel, aska | [Mossberg 500A - 1  shot and echo](https://freesound.org/people/AnthonyChan0/sounds/159706/) | AnthonyChan0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 279 kB |
 | `platslag.flac` | salthagel, cykelstod, rafsa_ur | [Steel_Disk_Bang_Multiple.wav](https://freesound.org/people/mickyman5000/sounds/340583/) | mickyman5000 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 469 kB |
 | `salt.flac` | salthagel | [salt shaking.wav](https://freesound.org/people/simosco/sounds/235561/) | simosco | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 929 kB |
 | `vasning.flac` | vas | [Hiss.flac](https://freesound.org/people/qubodup/sounds/160350/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2169 kB |
@@ -93,7 +93,7 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `grashoppa.flac` | luft | [grasshopper.wav](https://freesound.org/people/martats/sounds/128044/) | martats | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 2130 kB |
 | `natt_1.flac` | kvall | [nightsummer.wav](https://freesound.org/people/raoul_slayer/sounds/203597/) | raoul_slayer | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1116 kB |
 | `syrsa.flac` | kvall | [Cricket.wav](https://freesound.org/people/cydon/sounds/268866/) | cydon | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 940 kB |
-| `regn_1.flac` | regn | [rain - garage - back door.wav](https://freesound.org/people/Anthousai/sounds/398739/), 1–14 s | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1539 kB |
+| `regn_1.flac` | regn, regn_bort | [rain - garage - back door.wav](https://freesound.org/people/Anthousai/sounds/398739/), 1–14 s | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1539 kB |
 | `regn_2.flac` | regn | [Rain in Discovery Park Seattle WA USA Nov 2015.ogg](https://freesound.org/people/davenatale/sounds/328995/), 2–15 s | davenatale | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2525 kB |
 | `trabit_3.flac` | parad 1, rafsa_ur 2 | [hit - wooden 06.wav](https://freesound.org/people/Anthousai/sounds/406276/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
 | `trabit_4.flac` | parad 2, skaft, rafsa_ur 1 | [hit - wooden 04.wav](https://freesound.org/people/Anthousai/sounds/406270/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 58 kB |
@@ -103,12 +103,12 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `duns_4.flac` | traff 4 | [Body fall_02.wav](https://freesound.org/people/Adam_N/sounds/346694/), 0.3–1.3 s | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 143 kB |
 | `duns_5.flac` | traff 5 | [Body fall_03.wav](https://freesound.org/people/Adam_N/sounds/346693/), 0.5–1.4 s | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 173 kB |
 | `fjader.flac` | fallan, cykelstod | [Spring loaded release](https://freesound.org/people/KieranKeegan/sounds/418229/) | KieranKeegan | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 109 kB |
-| `stam.flac` | brak, trad_faller | [Tree stump breaks and falls.wav](https://freesound.org/people/speedygonzo/sounds/257650/), 2.5–5.4 s | speedygonzo | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 555 kB |
+| `stam.flac` | brak, trad_faller, aska 1 | [Tree stump breaks and falls.wav](https://freesound.org/people/speedygonzo/sounds/257650/), 2.5–5.4 s | speedygonzo | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 555 kB |
 | `splitter.flac` | bryta | [Breaking wood](https://freesound.org/people/jorickhoofd/sounds/178658/) | jorickhoofd | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 289 kB |
-| `smull.flac` | agg | [shell crunch - wide 01.wav](https://freesound.org/people/Anthousai/sounds/336619/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 110 kB |
+| `smull.flac` | agg, blad | [shell crunch - wide 01.wav](https://freesound.org/people/Anthousai/sounds/336619/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 110 kB |
 | `skvatt.flac` | agg | [splatter.wav](https://freesound.org/people/MattLeschuck/sounds/402402/) | MattLeschuck | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 53 kB |
 | `krakor.flac` | kraka | [Carrion Crows.wav](https://freesound.org/people/Benboncan/sounds/96950/), 1.5–11.2 s | Benboncan | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1443 kB |
-| `plums.flac` | groda | [small splash](https://freesound.org/people/ssierra1202/sounds/391948/) | ssierra1202 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 55 kB |
+| `plums.flac` | groda, takdropp | [small splash](https://freesound.org/people/ssierra1202/sounds/391948/) | ssierra1202 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 55 kB |
 | `kopp_1.flac` | koppar 1 | [teasounds_trans.03.wav](https://freesound.org/people/thumpmonk/sounds/60476/) | thumpmonk | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 132 kB |
 | `kopp_2.flac` | koppar 2 | [teasounds_click.03.wav](https://freesound.org/people/thumpmonk/sounds/60469/) | thumpmonk | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
 | `kopp_3.flac` | koppar 3 | [Tea Cup Clank.wav](https://freesound.org/people/RossBell/sounds/389432/) | RossBell | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 91 kB |
@@ -126,7 +126,7 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `katt_3.flac` | kattilska | [Cats Fighting Amplified](https://freesound.org/people/Rudmer_Rotteveel/sounds/316915/), 5.8–7.3 s | Rudmer_Rotteveel | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1531 kB |
 | `uggla.flac` | uggla | [Owl Hooting.mp3](https://freesound.org/people/howebzar/sounds/415153/), 0.2–5.865 s | howebzar | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 517 kB |
 | `skyffel.flac` | spade | [Forge - Adding coal shortest](https://freesound.org/people/ldezem/sounds/386145/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
-| `stock.flac` | ett hus som rasar | [Falling logs 01](https://freesound.org/people/Jagadamba/sounds/258042/), 0–2.4 s | Jagadamba | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 274 kB |
+| `stock.flac` | ett hus som rasar, aska | [Falling logs 01](https://freesound.org/people/Jagadamba/sounds/258042/), 0–2.4 s | Jagadamba | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 274 kB |
 | `anglok.flac` | angmaskin | [steam train 02.wav](https://freesound.org/people/klankbeeld/sounds/174203/), 11.8–22.5 s | klankbeeld | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1993 kB |
 | `hastskjuts.flac` | skrinda | [Horse-drawn carriage - On board.wav](https://freesound.org/people/Sirderf/sounds/333679/), 7.9–14.4 s | Sirderf | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1270 kB |
 | `lastbil.flac` | bil | [engine_idle_loop_1.wav](https://freesound.org/people/RichieMcMullen/sounds/386793/) | RichieMcMullen | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 777 kB |
@@ -147,6 +147,19 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `nattskarra.flac` | kvall | [Nightjar short.aif](https://freesound.org/people/surrey_film/sounds/86343/) | surrey_film | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 665 kB |
 | `lov.flac` | eftermiddag (vind i löven) | [WIND CROSSING REEDS - 2](https://freesound.org/people/SamuelGremaud/sounds/411846/), 2.2–10 s | SamuelGremaud | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 894 kB |
 | `fluga.flac` | eftermiddag | [Flies_Fighting.wav](https://freesound.org/people/Department64/sounds/103048/), 2.2–7.4 s | Department64 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1434 kB |
+| `spott_1.flac` | spott 1 | [NPX Breath and Spit %22tuh%22 2.wav](https://freesound.org/people/noahpardo/sounds/352389/) | noahpardo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 165 kB |
+| `spott_2.flac` | spott 2 | [NPX Breath and Spit %22tuh%22.wav](https://freesound.org/people/noahpardo/sounds/352395/) | noahpardo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 176 kB |
+| `spott_3.flac` | spott 3 | [NPX Breath and Spit %22puh%22.wav](https://freesound.org/people/noahpardo/sounds/352391/) | noahpardo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 132 kB |
+| `handflator.flac` | spott | [Rubbing Hands Together.wav](https://freesound.org/people/bbrocer/sounds/382658/) | bbrocer | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 397 kB |
+| `tyg_1.flac` | riv 1 | [Tearing Cotton Cloth.wav](https://freesound.org/people/krnash/sounds/389805/) | krnash | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 203 kB |
+| `tyg_2.flac` | riv 2, tjuga_ur 1 | [Ripping Clothing](https://freesound.org/people/CraigSnedeker/sounds/221679/) | CraigSnedeker | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 60 kB |
+| `tyg_3.flac` | riv 3, tjuga_ur 2 | [tearing canvas.wav](https://freesound.org/people/13GPanska_Langerova_Lucie/sounds/378297/) | 13GPanska_Langerova_Lucie | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 152 kB |
+| `baktandning.flac` | baktandning | [S012_Engine_Backfire_Mono.wav](https://freesound.org/people/Pól/sounds/385935/) | Pól | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 44 kB |
+| `anga.flac` | ventil | [Ironer Steam](https://freesound.org/people/BEDEEN/sounds/425046/), 2,6–12,6 s | BEDEEN | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2606 kB |
+| `hurra_1.flac` | hurra 1 | [Group of people - Screaming Yeaaaah - Outside - 02.wav](https://freesound.org/people/Sirderf/sounds/332316/) | Sirderf | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 181 kB |
+| `hurra_2.flac` | hurra 2 | [Woo 1 just guys.wav](https://freesound.org/people/jayfrosting/sounds/333418/), 0–0,56 s | jayfrosting | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 97 kB |
+| `hurra_3.flac` | hurra 3 | [Group of people - Screaming Aribaaaa - Outside - 02.wav](https://freesound.org/people/Sirderf/sounds/332310/) | Sirderf | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 159 kB |
+| `hurra_ensam.flac` | hurra_ensam | [US Military Soldier Shouting "Whoo!"](https://freesound.org/people/qubodup/sounds/161340/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
 
 ## Ljud ur Wikimedia Commons
 
@@ -212,6 +225,20 @@ for modular composition of turn-taking conversations*, I3DA 2025. Visslingarna �
 | `rost/vissling_3.flac` | rösterna | [whistle_recordings/s26_trial16_D6_F6sharp_F6_A6_F6sharp.wav](https://zenodo.org/records/5001716), 6,7–9,9 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2155 kB |
 | `rost/vissling_4.flac` | rösterna | [whistle_recordings/s16_trial32_E6_C6sharp_D6_A5sharp_C6.wav](https://zenodo.org/records/5001716), 5,4–8,7 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2155 kB |
 | `rost/vissling_5.flac` | rösterna | [whistle_recordings/s12_trial22_E6_G6sharp_F6_C6sharp_A5sharp.wav](https://zenodo.org/records/5001716), 6–9,6 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2163 kB |
+| `rost/oj_61_1.flac` | rösterna | [The Montreal Affective Voices, 61_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 45 kB |
+| `rost/oj_61_2.flac` | rösterna | [The Montreal Affective Voices, 61_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 51 kB |
+| `rost/oj_42_1.flac` | rösterna | [The Montreal Affective Voices, 42_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 52 kB |
+| `rost/oj_42_2.flac` | rösterna | [The Montreal Affective Voices, 42_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 52 kB |
+| `rost/oj_55_1.flac` | rösterna | [The Montreal Affective Voices, 55_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 23 kB |
+| `rost/oj_55_2.flac` | rösterna | [The Montreal Affective Voices, 55_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 50 kB |
+| `rost/oj_6_1.flac` | rösterna | [The Montreal Affective Voices, 6_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 23 kB |
+| `rost/oj_6_2.flac` | rösterna | [The Montreal Affective Voices, 6_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 66 kB |
+| `rost/oj_59_1.flac` | rösterna | [The Montreal Affective Voices, 59_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 51 kB |
+| `rost/oj_59_2.flac` | rösterna | [The Montreal Affective Voices, 59_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 62 kB |
+| `rost/oj_53_1.flac` | rösterna | [The Montreal Affective Voices, 53_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 34 kB |
+| `rost/oj_53_2.flac` | rösterna | [The Montreal Affective Voices, 53_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 117 kB |
+| `rost/oj_58_1.flac` | rösterna | [The Montreal Affective Voices, 58_surprise.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 29 kB |
+| `rost/oj_58_2.flac` | rösterna | [The Montreal Affective Voices, 58_pain.wav](https://zenodo.org/records/17060901) | Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 51 kB |
 
 ## Instrumenten
 

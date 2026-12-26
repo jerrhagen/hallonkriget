@@ -7,6 +7,9 @@ Programmets ikon: hallonet som allting handlar om.
     ikon.ico       Hallonkriget.exe (tools/exe.py lägger in den): samma bild i de storlekar Windows använder
     ikon_mac.png   Hallonkriget.app: hallonet på en brada med rundade hörn och luft runt om, 1024 × 1024. Senare macOS ramar in
                    ikoner som har en annan form
+    ikon_android_fram.png, _bak.png, _en.png   appen på en surfplatta. Android lägger hallonet på bradan och klipper själv till
+                   en rund eller rundad form, så bara mitten syns säkert. Den tredje är hallonet i en enda färg, som
+                   plattan själv väljer
 """
 from __future__ import annotations
 
@@ -60,6 +63,32 @@ def ikon_mac() -> str:
     return c.to_svg()
 
 
+def ikon_android_fram() -> str:
+    c = Ikon(1958)
+    # Android lovar bara att en cirkel med 61 procent av rutans bredd syns.
+    c.raw('<g transform="translate(33 32.5) scale(.5)">')
+    hallon(c)
+    c.raw("</g>")
+    return c.to_svg()
+
+
+def ikon_android_bak() -> str:
+    c = Ikon(1959)
+    c.form([(-20, -20), (148, -20), (148, 148), (-20, 148)], "#e9dcb8", 0, djup=.22)
+    for y in (24, 50.5, 77, 103.5):
+        c.ink([(-4, y), (45, y + c.rng.uniform(-1, 1)), (84, y + c.rng.uniform(-1, 1)), (132, y)], width=1, color="#8d7450", opacity=.55)
+    return c.to_svg()
+
+
+def en_farg(bild):
+    """Bilden i en färg: det som är ljust täcker, och tuschen blir hål. Android läser bara hur mycket som täcks."""
+    from PIL import Image, ImageChops
+    ljust = bild.convert("L").point(lambda v: max(0, min(255, round((v - 38) * 9))))
+    ut = Image.new("RGBA", bild.size, (255, 255, 255, 0))
+    ut.putalpha(ImageChops.multiply(ljust, bild.getchannel("A").point(lambda v: 255 if v > 200 else 0)))
+    return ut
+
+
 def ico(png: Path, out: Path) -> None:
     """Små storlekar som okomprimerade bilder, som alla program i Windows kan läsa, och den stora som PNG."""
     from PIL import Image
@@ -89,3 +118,13 @@ def bygg(folder: Path) -> None:
         render(svg, zoom).save(folder / f"{name}.png", optimize=True)
         print(f"  ui/{name}")
     ico(folder / "ikon.png", folder / "ikon.ico")
+    android(folder)
+
+
+def android(folder: Path) -> None:
+    from PIL import Image
+    from render import render
+    fram, bak = (render(svg, 4).convert("RGBA").resize((432, 432), Image.LANCZOS) for svg in (ikon_android_fram(), ikon_android_bak()))
+    for name, bild in (("fram", fram), ("bak", bak), ("en", en_farg(fram))):
+        bild.save(folder / f"ikon_android_{name}.png", optimize=True)
+        print(f"  ui/ikon_android_{name}")

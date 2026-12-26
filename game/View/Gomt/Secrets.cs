@@ -97,8 +97,8 @@ public sealed partial class Secrets : Node2D
             // Årets dagar
             new MidsummerSecret(this), new ChristmasSecret(this), new CrayfishSecret(this), new DayOfWarSecret(this), new LuciaSecret(this),
         };
-        // En film som någon ska titta på får inte avslöja något.
-        if (args.ContainsKey("utan-gomt")) _all.Clear();
+        // En film som någon ska titta på får inte avslöja något. Startas matchen från menyn eller lobbyn når argumenten inte hit.
+        if (args.ContainsKey("utan-gomt") || Arguments.Parse().ContainsKey("utan-gomt")) _all.Clear();
         foreach (string name in _wanted)
             if (Find(name) is null) GD.PrintErr($"--gomt={name} finns inte. Det finns {string.Join(", ", _all.Select(s => s.Name))}.");
     }
@@ -158,6 +158,17 @@ public sealed partial class Secrets : Node2D
         foreach (var s in _all)
             if (s.SightFrom(from, fights) is { } sight) return sight;
         return null;
+    }
+
+    /// <summary>Den som kör förbi och ska ha en vinkning, eller null.</summary>
+    public Vector2? Greeted
+    {
+        get
+        {
+            foreach (var s in _all)
+                if (s.Greeted is { } at) return at;
+            return null;
+        }
     }
 
     // ---- Det sakerna behöver ----

@@ -22,7 +22,7 @@ public sealed partial class GameState
     [Replay.NotSaved] private Func<Building, int, bool>? _hasEnough;
 
     /// <summary>Har gården nog av det receptet ger, så att huset inte gör mer av det just nu?</summary>
-    public bool HasEnough(Building b, int recipe) => MoreToMake(b.Owner, b.Def.Recipes[recipe]) <= 0;
+    public bool HasEnough(Building b, int recipe) => MoreToMake(b, b.Def.Recipes[recipe]) <= 0 || IsPassedOver(b, recipe);
 
     /// <summary>Så många av varan får ligga färdiga på gården innan husen väntar, eller noll när det inte finns någon gräns.</summary>
     public int GearLimit(byte player, int good)
@@ -44,9 +44,11 @@ public sealed partial class GameState
         good < Data.Combat.GearOnlyFor.Length && Data.Combat.GearOnlyFor[good] is >= 0 and var unit && HasMost(player, Data.Units[unit]) ? Data.Units[unit] : null;
 
     /// <summary>Hur många omgångar till av receptet som får göras.</summary>
-    private int MoreToMake(byte player, Recipe recipe)
+    private int MoreToMake(Building b, Recipe recipe)
     {
+        byte player = b.Owner;
         int good = recipe.Out[0].Good, limit = GearLimit(player, good);
+        if (limit == 0 && b.Def.IsTrade) limit = TradeLimit(player, good);
         if (limit == 0) return int.MaxValue;
         if (OnlyOneFor(player, good) is not null) return 0;
         if (_gear is null) CountGear();
@@ -60,7 +62,7 @@ public sealed partial class GameState
         {
             _limited = new List<int>();
             for (int g = 0; g < Data.Combat.GearEnough.Length; g++)
-                if (Data.Combat.GearEnough[g] > 0) _limited.Add(g);
+                if (Data.Combat.GearEnough[g] > 0 || Data.Trade.EnoughOf(g) > 0) _limited.Add(g);
         }
         _gear ??= new int[_players.Count * Data.Goods.Count];
         Array.Clear(_gear);
@@ -87,20 +89,59 @@ public sealed partial class GameState
     /// </summary>
     private int GearRoom(Building b, int good)
     {
-        if (b.Def.Recipes.Length == 0 || b.Def.IsTrade) return int.MaxValue;
+        if (b.Def.Recipes.Length == 0) return int.MaxValue;
         foreach (int g in b.Accepts) if (g == good) return int.MaxValue;
         int wanted = 0;
         for (int r = 0; r < b.Def.Recipes.Length; r++)
         {
-            if (!b.TakesTurn(r)) continue;
+            if (!b.TakesTurn(r) || IsPassedOver(b, r)) continue;
             foreach (var a in b.Def.Recipes[r].In)
             {
                 if (a.Good != good) continue;
-                int more = MoreToMake(b.Owner, b.Def.Recipes[r]);
+                int more = MoreToMake(b, b.Def.Recipes[r]);
                 if (more == int.MaxValue) return int.MaxValue;
                 wanted += more * a.Count;
             }
         }
         return IntMath.Max(0, wanted - b.InputCount(good) - b.Incoming[good]);
+    }
+
+    // ---- Det logens kö väntar på ----
+
+    /// <summary>
+    /// Hoppas receptet över av ett hus som turas om? Det gör utrustning som ingen i logens kö väntar på, medan någon där väntar
+    /// på något annat som huset kan göra. I uppdrag 9 blev det sista järnet tio syfingerborgar till, och högaffeln fick vänta.
+    /// </summary>
+    public bool IsPassedOver(Building b, int recipe)
+    {
+        if (b.SelectedRecipe >= 0 || b.Def.IsTrade || b.Def.Recipes.Length < 2 || !AnyOrders(b.Owner)) return false;
+        int good = b.Def.Recipes[recipe].Out[0].Good;
+        if (!Data.IsOnlyGear(good) || IsWaitedFor(b.Owner, good)) return false;
+        for (int r = 0; r < b.Def.Recipes.Length; r++)
+            if (r != recipe && b.TakesTurn(r) && IsWaitedFor(b.Owner, b.Def.Recipes[r].Out[0].Good)) return true;
+        return false;
+    }
+
+    private bool AnyOrders(byte player)
+    {
+        foreach (var b in _buildings) if (b.Owner == player && b.Orders.Count > 0) return true;
+        return false;
+    }
+
+    /// <summary>Är något beställt i logen som varan fattas till? Det som ligger i logen eller är på väg dit räknas av.</summary>
+    private bool IsWaitedFor(byte player, int good)
+    {
+        foreach (var b in _buildings)
+        {
+            if (b.Owner != player || b.Orders.Count == 0) continue;
+            int wanted = 0;
+            foreach (var o in b.Orders)
+            {
+                var u = Data.Units[o.Unit];
+                foreach (var a in u.Gear) if (a.Good == good) wanted += a.Count * u.Squad * o.Count;
+            }
+            if (wanted > b.InputCount(good) + b.Incoming[good]) return true;
+        }
+        return false;
     }
 }

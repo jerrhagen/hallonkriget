@@ -27,6 +27,9 @@ public partial class AdvisorCorner : CanvasLayer
     private Remark? _last;
     private double _shown;
     private bool _hushed;
+
+    /// <summary>Hur många strider han har sagt något om. Raderna om dem går i tur och ordning.</summary>
+    private int _battles;
     private bool _asked; // spelaren har klickat för att höra rådet igen
     private string? _hushedText;
     private Control _root = null!;
@@ -108,7 +111,7 @@ public partial class AdvisorCorner : CanvasLayer
         // En varning går före, men hur striden gick går före prat och råd.
         if (said?.Warning is null && _advisor.Chatter && _match.Memory.JustEnded.LastOrDefault(BattleReport.IsWorthTelling) is { } battle)
         {
-            said = new Remark(_match.State.TickCount, BattleReport.Explain(_voice ??= VoiceOf(_match), _match.State, battle, _match.LocalPlayer), null);
+            said = new Remark(_match.State.TickCount, BattleReport.Explain(_voice ??= VoiceOf(_match), _match.State, battle, _match.LocalPlayer, _battles++), null);
             _advisor.Interrupt(_match.State.TickCount);
         }
         if (said is not { } remark) return;
@@ -139,7 +142,7 @@ public partial class AdvisorCorner : CanvasLayer
         });
         Card?.Explain(_portrait, c => c.Title(_advisor?.Name ?? "")
             .Line(_bubble.Visible ? "Klicka för att vika undan det han säger." : _last is not null ? "Klicka för att höra det igen." : "")
-            .Line(_match?.State.ScoutOf(_match.LocalPlayer) is not null ? "Han är vald så länge. Högerklicka på kartan för att skicka honom." : "")
+            .Line(_match?.State.ScoutOf(_match.LocalPlayer) is not null ? Tablet.Say("Han är vald så länge. Högerklicka på kartan för att skicka honom.", "Han är vald så länge. Högerklicka eller håll fingret på kartan för att skicka honom.") : "")
             .Line(_advisor?.Chatter == false ? "Säger bara till när något är fel. Pratet är avslaget i inställningarna." : ""));
         _root.AddChild(_portrait);
 

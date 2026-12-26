@@ -56,6 +56,9 @@ public partial class Hud : CanvasLayer
     public const float PanelWidth = 288;
 
     /// <summary>Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns.</summary>
+    /// <summary>Hur långt ner berättarens papper når, eller 0 när det inte syns.</summary>
+    public float NarratorBottom => _narrator is { Visible: true } n ? n.Position.Y + n.Size.Y : 0;
+
     public float CornerWidth => _thicket is { Visible: true } note ? note.Size.X + 12 : _players is { Visible: true } names ? names.Size.X + 12 : 0;
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
@@ -385,7 +388,7 @@ public partial class Hud : CanvasLayer
         if (_end is null && State.WonAtThicket && State.Thicket is { } a)
         {
             // Kameran går till dem som står kvar i snåret.
-            var last = State.People.FirstOrDefault(p => State.HasWon(p.Owner) && p.Unit >= 0 && !p.Inside && State.IsAtThicket(p.Tile))?.Tile ?? new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
+            var last = Sim.Advice.ThicketWatch.Crowd(State) ?? new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
             string said = _narrator.Lines.Say(State.HasWon(Me) ? "avgorandet_snaret_vinst" : "avgorandet_snaret_forlust", 0, ("tid", Catalog.Clock(State.Clock).Split(' ')[1].Replace(':', '.')));
             Decide(last, Show);
             _narrator.Announce(State.TickCount, said, last);
@@ -752,7 +755,7 @@ public partial class Hud : CanvasLayer
         foreach (var b in MyBuildings)
         {
             if (b.Id == SelectedBuilding || b.Stage != BuildingStage.Done || b.IsTaken) continue;
-            bool Chosen() => Waiting.Recipe(b) is >= 0 and var i && b.Def.Recipes[i].Out.Any(a => a.Good == c.Index);
+            bool Chosen() => (Waiting.TradesInTurn(b) && Data.Trade.Turns.Contains(c.Index)) || (Waiting.Recipe(b) is >= 0 and var i && b.Def.Recipes[i].Out.Any(a => a.Good == c.Index));
             bool here = c.Kind switch
             {
                 // Det som köps görs också, men bara i Lanthandeln när inget eget hus gör det.

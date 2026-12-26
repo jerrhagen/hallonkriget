@@ -20,6 +20,9 @@ namespace Hallonkriget.Game;
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
+/// Fingrar, med --surfplatta (Fingers.cs): f300,400 är ett tryck, f300,400-500,400 ett drag, och ~40 efter den första punkten
+/// håller fingret stilla i 40 bildrutor först (f300,400~40 är alltså ett högerklick). nyp:640,360*2 är två fingrar som går isär
+/// till dubbla avståndet, och nyp:640,360-500,300*1 två som flyttar kartan.
 /// folk:kokerska för musen till någon i bild med det yrket eller den enheten och klickar (grannens med ! före, som --valj). Finns
 /// ingen i bild flyttar sig kameran först.
 /// gomt:algen får något gömt att hända (View/Gomt/Secrets.cs).
@@ -29,6 +32,9 @@ namespace Hallonkriget.Game;
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
 /// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är, hur det är med den egna
 /// armén (det som arméfliken visar) och vad rådgivaren och berättaren har sagt under tiden. Spelet avslutas med steget slut. tools/spela.py gör det bekvämt.
+///
+/// Medan någon spelar så ritas bara de bilder som tas: utan grafikkort tar en bildruta en kvarts sekund, och ett klick är tio.
+/// --rita ritar allt. --stilla låter spelet stå stilla mellan följderna, så att den som tänker länge inte förlorar på det.
 ///
 /// --skrap=40 låter skräpsamlaren gå hela tiden och städa långsamt (så många millisekunder i taget), så att det som annars
 /// händer en gång på tusen starter händer genast: en fil som släpps och läses igen medan den gamla städas bort. Se Files.cs.
@@ -51,6 +57,8 @@ public partial class Regi : Node
     private readonly Pekare? _pointer;
     private readonly int _every = 5;
     private int _wait = 30, _pause, _filmed, _frame, _filmFrame, _until;
+    private readonly bool _rests, _sparing;
+    private bool _drawing;
 
     /// <summary>Så mycket fortare än vanligt går spelet medan ett steg väntar på speltid.</summary>
     private const double Hurry = 20;
@@ -78,6 +86,9 @@ public partial class Regi : Node
         if (args.ContainsKey("tatt")) _every = 1;
         if (args.TryGetValue("skrap", out var hold)) SlowCleaner.Start(int.Parse(hold));
         _live = args.GetValueOrDefault("spela");
+        _rests = _live is not null && args.ContainsKey("stilla");
+        _sparing = _live is not null && !args.ContainsKey("rita");
+        if (_rests) ProcessMode = ProcessModeEnum.Always;
         _picture = args.GetValueOrDefault("skarmbild");
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);
         if (args.TryGetValue("vanta", out var wait)) _wait = int.Parse(wait);
@@ -96,6 +107,13 @@ public partial class Regi : Node
     {
         if (_live is not null) Listen();
         PlayMouse();
+        // Spel väntar på att den första bilden har ritats efter en laddning.
+        if (_sparing)
+        {
+            RenderingServer.RenderLoopEnabled = _drawing || Spel.Loading;
+            Engine.MaxFps = _until > 0 ? 0 : _playing ? 60 : 20;
+        }
+        if (_rests) GetTree().Paused = !_playing && Gard.Open is not null && !Spel.Loading;
         if (_picture is null || Spel.Loading || --_wait > 0) return;
         if (_film == 0)
         {
@@ -191,7 +209,10 @@ public partial class Regi : Node
     {
         if (IsHurrying()) return;
         if (_pause > 0 && --_pause > 0) return;
-        if (++_frame % _every != 0) return;
+        bool now = ++_frame % _every == 0;
+        // Bladet som vänds är en bild av skärmen strax innan knappen släpps. Den ritade musen ska inte följa med på det.
+        if (_pointer is not null) _pointer.Visible = _steps.Count != 1 || !now && (_frame + 1) % _every != 0;
+        if (!now) return;
         if (_steps.Count == 0 && _script.Count > 0) Prepare(_script.Dequeue());
         if (_steps.Count > 0) _steps.Dequeue()();
         else if (_point is { } point) Move(point);
@@ -231,7 +252,9 @@ public partial class Regi : Node
         }
         if (step.StartsWith("bild:"))
         {
-            _steps.Enqueue(() => Save(step[5..]));
+            // Kullarna, ljuset och skuggorna ligger en bildruta efter, så några ritas före den som sparas.
+            _steps.Enqueue(() => { _drawing = true; _pause = _sparing ? 4 : 0; });
+            _steps.Enqueue(() => { Save(step[5..]); _drawing = false; });
             return;
         }
         if (step.StartsWith("gomt:"))
@@ -305,10 +328,20 @@ public partial class Regi : Node
             _steps.Enqueue(() => GetTree().Quit());
             return;
         }
+        if (step.StartsWith("nyp:"))
+        {
+            Pinch(step[4..]);
+            return;
+        }
         bool isPoint = step.Length > 1 && (char.IsDigit(step[1]) || step[1] == '@');
         if (step[0] == 'p' && isPoint)
         {
             _steps.Enqueue(() => Move(Point(step[1..])));
+            return;
+        }
+        if (step[0] == 'f' && isPoint)
+        {
+            Finger(step[1..]);
             return;
         }
         // Tangenterna 1 och 2 är inga punkter: de saknar komma.
@@ -334,6 +367,43 @@ public partial class Regi : Node
         }
         _steps.Enqueue(() => Press(points[^1], button, false, shift));
     }
+
+    /// <summary>Ett finger: 300,400~40-500,400 trycker ner, håller 40 bildrutor och drar.</summary>
+    private void Finger(string step)
+    {
+        var ends = step.Split('-');
+        var start = ends[0].Split('~');
+        var from = Vector2.Zero;
+        _steps.Enqueue(() => { from = Point(start[0]); Touch(0, from, true); });
+        if (start.Length > 1) _steps.Enqueue(() => _pause = int.Parse(start[1]));
+        if (ends.Length > 1)
+            for (int i = 1; i <= 4; i++)
+            {
+                float part = i / 4f;
+                _steps.Enqueue(() => Slide(0, from.Lerp(Point(ends[1]), part)));
+            }
+        _steps.Enqueue(() => Touch(0, ends.Length > 1 ? Point(ends[1]) : from, false));
+    }
+
+    /// <summary>Två fingrar: 640,360-500,300*2 flyttar mitten dit och gör det dubbelt så långt mellan dem.</summary>
+    private void Pinch(string step)
+    {
+        var parts = step.Split('*');
+        var ends = parts[0].Split('-');
+        Vector2 from = Numbers(ends[0]), to = Numbers(ends[^1]), apart = new(90, 40);
+        float wider = float.Parse(parts[1], CultureInfo.InvariantCulture);
+        foreach (int finger in new[] { 0, 1 }) _steps.Enqueue(() => Touch(finger, from + (finger == 0 ? -apart : apart), true));
+        for (int i = 1; i <= 6; i++)
+        {
+            float part = i / 6f;
+            foreach (int finger in new[] { 0, 1 }) _steps.Enqueue(() => Slide(finger, from.Lerp(to, part) + (finger == 0 ? -apart : apart) * Mathf.Lerp(1, wider, part)));
+        }
+        foreach (int finger in new[] { 1, 0 }) _steps.Enqueue(() => Touch(finger, to, false));
+    }
+
+    private void Touch(int finger, Vector2 at, bool down) => Input.ParseInputEvent(new InputEventScreenTouch { Index = finger, Position = ToWindow(at), Pressed = down });
+
+    private void Slide(int finger, Vector2 at) => Input.ParseInputEvent(new InputEventScreenDrag { Index = finger, Position = ToWindow(at) });
 
     private void Press(Vector2 at, MouseButton button, bool down, bool shift = false)
     {

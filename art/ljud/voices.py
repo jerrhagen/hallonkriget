@@ -7,13 +7,15 @@ Torpets folk är tre män med låga röster, och de får allt lite långsammare 
 allt en ton lägre, som ur en större kropp.
 
 Varje röst har tre sorters svar: "val" när någon klickar på hen, "svar" när hen får en order, och "mutter" när det är något som fattas.
+Dessutom ett "oj", när hen får räfsans skaft på näsan. Det är inspelat av andra (The Montreal Affective Voices): vart och ett är en
+enda vokal, från någon som skulle låta förvånad eller som om det gjorde ont, och de har var sin person här också.
 """
 import numpy as np
 from scipy import ndimage
 from scipy.signal import butter, sosfiltfilt
 
 from dsp import fade, highpass, loudness, mix_in, room
-from recordings import cleaned, load, resampled, unit
+from recordings import cleaned, envelope, load, resampled, unit
 
 SR = 44100
 TAIL = .09
@@ -92,6 +94,15 @@ def throat(v, tone=0):
     return unit(fade(resampled(x, 2 ** (tone / 12)), SR, .006, .15))
 
 
+def cry(who, v, tone=0):
+    """Oj. Den ena gången förvånad och den andra som om det gjorde ont, men bara början: hela lätet är en plåga."""
+    x = load(f"rost/oj_{who}_{v}", SR)
+    level = envelope(x, SR, .01)
+    a = max(0, int(np.argmax(level > .08 * level.max())) - int(.01 * SR))
+    x = highpass(x - x.mean(), 80, SR)[a:a + int((.4 if v == 1 else .24) * SR)]
+    return unit(fade(resampled(x, 2 ** (tone / 12)), SR, .006, min(.16, len(x) / SR / 2.5)))
+
+
 def whistle(v, a, b, pace, tone=0):
     """En vissling, i dubbla farten eller mer: de som spelades in skulle härma en melodi och tog god tid på sig."""
     x = highpass(load(f"rost/vissling_{v}", SR), 500, SR)[int(a * SR):int(b * SR)]
@@ -159,6 +170,12 @@ VOICES = {
         "mutter": [lambda: say("06f_b03", .25, 1.44, 0, -1, pace=1.15), lambda: say("06f_b01", .32, 1.14, -1, -2), lambda: phrase((say("04f_b02", .48, .68, -1), .85, 0), (say("06f_b06", .04, .8, 0, -1), .85, .1))],
     },
 }
+
+
+# Vem som ropar till för vem, och hur många halvtoner lägre. Torpet har de lägsta rösterna här också.
+CRIES = {"torp_1": (61, -1), "torp_2": (42, -1), "torp_3": (55, -.5), "stor_1": (6, 0), "stor_2": (59, -3), "stor_3": (53, 0), "stor_4": (58, 0)}
+for _voice, (_who, _tone) in CRIES.items():
+    VOICES[_voice]["oj"] = [lambda w=_who, t=_tone, v=v: cry(w, v, t) for v in (1, 2)]
 
 
 def variants():

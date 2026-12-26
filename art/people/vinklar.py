@@ -30,3 +30,14 @@ def runt(vy: str, grader: float, r: float, y: float = 0.0, lut: float = 0.0) -> 
 
 def bakifran(vy: str) -> bool:
     return vy in ("bak", "b45")
+
+
+# Åtta håll runt om, medurs i bild från höger, som Klippdocka räknar dem: (vyn, om den är spegelvänd)
+RUNT = (("sida", False), ("f45", False), ("fram", False), ("f45", True), ("sida", True), ("b45", True), ("bak", False), ("b45", False))
+
+
+def vrid_varv(vy: str, attondelar: int) -> tuple[str, bool]:
+    """Vyn så många åttondels varv längre fram, för den som snurrar runt (Rorelse.varv)."""
+    if vy not in VINKEL:
+        return vy, False
+    return RUNT[(RUNT.index((vy, False)) + attondelar) % 8]

@@ -63,7 +63,7 @@
   "sida": "https://freesound.org/people/CGEffex/sounds/93959/",
   "hamtad": "FSD50K, klipp 93959: https://zenodo.org/records/4060432",
   "byte": 1986716,
-  "till": "sten"
+  "till": "sten, aska"
  },
  {
   "fil": "stenar.flac",
@@ -85,7 +85,7 @@
   "sida": "https://freesound.org/people/blukotek/sounds/254866/",
   "hamtad": "FSD50K, klipp 254866: https://zenodo.org/records/4060432",
   "byte": 667726,
-  "till": "lie"
+  "till": "lie, blad"
  },
  {
   "fil": "gras.flac",
@@ -96,7 +96,7 @@
   "sida": "https://freesound.org/people/RyanPounders12/sounds/140776/",
   "hamtad": "FSD50K, klipp 140776: https://zenodo.org/records/4060432",
   "byte": 2297380,
-  "till": "lie"
+  "till": "lie, blad, papper"
  },
  {
   "fil": "plask_1.flac",
@@ -426,7 +426,7 @@
   "sida": "https://freesound.org/people/Adam_N/sounds/346692/",
   "hamtad": "FSD50K, klipp 346692: https://zenodo.org/records/4060432",
   "byte": 121128,
-  "till": "traff 2"
+  "till": "traff 2, papper"
  },
  {
   "fil": "duns_3.flac",
@@ -503,7 +503,7 @@
   "sida": "https://freesound.org/people/AnthonyChan0/sounds/159706/",
   "hamtad": "FSD50K, klipp 159706: https://zenodo.org/records/4060432",
   "byte": 279024,
-  "till": "salthagel"
+  "till": "salthagel, aska"
  },
  {
   "fil": "platslag.flac",
@@ -855,7 +855,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/398739/",
   "hamtad": "FSD50K, klipp 398739: https://zenodo.org/records/4060432",
   "byte": 1539088,
-  "till": "regn",
+  "till": "regn, regn_bort",
   "utsnitt": "1–14 s"
  },
  {
@@ -969,7 +969,7 @@
   "sida": "https://freesound.org/people/speedygonzo/sounds/257650/",
   "hamtad": "FSD50K, klipp 257650: https://zenodo.org/records/4060432",
   "byte": 555150,
-  "till": "brak, trad_faller",
+  "till": "brak, trad_faller, aska 1",
   "utsnitt": "2.5–5.4 s"
  },
  {
@@ -992,7 +992,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/336619/",
   "hamtad": "FSD50K, klipp 336619: https://zenodo.org/records/4060432",
   "byte": 109532,
-  "till": "agg"
+  "till": "agg, blad"
  },
  {
   "fil": "skvatt.flac",
@@ -1026,7 +1026,7 @@
   "sida": "https://freesound.org/people/ssierra1202/sounds/391948/",
   "hamtad": "FSD50K, klipp 391948: https://zenodo.org/records/4060432",
   "byte": 54922,
-  "till": "groda"
+  "till": "groda, takdropp"
  },
  {
   "fil": "kopp_1.flac",
@@ -1233,7 +1233,7 @@
   "sida": "https://freesound.org/people/Jagadamba/sounds/258042/",
   "hamtad": "FSD50K, klipp 258042: https://zenodo.org/records/4060432",
   "byte": 274254,
-  "till": "ett hus som rasar",
+  "till": "ett hus som rasar, aska",
   "utsnitt": "0–2.4 s"
  },
  {
@@ -3016,5 +3016,304 @@
   "byte": 2162732,
   "till": "rösterna",
   "utsnitt": "6–9,6 s"
+ },
+ {
+  "fil": "spott_1.flac",
+  "titel": "NPX Breath and Spit %22tuh%22 2.wav",
+  "upphov": "noahpardo",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/noahpardo/sounds/352389/",
+  "hamtad": "FSD50K, klipp 352389: https://zenodo.org/records/4060432",
+  "byte": 165454,
+  "till": "spott 1"
+ },
+ {
+  "fil": "spott_2.flac",
+  "titel": "NPX Breath and Spit %22tuh%22.wav",
+  "upphov": "noahpardo",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/noahpardo/sounds/352395/",
+  "hamtad": "FSD50K, klipp 352395: https://zenodo.org/records/4060432",
+  "byte": 176478,
+  "till": "spott 2"
+ },
+ {
+  "fil": "spott_3.flac",
+  "titel": "NPX Breath and Spit %22puh%22.wav",
+  "upphov": "noahpardo",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/noahpardo/sounds/352391/",
+  "hamtad": "FSD50K, klipp 352391: https://zenodo.org/records/4060432",
+  "byte": 132378,
+  "till": "spott 3"
+ },
+ {
+  "fil": "handflator.flac",
+  "titel": "Rubbing Hands Together.wav",
+  "upphov": "bbrocer",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/bbrocer/sounds/382658/",
+  "hamtad": "FSD50K, klipp 382658: https://zenodo.org/records/4060432",
+  "byte": 396978,
+  "till": "spott"
+ },
+ {
+  "fil": "tyg_1.flac",
+  "titel": "Tearing Cotton Cloth.wav",
+  "upphov": "krnash",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/krnash/sounds/389805/",
+  "hamtad": "FSD50K, klipp 389805: https://zenodo.org/records/4060432",
+  "byte": 203098,
+  "till": "riv 1"
+ },
+ {
+  "fil": "tyg_2.flac",
+  "titel": "Ripping Clothing",
+  "upphov": "CraigSnedeker",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/CraigSnedeker/sounds/221679/",
+  "hamtad": "FSD50K, klipp 221679: https://zenodo.org/records/4060432",
+  "byte": 60494,
+  "till": "riv 2, tjuga_ur 1"
+ },
+ {
+  "fil": "tyg_3.flac",
+  "titel": "tearing canvas.wav",
+  "upphov": "13GPanska_Langerova_Lucie",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/13GPanska_Langerova_Lucie/sounds/378297/",
+  "hamtad": "FSD50K, klipp 378297: https://zenodo.org/records/4060432",
+  "byte": 151774,
+  "till": "riv 3, tjuga_ur 2"
+ },
+ {
+  "fil": "baktandning.flac",
+  "titel": "S012_Engine_Backfire_Mono.wav",
+  "upphov": "Pól",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/Pól/sounds/385935/",
+  "hamtad": "FSD50K, klipp 385935: https://zenodo.org/records/4060432",
+  "byte": 44178,
+  "till": "baktandning"
+ },
+ {
+  "fil": "anga.flac",
+  "titel": "Ironer Steam",
+  "upphov": "BEDEEN",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/BEDEEN/sounds/425046/",
+  "hamtad": "FSD50K, klipp 425046: https://zenodo.org/records/4060432",
+  "byte": 2606012,
+  "till": "ventil",
+  "utsnitt": "2,6–12,6 s"
+ },
+ {
+  "fil": "hurra_1.flac",
+  "titel": "Group of people - Screaming Yeaaaah - Outside - 02.wav",
+  "upphov": "Sirderf",
+  "licens": "CC BY 3.0",
+  "licensadress": "http://creativecommons.org/licenses/by/3.0/",
+  "sida": "https://freesound.org/people/Sirderf/sounds/332316/",
+  "hamtad": "FSD50K, klipp 332316: https://zenodo.org/records/4060432",
+  "byte": 180674,
+  "till": "hurra 1"
+ },
+ {
+  "fil": "hurra_2.flac",
+  "titel": "Woo 1 just guys.wav",
+  "upphov": "jayfrosting",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/jayfrosting/sounds/333418/",
+  "hamtad": "FSD50K, klipp 333418: https://zenodo.org/records/4060432",
+  "byte": 97098,
+  "till": "hurra 2",
+  "utsnitt": "0–0,56 s"
+ },
+ {
+  "fil": "hurra_3.flac",
+  "titel": "Group of people - Screaming Aribaaaa - Outside - 02.wav",
+  "upphov": "Sirderf",
+  "licens": "CC BY 3.0",
+  "licensadress": "http://creativecommons.org/licenses/by/3.0/",
+  "sida": "https://freesound.org/people/Sirderf/sounds/332310/",
+  "hamtad": "FSD50K, klipp 332310: https://zenodo.org/records/4060432",
+  "byte": 158532,
+  "till": "hurra 3"
+ },
+ {
+  "fil": "hurra_ensam.flac",
+  "titel": "US Military Soldier Shouting \"Whoo!\"",
+  "upphov": "qubodup",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/qubodup/sounds/161340/",
+  "hamtad": "FSD50K, klipp 161340: https://zenodo.org/records/4060432",
+  "byte": 66228,
+  "till": "hurra_ensam"
+ },
+ {
+  "fil": "rost/oj_61_1.flac",
+  "titel": "The Montreal Affective Voices, 61_surprise.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 45362,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_61_2.flac",
+  "titel": "The Montreal Affective Voices, 61_pain.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 51422,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_42_1.flac",
+  "titel": "The Montreal Affective Voices, 42_surprise.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 51508,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_42_2.flac",
+  "titel": "The Montreal Affective Voices, 42_pain.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 51532,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_55_1.flac",
+  "titel": "The Montreal Affective Voices, 55_surprise.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 23282,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_55_2.flac",
+  "titel": "The Montreal Affective Voices, 55_pain.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 49868,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_6_1.flac",
+  "titel": "The Montreal Affective Voices, 6_surprise.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 23454,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_6_2.flac",
+  "titel": "The Montreal Affective Voices, 6_pain.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 65758,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_59_1.flac",
+  "titel": "The Montreal Affective Voices, 59_surprise.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 50654,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_59_2.flac",
+  "titel": "The Montreal Affective Voices, 59_pain.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 62398,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_53_1.flac",
+  "titel": "The Montreal Affective Voices, 53_surprise.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 33698,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_53_2.flac",
+  "titel": "The Montreal Affective Voices, 53_pain.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 116790,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_58_1.flac",
+  "titel": "The Montreal Affective Voices, 58_surprise.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 29062,
+  "till": "rösterna"
+ },
+ {
+  "fil": "rost/oj_58_2.flac",
+  "titel": "The Montreal Affective Voices, 58_pain.wav",
+  "upphov": "Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin",
+  "licens": "CC BY 4.0",
+  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
+  "sida": "https://zenodo.org/records/17060901",
+  "hamtad": "Sounds.zip",
+  "byte": 51256,
+  "till": "rösterna"
  }
 ]

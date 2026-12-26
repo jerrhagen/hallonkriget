@@ -53,6 +53,8 @@ public partial class GameAudio : Node
     {
         ["dorr"] = 5, ["suck"] = 2.2, ["hona"] = 0.7, ["gas"] = 0.9, ["hund"] = 3, ["jama"] = 2, ["kattilska"] = 3, ["kraka"] = 12, ["groda"] = 4, ["prassel"] = 1.3,
         ["sten"] = 0.35, ["brak"] = 1.2, ["trad_faller"] = 14, ["skaft"] = 0.4, ["trasko"] = 0.4, ["port"] = 1,
+        // Stridens egna rörelser. Mössan slås två gånger mot låret, så den får komma tätare än annat.
+        ["spott"] = 4, ["mossa_damm"] = 0.06, ["mossa_svep"] = 0.4, ["rafsa_faller"] = 1, ["riv"] = 2, ["tjuga_ur"] = 1, ["baktandning"] = 3, ["ventil"] = 3,
     };
 
     /// <summary>Göken ropar någon gång då och då på morgonen och framåt kvällen, och aldrig i strid. Ugglan har samma mellanrum.</summary>
@@ -63,10 +65,10 @@ public partial class GameAudio : Node
     /// utan att nämna någon, står i art/ljud/KALLOR.md, och art/ljud/check.py ser till att ingen fattas här.
     /// </summary>
     public const string Credits =
-        "Fåglarna, gräshopporna, humlan, stenen, kråkorna, hästen, träskorna, klockan, ångan och virket är inspelade av Benboncan, CGEffex, cmusounddesign, dobroide, ERH, "
+        "Fåglarna, gräshopporna, humlan, stenen, kråkorna, hästen, träskorna, klockan, ångan, virket och hurraropen är inspelade av Benboncan, CGEffex, cmusounddesign, dobroide, ERH, "
         + "inchadney, Jagadamba, Jonn Leffmann, jorickhoofd, klankbeeld, martats, Mattix145, reinsamba, Sirderf, soundbytez, speedygonzo "
         + "och Σ64 (CC BY 3.0, klippta och blandade). Rösterna är ur MoTT av Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti "
-        + "(CC BY 4.0, klippta och omstämda). Alla källor: art/ljud/KALLOR.md på github.com/jerrhagen/hallonkriget.";
+        + "och ur The Montreal Affective Voices av Pascal Belin, Sarah Fillion-Bilodeau och Frédéric Gosselin (CC BY 4.0, klippta och omstämda). Alla källor: art/ljud/KALLOR.md på github.com/jerrhagen/hallonkriget.";
 
     /// <summary>Det som faller vid en rivning hör till arbetet och får inte ta platserna från den som river.</summary>
     private const double WorkGap = 0.9;
@@ -341,6 +343,7 @@ public partial class GameAudio : Node
         _music.Reset();
         // Motorerna hör till gården man lämnade. Utan en match är det ingen som sänker dem.
         StopEngines();
+        StopThunder();
         if (_musicIn is { } seconds) _music.StartsIn(seconds);
         _musicIn = null;
         if (match is null)

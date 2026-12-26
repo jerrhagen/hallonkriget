@@ -38,6 +38,16 @@ När utkastet publiceras skapar GitHub taggen, och den startar flödet en gång 
 
 På en annan gren än main görs allt utom att lägga upp utkastet. Så går flödet att prova.
 
+## Surfplattan
+
+Apk:n till Android är ett prov och **hör inte till utgåvan**. Utgåva bygger den inte och frågar inte efter den.
+
+**Export** (Actions, Run workflow) gör den när någon ber om det. Under `vad` väljer man allt, bara datorerna eller bara plattan. Jobbet `surfplatta` bygger `Hallonkriget-0.9.0-android.apk`, och samma spel för en vanlig datorprocessor som det startar i en Android-emulator: menyn, en gård, fingrar, mus, hemknappen och en match mot en dator (`tools/surfplatta_prov.py`). Provet föll om jobbet är rött, men apk:n ligger ändå under Artifacts.
+
+Plattan och datorerna måste ha samma version, regler och speldata för att spela mot varandra. Ta alla filerna ur samma körning.
+
+Nyckeln görs vid varje bygge och kastas, så en ny apk går inte att lägga över en gammal på plattan. En fast nyckel ordnar det: `tools/exportera.py` använder den som `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` och `_PASSWORD` pekar ut. I GitHub Actions skulle den ligga som en hemlighet i repots inställningar och läggas i en fil i steget Exportera. Den får aldrig checkas in, och den som tappar bort den är tillbaka där vi är nu.
+
 ## När körningen blir röd
 
 - **Bara `apple-1`, `apple-2` eller `apple-3` är röda eller avbrutna, och utkastet finns.** GitHub hade ingen Mac med Apple-processor ledig. Ett sådant jobb avbryts efter en kvart, och då räknar GitHub hela körningen som misslyckad. Tre försök görs, på två olika etiketter. Allt annat är klart, och texten i utkastet säger att Apple-processor inte är provad. Tryck på Re-run failed jobs för att försöka igen: utkastet får den nya texten. Eller kör hela flödet en gång till, eller prova filen på en egen Mac.

@@ -187,13 +187,14 @@ public static class Wind
             : sprite.StartsWith("aker_sad") ? (0.36f, 2.6f, 0)
             : sprite.StartsWith("aker_vaxande") ? (0.30f, 2.6f, 0)
             : sprite.StartsWith("aker_potatis") ? (0.09f, 2.6f, 0)
-            : sprite.StartsWith("hogt_gras") || sprite.StartsWith("vass") || sprite.StartsWith("hundkex") || sprite.StartsWith("lupin") ? (0.21f, 2.5f, 0)
+            : sprite.StartsWith("vass") ? (0.19f, 1.9f, 0)
+            : sprite.StartsWith("hogt_gras") || sprite.StartsWith("hundkex") || sprite.StartsWith("lupin") ? (0.21f, 2.5f, 0)
             : default;
         // Den mogna säden är blankast. Det gröna glänser mindre, och det som har blad i stället för strån inte alls.
         float shine = sprite.StartsWith("aker_sad") && !sprite.StartsWith("aker_sadd") ? 0.36f : h.Bends >= 0.2f ? 0.18f : 0;
         string key = $"{h.Bends}|{h.Pace}|{h.Leaves}|{shine}";
         if (Plants.TryGetValue(key, out var known) && GodotObject.IsInstanceValid(known)) return known;
-        var material = new ShaderMaterial { Shader = Pictures.Shader(h.Leaves > 0 ? "vaxt_lov" : "vaxt") };
+        var material = new ShaderMaterial { Shader = Pictures.Shader(h.Leaves > 0 ? "vaxt_lov" : sprite.StartsWith("vass") ? "vass" : "vaxt") };
         material.SetShaderParameter("bojer", h.Bends);
         material.SetShaderParameter("takt", h.Pace);
         if (h.Leaves > 0) material.SetShaderParameter("lov", h.Leaves);

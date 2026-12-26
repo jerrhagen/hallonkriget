@@ -8,6 +8,7 @@ using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
@@ -325,7 +326,7 @@ public partial class BuildingPage : Page
         }
         if (Hud.State.Mission is { TradeClosed: true } && b.Def.IsTrade) return ("Stängt tills vidare", Style.Red);
         if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.Clock)) return ("Stängt på söndagar", Style.Faded);
-        if (b.Def.IsTrade && b.SelectedRecipe < 0) return ("Inget byte valt", Style.Red);
+        if (b.Def.IsTrade && b.SelectedRecipe < 0) return Hud.Waiting.TradesInTurn(b) ? ("Inget att betala med", Style.Red) : ("Inget byte valt", Style.Red);
         // Grannens folk står i snåret, och då får ingen annan plocka där.
         if (!Hud.State.MayPickInThicket(Hud.Me) && Turns(b).Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) return ($"{Hud.Called(Hud.State.ThicketHolder)} står i snåret", Style.Red);
         // En vara som spelaren själv har spärrat kommer inte hur länge man än väntar.
@@ -373,15 +374,20 @@ public partial class BuildingPage : Page
         var turns = Turns(b).ToList();
         if (turns.Count == 0) return $"{who} är på plats";
         // Gården har nog av det huset gör: katapulter, räfsor. Då ska järnet och brädorna räcka till annat.
+        var first = turns[0];
         turns.RemoveAll(r => HasEnough(b, r));
-        if (turns.Count == 0) return "Väntar tills fler behövs";
+        if (turns.Count == 0) return b.Def.IsTrade ? $"Gården har nog av {Named(first.Out[0].Good)}" : "Väntar tills fler behövs";
         // Huset som turas om står still först när inget av recepten går. Då sägs det som fattas till det första med plats i utlagret.
         var roomy = turns.Where(r => !r.Out.Any(a => b.OutputCount(a.Good) + a.Count > Math.Max(Building.StockLimit, a.Count))).ToList();
         if (roomy.Count == 0) return "Utlagret är fullt";
         var missing = roomy.Select(r => r.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count)).Where(a => a.Count > 0).ToList();
-        if (missing.Count > 0) return $"Väntar på {Named(missing[0].Good)}";
+        if (missing.Count > 0)
+            return Hud.State.LeftForOthers(b, missing[0].Good) > 0 && Hud.InStorage(missing[0].Good) > 0 ? $"Sparar {Named(missing[0].Good)} åt de andra" : $"Väntar på {Named(missing[0].Good)}";
         if (b.Def.FieldWidth > 0) return "Grödan växer";
-        return (roomy[0].Gather ?? b.Def.Gather) is null ? $"{who} är på plats" : "Inget kvar i närheten";
+        if ((roomy[0].Gather ?? b.Def.Gather) is not { } gather) return $"{who} är på plats";
+        // Kårten växer på plommonträden, inte i hallonsnåret där stugan står: då är ingenting slut, det har aldrig funnits.
+        if (!Hud.Tools.TilesToGather(gather, b.Entrance).Any()) return Catalog.NoneNear(gather);
+        return gather.Terrain == Terrain.RaspberryThicket && !Hud.State.MayPickInThicket(b.Owner) ? "Grannens folk står i snåret" : "Inget kvar i närheten";
     }
 
     private bool HasEnough(Building b, Recipe r) => Hud.State.HasEnough(b, Array.IndexOf(b.Def.Recipes, r));
@@ -391,6 +397,8 @@ public partial class BuildingPage : Page
     {
         if (!HasEnough(b, r)) return "";
         int good = r.Out[0].Good;
+        if (b.Def.IsTrade && Hud.State.GearLimit(Hud.Me, good) == 0) return $"Gården har {NarratorLines.Word(Hud.State.TradeLimit(Hud.Me, good))}, och det är nog. Handlaren köper mer när något har gått åt.";
+        if (Hud.State.IsPassedOver(b, Array.IndexOf(b.Def.Recipes, r))) return "Ingen i logens kö väntar på den här. Det de väntar på görs först.";
         if (Hud.State.OnlyOneFor(Hud.Me, good) is { } unit) return $"{unit.NameIn(Hud.Faction)} är redan ute. En till görs när den har gått hem.";
         return Hud.State.GearLimit(Hud.Me, good) is > 1 and var limit ? $"{NarratorLines.Capital(NarratorLines.Word(limit))} ligger färdiga eller är på gång. Fler görs när någon har använts."
             : $"{NarratorLines.Capital(PersonTexts.Goods(Data, good, 1))} står färdig eller är på gång. En till görs när den har använts.";
@@ -695,6 +703,7 @@ public partial class BuildingPage : Page
     private void AddTrades(Building b)
     {
         AddChild(Style.Divider());
+        AddTurnTrade(b);
         foreach (var offer in Trades(b).GroupBy(r => r.Out[0].Good))
         {
             if (!Hud.State.IsSold(Hud.Me, offer.First()))
@@ -708,22 +717,42 @@ public partial class BuildingPage : Page
                 int index = Array.IndexOf(b.Def.Recipes, recipe);
                 var pay = recipe.In[0];
                 var button = new TradeButton(Data, recipe, (Hud.InnerWidth - 3) / 2);
-                button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, Hud.Waiting.Recipe(b) == index ? -1 : index));
+                bool Chosen() => Hud.Waiting.Recipe(b) == index && !Hud.Waiting.TradesInTurn(b);
+                button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, Chosen() ? -1 : index));
                 Live(() =>
                 {
-                    button.SetChosen(Hud.Waiting.Recipe(b) == index);
+                    button.SetChosen(Chosen());
                     // Rådet säger vad som ska köpas. Betalningen som ringas in är något gården gör.
-                    button.Circled = Hud.Waiting.Recipe(b) != index && (Hud.IsAdvised(ConditionKind.Made, offer.Key) || Hud.IsAdvised(ConditionKind.Trades, offer.Key)) && Makes(pay.Good);
+                    button.Circled = !Chosen() && !(Hud.Waiting.TradesInTurn(b) && Data.Trade.Turns.Contains(offer.Key)) && (Hud.IsAdvised(ConditionKind.Made, offer.Key) || Hud.IsAdvised(ConditionKind.Trades, offer.Key)) && Makes(pay.Good);
                 });
                 Hud.Card.Explain(button, c => c.Title($"{Data.Goods[offer.Key].Name} för {Data.Goods[pay.Good].Name.ToLowerInvariant()}")
                     .Line($"Du ger {pay.Count} {Named(pay.Good)} och får {recipe.Out[0].Count} {Named(offer.Key)}. Ett byte tar {RecipeRow.Time(recipe.Ticks)}.")
                     .Line($"I förrådet: {Hud.InStorage(pay.Good)} {Named(pay.Good)}.", Hud.InStorage(pay.Good) < pay.Count ? Style.Red : null)
-                    .Line(Hud.Waiting.Recipe(b) == index ? "Klicka igen för att sluta handla." : "Bärarna bär hit betalningen."));
+                    .Line(Leaves(b, pay.Good)).Line(EnoughText(b, recipe))
+                    .Line(Chosen() ? "Klicka igen för att sluta handla." : "Bärarna bär hit betalningen."));
                 grid.AddChild(button);
             }
             AddChild(grid);
         }
     }
+
+    /// <summary>Överst i prislistan: handlaren köper det gården har minst av och betalar med det den har mest av.</summary>
+    private void AddTurnTrade(Building b)
+    {
+        var turns = Data.Trade.Turns.Where(g => Trades(b).Any(r => r.Out[0].Good == g && Hud.State.IsSold(Hud.Me, r))).ToList();
+        if (turns.Count < 2) return;
+        var button = new TradeButton(Data, turns, Hud.InnerWidth);
+        button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, Hud.Waiting.TradesInTurn(b) ? -1 : Building.InTurn));
+        Live(() => button.SetChosen(Hud.Waiting.TradesInTurn(b)));
+        Hud.Card.Explain(button, c => c.Title("Turas om")
+            .Line($"Handlaren köper {string.Join(" och ", turns.Select(Named))}, det gården har minst av först, och betalar med det den har mest av.")
+            .Line(Hud.Waiting.TradesInTurn(b) ? "Klicka igen för att sluta handla." : ""));
+        AddChild(button);
+    }
+
+    /// <summary>Det handlaren lämnar kvar av betalningen, när något annat hus använder den.</summary>
+    private string Leaves(Building b, int pay) =>
+        Hud.State.LeftForOthers(b, pay) is > 0 and var left ? $"Handlaren lämnar {NarratorLines.Word(left)} {Named(pay)} kvar åt de andra husen." : "";
 
     // ---- Logen ----
 
@@ -753,9 +782,9 @@ public partial class BuildingPage : Page
             });
             Hud.Card.Explain(button, c => c.Title(unit.NameIn(Hud.Faction)).About(BookTopic.Of(unit)).Line(Catalog.Describe(unit, Hud.Faction))
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
-                .Line(Missing(b, unit), Style.Red).Line(Starved(b, unit)).Line(Resting(b, unit))
-                .Line(Missing(b, unit) == "" ? "Klicka för att beställa. Skift ger fem." : "Klicka för att beställa ändå: den ställer sig i kö. Skift ger fem.")
-                .Line(GroupStatus.IsAmmoLocked(Hud, unit) ? $"Spärrat: {Named(unit.Ammo!.Good)}. Klicka på låset till höger, annars finns inget att skjuta med." : "", Style.Red));
+                .Line(Missing(b, unit), Style.Red).Line(Saved(b, unit)).Line(Resting(b, unit))
+                .Line((Missing(b, unit) == "" ? "Klicka för att beställa." : "Klicka för att beställa ändå: den ställer sig i kö.") + (unit.MostPerFarm == 1 ? "" : " Skift ger fem."))
+                .Line(GroupStatus.IsAmmoLocked(Hud, unit) ? $"Spärrat: {Named(unit.Ammo!.Good)}. Klicka på låset till höger, annars finns inget att skjuta med." : NoShots(b, unit), Style.Red));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
             bool narrow = unit.Gear.Length + unit.Recruits >= 5;
             var row = Row(0).With(button, new Control { CustomMinimumSize = new Vector2(3, 0) });
@@ -809,11 +838,15 @@ public partial class BuildingPage : Page
                 var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 40);
                 (button.Mark, button.Bright) = (count.ToString(), true);
                 button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, index, Input.IsKeyPressed(Key.Shift) ? -ManyAtOnce : -1));
-                Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line(Starved(b, unit)).Line(Resting(b, unit)).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
+                Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line(NoShots(b, unit), Style.Red).Line(Saved(b, unit)).Line(Resting(b, unit)).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
                 row.AddChild(button);
             }
         });
     }
+
+    /// <summary>Den som skjuter går ut också utan ammunition, och det sades först när skrindan stod i snåret utan ett enda kårt.</summary>
+    private string NoShots(Building b, UnitDef unit) =>
+        unit.Ammo is { } ammo && b.InputCount(ammo.Good) == 0 ? $"Går ut utan ett enda skott. Saknas i logen: {Named(ammo.Good)}." : "";
 
     /// <summary>Vad logen väntar på innan enheten går ut, eller en tom rad.</summary>
     private string Missing(Building b, UnitDef unit)
@@ -825,15 +858,12 @@ public partial class BuildingPage : Page
         return "Väntar på " + (lacks.Count == 1 ? lacks[0] : string.Join(", ", lacks.SkipLast(1)) + " och " + lacks[^1]) + ".";
     }
 
-    /// <summary>
-    /// Den som vill ha två rekryter på en gång får dem inte medan något annat i kön tar dem en och en: rekryterna kommer en
-    /// i taget. I femte speltestet stod hästen och skrindan klara i tre minuter medan räfsorna bakom gick före.
-    /// </summary>
-    private string Starved(Building b, UnitDef unit)
+    /// <summary>Rekryterna sparas åt en maskin som bara saknar folk (GameState.SavingFor). Det står hos dem som får vänta så länge.</summary>
+    private string Saved(Building b, UnitDef unit)
     {
-        if (unit.Recruits < 2 || Hud.Waiting.Recruits(b) >= unit.Recruits || Ordered(b, unit.Index) == 0 || Hud.State.HasMost(Hud.Me, unit)) return "";
-        var first = Hud.Waiting.Orders(b).Select(o => Data.Units[o.Unit]).FirstOrDefault(u => u.Index != unit.Index && u.Recruits > 0 && u.Recruits < unit.Recruits);
-        return first is null ? "" : $"Den tar {NarratorLines.Word(unit.Recruits)} rekryter på en gång. {first.NameIn(Hud.Faction)} i samma kö tar dem en och en.";
+        if (unit.Recruits == 0 || Hud.State.SavingFor(b) is not (>= 0 and var saving) || saving == unit.Index || Ordered(b, unit.Index) == 0) return "";
+        var first = Data.Units[saving];
+        return $"{first.NameIn(Hud.Faction)} har allt utom folk. Rekryterna sparas tills de är {NarratorLines.Word(first.Recruits)}.";
     }
 
     /// <summary>När rekryterna fattas för att de vilar efter en strid: när den första är tillbaka.</summary>

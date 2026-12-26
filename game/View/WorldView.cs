@@ -52,6 +52,9 @@ public partial class WorldView : Node2D
     private Rect2 _view;
     private CanvasModulate _tone = null!;
     private Rain _rain = null!;
+    private Rainbow _rainbow = null!;
+    private Moths _moths = null!;
+    private Fish _fish = null!;
     private LightMap _light = null!;
 
     /// <summary>Vinden, dörrarna, byggarna på taket, stigen under fötterna och småkrypen.</summary>
@@ -108,6 +111,12 @@ public partial class WorldView : Node2D
     /// <summary>De som står och väntar, så att två bredvid varandra inte gör samma småsak samtidigt.</summary>
     public FidgetCrowd Crowd { get; private set; } = new();
 
+    /// <summary>Stridens egna rörelser: vilka man nyss har sett, så att de roliga är sällsynta.</summary>
+    public Flourishes Flourishes { get; private set; } = new(0);
+
+    /// <summary>Det folket märker: regnet, en strid i närheten, ett hus som togs.</summary>
+    public Notices Notices { get; private set; } = null!;
+
     /// <summary>Var de som står stilla står, så att ingen står ovanpå någon annan.</summary>
     public Places Places { get; private set; } = new();
 
@@ -138,6 +147,8 @@ public partial class WorldView : Node2D
         _seenBuildings = 0;
         Order = new BattleOrder(match.Data);
         Crowd = new FidgetCrowd();
+        Flourishes = new Flourishes(match.Replay.Seed);
+        Notices = new Notices(match, this);
         Places = new Places();
         // Husens bilder läses på andra trådar medan marken läggs. Den egna gården syns först, så dess hus får gå före.
         // Det som byggs hos de andra ber själv om sina när det finns tid (BuildingView.HasArt).
@@ -192,7 +203,10 @@ public partial class WorldView : Node2D
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
         AddChild(Effects = new Effects(marks));
+        AddChild(_fish = new Fish(this));
+        AddChild(_moths = new Moths(this));
         AddChild(_rain = new Rain());
+        AddChild(_rainbow = new Rainbow());
         _outside.Clear();
         _undergrowth = new Undergrowth(map, StandingAt);
         marks.AddSibling(_undergrowth.Laid);
@@ -247,7 +261,7 @@ public partial class WorldView : Node2D
         }
         bool ticked = _ground.Busy = _tickedNow;
         _tickedNow = false;
-        Daylight.Follow(_match);
+        Daylight.Follow(_match, delta);
         if (_tone.Color != Daylight.Things) _tone.Color = Daylight.Things;
         float alpha = Mathf.Clamp(_match.Alpha, 0, 1);
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
@@ -265,6 +279,7 @@ public partial class WorldView : Node2D
         _view = near;
         Life.Advance(seconds, view, zoom);
         _rain.Advance(seconds, GetViewportRect().Size, view.GetCenter(), zoom);
+        _rainbow.Show(GetViewportRect().Size, view.GetCenter(), zoom);
         _undergrowth.Advance(seconds);
         _clouds.Clear();
         _underfoot.Feet.Clear();
@@ -300,6 +315,8 @@ public partial class WorldView : Node2D
             }
             b.Animate(seconds, view);
         }
+        _fish.Advance(seconds, view, zoom);
+        _moths.Advance(seconds, view, zoom);
         foreach (var w in _walls) w.Advance(seconds);
         AdvanceTrees(seconds);
         Effects.SetClouds(_clouds);
@@ -327,6 +344,8 @@ public partial class WorldView : Node2D
         Order.Update(state, PersonById, ViewOf, _runaways.Where(r => r.Waits).Select(r => r.Position));
 
         Crowd.NextTick(state.TickCount);
+        Flourishes.NextTick(state);
+        Notices.NextTick();
         Places.NextTick(state, Mascots?.All.Where(m => m.Visible).Select(m => m.Position) ?? Enumerable.Empty<Vector2>());
         foreach (var person in state.People)
         {

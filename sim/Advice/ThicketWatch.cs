@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Sim.Advice;
@@ -19,10 +22,13 @@ public enum ThicketNews : byte
 
     /// <summary>Tiden är inne, men sylten räcker inte.</summary>
     JamMissing,
+
+    /// <summary>Gården stod redan där, och nu är den första burken kokad: klockan börjar gå.</summary>
+    Started,
 }
 
-/// <summary>Player håller snåret och har Left tick kvar. HasJam: sylten är kokad.</summary>
-public sealed record ThicketReport(ThicketNews News, byte Player, bool Ours, int Left, bool HasJam);
+/// <summary>Player håller snåret och har Left tick kvar. HasJam: sylten är kokad. Counts: klockan går, för det finns en första burk.</summary>
+public sealed record ThicketReport(ThicketNews News, byte Player, bool Ours, int Left, bool HasJam, bool Counts);
 
 /// <summary>
 /// Håller ett öga på hallonsnåret åt en spelare: när det byter ägare, och när någon närmar sig segern där. Som utkiken läser
@@ -39,6 +45,7 @@ public sealed class ThicketWatch
     private readonly int[] _taken = NewClock();
     private readonly int[] _told = new int[8]; // hur långt gården hade kommit när det sades senast, som ThicketNews
     private byte _holder = GameMap.NoOwner;
+    private bool _waited; // den som håller snåret har stått där utan en enda burk
 
     public ThicketWatch(byte player) => _player = player;
 
@@ -55,6 +62,7 @@ public sealed class ThicketWatch
         if (!s.HasThicketVictory) return;
         _holder = Holder(s);
         if (_holder != GameMap.NoOwner) _taken[_holder] = s.TickCount;
+        _waited = _holder != GameMap.NoOwner && !s.HasStartedJam(_holder);
         foreach (var p in s.Players) _told[p.Id] = (int)Stage(s, p.Id);
     }
 
@@ -91,18 +99,38 @@ public sealed class ThicketWatch
         }
         byte holder = Holder(s);
         if (holder == GameMap.NoOwner) return null;
-        ThicketReport Report(ThicketNews news) => new(news, holder, holder == _player, s.ThicketTicksLeft(holder), s.JarsMade(holder) >= s.Data.Thicket!.Jars);
+        ThicketReport Report(ThicketNews news) => new(news, holder, holder == _player, s.ThicketTicksLeft(holder), s.JarsMade(holder) >= s.Data.Thicket!.Jars, s.HasStartedJam(holder));
         var now = Stage(s, holder);
-        bool changed = _holder != holder;
-        _holder = holder;
+        bool changed = _holder != holder, started = !changed && _waited && s.HasStartedJam(holder);
+        (_holder, _waited) = (holder, !s.HasStartedJam(holder));
         if ((int)now > _told[holder])
         {
             _told[holder] = (int)now;
             _taken[holder] = s.TickCount;
             return Report(now);
         }
+        // Det viktigaste som händer där efter att någon har ställt sig i hallonen. I sjätte speltestet började klockan gå utan att
+        // någon sade det.
+        if (started) return Report(ThicketNews.Started);
         if (!changed || s.TickCount - _taken[holder] < Quiet) return null;
         _taken[holder] = s.TickCount;
         return Report(ThicketNews.Taken);
+    }
+
+    /// <summary>
+    /// Där de som vann vid snåret står tätast, åt kameran när matchen är slut. Den gick förut till den första i listan, som
+    /// kunde vara den som just jagade någon i utkanten.
+    /// </summary>
+    public static TilePoint? Crowd(GameState s)
+    {
+        var there = s.People.Where(p => s.HasWon(p.Owner) && p.Unit >= 0 && !p.Inside && s.IsAtThicket(p.Tile)).Select(p => p.Tile).ToList();
+        TilePoint? best = null;
+        int most = 0;
+        foreach (var t in there)
+        {
+            int near = there.Count(o => IntMath.Abs(o.X - t.X) <= 5 && IntMath.Abs(o.Y - t.Y) <= 3);
+            if (near > most) (most, best) = (near, t);
+        }
+        return best;
     }
 }

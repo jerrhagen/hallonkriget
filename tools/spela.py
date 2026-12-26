@@ -4,6 +4,9 @@
     python tools/spela.py "640,300;t30" bild.png           spela en följd, vänta tills den är klar och ta en bild
     python tools/spela.py slut                             avsluta
 
+Med --stilla i starten står matchen still mellan följderna, så att den som tänker länge inte förlorar på det. Bara bilden som
+tas ritas (--rita ritar allt), så en följd går flera gånger fortare än spelet.
+
 Stegen står i game/Scenes/Regi.cs. Spelet får en egen användarmapp (sparfiler, inställningar och kampanjens
 framsteg), så att den som spelar på riktigt på samma dator inte störs. $GODOT är Godot-programmet och
 $SPELA mappen för allt detta (annars en i datorns tempmapp).

@@ -168,6 +168,7 @@ public partial class LoadPage : Sheet
         Rows.AddChild(scroll.Rolling(_list));
         var open = MenuParts.Button("Visa filerna", 34);
         open.CustomMinimumSize = new Vector2(120, 34);
+        open.Visible = !Tablet.IsOn; // där finns ingen filhanterare att visa dem i
         open.OnPress(() => { if (!Regi.Active) OS.ShellShowInFileManager(replays ? ReplayFiles.Folder : GameFiles.SaveDir, true); });
         Rows.AddChild(new HBoxContainer().With(Style.Small(replays ? "En match sparas här när den är slut. De senaste trettio ligger kvar." : "Sparade spel ligger kvar när du byter version.").Fill(), open));
         Fill();
@@ -238,9 +239,13 @@ public partial class SettingsPage : Sheet
                 { TooltipText = "Folket hummar och grymtar när man klickar på dem eller ger en order. De följer ljudets volym." }),
             Style.Divider(),
             MenuParts.Line("Rådgivarens prat", new Choice<bool>(Settings.Chatter, Settings.SetChatter, (true, "På"), (false, "Av"))),
+            Tablet.IsOn ? MenuParts.Line("Mätare", new Choice<bool>(Settings.Meter, Settings.SetMeter, (true, "På"), (false, "Av"))
+                { TooltipText = "En rad längst ner som säger hur många bilder i sekunden plattan hinner med och hur mycket minne spelet tar." }) :
             MenuParts.Line("Nya versioner", new Choice<bool>(Settings.NewVersions, Settings.SetNewVersions, (true, "Säg till"), (false, "Av"))
                 { TooltipText = "När spelet startar frågar det GitHub vilken version som är den senaste. Inget om dig skickas med." }),
             Style.Divider(),
+            Tablet.IsOn ? MenuParts.Line("Kartans bilder", new Choice<bool>(Settings.LightPictures, Settings.SetLightPictures, (true, "Lätta"), (false, "Fulla"))
+                { TooltipText = "Lätta bilder tar en fjärdedel av minnet, och det syns bara när man zoomar in nära. Gäller från nästa gång spelet startas." }) :
             MenuParts.Line("Skärm", new Choice<bool>(Settings.Fullscreen, Settings.SetFullscreen, (false, "Fönster"), (true, "Helskärm"))),
             MenuParts.Line("Storlek", new Choice<int>(Settings.Scale, Settings.SetScale,
                 (Settings.Scales[0], "Liten"), (Settings.Scales[1], "Vanlig"), (Settings.Scales[2], "Stor"))),

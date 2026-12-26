@@ -52,10 +52,68 @@ public class ThicketWatchTests
     {
         var s = Match();
         Guard(s, 0);
+        // En burk räcker för att klockan ska gå, men inte för att vinna.
+        s.Players[0].Produced[Jam] = 1;
         var said = Watch(s, new ThicketWatch(0), Hold + Minute);
         Assert.Equal(-1, s.Winner);
         Assert.Equal(ThicketNews.JamMissing, said[^1].Report.News);
         Assert.All(said, r => Assert.True(r.Report is { Ours: true, HasJam: false }));
+    }
+
+    /// <summary>Sjätte speltestet: vi stod i hallonen, den första burken blev kokt och klockan började gå, och ingen sade det.</summary>
+    [Fact]
+    public void ItIsSaidWhenTheClockStarts()
+    {
+        var s = Match();
+        Guard(s, 0);
+        ThicketWatch mine = new(0), theirs = new(1);
+        var said = Watch(s, mine, Minute);
+        Assert.Equal((ThicketNews.Taken, false), (Assert.Single(said).Report.News, said[0].Report.Counts));
+        theirs.Update(s);
+        s.Players[0].Produced[Jam] = TestData.Game.Thicket!.JarsToStart;
+        said = Watch(s, mine, Minute);
+        Assert.Equal((ThicketNews.Started, true, true), (Assert.Single(said).Report.News, said[0].Report.Ours, said[0].Report.Counts));
+        Assert.Equal((ThicketNews.Started, false), (theirs.Update(s)!.News, theirs.Update(s) is not null));
+        // Den som kommer in i ett laddat spel får inte höra det en gång till.
+        var late = new ThicketWatch(0);
+        late.StartFrom(s);
+        Assert.Empty(Watch(s, late, 100));
+    }
+
+    /// <summary>Med sylten redan kokad går klockan från början, och då räcker det att säga vem som står där.</summary>
+    [Fact]
+    public void WithJamInTheCellarTheClockIsNotAnnouncedTwice()
+    {
+        var s = Match();
+        s.Players[0].Produced[Jam] = 1;
+        Guard(s, 0);
+        Assert.Equal((ThicketNews.Taken, true), (Assert.Single(Watch(s, new ThicketWatch(0), Minute)).Report.News, true));
+    }
+
+    /// <summary>Kameran går till dem som står kvar, inte till den som är på väg efter någon i utkanten.</summary>
+    [Fact]
+    public void TheCameraGoesToTheCrowdAndNotToTheStraggler()
+    {
+        var s = Match();
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 1, new TilePoint(54, 25));
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 4, new TilePoint(44, 16));
+        s.Players[0].Produced[Jam] = 99;
+        s.Players[0].ThicketTicks = Hold - 5;
+        for (int i = 0; i < 20 && s.Winner < 0; i++) s.Tick(Array.Empty<Command>());
+        Assert.Equal(0, s.Winner);
+        var at = ThicketWatch.Crowd(s)!.Value;
+        Assert.InRange(at.X, 41, 47);
+        Assert.InRange(at.Y, 13, 19);
+    }
+
+    /// <summary>Slaget står om hallonen också när någon har ställt en stuga vid kanten.</summary>
+    [Fact]
+    public void AFightInTheThicketIsNotOnTheNeighboursFarm()
+    {
+        var s = Match();
+        s.PlaceForTest(1, TestData.Game.Building("barplockarstugan"), new TilePoint(50, 22)).CompleteAtOnce(Array.Empty<Hallonkriget.Sim.Data.GoodAmount>());
+        Assert.Equal("vid hallonsnåret", NarratorLines.PlaceOf(s, new TilePoint(49, 20), 0));
+        Assert.StartsWith("på grannens gård, vid", NarratorLines.PlaceOf(s, s.Buildings.First(b => b.Owner == 1).Entrance, 0));
     }
 
     /// <summary>Byter det ägare fram och tillbaka sägs det inte varje gång.</summary>
@@ -121,7 +179,7 @@ public class ThicketWatchTests
     {
         var lines = NarratorLines.Parse(TestData.Read("berattaren.json"));
         foreach (string who in new[] { "vi", "grannen" })
-        foreach (string key in new[] { "snaret", "snaret_tid", "snaret_tid_utan_sylt", "snaret_utan_sylt" })
+        foreach (string key in new[] { "snaret", "snaret_vantar", "snaret_borjar", "snaret_tid", "snaret_tid_utan_sylt", "snaret_utan_sylt" })
         {
             string text = lines.Say($"{key}_{who}", 0, ("minuter", "tre minuter"));
             Assert.NotEmpty(text);

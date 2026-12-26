@@ -84,11 +84,13 @@ public sealed class NarratorLines
     public static string Small(string text) => text.Length == 0 ? "" : char.ToLower(text[0]) + text[1..];
 
     /// <summary>
-    /// Var på kartan det hände, som man skulle säga det: vid ett hus, annars vid något i terrängen, annars på
-    /// någons mark.
+    /// Var på kartan det hände, som man skulle säga det: i hallonsnåret, annars vid ett hus, annars vid något i terrängen, annars på
+    /// någons mark. Snåret går före husen: när grannen ställde en bärplockarstuga vid kanten hette varje slag om hallonen
+    /// "på grannens gård, vid bärplockarstugan".
     /// </summary>
     public static string PlaceOf(GameState state, TilePoint at, byte me)
     {
+        if (state.HasThicketVictory && state.IsAtThicket(at)) return "vid hallonsnåret";
         Building? house = null;
         int nearest = 6;
         foreach (var b in state.Buildings)

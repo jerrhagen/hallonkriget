@@ -36,17 +36,22 @@ EFFECTS = {
     "traff": (5, -22), "parad": (3, -24), "lock": (2, -24), "tung": (2, -20), "piska": (3, -22), "fallan": (1, -22), "katapult": (2, -22), "agg": (3, -26),
     "cykelklocka": (2, -28), "cykelstod": (2, -27), "rafsa_ur": (2, -27), "vedtra": (3, -21), "slangbella": (3, -24), "salthagel": (1, -17), "vas": (3, -26),
     "traktor": (1, -26), "angmaskin": (1, -28), "skrinda": (1, -28), "bil": (1, -29), "suck": (3, -25),
+    # Stridens egna rörelser: de hörs någon gång per strid, och aldrig över slagen
+    "spott": (3, -31), "mossa_ner": (2, -34), "mossa_damm": (3, -34), "mossa_svep": (3, -37), "rafsa_faller": (3, -28), "nasan": (2, -24), "riv": (3, -28), "tjuga_ur": (2, -28),
+    "baktandning": (2, -20), "ventil": (2, -24), "hurra": (3, -28), "hurra_ensam": (2, -30),
     # Stunderna
     "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "snarklocka": (1, -23), "snarklocka_granne": (1, -23), "tick": (2, -28),
+    # Vädret, och bladen i menyerna
+    "aska": (3, -20), "blad": (3, -33), "papper": (2, -32),
 }
 # Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under arbetet: man hör dem för att man just har klickat.
-VOICES = {"val": -29, "svar": -29, "mutter": -30}
+VOICES = {"val": -29, "svar": -29, "mutter": -30, "oj": -29}
 LOOPS = {"traktor", "angmaskin", "skrinda", "bil"}
 
 # namn: (mål i medelnivå, slinga)
 BACKGROUND = {
     "luft": (-41, True), "gryning": (-42, True), "faglar": (-44, True), "eftermiddag": (-45, True), "skymning": (-46, True), "kvall": (-44, True),
-    "regn": (-37, True),
+    "regn": (-37, True), "regn_bort": (-43, True), "takdropp": (-48, True),
 }
 MUSIC = {
     "garden": (-26, False), "polska": (-26, False), "vals": (-26, False), "schottis": (-26, False), "visa": (-27, False),
