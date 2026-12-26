@@ -59,10 +59,7 @@ public sealed partial class GameState
         if (g.Order == GroupOrder.Move)
         {
             if (NearestEnemyOf(g) is not { } enemy) return;
-            g.Order = GroupOrder.AttackGroup;
-            g.Target = enemy.Id;
-            JoinMarch(g);
-            AimAtTarget(g);
+            StartAttack(g, enemy);
         }
         g.StormReadyAt = TickCount + Storming.RestTicks;
         foreach (int m in g.Members)

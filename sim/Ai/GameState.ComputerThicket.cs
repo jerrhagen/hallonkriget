@@ -32,8 +32,11 @@ public sealed partial class GameState
         if (guard == 0 || !HasThicketVictory) return;
         ai.Guard.RemoveAll(id => _groups[id].IsEmpty);
         int rival = RivalClock(player.Id), need = Data.Thicket!.HoldTicks;
-        // Den som inte anfaller först ställer sig inte där först heller.
-        if (!level.Attacks && rival == 0 && !ai.WasAttacked && ai.Guard.Count == 0 && (level.AttacksAfter == 0 || TickCount < level.AttacksAfter)) return;
+        if (ai.JamAt < 0 && JarsMade(player.Id) >= Data.Thicket.Jars) ai.JamAt = TickCount;
+        // Den som inte anfaller först ställer sig inte där först heller, förrän den har haft sin sylt en stund. Utan det stod en lätt
+        // dator hemma med tio burkar i femtio minuter och kom sedan med hela armén.
+        bool hasWaited = ai.JamAt >= 0 && TickCount >= ai.JamAt + level.GuardWait;
+        if (!level.Attacks && !hasWaited && rival == 0 && !ai.WasAttacked && ai.Guard.Count == 0 && (level.AttacksAfter == 0 || TickCount < level.AttacksAfter)) return;
         bool worried = rival * 100 >= need * level.WorriedPercent, desperate = level.DesperatePercent > 0 && rival * 100 >= need * level.DesperatePercent;
         if (worried && (ThicketHolder == GameMap.NoOwner || AreEnemies(ThicketHolder, player.Id))) CallToArms(player, ai, level, home);
 
