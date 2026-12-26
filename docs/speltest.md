@@ -564,3 +564,60 @@ Gjort samma dag i regelversion 30: se `docs/beslut.md`. På normal går nu en ha
 ## Inte spelat
 
 De andra kartorna på regelversion 29, svår, uppdragen, och surfplattan.
+
+# Åttonde omgången, 26 december 2026
+
+Regelversion 30 lät grannen störa klockan på halva vägen på normal. Den här gången är det tre matcher på normal, för att se om mitten blev en strid och om fem man är lagom. Dagboken är `docs/granskning/speltest-8.md` och bilderna `docs/granskning/bilder/s8-*.jpg`.
+
+| Som | Karta | Slut | Tid | Hemgångna av våra |
+|---|---|---|---|---|
+| Torpet | Grannarna | **vunnen** vid snåret | 45:55 | 15 |
+| Storgården | Slätten | **vunnen** vid snåret | 44:28 | 16 |
+| Storgården | Skogstjärnen | avbruten 54:41, på väg att förloras | | 59 |
+
+Den tredje bröts av att maskinen jag spelade på startades om. Jag hade tre räfsor kvar, 24 man som vilade hemma och fienden på gården.
+
+## Frågorna
+
+**Mitten är en händelse nu, i alla tre.** I sjunde omgången var det nio tysta minuter. Nu kommer berättaren med "Fem minuter till vid snåret. Grannen har hörts harkla sig", och strax därefter står klockan.
+
+| | Klockan stannade på | Stod still | Hem av våra | Hem av deras |
+|---|---|---|---|---|
+| Grannarna | 4:36 | 25 s | 0 | 9 |
+| Slätten | 4:40 | 20 s | 0 | 6 |
+| Skogstjärnen | 4:46 | 65 s | 5 | 8 |
+
+**Fem är lagom, och man måste inte svara om ringen är full.** Med sjutton man på plats är det över på tjugo sekunder, och grupperna går tillbaka till sina platser av sig själva. Det som gör det spännande är att folket äter: står tolv av sjutton hemma vid bordet är det en annan sak. På Slätten kom nio krattor just då, två minuter före halva vägen. Det är grannens vanliga regel, och den passar bra ihop med den nya.
+
+**På Skogstjärnen blev det en riktig strid, och den vände matchen.** En del av mina var på väg att äta. Fem gick hem, tolv var kvar i ringen, och fyrtio sekunder senare kom hela styrkan och tog den. Så ska det nog vara: störningen är ofarlig i sig, men den som inte fyller på efteråt förlorar ringen. Jag hade tre man i reserv och inget bröd i förrådet.
+
+**Normal är lagom svår på Grannarna och Slätten.** I båda tog grannen snåret från min första lilla styrka (minut 24 och 27), och slutanfallet kom med 0:48 och 0:35 kvar. Jag vann, men var inte säker på det förrän på slutet.
+
+**Skogstjärnen är svår som Storgården.** Sjunde omgången slutade också med en förlust där. Stenen ligger tolv rutor bort och var slut i elva minuter, ängen tar platsen där man vill bygga, och Logen stod först 20:40, mot 17 på de andra. Den låtsade nybörjaren vinner 39 procent där som Storgården och 52 som Torpet. Jag skulle inte ändra reglerna för det. Kartan är den svåra, och det kan den få vara.
+
+**Arbetet vid husen, del två till fyra**, ser rätt ut överallt där jag har tittat. Ingenting stör.
+
+## Rättat
+
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| **"Anfallsmål: grannens bod. Samtliga på en gång", i samma sekund som grannen klev in i ringen.** Rådet väntade medan klockan gick för oss, och den stannar när någon kommer. Med störningen på halva vägen hände det alltså just när alla behövdes där | Rådet väntar också medan vi slåss om snåret |
+| Ett hus på ängskanten fick dörren på ängen. Dit går ingen stig att dra, ingen sade det, och Major bad om stigen om och om igen | Raden vid musen säger "Det går bra, men dörren hamnar på ängen, och dit går ingen stig", och rådgivaren ber inte om en stig som inte går att lägga (`s8-raden_vid_musen.jpg`) |
+| En åker lades på gårdens enda stig till landsvägen. Ingen sade något, varken före eller efter | "Det går bra, men stigen under åkern försvinner." För hus fanns raden redan |
+| "Klicka på Logen och beställ", med fem redan beställda. Sjunde omgångens rättning tystade repliken, men bubblan stod kvar | Bubblan och ringen tiger också. Ett klick på porträttet visar rådet ändå |
+| Snickarboden stod utan brädor medan Sågboden hade fullt, i alla tre. Staplarna i husets ruta (Hög prioritet) löste det på fyrtiofem sekunder, men jag kom på det först i den tredje | När bärarna inte hinner säger rådgivaren också: klicka på staplarna i det hus som ska gå först |
+
+## Kvar
+
+- **Veden tog slut och ingen sade det**, igen (Storgården på Slätten, minut 27). Kaffe, bröd och verktyg stod på noll av samma skäl. Rådgivaren följer en vara bakåt när ett bygge väntar, men inte när ett kök eller Lanthandeln gör det. Det är nu två omgångar i rad, och det är värt ett eget steg.
+- Kommer kaffepigan precis när man ger order dricker hela styrkan i en minut innan den går. Listan säger "Rast. Går sedan", men det ser man bara om man tittar där.
+
+## Det som kräver en regeländring
+
+| Vad jag såg | Förslag |
+|---|---|
+| Holger hade sin plats i snåret, gick hem för att ladda, och gick ensam tillbaka fast grannen hade tagit det. Två gånger, tills han var borta | Den som har laddat om stannar hemma när fienden håller platsen han ska till. Annars borde Major säga det |
+
+## Inte spelat
+
+Svår och lätt, Myrbäcken och Hallonbacken, uppdragen och surfplattan. Skogstjärnen till slut.
