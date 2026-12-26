@@ -222,6 +222,13 @@ public static class Style
         theme.SetStylebox("grabber", "VScrollBar", Nine("rullist_grepp_vanlig"));
         theme.SetStylebox("grabber_highlight", "VScrollBar", Nine("rullist_grepp_pekad"));
         theme.SetStylebox("grabber_pressed", "VScrollBar", Nine("rullist_grepp_nedtryckt"));
+        if (Phone.IsOn)
+        {
+            // Bara ett streck: man rullar med fingret.
+            StyleBoxFlat Line(float alpha) => new() { BgColor = new Color(Ink, alpha), CornerRadiusTopLeft = 2, CornerRadiusTopRight = 2, CornerRadiusBottomLeft = 2, CornerRadiusBottomRight = 2 };
+            foreach (var part in new[] { "scroll", "scroll_focus" }) theme.SetStylebox(part, "VScrollBar", Line(0.08f));
+            foreach (var part in new[] { "grabber", "grabber_highlight", "grabber_pressed" }) theme.SetStylebox(part, "VScrollBar", Line(0.5f));
+        }
 
         theme.SetConstant("separation", "VBoxContainer", 4);
         theme.SetConstant("separation", "HBoxContainer", 4);

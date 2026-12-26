@@ -18,7 +18,7 @@ public partial class BuildPage : Page
     private const float Cell = 48, IconSize = 38;
 
     /// <summary>Knapparna är lägre än de är breda, så att rubrikerna får plats utan att fliken blir högre.</summary>
-    private const float CellHeight = 43;
+    private static readonly float CellHeight = Phone.Tall(43);
 
     public BuildPage(Hud hud) : base(hud)
     {
