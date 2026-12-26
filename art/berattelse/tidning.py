@@ -27,8 +27,8 @@ FOTO = (440, 266)
 
 # Vad fotografen fick med: vänster kant, överkant och bredd i bilden efter uppdraget (1280 × 720).
 UTSNITT = {
-    "midsommar": (826, 134, 420), "prasten": (556, 330, 470), "stenbacken": (640, 240, 560), "skrothogen": (420, 330, 480), "gassen": (620, 230, 600),
-    "kalla_natter": (430, 410, 480), "hallonsnaret": (780, 250, 500), "flaskkavalleriet": (320, 250, 660), "kaffebrist": (690, 360, 540), "mobilisering": (20, 14, 580),
+    "midsommar": (822, 117, 445), "prasten": (552, 344, 462), "stenbacken": (616, 214, 640), "skrothogen": (380, 285, 600), "gassen": (600, 212, 664),
+    "kalla_natter": (394, 400, 500), "hallonsnaret": (858, 245, 405), "flaskkavalleriet": (318, 250, 642), "kaffebrist": (688, 352, 590), "mobilisering": (112, 34, 540),
 }
 
 

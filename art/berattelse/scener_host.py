@@ -820,9 +820,9 @@ def mobilisering_efter(s):
     s.djur("sixten_stor", 640, 634, 1.75, "stirra", 0)
     s.djur("major_stor", 500, 638, 1.6, "vila", 0)
     # Båda härarna vid staketet
-    for i, (f, x, y, sp) in enumerate((("t_rafsbrigaden", 36, 590, False), ("s_rafsbrigaden", 96, 594, False), ("t_barare", 290, 590, False), ("s_barare", 346, 594, False), ("s_hogaffelgardet", 414, 590, False))):
+    for i, (f, x, y, sp) in enumerate((("t_rafsbrigaden", 136, 590, False), ("s_rafsbrigaden", 200, 594, False), ("t_barare", 288, 590, False), ("s_barare", 348, 594, False), ("s_hogaffelgardet", 416, 590, False))):
         s.folk(f, x, y, 1.6, "vila_vapen" if "gard" in f or "bri" in f else "vila_fri", i * 6, spegel=sp, byt=LAG if "barare" in f else None)
-    s.folk("x_fotografen", 240, 640, 1.8, pose(kropp=6, huvud=2, F=(.62, -.42), B=(.66, -.30), brett=10, kna=6, verktyg=0), verktyg=F.kamera, spegel=True)
+    s.folk("x_fotografen", 42, 640, 1.8, pose(kropp=6, huvud=2, F=(.62, -.42), B=(.66, -.30), brett=10, kna=6, verktyg=0), verktyg=F.kamera)
     with s.duk() as c:
         N.tuvor(c, 650, 700, 40, (12, 24), ("#6b7a40", "#5f7639", "#8a8a50"))
         N.marktuft(c, 714, farger=("#5f7639", "#4e6330", "#6b7a40"))
