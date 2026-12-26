@@ -14,6 +14,13 @@ Aron undrade om något såg konstigt eller ologiskt ut när folk arbetar. Alla f
 - **Varuhögarna i elva hus är flyttade** så att de inte skymmer arbetet. Varje vara ligger fortfarande på samma ställe varje gång.
 - **Stenen och skrotet på kartan minskar i den takt reglerna säger.** Förut tog bilden slut halvvägs, och stenröjaren bände i tomt gräs.
 
+**Del två.** Det som stod som kvar i granskningen:
+
+- **De tysta husen låter.** Brödspaden, sleven, paddeln, skinnet, skiftnyckeln, tramporna och slaktarens raka har egna ljud, gjorda av inspelningar som redan fanns. De är lägre än yxan och hammaren, för de hörs vid varje varv när man är nära. Bryggstugan och garveriet delar paddeln.
+- **Slaktaren har två ställen.** Han hackar, och går sedan till röktunnan och rakar i glöden (`elda` i `art/people/arbete.py`). Hellre ett arbete till än en paus där han står still. Bilan sitter i kubben så länge.
+- **Taljan i maskinhallen hänger still** i stället för att få någon som drar i den. Maskinisten har redan två arbeten.
+- **Röken ur något som står på gården** (`Effects.Wisp` med `low`) stiger brantare än skorstenarnas, så att den inte lägger sig framför den som arbetar bredvid.
+
 ## Arons dom 26 december 2026: musiken ska inte vika undan för rösterna
 
 Den styrande sessionen lät musiken sjunka fem decibel medan någon svarar (pull request 146). Aron hörde filmen och skrev: "Angående röster, så funderar jag på om dämpandet av musiken är lite konstigt, brukar man göra så? Blir liksom subtilt men påtagligt och musiken går från bakgrund till något som tar plats. Räcker det inte att justera nivåerna en aning? Och kanske låta spelaren sen ställa music volume? (Inte bara på/av)"

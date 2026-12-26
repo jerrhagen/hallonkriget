@@ -59,14 +59,24 @@ I en backe är huset lyft på en stenfot. Den som arbetar vid ugnen, ässjan ell
 - **De som väntar.** Utan råvara står arbetaren kvar vid sitt redskap och ser sig om. Elden är ute och ingenting rör sig. I ett taget eller tomt hus står allt still.
 - **Variationen.** Tio likadana hus går inte i takt: var och en börjar på olika ställe i rörelsen och har sin egen fart.
 
-## Kvar, kunde vara finare
+## Del två, samma dag
 
-- Taljan i maskinhallen gungar av sig själv när någon arbetar.
-- Bagarstugan, köket, bryggstugan, garveriet och uppfinnarverkstan låter inte när någon arbetar där. Det gjorde de inte förut heller.
-- Järnhögen i uppfinnarverkstan ligger delvis framför tramphjulet.
-- Mössorna i stickstugan ligger framför korgen med garnnystan.
-- Slaktaren hackar utan paus i en halv minut.
-- Röken från slakteriets rökugn kan driva in framför slaktaren när det blåser från höger.
+Det som stod som kvar efter första omgången är gjort ([före och efter](arbetet/kvar.jpg)):
+
+| Hus | Vad som var kvar | Nu |
+|---|---|---|
+| Bagarstugan | Tyst | Brödspaden skrapar in över teglet, stöter i bakväggen och dras ut igen, i takt med bagaren |
+| Köket | Tyst | Sleven knackar i grytan och soppan följer med runt |
+| Bryggstugan och garveriet | Tysta | Paddeln plaskar i karet, ett tag fram och ett tillbaka. När garvaren vänder skinnet hörs handen mot det |
+| Uppfinnarverkstan och maskinhallen | Uppfinnaren var tyst, och maskinisten när han skruvade | Skiftnyckeln tar tag och gängan gnisslar. Tramphjulet surrar medan hen trampar |
+| Slakteriet | Slaktaren hackade utan paus i en halv minut | Emellanåt hugger han bilan i kubben, går till röktunnan och rakar i glöden. Rakan hörs |
+| Slakteriet | Röken ur tunnan drev in framför huggkubben när det blåste från höger | Den stiger brantare och löses upp vid tunnan |
+| Slakteriet | Grisarna kunde gå rakt igenom den som stod vid tunnan | De håller sig undan därifrån |
+| Maskinhallen | Taljan gungade av sig själv | Den hänger still. Ingen drar i den |
+| Uppfinnarverkstan | Järnhögen låg framför tramphjulet | Den ligger till höger om bräderna |
+| Stickstugan | Mössorna låg framför korgen med garnnystan | De ligger bredvid korgen |
+
+De sju nya ljuden är gjorda av inspelningar som redan fanns i repot. **Ingen har lyssnat på dem än.** Jag har kontrollerat hur ofta de kommer (sleven 15 gånger på 14 sekunder, paddeln 8, brödspaden 3), hur starka de är och hur de ser ut i spektrum.
 
 ## Allt arbete som syns
 
@@ -81,7 +91,7 @@ Klockan är hur länge en omgång tar i simuleringen. Arbetet syns hela den tide
 | Brunnen | vattenbärare | drar i stången bakom karet | hinken och stången | 10 s | plask |
 | Åkern | bonde | sår, gräver och skördar på åkern | säden växer och tas | 25 s | spade, lie |
 | Kvarnen | mjölnare | häller i säd, trycker ihop säcken | vingarna | 12 s | kvarnen |
-| Bagarstugan | bagare | spaden in i ugnen till vänster | elden, röken | 18 s | – |
+| Bagarstugan | bagare | spaden in i ugnen till vänster | elden, röken | 18 s | brödspaden |
 | Rosteriet (Torpet) | rostare | vevar trumman | veven | 18 s | kaffepannan |
 | Ängen | slåtterkarl | slår gräset med lien och krattar | gräset | 25 s | lie, kratta |
 | Hönshuset | hönsvakterska | strör säd åt hönsen | hönsen | 30, 20 s | hönsen |
@@ -91,16 +101,16 @@ Klockan är hur länge en omgång tar i simuleringen. Arbetet syns hela den tide
 | Fårhagen | faraherde | klipper ett får | fåren | 40 s | saxen, fåren |
 | Fiskeboden | fiskare | metar vid vattnet | flötet, ringarna | 20 s | plask |
 | Bärplockarstugan | bärplockare | plockar i buskarna | bären minskar | 25 s | – |
-| Köket | kokerska | rör i grytan till vänster | sleven, elden | 30 s | – |
-| Slakteriet | slaktare | hackar på blocket i porten | röken | 30 s | en lättare yxa |
-| Bryggstugan | bryggare | rör i karet med paddeln | paddeln | 35, 30 s | – |
+| Köket | kokerska | rör i grytan till vänster | sleven, elden | 30 s | sleven |
+| Slakteriet | slaktare | hackar på blocket i porten, rakar i röktunnan | röken | 30 s | en lättare yxa, rakan |
+| Bryggstugan | bryggare | rör i karet med paddeln | paddeln | 35, 30 s | paddeln |
 | Skrotboden | skrotsamlare | plockar i skrothögen på kartan | högen minskar | 25 s | hacka, sten |
 | Smedjan | smed | slår på städet, drar bälgen, slipar | järnet, bälgen, slipstenen, elden, gnistorna | 25, 20 s | städet, bälgen, slipstenen |
 | Snickarboden | snickare | hyvlar vid bänken, sågar vid bocken | hyveln, sågen | 30, 20 s | hyveln, sågen |
 | Stickstugan | stickerska | stickar | stickorna | 30 s | stickorna |
-| Garveriet | garvare | rör i karet, vänder skinnet | paddeln | 25 s | – |
-| Uppfinnarverkstan (Torpet) | uppfinnare | skruvar, trampar hjulet | tramphjulet | 60, 75 s | – |
-| Maskinhallen (Storgården) | maskinist | hamrar plåt, skruvar | gnistorna, taljan | 90, 60 s | hammaren |
+| Garveriet | garvare | rör i karet, vänder skinnet | paddeln | 25 s | paddeln, skinnet |
+| Uppfinnarverkstan (Torpet) | uppfinnare | skruvar, trampar hjulet | tramphjulet | 60, 75 s | skiftnyckeln, tramporna |
+| Maskinhallen (Storgården) | maskinist | hamrar plåt, skruvar | gnistorna | 90, 60 s | hammaren, skiftnyckeln |
 | Lanthandeln | handlare | står vid varorna och byter | – | – | – |
 | Vedtraven | vedkastare | kastar ved på den som kommer | – | – | kastet |
 | Kafferepet | de som äter | sitter på bänken med kopp | ångan ur pannan | – | koppar, pannan |
