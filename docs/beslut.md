@@ -2,6 +2,90 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Gården stannade halvvägs på svenska
+
+Aron provade på en riktig apparat och kunde varken flytta kartan med två fingrar, trycka på folk eller ställa ut hus. Minikartan och panelen fungerade. I emulatorn gick det bra på engelska, men ställd på svenska blev det precis så. Felet har alltså inget med fingrar att göra. Skärmbilden från måltelefonen stämmer med det: bocken till huset låg i skärmens hörn, och Avsluta och Till huvudmenyn gjorde ingenting. Bekräftat är det först när den nya filen är provad där.
+
+- **Vad som hände.** Svenskans minustecken är − och inte -. Mejeribilens bild heter `bil_-36`, och på en apparat som står på svenska letade spelet efter `bil_−36`. Då avbröts gården mitt i starten. Det hände på Android och Linux. Paketet för Windows startade på svenska också före rättelsen, och hur det var på Mac är inte prövat. Rådgivaren kom aldrig fram, fingrarna fick aldrig veta vilken gård de var på, och att spara, spara av sig självt och lämna matchen kopplades aldrig. Det kom med mejeribilens mjuka svängar (#120, 25 december), och ingen utgåva har publicerats med det.
+- **Varför ingen såg det.** Alla prov av spelet har gått på engelska: molnet, GitHub och emulatorn. Och testerna har inget språk alls, hur datorn än står (`InvariantGlobalization` i `Directory.Build.props`). Godot bryr sig inte om den inställningen, så spelet hade ett språk som testerna aldrig såg.
+- **Spelet räknar nu med ett enda språk för siffror,** vilket apparaten än står på (`game/Scenes/Language.cs`). Det sätts innan något annat körs. Att bara rätta bildens namn hade lämnat nästa likadana fel öppet. Orden är svenska som förut, och inga tal i spelet ser annorlunda ut: svenska, engelska och thailändska ger samma bild punkt för punkt.
+- **Proven kör på svenska:** slumpklicken, startprovet av paketen och emulatorn. Emulatorn spelar dessutom först som en kompis gör, från hallonet genom menyn, med fingrar som darrar och kommer ner efter varandra. Förut började provet alltid rakt i en gård, med Androids egna låtsastryck.
+- **Reglerna är orörda.** Kontrollsummorna ur tjugo matcher är desamma på svenska och engelska, så ingen match mellan två datorer har gått isär av det här.
+- **Mätaren säger rakt ut vad spelet tror:** dator, platta eller telefon och varför, om det är fingrarna eller musen som styr, vilket språk apparaten står på och vilket bygge det är. Versionen 0.9.0 är densamma i alla byggen, så bygget är det som säger vilken fil Aron har.
+
+## 2026-12-26: Bilderboken på telefonen och plattan (F46, andra omgången)
+
+Tre bilder är gjorda om en gång till: gubbarna som kryper före Hallonsnåret, prosten på soffan och den som smiter med kaffet. Sedan är alla sidor sedda i telefonens och plattans storlek. Fynden står i `docs/granskning/bilderna.md`.
+
+- **På telefonen kommer bilden först och texten med ett tryck.** Båda på samma gång gick inte: skärmen är 400 enheter hög, och med sju rader text blev bilden mindre än halva bredden. Det kostar ett tryck per sida. Mindre text var alternativet, och den ska gå att läsa.
+- **Tidningen rullar på telefonen**, i skärmens bredd. En tidning får man flytta på.
+- **Bilden klipps aldrig i sidled**, inte på plattan och inte på en datorskärm i 16:10. Kanten av bilden är där bifigurerna står. Det är det enda som ändras på en dator, och bara när skärmen är högre än 16:9.
+- Koden är `StoryPage`, `NewspaperPage` och `CreditsPage` i `game/Ui/`. Det som bara gäller telefonen frågar `Phone.IsOn`.
+
+## 2026-12-26: Verktygen som kör spelet städar efter sig
+
+Två slumpklick samtidigt delade mapp och läste varandras svar, och den som avbröts lämnade sitt spel igång. Åtta sådana spel låg kvar och drog. Bara verktygen är ändrade, inte spelet.
+
+- **Varje körning har sin egen mapp** (`slumpklick.py`, `langkorning.py`). Den tas bort efteråt, men ligger kvar om något gick fel, och då står det var. `--mapp` väljer en själv.
+- **Spelet stängs alltid med verktyget**, också vid fel, timeout och avbrott, med allt det har startat. På Linux gäller det även om verktyget dödas på fläcken. Det delade ligger i `tools/processer.py`.
+- **`spela.py` startar inte ett andra spel i samma mapp**, utan säger att ett redan går. `slut` väntar tills spelet är borta och stänger det om det inte hör på, och den som spelar utan att ha startat får veta det direkt.
+- **Ett tomt eller halvt svar läses igen** tills det är färdigskrivet.
+
+`python tools/processer_prov.py` provar det med ett låtsasspel som svarar så dåligt som det går.
+
+## 2026-12-26: Lugnare vind på ängen, pölar i skuggan och träd som rör sig (F48)
+
+Aron spelade på sin telefon och såg tre saker: skuggor som drog över landskapet men inte över pölarna när det regnade, "vågor" över fälten som var störande tydliga och där nästan hela tiden, och träd som stod still. Bara vy.
+
+Han förtydligade sedan att det var vindbyarna som störde, "för synliga och för vågiga", och att de "såg lite fel ut i samspelet med pölarna".
+
+**Vad han såg.** I regnet finns inga molnskuggor. Det som drog fram var vindens krusning i gräset, som slutade vid pölens kant. Efter regnet, när solen är framme och pölarna ligger kvar, var det molnen, och då speglade pölarna lika ljus himmel i skuggan som i solen. En vanlig dag var vågorna båda delarna: tre fjärdedelar moln och resten vind. Molnen låg över 18 till 43 procent av marken, och någonstans i bild gick alltid en by.
+
+**Skuggan ligger på allt.** Pölarna, det blöta gruset och tjärnen speglar mindre himmel i en skugga. Ett moln mörkar lika mycket på marken, på det som ligger på den och på det som står där (`MOLNSKUGGA` i `dygn.gdshaderinc`; förut var det tre olika tal).
+
+**Molnen** är färre (5 till 22 procent av marken en vacker dag), har mjukare kant och mörkar ungefär en fjärdedel mindre.
+
+**Byarna är något som händer.** En by är bara toppen av de fyra vågorna, och hur byigt det är går upp och ner (`Wind.Gusting`): inga när det är stilla, en eller ett par i minuten en vanlig dag, oftare när det blåser upp. Ett ställe på ängen låg förut i en by halva tiden, nu sex procent av tiden i vanlig vind och sexton i full blåst. Mellan byarna syns ingenting i gräset. I byn blir det korta drag som strån, högst 8 procent ljusare (förut 11, och ett mörkt band bakom). Säden, vassen och blommorna böjer sig efter samma byar.
+
+**En by över en pöl krusar vattnet och ljusnar inte gräset.** Blött gräs är tungt: det ljusnar bara en tredjedel så mycket som torrt, och det som står i vatten vid pölens kant inte alls. I pölen och svagare i tjärnen drar byn i stället korta, vågräta kammar över ytan, i samma by och samma takt som resten av vinden. Kammarna följer inte vindens håll, för då skulle de rusa iväg när den vrider sig.
+
+| Så mycket svänger ljuset i bild | Gräset före | nu | Pölarna före | nu |
+| --- | --- | --- | --- | --- |
+| Regn | 11,0 % | 5,5 % | 8,0 % | 8,0 % |
+| Regn och blåsigt | 11,2 % | 5,0 % | 7,3 % | 7,6 % |
+| Efter regnet, sol och moln | 21,1 % | 13,5 % | 22,6 % | 18,9 % |
+| Vacker dag | 16,1 % | 9,3 % | | |
+
+Mätt på samma ställe på Slätten i två minuter (blåsigt i en och en halv), med samma väder före och efter. Det som är kvar en vacker dag är molnen, som ska synas, men glesare. Efter regnet går klockan medan det mäts, så där är en del av talet kvällsljuset, både före och efter.
+
+**Träden rörde sig redan, men så lite att det inte syntes.** Toppen av ett stort träd flyttade sig ungefär sex bildpunkter i vanlig vind vid full inzoomning, tre på halva, långsamt och lika för alla slag. Nu står det nästan still när det är lugnt (en björk en halv punkt). I vanlig vind rör sig björkens topp sex punkter och granens fyra, och när en by går igenom dem tolv till tjugo och åtta till fjorton. Löven rör sig i klungor och vänder den ljusa sidan upp. Granar, tallar och enar gungar mindre, och deras grenar går upp och ner. Stammen står vid foten, slagskuggan följer med, och skogen utanför kartan rör sig i samma vind och samma by. Folk, hus och markeringar rör sig inte, som förut.
+
+**Folket syns lika bra** (`tools/lasbarhet.py`): den svagaste tiondelen ligger på 90 procent av dagens värde som lägst (klockan 21), för att dagen själv har blivit klarare. I sig är talet detsamma som förut, 21,7 mot 21,8.
+
+**Inställningen Träden i vinden:** Löv för löv eller Enkelt, där trädet gungar i ett stycke. Löv för löv är valt från början på en dator och på en telefon, Enkelt på en surfplatta. Utan grafikkort mätt kostar löven inget som märks på datorn, och ungefär tre procent mer ritning på plattans och telefonens läge när halva skärmen är skog. Ingen har mätt det på en riktig platta: Aron kan slå på det och titta på Mätaren.
+
+## 2026-12-26: Hus som står stilla: rådgivaren och husets sida säger varför
+
+I sjunde och åttonde speltestet tog veden slut, köken och Lanthandeln stod, och ingen sade varför. Bara råd, text och vy: kontrollsummorna är lika före och efter i alla matcher som `prestanda summor` spelar.
+
+- **Rådgivaren säger till när ett hus har stått för att en vara är slut**, och vad man gör åt det: "Det är slut på ved, och Lanthandeln står still. Vedboden väntar i sin tur på timmer. Det ligger vid Skogshuggarkojan, men ingen hinner bära det. Utbilda fler bärare." Han följer varan två led bakåt, som han redan gör för ett bygge, och huset där felet sitter ringas in (`sim/Advice/Standstill.cs`, bilden `docs/granskning/bilder/s8-huset_som_star.jpg`).
+- **Det gäller alla varor, inte bara veden.** I genomgången (två egna matcher och hundra med den låtsade nybörjaren på Slätten och på Grannarna) stod husen längst för ved till Lanthandeln, potatis till Grisstian (Åkern var inställd på säd), säd till Kvarnen, Ladugården och Rosteriet, hö till Ladugården, hallon till Köket, och vatten till Bagarstugan när ingen hade byggt en brunn. Alla går genom samma regel.
+- **Husets sida säger det direkt**, utan att vänta: "Slut på vatten" i rött när det inte finns något på gården, och en rad under det som bärs hit om varför ("Brunnen byggs.", "Vedboden gör mer så fort det går. Bagarstugan tar av samma."). Raden vid musen säger samma sak. Saknas flera varor nämns den som är slut och inte den första i listan.
+- **Han tiger** när gården har gott om det huset gör, när ett hus längre fram i kedjan säger samma sak, när ett annat råd snart ber om huset, i ett uppdrag så länge ett råd väntar, och efter två gånger om samma vara. Det blir två till tre sådana rader per match.
+- **"Bygg en till när brädorna räcker"**, och för handelns skull "när det är lugnt". Först sade han bara "bygg en till". Den som lydde genast vann 84,5 procent som Torpet på Slätten, och den som lät bli 90,8. Brädorna behövs till armén, och handeln får ändå bara det som blir över. Rådet om fler bärare är det som hjälper mest: utan det vann nybörjaren tio procentenheter mer sällan än med.
+- **Ett råd som sägs om väntar tolv sekunder efter en varning.** Förut kunde det ta bubblan en sekund efter att varningen kom.
+
+Den låtsade nybörjaren på normal, samma frön före och efter, 400 matcher per karta och 1200 på Slätten. Nu görs det som rådet säger:
+
+| Karta | Torpet | Storgården | Båda |
+| --- | --- | --- | --- |
+| Grannarna | 85 → 86,5 | 57 → 59 | 71 → 72,8 |
+| Slätten | 87 → 88,8 | 59,5 → 64,8 | 73,3 → 76,8 |
+| Myrbäcken | 75 → 76,5 | 75 → 87,5 | 75 → 82 |
+| Skogstjärnen | 53 → 51,5 | 35 → 44,5 | 44 → 48 |
+
+Torpet på Skogstjärnen är tre matcher av 200, och det är inom slumpen.
+
 ## 2026-12-26: Texterna och Gårdsbokens armésida (F47)
 
 Aron tyckte att texterna ibland låter som en AI som försöker vara rolig, och att armésidan var konstig: alla unika förband syntes för båda gårdarna, och de gemensamma bara i det egna utseendet. Reglerna är orörda, och regelversionen är fortfarande 30.

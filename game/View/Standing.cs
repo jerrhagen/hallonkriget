@@ -184,7 +184,7 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
                 // Foten sitter strax ovanför bildens underkant
                 float foot = -s.Offset.Y * s.Scale.Y;
                 Stamps.Write(data, Stamps.SizeOf(count++), s.Position, Vector2.One,
-                    tree ? new Color(size.X, foot, 0, 0) : new Color(size.X, foot * 0.75f, 3, 0),
+                    tree ? new Color(size.X, foot, 0, Wind.BendOf(s)) : new Color(size.X, foot * 0.75f, 3, 0),
                     tree ? new Color(region.Position.X / sheet.X, region.Position.Y / sheet.Y, region.Size.X / sheet.X, foot / s.Scale.Y / sheet.Y) : default);
             }
         }

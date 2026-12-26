@@ -192,10 +192,10 @@ def pedal(c, x, y, s=1.0) -> None:
     c.form([(x - 7 * s, y), (x + 7 * s, y), (x + 7 * s, y + 3.6 * s), (x - 7 * s, y + 3.6 * s)], "#3b3733", 1.1, skugga=None)
 
 
-def soffa(c, x0, x1, y, h=120, farg="#7f9a92", dyna="#b8544a") -> None:
-    """En pinnsoffa framifrån. y är golvet."""
+def soffa(c, x0, x1, y, h=120, farg="#7f9a92", dyna="#b8544a", sitt=None) -> None:
+    """En pinnsoffa framifrån. y är golvet. sitt: hur högt dynans ovansida ligger, annars en tredjedel av ryggen."""
     r = c.rng
-    sits = y - h * .40
+    sits = y - h * .40 if sitt is None else y - sitt + 16
     markskugga(c, x0, x1, y)
     c.form([(x0, y - h), (x1, y - h), (x1, y - h * .86), (x0, y - h * .86)], farg, 1.6, skugga=(-2, -3))
     n = round((x1 - x0) / 17)

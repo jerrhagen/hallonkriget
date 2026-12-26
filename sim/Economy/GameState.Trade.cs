@@ -81,7 +81,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Så många byten räcker det till: det som är i handeln eller på väg dit, och det han får hämta.</summary>
-    private int TimesPaid(Building shop, int recipe)
+    internal int TimesPaid(Building shop, int recipe)
     {
         int times = int.MaxValue;
         foreach (var a in shop.Def.Recipes[recipe].In)
