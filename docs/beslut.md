@@ -27,6 +27,7 @@ Aron tyckte att texterna ibland låter som en AI som försöker vara rolig, och 
 - Lugna inte läsaren med vad som inte händer. Skriv vad som händer.
 - Säg inte samma sak i två fält som visas på samma sida.
 - Tal ur spelet skrivs som vägen till dem.
+- Skriv om *hen* så att ordet inte behövs, och skriv *kart* om det som växer under plommonträden (se nedan).
 - Lanthandeln och Lillstugan är namn och har alltid stor bokstav. Andra hus har det när spelaren ska leta upp dem i byggfliken eller klicka på dem ("Bygg Sågboden nu"), annars inte ("bärs till logen").
 
 Det som var fel oavsett stil rättades först, och listan står i `docs/granskning/texterna/rattat.md`.
@@ -40,7 +41,20 @@ Det som var fel oavsett stil rättades först, och listan står i `docs/granskni
 
 **Samma sak i Hus, Varor och Folk.** Det som bara den ena gården har får en prick i gårdens färg, med en förklaring under bilderna. Pricken har samma färg som gården har i resten av spelet. Gårdens huvudmärke provades först, men skymde bilden. Häftet skriver ut gårdens namn i stället. Vilken gård en vara hör till räknas ut av vem som kan få tag i den och har nytta av den (`Links.Owner`), så en ny vara hamnar rätt av sig själv: syfingerborgar går att smida på Storgården, men ingen där bär dem.
 
+**Det heter kart, och vi undviker hen** (Arons svar 26 december). Frukten under plommonträden hette kårt i designdokumentet och Produktionskedjor; de är rättade, och spelet säger kart överallt. Varans id var redan `kart` och ligger ensamt i fingeravtrycket, så sparfiler och repriser är som förut. *Hen* skrivs om så att ordet inte behövs: yrket, namnet, "den som" eller flera. Inte "han eller hon". Det gäller allt som spelaren eller Aron läser, och nya kommentarer.
+
 **På telefon tar Gårdsboken hela skärmen**, också från huvudmenyn. Där var bladet för smalt redan förut, och sidorna krymptes för att få plats. Datorns och plattans blad är lika stora som förut.
+
+## 2026-12-26: De stora bilderna ritas om (F46)
+
+Aron tyckte att Sixtens och Majors ben såg konstiga ut på startbilden, och att midsommarbilden var svår att läsa. Alla stora bilder är genomgångna. Vad som var fel i var och en står i `docs/granskning/bilderna.md`, med ark före och efter. Bara bilder är ändrade.
+
+- **Sixten och Major har egna figurer för stora bilder**, sittande, liggande och nosande. Riggen i spelet är orörd, och på kartan ser de ut som förut.
+- **Fyra pysslingar bär majstången i stället för fem**, så att stången syns hel mellan dem.
+- **Berättelsen är densamma.** Det som sker i varje bild är det texten säger, och ingen text är ändrad.
+- **Husen i förgrunden är mindre än förr.** Sidan i spelet visar bara mitten av bilden, och skorstenarna klipptes av. Det var bättre att krympa husen än att ändra sidan.
+- **Bilderna är lika stora som förut** (1920 × 1080), så de tar lika mycket minne.
+- Reglerna för nästa stora bild står i `art/STIL.md`, De stora bilderna.
 
 ## 2026-12-26: Åttonde speltestet (F7): rådet när ringen anfalls, och stigar som inte går att lägga
 
@@ -1238,7 +1252,7 @@ De fyra som ritades i F13 är påslagna. `"off": true` finns kvar i koden för n
 | --- | --- | --- | --- |
 | **Rosa** | anfall 8, försvar 5, humör 220 | rekryt och ko. Kon: 4 hö och 3 vatten | Höet är borta ur utrustningen: det ligger i kons recept, och Logen skulle annars hämta foder. En per gård |
 | **Ångpiskan** | anfall 12, försvar 5, humör 110 | 2 rekryter, ångpiska, 2 ved. Ångpiskan: 3 järn och 2 brädor | Inget läder: Torpet får sitt garveri så sent att den aldrig hann bli av |
-| **Höskrindan** | anfall 20 på sex rutor, försvar 3, humör 130 | 2 rekryter, häst och skrinda, kårt | 2 rekryter i stället för 3, anfall 20 i stället för 16, inga slangbellor (Storgården gör inga i tid). En per gård |
+| **Höskrindan** | anfall 20 på sex rutor, försvar 3, humör 130 | 2 rekryter, häst och skrinda, kart | 2 rekryter i stället för 3, anfall 20 i stället för 16, inga slangbellor (Storgården gör inga i tid). En per gård |
 | **Cykelkåren** | anfall 4, storm +10, humör 50 | rekryt, räfsa och cykel | Cykeln kostar 3 mjölk eller 2 korv i stället för 5 eller 3 |
 
 - **En per gård** (`most_per_farm` i `units.json`): det går att ställa en till i kö, och hon kommer när den första har gått hem. Ladugården gör ingen ko till så länge en står i logen eller Rosa är ute.
@@ -2110,7 +2124,7 @@ Aron: gubben på torpet är en enstöring, så hans armé borde vara småfolk, h
 | --- | --- | --- | --- |
 | **Rosa** (Torpet) | En ko. Går långsamt rakt igenom gärdsgårdar och tål mest i spelet. En pyssling på ryggen styr med en hötapp på ett metspö | rekryt, ko, 2 hö. Kon: 4 hö och 3 vatten | Ladugården |
 | **Ångpiskan** (Torpet) | Fyra mattpiskor drivna av brygghuspannan. Den som stormar rakt på den får det dubbelt tillbaka: Torpets svar på suggorna. Långsam, eldas med ved | 2 rekryter, ångpiska, 2 ved. Ångpiskan: 3 järn, 2 brädor, läder | Uppfinnarverkstan |
-| **Höskrindan** (Storgården) | Hästen Brunte drar två pojkar med slangbella uppe på lasset. En skytt som tål stryk och kan flytta sig | 3 rekryter, häst, skrinda, 2 slangbellor, kårt. Hästen: 4 hö och 3 säd. Skrindan: 4 brädor och järn | Ladugården och Maskinhallen |
+| **Höskrindan** (Storgården) | Hästen Brunte drar två pojkar med slangbella uppe på lasset. En skytt som tål stryk och kan flytta sig | 3 rekryter, häst, skrinda, 2 slangbellor, kart. Hästen: 4 hö och 3 säd. Skrindan: 4 brädor och järn | Ladugården och Maskinhallen |
 | **Cykelkåren** (Storgården) | Prästens cyklar med räfsan längs ramen. Fortast av allt folk och kan ta hus, men tål nästan inget | rekryt, räfsa, cykel | Lanthandeln, mot 5 mjölk eller 3 korv |
 
 - *Valda bort:* en bikupa på hjul (gör samma sak som gässen) och en oxe (gör samma sak som Rosa).
@@ -2715,7 +2729,7 @@ Felen utanför gränssnittet som tredje speltestet hittade, och ett till som syn
 
 **Nog av utrustning.** `gear_enough` i `units.json` säger hur mycket som får ligga färdigt på gården, räknat i logen, förråden, husen och hos bärarna: sex av varje sak som en rekryt bär och en till för varje rekryt som väntar, tjugo syfingerborgar, två katapulter och en traktor. Sedan gör husen inga fler, och de begär inte heller järnet och brädorna till dem. Panelen säger "Väntar tills fler behövs". Förkastat: att bara sänka `logen_stock`. Då fylls verkstan och boden i stället. Det ett uppdrags mål räknar har ingen gräns.
 
-**Veden i logen** släpps in när den första katapulten bärs dit, så att den rullar ut laddad. Förut släppte spärren först när katapulten rustades. Den som själv har klickat på låset får ha det som hen vill, också med ägg och kårt.
+**Veden i logen** släpps in när den första katapulten bärs dit, så att den rullar ut laddad. Förut släppte spärren först när katapulten rustades. Den som själv har klickat på låset får ha det som hen vill, också med ägg och kart.
 
 **Surrogat på rasten.** Finns inget kaffe på gården tar kaffedrängen surrogat. Den som får det tappar 5 i humör (`surrogate_mood`) i stället för 20 och står inte still en minut till. Kaffet räcks först. Bara kaffedrängen bär surrogatet, det ställs inte på kafferepet.
 
@@ -3058,7 +3072,7 @@ Ett hus som är högt från början går alltså inte före byggplatserna förr�
 | Grisstian, garveriet | 45, 40 s | 30, 25 s | Längsta kedjan i spelet |
 | Hönor | en för 3 säd, 30 s | två för 2 säd, 20 s | En trupp är tio hönor |
 | Vedkatapult, traktor | 90 s; 6 järn, 120 s | 60 s; 4 järn, 90 s | De kom aldrig med i en match |
-| Logens lager | 20 av varje | 12 | Tjugo ved och kårt låste varor som gården behövde |
+| Logens lager | 20 av varje | 12 | Tjugo ved och kart låste varor som gården behövde |
 
 **Enheterna** (anfall/försvar/humör; de andra är oförändrade):
 
@@ -3227,7 +3241,7 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 - Enheternas utrustning:
   - Räfsbrigaden: rekryt + räfsa.
   - Högaffelgardet: rekryt + högaffel + kastrullock + mössa.
-  - Slangbellepojkarna: rekryt + slangbella, skjuter kårt.
+  - Slangbellepojkarna: rekryt + slangbella, skjuter kart.
   - Gåsskvadronen: gås ×5.
   - Kaffedrängen: rekryt, ingen bricka.
   - Höns-chocktruppen (Torpet): höna ×10 + syfingerborgar ×10, kastar ägg (ett ägg räcker till tio kast).
@@ -3244,7 +3258,7 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 - Åkern odlar säd om spelaren inte väljer potatis. Förut turades den om mellan alla grödor.
 - Tiderna som beslutet inte sa något om: järn och högaffel 35 sekunder, kastrullock och syfingerborgar 30, korv 30, sylt 30, mössa 30, vedkatapulten 90 och traktorn 120.
 - Ett inlager rymmer alltid en hel omgång av ett recept: maskinhallen tar sex järn, fast gränsen annars är fem.
-- Utrustningen i logen är bara det som står i beslutet. Ammunitionen (kårt, ägg, ved) ligger för sig i logen och fylls på när soldaten ställer upp eller har skjutit slut. Utan ammunition väntar hen vid logen. Traktorn får en dunk bensin med sig från början.
+- Utrustningen i logen är bara det som står i beslutet. Ammunitionen (kart, ägg, ved) ligger för sig i logen och fylls på när soldaten ställer upp eller har skjutit slut. Utan ammunition väntar hen vid logen. Traktorn får en dunk bensin med sig från början.
 - Logen begär bara varor som ägarens läger har användning för. Veden är spärrad tills Torpet har fått en vedkatapult; då hävs spärren av sig själv.
 - Gubben laddar om vid stugans dörr på 30 sekunder och får sex skott. Han kan inte ladda om medan stugan är tagen.
 - Gränsen för hundkojor står i `buildings.json` (`max_per_player`), och byggplatser räknas.

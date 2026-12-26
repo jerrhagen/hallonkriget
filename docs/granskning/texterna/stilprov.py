@@ -83,11 +83,11 @@ TEXTER = [
     ("Handboken", "Krigets regler", "folk:hemgang",
      ["#Ingen skadas", "Man slår med räfsa, och den som blir slagen blir på sämre humör. Den som tappar allt sitt humör ger upp, lägger ifrån sig verktyget och går hem. Efter tre minuters vila arbetar hen igen. "
       "En soldat kommer tillbaka som rekryt, utan sina saker och utan medalj, och får rustas på nytt i logen. Djuren går hem till sitt hus och stannar där."],
-     ["#Humöret", "Varje slag sänker humöret. Den som inte har något humör kvar ger upp och går hem. Efter tre minuters vila är hen tillbaka i arbetet. "
+     ["#Humöret", "Varje slag sänker humöret. Den som inte har något humör kvar ger upp och går hem. Efter tre minuters vila är det åter dags för arbete. "
       "En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Djur som ger upp går hem till sitt hus och kommer inte ut igen."],
      ["#Om humör och hemgång", "Vid slagsmål används räfsa eller annat lämpligt redskap. Varje slag nedsätter humöret. Den som har förlorat sitt humör helt lägger ifrån sig redskapet och går hem, där han vilar i tre minuter "
       "och därefter återgår till sin syssla. Soldat inskrivs på nytt som rekryt. Utrustning och medalj återställs ej. Djur uppsöker sitt hus och stannar där."],
-     ["#Den som har fått nog", "Varje slag med räfsan tar på humöret. Den som har fått nog lägger sina saker i gräset, går hem och drar täcket över huvudet. Efter tre minuter kommer hen ut igen. Bagaren går till sin ugn. "
+     ["#Den som har fått nog", "Varje slag med räfsan tar på humöret. Den som har fått nog lägger sina saker i gräset, går hem och drar täcket över huvudet. Efter tre minuter öppnas dörren igen. Bagaren går till sin ugn. "
       "Soldaten går till logen och ställer sig bland rekryterna, för räfsan och medaljen är borta. Gässen går hem till sitt och stannar där."]),
     ("Sixtens råd", "Kaffet i fält", "djur:sixten_sitter",
      ["#Ta med den som bär kaffet", "En armé utan kaffe är folk som sitter på en äng och är sura."],

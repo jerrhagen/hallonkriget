@@ -16,7 +16,7 @@ Genomgång av alla texter i spelet den 26 december 2026: `data/`, texterna i `ga
 | Major pratar | Jag vaktade grinden i hela natt. | Jag vaktade grinden hela natten. |
 | Sixten, uppdraget Kaffebrist, två rader | tio syfingerborg | tio syfingerborgar |
 | Berättaren, stulen sylt | Burken räknas nu där. | Burken räknas nu hos grannen. |
-| Berättaren, det katten tar | en kart | en kårt, som i resten av spelet |
+| Berättaren, det katten tar | en kart | stod rätt: Aron har valt *kart*, och resten av spelet säger det nu också |
 | Rutan om traktorn | Tål mycket, kör sönder gärdsgårdar, och hus som stänger enda vägen, och skrämmer höns. | Tål mycket och skrämmer höns. Kör sönder gärdsgårdar, och hus som stänger enda vägen. |
 | Inställningar, röster | De följer också ljudets volym. (Lät som folket.) | Rösterna följer också ljudets volym. |
 
@@ -46,8 +46,11 @@ Genomgång av alla texter i spelet den 26 december 2026: `data/`, texterna i `ga
 | Gårdsboken, Kartorna | Kullarna står likadant vid alla gårdar. |
 | Gårdsboken, Uppställningen | Tre meningar om att kullar, mörker och regn inte gör något blev en: Kullar, mörker och regn gör ingen skillnad i ett slagsmål, men över berg i dagen kommer ingen. |
 
-## Lämnat till del tre, eller till Aron
+## Arons svar samma dag
 
-- **Kårt eller kart?** Frukten under plommonträden heter *kårt* i specen och i spelet. I ordböckerna heter omogen frukt *kart*. Spelet säger nu kårt överallt.
-- **Hen.** Fyra rader säger *hen* om en pyssling, en soldat eller handlaren. Det är rätt språk, men ovanligt i en berättelse från 1958.
+- **Det heter kart**, inte kårt. Rättat i spelet, handboken, designdokumentet och Produktionskedjor. Varans id var redan `kart`, så sparfiler och repriser är som förut.
+- **Undvik hen.** De fyra raderna är omskrivna så att ordet inte behövs, och likaså raden i `CHANGELOG.md` och två i `docs/`.
+
+## Lämnat till del tre
+
 - **Lanthandeln och lanthandeln, Logen och logen.** Husens namn skrivs med stor bokstav ibland. Det görs lika när texterna skrivs om.

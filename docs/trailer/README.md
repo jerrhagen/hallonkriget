@@ -78,6 +78,6 @@ Från granskningen av utkastet den 24 december 2026. Spelas in först när F15 o
 
 1. **Arméerna på öppen äng** (`rasten`, 60–70 sekunder in, och i mindre grad `slaget`): figurerna är för små och bilden för tom. Gå närmare, eller lägg leden där det finns hus, gärdsgård eller snår i bild. Soldater med en fiende inom sex rutor sätter sig inte, så båda leden ryms inte i en närbild. På höjden löser kameran det genom att åka från det ena ledet till det andra (`staende` i `rasten.json`); prova samma sak på bredden. Platsen står i `Truce` i `game/Scenes/Stridsprov.Film.cs`.
 2. **Slutskylten:** skriv adressen i `adress` i båda filmerna när den är bestämd.
-3. **En ny tagning: någon klickar på en pyssling och får veta vad hen heter** (F25). `--film` döljer gränssnittet, så verktyget behöver först ett sätt att visa bara personens sida. Det är ett undantag från beslutet att inte ha gränssnitt i bild, för här är namnet själva poängen.
+3. **En ny tagning: någon klickar på en pyssling och får veta vad pysslingen heter** (F25). `--film` döljer gränssnittet, så verktyget behöver först ett sätt att visa bara personens sida. Det är ett undantag från beslutet att inte ha gränssnitt i bild, för här är namnet själva poängen.
 
 Efter varje omtagning: titta igenom filmen en gång på en telefon, med ljud.
