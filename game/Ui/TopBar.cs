@@ -106,10 +106,11 @@ public partial class TopBar : PanelContainer
             b.Visible = !_hud.IsReplay && (!_hud.Match.IsNetwork || speed == 0);
             b.SetChosen(_hud.Match is NetMatch net ? net.Paused : _hud.Match.Speed == speed);
         }
-        if (Phone.IsOn && GetViewportRect().Size.X - Phone.Right - Position.X >= WideOnPhone is var roomy && roomy != _folk.Visible)
+        if (Phone.IsOn)
         {
-            _folk.Visible = roomy;
-            Size = Vector2.Zero;
+            _folk.Visible = GetViewportRect().Size.X - Phone.Right - Position.X >= WideOnPhone;
+            // En rad som har blivit smalare krymper inte av sig själv, och på en telefon ligger lappen om snåret bredvid.
+            if (Size.X > GetCombinedMinimumSize().X) Size = Vector2.Zero;
         }
         int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);
         _people.Set(people.ToString());
