@@ -187,7 +187,7 @@ public class AdvisorTests
         });
         var r = Assert.Single(said, r => r.Warning == WarningKind.LowCoffeeSaturday);
         Assert.True(r.Tick >= saturday + Advisor.Grace);
-        Assert.Equal("Vi har två kaffe kvar och det är lördag. Jag säger inget mer.", r.Text);
+        Assert.Equal("Vi har två kaffe kvar, och det är lördag. I morgon har Lanthandeln stängt. Köp mer i dag.", r.Text);
     }
 
     [Fact]

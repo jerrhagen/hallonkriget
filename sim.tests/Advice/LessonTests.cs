@@ -509,7 +509,7 @@ public class LessonTests
         while (!GameClock.IsSunday(s.Clock))
         {
             s.Tick(plan.Next(s));
-            if (advisor.Update(s) is { } r && r.Text.Contains("I morgon är lanthandeln stängd")) said++;
+            if (advisor.Update(s) is { } r && r.Text.Contains("I morgon är Lanthandeln stängd")) said++;
         }
         Assert.Equal(1, said);
     }
