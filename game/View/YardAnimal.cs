@@ -49,7 +49,7 @@ public partial class YardAnimal : Node2D
         for (int i = 0; i < 10 && room < Elbow; i++)
         {
             var spot = _area.Position + new Vector2(_random.Next() * _area.Size.X, _random.Next() * _area.Size.Y);
-            float free = float.MaxValue;
+            float free = System.Array.Exists(Clear, c => c.HasPoint(spot)) ? -0.5f : float.MaxValue;
             foreach (var other in _herd ?? System.Array.Empty<YardAnimal>())
                 if (other != this) free = Mathf.Min(free, ((other._goal - spot) * new Vector2(1, Behind)).Length());
             if (free > room) (best, room) = (spot, free);
@@ -81,6 +81,32 @@ public partial class YardAnimal : Node2D
         _wait = 1.6f;
         _doll.Play("vila");
         _doll.Face(new Vector2(from.X - _at.X, 0));
+    }
+
+    /// <summary>Står still här, vänt åt det hållet, så länge någon mjölkar eller klipper det.</summary>
+    public (Vector2 At, int Way)? Post { get; set; }
+
+    /// <summary>Där någon arbetar: dit går inget djur av sig självt.</summary>
+    public Rect2[] Clear { get; init; } = System.Array.Empty<Rect2>();
+
+    private float StandAtPost(Vector2 post, int way, float seconds)
+    {
+        _goal = post;
+        float step = Mathf.Min(_speed * 2 * seconds, _at.DistanceTo(post));
+        _at = _at.MoveToward(post, step);
+        if (step > 0.01f)
+        {
+            _doll.Face(post - _at + new Vector2(way * 0.1f, 0));
+            _doll.Walk();
+        }
+        else
+        {
+            _doll.Face(new Vector2(way, 0));
+            _doll.Play("vila");
+        }
+        _wait = 1;
+        Place();
+        return step;
     }
 
     /// <summary>Stannar där det är så länge, i den här rörelsen.</summary>
@@ -135,6 +161,7 @@ public partial class YardAnimal : Node2D
         float step = 0;
         if (_hop > 0) _hop = Mathf.Max(0, _hop - seconds * 3.2f);
         if (Prey is { } prey) step = Chase(prey, seconds);
+        else if (Post is { } post) step = StandAtPost(post.At, post.Way, seconds);
         else if (_wait > 0)
         {
             _wait -= seconds;

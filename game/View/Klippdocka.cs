@@ -65,6 +65,11 @@ public partial class Klippdocka : Node2D
     private Color? _flag;
     private bool _medal, _emptyHanded, _crewless;
     private float _slump, _grip = 1;
+    private Vector2? _handF, _handB;
+    private float _held;
+    private int _rounds;
+    private DollPart? _tool, _other;
+    private bool _ownTool = true;
     private int _gait;
     private Color _team = Colors.White;
     private bool _drawnEdge, _edgePass;
@@ -145,6 +150,68 @@ public partial class Klippdocka : Node2D
         _drawnFrame = -1;
         _breadth = 0;
         QueueRedraw();
+    }
+
+    // ---- Arbetet vid huset: händerna håller i något som finns på riktigt ----
+
+    /// <summary>
+    /// Händerna når till de här punkterna, i dockans eget rum, vad rörelsen än säger: skaftet på sleven som står i grytan, veven på
+    /// rosten. F är handen mot oss och B den bortre. Null låter rörelsen bestämma. weight är hur mycket av det som syns, 0 till 1, så att
+    /// handen griper tag och släpper mjukt. Bara från sidan, som allt arbete.
+    /// </summary>
+    public void Hold(Vector2? front, Vector2? back, float weight)
+    {
+        if (weight <= 0) (front, back, weight) = (null, null, 0);
+        if (Same(front, _handF) && Same(back, _handB) && Mathf.Abs(weight - _held) < 0.02f) return;
+        (_handF, _handB, _held) = (front, back, weight);
+        QueueRedraw();
+
+        static bool Same(Vector2? a, Vector2? b) => a is null == b is null && (a is not { } p || b is not { } q || p.DistanceSquaredTo(q) < 0.09f);
+    }
+
+    /// <summary>Vad hen har i handen medan hen arbetar, i stället för yrkets eget verktyg. Null är tomma händer, och oket ligger på marken.</summary>
+    public void TakeUp(DollPart? tool, DollPart? other = null)
+    {
+        if (!_ownTool && _tool == tool && _other == other) return;
+        (_ownTool, _tool, _other) = (false, tool, other);
+        QueueRedraw();
+    }
+
+    /// <summary>Tar sitt eget verktyg igen.</summary>
+    public void TakeOwnTool()
+    {
+        if (_ownTool) return;
+        (_ownTool, _tool, _other) = (true, null, null);
+        QueueRedraw();
+    }
+
+    /// <summary>Så många varv har rörelsen gått sedan den började. Det handen håller i rör sig i samma takt.</summary>
+    public float Rounds => _rounds + _phase;
+
+    /// <summary>
+    /// Var en punkt på verktyget är i en bildruta av en rörelse, från sidan och vänd åt höger, i dockans mått. at räknas från greppet, med
+    /// skaftet uppåt. Så ställer sig smeden där släggan tar på städet, hur lång hen än är.
+    /// </summary>
+    public Vector2 ToolAt(string motion, int frame, Vector2 at)
+    {
+        if (!_figure.Skeleton.Motions.TryGetValue(motion, out var m)) return Vector2.Zero;
+        var bones = _figure.Skeleton.Bones(0, false);
+        var pose = m.Poses[0]![Mathf.Clamp(frame, 0, m.Frames - 1)];
+        for (int i = bones.Index["verktyg"]; i >= 0; i = bones.Parents[i]) at = new Transform2D(pose[i].Rotation, pose[i].Scale, 0, bones.Rest[i] + pose[i].Offset) * at;
+        return at;
+    }
+
+    /// <summary>Yrkets eget verktyg, eller null.</summary>
+    public DollPart? OwnTool => _figure.Pieces[0]!.GetValueOrDefault("verktyg").Part;
+
+    /// <summary>
+    /// Den del av ett verktyg som träffar: framkanten av huvudet, så långt in från dess yttersta ände. Räknat från greppet i dockans mått.
+    /// Null är det egna verktyget.
+    /// </summary>
+    public Vector2 ToolTip(string? tool, float head)
+    {
+        if ((string.IsNullOrEmpty(tool) ? OwnTool : DollLibrary.Part(tool)) is not { } part) return Vector2.Zero;
+        return new Vector2(part.Target.End.X * 0.85f, part.Target.Position.Y + head) * ToolScale(_figure);
     }
 
     /// <summary>Var i varvet figuren börjar, så att en rad figurer inte går i takt.</summary>
@@ -358,6 +425,7 @@ public partial class Klippdocka : Node2D
         if (m == _motion) return;
         // Mellan två gångarter behålls steget
         if (m.Length <= 0 || _motion.Length <= 0) _phase = m.Length > 0 ? _phase : 0;
+        _rounds = 0;
         _motion = m;
     }
 
@@ -539,6 +607,7 @@ public partial class Klippdocka : Node2D
             if (_once is null && _motion.Hit >= 0 && ((from < _motion.Hit && to >= _motion.Hit) || to >= _motion.Frames + _motion.Hit)) Worked?.Invoke();
             if (_once is null && _motion.Beat >= 0 && ((from < _motion.Beat && to >= _motion.Beat) || to >= _motion.Frames + _motion.Beat)) Beat?.Invoke();
             _phase = to / _motion.Frames;
+            _rounds += Mathf.FloorToInt(_phase);
         }
         _phase -= Mathf.Floor(_phase);
 
@@ -674,8 +743,9 @@ public partial class Klippdocka : Node2D
             var joint = bones.Rest[i] + b.Offset;
             if (hang != 0 && view > 0 && !figure.IsPerson) (hang, joint) = (0, joint + new Vector2(0, _slump * 0.25f));
             if (posture != 0) hang += bones.Names[i] switch { "kropp" => posture, "huvud" => -posture * 0.7f, _ => 0 };
-            var local = new Transform2D(b.Rotation + hang, b.Scale, 0, joint);
-            world[i] = (bones.Parents[i] < 0 ? root : world[bones.Parents[i]]) * local;
+            var parent = bones.Parents[i] < 0 ? root : world[bones.Parents[i]];
+            if (_held > 0 && view == 0 && figure == _figure) hang += Reach(bones, i, parent, joint, b.Rotation, world);
+            world[i] = parent * new Transform2D(b.Rotation + hang, b.Scale, 0, joint);
         }
 
         string mood = over is { Mood: not "" } && weight > 0.5f ? over.Mood : motion.Mood != "" ? motion.Mood : _slump > 0 ? "ledsen" : _happy && figure == _figure ? "lycklig" : "";
@@ -721,6 +791,12 @@ public partial class Klippdocka : Node2D
                 if (_emptyHanded && figure == _figure) continue;
                 if (motion.Tool is not (null or "") && frame < motion.ToolUntil && DollLibrary.Part(motion.Tool) is { } tool)
                     piece = new DollPiece(tool, piece.Part is null ? ToolScale(figure) : piece.Scale, Vector2.Zero);
+                if (!_ownTool && figure == _figure && _once is null) piece = _tool is null ? default : new DollPiece(_tool, ToolScale(figure), Vector2.Zero);
+            }
+            if (!_ownTool && figure == _figure && _once is null)
+            {
+                if (slot.Name == "andra") piece = _other is null ? default : new DollPiece(_other, ToolScale(figure), Vector2.Zero);
+                if (slot.Name == "over") continue;
             }
             // Den som ger upp slänger skölden med räfsan, och ställer ifrån sig kaffepannan.
             if (frame >= motion.Drops && (slot.Name == "andra" || slot.Name == "rygg" && figure.Hold == "bar")) continue;
@@ -739,6 +815,27 @@ public partial class Klippdocka : Node2D
         if (!_medal || figure != _figure || DollViews.IsBack(view) || DollLibrary.Part("medalj") is not { } cork) return;
         if (bones.Index.TryGetValue("medalj", out int chest)) DrawPiece(world[chest], new DollPiece(cork, 2.1f, new Vector2(0, 6)), Colors.White);
         else if (bones.Index.TryGetValue("huvud", out int neck)) DrawPiece(world[neck], new DollPiece(cork, 1.6f, new Vector2(view == 0 ? 3 : 0, 4)), Colors.White);
+    }
+
+    /// <summary>
+    /// Så mycket ska benet i en arm vridas utöver sin pose för att handen ska nå fram till det den håller i (Hold). Samma räkning som na()
+    /// i art/people/rorelser.py: överarmen riktas så att underarmen precis når.
+    /// </summary>
+    private float Reach(DollBones bones, int i, in Transform2D parent, Vector2 joint, float posed, System.Span<Transform2D> world)
+    {
+        string name = bones.Names[i];
+        if (name.Length != 6 || !name.StartsWith("arm") || (name[3] == 'F' ? _handF : _handB) is not { } goal) return 0;
+        int under = bones.Index[name[..5] + "u"], hand = bones.Index[name[3] == 'F' ? "verktyg" : "andra"];
+        float a = bones.Rest[under].Y, b = bones.Rest[hand].Y;
+        // Målet i kroppens eget rum, från axeln. För underarmen räknas det om från samma axel.
+        int shoulder = bones.Index[name[..5] + "o"], body = bones.Parents[shoulder];
+        var trunk = name[5] == 'o' ? parent : world[body];
+        var from = name[5] == 'o' ? joint : trunk.AffineInverse() * world[shoulder].Origin;
+        var way = trunk.AffineInverse() * goal - from;
+        float d = Mathf.Clamp(way.Length(), Mathf.Abs(a - b) + 0.5f, a + b - 0.05f);
+        float up = Mathf.Acos(Mathf.Clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), low = Mathf.Acos(Mathf.Clamp((b * b + d * d - a * a) / (2 * b * d), -1, 1));
+        float want = name[5] == 'o' ? Mathf.Atan2(-way.X, way.Y) + up : -(up + low);
+        return Mathf.AngleDifference(posed, want) * _held;
     }
 
     /// <summary>Verktygen är ritade för pysslingar. Människornas är större, som i folk.py.</summary>

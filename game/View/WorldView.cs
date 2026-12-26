@@ -169,7 +169,11 @@ public partial class WorldView : Node2D
         _isStale = new bool[map.TileCount];
         TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
         _field = new MarkField(map.Width, map.Height);
-        _props = new TerrainProps(map, _field, match.Replay.Map) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
+        _props = new TerrainProps(map, _field, match.Replay.Map)
+        {
+            GravelSite = p => _gravelling.GetValueOrDefault(p), StonesPerTile = PerTile(Terrain.Stony), ScrapPerTile = PerTile(Terrain.ScrapHeap),
+        };
+        int PerTile(Terrain terrain) => match.Data.Buildings.FirstOrDefault(b => b.GathersFrom == terrain && b.Gather!.PerTile > 0)?.Gather!.PerTile ?? 0;
         AddChild(_relief = new Relief(map));
         // Klockans ljus: tonen på allt som ritas utan egen skuggare, och kartan med det som faller på marken.
         Daylight.Follow(match);

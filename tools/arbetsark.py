@@ -28,14 +28,14 @@ def fota(projekt, till, lager, hus, o):
     skarm = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", "-screen 0 1280x1280x24"]
     rad = [*skarm, os.environ.get("GODOT", "godot"), "--audio-driver", "Dummy", "--path", str(projekt), "--rendering-driver", "opengl3", "--resolution", "900x900", "--fixed-fps", "24",
            "res://Scenes/Arbetsprov.tscn", "--", f"--till={till.resolve()}", f"--lager={lager}", f"--hus={','.join(hus)}", f"--lage={o.lage}", f"--bilder={o.bilder}", f"--var={o.var}",
-           f"--recept={o.recept}", f"--mark={o.mark}", f"--zoom={o.zoom}", *([f"--timme={o.timme}"] if o.timme else []), *(["--utseenden"] if o.utseenden else [])]
+           f"--recept={o.recept}", f"--mark={o.mark}", f"--zoom={o.zoom}", *([f"--timme={o.timme}"] if o.timme else []), *(["--utseenden"] if o.utseenden else []), *([f"--plats={o.plats}"] if o.plats is not None else [])]
     sa = subprocess.run(rad, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900, env=os.environ | {"LP_NUM_THREADS": "1"})
     if "bilder av" not in sa.stdout or "ERROR" in sa.stderr:
         print(f"{lager} {','.join(hus)}:\n" + "\n".join(r for r in (sa.stdout + sa.stderr).splitlines() if "ERROR" in r or "Exception" in r or r.startswith("   at"))[:3000])
 
 
 def rad(mapp, namn, o):
-    bilder = [Image.open(p).convert("RGB") for p in sorted(mapp.glob(f"{namn}_{o.lage}_*.jpg"))][:o.bilder]
+    bilder = [Image.open(p).convert("RGB") for p in sorted(p for p in mapp.glob("*.jpg") if re.fullmatch(rf"{namn}(_[bc])?_{o.lage}_\d+", p.stem))][:o.bilder]
     if not bilder:
         return None
     b, h = (round(v * o.skala) for v in bilder[0].size)
@@ -54,6 +54,7 @@ def main():
     p.add_argument("--lage", default="arbete", choices=["arbete", "vantar", "tomt", "taget"])
     p.add_argument("--mark", default="plan")
     p.add_argument("--recept", type=int, default=0)
+    p.add_argument("--plats", type=int, help="vilket av husets arbetsställen, från 0")
     p.add_argument("--bilder", type=int, default=8)
     p.add_argument("--var", type=int, default=5, help="bildrutor mellan bilderna, 24 på en sekund")
     p.add_argument("--zoom", type=float, default=2.2)

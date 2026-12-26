@@ -1,0 +1,203 @@
+"""
+Arbetet vid husen: rörelserna som hör till ett redskap som sitter på huset eller står på tomten. Kroppen rör sig här, och händerna
+flyttar spelet till det de håller i (Klippdocka.Hold och game/View/WorkPlaces.cs): skaftet på paddeln, veven på rosten, stången i
+brunnen. Armarna är ändå ställda ungefär rätt, så att rörelsen går att titta på utan spelet.
+
+Redskapet rör sig i samma varv som rörelsen (HousePart.Move), så ett varv här är ett tag där: "skjut" går fram till 0.72 och
+tillbaka, "folj" och "gung" är framme mitt i varvet, "pendel" följer sinus, "vev" går runt.
+
+VEM säger vilka kroppar som behöver vad: de som har yrket.
+"""
+from __future__ import annotations
+
+import math
+
+from people.docka import Pose, Rorelse
+
+TAU = math.tau
+SIDA = ("sida",)
+
+VEM = {
+    "klyva": ("p_rund", "bred"),
+    "hyvla": ("p_lang", "lang"),
+    "rora_tungt": ("p_rund", "p_lang", "rund", "lang"),
+    "hissa": ("pyssling", "lang"),
+    "veva_rost": ("pyssling",),
+    "gradda": ("p_rund", "rund"),
+    "mjolka": ("pyssling", "stadig"),
+    "klippa": ("p_lang", "lang"),
+    "skjuta": ("p_lang", "manniska"),
+    "pumpa": ("p_rund", "bred", "rund"),
+    "trampa": ("pyssling",),
+}
+
+STALLA = 0.36        # så stor del av varvet ställer vedhuggaren upp nästa klabb
+
+
+def klyva(p: Pose, t: float):
+    """Ställer upp en klabb på kubben, tar sats och klyver."""
+    from people.rorelser import HUGG, armlangd, axel, m_liten, na, na_rel, nyckla, rikta, sta
+    if t >= STALLA:
+        HUGG(p, (t - STALLA) / (1 - STALLA))
+        return
+    u = t / STALLA
+    # Yxan hänger i den ena handen medan den andra hämtar klabben på marken och ställer den
+    ner = nyckla(u, (0, 0.2), (0.30, 1.0), (0.42, 1.0), (0.72, 0.55), (0.88, 0.5), (1.0, 0.3))
+    lut = 14 + 24 * ner
+    p.vrid("kropp", lut)
+    sta(p, 16, 10 + 16 * ner)
+    p.vrid("huvud", 6 - 0.5 * lut)
+    L = armlangd(p.sk.matt)
+    hx = nyckla(u, (0, 0.55), (0.25, 0.10), (0.8, 0.10), (1.0, 0.55))
+    na_rel(p, "F", hx, nyckla(u, (0, 0.42), (0.25, 0.72), (0.8, 0.72), (1.0, 0.42)))
+    rikta(p, nyckla(u, (0, 58), (0.25, 150), (0.8, 150), (1.0, 58)))
+    x, y = axel(p, "B")
+    bx = nyckla(u, (0, 0.6), (0.30, 0.42), (0.42, 0.42), (0.72, 0.86), (0.88, 0.86), (1.0, 0.6))
+    by = nyckla(u, (0, 0.6), (0.30, 0.88), (0.42, 0.88), (0.72, 0.34 if m_liten(p) else 0.62), (0.88, 0.34 if m_liten(p) else 0.62), (1.0, 0.6))
+    na(p, "B", x + bx * L, y + by * L)
+
+
+def _skjut(t: float) -> float:
+    return t / 0.72 if t < 0.72 else (1 - t) / 0.28
+
+
+def hyvla(p: Pose, t: float):
+    """Långa drag med hyveln: hela kroppen följer med fram, och ett kort ryck tillbaka."""
+    from people.rorelser import na_rel, sta
+    a = _skjut(t)
+    p.vrid("kropp", 12 + 19 * a)
+    sta(p, 20, 6 + 9 * a)
+    p.vrid("huvud", 4 - 6 * a)
+    na_rel(p, "F", 0.62 + 0.3 * a, 0.42)
+    na_rel(p, "B", 0.72 + 0.25 * a, 0.36)
+
+
+def rora_tungt(p: Pose, t: float):
+    """Paddeln i mäsken och i garvkaret är tung: båda händerna, och ryggen gör arbetet."""
+    from people.rorelser import na_rel, sta
+    a = math.sin(TAU * t)        # plus är mot den som rör
+    p.vrid("kropp", 12 - 9 * a)
+    sta(p, 18, 7 + 4 * math.cos(TAU * t))
+    p.vrid("huvud", 5 + 4 * a)
+    na_rel(p, "F", 0.68 - 0.18 * a, 0.10)
+    na_rel(p, "B", 0.72 - 0.18 * a, 0.34)
+
+
+def hissa(p: Pose, t: float):
+    """Vid brunnen: drar ner stången så att hinken når vattnet, och låter tyngden lyfta den igen."""
+    from people.rorelser import na_rel, sta
+    a = 0.5 - 0.5 * math.cos(TAU * t)
+    p.vrid("kropp", 2 + 22 * a)
+    sta(p, 14, 3 + 15 * a)
+    p.vrid("huvud", -10 + 16 * a)
+    na_rel(p, "F", 0.62, -0.42 + 0.7 * a)
+    na_rel(p, "B", 0.66, -0.12 + 0.6 * a)
+
+
+def veva_rost(p: Pose, t: float):
+    """Vevar rosten: handen går runt och axeln med den."""
+    from people.rorelser import na_rel, sta
+    a = TAU * t
+    p.vrid("kropp", 14 + 5 * math.cos(a))
+    sta(p, 14, 7 + 4 * math.sin(a))
+    p.vrid("huvud", 0 - 3 * math.cos(a))
+    na_rel(p, "F", 0.62 + 0.18 * math.cos(a), 0.5 + 0.18 * math.sin(a))
+    na_rel(p, "B", 0.4, 0.7)
+
+
+def gradda(p: Pose, t: float):
+    """Skjuter in grisslan i ugnen, vickar loss kakan och drar ut den igen."""
+    from people.rorelser import na_rel, nyckla, rikta, sta
+    a = nyckla(t, (0, 0.0), (0.14, 0.0), (0.34, 1.0), (0.42, 0.86), (0.48, 1.0), (0.66, 0.0), (1.0, 0.0))
+    p.vrid("kropp", 5 + 17 * a)
+    sta(p, 16, 4 + 7 * a)
+    p.vrid("huvud", 5 - 5 * a)
+    na_rel(p, "F", 0.26 + 0.5 * a, 0.42)
+    rikta(p, 88 - 4 * a)
+    na_rel(p, "B", 0.70 + 0.25 * a, 0.42)
+
+
+def mjolka(p: Pose, t: float):
+    """Sitter på pallen och mjölkar, en hand i taget."""
+    from people.rorelser import na_rel
+    m = p.sk.matt
+    satet = m.ben[1] * 0.92
+    p.v["rot"][2] = -m.hoft_y - satet
+    for s, r in (("F", 0), ("B", -8)):
+        p.vrid(f"ben{s}_o", -74 + r)
+        p.vrid(f"ben{s}_u", 70 - r)
+    p.v["kjol"][0] = -34
+    p.skala("kjol", 1.0, 0.72)
+    a = math.sin(TAU * t)
+    p.vrid("kropp", 17 + 1.5 * a)
+    p.vrid("huvud", 2 - 1.5 * a)
+    na_rel(p, "F", 0.72, 0.52 + 0.13 * a)
+    na_rel(p, "B", 0.80, 0.50 - 0.13 * a)
+
+
+def klippa(p: Pose, t: float):
+    """Böjd över fåret: ena handen håller, den andra för saxen längs ryggen, klipp för klipp."""
+    from people.rorelser import na_rel, nyckla, rikta, sta
+    a = nyckla(t, (0, 0.0), (0.8, 1.0), (1.0, 0.0))
+    klipp = abs(math.sin(TAU * t * 5)) if t < 0.8 else 0.0
+    p.vrid("kropp", 30 + 7 * a)
+    sta(p, 18, 13)
+    p.vrid("huvud", -8 - 3 * a)
+    na_rel(p, "F", 0.52 + 0.42 * a, 0.62 - 0.05 * klipp)
+    rikta(p, 98 + 6 * klipp)
+    na_rel(p, "B", 0.86, 0.44)
+
+
+def skjuta(p: Pose, t: float):
+    """Skjuter stocken mot klingan: tar spjärn, skjuter på med ett par korta steg och tar nytt tag."""
+    from people.rorelser import _ben, na_rel, nyckla
+    a = nyckla(t, (0, 0.0), (0.2, 0.35), (0.35, 1.0), (0.7, 1.0), (0.9, 0.15), (1.0, 0.0))
+    p.vrid("kropp", 7 + 15 * a)
+    _ben(p, TAU * nyckla(t, (0, 0.0), (0.3, 0.0), (0.72, 1.0), (1.0, 1.0)), 8, 16, golv=6 + 8 * a)
+    p.vrid("huvud", 2 - 8 * a)
+    na_rel(p, "F", 0.70 + 0.16 * a, 0.20)
+    na_rel(p, "B", 0.78 + 0.14 * a, 0.12)
+
+
+def pumpa(p: Pose, t: float):
+    """Trycker ner bälgen med båda händerna och låter den fylla sig."""
+    from people.rorelser import na_rel, sta
+    a = 0.5 - 0.5 * math.cos(TAU * t)
+    p.vrid("kropp", 8 + 17 * a)
+    sta(p, 16, 5 + 8 * a)
+    p.vrid("huvud", 2 - 6 * a)
+    na_rel(p, "F", 0.72, 0.30 + 0.28 * a)
+    na_rel(p, "B", 0.80, 0.24 + 0.28 * a)
+
+
+def trampa(p: Pose, t: float):
+    """Står på pedalerna till slipstenen, håller i sadeln och trampar."""
+    from people.rorelser import na_rel
+    a = math.sin(TAU * t)
+    L = sum(p.sk.matt.ben)
+    p.vrid("kropp", 15 + 2 * math.cos(2 * TAU * t))
+    p.v["rot"][2] = -0.10 * L - 0.06 * L * abs(a)
+    for s, u in (("F", a), ("B", -a)):
+        k = 0.5 + 0.5 * u
+        p.vrid(f"ben{s}_o", -12 - 44 * k)
+        p.vrid(f"ben{s}_u", 10 + 62 * k)
+    p.vrid("huvud", -4)
+    na_rel(p, "F", 0.72, 0.42)
+    na_rel(p, "B", 0.78, 0.36)
+
+
+def rorelser(m) -> dict[str, Rorelse]:
+    alla = {
+        "klyva": Rorelse(klyva, 32, slag=round(32 * (STALLA + (1 - STALLA) * 9 / 14)), vyer=SIDA),
+        "hyvla": Rorelse(hyvla, 20, vyer=SIDA),
+        "rora_tungt": Rorelse(rora_tungt, 22, vyer=SIDA),
+        "hissa": Rorelse(hissa, 46, vyer=SIDA),
+        "veva_rost": Rorelse(veva_rost, 18, vyer=SIDA),
+        "gradda": Rorelse(gradda, 58, slag=21, vyer=SIDA),
+        "mjolka": Rorelse(mjolka, 13, vyer=SIDA),
+        "klippa": Rorelse(klippa, 40, slag=32, vyer=SIDA),
+        "skjuta": Rorelse(skjuta, 26, vyer=SIDA),
+        "pumpa": Rorelse(pumpa, 24, vyer=SIDA),
+        "trampa": Rorelse(trampa, 15, vyer=SIDA),
+    }
+    return {n: r for n, r in alla.items() if m.typ in VEM[n]}

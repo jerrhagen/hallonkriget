@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>
+/// Ett arbetsställe vid ett hus: vad någon gör där, åt vilket håll och med vad. Alla punkter är i husets mått, i 1×-pixlar från nedre
+/// vänstra hörnet och uppåt, som i husmatt.json. Var fötterna ska stå räknas ut av figuren (Workman): en pyssling och en människa når
+/// olika långt.
+/// </summary>
+public sealed record Bench(string Motion, int Way, float Ground)
+{
+    /// <summary>Hen står mitt för det här, när inget redskap eller slag bestämmer det.</summary>
+    public float X { get; init; }
+
+    /// <summary>Husets del som händerna håller i (HousePart). Den går i takt med rörelsen, och bara då.</summary>
+    public string? Part { get; init; }
+
+    /// <summary>Skaftet, från den ena änden till den andra, där delen sitter när den är stilla. Handen tar där den når bäst.</summary>
+    public (Vector2 A, Vector2 B) Shaft { get; init; }
+    public bool BothHands { get; init; }
+
+    /// <summary>Handtaget går runt fästet, som en vev.</summary>
+    public bool Round { get; init; }
+
+    /// <summary>Där slaget tar: städet, kubben, ugnens mynning. Head är hur långt in på verktyget från dess yttersta ände.</summary>
+    public Vector2? Hit { get; init; }
+    public float Head { get; init; } = 10;
+
+    /// <summary>Den bortre handen håller stilla i det här: tången, skinnet, fåret.</summary>
+    public Vector2? Steady { get; init; }
+
+    /// <summary>Vad hen har i händerna: null är yrkets eget verktyg, "" ingenting.</summary>
+    public string? Tool { get; init; }
+    public string? Other { get; init; }
+
+    /// <summary>Något på arbetsstället, ur LifeArt, och var det står på marken eller på en bänk så högt upp.</summary>
+    public string? Thing { get; init; }
+    public Vector2 ThingAt { get; init; }
+    public float ThingUp { get; init; }
+
+    /// <summary>Källan i huset som sprutar när slaget tar, i stället för på egen hand (HouseLife.Emit).</summary>
+    public string? Spray { get; init; }
+
+    /// <summary>Hen skjuter på något som matas fram så långt under hela omgången, och går efter.</summary>
+    public float Feeds { get; init; }
+
+    /// <summary>Ett av gårdens djur står här medan hen sköter om det, vänt åt det hållet.</summary>
+    public (Vector2 At, int Way)? Animal { get; init; }
+
+    /// <summary>Hen står bakom det hen arbetar vid, som brunnskaret.</summary>
+    public bool Behind { get; init; }
+
+    /// <summary>Så många pixlar längre bort än vanligt står hen, för en människa. En pyssling lite mindre.</summary>
+    public float Away { get; init; }
+
+    /// <summary>Lådan att stå på får inte plats här.</summary>
+    public bool NoCrate { get; init; }
+}
+
+/// <summary>Var arbetet görs vid varje hus, och var varorna ligger så att de inte skymmer det.</summary>
+public static class WorkPlaces
+{
+    private static Vector2 P(float x, float up) => new(x, -up);
+
+    private static readonly Dictionary<string, Bench[]> All = new()
+    {
+        ["smedjan"] = new[]
+        {
+            new Bench("hamra", -1, 18) { Hit = P(88, 65), Tool = "hammare", Head = 7, Steady = P(105, 66), Thing = "glodjarn", ThingAt = P(86, 12), ThingUp = 52, Spray = "gnistor" },
+            new Bench("pumpa", 1, 56) { Part = "balg", Shaft = (P(118, 93), P(128, 91)), BothHands = true, Tool = "" },
+            new Bench("veva_rost", -1, 20) { X = 252, Part = "slipsten", Shaft = (P(226, 31), P(226, 31)), Round = true, Tool = "" },
+        },
+        ["sagboden"] = new[] { new Bench("skjuta", 1, 60) { Part = "stock", Shaft = (P(8, 98), P(8, 108)), BothHands = true, Tool = "", Feeds = 84, NoCrate = true } },
+        ["vedboden"] = new[] { new Bench("klyva", -1, 14) { Hit = P(42, 30), Thing = "klabb", ThingAt = P(42, 9), ThingUp = 18, Spray = "flis" } },
+        ["snickarboden"] = new[]
+        {
+            new Bench("hyvla", 1, 56) { Part = "hyvel", Shaft = (P(134, 94), P(140, 93)), BothHands = true, Tool = "" },
+            new Bench("saga", -1, 20) { Part = "fogsvans", Shaft = (P(238, 52), P(241, 54)), Tool = "" },
+        },
+        ["bagarstugan"] = new[] { new Bench("gradda", -1, 57) { Hit = P(50, 92), Head = 22 } },
+        ["koket"] = new[] { new Bench("rora", -1, 32) { Part = "slev", Shaft = (P(70, 57), P(80, 69)), Tool = "" } },
+        ["bryggstugan"] = new[] { new Bench("rora_tungt", -1, 30) { Part = "paddel", Shaft = (P(113, 59), P(126, 82)), BothHands = true, Tool = "" } },
+        ["garveriet"] = new[]
+        {
+            new Bench("rora_tungt", 1, 46) { Part = "paddel", Shaft = (P(218, 72), P(212, 90)), BothHands = true, Tool = "" },
+            new Bench("rora", -1, 28) { X = 148 },
+        },
+        ["slakteriet"] = new[] { new Bench("hacka", 1, 60) { Hit = P(169, 91), Head = 6 } },
+        ["kvarnen"] = new[]
+        {
+            new Bench("mata", -1, 54) { X = 205, Tool = "baerhink" },
+            new Bench("pumpa", 1, 48) { X = 206, Tool = "" },
+        },
+        ["brunnen"] = new[] { new Bench("hissa", -1, 66) { Part = "hink", Shaft = (P(82, 165), P(78, 104)), BothHands = true, Tool = "", Behind = true, Away = 9 } },
+        ["rosteriet"] = new[] { new Bench("veva_rost", -1, 22) { Part = "vev", Shaft = (P(60, 30), P(60, 30)), Round = true, Tool = "" } },
+        ["ladugarden"] = new[] { new Bench("mjolka", -1, 28) { X = 214, Tool = "", Thing = "mjolkhink", ThingAt = P(196, 27), Animal = (P(182, 36), -1), NoCrate = true } },
+        ["grisstian"] = new[] { new Bench("mata", -1, 57) { X = 138 } },
+        ["gashagen"] = new[] { new Bench("sa", -1, 62) { X = 196, Tool = "", Other = "skoppa" } },
+        ["farhagen"] = new[] { new Bench("klippa", 1, 30) { X = 140, Tool = "farsax", Animal = (P(172, 36), 1), NoCrate = true } },
+        ["honshuset"] = new[] { new Bench("sa", -1, 16) { X = 182, Tool = "", Other = "skoppa" } },
+        ["uppfinnarverkstan"] = new[]
+        {
+            new Bench("rora", 1, 60) { X = 121 },
+            new Bench("trampa", 1, 24) { X = 40, Part = "tramphjul", Tool = "", NoCrate = true },
+        },
+        ["maskinhallen"] = new[]
+        {
+            new Bench("hamra", 1, 92) { Hit = P(136, 120), Tool = "hammare", Head = 7, Spray = "svets" },
+            new Bench("rora", 1, 92) { X = 186 },
+        },
+    };
+
+    /// <summary>Arbetsställena vid huset, eller inga: då står hen vid dörren med sitt eget (BuildingView.WorkPlace).</summary>
+    public static Bench[] At(string house) => All.GetValueOrDefault(house) ?? Array.Empty<Bench>();
+
+    /// <summary>Delar på huset som bara rör sig i någons händer.</summary>
+    public static HashSet<string> InHands(string house) => At(house).Where(b => b.Part is not null).Select(b => b.Part!).ToHashSet();
+
+    /// <summary>Delen matas fram under hela omgången i stället för att gå fram och tillbaka: stocken i sågen.</summary>
+    public static bool IsFed(string part) => part == "stock";
+
+    /// <summary>
+    /// De saker på tomten som står närmare oss än den som arbetar och skulle ligga under hen: brödställningen, staketet, lådan med korv.
+    /// De ritas en gång till, sorterade bland folket (Doorway.InFront).
+    /// </summary>
+    public static IEnumerable<int> Before(string house, HouseArt art)
+    {
+        foreach (var b in At(house))
+        {
+            float x = b.Hit is { } hit ? hit.X - b.Way * 26 : b.Part is not null && b.X == 0 ? (b.Shaft.A.X + b.Shaft.B.X) / 2 - b.Way * 16 : b.X;
+            var body = new Rect2(x - 20, -b.Ground - 70, 40, 70);
+            for (int i = 0; i < art.Look.Bits.Length; i++)
+            {
+                var bit = art.Look.Bits[i];
+                if (bit.IsHouse || bit.Feet.Length == 0 || bit.Sheet.Size.X <= 0) continue;
+                float foot = bit.Feet.Average(f => f.Y);
+                if (foot > -b.Ground + 2 && new Rect2(bit.At, bit.Sheet.Size).Intersects(body)) yield return i;
+            }
+        }
+    }
+
+    /// <summary>Fläckarna där djuren ska hålla sig borta: där någon står, och en bit framför.</summary>
+    public static Rect2[] Clear(string house) => At(house).Where(b => b.X != 0)
+        .Select(b => b.Animal is { } a ? new Rect2(Mathf.Min(b.X, a.At.X) - 46, a.At.Y - 12, Mathf.Abs(b.X - a.At.X) + 92, 400) : new Rect2(b.X - 34, -b.Ground - 7, 68, 24)).ToArray();
+
+    // ---- Högarna ----
+
+    private static readonly Dictionary<string, (Vector2[] In, Vector2[] Out)> Heaps = new()
+    {
+        ["smedjan"] = (new[] { P(150, 5), P(184, 7), P(150, 30), P(28, 4), P(184, 32) }, new[] { P(236, 4), P(206, 3), P(238, 48), P(212, 50) }),
+        ["vedboden"] = (new[] { P(14, 6), P(12, 30) }, new[] { P(104, 4), P(106, 30) }),
+        ["snickarboden"] = (new[] { P(56, 5), P(20, 5), P(94, 6), P(150, 28), P(120, 6) }, new[] { P(176, 5), P(148, 5), P(210, 4), P(180, 26) }),
+        ["koket"] = (new[] { P(28, 5), P(150, 6), P(20, 36), P(176, 8), P(152, 32) }, new[] { P(236, 5), P(208, 6), P(240, 28), P(190, 30) }),
+        ["bagarstugan"] = (new[] { P(34, 4), P(180, 8), P(14, 6), P(184, 34), P(206, 6) }, new[] { P(236, 5), P(114, 4), P(150, 4), P(240, 28) }),
+        ["bryggstugan"] = (new[] { P(38, 5), P(66, 6), P(62, 30), P(18, 32), P(154, 6) }, new[] { P(236, 5), P(200, 5), P(186, 32), P(176, 6) }),
+        ["garveriet"] = (new[] { P(38, 8), P(70, 34), P(14, 6), P(64, 6), P(160, 6) }, new[] { P(196, 6), P(236, 4), P(176, 28), P(204, 26) }),
+        ["slakteriet"] = (new[] { P(56, 5), P(150, 8), P(26, 5), P(150, 34), P(86, 5) }, new[] { P(236, 5), P(200, 6), P(206, 30), P(180, 8) }),
+        ["brunnen"] = (new[] { P(24, 4), P(20, 28) }, new[] { P(104, 4), P(60, 4) }),
+        ["rosteriet"] = (new[] { P(20, 3), P(116, 30) }, new[] { P(100, 4), P(66, 3) }),
+        ["ladugarden"] = (new[] { P(60, 8), P(26, 10), P(96, 10), P(24, 40), P(130, 6) }, new[] { P(262, 8), P(326, 6), P(236, 6), P(362, 6), P(290, 6) }),
+    };
+
+    /// <summary>Var varorna ligger vid just det här huset, eller null när de vanliga platserna duger.</summary>
+    public static Vector2[]? Heap(string house, bool output) => Heaps.TryGetValue(house, out var h) ? output ? h.Out : h.In : null;
+}

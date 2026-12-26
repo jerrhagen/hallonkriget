@@ -183,8 +183,10 @@ def cleaver_block(p: Pen):
         p.stick((a * 1.2, 1), (a, -12), 3.4, "#a57c48")
     p.fill([(-13, -10), (-13, -22), (13, -22), (13, -10)], "#c69a62", width=1.2)
     p.ell(0, -22, 13, 4.4, "kluven_ved", width=1.1)
-    p.fill([(-5, -22), (-6, -33), (7, -35), (8, -24)], "#b9c2c1", width=1.0)
-    p.stick((7, -32), (18, -38), 2.8, "#8d5b36")
+    # En egen del: bilan sitter i kubben bara när slaktaren inte har kniven i handen
+    with p.part("bila", (2, -22), "ligger", "vila", clip=True):
+        p.fill([(-5, -22), (-6, -33), (7, -35), (8, -24)], "#b9c2c1", width=1.0)
+        p.stick((7, -32), (18, -38), 2.8, "#8d5b36")
 
 
 @prop
@@ -213,8 +215,9 @@ def anvil(p: Pen, hammer=True):
             (5.5, -22), (9, -19.5), (10.5, -16)], JARN, width=1.4)
     p.fill([(-26, -34.8), (-14, -36.4), (16, -36.4), (18, -39.5), (-10, -39.5)], "#a3adad", width=1.0)
     if hammer:
-        p.stick((2, -40.5), (22, -47), 2.6, "#c79a5c")
-        p.fill([(-5, -39), (-3.4, -46), (4.5, -45), (3, -38.4)], JARN_MORK, width=1.0)
+        with p.part("hammare", (0, -39), "ligger", "vila"):
+            p.stick((2, -40.5), (22, -47), 2.6, "#c79a5c")
+            p.fill([(-5, -39), (-3.4, -46), (4.5, -45), (3, -38.4)], JARN_MORK, width=1.0)
 
 
 def forge(c: Sheet, x: float, y: float, w: float = 44, h: float = 21, top: float = 60) -> None:
