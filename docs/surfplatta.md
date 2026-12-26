@@ -66,7 +66,7 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 
 **Armén**
 
-- **Vid högra tummen**, när en grupp är vald: **Anfall**, **Storma**, **Halt** och **Släpp**. Anfall och ett tryck på en fiende jagar den; ett tryck på en fiende utan Anfall går också, men står den i hallonsnåret går gruppen dit och håller snåret. Raden som säger vad ett tryck gör försvinner efter fem order.
+- **Vid högra tummen**, när en grupp är vald: **Anfall**, **Storma**, **Halt** och **Släpp**. Anfall och ett tryck på en fiende följer efter den, men släpper den som flyr mer än åtta rutor; ett tryck på en fiende utan Anfall går också, men står den i hallonsnåret går gruppen dit och håller snåret. Raden som säger vad ett tryck gör försvinner efter fem order.
 - **I arméfliken** har varje grupp en ruta att kryssa i. Ett tryck på gruppen väljer bara den, och ett tryck på rutan lägger till eller tar bort den. **Välj alla** tar alla som slåss, men inte hjälten och den som går runt med kaffet.
 - **Paus** släpps med knappen, eller med ett tryck på lappen som säger att det är paus.
 

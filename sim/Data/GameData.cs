@@ -137,7 +137,7 @@ public sealed record FuelDef(int Good, int Ticks);
 public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int MaxShots, int SoldierHungerPercent,
     int CombatHungerPercent, int MedalAfter, int CaptureTicks, int BarracksStock,
     int BreakEveryTicks = 6000, int BreakTicks = 600, int NoCoffeeMood = 20, int Tray = 4, int SoldierEatAt = 60,
-    int TrayCoffee = 10, int ServeRadius = 2, int SurrogateMood = 5, int HouseStrength = 150, int HoldRadius = 8)
+    int TrayCoffee = 10, int ServeRadius = 2, int SurrogateMood = 5, int HouseStrength = 150, int HoldRadius = 8, int ChaseRadius = 8)
 {
     /// <summary>
     /// Per vara: ligger så många färdiga på gården gör husen inga fler, noll när det inte finns någon gräns. Raden GearPerRecruit
@@ -326,6 +326,9 @@ public sealed class BuildingDef
 
     /// <summary>Får sina varor före andra hus, designdokumentet (Bärare och logistik).</summary>
     public bool HighPriority { get; init; }
+
+    /// <summary>Huset får sina varor sist så länge spelaren inte har valt vad det ska göra (last_until_chosen).</summary>
+    public bool LastUntilChosen { get; init; }
 
     /// <summary>Högst så många portioner av samma mat på bordet, så att den billigaste inte tränger ut den bästa.</summary>
     public int PerFood { get; init; }
@@ -870,6 +873,7 @@ public sealed class GameData
                     Seats = b.TryGetProperty("seats", out var se) ? se.GetInt32() : 0,
                     PerFood = perFood,
                     HighPriority = b.TryGetProperty("high_priority", out var hp) && hp.GetBoolean(),
+                    LastUntilChosen = b.TryGetProperty("last_until_chosen", out var luc) && luc.GetBoolean(),
                     Accepts = accepts.ToArray(),
                     AcceptsTorpet = (barracks ? gearTorpet : accepts).ToArray(),
                     AcceptsStorgarden = (barracks ? gearStorgarden : accepts).ToArray(),
@@ -917,7 +921,7 @@ public sealed class GameData
             Rule("soldier_hunger_percent"), Rule("combat_hunger_percent"), Rule("medal_after"),
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
-            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"), Rule("hold_radius"));
+            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"), Rule("hold_radius"), Rule("chase_radius"));
         if (r.TryGetProperty("storm", out var st))
         {
             int Of(string name) => st.GetProperty(name).GetInt32();
@@ -1124,6 +1128,7 @@ public sealed class GameData
             h.Add(b.Seats);
             h.Add(b.PerFood);
             h.Add(b.HighPriority);
+            h.Add(b.LastUntilChosen);
             h.Add(b.Accepts.Length);
             foreach (int g in b.Accepts) h.Add(g);
             h.Add(b.Blocked.Length);
@@ -1162,6 +1167,7 @@ public sealed class GameData
         h.Add(Combat.Tray);
         h.Add(Combat.SoldierEatAt);
         h.Add(Combat.HoldRadius);
+        h.Add(Combat.ChaseRadius);
         h.Add(Combat.TrayCoffee);
         h.Add(Combat.ServeRadius);
         h.Add(Combat.SurrogateMood);

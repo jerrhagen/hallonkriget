@@ -43,8 +43,55 @@ public class HoldingTests
         Assert.All(guard.Members, m => Assert.True(Chebyshev(farm.State.People.Single(p => p.Id == m).Tile, guard.Anchor) <= 3));
     }
 
+    /// <summary>
+    /// Sjätte speltestet: den som hade order att anfalla följde den som flydde hela vägen hem. Nu följer hon längre än den som bara
+    /// står på sin plats, men släpper honom sedan och ställer sig där han stod när ordern gavs.
+    /// </summary>
     [Fact]
-    public void AGroupOrderedToAttackChasesAsBefore() => Assert.True(Chase(ordered: true).Farthest > 13);
+    public void AnAttackLetsGoOfTheOneWhoFlees()
+    {
+        var (farthest, farm, group) = Chase(ordered: true);
+        Assert.InRange(farthest, 11, 5 + TestData.Game.Combat.ChaseRadius + 4);
+        farm.Run(300);
+        Assert.Equal(GroupOrder.Idle, group.Order);
+        Assert.Equal(new TilePoint(17, 15), group.Anchor);
+        Assert.All(group.Members, m => Assert.True(Chebyshev(farm.State.People.Single(p => p.Id == m).Tile, group.Anchor) <= 3));
+    }
+
+    /// <summary>Den som kommer emot flyr inte, hur långt han än har gått sedan ordern gavs, och den som står kvar anfalls som förut.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnAttackMeetsTheOneWhoComes(bool comes)
+    {
+        var farm = new Farm(width: 80, height: 30);
+        var group = farm.State.SpawnGroupForTest(0, farm.Data.Unit("rafsbrigaden"), 6, new TilePoint(12, 15));
+        var foe = farm.State.SpawnGroupForTest(1, farm.Data.Unit("rafsbrigaden"), 1, new TilePoint(70, 15));
+        farm.Command(CommandType.AttackGroup, group.Id, foe.Id);
+        if (comes) farm.State.Tick(new[] { new Command(farm.State.TickCount, 1, CommandType.MoveGroup, foe.Id, 20, 15) });
+        farm.RunUntil(() =>
+        {
+            Assert.True(foe.IsEmpty || group.Order == GroupOrder.AttackGroup);
+            return foe.IsEmpty;
+        }, 3000, "fienden slagen");
+    }
+
+    /// <summary>Ledaren gick hem för att äta, och de andra stod kvar i snåret. Anfallet gäller dem som står kvar.</summary>
+    [Fact]
+    public void AnAttackDoesNotFollowTheLeaderToTheTable()
+    {
+        var farm = new Farm(width: 80, height: 30);
+        var group = farm.State.SpawnGroupForTest(0, farm.Data.Unit("rafsbrigaden"), 4, new TilePoint(12, 15));
+        var foes = farm.State.SpawnGroupForTest(1, farm.Data.Unit("rafsbrigaden"), 4, new TilePoint(40, 15));
+        var leader = farm.State.People.Single(p => p.Id == foes.Members[0]);
+        farm.Command(CommandType.AttackGroup, group.Id, foes.Id);
+        leader.Tile = new TilePoint(75, 15);
+        leader.Job = PersonJob.Eating;
+        leader.Timer = 100_000;
+        farm.Run(20);
+        Assert.Equal(GroupOrder.AttackGroup, group.Order);
+        Assert.True(Chebyshev(group.Anchor, new TilePoint(40, 15)) <= 3, $"går mot {group.Anchor}");
+    }
 
     /// <summary>Sex hungriga i hallonsnåret med ett kafferep alldeles intill: tre går åt gången, och till sist har alla ätit.</summary>
     [Fact]

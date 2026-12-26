@@ -32,8 +32,8 @@ public sealed class GroupOrders
         bool thicket = _hud.State.HasThicketVictory;
         string holds = thicket ? " Står fienden i hallonsnåret går de dit och håller det." : "";
         return Tablet.Point(
-            thicket ? $"Högerklicka på en fiende eller ett fiendehus.{holds} Klicka här först om de ska jaga i stället." : "Högerklicka på en fiende eller ett fiendehus, eller klicka här först.",
-            $"Tryck på en fiende eller ett fiendehus på kartan.{holds} Tryck här först om de {(thicket ? "ska jaga i stället" : "står så tätt att det är svårt att träffa rätt")}.");
+            thicket ? $"Högerklicka på en fiende eller ett fiendehus.{holds} Klicka här först om de ska följa efter en bit i stället." : "Högerklicka på en fiende eller ett fiendehus, eller klicka här först.",
+            $"Tryck på en fiende eller ett fiendehus på kartan.{holds} Tryck här först om de {(thicket ? "ska följa efter en bit i stället" : "står så tätt att det är svårt att träffa rätt")}.");
     }
 
     // ---- Storma ----

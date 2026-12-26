@@ -494,7 +494,7 @@
       { "start": "vanlig", "tills": { "placed": "lanthandeln" }, "text": "Mejeribilen räcker inte till alla. Bygg Lanthandeln, intill landsvägen. Där finns verktyg, och mer kaffe." },
       { "start": "vanlig", "efter": { "built": "lillstugan" }, "tills": { "profession": "handlare" }, "text": "En handlare ska vara bland de fyra första. Därefter är verktygen slut, och det är handlaren som köper fler." },
       { "start": "vanlig", "efter": { "built": "lanthandeln" }, "tills": { "made": { "verktyg": 1 } }, "valt": "verktyg", "text": "Klicka på Lanthandeln och välj verktyg mot ved." },
-      { "start": "vanlig", "efter": { "made": { "verktyg": 1} }, "tills": { "made": { "kaffe": 1} }, "valt": "kaffe", "text": "Byt nu till kaffe mot ved. Alla elever dricker en kopp. Bärare och rekryter behöver inget verktyg." },
+      { "start": "vanlig", "efter": { "made": { "verktyg": 1} }, "valt": "kaffe", "text": "Byt nu till kaffe mot ved. Alla elever dricker en kopp. Bärare och rekryter behöver inget verktyg." },
       { "start": "vanlig", "efter": { "minute": 34 }, "text": "På söndagen kommer varken mejeribil eller handlare. Lägg undan kaffe på lördagen. Söndagen är till för att ångra att man lät bli." },
       { "start": "vanlig", "efter": { "made": { "kaffe": 1 } }, "tills": { "profession": { "barare": 8 } }, "text": "Utbilda tre bärare till. De kostar kaffe men inget verktyg. Varor som ligger utanför husen är oordning." },
       { "start": "vanlig", "efter": { "built": "lanthandeln" }, "tills": { "placed": "boden" }, "text": "Bygg en bod. Den rymmer varor, och tio man sover på loftet." },
