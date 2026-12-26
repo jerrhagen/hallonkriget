@@ -211,6 +211,67 @@ public class StandstillTests
         Assert.Equal((StandstillKind.NotChosen, field.Id), (advisor.Standstill?.Kind, advisor.SubjectOf(WarningKind.HouseWaits)));
     }
 
+    /// <summary>En smed med ved och skrot, som är ställd på det som ska göras av järnet.</summary>
+    private static Building Smithy(Farm farm, string makes, int x = 20, int y = 5)
+    {
+        var smithy = Staffed(farm, "smedjan", x, y);
+        foreach (string good in new[] { "ved", "skrot", "brador" })
+            for (int i = 0; i < 3; i++) smithy.PutInput(farm.G(good));
+        farm.Command(CommandType.SelectRecipe, smithy.Id, Array.FindIndex(smithy.Def.Recipes, r => r.Out[0].Good == farm.G(makes)));
+        farm.Run(1);
+        return smithy;
+    }
+
+    [Theory]
+    [InlineData(Faction.Torpet)]
+    [InlineData(Faction.Storgarden)]
+    public void TheSmithyThatCouldMakeItsOwnIronIsNotToldToBuildASmithy(Faction faction)
+    {
+        // "Ingen här gör järn. Bygg Smedjan", sade han om Smedjan som stod där.
+        var farm = Empty();
+        var smithy = Smithy(farm, "hogaffel");
+        var advisor = new Advisor(Lines(faction), 0);
+        var first = Run(farm, advisor, LongEnough)[0];
+        Assert.DoesNotContain("Bygg", first.Text);
+        Assert.DoesNotContain("{", first.Text);
+        Assert.Contains("järn", first.Text);
+        Assert.Contains("sedan på det valda", first.Text);
+        var why = advisor.Standstill!;
+        Assert.Equal((StandstillKind.NotChosen, smithy, true), (why.Kind, why.At, why.IsItsOwn));
+        Assert.Equal(smithy.Id, advisor.SubjectOf(WarningKind.HouseWaits));
+        Assert.Contains("turas", StandstillText.Of(farm.Data, why));
+
+        // Och det hjälper att göra som han säger.
+        farm.Command(CommandType.SelectRecipe, smithy.Id, -1);
+        farm.Run(600);
+        Assert.Null(Standstill.Of(farm.State, smithy));
+        Assert.True(farm.State.OnHand(0, farm.G("hogaffel")) + farm.State.OnHand(0, farm.G("kastrullock")) + farm.State.OnHand(0, farm.G("jarn")) > 0);
+    }
+
+    [Fact]
+    public void AnotherSmithyIsAskedForTheIronFirst()
+    {
+        var farm = Empty();
+        var smithy = Smithy(farm, "hogaffel");
+        var second = Smithy(farm, "kastrullock", 30, 20);
+        var why = Standstill.Of(farm.State, smithy);
+        Assert.Equal((StandstillKind.NotChosen, second, false), (why?.Kind, why?.At, why?.IsItsOwn));
+    }
+
+    [Fact]
+    public void ASmithyWithItsScrapLockedKnowsItself()
+    {
+        // Den turas om, men skrotet är spärrat. Det har ägaren bestämt, och det är ingen smedja som fattas.
+        var farm = Empty();
+        var smithy = Smithy(farm, "hogaffel");
+        while (smithy.InputCount(farm.G("skrot")) > 0) smithy.TakeInput(farm.G("skrot"));
+        smithy.SetBlocked(farm.G("skrot"), true);
+        farm.Command(CommandType.SelectRecipe, smithy.Id, -1);
+        farm.Run(1);
+        Assert.Equal(farm.G("jarn"), Standstill.Missing(farm.State, smithy));
+        Assert.Null(Standstill.Of(farm.State, smithy));
+    }
+
     [Fact]
     public void ALockFurtherBackIsPointedOutButNotTheOneOnTheHouseItself()
     {

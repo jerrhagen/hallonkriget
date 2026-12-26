@@ -2,6 +2,13 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Smedjan som skulle byggas fast den stod där
+
+- **Rådgivaren sade "Ingen här gör järn. Bygg Smedjan" om Smedjan själv.** Den stod ställd på syfingerborgar och väntade på järn, som den gör själv när den får turas om. Nu säger Sixten och Major just det, och sidan om huset likaså (`Standstill.IsItsOwn`, raden `gor_det_sjalv` i `data/radgivare.json`).
+- **Han ber om att det ska turas om, inte om att järnet ska väljas.** Väljs järnet blir det bara järn, och då står det som skulle göras av järnet i stället.
+- **Den som har spärrat skrotet i Smedjan får inget råd.** Det har ägaren bestämt, som med andra spärrar i huset självt.
+- **Huvudmenyn kopplar in en egen metod** när fönstret byter storlek. När en meny avlöste en annan i samma bildruta fick den nya nej, och den gamla tog kopplingen med sig. Det syntes inte: ikonerna räknades om ändå, men de i den gamla storleken blev kvar i minnet, och det stod ett fel i loggen. `SignalTests` faller om någon kopplar in en statisk metod igen.
+
 ## 2026-12-26: Kraschen "rc_owner is true": en husbild släpps i två steg
 
 Slumpklicket hittade en krasch i motorn som inte hade med klicken att göra. Bara `game/`: reglerna är orörda.

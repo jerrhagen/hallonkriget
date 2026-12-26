@@ -103,7 +103,7 @@ public partial class MainMenu : Node
         Settings.Changed += ShowNews;
 
         if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta")) Toggle(_first);
-        GetTree().Root.SizeChanged += Icons.Forget;
+        GetTree().Root.SizeChanged += ForgetIcons;
 
         // Med stort gränssnitt är fönstret lågt: då står raderna tätare, så att Avsluta alltid syns.
         void Fit()
@@ -147,10 +147,16 @@ public partial class MainMenu : Node
 
     public override void _ExitTree()
     {
-        GetTree().Root.SizeChanged -= Icons.Forget;
+        GetTree().Root.SizeChanged -= ForgetIcons;
         NewVersion.Changed -= ShowNews;
         Settings.Changed -= ShowNews;
     }
+
+    /// <summary>
+    /// En egen metod, för en ny meny kommer innan den förra har gått: de avlöser varandra i samma bildruta. Kopplade båda in
+    /// Icons.Forget fick den nya nej, och den gamla tog kopplingen med sig (sim.tests/Release/SignalTests.cs).
+    /// </summary>
+    private void ForgetIcons() => Icons.Forget();
 
     /// <summary>Raden om att det finns en nyare version. Knappen öppnar sidan i webbläsaren.</summary>
     private void ShowNews()
