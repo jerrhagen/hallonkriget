@@ -137,6 +137,32 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 - Telefoner är för små för det här gränssnittet. Det skulle vara ett eget.
 - Har en platta rundade hörn eller en kamera i bilden hamnar minikartans ram och porträttet delvis under dem. Mätaren säger hur mycket av varje kant som är borta (`DisplayServer.GetDisplaySafeArea`), men gränssnittet räknar inte med det än. Det hör till telefonen, F45.
 
+## Vad telefonen kräver (underlag till F45)
+
+Inget av det här är byggt. Det är vad som syntes när spelet på en dator fick en telefons skärm, 2400 gånger 1080 punkter (20:9), på sex tum, alltså ungefär 140 gånger 63 mm.
+
+**Allt måste bli större, och då ryms inte längre allt.** Med plattans storlek (115) är en knapp på 44 enheter 4,5 mm hög, hälften av på plattan, och raderna i logen och förrådet 3 mm. För 7 mm behövs ungefär storleken 180. Då är skärmen 889 gånger 400 enheter, och det här händer:
+
+| Del | Vid storleken 180 | Vad det måste bli |
+| --- | --- | --- |
+| Panelen till vänster | Tar en tredjedel av bredden, och under minikartan och flikarna ryms bara namnet på det valda och en halv rad knappar | En låda som dras in från vänster och täcker kartan medan den är öppen, i skärmens hela höjd. Stängd syns bara de fyra flikarna |
+| Minikartan | Tar 40 procent av panelens höjd | En knapp som öppnar den stor över kartan. Ett tryck tittar dit, håll kvar är en order |
+| Raden överst | Täcker hela bredden | Paus och menyn. Tiden, folket och sängarna ryms bredvid; tidningen och Gårdsboken flyttar in i menyn |
+| Lappen om snåret | Täcker en fjärdedel av kartan tillsammans med rådgivarens bubbla | En rad, som blir hela lappen med ett tryck |
+| Rådgivaren | Porträttet och bubblan täcker högra kanten | Porträttet hälften så stort, och bubblan bara när han har något nytt att säga eller när man trycker på honom |
+| Orderna vid tummen | Går att använda som de är | Raden med text borta från början |
+| Rutan med förklaringar | Ryms bredvid panelen när lådan är öppen | Mitt på skärmen, med sina knappar |
+| Menyn | Sju knappar ryms precis, men Avsluta och versionen hamnar utanför | Två spalter, eller en som rullar |
+| Nytt spel, lobbyn, Inställningar | Nytt spel ryms bara för att det redan är som minst: knapparna blir 5 mm. Lobbyn är 1 000 enheter bred och får inte plats | Delas i steg, ett val på varje sida |
+| Gårdsboken | Två spalter blir för smala | Listan först, sidan sedan |
+
+- **Greppen på kartan fungerar som de är.** De mäter i skärmens enheter, så cirkeln på 26 enheter runt fingret blir 4 mm vid storleken 180. Den bör bli 5, och kartan börja lite närmare än på plattan.
+- **Kanterna.** Nästan varje telefon har en kamera i ena kortsidan när den ligger ner, och runda hörn. Lådan och porträttet måste flyttas in så mycket som `DisplayServer.GetDisplaySafeArea` säger. Mätaren skriver ut talen.
+- **Tangentbordet** täcker nästan hela skärmen när en telefon ligger ner. De färdiga raderna i pratet är då det enda rimliga sättet att skriva i en match.
+- **Datorn och plattan** ska vara orörda: det behövs ett tredje läge bredvid `Tablet.IsOn`, valt av skärmens storlek i millimeter (`DisplayServer.ScreenGetDpi`), och panelens bredd (`Hud.PanelWidth`), som i dag är ett fast tal på ett trettiotal ställen, måste bli noll när lådan är stängd.
+
+**Startar dagens apk på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Allt är i halva storleken mot på plattan. En match är inte startad där, och ingen riktig telefon är provad. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB, vilket några av de nyaste gör, startar dem inte eller varnar. Det är rättat i senare versioner av Godot än 4.4.
+
 ## Prova utan platta
 
 ```
@@ -149,6 +175,8 @@ python3 tools/exportera.py emulator                                             
 python3 tools/surfplatta_prov.py emulator                                          # skapar och startar emulatorn
 python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/ # finger, mus, hemknappen och en match mot datorn
 ```
+
+En bild med `--skarmbild` tas efter `--vanta` bildrutor, hur långt följden än har kommit. Ett finger som håller kvar behöver därför ett högre tal, och `--fixed-fps 60` så att 40 bildrutor är längre än de 0,4 sekunderna: `$GODOT --path game --fixed-fps 60 -- --surfplatta --karta=grannarna --spola=42 --dator --valj=logen --klicka="v10;f36,385~40;v5" --vanta=90 --skarmbild=bild.png` visar rutan med knappar i logen.
 
 För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och stannar, och `slapp` lyfter det. Med `python3 tools/spela.py start --godot=--fixed-fps --godot=60 --stilla --surfplatta ...` går det att prova grepp för grepp.
 
