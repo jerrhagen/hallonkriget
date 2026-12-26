@@ -72,6 +72,8 @@ public partial class InviteBox : VBoxContainer
         help.CustomMinimumSize = new Vector2(color == Style.Red ? 118 : 74, 30);
         this.With(top.With(help.OnPress(_help)), Style.Wrapped(Style.Text(text, Style.SmallSize, color), Wide));
 
+        if (Tablet.IsOn) AddChild(Style.Wrapped(Style.Small("En surfplatta i samma hem behöver ingen inbjudan: den ser din match under Flera spelare."), Wide));
+
         string invitation = Invitation(_port);
         var copy = MenuParts.Button("Kopiera inbjudan", 38);
         copy.Disabled = invitation == "" || router == RouterPort.Reply.Asking;

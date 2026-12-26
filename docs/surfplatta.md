@@ -84,9 +84,19 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 
 Allt i spelet är skrivet för en mus: "klicka", "högerklicka", "håll skift". `game/Ui/FingerWords.cs` skriver om en text när den visas och någon spelar med fingrarna, så `data/` och datorns texter är desamma som förut. Det mesta är ett ord som byts. En mening där greppet är ett annat har en egen rad där. `FingerWordsTests` läser rådgivaren, uppdragen, handboken och gränssnittets kod och säger till om en ny mening skulle bli obegriplig. I Gårdsboken är sidan om tangenterna bytt mot en om greppen.
 
+**Flera spelare**
+
+- **Matcher i samma hem** står överst på sidan Flera spelare, med knappen **Gå med**. Plattan ropar var annan sekund i hemnätet det som ENet säger när det börjar ansluta, på port 7958, och en värd med öppen lobby svarar som på vilken gäst som helst (`game/Net/HomeSearch.cs`, `EnetCall.cs`). Värden behöver ingenting nytt: en dator är orörd, och har ingen port till öppen. Det behövs ingen ny behörighet på Android.
+- **Klistra in** ansluter genast när raden är hel och namnet är skrivet.
+- **Skriv** i matchen visar först färdiga rader, till laget eller till alla. Ett tryck i fältet tar fram tangentbordet.
+
+**Mus och finger om vartannat**
+
+En mus går att koppla in och ur mitt i en match. Den tar över när den klickar, rullar eller flyttas tjugo punkter, och nästa finger tar tillbaka. Ordrarna vid tummen, rutorna att kryssa i och texterna byts genast; det man har valt eller håller på att bygga är kvar. En mus som bara darrar på bordet gör ingenting, och så länge ett finger ligger nere gäller bara fingret.
+
 ## Vad en riktig pekstyrning skulle kräva
 
-Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två), rutan med förklaringar (del tre) och texterna (del fyra) är gjorda och står ovan. Kvar på kartan:
+Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två), rutan med förklaringar (del tre) texterna (del fyra) och vägen in i en match (del fem) är gjorda och står ovan. Kvar på kartan:
 
 - *Dubbeltryck på en grupp* för att se den mitt i bilden, som ett andra klick i arméfliken.
 - *Ordern skulle kunna ångras* i en sekund, för den som råkar trycka med handloven. Bakåtknappen och krysset släpper bara valet.
@@ -114,8 +124,8 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 **Menyerna, lobbyn och pratet**
 
 - Går att använda som de är: knapparna är 9 mm höga och listorna rullar.
-- Skärmtangentbordet täcker halva skärmen. Bilden flyttar sig, men i matchen skriver man då med halva kartan borta. Färdiga rader att trycka på ("Hjälp!", "Anfall nu") är bättre på en platta.
-- Inbjudan är en lång rad som ska klistras in. En QR-kod hos värden att läsa med plattans kamera, eller en lista över värdar i samma hem, tar bort det svåraste steget.
+- Skärmtangentbordet täcker halva skärmen när man skriver något eget i matchen. De färdiga raderna räcker för det mesta.
+- En lista över matcher i hemmet säger inte vad värden heter förrän man är inne i lobbyn. Det kräver att värden, som kan vara en dator, svarar med mer än ENet gör av sig själv.
 
 **Gårdsboken, kampanjen och slutet**
 
@@ -125,7 +135,33 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 **Skärmen**
 
 - Telefoner är för små för det här gränssnittet. Det skulle vara ett eget.
-- Har en platta rundade hörn eller en kamera i bilden hamnar minikartans ram och porträttet delvis under dem. Då måste kanterna läsas ur `DisplayServer.GetDisplaySafeArea`.
+- Har en platta rundade hörn eller en kamera i bilden hamnar minikartans ram och porträttet delvis under dem. Mätaren säger hur mycket av varje kant som är borta (`DisplayServer.GetDisplaySafeArea`), men gränssnittet räknar inte med det än. Det hör till telefonen, F45.
+
+## Vad telefonen kräver (underlag till F45)
+
+Inget av det här är byggt. Det är vad som syntes när spelet på en dator fick en telefons skärm, 2400 gånger 1080 punkter (20:9), på sex tum, alltså ungefär 140 gånger 63 mm.
+
+**Allt måste bli större, och då ryms inte längre allt.** Med plattans storlek (115) är en knapp på 44 enheter 4,5 mm hög, hälften av på plattan, och raderna i logen och förrådet 3 mm. För 7 mm behövs ungefär storleken 180. Då är skärmen 889 gånger 400 enheter, och det här händer:
+
+| Del | Vid storleken 180 | Vad det måste bli |
+| --- | --- | --- |
+| Panelen till vänster | Tar en tredjedel av bredden, och under minikartan och flikarna ryms bara namnet på det valda och en halv rad knappar | En låda som dras in från vänster och täcker kartan medan den är öppen, i skärmens hela höjd. Stängd syns bara de fyra flikarna |
+| Minikartan | Tar 40 procent av panelens höjd | En knapp som öppnar den stor över kartan. Ett tryck tittar dit, håll kvar är en order |
+| Raden överst | Täcker hela bredden | Paus och menyn. Tiden, folket och sängarna ryms bredvid; tidningen och Gårdsboken flyttar in i menyn |
+| Lappen om snåret | Täcker en fjärdedel av kartan tillsammans med rådgivarens bubbla | En rad, som blir hela lappen med ett tryck |
+| Rådgivaren | Porträttet och bubblan täcker högra kanten | Porträttet hälften så stort, och bubblan bara när han har något nytt att säga eller när man trycker på honom |
+| Orderna vid tummen | Går att använda som de är | Raden med text borta från början |
+| Rutan med förklaringar | Ryms bredvid panelen när lådan är öppen | Mitt på skärmen, med sina knappar |
+| Menyn | Sju knappar ryms precis, men Avsluta och versionen hamnar utanför | Två spalter, eller en som rullar |
+| Nytt spel, lobbyn, Inställningar | Nytt spel ryms bara för att det redan är som minst: knapparna blir 5 mm. Lobbyn är 1 000 enheter bred och får inte plats | Delas i steg, ett val på varje sida |
+| Gårdsboken | Två spalter blir för smala | Listan först, sidan sedan |
+
+- **Greppen på kartan fungerar som de är.** De mäter i skärmens enheter, så cirkeln på 26 enheter runt fingret blir 4 mm vid storleken 180. Den bör bli 5, och kartan börja lite närmare än på plattan.
+- **Kanterna.** Nästan varje telefon har en kamera i ena kortsidan när den ligger ner, och runda hörn. Lådan och porträttet måste flyttas in så mycket som `DisplayServer.GetDisplaySafeArea` säger. Mätaren skriver ut talen.
+- **Tangentbordet** täcker nästan hela skärmen när en telefon ligger ner. De färdiga raderna i pratet är då det enda rimliga sättet att skriva i en match.
+- **Datorn och plattan** ska vara orörda: det behövs ett tredje läge bredvid `Tablet.IsOn`, valt av skärmens storlek i millimeter (`DisplayServer.ScreenGetDpi`), och panelens bredd (`Hud.PanelWidth`), som i dag är ett fast tal på ett trettiotal ställen, måste bli noll när lådan är stängd.
+
+**Startar dagens apk på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Allt är i halva storleken mot på plattan. En match är inte startad där, och ingen riktig telefon är provad. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB, vilket några av de nyaste gör, startar dem inte eller varnar. Det är rättat i senare versioner av Godot än 4.4.
 
 ## Prova utan platta
 
@@ -140,8 +176,10 @@ python3 tools/surfplatta_prov.py emulator                                       
 python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/ # finger, mus, hemknappen och en match mot datorn
 ```
 
-För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och stannar, och `slapp` lyfter det. Med `python3 tools/spela.py start --godot=--fixed-fps --godot=60 --stilla --surfplatta ...` går det att prova grepp för grepp.
+En bild med `--skarmbild` tas efter `--vanta` bildrutor, hur långt följden än har kommit. Ett finger som håller kvar behöver därför ett högre tal, och `--fixed-fps 60` så att 40 bildrutor är längre än de 0,4 sekunderna: `$GODOT --path game --fixed-fps 60 -- --surfplatta --karta=grannarna --spola=42 --dator --valj=logen --klicka="v10;f36,385~40;v5" --vanta=90 --skarmbild=bild.png` visar rutan med knappar i logen.
 
-I GitHub Actions gör **Export** (Run workflow) allt det på en maskin där emulatorn går i full fart. Skärmbilderna ligger i `surfplatta-prov` på körningens sida. I loggen står hur långt kartan står från där den började efter fingrarna och före musen: den rullar olika långt när bildrutorna kommer ojämnt, så provet ställer den på gården med H innan musen klickar.
+För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och stannar, och `slapp` lyfter det. `ner:h300,200` och `upp:h300,200` håller och släpper musens högerknapp medan annat händer (utan `h` den vänstra). Med `python3 tools/spela.py start --godot=--fixed-fps --godot=60 --stilla --surfplatta ...` går det att prova grepp för grepp.
+
+I GitHub Actions gör **Export** (Run workflow) allt det på en maskin där emulatorn går i full fart. Skärmbilderna ligger i `surfplatta-prov` på körningens sida. I loggen står hur långt kartan står från där den började efter fingrarna och före musen: emulatorn ritar en halv bild i sekunden, och då rullar kartan olika långt när fingret släpper, ibland mer än en stugas bredd. Därför ställer provet den på gården med H innan musen klickar.
 
 Vad spelet skriver på en riktig platta syns från en dator med `adb logcat -s godot`, när USB-felsökning är påslagen på plattan. Mätaren skriver en rad i minuten där.
