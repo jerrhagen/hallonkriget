@@ -73,7 +73,7 @@ python3 art/render.py               # SVG -> PNG (kräver: pip install resvg-py 
 python3 art/people/vantark.py       # mäter småsakerna hos den som väntar: ingen får se ut som ett slag (--ark ut.png ritar dem)
 python3 art/people/konstark.py ut.png --vyer=alla --ror=rafsslag_volt   # stridens egna rörelser bildruta för bildruta, utan Godot (utan --ror: alla)
 python3 art/people/bara_rorelser.py # folkets rörelser i folk_rig.json ur källorna, utan att arken ritas om (med djur: djurens och ekipagens i djur_rig.json)
-python tools/trailer.py             # spelar in filmen om spelet: tagningar, skyltar, klipp, musik -> bygge/film/ (docs/trailer/README.md)
+python tools/trailer.py             # spelar in filmen om spelet: tagningar, skyltar, klipp, musik -> bygge/film/ (--granska lägger den på ark, --prov namn --glest provar en kamera; docs/trailer/README.md)
 python tools/exportera.py           # exporterar till Windows, Mac och Linux i bygge/ (kräver Godots exportmallar)
 python tools/provstart.py bygge/Hallonkriget-0.9.0-windows.zip --namn=windows   # startar ett färdigt paket som en kompis gör
 python tools/exportera.py android   # apk:n till en surfplatta (docs/surfplatta.md; kräver ANDROID_HOME och Java; emulator gör en för Androids emulator)

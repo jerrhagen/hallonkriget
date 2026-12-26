@@ -2,6 +2,18 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Filmen om spelet är tagen om (F8)
+
+Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och verktyg: reglerna, kontrollsummorna och spelet i övrigt är som förut. Hur den görs om står i `docs/trailer/README.md`.
+
+- **Huvudfilmen är 105 sekunder i stället för 85.** Kafferepet, regnskuren, klicket på en pyssling, tre närbilder till av arbetet och traktorn är nya, och allt det gamla är kvar. Marschen spelar fyra takter till, och de är valda där låten är starkast.
+- **Personens sida är det enda av gränssnittet som syns i filmen** (`--film=person`, `game/Scenes/PersonCard.cs`). Den är större än i spelet, annars går namnet inte att läsa på en telefon.
+- **Scenerna med förband är byggda för kameran** (`film_…` i `game/Scenes/Stridsprov.Film.cs`): leden står vid snåret, gränsmuren, logen eller vägen, och inte på öppen äng. Simuleringen är den riktiga. Det är bara uppställningen som är gjord.
+- **Närstriden går i sidled.** Slogs paren framför varandra skymde den främre den bakre, och det syntes inte vad någon gjorde.
+- **Kameran i en film räknar med markens höjd** (`Lay.Point`), så att den inte hamnar vid sidan av den som står i en backe.
+- **Allt spelas in med `--utan-gomt`.** Verktyget lägger till det själv.
+- **Verktyget mäter gårdens ljud i varje klipp** och varnar när ett är nästan tyst. `--granska` lägger den färdiga filmen på ark, en bild var halv sekund, och `--glest` provar en kamera på en femtedel av tiden.
+
 ## 2026-12-26: Grannen ska störa klockan i tid (regelversion 30), och filmen görs nu (F8)
 
 Den styrande sessionens beslut efter det sjunde speltestet.

@@ -113,7 +113,7 @@ public partial class Filmning : Node
             if (motif.Pet is null) _origin = Lay.Point(_origin * WorldView.Tile) / WorldView.Tile;
             GD.Print(string.Create(CultureInfo.InvariantCulture, $"Filmning: {_args["motiv"]}{(motif.Pet is null ? $" vid {_origin.X:F1},{_origin.Y:F1}" : "")}, minut {farm.Match.State.TickCount / 600.0:F1}"));
         }
-        Aim(farm);
+        Aim(farm, 0);
     }
 
     public override void _Process(double delta)
@@ -129,7 +129,7 @@ public partial class Filmning : Node
         // Sixten och Major ställer sig först när matchen har gått ett tick.
         if (_lead > 0 && _motif is { Pet: not null } && Followed(farm) is { } pet) _origin = pet;
         while (_jumps.TryPeek(out var jump) && _clock >= jump.At) Jump(farm, _jumps.Dequeue().To);
-        Aim(farm);
+        Aim(farm, delta);
         if (_card is not null && farm.Match.State.People.FirstOrDefault(p => p.Id == _followed) is { } person) _card.Show(this, farm, person, _clock, delta / _tempo);
     }
 
@@ -157,14 +157,14 @@ public partial class Filmning : Node
 
     // ---- Kameran ----
 
-    private void Aim(Gard farm)
+    private void Aim(Gard farm, double delta)
     {
         var (place, zoom) = At(_clock);
         var origin = _origin;
         if (_args.ContainsKey("folja") && Followed(farm) is { } at)
         {
-            // Den mjuka handen: kameran hinner nästan ikapp men stannar inte vid varje steg.
-            _follow = _follow is { } was ? was.Lerp(at, _lead > 0 ? 1 : 0.12f) : at;
+            // Den mjuka handen: kameran hinner nästan ikapp men stannar inte vid varje steg. Lika mjuk vid sex bilder i sekunden som vid trettio.
+            _follow = _follow is { } was ? was.Lerp(at, _lead > 0 ? 1 : 1 - Mathf.Pow(0.88f, (float)delta * 30)) : at;
             origin = _follow.Value;
         }
         var map = farm.Match.State.Map;
