@@ -425,7 +425,7 @@ void fragment() {
 			float byn = blast.x / max(vind_nu.z, 0.05);
 			// Korta drag med kant, som strån, och inte en ljus fläck som ett moln
 			float ljusa = smoothstep(0.0, 0.13, byn * (0.52 + 0.17 * vag) * (0.80 + 0.20 * vind_nu.z) - drag);
-			col *= 1.0 + vec3(0.095, 0.09, 0.02) * ljusa * graset * vind_nu.z;
+			col *= 1.0 + vec3(0.078, 0.074, 0.018) * ljusa * graset * vind_nu.z;
 		}
 	}
 
