@@ -184,6 +184,8 @@ public sealed partial class MapTools
     public string PlacingNote()
     {
         if (Current != Tool.Build || Placing is not { IsWall: false } def || OriginFor(def, Hover) is var origin && !CanPlace(def, origin)) return "";
+        var door = Building.EntranceFor(def, origin);
+        if (!Roads.CanReachDoor(State.Map, door)) return $"Det går bra, men dörren hamnar {Catalog.Where(State.Map.TerrainAt(door))}, och dit går ingen stig.";
         for (int y = 0; y < def.Height; y++)
         for (int x = 0; x < def.Width; x++)
         {
@@ -191,6 +193,9 @@ public sealed partial class MapTools
             if (State.Map.IsTrodden(tile)) return "Det går bra, men stigen under huset försvinner.";
             if (IsStaked(tile)) return "Det går bra, men stigen som ska trampas här bryts.";
         }
+        // I åttonde speltestet lade sig åkern över gårdens enda stig till landsvägen, och ingen sade det.
+        foreach (var tile in Building.FieldTiles(def, origin))
+            if (State.Map.IsTrodden(tile) || IsStaked(tile)) return "Det går bra, men stigen under åkern försvinner.";
         return State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna lägger grunden först." : "";
     }
 

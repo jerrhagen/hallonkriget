@@ -156,6 +156,19 @@ public static class Catalog
         _ => "Åkern är i vägen.",
     };
 
+    /// <summary>Var något hamnar som inte står på gläntan.</summary>
+    public static string Where(Terrain t) => t switch
+    {
+        Terrain.Stony => "på den steniga marken",
+        Terrain.Forest => "i skogen",
+        Terrain.Meadow => "på ängen",
+        Terrain.Bog => "på myren",
+        Terrain.ScrapHeap => "i skrothögen",
+        Terrain.RaspberryThicket => "i hallonsnåret",
+        Terrain.PlumTree => "bland plommonträden",
+        _ => "på åkern",
+    };
+
     private static string TerrainName(Terrain t) => t switch
     {
         Terrain.Clearing => "glänta",
