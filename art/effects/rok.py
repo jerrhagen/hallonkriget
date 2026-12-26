@@ -6,7 +6,7 @@ rutor om 64×64 px, och varje bild har sin mitt i rutans mitt:
     rad 1   tre färdiga små bolmar för det som ryker för sig (krutrök, pipan, en skorsten av plåt)
     rad 2   krumelurerna inne i molnen, tre
 
-pelare() är samma rök i en stillbild, för handboken.
+pelare() är samma rök i en stillbild, för handbokens figurer.
 """
 from __future__ import annotations
 
@@ -79,6 +79,33 @@ def _draw(seed: int = SEED) -> str:
     for i, (turn, size) in enumerate(((2.6, 13), (3.4, 11), (1.9, 14))):
         _curl(c, 32 + i * CELL, 32 + 2 * CELL, size, turn, 2.0)
     return c.to_svg()
+
+
+def pelare(ut, mynning: tuple[float, float], stor: float, sot: float, zoom: float, puffar: int = 7) -> None:
+    """Ritar en pelare ur ett rör, bakom det som ryker, så som Smoke._Draw gör i spelet: den driver bakåt för farten."""
+    from PIL import Image
+
+    from render import render
+    ark = render(_draw(), 4).convert("RGBA")
+    ton = [1 - 0.52 * sot, 1 - 0.56 * sot, 1 - 0.58 * sot]
+    klot = []
+    for i in range(puffar):
+        t, sida = (puffar - i - 0.7) / puffar * 0.92, 1 if i % 2 == 0 else -1
+        bred = (17 + 33 * math.sqrt(t)) * (1 - 0.62 * max(0, (t - 0.66) / 0.34)) * stor
+        klot.append((mynning[0] - 74 * t * t * (0.6 + stor) - 6 * t + sida * 5 * t * stor, mynning[1] - 4 - 62 * t * (0.6 + stor), bred, sida * 20 * t, i))
+    for lager in ("kontur", "klot", "krumelur"):
+        for x, y, bred, vriden, i in klot:
+            if lager == "krumelur" and (i % 2 == 0 or bred < 15):
+                continue
+            rad, sida = (2, i % 3) if lager == "krumelur" else (0, i % 4)
+            ruta = ark.crop((sida * CELL * 4, rad * CELL * 4, (sida + 1) * CELL * 4, (rad + 1) * CELL * 4))
+            if lager == "kontur":
+                ruta = Image.merge("RGBA", [Image.new("L", ruta.size, v) for v in (48, 38, 31)] + [ruta.getchannel("A")])
+            elif lager == "klot":
+                ruta = Image.merge("RGBA", [k.point(lambda v, q=q: int(v * q)) for k, q in zip(ruta.split(), ton)] + [ruta.getchannel("A")])
+            matt = max(1, round((bred + (3 if lager == "kontur" else 0)) * zoom))
+            ruta = ruta.rotate(-vriden, Image.BICUBIC).resize((matt, matt), Image.LANCZOS)
+            ut.alpha_composite(ruta, (round(x * zoom - matt / 2), round(y * zoom - matt / 2)))
 
 
 def build() -> dict[str, str]:
