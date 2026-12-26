@@ -2,6 +2,17 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Kraschen "rc_owner is true": en husbild släpps i två steg
+
+Slumpklicket hittade en krasch i motorn som inte hade med klicken att göra. Bara `game/`: reglerna är orörda.
+
+- **Orsaken:** huvudtråden avslutade en husbild i samma ögonblick som skräpsamlarens städare, på sin egen tråd, var mitt i att lämna den ifrån sig. Räknaren säger att bilden är ledig strax innan den är det.
+- **Rättningen:** `HousePictures.Sweep` låter städaren bli klar först och avslutar bilden sedan. Ingen bildruta väntar på det. Det tar bort luckan, det gör den inte bara mindre.
+- **Reglerna för andra trådar står på ett ställe** (`game/Scenes/Background.cs`), och allt sådant börjar där. `ThreadTests` faller om något går förbi.
+- **`--skrap` är vassare:** trådarna kommer sent, och husens bilder slits så att ungefär vart femte spel dör med den gamla koden, i stället för nästan inget. Kör `python tools/slumpklick.py match --skrap 40` när något på en annan tråd ändras, och när Godot byts ut, och låt minst tolv spel gå: ett enda säger inte mycket.
+
+Hur det är visat, och vad varje tråd gör, står överst i `docs/granskning/stabilitet.md`.
+
 ## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
 
 - **Lapparna uppe till höger är en rad var,** och ett tryck fäller ut dem en stund. Att bara göra dem mindre hade gjort dem oläsliga: raden säger det som gäller just nu, och resten är ett tryck bort.
