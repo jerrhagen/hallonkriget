@@ -154,6 +154,7 @@ Tick: 10 per sekund. Ordning inom ett tick: tillämpa kommandon, flytta personer
 ## Konventioner
 
 - **Datorn går först** (Arons regel 26 december 2026). Plattan och telefonen får aldrig göra datorns spel sämre på något sätt: inte långsammare, inte fulare, inte svårare att styra, inte större att hämta och inte osäkrare. Allt som är för dem frågar `Tablet.IsOn` eller en inställning. En ändring för dem slås inte ihop förrän mätning och bild visar att datorn är lika: kontrollsummorna, `tools/matspelet.py` före och efter, skärmbilder som är lika punkt för punkt, och slumpklick utan `--surfplatta`.
+- **Siffror i text följer aldrig datorns språk** (`game/Scenes/Language.cs`): på svenska är minustecknet − och decimaltecknet ett komma, och det har stoppat hela gården en gång. Prova på Linux med `LC_ALL=sv_SE.UTF-8` framför Godot; slumpklicken, startprovet och emulatorn gör det själva. `sim/` och `net/` körs också utan spelet: ett namn eller en fil där får inte bero på språket.
 - Namn i koden på engelska (`GameState`, `Building`). Kommentarer, docs och commit-meddelanden på svenska.
 - Speldata-id är svenska utan å, ä, ö: `mjol`, `agg`, `stickad_mossa`, `koket`.
 - Allt som står i tabellerna i Produktionskedjor ligger i JSON under `data/`, inte i kod. Generell kod, inte en klass per byggnad.

@@ -21,7 +21,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | Bakåtknappen | Är Escape | `Scenes/Spel.cs` |
 | Hemknappen, eller skärmen släcks | En match mot datorn sparas och står i paus när man kommer tillbaka | `Gard.PutAside` |
 | Frågan om ny version | Ställs inte: plattans fil ligger inte bland utgåvorna | `Ui/Settings.cs` |
-| Mätaren | Bilder i sekunden och minne på en rad längst ner. Slås på under Inställningar | `Ui/FrameMeter.cs` |
+| Mätaren | Några rader längst ner: bilder i sekunden och minne, och under dem om spelet är i läget dator, platta eller telefon och varför, vad som styr, språket och bygget. Slås på under Inställningar | `Ui/FrameMeter.cs` |
 
 ## Med mus
 
@@ -203,13 +203,15 @@ $GODOT --path game --resolution 2424x1080 -- --telefon --kanter=173,0           
 python3 tools/exportera.py android                                                 # apk:n till plattan (ANDROID_HOME, Java)
 python3 tools/exportera.py emulator                                                # samma till en emulator på en vanlig dator
 python3 tools/surfplatta_prov.py emulator                                          # skapar och startar emulatorn
-python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/ # finger, mus, hemknappen och en match mot datorn
+python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/ # hela vägen från menyn med fingrar, mus, hemknappen och en match mot datorn
 ```
 
 En bild med `--skarmbild` tas efter `--vanta` bildrutor, hur långt följden än har kommit. Ett finger som håller kvar behöver därför ett högre tal, och `--fixed-fps 60` så att 40 bildrutor är längre än de 0,4 sekunderna: `$GODOT --path game --fixed-fps 60 -- --surfplatta --karta=grannarna --spola=42 --dator --valj=logen --klicka="v10;f36,385~40;v5" --vanta=90 --skarmbild=bild.png` visar rutan med knappar i logen.
 
 För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och stannar, och `slapp` lyfter det. `ner:h300,200` och `upp:h300,200` håller och släpper musens högerknapp medan annat händer (utan `h` den vänstra). Med `python3 tools/spela.py start --godot=--fixed-fps --godot=60 --stilla --surfplatta ...` går det att prova grepp för grepp.
 
+Provet ställer emulatorn på svenska och spelar först som en kompis: från hallonet, genom Nytt spel och Starta, och sedan kartan. Fingrarna där (`Fingers` i `tools/surfplatta_prov.py`) är händelser som skrivs till pekskärmens egen enhet. De darrar någon punkt, trycker olika hårt, och det andra kommer ner en stund efter det första. `input tap` gör inget av det. En platta på ett annat språk än svenska eller engelska går att låtsas med `LC_ALL=th_TH.UTF-8` framför Godot på Linux, och `sv_SE.UTF-8` är som hos de flesta.
+
 I GitHub Actions gör **Export** (Run workflow) allt det på en maskin där emulatorn går i full fart. Skärmbilderna ligger i `surfplatta-prov` på körningens sida. I loggen står hur långt kartan står från där den började efter fingrarna och före musen: emulatorn ritar en halv bild i sekunden, och då rullar kartan olika långt när fingret släpper, ibland mer än en stugas bredd. Därför ställer provet den på gården med H innan musen klickar.
 
-Vad spelet skriver på en riktig platta syns från en dator med `adb logcat -s godot`, när USB-felsökning är påslagen på plattan. Mätaren skriver en rad i minuten där.
+Vad spelet skriver på en riktig platta syns från en dator med `adb logcat -s godot`, när USB-felsökning är påslagen på plattan. Mätaren skriver en rad i minuten där. Överst står läget, språket och bygget, som i mätaren.

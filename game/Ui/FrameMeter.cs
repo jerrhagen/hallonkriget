@@ -45,10 +45,10 @@ public sealed partial class FrameMeter : CanvasLayer
         foreach (double w in _worst) worst = Math.Max(worst, w);
         _all += _frames;
         string memory = $"Bilder {Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed) / 1e6:F0} MB, hela spelet {System.Environment.WorkingSet / 1e6:F0} MB.";
-        if (Visible) _text.Text = $"{_frames / _second:F0} bilder i sekunden, den sämsta senaste minuten {worst * 1000:F0} ms. {memory}\n{About()}";
+        if (Visible) _text.Text = $"{_frames / _second:F0} bilder i sekunden, den sämsta senaste minuten {worst * 1000:F0} ms. {memory}\n{About("\n")}";
         if (now - _told > 60_000_000)
         {
-            GD.Print($"Mätare: {_all * 1e6 / (now - _told):F1} bilder i sekunden, den sämsta {worst * 1000:F0} ms. {memory} {About()}");
+            GD.Print($"Mätare: {_all * 1e6 / (now - _told):F1} bilder i sekunden, den sämsta {worst * 1000:F0} ms. {memory} {About(" ")}");
             (_told, _all) = (now, 0);
         }
         (_frames, _second) = (0, 0);
@@ -57,7 +57,7 @@ public sealed partial class FrameMeter : CanvasLayer
     }
 
     /// <summary>Vilket läge spelet är i och varför, vad som styr, och vilket bygge det är: det som behövs för att hitta ett fel på en apparat som ingen annan har.</summary>
-    private static string About() => $"{Tablet.Mode}. {(Tablet.Fingers ? "Fingrarna" : "Musen")} styr. Språk {Language.OfDevice}. Version {GameVersion.Current}, bygge {Tablet.Build}.{Edges()}";
+    private static string About(string between) => $"{Tablet.Mode}. {(Tablet.Fingers ? "Fingrarna" : "Musen")} styr. Språk {Language.OfDevice}.{between}Version {GameVersion.Current}, bygge {Tablet.Build}.{Edges()}";
 
     /// <summary>Hur mycket av skärmen som en kamera eller ett runt hörn tar, om något. Telefonens gränssnitt räknar med det (Phone.cs).</summary>
     private static string Edges()
