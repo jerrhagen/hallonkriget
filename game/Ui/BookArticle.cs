@@ -309,8 +309,8 @@ public sealed class BookArticle
     {
         var camps = Links.Camps(rule, _faction);
         if (camps.Count == 1) return picture(camps[0], 116);
-        // Bredvid två bilder ska det gå in fyra eller fem ord på en rad också i det smalaste bladet, telefonens i huvudmenyn.
-        float size = _width > 480 ? 112 : _width > 380 ? 88 : 64;
+        // Bredvid två bilder ska det gå in fyra eller fem ord på en rad också i det smalaste bladet.
+        float size = _width > 480 ? 112 : 88;
         var row = Row(4);
         foreach (var f in camps)
         {

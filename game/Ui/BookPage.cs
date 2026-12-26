@@ -62,7 +62,7 @@ public partial class BookPage : Sheet
         // På en stor skärm är boken lika stor som i det lilla fönstret; med stort gränssnitt blir den det som får plats.
         var room = GetViewportRect().Size;
         // På en telefon ligger ingen panel bredvid medan man läser, och bladet står mitt på skärmen, fritt från kameran.
-        float beside = Phone.IsOn && _faction is not null ? 2 * Mathf.Max(Phone.Left, Phone.Right) : Hud.PanelWidth;
+        float beside = Phone.IsOn ? 2 * Mathf.Max(Phone.Left, Phone.Right) : Hud.PanelWidth;
         CustomMinimumSize = new Vector2(Mathf.Min(Widest, room.X - beside - 16), Mathf.Min(Tallest, room.Y - 20));
         _cell = CustomMinimumSize.X > 900 ? 42 : 36;
         bool narrow = CustomMinimumSize.X < 760;
@@ -74,8 +74,6 @@ public partial class BookPage : Sheet
         top.GetChild(0).Free();
         top.With(name);
         top.MoveChild(name, 0);
-        // Bredvid telefonens huvudmeny får flikarna plats bara utan namnet. Det står på knappen intill.
-        name.Visible = CustomMinimumSize.X > 700;
         var tabs = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         tabs.AddThemeConstantOverride("separation", 3);
         foreach (var (tab, label) in new[] { (BookTab.Houses, "Hus"), (BookTab.Goods, "Varor"), (BookTab.Folk, "Folk"), (BookTab.Army, "Armé"), (BookTab.Advice, "Råd") })

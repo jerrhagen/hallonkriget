@@ -2,6 +2,23 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Texterna och Gårdsbokens armésida (F47)
+
+Aron tyckte att texterna ibland låter som en AI som försöker vara rolig, och att armésidan var konstig: alla unika förband syntes för båda gårdarna, och de gemensamma bara i det egna utseendet. Reglerna är orörda, och regelversionen är fortfarande 30.
+
+**Tonen väljer Aron.** `docs/granskning/texterna/stilprov.pdf` visar samma texter i tre stilar. Ingen text är omskriven i en ny stil förrän han har valt. Det som var fel oavsett stil är rättat, och listan står i `docs/granskning/texterna/rattat.md`.
+
+**Armésidan delas upp efter gård**, i Gårdsboken och i häftet:
+
+- *Båda gårdarna* först. Ett förband som båda har visas en gång, med båda figurerna i samma ruta. På sidan står båda namnen lika stora och båda berättelserna. Det ersätter beslutet i F21 att bilden är den egna gårdens med grannens namn intill.
+- *Bara på Torpet* och *Bara på Storgården* sedan, den egna gården först. Grannens förband finns kvar, för den som blir anfallen av en traktor ska kunna slå upp vad den tål.
+- *Vaktar gården* sist: vedtraven och hundkojan.
+- **Algot och Holger är ett förband**, Gubben, med båda två i rutan. Förut syntes bara den egna.
+
+**Samma sak i Hus, Varor och Folk.** Det som bara den ena gården har får en prick i gårdens färg, med en förklaring under bilderna. Pricken har samma färg som gården har i resten av spelet. Gårdens huvudmärke provades först, men skymde bilden. Häftet skriver ut gårdens namn i stället. Vilken gård en vara hör till räknas ut av vem som kan få tag i den och har nytta av den (`Links.Owner`), så en ny vara hamnar rätt av sig själv: syfingerborgar går att smida på Storgården, men ingen där bär dem.
+
+**På telefon tar Gårdsboken hela skärmen**, också från huvudmenyn. Där var bladet för smalt redan förut, och sidorna krymptes för att få plats. Datorns och plattans blad är lika stora som förut.
+
 ## 2026-12-26: Åttonde speltestet (F7): rådet när ringen anfalls, och stigar som inte går att lägga
 
 Bara råd, text och vy. Inga regler är ändrade, och regelversionen är fortfarande 30.
@@ -1995,7 +2012,7 @@ Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **
 
 - *Spelet står still* medan boken är uppe, som för menyn. I en match mot andra går det vidare.
 - *Topplisten och rådgivaren går undan* medan man läser. De låg annars halvt bakom bladet.
-- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda, och vilka de är står på sidan Två gårdar (`story` i `units.json`).
+- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Recepten är den egna gårdens, och det båda har visas med båda gårdarnas utseende (F47). Häftet visar båda, och vilka de är står på sidan Två gårdar (`story` i `units.json`).
 - *Hela kedjan* står på varans sida och på husets om det gör högst två saker. Smedjan hade annars fått fyra under varandra.
 - *Ingen sökruta och inget bokmärke.* Alla 39 husen syns på en gång, och B hittar det man undrar över.
 
