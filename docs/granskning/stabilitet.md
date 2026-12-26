@@ -24,7 +24,15 @@ Det hade inget med sparningen att göra, inte med klicken och inte med en gård 
 | Ett eget Godotprogram på trettio rader, samma motor: en bild i ett material som ingen behåller, avslutad så fort räknaren säger ett | Samma krasch, samma rader, i 12 körningar av 12, efter några tusen bilder som mest | Ingen på 91 000 bilder när huvudtråden först låter städaren bli klar |
 | Godot 4.4.1 byggd ur källkoden med en mätpunkt som säger till när något avslutas medan en annan tråd är mitt i att släppa det, och som håller luckan öppen i tre tusendelar | Vanligt slumpklick: 4 träffar på 3 000 steg. Med `--skrap 40`: 4 000 på tjugo sekunder, alla husbilder, alla på huvudtråden | Inga, på knappt 9 000 steg i match, uppdrag, meny, slut och med `--skrap 40` |
 | Vanliga motorn, `slumpklick.py match --skrap 40`, två till fyra samtidigt | 9 spel av 48 dog | Inget av 51 |
-| Vanliga motorn, dator mot dator i fyrtio sekunder med `--skrap=40`, fyra samtidigt | 7 av 15 dog | Inget av 24 |
+| Vanliga motorn, dator mot dator i fyrtio sekunder med `--skrap=40`, fyra samtidigt, med `DOTNET_GCgen0size=0x800000` | 13 av 26 dog | Inget av 36 |
+| Samma, utan den inställningen | 2 av 10 dog | Inget av 12 |
+
+Inställningen låter skräpsamlaren gå oftare. Den stod i miljön i proven med vanliga motorn, också när slumpklicken gick. Den behövs inte för att det ska hända, men ser ut att göra det vanligare. Tio av de 26 gick på main med bara den gamla `HousePictures.cs` (och `Holds`, som slitaget frågar), och åtta med en tidigare version av slitaget. Så här gick en körning, med ett nytt frö varje gång. Den som dör slutar med 134 och skriver `rc_owner` eller `signal 11`:
+
+```
+env -u DISPLAY DOTNET_GCgen0size=0x800000 $GODOT --headless --path game -- --karta=grannarna --fro=2 --snabbstart \
+    --spola=5 --skrap=40 --dator --ljudprov=/tmp/prov.wav --ljudsekunder=40
+```
 
 ## Rättningen
 
@@ -50,7 +58,7 @@ Alla ställen är genomlästa. Ingen av dem rör en nod, och ingen läser med `G
 
 ## Vakten
 
-- **`--skrap=40`** (slumpklicket och spelet) gör nu tre saker: städaren är långsam, som förut; allt som börjar med `Background.Run` kommer upp till fyrtio millisekunder sent; och husens bilder lånas, används och släpps flera hundra gånger i sekunden medan `Sweep` frågar så tätt det går (`PictureWear` i `SlowCleaner.cs`). Med den gamla koden dör spelet då oftast inom någon minut eller två.
+- **`--skrap=40`** (slumpklicket och spelet) gör nu tre saker: städaren är långsam, som förut; allt som börjar med `Background.Run` kommer upp till fyrtio millisekunder sent; och husens bilder lånas, används och släpps flera hundra gånger i sekunden medan `Sweep` frågar så tätt det går (`PictureWear` i `SlowCleaner.cs`). Med den gamla koden dog då ungefär vart femte spel i slumpklicket, och vartannat till vart femte av dem som bara fick gå i fyrtio sekunder. Ett enda spel som går bra säger alltså inte mycket: låt minst tolv gå, fyra åt gången.
 - **`ThreadTests`** faller om något i `game/` börjar arbeta på en annan tråd utan `Background.Run`, eller själv frågar räknaren om en bild är ledig.
 
 Mätpunkten i motorn ligger kvar som `docs/granskning/motorprov.patch`, om något liknande dyker upp: hämta Godots källkod för `4.4.1-stable`, `git apply` patchen, bygg med `scons platform=linuxbsd target=editor module_mono_enabled=yes debug_symbols=yes` (en knapp halvtimme på fyra kärnor) och lägg `GodotSharp` från den vanliga hämtningen bredvid. Spelet går i den som vanligt med `GODOT=…`. `HK_LATE=3000` håller luckan öppen i så många mikrosekunder, `HK_GAP=200` gör detsamma när C# får sitt omslag, och `HK_LOG=fil` får en rad för varje farligt släpp, med tråden och slaget av objekt.
