@@ -26,6 +26,7 @@ public static class StandstillText
             StandstillKind.HeldBack => $"Det finns i {at}, som inte lämnar ut det.",
             StandstillKind.NotFetched => $"Det finns i {at}. Alla bärare är upptagna.",
             StandstillKind.NoMaker => $"Inget hus här gör {lacks}. Bygg {source}.",
+            StandstillKind.NotChosen when why.IsItsOwn => $"{source} kan göra {lacks} själv. Klicka på det som är valt, så turas det om.",
             StandstillKind.NotChosen => $"{source} gör något annat. Välj {lacks} där.",
             StandstillKind.Unstaffed => $"{at} saknar {worker}.",
             StandstillKind.OnItsWay => why.At!.Stage == BuildingStage.Construction ? $"{at} byggs." : $"{at} väntar på sin {worker}.",

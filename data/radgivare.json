@@ -226,6 +226,7 @@
         "ingen_hamtar": "Det ligger vid {plats}, men ingen hinner bära det. Utbilda fler bärare.",
         "inget_hus": "Ingen här gör {ravara}. Bygg {kalla}.",
         "annat_valt": "{kalla} gör något annat. Klicka på {kalla} och välj {ravara}, eller låt det turas om.",
+        "gor_det_sjalv": "Där gör de bara det som är valt. Klicka på {kalla} och sedan på det valda, så gör de {ravara} också.",
         "ingen_dar": "Det finns ingen {yrke} i {plats}. Utbilda en i Lillstugan."
       }
     },
@@ -471,6 +472,7 @@
         "ingen_hamtar": "Det ligger vid {plats}, och samtliga bärare är upptagna. Utbilda fler.",
         "inget_hus": "Ingen här gör {ravara}. Bygg {kalla}.",
         "annat_valt": "{kalla} gör något annat. Klicka på {kalla} och välj {ravara}.",
+        "gor_det_sjalv": "{kalla} gör bara det som är valt. Klicka på {kalla} och sedan på det valda, så blir det {ravara} också.",
         "ingen_dar": "{plats} saknar {yrke}. Utbilda en i Lillstugan."
       }
     },

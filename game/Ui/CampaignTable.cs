@@ -69,7 +69,7 @@ public partial class CampaignTable : Node
 
     public override void _ExitTree() => GetTree().Root.SizeChanged -= ForgetIcons;
 
-    /// <summary>En egen metod: huvudmenyn kopplar in Icons.Forget själv, och de två avlöser varandra i samma bildruta.</summary>
+    /// <summary>En egen metod: det är likadant i huvudmenyn, och de två avlöser varandra i samma bildruta.</summary>
     private void ForgetIcons() => Icons.Forget();
 
     // ---- Bladet ----
