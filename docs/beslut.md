@@ -4,7 +4,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-26: Ibland tog kartan inte greppet
 
-Exporten föll en gång av två på samma version: två fingrar flyttade inte kartan. Det var provet som hade fel den gången. Men när spelet fick tusentals grepp, uppdelade på bildrutorna på alla sätt, syntes två riktiga fel. Båda fanns långt före telefonens gränssnitt, och bara på plattan och telefonen.
+Exporten föll en gång av två på samma version: två fingrar flyttade inte kartan. Det var provet som hade fel den gången. Men när spelet fick tusentals grepp, uppdelade på bildrutorna på alla sätt, syntes tre saker som var fel i spelet, bara på plattan och telefonen. Ingen av dem kom med telefonens gränssnitt.
 
 - **Provet var för snabbt.** Spelet läser ett finger som kommer ner per bildruta, så med två fingrar rör sig kartan först i den tredje. Provet nöjde sig med tre bilder där kartan stod på samma plats. På en långsam maskin var det de tre bilderna innan. Nu väntar det tills kartan har börjat gå (`Game.sets_off`).
 - **Rutan som förklarar något fångade fingret.** Den ligger kvar över kartan i fyra sekunder efter ett tryck och ska gå att ta igenom, men raderna i den gjorde det inte. Ett drag eller ett tryck där gjorde ingenting.
@@ -12,6 +12,17 @@ Exporten föll en gång av två på samma version: två fingrar flyttade inte ka
 - **Ett drag som börjar på en lapp flyttar kartan.** Lapparna och rådgivaren har inget att dra i. Förut hände ingenting, eller så hoppade kartan till hallonsnåret.
 
 `python tools/slumpklick.py grepp` gör sexhundra tryck och drag och räknar dem som inte tog. Med den gamla koden 147 fel på plattan och 127 på telefonen, nu 0. Datorn är inte rörd: musens mittknapp rullar ut som förut.
+
+## 2026-12-26: Kraschen "rc_owner is true": en husbild släpps i två steg
+
+Slumpklicket hittade en krasch i motorn som inte hade med klicken att göra. Bara `game/`: reglerna är orörda.
+
+- **Orsaken:** huvudtråden avslutade en husbild i samma ögonblick som skräpsamlarens städare, på sin egen tråd, var mitt i att lämna den ifrån sig. Räknaren säger att bilden är ledig strax innan den är det.
+- **Rättningen:** `HousePictures.Sweep` låter städaren bli klar först och avslutar bilden sedan. Ingen bildruta väntar på det. Det tar bort luckan, det gör den inte bara mindre.
+- **Reglerna för andra trådar står på ett ställe** (`game/Scenes/Background.cs`), och allt sådant börjar där. `ThreadTests` faller om något går förbi.
+- **`--skrap` är vassare:** trådarna kommer sent, och husens bilder slits så att ungefär vart femte spel dör med den gamla koden, i stället för nästan inget. Kör `python tools/slumpklick.py match --skrap 40` när något på en annan tråd ändras, och när Godot byts ut, och låt minst tolv spel gå: ett enda säger inte mycket.
+
+Hur det är visat, och vad varje tråd gör, står överst i `docs/granskning/stabilitet.md`.
 
 ## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
 

@@ -191,7 +191,7 @@ public partial class Regi : Node
     private bool IsHurrying()
     {
         if (_until == 0) return false;
-        if (Gard.Open is { IsDeciding: false, Match: var match } && match.Speed > 0 && match.State.TickCount < _until) return true;
+        if (Gard.Open is { IsDeciding: false, Match: var match } && match.Speed > 0 && match.State.TickCount < _until && match is not Net.ReplayMatch { AtEnd: true }) return true;
         _until = 0;
         Engine.TimeScale = 1;
         return false;

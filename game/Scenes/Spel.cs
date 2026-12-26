@@ -244,7 +244,7 @@ public partial class Spel : Node
         _whyNot = whyNot;
         Loading = true;
         AddChild(_sign = new LoadingSign());
-        var counting = Task.Run(count);
+        var counting = Background.Run(count);
         // Gården själv görs i spelets egen tråd.
         _loading = () => counting.IsCompleted ? show(counting.GetAwaiter().GetResult()) : null;
         if (_shown is not null) _shown.ProcessMode = ProcessModeEnum.Disabled;

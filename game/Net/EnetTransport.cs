@@ -61,7 +61,7 @@ public sealed class EnetTransport : ITransport
         if (_isHost) return;
         Forget();
         // Ett namn kan ta sekunder att slå upp. Det görs vid sidan av, så att fönstret inte fryser.
-        _lookup = _places.All(p => IPAddress.TryParse(p.Address, out _)) ? Task.FromResult(_places.ToList()) : Task.Run(LookUp);
+        _lookup = _places.All(p => IPAddress.TryParse(p.Address, out _)) ? Task.FromResult(_places.ToList()) : Background.Run(LookUp);
     }
 
     private List<Place> LookUp()
