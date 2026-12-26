@@ -27,7 +27,7 @@ public partial class MainMenu : Node
 
     public event Action<MatchChoice>? StartRequested;
     public event Action<string>? LoadRequested, WatchRequested;
-    public event Action? CampaignRequested;
+    public event Action? CampaignRequested, FilmRequested;
 
     /// <summary>En match mot andra har börjat och ligger i NetGame.</summary>
     public event Action? NetMatchStarted;
@@ -88,6 +88,7 @@ public partial class MainMenu : Node
         Add(rows, "flera", "Flera spelare", () => Toggle("flera"));
         Add(rows, "repriser", "Repriser", () => Toggle("repriser"));
         Add(rows, "boken", "Gårdsboken", () => Toggle("boken"));
+        if (JournalFilm.Exists) Add(rows, "filmen", "Journalfilmen", () => FilmRequested?.Invoke());
         Add(rows, "installningar", "Inställningar", () => Toggle("installningar"));
         rows.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         rows.AddChild(_note);
@@ -102,7 +103,7 @@ public partial class MainMenu : Node
         NewVersion.Changed += ShowNews;
         Settings.Changed += ShowNews;
 
-        if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta")) Toggle(_first);
+        if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta" or "filmen")) Toggle(_first);
         GetTree().Root.SizeChanged += Icons.Forget;
 
         // Med stort gränssnitt är fönstret lågt: då står raderna tätare, så att Avsluta alltid syns.

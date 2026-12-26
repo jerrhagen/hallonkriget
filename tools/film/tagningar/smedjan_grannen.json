@@ -1,0 +1,21 @@
+{
+  "om": "Storgårdens smed vid slipstenen i skymningen, med eld i ässjan",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 44,
+    "timme": 21.8,
+    "regn": 0
+  },
+  "motiv": "arbete:smedjan",
+  "sida": 1,
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, 0.2, 0.2, 2.9],
+      [9.5, 0.2, 0.2, 2.9],
+      [14, 0.6, 0.3, 3.3]
+    ]
+  }
+}

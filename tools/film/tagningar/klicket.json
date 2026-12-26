@@ -1,0 +1,22 @@
+{
+  "om": "Någon klickar på två av dem som bor på gården och får veta vad de heter",
+  "granssnitt": "person",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 24,
+    "timme": 12.5,
+    "regn": 0
+  },
+  "motiv": "bar",
+  "folja": true,
+  "klick": "1.1;3.3",
+  "kamera": {
+    "bana": [
+      [0, -1.2, -0.2, 1.5],
+      [6, -1.2, -0.2, 1.6]
+    ]
+  },
+  "ljud": 1.15
+}

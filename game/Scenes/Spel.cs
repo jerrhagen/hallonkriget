@@ -18,7 +18,7 @@ namespace Hallonkriget.Game;
 ///
 /// Med argument på kommandoraden (efter "--") hoppar spelet över menyn och startar i en gård; de står i
 /// Gard.cs. --meny visar menyn ändå, och --meny=nytt|ladda|flera|repriser|boken|installningar öppnar en av dess
-/// sidor, och --titta=fil.hkr spelar upp en repris.
+/// sidor, --meny=filmen spelar journalfilmen ovanpå den, och --titta=fil.hkr spelar upp en repris.
 /// --meny=kampanj visar kartbordet; --klarade=4 låtsas att så många uppdrag är klarade, och --efter=gassen att man
 /// just kommer från ett. --berattelse=gassen visar sidorna kring ett uppdrag, och --sida=fore|efter|tidning en av dem;
 /// --berattelse=epilog slutet, med --sida=1 till 4. --resultat=35,2,8,mjölkpallen,boden är det tidningen vet: minuter,
@@ -86,6 +86,8 @@ public partial class Spel : Node
         else if (args.Count == 0 || args.ContainsKey("meny") || args.ContainsKey("lobby")) ShowMenu(args.GetValueOrDefault("meny", args.ContainsKey("lobby") ? "flera" : ""));
         else if (args.TryGetValue("titta", out var film)) Watch(() => ReplayMatch.Load(film, _data).At(args.TryGetValue("spola", out var to) ? (int)(float.Parse(to, System.Globalization.CultureInfo.InvariantCulture) * 60 * Hallonkriget.Sim.GameState.TicksPerSecond) : 0), null);
         else ShowFarm(new Gard { Name = "Gard", Data = _data, Args = args });
+        // Menyn är redan framme bakom filmen. Bara den som startar spelet på riktigt får se den av sig själv.
+        if (args.GetValueOrDefault("meny") == "filmen" || args.Count == 0 && JournalFilm.IsWanted) ShowFilm();
         if (args.TryGetValue("ladda", out var file)) GetTree().CreateTimer(3).Timeout += () => LoadTimed(file);
         if (regi is not null) AddChild(regi);
         if (args.ContainsKey("matare")) AddChild(new Matare(args));
@@ -144,9 +146,19 @@ public partial class Spel : Node
         menu.LoadRequested += Load;
         menu.WatchRequested += path => Watch(() => ReplayMatch.Load(path, _data), null);
         menu.CampaignRequested += () => ShowTable();
+        menu.FilmRequested += ShowFilm;
         // Lobbyn har lagt matchen i NetGame, där gården hämtar den.
         menu.NetMatchStarted += () => ShowFarm(new Gard { Name = "Gard" });
         Show(menu, back: true);
+    }
+
+    /// <summary>Journalfilmen ovanpå menyn, som är kvar när den är slut.</summary>
+    private void ShowFilm()
+    {
+        if (HasNode("Journalfilm") || !JournalFilm.Exists) return;
+        var film = new JournalFilm { Name = "Journalfilm" };
+        film.Finished += film.QueueFree;
+        AddChild(film);
     }
 
     /// <summary>Kampanjens kartbord. after är uppdraget man just har spelat, och at det man har läst om.</summary>

@@ -1,0 +1,29 @@
+{
+  "om": "Hönsvakterskan matar hönsen, och Sixten ser på",
+  "scen": "strid",
+  "match": {
+    "visa": "film_torpet",
+    "timme": 8,
+    "tick": 300,
+    "regn": 0,
+    "gor": "hons"
+  },
+  "motiv": "arbete:honshuset",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        -0.4,
+        0.75,
+        2.0
+      ],
+      [
+        6,
+        -0.2,
+        0.85,
+        2.3
+      ]
+    ]
+  }
+}

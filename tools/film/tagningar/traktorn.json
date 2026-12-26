@@ -1,0 +1,24 @@
+{
+  "om": "Traktorn först och cykelkåren efter, runt hörnet vid maskinhallen, med hjulspåren kvar i gräset",
+  "scen": "strid",
+  "match": {
+    "visa": "film_traktorn",
+    "tick": 30,
+    "timme": 10.5,
+    "regn": 0
+  },
+  "motiv": "enhet:traktorn",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, 0.2, -0.1, 1.8],
+      [5, -0.2, 0.05, 2.0]
+    ]
+  },
+  "staende": {
+    "zoom": 1.2
+  },
+  "sida": 1,
+  "folja": true,
+  "ljud": 0.8
+}

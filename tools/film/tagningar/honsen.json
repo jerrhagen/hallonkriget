@@ -1,0 +1,29 @@
+{
+  "om": "Höns-chocktruppen går till anfall",
+  "scen": "strid",
+  "match": {
+    "visa": "film_honsen",
+    "timme": 5,
+    "tick": 4,
+    "regn": 0
+  },
+  "motiv": "rutan:35.5,26",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, -3.6, 0.6, 1.8],
+      [3.9, -3.0, 0.6, 1.9],
+      [7.6, -2.1, 0.8, 2.3]
+    ]
+  },
+  "staende": {
+    "kamera": {
+      "jamn": true,
+      "bana": [
+        [0, -3.6, 0.3, 2.2],
+        [4.9, -2.3, 0.4, 2.3],
+        [7.6, -2.1, 0.6, 2.6]
+      ]
+    }
+  }
+}

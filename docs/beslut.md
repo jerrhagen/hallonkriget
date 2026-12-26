@@ -2,6 +2,62 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Trädet som faller har sin skugga med sig
+
+När ett träd fälldes försvann dess slagskugga i samma ögonblick som sista hugget föll, en knapp halv sekund innan trädet syntes luta. Det upptäcktes i filmen om spelet, där den långa morgonskuggan bara var borta.
+
+- **Skuggan följer lutningen.** Den svänger in under trädet medan det faller, ligger längs det när det har landat och bleknar bort tillsammans med det (`FallingTree.AddCast`).
+- **Det gäller varje träd och varje ljus,** också på plattan och telefonen. Så länge inget träd faller ritas precis samma sak som förut.
+
+## 2026-12-26: Journalfilmen när spelet startas (F8)
+
+Den korta filmen går första gången spelet startas, och sedan när man vill med knappen Journalfilmen i huvudmenyn. Ett klick, en tangent eller en handkontroll går genast vidare. Under Inställningar väljer man en gång, varje gång eller aldrig (Filmen vid start).
+
+Fyra vägar vägdes mot varandra:
+
+| Väg | Större att hämta | Starttid | Minne | Plattan och telefonen |
+| --- | --- | --- | --- | --- |
+| **Den färdiga filmen i paketet (byggd)** | 19 MB | Samma. Första bilden kommer efter 3,4 sekunder med och utan film, på en dator utan grafikkort. | Omkring 9 MB medan den går | Ingen film, ingen knapp och inget större paket |
+| Spelet spelar upp scenerna själv | 0 | Varje klipp är en egen match som ska laddas, flera sekunder svart mellan klippen | Som en match, flera gånger om | Går inte |
+| Hämta filmen från nätet | 0 | Väntan på nätet första gången, och ingen film utan nät | Samma | Drar surf |
+| Ett bildspel av sex stillbilder med musik | 1–2 MB | Samma | Några MB | Går, men det är ingen film |
+
+- **Menyn laddas först, och filmen läggs ovanpå.** Därför väntar den som hoppar över inte på något, och menyn är framme i samma ögonblick.
+- **Att den är sedd sparas när den börjar,** inte när den är slut. Kan en dator inte visa filmen går nästa start rakt till menyn.
+- **Bara när spelet startas på vanligt sätt.** Med argument (skärmbilder, prov, filmer) visas den inte, utom med `--meny=filmen`.
+- **Den spelas inte på plattan och telefonen.** Paketet där är redan stort, och filmen är gjord för en bred skärm. Vill Aron ha den där är det den på höjden som ska med.
+- **Den låter som menyn.** Filmens ljud är sänkt 6 dB och följer spelets volym.
+- **Slutskylten i spelet har ingen adress.** Den som ser den har redan spelet.
+- Filen är Ogg Theora i 1280 × 720, för det är det enda Godot spelar utan tillägg.
+
+## 2026-12-26: Vad spelet heter när det beskrivs (Arons beslut)
+
+Aron föreslog "värdekedjebaserad stadsbyggarstrategi i klassisk svensk akvarellidyll". Ur det kom två rader:
+
+- **Med glimt:** Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Den står på slutskylten i alla tre filmerna.
+- **Sakligt:** Gårdsbyggarstrategi i realtid. Den står där repot beskriver spelet för någon som är ny: `README.md`, `docs/installera.md` och utgåvans text (`tools/utgava.py`).
+
+## 2026-12-26: Filmen om spelet är tagen om (F8)
+
+Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och verktyg: reglerna och kontrollsummorna är som förut. Hur den görs om står i `docs/trailer/README.md`, och klippen i manusen. Det här är den tredje tagningen, efter Arons synpunkter på den andra. Den är inspelad med den lugnare vinden (F48).
+
+- **En struntsak möts med fullt allvar.** Det är filmens bärande idé. Rösten är journalfilmens hela vägen. Ingen rad förklarar en regel och ingen blinkar åt den som tittar.
+- **Idyllen är stilla.** Inget byggs, ingen klickar på någon och det regnar inte: stugan, brunnen, hönsen och kaffet, i långa klipp som tonar i varandra. Det som visade upp spelet låg där förut och ligger nu efter kaffet.
+- **Gränsen visas innan den bryts.** Först en bild av snåret mellan de två gårdarna, medan musiken klingar ut, och sedan Algot som plockar och Holger som pekar. Skylten säger vem som är på fel sida, enligt vem.
+- **Tidningen är vändningen.** Den landar på marschens första slag och ligger stilla i fyra och en halv sekund.
+- **Omställningen är en enda scen** (`film_omstallning`): samma torp och samma kamera som i filmens början, och ett hus på varje taktslag. Därefter kedjorna led för led, ett ord i taget.
+- **Slaget är en uppställd scen** (`film_storslaget`) med över trehundra man. Simuleringen är den riktiga. Hönsens anfall och Ångpiskan har var sin egen scen, för mitt i trehundra man är en höna för liten för att synas.
+- **Klockan tre läggs striden ned för kaffe,** och efter påtåren fortsätter de som inte har tappat humöret och gått hem. Så är det i spelet, sagt som en journalfilm hade sagt det. Sedan syns striden igen.
+- **Efter kaffet kommer det som pågår samtidigt:** mjölkningen, Sixten på vedtraven, vinden i säden, smeden, namnen, regnet med regnbågen och natten. Klippen är fler och kortare men tonar i varandra, till polskan.
+- **Slutskylten:** Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Raden om Gratis, Windows, Mac och Linux är borta. Adressen är ett fält (`adress`), så den går att byta utan att klippa om.
+- **Huvudfilmen är 2 minuter och 50 sekunder** (förut 2.08) och den korta 51 sekunder (förut 43). Idyllen och delen efter kaffet är det som har tillkommit.
+- **Inget "hen" i skyltar och texter.** Skriv om meningen i stället.
+- **Personens sida är det enda av gränssnittet som syns** (`--film=person`, `game/Scenes/PersonCard.cs`). Den är större än i spelet, annars går namnet inte att läsa på en telefon.
+- **Kafferasten är tre korta närbilder, ett led i taget.** Leden måste stå sju rutor isär för att sätta sig, och en bild som rymmer båda visar mest gräs.
+- **Ingen topp i ljudet är över −1,5 dB**, mätt på den packade filen.
+- **Allt spelas in med `--utan-gomt`.** Verktyget lägger till det själv, mäter gårdens ljud i varje klipp och varnar när ett är nästan tyst.
+- **Ett fel i spelet hittades på vägen.** När den som rusade in gav upp i samma tick som slaget tog blev det ett fel i `PersonView.Shocked`. Spelet stängdes inte och simuleringen påverkades inte, men resten av det tickets bild och ljud föll bort. Det är rättat, och det hade kunnat hända i vilken match som helst.
+
 ## 2026-12-26: Vakterna efter språkfelet
 
 Det som stoppade gården på svenska är rättat (avsnittet nedanför). Det här ska göra att nästa fel av samma slag märks innan någon spelar, och att pynt aldrig mer kan stoppa en gård.

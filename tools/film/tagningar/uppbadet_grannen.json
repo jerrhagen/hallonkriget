@@ -1,0 +1,25 @@
+{
+  "om": "Storgårdens folk framför mangårdsbyggnaden, och Holger",
+  "scen": "strid",
+  "match": {
+    "visa": "film_uppbad_grannen",
+    "timme": 6.5,
+    "regn": 0
+  },
+  "motiv": "rutan:72.5,25",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, -0.3, -0.75, 1.2],
+      [4, -0.3, -0.5, 1.4]
+    ]
+  },
+  "staende": {
+    "kamera": {
+      "bana": [
+        [0, -0.5, -0.6, 2.0],
+        [3, -0.4, -0.5, 2.3]
+      ]
+    }
+  }
+}

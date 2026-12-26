@@ -1,0 +1,18 @@
+{
+  "om": "Torpets kolonn på vägen till snåret i gryningen: Dörrvakten, Ångpiskan och hönsen",
+  "scen": "strid",
+  "match": {
+    "visa": "film_uppmarsch",
+    "timme": 5,
+    "tick": 22,
+    "regn": 0
+  },
+  "motiv": "rutan:26,26.5",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, 2.6, -0.1, 1.75],
+      [8, 7, -0.1, 1.75]
+    ]
+  }
+}

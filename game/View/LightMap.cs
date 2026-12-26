@@ -161,6 +161,14 @@ public sealed partial class Stamps : Node2D
         Write(_data, i, at, scale, color, own);
     }
 
+    /// <summary>En fyrkant som vrids och dras ut dit at säger, efter att skuggaren har lagt ut den.</summary>
+    public void Add(Transform2D at, Color color, Color own = default)
+    {
+        int i = Reserve(1);
+        Write(_data, i, at.Origin, Vector2.One, color, own);
+        (_data[i], _data[i + 1], _data[i + 4], _data[i + 5]) = (at.X.X, at.Y.X, at.X.Y, at.Y.Y);
+    }
+
     /// <summary>Lägger till färdiga tal, som de skrivs av Write.</summary>
     public void Add(float[] ready, int count)
     {

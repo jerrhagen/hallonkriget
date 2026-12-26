@@ -719,6 +719,9 @@ public partial class WorldView : Node2D
     private readonly List<(Sprite2D Sprite, float Size, float Age)> _trembling = new();
     private readonly List<FallingTree> _falling = new();
 
+    /// <summary>Träden som faller eller ligger kvar just nu, för skuggorna.</summary>
+    internal IReadOnlyList<FallingTree> Falling => _falling;
+
     /// <summary>Åt vilket håll det höggs på rutan senast; dit faller trädet.</summary>
     private readonly Dictionary<TilePoint, int> _chopped = new();
 

@@ -11,7 +11,7 @@ namespace Hallonkriget.Game.View;
 ///
 /// Lampornas sken läggs på samma karta (HouseLight). Fyra ritanrop i allt: husen och murarna är ett nät som byggs om när
 /// något byggs eller rivs, träden och folket två samlingar av fyrkanter (Stamps), och lamporna en. Trädens räknas bara om
-/// när kameran når nya träd eller något har fällts.
+/// när kameran når nya träd eller något har fällts. Medan ett träd faller ritas dess skugga för sig, i ett femte.
 /// </summary>
 public sealed class Shadows
 {
@@ -20,7 +20,8 @@ public sealed class Shadows
     private readonly ShaderMaterial _solid = new() { Shader = Pictures.Shader("skuggkast") };
     private readonly ShaderMaterial _figures = new() { Shader = Pictures.Shader("skuggbild") };
     private readonly MeshInstance2D _houses;
-    private readonly Stamps _trees, _people, _lamps;
+    private readonly Stamps _trees, _falling, _people, _lamps;
+    private bool _fell = true;
     private int _light = -1, _built = -1, _grown = -1;
 
     public Shadows(WorldView world, Standing standing, LightMap map)
@@ -28,6 +29,7 @@ public sealed class Shadows
         (_world, _standing) = (world, standing);
         map.Ground.AddChild(_houses = new MeshInstance2D { Name = "Hus", Material = _solid, Mesh = new ArrayMesh() });
         map.Ground.AddChild(_trees = new Stamps(_figures, TerrainArt.Tall) { Name = "Trad" });
+        map.Ground.AddChild(_falling = new Stamps(_figures, TerrainArt.Tall) { Name = "Faller" });
         map.Ground.AddChild(_people = new Stamps(_figures) { Name = "Folk" });
         map.Ground.AddChild(_lamps = new Stamps(new ShaderMaterial { Shader = Pictures.Shader("lampsken") }) { Name = "Lampor" });
         RenderingServer.CanvasItemSetCustomRect(_houses.GetCanvasItem(), true, new Rect2(-1e6f, -1e6f, 2e6f, 2e6f));
@@ -53,6 +55,16 @@ public sealed class Shadows
             _trees.Begin();
             _standing.AddCasts(near, _trees);
             _trees.End();
+        }
+        if (_world.Falling.Count > 0 || _fell)
+        {
+            _falling.Begin();
+            foreach (var tree in _world.Falling)
+                if (near.HasPoint(tree.Position)) tree.AddCast(_falling);
+            _falling.End();
+            _fell = _falling.Count > 0;
+            // Rakt till motorn: en nod som blir synlig ritas annars först i nästa bildruta, och skuggan blinkade när trädet gav sig.
+            RenderingServer.CanvasItemSetVisible(_falling.GetCanvasItem(), _fell);
         }
         _people.Begin();
         // Vårdträdet över kaffebordet

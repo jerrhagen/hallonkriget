@@ -1,0 +1,29 @@
+{
+  "om": "Sixten sover på veden",
+  "scen": "strid",
+  "match": {
+    "visa": "film_torpet",
+    "timme": 8,
+    "tick": 300,
+    "regn": 0,
+    "gor": "ved"
+  },
+  "motiv": "sixten",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        0,
+        -0.2,
+        2.4
+      ],
+      [
+        6,
+        0,
+        -0.2,
+        2.8
+      ]
+    ]
+  }
+}

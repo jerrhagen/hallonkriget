@@ -1,0 +1,28 @@
+{
+  "om": "Kaffe under äppelträdet på Torpet",
+  "scen": "strid",
+  "match": {
+    "visa": "film_torpet",
+    "timme": 8,
+    "tick": 240,
+    "regn": 0
+  },
+  "motiv": "rutan:18,29",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        -0.2,
+        0.2,
+        1.9
+      ],
+      [
+        6,
+        0,
+        0.3,
+        2.3
+      ]
+    ]
+  }
+}

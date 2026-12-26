@@ -1,0 +1,31 @@
+{
+  "om": "Kvällen kommer till Torpet, och lamporna tänds",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 34,
+    "timme": 17.6,
+    "dygnsfart": 26,
+    "regn": 0,
+    "elda": ""
+  },
+  "motiv": "stugan",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        2.4,
+        1.1,
+        0.8
+      ],
+      [
+        4,
+        2.4,
+        1.0,
+        0.88
+      ]
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "om": "Torpet före kriget, stilla på morgonen",
+  "scen": "strid",
+  "match": {
+    "visa": "film_torpet",
+    "timme": 8,
+    "tick": 200,
+    "regn": 0
+  },
+  "motiv": "rutan:14,25.8",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        -0.3,
+        0,
+        0.92
+      ],
+      [
+        6,
+        0.3,
+        0,
+        1.0
+      ]
+    ]
+  },
+  "staende": {
+    "kamera": {
+      "jamn": true,
+      "bana": [
+        [
+          0,
+          -1.6,
+          1.9,
+          1.5
+        ],
+        [
+          6,
+          -1.6,
+          1.8,
+          1.7
+        ]
+      ]
+    }
+  }
+}

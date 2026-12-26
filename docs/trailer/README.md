@@ -1,16 +1,17 @@
 # Trailern
 
-En journalfilm från 1958 om ett krig om tre kvadratmeter hallon. Filmen är ett skript: den spelas in om med ett kommando när spelet har blivit snyggare.
+En journalfilm från 1958 om ett krig om tre kvadratmeter hallon. Filmen är ett skript: den spelas in om med ett kommando när spelet har blivit snyggare. Den som ligger här är tagen den 26 december 2026.
 
 | Fil | Vad |
 | --- | --- |
-| [utkast.mp4](utkast.mp4) | Huvudfilmen, första utkastet, 85 sekunder |
-| [utkast-kort.mp4](utkast-kort.mp4) | Den korta, 30 sekunder |
+| [utkast.mp4](utkast.mp4) | Huvudfilmen, 2 minuter och 50 sekunder |
+| [utkast-kort.mp4](utkast-kort.mp4) | Den korta, 51 sekunder |
 | [utkast-kort-staende.mp4](utkast-kort-staende.mp4) | Den korta på höjden, för mobilen |
 | [manus-1-reportage.md](manus-1-reportage.md) | Allvarligt reportage rakt igenom. Blev inte huvudfilm |
-| [manus-2-idyllen.md](manus-2-idyllen.md) | **Huvudfilmen:** idyllen som glider över i mobilisering |
-| [manus-3-kort.md](manus-3-kort.md) | 30 sekunder, nedklippningen |
-| `bild-1` till `bild-6` | Sex stillbilder ur utkastet |
+| [manus-2-idyllen.md](manus-2-idyllen.md) | **Huvudfilmen:** idyllen, tidningen, två gårdar som ställer om till krig, kaffet och det som pågår samtidigt |
+| [manus-3-kort.md](manus-3-kort.md) | 51 sekunder, nedklippningen |
+| `bild-1` till `bild-6` | Sex stillbilder ur huvudfilmen |
+| `game/film/journalfilmen.ogv` | Den korta som den spelas i spelet, utan adress på slutskylten |
 
 ## Spela in om filmen
 
@@ -23,9 +24,10 @@ python tools/trailer.py --staende                # samma, 1080×1920 för mobile
 python tools/trailer.py huvudfilm --utkast --stillbilder     # 1280×720, högst 25 MB, och de sex bilderna
 python tools/trailer.py kort --utkast --hogst 10            # den korta, och samma rad med --staende för mobilen
 python tools/trailer.py --adress "github.com/..."            # adressen på slutskylten
+python tools/trailer.py kort --spelet --storlek 1280x720 --behall   # samma film till spelet, efter raden för den korta
 ```
 
-På en dator utan grafikkort tar huvudfilmen omkring fem minuter i 1280×720 med fyra tagningar åt gången. Spelet får en egen användarmapp, så inga sparfiler rörs.
+På en dator utan grafikkort tar huvudfilmen omkring 25 minuter i 1280×720 med fyra tagningar åt gången. Spelet får en egen användarmapp, så inga sparfiler rörs.
 
 ## Ändra något
 
@@ -33,10 +35,15 @@ På en dator utan grafikkort tar huvudfilmen omkring fem minuter i 1280×720 med
 | --- | --- |
 | Ändra en text, ett klipps längd eller ordningen | Ändra i `tools/film/huvudfilm.json` och kör med `--behall`. Bara det som har ändrats spelas in igen |
 | Flytta kameran | Ändra `bana` i `tools/film/tagningar/<namn>.json` och titta med `python tools/trailer.py --prov <namn>`: tolv bilder på ett ark, `bygge/film/prov_<namn>.jpg` |
-| Se vad varje tagning väntar på | `python tools/trailer.py --lista` |
+| Ställa in kameran fort | `python tools/trailer.py --prov <namn> --glest`: samma ark på en femtedel av tiden, med sex bildrutor i sekunden. Med `--staende` för mobilen |
+| Titta igenom en färdig film | Lägg till `--granska`: en bild var halv sekund, med tiden på, i `bygge/film/granskning/` |
+| Se tagningarna, och vad någon av dem väntar på | `python tools/trailer.py --lista` |
+| Byta adressen på slutskylten | `adress` i `tools/film/huvudfilm.json` och `kort.json`, eller `--adress` för en gång. Kör med `--behall`: bara slutskylten ritas om |
 | Byta en låt | Ändra fil och takt i `tools/film/musik.json` |
 
-**Se upp:** `--behall` ser när en tagning har ändrats, men inte när *spelet* har ändrats. Kör utan `--behall` efter en ny version av spelet.
+**Se upp:** `--behall` ser när en tagning har ändrats, men inte när *spelet* har ändrats. Kör utan `--behall` efter en ny version av spelet, eller när en scen i `Stridsprov.Film.cs` har ändrats.
+
+Verktyget skriver ut hur starkt gården låter i varje klipp och varnar när ett klipp är nästan tyst, och det jämnar ut hela filmen till −15 LUFS med ingen topp över −1,5 dB, mätt på det packade ljudet. Allt spelas in med `--utan-gomt`: det gömda i spelet ska ingen få se här.
 
 ## En film (`tools/film/*.json`)
 
@@ -49,35 +56,43 @@ Allt räknas i **taktslag**, så att varje klipp sitter på ett slag. Klipp hels
 
 ## En tagning (`tools/film/tagningar/*.json`)
 
-- `match`: vanliga argument till spelet (karta, frö, `spola`). `"scen": "strid"` använder i stället de uppställda scenerna i `game/Scenes/Stridsprov.Film.cs`.
-- `motiv`: det kameran söker upp, och som banan räknas från. Matchen spolas tills det finns: `arbete:smedjan`, `bygge:logen`, `strid::10`, `enhet:honschocktruppen`, `bar`, `sixten`, `snaret`, `rutan:40,24` med flera. Därför överlever tagningarna att reglerna ändras och husen hamnar på andra ställen. Hela listan står överst i `game/Scenes/Filmning.cs`.
+- `match`: vanliga argument till spelet (karta, frö, `spola`). `"scen": "strid"` använder i stället de uppställda scenerna i `game/Scenes/Stridsprov.Film.cs` (listan står överst i filen). `timme`, `regn`, `skur` och `dygnsfart` bestämmer ljuset och vädret, och `tick` hoppar över de första tickarna, när leden springer till sina platser.
+- `motiv`: det kameran söker upp, och som banan räknas från. Matchen spolas tills det finns: `arbete:smedjan`, `bygge:logen`, `strid::10`, `enhet:honschocktruppen`, `bord:kafferepet:5` (minst fem runt samma bord), `bar`, `sixten`, `snaret`, `rutan:40,24` med flera. Därför överlever tagningarna att reglerna ändras och husen hamnar på andra ställen. Hela listan står överst i `game/Scenes/Filmning.cs`.
 - `kamera.bana`: `[sekund, x, y, zoom]` i rutor från motivet. Vid zoom 1 är bilden tio rutor bred. Rörelsen börjar och slutar mjukt; `"jamn": true` håller farten, vilket är bäst när klippet är kort.
 - `folja`: kameran går med figuren.
-- `match.hastighet`: så många gånger fortare än i spelet, som i `bygget`. Sätt då `"ljud": 0`.
+- `granssnitt: "person"` och `klick`: någon klickar på den som motivet är, så många sekunder in, och personens sida kommer fram. `"1.1;3.3"` klickar på en till som syns just då. Det är det enda av gränssnittet som får synas (`game/Scenes/PersonCard.cs`).
+- `ljud`: hur starkt just den tagningens ljud ska vara mot de andras (1 är som i spelet, 0 är tyst).
+- `match.hastighet`: så många gånger fortare än i spelet. Sätt då `"ljud": 0`.
 - `bild` i stället för `match`: kameran åker över en stillbild, antingen en fil i repot eller en sida ur spelet (`{ "berattelse": "gassen", "sida": "tidning" }` är spelets egna argument). Platsen i banan är då hundradelar av bilden från mitten, och vid zoom 1 fyller bilden rutan.
 - Skylten täcker den nedersta fjärdedelen av bilden. Lägg motivet ovanför den: ett större `y` i banan flyttar kameran nedåt och motivet uppåt.
 - `staende`: egen `zoom` eller `kamera` för den stående filmen, när det automatiska (1,5 gånger närmare) inte räcker.
 
 Motivet måste finnas. Annars stannar verktyget och säger vilken tagning det gäller.
 
-## Vad som väntar på vad
+## I spelet
 
-Utkastet är inspelat med spelet som det såg ut den 24 december 2026, efter närstriden (F9), lägrens arméer (F13), bygget, vinden och husens varianter (F14 och F27), ljudet (F11) och kampanjens bilderbok (F18). Efter gränssnittets finish (F25) spelades alla tre filmerna in igen och jämfördes: det enda som skiljer är att tidningens rubriker är lite tunnare, så utkastet ligger kvar. Filmerna är stora; checka in nya först när bilden har ändrats så att det syns. När ett steg till i planen är klart:
+Den korta spelas av sig själv första gången spelet startas, och sedan med knappen Journalfilmen i huvudmenyn. Ett klick eller en tangent går vidare. När det ska hända väljs under Inställningar (Filmen vid start: en gång, varje gång, aldrig). Koden är `game/Ui/JournalFilm.cs`, och `--meny=filmen` visar den direkt.
 
-| Steg | Tagningar | Det som ska göras |
-| --- | --- | --- |
-| **F7a Balansen** | `slaget`, `narstrid`, `rasten`, `vaxer`, `bygget` | Reglerna ändrar vem som vinner och när husen byggs. Spela in om och titta på alla fem. `narstrid` tittar på en fast ruta, så leta upp var det slåss med `--prov narstrid`. Kontrollera att leden i `rasten` fortfarande sätter sig, och att kvarnen hinner bli klar i `bygget` (annars höj `hastighet`) |
-| **F15 Ljuset** | `snaret`, `tvisten`, `rasten`, `slutet` | Lägg `snaret` i gryningen och `slutet` i kvällsljus: välj `spola` efter spelets klocka, eller lås ljuset med `--timme=20.5` och vädret med `--regn=0` (`game/View/Daylight.cs`) |
-| **F16 Kullarna** | `snaret`, `vaxer`, `bygget`, `slaget` | Lägg slaget mot en kulle. Kontrollera att kameran inte skär i sluttningar |
-| **F26 Måltiden** | ny | När det sitter folk vid kafferepet är det värt ett klipp i idyllen, mellan `bararen` och `vaxer` |
-| **F23 Utgåvorna** | slutskylten | Skriv adressen i `adress` i båda filmerna, eller ge den med `--adress` |
+Filen är Ogg Theora, det enda Godot spelar utan tillägg. Den strömmas ur paketet. **Gör om den när den korta görs om:** `kort --spelet` ovan. Den ingår i paketen för Windows, Mac och Linux men inte i plattans (`exclude_filter` i `game/export_presets.cfg`), och `JournalFilmTests` vaktar båda delarna.
 
-## Att göra om i nästa tagning
+## Läget
 
-Från granskningen av utkastet den 24 december 2026. Spelas in först när F15 och F16 är klara.
+Alla tre filmerna togs om den 26 december 2026, tredje gången efter Arons synpunkter. Ingen tagning väntar på något. Ordningen är idyllen, gränsen, den 14 juli, tidningen, omställningen, uppmarschen, slaget, kaffet, slaget igen, det som pågår samtidigt på gården, slutet.
 
-1. **Arméerna på öppen äng** (`rasten`, 60–70 sekunder in, och i mindre grad `slaget`): figurerna är för små och bilden för tom. Gå närmare, eller lägg leden där det finns hus, gärdsgård eller snår i bild. Soldater med en fiende inom sex rutor sätter sig inte, så båda leden ryms inte i en närbild. På höjden löser kameran det genom att åka från det ena ledet till det andra (`staende` i `rasten.json`); prova samma sak på bredden. Platsen står i `Truce` i `game/Scenes/Stridsprov.Film.cs`.
-2. **Slutskylten:** skriv adressen i `adress` i båda filmerna när den är bestämd.
-3. **En ny tagning: någon klickar på en pyssling och får veta vad pysslingen heter** (F25). `--film` döljer gränssnittet, så verktyget behöver först ett sätt att visa bara personens sida. Det är ett undantag från beslutet att inte ha gränssnitt i bild, för här är namnet själva poängen.
+| Det som visas | Tagningarna |
+| --- | --- |
+| Idyllen | `torpet`, `vattnet`, `honshuset`, `bordet`. Alla på samma uppställda torp (`film_torpet`), där inget byggs |
+| Tvisten | `gransen`, `tvisten` (bilden ur kampanjens bilderbok) och `tidningen` |
+| Omställningen | `omstallningen`: samma torp och samma kamera som `torpet`, och hus på taktslagen (`match.slag` är sekunder mellan dem) |
+| Kedjorna, led för led | `skogen`, `sagen`, `snickaren`, `logen` på Torpet. `ullen`, `stickstugan`, `logen_grannen` på Storgården |
+| Upprustningen | `uppbadet_grannen`, `honorna`, `grannen`, `traktorn` |
+| Striden | `uppmarsch`, `uppmarsch_grannen`, `uppstallda`, `storslaget` med en egen kamera för varje klipp, och `honsen` och `piskan` för sig, så nära att man ser vad de är |
+| Det som pågår samtidigt | `mjolkningen`, `veden`, `vinden`, `smedjan_grannen`, `klicket`, `regnet`, `natten` |
 
-Efter varje omtagning: titta igenom filmen en gång på en telefon, med ljud.
+**Det mesta är uppställt.** I idyllen står husen redan där, och i slaget är de över trehundra tillsammans, fler än en vanlig match hinner få ihop. Folket, förbanden och slagen är spelets egna, och simuleringen går som vanligt.
+
+## Nästa gång
+
+1. **Filmen är tittad på i bilder och mätt, men ingen har hört den.** Lyssna på en telefon, helst med hörlurar: hörs yxan, kopparna och räfsorna lagom under musiken? Nivån är `gardsniva` i filmens fil, och `ljud` i en tagning.
+2. **Efter en regeländring:** kör `python tools/trailer.py --utkast --granska` och titta på `storslaget`, `honsen`, `piskan` och `logen`. Det är de fyra som reglerna påverkar mest.
+3. Filmerna är stora, omkring 60 MB tillsammans med spelets. Checka in nya först när bilden har ändrats så att det syns.
