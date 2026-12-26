@@ -83,11 +83,11 @@ TEXTER = [
     ("Handboken", "Krigets regler", "folk:hemgang",
      ["#Ingen skadas", "Man slår med räfsa, och den som blir slagen blir på sämre humör. Den som tappar allt sitt humör ger upp, lägger ifrån sig verktyget och går hem. Efter tre minuters vila arbetar hen igen. "
       "En soldat kommer tillbaka som rekryt, utan sina saker och utan medalj, och får rustas på nytt i logen. Djuren går hem till sitt hus och stannar där."],
-     ["#Humöret", "Varje slag sänker humöret. Den som inte har något humör kvar ger upp och går hem. Efter tre minuters vila är hen tillbaka i arbetet. "
+     ["#Humöret", "Varje slag sänker humöret. Den som inte har något humör kvar ger upp och går hem. Efter tre minuters vila är det åter dags för arbete. "
       "En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Djur som ger upp går hem till sitt hus och kommer inte ut igen."],
      ["#Om humör och hemgång", "Vid slagsmål används räfsa eller annat lämpligt redskap. Varje slag nedsätter humöret. Den som har förlorat sitt humör helt lägger ifrån sig redskapet och går hem, där han vilar i tre minuter "
       "och därefter återgår till sin syssla. Soldat inskrivs på nytt som rekryt. Utrustning och medalj återställs ej. Djur uppsöker sitt hus och stannar där."],
-     ["#Den som har fått nog", "Varje slag med räfsan tar på humöret. Den som har fått nog lägger sina saker i gräset, går hem och drar täcket över huvudet. Efter tre minuter kommer hen ut igen. Bagaren går till sin ugn. "
+     ["#Den som har fått nog", "Varje slag med räfsan tar på humöret. Den som har fått nog lägger sina saker i gräset, går hem och drar täcket över huvudet. Efter tre minuter öppnas dörren igen. Bagaren går till sin ugn. "
       "Soldaten går till logen och ställer sig bland rekryterna, för räfsan och medaljen är borta. Gässen går hem till sitt och stannar där."]),
     ("Sixtens råd", "Kaffet i fält", "djur:sixten_sitter",
      ["#Ta med den som bär kaffet", "En armé utan kaffe är folk som sitter på en äng och är sura."],
@@ -145,6 +145,9 @@ def bild(vad: str) -> str:
         ims = [klipp(namn, "vila" if namn == "sixten_sitter" else "sitta", 0)]
     elif slag == "par":
         ims = [klipp(n, "bjud" if "kaffe" in n else "vila_vapen", 0) for n in namn.split(",")]
+    elif slag == "enhet":
+        from handbok.hafte import _hall
+        ims = [klipp(n, _hall(n), 0) for n in namn.split(",")]
     else:
         from handbok.hafte import ARBETE
         if namn == "hemgang":
@@ -242,13 +245,13 @@ const { chromium } = require('playwright');
 """ % BREDD
 
 
-def main() -> None:
+def tryck(sidor_: list[str], pdf: Path, titel: str) -> None:
+    """Sidorna som en pdf, och med --png mapp också som bilder."""
     typ = "".join(f"@font-face{{font-family:'{n}';font-weight:{v};font-style:{s};src:url(data:font/woff2;base64,{base64.b64encode((ROOT / 'art/handbok/typsnitt' / (f + '.woff2')).read_bytes()).decode()})}}\n" for n, v, s, f in TYPSNITT)
-    sidor = "\n".join(f"<section>{s}</section>" for s in sidorna())
-    pdf = HAR / "stilprov.pdf"
+    sidor = "\n".join(f"<section>{s}</section>" for s in sidor_)
     with tempfile.TemporaryDirectory() as mapp:
         fil, skript = Path(mapp) / "ark.html", Path(mapp) / "tryck.js"
-        fil.write_text(f'<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><title>Stilprov för texterna</title><style>{typ}{STIL}</style></head><body>{sidor}</body></html>', encoding="utf-8")
+        fil.write_text(f'<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><title>{html.escape(titel)}</title><style>{typ}{STIL}</style></head><body>{sidor}</body></html>', encoding="utf-8")
         skript.write_text(TRYCK, encoding="utf-8")
         subprocess.run(["node", str(skript), str(fil), str(pdf)], check=True)
     print(f"{pdf.relative_to(ROOT)}: {pdf.stat().st_size / 1e6:.2f} MB")
@@ -259,4 +262,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    tryck(sidorna(), HAR / "stilprov.pdf", "Stilprov för texterna")

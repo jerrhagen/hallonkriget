@@ -51,7 +51,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Spela tillsammans** över nätet, två till fyra gårdar, var för sig eller i lag. Värden skickar en rad i chatten och de andra klistrar in den. Spelet försöker öppna vägen genom routern själv. Tappar någon kontakten väntar matchen, och den som kommer tillbaka får sin gård åter. Alla ska ha samma version av spelet.
 - **Repriser:** varje match går att titta på efteråt, med vems ögon man vill.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.
-- **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först. Förbanden som båda gårdarna har visas med båda gårdarnas utseende. Det som bara den ena har står för sig, eller är märkt.
+- **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först. Där står rakt ut vad var och en av husen, varorna och förbanden är bra för. Förbanden som båda gårdarna har visas med båda gårdarnas utseende. Det som bara den ena har står för sig, eller är märkt.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.
 - **Snåren och säden viker undan** för den som går där: hallonrevorna böjs åt sidorna och säden läggs i en fåra som sakta reser sig igen. Träden framför en dörr, och framför det hus du har valt, blir bara tusch, så att du ser vad som står där.
 - **Folket har namn.** Klicka på en person för att se namn, syssla och humör, och låt kameran följa med.

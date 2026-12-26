@@ -21,9 +21,9 @@
     "table_seconds": 30,
     "computer": { "first_minute": [16, 10, 7], "every_seconds": [480, 270, 200], "table_one_in": 4 }
   },
-  "_fright": "En pyssling som blir skrämd tappar det hen bär och springer. Sedan är hen inte skraj igen förrän efter calm_seconds. fetch_radius: så långt bort hämtar en ledig bärare, vems som helst, det som ligger på marken.",
+  "_fright": "En pyssling som blir skrämd tappar det som bärs och springer, och blir inte skraj igen förrän efter calm_seconds. fetch_radius: så långt bort hämtar en ledig bärare, vems som helst, det som ligger på marken.",
   "fright": { "run_tiles": 5, "speed_percent": 150, "calm_seconds": 45, "fetch_radius": 14 },
-  "_pipe": "Drängen röker var every_seconds och står då still på stigen i seconds. Han tar room personers plats, och den som kommer bakom väntar i högst wait_seconds innan hen tränger sig förbi. Finns ingen stig att stå i vägen på röker han ändå efter late_seconds.",
+  "_pipe": "Drängen röker var every_seconds och står då still på stigen i seconds. Han tar room personers plats, och den som kommer bakom väntar i högst wait_seconds och tränger sig sedan förbi. Finns ingen stig att stå i vägen på röker han ändå efter late_seconds.",
   "pipe": { "every_seconds": 300, "seconds": 8, "room": 2, "wait_seconds": 5, "late_seconds": 30 },
   "_happy": "Den som bär good går så mycket långsammare och tappar inget humör så länge.",
   "happy": { "good": "pannkakor", "slower_percent": 10 },

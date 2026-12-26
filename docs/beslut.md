@@ -90,7 +90,31 @@ Torpet på Skogstjärnen är tre matcher av 200, och det är inom slumpen.
 
 Aron tyckte att texterna ibland låter som en AI som försöker vara rolig, och att armésidan var konstig: alla unika förband syntes för båda gårdarna, och de gemensamma bara i det egna utseendet. Reglerna är orörda, och regelversionen är fortfarande 30.
 
-**Tonen väljer Aron.** `docs/granskning/texterna/stilprov.pdf` visar samma texter i tre stilar. Ingen text är omskriven i en ny stil förrän han har valt. Det som var fel oavsett stil är rättat, och listan står i `docs/granskning/texterna/rattat.md`.
+**Arons beslut 26 december: stilen följer den som talar.** `docs/granskning/texterna/stilprov.pdf` visade samma texter i tre stilar, och han valde blandningen: *"Håller med om A till boken, var mest den jag tänkte på när jag läste. Men de andra låter bra till det du föreslog."*
+
+| Vem talar | Stil | Var texterna står |
+| --- | --- | --- |
+| Boken: husen, varorna, folket, förbanden och den löpande texten | **A, rak och varm.** Säger vad saken är och vad den gör. Inga skämt | `data/handboken.json`, `line` och `story` i `data/units.json` |
+| Sixten och Major: råden, dagböckerna och raderna om grannens hus | **C, bilderboken.** Korta meningar om det man ser. Det roliga kommer av vad någon gör | `data/radgivare.json`, `data/dagboken.json`, `data/grannens_hus.json`, `rad` i `data/handboken.json` |
+| Berättaren och tidningen | **B, kalendern 1958.** Högtidlig, och menar allvar | `data/berattaren.json`, `data/tidningen.json` |
+
+*Så skrivs A.* Hela meningar, som man förklarar för någon som ska sköta gården i morgon. Först vad saken är, sedan vad den är bra för eller när man behöver en till. "Du" går bra. Värmen ligger i att det är tydligt och hjälper. Texten ska tåla att läsas tjugo gånger.
+
+*Så skrivs C.* Någon gör något, och det står vad. Sixten berättar vad han har sett från taket och tagit från trappan. Major har suttit vid stigen sedan i morse och rapporterar. Rådet, alltså vad spelaren ska göra, sägs rakt ut i samma text. Ingen av dem förklarar varför det är roligt.
+
+*Så skrivs B.* Som journalfilmen och lokaltidningen 1958: "har i dag övergått i våra händer", "ombesörjer", "bortfördes i lördags". Allt berättas som om det vore viktigt, och ingen låtsas om att det är höns.
+
+*Gäller alla tre*, och det är det Aron reagerade på:
+
+- Sluta när saken är sagd. Ingen torr liten mening på slutet, och ingen som blinkar åt läsaren.
+- Förklara inte varför spelet är som det är, eller varför något har ändrats.
+- Lugna inte läsaren med vad som inte händer. Skriv vad som händer.
+- Säg inte samma sak i två fält som visas på samma sida.
+- Tal ur spelet skrivs som vägen till dem.
+- Skriv om *hen* så att ordet inte behövs, och skriv *kart* om det som växer under plommonträden (se nedan).
+- Lanthandeln och Lillstugan är namn och har alltid stor bokstav. Andra hus har det när spelaren ska leta upp dem i byggfliken eller klicka på dem ("Bygg Sågboden nu"), annars inte ("bärs till logen").
+
+Det som var fel oavsett stil rättades först, och listan står i `docs/granskning/texterna/rattat.md`.
 
 **Armésidan delas upp efter gård**, i Gårdsboken och i häftet:
 
