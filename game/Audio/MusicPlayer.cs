@@ -40,6 +40,8 @@ public partial class MusicPlayer : Node
 
     /// <summary>Stridslåten blir inte svagare på natten.</summary>
     private readonly bool[] _calm = { true, true };
+    private readonly MusicAside _aside = new();
+    private float _yield;
     private Random _random = null!;
     private TuneOrder _order = null!;
     private int _deck;
@@ -115,6 +117,9 @@ public partial class MusicPlayer : Node
     /// <summary>Första låten kommer så här snart. Räknas från tystnaden efter Reset.</summary>
     public void StartsIn(double seconds) => _pause = seconds;
 
+    /// <summary>Någon svarar spelaren: musiken ger plats så här många sekunder (MusicAside).</summary>
+    public void StepAside(double seconds) => _aside.Hold(seconds);
+
     private void Start(string name)
     {
         if (!_tracks.TryGetValue(name, out var track)) return;
@@ -133,7 +138,7 @@ public partial class MusicPlayer : Node
         Started?.Invoke(name);
     }
 
-    private float Heard(int deck) => _gain[deck] - (_calm[deck] ? NightHush * Darkness : 0);
+    private float Heard(int deck) => _gain[deck] - _yield - (_calm[deck] ? NightHush * Darkness : 0);
 
     private void Stop(double seconds)
     {
@@ -144,6 +149,7 @@ public partial class MusicPlayer : Node
 
     public override void _Process(double delta)
     {
+        _yield = _aside.Step(delta);
         for (int i = 0; i < 2; i++)
         {
             if (!_decks[i].Playing) continue;

@@ -2,6 +2,18 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## Arons beslut 26 december 2026: fullt ut för platta och telefon (F44, F45)
+
+Aron frågade hur gränssnittet och styrningen är anpassade för Android och fick svaret att plattan är gjord för mus, med det minsta av pekstyrning. Han skrev: "Kan vi försöka göra det fullt ut anpassat till platta och telefon också? Med möjlighet att koppla in mus om man vill? Just nu är jag på resa och har bara telefon och plattorna utan mus, hade varit intressant att testa." Och: "Det är ju förståeligt då att det inte går att spela lika bra med samma snabbhet och kontroll på en mobiltelefon som på dator."
+
+Det gäller:
+
+- **F44, pekstyrning fullt ut på plattan.** Listan i `docs/surfplatta.md` (Vad en riktig pekstyrning skulle kräva) görs: ett finger flyttar kartan, order med ett tryck när en grupp är vald, huset ovanför fingret med bock och kryss, större knappar där man trycker i brådska, förklaringar som inte kräver att man pekar, texter som säger tryck i stället för klicka, och en enklare väg in i en match än att klistra in en inbjudan. Musen fungerar som förut när den kopplas in, och spelet byter sätt efter det man senast använde.
+- **F45, telefonen.** Ett eget, mindre gränssnitt för en liten skärm, byggt på greppen från F44. Det får vara långsammare och ha mindre kontroll än på en dator; det ska gå att spela, inte tävla.
+- **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
+- **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
+- Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
+
 ## 2026-12-26: Rådet om en sågbod till
 
 Det som var kvar efter sjätte speltestet. Bara råd: reglerna är orörda, och `prestanda summor` ger samma summor.
@@ -30,6 +42,22 @@ Aron hade sett och hört filmerna från F38 till F41 och skrev:
 - **Ett nytt steg, F43.** "Något jag funderar på är om en session ska kolla över rörelsemönster och animationer för föremål och folk i hus när arbete utförs, något som ser konstigt eller ologiskt ut? Något som går att förfina?" En session går igenom arbetet vid varje hus: vem som gör vad, var de står, vad de håller i, vart sakerna tar vägen och om ljudet stämmer, och rättar det som ser fel ut. Bara vy.
 
 Frågan om en fast nyckel för plattans apk är inte besvarad och står kvar.
+
+## 2026-12-26: Musiken viker undan medan någon svarar
+
+Aron hade svårt att höra rösterna genom musiken. Mätt i samma klick som i filmen låg svaren i mitten 4,7 dB under musiken, och på det avstånd spelet börjar med (längre bort än i filmen) 7,6 dB under. Bara ljud är ändrat.
+
+- **Musiken går ner 5 dB medan någon svarar på ett klick eller en order,** på en tolftedels sekund, och kommer tillbaka på en hel (`game/Audio/MusicAside.cs`). Bara musiken: fåglarna, regnet och arbetet står kvar. Den som muttrar för sig själv flyttar ingen musik, och inte heller "oj" och hurra.
+- **Svaren är 2 dB starkare.** De ligger fortfarande under yxan och hammaren. Muttrandet för sig själv är lika svagt som förut.
+- **Den som svarar spelaren hörs nästan som mitt i bilden, var hen än står.** Rösterna följde zoomen som allt annat, och en order till en grupp utanför bilden gav ett svar som inte gick att höra.
+
+| Röst mot musik, det mittersta svaret | Före | Efter |
+|---|---|---|
+| Filmens klick, zoom 0,85 | −4,7 dB | +2,2 dB |
+| Det svagaste svaret i dem | −20,9 dB | −1,4 dB |
+| Där spelet börjar, zoom 0,5 | −7,6 dB | −0,2 dB |
+
+Mot resten av gården (arbetet, djuren, bakgrunden) går svaren från 1,9 till 3,9 dB över mitten, och ett hammarslag är fortfarande starkare. Så mäter man om: `--stammar --ljudfro=7` till ett ljudprov sparar musiken, rösterna och resten var för sig, med samma slump varje gång.
 
 ## 2026-12-25: Sjätte speltestet: råd, order och stigar
 
