@@ -145,7 +145,7 @@ public class ShortageTests
     [Fact]
     public void NobodyIsAskedForASecondSawBeforeAnyoneCanBeTaughtToUseIt()
     {
-        // Den låtsade nybörjaren fick rådet i femte minuten på Grannarna, byggde en såg som stod tom hela matchen, och vann 36
+        // Den låtsade nybörjaren fick rådet i femte minuten på Grannarna, byggde en såg som ingen stod i, och vann 36
         // procent i stället för 52.
         var (farm, _, _, _) = Stuck();
         Assert.Empty(Run(farm, new Advisor(Lines(), 0), Advisor.SitePatience + Advisor.Grace + 800, () => Swamp(farm)));
