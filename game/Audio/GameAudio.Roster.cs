@@ -10,8 +10,7 @@ namespace Hallonkriget.Game.Audio;
 /// Voices, och vad de säger i art/ljud/voices.py.
 ///
 /// Det finns bara en mun: medan någon svarar, och en liten stund till, svarar ingen annan. Då hörs i stället träskorna eller
-/// skaften, som när rösterna är avstängda i inställningarna. Och medan någon svarar viker musiken undan (MusicAside), men inte för
-/// den som muttrar för sig själv.
+/// skaften, som när rösterna är avstängda i inställningarna.
 /// </summary>
 public partial class GameAudio
 {
@@ -53,11 +52,7 @@ public partial class GameAudio
         if (Instance is not { } audio || World is not { } world) return;
         var state = world.Match.State;
         string body = BodyOf(state.Data, p);
-        if (Speaks(body, mood) && audio.Say(p, at, audio.MoodOf(p, mood), AnswerFloor))
-        {
-            audio._music.StepAside(audio._mouth.Stream.GetLength() / audio._mouth.PitchScale);
-            return;
-        }
+        if (Speaks(body, mood) && audio.Say(p, at, audio.MoodOf(p, mood), AnswerFloor)) return;
         // En grupp som bara väljs är tyst när rösterna är avstängda.
         if (audio._voicesOn || p.Group < 0 || mood == VoiceMood.Ordered) Hear(body, at, own: true);
     }
