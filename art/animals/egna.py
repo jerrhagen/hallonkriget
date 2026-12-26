@@ -361,33 +361,26 @@ def _folket(rigg, figur: str, namn: str, *rorelser: str) -> None:
             barn["rorelser"] = barn["rorelser"] | {namn: r}
 
 
-def _moln(p: Pose, f: float, takt: float, stor: float = 1.0, bort: float = -1.0) -> None:
-    """Röken ur röret, i små moln som stiger."""
-    q = (f * takt) % 1
-    p.v["rok"] = [0, 6 * q * bort, -8 * q * stor, (0.55 + 0.55 * q) * stor, (0.55 + 0.55 * q) * stor]
-
-
 def _traktorn(rigg) -> None:
     from people.pa_ekipage_egna import N_KNYTER, N_SMALLER, SMALL
 
     def bolmar(p, f):
-        _moln(p, f, 0.3)
+        p.skala("rok", 1, 1)
         p.v["kropp"][2] += 0.7 * math.sin(f * 4)
 
     _langre(rigg, "traktor", "sla_knyter", N_KNYTER, bolmar)
     _folket(rigg, "traktorn", "sla_knyter", "kora_knyter")
 
     def smaller(p, f):
-        """Motorn hostar, är tyst ett ögonblick och baktänder. Molnet blir stort."""
-        ut = nyckla(f, (SMALL, 0.0), (SMALL + 1, 1.0), (SMALL + 6, 1.0), (N_SMALLER - 1, 0.0))
+        """Motorn hostar, är tyst ett ögonblick och baktänder. Molnet blir stort (benet rok säger hur mycket det ryker, som i maskiner.py)."""
         skutt = nyckla(f, (SMALL - 0.5, 0.0), (SMALL + 0.6, 1.0), (SMALL + 2.4, 0.0))
         if f < SMALL - 3:
             bolmar(p, f)
         elif f < SMALL:
-            p.v["rok"][3:] = [0.02, 0.02]
+            p.skala("rok", 0, 0)
         else:
-            v = f - SMALL
-            p.v["rok"] = [6 * v, -2.4 * v, -3.2 * v, max(0.05, (0.9 + 0.17 * v) * min(1, ut * 1.6)), max(0.05, (0.9 + 0.17 * v) * min(1, ut * 1.6))]
+            ut = nyckla(f, (SMALL, 5.0), (SMALL + 3, 5.0), (SMALL + 7, 1.0))
+            p.skala("rok", ut, ut)
         p.v["kropp"][2] -= 5 * skutt
         p.v["kropp"][0] -= 2.5 * skutt
 
@@ -434,10 +427,7 @@ def _angpiskan(rigg) -> None:
 
     def pyser(p, f):
         w = nyckla(f, (7, 0.0), (9, 1.0), (15, 1.0), (20, 0.0))
-        q = ((f - 7) * 0.25) % 1
-        if f >= 7:
-            s = 1 + 1.6 * w
-            p.v["rok"] = [0, -9 * q * w, -12 * q, (0.55 + 0.5 * q) * s, (0.55 + 0.5 * q) * s]
+        p.skala("rok", 1.7 + 2.3 * w, 1.7 + 2.3 * w)
         p.v["kropp"][0] += 1.3 * math.sin(f * 3.1) * w
         p.v["kropp"][2] += 1.2 * math.sin(f * 3.7) * w
 

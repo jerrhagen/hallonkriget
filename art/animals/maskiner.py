@@ -137,15 +137,11 @@ def _traktor(rigg) -> None:
     def sate(c: Duk):
         c.form([(-52, -92), (-46, -95), (-42, -74), (-20, -73), (-18, -68), (-46, -66)], "#5e4634", 1.6)
 
-    def rok(c: Duk):
-        c.form(oval(46, -106, 6, 5), "#d8d2c6", 1.1, skugga=0.12)
-        c.form(oval(40, -116, 8, 6.5), "#e0dace", 1.1, skugga=0.12)
-        c.form(oval(31, -128, 10, 7.5), "#e8e3d8", 1.0, skugga=0.12)
-
+    # rok är avgasrörets mynning. Röken ritar spelet (game/View/Smoke.cs), och benets skala säger hur mycket det ryker: 1 är när den kör.
     piv = {"kropp": (0, -30), "rok": (44, -98), "sits": (-32, -72), "hjul1": (56, -18), "hjul2": (-34, -34), "hjul3": (50, -20), "hjul4": (-28, -37)}
     ben = {k: (None if k in ("kropp", "hjul1", "hjul2", "hjul3", "hjul4") else "kropp", piv[k][0] - (0 if k in ("kropp",) or k.startswith("hjul") else piv["kropp"][0]),
                piv[k][1] - (0 if k in ("kropp",) or k.startswith("hjul") else piv["kropp"][1])) for k in piv}
-    rigg.skelett["traktor"] = Skelett("traktor", {"sida": ben}, {"sida": ["hjul4", "hjul3", "rok", "sate", "barn1", "kropp", "ratt", "skarm", "hjul2", "hjul1"]},
+    rigg.skelett["traktor"] = Skelett("traktor", {"sida": ben}, {"sida": ["hjul4", "hjul3", "sate", "barn1", "kropp", "ratt", "skarm", "hjul2", "hjul1"]},
                                       {"sate": "kropp", "ratt": "kropp", "skarm": "kropp"}, matt=piv)
     r = 34
 
@@ -156,16 +152,10 @@ def _traktor(rigg) -> None:
             p.vrid(k, 60 * t * 4)
         p.vrid("kropp", 0.9 * math.sin(TAU * t * 3))
         p.v["kropp"][2] = 1.1 * math.sin(TAU * t * 6)
-        rok_(p, t)
-
-    def rok_(p, t):
-        q = (t * 3) % 1
-        p.skala("rok", 0.55 + 0.55 * q, 0.55 + 0.55 * q)
-        p.v["rok"][1], p.v["rok"][2] = -6 * q, -7 * q
 
     def vila(p: Pose, t: float):
         p.v["kropp"][2] = 0.8 * math.sin(TAU * t * 8)
-        rok_(p, t)
+        p.skala("rok", 0.6, 0.6)
 
     def ramma(p: Pose, t: float):
         """Stöter emot: nosen hoppar till, och bakhjulen slirar. Satsen tar den genom att backa på riktigt (game/View/Wagon.cs)."""
@@ -173,7 +163,7 @@ def _traktor(rigg) -> None:
         for k in ("hjul2", "hjul4"):
             p.vrid(k, 240 * nyckla(t, (0, 0.0), (0.7, 1.0), (1, 1.0)))
         p.vrid("kropp", -5 * a)
-        rok_(p, t)
+        p.skala("rok", 1.5, 1.5)
 
     rigg.rorelser["traktor"] = {"ga": Rorelse(kor, 12, TAU * r / 3), "vila": Rorelse(vila, 12), "sla": Rorelse(ramma, 10, om=False, slag=1)}
 
@@ -181,7 +171,7 @@ def _traktor(rigg) -> None:
         return (rigg.del_(f"traktor_{namn}", rita, 60), 1, -pv[0], -pv[1])
     k = piv["kropp"]
     stor, liten = rigg.del_("traktor_bakhjul", _hjul(r, False), 60), rigg.del_("traktor_framhjul", _hjul(18, False), 60)
-    delar = {"kropp": d("kaross", kaross, k), "ratt": d("ratt", ratt, k), "skarm": d("skarm", skarm, k), "sate": d("sate", sate, k), "rok": d("rok", rok, piv["rok"]),
+    delar = {"kropp": d("kaross", kaross, k), "ratt": d("ratt", ratt, k), "skarm": d("skarm", skarm, k), "sate": d("sate", sate, k),
              "hjul1": (liten, 1, 0, 0), "hjul3": (liten, 1, 0, 0), "hjul2": (stor, 1, 0, 0), "hjul4": (stor, 1, 0, 0)}
     rigg.figurer["traktorn"] = Figur("traktorn", "traktor", {"sida": delar}, "", "vila", "sla", 175, [
         {"plats": "barn1", "ben": "sits", "figur": "s_forare", "x": 0, "y": 0, "rorelser": {"*": "kora"}}], skugga=170)
