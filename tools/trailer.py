@@ -8,6 +8,7 @@
     python tools/trailer.py --prov slaget --glest    samma ark på en femtedel av tiden, med sex bildrutor i sekunden (för den som ställer in kameran)
     python tools/trailer.py --lista                  tagningarna, och vad var och en väntar på
     python tools/trailer.py --stillbilder            sparar också en bild ur varje klipp som är märkt "stillbild"
+    python tools/trailer.py kort --spelet            den korta som den spelas i spelet, till game/film/journalfilmen.ogv
     python tools/trailer.py --granska                lägger också den färdiga filmen på ark, en bild var halv sekund
 
 $GODOT är Godot 4.4 .NET. Kräver: pip install imageio-ffmpeg numpy scipy resvg-py pillow (och xvfb på en Linux utan skärm).
@@ -36,6 +37,8 @@ import numpy as np
 
 ROT = Path(__file__).resolve().parent.parent
 GAME, FILM, UT = ROT / "game", ROT / "tools" / "film", ROT / "bygge" / "film"
+SPELET = GAME / "film" / "journalfilmen.ogv"
+SPELETS_BILD = 4        # Theoras kvalitet, 0 till 10. Under 4 blir gräset rutigt, och 5 kostar fem MB till
 sys.path.insert(0, str(ROT / "art"))
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
@@ -467,12 +470,15 @@ def gor_film(namn: str, storlek: tuple[int, int], a: argparse.Namespace) -> Path
     film = las(FILM / f"{namn}.json")
     if a.adress:
         film["adress"] = a.adress
+    if a.spelet:
+        # Den som ser filmen i spelet har redan hämtat det.
+        film["adress"] = ""
     tid = Tid(film)
     klipp = klipplista(film, tid)
     print(f"{film['titel']}: {tid.slut:.1f} sekunder, {len(klipp)} klipp", flush=True)
     spela_in_alla(klipp, storlek, a.behall, a.samtidigt)
     skyltar_ = texter(film, klipp, tid, storlek)
-    ut = UT / f"{film['fil']}{'_staende' if storlek[1] > storlek[0] else ''}.mp4"
+    ut = UT / f"{film['fil']}{'_staende' if storlek[1] > storlek[0] else ''}{'_spelet' if a.spelet else ''}.mp4"
     ljud = UT / f"{ut.stem}.wav"
     video = bilden(klipp, skyltar_, tid, storlek, ut, a.hogst)
     ljud = packa_ljudet(ljudet(film, klipp, tid, ljud), ljud)
@@ -489,7 +495,16 @@ def gor_film(namn: str, storlek: tuple[int, int], a: argparse.Namespace) -> Path
                 print(f"  {bild.name}")
     if a.granska:
         granska(ut)
+    if a.spelet:
+        till_spelet(ut)
     return ut
+
+
+def till_spelet(fil: Path) -> None:
+    """Filmen i det enda format Godot spelar utan tillägg. Den strömmas ur paketet, så storleken är det enda den kostar (game/Ui/JournalFilm.cs)."""
+    SPELET.parent.mkdir(exist_ok=True)
+    ffmpeg("-i", fil, "-vf", "scale=1280:-2:flags=lanczos", "-map_metadata", -1, "-c:v", "libtheora", "-q:v", SPELETS_BILD, "-g", 120, "-c:a", "libvorbis", "-q:a", 4, SPELET)
+    print(f"I spelet: {SPELET} ({SPELET.stat().st_size / 1e6:.1f} MB)", flush=True)
 
 
 def granska(fil: Path) -> None:
@@ -536,6 +551,7 @@ def main() -> None:
     p.add_argument("--storlek", help="till exempel 1600x900")
     p.add_argument("--hogst", type=float, help="filens storlek i MB, som mest")
     p.add_argument("--adress", help="var spelet hämtas, på slutskylten (annars det som står i filmens fil)")
+    p.add_argument("--spelet", action="store_true", help="filmen utan adress, och en gång till i spelets format")
     p.add_argument("--behall", action="store_true")
     p.add_argument("--utan-bygge", action="store_true", help="spelet är redan byggt och bilderna importerade")
     p.add_argument("--samtidigt", type=int, default=max(1, (os.cpu_count() or 2) // 2))

@@ -1,0 +1,28 @@
+{
+  "om": "Snåret mitt i gränsen, med Torpet på den ena sidan och Storgården på den andra",
+  "scen": "strid",
+  "match": {
+    "visa": "film_gransen",
+    "timme": 10,
+    "tick": 30,
+    "regn": 0
+  },
+  "motiv": "rutan:47.5,22",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        0.25,
+        0.9,
+        0.56
+      ],
+      [
+        6,
+        0.25,
+        0.6,
+        0.62
+      ]
+    ]
+  }
+}

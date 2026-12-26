@@ -59,6 +59,7 @@ public partial class Stridsprov : Node2D
         // Arméerna behöver mer plats än de små slagen, och ingen gränsmur tvärs igenom.
         if (IsArmyScene(scene)) Middle = new(31, 24);
         if (args.TryGetValue("sekunder", out var playFor)) _playFor = Number(playFor);
+        if (args.TryGetValue("slag", out var beat)) _beat = Number(beat);
         _match = Empty(ShowsPlanned(scene), args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1);
         if (scene.StartsWith("riktningar")) Middle = Flattest();
         if (args.GetValueOrDefault("visa") == "matt") Uppvisning.Fill(_match, "klara");
@@ -412,16 +413,23 @@ public partial class Stridsprov : Node2D
         var b = State.Buildings[^1];
         Call(b, "CompleteAtOnce", (object)Array.Empty<GoodAmount>());
         Call(State, "LevelAtOnce", b);
+        Furnish(b, staffed);
+        return b;
+    }
+
+    /// <summary>Allt huset behöver ligger framme, och någon står redan vid arbetet.</summary>
+    private void Furnish(Building b, bool staffed = true)
+    {
+        var def = b.Def;
         for (int g = 0; g < Data.Goods.Count && !def.IsStorage; g++)
             for (int i = 0; i < Building.StockLimit; i++) b.PutInput(g);
-        if (!staffed || def.Worker is not { } worker) return b;
-        Call(State, "SpawnProfession", owner, Data.Professions[Data.ProfessionIndex(worker)], b.Entrance);
+        if (!staffed || def.Worker is not { } worker) return;
+        Call(State, "SpawnProfession", b.Owner, Data.Professions[Data.ProfessionIndex(worker)], b.Entrance);
         var person = State.People[^1];
         Set(person, nameof(Person.Inside), true);
         Set(person, nameof(Person.Job), PersonJob.AtWork);
         Set(person, nameof(Person.Target), b.Id);
         (b.WorkerId, b.HasWorker) = (person.Id, true);
-        return b;
     }
 
     private static void Set(object target, string property, object value) => target.GetType().GetProperty(property, Any)!.SetValue(target, value);
@@ -455,6 +463,7 @@ public partial class Stridsprov : Node2D
             OrderStorms();
             OrderRounds();
             OrderHome();
+            GrowFarm();
             return;
         }
         _match.Update(delta);

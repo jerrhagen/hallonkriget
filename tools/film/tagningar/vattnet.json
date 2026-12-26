@@ -1,0 +1,29 @@
+{
+  "om": "Bäraren går med vatten från brunnen till stugan",
+  "scen": "strid",
+  "match": {
+    "visa": "film_torpet",
+    "timme": 8,
+    "tick": 100,
+    "regn": 0
+  },
+  "motiv": "bar:vatten",
+  "folja": true,
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        0.3,
+        -0.3,
+        1.8
+      ],
+      [
+        6,
+        0.3,
+        -0.3,
+        2.0
+      ]
+    ]
+  }
+}

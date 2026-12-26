@@ -247,7 +247,12 @@ public partial class SettingsPage : Sheet
             Tablet.IsOn ? MenuParts.Line("Mätare", new Choice<bool>(Settings.Meter, Settings.SetMeter, (true, "På"), (false, "Av"))
                 { TooltipText = "En rad längst ner som säger hur många bilder i sekunden plattan hinner med och hur mycket minne spelet tar." }) :
             MenuParts.Line("Nya versioner", new Choice<bool>(Settings.NewVersions, Settings.SetNewVersions, (true, "Säg till"), (false, "Av"))
-                { TooltipText = "När spelet startar frågar det GitHub vilken version som är den senaste. Inget om dig skickas med." }),
+                { TooltipText = "När spelet startar frågar det GitHub vilken version som är den senaste. Inget om dig skickas med." }));
+        if (JournalFilm.Exists)
+            Rows.With(MenuParts.Line("Filmen vid start", new Choice<FilmAtStart>(Settings.Film, Settings.SetFilm,
+                (FilmAtStart.Once, "En gång"), (FilmAtStart.Always, "Varje gång"), (FilmAtStart.Never, "Aldrig"))
+                { TooltipText = "Journalfilmen spelas av sig själv första gången spelet startas. Sedan finns den i huvudmenyn." }));
+        Rows.With(
             Style.Divider(),
             Tablet.IsOn ? MenuParts.Line("Kartans bilder", new Choice<bool>(Settings.LightPictures, Settings.SetLightPictures, (true, "Lätta"), (false, "Fulla"))
                 { TooltipText = "Lätta bilder tar en fjärdedel av minnet, och det syns bara när man zoomar in nära. Gäller från nästa gång spelet startas." }) :

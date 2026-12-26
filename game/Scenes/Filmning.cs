@@ -19,7 +19,7 @@ namespace Hallonkriget.Game;
 /// tools/trailer.py sätter ihop argumenten ur en liten fil per tagning. Reglerna och matchen är orörda.
 ///
 /// --film filmar gården utan gränssnitt och utan musik, som läggs på i klippningen. --film=allt låter gränssnittet synas, och
-/// --film=person bara personens sida, som ett kort bredvid motivet: --klick=1.3 är sekunden då musen klickar på hen, och 1.1;3.4 klickar på någon mer.
+/// --film=person bara personens sida, som ett kort bredvid motivet: --klick=1.3 är sekunden då musen klickar på personen, och 1.1;3.4 klickar på någon mer.
 /// --motiv=sort:id:antal är det tagningen handlar om. Matchen spolas fram tills det finns, och kamerans väg räknas
 /// från det i stället för från kartans hörn. Då håller tagningen också när reglerna ändras och matchen går annorlunda:
 ///     hus:kvarnen          det färdiga huset (hus::12 är när gården har tolv, och då är stugan motivet)
@@ -59,6 +59,9 @@ public partial class Filmning : Node
     private Vector2? _follow;
     private Camera2D? _still;
     private double _clock;
+
+    /// <summary>Sekunden i tagningen, för den scen som ska hända i takt med musiken (Stridsprov.Film.cs).</summary>
+    public static double Clock { get; private set; }
 
     public Filmning(Dictionary<string, string> args)
     {
@@ -120,6 +123,7 @@ public partial class Filmning : Node
     {
         if (_lead > 0) _lead--;
         else _clock += delta / _tempo;
+        Clock = _clock;
         if (Gard.Open is not { } farm)
         {
             FilmMenu();

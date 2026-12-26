@@ -1,0 +1,48 @@
+{
+  "om": "Ångpiskan kommer in i slaget",
+  "scen": "strid",
+  "match": {
+    "visa": "film_piskan",
+    "timme": 5,
+    "tick": 60,
+    "regn": 0
+  },
+  "motiv": "enhet:angpiskan",
+  "folja": true,
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        0.6,
+        -0.3,
+        1.9
+      ],
+      [
+        8,
+        0.5,
+        -0.2,
+        2.4
+      ]
+    ]
+  },
+  "staende": {
+    "kamera": {
+      "jamn": true,
+      "bana": [
+        [
+          0,
+          0.6,
+          0.2,
+          2.9
+        ],
+        [
+          8,
+          0.5,
+          0.2,
+          3.3
+        ]
+      ]
+    }
+  }
+}

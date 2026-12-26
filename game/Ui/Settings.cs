@@ -5,6 +5,9 @@ using Hallonkriget.Game.View;
 
 namespace Hallonkriget.Game.Ui;
 
+/// <summary>När journalfilmen spelas av sig själv: en enda gång, varje gång spelet startas eller inte alls.</summary>
+public enum FilmAtStart { Once, Always, Never }
+
 /// <summary>
 /// Spelarens inställningar, i user://installningar.cfg. Allt som läser en inställning lyssnar på Changed.
 ///
@@ -28,6 +31,10 @@ public static class Settings
 
     /// <summary>[spel] nya_versioner: fråga GitHub om det finns en nyare version när spelet startar.</summary>
     public static bool NewVersions { get; private set; } = !Tablet.IsOn;
+
+    /// <summary>[spel] filmen och filmen_sedd: journalfilmen när spelet startar (JournalFilm.cs), och om den har visats. Finns inte på en platta.</summary>
+    public static FilmAtStart Film { get; private set; } = FilmAtStart.Once;
+    public static bool FilmSeen { get; private set; }
 
     /// <summary>[karta] fart i procent och rulla: hur fort kartan flyttas, och om musen mot fönstrets kant flyttar den.</summary>
     public static readonly int[] MapSpeeds = { 60, 100, 160 };
@@ -55,6 +62,9 @@ public static class Settings
     public static string PlayerName { get; private set; } = "";
     public static string HostAddress { get; private set; } = "";
 
+    /// <summary>Som de står i filen, i samma ordning som FilmAtStart.</summary>
+    private static readonly string[] FilmNames = { "en_gang", "alltid", "aldrig" };
+
     public static event Action? Changed;
 
     /// <summary>Fönstret inställningarna gäller. Null när spelet tar skärmbilder: då bestämmer kommandoraden storleken.</summary>
@@ -75,6 +85,8 @@ public static class Settings
         {
             Chatter = file.GetValue("spel", "prat", Chatter).AsBool();
             NewVersions = file.GetValue("spel", "nya_versioner", NewVersions).AsBool();
+            Film = Array.IndexOf(FilmNames, file.GetValue("spel", "filmen", "").AsString()) is var film and >= 0 ? (FilmAtStart)film : FilmAtStart.Once;
+            FilmSeen = file.GetValue("spel", "filmen_sedd", FilmSeen).AsBool();
             Fullscreen = file.GetValue("skarm", "helskarm", Fullscreen).AsBool();
             Scale = file.GetValue("skarm", "storlek", Scale).AsInt32();
             if (Array.IndexOf(Scales, Scale) < 0) Scale = Phone.IsOn ? 180 : 100;
@@ -116,6 +128,8 @@ public static class Settings
 
     public static void SetChatter(bool on) => Store(() => Chatter = on);
     public static void SetNewVersions(bool on) => Store(() => NewVersions = on);
+    public static void SetFilm(FilmAtStart when) => Store(() => Film = when);
+    public static void SetFilmSeen() => Store(() => FilmSeen = true);
     public static void SetFullscreen(bool on) => Store(() => Fullscreen = on, window: true);
     public static void SetScale(int percent) => Store(() => Scale = percent, window: true);
     public static void SetLargeText(bool on) => Store(() => LargeText = on);
@@ -139,6 +153,11 @@ public static class Settings
         var file = new ConfigFile();
         file.SetValue("spel", "prat", Chatter);
         file.SetValue("spel", "nya_versioner", NewVersions);
+        if (!Tablet.IsOn)
+        {
+            file.SetValue("spel", "filmen", FilmNames[(int)Film]);
+            file.SetValue("spel", "filmen_sedd", FilmSeen);
+        }
         file.SetValue("skarm", "helskarm", Fullscreen);
         file.SetValue("skarm", "storlek", Scale);
         file.SetValue("skarm", "stor_text", LargeText);

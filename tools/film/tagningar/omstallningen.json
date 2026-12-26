@@ -1,0 +1,45 @@
+{
+  "om": "Samma gård från samma håll, och ett hus till på varje taktslag",
+  "scen": "strid",
+  "match": {
+    "visa": "film_omstallning",
+    "timme": 8,
+    "tick": 200,
+    "regn": 0
+  },
+  "motiv": "rutan:14,26.5",
+  "kamera": {
+    "bana": [
+      [
+        0,
+        0,
+        0,
+        0.92
+      ],
+      [
+        9,
+        2.4,
+        -1.0,
+        0.52
+      ]
+    ]
+  },
+  "staende": {
+    "kamera": {
+      "bana": [
+        [
+          0,
+          -1.6,
+          1.4,
+          1.5
+        ],
+        [
+          4,
+          1.4,
+          0.6,
+          0.92
+        ]
+      ]
+    }
+  }
+}

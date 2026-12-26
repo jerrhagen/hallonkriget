@@ -178,8 +178,9 @@ public partial class GameAudio : Node
 
     private void ApplyVolumes()
     {
-        SetBus(SoundBus, _soundVolume, _soundOn, Boost);
-        SetBus(MusicBus, _musicVolume, _musicOn, MusicBoost);
+        SetBus(SoundBus, _soundVolume, _soundOn && !_filming, Boost);
+        SetBus(MusicBus, _musicVolume, _musicOn && !_filming, MusicBoost);
+        if (_filming) SetBus(FilmBus, FilmVolume, true, FilmCut);
         SetBus(VoiceBus, _voiceVolume, true, VoiceBoost);
     }
 

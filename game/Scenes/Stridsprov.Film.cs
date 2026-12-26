@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
@@ -12,6 +13,10 @@ namespace Hallonkriget.Game;
 /// <summary>
 /// Scenerna till trailern, uppställda med provscenens verktyg på kartan grannarna, med hus, skog och gärdsgård runt om:
 ///
+///     --visa=film_torpet      Torpet före kriget: stugan, brunnen, veden, hönsen, ett potatisland och ett dukat bord
+///     --visa=film_omstallning samma gård på samma plats, och ett hus till på varje taktslag (--slag=0.566 är sekunderna mellan dem)
+///     --visa=film_gransen     snåret mitt i gränsen, med Torpet på den ena sidan och Storgården på den andra
+///     --visa=film_vinden      kvarnen och den mogna säden när det blåser
 ///     --visa=film_uppbad      Algot framför stugan och hela Torpet på planen (film_uppbad_grannen: Holger och Storgården)
 ///     --visa=film_skogen      första ledet i kedjan: skogshuggarna fäller var sin gran
 ///     --visa=film_logen       sista ledet: rekryterna går in i logen och kommer ut som soldater (film_logen_grannen)
@@ -21,6 +26,8 @@ namespace Hallonkriget.Game;
 ///     --visa=film_uppmarsch   Torpets kolonn på vägen genom skogen (film_uppmarsch_grannen: Storgårdens)
 ///     --visa=film_uppstallda  båda uppbåden i täta led, stilla, strax före slaget
 ///     --visa=film_storslaget  slaget om hallonsnåret, med alla slags förband på båda sidor
+///     --visa=film_honsen      hönsen går till anfall på krönet
+///     --visa=film_piskan      Ångpiskan kommer in i slaget
 ///     --visa=film_rasten      två led på var sin sida om snåret när klockan slår för kaffe
 ///     --visa=film_slutet      kvällen efter: Algot och Holger, Sixten och Major, och lamporna i båda husen
 ///
@@ -32,6 +39,12 @@ public partial class Stridsprov
     {
         switch (name)
         {
+            case "film_torpet": Homestead(); return true;
+            case "film_omstallning": Homestead(grows: true); return true;
+            case "film_gransen": Evening(peace: true); return true;
+            case "film_honsen": Charge("honschocktruppen"); return true;
+            case "film_piskan": Charge("angpiskan"); return true;
+            case "film_vinden": Windmill(); return true;
             case "film_monstring": Muster(); return true;
             case "film_uppbad": CallUp(0); return true;
             case "film_uppbad_grannen": CallUp(1); return true;
@@ -101,7 +114,9 @@ public partial class Stridsprov
             for (int s = 0; s <= steps; s++)
             {
                 var p = At(a.X + (b.X - a.X) * s / Math.Max(steps, 1), a.Y + (b.Y - a.Y) * s / Math.Max(steps, 1));
-                if (State.Map.OccupantAt(p) == 0) State.Map.SetPath(p, PathState.Trodden);
+                if (State.Map.OccupantAt(p) != 0) continue;
+                if (State.Map.TerrainAt(p) == Terrain.Forest) State.Map.SetTerrain(p, Terrain.Clearing);
+                State.Map.SetPath(p, PathState.Trodden);
             }
         }
     }
@@ -115,6 +130,97 @@ public partial class Stridsprov
     }
 
     // ---- Scenerna ----
+
+    /// <summary>
+    /// Torpet där det ligger på kartan, med bara det som behövs: stugan, brunnen, veden, hönsen, en äng och ett dukat bord. grows är samma
+    /// gård, samma plats och samma folk, och så reser sig allt det andra, ett hus på varje taktslag (GrowFarm).
+    /// </summary>
+    private void Homestead(bool grows = false)
+    {
+        Middle = new(0, 0);
+        Ground(Terrain.Clearing, 6, 17, 30, 34);
+        for (int x = 5; x <= 31; x++) if (x % 7 != 3) Grove((x, 17), (x, 18), (x, 19 - x % 2));
+        for (int y = 20; y <= 32; y++) if (y % 4 != 1) Grove((5, y), (6 - y % 2, y));
+        Grove((8, 23), (7, 24), (10, 22), (9, 21), (14, 22), (15, 23), (15, 21), (17, 22), (19, 22), (20, 23), (21, 24), (8, 31), (10, 32), (13, 32), (21, 31), (23, 32));
+        Ground(Terrain.Meadow, 18, 23, 20, 25);
+        House(0, "vedboden", At(9, 25), staffed: true);
+        House(0, "brunnen", At(16, 25), staffed: true);
+        var table = House(0, "kafferepet", At(17, 28));
+        // Kaffe och bröd, inte hela skafferiet.
+        for (int g = 0; g < Data.Goods.Count; g++)
+            while (Data.Goods[g].Id is not ("kaffe" or "knackebrod" or "pannkakor") && table.TakeInput(g)) { }
+        Fence(0, "gardsgard", 7, 21, 31, 14, 15);
+        Trail((9, 26), (12, 27), (17, 27), (21, 27));
+        Trail((16, 26), (16, 27));
+        // Tre bärare räcker till gården som den är. De andra kommer när det blir krig.
+        foreach (var p in State.People.Where(p => p.Owner == 0 && !State.Buildings.Any(b => b.WorkerId == p.Id)).OrderBy(p => p.Role != PersonRole.Carrier).Skip(3).ToList()) Call(State, "RemovePerson", p);
+        for (int i = 0; i < 4; i++)
+        {
+            Call(State, "SpawnPerson", (byte)0, PersonRole.Laborer, At(16 + i, 30));
+            Set(State.People[^1], nameof(Person.Mood), 28);
+        }
+        if (!grows) return;
+        (string, int, int)[] order =
+        {
+            ("sagboden", 15, 22), ("snickarboden", 8, 22), ("ladugarden", 18, 23), ("bagarstugan", 20, 28), ("stickstugan", 9, 28), ("smedjan", 18, 20),
+            ("kvarnen", 11, 20), ("logen", 22, 24), ("koket", 23, 28), ("uppfinnarverkstan", 21, 21), ("lillstugan", 8, 30), ("skogshuggarkojan", 15, 19), ("boden", 24, 21), ("farhagen", 25, 27),
+        };
+        foreach (var house in order) _growing.Enqueue(house);
+    }
+
+    // Husen som ska resa sig, och de som gör det nu
+    private readonly Queue<(string Id, int X, int Y)> _growing = new();
+    private readonly List<(Building House, double From)> _rising = new();
+    private float _beat = 0.566f;
+    private int _grown;
+
+    /// <summary>
+    /// Omställningen till krigsekonomi i den fart som musiken har: ett hus börjar på varje taktslag och står färdigt ett och ett halvt senare, med alla
+    /// spelets egna steg i bygget, och med var och ett kommer folk till det.
+    /// </summary>
+    private void GrowFarm()
+    {
+        double now = Filmning.Clock;
+        if (_growing.Count > 0 && now >= _grown * _beat)
+        {
+            var (id, x, y) = _growing.Dequeue();
+            _grown++;
+            var def = Data.Building(id);
+            // Det som växte där är redan fällt: det blev huset.
+            Ground(Terrain.Clearing, x, y, x + def.Width - 1, y + def.Height);
+            Call(State, "AddBuilding", (byte)0, def, At(x, y));
+            var b = State.Buildings[^1];
+            Trail((b.Entrance.X, b.Entrance.Y), (b.Entrance.X, b.Entrance.Y < 27 ? 27 : 30));
+            foreach (var c in b.Def.Cost)
+                for (int i = 0; i < c.Count; i++) b.DeliverMaterial(c.Good);
+            Call(State, "LevelAtOnce", b);
+            _rising.Add((b, now));
+            Call(State, "SpawnPerson", (byte)0, _grown % 3 == 0 ? PersonRole.Laborer : PersonRole.Carrier, At(12, 27));
+            if (_grown == 9) March(Squad(0, "rafsbrigaden", 16, At(29, 27), West, 2), -14, 27);
+        }
+        for (int i = _rising.Count - 1; i >= 0; i--)
+        {
+            var (b, from) = _rising[i];
+            int goal = (int)(b.Def.BuildTicks * Math.Min(1, (now - from) / (1.5 * _beat)));
+            while (b.WorkDone < goal && !b.AddWork()) { }
+            if (b.Stage != BuildingStage.Done) continue;
+            _rising.RemoveAt(i);
+            Furnish(b);
+        }
+    }
+
+    /// <summary>Kvarnen vid en mogen åker, med stigen emellan: där syns det när det blåser.</summary>
+    private void Windmill()
+    {
+        Stage(20, 26, 14, 8);
+        Grove((-9, -5), (-8, -6), (-6, -6), (-1, -6), (0, -5), (2, -6), (4, -5), (5, -6), (7, -5), (9, -6), (10, -5), (-10, 4), (-9, 5));
+        House(0, "kvarnen", At(-5, -3), staffed: true);
+        Ripe(-1, -3, 9, 1);
+        Ground(Terrain.Meadow, -9, 3, 9, 6);
+        Trail((-10, 2), (10, 2));
+        Trail((-4, -1), (-4, 2));
+        for (int i = 0; i < 3; i++) Walk(0, At(-9 + 4 * i, 2), At(12 + 4 * i, 2));
+    }
 
     /// <summary>
     /// Stilla led på gårdsplanen, alldeles framför husen de kom ifrån: krattorna framför logen och hönsen framför hönshuset.
@@ -268,7 +374,7 @@ public partial class Stridsprov
     {
         Middle = new(35, 21);
         Ground(Terrain.Clearing, -15, -9, 10, 9);
-        // Den som ser en fiende (sex rutor bort) går på hen, så de som ska vänta står längre isär.
+        // Den som ser en fiende (sex rutor bort) anfaller, så de som ska vänta står längre isär.
         // Då står grupperna också tätare i sidled, så att leden fyller bilden.
         int front = waits ? 5 : 3;
         int Beside(int x) => waits ? x * 3 / 5 : x;
@@ -307,6 +413,35 @@ public partial class Stridsprov
     }
 
     /// <summary>
+    /// Ett förband för sig, så nära att man ser vad det är: det kommer från vänster över krönet och går rakt på Storgårdens led, medan resten av
+    /// slaget pågår bakom.
+    /// </summary>
+    private void Charge(string unit)
+    {
+        Middle = new(35, 26);
+        Ground(Terrain.Clearing, -15, -9, 12, 9);
+        var pairs = new List<(Group, Group)>();
+        void Meet(string ours, int count, int columns, string theirs, int number, int depth, int row)
+        {
+            var line = Squad(1, theirs, number, At(-1, row), West, depth);
+            pairs.Add((Squad(0, ours, count, At(unit == "angpiskan" ? -6 : -8, row), East, columns), line));
+            // De väntar in dem, så att man ser vad det är som kommer.
+            Set(line, nameof(Group.StillUntil), 60);
+        }
+        if (unit == "honschocktruppen")
+            for (int row = -1; row <= 3; row += 2) Meet(unit, 10, 2, "rafsbrigaden", 8, 2, row);
+        else Meet(unit, 1, 1, "rafsbrigaden", 16, 4, 1);
+        for (int i = 0; i < 3; i++) pairs.Add((Squad(0, "rafsbrigaden", 10, At(6 * i - 6, -6), North, 5), Squad(1, "rafsbrigaden", 10, At(6 * i - 6, -8), South, 5)));
+        foreach (var (ours, theirs) in pairs)
+        {
+            Attack(ours, theirs);
+            Attack(theirs, ours);
+            _storms.Add(ours);
+            _storms.Add(theirs);
+        }
+    }
+
+    /// <summary>
     /// Två led står öga mot öga vid snåret. Så slår klockan, alla sätter sig och kaffet kommer ut. Soldater med en fiende inom synhåll
     /// (sex rutor) sätter sig inte, så det är sju rutor mellan leden, och kameran tar ett i taget.
     /// </summary>
@@ -330,7 +465,7 @@ public partial class Stridsprov
     /// Kvällen efter. Torpet och Storgården har ställts alldeles intill snåret, så att båda får plats i en bild: rök ur skorstenarna,
     /// ljus i fönstren, Algot och Holger på var sin sida. Klockan i matchen är den då Sixten och Major ser på varandra vid snåret.
     /// </summary>
-    private void Evening()
+    private void Evening(bool peace = false)
     {
         Middle = new(47, 22);
         Ground(Terrain.Clearing, -10, 1, 11, 7);
@@ -346,6 +481,7 @@ public partial class Stridsprov
         Fence(1, "gardsgard", 5, 9, 5);
         Trail((-6, 1), (-6, 2), (-2, 2));
         Trail((7, 1), (7, 2), (3, 2));
+        if (peace) return;
         Squad(0, "gubben", 1, At(-4, 2), East, 1);
         Squad(1, "gubben", 1, At(5, 2), West, 1);
         Set(State, nameof(GameState.TickCount), 4000);

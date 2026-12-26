@@ -1,0 +1,28 @@
+{
+  "om": "Pigan mjölkar i ladugården",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "timme": 7,
+    "regn": 0
+  },
+  "motiv": "arbete:ladugarden",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        0,
+        0.4,
+        1.9
+      ],
+      [
+        5,
+        0,
+        0.5,
+        2.2
+      ]
+    ]
+  }
+}
