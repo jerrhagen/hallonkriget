@@ -395,7 +395,7 @@ Det var fem matcher. En låtsad nybörjare som gör som rådgivaren säger har s
 
 ## Är det roligt vid minut 20?
 
-Nästan. **Minut 5 till 12 och minut 19 till 22 väntar man på brädor.** Fem till sju hus är utstakade, förrådet står på noll och det finns ingenting att göra utom att titta. Det är det finaste på hela dagen att titta på (första natten kommer 6:25), men det är inte att spela. Från första räfsan, omkring minut 24, finns det alltid något att göra, och från minut 32 är det spännande på riktigt. Den som själv kommer på att bygga en sågbod till vid minut 17 slipper den andra väntan: det gjorde jag i match 1 och 3, och ingen sade det. Det är en fråga om reglerna eller om ett råd, och jag har inte rört den.
+Nästan. **Minut 5 till 12 och minut 19 till 22 väntar man på brädor.** Fem till sju hus är utstakade, förrådet står på noll och det finns ingenting att göra utom att titta. Det är det finaste på hela dagen att titta på (första natten kommer 6:25), men det är inte att spela. Från första räfsan, omkring minut 24, finns det alltid något att göra, och från minut 32 är det spännande på riktigt. Den som själv kommer på att bygga en sågbod till vid minut 17 slipper den andra väntan: det gjorde jag i match 1 och 3, och ingen sade det. Nu säger rådgivaren det (se Rättat). I match 1 hade rådet kommit 16:19, knappt en minut innan jag kom på det själv. De första sju minuternas väntan är kvar: då finns ingen Lillstuga som kan utbilda en sågare till.
 
 ## Femte omgången, punkt för punkt
 
@@ -408,7 +408,7 @@ Nästan. **Minut 5 till 12 och minut 19 till 22 väntar man på brädor.** Fem t
 | 5. Varningen för ett anfall syns i tre sekunder och räknar fel | **Löst.** "Nitton man och tio höns är på väg hit. De är framme strax." Det var nitton och tio |
 | 6. Lanthandeln köper kaffe tills all ved är slut | **Löst.** "Sparar ved åt de andra" står under namnet |
 | 7. Låset gäller bara husen som redan står | Inte provat av mig den här gången |
-| 8. Brädorna är noll och ingen säger varför | **Till hälften.** Man får veta vilket hus det hänger på, men inte att en sågbod till hjälper |
+| 8. Brädorna är noll och ingen säger varför | **Löst.** Man får veta vilket hus det hänger på, och efter speltestet också att det behövs en sågbod till |
 | 9. Kaffepysslingen hamnar sist i kön | **Löst.** Kom ut före räfsorna varje gång |
 | 10. Bubblan ligger över det den talar om | **Löst** |
 | Kvar: råttfällan ser ut som ett knäckebröd | Kvar |
@@ -465,13 +465,14 @@ Jag ser bilder och läser listan över det som spelades (`--ljudlista`). **Jag h
 | En order under rasten såg ut att inte gå fram | "Rast. Väntar på kaffe. Går sedan." |
 | Skrindan och slangbellan gick ut utan skott, och det stod först när de var i snåret | "Går ut utan ett enda skott. Saknas i logen: kårt", i Logen, innan man beställer |
 | "Vi vann. De gick hem till sitt …" tre strider i rad | Raderna går i tur och ordning |
+| Sågboden gick för fullt med timret på hög, sju byggen väntade på brädor, och ingen sade vad som hjälper | "Bygg en till och utbilda en sågare", när det har varit så i drygt en minut och Lillstugan står |
 | Efter en förlust stod det inte att folket kommer tillbaka | "Den som har sovit ut är rekryt igen och vill ha nya redskap" |
 | "Du har pausat" låg över berättarens rad i en match mot andra | Den ligger under |
 | Det gömda visades i matcher från menyn också med `--utan-gomt` (bara för filmer) | Gäller överallt |
 
 ## Kvar
 
-- **En sågbod till** när sågboden är flaskhalsen: ingen säger det. (Att säga det om Snickarboden provade jag, se `docs/beslut.md`.)
+- **Ett andra hus av samma slag kan stå tomt hela matchen** utan att rådgivaren säger det, när den enda med yrket står i det första. Det syns som ett rött tal under Folk. Jag provade att låta honom säga det, och nybörjaren vann mer sällan (se `docs/beslut.md`).
 - **Lag** finns bara i Flera spelare, och Nytt spel säger inget om det. Den som vill spela två mot två mot datorn hittar det inte.
 - Alla datorer heter **"Datorn"**, också lagkamraten.
 - **Hjulspårens räta vinklar** och **röken på långt håll**, se ovan.
