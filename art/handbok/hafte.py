@@ -28,6 +28,9 @@ SPEL = ART.parent / "game" / "art"
 PAPPER = (0xf2, 0xea, 0xd3)   # en färg som JPEG ger tillbaka exakt, så att ingen ruta syns runt bilderna
 PUNKTER = 300 / 25.4
 
+# Gårdens märke vid det som bara den ena gården har
+MARKE = {"torpet": '<span class="lager">Torpet</span> ', "storgarden": '<span class="lager s">Storgården</span> '}
+
 # Bilden i figurens arbete som visar det bäst
 ARBETE = {"barare": ("ga_bar", 2, "sack"), "hantlangare": ("hamra", 7, None), "skogshuggare": ("hugga", 5, None), "sagare": ("saga", 3, None), "vedhuggare": ("hugga", 5, None),
           "stenrojare": ("hugga", 2, None), "vattenbarare": ("vila_ok", 0, None), "bonde": ("kratta", 4, None), "slatterkarl": ("meja", 8, None), "mjolnare": ("mata", 3, None),
@@ -238,7 +241,7 @@ class Hafte:
 
     def ett_hus(self, h: dict, udda: int) -> str:
         vag = f'buildings.{h["id"]}.'
-        lager = {"torpet": '<span class="lager">Torpet</span> ', "storgarden": '<span class="lager s">Storgården</span> '}.get(h["faction"], "")
+        lager = MARKE.get(h["faction"], "")
         vem = [h["worker"]] if h["worker"] else []
         if h["beds"] > 1:
             vem.append(self.tal(f'sangar.{h["id"]}', h["beds"]) + " sängar")
@@ -325,7 +328,7 @@ class Hafte:
         return huvud + '<div class="kedjor">' + "".join(self.kedja(n) for n in namn) + "</div>"
 
     def varorna(self) -> str:
-        def en(g): return f'<div class="vara">{self.ikon(g["id"])}<div><b>{self.text(g["name"])}</b> {self.text(g["text"])}</div></div>'
+        def en(g): return f'<div class="vara">{self.ikon(g["id"])}<div><b>{self.text(g["name"])}</b> {MARKE.get(g["faction"], "")}{self.text(g["text"])}</div></div>'
         ut = []
         for g in self.d["good_groups"]:
             forst, *rest = [en(self.vara[v]) for v in g["items"]]
@@ -346,7 +349,10 @@ class Hafte:
                     x += i.width + 12
                 return ut
             return self.bild("yrke-" + p["id"], hamta, 13.4, 12.6)
-        def plats(p): return self.hus[p["house"]]["name"] if p["house"] else {"rekryt": "Logen"}.get(p["id"], "Överallt")
+        def plats(p):
+            if not p["house"]: return {"rekryt": "Logen"}.get(p["id"], "Överallt")
+            hus = self.hus[p["house"]]
+            return hus["name"] + (" " + MARKE.get(hus["faction"], "")).rstrip()
         k = self.kap["folket"]
         return (self.kapitel("folket") + f'<div class="spalter" style="font-size:8.8pt;line-height:11pt">{self.stycken(k["lines"])}</div><div class="yrken">' +
                 "".join(f'<div class="yrke">{bild(p)}<div><b lang="sv">{p["name"]}</b><span lang="sv">{plats(p)}</span></div></div>' for p in self.d["folk"]) + "</div>")
@@ -365,7 +371,7 @@ class Hafte:
         for r in h["recipes"]:
             ut = r["out"][0]["good"]
             n = nr[ut] = nr.get(ut, -1) + 1
-            hos = '<span class="lager s">Storgården</span>' if r["side"] == "storgarden" else ""
+            hos = MARKE.get(r["side"], "")
             rader.append(f'<tr><td><div class="med-bild">{self.ikon(ut)}{self.vara[ut]["name"]}</div></td><td><div class="med-bild" style="gap:.6mm">{self.antal(r["in"], f"trade.{ut}.pay.{n}.")}<span style="font-weight:500">{self.vara[r["in"][0]["good"]]["name"].lower()}</span></div></td><td class="tal">{hos}</td></tr>')
         return (self.kapitel("kaffet") + f'<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:7mm"><div>{self.stycken(self.kap["kaffet"]["lines"])}</div><div><table><tr><th>Du får</th><th>Du betalar</th><th></th></tr>{"".join(rader)}</table></div></div>'
                 '<div style="position:absolute;left:12mm;right:12mm;bottom:14mm;display:flex;justify-content:space-between;align-items:flex-end">' +
@@ -384,8 +390,8 @@ class Hafte:
 
     def en_trupp(self, u: dict) -> str:
         v = f'units.{u["id"]}.'
-        marke = {"torpet": '<span class="lager">Torpet</span>', "storgarden": '<span class="lager s">Storgården</span>', "": ""}
-        namn = "".join(f'<span>{self.text(x["name"])}{marke[x["faction"]]}</span>' for x in u["names"])
+        # Det som bara den ena gården har står under en rubrik som säger det.
+        namn = "".join(f'<span>{self.text(x["name"])}{MARKE.get(x["faction"], "").strip() if len(u["names"]) > 1 else ""}</span>' for x in u["names"])
         n = self.d["numbers"]
         def varde(namn, nyckel, om_noll="–"):
             tal = n.get(v + nyckel)
@@ -403,14 +409,23 @@ class Hafte:
         return (f'<div class="trupp">{self.trupp(u["id"], 58, 21)}<h2>{namn}</h2><p>{self.text(u["text"])}</p><dl>{dl}</dl>'
                 f'<p>{self.text(u["strong"])} <i>{self.text(u["weak"])}</i></p>{kostar}</div>')
 
+    def armen(self, gard: str) -> list[dict]:
+        """Enheterna som bara går ut på den gården, eller med "" de som båda har."""
+        return [self.enhet[i] for i in next(g for g in self.d["army"] if g["faction"] == gard)["items"]]
+
+    def ensam(self, gard: str) -> str:
+        """Det bara den ena gården har, under en rubrik."""
+        titel = next(g for g in self.d["army"] if g["faction"] == gard)["title"]
+        return f'<h2 class="ensam {gard[0]}">{titel}</h2><div class="trupper tatt">' + "".join(self.en_trupp(u) for u in self.armen(gard)) + "</div>"
+
     def armen1(self) -> str:
-        return self.kapitel("armen") + f'<div class="spalter" style="font-size:8.7pt;line-height:10.8pt;margin-bottom:3mm">{self.stycken(self.kap["armen"]["lines"])}</div><div class="trupper" style="--h:66mm">' + "".join(self.en_trupp(u) for u in self.d["units"][:4]) + "</div>"
+        return self.kapitel("armen") + f'<div class="spalter" style="font-size:8.7pt;line-height:10.8pt;margin-bottom:3mm">{self.stycken(self.kap["armen"]["lines"])}</div><div class="trupper" style="--h:66mm">' + "".join(self.en_trupp(u) for u in self.armen("")[:4]) + "</div>"
 
     def armen2(self) -> str:
-        return self.fortsatt(self.kap["armen"]["title"]) + '<div class="trupper tatt">' + "".join(self.en_trupp(u) for u in self.d["units"][4:10]) + "</div>"
+        return self.fortsatt(self.kap["armen"]["title"]) + '<div class="trupper tatt">' + "".join(self.en_trupp(u) for u in self.armen("")[4:]) + "</div>" + self.ensam("torpet")
 
     def armen3(self) -> str:
-        """Det som bara den ena gården har kom sist, och under det Sixten och Major."""
+        """Storgårdens egna, och under dem Sixten och Major."""
         delar, nu = {"": []}, ""
         for r in self.kap["spejarna"]["lines"]:
             if r.startswith("# "):
@@ -423,7 +438,7 @@ class Hafte:
         def spejare(namn): return f'<div><h2>{namn}</h2>{self.stycken(delar.pop(namn))}</div>'
         forst, tva = self.stycken(delar.pop("")), spejare("Sixten") + spejare("Major")
         rest = "".join(self.stycken(v) for v in delar.values())
-        return (self.fortsatt(self.kap["armen"]["title"]) + '<div class="trupper tatt lagre">' + "".join(self.en_trupp(u) for u in self.d["units"][10:14]) + "</div>"
+        return (self.fortsatt(self.kap["armen"]["title"]) + self.ensam("storgarden").replace("tatt", "tatt lagre") +
                 f'<div class="sist">{sixten}{major}{self.kapitel("spejarna")}{forst}<div class="spejare">{tva}</div>{rest}</div>')
 
     def slagen(self) -> str:

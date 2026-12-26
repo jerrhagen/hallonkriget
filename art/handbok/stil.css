@@ -128,7 +128,7 @@ figcaption { font: 400 7.2pt/9pt "Courier Prime", monospace; color: var(--gra); 
 .yrke { border-top: .25mm solid var(--linje); padding-top: .8mm; display: grid; grid-template-columns: 13.4mm 1fr; column-gap: .8mm; align-items: end; height: 13.8mm; }
 .yrke .bild { width: 13.4mm; height: 12.6mm; background-position: left bottom; }
 .yrke b { font: 700 7.25pt/7.4pt "Alegreya Sans", sans-serif; display: block; hyphens: auto; }
-.yrke span { font: 500 6.5pt/7pt "Alegreya Sans", sans-serif; color: var(--gra); display: block; hyphens: auto; }
+.yrke div > span { font: 500 6.5pt/7pt "Alegreya Sans", sans-serif; color: var(--gra); display: block; hyphens: auto; }
 
 /* Tabeller */
 table { border-collapse: collapse; width: 100%; font: 500 8.8pt/11pt "Alegreya Sans", sans-serif; }
@@ -147,7 +147,9 @@ td .bild { width: 7mm; height: 7mm; }
 .tatt .trupp p { line-height: 9.2pt; }
 .trupp > .bild { width: 58mm; height: 21mm; background-position: center bottom; }
 .tatt .trupp > .bild { height: 18.4mm; }
-.tatt.lagre .trupp > .bild { height: 16mm; }
+.tatt.lagre .trupp > .bild { height: 14.6mm; }
+.ensam { font-size: 13.2pt; line-height: 14pt; margin: 1mm 0 .6mm; color: var(--rott); }
+.ensam.s { color: var(--blck); margin-top: 0; }
 .trupp h2 { margin: .8mm 0 .3mm; font-size: 12.1pt; line-height: 12.6pt; display: flex; justify-content: space-between; }
 .trupp h2 .lager { margin-left: 1.2mm; }
 .trupp h2 span:not(:only-child):not(.lager) { font-size: 11pt; line-height: 11.6pt; }

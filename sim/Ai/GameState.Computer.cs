@@ -165,7 +165,7 @@ public sealed partial class GameState
     /// </summary>
     internal TilePoint? FindSpot(byte player, BuildingDef def, Building home, int recipe = -1)
     {
-        // Bärplockarstugan har olika terräng för hallon och kårt: receptet avgör.
+        // Bärplockarstugan har olika terräng för hallon och kart: receptet avgör.
         var gather = (recipe >= 0 ? def.Recipes[recipe].Gather : null) ?? def.Gather;
         var center = home.Entrance;
         var prefer = center;
