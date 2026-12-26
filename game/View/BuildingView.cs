@@ -54,7 +54,6 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     private Vanes? _vanes;
     private Klippdocka? _worker;
     private Workman? _man;
-    private Rect2[]? _clear;
     private int _manId = -1, _manSeen = -1;
     private int _busyUntil = -1;
 
@@ -756,7 +755,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         foreach (var figure in _wanted)
         {
-            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13, _animals, _clear ??= WorkPlaces.Clear(Building.Def.Id)) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
+            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13, _animals, Paddock()) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
             _animals.Add(animal);
             AddChild(animal);
             Lay.Follow(animal, Position);
@@ -852,6 +851,10 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         "gas" => "gas_parad",
         _ => figure,
     };
+
+    private Yard? _paddock;
+
+    private Yard? Paddock() => _paddock ??= _art is null ? null : new Yard(_art.Look, AnimalArea(), Building.Def.Width * T, WorkPlaces.Clear(Building.Def.Id));
 
     /// <summary>I hagen när huset har en, annars på gårdsplanen framför.</summary>
     private Rect2 AnimalArea()

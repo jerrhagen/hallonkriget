@@ -65,6 +65,9 @@ public sealed record Bench(string Motion, int Way, float Ground)
     /// <summary>Så många pixlar längre bort än vanligt står hen, för en människa. En pyssling lite mindre.</summary>
     public float Away { get; init; }
 
+    /// <summary>Degen hämtas där och brödet läggs där: pallen vid ugnen. Se Workman.Baking.cs.</summary>
+    public (Vector2 Dough, Vector2 Bread)? Bakes { get; init; }
+
     /// <summary>Lådan att stå på får inte plats här.</summary>
     public bool NoCrate { get; init; }
 }
@@ -89,7 +92,7 @@ public static class WorkPlaces
             new Bench("hyvla", 1, 56) { OnHouse = true, Part = "hyvel", Shaft = (P(134, 94), P(140, 93)), BothHands = true, Tool = "" },
             new Bench("saga", -1, 20) { Part = "fogsvans", Shaft = (P(238, 52), P(241, 54)), Tool = "" },
         },
-        ["bagarstugan"] = new[] { new Bench("gradda", -1, 57) { OnHouse = true, Hit = P(50, 92), Head = 22 } },
+        ["bagarstugan"] = new[] { new Bench("gradda", -1, 42) { OnHouse = true, Hit = P(49, 84), Head = 16, Tool = "grissla_0", Bakes = (P(50, 56), P(63, 58)) } },
         ["koket"] = new[] { new Bench("rora", -1, 32) { Part = "slev", Shaft = (P(70, 57), P(80, 69)), Tool = "" } },
         ["bryggstugan"] = new[] { new Bench("rora_tungt", -1, 30) { Part = "paddel", Shaft = (P(113, 59), P(126, 82)), BothHands = true, Tool = "" } },
         ["garveriet"] = new[]
@@ -111,8 +114,8 @@ public static class WorkPlaces
         ["rosteriet"] = new[] { new Bench("veva_rost", -1, 22) { Part = "vev", Shaft = (P(60, 30), P(60, 30)), Round = true, Tool = "" } },
         ["ladugarden"] = new[] { new Bench("mjolka", -1, 28) { X = 214, Tool = "", Thing = "mjolkhink", ThingAt = P(196, 27), Animal = (P(182, 36), -1), NoCrate = true } },
         ["grisstian"] = new[] { new Bench("mata", -1, 57) { X = 138 } },
-        ["gashagen"] = new[] { new Bench("sa", -1, 62) { X = 177, Tool = "", Other = "skoppa" } },
-        ["farhagen"] = new[] { new Bench("klippa", 1, 30) { X = 140, Tool = "farsax", Animal = (P(172, 36), 1), NoCrate = true } },
+        ["gashagen"] = new[] { new Bench("sa", -1, 62) { X = 182, Tool = "", Other = "skoppa" } },
+        ["farhagen"] = new[] { new Bench("klippa", -1, 77) { X = 182, Tool = "farsax", Animal = (P(150, 78), -1), NoCrate = true } },
         ["honshuset"] = new[] { new Bench("sa", -1, 16) { X = 182, Tool = "", Other = "skoppa" } },
         ["uppfinnarverkstan"] = new[]
         {

@@ -718,6 +718,25 @@ def grissla(p: Pen, h=70, lean=8, bread=True):
     p.fill([(x - 9, y + 16), (x - 9.5, y - 3), (x - 4, y - 8), (x + 5, y - 8), (x + 9.5, y - 3), (x + 8, y + 16), (x + 2, y + 21), (x - 5, y + 21)], "#d2a56a", width=1.1)
 
 
+@prop
+def bakpall(p: Pen, w=25, h=9):
+    """Pallen vid ugnen: ett tråg med degen till vänster och en korg med det som är gräddat till höger."""
+    a = w / 2
+    p.shadow(a + 3, 2.6)
+    for u in (-a + 2.5, a - 2.5):
+        p.stick((u, 0.5), (u, -h + 1), 2.2, "#a57c48")
+    p.fill([(-a - 1, -h + 1.6), (-a + 1, -h - 2.2), (a + 2, -h - 2.2), (a + 0.5, -h + 1.6)], "#dcb67a", width=0.9)
+    # Tråget
+    for u, v in ((-9.2, -13.6), (-5.4, -14.0)):
+        p.ell(u, v, 2.6, 2.0, "#f0e3c4", width=0.7, n=10)
+    p.fill([(-a - 0.6, -h - 4), (-1.4, -h - 4), (-2.8, -h + 0.4), (-a + 1, -h + 0.4)], "#c08d4c", width=0.9)
+    # Korgen
+    for u, v in ((4.2, -14.4), (8.8, -14.0), (6.6, -16.2)):
+        p.ell(u, v, 3.0, 2.2, "#b9793c", width=0.7, n=10)
+    p.fill([(1.2, -h - 4), (a + 0.4, -h - 4), (a - 1, -h + 0.4), (2.4, -h + 0.4)], "#cfa463", width=0.9)
+    p.ink([(1.8, -h - 1.8), (a - 0.4, -h - 1.8)], width=0.6, opacity=0.6)
+
+
 # ---------------------------------------------------------------------------
 # Bär och fisk
 

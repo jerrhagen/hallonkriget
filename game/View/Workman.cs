@@ -182,6 +182,7 @@ public partial class Workman : Node2D
         if (_post.Bench?.Part is { } part) _life?.Hold(part, null, 0);
         if (_things.TryGetValue(_post, out var thing)) thing.Visible = false;
         if (_halves is not null) _halves.Visible = false;
+        if (_loaf is not null) _loaf.Visible = false;
         _grip = 0;
         Doll.Hold(null, null, 0);
     }
@@ -234,6 +235,7 @@ public partial class Workman : Node2D
         Doll.Play(bench.Motion);
         if (bench.Tool is null && bench.Other is null) Doll.TakeOwnTool();
         else Doll.TakeUp(bench.Tool is null ? Doll.OwnTool : bench.Tool == "" ? null : DollLibrary.Part(bench.Tool) ?? LifeArt.Held(bench.Tool), bench.Other is null ? null : DollLibrary.Part(bench.Other));
+        if (bench.Bakes is not null) Bake(bench);
         _grip = Mathf.MoveToward(_grip, 1, seconds * 3.5f);
         if (bench.Feeds > 0)
         {
@@ -248,6 +250,7 @@ public partial class Workman : Node2D
 
     private void Rest()
     {
+        if (_loaf is not null) _loaf.Visible = false;
         if (_post.Bench?.Part is { } part) _life?.Hold(part, null, 0);
         _grip = 0;
         Doll.Hold(null, null, 0);
@@ -302,6 +305,7 @@ public partial class Workman : Node2D
                 }
                 Put(stack);
             }
+            if (post.Bench?.Bakes is not null) Put(_loaf = Loaf(Sorted(post.Bench, post.At) + new Vector2(0, 0.2f)));
             if (post.Bench?.Thing is not { } name) continue;
             var thing = new Node2D { Position = post.Bench.ThingAt, Visible = false };
             var sprite = LifeArt.Node(LifeArt.Get(name == "klabb" ? "klabb_0" : name));
@@ -357,7 +361,7 @@ public partial class Workman : Node2D
         set
         {
             Doll.Visible = value;
-            foreach (var p in _props) p.Visible = value && !_things.ContainsValue(p) && p != _halves;
+            foreach (var p in _props) p.Visible = value && !_things.ContainsValue(p) && p != _halves && p != _loaf;
             if (!value) Leave();
         }
     }

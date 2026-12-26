@@ -335,6 +335,36 @@ def eldraka(c: Duk):
     c.strek([(0, -30), (0.6, -34), (4.6, -35)], 2.4, "#3f4345")
 
 
+def _limpa(c: Duk, x: float, y: float, r: float, graddad: bool, ut=(0.0, -1.0)):
+    """Ett bröd som ligger på något: platt undertill. ut är vad som är uppåt."""
+    ux, uy = ut
+    at = lambda a, b: (x + a * -uy + b * ux, y + a * ux + b * uy)  # noqa: E731
+    if graddad:
+        c.form([at(-r, 0), at(-r * 1.02, r * 0.45), at(-r * 0.6, r * 0.92), at(0, r * 1.05), at(r * 0.6, r * 0.92), at(r * 1.02, r * 0.45), at(r, 0)], "#b9793c", 0.9 * r / 6, skugga=0.12)
+        for a in (-0.45, 0, 0.45):
+            c.strek([at(r * (a - 0.1), r * 0.55), at(r * (a + 0.12), r * 0.9)], 0.75 * r / 6, "#7a4a22")
+    else:
+        c.form([at(-r * 0.95, 0), at(-r * 0.98, r * 0.4), at(-r * 0.5, r * 0.74), at(0, r * 0.8), at(r * 0.5, r * 0.74), at(r * 0.98, r * 0.4), at(r * 0.95, 0)], "#f0e3c4", 0.9 * r / 6, skugga=0.1)
+
+
+@bild("grissla", antal=3)
+def grissla(c: Duk, i: int):
+    """
+    Bagarens spade från sidan, i dockans mått: greppet i origo, bladet uppåt och brödet på bladets vänstra sida, som är ovansidan när
+    hen skjuter in den i ugnen. Tom, med deg och med ett gräddat bröd.
+    """
+    c.band([(0, 36), (0, -34)], 3.0, "#c79c66", 1.0)
+    if i:
+        _limpa(c, -1.8, -51, 11.5, i == 2, ut=(-1.0, 0.0))
+    c.form([(1.8, -30), (2.6, -37), (2.6, -64), (0.4, -67), (-2.2, -64), (-2.2, -37), (-1.8, -30)], "#dcb67a", 1.1, skugga=0.1)
+
+
+@bild("limpa", antal=2)
+def limpa(c: Duk, i: int):
+    """Degen på väg till spaden och brödet på väg till korgen. Origo är mitt under."""
+    _limpa(c, 0, 0, 4.8, i == 1)
+
+
 @bild("ulltuss", antal=2)
 def ulltuss(c: Duk, i: int):
     """En tuss ull som har ramlat i gräset."""

@@ -114,7 +114,7 @@ def gradda(p: Pose, t: float):
     sta(p, 16, 4 + 7 * a)
     p.vrid("huvud", 5 - 5 * a)
     na_rel(p, "F", 0.26 + 0.5 * a, 0.42)
-    rikta(p, 88 - 4 * a)
+    rikta(p, 85 - 7 * a)      # lite uppåt: ugnen är längre bort än hen
     na_rel(p, "B", 0.70 + 0.25 * a, 0.42)
 
 

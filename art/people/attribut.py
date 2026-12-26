@@ -104,10 +104,10 @@ def bagsag(c: Duk):
 
 def brodspade(c: Duk):
     c.skaft((0, 36), (0, -34), 3.2)
+    """Tom. När hen gräddar har hen en som är ritad från sidan, med brödet liggande på bladet (grissla i art/liv/bilder.py)."""
     c.form([(-4, -32), (-12, -40), (-12, -58), (0, -64), (12, -58), (12, -40), (4, -32)], "#d3ab73", 1.5)
-    c.form(oval(0, -49, 10.5, 9), "#b9793c", 1.4)
-    for x in (-5, 0, 5):
-        c.strek([(x - 1.5, -53), (x + 1.5, -46)], 1.1, "#7a4a22")
+    c.strek([(-4, -56), (-4.6, -42)], 1.0, opacity=0.4)
+    c.strek([(4.4, -54), (4, -44)], 1.0, opacity=0.4)
 
 
 def slev(c: Duk):
