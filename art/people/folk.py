@@ -304,7 +304,7 @@ YRKEN: dict[str, Yrke] = {
                     Sida(Drakt("#c4b493", byxor="#5b4a3a", byxliv=True, bar_arm=True, forklade="#5e4230", forkladebrost=True, sko="#3a302a"), "kalott", LANG), "skinn", "hand", "rora"),
     "handlare": Yrke(Sida(_t("#f3ecda", randigt("#c9b48a", 6, 1.2), byxor="#5a5650", vast="#7a3b34", knappar="#e0b84a", snore=False, rand=None), "tradrulle", P_RUND),
                      Sida(_vastkarl("#f3ecda", "#3f5a7a", byxor="#5a5650", knappar="#e0b84a", ficka="klocka", krage="#fbf7ec"), "battethatt", RUND), "vag", "hand", "bjud"),
-    "uppfinnare": Yrke(Sida(_t("#cdbf9e", rutigt("#a5936a", 7, 1.6), byxor="#6b5a44", knappar="#8a3326", lapp="#5f7c96", scarf="#6c7d3a", snore=False), "uppfinnare", PYSSLING), None, "skiftnyckel", "hand", "rora"),
+    "uppfinnare": Yrke(Sida(_t("#cdbf9e", rutigt("#a5936a", 7, 1.6), byxor="#6b5a44", knappar="#8a3326", lapp="#5f7c96", scarf="#6c7d3a", snore=False), "uppfinnare", PYSSLING), None, "skiftnyckel", "hang", "rora"),
     "maskinist": Yrke(None, Sida(_k(STALLDRAKT, farg="#5b7da6", monster=None, krage=None, bar_arm=False, flott=True, flottfarg="#2f3a48"), "keps_maskin", MANNISKA), "oljekanna", "hang", "rora"),
     "rostare": Yrke(Sida(_t("#a87b52", byxor="#4f4238", forklade="#e6d7b5", scarf="#4a3a30"), "kaffematt", PYSSLING), None, "rostpanna", "axel", "saga"),
     "vedkastare": Yrke(Sida(_t("#8c7a5c", RUTIG_ROD, byxor="#5b5146", scarf="#d8ab4e", bar_arm=True), "vedskiva", P_RUND),

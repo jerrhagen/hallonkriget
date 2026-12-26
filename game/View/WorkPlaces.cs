@@ -65,8 +65,11 @@ public sealed record Bench(string Motion, int Way, float Ground)
     /// <summary>Så många pixlar längre bort än vanligt står hen, för en människa. En pyssling lite mindre.</summary>
     public float Away { get; init; }
 
-    /// <summary>Så mycket närmare oss står en människa: hennes händer är högre upp, så det hon klipper ska vara längre bort.</summary>
+    /// <summary>Så mycket närmare oss än den angivna marken står hen, så att händerna och saxen är framför djuret.</summary>
     public float Nearer { get; init; }
+
+    /// <summary>Så mycket närmare i sidled står en pyssling, som har kortare armar.</summary>
+    public float Shorter { get; init; }
 
     /// <summary>Så mycket närmare det hen vevar på står en människa, för att nå runt hela varvet.</summary>
     public float Closer { get; init; }
@@ -97,7 +100,7 @@ public static class WorkPlaces
             new Bench("pumpa", 1, 56) { OnHouse = true, Part = "balg", Shaft = (P(118, 93), P(128, 91)), BothHands = true, Tool = "" },
             new Bench("veva_rost", -1, 16) { Over = 12, Part = "slipsten", Shaft = (P(226, 33.2f), P(226, 33.2f)), Round = true, Tool = "", Higher = 6, Closer = 7, Steady = P(233, 52.5f), Thing = "slipyxa", ThingAt = P(219.5f, 12.5f), ThingUp = 35 },
         },
-        ["sagboden"] = new[] { new Bench("skjuta", 1, 60) { OnHouse = true, Part = "stock", Shaft = (P(8, 98), P(8, 108)), BothHands = true, Tool = "", Feeds = 84, NoCrate = true } },
+        ["sagboden"] = new[] { new Bench("skjuta", 1, 60) { OnHouse = true, Part = "stock", Shaft = (P(8, 98), P(12, 100)), BothHands = true, Tool = "", Feeds = 84, NoCrate = true } },
         ["vedboden"] = new[] { new Bench("klyva", -1, 14) { Hit = P(42, 30), Thing = "klabb", ThingAt = P(42, 9), ThingUp = 18, Spray = "flis" } },
         ["snickarboden"] = new[]
         {
@@ -109,7 +112,7 @@ public static class WorkPlaces
         ["bryggstugan"] = new[] { new Bench("rora_tungt", -1, 30) { Part = "paddel", Shaft = (P(112.4f, 57.5f), P(117.8f, 67.5f)), BothHands = true, Higher = 8, Tool = "" } },
         ["garveriet"] = new[]
         {
-            new Bench("rora_tungt", 1, 46) { Part = "paddel", Shaft = (P(218, 72), P(212, 90)), BothHands = true, Tool = "" },
+            new Bench("rora_tungt", 1, 46) { Part = "paddel", Shaft = (P(218, 72), P(212, 90)), BothHands = true, Higher = 16, Tool = "" },
             new Bench("skaka", -1, 28) { X = 148 },
         },
         ["slakteriet"] = new[]
@@ -120,14 +123,14 @@ public static class WorkPlaces
         ["kvarnen"] = new[]
         {
             new Bench("mata", -1, 54) { OnHouse = true, X = 207, Tool = "sadhink", Thing = "sadkar", ThingAt = P(186, 50) },
-            new Bench("pumpa", 1, 48) { OnHouse = true, X = 206, Tool = "" },
+            new Bench("knyta", 1, 44) { X = 206, Shorter = 5, Tool = "" },
         },
         ["brunnen"] = new[] { new Bench("hissa", -1, 66) { OnHouse = true, Part = "hink", Shaft = (P(82, 165), P(78, 104)), BothHands = true, Tool = "", Behind = true, Away = 4 } },
         ["rosteriet"] = new[] { new Bench("veva_rost", -1, 22) { Part = "vev", Shaft = (P(54.7f, 34.7f), P(54.7f, 34.7f)), Round = true, Tool = "", Away = -1 } },
         ["ladugarden"] = new[] { new Bench("mjolka", -1, 28) { X = 214, Tool = "", Thing = "mjolkhink", ThingAt = P(196, 27), Animal = (P(182, 36), -1), NoCrate = true } },
         ["grisstian"] = new[] { new Bench("mata", -1, 57) { X = 138 } },
         ["gashagen"] = new[] { new Bench("sa", -1, 62) { X = 182, Tool = "", Other = "skoppa" } },
-        ["farhagen"] = new[] { new Bench("klippa", -1, 77) { X = 182, Nearer = 9, Tool = "farsax", Animal = (P(150, 78), -1), NoCrate = true } },
+        ["farhagen"] = new[] { new Bench("klippa", -1, 77) { X = 182, Nearer = 9, Shorter = 11, Tool = "farsax", Animal = (P(150, 78), -1), NoCrate = true } },
         ["honshuset"] = new[] { new Bench("sa", -1, 16) { X = 174, Tool = "", Other = "skoppa" } },
         ["uppfinnarverkstan"] = new[]
         {

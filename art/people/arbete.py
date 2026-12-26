@@ -27,7 +27,8 @@ VEM = {
     "mjolka": ("pyssling", "stadig"),
     "klippa": ("p_lang", "lang"),
     "skjuta": ("p_lang", "manniska"),
-    "pumpa": ("p_rund", "bred", "rund"),
+    "pumpa": ("p_rund", "bred"),
+    "knyta": ("p_rund", "rund"),
     "trampa": ("pyssling",),
     "skruva": ("pyssling", "manniska"),
     "skaka": ("p_lang", "lang"),
@@ -173,6 +174,23 @@ def pumpa(p: Pose, t: float):
     na_rel(p, "B", 0.80, 0.24 + 0.28 * a)
 
 
+def knyta(p: Pose, t: float):
+    """Knyter till mjölsäcken som står på marken: virar snöret om halsen två varv och drar åt."""
+    from people.rorelser import m_liten, na, nyckla, sta
+    vira = nyckla(t, (0, 0.0), (0.08, 1.0), (0.52, 1.0), (0.60, 0.0), (1.0, 0.0))
+    drag = nyckla(t, (0, 0.0), (0.60, 0.0), (0.70, 1.0), (0.80, 0.55), (0.88, 1.0), (1.0, 0.0))
+    a = TAU * t * 4
+    liten = m_liten(p)
+    p.vrid("kropp", (9 if liten else 38) - (4 if liten else 6) * drag)
+    sta(p, 15, 8 if liten else 20)
+    p.vrid("huvud", (6 if liten else -12) + 4 * drag)
+    # Halsen på säcken, i figurens mått från där hen står (WorkPlaces: X och Shorter)
+    x, y = (31, -47) if liten else (43, -47)
+    ut = 4.5 if liten else 8
+    na(p, "F", x - 3 + 3.5 * vira * math.cos(a) - ut * drag, y + 2.5 * vira * math.sin(a) + drag)
+    na(p, "B", x + 4 - 3.5 * vira * math.cos(a) + 0.7 * ut * drag, y - 2.5 * vira * math.sin(a) - 1)
+
+
 SADEL = 95           # sadelns höjd över marken, i figurens mått
 
 
@@ -243,6 +261,7 @@ def rorelser(m) -> dict[str, Rorelse]:
         "klippa": Rorelse(klippa, 40, slag=32, vyer=SIDA),
         "skjuta": Rorelse(skjuta, 26, vyer=SIDA),
         "pumpa": Rorelse(pumpa, 24, vyer=SIDA),
+        "knyta": Rorelse(knyta, 44, vyer=SIDA),
         "trampa": Rorelse(trampa, 15, vyer=SIDA),
         "skruva": Rorelse(skruva, 22, vyer=SIDA),
         "skaka": Rorelse(skaka, 34, vyer=SIDA),

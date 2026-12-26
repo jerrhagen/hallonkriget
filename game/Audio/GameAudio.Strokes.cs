@@ -40,10 +40,10 @@ public partial class GameAudio
         ["trampa"] = new("trampa", 0, 3, 5, 2, 5), ["elda"] = new("eldraka", 7, 1, 2, 3, 6),
     };
 
-    /// <summary>Samma rörelse låter olika vid olika hus: smedens hammare är på städet, och mjölnaren trycker ihop en säck.</summary>
+    /// <summary>Samma rörelse låter olika vid olika hus: smedens hammare är på städet, och rosteriet låter av sig självt.</summary>
     private static readonly Dictionary<(string House, string Motion), string?> ByHouse = new()
     {
-        [("smedjan", "hamra")] = "stad", [("kvarnen", "pumpa")] = null, [("rosteriet", "veva_rost")] = null,
+        [("smedjan", "hamra")] = "stad", [("rosteriet", "veva_rost")] = null,
     };
 
     /// <summary>Ljudet till det någon syns göra vid huset, eller null när det är tyst.</summary>

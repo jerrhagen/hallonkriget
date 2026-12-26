@@ -115,16 +115,19 @@ public partial class Arbetsprov : Node2D
         Set(b, nameof(Building.CycleTicksLeft), works ? Mathf.Max(20, (int)(b.Def.Recipes[recipe].Ticks * (1 - done))) : 0);
     }
 
-    /// <summary>Lagom med varor in, och högst ett par omgångar som ligger färdiga.</summary>
+    /// <summary>Varor in till nästa omgång, och högst ett par omgångar som ligger färdiga.</summary>
     private void Stock(Building b)
     {
         var input = (int[])typeof(Building).GetField("_input", Any)!.GetValue(b)!;
         var output = (int[])typeof(Building).GetField("_output", Any)!.GetValue(b)!;
         for (int g = 0; g < input.Length && !b.Def.IsStorage; g++)
         {
-            bool used = _state is "arbete" or "tomt" && (b.Def.Table > 0 || b.Def.Recipes.Length > 0 && b.Def.Recipes[Mathf.Min(_recipe, b.Def.Recipes.Length - 1)].In.Any(a => a.Good == g));
+            var recipe = b.Def.Recipes.Length > 0 ? b.Def.Recipes[Mathf.Min(_recipe, b.Def.Recipes.Length - 1)] : null;
+            bool used = _state is "arbete" or "tomt" && (b.Def.Table > 0 || recipe is not null && recipe.In.Any(a => a.Good == g));
+            // Traktorn tar fyra järn: med färre står maskinisten och väntar i stället
+            int enough = Math.Max(2, recipe?.In.Where(a => a.Good == g).Sum(a => a.Count) ?? 0);
             if (!used) input[g] = 0;
-            else while (input[g] < 2 && b.PutInput(g)) { }
+            else while (input[g] < enough && b.PutInput(g)) { }
             if (output[g] > 3) output[g] = 1;
         }
     }
