@@ -1,11 +1,16 @@
 // Slagskuggan av allt som står för sig: träd, buskar, stenblock, folk och djur. Alla är samma fyrkant (MultiMesh), utlagd från
 // foten åt det håll solen inte står. Trädet lånar sin egen bild som schablon. Folket är för smått för det: en kropp, ett
 // huvud och ben som går.
-// Bildens färg är bredd och höjd i världspixlar, slag och steg. Det egna talet är schablonens plats i arket.
+// Bildens färg är bredd och höjd i världspixlar, slag och steg. Det egna talet är schablonens plats i arket. Ett träds steg är hur
+// mycket det böjer sig i vinden, under noll för ett barrträd: skuggan gungar med trädet.
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
 
+#include "vind.gdshaderinc"
+#include "trad.gdshaderinc"
+
 uniform vec2 langd;
+uniform float takt = 1.35; // som träden
 
 varying flat vec4 plats;
 varying flat vec2 slag;
@@ -23,6 +28,10 @@ void vertex() {
 		fot.y = -COLOR.r * (slag.x > 2.5 ? 0.16 : 0.06);
 	}
 	VERTEX = fot + bred * (UV.x - 0.5) + langd * COLOR.g * (1.0 - UV.y);
+	if (slag.x < 0.5 && slag.y != 0.0) {
+		vec2 star = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
+		VERTEX.x += (1.0 - UV.y) * krona(COLOR.g * 2.0) * 0.5 * abs(slag.y) * trad(star, takt * (slag.y < 0.0 ? 0.75 : 1.0));
+	}
 }
 
 float kapsel(vec2 p, vec2 a, vec2 b, float ra, float rb) {
