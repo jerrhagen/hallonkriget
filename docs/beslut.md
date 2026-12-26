@@ -2,6 +2,17 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: De stora bilderna ritas om (F46)
+
+Aron tyckte att Sixtens och Majors ben såg konstiga ut på startbilden, och att midsommarbilden var svår att läsa. Alla stora bilder är genomgångna. Vad som var fel i var och en står i `docs/granskning/bilderna.md`, med ark före och efter. Bara bilder är ändrade.
+
+- **Sixten och Major har egna figurer för stora bilder**, sittande, liggande och nosande. Riggen i spelet är orörd, och på kartan ser de ut som förut.
+- **Fyra pysslingar bär majstången i stället för fem**, så att stången syns hel mellan dem.
+- **Berättelsen är densamma.** Det som sker i varje bild är det texten säger, och ingen text är ändrad.
+- **Husen i förgrunden är mindre än förr.** Sidan i spelet visar bara mitten av bilden, och skorstenarna klipptes av. Det var bättre att krympa husen än att ändra sidan.
+- **Bilderna är lika stora som förut** (1920 × 1080), så de tar lika mycket minne.
+- Reglerna för nästa stora bild står i `art/STIL.md`, De stora bilderna.
+
 ## 2026-12-26: Åttonde speltestet (F7): rådet när ringen anfalls, och stigar som inte går att lägga
 
 Bara råd, text och vy. Inga regler är ändrade, och regelversionen är fortfarande 30.

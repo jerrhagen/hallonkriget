@@ -63,14 +63,21 @@ def _rit(svg: str, zoom: float = ZOOM) -> Image.Image:
 
 
 def pose(kropp=0.0, huvud=0.0, F=None, B=None, verktyg=None, andra=None, brett=7.0, kna=2.0, sitter=False, hatt=0.0, gar=None, rot=0.0,
-         lyft=0.0, Fb=1, Bb=1, ben=None, extra=None):
+         lyft=0.0, Fb=1, Bb=1, ben=None, extra=None, stol=False):
     """
     En pose i ett svep. F och B är händernas lägen i armlängder från axeln (F är den närmaste), verktyg och andra
-    vinkeln på det de håller. gar: hur långt i steget (0-1). ben: fyra vinklar, lår och vad för B och F.
+    vinkeln på det de håller. gar: hur långt i steget (0-1). ben: fyra vinklar, lår och vad för B och F. sitter: på
+    marken med benen fram. stol: på något med fötterna i golvet; sitsen ska vara sitshojd(...) hög.
     """
     def rita(p, t):
         from people.rorelser import _ben, _sitt, marken, na_rel, rikta, sta
-        if sitter:
+        if stol:
+            for b, lar in (("F", -82), ("B", -76)):
+                p.vrid(f"ben{b}_o", lar)
+                p.vrid(f"ben{b}_u", -lar + 2)
+            p.v["kjol"][0] = -58
+            p.skala("kjol", .92, .86)
+        elif sitter:
             _sitt(p)
         elif gar is not None:
             _ben(p, math.tau * gar, 26, 40)
@@ -83,7 +90,7 @@ def pose(kropp=0.0, huvud=0.0, F=None, B=None, verktyg=None, andra=None, brett=7
         p.vrid("huvud", huvud)
         if hatt:
             p.vrid("hatt", hatt)
-        if gar is not None or ben and not sitter:
+        if stol or gar is not None or ben and not sitter:
             marken(p)
         if F:
             na_rel(p, "F", *F, Fb)
@@ -100,6 +107,27 @@ def pose(kropp=0.0, huvud=0.0, F=None, B=None, verktyg=None, andra=None, brett=7
         if extra:
             extra(p)
     return rita
+
+
+def sitshojd(matt, skala) -> float:
+    """Hur högt en stol eller bänk ska vara för den som sitter på den med pose(stol=True)."""
+    return (matt.ben[1] + matt.ben[0] * math.cos(math.radians(79)) - matt.bentjock * .45) * skala
+
+
+def _na_fot(p, sida, x, y) -> None:
+    """Sulan till (x, y) i figurens rum, med knäet framåt."""
+    a, b = p.sk.matt.ben
+    o, u = f"ben{sida}_o", f"ben{sida}_u"
+    p.vrid(o, 0)
+    p.vrid(u, 0)
+    sx, sy = p.punkt(o)
+    tx, ty = x - sx, y - sy
+    d = max(abs(a - b) + .5, min(a + b - .05, math.hypot(tx, ty)))
+    phi = math.degrees(math.atan2(-tx, ty))
+    al = math.degrees(math.acos(max(-1, min(1, (a * a + d * d - b * b) / (2 * a * d)))))
+    be = math.degrees(math.acos(max(-1, min(1, (b * b + d * d - a * a) / (2 * b * d)))))
+    p.vrid(o, phi - al - p.global_vridning("rot"))
+    p.vrid(u, al + be)
 
 
 # ---------------------------------------------------------------------------
@@ -156,6 +184,20 @@ def _riggar(forst) -> list:
     from animals import djur
     from people import folk
     return [forst, folk.RIGG, djur.RIGG]
+
+
+class Lage:
+    """Var en figurs delar hamnade i scenen."""
+
+    def __init__(self, pose, x, y, skala, spegel, vrid):
+        self.pose, self.x, self.y, self.skala, self.k, self.vrid = pose, x, y, skala, -1 if spegel else 1, math.radians(vrid)
+
+    def __call__(self, ben: str, dx: float = 0, dy: float = 0) -> tuple[float, float]:
+        """En punkt på en del, som (0, 0) i handen: "verktyg" är den närmaste handen och "andra" den bortre."""
+        px, py = self.pose.punkt(ben, dx, dy)
+        px, py = px * self.k * self.skala, py * self.skala
+        ca, sa = math.cos(self.vrid), math.sin(self.vrid)
+        return self.x + px * ca - py * sa, self.y + px * sa + py * ca
 
 
 class Scen:
@@ -247,13 +289,82 @@ class Scen:
         s.putalpha(m)
         self.klistra(s, X - fx - ax, Y - bas)
 
-    def hus(self, namn: str, x: float, y: float, bredd: float, **kw) -> None:
-        """Ett av spelets hus. x är mitten och y där det står."""
-        from husmatt import hel
-        bild = hel(namn)
-        bild = bild.crop(bild.getbbox())
+    def hus(self, namn: str, x: float, y: float, bredd: float, rok: float = 0, gras=None, delar: bool = True, **kw):
+        """
+        Ett av spelets hus med det som står på tomten. x är mitten och y där det slutar. rok: så stor är röken ur
+        skorstenarna. Ger en funktion från husets egna mått (enheter från bildens nedre vänstra hörn) till scenens.
+        """
+        return self._huset(namn, x, y, bredd, rok, gras, delar, True, **kw)
+
+    def hus_bort(self, namn: str, x: float, y: float, bredd: float, rok: float = 0, gras=None, delar: bool = True, **kw):
+        """
+        Ett hus på håll: bara huset, med dörren stängd, och marken som möter det. y är där väggen står i gräset, bredd
+        husets egen. Staket, bänkar och den trampade tomten är borta: på håll ser de ut som dimma som huset svävar på.
+        """
+        return self._huset(namn, x, y, bredd, rok, gras, delar, False, **kw)
+
+    def _huset(self, namn, x, y, bredd, rok, gras, delar, tomt, **kw):
+        import husmatt
+        from berattelse import natur as N
+        from terrain.rit import tuft
+        m = json.loads(husmatt.OUT.read_text(encoding="utf-8"))[namn]
+        bild = husmatt.hel(namn, delar=delar, mark=tomt, slag=("hus", "sak") if tomt else ("hus",))
+        ruta = bild.getbbox()
+        k = bredd / (ruta[2] - ruta[0])                 # scenenheter per bildpunkt
+        fot = [f for q in m["bitar"] if q["slag"] == "hus" for f in q.get("fot", []) if len(f) == 5]
+        framme = [f for f in fot if not f[4]]
+        if tomt or not framme:
+            nere = ruta[3]
+        else:
+            nere = bild.height - 2 * (framme[0][1] + framme[0][3]) / 2
+        x0 = x - (ruta[0] + ruta[2]) / 2 * k
+
+        def P(hx, hy):
+            """(hx, hy) i husets enheter, med y uppåt från bildens nederkant."""
+            return x0 + 2 * hx * k, y + (bild.height - 2 * hy - nere) * k
+
+        s = 2 * k                                       # scenenheter per enhet i spelet
+        if not tomt and fot:
+            # Skuggan på marken, åt det håll ljuset faller
+            sx = self.skuggan[0]
+            langd = 74 * s * min(1.2, abs(sx) + .5)
+            sidor = [f for f in fot if f[4]]
+            if sx >= 0:
+                a, b = P(*(sidor[0][:2] if sidor else framme[0][2:4])), P(*(sidor[0][2:4] if sidor else framme[0][2:4]))
+                skugga = [a, b, (b[0] + langd, b[1] + 3 * s), (a[0] + langd * .8, a[1] + 5 * s)]
+            else:
+                a = P(*framme[0][:2])
+                skugga = [(a[0] + 4 * s, a[1] - 34 * s), a, (a[0] - langd * .8, a[1] + 4 * s), (a[0] - langd, a[1] - 26 * s)]
+            with self.duk(.7) as c:
+                c.glaze(skugga, "#33351f", .42, max(1.2, 5 * s))
+                for f in fot:
+                    (ax, ay), (bx, by) = P(*f[:2]), P(*f[2:4])
+                    c.glaze([(ax - 3 * s, ay - 3 * s), (bx + 3 * s, by - 3 * s), (bx + 5 * s, by + 8 * s), (ax - 4 * s, ay + 8 * s)], "#33351f", .5, max(1, 3 * s))
         kw.setdefault("skugga", (0, 0, 0))
-        self._stall(bild, (bild.width / 2, bild.height), x, y, bredd * ZOOM / bild.width, **kw)
+        fx = (bild.width / 2 if tomt else (ruta[0] + ruta[2]) / 2)
+        if tomt:
+            klippt = bild.crop(ruta)
+            self._stall(klippt, (klippt.width / 2, klippt.height), x, y, k * ZOOM, **kw)
+        else:
+            self._stall(bild, (fx, nere), x, y, k * ZOOM, **kw)
+        if not tomt and fot:
+            # Gräset möter väggen
+            steg = [q["steg"] for q in m["bitar"] if "steg" in q]
+            with self.duk(.7) as c:
+                for f in fot:
+                    (ax, ay), (bx, by) = P(*f[:2]), P(*f[2:4])
+                    n = max(4, round(math.dist((ax, ay), (bx, by)) / max(2.2, 4.4 * s)))
+                    for i in range(n + 1):
+                        t = (i + c.rng.uniform(-.3, .3)) / n
+                        px, py = ax + (bx - ax) * t, ay + (by - ay) * t
+                        if not f[4] and any(abs((px - x0) / (2 * k) - q[0]) < q[2] * .8 for q in steg):
+                            continue
+                        tuft(c, px, py + 2.4 * s, max(2.4, c.rng.uniform(8, 15) * s), gras or N.GRON, n=4, width=max(.8, 2.4 * s))
+        if rok:
+            with self.duk() as c:
+                for hx, hy, *_ in m.get("rok", []):
+                    N.rok(c, *P(hx, hy), rok, vind=1.0 if self.skuggan[0] >= 0 else -1.0)
+        return P
 
     def sprite(self, namn: str, x: float, y: float, skala: float = 1.0, **kw) -> None:
         """Något ur terrängens ark. Skala 1 är dess egen storlek, och de tål ungefär 1,4."""
@@ -270,11 +381,47 @@ class Scen:
 
     # --- klippdockorna ---
 
-    def _docka(self, rigg, figur, x, y, skala, rorelse, bild, vy, humor, verktyg, andra, ram, byt=None, **kw) -> None:
-        from people.docka import Figur, Rorelse, satt_ihop
+    def _docka(self, rigg, figur, x, y, skala, rorelse, bild, vy, humor, verktyg, andra, ram, byt=None, bara=None, F_vid=None, B_vid=None, Fb=1, Bb=1,
+               F_fot=None, B_fot=None, knutna="", **kw):
+        from people.docka import Rorelse, satt_ihop
         from dataclasses import replace
         f = rigg.figurer[figur]
         self._n += 1
+        delar = f.delar.get(vy, f.delar["sida"])
+        byt = dict(byt or {})
+        for sida in knutna:
+            namn, *mer = delar[f"arm{sida}_u"]
+            rita = rigg.delar[namn][0]
+            rigg.delar[f"{namn}_knuten"] = (lambda c, rita=rita: rita(c, oppen=False), rigg.delar[namn][1])
+            byt[f"arm{sida}_u"] = (f"{namn}_knuten", *mer)
+        if humor == "lycklig" and "huvud:lycklig" not in delar:
+            # Den som blundar och ler: bara bärarna har det ansiktet i spelet
+            namn, *mer = delar["huvud"]
+            rita = rigg.delar[namn][0]
+            rigg.delar[f"{namn}_lycklig"] = (lambda c, rita=rita: rita(c, hu="lycklig"), rigg.delar[namn][1])
+            byt["huvud:lycklig"] = (f"{namn}_lycklig", *mer)
+        if F_vid or B_vid or F_fot or B_fot:
+            # Händerna och fötterna når fram till punkter i scenen
+            k = -1 if kw.get("spegel") else 1
+            under = rorelse if callable(rorelse) else rigg.rorelser[f.skelett][rorelse].rita
+
+            def nar(p, t, under=under):
+                from people.rorelser import na
+                under(p, t)
+                for sida, q, boj in (("F", F_vid, Fb), ("B", B_vid, Bb)):
+                    if q:
+                        na(p, sida, k * (q[0] - x) / skala, (q[1] - y) / skala, boj)
+                for sida, q in (("F", F_fot), ("B", B_fot)):
+                    if q:
+                        _na_fot(p, sida, k * (q[0] - x) / skala, (q[1] - y) / skala)
+            if callable(rorelse):
+                rorelse = nar
+            else:
+                n = f"nar_{self._n}"
+                rigg.rorelser[f.skelett][n] = replace(rigg.rorelser[f.skelett][rorelse], rita=nar)
+                rorelse = n
+        if bara:
+            byt = {k: None for s in f.delar.values() for k in s if k.split(":")[0] not in bara} | {k: v for k, v in byt.items() if k.split(":")[0] in bara}
         for i, v in enumerate((verktyg, andra)):
             if callable(v):
                 n = f"egen_{v.__name__}"
@@ -313,16 +460,29 @@ class Scen:
         ut = Image.new("RGBA", (w * STOR, h * STOR))
         satt_ihop(rigg, figur, vy, rorelse, bild, zoom=STOR, fot=(fx, fy), bakgrund=ut, riggar=_riggar(rigg))
         self._stall(ut, (fx * STOR, fy * STOR), x, y, skala * ZOOM / STOR, **kw)
+        r = rigg.rorelser[f.skelett][rorelse]
+        return Lage(rigg.poser(f.skelett, rorelse, vy if vy in r.vyer else "sida")[bild % r.bilder], x, y, skala, kw.get("spegel", False), kw.get("vrid", 0))
 
-    def folk(self, figur, x, y, skala=1.0, rorelse="", bild=0, vy="sida", humor=None, verktyg=None, andra=None, ram=(380, 330, 180, 250), **kw) -> None:
+    def folk(self, figur, x, y, skala=1.0, rorelse="", bild=0, vy="sida", humor=None, verktyg=None, andra=None, ram=(380, 330, 180, 250), **kw):
         """
         En figur ur art/people/folk.py eller figurer.py med fötterna i (x, y). rorelse är ett namn eller en pose().
-        verktyg och andra: namn ur attribut.py, en ritfunktion, eller "" för tom hand.
+        verktyg och andra: namn ur attribut.py, en ritfunktion, eller "" för tom hand. F_vid och B_vid: punkter i
+        scenen som den närmaste och den bortre handen når fram till, F_fot och B_fot detsamma för sulorna. knutna:
+        "F", "B" eller "FB", händer som är slutna om något. bara: rita bara de delarna, som armen framför det
+        den håller. Ger ett Lage, som säger var händerna hamnade.
         """
         from people import folk
         rorelse = rorelse or "vila_" + folk.RIGG.figurer[figur].hall
         kw.setdefault("kontakt", (15 if folk.RIGG.figurer[figur].skelett.startswith("p") and folk.RIGG.figurer[figur].skelett != "pojke" else 22) * skala)
-        self._docka(folk.RIGG, figur, x, y, skala, rorelse, bild, vy, humor, verktyg, andra, ram, **kw)
+        return self._docka(folk.RIGG, figur, x, y, skala, rorelse, bild, vy, humor, verktyg, andra, ram, **kw)
+
+    def grepp(self, x, y, skala=1.0, vrid=0.0, bort=False, hud="hud", **kw) -> None:
+        """
+        En knuten hand om något: läggs ovanpå handen i (x, y) när det den håller är ritat efter figuren. vrid 0 är en
+        hand underifrån om något vågrätt. bort: handen på andra sidan, där bara fingrarna syns över kanten.
+        """
+        from berattelse import figurer
+        self.sak(figurer.fingrar(hud) if bort else figurer.nave(hud), x, y, skala, vrid=vrid, **kw)
 
     def sak(self, rita, x, y, skala=1.0, **kw) -> None:
         """En lös sak, ritad som klippdockornas delar: rita(duk) med origo i (x, y)."""
@@ -335,10 +495,10 @@ class Scen:
         kw.setdefault("skugga", (0, 0, 0))
         self._stall(bild, (RAM * 3, RAM * 3), x, y, skala * ZOOM / 3, **kw)
 
-    def djur(self, figur, x, y, skala=1.0, rorelse="vila", bild=0, ram=(360, 260, 180, 200), **kw) -> None:
+    def djur(self, figur, x, y, skala=1.0, rorelse="vila", bild=0, ram=(360, 260, 180, 200), **kw):
         from animals import djur
         kw.setdefault("kontakt", djur.RIGG.figurer[figur].skugga * .5 * skala)
-        self._docka(djur.RIGG, figur, x, y, skala, rorelse, bild, "sida", None, None, None, ram, **kw)
+        return self._docka(djur.RIGG, figur, x, y, skala, rorelse, bild, "sida", None, None, None, ram, **kw)
 
     # --- ljuset ---
 

@@ -65,9 +65,58 @@ def majstang(c, fot, topp, s=1.0) -> None:
     lovgirland(c, [topp, (topp[0] + ux * 8 * s, topp[1] + uy * 8 * s)], 9 * s)
 
 
-def bord(c, x0, x1, y, djup=26, hojd=78, duk="#f7f1e2", rand="#48688f", ben=TRA, ner=.55, fall=True) -> None:
+def majstang_buren(c, fot, topp, s=1.0) -> None:
+    """
+    Stången liggande, som den bärs: en enda hel stock från ände till ände med en lövranka lindad runt sig. Slån sitter
+    tvärs över och syns snett, med ena änden mot oss, och kransarna hänger rakt ner från den i var sitt band.
+    """
+    dx, dy = topp[0] - fot[0], topp[1] - fot[1]
+
+    def pa(t, u=0.0):
+        ln = math.hypot(dx, dy)
+        return fot[0] + dx * t - dy / ln * u, fot[1] + dy * t + dx / ln * u
+    kors = pa(.86)
+    bort, hit = (kors[0] - 26 * s, kors[1] - 84 * s), (kors[0] + 24 * s, kors[1] + 44 * s)
+
+    def hanger(p, band, rad, tj):
+        for sida in (-1, 1):
+            c.ink([(p[0], p[1] + 2 * s), (p[0] + sida * 5 * s, p[1] + band)], width=1.8 * s, color="#b8402f", taper=False)
+        krans(c, p[0], p[1] + band + rad * .92, rad, tj)
+    # Slåns bortre arm och dess krans, bakom stången
+    c.form(stav(kors, bort, 7.4 * s, 6.4 * s), "#b99a6a", 1.4, skugga=None)
+    lovgirland(c, [bort, (kors[0] - 6 * s, kors[1] - 14 * s)], 4.6 * s, 5)
+    hanger((bort[0] - 1 * s, bort[1] + 5 * s), 10 * s, 20 * s, 5.4 * s)
+    # Stocken
+    c.form(stav(fot, topp, 13 * s, 8.5 * s), "#c9a873", 1.8, skugga=(-3, -4))
+    c.ink([pa(.02, -2.4 * s), pa(.35, -2.2 * s), pa(.8, -1.6 * s)], width=1.1, color="#efe0ba", opacity=.8)
+    c.form(oval(*fot, 3.4 * s, 6.6 * s), "#e3cb98", 1.4, skugga=None)
+    # Rankan ligger i varv, så att träet syns emellan
+    varv = 11
+    for i in range(varv):
+        t = .05 + .74 * i / varv
+        b = .74 / varv * .52
+        lovgirland(c, [pa(t, 6 * s), pa(t + b * .5, 0), pa(t + b, -6 * s)], 4.4 * s, 4.6, blom=i % 2 == 0)
+    lovgirland(c, [pa(.80), pa(1.0)], 8 * s)
+    lovgirland(c, [pa(1.0), pa(1.012, -3)], 10 * s)
+    # Den hitre armen, framför
+    c.form(stav(kors, hit, 8 * s, 8.8 * s), "#c9a873", 1.6, skugga=(-3, 0))
+    c.form(oval(*hit, 4.6 * s, 4.4 * s), "#e3cb98", 1.3, skugga=None)
+    lovgirland(c, [(kors[0] - 2 * s, kors[1] - 4 * s), (hit[0] - 5 * s, hit[1] - 8 * s)], 5.4 * s, 5)
+    hanger((hit[0] - 2 * s, hit[1] - 1 * s), 11 * s, 23 * s, 6 * s)
+
+
+def markskugga(c, x0, x1, y, styrka=.42, hoger=True) -> None:
+    """Den mörka fläcken under något som står på marken eller golvet mellan x0 och x1. y är där det står."""
+    d = 1 if hoger else -1
+    h = min(9, 3 + (x1 - x0) * .02)
+    c.glaze([(x0 - 2, y - h * .5), (x1 + 2, y - h * .7), (x1 + 10 * d + 4, y + h * .4), (x0 + 6 * d - 2, y + h * .7)], "#2f3020", styrka, max(1.4, h * .45))
+
+
+def bord(c, x0, x1, y, djup=26, hojd=78, duk="#f7f1e2", rand="#48688f", ben=TRA, ner=.55, fall=True, skugga=.42) -> None:
     """Ett bord sett lite uppifrån. y är framkanten på skivan. Utan duk syns plankorna."""
     r = c.rng
+    if skugga:
+        markskugga(c, x0 + 12, x1 - 12, y + hojd, skugga)
     for x in (x0 + 22, x1 - 22):
         c.form(stav((x, y + 6), (x + (-4 if x < (x0 + x1) / 2 else 4), y + hojd), 11, 9), ben, 1.5, skugga=(-3, 0))
     skiva = [(x0 + djup * .6, y - djup), (x1 - djup * .6, y - djup), (x1, y), (x0, y)]
@@ -96,6 +145,7 @@ def stol(c, x, y, h=104, spegel=False, farg="#8a9a6a") -> None:
     k = -1 if spegel else 1
     b = h * .36
     sits = y - h * .44
+    markskugga(c, x - b * .95, x + b * .95, y)
     for bx, lut in ((-b * .9, -4), (b * .9, 4)):
         c.form(stav((x + k * bx * .85, sits), (x + k * (bx + lut), y), h * .05, h * .036), farg, 1.4, skugga=None)
     c.form(stav((x - k * b * .85, sits), (x - k * (b * 1.15), y - h), h * .055, h * .042), farg, 1.4, skugga=None)
@@ -131,16 +181,22 @@ def cykel(c, x, y, s=1.0, farg="#3f4a44", korg=False, spegel=False) -> None:
     c.ink([P(31, 98), P(34, 106), P(22, 108), P(14, 104)], width=4 * s, color="#8d9096", taper=False)
     c.form(stav(P(19, 107), P(10, 103), 5.4 * s), "#4a3424", 1.1, skugga=None)
     c.ink(ellipse_points(*P(-6, 30), 9 * s, 9 * s), closed=True, width=2.6 * s, color="#8d9096")
-    c.ink([P(-6, 30), P(2, 16)], width=3 * s, color="#5c5f66", taper=False)
-    c.form([P(-5, 17), P(9, 17), P(9, 13), P(-5, 13)], "#3b3733", 1.1, skugga=None)
+    c.ink([P(-1, 44), P(-11, 16)], width=3 * s, color="#5c5f66", taper=False)
+    c.ink([P(31, 92), P(45, 95)], width=3.4 * s, color="#5c5f66", taper=False)
     c.form([P(43, 100), P(54, 100), P(56, 90), P(44, 90)], "#c9ccd0", 1.2, skugga=None)
     c.form([P(-78, 74), P(-34, 74), P(-34, 70), P(-78, 70)], "#5c5f66", 1.1, skugga=None)
+
+
+def pedal(c, x, y, s=1.0) -> None:
+    """Pedalen under en sula: (x, y) är mitt under foten."""
+    c.form([(x - 7 * s, y), (x + 7 * s, y), (x + 7 * s, y + 3.6 * s), (x - 7 * s, y + 3.6 * s)], "#3b3733", 1.1, skugga=None)
 
 
 def soffa(c, x0, x1, y, h=120, farg="#7f9a92", dyna="#b8544a") -> None:
     """En pinnsoffa framifrån. y är golvet."""
     r = c.rng
     sits = y - h * .40
+    markskugga(c, x0, x1, y)
     c.form([(x0, y - h), (x1, y - h), (x1, y - h * .86), (x0, y - h * .86)], farg, 1.6, skugga=(-2, -3))
     n = round((x1 - x0) / 17)
     for i in range(n + 1):
@@ -420,3 +476,56 @@ def lagor(c, x, y, b, h) -> None:
             N.flat(c, [(px - w, y), (px - w * .9, y - ph * .32), (px - w * .25 + lut * .3, y - ph * .62), (px + lut, y - ph), (px + w * .3 + lut * .4, y - ph * .55), (px + w * .95, y - ph * .28), (px + w, y)], farg, .9)
     for _ in range(9):
         c.dot(x + r.uniform(-.5, .5) * b, y - h * r.uniform(.9, 1.7), r.uniform(1, 2), "#ffc56a", .9)
+
+
+def tunna(c, x, y, b, h, del_="hel", farg="#94765a") -> None:
+    """
+    En öppen tunna, mitten i x och botten i y. del_: "bak" är insidan och den bortre kanten, "fram" det som står framför
+    den som är i tunnan.
+    """
+    t = b * .44
+    if del_ in ("hel", "bak"):
+        markskugga(c, x - b * .5, x + b * .5, y)
+        c.form(oval(x, y - h, t, b * .13), "#4a3a2c", 1.6, skugga=None)
+    if del_ in ("hel", "fram"):
+        kant = [(x - t, y - h), (x - t * .7, y - h + b * .09), (x, y - h + b * .13), (x + t * .7, y - h + b * .09), (x + t, y - h)]
+        c.form([*kant, (x + b * .5, y - h * .52), (x + t, y - 3), (x + t * .5, y + 2), (x - t * .5, y + 2), (x - t, y - 3), (x - b * .5, y - h * .52)], farg, 1.8, skugga=(-6, 0))
+        for u, bb in ((.80, .475), (.22, .475)):
+            c.ink([(x - b * bb, y - h * u), (x, y - h * u + b * .11), (x + b * bb, y - h * u)], width=5, color="#5c5f66", taper=False)
+        for u in (-.26, .02, .28):
+            c.line((x + b * u, y - h + b * .12), (x + b * u, y - 1), 1, opacity=.45)
+
+
+def balg(c, spets, bak, s=1.0) -> None:
+    """En blåsbälg med spetsen i spets och brädorna öppna vid bak = (x, övre y, nedre y). Skaftet pekar bakåt."""
+    (sx, sy), (x, y0, y1) = spets, bak
+    k = 1 if sx > x else -1
+    hals = sx - k * 24 * s
+    c.form([(x, y0 + 3), (hals, sy - 6 * s), (hals, sy + 6 * s), (x, y1 - 3), (x - k * 8 * s, (y0 + y1) / 2 + (y1 - y0) * .22), (x + k * 3 * s, (y0 + y1) / 2), (x - k * 8 * s, (y0 + y1) / 2 - (y1 - y0) * .22)], "#7a4e30", 1.6, skugga=(-3 * k, -3))
+    for u in (.25, .5, .75):
+        c.ink([(x + k * 2 * s, y0 + (y1 - y0) * u), (hals, sy + (u - .5) * 8 * s)], width=1.1, opacity=.6)
+    c.form(stav((x - k * 34 * s, y0 - 3 * s), (hals, sy - 6 * s), 7 * s), "#b08a5c", 1.5, skugga=None)
+    c.form(stav((x - k * 6 * s, y1 + 2 * s), (hals, sy + 6 * s), 7 * s), "#b08a5c", 1.5, skugga=None)
+    c.form([(hals - k * 3 * s, sy - 9 * s), (hals + k * 5 * s, sy - 7 * s), (sx, sy - 3 * s), (sx, sy + 3 * s), (hals + k * 5 * s, sy + 7 * s), (hals - k * 3 * s, sy + 9 * s)], "#5c5f66", 1.4, skugga=None)
+
+
+def assja(c, x0, x1, y, h) -> None:
+    """En murad ässja med glöd och eld i, utan springor mellan stenarna."""
+    r = c.rng
+    markskugga(c, x0, x1, y)
+    c.form([(x0, y - h), (x1, y - h), (x1 + 4, y), (x0 - 4, y)], "#5a5651", 1.7, skugga=None)
+    varv = 3
+    for i in range(varv):
+        hh = h / varv
+        n = round((x1 - x0) / 40)
+        b = (x1 - x0 + 4) / n
+        for k in range(n + (i % 2)):
+            px = x0 + (k + (.5 if i % 2 == 0 else 0)) * b
+            bb = b if 0 < k < n or i % 2 == 0 else b * .62
+            N.sten(c, min(x1 - bb * .38, max(x0 + bb * .38, px)), y - h + (i + .5) * hh, bb * .53, hh * .52, r.choice(N.STENFARG), 1.4, mossa=0)
+    c.form([(x0 - 8, y - h - 8), (x1 + 8, y - h - 8), (x1 + 8, y - h + 6), (x0 - 8, y - h + 6)], "#8d8a88", 1.6, skugga=None)
+    N.yta(c, [(x0 + 10, y - h - 7), (x1 - 10, y - h - 7), (x1 - 20, y - h - 17), ((x0 + x1) / 2, y - h - 22), (x0 + 20, y - h - 17)], "#3b322c", .5)
+    for _ in range(34):
+        x = r.uniform(x0 + 18, x1 - 18)
+        c.dot(x, y - h - r.uniform(6, 17), r.uniform(3, 7), r.choice(("#f0903c", "#f7c35a", "#d9552c", "#5a3a2c")), 1)
+    lagor(c, (x0 + x1) / 2, y - h - 12, (x1 - x0) * .56, 62)
