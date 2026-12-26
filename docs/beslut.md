@@ -13,6 +13,8 @@ Bara råd, text och vy. Inga regler är ändrade, och regelversionen är fortfar
 - **När bärarna inte hinner säger varannan rad att staplarna i ett hus får det att gå först.** Fler bärare är fortfarande svaret. Staplarna hjälper medan man väntar.
 - **Störningen på halva vägen är lagom och ändras inte.** Skälen står i `docs/speltest.md`, åttonde omgången.
 
+Den låtsade nybörjaren på normal, 400 matcher per karta, samma frön före och efter: Skogstjärnen 52,5 → 53 procent som Torpet och 35 → 35 som Storgården, Slätten 86 → 86 och 58,5 → 58,5.
+
 ## 2026-12-26: Klockan i hallonsnåret störs på halva vägen (F7), regelversion 30
 
 Sjunde speltestet stod arton man i ringen på normal i nio minuter utan att någon kom, och sedan kom hela armén den sista halvminuten. Orsaken: datorn går bara till snåret när den är 130 procent av dem som står där. Mot femton man är den nästan aldrig det, så ingenting hände förrän vid 90 procent, då alla går.
