@@ -11,7 +11,7 @@ index 16d8e19..aaae213 100644
  		bool can_die = true;
  		if (_instance_bindings) {
 diff --git a/core/object/ref_counted.cpp b/core/object/ref_counted.cpp
-index 1a43c1e..4fccdf7 100644
+index 1a43c1e..d2bd665 100644
 --- a/core/object/ref_counted.cpp
 +++ b/core/object/ref_counted.cpp
 @@ -29,6 +29,32 @@
@@ -60,12 +60,15 @@ index 1a43c1e..4fccdf7 100644
  
  	if (rc_val <= 1 /* higher is not relevant */) {
  		if (get_script_instance()) {
-@@ -90,6 +120,12 @@ bool RefCounted::unreference() {
+@@ -90,6 +120,15 @@ bool RefCounted::unreference() {
  		die = die && binding_ret;
  	}
  
 +	if (hk_inside.decrement() > 0 && die) {
-+		hk_report("SLAPPS_AV_TVA", this, nullptr);
++		// Utan omslag i C# är det ofarligt: då rör ingen av dem objektet efter räkningen.
++		if (has_hk_bindings()) {
++			hk_report("SLAPPS_AV_TVA", this, nullptr);
++		}
 +		for (int i = 0; i < 100000 && hk_inside.get() > 0; i++) {
 +			usleep(10);
 +		}

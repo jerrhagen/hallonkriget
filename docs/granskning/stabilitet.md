@@ -22,8 +22,9 @@ Det hade inget med sparningen att göra, inte med klicken och inte med en gård 
 | Prov | Gamla koden | Nya koden |
 |---|---|---|
 | Ett eget Godotprogram på trettio rader, samma motor: en bild i ett material som ingen behåller, avslutad så fort räknaren säger ett | Samma krasch, samma rader, i 12 körningar av 12, efter några tusen bilder som mest | Ingen på 91 000 bilder när huvudtråden först låter städaren bli klar |
-| Godot 4.4.1 byggd ur källkoden med en mätpunkt som säger till när något avslutas medan en annan tråd är mitt i att släppa det, och som håller luckan öppen i tre tusendelar | Vanligt slumpklick: 4 träffar på 2 000 steg. Med `--skrap 40`: 4 000 på tjugo sekunder, alla husbilder, alla på huvudtråden | Inga, på MATNYA steg i match, uppdrag, meny, slut och med `--skrap 40` |
-| Vanliga motorn, `slumpklick.py match --skrap 40`, fyra samtidigt | KRASCHGAMLA | KRASCHNYA |
+| Godot 4.4.1 byggd ur källkoden med en mätpunkt som säger till när något avslutas medan en annan tråd är mitt i att släppa det, och som håller luckan öppen i tre tusendelar | Vanligt slumpklick: 4 träffar på 3 000 steg. Med `--skrap 40`: 4 000 på tjugo sekunder, alla husbilder, alla på huvudtråden | Inga, på knappt 9 000 steg i match, uppdrag, meny, slut och med `--skrap 40` |
+| Vanliga motorn, `slumpklick.py match --skrap 40`, två till fyra samtidigt | 9 spel av 48 dog | Inget av 51 |
+| Vanliga motorn, dator mot dator i fyrtio sekunder med `--skrap=40`, fyra samtidigt | 7 av 15 dog | Inget av 24 |
 
 ## Rättningen
 
@@ -53,6 +54,8 @@ Alla ställen är genomlästa. Ingen av dem rör en nod, och ingen läser med `G
 - **`ThreadTests`** faller om något i `game/` börjar arbeta på en annan tråd utan `Background.Run`, eller själv frågar räknaren om en bild är ledig.
 
 Mätpunkten i motorn ligger kvar som `docs/granskning/motorprov.patch`, om något liknande dyker upp: hämta Godots källkod för `4.4.1-stable`, `git apply` patchen, bygg med `scons platform=linuxbsd target=editor module_mono_enabled=yes debug_symbols=yes` (en knapp halvtimme på fyra kärnor) och lägg `GodotSharp` från den vanliga hämtningen bredvid. Spelet går i den som vanligt med `GODOT=…`. `HK_LATE=3000` håller luckan öppen i så många mikrosekunder, `HK_GAP=200` gör detsamma när C# får sitt omslag, och `HK_LOG=fil` får en rad för varje farligt släpp, med tråden och slaget av objekt.
+
+På vägen hängde sig ett spel av femtio i provet. Det var inte spelet: en repris hade nått sitt slut, och provverktyget väntade på att klockan skulle gå. `Regi` vet nu att en repris tar slut, och samma spel, som hängde sig fyra gånger av fyra både med gammal och ny kod, går igenom.
 
 Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts motorn ska `slumpklick.py match --skrap 40` gå en halvtimme.
 
