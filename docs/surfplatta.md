@@ -73,12 +73,15 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 **I gränssnittet**
 
 - **Ett tryck** är vänsterklick, och rutan som förklarar det man tryckte på står kvar i fyra sekunder.
-- **Håll kvar på en knapp** visar vad den är utan att trycka på den, och på minikartan är det en order.
+- **Håll kvar** på en knapp, en vara eller en rad visar rutan utan att trycka. Då stannar den, ovanför fingret eller bredvid panelen, och har knappar för det man kan göra: **−5 −1 +1 +5** i logen, skolan och lasset till en lagkamrat, spärra och släppa en vara, prioriteten, visa en grupp på kartan och **Mer i boken**. Den läggs undan med ett tryck bredvid, och det trycket gör inget annat. Bakåtknappen gör samma sak.
+- **En vara i ett hus** öppnar rutan också med ett vanligt tryck. Spärren ligger på en knapp i den.
+- **Flikarna, verktygen** och knapparna i ett hus har namnet på sig.
+- **Håll kvar på minikartan** är en order.
 - **Dra** i en lista rullar den.
 
 ## Vad en riktig pekstyrning skulle kräva
 
-Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två) är gjorda och står ovan. Kvar på kartan:
+Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två) och rutan med förklaringar (del tre) är gjorda och står ovan. Kvar på kartan:
 
 - *Dubbeltryck på en grupp* för att se den mitt i bilden, som ett andra klick i arméfliken.
 - *Ordern skulle kunna ångras* i en sekund, för den som råkar trycka med handloven. Bakåtknappen och krysset släpper bara valet.
@@ -94,18 +97,11 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 **Byggfliken**
 
 - Rutorna är 10 gånger 9 mm, vilket duger, men då ryms alla hus bara om man rullar. En grupp i taget är bättre.
-- Skift och klick slår upp huset i Gårdsboken. Det behöver ett eget ställe i rutan med förklaringen: "Mer i boken".
 
 **Förrådet, folket och ett valt hus**
 
-- Varornas rutor är 7 till 8 mm höga och ligger kant i kant. Spärren (två klick på samma vara) är lätt att råka göra med fingret, och borde vara en knapp i rutan.
-- Kön i logen och skolan, och varorna till en lagkamrat: skift ger fem. Ett plus och ett minus med antal i stället. De hör hemma i rutan med förklaringen när den får knappar, och görs där: raderna i panelen är redan fulla.
-- Prioritet, "ta inte emot" och "lämna inte ut" är ikoner som man måste peka på för att förstå. På en platta behöver de text.
-
-**Rutan med förklaringar**
-
-- Hela gränssnittet är byggt på att man kan peka utan att trycka. Nu visas rutan efter trycket, alltså efter att det redan har hänt. En riktig lösning är att håll kvar visar rutan med det som går att göra som knappar i den.
-- Rutan ligger ibland under handen. Den ska ligga ovanför fingret, eller på en fast plats.
+- Varornas rutor är 7 till 8 mm höga och ligger kant i kant. Man träffar fel ibland, men eftersom trycket bara öppnar rutan händer inget.
+- Att man kan hålla kvar syns ingenstans. Rådgivaren borde säga det en gång (texterna, del fyra).
 
 **Texterna**
 
