@@ -1,17 +1,19 @@
 {
-  "om": "Storgårdens uppbåd på vägen: suggor med ryttare, gäss, traktorn och drängarna",
+  "om": "Storgårdens uppbåd på vägen förbi sina egna uthus: suggor med ryttare, gässen och drängarna",
   "scen": "strid",
   "match": {
     "visa": "film_grannen",
-    "tick": 2
+    "tick": 2,
+    "timme": 10,
+    "regn": 0
   },
   "motiv": "enhet:flaskkavalleriet",
   "sida": 1,
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, 0.3, -0.05, 1.5],
-      [4.6, 1.3, -0.05, 1.4]
+      [0, 0.4, -0.6, 1.2],
+      [4.6, 1.7, -0.55, 1.15]
     ]
   },
   "folja": true,

@@ -1,16 +1,20 @@
 {
-  "om": "Mitt i slaget, på nära håll: suggornas lansar, räfsor mot krattor, och de sura på väg hem",
+  "om": "Mitt i slaget, på nära håll: konster, pareringar och de sura på väg hem",
   "scen": "strid",
   "match": {
-    "visa": "film_slaget",
-    "tick": 55
+    "visa": "film_narstrid",
+    "tick": 35,
+    "humor": 60,
+    "timme": 14.4,
+    "regn": 0,
+    "fro": 5
   },
-  "motiv": "rutan:42,25.5",
+  "motiv": "strid::8",
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, 0, 0.65, 1.7],
-      [7.5, -0.4, 1.05, 2.05]
+      [0, 0, -0.1, 1.7],
+      [7.5, 0, 0.15, 2.1]
     ]
   }
 }

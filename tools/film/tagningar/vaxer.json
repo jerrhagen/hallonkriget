@@ -1,6 +1,5 @@
 {
   "om": "Torpet från två hus till en hel gård, ett hus till på varje taktslag",
-  "vantar_pa": "F16 (kullarna)",
   "match": {
     "karta": "grannarna",
     "fro": 1958,
@@ -13,18 +12,8 @@
   "ljud": 0,
   "kamera": {
     "bana": [
-      [
-        0,
-        1,
-        2.2,
-        0.56
-      ],
-      [
-        8.5,
-        1,
-        2.6,
-        0.37
-      ]
+      [0, 1, 2.2, 0.56],
+      [8.5, 1, 2.6, 0.37]
     ]
   }
 }

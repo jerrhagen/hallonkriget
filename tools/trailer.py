@@ -8,6 +8,7 @@
     python tools/trailer.py --prov slaget --glest    samma ark på en femtedel av tiden, med sex bildrutor i sekunden (för den som ställer in kameran)
     python tools/trailer.py --lista                  tagningarna, och vad var och en väntar på
     python tools/trailer.py --stillbilder            sparar också en bild ur varje klipp som är märkt "stillbild"
+    python tools/trailer.py --granska                lägger också den färdiga filmen på ark, en bild var halv sekund
 
 $GODOT är Godot 4.4 .NET. Kräver: pip install imageio-ffmpeg numpy scipy resvg-py pillow (och xvfb på en Linux utan skärm).
 
@@ -43,6 +44,7 @@ HZ = 48000
 FORSPRANG = 15          # bildrutor innan klockan startar, så att marken hinner ritas. De klipps bort.
 STAENDE_ZOOM = 1.5      # så mycket närmare är kameran i den stående filmen, om tagningen inte säger annat
 NIVA = -15.0            # LUFS, ungefär vad webben räknar med
+TYST = -50.0            # dB. En tagning som låter svagare än så har troligen blivit tyst av misstag
 
 
 def las(fil: Path) -> dict:
@@ -69,7 +71,12 @@ def tagning(namn: str, andring: dict | None = None) -> dict:
     return t
 
 
-def argument(t: dict, staende: bool) -> list[str]:
+def forsprang(fps: int) -> int:
+    """I ett glest prov är varje bildruta fem gånger så lång, och då räcker det med färre."""
+    return max(5, FORSPRANG * fps // FPS)
+
+
+def argument(t: dict, staende: bool, fps: int = FPS) -> list[str]:
     """Tagningen som argument till spelet. Vad de betyder står i game/Scenes/Filmning.cs och Gard.cs."""
     kamera = t["kamera"]
     egen = t.get("staende", {})
@@ -78,7 +85,7 @@ def argument(t: dict, staende: bool) -> list[str]:
     else:
         zoom = egen.get("zoom", STAENDE_ZOOM) if staende else 1
     bana = (["jamn"] if kamera.get("jamn") else []) + [f"{s:g}:{x:g},{y:g},{z * zoom:g}" for s, x, y, z in kamera["bana"]]
-    delar = {"film": t.get("granssnitt", ""), "utan-gomt": "", "ljudfro": 58, "ljudlista": "", "forsprang": FORSPRANG, "bana": ";".join(bana), **t.get("match", {})}
+    delar = {"film": t.get("granssnitt", ""), "utan-gomt": "", "ljudfro": 58, "ljudlista": "", "forsprang": forsprang(fps), "bana": ";".join(bana), **t.get("match", {})}
     for nyckel in ("motiv", "sida", "drojsmal", "tempo", "klick"):
         if nyckel in t:
             delar[nyckel] = t[nyckel]
@@ -147,8 +154,8 @@ def aka_over(bild: Path, t: dict, storlek: tuple[int, int], rutor: int, ut: Path
 def spela_in(t: dict, storlek: tuple[int, int], sekunder: float, behall: bool, fps: int = FPS) -> Path:
     """Godot spelar matchen och skriver varje bildruta, hur lång tid den än tar att rita."""
     w, h = storlek
-    rutor = FORSPRANG + math.ceil(sekunder * fps) + 2
-    args = argument(t, h > w)
+    rutor = forsprang(fps) + math.ceil(sekunder * fps) + 2
+    args = argument(t, h > w, fps)
     scen = ["res://Scenes/Stridsprov.tscn"] if t.get("scen") == "strid" else []
     marke = hashlib.sha256(json.dumps([args, scen, w, h, rutor, t.get("bild"), *([fps] if fps != FPS else [])]).encode()).hexdigest()[:10]
     mapp = UT / "tagningar"
@@ -348,6 +355,7 @@ def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> None:
             continue
         inn, uttoning = max(k.get("in", 0), 0.05), max(k["svans"] / FPS, 0.05)
         bit = las_ljud(k["fil"], (FORSPRANG + k.get("ur", 0) * FPS) / FPS, (k["till"] - k["fran"]) / FPS + uttoning)
+        k["hors"] = styrka(bit) if k["t"].get("ljud", 1.0) else None
         lagg(gard, tona(bit, inn, uttoning), k["fran"] / FPS, k["t"].get("ljud", 1.0) * k.get("ljud", 1.0))
     for e in film.get("ljud", []):
         bit = las_ljud(ROT / "game" / "Audio" / e["fil"], e.get("ur", 0), e.get("langd", 30))
@@ -360,6 +368,15 @@ def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> None:
     lyft = 10 ** ((NIVA - starkt) / 20)
     skriv_ljud(ut, np.tanh(blandat * lyft / 0.97) * 0.97 if np.abs(blandat).max() * lyft > 0.97 else blandat * lyft)
     print(f"  ljudet: {starkt:.1f} LUFS, justerat till {NIVA:.0f}")
+    print("  gårdens ljud i dB, klipp för klipp: " + ", ".join(f"{k['tagning']} {k['hors']:.0f}" for k in klipp if k.get("hors") is not None))
+    for k in klipp:
+        if k.get("hors") is not None and k["hors"] < TYST:
+            print(f"  Obs: {k['tagning']} är nästan tyst. Låter det som det ska?")
+
+
+def styrka(bit: np.ndarray) -> float:
+    """Ljudets styrka i dB, medelvärdet över hela biten."""
+    return 20 * math.log10(max(float(np.sqrt((bit ** 2).mean())) if len(bit) else 0, 1e-6))
 
 
 def las_ljud(fil: Path, fran: float, langd: float) -> np.ndarray:
@@ -439,7 +456,32 @@ def gor_film(namn: str, storlek: tuple[int, int], a: argparse.Namespace) -> Path
                 mitt = (k["fran"] + (k["till"] - k["fran"]) * k.get("stillbild_vid", 0.6)) / FPS
                 ffmpeg("-ss", f"{mitt:.3f}", "-i", ut, "-frames:v", 1, "-q:v", 3, bild)
                 print(f"  {bild.name}")
+    if a.granska:
+        granska(ut)
     return ut
+
+
+def granska(fil: Path) -> None:
+    """Den färdiga filmen på ark, en bild var halv sekund med sekunden i hörnet, för den som ska titta igenom den."""
+    from PIL import Image, ImageDraw
+    mapp = UT / "granskning"
+    mapp.mkdir(exist_ok=True)
+    for gammal in mapp.glob(f"{fil.stem}_*.jpg"):
+        gammal.unlink()
+    ffmpeg("-i", fil, "-vf", "fps=2,scale=480:-2" if "staende" not in fil.stem else "fps=2,scale=270:-2", "-q:v", 3, mapp / f"{fil.stem}_%04d.jpg")
+    bilder = sorted(mapp.glob(f"{fil.stem}_*.jpg"))
+    b, h = Image.open(bilder[0]).size
+    bredd, rader = (4, 6) if b > h else (8, 3)
+    for n in range(0, len(bilder), bredd * rader):
+        ark_ = Image.new("RGB", (b * bredd, h * rader))
+        for i, f in enumerate(bilder[n:n + bredd * rader]):
+            ruta = Image.open(f)
+            ImageDraw.Draw(ruta).text((5, 3), f"{(n + i) / 2:.1f}", fill="white", stroke_width=2, stroke_fill="black")
+            ark_.paste(ruta, (i % bredd * b, i // bredd * h))
+        ark_.save(mapp / f"ark_{fil.stem}_{n // (bredd * rader) + 1:02d}.jpg", quality=88)
+    for f in bilder:
+        f.unlink()
+    print(f"  arken ligger i {mapp}")
 
 
 def ark(namn: str, storlek: tuple[int, int], a: argparse.Namespace) -> None:
@@ -451,7 +493,7 @@ def ark(namn: str, storlek: tuple[int, int], a: argparse.Namespace) -> None:
     ut = UT / f"prov_{namn}{'_staende' if storlek[1] > storlek[0] else ''}.jpg"
     per = max(1, int(sekunder * fps / 12))
     bred = 640 if storlek[0] > storlek[1] else 320
-    ffmpeg("-i", fil, "-vf", f"trim=start_frame={FORSPRANG},setpts=PTS-STARTPTS,select='not(mod(n,{per}))',scale={bred}:-2,tile={'4x3' if bred > 400 else '6x2'}", "-frames:v", 1, "-q:v", 3, ut)
+    ffmpeg("-i", fil, "-vf", f"trim=start_frame={forsprang(fps)},setpts=PTS-STARTPTS,select='not(mod(n,{per}))',scale={bred}:-2,tile={'4x3' if bred > 400 else '6x2'}", "-frames:v", 1, "-q:v", 3, ut)
     print(ut)
 
 
@@ -467,6 +509,7 @@ def main() -> None:
     p.add_argument("--utan-bygge", action="store_true", help="spelet är redan byggt och bilderna importerade")
     p.add_argument("--samtidigt", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     p.add_argument("--stillbilder", action="store_true")
+    p.add_argument("--granska", action="store_true")
     p.add_argument("--prov", action="store_true")
     p.add_argument("--glest", action="store_true")
     p.add_argument("--sekunder", type=float)

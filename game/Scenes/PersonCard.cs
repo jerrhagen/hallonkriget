@@ -27,7 +27,7 @@ public sealed class PersonCard
         if (farm.GetChildren().OfType<Hud>().FirstOrDefault() is not { } hud || hud.GetNodeOrNull<Control>("Rot") is not { } root) return;
         var screen = root.GetViewportRect().Size;
         bool upright = screen.Y > screen.X;
-        float big = upright ? 3.1f : 1.75f;
+        float big = upright ? 3.1f : 1.6f;
         if (_pointer is null)
         {
             stage.AddChild(_pointer = new Pekare { Name = "Pekare", Scale = Vector2.One * big * 0.85f });
