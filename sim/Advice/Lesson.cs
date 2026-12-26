@@ -19,18 +19,38 @@ namespace Hallonkriget.Sim.Advice;
 /// att göra ett: rådet är följt när ett av husen gör det, inte först när det som kommer ur det är klart. NeighbourInThicket är
 /// om en granne har folk i hallonsnåret när rådet är aktuellt, eller inte har det. Utan det spelar det ingen roll.
 /// UnderArms är så många soldater som ska finnas just nu, till skillnad från Men som räknar alla som någonsin har rustats.
+/// OurClock är om klockan vid snåret går för oss när rådet är aktuellt, eller inte gör det.
 /// </summary>
-public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null, int UnderArms = 0)
+public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null, int UnderArms = 0, bool? OurClock = null)
 {
     /// <summary>Sägs rådet bara en gång, i stället för tills det är följt?</summary>
     public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0 && Turns < 0;
 
     /// <summary>Är det dags för rådet?</summary>
     public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men && CanBeTaught(s, player) && (UnderArms == 0 || Soldiers(s, player) >= UnderArms) &&
-        (NeighbourInThicket is not { } taken || taken == IsNeighbourInThicket(s, player));
+        (NeighbourInThicket is not { } taken || taken == IsNeighbourInThicket(s, player)) && (OurClock is not { } ours || ours == IsOurClockRunning(s, player));
 
     public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
         (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player));
+
+    /// <summary>
+    /// Är soldaterna som rådet ber om beställda i logen, fast räfsorna eller rekryterna dröjer? Då är det inget att säga om, men inte heller
+    /// dags för nästa råd. I sjunde speltestet sade både Sixten och Major "beställ, ett klick för varje man" när fem redan stod i kön.
+    /// </summary>
+    public bool IsOnItsWay(GameState s, byte player) => Array.Exists(Until, c => c.Kind == ConditionKind.Equipped) && !IsFollowed(s, player) && Array.TrueForAll(Until, c => IsOrdered(s, player, c));
+
+    private static bool IsOrdered(GameState s, byte player, MissionCondition c)
+    {
+        if (s.Meets(player, c)) return true;
+        if (c.Kind != ConditionKind.Equipped) return false;
+        int n = s.Players[player].Equipped[c.Index];
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != player || b.IsTaken) continue;
+            foreach (var order in b.Orders) if (order.Unit == c.Index) n += order.Count;
+        }
+        return n >= c.Count;
+    }
 
     /// <summary>
     /// Ett råd om att utbilda någon väntar på Lillstugan. I femte speltestet sade Major "utbilda tre bärare till" två gånger
@@ -97,6 +117,13 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
         return false;
     }
 
+    /// <summary>
+    /// Håller vi snåret, eller en lagkamrat, med en första burk kokad? Då är det där det avgörs. I sjunde speltestet sade Major "anfallsmål:
+    /// grannens bod, samtliga på en gång" medan klockan gick för oss.
+    /// </summary>
+    private static bool IsOurClockRunning(GameState s, byte player) =>
+        s.ThicketHolder != GameMap.NoOwner && !s.AreEnemies(s.ThicketHolder, player) && s.HasStartedJam(s.ThicketHolder);
+
     private static int CalledUp(GameState s, byte player)
     {
         // De som är soldater nu och de som är rekryter nu. Den som har gett upp är rekryt igen, och räknades två gånger när
@@ -156,8 +183,9 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
             int choose = e.TryGetProperty("valt", out var good) ? data.GoodIndex(good.GetString()!) : -1;
             int turns = e.TryGetProperty("turas_om", out var shop) ? data.Building(shop.GetString()!).Index : -1;
             bool? neighbour = !e.TryGetProperty("snaret_hos_grannen", out var holder) ? null : holder.GetBoolean();
+            bool? clock = !e.TryGetProperty("var_klocka_gar", out var runs) ? null : runs.GetBoolean();
             int Number(string name) => e.TryGetProperty(name, out var n) ? n.GetInt32() : 0;
-            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns, neighbour, Number("under_vapen")));
+            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns, neighbour, Number("under_vapen"), clock));
         }
         return lessons.ToArray();
     }
