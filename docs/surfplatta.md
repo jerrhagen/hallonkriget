@@ -134,12 +134,39 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 
 **Skärmen**
 
-- Telefoner är för små för det här gränssnittet. Det skulle vara ett eget.
-- Har en platta rundade hörn eller en kamera i bilden hamnar minikartans ram och porträttet delvis under dem. Mätaren säger hur mycket av varje kant som är borta (`DisplayServer.GetDisplaySafeArea`), men gränssnittet räknar inte med det än. Det hör till telefonen, F45.
+- Telefoner är för små för det här gränssnittet. De har ett eget (Telefonen, nedan).
+- Har en platta rundade hörn eller en kamera i bilden hamnar minikartans ram och porträttet delvis under dem. Mätaren säger hur mycket av varje kant som är borta (`DisplayServer.GetDisplaySafeArea`), men plattans gränssnitt räknar inte med det. Telefonens gör det.
 
-## Vad telefonen kräver (underlag till F45)
+## Telefonen
 
-Inget av det här är byggt. Det är vad som syntes när spelet på en dator fick en telefons skärm, 2400 gånger 1080 punkter (20:9), på sex tum, alltså ungefär 140 gånger 63 mm.
+Samma apk. Är skärmens kortsida under 600 dp, Androids egen gräns för en surfplatta, är det en telefon: `Phone.IsOn` (`game/Scenes/Phone.cs`). En telefon är också en platta, så allt ovan gäller den om inget annat står här. På en dator provas den med `--telefon`. Den byggs i delsteg som var för sig går att prova (F45), och datorn och plattan ska vara lika efter vart och ett:
+
+1. **Kartan får skärmen.** *Klart.* Se nedan.
+2. **Det som ligger över kartan.** Lappen om snåret blir en rad, rådgivarens porträtt hälften så stort och bubblan kortare stunder, orderna utan rad med text, och berättaren, målen och spelarnas lapp får plats bredvid varandra också med lådan utdragen.
+3. **Sidorna i lådan.** Raderna i logen, förrådet, folket och arméfliken blir så stora att de går att träffa, och det som inte ryms delas upp.
+4. **Menyerna.** Nytt spel och Inställningar ett steg i taget i stället för allt på ett blad. I dag krymps de tills de får plats, och då är knapparna 3 till 5 mm.
+5. **Flera spelare.** Lobbyn, inbjudan och pratet, med tangentbordet framme.
+6. **Gårdsboken, kampanjen och slutet.** Listan först och sidan sedan, och det som visar sig vara för litet.
+
+Ordningen är den man möter det i: en match mot datorn går att starta redan, så kartan går först. Det Aron säger när han har provat går före.
+
+**Del ett: kartan får skärmen**
+
+| | På telefonen | Var |
+| --- | --- | --- |
+| Storleken | 180 i stället för 115, så att skärmen är 400 enheter hög och en enhet en sjättedels millimeter. Liten och Stor är 160 och 200 | `Ui/Settings.cs` |
+| Kanterna | Allt som går att trycka på håller sig undan för kameran, åt båda hållen när man vänder på telefonen | `Phone.Measure` |
+| Flikarna | Fem knappar på en centimeter vid vänstra tummen: kartan och de fyra flikarna | `Ui/Hud.Phone.cs` |
+| Panelen | En låda bredvid flikarna, i skärmens hela höjd. En flik drar ut den och skjuter in den. Ett hus eller en person man trycker på öppnar den. Tom mark, krysset, bakåtknappen och ett verktyg i handen stänger den | `Ui/Hud.Phone.cs` |
+| Minikartan | Stor över allt, bakom knappen Karta. Ett tryck tittar dit, håll kvar är en order, och sedan går den undan. Händer det något bråttom utanför bild är knappen inringad | `Ui/Hud.Phone.cs`, `Ui/Minimap.cs` |
+| Raden överst | Klockan, paus, dubbel fart, folket och sängarna, och menyn. Paus och farten trycker man av och på. Folket och sängarna går undan när lådan är ute på en kort skärm | `Ui/TopBar.cs` |
+| Menyn i matchen | Två spalter. Gårdsboken och Vad som har hänt ligger där | `Ui/GameMenu.cs` |
+| Huvudmenyn | De knappar man trycker på mer sällan står två och två, så att alla syns | `Ui/MainMenu.cs` |
+| Fingret | Cirkeln runt det är fem millimeter, som på plattan | `Ui/MapTools.Fingers.cs`, `Scenes/Fingers.cs` |
+
+`Hud.MapLeft` är där kartan börjar: panelens bredd på en dator och en platta, och på telefonen flikarna eller lådan. Det som ligger över kartan och kameran frågar den, aldrig `Hud.PanelWidth`.
+
+**Underlaget.** Så här såg det ut innan något var byggt, när spelet på en dator fick en telefons skärm, 2400 gånger 1080 punkter (20:9), på sex tum, alltså ungefär 140 gånger 63 mm.
 
 **Allt måste bli större, och då ryms inte längre allt.** Med plattans storlek (115) är en knapp på 44 enheter 4,5 mm hög, hälften av på plattan, och raderna i logen och förrådet 3 mm. För 7 mm behövs ungefär storleken 180. Då är skärmen 889 gånger 400 enheter, och det här händer:
 
@@ -161,7 +188,7 @@ Inget av det här är byggt. Det är vad som syntes när spelet på en dator fic
 - **Tangentbordet** täcker nästan hela skärmen när en telefon ligger ner. De färdiga raderna i pratet är då det enda rimliga sättet att skriva i en match.
 - **Datorn och plattan** ska vara orörda: det behövs ett tredje läge bredvid `Tablet.IsOn`, valt av skärmens storlek i millimeter (`DisplayServer.ScreenGetDpi`), och panelens bredd (`Hud.PanelWidth`), som i dag är ett fast tal på ett trettiotal ställen, måste bli noll när lådan är stängd.
 
-**Startar dagens apk på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Allt är i halva storleken mot på plattan. En match är inte startad där, och ingen riktig telefon är provad. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB, vilket några av de nyaste gör, startar dem inte eller varnar. Det är rättat i senare versioner av Godot än 4.4.
+**Startar apk:n på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Det var före del ett, så allt var i halva storleken mot på plattan. Ingen riktig telefon är provad. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB, vilket några av de nyaste gör, startar dem inte eller varnar. Det är rättat i senare versioner av Godot än 4.4.
 
 ## Prova utan platta
 
@@ -169,6 +196,7 @@ Inget av det här är byggt. Det är vad som syntes när spelet på en dator fic
 $GODOT --path game --resolution 2000x1200 -- --surfplatta                          # låtsas vara plattan på en dator
 ... --surfplatta --klicka="f700,320;v20;f600,300~40-700,300;nyp:640,360*2"         # fingrar: tryck, håll och dra, nyp (Regi.cs)
 ... --surfplatta --meny=flera --skarmtangentbord=0.5                               # som om ett tangentbord täckte halva skärmen
+$GODOT --path game --resolution 2400x1080 -- --telefon --kanter=110,60               # en telefon, med kameran till vänster och ett runt hörn till höger
 ... --latta-bilder                                                                 # de lätta bilderna, men allt annat som på en dator
 python3 tools/exportera.py android                                                 # apk:n till plattan (ANDROID_HOME, Java)
 python3 tools/exportera.py emulator                                                # samma till en emulator på en vanlig dator

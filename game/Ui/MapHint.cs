@@ -35,7 +35,7 @@ public partial class MapHint : PanelContainer
         // Raden hör till kartan: ligger panelen, menyn eller Sixten under musen säger den inget.
         // Knappen man just klickade på kan ha försvunnit, och då pekar musen på ingenting fast den är över panelen.
         // Ett finger pekar bara så länge det är nere och en stund efteråt (Fingers.cs).
-        bool onMap = !_hud.Blocked && (Tablet.Fingers ? _hud.Tools.Shows : GetViewport().GuiGetHoveredControl() is null && GetViewport().GetMousePosition().X > Hud.PanelWidth);
+        bool onMap = !_hud.Blocked && (Tablet.Fingers ? _hud.Tools.Shows : GetViewport().GuiGetHoveredControl() is null && GetViewport().GetMousePosition().X > Hud.MapLeft);
         _still = onMap && _hud.Tools.Mouse == _at ? _still + delta : 0;
         _at = _hud.Tools.Mouse;
         if (!onMap || !Fill())
@@ -49,12 +49,18 @@ public partial class MapHint : PanelContainer
         var screen = GetViewportRect().Size;
         var mouse = GetViewport().GetCanvasTransform() * View.Lay.Point(_at);
         var at = mouse + new Vector2(18, 26);
-        var least = new Vector2(Hud.PanelWidth + 4, 4);
+        var least = new Vector2(Hud.MapLeft + 4, 4);
         if (Tablet.Fingers) (at, least.Y) = (AboveFinger(mouse), 62);
         at = at.Clamp(least, (screen - Size - Vector2.One * 4).Max(least));
         // I nedre högra hörnet står rådgivaren med sin bubbla. Där flyttar raden sig åt vänster.
         foreach (var box in _hud.Taken?.Invoke() ?? System.Array.Empty<Rect2>())
             if (box.Intersects(new Rect2(at, Size))) at.X = Mathf.Max(least.X, box.Position.X - Size.X - 6);
+        // På en telefon är det så lågt att bocken och krysset ofta står ovanför huset, där raden också vill vara.
+        if (Phone.IsOn && _hud.Hand?.Keys is { } keys && keys.Intersects(new Rect2(at, Size)))
+        {
+            float above = keys.Position.Y - Size.Y - 6, right = keys.End.X + 6;
+            at = above >= least.Y ? new Vector2(at.X, above) : new Vector2(right + Size.X <= screen.X - Phone.Right ? right : keys.Position.X - Size.X - 6, keys.Position.Y);
+        }
         Position = at;
     }
 

@@ -56,13 +56,13 @@ public partial class MainMenu : Node
         root.AddChild(_panel);
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 8);
-        _panel.AddChild(rows);
+        _panel.AddChild(Phone.IsOn ? new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }.Rolling(rows.Fill()) : rows);
         var sign = new TextureRect
         {
             Texture = Pictures.Get(Icons.Symbol("skylt")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(Hud.InnerWidth, 78),
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(Hud.InnerWidth, Phone.IsOn ? 52 : 78),
         };
-        rows.With(sign, new Control { CustomMinimumSize = new Vector2(0, 14) });
+        rows.With(sign, new Control { CustomMinimumSize = new Vector2(0, 14), Visible = !Phone.IsOn });
 
         Add(rows, "kampanj", "Kampanj", () => CampaignRequested?.Invoke());
         Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
@@ -96,6 +96,8 @@ public partial class MainMenu : Node
         var version = Style.Small($"Version {GameVersion.Current}");
         version.HorizontalAlignment = HorizontalAlignment.Center;
         rows.AddChild(version);
+        if (Phone.IsOn) Pair(rows, ("ladda", "repriser"), ("flera", "boken"), ("installningar", "avsluta"));
+        SetProcess(Phone.IsOn);
         ShowNews();
         NewVersion.Changed += ShowNews;
         Settings.Changed += ShowNews;
@@ -108,13 +110,40 @@ public partial class MainMenu : Node
         {
             bool low = root.Size.Y < 640;
             rows.AddThemeConstantOverride("separation", low ? 3 : 8);
-            foreach (var button in _buttons.Values) button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, low ? 36 : ButtonHeight);
+            foreach (var button in _buttons.Values) button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, Phone.IsOn ? 39 : low ? 36 : ButtonHeight);
         }
         root.Resized += Fit;
         Fit();
     }
 
     private const float ButtonHeight = 44;
+
+    /// <summary>En telefon är för låg för alla knapparna under varandra. De som man trycker på mer sällan står två och två.</summary>
+    private void Pair(VBoxContainer rows, params (string Left, string Right)[] pairs)
+    {
+        foreach (var (left, right) in pairs)
+        {
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 4);
+            rows.AddChild(row);
+            rows.MoveChild(row, _buttons[left].GetIndex());
+            foreach (var b in new[] { _buttons[left], _buttons[right] })
+            {
+                b.Reparent(row);
+                b.CustomMinimumSize = new Vector2(1, 0);
+                b.AddThemeFontSizeOverride("font_size", Style.TextSize);
+                b.Fill();
+            }
+        }
+    }
+
+    /// <summary>Bara på en telefon: menyn och sidorna håller sig undan för kameran, som byter sida när man vänder på den.</summary>
+    public override void _Process(double delta)
+    {
+        Phone.Measure(GetViewport());
+        (_panel.OffsetLeft, _panel.OffsetRight) = (Phone.Left, Phone.Left + Hud.PanelWidth);
+        (_place.OffsetLeft, _place.OffsetRight) = (Phone.Left + (_panel.Visible ? Hud.PanelWidth : 0), -Phone.Right);
+    }
 
     public override void _ExitTree()
     {

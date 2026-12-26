@@ -142,8 +142,8 @@ public partial class Gard : Node2D
         _hud.Attach(_match, _world, _camera);
         if (View is { } shown) _hud.ShowTab(shown.Tab);
         _advisor.Card = _hud.Card;
-        _advisor.Covered = () => _hud.Blocked;
-        _advisor.Away = () => _hud.Reading;
+        _advisor.Covered = () => _hud.Blocked || Phone.IsOn && _hud.Card.Visible;
+        _advisor.Away = () => _hud.Reading || _hud.MapOpen;
         _advisor.Busy = () => _hud.SeesFight;
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
@@ -171,7 +171,7 @@ public partial class Gard : Node2D
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel)) Choose(sel);
         if (Args.TryGetValue("flik", out var tab))
-            _hud.ShowTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
+            _hud.OpenTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
         if (Args.TryGetValue("grupp", out var grp))
         {
             _hud.SelectGroup(int.Parse(grp));
@@ -334,7 +334,7 @@ public partial class Gard : Node2D
         if ((_hud.BeforeMenu ?? Screen()) is not { } image) return null;
         // Raden överst, panelen till vänster och rådgivaren i hörnet ska inte vara med.
         float scale = image.GetHeight() / GetViewportRect().Size.Y;
-        var room = new Rect2(Hud.PanelWidth + 20, 70, GetViewportRect().Size.X - Hud.PanelWidth - 330, GetViewportRect().Size.Y - 110);
+        var room = new Rect2(Hud.MapLeft + 20, 70, GetViewportRect().Size.X - Hud.MapLeft - 330, GetViewportRect().Size.Y - 110);
         var size = new Vector2(room.Size.Y * SaveFiles.PictureShape, room.Size.Y);
         if (size.X > room.Size.X) size = new Vector2(room.Size.X, room.Size.X / SaveFiles.PictureShape);
         return path =>
@@ -465,7 +465,7 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.B) _hud.OpenBook(_hud.PointedTopic());
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
-            if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));
+            if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
             if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
             if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
             if (key.Keycode == Key.F5 && _match is LocalMatch) Save(SaveFiles.Quick);
@@ -580,7 +580,7 @@ public partial class Gard : Node2D
     {
         var home = _match.State.Buildings.First(b => b.Owner == _match.LocalPlayer);
         var middle = new Vector2(home.Origin.X + home.Def.Width / 2f, home.Origin.Y + home.Def.Height / 2f) * WorldView.Tile;
-        _camera.Position = Lay.Point(middle) - new Vector2(Hud.PanelWidth / 2 / _camera.Zoom.X, 0);
+        _camera.Position = Lay.Point(middle) - new Vector2(Hud.MapLeft / 2 / _camera.Zoom.X, 0);
     }
 
     /// <summary>Musen mot fönstrets kant rullar kartan, när fönstret är aktivt och musen är i det.</summary>
@@ -619,7 +619,7 @@ public partial class Gard : Node2D
             return;
         }
         var half = GetViewportRect().Size / 2 / _camera.Zoom.X;
-        float panel = Hud.PanelWidth / _camera.Zoom.X;
+        float panel = Hud.MapLeft / _camera.Zoom.X;
         // Kartans övre kant ligger högre upp på skärmen där marken är hög.
         const float outside = ForestWall.Seen * WorldView.Tile;
         var min = half - new Vector2(panel + outside, outside + Lay.Height(new Vector2(_camera.Position.X, 0)));

@@ -61,6 +61,9 @@ public partial class Minimap : Control
     public static Color ColorOf(int player, int me, int players) =>
         players > 2 || Paint.Chosen ? PersonView.PlayerColors[player % PersonView.PlayerColors.Length] : player == me ? Own : Enemy;
 
+    /// <summary>Fingret har tittat dit eller gett ordern. På en telefon går kartan undan då.</summary>
+    public event Action? Done;
+
     public Minimap(Hud hud)
     {
         _hud = hud;
@@ -279,8 +282,8 @@ public partial class Minimap : Control
     {
         var screen = GetViewportRect().Size;
         var zoom = _hud.Camera.Zoom.X;
-        var corner = _hud.Camera.GetScreenCenterPosition() - screen / 2 / zoom + new Vector2(Hud.PanelWidth / zoom, 0);
-        return new Rect2(ToMap(Lay.Ground(corner)), (screen - new Vector2(Hud.PanelWidth, 0)) / zoom / WorldView.Tile * _tile).Intersection(_paper);
+        var corner = _hud.Camera.GetScreenCenterPosition() - screen / 2 / zoom + new Vector2(Hud.MapLeft / zoom, 0);
+        return new Rect2(ToMap(Lay.Ground(corner)), (screen - new Vector2(Hud.MapLeft, 0)) / zoom / WorldView.Tile * _tile).Intersection(_paper);
     }
 
     private void DrawView(Control on)
@@ -294,6 +297,7 @@ public partial class Minimap : Control
 
     public override void _GuiInput(InputEvent e)
     {
+        if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right }) Done?.Invoke();
         bool click = e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true };
         bool drag = e is InputEventMouseMotion m && (m.ButtonMask & MouseButtonMask.Left) != 0;
         // Hallonsnåret är inringat här och inte på kartan, och det är hit rådgivaren säger att man ska skicka folk.
