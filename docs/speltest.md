@@ -499,3 +499,66 @@ Allt det här är ändrat i regelversion 29. Vad det blev och vad mätningarna g
 - Surfplattan (F42).
 - Ljudet med öron.
 - Ingen människa har spelat. Jag läser varje rad och är aldrig otålig.
+
+# Sjunde omgången, 26 december 2026
+
+Regelversion 29 ändrade fem saker som sjätte omgången bad om, och lätt blev omställd. Den här gången är det en karta, Skogstjärnen, med båda lägren på normal och lätt, och samma frön som förut. Dagboken är `docs/granskning/speltest-7.md` och bilderna `docs/granskning/bilder/s7-*.jpg`.
+
+| Som | Mot | Slut | Tid | Hemgångna av våra | Sjätte omgången |
+|---|---|---|---|---|---|
+| Torpet | normal | **vunnen** vid snåret | 49:02 | 38 | förlorad 56:29 |
+| Storgården | normal | förlorad, sista förrådet | 55:47 | 74 | inte spelad |
+| Torpet | lätt | **vunnen** vid snåret | 40:36 | 17 | inte spelad |
+| Storgården | lätt | **vunnen** vid snåret | 49:59 | 51 | förlorad 69:28, sedan vunnen 44:01 |
+
+Torpet på lätt och Storgården på normal är inte spelade från början: de fortsätter från minut 8 och minut 20 i de två andra, med grannen omräknad.
+
+## Frågorna
+
+**Den första skogshuggarkojan är löst.** Den stod 1:16 i båda matcherna, mot 5:30 och omkring 5:00. En del av det är att jag ställde ut den först. Med exakt samma klick som i sjätte omgången blir den klar 4:10 i stället för 5:26, och 4:11 i stället för 5:36. Lillstugan kommer en knapp till en och en halv minut tidigare.
+
+**Man väntar fortfarande på brädor minut 5 till 12 och 19 till 22.** Förrådet stod på noll varje gång jag tittade. Men det finns inte längre något enskilt hus som håller tillbaka gården. Sågen går 72 procent av tiden, och resten väntar den på timmer som ligger kvar vid kojan för att bärarna har annat. Jag räknade om samma matcher med en sågbod till, eller en koja till, från minut 4 eller 9: då blev Logen och Snickarboden en halv till fyra minuter *senare*, för huset kostar mer brädor än det hinner ge. Rådgivaren gör alltså rätt som är tyst om det. Två bärare till hjälper lite. Vill vi ha bort väntan är det något att *göra* under tiden som fattas, inte ett hus till.
+
+**Normal är inte för lätt på Skogstjärnen.** Jag vann en och förlorade en, och den jag vann avgjordes med en minut kvar. Den låtsade nybörjaren vinner där 40 procent (600 matcher), mot omkring 70 på de andra kartorna. De har jag inte spelat om.
+
+**Lätt är spännande nu, och det är på gränsen.** Grannen kommer till snåret. Som Storgården kom han med fem man minut 27, och sedan med hela styrkan fyra gånger de sista fjorton minuterna. Som Torpet kom han en enda gång, med 0:40 kvar och tjugo man, och jag hade två krattor kvar av tjugoen när klockan gick ut (`s7-latt_hela_armen.jpg`). Roligt för mig. Den som väljer lätt för att det ska vara lugnt blir förvånad.
+
+**Mönstret är detsamma på normal och lätt: ingenting i nio till elva minuter, och sedan allt på en gång den sista halvminuten.** Det är det bästa ögonblicket i matchen, men tiden innan står arton man och äter gröt. På normal kom inte en enda granne på nio minuter, medan lätt skickade fem man efter tre. Se Det som kräver en regeländring.
+
+## Det nya i bild och ljud
+
+- **Arbetet vid husen** stör inte, och man märker det när man zoomar in. Ingenting ser fel ut på långt håll.
+- **Bolmarna** stör inte. När det blåser hårt är de fortfarande små vita bollar på rad på långt håll, som jag klagade på förra gången, men raden är kort nu.
+- **Rösterna och stridens ljud**: jag hör ingenting, så det här är mätt och inte lyssnat på. På en vanlig minut på gården kommer en röst eller två. I ett slag med sexton man kommer två träffar eller pareringar i sekunden, i över en minut. Stridslåten ligger för det mesta 13 decibel över dem, och bara de hårdaste slagen är lika starka. Det som kan störa är alltså att slagen drunknar i musiken, inte att de är för många. Aron får avgöra med öronen.
+- Kökets mjöl, anfallet som släpper den som flyr, och Majors råd om kaffet fungerar som de ska i spelet.
+
+## Rättat
+
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| **I en repris satt raden om huset under musen fast uppe i vänstra hörnet, över minikartan**, och spelet skrev ett fel i varje bildruta | Raden följer musen (`s7-repris_fore_och_efter.jpg`). Slumpklickets rundtur låter musen vila över gården i en repris, och hittar felet i den gamla versionen |
+| "Klicka på Logen och beställ" en gång till, med fem redan i kön, i tre matcher av fyra | Rådgivaren tiger om det som är beställt |
+| "Anfallsmål: grannens bod. Samtliga på en gång", medan klockan gick för oss | Rådet väntar så länge klockan går för oss |
+| "Grannen kommer med över tjugo man" lät som ett varsel. Jag skickade allt, och ingen kom | "Räkna med över tjugo man den dag grannen kommer" |
+| "Klockan står" när grannen hade snåret utan sylt, medan min gick bakåt | "Hans klocka står. Vår går bakåt, i halv fart" |
+| "Skicka in några och låt dem stanna", med åtta av våra i ringen och en av deras kvar | "Någon av dem är kvar innanför ringen" |
+| "Det har tystnat vid hallonsnåret. Ingen gick hem" och "Oavgjort", två gånger om, medan grannen gick från hus till hus på min gård | Bärare som blir jagade efter ett slag är ingen ny strid |
+| Slaget om Logen hette "vid bärplockarstugan" | Berättaren säger var det blossade upp igen |
+| Efter en laddning stod det två gånger att spelet är pausat, den ena lappen på den andra | En gång |
+
+## Kvar
+
+- **Veden tog slut och ingen sade det** (Storgården, normal, minut 46). Bagaren och köket stod, folket hade inget bröd, och i förrådet låg 29 brädor. Rådgivaren följer en vara bakåt när ett bygge väntar, men inte när ett kök gör det. I två matcher stod rådet om en Grisstia kvar från minut 28 till slutet.
+- Snickarboden är för liten när tjugo man har vilat ut på en gång och vill ha nya räfsor. Ingen säger det, sedan förra gången.
+- Ett klick till på receptet som redan är valt släpper det, och då väntar huset på järn till något man inte bad om.
+- Tar man bärare innan boden står äter de upp sängarna, och kvarnen står tom.
+
+## Det som kräver en regeländring
+
+| Vad jag såg | Förslag |
+|---|---|
+| Grannen rör inte snåret på nio till elva minuter medan min klocka går, och kommer sedan med hela armén när en halv minut är kvar | Låt honom känna på det en gång på halva vägen, med en handfull man, också på normal. `HoldThicket` i `sim/Ai/GameState.ComputerThicket.cs` |
+
+## Inte spelat
+
+De andra kartorna på regelversion 29, svår, uppdragen, och surfplattan.
