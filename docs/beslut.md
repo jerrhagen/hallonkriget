@@ -22,7 +22,7 @@ Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och ver
 - **Kafferasten är tre korta närbilder, ett led i taget.** Leden måste stå sju rutor isär för att sätta sig, och en bild som rymmer båda visar mest gräs.
 - **Ingen topp i ljudet är över −1,5 dB**, mätt på den packade filen.
 - **Allt spelas in med `--utan-gomt`.** Verktyget lägger till det själv, mäter gårdens ljud i varje klipp och varnar när ett är nästan tyst.
-- **Ett fel i spelet hittades på vägen.** Den som rusade in och gav upp i samma tick fick vyn att krascha när den som blev träffad skulle hoppa till (`PersonView.Shocked`). Det är rättat, och det hade kunnat hända i vilken match som helst.
+- **Ett fel i spelet hittades på vägen.** När den som rusade in gav upp i samma tick som slaget tog blev det ett fel i `PersonView.Shocked`. Spelet stängdes inte och simuleringen påverkades inte, men resten av det tickets bild och ljud föll bort. Det är rättat, och det hade kunnat hända i vilken match som helst.
 
 ## 2026-12-26: Klockan i hallonsnåret störs på halva vägen (F7), regelversion 30
 
