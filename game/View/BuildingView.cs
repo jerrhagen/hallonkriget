@@ -854,7 +854,18 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
 
     private Yard? _paddock;
 
-    private Yard? Paddock() => _paddock ??= _art is null ? null : new Yard(_art.Look, AnimalArea(), Building.Def.Width * T, WorkPlaces.Clear(Building.Def.Id));
+    private Yard? Paddock() => _paddock ??= _art is null ? null : new Yard(_art.Look, AnimalArea(), Building.Def.Width * T, WorkPlaces.Clear(Building.Def.Id).Concat(PileRoom()));
+
+    /// <summary>Där varorna ligger när det finns några. Djuren ska inte gå in i kärvarna och äggen.</summary>
+    private IEnumerable<Rect2> PileRoom()
+    {
+        foreach (bool output in new[] { false, true })
+        {
+            var places = WorkPlaces.Heap(Building.Def.Id, output) ?? (output ? OutPlaces(Building.Def.Width) : InPlaces(Building.Def.Width));
+            int kinds = Building.Def.Recipes.SelectMany(r => (output ? r.Out : r.In).Select(a => a.Good)).Distinct().Count();
+            foreach (var at in places.Take(kinds)) yield return new Rect2(at.X - 20, at.Y - 14, 40, 17);
+        }
+    }
 
     /// <summary>I hagen när huset har en, annars på gårdsplanen framför.</summary>
     private Rect2 AnimalArea()

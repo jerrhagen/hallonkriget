@@ -117,7 +117,7 @@ public partial class Workman : Node2D
         var hand = Doll.ToolAt(b.Motion, 0, Vector2.Zero) * s;
         var (a, e) = b.Shaft;
         float low = Mathf.Min(-a.Y, -e.Y), high = Mathf.Max(-a.Y, -e.Y), reach = b.Ground - hand.Y;
-        var (raised, floor) = Stand(Mathf.Max(0, low - reach), b, tall);
+        var (raised, floor) = Stand(Mathf.Max(0, low - reach) + b.Higher, b, tall);
         float t = Mathf.Abs(a.Y - e.Y) < 0.5f ? 0.5f : Mathf.Clamp((reach + raised + a.Y) / (a.Y - e.Y), 0, 1);
         var grip = a.Lerp(e, t);
         var second = grip.MoveToward(-a.Y < -e.Y ? a : e, tall ? 7 : 4);
@@ -179,7 +179,7 @@ public partial class Workman : Node2D
 
     private void Leave()
     {
-        if (_post.Bench?.Part is { } part) _life?.Hold(part, null, 0);
+        Turn(_post.Bench, null, 0);
         if (_things.TryGetValue(_post, out var thing)) thing.Visible = false;
         if (_halves is not null) _halves.Visible = false;
         if (_loaf is not null) _loaf.Visible = false;
@@ -245,13 +245,20 @@ public partial class Workman : Node2D
             else if (t is > 0.3f and < 0.72f) _fed = Mathf.MoveToward(_fed, _share, seconds * 0.16f);
             _at = _at.MoveToward(goal, Pace * seconds);
         }
-        if (bench.Part is { } part) _life?.Hold(part, bench.Feeds > 0 ? _fed * bench.Feeds : Doll.Rounds, _grip);
+        Turn(bench, bench.Feeds > 0 ? _fed * bench.Feeds : Doll.Rounds, _grip);
+    }
+
+    /// <summary>Redskapet går med hen, och det som redskapet driver. Utan varv släpper hen det.</summary>
+    private void Turn(Bench? bench, float? rounds, float power)
+    {
+        if (bench?.Drives is { } driven) _life?.Hold(driven, rounds, power);
+        if (bench?.Part is { } part) _life?.Hold(part, rounds, power);
     }
 
     private void Rest()
     {
         if (_loaf is not null) _loaf.Visible = false;
-        if (_post.Bench?.Part is { } part) _life?.Hold(part, null, 0);
+        Turn(_post.Bench, null, 0);
         _grip = 0;
         Doll.Hold(null, null, 0);
         Doll.TakeOwnTool();
@@ -263,7 +270,7 @@ public partial class Workman : Node2D
     {
         if (!AtWork || _post.Bench is not { } bench || _grip <= 0) return;
         Vector2? front = null, back = null;
-        if (bench.Part is { } part && _life?.PointOn(part, _post.GripF) is { } f)
+        if (bench is { Drives: null, Part: { } part } && _life?.PointOn(part, _post.GripF) is { } f)
         {
             front = f;
             if (bench.BothHands) back = _life.PointOn(part, _post.GripB);
@@ -307,9 +314,16 @@ public partial class Workman : Node2D
             }
             if (post.Bench?.Bakes is not null) Put(_loaf = Loaf(Sorted(post.Bench, post.At) + new Vector2(0, 0.2f)));
             if (post.Bench?.Thing is not { } name) continue;
-            var thing = new Node2D { Position = post.Bench.ThingAt, Visible = false };
+            var at = post.Bench.ThingAt;
+            var thing = new Node2D { Position = at, Visible = false };
             var sprite = LifeArt.Node(LifeArt.Get(name == "klabb" ? "klabb_0" : name));
             sprite.Position = new Vector2(0, -post.Bench.ThingUp);
+            if (post.Bench.OnHouse)
+            {
+                // Kubben i porten följer med huset upp på stenfoten, och det som ligger på den också
+                thing.Position = new Vector2(at.X, Mathf.Max(at.Y, _front + 0.6f));
+                sprite.Position = Seat(thing.Position, at, post.Bench.ThingUp + (_life?.Under(at) ?? 0));
+            }
             thing.AddChild(sprite);
             Put(thing);
             _things[post] = thing;

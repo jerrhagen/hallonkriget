@@ -521,7 +521,7 @@ def bench(p: Pen, w=36, color=None):
 
 @prop
 def workbench(p: Pen, w=52, h=22):
-    """Hyvelbänk med skruvstäd, hyvel och en brädlapp."""
+    """Hyvelbänk med skruvstäd och en bräda som hyvlas."""
     p.shadow(w * 0.55, 4)
     for u in (-w / 2 + 5, w / 2 - 6):
         p.stick((u, 0), (u, -h), 4, "#a57c48")
@@ -530,7 +530,8 @@ def workbench(p: Pen, w=52, h=22):
     p.fill([(-w / 2, -h), (w / 2, -h), (w / 2, -h + 5), (-w / 2, -h + 5)], "#b98d55", width=1.1)
     p.fill([(w / 2 - 8, -h + 8), (w / 2 - 8, -h - 3), (w / 2 + 1, -h - 3), (w / 2 + 1, -h + 8)], "#8d6f49", width=0.9)
     p.stick((w / 2 - 9, -h + 4), (w / 2 + 6, -h + 2), 1.6, "#5a5f5f", ink=0.6)
-    p.fill([(-10, -h - 3), (6, -h - 3), (6, -h - 8), (0, -h - 8), (-2, -h - 11), (-6, -h - 11), (-6, -h - 8), (-10, -h - 7)], "tegel", width=0.9)
+    # Brädan ligger still på bänken. Här låg en hyvel till, och den som arbetade drog sin genom den.
+    p.fill([(-w / 2 + 5, -h - 3), (w / 2 + 1, -h - 3), (w / 2 + 1, -h - 6), (-w / 2 + 5, -h - 6)], "#f0dcb0", width=0.9)
 
 
 # --- på väggen och runt huset ----------------------------------------------------------------

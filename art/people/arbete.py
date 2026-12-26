@@ -29,6 +29,8 @@ VEM = {
     "skjuta": ("p_lang", "manniska"),
     "pumpa": ("p_rund", "bred", "rund"),
     "trampa": ("pyssling",),
+    "skruva": ("pyssling", "manniska"),
+    "skaka": ("p_lang", "lang"),
     "elda": ("p_rund", "bred"),
 }
 
@@ -171,20 +173,49 @@ def pumpa(p: Pose, t: float):
     na_rel(p, "B", 0.80, 0.24 + 0.28 * a)
 
 
+SADEL = 95           # sadelns höjd över marken, i figurens mått
+
+
 def trampa(p: Pose, t: float):
-    """Står på pedalerna till slipstenen, håller i sadeln och trampar."""
-    from people.rorelser import na_rel
-    a = math.sin(TAU * t)
-    L = sum(p.sk.matt.ben)
-    p.vrid("kropp", 15 + 2 * math.cos(2 * TAU * t))
-    p.v["rot"][2] = -0.10 * L - 0.06 * L * abs(a)
-    for s, u in (("F", a), ("B", -a)):
-        k = 0.5 + 0.5 * u
-        p.vrid(f"ben{s}_o", -12 - 44 * k)
-        p.vrid(f"ben{s}_u", 10 + 62 * k)
-    p.vrid("huvud", -4)
-    na_rel(p, "F", 0.72, 0.42)
-    na_rel(p, "B", 0.78, 0.36)
+    """Sitter på trampcykeln och driver slipstenen: höften på sadeln, händerna på styret och fötterna runt med trampan."""
+    from people.rorelser import _pedal, na
+    fas = TAU * t
+    p.v["rot"][2] = -p.sk.matt.hoft_y - SADEL
+    for s, f in (("F", fas), ("B", fas + math.pi)):
+        _pedal(p, s, 1.6 + 4.75 * math.sin(f), 21 - 4.75 * math.cos(f) - SADEL)
+    p.vrid("kropp", 13 + 1.6 * math.sin(fas * 2))
+    p.vrid("huvud", -8 + 2 * math.sin(fas * 2 + 1))
+    na(p, "F", 23, -SADEL - 2)
+    na(p, "B", 25, -SADEL - 2)
+
+
+def skruva(p: Pose, t: float):
+    """Drar åt en mutter med skiftnyckeln: ett långt tag uppåt, lossar, tar om. Käften är kvar på muttern hela tiden."""
+    from people.rorelser import armlangd, na, nyckla, rikta, sta
+    drag, lyft = nyckla(t, (0, (0.0, 0.0)), (0.55, (1.0, 0.0)), (0.66, (1.0, 1.0)), (0.88, (0.0, 1.0)), (1.0, (0.0, 0.0)))
+    sta(p, 14, 9 - 4 * drag)
+    p.vrid("kropp", 17 - 9 * drag)
+    p.vrid("huvud", 4 + 4 * drag)
+    v = math.radians(60 + 54 * drag)
+    L = armlangd(p.sk.matt)
+    x, y = p.sk.matt.axel
+    skaft = 25 + 5 * lyft
+    na(p, "F", x + 1.02 * L - skaft * math.sin(v), y + 0.5 * L + skaft * math.cos(v))
+    rikta(p, math.degrees(v))
+    na(p, "B", x + 0.72 * L, y + 0.66 * L)
+
+
+def skaka(p: Pose, t: float):
+    """Skakar vattnet ur huden: håller den i två hörn framför sig och slår till två gånger."""
+    from people.rorelser import na, na_rel, nyckla, rikta, sta
+    slag = nyckla(t, (0, 0.0), (0.12, 1.0), (0.24, 0.0), (0.36, 1.0), (0.48, 0.0), (1.0, 0.0))
+    efter = nyckla(t, (0, 0.0), (0.18, 1.0), (0.30, -0.6), (0.42, 1.0), (0.56, -0.6), (0.7, 0.3), (0.82, 0.0), (1.0, 0.0))
+    sta(p, 12, 5 + 5 * slag)
+    p.vrid("kropp", 5 + 6 * slag)
+    p.vrid("huvud", 5 - 3 * slag)
+    na_rel(p, "F", 0.80, 0.02 + 0.26 * slag)
+    rikta(p, 3 - 13 * efter)
+    na(p, "B", *p.punkt("verktyg", -7, -4))
 
 
 def elda(p: Pose, t: float):
@@ -213,6 +244,8 @@ def rorelser(m) -> dict[str, Rorelse]:
         "skjuta": Rorelse(skjuta, 26, vyer=SIDA),
         "pumpa": Rorelse(pumpa, 24, vyer=SIDA),
         "trampa": Rorelse(trampa, 15, vyer=SIDA),
+        "skruva": Rorelse(skruva, 22, vyer=SIDA),
+        "skaka": Rorelse(skaka, 34, vyer=SIDA),
         "elda": Rorelse(elda, 52, slag=round(52 * (0.14 + 0.52 * 0.25 / 3)), vyer=SIDA),
     }
     return {n: r for n, r in alla.items() if m.typ in VEM[n]}

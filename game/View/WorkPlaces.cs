@@ -68,8 +68,14 @@ public sealed record Bench(string Motion, int Way, float Ground)
     /// <summary>Så mycket närmare oss står en människa: hennes händer är högre upp, så det hon klipper ska vara längre bort.</summary>
     public float Nearer { get; init; }
 
+    /// <summary>Så mycket högre står en pyssling än hen måste för att nå, så att skaftet inte går över ansiktet.</summary>
+    public float Higher { get; init; }
+
     /// <summary>Degen hämtas där och brödet läggs där: pallen vid ugnen. Se Workman.Baking.cs.</summary>
     public (Vector2 Dough, Vector2 Bread)? Bakes { get; init; }
+
+    /// <summary>Delen går med fötterna: händerna har sitt eget. Och det här drar den runt, i samma takt.</summary>
+    public string? Drives { get; init; }
 
     /// <summary>Lådan att stå på får inte plats här.</summary>
     public bool NoCrate { get; init; }
@@ -92,29 +98,29 @@ public static class WorkPlaces
         ["vedboden"] = new[] { new Bench("klyva", -1, 14) { Hit = P(42, 30), Thing = "klabb", ThingAt = P(42, 9), ThingUp = 18, Spray = "flis" } },
         ["snickarboden"] = new[]
         {
-            new Bench("hyvla", 1, 56) { OnHouse = true, Part = "hyvel", Shaft = (P(134, 94), P(140, 93)), BothHands = true, Tool = "" },
+            new Bench("hyvla", 1, 56) { OnHouse = true, Part = "hyvel", Shaft = (P(133, 96), P(140, 95)), BothHands = true, Tool = "" },
             new Bench("saga", -1, 20) { Part = "fogsvans", Shaft = (P(238, 52), P(241, 54)), Tool = "" },
         },
         ["bagarstugan"] = new[] { new Bench("gradda", -1, 42) { OnHouse = true, Hit = P(49, 84), Head = 16, Tool = "grissla_0", Bakes = (P(50, 56), P(63, 58)) } },
-        ["koket"] = new[] { new Bench("rora", -1, 32) { Part = "slev", Shaft = (P(70, 57), P(80, 69)), Tool = "" } },
-        ["bryggstugan"] = new[] { new Bench("rora_tungt", -1, 30) { Part = "paddel", Shaft = (P(113, 59), P(126, 82)), BothHands = true, Tool = "" } },
+        ["koket"] = new[] { new Bench("rora", -1, 32) { Part = "slev", Shaft = (P(68.5f, 54), P(73, 60.5f)), Tool = "" } },
+        ["bryggstugan"] = new[] { new Bench("rora_tungt", -1, 30) { Part = "paddel", Shaft = (P(112.4f, 57.5f), P(117.8f, 67.5f)), BothHands = true, Higher = 8, Tool = "" } },
         ["garveriet"] = new[]
         {
             new Bench("rora_tungt", 1, 46) { Part = "paddel", Shaft = (P(218, 72), P(212, 90)), BothHands = true, Tool = "" },
-            new Bench("rora", -1, 28) { X = 148 },
+            new Bench("skaka", -1, 28) { X = 148 },
         },
         ["slakteriet"] = new[]
         {
-            new Bench("hacka", 1, 60) { OnHouse = true, Hit = P(169, 91), Head = 6 },
+            new Bench("hacka", 1, 60) { OnHouse = true, Hit = P(169, 95), Head = 6, Thing = "kottbit", ThingAt = P(171, 60), ThingUp = 29 },
             new Bench("elda", 1, 34) { Hit = P(226, 41), Tool = "eldraka", Head = 3, ThingAt = P(226, 38), NoCrate = true },
         },
         ["kvarnen"] = new[]
         {
-            new Bench("mata", -1, 54) { OnHouse = true, X = 205, Tool = "baerhink" },
+            new Bench("mata", -1, 54) { OnHouse = true, X = 207, Tool = "sadhink", Thing = "sadkar", ThingAt = P(186, 50) },
             new Bench("pumpa", 1, 48) { OnHouse = true, X = 206, Tool = "" },
         },
         ["brunnen"] = new[] { new Bench("hissa", -1, 66) { OnHouse = true, Part = "hink", Shaft = (P(82, 165), P(78, 104)), BothHands = true, Tool = "", Behind = true, Away = 4 } },
-        ["rosteriet"] = new[] { new Bench("veva_rost", -1, 22) { Part = "vev", Shaft = (P(60, 30), P(60, 30)), Round = true, Tool = "" } },
+        ["rosteriet"] = new[] { new Bench("veva_rost", -1, 22) { Part = "vev", Shaft = (P(54.7f, 34.7f), P(54.7f, 34.7f)), Round = true, Tool = "", Away = -1 } },
         ["ladugarden"] = new[] { new Bench("mjolka", -1, 28) { X = 214, Tool = "", Thing = "mjolkhink", ThingAt = P(196, 27), Animal = (P(182, 36), -1), NoCrate = true } },
         ["grisstian"] = new[] { new Bench("mata", -1, 57) { X = 138 } },
         ["gashagen"] = new[] { new Bench("sa", -1, 62) { X = 182, Tool = "", Other = "skoppa" } },
@@ -122,13 +128,13 @@ public static class WorkPlaces
         ["honshuset"] = new[] { new Bench("sa", -1, 16) { X = 182, Tool = "", Other = "skoppa" } },
         ["uppfinnarverkstan"] = new[]
         {
-            new Bench("rora", 1, 60) { OnHouse = true, X = 121 },
-            new Bench("trampa", 1, 24) { X = 40, Part = "tramphjul", Tool = "", NoCrate = true },
+            new Bench("skruva", 1, 60) { OnHouse = true, X = 121 },
+            new Bench("trampa", 1, 14) { X = 44.6f, Part = "tramphjul", Drives = "slipsten", Tool = "", NoCrate = true },
         },
         ["maskinhallen"] = new[]
         {
             new Bench("hamra", 1, 92) { OnHouse = true, Hit = P(136, 120), Tool = "hammare", Head = 7, Spray = "svets" },
-            new Bench("rora", 1, 92) { OnHouse = true, X = 186 },
+            new Bench("skruva", 1, 92) { OnHouse = true, X = 186, Tool = "skiftnyckel" },
         },
     };
 
@@ -136,7 +142,7 @@ public static class WorkPlaces
     public static Bench[] At(string house) => All.GetValueOrDefault(house) ?? Array.Empty<Bench>();
 
     /// <summary>Delar på huset som bara rör sig i någons händer.</summary>
-    public static HashSet<string> InHands(string house) => At(house).Where(b => b.Part is not null).Select(b => b.Part!).ToHashSet();
+    public static HashSet<string> InHands(string house) => At(house).SelectMany(b => new[] { b.Part, b.Drives }).OfType<string>().ToHashSet();
 
     /// <summary>Delen matas fram under hela omgången i stället för att gå fram och tillbaka: stocken i sågen.</summary>
     public static bool IsFed(string part) => part == "stock";

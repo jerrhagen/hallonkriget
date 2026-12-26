@@ -397,8 +397,9 @@ def kar(p: Pen, r=21, h=27, skum=True, paddel=True):
             t, q = p.r.uniform(0, TAU), p.r.uniform(0, 0.72)
             p.ell(r * q * math.cos(t), -h + ry * q * math.sin(t) - 1, p.r.uniform(3, 5), p.r.uniform(1.8, 2.8), p.r.choice(("#efe0ba", "#e6d2a2", "#f6ecd2")), width=0.5, n=9)
     if paddel:
-        with p.part("paddel", (4, -h), "pendel", "arbete", grader=13, takt=1.7):
-            p.stick((4, -h), (r * 1.05, -h - 34), 3.0, "#c79a5c")
+        # Skaftet tar slut strax ovanför händerna: ett längre gick över ansiktet på den som rör
+        with p.part("paddel", (4, -h), "pendel", "arbete", grader=15, takt=1.7):
+            p.stick((4, -h), (r * 0.72, -h - 21), 3.0, "#c79a5c")
 
 
 @prop

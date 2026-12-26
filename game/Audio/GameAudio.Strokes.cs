@@ -36,6 +36,7 @@ public partial class GameAudio
         ["hissa"] = new("plask", 22, 1, 2, 3, 6),
         // Brödspaden och paddeln hörs hela varvet: in och ut, fram och tillbaka
         ["gradda"] = new("grissla", 8, 1, 2, 3, 6), ["rora_tungt"] = new("paddel", 18, 2, 3, 2, 5), ["rora"] = new("slev", 5, 2, 4, 2, 5),
+        ["skruva"] = new("skruva", 1, 1, 3, 2, 5), ["skaka"] = new("skinn", 3, 1, 1, 2, 5),
         ["trampa"] = new("trampa", 0, 3, 5, 2, 5), ["elda"] = new("eldraka", 7, 1, 2, 3, 6),
     };
 
@@ -43,7 +44,6 @@ public partial class GameAudio
     private static readonly Dictionary<(string House, string Motion), string?> ByHouse = new()
     {
         [("smedjan", "hamra")] = "stad", [("kvarnen", "pumpa")] = null, [("rosteriet", "veva_rost")] = null,
-        [("garveriet", "rora")] = "skinn", [("uppfinnarverkstan", "rora")] = "skruva", [("maskinhallen", "rora")] = "skruva",
     };
 
     /// <summary>Ljudet till det någon syns göra vid huset, eller null när det är tyst.</summary>
