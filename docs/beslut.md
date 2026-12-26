@@ -13,6 +13,22 @@ Aron hade sett och hört filmerna från F38 till F41 och skrev:
 
 Frågan om en fast nyckel för plattans apk är inte besvarad och står kvar.
 
+## 2026-12-26: Musiken viker undan medan någon svarar
+
+Aron hade svårt att höra rösterna genom musiken. Mätt i samma klick som i filmen låg svaren i mitten 4,7 dB under musiken, och på det avstånd spelet börjar med (längre bort än i filmen) 7,6 dB under. Bara ljud är ändrat.
+
+- **Musiken går ner 5 dB medan någon svarar på ett klick eller en order,** på en tolftedels sekund, och kommer tillbaka på en hel (`game/Audio/MusicAside.cs`). Bara musiken: fåglarna, regnet och arbetet står kvar. Den som muttrar för sig själv flyttar ingen musik, och inte heller "oj" och hurra.
+- **Svaren är 2 dB starkare.** De ligger fortfarande under yxan och hammaren. Muttrandet för sig själv är lika svagt som förut.
+- **Den som svarar spelaren hörs nästan som mitt i bilden, var hen än står.** Rösterna följde zoomen som allt annat, och en order till en grupp utanför bilden gav ett svar som inte gick att höra.
+
+| Röst mot musik, det mittersta svaret | Före | Efter |
+|---|---|---|
+| Filmens klick, zoom 0,85 | −4,7 dB | +2,2 dB |
+| Det svagaste svaret i dem | −20,9 dB | −1,4 dB |
+| Där spelet börjar, zoom 0,5 | −7,6 dB | −0,2 dB |
+
+Mot resten av gården (arbetet, djuren, bakgrunden) går svaren från 1,9 till 3,9 dB över mitten, och ett hammarslag är fortfarande starkare. Så mäter man om: `--stammar --ljudfro=7` till ett ljudprov sparar musiken, rösterna och resten var för sig, med samma slump varje gång.
+
 ## 2026-12-25: Sjätte speltestet: råd, order och stigar
 
 Speltestet står i `docs/speltest.md` (sjätte omgången) och dagboken i `docs/granskning/speltest-6.md`. Bara råd, text, vy och gränssnitt är ändrat: reglerna är orörda, och `prestanda summor` ger samma summor.
