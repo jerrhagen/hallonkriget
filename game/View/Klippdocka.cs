@@ -729,7 +729,12 @@ public partial class Klippdocka : Node2D
     private const int Fade = 3;
 
     private static DollBone Mix(in DollBone a, in DollBone b, float t) =>
-        t >= 1 ? b : new DollBone(Mathf.LerpAngle(a.Rotation, b.Rotation, t), a.Offset.Lerp(b.Offset, t), a.Scale.Lerp(b.Scale, t));
+        t >= 1 ? b : new DollBone(Mathf.LerpAngle(a.Rotation, b.Rotation, t), a.Offset.Lerp(b.Offset, t), Turned(a.Scale, b.Scale, t));
+
+    /// <summary>Ett redskap som är vänt åt andra hållet i den ena posen byter sida mitt i övergången. Annars krymper det till ett streck på vägen.</summary>
+    private static Vector2 Turned(Vector2 a, Vector2 b, float t) => a.X * b.X >= 0
+        ? a.Lerp(b, t)
+        : new Vector2(Mathf.Lerp(Mathf.Abs(a.X), Mathf.Abs(b.X), t) * Mathf.Sign(t < 0.5f ? a.X : b.X), Mathf.Lerp(a.Y, b.Y, t));
 
     private void DrawFigure(DollFigure figure, DollMotion motion, int frame, int view, Transform2D root, bool carrying)
     {

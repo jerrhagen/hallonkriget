@@ -104,11 +104,12 @@ Hagar ritas med `props.fence_line(c, a, b)`: de bakre sidorna före djuren, de f
 
 ## Bitarna
 
-Marken i spelet är kuperad, och tomten planas inte i bild. Huset står vågrätt på en egen stenfot (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`), och allt annat på tomten står på marken just där det står. Därför delas varje bild i bitar av tre slag (`art/kit/bitar.py`):
+Marken i spelet är kuperad, och tomten planas inte i bild. Huset står vågrätt på en egen stenfot (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`), och allt annat på tomten står på marken just där det står. Därför delas varje bild i bitar av fyra slag (`art/kit/bitar.py`):
 
 - **hus**: ett hus med allt som sitter på det. Har tomten två hus får vart och ett sin egen grund på sin egen höjd.
 - **sak**: en tunna, en vedstapel, ett staket. En smal sak står på en punkt, en bred (över 34 px) följer marken i sidled.
 - **mark**: gårdsplanen, skuggorna, mattan i en hage. En mjuk bild för sig i 1×, som husets alla utseenden och stommen delar på.
+- **mot** (`c.bit("sak", (x0, y), (x1, y), mot=True)`): en sak som leder upp till ett hus, som hönsens trappa. Foten står på marken och överänden följer huset, så att den lutar mer eller mindre i en backe i stället för att släppa.
 
 Kitets hus, `props` och stängslen vet själva vad de är. Det som en modul ritar för hand hör till huset när det hamnar på det, och är annars en sak för sig. Ska det vara något annat säger man det:
 

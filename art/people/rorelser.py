@@ -250,6 +250,8 @@ def _hall(p: Pose, hall: str, fas: float, sving: float) -> None:
             still = 1 - min(1, sving / 14)
             na_rel(p, "F", 0.44 - 0.12 * still, 0.24 + 0.10 * still + 0.02 * gung)
             rikta(p, -58 + 18 * still + 2.5 * gung)
+            # Bladet hänger bakåt, bort från nacken. Åt andra hållet låg hackan och lien som en bindel över kinden.
+            p.skala("verktyg", -1, 1)
         else:
             _armar_fria(p, fas, sving, sidor="B")
             x, y = axel(p, "F")
