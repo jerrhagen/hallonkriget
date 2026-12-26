@@ -147,7 +147,8 @@ public partial class Gard : Node2D
         _advisor.Busy = () => _hud.SeesFight;
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
-        _hud.Taken = () => _advisor.Taken;
+        // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.
+        if (Watched is null) _hud.Taken = () => _advisor.Taken;
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _hud.Warns = () => _advisor.Warning;
@@ -206,7 +207,6 @@ public partial class Gard : Node2D
         }
         _camera.ForceUpdateScroll();
         _world.ShowFirst();
-        if (Loaded is not null) _hud.Notify($"Spelet står still. {Tablet.Say("Mellanslag startar", "Tryck på lappen Paus, så går")} det igen.");
     }
 
     /// <summary>

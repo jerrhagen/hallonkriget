@@ -59,9 +59,17 @@
         "De står i hallonen men har ingen sylt, så klockan står. Vi hinner dit igen. Var fler än de är.",
         "Snåret är deras, men det räknas inte förrän de har kokat en burk. Samla alla och gå dit innan dess."
       ],
+      "snaret_de_bakat": [
+        "De står i hallonen utan en burk sylt, så deras klocka står. Vår går bakåt så länge de är där. Samla alla och gå dit.",
+        "De har inte kokat något än. De äter bara upp tiden vi har stått där, i halv fart. Vi behöver dit igen, och vara fler."
+      ],
       "snaret_tomt": [
         "Slaget är slut och klockan står. Den går bara när vi är ensamma i snåret. Skicka in några och låt dem stanna.",
         "Ingen är ensam i hallonen nu, och då räknas det inte åt någon. Gå in med några man. De som jagar får gå tillbaka."
+      ],
+      "snaret_delat": [
+        "Vi står i hallonen, men någon av dem gör det också. Då går klockan inte för någon. Se efter i andra änden.",
+        "Det är nästan vårt. Någon av grannens står kvar i ringen, och så länge räknas det inte. Få ut dem också."
       ],
       "jamnt": [
         "Ingen vann. Den som rustar först vinner nästa gång. Jag säger bara det.",
@@ -280,9 +288,17 @@
         "Fienden håller snåret utan en enda burk sylt. Klockan står. Ta tillbaka det innan de har kokat.",
         "Snåret är förlorat. Det räknas dem inte till godo förrän de har kokat sylt. Det ger oss tid. Använd den."
       ],
+      "snaret_de_bakat": [
+        "Fienden håller snåret utan en enda burk sylt. Hans klocka står. Vår går bakåt, i halv fart. Samla styrkan och ta tillbaka det.",
+        "Snåret är förlorat. De har ingen sylt, men varje minut de står där kostar oss en halv. Gå dit med alla på en gång."
+      ],
       "snaret_tomt": [
         "Klockan vid hallonen står. Den går bara när vårt folk är ensamt där. Skicka in en vakt och låt den stanna.",
         "Snåret är inte säkrat, och klockan står. Samla dem som har lämnat det och ställ dem där igen."
+      ],
+      "snaret_delat": [
+        "Vi är på plats, men det är fienden också. Klockan står tills ringen är tom på hans folk. Sök igenom den.",
+        "Snåret är inte säkrat. Någon av dem är kvar innanför ringen. Avlägsna honom, så går klockan."
       ],
       "jamnt": [
         "Oavgjort. Den som rustar snabbast avgör nästa. Det bör vara vi.",
@@ -477,8 +493,8 @@
       { "snaret": true, "snaret_hos_grannen": false, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Nu ställer vi fyra man i hallonsnåret. Välj dem, högerklicka mitt i ringen. Från den första burken sylt går klockan åt vårt håll, så länge bara vi står där. Uppe till höger syns det." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut tar soldaterna rast och vill ha kaffe. Beställ en kaffepyssling i Logen, så bär han ut det till tio man. Den som blir utan tappar humöret." },
       { "under_vapen": 11, "tills": { "equipped": { "kaffedrangen": 2 } }, "text": "Nu är vi fler än tio, och en kaffepyssling räcker till tio. Beställ en till i Logen. Till den som är nära bär de ut av sig själva, men går folket långt får du skicka med dem." },
-      { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Det är en början. Grannen kommer med över tjugo. Utbilda rekryter tills vi är lika många, och mer bröd åt dem." },
-      { "under_vapen": 12, "text": "Den som inte har något förråd kvar har förlorat. Vill du ta grannens: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
+      { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Det är en början. Den dag grannen kommer är de över tjugo. Utbilda rekryter tills vi är lika många, och mer bröd åt dem." },
+      { "under_vapen": 12, "var_klocka_gar": false, "text": "Den som inte har något förråd kvar har förlorat. Vill du ta grannens: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
     ],
     "major": [
       { "start": "snabb", "text": "Gården är i drift: trä, sten, ved, fisk, bröd och en ko. Mejeribilen byter mjölken mot kaffe klockan åtta, Lanthandeln veden. På söndagen gör ingen av dem det. Allt enligt plan, fast ingen har visat mig planen." },
@@ -517,8 +533,8 @@
       { "snaret": true, "snaret_hos_grannen": false, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Posta fyra man i hallonsnåret. Välj gruppen och högerklicka mitt i ringen. Från den första burken sylt räknas tiden, så länge bara vi är på plats. Den står uppe till höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut har manskapet rast och ska ha kaffe. Beställ en kaffepiga i Logen. Hon räcker till tio man. Den som blir utan tappar humöret." },
       { "under_vapen": 11, "tills": { "equipped": { "kaffedrangen": 2 } }, "text": "Styrkan är över tio man, och en kaffepiga räcker till tio. Beställ en till i Logen. Den som är nära får sitt kaffe ändå. Går styrkan långt ska de ha order att följa med." },
-      { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Grannen kommer med över tjugo man. Utbilda rekryter tills vi är lika många. Och mer bröd." },
-      { "under_vapen": 12, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." },
+      { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Räkna med över tjugo man den dag grannen kommer. Utbilda rekryter tills vi är lika många. Och mer bröd." },
+      { "under_vapen": 12, "var_klocka_gar": false, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." },
       { "rustade": 8, "tills": { "placed": "grisstian" }, "text": "Grisstian föder upp suggor på potatis och hö. Till Fläskkavalleriet behövs också trälans, läder och mössa. Det rider ifrån räfsorna, så skicka det sist." },
       { "efter": { "placed": "maskinhallen" }, "text": "En traktor. Äntligen. Den går på bensin, och bensinen köps i Lanthandeln för ägg eller korv. Utan bensin är den en bänk." }
     ]
