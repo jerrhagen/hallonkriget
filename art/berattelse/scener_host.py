@@ -6,7 +6,7 @@ import math
 from berattelse import figurer as F
 from berattelse import natur as N
 from berattelse import ting as T
-from berattelse.scen import H, W, pose
+from berattelse.scen import H, W, pose, sitshojd
 from goods.pensel import oval, stav
 from svglib import ellipse_points
 from terrain.rit import tuft
@@ -27,14 +27,18 @@ def kalla_natter_fore(s):
         N.slojor(c, 700, 150, 340, "#d9dfe0")
         N.bryn(c, lambda x: 278 - 14 * math.sin(x / 270 + 1), farger=("#6f8590", "#4f6872"))
         N.angsmark(c, lambda x: 280 - 12 * math.sin(x / 280 + 1), "#94a87c", 440, 60)
-    s.hus("mangardsbyggnaden_storgarden", 1096, 318, 210, dis=.10, disfarg="#6f8590")
-    with s.duk(.8) as c:
+    P = s.hus_bort("mangardsbyggnaden_storgarden", 1096, 302, 176, dis=.10, disfarg="#6f8590", gras=("#5f7f6a", "#4e6a5a", "#7d957c"))
+    with s.duk(.7) as c:
         # Ljuset i Holgers kammare, och hans huvud i fönstret
-        x, y = 1149, 228
-        N.ruta_i_fonster(c, x, y, 17, 22)
-        N.flat(c, oval(x + 9, y + 17, 4.4, 5), "#5a4634")
-        N.flat(c, [(x + 1, y + 14), (x + 17, y + 13), (x + 13, y + 9), (x + 5, y + 9)], "#4a3a2c")
-    s.hus("stickstugan_torpet", 250, 408, 330, dis=.0)
+        (x, y1), (x1, y) = P(281, 135), P(306, 171)
+        b, h = x1 - x, y1 - y
+        N.flat(c, [(x, y), (x1, y), (x1, y1), (x, y1)], "#ffd98a", 1)
+        N.flat(c, oval(x + b * .52, y1 - h * .32, b * .22, h * .16), "#5a4634")
+        N.flat(c, [(x + b * .1, y1 - h * .44), (x + b * .94, y1 - h * .44), (x + b * .74, y1 - h * .62), (x + b * .3, y1 - h * .62)], "#4a3a2c")
+        N.flat(c, [(x + b * .14, y1), (x + b * .2, y1 - h * .16), (x + b * .84, y1 - h * .16), (x + b * .9, y1)], "#5a4634")
+        c.ink([(x, y), (x1, y), (x1, y1), (x, y1)], closed=True, width=1.6, color="#e9e1cc")
+        ljus = (x + b / 2, y + h / 2)
+    s.hus("stickstugan_torpet", 226, 412, 296, dis=.0)
     s.hus("farhagen_torpet", 610, 420, 270, dis=.02)
     with s.duk() as c:
         # Dimman i dalen
@@ -67,14 +71,17 @@ def kalla_natter_fore(s):
         T.lykta(c, 742, 586, 1.7)
     # Algot med fåret
     s.djur("far", 252, 606, 1.75, "vila", 4)
-    s.folk("t_gubben", 392, 604, 2.05, pose(kropp=6, huvud=4, F=(.78, .10), B=(.56, .48), brett=9), verktyg=_nystan)
+    h = s.folk("t_gubben", 392, 604, 2.05, pose(kropp=6, huvud=4, F=(.70, .22), B=(.66, .42), brett=9), verktyg="")
+    x, y = h("verktyg")
     with s.duk(1.0) as c:
-        c.ink([(478, 482), (470, 560), (420, 612), (330, 600), (286, 540)], width=2.6, color="#b8402f", amp=1.4)
+        c.ink([(x + 8, y - 4), (x + 14, 540), (x - 6, 604), (420, 618), (336, 604), (290, 556)], width=2.6, color="#b8402f", amp=1.0)
+    s.sak(_nystan, x + 4, y - 4, 2.3)
+    s.grepp(x - 2, y + 4, 1.95, vrid=70, bort=True)
     s.djur("sixten_sover", 120, 626, 1.7, "vila")
     with s.duk() as c:
         N.tuvor(c, 634, 700, 40, (12, 24), ("#5f7f6a", "#4e6a5a", "#8aa38a"))
         N.marktuft(c, 714, farger=("#4e6a5a", "#5f7f6a", "#dfe9e4"))
-    return {"ljus": "natt", "lampor": [(742, 556, 360, .95, "#ffd08a"), (1158, 240, 70, .9, "#ffdc9a"), (232, 370, 150, .55, "#ffd08a")]}
+    return {"ljus": "natt", "lampor": [(742, 556, 360, .95, "#ffd08a"), (*ljus, 60, .9, "#ffdc9a"), (210, 378, 150, .55, "#ffd08a")]}
 
 
 _BARA_HUVUD = {k: None for k in ("kropp", "armB_o", "armB_u", "armF_o", "armF_u", "benB_o", "benB_u", "benF_o", "benF_u", "verktyg", "andra", "hals", "kjol", "mes", "rem", "rygg")}
@@ -173,67 +180,69 @@ def kalla_natter_efter(s):
         for i in range(12):
             x0, x1 = 316 + i * 57, 270 + i * 65
             c.form([(x0, 609 - i * 1.2), (x0 + 24, 608 - i * 1.2), (x1 + 28, 665 - i * 1.2), (x1, 666 - i * 1.2)], ("#b8544a", "#5f7c96", "#d8ab4e", "#6d7b4a")[i % 4], .8, skugga=None)
-    # Elsa vid bordet
-    with s.duk(1.0) as c:
-        T.stol(c, 474, 640, 210, farg="#7f6a5a")
-    s.folk("x_elsa", 490, 600, 2.3, pose(sitter=True, kropp=8, huvud=8, F=(.62, .30), B=(.66, .22)), verktyg="stickning", byt={"hatt": None}, kontakt=0, skugga=(0, 0, 0))
+    # Bordet, och Elsa framför det på sin stol med stickningen i knät
     with s.duk(1.05) as c:
-        T.bord(c, 566, 940, 500, 34, 140, "#f3ead6", "#b8544a", ner=.36)
-        # Broderns brev, uppfällt mot sockerskålen
-        c.form([(616, 492), (622, 434), (668, 438), (664, 496)], "#fbf6e6", 1.5, skugga=(-2, -2))
-        for i in range(5):
-            c.line((628, 446 + i * 9), (628 + (34, 30, 35, 22, 28)[i], 448 + i * 9), 1.3, "#3f4f70", opacity=.75)
-        c.form([(664, 494), (668, 470), (700, 470), (704, 494)], "#5d7ea6", 1.5, skugga=(-4, 0))
-        c.form(oval(684, 470, 16, 4), "#fbf6e6", 1.1, skugga=None)
-        T.kopp(c, 592, 494, 1.2)
-        # Fem mössor, från stor till en som passar ett ägg
-        for i, (x, k) in enumerate(((742, 1.0), (788, .84), (828, .70), (862, .58))):
-            f = ("#b8402f", "#48688f", "#6d7b4a", "#d8ab4e")[i]
-            c.form([(x - 24 * k, 492), (x - 22 * k, 470 - 14 * k), (x - 8 * k, 492 - 52 * k), (x + 8 * k, 492 - 52 * k), (x + 22 * k, 470 - 14 * k), (x + 24 * k, 492)], f, 1.5, skugga=(-4, 0))
-            c.form([(x - 26 * k, 494), (x - 26 * k, 494 - 14 * k), (x + 26 * k, 494 - 14 * k), (x + 26 * k, 494)], "#f1e2bd", 1.4, skugga=None)
-            c.form(oval(x, 492 - 55 * k, 7 * k, 6 * k), "#f1e2bd", 1.2, skugga=None)
-        # Den femte sitter på ett ägg i en äggkopp
-        c.form([(894, 494), (896, 482), (890, 474), (912, 474), (906, 482), (908, 494)], "#fbf6e6", 1.3, skugga=(-2, 0))
-        c.form(oval(901, 466, 9, 11), "agg", 1.3, skugga=(-2, -2))
-        c.form([(891, 464), (893, 454), (900, 446), (902, 446), (909, 454), (911, 464)], "#b8544a", 1.3, skugga=None)
-        c.form(oval(901, 444, 3.4, 3), "#f1e2bd", 1, skugga=None)
-        for i in range(2):
-            c.dot(898 + i * 6, 470, 1.1)
-        # Garnkorgen på golvet
-        c.form([(962, 636), (950, 590), (1032, 590), (1020, 636)], "#cfa857", 1.7, skugga=(-6, -3))
+        T.bord(c, 566, 940, 512, 34, 122, "#f3ead6", "#b8544a", ner=.34)
+        with c.group("translate(26,2)"):
+            # Broderns brev, uppfällt mot sockerskålen
+            c.form([(616, 492), (622, 434), (668, 438), (664, 496)], "#fbf6e6", 1.5, skugga=(-2, -2))
+            for i in range(5):
+                c.line((628, 446 + i * 9), (628 + (34, 30, 35, 22, 28)[i], 448 + i * 9), 1.3, "#3f4f70", opacity=.75)
+            c.form([(664, 494), (668, 470), (700, 470), (704, 494)], "#5d7ea6", 1.5, skugga=(-4, 0))
+            c.form(oval(684, 470, 16, 4), "#fbf6e6", 1.1, skugga=None)
+            T.kopp(c, 592, 494, 1.2)
+            # Fem mössor, från stor till en som passar ett ägg
+            for i, (x, k) in enumerate(((742, 1.0), (788, .84), (828, .70), (862, .58))):
+                f = ("#b8402f", "#48688f", "#6d7b4a", "#d8ab4e")[i]
+                c.form([(x - 24 * k, 492), (x - 22 * k, 470 - 14 * k), (x - 8 * k, 492 - 52 * k), (x + 8 * k, 492 - 52 * k), (x + 22 * k, 470 - 14 * k), (x + 24 * k, 492)], f, 1.5, skugga=(-4, 0))
+                c.form([(x - 26 * k, 494), (x - 26 * k, 494 - 14 * k), (x + 26 * k, 494 - 14 * k), (x + 26 * k, 494)], "#f1e2bd", 1.4, skugga=None)
+                c.form(oval(x, 492 - 55 * k, 7 * k, 6 * k), "#f1e2bd", 1.2, skugga=None)
+            # Den femte sitter på ett ägg i en äggkopp
+            c.form([(894, 494), (896, 482), (890, 474), (912, 474), (906, 482), (908, 494)], "#fbf6e6", 1.3, skugga=(-2, 0))
+            c.form(oval(901, 466, 9, 11), "agg", 1.3, skugga=(-2, -2))
+            c.form([(891, 464), (893, 454), (900, 446), (902, 446), (909, 454), (911, 464)], "#b8544a", 1.3, skugga=None)
+            c.form(oval(901, 444, 3.4, 3), "#f1e2bd", 1, skugga=None)
+            for i in range(2):
+                c.dot(898 + i * 6, 470, 1.1)
+    stol = (470, 652)
+    k = 2.3
+    from people.kroppsdelar import GUMMA
+    with s.duk(1.0) as c:
+        T.stol(c, *stol, sitshojd(GUMMA, k) / .475, farg="#7f6a5a")
+    h = s.folk("x_elsa", stol[0] + 2, stol[1], k, pose(stol=True, kropp=6, huvud=10, F=(.52, .44), B=(.66, .36)), verktyg="stickning", byt={"hatt": None}, kontakt=0, skugga=(0, 0, 0))
+    x, y = h("verktyg")
+    with s.duk(1.0) as c:
+        # Garnkorgen på golvet, och tråden upp till stickorna
+        T.markskugga(c, 700, 776, 660)
+        c.ink([(x + 14, y + 16), (x + 24, 600), (x + 40, 652), (660, 664), (694, 640), (712, 606)], width=2.4, color="#b8402f", amp=1.0)
+        for gx, gy, f in ((716, 604, "#b8402f"), (740, 598, "#48688f"), (762, 606, "#d8ab4e")):
+            c.form(oval(gx, gy, 17, 15), f, 1.5, skugga=(-4, -4))
+            for i in range(3):
+                c.ink([(gx - 12, gy + 6 - i * 6), (gx, gy - 4 - i * 4), (gx + 13, gy - i * 5)], width=1, opacity=.5)
+        c.form([(704, 660), (692, 612), (778, 612), (766, 660)], "#cfa857", 1.7, skugga=(-6, -3))
         for i in range(4):
-            c.line((954 + i * 2, 600 + i * 10), (1028 - i * 2, 600 + i * 10), 1.1, opacity=.6)
-        for x, y, f in ((972, 582, "#b8402f"), (998, 576, "#48688f"), (1018, 584, "#d8ab4e")):
-            c.form(oval(x, y, 17, 15), f, 1.5, skugga=(-4, -4))
-            for k in range(3):
-                c.ink([(x - 12, y + 6 - k * 6), (x, y - 4 - k * 4), (x + 13, y - k * 5)], width=1, opacity=.5)
-        c.ink([(960, 588), (900, 640), (760, 650), (640, 632), (600, 560), (560, 480)], width=2.4, color="#b8402f", amp=2)
+            c.line((697 + i * 2, 623 + i * 10), (773 - i * 2, 623 + i * 10), 1.1, opacity=.6)
     return {"ljus": "inne", "lampor": [(640, 90, 560, .5, "#ffe0a0"), (1100, 428, 200, .5, "#ffb870")]}
 
 
-def _kryper(fram=.0):
-    """På alla fyra, med ena handen framme efter bäret."""
-    def rita(p, t):
-        from people.rorelser import na_rel
-        p.vrid("rot", 0)
-        p.vrid("benF_o", -10)
-        p.vrid("benF_u", 92)
-        p.vrid("benB_o", 14)
-        p.vrid("benB_u", 74)
-        p.vrid("kropp", 74)
-        p.vrid("huvud", -58)
-        p.vrid("hatt", -4)
-        lag = max(p.punkt("benF_u", 0, 0)[1], p.punkt("benB_u", 0, 0)[1])
-        p.v["rot"][2] -= lag + 4
-        na_rel(p, "B", .12, .96)
-        na_rel(p, "F", .96, -.10 + fram)
-    return rita
+def _kryper(p, t):
+    """På alla fyra. Den bortre armen sträcker sig fram, och händerna sätts i scenen."""
+    p.vrid("rot", 0)
+    p.vrid("benF_o", -10)
+    p.vrid("benF_u", 92)
+    p.vrid("benB_o", 14)
+    p.vrid("benB_u", 74)
+    p.vrid("kropp", 74)
+    p.vrid("huvud", -62)
+    p.vrid("hatt", -4)
+    lag = max(p.punkt("benF_u", 0, 0)[1], p.punkt("benB_u", 0, 0)[1])
+    p.v["rot"][2] -= lag + 4
 
 
 def hallonsnaret_fore(s):
     """
     Gryningen den 9 augusti. Algot kryper mot snåret från väster och Holger från öster, mot samma bär, och ingen av dem
-    har sett den andre. Det har Sixten och Major. Bakom Algot ligger hans folk i gräset med tio tomma burkar.
+    har sett den andre. Det har Sixten och Major. Bakom Algot står hans folk med tomma burkar.
     """
     with s.duk() as c:
         N.himmel(c, ["#a3bcc4", "#e0cfc0", "#f4d3a2", "#f7dcae"], 380)
@@ -243,39 +252,46 @@ def hallonsnaret_fore(s):
         N.slojor(c, 1080, 150, 260, "#f7dcc0")
         N.bryn(c, lambda x: 316 - 9 * math.sin(x / 260), farger=("#a5aaa0", "#7f9080"))
         N.angsmark(c, lambda x: 318 - 8 * math.sin(x / 250), "#bcc084", 460, 50)
-        for x, y, b in ((300, 366, 560), (900, 356, 620), (620, 392, 480)):
-            c.glaze([(x - b / 2, y), (x - b * .2, y - 13), (x + b * .3, y - 10), (x + b / 2, y + 2), (x + b * .1, y + 13), (x - b * .3, y + 12)], "#fbf3e0", .6, 9)
-    s.hus("stugan_torpet", 96, 372, 160, dis=.28, disfarg="#f0dcc0")
-    s.hus("mangardsbyggnaden_storgarden", 1200, 366, 150, dis=.30, disfarg="#f0dcc0")
+    s.hus_bort("stugan_torpet", 96, 350, 138, dis=.12, disfarg="#f0dcc0")
+    s.hus_bort("mangardsbyggnaden_storgarden", 1192, 346, 124, dis=.12, disfarg="#f0dcc0")
     with s.duk() as c:
+        for x, y, b in ((420, 384, 560), (900, 380, 520), (640, 398, 480)):
+            c.glaze([(x - b / 2, y), (x - b * .2, y - 13), (x + b * .3, y - 10), (x + b / 2, y + 2), (x + b * .1, y + 13), (x - b * .3, y + 12)], "#fbf3e0", .5, 9)
         N.angsmark(c, lambda x: 424 - 5 * math.sin(x / 230), "ang", H, 250)
-        N.snar(c, 404, 876, 540, 270, 130, mogna=1.0)
-    # Bäret: ett enda, större än de andra, på en kvist som sticker ut
-    s.folk("t_gubben", 300, 594, 2.1, _kryper(), verktyg="", andra="")
-    s.folk("s_gubben", 992, 598, 2.0, _kryper(.02), verktyg="", spegel=True)
+        N.snar(c, 424, 866, 540, 270, 110, mogna=1.0)
+    # Bäret: ett enda, större än de andra, på en kvist som hänger ut mellan dem
+    bar = (644, 474)
+    s.folk("t_gubben", 292, 590, 2.1, _kryper, F_vid=(430, 588), B_vid=(566, 494), verktyg="", andra="")
+    s.folk("s_gubben", 992, 594, 2.0, _kryper, F_vid=(858, 592), B_vid=(712, 486), verktyg="", spegel=True)
     with s.duk(1.0) as c:
-        c.ink([(626, 570), (632, 530), (650, 500), (644, 482)], width=3.2, color="#86603f")
-        for a, b in (((632, 530), (604, 520)), ((632, 530), (660, 528)), ((650, 500), (678, 492))):
-            q = N._hallonblad(a, b, 18)
+        kvist = [(664, 584), (656, 524), (664, 470), (676, 428), (660, 408), (644, 424), (bar[0], bar[1] - 22)]
+        c.ink(kvist, width=5.4, color="blck", taper=False, amp=.4)
+        c.ink(kvist, width=3.4, color="#a5784f", taper=False, amp=.4)
+        for a, b in (((658, 530), (694, 512)), ((657, 524), (626, 540)), ((668, 456), (704, 446)), ((674, 432), (706, 414))):
+            q = N._hallonblad(a, b, 19)
             N.flat(c, q, "#a4b268")
             c.ink(q, closed=True, width=1.2)
-        N.hallon(c, 643, 498, 13)
+        N.hallon(c, bar[0], bar[1], 15)
+        for dx in (-10, 0, 10):
+            c.ink([(bar[0], bar[1] - 20), (bar[0] + dx, bar[1] - 11)], width=3, color="#5f7639")
         # Daggen
-        for _ in range(50):
-            c.dot(c.rng.uniform(400, 880), c.rng.uniform(300, 540), 1.5, "#ffffff", .85)
-    s.djur("sixten_sitter", 548, 640, 1.75, "stirra", 0)
-    s.djur("major", 754, 640, 1.65, "sitta", 0, spegel=True)
-    # Folket i gräset
+        for _ in range(40):
+            c.dot(c.rng.uniform(440, 860), c.rng.uniform(300, 540), 1.5, "#ffffff", .85)
+    s.djur("sixten_stor", 560, 640, 1.6, "upp", 0)
+    s.djur("major_stor", 744, 640, 1.5, "upp", 0, spegel=True)
+    # Folket bakom Algot, med en tom burk var och resten i gräset
+    for f, x, y in (("t_barplockare", 54, 580), ("t_fiskare", 140, 586)):
+        h = s.folk(f, x, y, 1.7, pose(kropp=8, huvud=-4, F=(.70, .16), B=(.74, .26)), verktyg="", byt=LAG | {"over": None}, humor="glad")
+        hx, hy = h("verktyg")
+        with s.duk(1.0) as c:
+            _burk_tom(c, hx + 6, hy + 12, s=1.15)
+        s.grepp(hx, hy + 1, 1.62, vrid=84, bort=True, hud="#ecc49a")
     with s.duk(1.0) as c:
-        for i in range(5):
-            _burk_tom(c, 200 + i * 23, 696 - (i % 2) * 5)
-    for i, (f, x, y) in enumerate((("t_barplockare", 54, 668), ("t_fiskare", 146, 672))):
-        s.folk(f, x, y, 1.7, pose(kropp=10, huvud=-6, F=(.8, .3), B=(.7, .3)), verktyg="", byt=LAG | {"over": None}, humor="glad")
-    with s.duk() as c:
-        N.tuvor(c, 640, 700, 60, (16, 30))
-        for i in range(46):
-            tuft(c, 230 * c.rng.random(), 676 + c.rng.uniform(-6, 24), c.rng.uniform(26, 48), N.GRON, n=8, width=2.6)
-        N.blommor(c, 640, 700, 30, x0=240)
+        T.markskugga(c, 44, 196, 626)
+        for i in range(8):
+            _burk_tom(c, 54 + i * 19.6, 626 + (i % 2) * 4, s=.95)
+        N.tuvor(c, 646, 700, 60, (14, 26))
+        N.blommor(c, 644, 700, 34)
         N.marktuft(c, 714)
     return {"ljus": "morgon"}
 
@@ -301,15 +317,17 @@ def hallonsnaret_efter(s):
         N.moln(c, 900, 66, 1.3)
         N.bryn(c, lambda x: 270 - 9 * math.sin(x / 230))
         N.angsmark(c, lambda x: 272 - 8 * math.sin(x / 260 + 2), "#bcc07c", 440, 60)
-        N.gardsgard(c, (470, 372), (900, 352), 50, 44)
+        N.gardsgard(c, (430, 374), (930, 350), 52, 46, tat=.7)
         N.snar(c, 600, 780, 366, 76, 30)
-    s.djur("major", 1000, 372, .8, "sitta", 0, spegel=True)
+    s.djur("major_stor", 1000, 372, .8, "vila", 0, spegel=True)
     s.hus("syltkoket_torpet" if _hus("syltkoket_torpet") else "koket_torpet", 190, 440, 330, dis=.02)
     with s.duk() as c:
         N.angsmark(c, lambda x: 430 - 6 * math.sin(x / 210), "ang", H, 230)
         N.lavering(c, [(200, 470), (520, 460), (700, 540), (520, 620), (220, 600)], "#c9b67c", .55, 2)
     # Handen kommer upp bakom muren
-    s.folk("s_gubben", 1236, 588, 2.1, pose(kropp=38, huvud=8, F=(.88, .46), B=(.3, .8), brett=14, kna=12), verktyg="", spegel=True, skugga=(0, 0, 0), kontakt=0)
+    hand = (1128, 426)
+    holger = dict(F_vid=hand, verktyg="", spegel=True, skugga=(0, 0, 0), kontakt=0, knutna="F")
+    s.folk("s_gubben", 1214, 588, 2.1, pose(kropp=30, huvud=12, B=(.3, .8), brett=14, kna=12), **holger)
     with s.duk() as c:
         N.yta(c, [(704, 470), (1300, 470), (1300, 588), (704, 580)], "#6f6a60", .3)
         N.mur(c, (700, 590), (1310, 600), 130, 134)
@@ -318,6 +336,7 @@ def hallonsnaret_efter(s):
             c.line((x, 454), (x + 5, 472), 1.2)
         for i in range(10):
             _burk_tom(c, 812 + i * 33, 462, True, 1.12)
+    s.grepp(hand[0] - 8, hand[1] + 6, 2.1, vrid=80, bort=True, spegel=True)
     # Gryta och glöd
     with s.duk(1.05) as c:
         for x in (330, 372, 414, 456, 498):
@@ -332,16 +351,25 @@ def hallonsnaret_efter(s):
         for i in range(4):
             x = 380 + i * 24
             c.ink([(x, 488), (x + 8, 466), (x - 6, 444), (x + 6, 420)], width=5, color="#fbf6ea", opacity=.55)
-    s.folk("t_kokerska", 532, 596, 1.8, pose(kropp=8, huvud=4, F=(.80, .12), B=(.6, .3), verktyg=150), verktyg="slev", spegel=True)
+    # Sleven står ner i sylten. Hon står på en låda för att nå
+    hand = (516, 484)
+    with s.duk(1.0) as c:
+        c.form(stav((hand[0] + 16, hand[1] - 13), (458, 511), 6.4), "#b98b54", 1.4, skugga=None)
+        c.form(oval(455, 512, 12, 4.4), "#c8475a", 1.0, skugga=None)
+        T.markskugga(c, 516, 602, 600)
+        c.form([(522, 600), (522, 572), (598, 572), (598, 600)], "#a5784f", 1.6, skugga=(-5, 0))
+        c.line((524, 586), (596, 586), 1.2, opacity=.6)
+    s.folk("t_kokerska", 562, 574, 1.8, pose(kropp=8, huvud=4, B=(.6, .3)), F_vid=hand, verktyg="", spegel=True, skugga=(0, 0, 0))
+    s.grepp(*hand, 1.75, vrid=-30, spegel=True, hud="#ecc49a")
     s.folk("t_gubben", 262, 604, 2.05, pose(kropp=-4, huvud=-18, F=(.46, .50), B=(-.2, .8), brett=8), verktyg="", spegel=True)
-    for f, x, sp in (("t_barplockare", 616, False), ("t_barare", 684, True), ("t_barare_2", 758, True)):
+    for f, x, sp in (("t_barplockare", 628, False), ("t_barare", 694, True), ("t_barare_2", 764, True)):
         s.folk(f, x, 624, 1.72, "vila_fri", (x * 3) % 24, vy="fram", verktyg="", byt=LAG)
     with s.duk(1.0) as c:
         # Bevisen
-        for x, y in ((622, 510), (688, 497), (763, 503)):
+        for x, y in ((634, 510), (698, 497), (769, 503)):
             c.wash(oval(x, y, 13, 6), "#b8324a", opacity=.9, wet=.8, solid=False)
             c.wash(oval(x + 9, y - 6, 4, 3), "#b8324a", opacity=.8, wet=.8, solid=False)
-    s.djur("sixten_sitter", 880, 640, 1.75, "stirra", 0, spegel=True)
+    s.djur("sixten_stor", 880, 640, 1.75, "stirra", 0, spegel=True)
     with s.duk(1.0) as c:
         c.form([(792, 640), (800, 626), (838, 624), (842, 638)], "#fbf6e6", 1.4, skugga=None)
         for i in range(3):
@@ -369,11 +397,10 @@ def flaskkavalleriet_fore(s):
         N.bryn(c, lambda x: 292 - 8 * math.sin(x / 230))
         N.angsmark(c, lambda x: 294 - 8 * math.sin(x / 260 + 2), "#b9bf78", 440, 60)
     s.hus("grisstian_storgarden", 212, 414, 300, dis=.05)
-    s.hus("mangardsbyggnaden_storgarden", 1010, 424, 380, dis=.02)
+    s.hus("mangardsbyggnaden_storgarden", 1010, 424, 380, dis=.02, rok=.7)
     with s.duk() as c:
         N.angsmark(c, lambda x: 424 - 5 * math.sin(x / 230), "ang", H, 250)
-        N.vag(c, [(-20, 470), (400, 468), (900, 474), (1300, 480)], [(-20, 640), (400, 642), (900, 646), (1300, 650)], hjulspar=True)
-        N.staket(c, (-10, 462), (690, 460), 44, 44)
+        N.vag(c, [(-20, 490), (400, 488), (900, 490), (1300, 494)], [(-20, 640), (400, 642), (900, 646), (1300, 650)], hjulspar=True)
         # Vimplar mellan stängerna
         for x, x2 in ((60, 330), (330, 640)):
             c.ink([(x, 320), ((x + x2) / 2, 346), (x2, 318)], width=1.8, amp=.5)
@@ -385,16 +412,19 @@ def flaskkavalleriet_fore(s):
             c.form(stav((x, 470), (x, 312), 6), TRA, 1.3, skugga=None)
             c.dot(x, 310, 5, "#c9a24a", 1)
     # Publiken bakom staketet
-    for i, (f, x) in enumerate((("s_bagare", 120), ("s_honsvakterska", 392), ("s_kokerska", 462), ("s_ladugardspiga", 532), ("s_forare", 598))):
-        s.folk(f, x, 478, 1.45, "heja" if i in (1, 3) else "vila_fri", i * 5, vy="sida", verktyg="", humor="glad")
+    for i, (f, x) in enumerate((("s_bagare", 70), ("s_kokerska", 262), ("s_honsvakterska", 400), ("s_ladugardspiga", 476), ("s_forare", 640))):
+        s.folk(f, x, 484, 1.4, "heja" if i in (2, 3) else "vila_fri", i * 5, vy="sida", verktyg="", humor="glad")
     with s.duk() as c:
-        N.staket(c, (-10, 490), (690, 490), 40, 40)
+        N.staket(c, (-10, 494), (716, 494), 58, 58)
     # Kolonnen
-    for i, (x, y, k, b) in enumerate(((640, 612, 1.62, 2), (410, 616, 1.66, 5), (172, 620, 1.7, 0))):
+    for i, (x, y, k, b) in enumerate(((640, 612, 1.50, 2), (404, 616, 1.54, 5), (150, 620, 1.58, 0))):
         _ryttare(s, x, y, k, b, bak=i == 2)
-    s.djur("major", 852, 624, 1.75, "ga", 1)
-    # Holger på bron
-    s.folk("s_gubben", 1068, 604, 2.12, pose(kropp=-6, huvud=-8, F=(.36, -.72), B=(-.36, .60), Bb=-1, brett=9), verktyg="", andra=F.kuvert, spegel=True)
+    s.djur("major", 868, 624, 1.75, "ga", 1)
+    # Holger på bron: ena handen vid hatten, den andra bakom ryggen med kuvertet
+    h = s.folk("s_gubben", 1068, 604, 2.12, pose(kropp=-6, huvud=-8, F=(-.40, .52), B=(.40, -.66), Fb=-1, brett=9), verktyg="", spegel=True)
+    x, y = h("verktyg")
+    s.sak(F.kuvert, x + 8, y + 10, 1.9, vrid=10)
+    s.grepp(x, y, 2.05, vrid=20)
     with s.duk(1.0) as c:
         # Dammet
         for x in (40, 290, 524, 740):
@@ -410,9 +440,17 @@ TRA = "#a98a5e"
 
 
 def _ryttare(s, x, y, k, bild, bak=False) -> None:
-    """En dräng till sugga. bak: vänd åt fel håll."""
-    s.djur("sugga", x, y, 1.12 * k, "ga", bild)
-    s.folk("s_ryttare", x - 4 * k, y - 26 * k, k * .98, "rida_still", bild * 3, spegel=bak, humor="ledsen" if bak else None, skugga=(0, 0, 0), kontakt=0)
+    """En dräng grensle på sin sugga, som i spelet. bak: vänd åt fel håll."""
+    from dataclasses import replace
+
+    from animals import djur
+    if not bak:
+        s.djur("flaskkavalleriet", x, y, k, "ga", bild)
+        return
+    f = djur.RIGG.figurer["flaskkavalleriet"]
+    djur.RIGG.figurer["sadlad"] = replace(f, namn="sadlad", barn=[])
+    s.djur("sadlad", x, y, k, "ga", bild)
+    s.folk("s_ryttare", x - 11 * k, y - 76 * k, k, "rida_still", 0, spegel=True, humor="ledsen", skugga=(0, 0, 0), kontakt=0)
 
 
 def flaskkavalleriet_efter(s):
@@ -426,14 +464,16 @@ def flaskkavalleriet_efter(s):
         N.slojor(c, 960, 140, 300, "#f0bf98")
         N.bryn(c, lambda x: 306 - 9 * math.sin(x / 250), farger=("#7f8580", "#5f7060"))
         N.angsmark(c, lambda x: 308 - 8 * math.sin(x / 260), "#a8a866", 440, 60)
-    s.hus("stugan_torpet", 96, 366, 170, dis=.18, disfarg="#d9b08a")
-    s.hus("mangardsbyggnaden_storgarden", 1190, 356, 160, dis=.20, disfarg="#d9b08a")
+    s.hus_bort("stugan_torpet", 96, 346, 148, dis=.08, disfarg="#d9b08a")
+    s.hus_bort("mangardsbyggnaden_storgarden", 1190, 338, 132, dis=.10, disfarg="#d9b08a")
     for x, y, k in ((1040, 380, .60), (1088, 374, .56), (1000, 390, .66)):
         s.djur("sugga", x, y, k, "ga", x % 6, dis=.1)
     with s.duk() as c:
         N.angsmark(c, lambda x: 414 - 5 * math.sin(x / 230), "#9fa65c", H, 250)
         # Spåret rakt igenom
-        N.yta(c, [(1010, 396), (1090, 398), (900, 480), (780, 560), (420, 640), (240, 664), (180, 628), (420, 560), (640, 480), (840, 430)], "#8f7350", .7, 1.4)
+        spar = [(1040, 388), (1084, 390), (1010, 430), (920, 480), (820, 544), (640, 598), (420, 640), (250, 662), (150, 654), (180, 626), (420, 566), (640, 490), (840, 432), (960, 402)]
+        c.glaze(spar, "#8f7350", .55, 9)
+        N.yta(c, spar, "#8f7350", 1.8, 1.4)
         r = c.rng
         for _ in range(70):
             u = r.random()
@@ -461,13 +501,15 @@ def flaskkavalleriet_efter(s):
             q = N._hallonblad(a, b, l)
             N.flat(c, q, "#8fa85a")
             c.ink(q, closed=True, width=1.3)
-        c.ink([(760, 436), (744, 426), (738, 436)], width=1.8, color="#86603f")
-        N.hallon(c, 737, 446, 9)
+        c.ink([(758, 428), (748, 414), (736, 416), (733, 432)], width=3, color="#86603f", taper=False)
+        N.hallon(c, 733, 444, 11)
+        for dx in (-7, 0, 7):
+            c.ink([(733, 430), (733 + dx, 437)], width=2.4, color="#5f7639")
     # Prosten och gubbarna
     s.folk("x_prosten", 640, 606, 2.05, pose(kropp=6, huvud=12, F=(.46, .42), B=(.42, .46), brett=6, verktyg=16), verktyg=F.hatten, byt={"hatt": None})
     s.folk("t_gubben", 372, 612, 2.08, pose(kropp=8, huvud=16, F=(.44, .50), B=(.40, .54), brett=7, verktyg=10), verktyg=_kepsen, byt={"hatt": None}, humor="ledsen")
-    s.folk("s_gubben", 918, 614, 2.1, pose(kropp=8, huvud=14, F=(.44, .50), B=(.40, .54), brett=7, verktyg=16), verktyg=F.hatten, byt={"hatt": None}, spegel=True, humor="ledsen")
-    s.djur("sixten_sitter", 236, 632, 1.7, "stirra", 0)
+    s.folk("s_gubben", 918, 614, 2.1, pose(kropp=8, huvud=14, F=(.44, .50), B=(.40, .54), brett=7, verktyg=16), verktyg=F.holgers_hatt, byt={"hatt": None}, spegel=True, humor="ledsen")
+    s.djur("sixten_stor", 236, 632, 1.7, "stirra", 0)
     s.djur("major_ligger", 1070, 634, 1.75, "vila", 0, spegel=True)
     with s.duk() as c:
         N.tuvor(c, 646, 700, 40, (12, 24), ("#6b7a40", "#5f7639", "#8a8a50"))
@@ -508,16 +550,16 @@ def kaffebrist_fore(s):
         c.form([(52, 314), (62, 268), (112, 268), (122, 314)], "#5d7ea6", 1.7, skugga=(-5, 0))
         c.ink([(116, 300), (138, 298), (134, 278), (112, 276)], width=4, taper=False)
         # Hyllan med allt det andra som inte är kaffe
-        T.hylla(c, 300, 560, 176)
+        T.hylla(c, 300, 534, 176)
         r = c.rng
         for i, f in enumerate(("#b8402f", "#4f6b50", "#c9a24a", "#48688f")):
             T.burk(c, 326 + i * 44, 175, 34, 46 - i * 4, f)
         for i in range(3):
             c.form(oval(510 + i * 6, 156, 5, 18), "#e9eef0", 1.2, skugga=None)
         # Algots mössa på kroken
-        c.line((640, 176), (652, 180), 4)
-        c.form([(622, 216), (626, 190), (648, 178), (676, 188), (682, 212), (652, 218)], "#48688f", 1.6, skugga=(-4, -2))
-        c.form([(626, 212), (610, 222), (614, 230), (640, 220)], "#3f5a80", 1.4, skugga=None)
+        c.form(oval(588, 184, 5, 5), "#8a6f4c", 1.3, skugga=None)
+        c.form([(562, 240), (560, 210), (574, 192), (590, 188), (606, 194), (614, 214), (612, 240), (586, 246)], "#48688f", 1.6, skugga=(-4, -2))
+        c.form([(564, 238), (586, 246), (610, 238), (604, 256), (584, 262), (566, 254)], "#3f5a80", 1.4, skugga=None)
         # Almanackan: ett blad med kryss för varje kopp
         c.form([(742, 116), (838, 116), (838, 246), (742, 246)], "#fbf6e6", 1.6, skugga=(-3, -3))
         c.form([(742, 116), (838, 116), (838, 142), (742, 142)], "#b8402f", 1.2, skugga=None)
@@ -527,31 +569,33 @@ def kaffebrist_fore(s):
                 if i * 6 + j < 28:
                     c.line((x - 4, y - 4), (x + 4, y + 4), 1.3, "#3f4f70")
                     c.line((x - 4, y + 4), (x + 4, y - 4), 1.3, "#3f4f70")
-        T.fotogenlampa(c, 640, -26, 1.2, sladd=52)
+        T.fotogenlampa(c, 676, -26, 1.2, sladd=52)
     # Bakom bordet
     rad = (("t_barare", 420), ("t_vedhuggare", 504), ("t_kokerska", 588), ("t_barplockare", 700), ("t_smed", 786), ("t_stickerska", 868))
     for i, (f, x) in enumerate(rad):
         s.folk(f, x, 520 + (i % 2) * 4, 1.75, "vila_fri", i * 7 % 24, vy="fram", verktyg="", byt=LAG, humor="ledsen", skugga=(0, 0, 0), kontakt=0)
     with s.duk(1.05) as c:
-        T.bord(c, 380, 900, 478, 34, 128, "#f3ead6", "#48688f", ner=.42)
-        # Bönan
-        T.fat(c, 640, 492, 40)
-        c.form(oval(640, 484, 9, 6), "#5a3a26", 1.5, skugga=None)
-        c.ink([(633, 485), (638, 482), (642, 486), (647, 483)], width=1.4, color="#2c1c12")
-        c.ink([(604, 494), (604, 452), (616, 430), (640, 421), (664, 430), (676, 452), (676, 494)], width=2.2, opacity=.75)
-        c.dot(640, 416, 5, "#c9d6d4", 1)
-        c.ink([(613, 480), (613, 454), (622, 438)], width=3, color="#ffffff", opacity=.8)
-        # Tomma koppar på rad, och burken
-        for i in range(4):
-            T.kopp(c, 430 + i * 38, 496, .95, anga=False)
-        c.form([(792, 496), (792, 452), (846, 452), (846, 496)], "#c9a24a", 1.6, skugga=(-6, 0))
-        c.form(oval(819, 452, 27, 6), "#3b3027", 1.3, skugga=None)
-        c.form([(808, 482), (808, 464), (830, 464), (830, 482)], "#fbf6e6", 1, skugga=None)
-        c.form(oval(872, 494, 22, 5), "#c9a24a", 1.4, skugga=None)
+        T.bord(c, 372, 924, 490, 46, 128, "#f3ead6", "#48688f", ner=.42)
+        with c.group("translate(0,-20)"):
+            # Bönan
+            T.fat(c, 640, 492, 40)
+            c.form(oval(640, 484, 9, 6), "#5a3a26", 1.5, skugga=None)
+            c.ink([(633, 485), (638, 482), (642, 486), (647, 483)], width=1.4, color="#2c1c12")
+            c.wash([(604, 494), (604, 452), (616, 430), (640, 421), (664, 430), (676, 452), (676, 494)], "#dfe8e4", opacity=.35, wet=.4, solid=False)
+            c.ink([(604, 494), (604, 452), (616, 430), (640, 421), (664, 430), (676, 452), (676, 494)], width=2.2, opacity=.75)
+            c.form(oval(640, 416, 6, 5), "#c9d6d4", 1.3, skugga=None)
+            c.ink([(613, 480), (613, 454), (622, 438)], width=3, color="#ffffff", opacity=.8)
+            # Tomma koppar på rad, och burken med locket bredvid
+            for i in range(4):
+                T.kopp(c, 430 + i * 38, 496, .95, anga=False)
+            c.form([(792, 496), (792, 452), (846, 452), (846, 496)], "#c9a24a", 1.6, skugga=(-6, 0))
+            c.form(oval(819, 452, 27, 6), "#3b3027", 1.3, skugga=None)
+            c.form([(808, 482), (808, 464), (830, 464), (830, 482)], "#fbf6e6", 1, skugga=None)
+            c.form(oval(876, 494, 22, 5), "#c9a24a", 1.4, skugga=None)
     s.folk("t_gubben", 270, 622, 2.12, pose(kropp=10, huvud=12, F=(.44, .46), B=(.40, .50), brett=7), verktyg="", byt={"hatt": None}, humor="ledsen")
-    s.folk("t_kaffedrangen", 990, 622, 1.85, pose(kropp=8, huvud=14, F=(.3, .6), B=(.3, .6), andra=0), verktyg="", humor="ledsen", spegel=True)
-    s.djur("sixten_sitter", 540, 640, 1.75, "stirra", 0)
-    return {"ljus": "inne", "lampor": [(640, 96, 380, .55, "#ffe6b0"), (640, 480, 120, .5, "#fff0c8")]}
+    s.folk("t_kaffedrangen", 990, 622, 1.85, pose(kropp=8, huvud=14, F=(.34, .72), B=(.40, .60), verktyg=0), verktyg=F.panna, humor="ledsen", spegel=True, byt={"rygg": None})
+    s.djur("sixten_stor", 540, 640, 1.75, "stirra", 0)
+    return {"ljus": "inne", "lampor": [(676, 96, 380, .55, "#ffe6b0"), (640, 456, 120, .5, "#fff0c8")]}
 
 
 def kaffebrist_efter(s):
@@ -567,12 +611,13 @@ def kaffebrist_efter(s):
         N.angsmark(c, lambda x: 308 - 8 * math.sin(x / 250 + 1), "#a8ac70", 440, 60)
         for x, y, b in ((260, 356, 600), (820, 346, 520), (1150, 372, 420)):
             c.glaze([(x - b / 2, y), (x - b * .2, y - 12), (x + b * .3, y - 10), (x + b / 2, y + 2), (x + b * .1, y + 12), (x - b * .3, y + 11)], "#f0e6d6", .55, 9)
-    s.hus("mangardsbyggnaden_storgarden", 1210, 354, 130, dis=.32, disfarg="#e6c49c")
+    s.hus_bort("mangardsbyggnaden_storgarden", 1196, 330, 106, dis=.16, disfarg="#e6c49c")
     with s.duk() as c:
         N.angsmark(c, lambda x: 412 - 5 * math.sin(x / 230), "#98a45a", H, 250)
         N.vag(c, [(-20, 456), (400, 452), (900, 456), (1300, 450)], [(-20, 574), (400, 578), (900, 582), (1300, 576)], hjulspar=True)
+        T.markskugga(c, 84, 500, 556)
         _mejeribil(c, 300, 556)
-    s.folk("x_evert", 566, 576, 2.05, pose(kropp=-2, huvud=-2, F=(.55, .30), B=(-.05, .95), brett=8), verktyg="kopp")
+    s.folk("x_evert", 566, 576, 2.05, pose(kropp=-2, huvud=-2, F=(.50, .12), B=(-.05, .95), brett=8), verktyg="kopp", knutna="F")
     # Mjölkpallen
     with s.duk(1.05) as c:
         for x in (716, 916):
@@ -593,22 +638,29 @@ def kaffebrist_efter(s):
         c.line((904, 477), (872, 486), 1, opacity=.6)
         c.form([(886, 478), (899, 478), (898, 487), (886, 487)], "#48688f", 1, skugga=None)
         N.sten(c, 860, 478, 15, 10, "granit", 1.5, mossa=0)
-    s.djur("sixten_sitter", 1002, 616, 1.8, "stirra", 0, spegel=True)
+    s.djur("sixten_stor", 1002, 616, 1.8, "stirra", 0, spegel=True)
     # Hönorna med fingerborgar, och kaffesäcken
     for x, y, k, sp, b in ((1106, 566, 1.35, True, 2), (1170, 600, 1.45, True, 8), (1236, 560, 1.3, True, 14)):
         s.djur("hona" if x != 1170 else "hona_brun", x, y, k, "vila", b, spegel=sp)
         with s.duk(1.0) as c:
-            hx, hy = x - 17 * k, y - 34 * k
+            hx, hy = x - 16 * k, y - 41 * k
             c.form([(hx - 7 * k, hy + 1), (hx - 5 * k, hy - 11 * k), (hx + 5 * k, hy - 11 * k), (hx + 7 * k, hy + 1)], "#c9ced2", 1.3, skugga=(-2, 0))
             for i in range(2):
                 c.line((hx - 5 * k, hy - 3 * k - i * 3.4 * k), (hx + 5 * k, hy - 3 * k - i * 3.4 * k), .8, opacity=.6)
-    s.folk("t_barare_3", 118, 612, 1.75, pose(kropp=16, huvud=4, F=(.3, -.5), B=(.2, -.55), gar=.1), verktyg="", byt=LAG, humor="glad", spegel=True)
+    # Pysslingen med säcken på ryggen, och hålet i den
+    h = s.folk("t_barare_3", 96, 628, 1.75, pose(kropp=16, huvud=4, F=(.52, .02), B=(.60, .06), gar=.1), verktyg="", byt=LAG, humor="glad", spegel=True)
+    x, y = h("verktyg")
     with s.duk(1.0) as c:
-        c.form([(84, 498), (92, 458), (140, 450), (166, 470), (162, 502), (120, 510)], "#c9a877", 1.8, skugga=(-3, -3))
-        for x, y in ((112, 480), (128, 474), (142, 484)):
-            c.form(oval(x, y, 4, 2.8), "#5a3a26", .9, skugga=None)
+        c.form([(x - 4, y - 8), (x + 8, y - 5), (x + 26, y - 20), (x + 58, y - 16), (x + 82, y + 14), (x + 86, y + 50), (x + 66, y + 74), (x + 38, y + 70), (x + 22, y + 44), (x + 10, y + 12), (x - 2, y + 6)], "#c9a877", 1.8, skugga=(-4, -4))
+        for q in ([(14, 0), (32, 2), (50, 12)], [(16, 10), (30, 26), (36, 44)], [(64, 0), (72, 22), (70, 40)]):
+            c.ink([(x + a, y + d) for a, d in q], width=1, opacity=.5)
+        c.form(oval(x + 74, y + 60, 6, 4), "#5a4634", 1.2, skugga=None)
+        for dx, dy in ((78, 70), (84, 84), (88, 100), (94, 118)):
+            c.form(oval(x + dx, y + dy, 4, 2.8), "#5a3a26", .9, skugga=None)
+    s.grepp(x, y, 1.75, vrid=-20, spegel=True, hud="#ecc49a")
+    with s.duk(1.0) as c:
         for i in range(9):
-            c.form(oval(200 + i * 26 + c.rng.uniform(-6, 6), 610 + c.rng.uniform(-5, 6), 4, 2.6), "#5a3a26", .9, skugga=None)
+            c.form(oval(214 + i * 26 + c.rng.uniform(-6, 6), 622 + c.rng.uniform(-5, 6), 4, 2.6), "#5a3a26", .9, skugga=None)
         N.tuvor(c, 640, 700, 44, (12, 24), ("#6b7a40", "#5f7639", "#8a8a50"))
         N.blommor(c, 646, 700, 24)
         N.marktuft(c, 714)
@@ -662,6 +714,7 @@ def mobilisering_fore(s):
         N.angsmark(c, lambda x: 290 - 8 * math.sin(x / 250), "#c2b872", 440, 60)
         for i in range(12):
             x = 760 + i * 34
+            c.glaze([(x - 12, 309), (x + 8, 309), (x + 2, 315), (x - 24, 314)], "#33351f", .45, 1.6)
             c.form([(x - 9, 312), (x - 6, 294), (x, 286), (x + 6, 294), (x + 9, 312)], "halmgult", 1, skugga=(-3, 0))
     s.hus("stugan_torpet", 180, 430, 400, dis=.0)
     with s.duk() as c:
@@ -679,17 +732,21 @@ def mobilisering_fore(s):
     s.folk("t_hogaffelgardet", 1190, 620, 1.7, "vila_vapen", 14)
     # Bordet med korgen
     with s.duk(1.05) as c:
-        T.bord(c, 420, 596, 506, 24, 104, "#f3ead6", "#b8544a", ner=.45)
-        c.form([(452, 512), (444, 472), (562, 472), (552, 512)], "#cfa857", 1.8, skugga=(-6, -3))
-        for i in range(3):
-            c.line((448 + i * 2, 482 + i * 10), (558 - i * 2, 482 + i * 10), 1.1, opacity=.6)
-        c.ink([(450, 472), (474, 424), (532, 424), (556, 472)], width=5, color="#a37a48", taper=False)
-        for x in (486, 520):
-            T.kopp(c, x, 474, 1.0, anga=False)
-        c.form([(448, 472), (470, 464), (478, 480), (470, 494), (452, 490)], "#b8544a", 1.3, skugga=None)
-    s.folk("t_gubben", 344, 612, 2.12, pose(kropp=4, huvud=16, F=(.62, .20), B=(.66, .26), brett=8), verktyg=F.brev)
-    s.sak(F.termos, 582, 462, 1.35)
-    s.djur("sixten_sitter", 214, 634, 1.75, "stirra", 0)
+        T.bord(c, 412, 604, 512, 30, 98, "#f3ead6", "#b8544a", ner=.45)
+        c.ink([(474, 460), (494, 416), (554, 416), (576, 460)], width=6.4, color="blck", taper=False)
+        c.ink([(474, 460), (494, 416), (554, 416), (576, 460)], width=4, color="#a37a48", taper=False)
+        for x in (508, 542):
+            T.kopp(c, x, 466, 1.0, anga=False)
+        c.form([(474, 502), (464, 458), (584, 458), (574, 502)], "#cfa857", 1.8, skugga=(-6, -3))
+        for i in range(4):
+            c.line((468 + i * 2, 467 + i * 9), (580 - i * 2, 467 + i * 9), 1.1, opacity=.6)
+        c.form([(556, 452), (580, 450), (592, 462), (586, 484), (572, 474), (560, 464)], "#b8544a", 1.3, skugga=None)
+    s.sak(F.termos, 438, 478, 1.7)
+    h = s.folk("t_gubben", 322, 612, 2.12, pose(kropp=4, huvud=14, F=(.72, .06), B=(.74, .30), brett=8), verktyg="")
+    x, y = h("verktyg")
+    s.sak(F.brev, x + 10, y - 6, 2.0, vrid=8)
+    s.grepp(x, y, 2.0, vrid=70, bort=True)
+    s.djur("sixten_stor", 180, 634, 1.7, "vila", 0)
     with s.duk() as c:
         N.tuvor(c, 646, 700, 40, (12, 24))
         N.blommor(c, 650, 700, 24)
@@ -748,18 +805,24 @@ def mobilisering_efter(s):
         # Holgers skugga på väg till dörren
         N.flat(c, [(906, 298), (904, 262), (914, 252), (914, 240), (908, 232), (944, 232), (944, 298)], "#a5784a", .55)
         N.flat(c, [(896, 236), (944, 232), (944, 226), (930, 222), (926, 208), (944, 206), (912, 210), (910, 228)], "#a5784a", .55)
-        c.dot(842, 372, 6, "#c9a24a", 1)
+        c.dot(946, 384, 6, "#c9a24a", 1)
         # Trappan
         for i in range(3):
             c.form([(766 - i * 26, 546 + i * 20), (1006 + i * 26, 546 + i * 20), (1010 + i * 26, 566 + i * 20), (762 - i * 26, 566 + i * 20)], N.STENFARG[i % len(N.STENFARG)], 1.6, skugga=None)
-    s.folk("t_gubben", 786, 566, 2.08, pose(kropp=4, huvud=-4, F=(.72, -.40), B=(.20, .70), brett=6), verktyg="", andra=_kepsen, byt={"hatt": None})
-    s.sak(F.termos, 760, 494, 1.7, vrid=62)
-    s.djur("sixten_sitter", 640, 634, 1.75, "stirra", 0)
-    s.djur("major", 524, 636, 1.7, "sitta", 0)
+    s.sak(F.termos, 1016, 544, 1.7)
+    h = s.folk("t_gubben", 760, 566, 2.08, pose(kropp=3, huvud=-2, B=(.30, .86), brett=6), F_vid=(850, 392), knutna="F", verktyg="", andra=_kepsen, byt={"hatt": None})
+    x, y = h("andra")
+    s.grepp(x, y, 2.0, vrid=30, bort=True)
+    with s.duk(1.0) as c:
+        # Det knackar
+        for a in (-.7, 0, .7):
+            c.line((854 + 20 * math.cos(a), 392 + 20 * math.sin(a)), (854 + 33 * math.cos(a), 392 + 33 * math.sin(a)), 2.6)
+    s.djur("sixten_stor", 640, 634, 1.75, "stirra", 0)
+    s.djur("major_stor", 500, 638, 1.6, "vila", 0)
     # Båda härarna vid staketet
-    for i, (f, x, y, sp) in enumerate((("t_rafsbrigaden", 60, 590, False), ("s_rafsbrigaden", 134, 594, True), ("t_barare", 268, 590, False), ("s_barare", 336, 594, False), ("s_hogaffelgardet", 408, 590, False))):
+    for i, (f, x, y, sp) in enumerate((("t_rafsbrigaden", 36, 590, False), ("s_rafsbrigaden", 96, 594, False), ("t_barare", 290, 590, False), ("s_barare", 346, 594, False), ("s_hogaffelgardet", 414, 590, False))):
         s.folk(f, x, y, 1.6, "vila_vapen" if "gard" in f or "bri" in f else "vila_fri", i * 6, spegel=sp, byt=LAG if "barare" in f else None)
-    s.folk("x_fotografen", 208, 640, 1.8, pose(kropp=8, huvud=4, F=(.55, -.20), B=(.60, -.16), brett=10, kna=6), verktyg=F.kamera, spegel=True)
+    s.folk("x_fotografen", 240, 640, 1.8, pose(kropp=6, huvud=2, F=(.62, -.42), B=(.66, -.30), brett=10, kna=6, verktyg=0), verktyg=F.kamera, spegel=True)
     with s.duk() as c:
         N.tuvor(c, 650, 700, 40, (12, 24), ("#6b7a40", "#5f7639", "#8a8a50"))
         N.marktuft(c, 714, farger=("#5f7639", "#4e6330", "#6b7a40"))

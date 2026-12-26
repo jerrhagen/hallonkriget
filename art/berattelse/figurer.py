@@ -169,6 +169,14 @@ def hatten(c: Duk) -> None:
     c.form(oval(0, 0, 25, 5), "#45434a", 1.5)
 
 
+def holgers_hatt(c: Duk) -> None:
+    """Holgers bruna hatt, i handen."""
+    from people.dockstil import oval
+    c.form([(-12, -2, 1), (-11.4, -13), (-5, -17), (0, -14.6), (5, -17), (11.4, -13), (12, -2, 1)], "#5e5145", 1.5)
+    c.strek([(-12, -5), (12, -5)], 3, "#3f352c", spets=False)
+    c.form(oval(0, 0, 25, 5), "#6a5c4e", 1.5)
+
+
 def stensack(c: Duk) -> None:
     from people.dockstil import oval
     c.form([(-12, -8), (-6, -12), (6, -13), (13, -7), (12, 4), (4, 9), (-8, 8), (-14, 1)], "#a8a196", 1.5)

@@ -63,14 +63,21 @@ def _rit(svg: str, zoom: float = ZOOM) -> Image.Image:
 
 
 def pose(kropp=0.0, huvud=0.0, F=None, B=None, verktyg=None, andra=None, brett=7.0, kna=2.0, sitter=False, hatt=0.0, gar=None, rot=0.0,
-         lyft=0.0, Fb=1, Bb=1, ben=None, extra=None):
+         lyft=0.0, Fb=1, Bb=1, ben=None, extra=None, stol=False):
     """
     En pose i ett svep. F och B är händernas lägen i armlängder från axeln (F är den närmaste), verktyg och andra
-    vinkeln på det de håller. gar: hur långt i steget (0-1). ben: fyra vinklar, lår och vad för B och F.
+    vinkeln på det de håller. gar: hur långt i steget (0-1). ben: fyra vinklar, lår och vad för B och F. sitter: på
+    marken med benen fram. stol: på något med fötterna i golvet; sitsen ska vara sitshojd(...) hög.
     """
     def rita(p, t):
         from people.rorelser import _ben, _sitt, marken, na_rel, rikta, sta
-        if sitter:
+        if stol:
+            for b, lar in (("F", -82), ("B", -76)):
+                p.vrid(f"ben{b}_o", lar)
+                p.vrid(f"ben{b}_u", -lar + 2)
+            p.v["kjol"][0] = -58
+            p.skala("kjol", .92, .86)
+        elif sitter:
             _sitt(p)
         elif gar is not None:
             _ben(p, math.tau * gar, 26, 40)
@@ -83,7 +90,7 @@ def pose(kropp=0.0, huvud=0.0, F=None, B=None, verktyg=None, andra=None, brett=7
         p.vrid("huvud", huvud)
         if hatt:
             p.vrid("hatt", hatt)
-        if gar is not None or ben and not sitter:
+        if stol or gar is not None or ben and not sitter:
             marken(p)
         if F:
             na_rel(p, "F", *F, Fb)
@@ -100,6 +107,11 @@ def pose(kropp=0.0, huvud=0.0, F=None, B=None, verktyg=None, andra=None, brett=7
         if extra:
             extra(p)
     return rita
+
+
+def sitshojd(matt, skala) -> float:
+    """Hur högt en stol eller bänk ska vara för den som sitter på den med pose(stol=True)."""
+    return (matt.ben[1] + matt.ben[0] * math.cos(math.radians(79)) - matt.bentjock * .45) * skala
 
 
 def _na_fot(p, sida, x, y) -> None:
