@@ -383,6 +383,7 @@ void fragment() {
 	float blot = dag_sak.a;
 	vec2 form = lutning(ruta);
 	float sta = 0.0;
+	float vid_pol = 0.0; // gräset närmast en pöl, som står i vatten
 	if (blot > 0.0) {
 		float trampat = max(max(smoothstep(0.52, 0.64, max(stig, vagar.g)), smoothstep(0.36, 0.46, landsvag)), 0.42 * smoothstep(0.30, 0.75, c.b + e * 0.40)); // gårdsplanen är mest gräs
 		float pol = texture(brus, har / vec2(8.4, 4.4) + 0.19).r * 0.82 + texture(brus, har / vec2(2.9, 1.7) + 0.57).g * 0.18;
@@ -401,7 +402,8 @@ void fragment() {
 		}
 		float d2 = lagt - grans;
 		sta = inside(d2, 0.008, px) * (1.0 - vatten_har) * smoothstep(0.55, 0.30, a.b);
-		vec3 spegel = mix(dag_himmel.rgb, col, 0.42 + 0.34 * skymt + 0.22 * blast.x) * vec3(0.82, 0.89, 0.94) * mix(0.80, 1.05, smoothstep(0.0, 0.07, d2 + e * 0.02));
+		vid_pol = smoothstep(-0.13, -0.02, d2);
+		vec3 spegel = mix(dag_himmel.rgb, col, 0.42 + 0.34 * skymt + 0.12 * blast.x) * vec3(0.82, 0.89, 0.94) * mix(0.80, 1.05, smoothstep(0.0, 0.07, d2 + e * 0.02));
 		spegel += 0.10 * (1.0 - 0.7 * skymt) * smoothstep(0.010, 0.0, abs(d2 - 0.035));
 		col = mix(col, spegel, sta * 0.66);
 		col *= 1.0 - 0.16 * rim(d2, 0.02) * sta;
@@ -415,10 +417,18 @@ void fragment() {
 	}
 
 	// Byn över gräset: där den går fram vänder stråna den ljusa sidan upp, i drag som ligger stilla i marken medan byn vandrar över
-	// dem. Ingenting flyttar sig, det är bara ljuset som gör det, så marken gungar inte. Mellan byarna syns ingenting. Över en pöl och
-	// på vattnet krusar samma by ytan, och då speglar den mindre himmel.
+	// dem. Ingenting flyttar sig, det är bara ljuset som gör det, så marken gungar inte. Mellan byarna syns ingenting. Blött gräs är
+	// tungt och ljusnar knappt, och det som står i vatten vid en pöl inte alls: där krusar samma by vattnet i stället.
 	if (blast.x > 0.03) {
-		float graset = smoothstep(0.02, -0.10, bart) * (1.0 - smoothstep(0.24, 0.42, a.b)) * (1.0 - bergm) * (1.0 - vatten_har) * (1.0 - sta) * (1.0 - 0.4 * blot);
+		if (yta > 0.0) {
+			// Korta kammar i vågräta penseldrag, som rör sig med vindens klocka. De följer inte dess håll: då skulle de rusa iväg när
+			// den vrider sig. På långt håll är de för små för att ritas
+			vec2 b2 = textureLod(brus, har / vec2(2.1, 0.9) + 0.61, max(0.0, grov)).rg;
+			float kam = sin(ruta.y * 34.0 + ruta.x * 4.0 - vind_nu.w * 3.0 + b2.r * 8.0);
+			float krusat = (sta + 0.7 * vatten_har) * smoothstep(0.03, 0.45, blast.x) * smoothstep(0.38, 0.56, b2.g + 0.10 * blast.x) * smoothstep(0.22, 0.45, px);
+			col *= 1.0 + krusat * (0.10 * smoothstep(0.35, 0.95, -kam) * (1.0 - 0.6 * skymt) - 0.10 * smoothstep(0.35, 0.95, kam));
+		}
+		float graset = smoothstep(0.02, -0.10, bart) * (1.0 - smoothstep(0.24, 0.42, a.b)) * (1.0 - bergm) * (1.0 - vatten_har) * (1.0 - sta) * (1.0 - vid_pol) * (1.0 - 0.7 * blot);
 		if (graset > 0.0) {
 			float drag = textureLod(brus, har / vec2(2.6, 0.9) + 0.37, grov - log2(0.9)).g;
 			float vag = sin(blast.y + e * 3.0 + l.b * 7.0); // fronten är bruten, så att den inte blir ett streck tvärs över ängen

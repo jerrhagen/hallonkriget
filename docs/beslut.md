@@ -6,21 +6,26 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Aron spelade på sin telefon och såg tre saker: skuggor som drog över landskapet men inte över pölarna när det regnade, "vågor" över fälten som var störande tydliga och där nästan hela tiden, och träd som stod still. Bara vy.
 
+Han förtydligade sedan att det var vindbyarna som störde, "för synliga och för vågiga", och att de "såg lite fel ut i samspelet med pölarna".
+
 **Vad han såg.** I regnet finns inga molnskuggor. Det som drog fram var vindens krusning i gräset, som slutade vid pölens kant. Efter regnet, när solen är framme och pölarna ligger kvar, var det molnen, och då speglade pölarna lika ljus himmel i skuggan som i solen. En vanlig dag var vågorna båda delarna: tre fjärdedelar moln och resten vind. Molnen låg över 18 till 43 procent av marken, och någonstans i bild gick alltid en by.
 
-**Skuggan ligger på allt.** Pölarna, det blöta gruset och tjärnen speglar mindre himmel i en skugga, och en by krusar dem som den krusar gräset. Ett moln mörkar lika mycket på marken, på det som ligger på den och på det som står där (`MOLNSKUGGA` i `dygn.gdshaderinc`; förut var det tre olika tal).
+**Skuggan ligger på allt.** Pölarna, det blöta gruset och tjärnen speglar mindre himmel i en skugga. Ett moln mörkar lika mycket på marken, på det som ligger på den och på det som står där (`MOLNSKUGGA` i `dygn.gdshaderinc`; förut var det tre olika tal).
 
 **Molnen** är färre (5 till 22 procent av marken en vacker dag), har mjukare kant och mörkar ungefär en fjärdedel mindre.
 
 **Byarna är något som händer.** En by är bara toppen av de fyra vågorna, och hur byigt det är går upp och ner (`Wind.Gusting`): inga när det är stilla, en eller ett par i minuten en vanlig dag, oftare när det blåser upp. Ett ställe på ängen låg förut i en by halva tiden, nu sex procent av tiden i vanlig vind och sexton i full blåst. Mellan byarna syns ingenting i gräset. I byn blir det korta drag som strån, högst 8 procent ljusare (förut 11, och ett mörkt band bakom). Säden, vassen och blommorna böjer sig efter samma byar.
 
+**En by över en pöl krusar vattnet och ljusnar inte gräset.** Blött gräs är tungt: det ljusnar bara en tredjedel så mycket som torrt, och det som står i vatten vid pölens kant inte alls. I pölen och svagare i tjärnen drar byn i stället korta, vågräta kammar över ytan, i samma by och samma takt som resten av vinden. Kammarna följer inte vindens håll, för då skulle de rusa iväg när den vrider sig.
+
 | Så mycket svänger ljuset i bild | Gräset före | nu | Pölarna före | nu |
 | --- | --- | --- | --- | --- |
 | Regn | 11,0 % | 5,5 % | 8,0 % | 8,0 % |
+| Regn och blåsigt | 11,2 % | 5,0 % | 7,3 % | 7,6 % |
 | Efter regnet, sol och moln | 21,1 % | 13,5 % | 22,6 % | 18,9 % |
 | Vacker dag | 16,1 % | 9,3 % | | |
 
-Mätt på samma ställe på Slätten i två minuter, med samma väder före och efter. Det som är kvar en vacker dag är molnen, som ska synas, men glesare. Efter regnet går klockan medan det mäts, så där är en del av talet kvällsljuset, både före och efter.
+Mätt på samma ställe på Slätten i två minuter (blåsigt i en och en halv), med samma väder före och efter. Det som är kvar en vacker dag är molnen, som ska synas, men glesare. Efter regnet går klockan medan det mäts, så där är en del av talet kvällsljuset, både före och efter.
 
 **Träden rörde sig redan, men så lite att det inte syntes.** Toppen av ett stort träd flyttade sig ungefär sex bildpunkter i vanlig vind vid full inzoomning, tre på halva, långsamt och lika för alla slag. Nu står det nästan still när det är lugnt (en björk en halv punkt). I vanlig vind rör sig björkens topp sex punkter och granens fyra, och när en by går igenom dem tolv till tjugo och åtta till fjorton. Löven rör sig i klungor och vänder den ljusa sidan upp. Granar, tallar och enar gungar mindre, och deras grenar går upp och ner. Stammen står vid foten, slagskuggan följer med, och skogen utanför kartan rör sig i samma vind och samma by. Folk, hus och markeringar rör sig inte, som förut.
 
