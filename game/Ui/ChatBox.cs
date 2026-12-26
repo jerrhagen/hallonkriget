@@ -26,7 +26,9 @@ public partial class ChatBox : VBoxContainer
     private readonly Hud _hud;
     private readonly VBoxContainer _lines = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly HBoxContainer _buttons = new(), _entry = new();
-    private readonly HFlowContainer _ready = new() { Visible = false };
+
+    /// <summary>De färdiga raderna. Finns bara på plattan.</summary>
+    private readonly HFlowContainer? _ready = Tablet.IsOn ? new() { Visible = false } : null;
     private readonly List<(Talk.Line Line, Control Strip)> _strips = new();
     private LineEdit _field = null!;
     private Button _whom = null!, _point = null!;
@@ -79,7 +81,12 @@ public partial class ChatBox : VBoxContainer
         _hud.Card.Explain(write, c => c.Title("Skriv till de andra (Enter)"));
         _hud.Card.Explain(_point, c => c.Title("Peka på kartan (E)").Line($"{(HasMates ? "Laget" : "Alla")} ser platsen och ditt namn. Hos en fiende betyder det anfall här, på din egen mark hjälp, och annars titta här."));
         _buttons.With(write, _point);
-        this.With(_lines, _ready, _entry, _buttons);
+        this.With(_lines, _entry, _buttons);
+        if (_ready is not null)
+        {
+            AddChild(_ready);
+            MoveChild(_ready, _entry.GetIndex());
+        }
 
         _talk = NetGame.Talk;
         foreach (var line in _talk.Lines) Add(line);
@@ -95,8 +102,8 @@ public partial class ChatBox : VBoxContainer
         _team = team;
         _whom.Text = team ? "Laget" : "Alla";
         _field.PlaceholderText = team ? "Skriv till laget" : "Skriv till alla";
-        _ready.Visible = Tablet.Fingers;
-        if (!Tablet.Fingers)
+        if (_ready is not null) _ready.Visible = Tablet.Fingers;
+        if (_ready is null || !Tablet.Fingers)
         {
             _field.GrabFocus();
             return;
@@ -128,7 +135,8 @@ public partial class ChatBox : VBoxContainer
         bool open = IsOpen;
         _field.ReleaseFocus();
         _field.Clear();
-        (_entry.Visible, _ready.Visible, _buttons.Visible) = (false, false, true);
+        (_entry.Visible, _buttons.Visible) = (false, true);
+        if (_ready is not null) _ready.Visible = false;
         return open;
     }
 
