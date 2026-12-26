@@ -54,7 +54,6 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     private Vanes? _vanes;
     private Klippdocka? _worker;
     private Workman? _man;
-    private Rect2[]? _clear;
     private int _manId = -1, _manSeen = -1;
     private int _busyUntil = -1;
 
@@ -670,7 +669,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             else _fidgets.Leave(_worker);
         }
 
-        if (_life is not null) _life.Manned = shown;
+        if (_life is not null) _life.Manned = shown && _man is not { HasOwnTool: false };
 
         if (_vanes is not null)
         {
@@ -756,7 +755,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         foreach (var figure in _wanted)
         {
-            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13, _animals, _clear ??= WorkPlaces.Clear(Building.Def.Id)) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
+            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13, _animals, Paddock()) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
             _animals.Add(animal);
             AddChild(animal);
             Lay.Follow(animal, Position);
@@ -852,6 +851,21 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         "gas" => "gas_parad",
         _ => figure,
     };
+
+    private Yard? _paddock;
+
+    private Yard? Paddock() => _paddock ??= _art is null ? null : new Yard(_art.Look, AnimalArea(), Building.Def.Width * T, WorkPlaces.Clear(Building.Def.Id).Concat(PileRoom()).Concat(_stand?.StairRoom() ?? Array.Empty<Rect2>()));
+
+    /// <summary>Där varorna ligger när det finns några. Djuren ska inte gå in i kärvarna och äggen.</summary>
+    private IEnumerable<Rect2> PileRoom()
+    {
+        foreach (bool output in new[] { false, true })
+        {
+            var places = WorkPlaces.Heap(Building.Def.Id, output) ?? (output ? OutPlaces(Building.Def.Width) : InPlaces(Building.Def.Width));
+            int kinds = Building.Def.Recipes.SelectMany(r => (output ? r.Out : r.In).Select(a => a.Good)).Distinct().Count();
+            foreach (var at in places.Take(kinds)) yield return new Rect2(at.X - 20, at.Y - 14, 40, 17);
+        }
+    }
 
     /// <summary>I hagen när huset har en, annars på gårdsplanen framför.</summary>
     private Rect2 AnimalArea()

@@ -183,7 +183,16 @@ public partial class HousePart : Node2D
     {
         _hand = rounds;
         if (rounds is not null) _power = power;
+        _hangsFrom?.InHand(rounds, power);
     }
+
+    private HousePart? _hangsFrom;
+
+    /// <summary>
+    /// Delen hänger i en annan, som brunnens stång i vippans ände. Den följer med precis dit änden går, och den som håller i den ena för
+    /// båda. Gick de efter var sin klocka lossnade stången.
+    /// </summary>
+    public void HangFrom(HousePart other) => _hangsFrom = other;
 
     /// <summary>Det som matas in i sågen: så många pixlar fram, och lika mycket av andra änden är borta.</summary>
     public void Feed(float pixels)
@@ -236,7 +245,7 @@ public partial class HousePart : Node2D
                 Rotation = Mathf.DegToRad(_spec.Degrees) * half * _power;
                 break;
             case "folj":
-                Position = _home + _spec.Shift * half * _power;
+                Position = _hangsFrom?.Carried(_spec.Pivot) ?? _home + _spec.Shift * half * _power;
                 Rotation = Mathf.DegToRad(_spec.Degrees) * half * _power;
                 break;
             case "skjut":

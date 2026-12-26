@@ -24,18 +24,18 @@ HUS = ART.parent / "game" / "art" / "buildings"
 OUT = HUS / "husmatt.json"
 sys.path.insert(0, str(ART))
 
-# rok: skorstenens mynning. hage: rutan (vänster, ner, höger, upp) där djurens fötter håller sig, innanför
-# staketet så att det främre staketet inte täcks av dem. arbete: var den som arbetar står, om det inte är vid
+# rok: skorstenens mynning. hage: rutan (vänster, ner, höger, upp) där djurens fötter håller sig, ovanför det främre
+# staketet så att det inte täcks av dem. Sidornas stängsel, sakerna och huset räknar spelet själv bort (Yard.cs). arbete: var den som arbetar står, om det inte är vid
 # dörren.
 EGNA: dict[str, dict] = {
     "bagarstugan": {"rok": [[44, 280]]},
     "smedjan": {"rok": [[147, 283]]},
     "slakteriet": {"rok": [[72, 268]]},
     "uppfinnarverkstan": {"rok": [[42, 238]]},
-    "gashagen": {"hage": [136, 60, 204, 112]},
-    "grisstian": {"hage": [56, 72, 190, 118]},
-    "farhagen": {"hage": [106, 76, 200, 110]},
-    "ladugarden": {"hage": [110, 12, 330, 64]},
+    "gashagen": {"hage": [12, 68, 250, 160]},
+    "grisstian": {"hage": [12, 66, 240, 134]},
+    "farhagen": {"hage": [12, 76, 240, 150]},
+    "ladugarden": {"hage": [20, 36, 364, 100]},
     "vedtraven": {"arbete": [64, 111]},
     "mangardsbyggnaden": {"krok": [213, 141]},         # lyktan hänger under balkongen
     "hundkojan": {"hage": [78, 34, 86, 38]},

@@ -317,6 +317,47 @@ def glodjarn(c: Duk):
     c.form([(-7, -2.2), (4, -2.4), (4, -0.8), (-7, -0.8)], "#ffd05c", 0, skugga=0)
 
 
+@bild("slipyxa")
+def slipyxa(c: Duk):
+    """Yxan som slipas, med eggen mot stenens vänstra kant och skaftet åt höger mot smeden. Origo är där eggen ligger."""
+    c.band([(-4.6, -5.4), (16, -5.0)], 2.0, "#c79a5c", 0.7)
+    c.form([(-3.0, 2.0, 1), (4.1, -1.2, 1), (0.5, -4.8), (-0.7, -8.0, 1), (-4.9, -5.7, 1), (-3.4, -3.1)], "#8b9196", 0.85, skugga=0.1)
+    c.strek([(-2.7, 1.3), (3.3, -1.4)], 0.9, "#f1f1ec")
+
+
+@bild("kottbit")
+def kottbit(c: Duk):
+    """Skinkan på slaktarens kubbe. Origo är mitt under den."""
+    c.band([(8, -3.4), (13.4, -5)], 2.2, "#f1e6cf", 0.7)
+    c.form(oval(13.8, -5.2, 1.9, 1.7), "#f1e6cf", 0.7, skugga=0)
+    c.form([(-9, -0.4), (-9.6, -4.4), (-4, -8), (3, -7.4), (9, -4.6), (9, -2.2), (3, 0.4)], "#c9695a", 0.95, skugga=0.14)
+    c.form([(-9, -0.8), (-9.4, -4.2), (-7.4, -6), (-5.4, -3.4), (-6.4, -0.4)], "#eab09c", 0.75, skugga=0)
+    c.strek([(-1, -6.6), (5, -5.4)], 0.6, opacity=0.5)
+
+
+@bild("sadhink")
+def sadhink(c: Duk):
+    """Mjölnarens hink med säd, i dockans mått: greppet i origo och hinken under."""
+    c.strek([(-11, 11), (-6.6, 2), (0, 0), (6.6, 2), (11, 11)], 1.6)
+    c.form([(-11, 11, 1), (11, 11, 1), (8.4, 33, 1), (0, 34.5), (-8.4, 33, 1)], "#a98a5c", 1.6, skugga=0.2)
+    c.form(oval(0, 11, 11, 3.6), "#e0b450", 1.3, skugga=0)
+    for x, y in ((-5, 10.4), (-1, 12), (4, 10.6), (7, 11.6), (1.6, 9.6)):
+        c.strek([(x - 1.2, y + 0.4), (x + 1.2, y - 0.4)], 0.9, "#a8752c")
+    c.strek([(-10, 17), (0, 18.6), (10, 17)], 1.5, "#5f5a52")
+    c.strek([(-9, 27), (0, 28.6), (9, 27)], 1.5, "#5f5a52")
+
+
+@bild("sadkar")
+def sadkar(c: Duk):
+    """Träkaret som mjölnaren häller säden i, 13 högt. Origo är mitt under det."""
+    c.glaze(oval(1, 0.4, 12, 3), "skugga", opacity=0.4, blur=1.6)
+    c.form([(-11.4, -12.4, 1), (11.4, -12.4, 1), (8.6, 0, 1), (-8.6, 0, 1)], NYTT, 1.0, skugga=0.2)
+    for x in (-4, 3.6):
+        c.strek([(x * 1.2, -11.6), (x, -0.6)], 0.6, opacity=0.55)
+    c.form(oval(0, -12.4, 11.4, 3.2), "#e0b450", 0.9, skugga=0)
+    c.form([(-7, -12.8), (-2, -15.6), (3, -15.2), (7, -12.6), (0, -11.4)], "#edc868", 0.6, skugga=0)
+
+
 @bild("farsax")
 def farsax(c: Duk):
     """Ullsaxen i handen, i dockans mått: greppet i origo och bladen uppåt."""
@@ -325,6 +366,44 @@ def farsax(c: Duk):
     c.strek([(-3, 7), (0, 10.6), (3, 7)], 2.0, "#6b7072")
     c.form([(-4.6, -9, 1), (-1.4, -9.6, 1), (1.4, -31, 1)], "#c3cbce", 0.8, skugga=0.1)
     c.form([(4.6, -9, 1), (1.4, -9.6, 1), (-1.4, -31, 1)], "#dde3e4", 0.8, skugga=0)
+
+
+@bild("eldraka")
+def eldraka(c: Duk):
+    """Rakan till röktunnan, i dockans mått: greppet i origo och kroken uppåt."""
+    c.band([(0, 9), (0, -30)], 1.9, "#4f5355", 0.7)
+    c.strek([(0, 9), (2.4, 12), (0, 14), (-2.2, 11.6), (0, 9)], 1.3, "#4f5355")
+    c.strek([(0, -30), (0.6, -34), (4.6, -35)], 2.4, "#3f4345")
+
+
+def _limpa(c: Duk, x: float, y: float, r: float, graddad: bool, ut=(0.0, -1.0)):
+    """Ett bröd som ligger på något: platt undertill. ut är vad som är uppåt."""
+    ux, uy = ut
+    at = lambda a, b: (x + a * -uy + b * ux, y + a * ux + b * uy)  # noqa: E731
+    if graddad:
+        c.form([at(-r, 0), at(-r * 1.02, r * 0.45), at(-r * 0.6, r * 0.92), at(0, r * 1.05), at(r * 0.6, r * 0.92), at(r * 1.02, r * 0.45), at(r, 0)], "#b9793c", 0.9 * r / 6, skugga=0.12)
+        for a in (-0.45, 0, 0.45):
+            c.strek([at(r * (a - 0.1), r * 0.55), at(r * (a + 0.12), r * 0.9)], 0.75 * r / 6, "#7a4a22")
+    else:
+        c.form([at(-r * 0.95, 0), at(-r * 0.98, r * 0.4), at(-r * 0.5, r * 0.74), at(0, r * 0.8), at(r * 0.5, r * 0.74), at(r * 0.98, r * 0.4), at(r * 0.95, 0)], "#f0e3c4", 0.9 * r / 6, skugga=0.1)
+
+
+@bild("grissla", antal=3)
+def grissla(c: Duk, i: int):
+    """
+    Bagarens spade från sidan, i dockans mått: greppet i origo, bladet uppåt och brödet på bladets vänstra sida, som är ovansidan när
+    hen skjuter in den i ugnen. Tom, med deg och med ett gräddat bröd.
+    """
+    c.band([(0, 36), (0, -34)], 3.0, "#c79c66", 1.0)
+    if i:
+        _limpa(c, -1.8, -51, 11.5, i == 2, ut=(-1.0, 0.0))
+    c.form([(1.8, -30), (2.6, -37), (2.6, -64), (0.4, -67), (-2.2, -64), (-2.2, -37), (-1.8, -30)], "#dcb67a", 1.1, skugga=0.1)
+
+
+@bild("limpa", antal=2)
+def limpa(c: Duk, i: int):
+    """Degen på väg till spaden och brödet på väg till korgen. Origo är mitt under."""
+    _limpa(c, 0, 0, 4.8, i == 1)
 
 
 @bild("ulltuss", antal=2)

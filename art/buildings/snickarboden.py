@@ -11,11 +11,12 @@ def _workshop(c, s, u0, u1, v0, v1):
         props.tool(c, s.at(u0 + 7 + i * 34, 0)[0], y - 16, s=0.62, kind=kind, h=44, lean=3)
     props.workbench(c, x + 1, y, s=0.92, w=46, h=20)
     # Hyveln går fram och tillbaka på bänken
-    hx, hy = x - 8, y - 25
+    hx, hy = x - 8, y - 27.4
     with c.part("hyvel", (hx, hy), "skjut", "arbete", dx=17, takt=1.4):
-        c.fill([(hx - 8, hy + 3), (hx - 8, hy - 2), (hx + 7, hy - 2), (hx + 9, hy + 3)], "#c79a5c", width=1.0)
-        c.fill([(hx - 6, hy - 2), (hx - 4, hy - 7), (hx - 1, hy - 7), (hx - 1, hy - 2)], "#8d5b36", width=0.9)
-        c.line((hx + 1, hy - 1), (hx + 3, hy - 6), width=1.6, color="#7f8785")
+        c.fill([(hx - 7, hy - 1), (hx - 6.4, hy - 6), (hx - 3.6, hy - 6.4), (hx - 3.4, hy - 1)], "#c79a5c", width=0.9)
+        c.line((hx + 0.5, hy - 0.5), (hx - 1.4, hy - 6.4), width=1.7, color="#7f8785")
+        c.fill([(hx + 5, hy - 1), (hx + 5, hy - 4.4), (hx + 8, hy - 4.4), (hx + 8, hy - 1)], "#c79a5c", width=0.9)
+        c.fill([(hx - 9, hy + 3), (hx - 9, hy - 1.4), (hx - 8, hy - 1.6), (hx + 9, hy - 1.6), (hx + 10, hy - 1), (hx + 10, hy + 3)], "#8d5b36", width=1.0)
     c.kalla("span", (hx + 12, hy))
 
 

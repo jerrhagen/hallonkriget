@@ -1,5 +1,5 @@
 """Bagarstugan, 2×2: den stora murade bakugnen utanpå gaveln och knäckebröden som hänger på sin stång."""
-from husdelar_g3b import brodskiva, brodstang, grissla, murstock
+from husdelar_g3b import bakpall, brodskiva, brodstang, grissla, murstock
 from kit import *
 
 ONLY_2X = True
@@ -36,11 +36,12 @@ def draw(faction: str, frame: bool):
         site_clutter(c)
         return c
     # Brödspaden åker in i ugnen och ut igen när någon bakar
-    grissla(c, 82, y + 7, h=58, lean=4, s=0.92)      # den som inte används: bagaren gräddar med sin egen
+    grissla(c, 131, y + 7, h=54, lean=2, s=0.8)       # den som inte används: bagaren gräddar med sin egen
     props.sack(c, 218, y + 8, color="#ece3cd")
     props.sack(c, 232, y + 13, s=0.88, flip=-1, color="#ece3cd")
-    props.woodpile(c, 32, b - 22, w=38, h=18)
-    brodstang(c, 114, b - 14, w=78, h=40, n=5, r=13.5)
+    props.woodpile(c, 27, b - 22, w=36, h=18)
+    bakpall(c, 57, b - 43)
+    brodstang(c, 142, b - 14, w=56, h=40, n=4, r=13.5)
     if c.torpet:
         props.weeds(c, 206, y + 9, n=5)
         props.bucket(c, 222, b - 18, s=0.9)

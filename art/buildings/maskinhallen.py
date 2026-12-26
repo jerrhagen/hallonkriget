@@ -14,11 +14,10 @@ def _bay(c, s, u0, u1, v0, v1):
         c.line((a[0] + i * 7, a[1]), (a[0] + i * 7, a[1] + h), width=2.0, color="#a9b2b1")
         c.dot(a[0] + i * 7, a[1] + h, 2.4, color="#8b9496")
     c.line((a[0] - 5, a[1] - 1), (a[0] + 33, a[1] - 1), width=2.2, color="#a57c48")
-    # Taljan i sin kedja
+    # Taljan i sin kedja. Den hänger still: ingen drar i den
     t = s.at(u0 + 62, v1)
-    with c.part("talja", t, "folj", "arbete", dy=9, takt=4.0, clip=True):
-        c.ink([(t[0], t[1] - 12), (t[0], t[1] + 26)], width=2.0, color="#a3adad", opacity=1)
-        c.fill([(t[0] - 5, t[1] + 14), (t[0] + 5, t[1] + 14), (t[0] + 4, t[1] + 24), (t[0] - 4, t[1] + 24)], "halmgult", width=1.0)
+    c.ink([(t[0], t[1]), (t[0], t[1] + 26)], width=2.0, color="#a3adad", opacity=1)
+    c.fill([(t[0] - 5, t[1] + 14), (t[0] + 5, t[1] + 14), (t[0] + 4, t[1] + 24), (t[0] - 4, t[1] + 24)], "halmgult", width=1.0)
     g.tractor(c, x + 6, y, s=0.98)
     c.kalla("svets", (x - 48, y - 34))
 
