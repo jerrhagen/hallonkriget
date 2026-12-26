@@ -111,17 +111,18 @@ def hel_tid(namn: str) -> Image.Image:
     return ut
 
 
-def hel(namn: str, delar: bool = False) -> Image.Image:
+def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus", "sak")) -> Image.Image:
     """
     Husets bild med alla bitar på plats, som på plan mark. Läses ur spelets bilder. delar: också det som rör sig (dörren,
-    kronan, hinken), med det som är målat framför.
+    kronan, hinken), med det som är målat framför. mark: den trampade jorden runt om. slag: vilka bitar som ska med.
     """
     m = json.loads(OUT.read_text(encoding="utf-8"))[namn]
     ark = Image.open(HUS / f"{namn}.png").convert("RGBA")
     b, h = (2 * v for v in m["ark"])
     ut = Image.new("RGBA", (b, h))
-    x, y, w, hojd = (2 * v for v in m["mark"])
-    ut.alpha_composite(Image.open(HUS / f"{'_'.join(namn.split('_')[:2])}_mark.png").convert("RGBA").resize((w, hojd), Image.BICUBIC), (x, h - y))
+    if mark:
+        x, y, w, hojd = (2 * v for v in m["mark"])
+        ut.alpha_composite(Image.open(HUS / f"{'_'.join(namn.split('_')[:2])}_mark.png").convert("RGBA").resize((w, hojd), Image.BICUBIC), (x, h - y))
 
     def lagg(bild: Image.Image, ruta: list, vid: list) -> None:
         x, y, w, hojd = (2 * v for v in ruta)
@@ -130,6 +131,8 @@ def hel(namn: str, delar: bool = False) -> Image.Image:
     rorligt = m.get("delar", []) if delar else []
     dark = Image.open(HUS / f"{namn}_delar.png").convert("RGBA") if rorligt else None
     for i, q in enumerate(m["bitar"]):
+        if q["slag"] not in slag:
+            continue
         if "ark" in q:
             lagg(ark, q["ark"], q["vid"])
         for d in rorligt:
