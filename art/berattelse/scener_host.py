@@ -326,7 +326,7 @@ def hallonsnaret_efter(s):
     s.hus("syltkoket_torpet" if _hus("syltkoket_torpet") else "koket_torpet", 190, 440, 279, dis=.02)
     with s.duk() as c:
         N.angsmark(c, lambda x: 430 - 6 * math.sin(x / 210), "ang", H, 230)
-        N.lavering(c, [(200, 470), (520, 460), (700, 540), (520, 620), (220, 600)], "#c9b67c", .55, 2)
+        N.lavering(c, [(200, 470), (520, 460), (700, 540), (520, 620), (220, 600)], "#c9b67c", .5, 3, rund=True)
     # Handen kommer upp bakom muren
     hand = (1128, 426)
     holger = dict(F_vid=hand, verktyg="", spegel=True, skugga=(0, 0, 0), kontakt=0, knutna="F")
@@ -424,10 +424,9 @@ def flaskkavalleriet_fore(s):
         _ryttare(s, x, y, k, b, bak=i == 2)
     s.djur("major", 868, 624, 1.75, "ga", 1)
     # Holger på bron: ena handen vid hatten, den andra bakom ryggen med kuvertet
-    h = s.folk("s_gubben", 1068, 604, 2.12, pose(kropp=-6, huvud=-8, F=(-.40, .52), B=(.40, -.66), Fb=-1, brett=9), verktyg="", spegel=True)
-    x, y = h("verktyg")
-    s.sak(F.kuvert, x + 8, y + 10, 1.9, vrid=10)
-    s.grepp(x, y, 2.05, vrid=20)
+    h = s.folk("s_gubben", 1068, 604, 2.12, pose(kropp=-6, huvud=-8, F=(.54, -.72), Fb=1, B=(-.46, .68), Bb=-1, brett=9), verktyg="", andra=F.kuvert, spegel=True)
+    x, y = h("andra")
+    s.grepp(x + 6, y - 2, 1.9, vrid=20, bort=True)
     with s.duk(1.0) as c:
         # Dammet
         for x in (40, 290, 524, 740):
@@ -447,13 +446,10 @@ def _ryttare(s, x, y, k, bild, bak=False) -> None:
     from dataclasses import replace
 
     from animals import djur
-    if not bak:
-        s.djur("flaskkavalleriet", x, y, k, "ga", bild)
-        return
-    f = djur.RIGG.figurer["flaskkavalleriet"]
-    djur.RIGG.figurer["sadlad"] = replace(f, namn="sadlad", barn=[])
+    # Suggan och ryttaren var för sig: i spelets bild av ekipaget är lansens spets avklippt
+    djur.RIGG.figurer["sadlad"] = replace(djur.RIGG.figurer["flaskkavalleriet"], namn="sadlad", barn=[])
     s.djur("sadlad", x, y, k, "ga", bild)
-    s.folk("s_ryttare", x - 11 * k, y - 76 * k, k, "rida_still", 0, spegel=True, humor="ledsen", skugga=(0, 0, 0), kontakt=0)
+    s.folk("s_ryttare", x - 11 * k, y - 76 * k, k, "rida_still", 0, spegel=bak, humor="ledsen" if bak else None, skugga=(0, 0, 0), kontakt=0)
 
 
 def flaskkavalleriet_efter(s):

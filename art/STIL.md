@@ -264,6 +264,19 @@ Det som går på kartan syns från sidan, framifrån, bakifrån och snett därem
 - **Den som sitter på eller kör** hör till ekipaget och har samma vy. Armar som pekar mot en förkortas; annars ser de ut att stå rakt ut.
 - **Bara från sidan** är det som är för litet eller för snabbt för att hinna synas (haren, kråkan, svalan, grodan), och det som har sin form från sidan: sittandet, sömnen, hönans hugg och hundens skall.
 
+## De stora bilderna
+
+Startbilden, bilderboken, tidningens foton och slutscenen visar figurerna fem till tio gånger så stora som på kartan. Det som duger i den lilla skalan duger inte där. Bilderna sätts ihop i `art/berattelse/scen.py`, och listan över vad som har varit fel står i `docs/granskning/bilderna.md`.
+
+- **Ett djur som sitter, ligger eller nosar** tas ur `art/animals/sittande.py` (`sixten_stor`, `sixten_sover`, `major_stor`, `major_ligger`, `major_nosar`), inte ur spelets rigg. Låret är en del av kroppen, och tassarna står i samma linje.
+- **En hand som håller i något** får `s.grepp(...)` ovanpå, så att fingrarna ligger runt skaftet. Handen förs till saken med `F_vid` och `B_vid`.
+- **Den som sitter** får `pose(stol=True, …)`, och stolen är `sitshojd(kroppens mått, skala)` hög. Fötterna står på golvet.
+- **Ett hus långt bort** ritas med `s.hus_bort`, som ställer det i gräset med skugga. Tona aldrig ett hus tomt mot dimma: då svävar det.
+- **Allt på marken har en skugga** där det står (`T.markskugga` för saker), och mat står på bordet, inte på duken framför.
+- **Sidan i spelet visar inte hela bilden.** Av de 720 raderna syns ungefär 115 till 645, för texten täcker den nedre kanten och en lång text skjuter upp bilden. Skorstenar, flaggor, månen och tassar ska ligga däremellan. Titta på sidan i spelet också: `--berattelse=gassen --sida=fore`.
+- **Tidningens foton är utsnitt ur bilden efter uppdraget** (`UTSNITT` i `art/berattelse/tidning.py`). Ändras bilden ska utsnittet ses över och `python3 art/render.py berattelse.tidning` köras.
+- **En figur i spelets rigg har en ram.** Det som sticker ut långt, som en lans, klipps av den. Rita då bäraren för sig.
+
 ## Den lilla skalan
 
 Spelet börjar i zoom 0,5, där en pyssling är ett tjugotal punkter hög. Yrket ska synas på huvudbonaden och verktyget i zoom 1, lägret på storlek och färg i zoom 0,5. Under zoom 0,85 ritar `Klippdocka` figurens siluett i bläck bakom den (`folk_kant.png` och `djur_kant.png`), så att den syns mot grus och gräs. Prova alltid i zoom 0,5, 1 och 2.

@@ -113,7 +113,7 @@ def midsommar_fore(s):
     with s.duk() as c:
         N.angsmark(c, lambda x: 408 - 7 * math.sin(x / 210), "ang", H, 260)
         # Tunet är upptrampat
-        N.lavering(c, [(60, 424), (330, 414), (560, 452), (700, 560), (420, 580), (160, 520)], "#d2c08a", .55, 2)
+        N.lavering(c, [(60, 424), (330, 414), (560, 452), (700, 560), (420, 580), (160, 520)], "#d2c08a", .5, 3, rund=True)
         N.strack(c, 424, 470, 60)
     # Stången vilar på fyra axlar. Fötterna står där stångens höjd säger att de ska stå.
     fot, topp = (166, 470), (1078, 428)
@@ -166,7 +166,7 @@ def midsommar_efter(s):
     s.folk("s_gubben", 1000, 400, 1.28, pose(gar=.2, kropp=5, huvud=-6, F=(-.28, .74), B=(-.26, .78)), verktyg="", andra=F.kuvert, spegel=True)
     with s.duk() as c:
         N.angsmark(c, [(-20, 432), (300, 430), (700, 420), (W + 20, 416)], "ang", H, 240)
-        N.lavering(c, [(300, 470), (760, 450), (1080, 480), (1020, 570), (600, 600), (280, 540)], "#cbbb7c", .45, 2)
+        N.lavering(c, [(300, 470), (760, 450), (1080, 480), (1020, 570), (600, 600), (280, 540)], "#cbbb7c", .45, 3, rund=True)
         N.staket(c, (640, 430), (1300, 420), 58, oppning=((.27, .42),))
         T.grind(c, 822, 428, 90, 54)
         N.lovtrad(c, 356, 438, 170, 2)
@@ -328,7 +328,7 @@ def prasten_efter(s):
     with s.duk() as c:
         N.angsmark(c, lambda x: 356 - 6 * math.sin(x / 170), "ang", H, 260)
         N.gardsgard(c, (-20, 384), (512, 372), 58, 54)
-        N.lavering(c, [(300, 470), (700, 440), (1120, 470), (1150, 590), (700, 630), (280, 590)], "#a3a85e", .5, 2)
+        N.lavering(c, [(300, 470), (700, 440), (1120, 470), (1150, 590), (700, 630), (280, 590)], "#a3a85e", .5, 3, rund=True)
         N.lovtrad(c, 520, 446, 420, 2)
     # Pysslingen på cykeln: når inte ner
     with s.duk(1.0) as c:

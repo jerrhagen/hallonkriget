@@ -21,7 +21,10 @@ def yta(c, pts, farg, wet=.8, grain=.9, botten=.18, opacity=1.0) -> None:
     c.wash(pts, farg, wet=wet, grain=grain, solid=False, offset=.4, opacity=opacity)
 
 
-def lavering(c, pts, farg, opacity=.4, wet=1.4) -> None:
+def lavering(c, pts, farg, opacity=.4, wet=1.4, rund=False) -> None:
+    """rund: hörnen slipas av, för en fläck på marken som inte ska synas som en form."""
+    for _ in range(3 if rund else 0):
+        pts = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for a, b in zip(pts, [*pts[1:], pts[0]]) for t in (.25, .75)]
     c.wash(pts, farg, opacity=opacity, wet=wet, solid=False, offset=1)
 
 

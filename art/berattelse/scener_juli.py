@@ -369,7 +369,7 @@ def skrothogen_efter(s):
     s.hus("smedjan_torpet", 190, 452, 277, dis=.02, rok=.7)
     with s.duk() as c:
         N.angsmark(c, lambda x: 430 - 6 * math.sin(x / 190), "#8f9a56", H, 220)
-        N.lavering(c, [(60, 470), (420, 440), (900, 460), (1100, 540), (800, 620), (240, 610)], "#a88a60", .7, 2)
+        N.lavering(c, [(60, 470), (420, 440), (900, 460), (1100, 540), (800, 620), (240, 610)], "#a88a60", .7, 3, rund=True)
     # Skrothögen till höger
     for namn, x, y, sk in (("skrothog_2", 1262, 470, 1.6), ("skrothog_0", 1160, 486, 1.7), ("skrothog_3", 1236, 528, 1.7), ("skrothog_1", 1130, 520, 1.4), ("cykel", 1176, 566, 1.4), ("vagnshjul", 1246, 596, 1.4), ("stovel", 1096, 574, 1.3)):
         s.sprite(namn, x, y, sk)
