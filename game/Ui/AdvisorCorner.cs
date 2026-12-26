@@ -60,8 +60,8 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Det han tar upp av skärmen just nu: porträttet, och bubblan när den syns.</summary>
     public IEnumerable<Rect2> Taken => _bubble.Visible ? new[] { _portrait.GetRect(), _bubble.GetRect() } : new[] { _portrait.GetRect() };
 
-    /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
-    public Lesson? Advice => _advisor is { Chatter: true } a ? a.Current : null;
+    /// <summary>Rådet som väntar på att bli följt, eller null. Det som redan är beställt sägs bara till den som frågar.</summary>
+    public Lesson? Advice => _advisor is { Chatter: true } a ? _asked ? a.Current : a.Pointed : null;
 
     /// <summary>Varningen som nyss sades och fortfarande gäller, eller null.</summary>
     public WarningKind? Warning => _last?.Warning is { } kind && _match!.State.TickCount - _last.Tick < 60 * GameState.TicksPerSecond && _advisor!.Active.Contains(kind) ? kind : null;
