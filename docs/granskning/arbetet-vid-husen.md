@@ -51,6 +51,8 @@ I en backe är huset lyft på en stenfot. Den som arbetar vid ugnen, ässjan ell
 
 ## Det som var bra och är orört
 
+Så här såg det ut efter den första genomgången. Den andra, längre ner, hittade mer vid träden, buskarna, hönshuset och kafferepet.
+
 - **Ute på kartan:** skogshuggaren, slåtterkarlen, bonden, fiskaren och bärplockaren i båda lägren. Verktyget tar där det ska och varan kommer när arbetet är klart.
 - **Bygget, rivningen och stigarna.** Hantlangarna hamrar, sågar, bär och står på ställningen utan att vara i vägen för varandra. Städet framför en halvbyggd smedja ser först ut att ha kommit för tidigt, men det hör till det som ligger på tomten under bygget.
 - **Dörrarna.** Den som går in försvinner bakom dörrposten, och jag har inte sett någon bärare gå genom den som arbetar.
