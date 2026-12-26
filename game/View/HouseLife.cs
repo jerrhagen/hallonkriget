@@ -102,6 +102,27 @@ public partial class HouseLife : Node2D
     /// <summary>En punkt på tomten, i bild från husets nedre vänstra hörn.</summary>
     public Vector2 Seen(Vector2 at) => _stand.Seen(-1, at);
 
+    /// <summary>Så högt över marken i den punkten sitter det som hör till huset, mot hur det är ritat: i en backe står huset på en stenfot.</summary>
+    public float Under(Vector2 at) => Mathf.Max(0, _stand.Under(at, HouseAt(at.X)));
+
+    /// <summary>Trappan vid en av dörrarna går förbi där, så att den som är uppe vid huset har något att stå på.</summary>
+    public bool HasStep(float x) => _art.Look.Bits.Any(b => b.Step is { } s && Mathf.Abs(x - s.At.X) < s.Half + 4);
+
+    /// <summary>Vilket av husen på tomten som har sin framvägg närmast.</summary>
+    private int HouseAt(float x)
+    {
+        int best = 0;
+        float near = float.MaxValue;
+        foreach (var b in _art.Look.Bits)
+        {
+            if (!b.IsHouse || b.Walls.Length == 0) continue;
+            var w = b.Walls[0];
+            float far = Mathf.Max(0, Mathf.Max(Mathf.Min(w.From.X, w.To.X) - x, x - Mathf.Max(w.From.X, w.To.X)));
+            if (far < near) (best, near) = (b.House, far);
+        }
+        return best;
+    }
+
     /// <summary>Slaget tog: källan av det slaget närmast sprutar.</summary>
     public void Spray(string kind, Vector2 at)
     {

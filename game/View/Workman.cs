@@ -17,6 +17,9 @@ public partial class Workman : Node2D
 
     private const float Pace = 46;
 
+    /// <summary>Så fort kliver hen upp på lådan, i pixlar per sekund.</summary>
+    private const float StepUp = 90;
+
     /// <summary>För provscenen: alla står vid det stället i ordningen (Arbetsprov --plats=1).</summary>
     internal static int? Only { get; set; }
 
@@ -24,11 +27,16 @@ public partial class Workman : Node2D
     private static readonly (string Name, float Up)[] Crates = { ("lada_0", 8), ("lada_1", 16) };
 
     /// <summary>Ett ställe, räknat för just den här figuren.</summary>
-    private sealed record Post(Bench? Bench, Vector2 At, float Up, Vector2 GripF, Vector2 GripB);
+    private sealed record Post(Bench? Bench, Vector2 At, float Up, Vector2 GripF, Vector2 GripB)
+    {
+        /// <summary>Så mycket av höjden är trappan eller golvet, och inte lådan.</summary>
+        public float Floor { get; init; }
+    }
 
     private readonly Post[] _posts;
     private readonly HouseLife? _life;
     private readonly float _front;
+    private readonly Vector2 _corner;
     private readonly int _seed;
     private readonly List<Node2D> _props = new();
     private readonly Dictionary<Post, Node2D> _things = new();
@@ -45,13 +53,13 @@ public partial class Workman : Node2D
 
     /// <summary>
     /// at är platsen vid dörren, för hus utan ställen. from är var hen kommer ifrån, eller null när hen redan var där. front är väggens
-    /// fot: hen sorteras alltid framför den.
+    /// fot: hen sorteras alltid framför den. corner är husets nedre vänstra hörn på marken.
     /// </summary>
-    public Workman(string figure, Bench[] benches, Vector2 at, Vector2? from, float front, HouseLife? life, int seed)
+    public Workman(string figure, Bench[] benches, Vector2 at, Vector2? from, float front, HouseLife? life, int seed, Vector2 corner)
     {
-        (_front, _life, _seed) = (front, life, seed);
+        (_front, _life, _seed, _corner) = (front, life, seed, corner);
         Doll = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale };
-        _posts = benches.Where(b => Doll.Can(b.Motion)).Select(Measure).ToArray();
+        _posts = benches.Where(b => Doll.Can(b.Motion)).Select(b => OnFloor(Measure(b))).ToArray();
         if (_posts.Length == 0) _posts = new[] { new Post(null, at, 0, default, default) };
         _post = _posts[0];
         _at = from ?? _post.At;
@@ -81,6 +89,9 @@ public partial class Workman : Node2D
     /// <summary>Djuret som hen sköter om just nu.</summary>
     public (Vector2 At, int Way)? Tends => AtWork ? _post.Bench?.Animal : null;
 
+    /// <summary>Djuret har kommit dit. Innan dess väntar hen på det.</summary>
+    public bool HasAnimal { get; set; }
+
     // ---- Var fötterna ska stå ----
 
     private Post Measure(Bench b)
@@ -105,6 +116,14 @@ public partial class Workman : Node2D
         if (grip.DistanceTo(second) < 3 && a != e) second = grip.MoveToward(-a.Y < -e.Y ? e : a, tall ? 7 : 4);
         var middle = b.Round && _life?.Part(b.Part!) is { } wheel ? wheel.Spec.Pivot : grip;
         return new Post(b, new Vector2(b.X != 0 ? b.X : middle.X - b.Way * (hand.X + b.Away * (tall ? 1 : 1.2f)), -floor), raised, grip, second);
+    }
+
+    /// <summary>I en backe står huset på en stenfot, och den som arbetar vid ugnen eller inne i porten följer med upp.</summary>
+    private Post OnFloor(Post post)
+    {
+        if (_life is null || post.Bench is not { OnHouse: true }) return post;
+        float up = _life.Under(post.At);
+        return up < 4 ? post : post with { Up = post.Up + up, Floor = _life.HasStep(post.At.X) ? up : 0 };
     }
 
     /// <summary>Verktygets spets när slaget tar. Har rörelsen ingen sådan bildruta är det där spetsen är som lägst.</summary>
@@ -168,7 +187,7 @@ public partial class Workman : Node2D
         {
             // Går mellan ställena, eller från dörren
             _arrived = false;
-            _up = 0;
+            _up = Mathf.MoveToward(_up, 0, StepUp * seconds);
             _grip = 0;
             Doll.Hold(null, null, 0);
             Doll.TakeOwnTool();
@@ -180,14 +199,14 @@ public partial class Workman : Node2D
             if (_at.DistanceTo(goal) < 0.5f)
             {
                 _arrived = true;
-                _up = _post.Up;
                 _shown = _share;
             }
         }
         else
         {
+            _up = Mathf.MoveToward(_up, _post.Up, StepUp * seconds);
             if (bench is not null) Doll.Face(new Vector2(bench.Way, 0));
-            if (_busy) Work(bench, seconds, goal);
+            if (_busy && (HasAnimal || bench?.Animal is null)) Work(bench, seconds, goal);
             else Rest();
         }
         Doll.Advance(seconds, step);
@@ -240,7 +259,8 @@ public partial class Workman : Node2D
         }
         if (bench.Steady is { } still && _life is not null) back = _life.Seen(still);
         if (front is null && back is null) return;
-        var into = Doll.GetGlobalTransform().AffineInverse() * house.GetGlobalTransform();
+        // Punkterna på huset är redan lyfta efter marken. Noden här lyfts först när bilden ritas (Lay.Follow), så det räknas in.
+        var into = Doll.GetGlobalTransform().AffineInverse() * house.GetGlobalTransform() * new Transform2D(0, new Vector2(0, Lift(Position)));
         Doll.Hold(front is { } a ? into * a : null, back is { } b ? into * b : null, _grip);
     }
 
@@ -258,13 +278,21 @@ public partial class Workman : Node2D
     {
         foreach (var post in _posts)
         {
-            if (post.Up > 0)
+            float high = post.Up - post.Floor;
+            if (post.Bench is not null && high > 2)
             {
-                var crate = new Node2D { Position = post.Bench is { Behind: true } && _life is not null ? new Vector2(post.At.X, _life.Position.Y - 1.4f) : Sorted(post.At) - new Vector2(0, 0.4f) };
-                var picture = LifeArt.Node(LifeArt.Get(Crates.First(c => c.Up >= post.Up).Name));
-                picture.Position = post.At - crate.Position;
-                crate.AddChild(picture);
-                Put(crate);
+                var stack = new Node2D { Position = post.Bench is { Behind: true } && _life is not null ? new Vector2(post.At.X, _life.Position.Y - 1.4f) : Sorted(post.At) - new Vector2(0, 0.4f) };
+                // En låda räcker på plan mark. I en backe staplas flera, och de är så höga att det går jämnt upp.
+                var (kind, tall) = high <= 12 ? Crates[0] : Crates[1];
+                int count = Mathf.Max(1, Mathf.RoundToInt(high / tall));
+                for (int i = 0; i < count; i++)
+                {
+                    var crate = LifeArt.Node(LifeArt.Get(kind));
+                    crate.Scale *= new Vector2(1, high / count / tall);
+                    crate.Position = Seat(stack.Position, post.At, post.Floor + i * high / count) - new Vector2(i % 2 * 2, 0);
+                    stack.AddChild(crate);
+                }
+                Put(stack);
             }
             if (post.Bench?.Thing is not { } name) continue;
             var thing = new Node2D { Position = post.Bench.ThingAt, Visible = false };
@@ -345,6 +373,15 @@ public partial class Workman : Node2D
     private void Place()
     {
         Position = _arrived && _post.Bench is { Behind: true } && _life is not null ? new Vector2(_at.X, _life.Position.Y - 1) : Sorted(_at);
-        Doll.Position = _at - Position - new Vector2(0, _up);
+        Doll.Position = Seat(Position, _at, _up);
     }
+
+    /// <summary>Hur mycket marken är lyft i en punkt på tomten.</summary>
+    private float Lift(Vector2 at) => Lay.Height(_corner + at);
+
+    /// <summary>
+    /// Var i en nod som sorteras vid node något ska sitta för att synas up över marken i at. Noden lyfts efter marken där den själv är, och
+    /// det är inte alltid samma ställe: den som står bakom brunnen sorteras vid brunnens fot.
+    /// </summary>
+    private Vector2 Seat(Vector2 node, Vector2 at, float up) => new(at.X - node.X, at.Y - Lift(at) - up - (node.Y - Lift(node)));
 }

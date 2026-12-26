@@ -637,7 +637,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         {
             string figure = (_faction == "storgarden" ? "s_" : "t_") + person!.Profession;
             if (!DollLibrary.Has(figure)) figure = figure[..2] + "barare";
-            _man = new Workman(figure, _life is null ? Array.Empty<Bench>() : WorkPlaces.At(Building.Def.Id), WorkPlace(), _firstSync ? null : DoorPlace(), -_foot, _life, _seed) { Lifted = Raised(WorkPlace()) };
+            _man = new Workman(figure, _life is null ? Array.Empty<Bench>() : WorkPlaces.At(Building.Def.Id), WorkPlace(), _firstSync ? null : DoorPlace(), -_foot, _life, _seed, Position) { Lifted = Raised(WorkPlace()) };
             _worker = _man.Doll;
             _man.Struck += (kind, hit) => _life?.Spray(kind, hit);
             _worker.SetPhase(new TileRandom(_seed, 2, 61).Next());
@@ -746,7 +746,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         foreach (var figure in _wanted)
         {
-            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13, _animals) { Clear = _clear ??= WorkPlaces.Clear(Building.Def.Id), Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
+            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13, _animals, _clear ??= WorkPlaces.Clear(Building.Def.Id)) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
             _animals.Add(animal);
             AddChild(animal);
             Lay.Follow(animal, Position);
@@ -884,8 +884,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         _dog?.Advance(seconds);
         if (_man is { Present: true })
         {
+            if (_animals.Count > 0) (_animals[0].Post, _man.HasAnimal) = (_man.Tends, _animals[0].IsPosted);
             _man.Advance(seconds);
-            if (_animals.Count > 0) _animals[0].Post = _man.Tends;
             _man.Grasp(this);
         }
         foreach (var a in _animals) a.Advance(seconds);
