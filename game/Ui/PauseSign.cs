@@ -33,5 +33,10 @@ public partial class PauseSign : PanelContainer
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) _hud.TogglePause();
     }
 
-    public override void _Process(double delta) => Visible = _hud.Match is { Speed: 0, IsNetwork: false } && !_hud.IsReplay && !_hud.Blocked && !_hud.NewsOpen && !_hud.IsOpening;
+    public override void _Process(double delta)
+    {
+        Visible = _hud.Match is { Speed: 0, IsNetwork: false } && !_hud.IsReplay && !_hud.Blocked && !_hud.NewsOpen && !_hud.IsOpening;
+        // På en telefon räcker berättarens rad över hela kartan. Då står lappen under den.
+        if (Phone.IsOn && Visible) Position = new Vector2(Position.X, Mathf.Max(72, _hud.NarratorBottom + 4));
+    }
 }
