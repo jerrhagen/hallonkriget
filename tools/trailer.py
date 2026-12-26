@@ -368,7 +368,10 @@ def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> None:
     lyft = 10 ** ((NIVA - starkt) / 20)
     skriv_ljud(ut, np.tanh(blandat * lyft / 0.97) * 0.97 if np.abs(blandat).max() * lyft > 0.97 else blandat * lyft)
     print(f"  ljudet: {starkt:.1f} LUFS, justerat till {NIVA:.0f}")
-    print("  gårdens ljud i dB, klipp för klipp: " + ", ".join(f"{k['tagning']} {k['hors']:.0f}" for k in klipp if k.get("hors") is not None))
+    # Som det blir i filmen: gården och de tillagda ljuden mot musiken under samma klipp.
+    print("  gården mot musiken i dB, klipp för klipp: " + ", ".join(
+        f"{k.get('tagning', 'journalen')} {styrka(gard[a:b] * film.get('gardsniva', 0.9) * lyft):.0f}/{styrka(musik[a:b] * film.get('musikniva', 0.8) * lyft):.0f}"
+        for k in klipp for a, b in [(round(k["fran"] / FPS * HZ), round(k["till"] / FPS * HZ))]))
     for k in klipp:
         if k.get("hors") is not None and k["hors"] < TYST:
             print(f"  Obs: {k['tagning']} är nästan tyst. Låter det som det ska?")

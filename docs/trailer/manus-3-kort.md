@@ -14,5 +14,5 @@
 | 12,2–13,9 s | `grannen` | Suggorna rycker ut | Går med dem | Grannen svarar med suggor. | Schottisen |
 | 13,9–17,4 s | `slaget` | Arméerna möts i sluttningen nedanför snåret | Från snåret ner till striden | 14.10. Utgången är oviss. | Stridslåten |
 | 17,4–20,9 s | `narstrid` | Mitt i slaget, man mot man | Jämn, sakta in | | Stridslåten |
-| 20,9–25,1 s | `rasten` | De två leden på var sin sida om muren, klockan slår, alla sätter sig | Stilla. På höjden: från det ena ledet till det andra | Klockan 15.00. Kaffe. | **Musiken tystnar tvärt på klippet.** Kyrkklockan, kaffepannan, fåglar |
+| 20,9–25,1 s | `rasten` | De två leden på var sin sida om muren, klockan slår, alla sätter sig | Ett rakt klipp från Torpets led till Storgårdens | Klockan 15.00. Kaffe. | **Musiken tystnar tvärt på klippet.** Kyrkklockan, kaffepannan, fåglar |
 | 25,1–30 s | `slutet` | Kvällen: båda husen med snåret emellan, och lamporna tänds | Sakta ut | Namnet. Sommaren 1958. Gratis. För Windows, Mac och Linux. github.com/jerrhagen/hallonkriget | Schottisens två sista takter |

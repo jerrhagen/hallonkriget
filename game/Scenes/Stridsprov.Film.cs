@@ -214,11 +214,12 @@ public partial class Stridsprov
     private void Truce()
     {
         Ridge(47, 23);
-        March(Squad(0, "hogaffelgardet", 4, At(-5, 1), East, 4), -3, 1);
-        March(Squad(0, "rafsbrigaden", 8, At(-6, 1), East, 4), -4, 1);
-        March(Squad(1, "hogaffelgardet", 4, At(6, 1), West, 4), 4, 1);
-        March(Squad(1, "rafsbrigaden", 8, At(7, 1), West, 4), 5, 1);
-        foreach (var (owner, x, y) in new[] { ((byte)0, -8, 0), ((byte)0, -8, 2), ((byte)1, 9, 0), ((byte)1, 9, 2) })
+        // Den som ser en fiende sätter sig inte, så leden stannar tio rutor från varandra.
+        March(Squad(0, "hogaffelgardet", 4, At(-8, 1), East, 4), -6, 1);
+        March(Squad(0, "rafsbrigaden", 8, At(-9, 1), East, 4), -7, 1);
+        March(Squad(1, "hogaffelgardet", 4, At(9, 1), West, 4), 7, 1);
+        March(Squad(1, "rafsbrigaden", 8, At(10, 1), West, 4), 8, 1);
+        foreach (var (owner, x, y) in new[] { ((byte)0, -11, 0), ((byte)0, -11, 2), ((byte)1, 12, 0), ((byte)1, 12, 2) })
         {
             var server = Squad(owner, "kaffedrangen", 1, At(x, y), owner == 0 ? East : West, 1);
             Set(State.People.First(q => q.Id == server.Members[0]), nameof(Person.TrayCoffee), 10);
