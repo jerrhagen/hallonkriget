@@ -20,7 +20,7 @@ Det som domen ovanför ledde till. Bara ljud och en rad i inställningarna.
 - **Marschen är lika stark som gårdens andra låtar.** Den låg en decibel över dem.
 - **Svaren är 3 dB starkare än i F40.** De ligger 2 dB under hammaren och 3 under yxan. Muttrandet för sig själv, "oj" och hurra är som förut.
 
-Det mittersta svaret mot musiken, där spelet börjar (zoom 0,5):
+Det mittersta svaret mot mitten av hela låten, där spelet börjar (zoom 0,5):
 
 | Mot | Nu |
 |---|---|
@@ -28,7 +28,7 @@ Det mittersta svaret mot musiken, där spelet börjar (zoom 0,5):
 | Gårdens låtar | +1,5 till +2,5 dB |
 | Stridslåten | −0,2 dB |
 
-I filmernas klick spelas stridslåten, för där börjar numera en strid strax utanför bild. Där har samma svar gått från −7,6 dB i F40 till −0,5 (zoom 0,5), och från −4,7 till +2,3 på filmens avstånd (zoom 0,85). Det är i jämnhöjd med vad dämpningen gav, −0,2 och +2,2.
+I filmernas klick spelas stridslåten, för där börjar numera en strid strax utanför bild. Där har samma svar gått från −7,6 dB i F40 till −0,5 i just de ögonblicken (zoom 0,5), och från −4,7 till +2,3 på filmens avstånd (zoom 0,85). Det är i jämnhöjd med vad dämpningen gav, −0,2 och +2,2.
 
 - **Rösterna har ett reglage** som ljudet och musiken, i stället för På och Av. Det börjar på 80, och då har de nivåerna ovan. Noll är av, och då hörs träskorna som förut. "Oj" och hurra följer med. Rösterna följer också ljudets reglage. Det sparas som `volym` under `[roster]` i `user://ljud.cfg`, och en gammal inställning Av blir noll.
 
