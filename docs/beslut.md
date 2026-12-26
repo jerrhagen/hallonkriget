@@ -2,6 +2,27 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Journalfilmen när spelet startas (F8)
+
+Den korta filmen går första gången spelet startas, och sedan när man vill med knappen Journalfilmen i huvudmenyn. Ett klick, en tangent eller en handkontroll går genast vidare. Under Inställningar väljer man en gång, varje gång eller aldrig (Filmen vid start).
+
+Fyra vägar vägdes mot varandra:
+
+| Väg | Större att hämta | Starttid | Minne | Plattan och telefonen |
+| --- | --- | --- | --- | --- |
+| **Den färdiga filmen i paketet (byggd)** | 19 MB | Samma. Första bilden kommer efter 3,4 sekunder med och utan film, på en dator utan grafikkort. | Omkring 9 MB medan den går | Ingen film, ingen knapp och inget större paket |
+| Spelet spelar upp scenerna själv | 0 | Varje klipp är en egen match som ska laddas, flera sekunder svart mellan klippen | Som en match, flera gånger om | Går inte |
+| Hämta filmen från nätet | 0 | Väntan på nätet första gången, och ingen film utan nät | Samma | Drar surf |
+| Ett bildspel av sex stillbilder med musik | 1–2 MB | Samma | Några MB | Går, men det är ingen film |
+
+- **Menyn laddas först, och filmen läggs ovanpå.** Därför väntar den som hoppar över inte på något, och menyn är framme i samma ögonblick.
+- **Att den är sedd sparas när den börjar,** inte när den är slut. Kan en dator inte visa filmen går nästa start rakt till menyn.
+- **Bara när spelet startas på vanligt sätt.** Med argument (skärmbilder, prov, filmer) visas den inte, utom med `--meny=filmen`.
+- **Den spelas inte på plattan och telefonen.** Paketet där är redan stort, och filmen är gjord för en bred skärm. Vill Aron ha den där är det den på höjden som ska med.
+- **Den låter som menyn.** Filmens ljud är sänkt 6 dB och följer spelets volym.
+- **Slutskylten i spelet har ingen adress.** Den som ser den har redan spelet.
+- Filen är Ogg Theora i 1280 × 720, för det är det enda Godot spelar utan tillägg.
+
 ## 2026-12-26: Vad spelet heter när det beskrivs (Arons beslut)
 
 Aron föreslog "värdekedjebaserad stadsbyggarstrategi i klassisk svensk akvarellidyll". Ur det kom två rader:
@@ -11,7 +32,7 @@ Aron föreslog "värdekedjebaserad stadsbyggarstrategi i klassisk svensk akvarel
 
 ## 2026-12-26: Filmen om spelet är tagen om (F8)
 
-Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och verktyg: reglerna och kontrollsummorna är som förut. Hur den görs om står i `docs/trailer/README.md`, och klippen i manusen. Det här är den tredje tagningen, efter Arons synpunkter på den andra.
+Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och verktyg: reglerna och kontrollsummorna är som förut. Hur den görs om står i `docs/trailer/README.md`, och klippen i manusen. Det här är den tredje tagningen, efter Arons synpunkter på den andra. Den är inspelad med den lugnare vinden (F48).
 
 - **En struntsak möts med fullt allvar.** Det är filmens bärande idé. Rösten är journalfilmens hela vägen. Ingen rad förklarar en regel och ingen blinkar åt den som tittar.
 - **Idyllen är stilla.** Inget byggs, ingen klickar på någon och det regnar inte: stugan, brunnen, hönsen och kaffet, i långa klipp som tonar i varandra. Det som visade upp spelet låg där förut och ligger nu efter kaffet.
