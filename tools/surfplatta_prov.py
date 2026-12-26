@@ -6,8 +6,10 @@ Provar apk:n i en Android-emulator: startar spelet, går det att spela med finge
     python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/
     python3 tools/surfplatta_prov.py natet prov/                               # bara matchen mot en värd på den här datorn
 
-Fingret är Androids eget (input tap), och musen är en Bluetooth-mus som Android tror är riktig (hid), så det går samma väg som på en
-platta. Bilderna i mappen är till för att tittas på. Provet säger ifrån när spelet dör, när en skuggare inte går att bygga, när
+Emulatorn står på svenska, som plattan hos den som ska spela. Först spelas det som en kompis gör: spelet startas utan argument, och
+fingrarna är kärnans egna händelser (Fingers), som darrar och kommer ner ett i taget. Resten börjar rakt i en gård där allt är likadant
+varje gång. Där är fingret Androids eget (input tap), och musen en Bluetooth-mus som Android tror är riktig (hid), så det går samma väg som
+på en platta. Bilderna i mappen är till för att tittas på. Provet säger ifrån när spelet dör, när en skuggare inte går att bygga, när
 ett tryck inte gör något och när matchen mot datorn går isär.
 
 Matchen mot datorn är Natprov (game/Net/README.md): värden körs här med .NET, gästen i emulatorn med Mono, över riktig UDP. Mitt i
@@ -24,7 +26,9 @@ import argparse
 import io
 import json
 import os
+import random
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -41,7 +45,7 @@ FILES = f"/data/data/{APP}/files"
 IMAGE = "system-images;android-31;default;x86_64"
 NAME, WIDTH, HEIGHT, DPI, MEMORY = "hallonkriget", 2000, 1200, 240, 4096
 SCALE = 1.15  # gränssnittets storlek på en platta (Settings.cs)
-BAD = re.compile(r"SCRIPT ERROR|SHADER ERROR|shader failed|linking failed|Unhandled|FATAL EXCEPTION|Fatal signal|System\.\w*Exception", re.I)
+BAD = re.compile(r"SCRIPT ERROR|SHADER ERROR|shader failed|linking failed|Unhandled|FATAL EXCEPTION|Fatal signal|System\.[\w.]*Exception", re.I)
 
 patience = 1.0
 
@@ -68,6 +72,22 @@ def root() -> None:
         if time.monotonic() > end:
             raise Failure("adb root gick inte: " + said)
         time.sleep(1)
+
+
+def swedish() -> None:
+    """
+    Android på svenska. Där är minustecknet ett annat, och det stoppade hela gården på Arons platta medan provet på engelska var grönt
+    (docs/beslut.md, 26 december 2026). Kräver root, och Android startar om.
+    """
+    if shell("getprop persist.sys.locale").strip() == "sv-SE":
+        return
+    shell("setprop persist.sys.locale sv-SE; setprop sys.boot_completed 0; stop; sleep 2; start")
+    end = time.monotonic() + 300 * patience
+    while shell("getprop sys.boot_completed").strip() != "1":
+        if time.monotonic() > end:
+            raise Failure("Android kom inte igång igen på svenska")
+        time.sleep(2)
+    time.sleep(5 * patience)
 
 
 # ---- Emulatorn ----
@@ -111,9 +131,10 @@ class Game:
         self.number = 0
 
     def start(self, *args: str, scene: str = "") -> None:
+        """Utan args är det som när någon trycker på hallonet: med öppningen, bladen som vänds och det som sparas av sig självt."""
         shell(f"am force-stop {APP}")
         adb("logcat", "-c")
-        words = ",".join([*([scene] if scene else []), "--audio-driver", "Dummy", "--", *args])
+        words = ",".join([*([scene] if scene else []), "--audio-driver", "Dummy", *(["--", *args] if args else [])])
         shell(f"am start -n {APP}/com.godot.game.GodotApp --esa command_line_params '{words}'")
 
     def log(self) -> str:
@@ -206,7 +227,7 @@ class Game:
         raise Failure("kartan slutade aldrig rulla")
 
     def stands(self, when: str, start: Image.Image, now: Image.Image) -> tuple[int, int]:
-        """Skriver var kartan står, för den som bara har loggen."""
+        """Säger var kartan står, och skriver det för den som bara har loggen."""
         x, y, how = moved(start, now)
         print(f"    {when}: kartan står {x}, {y} enheter från där den började (bilderna skiljer {how:.1f} när de läggs så; under 12 är samma gård)", flush=True)
         return x, y
@@ -274,6 +295,88 @@ def moved(start: Image.Image, now: Image.Image) -> tuple[int, int, float]:
             if how < best[0]:
                 best = (how, x, y)
     return best[1] * step, best[2] * step, best[0]
+
+
+class Fingers:
+    """
+    Fingrar som kärnan ser dem: händelserna skrivs till pekskärmens enhet, och går sedan hela vägen genom Android som på en riktig
+    platta. De darrar en punkt eller två, trycker olika hårt, och det andra fingret kommer ner en stund efter det första. input tap gör
+    inget av det, och kan bara ett finger.
+    """
+    SLOT, MAJOR, X, Y, TRACK, PRESSURE = 0x2F, 0x30, 0x35, 0x36, 0x39, 0x3A
+    BEAT = 0.016  # så ofta säger en vanlig pekskärm till
+
+    def __init__(self) -> None:
+        def size(what: str, part: str) -> int:
+            return int(re.search(what + r".*max (\d+)", part)[1])
+
+        # Emulatorn har en pekskärm för varje bildskärm den kan ha. Den första är den som syns.
+        screens = [part for part in shell("getevent -pl").split("add device ") if "ABS_MT_POSITION_X" in part and "ABS_MT_TRACKING_ID" in part]
+        if not screens:
+            raise Failure("emulatorn har ingen pekskärm")
+        part = min(screens, key=lambda p: [int(n) for n in re.findall(r"_(\d+)\"", p)])
+        self.width, self.height = size("ABS_MT_POSITION_X", part), size("ABS_MT_POSITION_Y", part)
+        self.has = {code for code, name in ((self.PRESSURE, "ABS_MT_PRESSURE"), (self.MAJOR, "ABS_MT_TOUCH_MAJOR")) if name in part}
+        self.screen = [int(n) for n in re.search(r"Physical size: (\d+)x(\d+)", shell("wm size")).groups()]
+        turned = int(re.search(r"mCurrentRotation=(?:ROTATION_)?(\d+)", shell("dumpsys window displays"))[1])
+        self.turned = turned // 90 if turned > 3 else turned
+        self.count, self.chance = 0, random.Random(1958)
+        node = re.search(r"/dev/input/event\d+", part)[0]
+        self.pipe = subprocess.Popen([str(SDK / "platform-tools" / "adb"), "shell", "-T", f"dd of={node} bs=24 conv=notrunc 2>/dev/null"], stdin=subprocess.PIPE)
+        time.sleep(1.5 * patience)
+
+    def raw(self, x: float, y: float) -> tuple[int, int]:
+        """En punkt på skärmen som den syns, i pekskärmens egna mått. Den vrider sig inte när bilden gör det."""
+        wide, high = self.screen
+        if self.turned == 1:
+            x, y = wide - y, x
+        elif self.turned == 3:
+            x, y = y, high - x
+        return round(x / wide * self.width), round(y / high * self.height)
+
+    def frame(self, fingers: dict[int, tuple[float, float] | None], new: int = -1) -> None:
+        """Ett besked från skärmen: var varje finger är, i skärmens punkter, eller None för det som lyfts. new kommer ner just nu."""
+        events = []
+        for finger, at in fingers.items():
+            events.append((3, self.SLOT, finger))
+            if at is None:
+                events.append((3, self.TRACK, -1))
+                continue
+            if finger == new:
+                self.count += 1
+                events.append((3, self.TRACK, self.count))
+            x, y = self.raw(at[0] + self.chance.uniform(-1.5, 1.5), at[1] + self.chance.uniform(-1.5, 1.5))
+            events += [(3, self.X, x), (3, self.Y, y)]
+            events += [(3, code, self.chance.randint(*least)) for code, least in ((self.PRESSURE, (40, 70)), (self.MAJOR, (6, 11))) if code in self.has]
+        self.pipe.stdin.write(b"".join(struct.pack("<qqHHi", 0, 0, *event) for event in (*events, (0, 0, 0))))
+        self.pipe.stdin.flush()
+        time.sleep(self.BEAT)
+
+    def tap(self, x: float, y: float) -> None:
+        at = spot(x, y)
+        self.frame({0: at}, new=0)
+        for _ in range(5):
+            self.frame({0: at})
+        self.frame({0: None})
+
+    def slide(self, *ways: tuple[tuple[float, float], tuple[float, float]]) -> None:
+        """Ett finger för varje väg, från och till. De kommer ner efter varandra, stannar innan de släpper, och släpper efter varandra."""
+        paths = [(spot(*a), spot(*b)) for a, b in ways]
+        down: dict[int, tuple[float, float]] = {}
+        for finger, (start, _) in enumerate(paths):
+            down[finger] = start
+            self.frame(down, new=finger)
+            for _ in range(4):
+                self.frame(down)
+        for step in range(1, 41):
+            part = min(1.0, step / 30)
+            self.frame({finger: (a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part) for finger, (a, b) in enumerate(paths)})
+        for finger in reversed(down):
+            self.frame({finger: None})
+
+    def close(self) -> None:
+        self.pipe.stdin.close()
+        self.pipe.wait(30)
 
 
 class Mouse:
@@ -348,12 +451,16 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     """Menyn, en gård, fingret, musen, bakåtknappen och hemknappen. Svarar med raderna till rapporten."""
     folder.mkdir(parents=True, exist_ok=True)
     game = Game(folder)
+    root()
+    swedish()
     said = adb("install", "-r", str(apk), seconds=300)
     if "Success" not in said:
         raise Failure("apk:n gick inte att installera: " + said.strip()[-400:])
-    root()
     shell(f"rm -rf {FILES}/spara; settings put system pointer_speed {Mouse.SPEED}; settings put secure immersive_mode_confirmations confirmed")
     game.tell(f"Android {shell('getprop ro.build.version.release').strip()}, {shell('wm size').split()[-1]} punkter, {os.path.getsize(apk) / 1e6:.0f} MB apk")
+    try_fingers(game)
+    # Matchen den spelade ska inte stå under Fortsätt i menyn här nedanför.
+    shell(f"am force-stop {APP}; rm -rf {FILES}/spara")
 
     game.start("--meny")
     game.tell(f"Menyn syns efter {game.shown():.0f} s")
@@ -426,6 +533,62 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     return game.told
 
 
+def try_fingers(game: Game) -> None:
+    """Som när någon har fått spelet: hallonet, Nytt spel, Starta, och sedan kartan med fingrarna."""
+    game.start()
+    game.shown()
+    print("    " + next(iter(re.findall(r"Hallonkriget \d.*", game.log())), "spelet säger inte vad det är"), flush=True)
+    fingers = Fingers()
+    try:
+        menu = game.picture("kompis-menyn")
+        fingers.tap(*NEW_GAME)
+        page = game.answers("kompis-nytt-spel", menu, MAP, 15, "ett finger på Nytt spel gjorde ingenting")
+        fingers.tap(*START)
+        game.until("att gården ska komma efter Starta", lambda: differs(page, game.look(), PANEL) > 15, 180)
+        # Kameran visar hallonsnåret i drygt fyra sekunder och går sedan hem. En långsam emulator behöver minst tolv bildrutor till det.
+        time.sleep(6)
+        farm = game.look()
+        for _ in range(16):
+            farm = game.next_frame(farm)
+        farm = game.keep("kompis-gard", game.still())
+        fingers.tap(*COTTAGE)
+        chosen = game.answers("kompis-valjer-stugan", farm, PANEL, 5, "ett finger på stugan valde den inte")
+        fingers.tap(*BUILD_TAB)
+        game.answers("kompis-byggfliken", chosen, PANEL, 5, "ett finger på byggfliken öppnade den inte")
+        fingers.tap(*FIRST_HOUSE)
+        time.sleep(3 * patience)
+        fingers.tap(*PLOT)
+        time.sleep(3 * patience)
+        game.picture("kompis-flyttar-huset")
+        fingers.tap(*NEW_TICK)
+        time.sleep(3 * patience)
+        placed = game.picture("kompis-staller-huset")
+        # Står huset där är verktyget borta, och då öppnar bakåtknappen menyn. Annars hade den bara lagt undan verktyget.
+        shell("input keyevent BACK")
+        game.answers("kompis-menyn-i-matchen", placed, GAME_MENU, 15, "bocken ställde inte ut huset")
+        shell("input keyevent BACK")
+        game.returns("kompis-tillbaka", placed, GAME_MENU, 30, "bakåtknappen stängde inte menyn")
+        slides(game, "kompis-ett-finger", (-150, 90), lambda: fingers.slide(((800, 200), (650, 290))))
+        slides(game, "kompis-tva-fingrar", (150, -90), lambda: fingers.slide(((420, 420), (570, 330)), ((560, 480), (710, 390))))
+        near = game.still()
+        fingers.slide(((560, 300), (440, 300)), ((680, 300), (800, 300)))
+        game.answers("kompis-nyper", near, MAP, 12, "två fingrar som drogs isär zoomade inte kartan")
+        game.sound()
+    finally:
+        fingers.close()
+    game.tell("Som en kompis, på svenska och med riktiga fingrar: menyn, Starta, väljer stugan, ställer ut ett hus, drar kartan med ett och två fingrar och nyper")
+
+
+def slides(game: Game, name: str, way: tuple[int, int], slide) -> None:
+    """Följer kartan med fingrarna? Den rullar vidare en bit när de släpper, så den får gå längre men inte kortare än två tredjedelar av vägen."""
+    before = game.still()
+    slide()
+    now = game.keep(name, game.still())
+    x, y = game.stands(name, before, now)
+    if x * way[0] < way[0] ** 2 * 2 / 3 or y * way[1] < way[1] ** 2 * 2 / 3:
+        raise Failure(f"{name}: kartan följde inte med. Den gick {x}, {y} och fingrarna {way[0]}, {way[1]}\n{game.log()[-3000:]}")
+
+
 def try_mouse(game: Game, start: Image.Image) -> None:
     """Vänster, höger, hjul och drag med en mus. start är en bild av gården med kartan där den ska stå."""
     mouse = Mouse()
@@ -461,8 +624,9 @@ def try_mouse(game: Game, start: Image.Image) -> None:
 
 # Var saker är i try_out, i gränssnittets enheter: skärmen är 1113 gånger 668 med en plattas större gränssnitt.
 PANEL, MAP, GAME_MENU = (11, 184, 267, 652), (334, 67, 824, 390), (590, 200, 775, 470)
-NEW_GAME = (144, 198)
+NEW_GAME, START = (144, 198), (911, 615)
 COTTAGE, FIELD, PLOT, TICK = (701, 323), (928, 122), (868, 191), (878, 334)  # bocken hör till ett hus som ställs på PLOT
+NEW_TICK = (943, 334)  # samma bock i en match som just har börjat, där lappen om snåret och rådgivaren ligger på andra ställen
 BUILD_TAB, STOCK_TAB, FIRST_HOUSE = (48, 217), (111, 217), (40, 331)
 NAME_FIELD, INVITE_FIELD = (646, 258), (700, 401)
 
