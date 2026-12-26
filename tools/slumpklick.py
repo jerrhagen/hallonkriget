@@ -48,7 +48,8 @@ class Game:
             (room / name).unlink(missing_ok=True)
         home = room / "anvandare"
         home.mkdir(exist_ok=True)
-        env = os.environ | {"APPDATA": str(home), "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home)}
+        # På svenska, som hos dem som spelar: där är minustecknet ett annat, och det har stoppat hela gården en gång. På Linux räcker variabeln.
+        env = os.environ | {"LC_ALL": "sv_SE.UTF-8", "APPDATA": str(home), "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home)}
         project = Path(__file__).resolve().parent.parent / "game"
         command = [os.environ["GODOT"], "--path", str(project), "--resolution", "1616x720" if "--telefon" in args else "1280x720", "--audio-driver", "Dummy", "--disable-vsync"]
         # Fingrarna räknar tiden de ligger stilla, så där ska en bildruta vara lika lång hur fort det än går.
