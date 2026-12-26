@@ -116,7 +116,7 @@ Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjuda
 
 | Det händer | Gör så här |
 | --- | --- |
-| **Appen installerades inte** | Har du haft en äldre version på plattan måste den bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel. Annars: är det minst 1 GB ledigt på plattan? |
+| **Appen installerades inte** | Den som ligger på plattan är då oftast signerad med en annan nyckel, som filerna som gjordes innan den fasta nyckeln fanns. Den måste bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel, men det behövs bara en gång. Annars: är det minst 1 GB ledigt på plattan? |
 | Spelet hackar | Stäng andra appar, och starta om plattan. Se att **Kartans bilder** står på Lätta under Inställningar i spelet |
 | Spelet stänger sig självt | Oftast är minnet slut. Starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
 | Texten är för liten | Inställningar, Textens storlek, Större |
@@ -258,4 +258,4 @@ Den ingår inte i utgåvan. Den görs när någon ber om den:
 
 **Plattan och datorerna måste ha samma version, samma regler och samma speldata.** Har du utgåvan 0.9.0 på datorerna: gör filen till plattan ur taggen `v0.9.0` (välj den i listan **Use workflow from**), om den innehåller plattan. Säkrast är att ta alla filerna ur samma körning.
 
-**En ny fil går inte att lägga in ovanpå en gammal.** Nyckeln som filen är signerad med skapas vid varje bygge och kastas, för repot är publikt. Android ser en ny nyckel som en annan utgivare. Ta bort den gamla appen först. Vill du slippa det behövs en fast nyckel; hur står i [utgavor.md](utgavor.md).
+**En ny fil läggs in ovanpå den gamla**, och sparade spel är kvar, om bägge är signerade med den fasta nyckeln. Säger plattan att appen inte går att installera är den som ligger där signerad med en annan nyckel. Det gäller filerna som gjordes innan nyckeln fanns: ta bort appen en gång, och lägg in den nya. Vilken nyckel en fil har står i loggen från körningen, och hur nyckeln läggs in står i [utgavor.md](utgavor.md).

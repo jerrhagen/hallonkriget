@@ -24,6 +24,15 @@ Det gäller:
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
 
+## 2026-12-26: En fast nyckel för plattans apk
+
+Aron har sagt ja till en fast nyckel, så att en ny apk går att lägga in ovanpå den förra och sparade spel är kvar. Han lägger själv in den i repots inställningar, som två hemligheter. Hur, och vad de heter, står i `docs/utgavor.md` (Nyckeln till apk:n).
+
+- **Utan hemligheterna görs en tillfällig nyckel som förut.** Den som bygger på sin egen dator behöver ingenting.
+- **En nyckel som inte går att öppna fäller bygget.** Gjordes en tillfällig i stället skulle ingen märka det förrän plattan säger nej.
+- **Loggen säger vilken nyckel det blev,** med certifikatets fingeravtryck. Lösenordet skrivs aldrig ut, inte heller i ett fel.
+- Bara steget som gör apk:n får se hemligheterna. Programmen för datorerna är orörda.
+
 ## 2026-12-26: Kartan med fingrar (F44, del ett)
 
 Första delen av pekstyrningen: greppen på kartan. Alla står i `docs/surfplatta.md` (Med fingrar). Bara plattan är ändrad, och bara när man inte har en mus.
@@ -62,7 +71,7 @@ Aron hade sett och hört filmerna från F38 till F41 och skrev:
 - **Vinden** "ser bra ut", och "i övrigt verkar det bra": åskan, regnbågen, natten, vattnet, menyerna, stridens rörelser och folkets reaktioner står som de är.
 - **Ett nytt steg, F43.** "Något jag funderar på är om en session ska kolla över rörelsemönster och animationer för föremål och folk i hus när arbete utförs, något som ser konstigt eller ologiskt ut? Något som går att förfina?" En session går igenom arbetet vid varje hus: vem som gör vad, var de står, vad de håller i, vart sakerna tar vägen och om ljudet stämmer, och rättar det som ser fel ut. Bara vy.
 
-Frågan om en fast nyckel för plattans apk är inte besvarad och står kvar.
+Frågan om en fast nyckel för plattans apk var inte besvarad då. Svaret kom senare samma dag (ovan).
 
 ## 2026-12-26: Musiken viker undan medan någon svarar
 
@@ -216,7 +225,7 @@ Spelet går att bygga till Android och startar där. **Ingen har kört det på e
 
 **Hemknappen.** Android stannar den som inte syns, också nätet. I en match mot datorn sparas spelet och står i paus. I en match mot andra gäller det som redan fanns för den som tappar nätet: de andra väntar i trettio sekunder, sedan tar datorn över gården, och den som kommer tillbaka får den igen. Provat med hemknappen mitt i en match, i tolv sekunder: samma kontrollsummor hos bägge efteråt. En platta som är **värd** och läggs undan lämnar över värdskapet på samma sätt, men låt datorn vara värd. Skärmen slocknar inte av sig själv.
 
-**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot (`docs/utgavor.md`). Det är Arons sak att bestämma, så inget sådant är gjort.
+**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot, och det blev så (26 december, ovan).
 
 **Utgåvan är orörd.** Flödet Export gör apk:n när någon kör det för hand. Utgåva frågar inte efter den.
 
