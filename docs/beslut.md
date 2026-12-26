@@ -2,6 +2,34 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Grannen ska störa klockan i tid (regelversion 30), och filmen görs nu (F8)
+
+Den styrande sessionens beslut efter det sjunde speltestet.
+
+- **Datorn ska gå till snåret medan spelarens klocka går, också på normal och svår.** Speltestet såg samma sak i fyra matcher: ingenting i nio till elva minuter, och sedan hela armén den sista halvminuten. Slutet är matchens bästa ögonblick, men tiden före står folket och väntar. En mindre styrka ska därför gå dit när ungefär halva klockan har gått, och det stora anfallet på slutet ska finnas kvar. Lätt gör redan så och lämnas. Det är en regeländring, så balanssessionen gör den som regelversion 30 och mäter om med tusen matcher per karta. Gränserna är de vanliga: 45 till 55 procent per läger, svår över normal, nybörjaren minst en av tre på normal och två av tre på lätt.
+- **Filmen om spelet (F8) görs nu och väntar inte på regelversion 30.** Allt som syns och hörs är inne: arbetet vid husen del två kom i dag. Tagningarna söker upp sina motiv, så de tål att reglerna ändras. En ny session gör den, eftersom den gamla hade minnet nästan fullt.
+- **Väntan på brädor minut 5 till 12 och 19 till 22 lämnas.** Speltestet räknade om matcherna med en sågbod eller en koja till, och det blev sämre: huset kostar mer brädor än det hinner ge. Det finns alltså inget enskilt hus som håller tillbaka gården. Om väntan är tråkig får Aron säga när han har spelat.
+- **Stridslåten ligger 13 decibel över slagen i ett slag med sexton man.** Det är mätt, inte lyssnat på. Aron avgör med öronen om slagen drunknar.
+
+## 2026-12-26: Sjunde speltestet (F7): det rådgivaren säger om snåret, och musen i en repris
+
+Bara råd, texter och vy: reglerna är orörda, så regelversionen är fortfarande 29. Omgången står i `docs/speltest.md`.
+
+- **Rådgivaren tiger om det som redan är beställt** (`IsOnItsWay` i `sim/Advice/Lesson.cs`). Räfsorna dröjer, och under tiden sade båda "beställ". Rådet gäller ändå tills soldaterna är rustade. Jag provade först att räkna det som följt, så att nästa råd kom direkt. Då gick den låtsade nybörjaren på Slätten från 74,7 till 62,8 procent vunna (600 matcher). **Ett råd som kommer tidigare är inte alltid bättre.**
+- **Rådet att ta grannens bod väntar så länge klockan vid snåret går för oss** (`var_klocka_gar` i `data/radgivare.json`).
+- **Två nya lägen efter ett slag vid snåret:** `snaret_delat` när både vi och de står i ringen, och `snaret_de_bakat` när grannen håller det utan sylt och vår egen klocka går bakåt. Förut hette båda "klockan står".
+- **En strid som redan är berättad berättas bara igen om någon har gått hem sedan dess**, och då med platsen där den blossade upp. Dagboken använder fortfarande platsen där den började.
+- **I en repris finns ingen rådgivare i hörnet**, och `Hud.Taken` är då null. Den frågade ett hörn som aldrig blev till, så raden vid musen kastade ett undantag i varje bildruta och blev stående uppe till vänster. `tools/slumpklick.py sidor` vilar nu musen över gården i en repris.
+
+Den låtsade nybörjaren på normal, andel vunna i procent, med samma frön förut och nu:
+
+| | Matcher | Förut | Nu |
+| --- | --- | --- | --- |
+| Slätten | 600 | 74,7 | 74,7 |
+| Skogstjärnen | 600 | 39,8 | 40,8 |
+| Grannarna | 200 | 70,5 | 71 |
+| Myrbäcken | 200 | 68 | 69 |
+
 ## 2026-12-26: Fem fel ur sjätte speltestet (F7), regelversion 29
 
 Sjätte speltestet lämnade fyra saker som krävde en regeländring, och en skillnad mellan lägren. Alla fem är ändrade. `main` med regelversion 28 är "förut" i tabellerna.

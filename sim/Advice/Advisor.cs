@@ -346,6 +346,9 @@ public sealed class Advisor
         _told[next]++;
         if (Lessons[next].Once) _taught.Add(next);
         else (Current, _currentIndex) = (Lessons[next], next);
+        // Det som är beställt behöver ingen höra om. Han tiger då i stället för att gå vidare: när nästa råd kom tidigare i stället gick
+        // virket till annat än räfsor, och den låtsade nybörjaren förlorade oftare (docs/beslut.md, Sjunde speltestet).
+        if (Lessons[next].IsOnItsWay(s, _player)) return null;
         return new Remark(tick, Lessons[next].Text, null);
     }
 

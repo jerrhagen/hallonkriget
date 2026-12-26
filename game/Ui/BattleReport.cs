@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -33,12 +34,18 @@ public static class BattleReport
     /// <summary>
     /// vunnet (vunnet_utan_gard när grannen inte har något hus att gå till), dyrt (vi höll platsen men förlorade fler), hemma, borta och emellan (vi förlorade, på vår mark, deras eller ingens), djuren (bara djur
     /// sprang hem, och de kommer inte tillbaka) eller jamnt. Vid hallonsnåret är det viktigaste vems klocka
-    /// som går: snaret_vi, snaret_de och snaret_tomt när den står, och ..._utan_sylt när den som står där inte har kokat sin första burk. Den som vann slaget kan ha jagat ut ur snåret eller gått hem och ätit.
+    /// som går: snaret_vi, snaret_de och snaret_tomt när ingen står där, och ..._utan_sylt när den som står där inte har kokat sin första burk. Den som vann slaget kan ha jagat ut ur snåret eller gått hem och ätit.
+    /// snaret_delat är när både vi och de är där, och snaret_de_bakat när de står där utan sylt: deras klocka står, men den vi har gått upp går bakåt.
     /// </summary>
     public static string Meaning(GameState s, Battle b, byte me)
     {
         if (IsAtThicket(s, b))
-            return s.ThicketHolder == Sim.Map.GameMap.NoOwner ? "snaret_tomt" : (s.AreEnemies(s.ThicketHolder, me) ? "snaret_de" : "snaret_vi") + (s.HasStartedJam(s.ThicketHolder) ? "" : "_utan_sylt");
+        {
+            if (s.ThicketHolder == Sim.Map.GameMap.NoOwner) return StandsThere(s, o => !s.AreEnemies(o, me)) && StandsThere(s, o => s.AreEnemies(o, me)) ? "snaret_delat" : "snaret_tomt";
+            bool theirs = s.AreEnemies(s.ThicketHolder, me);
+            if (s.HasStartedJam(s.ThicketHolder)) return theirs ? "snaret_de" : "snaret_vi";
+            return !theirs ? "snaret_vi_utan_sylt" : s.ThicketTicksLeft(me) < s.Data.Thicket!.HoldTicks ? "snaret_de_bakat" : "snaret_de_utan_sylt";
+        }
         if (b.End == BattleEnd.Ours && b.OursHome <= b.TheirsHome)
             return s.Buildings.Any(h => s.AreEnemies(h.Owner, me) && !h.Def.IsWall && !h.IsTaken && h.Stage != BuildingStage.Ruined) ? "vunnet" : "vunnet_utan_gard";
         // Den som blir av med platsen har förlorat, också när lika många gick hem på båda sidor.
@@ -79,6 +86,10 @@ public static class BattleReport
 
     private static bool IsAtThicket(GameState s, Battle b) => s.HasThicketVictory && s.Thicket is { } t
         && b.At.X >= t.X0 - Near && b.At.X <= t.X1 + Near && b.At.Y >= t.Y0 - Near && b.At.Y <= t.Y1 + Near;
+
+    /// <summary>Står det soldater från ett sådant läger i ringen? Den som bär kaffet håller ingen klocka.</summary>
+    private static bool StandsThere(GameState s, Func<byte, bool> whose) => s.People.Any(p => p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering
+        && p.Unit >= 0 && !s.Data.Units[p.Unit].Server && s.IsAtThicket(p.Tile) && whose(p.Owner));
 
     /// <summary>Så många rutor utanför snåret gäller striden fortfarande det.</summary>
     private const int Near = 5;

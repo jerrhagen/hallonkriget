@@ -40,6 +40,9 @@ public sealed class Battle
     /// <summary>De av våra som gick hem och kan rustas igen. Djuren är borta.</summary>
     public int OurMenHome { get; internal set; }
 
+    /// <summary>Var den blossade upp igen efter att utgången hade berättats. Dagboken minns var den började.</summary>
+    internal string? Again;
+
     /// <summary>Är utgången berättad, och hur många hade gått hem då?</summary>
     internal bool IsTold;
     internal (int Ours, int Theirs, int OurMen) Told;
@@ -51,7 +54,7 @@ public sealed class Battle
     internal static Battle Together(List<Battle> all)
     {
         Battle biggest = all.MaxBy(b => b.Ours + b.Theirs)!, last = all.MaxBy(b => b.LastTick)!;
-        var one = new Battle { Tick = all.Min(b => b.Tick), Place = biggest.Place, Foe = biggest.Foe, At = biggest.At, LastTick = last.LastTick, EndedAt = last.EndedAt, End = last.End };
+        var one = new Battle { Tick = all.Min(b => b.Tick), Place = biggest.Again ?? biggest.Place, Foe = biggest.Foe, At = biggest.At, LastTick = last.LastTick, EndedAt = last.EndedAt, End = last.End };
         foreach (var b in all)
         {
             foreach (var (id, unit) in b.OurPeople) one.OurPeople[id] = unit;
@@ -276,6 +279,9 @@ public sealed class MatchMemory
         if (e.Player == struck.Owner || e.Player != _me && struck.Owner != _me) return;
         var battle = _battles.FindLast(b => s.TickCount - b.LastTick <= BattleCalm && Apart(b.At, e.At) <= BattleReach);
         if (battle is null) _battles.Add(battle = new Battle { Tick = s.TickCount, Place = NarratorLines.PlaceOf(s, e.At, _me), Foe = struck.Owner == _me ? e.Player : struck.Owner });
+        // Slagen som följer på varandra är en strid, men den kan flytta sig. I sjunde speltestet stod slaget om logen "vid bärplockarstugan",
+        // för det var där grannen hade gått förbi strax innan.
+        if (battle.IsTold) battle.Again = NarratorLines.PlaceOf(s, e.At, _me);
         (battle.At, battle.LastTick, battle.EndedAt, battle.IsTold) = (e.At, s.TickCount, -1, false);
         (struck.Owner == _me ? battle.OurPeople : battle.TheirPeople)[struck.Id] = struck.Unit;
         // Vedtraven och hunden slår utan att vara någon.
@@ -312,7 +318,10 @@ public sealed class MatchMemory
                 foreach (var b in _battles)
                     if (!b.IsTold && Apart(b.At, all[i].At) <= SameFight && seen.Add(b)) all.Add(b);
             if (all.Exists(b => b.EndedAt < 0)) continue;
-            _justEnded.Add(Battle.Together(all));
+            var one = Battle.Together(all);
+            // Bärare som blir jagade efteråt gör ingen ny strid. I sjunde speltestet hette det "det har tystnat vid hallonsnåret, ingen gick
+            // hem" tre gånger om, och Major sade "oavgjort", medan grannen gick från hus till hus.
+            if (!all.TrueForAll(b => b.Again is not null) || one.OursHome + one.TheirsHome > 0) _justEnded.Add(one);
             foreach (var b in all) (b.IsTold, b.Told) = (true, (b.OursHome, b.TheirsHome, b.OurMenHome));
         }
     }
