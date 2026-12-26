@@ -24,6 +24,7 @@ EFFECTS = {
     "yxa": (3, -23), "sag": (3, -26), "hammare": (3, -24), "sten": (3, -24), "lie": (3, -27),
     "hammarslag": (5, -24), "sagdrag": (4, -26), "hacka": (3, -25), "kratta": (3, -31),
     "hyvel": (3, -29), "klinga": (3, -27), "slip": (2, -32), "balg": (2, -31), "klipp": (2, -32), "mjolk": (2, -34),
+    "slev": (3, -36), "paddel": (3, -32), "grissla": (2, -31), "skinn": (3, -36), "skruva": (3, -34), "trampa": (2, -34),
     "plask": (3, -25), "kvarn": (1, -28), "stad": (3, -26), "stickor": (1, -32),
     "spade": (3, -27), "bryta": (3, -25), "brak": (2, -19), "trad_faller": (1, -23),
     # Folket

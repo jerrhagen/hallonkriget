@@ -127,6 +127,91 @@ def mjolk(rng, v):
     return fade(out, SR, .01, .1)
 
 
+def _swirl(name, a, b, speed, lo, hi):
+    """Vått och tjockt som rörs runt: ett plask i långsam fart, utan sina droppar."""
+    x = clip(name, a, b, SR, hp=lo, lp=hi, speed=speed)
+    return unit(x / (envelope(x, SR, .03) + .12 * np.abs(x).max()) * envelope(x, SR, .25))
+
+
+def slev(rng, v):
+    """Ett varv med sleven i grytan: den knackar i kanten, och soppan följer med runt."""
+    out = silence(1.0)
+    k = (1, 3, 4)[v]
+    s = hit(f"trabit_{k}", .06, SR, .06)
+    knock = decay(clip(f"trabit_{k}", s, s + .2, SR, hp=220, lp=3200, fade_in=.001, fade_out=.1, speed=(1.25, 1.15, 1.35)[v]), .03)
+    mix_in(out, unit(knock), .02, SR, (.55, .3, .42)[v])
+    # Järnet svarar lite
+    s = hit("gryta_1", .1, SR)
+    mix_in(out, unit(decay(clip("gryta_1", s, s + .3, SR, hp=300, lp=2200, fade_in=.002, fade_out=.2, speed=.7), .05)), .02, SR, (.2, .1, .15)[v])
+    x = _swirl("kaffe", (1.0, 3.2, 5.1)[v], (1.0, 3.2, 5.1)[v] + .75, .9, 160, 1500)
+    mix_in(out, x * np.sin(np.pi * np.linspace(0, 1, len(x))) ** .8, .1, SR, .75)
+    return dry(fade(out, SR, .002, .1), rng, .1)
+
+
+def paddel(rng, v):
+    """Ett varv med paddeln i karet, 1,83 sekunder: den dras mot en, och skjuts ifrån en med ett plask."""
+    out = silence(1.85)
+    for at, level, speed in ((.05, 1, .62), (.95, .75, .7)):
+        a = (1.0, .92, 1.1)[v]
+        x = _swirl("plask_1", a, a + .6, speed * (1, .94, 1.07)[v], 130, 2600)
+        x = x[:int(.85 * SR)]
+        mix_in(out, x * np.sin(np.pi * np.linspace(0, 1, len(x)) ** .85) ** 1.2, at, SR, level)
+    s = hit(f"trabit_{(2, 5, 1)[v]}", .06, SR, .06)
+    wood = decay(clip(f"trabit_{(2, 5, 1)[v]}", s, s + .25, SR, hp=130, lp=1800, fade_in=.001, fade_out=.12, speed=.8), .04)
+    mix_in(out, unit(wood), .9, SR, .4)
+    return dry(fade(out, SR, .02, .12), rng, .12)
+
+
+def grissla(rng, v):
+    """Spaden in över ugnens tegel, stöten mot bakväggen, två ryck så att limpan släpper, och ut igen. Tiderna är rörelsens (gradda)."""
+    out = silence(2.75)
+
+    def drag(at, secs, level, near, speed):
+        a = gap("sag_1", near, SR, .07)
+        x = smooth(clip("sag_1", a, a + secs * speed, SR, hp=240, lp=2600, speed=speed), .004, .2)
+        mix_in(out, unit(x * np.sin(np.pi * np.linspace(0, 1, len(x)) ** .8) ** .6), at, SR, level)
+
+    drag(.0, .95, .8, (5.2, 19.55)[v], .62)
+    s = hit("trabit_3", .06, SR, .06)
+    knock = unit(decay(clip("trabit_3", s, s + .35, SR, hp=110, lp=2600, fade_in=.001, fade_out=.2, speed=(.75, .7)[v]), .05))
+    mix_in(out, knock, .95, SR, .75)
+    drag(1.05, .28, .4, 20.6, .7)
+    drag(1.36, .26, .45, 20.08, .7)
+    mix_in(out, knock, 1.6, SR, .35)
+    drag(1.68, .85, .65, (19.55, 5.2)[v], .7)
+    return dry(fade(out, SR, .03, .15), rng, .2)
+
+
+def skinn(rng, v):
+    """Handflatan över skinnet, ett varv."""
+    a = (.55, 1.6, 2.9)[v]
+    x = clip("handflator", a, a + .62, SR, hp=260, lp=4200, clean=9, speed=.75)
+    x = x / (envelope(x, SR, .02) + .1 * np.abs(x).max()) * envelope(x, SR, .15)
+    return dry(fade(x * np.sin(np.pi * np.linspace(0, 1, len(x)) ** .8) ** .8, SR, .04, .15), rng, .08)
+
+
+def skruva(rng, v):
+    """Skiftnyckeln tar nytt tag om muttern, och gängan gnisslar ett varv."""
+    out = silence(.95)
+    name = f"bestick_{1 + v}"
+    s = hit(name, .07, SR, .06)
+    mix_in(out, unit(decay(clip(name, s, s + .2, SR, hp=900, lp=7000, fade_in=.001, fade_out=.1, speed=.72), .03)), .02, SR, .6)
+    a = (.6, 1.9, 3.1)[v]
+    x = clip("kugghjul", a, a + .62, SR, hp=700, lp=5200, speed=1.05)
+    mix_in(out, unit(x) * np.sin(np.pi * np.linspace(0, 1, len(x)) ** .7) ** .8, .16, SR, .6)
+    return dry(fade(out, SR, .001, .1), rng, .12)
+
+
+def trampa(rng, v):
+    """Ett tramp på cykeln utan hjul: kedjan över kuggarna, två tag på ett varv, och slipstenen som surrar med."""
+    n = int(1.3 * SR)
+    t = np.arange(n) / SR
+    a = (.5, 2.3)[v]
+    x = unit(clip("kugghjul", a, a + 1.95, SR, hp=350, lp=4800, speed=1.45)[:n])
+    x = np.pad(x, (0, n - len(x)))
+    push = .35 + .65 * np.abs(np.sin(2 * np.pi * t / 1.25))
+    return dry(fade(x * push, SR, .05, .12), rng, .1)
+
 def hacka(rng, v):
     """Hackan i stenen: ett hårt slag, och skärvor som ramlar."""
     near = (4.85, 8.1, 12.7)[v]
