@@ -49,7 +49,7 @@ public class DeterminismTests
     // och när hus fick prioritet och förråd spärrar (O4), och när gården i öster började räkna spegelvänt (K1c),
     // och när stigar gick att grusa (F0), och när soldaterna blev hungriga i andel av sitt humör och marscherna fick en gemensam väg (O8),
     // och när kartorna fick höjder och marken jämnas före ett bygge (F16).
-    private const ulong GoldenHash = 5244439583683559205UL;
+    private const ulong GoldenHash = 12628253048995716720UL;
 
     [Fact]
     public void ReplayThroughByteFormatGivesSameHash()

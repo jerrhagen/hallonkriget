@@ -36,6 +36,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Bygget som väntar blir byggt.** Hantlangarna går hellre till huset som har stått längst med virket framme än till det som råkar ligga närmast.
 - **Köket tar inte bagarens mjöl** förrän du har valt vad det ska laga.
 - **Lätt är lätt, men inte tomt.** Har grannen kokat sina tio burkar ställer han en liten vakt i hallonsnåret efter en stund, också på lätt.
+- **Det är inte tyst vid hallonsnåret.** Håller du det mot en granne på normal kommer en handfull av hans folk och stör när halva tiden har gått. Resten kommer mot slutet, som förut.
 - **Lanthandeln sköter sig själv.** Handlaren kan turas om mellan kaffe och verktyg, slutar köpa när gården har nog och lämnar lite ved åt köket. Logen rustar en av varje i tur och ordning och sparar rekryter till en maskin som bara saknar folk. En vara du har låst i alla hus är låst också i nästa.
 - **Grupper går att styra från minikartan:** högerklick skickar den valda gruppen dit. Ett klick på en grupp i arméfliken väljer den utan att kartan flyttar sig, ett klick till visar den.
 - **Matchen börjar vid hallonsnåret.** Kameran visar var det ligger och glider sedan hem till gården. Ett klick hoppar över.
