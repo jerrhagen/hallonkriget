@@ -2,6 +2,24 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Rådet om en sågbod till
+
+Det som var kvar efter sjätte speltestet. Bara råd: reglerna är orörda, och `prestanda summor` ger samma summor.
+
+- **Rådgivaren säger att det behövs en sågbod till och en sågare** när ett bygge väntar på brädor, sågboden går för fullt med fullt av timmer, och det ligger mer timmer på gården (`ShortageKind.Overloaded` i `sim/Advice/Shortage.cs`). Det ska ha varit så i drygt en minut, som med de andra varningarna om byggen. Är en sågbod redan utstakad, eller väntar den på sin sågare, sägs inget. Regeln är skriven för alla hus som gör byggmaterial av en råvara, men sågboden är det enda.
+- **Bara när Lillstugan står.** Den första versionen sade det så fort det var sant, och på Grannarna är det sant redan minut fem, när skogshuggaren hinner före sågen. Då finns ingen som kan bli sågare. Nybörjaren byggde en såg som ingen stod i (i alla 24 matcher jag följde till minut fyrtio), och gav bort sex brädor och tre sten när de behövdes som mest: 36,3 procent vunna i stället för 52,5.
+- **Nysågade brädor är inte kvarglömda.** Två brädor som ligger framme några sekunder räknades som att bärarna inte hinner, och väntan började om varje gång. Med den första versionen hade rådet därför inte kommit alls i min egen match, fast det var den som var skälet till det.
+- **Mätt** med den låtsade nybörjaren på normal, andel vunna:
+
+| | Förut | Den första versionen | Rådet som det är | Också om alla hus som står tomma |
+|---|---|---|---|---|
+| Grannarna, 400 matcher | 52,5 % | 36,3 % | 52,5 % | 46,8 % |
+| Skogstjärnen, 1 000 matcher | 35,6 % | 35,6 % | 35,6 % | 31,1 % |
+| Myrbäcken, 400 matcher | 50 % | 48,8 % | 49,5 % | 51,3 % |
+
+  Rådet skadar alltså inte, men siffrorna visar inte heller att det hjälper: nybörjaren ställer ut ett hus i taget och får nästan aldrig höra det (ingen gång i hundra matcher på Grannarna, 7 av 400 på Myrbäcken). Den som ställer ut sju hus på en gång, som jag gjorde, får det. I min match på Grannarna kommer det 16:19.
+- **Prövat och borttaget: att säga till om varje hus som står utan arbetare**, också när någon med yrket finns men är upptagen i ett annat hus. Det var sista spalten: sämre på två kartor av tre (Torpet på Grannarna 65 till 52 procent), och skillnaden på den tredje kan vara tur. Kaffet och verktygen gick till en bonde och en fiskare till, precis när snickaren och rekryterna behövde dem.
+
 ## Arons dom 26 december 2026: röken, rösterna och arbetet vid husen (F43)
 
 Aron hade sett och hört filmerna från F38 till F41 och skrev:
