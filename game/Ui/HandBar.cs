@@ -16,7 +16,10 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public sealed partial class HandBar : Control
 {
-    private const float Key = 58, TextWidth = 158, Corner = 128, Edge = 8;
+    private const float Key = 58, TextWidth = 158, Edge = 8;
+
+    /// <summary>Till höger om raden står rådgivarens porträtt.</summary>
+    private static readonly float Corner = AdvisorCorner.PortraitSize + 8;
 
     /// <summary>Så långt är det mellan krysset och bocken. Där emellan går det att ta tag i huset.</summary>
     private const float Handle = 44;
@@ -26,8 +29,8 @@ public sealed partial class HandBar : Control
     private readonly Label _text = Style.Text("", Style.SmallSize), _over = Style.Text("", Style.SmallSize);
     private readonly IconButton _attack, _storm, _halt, _undo, _drop, _done, _no, _yes;
 
-    /// <summary>Vad ett tryck gör står kvar tills man har gett så här många order. Sedan tar raden mindre av kartan.</summary>
-    private const int Learned = 5;
+    /// <summary>Vad ett tryck gör står kvar tills man har gett så här många order. Sedan tar raden mindre av kartan. På en telefon räcker en.</summary>
+    private static readonly int Learned = Phone.IsOn ? 1 : 5;
 
     /// <summary>Huset bärs i fingret just nu: då skulle knapparna bara vara i vägen.</summary>
     public bool IsCarrying { get; set; }

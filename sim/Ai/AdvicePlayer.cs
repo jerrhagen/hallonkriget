@@ -140,6 +140,7 @@ public sealed class AdvicePlayer
         {
             case StandstillKind.NotFetched: return Train(s, Carrier, commands);
             case StandstillKind.Unstaffed: return Train(s, _data.Professions[_data.ProfessionIndex(why.Source!.Worker!)], commands);
+            case StandstillKind.NotChosen when why.IsItsOwn: return Do(s, commands, CommandType.SelectRecipe, why.At!.Id, -1);
             case StandstillKind.NotChosen:
                 for (int r = 0; r < why.Source!.Recipes.Length; r++)
                     if (why.Source.Recipes[r].Out[0].Good == why.Lacks) return Do(s, commands, CommandType.SelectRecipe, why.At!.Id, r);

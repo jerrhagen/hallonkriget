@@ -59,7 +59,7 @@ public sealed class TerrainProps
     /// Börjar räkna ut det som gäller hela kartan, på andra trådar: skogen utanför, dikena och eken. Det tar en tiondels sekund,
     /// och huvudtråden har annat att göra innan gården visas. Marken ska vara läst, och får inte läsas igen före Finish.
     /// </summary>
-    public void Survey() => _survey = Task.WhenAll(Task.Run(_country.Survey), Task.Run(() => _wall?.Plan()));
+    public void Survey() => _survey = Task.WhenAll(Background.Run(_country.Survey), Background.Run(() => _wall?.Plan()));
 
     /// <summary>Väntar på Survey och ställer dit skogen. Gör ingenting andra gången.</summary>
     public void Finish()

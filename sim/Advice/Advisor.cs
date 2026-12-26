@@ -72,6 +72,9 @@ public sealed class AdvisorLines
     public IReadOnlyList<string> Stops { get; }
     public IReadOnlyList<string> StopCauses { get; }
     public string StopLink { get; }
+
+    /// <summary>I stället för "annat_valt" när huset som väntar gör varan själv.</summary>
+    public string StopItsOwn { get; }
     public string StopPriority { get; }
 
     /// <summary>"Bygg en till", för köken och för handeln, där det inte brådskar.</summary>
@@ -83,6 +86,7 @@ public sealed class AdvisorLines
         Stops = Strings(stops.GetProperty("borjan"));
         StopCauses = Array.ConvertAll(StandstillIds, id => stops.GetProperty(id).GetString()!);
         StopLink = stops.GetProperty("led").GetString()!;
+        StopItsOwn = stops.GetProperty("gor_det_sjalv").GetString()!;
         StopPriority = stops.GetProperty("staplarna").GetString()!;
         StopAnother = stops.GetProperty("en_till").GetString()!;
         StopAnotherForTrade = stops.GetProperty("en_till_handel").GetString()!;
@@ -440,7 +444,7 @@ public sealed class Advisor
         string Named(int good) => s.Data.Goods[good].Name.ToLowerInvariant();
         string text = _lines.Stops[_lineIndex[(int)WarningKind.HouseWaits]++ % _lines.Stops.Count];
         if (why.Stops != why.House) text += " " + _lines.StopLink;
-        text += " " + _lines.StopCauses[(int)why.Kind];
+        text += " " + (why.IsItsOwn ? _lines.StopItsOwn : _lines.StopCauses[(int)why.Kind]);
         if (why.WantsAnother) text += " " + (why.IsWorthBuildingFor ? _lines.StopAnother : _lines.StopAnotherForTrade);
         if (why.HelpsToPrioritize) text += " " + _lines.StopPriority;
         text = text.Replace("{hus}", why.House.Def.Name).Replace("{vara}", Named(why.Good)).Replace("{byggnad}", why.Stops.Def.Name).Replace("{ravara}", Named(why.Lacks))

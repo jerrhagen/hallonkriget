@@ -16,6 +16,9 @@ namespace Hallonkriget.Game.Ui;
 ///
 /// Ett klick på namnet flyttar kameran till gården, och på snåret dit. Bredvid en lagkamrat sitter knappen som skickar varor
 /// (GiftBox).
+///
+/// På en telefon står bara vår egen rad, den som håller på att vinna vid snåret och den som det är något fel med, tills man trycker på
+/// lappen (Fold).
 /// </summary>
 public partial class PlayersNote : PanelContainer
 {
@@ -24,12 +27,19 @@ public partial class PlayersNote : PanelContainer
     /// <summary>Den som svarar så här långsamt får det sagt på raden.</summary>
     private const int SlowMs = 350;
 
-    private sealed record Row(byte Player, Control Color, Label Name, Label State, Label? Jars, ThicketNote.ClockLine? Line, Label? Time);
+    private sealed record Row(byte Player, Control Color, Label Name, Label State, Label? Jars, ThicketNote.ClockLine? Line, Label? Time)
+    {
+        /// <summary>Allt på raden, i rutnätets ordning.</summary>
+        public List<Control> Cells { get; } = new();
+    }
 
     private readonly Hud _hud;
     private readonly GiftBox _gift;
     private readonly GridContainer _grid = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly List<Row> _farms = new();
+    private readonly List<Control> _gaps = new();
+    private readonly Fold _fold;
+    private int _columns;
     private GameState? _shown;
 
     /// <summary>Musen är på snårets del: då visas platsen på kartan.</summary>
@@ -38,6 +48,7 @@ public partial class PlayersNote : PanelContainer
     public PlayersNote(Hud hud, GiftBox gift)
     {
         (_hud, _gift) = (hud, gift);
+        _fold = Fold.On(this, Refresh);
         Visible = false;
         (AnchorLeft, AnchorRight) = (1, 1);
         GrowHorizontal = GrowDirection.Begin;
@@ -62,16 +73,18 @@ public partial class PlayersNote : PanelContainer
     {
         _grid.Clear();
         _farms.Clear();
+        _gaps.Clear();
         bool thicket = State.HasThicketVictory, mates = State.Players.Any(p => State.AreTeammates(p.Id, _hud.Me)) && _hud.Match is NetMatch;
-        _grid.Columns = 3 + (mates ? 1 : 0) + (thicket ? 4 : 0);
+        _grid.Columns = _columns = 3 + (mates ? 1 : 0) + (thicket ? 4 : 0);
         Player? before = null;
         foreach (var p in InOrder(_hud))
         {
             bool first = before is null || State.AreEnemies(before.Id, p.Id);
             // Lite luft mellan lagen.
             if (before is not null && first && State.Players.Any(q => q.Team > 0))
-                for (int i = 0; i < _grid.Columns; i++) _grid.AddChild(new Control { CustomMinimumSize = new Vector2(0, 5), MouseFilter = MouseFilterEnum.Ignore });
+                for (int i = 0; i < _grid.Columns; i++) _gaps.Add(Cell(new Control { CustomMinimumSize = new Vector2(0, 5), MouseFilter = MouseFilterEnum.Ignore }));
             before = p;
+            int from = _grid.GetChildCount();
             byte id = p.Id;
             var color = new ColorRect { Color = Minimap.ColorOf(id, _hud.Me, State.Players.Count), CustomMinimumSize = new Vector2(6, 20), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
             var name = Style.Text(_hud.Called(id));
@@ -80,8 +93,8 @@ public partial class PlayersNote : PanelContainer
             name.CustomMinimumSize = new Vector2(Mathf.Min(116, name.GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, Style.TextSize).X + 2), 26);
             name.MouseFilter = MouseFilterEnum.Stop;
             name.MouseDefaultCursorShape = CursorShape.PointingHand;
-            name.GuiInput += e => { if (IsClick(e)) LookAtFarm(id); };
-            _hud.Card.Explain(name, c => Explain(c, id));
+            name.GuiInput += e => { if (IsClick(e) && !Unfolds()) LookAtFarm(id); };
+            _hud.Card.Explain(name, c => Explain(c, id), onlyHeld: true);
             var state = Style.Small("");
             _grid.With(color, name, state);
             if (mates)
@@ -107,15 +120,16 @@ public partial class PlayersNote : PanelContainer
                     {
                         part.MouseFilter = MouseFilterEnum.Stop;
                         part.MouseDefaultCursorShape = CursorShape.PointingHand;
-                        part.GuiInput += e => { if (IsClick(e)) LookAtThicket(); };
+                        part.GuiInput += e => { if (IsClick(e) && !Unfolds()) LookAtThicket(); };
                         part.MouseEntered += () => IsPointedAt = true;
                         part.MouseExited += () => IsPointedAt = false;
-                        _hud.Card.Explain(part, c => ThicketNote.Explain(_hud, c));
+                        _hud.Card.Explain(part, c => ThicketNote.Explain(_hud, c), onlyHeld: true);
                         _grid.AddChild(part);
                     }
                 }
                 else for (int i = 0; i < 4; i++) _grid.AddChild(new Control { MouseFilter = MouseFilterEnum.Ignore });
             }
+            for (int i = from; i < _grid.GetChildCount(); i++) row.Cells.Add((Control)_grid.GetChild(i));
             _farms.Add(row);
         }
         Fit();
@@ -127,6 +141,45 @@ public partial class PlayersNote : PanelContainer
             label.CustomMinimumSize = new Vector2(width, 0);
             return label;
         }
+    }
+
+    private Control Cell(Control cell)
+    {
+        _grid.AddChild(cell);
+        return cell;
+    }
+
+    /// <summary>Det första trycket på en telefon fäller bara ut lappen.</summary>
+    private bool Unfolds()
+    {
+        if (!_fold.Press()) return false;
+        Refresh();
+        return true;
+    }
+
+    public override void _GuiInput(InputEvent e)
+    {
+        if (Phone.IsOn && IsClick(e)) Unfolds();
+    }
+
+    /// <summary>På en telefon: vilka rader som syns, och strecken bara när lappen är utfälld.</summary>
+    private void FoldRows()
+    {
+        if (_gift.Visible) _fold.KeepOpen();
+        bool open = _fold.IsOpen;
+        int urgent = State.HasThicketVictory ? ThicketNote.MostUrgent(_hud) : _hud.Me;
+        // Ett lag har sitt läge vid snåret på lagets första rad.
+        int first = _farms.FindIndex(r => r.Player == urgent || State.AreTeammates(r.Player, (byte)urgent));
+        for (int i = 0; i < _farms.Count; i++)
+        {
+            var row = _farms[i];
+            bool shows = open || row.Player == _hud.Me || i == first || row.State.Text != "" && !State.Players[row.Player].Defeated;
+            foreach (var cell in row.Cells) cell.Visible = shows;
+        }
+        foreach (var gap in _gaps) gap.Visible = open;
+        int line = _farms[0].Line is { } own ? _farms[0].Cells.IndexOf(own) : -1;
+        if (!open && line >= 0) foreach (var row in _farms) row.Cells[line].Visible = false;
+        _grid.Columns = _columns - (!open && line >= 0 ? 1 : 0);
     }
 
     private static bool IsClick(InputEvent e) => e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true };
@@ -196,6 +249,7 @@ public partial class PlayersNote : PanelContainer
             if (row.Jars is null) continue;
             ThicketNote.Show(_hud, row.Player, row.Jars, row.Line!, row.Time!);
         }
+        if (Phone.IsOn) FoldRows();
     }
 
     private void LookAtFarm(byte player)

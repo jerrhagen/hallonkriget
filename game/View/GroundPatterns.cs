@@ -47,7 +47,10 @@ public static class GroundPatterns
         Begin();
         var layers = Array.ConvertAll(_reading!, r => r.GetAwaiter().GetResult()?.Image ?? throw new InvalidOperationException("Markens mönster går inte att läsa."));
         var stack = new Texture2DArray();
-        stack.CreateFromImages(new Godot.Collections.Array<Image>(layers));
+        var list = new Godot.Collections.Array<Image>(layers);
+        stack.CreateFromImages(list);
+        // Listan släpper lagren här och nu. Gör skräpsamlarens städare det på sin tråd medan lagren avslutas dör spelet.
+        ((Godot.Collections.Array)list).Dispose();
         foreach (var layer in layers) layer.Dispose();
         _reading = null;
         return stack;

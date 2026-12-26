@@ -506,7 +506,7 @@ public partial class Gard : Node2D
     public new void LookAt(Vector2 world) => _hud.LookAt(world);
 
     /// <summary>Det som ligger över spelet just nu, för den som spelar genom Regi.cs: ", laddar", ", menyn", ", avgörandet", ", slutet" eller inget.</summary>
-    public string Over => Spel.Loading ? ", laddar" : _hud.Ended ? ", slutet" : _hud.IsDeciding ? ", avgörandet" : _hud.Blocked ? ", menyn" : "";
+    public string Over => Spel.Loading ? ", laddar" : _hud.Ended || _match is ReplayMatch { AtEnd: true } ? ", slutet" : _hud.IsDeciding ? ", avgörandet" : _hud.Blocked ? ", menyn" : "";
 
     /// <summary>Den egna armén på en rad, det som arméfliken visar, för den som spelar genom Regi.cs. Null utan soldater.</summary>
     public string? Army()

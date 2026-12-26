@@ -143,7 +143,7 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 Samma apk. Är skärmens kortsida under 600 dp, Androids egen gräns för en surfplatta, är det en telefon: `Phone.IsOn` (`game/Scenes/Phone.cs`). En telefon är också en platta, så allt ovan gäller den om inget annat står här. På en dator provas den med `--telefon`. Den byggs i delsteg som var för sig går att prova (F45), och datorn och plattan ska vara lika efter vart och ett:
 
 1. **Kartan får skärmen.** *Klart.* Se nedan.
-2. **Det som ligger över kartan.** Lappen om snåret blir en rad, rådgivarens porträtt hälften så stort och bubblan kortare stunder, orderna utan rad med text, och berättaren, målen och spelarnas lapp får plats bredvid varandra också med lådan utdragen.
+2. **Det som ligger över kartan.** *Klart.* Se nedan.
 3. **Sidorna i lådan.** Raderna i logen, förrådet, folket och arméfliken blir så stora att de går att träffa, och det som inte ryms delas upp.
 4. **Menyerna.** Nytt spel och Inställningar ett steg i taget i stället för allt på ett blad. I dag krymps de tills de får plats, och då är knapparna 3 till 5 mm.
 5. **Flera spelare.** Lobbyn, inbjudan och pratet, med tangentbordet framme.
@@ -165,6 +165,18 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 | Huvudmenyn | De knappar man trycker på mer sällan står två och två, så att alla syns | `Ui/MainMenu.cs` |
 | Bilderboken | Bilden först, nästan i hela skärmen, och texten med ett tryck. Tidningen är så bred som skärmen och rullar, och eftertexterna står i två spalter (F46) | `Ui/Storybook.cs`, `Ui/NewspaperPage.cs`, `Ui/CreditsPage.cs` |
 | Fingret | Cirkeln runt det är fem millimeter, som på plattan | `Ui/MapTools.Fingers.cs`, `Scenes/Fingers.cs` |
+
+**Del två: det som ligger över kartan**
+
+| | På telefonen | Var |
+| --- | --- | --- |
+| Rådgivaren | Porträttet är 70 enheter i stället för 120. Bubblan ligger till vänster om det, längs nederkanten, och aldrig på lådan. Den går undan efter 6 till 14 sekunder, så länge som det tar att läsa, också när rådet inte är följt. Då har han en liten bubbla vid örat, och ett tryck på honom tar fram rådet igen. Ett tryck på bubblan viker undan den | `Ui/AdvisorCorner.cs` |
+| Lapparna uppe till höger | Snåret, uppdragets mål och de andra spelarna är en rad var: det som gäller just nu. En liten pil säger att det finns mer. Ett tryck fäller ut lappen i tio sekunder, och först då gör ett tryck det som ett klick gör på en dator | `Ui/Fold.cs`, `Ui/ThicketNote.cs`, `Ui/GoalNote.cs`, `Ui/PlayersNote.cs` |
+| Målen | Det första som är kvar att göra. Tiden kommer med när den är knapp | `Ui/GoalNote.cs` |
+| Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen | `Ui/Narrator.cs`, `Hud.CornerWidth` |
+| Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte | `Ui/HandBar.cs` |
+| Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
+| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där | `Card.Explain` |
 
 **Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
 

@@ -14,13 +14,20 @@ namespace Hallonkriget.Game.Ui;
 /// vad som sägs och när; här ritas det. Ett råd står kvar tills det är följt eller har sagts för andra gången, annat
 /// försvinner efter en stund. Det som rådet gäller är inringat ändå. Ett klick på porträttet viker undan bubblan eller tar
 /// fram den igen. Pratet slås av i inställningarna.
+///
+/// På en telefon tar det för mycket av kartan. Porträttet är drygt hälften så stort, och bubblan går undan efter en stund också när rådet
+/// inte är följt. Då har han en liten bubbla vid örat, och ett tryck på honom tar fram rådet igen. Ett tryck på bubblan viker undan den.
 /// </summary>
 public partial class AdvisorCorner : CanvasLayer
 {
-    /// <summary>Hur länge bubblan syns, i sekunder.</summary>
-    private const double BubbleSeconds = 14;
+    /// <summary>Hur länge bubblan syns, i sekunder. På en telefon bara så länge som det tar att läsa.</summary>
+    private double BubbleSeconds => Phone.IsOn && _last is not null ? Mathf.Clamp(4 + _last.Text.Length * 0.07, 6, 14) : 14;
 
-    private const float PortraitSize = 120, BubbleWidth = 280;
+    internal static readonly float PortraitSize = Phone.IsOn ? 70 : 120;
+
+    private static readonly float BubbleWidth = Phone.IsOn ? 262 : 280;
+
+    private static readonly int LetterSize = Phone.IsOn ? Style.TextSize : Style.TextSize + 1;
 
     private IMatch? _match;
     private Advisor? _advisor;
@@ -143,19 +150,20 @@ public partial class AdvisorCorner : CanvasLayer
         Card?.Explain(_portrait, c => c.Title(_advisor?.Name ?? "")
             .Line(_bubble.Visible ? "Klicka för att vika undan det han säger." : _last is not null ? "Klicka för att höra det igen." : "")
             .Line(_match?.State.ScoutOf(_match.LocalPlayer) is not null ? Tablet.Point("Han är vald så länge. Högerklicka på kartan för att skicka honom.", "Han är vald så länge. Tryck på kartan, så går han dit.") : "")
-            .Line(_advisor?.Chatter == false ? "Säger bara till när något är fel. Pratet är avslaget i inställningarna." : ""));
+            .Line(_advisor?.Chatter == false ? "Säger bara till när något är fel. Pratet är avslaget i inställningarna." : ""), onlyHeld: true);
         _root.AddChild(_portrait);
 
         _bubble = new PanelContainer
         {
             AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, GrowVertical = Control.GrowDirection.Begin,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
+            MouseFilter = Phone.IsOn ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore,
         };
+        if (Phone.IsOn) _bubble.GuiInput += e => { if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) Press(); };
         _bubble.AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 8);
         _warning = new IconView(Icons.Symbol("varning"), 28) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
-        _text = Style.Tale("", Style.TextSize + 1).Fill();
+        _text = Style.Tale("", LetterSize).Fill();
         _text.AddThemeConstantOverride("line_spacing", -4);
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _bubble.AddChild(row.With(_warning, _text));
@@ -203,6 +211,7 @@ public partial class AdvisorCorner : CanvasLayer
         _root.Visible = Away?.Invoke() != true;
         if (Phone.IsOn) _root.OffsetRight = -Phone.Right;
         _portrait.Chosen = IsPicked?.Invoke() == true;
+        _portrait.Waits = Phone.IsOn && !_bubble.Visible && Advice is not null;
         if (_last is null || _match is null) return;
         if (_match.Speed > 0) _shown += delta;
         if (_asked && _shown > BubbleSeconds) _asked = false;
@@ -217,15 +226,17 @@ public partial class AdvisorCorner : CanvasLayer
     private double _look;
 
     /// <summary>Var bubblan står: dess nedre högra hörn räknat från skärmens, och om den står till vänster om porträttet.</summary>
-    private (Vector2 Corner, bool Beside) _place = (Above, false);
+    private (Vector2 Corner, bool Beside) _place = Phone.IsOn ? (Beside, true) : (Above, false);
 
     private static readonly Vector2 Above = new(-8, -PortraitSize - 22), Beside = new(-PortraitSize - 22, -10);
 
     /// <summary>Så nära det inringade får bubblan stå, och så mycket längre bort ska det vara för att den ska gå tillbaka.</summary>
-    private const float Air = 6, Slack = 24;
+    private const float Air = 6;
+
+    private static readonly float Slack = Phone.IsOn ? 9 : 24;
 
     /// <summary>Så högt upp når bubblan: där uppe ligger lappen med målen eller klockan i snåret.</summary>
-    private const float Ceiling = 104;
+    private static readonly float Ceiling = Phone.IsOn ? 60 : 104;
 
     /// <summary>
     /// Bubblan står ovanför porträttet, eller till vänster om det. Ligger det inringade under den på båda ställena går den
@@ -238,9 +249,13 @@ public partial class AdvisorCorner : CanvasLayer
         var screen = _root.Size;
         var size = _bubble.Size;
         var pointed = Pointed().Where(r => r.Intersects(new Rect2(Vector2.Zero, screen))).ToList();
-        float Covers((Vector2 Corner, bool Beside) at, float air) => pointed.Sum(r => new Rect2(screen + at.Corner - size, size).Grow(air).Intersection(r).Area);
+        // På en telefon får ett hörn av det inringade försvinna en kort stund. Annars hamnade bubblan ofta långt ifrån honom.
+        float spare = Phone.IsOn ? 0.2f : 0;
+        float Covers((Vector2 Corner, bool Beside) at, float air) => pointed.Sum(r => Mathf.Max(0, new Rect2(screen + at.Corner - size, size).Grow(air).Intersection(r).Area - r.Area * spare));
 
-        var first = new[] { (Above, false), (Beside, true) };
+        // På en telefon når bubblan över porträttet in mot mitten av kartan. Bredvid ligger den längs nederkanten, om den inte hamnar på lådan.
+        var first = !Phone.IsOn ? new[] { (Above, false), (Beside, true) }
+            : screen.X + Beside.X - size.X > Hud.MapLeft ? new[] { (Beside, true), (Above, false) } : new[] { (Above, false) };
         foreach (var at in first)
         {
             if (Covers(at, at == _place ? Air : Slack) > 0) continue;
@@ -256,7 +271,8 @@ public partial class AdvisorCorner : CanvasLayer
             var left = new Vector2(r.Position.X - screen.X - Slack, Beside.Y);
             if (left.X < Beside.X && screen.X + left.X - size.X > Hud.MapLeft + 8) places.Add((left, true));
         }
-        Move(places.MinBy(at => Covers(at, Air)));
+        // På en telefon är det långt över till vänster om ett hus, och då ser bubblan inte ut att vara hans. Den närmaste lediga går före.
+        Move(Phone.IsOn ? places.OrderBy(at => Covers(at, Air)).ThenBy(at => at.Item1.Length()).First() : places.MinBy(at => Covers(at, Air)));
     }
 
     private void Move((Vector2 Corner, bool Beside) at)
@@ -277,7 +293,7 @@ public partial class AdvisorCorner : CanvasLayer
     }
 
     /// <summary>Det som ska stå i bubblan just nu, eller null.</summary>
-    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true) ? _last.Text : Busy?.Invoke() == true ? null : _advisor is { IsWar: true } or { HasSaidEnough: true } && !_asked ? null : Advice?.Text;
+    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true) ? _last.Text : Busy?.Invoke() == true || Phone.IsOn ? null : _advisor is { IsWar: true } or { HasSaidEnough: true } && !_asked ? null : Advice?.Text;
 
     private void Refresh()
     {
@@ -287,7 +303,7 @@ public partial class AdvisorCorner : CanvasLayer
         _bubble.Visible = _tail.Visible = said is not null;
         if (said is null) return;
         _text.Text = Tablet.Words(said);
-        _text.AddThemeFontSizeOverride("font_size", Style.Reading(Style.TextSize + 1));
+        _text.AddThemeFontSizeOverride("font_size", Style.Reading(LetterSize));
         _warning.Visible = _last?.Warning is not null && said == _last.Text;
         // Krymp till den nya texten; bubblan växer uppåt från porträttet.
         _bubble.OffsetTop = _bubble.OffsetBottom;
@@ -313,6 +329,19 @@ public partial class AdvisorCorner : CanvasLayer
         }
         private bool _chosen;
 
+        /// <summary>Han har ett råd som väntar men inte syns, på en telefon.</summary>
+        public bool Waits
+        {
+            get => _waits;
+            set
+            {
+                if (_waits == value) return;
+                _waits = value;
+                QueueRedraw();
+            }
+        }
+        private bool _waits;
+
         public void Show(string picture, bool chatter)
         {
             (_picture, _chatter) = (picture, chatter);
@@ -321,10 +350,38 @@ public partial class AdvisorCorner : CanvasLayer
 
         public override void _Draw()
         {
+            if (Phone.IsOn)
+            {
+                DrawSmall();
+                return;
+            }
             DrawStyleBox(_frame, new Rect2(Vector2.Zero, Size));
             Icons.Draw(this, Icons.Symbol(_picture), new Rect2(Vector2.One * 14, Size - Vector2.One * 28));
             if (_chosen) DrawArc(Size / 2, Size.X / 2 - 19, 0, Mathf.Tau, 48, new Color("f7f1e2"), 4, true);
             if (!_chatter) Icons.Draw(this, Icons.Symbol("stang"), new Rect2(Size.X - 38, 14, 24, 24));
+        }
+
+        /// <summary>På en telefon är ramen lika mycket tunnare som porträttet är mindre, så att det mesta blir ansikte.</summary>
+        private void DrawSmall()
+        {
+            const float frame = 0.62f;
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One * frame);
+            DrawStyleBox(_frame, new Rect2(Vector2.Zero, Size / frame));
+            DrawSetTransform(Vector2.Zero);
+            Icons.Draw(this, Icons.Symbol(_picture), new Rect2(Vector2.One * 8, Size - Vector2.One * 16));
+            if (_chosen) DrawArc(Size / 2, Size.X / 2 - 11, 0, Mathf.Tau, 48, new Color("f7f1e2"), 3, true);
+            if (!_chatter) Icons.Draw(this, Icons.Symbol("stang"), new Rect2(Size.X - 27, 8, 18, 18));
+            if (!_waits) return;
+            // Tre prickar i en bubbla vid örat.
+            var middle = new Vector2(8, 10);
+            foreach (var (grow, color) in new[] { (1.4f, Style.Ink), (0f, new Color("fffaf0")) })
+            {
+                DrawSetTransform(middle, 0, new Vector2(1.3f, 1));
+                DrawCircle(Vector2.Zero, 11 + grow, color, true, -1, true);
+                DrawSetTransform(Vector2.Zero);
+                DrawColoredPolygon(new[] { middle + new Vector2(2 - grow, 8), middle + new Vector2(12 + grow, 6), middle + new Vector2(14 + grow, 17 + grow * 1.5f) }, color);
+            }
+            for (int i = -1; i <= 1; i++) DrawCircle(middle + new Vector2(i * 6.5f, 0), 1.9f, Style.Ink, true, -1, true);
         }
     }
 }

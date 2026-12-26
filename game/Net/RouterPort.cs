@@ -63,7 +63,7 @@ public sealed class RouterPort : IDisposable
         lock (Working)
         {
             Working.RemoveAll(t => t.IsCompleted);
-            Working.Add(Task.Run(router.Work));
+            Working.Add(Background.Run(router.Work));
         }
         return router;
     }
