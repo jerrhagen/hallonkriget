@@ -178,6 +178,39 @@ class Game:
             raise Failure(f"{wrong}\n{self.log()[-1500:]}")
         return now
 
+    def still(self) -> Image.Image:
+        """Väntar tills kartan har rullat färdigt efter ett finger. Folket går hela tiden, så två bilder är aldrig precis lika."""
+        before = self.look()
+        for _ in range(20):
+            time.sleep(1.5 * patience)
+            now = self.look()
+            if moved(before, now) == (0, 0):
+                return now
+            before = now
+        raise Failure("kartan slutade aldrig rulla")
+
+    def stands(self, when: str, start: Image.Image, now: Image.Image) -> tuple[int, int]:
+        """Skriver var kartan står, för den som bara har loggen."""
+        x, y = moved(start, now)
+        near = (COTTAGE[0] - 60, COTTAGE[1] - 50, COTTAGE[0] + 60, COTTAGE[1] + 50)
+        print(f"    {when}: kartan står {x}, {y} enheter från där den började, och platsen vid stugan skiljer {differs(start, now, near):.1f}", flush=True)
+        return x, y
+
+    def go_home(self, start: Image.Image) -> None:
+        """
+        Kartan rullar vidare när ett finger släpper den, olika långt för att bildrutorna kommer ojämnt. Med några bilder i sekunden
+        kan den hamna så långt fel att stugan inte ligger där musen klickar. H ställer den där matchen började.
+        """
+        self.stands("efter fingrarna", start, self.still())
+        shell("input keyevent KEYCODE_H")
+        end = time.monotonic() + 25 * patience
+        while max(map(abs, moved(start, now := self.look()))) > 8:
+            if time.monotonic() > end:
+                self.keep("inte-hemma", now)
+                raise Failure(f"tangenten H ställde inte kartan på gården: den står {moved(start, now)} fel\n{self.log()[-1500:]}")
+            time.sleep(1)
+        self.stands("efter H", start, now)
+
     def tell(self, line: str) -> None:
         self.told.append(line)
         print(line, flush=True)
@@ -205,6 +238,27 @@ def differs(a: Image.Image, b: Image.Image, box: tuple[float, float, float, floa
     """Hur olika en ruta (i gränssnittets enheter) är i två bilder, i medel, 0 till 255."""
     area = (*spot(*box[:2]), *spot(*box[2:]))
     return sum(ImageStat.Stat(ImageChops.difference(a.crop(area), b.crop(area))).mean) / 3
+
+
+def moved(start: Image.Image, now: Image.Image) -> tuple[int, int]:
+    """
+    Hur långt kartan står från där den stod i start, åt höger och nedåt, i gränssnittets enheter. Bara ur bilderna, så att det går
+    med vilken version av spelet som helst: de läggs på varandra i åttondels storlek och provas fram, på åtta enheter när.
+    """
+    step = 8
+    area = (*spot(*MAP[:2]), *spot(*MAP[2:]))
+    wide, high = (MAP[2] - MAP[0]) // step, (MAP[3] - MAP[1]) // step
+    a, b = (i.crop(area).convert("L").resize((wide, high), Image.Resampling.BOX) for i in (start, now))
+    best = (256.0, 0, 0)
+    # Högst två tredjedelar bort: så mycket måste de ha gemensamt för att det ska gå att säga något.
+    for y in range(-high * 2 // 3, high * 2 // 3 + 1):
+        for x in range(-wide * 2 // 3, wide * 2 // 3 + 1):
+            shared = (max(0, -x), max(0, -y), min(wide, wide - x), min(high, high - y))
+            there = (shared[0] + x, shared[1] + y, shared[2] + x, shared[3] + y)
+            how = ImageStat.Stat(ImageChops.difference(a.crop(shared), b.crop(there))).mean[0]
+            if how < best[0]:
+                best = (how, x, y)
+    return best[1] * step, best[2] * step
 
 
 class Mouse:
@@ -344,7 +398,8 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     game.sound()
     game.tell("Ett finger väljer stugan, släpper den, byter flik, flyttar ett hus och ställer ut det med bocken, och drar kartan. Bakåtknappen öppnar och stänger menyn")
 
-    try_mouse(game)
+    game.go_home(still)
+    try_mouse(game, still)
 
     shell("input keyevent HOME")
     game.until("att matchen ska sparas när spelet läggs i bakgrunden", lambda: "/spara/lamnad.hkr" in game.log(), 60)
@@ -356,17 +411,19 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     return game.told
 
 
-def try_mouse(game: Game) -> None:
-    """Vänster, höger, hjul och drag med en mus."""
+def try_mouse(game: Game, start: Image.Image) -> None:
+    """Vänster, höger, hjul och drag med en mus. start är en bild av gården med kartan där den ska stå."""
     mouse = Mouse()
     try:
         x, y = spot(*COTTAGE)
         mouse.go(x, y)
         before = game.picture("mus-over-stugan")
+        game.stands(f"musen är vid {mouse.place()}, stugan vid {(x, y)}", start, before)
         mouse.press(Mouse.LEFT)
         chosen = game.answers("mus-vanster", before, PANEL, 5, "musens vänsterknapp valde inte stugan")
         mouse.press(Mouse.RIGHT)
         near = game.answers("mus-hoger", chosen, PANEL, 5, "musens högerknapp släppte inte stugan")
+        game.stands("före hjulet", start, near)
         mouse.wheel(-4)
         game.answers("mus-hjulet", near, MAP, 12, "musens hjul zoomade inte")
         mouse.press(Mouse.LEFT, (x + 260, y + 160))
