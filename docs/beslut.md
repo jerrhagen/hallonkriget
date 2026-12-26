@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## Arons dom 26 december 2026: musiken ska inte vika undan för rösterna
+
+Den styrande sessionen lät musiken sjunka fem decibel medan någon svarar (pull request 146). Aron hörde filmen och skrev: "Angående röster, så funderar jag på om dämpandet av musiken är lite konstigt, brukar man göra så? Blir liksom subtilt men påtagligt och musiken går från bakgrund till något som tar plats. Räcker det inte att justera nivåerna en aning? Och kanske låta spelaren sen ställa music volume? (Inte bara på/av)"
+
+Han har rätt: när musiken rör sig hör man den, och då är den inte bakgrund längre. Det gäller:
+
+- **Musiken viker inte undan.** Dämpningen tas bort helt.
+- **Nivåerna rättas i stället, en aning:** rösterna lite upp och musiken lite ner i grundläget, så att ett vanligt svar ligger i jämnhöjd med musiken eller strax över. Golvet för den som svarar utanför bilden står kvar.
+- **Spelaren ställer själv.** Musiken har redan ett reglage under Inställningar (Musik, bredvid Ljud). Rösterna får ett likadant i stället för På och Av.
+
 ## Arons beslut 26 december 2026: fullt ut för platta och telefon (F44, F45)
 
 Aron frågade hur gränssnittet och styrningen är anpassade för Android och fick svaret att plattan är gjord för mus, med det minsta av pekstyrning. Han skrev: "Kan vi försöka göra det fullt ut anpassat till platta och telefon också? Med möjlighet att koppla in mus om man vill? Just nu är jag på resa och har bara telefon och plattorna utan mus, hade varit intressant att testa." Och: "Det är ju förståeligt då att det inte går att spela lika bra med samma snabbhet och kontroll på en mobiltelefon som på dator."
