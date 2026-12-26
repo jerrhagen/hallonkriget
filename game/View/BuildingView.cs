@@ -686,6 +686,9 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// <summary>Det arbetaren utanför huset syns göra, eller null när ingen syns där.</summary>
     public string? WorkerMotion => _worker is { Visible: true } && Building.CurrentRecipe >= 0 ? _worker.Motion : null;
 
+    /// <summary>Där arbetaren utanför huset står, i världen.</summary>
+    public Vector2 WorkerAt => _man is null ? Position : Position + _man.At;
+
     private bool _working, _fire, _table;
 
     private const int BetweenRounds = 6;

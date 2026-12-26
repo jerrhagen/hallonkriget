@@ -23,7 +23,8 @@ namespace Hallonkriget.Game;
 /// --bilder=10 och --var=6 är hur många bilder av vart och ett och hur många bildrutor det är mellan dem. --recept=2 väljer recept, och --plats=1 vilket av husets arbetsställen (WorkPlaces).
 /// --lage=arbete, vantar (inga råvaror), tomt (ingen som arbetar) eller taget. --mark=sidled|framat|bakat ställer dem i en backe.
 /// --zoom=2.2 och --timme=22 som i spelet. --utseenden tar också varianterna. --sekunder=12 --vy=0.3,0.2 filmar i stället för att ta bilder:
-/// kameran står på det första huset, flyttad så många rutor, och nästa hus kommer efter lika lång tid.
+/// kameran står på det första huset, flyttad så många rutor, och nästa hus kommer efter lika lång tid. Med --headless --ljudlista står
+/// det i loggen vad som hörs vid vart och ett.
 /// Tillståndet ändras med reflektion, så matchen är inget värd efteråt.
 /// </summary>
 public partial class Arbetsprov : Node2D
@@ -57,6 +58,8 @@ public partial class Arbetsprov : Node2D
         if (args.TryGetValue("plats", out var bench)) Workman.Only = int.Parse(bench);
         (_pictures, _every, _recipe) = (int.Parse(args.GetValueOrDefault("bilder", "10")), int.Parse(args.GetValueOrDefault("var", "6")), int.Parse(args.GetValueOrDefault("recept", "0")));
         _seconds = Number(args.GetValueOrDefault("sekunder", "0"));
+        // Utan skärm är fönstret 64 punkter, och då är allt utom bild och tyst
+        if (_seconds > 0 && DisplayServer.GetName() == "headless") GetWindow().Size = new Vector2I(1280, 720);
         var aside = args.GetValueOrDefault("vy", "0,0").Split(',').Select(Number).ToArray();
         _aside = new Vector2(aside[0], aside[1]) * WorldView.Tile;
 
