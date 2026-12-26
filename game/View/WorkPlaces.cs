@@ -62,6 +62,12 @@ public sealed record Bench(string Motion, int Way, float Ground)
     /// </summary>
     public float? Over { get; init; }
 
+    /// <summary>
+    /// Händerna går hand över hand på delen, som drar i dem uppåt eller nedåt, och är aldrig lägre än så här över marken: brunnens stång.
+    /// Höll hen på samma ställe hela varvet följde armarna med ner bakom karet.
+    /// </summary>
+    public float? HandOverHand { get; init; }
+
     /// <summary>Så många pixlar längre bort än vanligt står hen, för en människa. En pyssling lite mindre.</summary>
     public float Away { get; init; }
 
@@ -125,7 +131,7 @@ public static class WorkPlaces
             new Bench("mata", -1, 54) { OnHouse = true, X = 207, Tool = "sadhink", Thing = "sadkar", ThingAt = P(186, 50) },
             new Bench("knyta", 1, 44) { X = 206, Shorter = 5, Tool = "" },
         },
-        ["brunnen"] = new[] { new Bench("hissa", -1, 66) { OnHouse = true, Part = "hink", Shaft = (P(82, 165), P(78, 104)), BothHands = true, Tool = "", Behind = true, Away = 4 } },
+        ["brunnen"] = new[] { new Bench("hissa", 1, 66) { OnHouse = true, Part = "hink", Shaft = (P(82, 165), P(78, 104)), HandOverHand = 94, Tool = "", Behind = true, Higher = 3 } },
         ["rosteriet"] = new[] { new Bench("veva_rost", -1, 22) { Part = "vev", Shaft = (P(54.7f, 34.7f), P(54.7f, 34.7f)), Round = true, Tool = "", Away = -1 } },
         ["ladugarden"] = new[] { new Bench("mjolka", -1, 28) { X = 214, Tool = "", Thing = "mjolkhink", ThingAt = P(196, 27), Animal = (P(182, 36), -1), NoCrate = true } },
         ["grisstian"] = new[] { new Bench("mata", -1, 57) { X = 138 } },

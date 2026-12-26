@@ -259,6 +259,8 @@ Aron undrade om något såg konstigt eller ologiskt ut när folk arbetar. Alla f
 - **Det som hänger i något följer det** och inte sin egen klocka: brunnens stång i vipparmen (`HangFrom`), och slipstenen efter tramporna (`Drives`).
 - **Det som leder upp till ett hus, som hönsens trappa, är en egen sorts bit** (`mot=True`, se Bitarna i `art/STIL.md`): foten på marken och överänden vid huset, hur brant det än är.
 - **Inget verktyg går över ansiktet.** Hammaren lyfts framför näsan, och skaften på slev och paddel är korta, och den som bär en hacka, lie eller yxa på axeln har bladet bakåt.
+- **Eggen går före.** Ett redskap med en egg eller tänder är vänt mot det det skär i, åt det håll det rör sig. Lien går från höger till vänster som på riktigt, alltså bort från den som tittar när bonden är vänd åt höger. Är bonden vänd åt vänster är bilden spegelvänd, och då är hen vänsterhänt. Det får vara så.
+- **Den som drar i något långt tar om.** Vid brunnen följer händerna inte stången ner under kanten (`HandOverHand` i `game/View/WorkPlaces.cs`): den ena håller medan den andra flyttar sig. Ett grepp som måste gå bakom huset löses hellre så än genom att armen ritas framför stenen.
 - **Den som arbetar ute på kartan står framför det hen arbetar med** och går direkt dit, inte genom buskens mitt (`FieldWork.InFront`).
 - **Skrotsamlaren har en egen rörelse** (`magnet`): något fastnar, rycks loss och läggs i säcken. Ljudet är cykelstödets, lite ljusare, så ingen ny inspelning behövdes.
 - **Den som sätter sig vid kaffet ställer ifrån sig oket.** Det syns ingenstans medan hen fikar, och det får vara så.
@@ -304,6 +306,19 @@ Det gäller:
 - **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
+
+## 2026-12-26: Mus och finger om vartannat (F44, del sex)
+
+- **Det senast använda gäller,** utan inställning och utan omstart. Musen måste flyttas en bit eller klicka innan den tar över, så att en mus på bordet inte byter styrning mitt i en strid.
+- **Så länge ett finger ligger nere når musens knappar inte spelet.** Höll ett finger kvar på minikartan medan musen höll högerknappen nere och klickade med vänster kraschade motorn. Fingret och musen är samma mus för gränssnittet, och den tappade bort vad som hölls.
+- **Ett finger vars släpp tappas bort lämnar inget efter sig.** Förut gick varje tryck efter det till det som hölls sist: hölls minikartan var alla knappar döva, och kartan for iväg. Nu avbryts det gamla greppet när samma finger kommer ner igen.
+- **Säkra kanter väntar till telefonen.** Mätaren säger om skärmen har några, så att det syns på Arons apparater. Att flytta hela gränssnittet för en kant som plattorna kanske inte har vore att gissa.
+
+## 2026-12-26: Vägen in i en match på plattan (F44, del fem)
+
+- **Plattan hittar värdar i samma hem själv.** Den skickar det första paketet i ENets anslutning till alla i hemnätet, och den som har en lobby öppen svarar. En fyr hos värden hade kunnat säga namnet också, men då måste datorn lyssna på en port till för plattans skull, och datorn går först.
+- **Ingen QR-kod.** Att läsa den kräver kameran, alltså en behörighet till, och den hjälper bara den som ser värdens skärm. Den som gör det sitter i samma hem, och då finns knappen.
+- **Färdiga rader i pratet,** åtta till laget och sex till alla. De är vanliga rader, så den som sitter vid en dator ser dem som om de var skrivna.
 
 ## 2026-12-26: Texterna säger tryck med fingrarna (F44, del fyra)
 
