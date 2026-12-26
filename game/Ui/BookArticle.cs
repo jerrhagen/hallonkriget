@@ -45,7 +45,8 @@ public sealed class BookArticle
     {
         var text = _book.For(def);
         var side = Seen(def.Faction);
-        var facts = Row(14);
+        // Bredvid två bilder får en lång kostnad inte plats på en rad.
+        var facts = Flow(14);
         foreach (var c in def.Cost) facts.AddChild(Amount(c.Good, c.Count.ToString()));
         facts.AddChild(BookText.Small(def.Buildable ? $"{Seconds(def.BuildTicks)} sekunder att bygga" : "Står från början"));
         var lines = new List<Control> { facts };
@@ -59,7 +60,7 @@ public sealed class BookArticle
         if (def.Beds > 1) inside.AddChild(new IconCount(Icons.Symbol("sang"), 26, $"{def.Beds} sängar", 13));
         if (inside.GetChildCount() > 0) lines.Add(inside);
         else inside.Free();
-        Head(new IconView(BookPage.Picture(def, _page.Side(def.Faction)), 112), def.Name, Only(def.Faction), text.Text, lines);
+        Head(def.IsWall ? new IconView(BookPage.Picture(def, _page.Side(def.Faction)), 112) : OnEach(def.Faction, (f, size) => new IconView(BookPage.Picture(def, f), size)), def.Name, Only(def.Faction), text.Text, lines);
         Say(text.Advice, Style.Faded);
         // Det en samlare hämtar i terrängen står i receptet.
         if (def.NextTo is not null) Say(Catalog.Needs(def), Style.Faded);
@@ -146,11 +147,10 @@ public sealed class BookArticle
 
     private void Good(GoodDef good)
     {
-        var owners = Enum.GetValues<Faction>().Where(f => Links.IsUseful(_data, good.Index, f) && Links.Sources(_data, good.Index, f).Count > 0).ToList();
         // Hör varan till den andra gården läses sidan som den.
-        Faction? side = _faction is not { } own ? null : owners.Contains(own) || owners.Count == 0 ? own : owners[0];
-        string only = owners.Count == 1 ? $"Bara på {Catalog.Name(owners[0])}" : "";
-        Head(new IconView(Icons.Good(_data, good.Index), 84), good.Name, only, _book.For(good), Array.Empty<Control>());
+        var owner = Links.Owner(_data, good.Index);
+        var side = _faction is null ? null : Seen(owner);
+        Head(new IconView(Icons.Good(_data, good.Index), 84), good.Name, Only(owner), _book.For(good), Array.Empty<Control>());
 
         Heading("Kommer från");
         foreach (var s in Links.Sources(_data, good.Index, side))
@@ -196,11 +196,7 @@ public sealed class BookArticle
     private void Profession(ProfessionDef p)
     {
         var house = Links.Workplace(_data, p) ?? (p.Role == PersonRole.Recruit ? _data.Buildings.FirstOrDefault(b => b.Barracks) : null);
-        var picture = Row(0);
-        var sides = Enum.GetValues<Faction>().Where(f => house is null || house.AllowedFor(f)).ToList();
-        // I spelet visas den egna gårdens folk, om yrket finns där.
-        if (_faction is { } own && sides.Contains(own)) sides = new List<Faction> { own };
-        foreach (var f in sides) picture.AddChild(new DollIcon(Icons.Figure(p, f), 116, whole: true));
+        var picture = OnEach(house?.Faction ?? FactionRule.Both, (f, size) => new DollIcon(Icons.Figure(p, f), size, whole: true));
         Head(picture, p.Name, house is null ? "" : Only(house.Faction), _book.For(p), Array.Empty<Control>());
         if (house is not null)
         {
@@ -214,8 +210,7 @@ public sealed class BookArticle
         if (p.Tool >= 0) row.AddChild(Named(p.Tool, 1));
         _rows.AddChild(row.With(BookText.Small($"{Seconds(school.Ticks)} s")));
         if (p.Role == PersonRole.Carrier)
-            foreach (var f in Enum.GetValues<Faction>())
-                if ((_faction ?? f) == f) Say($"På {Catalog.Name(f)} bär var och en {NarratorLines.Word(p.For(f).Load)} åt gången.", Style.Faded);
+            foreach (var f in Links.Camps(FactionRule.Both, _faction)) Say($"På {Catalog.Name(f)} bär de {Goods(p.For(f).Load)} åt gången.", Style.Faded);
     }
 
     // ---- Armén ----
@@ -224,12 +219,16 @@ public sealed class BookArticle
     {
         var text = _book.For(unit);
         var side = _page.Side(unit.Faction);
+        var camps = Links.Camps(unit.Faction, _faction);
         // Bara enheter med en egen figur visas från topp till tå; katapulten, traktorn och husen visas som varan eller huset.
-        Control picture = unit.Fixed is { } id ? new IconView(BookPage.Picture(_data.Building(id), side), 112) : Whole(unit, side);
-        // Samma enhet heter något annat på den andra gården, och reglerna är desamma.
-        var other = Links.Names(unit).FirstOrDefault(n => n.Camp != side && n.Camp is not null);
-        Head(picture, NameOf(unit), other.Name is null ? Only(unit.Faction) : $"På {Catalog.Name(other.Camp!.Value)}: {other.Name}", text.Text, Array.Empty<Control>());
-        if (unit.LookOf(side).Story is { Length: > 0 } story) Say(story);
+        var picture = OnEach(unit.Faction, (f, size) => unit.Fixed is { } id ? new IconView(BookPage.Picture(_data.Building(id), f), size) : Whole(unit, f, size));
+        // Samma enhet heter olika på de två gårdarna, och reglerna är desamma: båda namnen är rubriker, det egna först.
+        var names = Links.Names(unit).OrderBy(n => n.Camp == side ? 0 : 1).ToList();
+        Head(picture, names.ConvertAll(n => (n.Name, names.Count > 1 ? "På " + Catalog.Name(n.Camp!.Value) : Only(unit.Faction))), text.Text, Array.Empty<Control>());
+        foreach (var f in camps)
+            if (unit.LookOf(f).Story is { Length: > 0 } story)
+                if (camps.Count == 1) Say(story);
+                else _rows.AddChild(Row(8).With(Top(Style.Wrapped(BookText.Small(Catalog.Name(f)), 74)), Text(story, _width - 82)));
         Say(text.Strong);
         Say(text.Weak, Style.Faded);
 
@@ -294,12 +293,32 @@ public sealed class BookArticle
         _rows.AddChild(grid);
     }
 
-    private Control Whole(UnitDef unit, Faction side)
+    private Control Whole(UnitDef unit, Faction side, float size)
     {
-        var small = Icons.Unit(_data, unit, side, 112);
+        var small = Icons.Unit(_data, unit, side, size);
         if (small is IconView machine) return machine;
         small.Free();
-        return new DollIcon(Icons.Figure(unit, side), 116, whole: true);
+        return new DollIcon(Icons.Figure(unit, side), size, whole: true);
+    }
+
+    /// <summary>
+    /// Bilden överst. Det som båda gårdarna har visas som det ser ut på var och en, bredvid varandra med gårdens namn under och
+    /// den egna först. Det som bara den ena har är en ensam bild, och då står det vid namnet.
+    /// </summary>
+    private Control OnEach(FactionRule rule, Func<Faction, float, Control> picture)
+    {
+        var camps = Links.Camps(rule, _faction);
+        if (camps.Count == 1) return picture(camps[0], 116);
+        // Bredvid två bilder ska det gå in fyra eller fem ord på en rad också i det smalaste bladet, telefonens i huvudmenyn.
+        float size = _width > 480 ? 112 : _width > 380 ? 88 : 64;
+        var row = Row(4);
+        foreach (var f in camps)
+        {
+            var name = BookText.Small(Catalog.Name(f));
+            name.HorizontalAlignment = HorizontalAlignment.Center;
+            row.AddChild(Column(0).With(picture(f, size), name));
+        }
+        return row;
     }
 
     // ---- Råd och avsnitt ----
@@ -346,13 +365,19 @@ public sealed class BookArticle
     // ---- Byggstenar ----
 
     /// <summary>Överst: bilden, namnet, vilken gård det gäller och texten.</summary>
-    private void Head(Control picture, string name, string only, string text, IEnumerable<Control> more)
+    private void Head(Control picture, string name, string only, string text, IEnumerable<Control> more) => Head(picture, new[] { (name, only) }, text, more);
+
+    private void Head(Control picture, IEnumerable<(string Name, string Only)> names, string text, IEnumerable<Control> more)
     {
         picture.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         float width = _width - picture.GetCombinedMinimumSize().X - 16;
-        var title = Flow(12).With(BookText.Title(name));
-        if (only != "") title.AddChild(BookText.Small(only));
-        var words = Column(6).With(title);
+        var words = Column(6);
+        foreach (var (name, only) in names)
+        {
+            var title = Flow(12).With(BookText.Title(name));
+            if (only != "") title.AddChild(BookText.Small(only));
+            words.AddChild(title);
+        }
         if (text != "") words.AddChild(Text(text, width));
         foreach (var c in more) words.AddChild(c);
         _rows.AddChild(Row(16).With(picture, words));
@@ -458,8 +483,8 @@ public sealed class BookArticle
     /// <summary>Lägret vars recept visas: det egna, eller det andra för ett hus som bara finns där. Null är båda.</summary>
     private Faction? Seen(FactionRule rule) => rule == FactionRule.Both ? _faction : _page.Side(rule);
 
-    /// <summary>Enhetens namn på gården boken läses på.</summary>
-    private string NameOf(UnitDef unit) => unit.NameIn(_page.Side(unit.Faction));
+    /// <summary>Enhetens namn på gården boken läses på. I huvudmenyn läses den inte på någon, och då står båda namnen.</summary>
+    private string NameOf(UnitDef unit) => _faction is null ? _page.Both(unit) : unit.NameIn(_page.Side(unit.Faction));
 
     private static string Only(FactionRule rule) => rule switch
     {
@@ -476,6 +501,8 @@ public sealed class BookArticle
         FoodBonus.Attack => $" till {string.Join(" eller ", f.With.Select(w => _data.Goods[w].Name.ToLowerInvariant()))}, och soldater får {f.BonusPercent} till i anfall",
         _ => "",
     };
+
+    private static string Goods(int n) => n == 1 ? "en vara" : $"{NarratorLines.Word(n)} varor";
 
     private static string Recruits(int n) => n == 1 ? "en rekryt" : $"{NarratorLines.Word(n)} rekryter";
 
