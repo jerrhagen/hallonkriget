@@ -1,6 +1,6 @@
 # Arbetet vid husen (F43), 26 december 2026
 
-Aron undrade om något ser konstigt eller ologiskt ut när folk arbetar. Det gjorde det. Här står allt arbete som syns i spelet, vad som var fel, hur illa det var och vad som är gjort åt det.
+Aron undrade om något ser konstigt eller ologiskt ut när folk arbetar. Det gjorde det. Här står allt arbete som syns i spelet, vad som var fel, hur illa det var och vad som är gjort åt det. De viktigaste rättningarna på ett ark: [före och efter](arbetet/ark.jpg).
 
 **Så är det granskat.** Varje hus i båda lägren och i alla utseenden är fotat i bildserier medan simuleringen kör, på nära håll (`tools/arbetsark.py`, scenen `Arbetsprov`), och jag har tittat på bilderna själv. Dessutom:
 
