@@ -100,7 +100,7 @@ public static class WorkPlaces
         ["slakteriet"] = new[]
         {
             new Bench("hacka", 1, 60) { OnHouse = true, Hit = P(169, 91), Head = 6 },
-            new Bench("elda", 1, 34) { Hit = P(226, 41), Tool = "eldraka", Head = 3, NoCrate = true },
+            new Bench("elda", 1, 34) { Hit = P(226, 41), Tool = "eldraka", Head = 3, ThingAt = P(226, 38), NoCrate = true },
         },
         ["kvarnen"] = new[]
         {

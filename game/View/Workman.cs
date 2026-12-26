@@ -109,8 +109,8 @@ public partial class Workman : Node2D
             var tip = Lowest(b.Motion, Doll.ToolTip(b.Tool, b.Head)) * s;
             var (up, ground) = Stand(-hit.Y - b.Ground + tip.Y, b, tall);
             var at = new Vector2(hit.X - b.Way * tip.X, -ground);
-            // Städet och kubben står på marken där de är. Ligger den högre där hen står går hen lite närmare, så att slaget tar lika lågt.
-            if (b.Thing is not null && !b.OnHouse) at.Y += Mathf.Clamp(Lift(at) - Lift(b.ThingAt), -20, 20);
+            // Städet, kubben och röktunnan står på marken där de är. Ligger den högre där hen står går hen lite närmare, så att det tar lika lågt.
+            if (b.ThingAt != Vector2.Zero && !b.OnHouse) at.Y += Mathf.Clamp(Lift(at) - Lift(b.ThingAt), -20, 20);
             return new Post(b, at, up, default, default);
         }
         // Handen tar på skaftet där den når utan att sträcka sig, och den andra en bit längre ner
