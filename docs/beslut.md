@@ -9,7 +9,7 @@ Slumpklicket hittade en krasch i motorn som inte hade med klicken att göra. Bar
 - **Orsaken:** huvudtråden avslutade en husbild i samma ögonblick som skräpsamlarens städare, på sin egen tråd, var mitt i att lämna den ifrån sig. Räknaren säger att bilden är ledig strax innan den är det.
 - **Rättningen:** `HousePictures.Sweep` låter städaren bli klar först och avslutar bilden sedan. Ingen bildruta väntar på det. Det tar bort luckan, det gör den inte bara mindre.
 - **Reglerna för andra trådar står på ett ställe** (`game/Scenes/Background.cs`), och allt sådant börjar där. `ThreadTests` faller om något går förbi.
-- **`--skrap` är vassare:** trådarna kommer sent, och husens bilder slits så att den gamla koden dör inom någon minut. Kör `python tools/slumpklick.py match --skrap 40` när något på en annan tråd ändras, och när Godot byts ut.
+- **`--skrap` är vassare:** trådarna kommer sent, och husens bilder slits så att den gamla koden oftast dör inom någon minut eller två. Kör `python tools/slumpklick.py match --skrap 40` när något på en annan tråd ändras, och när Godot byts ut.
 
 Hur det är visat, och vad varje tråd gör, står överst i `docs/granskning/stabilitet.md`.
 

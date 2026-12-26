@@ -50,7 +50,7 @@ Alla ställen är genomlästa. Ingen av dem rör en nod, och ingen läser med `G
 
 ## Vakten
 
-- **`--skrap=40`** (slumpklicket och spelet) gör nu tre saker: städaren är långsam, som förut; allt som börjar med `Background.Run` kommer upp till fyrtio millisekunder sent; och husens bilder lånas, används och släpps flera hundra gånger i sekunden medan `Sweep` frågar så tätt det går (`PictureWear` i `SlowCleaner.cs`). Med den gamla koden dör spelet då inom någon minut.
+- **`--skrap=40`** (slumpklicket och spelet) gör nu tre saker: städaren är långsam, som förut; allt som börjar med `Background.Run` kommer upp till fyrtio millisekunder sent; och husens bilder lånas, används och släpps flera hundra gånger i sekunden medan `Sweep` frågar så tätt det går (`PictureWear` i `SlowCleaner.cs`). Med den gamla koden dör spelet då oftast inom någon minut eller två.
 - **`ThreadTests`** faller om något i `game/` börjar arbeta på en annan tråd utan `Background.Run`, eller själv frågar räknaren om en bild är ledig.
 
 Mätpunkten i motorn ligger kvar som `docs/granskning/motorprov.patch`, om något liknande dyker upp: hämta Godots källkod för `4.4.1-stable`, `git apply` patchen, bygg med `scons platform=linuxbsd target=editor module_mono_enabled=yes debug_symbols=yes` (en knapp halvtimme på fyra kärnor) och lägg `GodotSharp` från den vanliga hämtningen bredvid. Spelet går i den som vanligt med `GODOT=…`. `HK_LATE=3000` håller luckan öppen i så många mikrosekunder, `HK_GAP=200` gör detsamma när C# får sitt omslag, och `HK_LOG=fil` får en rad för varje farligt släpp, med tråden och slaget av objekt.
