@@ -788,6 +788,9 @@ public partial class Klippdocka : Node2D
                 // Den som bär har händerna fulla: verktyget och den egna bördan är undanlagda.
                 case "verktyg" or "andra" or "rygg" or "over" when carrying && !(slot.Name == "verktyg" && motion.Tool == "pipa"):
                     continue;
+                // Den som sitter med koppen i handen och ingenting i den andra har ställt ifrån sig oket med hinkarna
+                case "over" when motion.Other == "":
+                    continue;
             }
 
             DollPiece piece;
