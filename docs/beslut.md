@@ -11,7 +11,7 @@ Det gäller:
 - **F44, pekstyrning fullt ut på plattan.** Listan i `docs/surfplatta.md` (Vad en riktig pekstyrning skulle kräva) görs: ett finger flyttar kartan, order med ett tryck när en grupp är vald, huset ovanför fingret med bock och kryss, större knappar där man trycker i brådska, förklaringar som inte kräver att man pekar, texter som säger tryck i stället för klicka, och en enklare väg in i en match än att klistra in en inbjudan. Musen fungerar som förut när den kopplas in, och spelet byter sätt efter det man senast använde.
 - **F45, telefonen.** Ett eget, mindre gränssnitt för en liten skärm, byggt på greppen från F44. Det får vara långsammare och ha mindre kontroll än på en dator; det ska gå att spela, inte tävla.
 - **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
-- **Datorn ändras inte.** Allt ligger bakom `Tablet.IsOn` eller en inställning, och kontrollsummorna är desamma.
+- **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
 
 ## 2026-12-26: Rådet om en sågbod till
