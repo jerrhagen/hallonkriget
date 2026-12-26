@@ -2,6 +2,13 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
+
+- **Lapparna uppe till höger är en rad var,** och ett tryck fäller ut dem en stund. Att bara göra dem mindre hade gjort dem oläsliga: raden säger det som gäller just nu, och resten är ett tryck bort.
+- **Det första trycket fäller bara ut.** På en dator tittar ett klick på lappen mot snåret eller en spelare. Hade det gjort det direkt på telefonen hade kartan flyttat sig för den som bara ville läsa.
+- **Rådgivarens bubbla går undan också när rådet inte är följt.** På datorn står det kvar, men på telefonen är det en sjättedel av kartan. Bubblan vid örat säger att han väntar, och det han talar om är inringat som förut.
+- **Bubblan får skymma ett hörn av det inringade** en kort stund. Annars flyttade den sig ofta så långt att den inte såg ut att vara hans.
+
 ## 2026-12-26: Vakterna efter språkfelet
 
 Det som stoppade gården på svenska är rättat (avsnittet nedanför). Det här ska göra att nästa fel av samma slag märks innan någon spelar, och att pynt aldrig mer kan stoppa en gård.
