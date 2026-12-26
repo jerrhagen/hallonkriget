@@ -22,8 +22,8 @@
 | 1 | 0–2,8 s | titelkort | Journalens titelkort, stilla, med skak som i en gammal projektor | BYGDEJOURNALEN. Vecka 29 1958 | Gånglåten, dragspelet ensamt |
 | 2 | 2,8–8,4 s | `torpet` | Torpet: stugan, vedboden, brunnen och hönshuset. Svartvitt med korn, och färgen kommer medan man ser på | Torpet i Småland, juli 1958. | Fåglar |
 | 3 | 8,4–12,6 s | `vattnet` | Vattenbäraren vid brunnen | | Hinken och vevaren |
-| 4 | 12,6–16,7 s | `honshuset` | Hönsen utanför hönshuset, och den som matar dem | | Höns |
-| 5 | 16,7–22,3 s | `bordet` | De lediga vid kafferepet, och Sixten som går förbi | Ingenting har hänt sedan midsommar. | Koppar |
+| 4 | 12,6–16,7 s | `honshuset` | Hönsen matas utanför hönshuset, och Sixten ligger på lur | | Höns |
+| 5 | 16,7–22,3 s | `bordet` | De lediga vid kafferepet. Någon går förbi med bröd på ryggen | Ingenting har hänt sedan midsommar. | Koppar |
 | | | | **Den 14 juli** | | |
 | 6 | 22,3–27,9 s | `gransen` | Snåret mitt i bild med stenmuren igenom, Torpet till vänster och Storgården till höger | Gränsen mellan Torpet och Storgården går genom ett hallonsnår. | Låten når sitt slut, och efter klippet är det tyst |
 | 7 | 27,9–38,9 s | `tvisten` | Bilden ur kampanjens bilderbok: Algot plockar, Holger pekar, Major biter Sixten i svansen. Kameran går från den ena till den andra | Den 14 juli plockar Algot på Torpet hallon. *Sedan:* Enligt Holger på Storgården sker det på fel sida om gränsen. *(uppe i himlen)* | Fåglar, och åska på håll |

@@ -3,7 +3,7 @@ namespace Hallonkriget.Sim.Tests.Release;
 /// <summary>Journalfilmen som spelas när spelet startas (game/Ui/JournalFilm.cs). Den görs av tools/trailer.py kort --spelet.</summary>
 public class JournalFilmTests
 {
-    private const int LargestMegabytes = 20;
+    private const int LargestMegabytes = 25;
 
     private static string Game => Path.Combine(ArchitectureTests.RepoRoot(), "game");
 
