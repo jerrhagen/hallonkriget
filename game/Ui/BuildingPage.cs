@@ -281,7 +281,7 @@ public partial class BuildingPage : Page
     private ProfessionDef? Worker(Building b) => b.Def.Worker is { } id ? Data.Professions[Data.ProfessionIndex(id)] : null;
 
     /// <summary>Det som avgör en vanlig match, sagt där man pekar på grannens förråd. Annars en tom rad.</summary>
-    public string Stakes(Building b) => !Hud.IsOurSide(b.Owner) && !b.IsTaken && b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Den som inte har några förråd kvar har förlorat." : "";
+    public string Stakes(Building b) => !Hud.IsOurSide(b.Owner) && !b.IsTaken && b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Den som inte har något förråd kvar, och inga soldater, har förlorat." : "";
 
     /// <summary>Hur det är med huset, i några ord. Rött när spelaren behöver göra något.</summary>
     public (string Text, Color Color) Status(Building b)

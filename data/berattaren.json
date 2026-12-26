@@ -194,7 +194,7 @@
     "{Sak} har försvunnit ur {hus}. En katt lämnade platsen utan att springa."
   ],
   "stulen_sylt": [
-    "En burk sylt har försvunnit ur {hus}. Grannens katt sågs i närheten, och hade svårt att svara. Burken räknas nu där."
+    "En burk sylt har försvunnit ur {hus}. Grannens katt sågs i närheten, och hade svårt att svara. Burken räknas nu hos grannen."
   ],
   "katt_hem_sylt": [
     "{Namn} har kommit hem med en burk av grannens sylt. Den räknas härmed som vår."
@@ -236,7 +236,7 @@
   "vara": {
     "timmer": "en stock", "brador": "en bräda", "ved": "ett vedträ", "sten": "en sten",
     "vatten": "ett ämbar vatten", "skrot": "en bit skrot", "jarn": "en järnbit", "sad": "en kärve säd",
-    "potatis": "en potatis", "ho": "en hötapp", "hallon": "en näve hallon", "kart": "en kart",
+    "potatis": "en potatis", "ho": "en hötapp", "hallon": "en näve hallon", "kart": "en kårt",
     "agg": "ett ägg", "hona": "en höna", "gas": "en gås", "gris": "en gris",
     "sugga": "en sugga", "mjolk": "en flaska mjölk", "ull": "en ulltuss", "skinn": "ett skinn",
     "abborre": "en abborre", "mjol": "en påse mjöl", "knackebrod": "ett knäckebröd", "pannkakor": "en pannkaka",
