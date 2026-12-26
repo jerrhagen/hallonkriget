@@ -86,9 +86,9 @@ public sealed class BookArticle
         {
             Heading("Det en elev kostar");
             foreach (var pay in school.Pay)
-                foreach (var a in pay) _rows.AddChild(Row(6).With(From(a.Good, side), Arrow(), Named(a.Good, a.Count), BookText.Small(pay == school.Pay[0] ? "till varje elev" : "eller, om det inte finns kaffe")));
+                foreach (var a in pay) OnOneLine(6, From(a.Good, side), Arrow(), Named(a.Good, a.Count), BookText.Small(pay == school.Pay[0] ? "till varje elev" : "eller, om det inte finns kaffe"));
             foreach (int tool in _data.Professions.Select(p => p.Tool).Where(t => t >= 0).Distinct())
-                _rows.AddChild(Row(6).With(From(tool, side), Arrow(), Named(tool, 1), BookText.Small("till de flesta yrken")));
+                OnOneLine(6, From(tool, side), Arrow(), Named(tool, 1), BookText.Small("till de flesta yrken"));
         }
         if (def.Barracks)
         {
@@ -215,10 +215,11 @@ public sealed class BookArticle
         }
         if (_data.Buildings.FirstOrDefault(b => b.School is not null) is not { School: { } school } room) return;
         Heading("Lärs upp i");
-        var row = Row(6).With(_page.HouseButton(room, 52).Button, BookText.Text(room.Name));
-        foreach (var a in school.Pay[0]) row.AddChild(Named(a.Good, a.Count));
-        if (p.Tool >= 0) row.AddChild(Named(p.Tool, 1));
-        _rows.AddChild(row.With(BookText.Small($"{Seconds(school.Ticks)} s")));
+        var parts = new List<Control> { _page.HouseButton(room, 52).Button, BookText.Text(room.Name) };
+        foreach (var a in school.Pay[0]) parts.Add(Named(a.Good, a.Count));
+        if (p.Tool >= 0) parts.Add(Named(p.Tool, 1));
+        parts.Add(BookText.Small($"{Seconds(school.Ticks)} s"));
+        OnOneLine(6, parts.ToArray());
         if (p.Role == PersonRole.Carrier)
             foreach (var f in Links.Camps(FactionRule.Both, _faction)) Say($"På {Catalog.Name(f)} bär de {Goods(p.For(f).Load)} åt gången.", Style.Faded);
     }
@@ -447,6 +448,17 @@ public sealed class BookArticle
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", separation);
         return row;
+    }
+
+    /// <summary>En rad som bryts bara om den är bredare än bladet, som den kan vara på en telefon.</summary>
+    private void OnOneLine(int separation, params Control[] parts)
+    {
+        var row = Row(separation).With(parts);
+        _rows.AddChild(row);
+        if (row.GetCombinedMinimumSize().X <= _width) return;
+        foreach (var part in parts) row.RemoveChild(part);
+        row.Free();
+        _rows.AddChild(Flow(separation).With(parts));
     }
 
     private static VBoxContainer Column(int separation)
