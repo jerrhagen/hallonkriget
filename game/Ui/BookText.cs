@@ -39,7 +39,7 @@ public static class BookText
     // Typsnittet sätts på raden själv och inte bara i temat: sidorna mäter sina rader innan de sitter på bladet.
     private static Label Make(string text, Font font, int size, Color? color = null)
     {
-        var label = Style.Text(text, size, color);
+        var label = Style.Text(Tablet.Words(text), size, color);
         label.AddThemeFontOverride("font", font);
         return label;
     }

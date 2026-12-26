@@ -27,6 +27,12 @@ public partial class Card : PanelContainer
     private readonly List<Button> _keys = new();
     private float _keysWidth;
     private HBoxContainer? _keyRow;
+    private bool _hidesKeys, _saysHold;
+
+    /// <summary>Så många gånger har spelaren hållit kvar. Efter några behöver rutan inte säga att det går.</summary>
+    public int TimesHeld { get; set; }
+
+    private const int TimesToLearn = 3;
 
     /// <summary>Så stor är en knapp i rutan: lätt att träffa med ett finger.</summary>
     private const float KeyWidth = 50, KeyHeight = 44, KeyGap = 5;
@@ -106,8 +112,11 @@ public partial class Card : PanelContainer
         _rows.Clear();
         _keys.Clear();
         _keyRow = null;
+        (_hidesKeys, _saysHold) = (false, false);
         _fill?.Invoke(this);
         if (Topic is { } topic) Do("Mer i boken", () => _hud.OpenBook(topic));
+        // Att det går att hålla kvar syns ingenstans, så det sägs tills man har gjort det några gånger.
+        if (_hidesKeys && !_saysHold && Tablet.Fingers && TimesHeld < TimesToLearn) Line("Håll kvar, så stannar rutan och får knappar.");
         Size = Vector2.Zero;
         Place();
     }
@@ -186,14 +195,18 @@ public partial class Card : PanelContainer
 
     public Card Title(string text)
     {
-        _rows.AddChild(Style.Heading(text));
+        _rows.AddChild(Style.Heading(Tablet.Words(text)));
         return this;
     }
 
     /// <summary>En knapp i rutan, när den står kvar. Annars ingenting, så på en dator är rutan som den är utan den.</summary>
     public Card Do(string text, Action press, bool isOn = true)
     {
-        if (!IsHeld) return this;
+        if (!IsHeld)
+        {
+            _hidesKeys = true;
+            return this;
+        }
         float width = Mathf.Max(KeyWidth, GetThemeDefaultFont().GetStringSize(text, HorizontalAlignment.Left, -1, Style.TextSize).X + 24);
         var key = new Button { Text = text, Disabled = !isOn, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(width, KeyHeight) };
         key.Pressed += () =>
@@ -232,6 +245,8 @@ public partial class Card : PanelContainer
 
     public Card Line(string text, Color? color = null)
     {
+        text = Tablet.Words(text);
+        _saysHold |= Tablet.Fingers && text.Contains("Håll kvar");
         if (text != "") _rows.AddChild(Style.Wrapped(Style.Text(text, Style.Reading(Style.SmallSize), color ?? Style.Faded), TextWidth * Style.Reading(100) / 100f));
         return this;
     }

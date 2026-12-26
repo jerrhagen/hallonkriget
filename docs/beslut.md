@@ -44,6 +44,13 @@ Det gäller:
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
 
+## 2026-12-26: Texterna säger tryck med fingrarna (F44, del fyra)
+
+- **Texterna skrivs om när de visas,** i stället för att varje rad får en syster i `data/`. Den som skriver en ny rad skriver den för datorn och behöver inte tänka på plattan, och speldatan och handbokens häfte är orörda. Ett test säger till när en rad inte går att skriva om.
+- **Kopplas en mus till plattan säger texterna klicka igen.** De följer det man senast pekade med.
+- **Rutan säger att man kan hålla kvar,** tills man har gjort det tre gånger. Det syns ingen annanstans.
+- **Häftet får ingen sida om fingrar.** Det är till för den första utgåvan, som är för datorer.
+
 ## 2026-12-26: Rutan med förklaringar får knappar (F44, del tre)
 
 Med en mus pekar man för att få veta och klickar för att göra. Ett finger kan bara det ena, så på plattan är håll kvar att få veta. Bara plattan är ändrad.

@@ -285,7 +285,7 @@ public partial class AdvisorCorner : CanvasLayer
         string? said = Said();
         _bubble.Visible = _tail.Visible = said is not null;
         if (said is null) return;
-        _text.Text = said;
+        _text.Text = Tablet.Words(said);
         _text.AddThemeFontSizeOverride("font_size", Style.Reading(Style.TextSize + 1));
         _warning.Visible = _last?.Warning is not null && said == _last.Text;
         // Krymp till den nya texten; bubblan växer uppåt från porträttet.

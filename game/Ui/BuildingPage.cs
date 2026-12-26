@@ -292,7 +292,7 @@ public partial class BuildingPage : Page
         if (Alarms.Threatened(Hud).Contains(b)) return ($"Tas av {Taker(b.CaptureTicks > 0 ? b.CaptureBy : b.SiegeBy)}, {GroupStatus.Seconds(GroupStatus.SecondsLeft(Hud, b) ?? 0)} kvar", Style.Red);
         if (Alarms.IsBesieged(b)) return ("Fåglar på trappan. Folket går hem", Style.Red);
         if (b.Stage == BuildingStage.Ruined) return ("Sönderslaget", Style.Red);
-        if (_asked == b.Id) return ("Riva? Klicka igen", Style.Red);
+        if (_asked == b.Id) return (Tablet.Words("Riva? Klicka igen"), Style.Red);
         if (Hud.Waiting.IsDemolishing(b)) return ("Rivs", Style.Red);
         if (b.Stage == BuildingStage.Construction)
         {

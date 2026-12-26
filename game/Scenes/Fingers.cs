@@ -46,6 +46,7 @@ public sealed partial class Fingers : CanvasLayer
     private readonly Dictionary<int, Vector2> _down = new();
     private readonly Queue<InputEvent> _events = new();
     private readonly Ring _ring = new();
+    private readonly TouchNote _note = new();
     private Doing _doing;
     private int _finger;
     private Vector2 _from, _at;
@@ -66,6 +67,7 @@ public sealed partial class Fingers : CanvasLayer
         // Annars gör Godot egna musklick av fingrarna, utan högerklick och utan två fingrar.
         Input.EmulateMouseFromTouch = false;
         AddChild(_ring);
+        AddChild(_note);
     }
 
     public override void _Input(InputEvent e)
@@ -126,6 +128,7 @@ public sealed partial class Fingers : CanvasLayer
         if (_down.Count != 1) return;
         (_doing, _finger, _from, _at, _age, _leaves) = (Doing.Waiting, finger, at, at, 0, 0);
         _putAway = false;
+        _note.Hide();
         if (Gard.Open is { } farm)
         {
             farm.StopMap();
@@ -192,6 +195,8 @@ public sealed partial class Fingers : CanvasLayer
         }
         if (_doing == Doing.Waiting)
         {
+            // Ett tryck på en rad utan knapp gör ingenting, så det får förklara vad raden är.
+            if (Hovered is not (BaseButton or Range or LineEdit or TextEdit)) _note.Show(TouchNote.TextFor(Hovered), _at);
             Click(MouseButton.Left, true, _at);
             Click(MouseButton.Left, false, _at);
         }
@@ -303,9 +308,14 @@ public sealed partial class Fingers : CanvasLayer
         else if (Hovered is { } what)
         {
             _doing = Doing.Reading;
+            _note.Show(TouchNote.TextFor(what), _at);
             // Rutan stannar när man lyfter fingret. Det som ligger inne i en knapp, som en bild, talar för knappen.
             for (Control? c = what; Gard.Open is { } open && c is not null; c = c.GetParent() as Control)
-                if (open.Card.Hold(c)) break;
+                if (open.Card.Hold(c))
+                {
+                    open.Card.TimesHeld++;
+                    break;
+                }
         }
     }
 

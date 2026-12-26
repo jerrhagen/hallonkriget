@@ -241,7 +241,7 @@ public partial class SettingsPage : Sheet
             MenuParts.Line("Ljud", new Volume(Settings.Sound, Settings.SetSound)),
             MenuParts.Line("Musik", new Volume(Settings.Music, Settings.SetMusic)),
             MenuParts.Line("Röster", new Volume(Settings.Voices, Settings.SetVoices)
-                { TooltipText = "Folket hummar och grymtar när man klickar på dem eller ger en order. De följer också ljudets volym." }),
+                { TooltipText = Tablet.Words("Folket hummar och grymtar när man klickar på dem eller ger en order. De följer också ljudets volym.") }),
             Style.Divider(),
             MenuParts.Line("Rådgivarens prat", new Choice<bool>(Settings.Chatter, Settings.SetChatter, (true, "På"), (false, "Av"))),
             Tablet.IsOn ? MenuParts.Line("Mätare", new Choice<bool>(Settings.Meter, Settings.SetMeter, (true, "På"), (false, "Av"))
@@ -255,7 +255,7 @@ public partial class SettingsPage : Sheet
             MenuParts.Line("Storlek", new Choice<int>(Settings.Scale, Settings.SetScale,
                 (Settings.Scales[0], "Liten"), (Settings.Scales[1], "Vanlig"), (Settings.Scales[2], "Stor"))),
             MenuParts.Line("Textens storlek", new Choice<bool>(Settings.LargeText, Settings.SetLargeText, (false, "Vanlig"), (true, "Större"))
-                { TooltipText = "Det berättaren och rådgivaren säger, och förklaringarna när man pekar." }),
+                { TooltipText = Tablet.Words("Det berättaren och rådgivaren säger, och förklaringarna när man pekar.") }),
             MenuParts.Line("Dygnets ljus", new Choice<bool>(Settings.DayAndNight, Settings.SetDayAndNight, (true, "På"), (false, "Alltid dag"))
                 { TooltipText = "Morgon, kväll och ljus sommarnatt, och en skur ibland. Alltid dag är samma klara ljus hela tiden." }),
             Style.Divider(),

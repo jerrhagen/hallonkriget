@@ -19,6 +19,9 @@ public static class Tablet
     /// <summary>Spelas det med fingrarna just nu? Falskt på en dator, och på en platta så länge det senaste som pekade var en mus.</summary>
     public static bool Fingers => IsOn && !HasMouse;
 
+    /// <summary>En text som är skriven för en mus, omskriven när man spelar med fingrarna (Ui/FingerWords.cs). På en dator är den som den är.</summary>
+    public static string Words(string text) => Fingers ? Ui.FingerWords.Of(text) : text;
+
     /// <summary>En text som skiljer sig: datorns, eller plattans som inte har några tangenter.</summary>
     public static string Say(string computer, string tablet) => IsOn ? tablet : computer;
 

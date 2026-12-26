@@ -76,12 +76,17 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 - **Håll kvar** på en knapp, en vara eller en rad visar rutan utan att trycka. Då stannar den, ovanför fingret eller bredvid panelen, och har knappar för det man kan göra: **−5 −1 +1 +5** i logen, skolan och lasset till en lagkamrat, spärra och släppa en vara, prioriteten, visa en grupp på kartan och **Mer i boken**. Den läggs undan med ett tryck bredvid, och det trycket gör inget annat. Bakåtknappen gör samma sak.
 - **En vara i ett hus** öppnar rutan också med ett vanligt tryck. Spärren ligger på en knapp i den.
 - **Flikarna, verktygen** och knapparna i ett hus har namnet på sig.
+- **I menyerna** visar ett tryck på en rad, eller håll kvar på en knapp, det som på en dator står i en liten text vid musen.
 - **Håll kvar på minikartan** är en order.
 - **Dra** i en lista rullar den.
 
+**Texterna**
+
+Allt i spelet är skrivet för en mus: "klicka", "högerklicka", "håll skift". `game/Ui/FingerWords.cs` skriver om en text när den visas och någon spelar med fingrarna, så `data/` och datorns texter är desamma som förut. Det mesta är ett ord som byts. En mening där greppet är ett annat har en egen rad där. `FingerWordsTests` läser rådgivaren, uppdragen, handboken och gränssnittets kod och säger till om en ny mening skulle bli obegriplig. I Gårdsboken är sidan om tangenterna bytt mot en om greppen.
+
 ## Vad en riktig pekstyrning skulle kräva
 
-Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två) och rutan med förklaringar (del tre) är gjorda och står ovan. Kvar på kartan:
+Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två), rutan med förklaringar (del tre) och texterna (del fyra) är gjorda och står ovan. Kvar på kartan:
 
 - *Dubbeltryck på en grupp* för att se den mitt i bilden, som ett andra klick i arméfliken.
 - *Ordern skulle kunna ångras* i en sekund, för den som råkar trycka med handloven. Bakåtknappen och krysset släpper bara valet.
@@ -101,11 +106,10 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 **Förrådet, folket och ett valt hus**
 
 - Varornas rutor är 7 till 8 mm höga och ligger kant i kant. Man träffar fel ibland, men eftersom trycket bara öppnar rutan händer inget.
-- Att man kan hålla kvar syns ingenstans. Rådgivaren borde säga det en gång (texterna, del fyra).
 
 **Texterna**
 
-- "Klicka", "högerklicka", "skift" och "peka på" står i ett trettiotal rader i gränssnittet, i rådgivarens rader (`data/radgivare.json`) och i Gårdsboken och häftet (`data/handboken.json`). De som säger hur man ger order och hur pausen släpps är omskrivna. Resten kräver ett eget sätt att säga var och en, och handbokens sida om tangenter en syster om fingrar.
+- Häftet (`docs/handbok`) är skrivet för en dator. Gårdsboken i spelet säger samma sak för fingrar.
 
 **Menyerna, lobbyn och pratet**
 
