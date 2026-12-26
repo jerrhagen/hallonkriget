@@ -11,7 +11,7 @@ namespace Hallonkriget.Game.Audio;
 /// Allt ljud i spelet: gårdens ljud, bakgrunden och musiken. Ligger som autoload (GameAudio i
 /// project.godot) och hittar själv matchen (Gard.Open). Ingen annan behöver anropa den.
 ///
-/// Volymen ställs med SoundVolume, SoundOn, MusicVolume och MusicOn och sparas i user://ljud.cfg.
+/// Volymen ställs med SoundVolume, SoundOn, MusicVolume, MusicOn och VoiceVolume och sparas i user://ljud.cfg.
 /// Ett eget ljud från gränssnittet: GameAudio.Instance?.Play("klick"). Knappar klickar av sig själva.
 ///
 /// Från kommandoraden, efter "--": --ljudprov=fil.wav spelar in det som hörs i --ljudsekunder=60,
@@ -30,6 +30,15 @@ public partial class GameAudio : Node
 
     /// <summary>Filerna är inspelade med god marginal upp till taket; med fullt reglage höjs de så här mycket.</summary>
     private const float Boost = 5;
+
+    /// <summary>
+    /// Musiken höjs mindre: den är bakgrund, och ett vanligt svar från någon man klickar på ska ligga i jämnhöjd med den eller strax
+    /// över. Den rör sig aldrig för något annat ljuds skull.
+    /// </summary>
+    private const float MusicBoost = 1;
+
+    /// <summary>Ett reglage så här långt ner är av.</summary>
+    private const float Mute = 0.001f;
 
     /// <summary>Svagare än så här spelas inte alls.</summary>
     private const float Inaudible = -26;
@@ -169,17 +178,17 @@ public partial class GameAudio : Node
 
     private void ApplyVolumes()
     {
-        SetBus(SoundBus, _soundVolume, _soundOn);
-        SetBus(MusicBus, _musicVolume, _musicOn);
-        AudioServer.SetBusMute(AudioServer.GetBusIndex(VoiceBus), !_voicesOn);
+        SetBus(SoundBus, _soundVolume, _soundOn, Boost);
+        SetBus(MusicBus, _musicVolume, _musicOn, MusicBoost);
+        SetBus(VoiceBus, _voiceVolume, true, VoiceBoost);
     }
 
-    private static void SetBus(string bus, float volume, bool on)
+    private static void SetBus(string bus, float volume, bool on, float boost)
     {
         int i = AudioServer.GetBusIndex(bus);
-        AudioServer.SetBusMute(i, !on || volume <= 0.001f);
+        AudioServer.SetBusMute(i, !on || volume <= Mute);
         // Kvadraten gör att halva reglaget låter ungefär hälften så starkt.
-        AudioServer.SetBusVolumeDb(i, Boost + Mathf.LinearToDb(Mathf.Max(volume * volume, 0.0001f)));
+        AudioServer.SetBusVolumeDb(i, boost + Mathf.LinearToDb(Mathf.Max(volume * volume, 0.0001f)));
     }
 
     private void LoadSettings()
@@ -188,7 +197,9 @@ public partial class GameAudio : Node
         if (file.Load(SettingsPath) != Error.Ok) return;
         _soundVolume = Mathf.Clamp((float)file.GetValue("ljud", "volym", _soundVolume).AsDouble(), 0, 1);
         _soundOn = file.GetValue("ljud", "pa", _soundOn).AsBool();
-        _voicesOn = file.GetValue("roster", "pa", _voicesOn).AsBool();
+        // Rösterna var först bara på eller av.
+        float voices = file.GetValue("roster", "pa", true).AsBool() ? _voiceVolume : 0;
+        _voiceVolume = Mathf.Clamp((float)file.GetValue("roster", "volym", voices).AsDouble(), 0, 1);
         _musicVolume = Mathf.Clamp((float)file.GetValue("musik", "volym", _musicVolume).AsDouble(), 0, 1);
         _musicOn = file.GetValue("musik", "pa", _musicOn).AsBool();
     }
@@ -199,7 +210,7 @@ public partial class GameAudio : Node
         var file = new ConfigFile();
         file.SetValue("ljud", "volym", _soundVolume);
         file.SetValue("ljud", "pa", _soundOn);
-        file.SetValue("roster", "pa", _voicesOn);
+        file.SetValue("roster", "volym", _voiceVolume);
         file.SetValue("musik", "volym", _musicVolume);
         file.SetValue("musik", "pa", _musicOn);
         if (file.Save(SettingsPath) != Error.Ok) GD.PrintErr($"Kunde inte spara {SettingsPath}");
@@ -295,7 +306,7 @@ public partial class GameAudio : Node
             if (arg.StartsWith("--skarmbild")) still = true;
             if (arg == "--ljudlista") _lists = true;
             if (arg == "--utan-musik") AudioServer.SetBusMute(AudioServer.GetBusIndex(MusicBus), true);
-            if (arg == "--utan-roster") _voicesOn = false;
+            if (arg == "--utan-roster") SetBus(VoiceBus, _voiceVolume = 0, true, VoiceBoost);
         }
         if (_recordPath is null)
         {

@@ -24,7 +24,7 @@ public partial class GameAudio
     private const float MutterWithin = 1;
 
     /// <summary>Den som muttrar för sig själv är så här mycket svagare än den som svarar.</summary>
-    private const float MutterQuieter = 6;
+    private const float MutterQuieter = 7;
 
     /// <summary>
     /// Den som svarar spelaren är aldrig svagare än så här: nästan som mitt i bilden på det avstånd spelet börjar med. Världen runt
@@ -35,14 +35,20 @@ public partial class GameAudio
     private AudioStreamPlayer2D _mouth = null!;
     private double _silentUntil, _lastMutter = -MutterGap, _lastClick;
     private int _clicked = -1, _clicks;
-    private bool _voicesOn = true;
 
-    /// <summary>Folkets röster på eller av. De följer ljudets volym.</summary>
-    public bool VoicesOn
+    /// <summary>Så står reglaget från början. Då har rösterna sina egna nivåer (art/ljud/catalog.py), och ovanför det blir de starkare.</summary>
+    private const float UsualVoices = 0.8f;
+    private static readonly float VoiceBoost = -Mathf.LinearToDb(UsualVoices * UsualVoices);
+    private float _voiceVolume = UsualVoices;
+
+    /// <summary>Folkets röster, 0–1, mot de andra ljuden på gården: de följer också ljudets volym. Noll är av, och då hörs träskorna i stället.</summary>
+    public float VoiceVolume
     {
-        get => _voicesOn;
-        set => Change(ref _voicesOn, value);
+        get => _voiceVolume;
+        set => Change(ref _voiceVolume, Mathf.Clamp(value, 0, 1));
     }
+
+    private bool VoicesOn => _voiceVolume > Mute;
 
     private void AddVoices() => AddChild(_mouth = new AudioStreamPlayer2D { Bus = VoiceBus, Attenuation = 0.0001f, MaxDistance = 100000, AreaMask = 0 });
 
@@ -54,7 +60,7 @@ public partial class GameAudio
         string body = BodyOf(state.Data, p);
         if (Speaks(body, mood) && audio.Say(p, at, audio.MoodOf(p, mood), AnswerFloor)) return;
         // En grupp som bara väljs är tyst när rösterna är avstängda.
-        if (audio._voicesOn || p.Group < 0 || mood == VoiceMood.Ordered) Hear(body, at, own: true);
+        if (audio.VoicesOn || p.Group < 0 || mood == VoiceMood.Ordered) Hear(body, at, own: true);
     }
 
     /// <summary>Den som har något att klaga på gör det, och det gör den som blir petad på för femte gången också.</summary>
@@ -75,7 +81,7 @@ public partial class GameAudio
 
     private bool Say(Person p, Vector2 at, VoiceMood mood, float floor, float quieter = 0)
     {
-        if (!_voicesOn || _mouth.Playing || _clock < _silentUntil) return false;
+        if (!VoicesOn || _mouth.Playing || _clock < _silentUntil) return false;
         string name = Voices.Sound(World!.Match.State, p, mood);
         if (_bank.PickFresh(name) is not { } stream) return false;
         _mouth.Stream = stream;
@@ -104,14 +110,14 @@ public partial class GameAudio
     /// <summary>Någon gjorde illa sig, eller hajade till. Går vid sidan av munnen, så att den som svarar på en order inte tystas.</summary>
     public static void Cry(Person p, Vector2 at)
     {
-        if (Instance is not { _voicesOn: true } audio || World is not { } world || audio._clock - audio._lastCry < CryGap) return;
+        if (Instance is not { VoicesOn: true } audio || World is not { } world || audio._clock - audio._lastCry < CryGap) return;
         if (audio.Shout(Voices.Sound(world.Match.State, p, VoiceMood.Startled), at, 0, Voices.PitchOf(p))) audio._lastCry = audio._clock;
     }
 
     /// <summary>Någon har vunnit och jublar: några stycken om det står flera av de egna just där, och annars en ensam.</summary>
     public static void Cheer(Person p, Vector2 at)
     {
-        if (Instance is not { _voicesOn: true } audio || World is not { } world) return;
+        if (Instance is not { VoicesOn: true } audio || World is not { } world) return;
         if (audio._clock - audio._cheersFrom >= CheersFor) audio._cheers = 0;
         if (audio._cheers >= MostCheers || audio._clock - audio._lastCheer < CheerApart) return;
         int with = 0;
@@ -124,7 +130,8 @@ public partial class GameAudio
 
     private bool Shout(string name, Vector2 at, float quieter, float pitch)
     {
-        float gain = GainAt(at) - quieter;
+        // Ropen delar spelare med gårdens ljud, så reglaget för rösterna räknas in här.
+        float gain = GainAt(at) - quieter + VoiceBoost + Mathf.LinearToDb(_voiceVolume * _voiceVolume);
         return gain > Inaudible && PlayAt(new SoundSource(name, at, SoundKind.Combat), gain, pitch);
     }
 
