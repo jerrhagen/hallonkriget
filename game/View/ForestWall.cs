@@ -147,7 +147,7 @@ public sealed class ForestWall
             var foot = Lay.Point(t.Foot);
             float up = t.Look.Foot.Y * t.Scale, under = (t.Look.Size.Y - t.Look.Foot.Y) * t.Scale;
             var top = new Color(Mathf.Min(up / 256, 1), t.Bare, t.Warmth, t.Shown);
-            quads.Add(t.Look, foot - t.Look.Foot * t.Scale, t.Scale, top, top with { R = 0 });
+            quads.Add(t.Look, foot - t.Look.Foot * t.Scale, t.Scale, top, top with { R = 0 }, tree: true);
         }
         return quads.ToMesh(trees[0].Look.Texture, _trees);
     }
@@ -170,12 +170,16 @@ public sealed class ForestWall
     {
         private readonly Vector2[] _at, _uv;
         private readonly Color[] _colors;
+
+        /// <summary>Var hörnen sitter i trädet, för vinden (skogsvagg.gdshader). Bara träden har det.</summary>
+        private readonly float[] _within;
+        private bool _trees;
         private readonly int[] _indices;
         private int _n;
 
-        public Quads(int count) => (_at, _uv, _colors, _indices) = (new Vector2[count * 4], new Vector2[count * 4], new Color[count * 4], new int[count * 6]);
+        public Quads(int count) => (_at, _uv, _colors, _within, _indices) = (new Vector2[count * 4], new Vector2[count * 4], new Color[count * 4], new float[count * 16], new int[count * 6]);
 
-        public void Add(TerrainSprite s, Vector2 corner, float scale, Color top, Color low)
+        public void Add(TerrainSprite s, Vector2 corner, float scale, Color top, Color low, bool tree = false)
         {
             int v = _n * 4, t = _n++ * 6;
             var size = s.Size * scale;
@@ -183,6 +187,12 @@ public sealed class ForestWall
             (_at[v], _at[v + 1], _at[v + 2], _at[v + 3]) = (corner, corner + new Vector2(size.X, 0), corner + size, corner + new Vector2(0, size.Y));
             (_uv[v], _uv[v + 1], _uv[v + 2], _uv[v + 3]) = (uv.Position, uv.Position + new Vector2(uv.Size.X, 0), uv.End, uv.Position + new Vector2(0, uv.Size.Y));
             (_colors[v], _colors[v + 1], _colors[v + 2], _colors[v + 3]) = (top, top, low, low);
+            if (_trees = tree)
+                for (int c = 0; c < 4; c++)
+                {
+                    var at = (new Vector2(c is 1 or 2 ? s.Size.X : 0, c >= 2 ? s.Size.Y : 0) - s.Foot) * 2;
+                    (_within[v * 4 + c * 4], _within[v * 4 + c * 4 + 1], _within[v * 4 + c * 4 + 2], _within[v * 4 + c * 4 + 3]) = (at.X, -at.Y, scale / 2, Wind.IsConifer(s.Name) ? 1 : 0);
+                }
             (_indices[t], _indices[t + 1], _indices[t + 2], _indices[t + 3], _indices[t + 4], _indices[t + 5]) = (v, v + 1, v + 2, v, v + 2, v + 3);
         }
 
@@ -195,7 +205,8 @@ public sealed class ForestWall
             arrays[(int)Mesh.ArrayType.Color] = _colors;
             arrays[(int)Mesh.ArrayType.Index] = _indices;
             var mesh = new ArrayMesh();
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            if (_trees) arrays[(int)Mesh.ArrayType.Custom0] = _within;
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, _trees ? (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift) : 0);
             return new MeshInstance2D { Mesh = mesh, Texture = texture, Material = material };
         }
     }

@@ -18,7 +18,7 @@ public partial class FallingTree : Node2D
     public FallingTree(Sprite2D tree, int side, WorldView world)
     {
         (_side, _world) = (side, world);
-        _tree = new Sprite2D { Texture = tree.Texture, RegionEnabled = true, RegionRect = tree.RegionRect, Centered = false, Offset = tree.Offset, Scale = tree.Scale, Modulate = tree is TintedSprite tinted ? tinted.Tone : Colors.White };
+        _tree = new Sprite2D { Texture = tree.Texture, RegionEnabled = true, RegionRect = tree.RegionRect, Centered = false, Offset = tree.Offset, Scale = tree.Scale, Modulate = tree is TintedSprite tinted ? tinted.Tone with { A = 1 } : Colors.White };
         // Trädet faller stelt: vinden får inte tag i det längre
         _tall = tree.RegionRect.Size.Y * tree.Scale.Y;
         // Stubben står på samma ställe och ska ritas framför, så djupet är en hårsmån mindre än stubbens. Själva bilden ligger högre upp.
