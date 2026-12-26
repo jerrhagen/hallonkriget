@@ -13,6 +13,40 @@ Slumpklicket hittade en krasch i motorn som inte hade med klicken att göra. Bar
 
 Hur det är visat, och vad varje tråd gör, står överst i `docs/granskning/stabilitet.md`.
 
+## 2026-12-26: Vakterna efter språkfelet
+
+Det som stoppade gården på svenska är rättat (avsnittet nedanför). Det här ska göra att nästa fel av samma slag märks innan någon spelar, och att pynt aldrig mer kan stoppa en gård.
+
+**Vad som är bekräftat om felet, och vad som inte är det**
+
+| Apparat på svenska, utan rättelsen | |
+| --- | --- |
+| Linux | Föll. |
+| Android i emulatorn | Föll. |
+| Windows | Föll inte. Varför är inte utrett. |
+| Mac | Inte provad utan rättelsen. Med den startar paketet på svenska. |
+| Måltelefonen | Skärmbilden därifrån har bocken i hörnet och inget kryss, som på Linux, och Avsluta och Till huvudmenyn är döda där också. Inte bekräftad förrän den nya filen är provad där. |
+
+**Genomgången.** Kompilatorn har letat i `sim/`, `net/`, `game/` och `sim.cli/` efter varje ställe där en siffra, ett datum eller en jämförelse av text kan bero på språket.
+
+- *Farligt:* mejeribilens bild, och inget mer.
+- *Fel, men rättat av samma ändring:* sparfiler och repriser får sitt namn av datumet. På en thailändsk telefon hade de fått år 2569. Listorna går efter filens tid och inte efter namnet, så mer än så hade det inte blivit.
+- *Ofarligt i `sim/` och `net/`:* fyra tal skrivs utan att språket är sagt (tre antal i rådgivarens repliker och ett i `Fixed`, för felsökning), och portens nummer i en inbjudan läses likadant. Ett heltal utan minustecken skrivs lika på alla språk i .NET. Speldatan läses av JSON-läsaren, som inte har något språk, och sparfiler, repriser och näten skickar tal och inte text.
+- *Ofarligt i `game/`:* de tal som visas är hela, och knapparnas minustecken är skrivet för hand. Decimaltalen på kommandoraden läses redan utan språk. Text jämförs på ungefär 140 ställen med `StartsWith` och liknande, och det som letas efter är namn på bilder, rörelser och argument, utan å, ä och ö.
+- *Ordningen på å, ä och ö:* inget i spelet står i bokstavsordning utom kartorna, som först sorteras efter hur många de rymmer. Ingen av dem börjar på å, ä eller ö.
+
+En sparfil, en repris och en inbjudan blir desamma byte för byte på svenska, engelska, turkiska, thailändska, persiska och utan språk, och går att läsa på alla. En match över nätet med svensk värd och engelsk gäst har samma kontrollsummor hela vägen, också utan rättelsen.
+
+**Testerna går alltid på svenska** (`sim.tests/Swedish.cs`), med samma kommando som förut och på alla fyra datorerna hos GitHub. Förut hade de inget språk. `LanguageTests` jämför dessutom språken med varandra.
+
+**Pynt fäller inte gården** (`game/View/Ornaments.cs`). Det gömda, de vilda djuren, fisken, nattfjärilarna, röken, vädret och vinden: går något av dem sönder står felet i loggen, just det är borta tills nästa gård öppnas, och resten går vidare. Slumpklicken, startprovet och emulatorn räknar det som ett fel, så det göms inte. `python tools/slumpklick.py pynt` förstör allt sådant med flit och ser att gården går ändå. Med det gamla felet tillbakalagt öppnas gården som vanligt, utan mejeribilen. Sixten och Major och allt som går att styra ligger utanför: där ska ett fel synas.
+
+**Att spara, komma till huvudmenyn och avsluta kopplas först** när gården öppnas. Vad som än går sönder senare går det att ta sig ut.
+
+**Bocken och krysset på surfplattan** tänds först när de har fått sin plats vid huset. Förut tändes de först och ställdes sedan, och då blev de kvar i skärmens hörn.
+
+**Inga decimaltal visas för spelaren**, så inget behövde göras om till svenska. Lägger någon dit ett säger ett test till, och då ska det få ett ställe i `Style` som skriver det med komma.
+
 ## 2026-12-26: Gården stannade halvvägs på svenska
 
 Aron provade på en riktig apparat och kunde varken flytta kartan med två fingrar, trycka på folk eller ställa ut hus. Minikartan och panelen fungerade. I emulatorn gick det bra på engelska, men ställd på svenska blev det precis så. Felet har alltså inget med fingrar att göra. Skärmbilden från måltelefonen stämmer med det: bocken till huset låg i skärmens hörn, och Avsluta och Till huvudmenyn gjorde ingenting. Bekräftat är det först när den nya filen är provad där.
@@ -101,7 +135,31 @@ Torpet på Skogstjärnen är tre matcher av 200, och det är inom slumpen.
 
 Aron tyckte att texterna ibland låter som en AI som försöker vara rolig, och att armésidan var konstig: alla unika förband syntes för båda gårdarna, och de gemensamma bara i det egna utseendet. Reglerna är orörda, och regelversionen är fortfarande 30.
 
-**Tonen väljer Aron.** `docs/granskning/texterna/stilprov.pdf` visar samma texter i tre stilar. Ingen text är omskriven i en ny stil förrän han har valt. Det som var fel oavsett stil är rättat, och listan står i `docs/granskning/texterna/rattat.md`.
+**Arons beslut 26 december: stilen följer den som talar.** `docs/granskning/texterna/stilprov.pdf` visade samma texter i tre stilar, och han valde blandningen: *"Håller med om A till boken, var mest den jag tänkte på när jag läste. Men de andra låter bra till det du föreslog."*
+
+| Vem talar | Stil | Var texterna står |
+| --- | --- | --- |
+| Boken: husen, varorna, folket, förbanden och den löpande texten | **A, rak och varm.** Säger vad saken är och vad den gör. Inga skämt | `data/handboken.json`, `line` och `story` i `data/units.json` |
+| Sixten och Major: råden, dagböckerna och raderna om grannens hus | **C, bilderboken.** Korta meningar om det man ser. Det roliga kommer av vad någon gör | `data/radgivare.json`, `data/dagboken.json`, `data/grannens_hus.json`, `rad` i `data/handboken.json` |
+| Berättaren och tidningen | **B, kalendern 1958.** Högtidlig, och menar allvar | `data/berattaren.json`, `data/tidningen.json` |
+
+*Så skrivs A.* Hela meningar, som man förklarar för någon som ska sköta gården i morgon. Först vad saken är, sedan vad den är bra för eller när man behöver en till. "Du" går bra. Värmen ligger i att det är tydligt och hjälper. Texten ska tåla att läsas tjugo gånger.
+
+*Så skrivs C.* Någon gör något, och det står vad. Sixten berättar vad han har sett från taket och tagit från trappan. Major har suttit vid stigen sedan i morse och rapporterar. Rådet, alltså vad spelaren ska göra, sägs rakt ut i samma text. Ingen av dem förklarar varför det är roligt.
+
+*Så skrivs B.* Som journalfilmen och lokaltidningen 1958: "har i dag övergått i våra händer", "ombesörjer", "bortfördes i lördags". Allt berättas som om det vore viktigt, och ingen låtsas om att det är höns.
+
+*Gäller alla tre*, och det är det Aron reagerade på:
+
+- Sluta när saken är sagd. Ingen torr liten mening på slutet, och ingen som blinkar åt läsaren.
+- Förklara inte varför spelet är som det är, eller varför något har ändrats.
+- Lugna inte läsaren med vad som inte händer. Skriv vad som händer.
+- Säg inte samma sak i två fält som visas på samma sida.
+- Tal ur spelet skrivs som vägen till dem.
+- Skriv om *hen* så att ordet inte behövs, och skriv *kart* om det som växer under plommonträden (se nedan).
+- Lanthandeln och Lillstugan är namn och har alltid stor bokstav. Andra hus har det när spelaren ska leta upp dem i byggfliken eller klicka på dem ("Bygg Sågboden nu"), annars inte ("bärs till logen").
+
+Det som var fel oavsett stil rättades först, och listan står i `docs/granskning/texterna/rattat.md`.
 
 **Armésidan delas upp efter gård**, i Gårdsboken och i häftet:
 

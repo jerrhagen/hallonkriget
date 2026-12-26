@@ -51,10 +51,10 @@ public partial class WorldView : Node2D
     private Undergrowth _undergrowth = null!;
     private Rect2 _view;
     private CanvasModulate _tone = null!;
-    private Rain _rain = null!;
-    private Rainbow _rainbow = null!;
-    private Moths _moths = null!;
-    private Fish _fish = null!;
+    private Rain? _rain;
+    private Rainbow? _rainbow;
+    private Moths? _moths;
+    private Fish? _fish;
     private LightMap _light = null!;
 
     /// <summary>Vinden, dörrarna, byggarna på taket, stigen under fötterna och småkrypen.</summary>
@@ -125,6 +125,7 @@ public partial class WorldView : Node2D
     public void Attach(IMatch match)
     {
         _match = match;
+        Ornaments.Begin();
         Audio.GameAudio.World = this;
         Paint.Use(match.Replay.Colors);
         foreach (var child in GetChildren()) child.QueueFree();
@@ -207,10 +208,10 @@ public partial class WorldView : Node2D
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
         AddChild(Effects = new Effects(marks));
-        AddChild(_fish = new Fish(this));
-        AddChild(_moths = new Moths(this));
-        AddChild(_rain = new Rain());
-        AddChild(_rainbow = new Rainbow());
+        _fish = Ornaments.Lay("fisken", this, () => new Fish(this));
+        _moths = Ornaments.Lay("nattfjarilarna", this, () => new Moths(this));
+        _rain = Ornaments.Lay("regnet", this, () => new Rain());
+        _rainbow = Ornaments.Lay("regnbagen", this, () => new Rainbow());
         _outside.Clear();
         _undergrowth = new Undergrowth(map, StandingAt);
         marks.AddSibling(_undergrowth.Laid);
@@ -282,8 +283,9 @@ public partial class WorldView : Node2D
         if (!ticked) _ground.Fill();
         _view = near;
         Life.Advance(seconds, view, zoom);
-        _rain.Advance(seconds, GetViewportRect().Size, view.GetCenter(), zoom);
-        _rainbow.Show(GetViewportRect().Size, view.GetCenter(), zoom);
+        var sky = (seconds, GetViewportRect().Size, view.GetCenter(), zoom);
+        Ornaments.Let("regnet", _rain, sky, static (it, s) => it!.Advance(s.seconds, s.Item2, s.Item3, s.zoom));
+        Ornaments.Let("regnbagen", _rainbow, sky, static (it, s) => it!.Show(s.Item2, s.Item3, s.zoom));
         _undergrowth.Advance(seconds);
         _clouds.Clear();
         _underfoot.Feet.Clear();
@@ -319,8 +321,8 @@ public partial class WorldView : Node2D
             }
             b.Animate(seconds, view);
         }
-        _fish.Advance(seconds, view, zoom);
-        _moths.Advance(seconds, view, zoom);
+        Ornaments.Let("fisken", _fish, (seconds, view, zoom), static (it, s) => it!.Advance(s.seconds, s.view, s.zoom));
+        Ornaments.Let("nattfjarilarna", _moths, (seconds, view, zoom), static (it, s) => it!.Advance(s.seconds, s.view, s.zoom));
         foreach (var w in _walls) w.Advance(seconds);
         AdvanceTrees(seconds);
         Effects.SetClouds(_clouds);

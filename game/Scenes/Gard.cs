@@ -140,6 +140,18 @@ public partial class Gard : Node2D
         _hud = new Hud { Name = "Hud" };
         AddChild(_hud);
         _hud.Attach(_match, _world, _camera);
+        // Först av allt: vad som än går sönder längre ner ska det gå att spara, komma till huvudmenyn och avsluta.
+        _hud.Spoken += line => Spoken?.Invoke(line);
+        _hud.SaveRequested = path => Save(path);
+        _hud.LoadRequested = path => LoadRequested?.Invoke(path);
+        _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.LocalPlayer);
+        _hud.EyesRequested = player => JumpRequested?.Invoke(_match.State.TickCount, player);
+        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
+        _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
+        _hud.LobbyRequested = () => LobbyRequested?.Invoke();
+        _hud.TableRequested = () => { SaveOnLeaving(); LeaveNoMark(); TableRequested?.Invoke(_match.Replay.MissionId); };
+        _hud.StoryRequested = () => { SaveOnLeaving(); LeaveNoMark(); StoryRequested?.Invoke(_match.Replay.MissionId); };
+        _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (View is { } shown) _hud.ShowTab(shown.Tab);
         _advisor.Card = _hud.Card;
         _advisor.Covered = () => _hud.Blocked || Phone.IsOn && _hud.Card.Visible;
@@ -158,17 +170,6 @@ public partial class Gard : Node2D
         AddSecrets();
         if (Watched is null) AddChild(_advisor);
         _advisor.Spoken += line => Spoken?.Invoke(line);
-        _hud.Spoken += line => Spoken?.Invoke(line);
-        _hud.SaveRequested = path => Save(path);
-        _hud.LoadRequested = path => LoadRequested?.Invoke(path);
-        _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.LocalPlayer);
-        _hud.EyesRequested = player => JumpRequested?.Invoke(_match.State.TickCount, player);
-        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
-        _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
-        _hud.LobbyRequested = () => LobbyRequested?.Invoke();
-        _hud.TableRequested = () => { SaveOnLeaving(); LeaveNoMark(); TableRequested?.Invoke(_match.Replay.MissionId); };
-        _hud.StoryRequested = () => { SaveOnLeaving(); LeaveNoMark(); StoryRequested?.Invoke(_match.Replay.MissionId); };
-        _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel)) Choose(sel);
         if (Args.TryGetValue("flik", out var tab))
             _hud.OpenTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
@@ -266,8 +267,7 @@ public partial class Gard : Node2D
     /// <summary>Det gömda (View/Gomt/). Läggs på när gränssnittet finns, som det lånar loggen och raden vid musen av.</summary>
     private void AddSecrets()
     {
-        _world.Secrets = new Secrets(_world, _hud, Args);
-        _world.AddChild(_world.Secrets);
+        _world.Secrets = Ornaments.Lay("gomt", _world, () => new Secrets(_world, _hud, Args));
     }
 
     /// <summary>Öppnar ett hus efter namn eller nummer, för skärmbilder och Regi.cs. Finns det flera är det egna först.</summary>
