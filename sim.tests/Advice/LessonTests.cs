@@ -301,7 +301,7 @@ public class LessonTests
 
     /// <summary>
     /// Mejeribilens kaffe räknades som att handlaren hade köpt det, så Major bad aldrig om kaffe mot ved. Den som följde honom hade
-    /// verktyg i mängd och inget kaffe åt rekryterna vid minut 32, och vann 25 av 100 på Skogstjärnen mot 46 för den som följde Sixten.
+    /// verktyg i mängd och inget kaffe åt rekryterna vid minut 32, och vann 25 av 100 på Skogstjärnen mot 46 för den som följde Sixten. Med rådet är det 41 mot 39 (regelversion 29).
     /// </summary>
     [Fact]
     public void TheCoffeeFromTheDairyIsNotTheCoffeeFromTheShop()
