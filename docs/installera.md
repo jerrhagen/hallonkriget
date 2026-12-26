@@ -1,6 +1,6 @@
 # Så får du igång Hallonkriget
 
-Spelet är gratis, och det finns för Windows, Mac och Linux. Ingenting installeras: du hämtar en fil, packar upp den och startar.
+Hallonkriget är gårdsbyggarstrategi i realtid. Spelet är gratis, och det finns för Windows, Mac och Linux. Ingenting installeras: du hämtar en fil, packar upp den och startar.
 
 Har du en surfplatta med Android finns ett prov för den, [längre ner](#på-en-surfplatta-med-android).
 

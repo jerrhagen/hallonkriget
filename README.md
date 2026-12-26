@@ -2,7 +2,7 @@
 
 Sommaren 1958 står ett hallonsnår exakt på tomtgränsen mellan Torpet och Storgården. Det blir krig.
 
-Ett realtidsstrategispel i Knights and Merchants anda, på en småländsk bondgård i bilderboksstil. Man lägger stigar, bygger uthus, utbildar folk i Lillstugan och ser bärarna bära varje vara dit den ska. När gården går runt mobiliserar man: räfsbrigader, gäss, höns med syfingerborgar. Ingen skadas. Den som blir för sur går hem och lägger sig.
+Gårdsbyggarstrategi i realtid, i Knights and Merchants anda, på en småländsk bondgård i bilderboksstil. Man lägger stigar, bygger uthus, utbildar folk i Lillstugan och ser bärarna bära varje vara dit den ska. När gården går runt mobiliserar man: räfsbrigader, gäss, höns med syfingerborgar. Ingen skadas. Den som blir för sur går hem och lägger sig.
 
 ![Torpet efter en dryg timme](docs/stilprov/puts-torpet.jpg)
 
