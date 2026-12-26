@@ -44,6 +44,17 @@ Det gäller:
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
 
+## 2026-12-26: Kartan med fingrar (F44, del ett)
+
+Första delen av pekstyrningen: greppen på kartan. Alla står i `docs/surfplatta.md` (Med fingrar). Bara plattan är ändrad, och bara när man inte har en mus.
+
+- **Med någon vald är ett tryck en order.** Undantagen är en egen grupp, som väljs, och ett eget hus, som öppnas. Dörrens ruta och åkern räknas som mark, annars släppte man gruppen när man ville ställa den hemma på gården. I en strid, där de står om varandra, går en fiende inom räckhåll före den egna gruppen som redan är vald.
+- **Håll kvar betyder två saker,** efter om någon är vald: hållet gruppen ska stå åt, eller rutan runt flera grupper. Ringen är röd när det är en order och svart annars. Ett eget läge med en knapp för rutan valdes bort: det hade blivit en knapp till att hitta, och man hade glömt att stänga av det.
+- **Krysset ligger vid högra tummen och inte i panelen.** Där står också med ord vad ett tryck gör just nu. Panelen är till vänster, och där når man inte krysset med handen som ger order.
+- **Huset ligger på marken och inte i fingret.** Man ser var det hamnar, kan flytta kartan och zooma under tiden, och ställer ut det med bocken. Det kostar ett tryck mer än med mus, men ett felställt hus kostar mer.
+- **Ångra gäller det man ritar:** stigar, grus och gärdsgårdar, och stigar man rev med kofoten, ett drag i taget så länge verktyget är valt. En riven stig läggs ut på nytt och måste trampas upp igen. Reglerna är orörda: ångra är samma kommandon som kofoten.
+- **Greppen går inte längre genom en låtsad mus på kartan,** så ett finger som ligger still visar inget "under musen" och kartan rullar inte för att ett finger senast var vid kanten. I gränssnittet är fingret en mus fortfarande.
+
 ## 2026-12-26: Rådet om en sågbod till
 
 Det som var kvar efter sjätte speltestet. Bara råd: reglerna är orörda, och `prestanda summor` ger samma summor.

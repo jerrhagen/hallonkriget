@@ -598,6 +598,19 @@ public partial class WorldView : Node2D
         return best;
     }
 
+    /// <summary>Den närmaste av dem som räknas, för ett finger som inte prickar (MapTools.Fingers.cs), och hur långt bort hen är.</summary>
+    public (Person Person, float Away)? PersonNear(Vector2 world, float reach, System.Func<Person, bool> counts)
+    {
+        (Person, float)? best = null;
+        foreach (var view in _people.Values)
+        {
+            if (!view.Visible || !counts(view.Person)) continue;
+            float d = (view.Position - new Vector2(0, view.Tall * 0.45f)).DistanceTo(world);
+            if (d < reach) (reach, best) = (d, (view.Person, d));
+        }
+        return best;
+    }
+
     /// <summary>Mitt på personen i kartans punkter, där PersonAt hittar hen, eller null när hen är inomhus.</summary>
     public Vector2? PersonPoint(Person p) => ViewOf(p.Id) is { Visible: true } view ? Lay.Point(view.Position - new Vector2(0, view.Tall * 0.45f)) : null;
 
