@@ -14,7 +14,8 @@ namespace Hallonkriget.Sim;
 /// när den är hungrig. Vakten hör inte till anfallen: de andra soldaterna gör som förut.
 ///
 /// Står en granne vid snåret skickas så många som behövs, om de finns. Annars väntar vakten hemma tills de är fler, utom när
-/// grannens klocka har gått långt: då går alla som finns, och till sist gubben själv. Blir gården anfallen går vakten hem och
+/// grannens klocka har gått långt: då går alla som finns, och till sist gubben själv. På normal går en handfull dit redan när halva
+/// klockan har gått, fast de är för få, så att det inte är tyst i nio minuter och sedan allt på en gång (sjunde speltestet). Blir gården anfallen går vakten hem och
 /// hjälper till, om den inte själv har kommit långt. En dator som inte har någon loge när
 /// grannen har hållit snåret en stund bygger den genast, i stället för när byggordningen säger det.
 /// </summary>
@@ -26,12 +27,17 @@ public sealed partial class GameState
     /// <summary>Så nära den som står vid snåret går vakten över från marsch till anfall.</summary>
     private const int ReadyTiles = 8;
 
+    /// <summary>Färre än så här går inte dit för att störa.</summary>
+    private const int LeastDisturb = 3;
+
     private void HoldThicket(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, Building home)
     {
         int guard = level.Guard;
         if (guard == 0 || !HasThicketVictory) return;
         ai.Guard.RemoveAll(id => _groups[id].IsEmpty);
         int rival = RivalClock(player.Id), need = Data.Thicket!.HoldTicks;
+        bool halfway = level.Disturb > 0 && rival * 100 >= need * level.DisturbPercent;
+        if (!halfway) ai.HasDisturbed = false;
         if (ai.JamAt < 0 && JarsMade(player.Id) >= Data.Thicket.Jars) ai.JamAt = TickCount;
         // Den som inte anfaller först ställer sig inte där först heller, förrän den har haft sin sylt en stund. Utan det stod en lätt
         // dator hemma med tio burkar i femtio minuter och kom sedan med hela armén.
@@ -79,6 +85,18 @@ public sealed partial class GameState
         bool atHomeFirst = ai.Behind && !ai.StoodReady && !worried;
         bool goes = (enough && !ai.Attacking && !atHomeFirst && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
         if (goes && guards < wanted) SendGuards(player.Id, ai, home, wanted - guards, middle);
+        else if (!goes && halfway && !ai.HasDisturbed && foes > 0 && guards == 0 && !ai.Attacking && !atHomeFirst && TickCount - ai.AttackedAt >= CalmTicks)
+        {
+            // De är för få för att ta snåret, men grannen ska få hålla det och inte bara vänta där. Högst hälften går, så gården står
+            // aldrig tom för snårets skull, och resten finns kvar till slutet. Står bara en liten vakt där får den vara: en störning
+            // räcker då till att ta ringen, och två datorer kom aldrig fram till sina tio minuter.
+            int few = IntMath.Min(IntMath.Min(level.Disturb * Rake, foes / plan.Thicket.DisturbOneIn), atHome / 2);
+            if (few >= LeastDisturb * Rake)
+            {
+                ai.HasDisturbed = true;
+                SendGuards(player.Id, ai, home, few, middle);
+            }
+        }
         else if (!goes && foes > guards && guards > 0 && !worried && !ending)
         {
             foreach (int id in ai.Guard) MoveGroup(player.Id, id, Gathering(home));

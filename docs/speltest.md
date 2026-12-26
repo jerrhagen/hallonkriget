@@ -559,6 +559,8 @@ Torpet på lätt och Storgården på normal är inte spelade från början: de f
 |---|---|
 | Grannen rör inte snåret på nio till elva minuter medan min klocka går, och kommer sedan med hela armén när en halv minut är kvar | Låt honom känna på det en gång på halva vägen, med en handfull man, också på normal. `HoldThicket` i `sim/Ai/GameState.ComputerThicket.cs` |
 
+Gjort samma dag i regelversion 30: se `docs/beslut.md`. På normal går nu en handfull dit när halva klockan har gått.
+
 ## Inte spelat
 
 De andra kartorna på regelversion 29, svår, uppdragen, och surfplattan.
