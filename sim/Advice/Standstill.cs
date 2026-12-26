@@ -45,6 +45,11 @@ public sealed record Standstill(StandstillKind Kind, Building House, int Good, B
     /// <summary>Färre än så här på gården, och det märks att huset står.</summary>
     private const int Few = 2;
 
+    /// <summary>
+    /// Kan huset som väntar göra varan själv, bara det får turas om? Smeden som är ställd på högafflar gör inget järn till dem.
+    /// </summary>
+    public bool IsItsOwn => Kind == StandstillKind.NotChosen && At == Stops;
+
     /// <summary>Hjälper det bara att bygga? Då är det inget att säga om huset inte får byggas.</summary>
     public bool WantsHouse => WantsAnother || Kind is StandstillKind.NothingLeft or StandstillKind.NoMaker;
 
@@ -156,9 +161,15 @@ public sealed record Standstill(StandstillKind Kind, Building House, int Good, B
 
         Building? works = null, waits = null, dry = null, other = null, empty = null;
         int waitsFor = -1;
+        bool makesItself = false;
         foreach (var b in s.Buildings)
         {
-            if (b.Owner != owner || b == stops || b.IsTaken || b.Def.IsTrade || Making(s, b, lacks) is not { } recipe) continue;
+            if (b.Owner != owner || b.IsTaken || b.Def.IsTrade || Making(s, b, lacks) is not { } recipe) continue;
+            if (b == stops)
+            {
+                makesItself = true;
+                continue;
+            }
             // En till är redan på väg. Då är det den som ska hinna komma igång.
             if (b.Stage == BuildingStage.Construction) return Found(StandstillKind.OnItsWay, b.Def, b);
             if (b.Stage != BuildingStage.Done) continue;
@@ -186,6 +197,8 @@ public sealed record Standstill(StandstillKind Kind, Building House, int Good, B
         // Snåret växer igen, och står grannen där är det dit man ska. Det säger de andra råden.
         if (dry is not null) return IsAtThicket(dry) ? null : Found(StandstillKind.NothingLeft, dry.Def, dry);
         if (other is not null) return Found(StandstillKind.NotChosen, other.Def, other);
+        // Huset gör varan själv. Turas det redan om fattas något till den, och det har ägaren spärrat eller så är det på väg.
+        if (makesItself) return stops.TakesTurn(System.Array.IndexOf(stops.Def.Recipes, Making(s, stops, lacks)!)) ? null : Found(StandstillKind.NotChosen, stops.Def, stops);
         foreach (var d in s.Data.Buildings)
             if (d.Buildable && !d.IsTrade && d.AllowedFor(s.Players[owner].Faction) && Making(s, owner, d, lacks) is not null) return Found(StandstillKind.NoMaker, d);
         return null;
