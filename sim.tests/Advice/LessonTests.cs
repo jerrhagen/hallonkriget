@@ -352,6 +352,48 @@ public class LessonTests
         Assert.True(second.IsFollowed(s, 0));
     }
 
+    /// <summary>
+    /// Sjunde speltestet: "klicka på Logen och beställ, ett klick för varje man" sades fast fem redan stod i kön. Den som har beställt behöver
+    /// inte höra det, men rådet gäller tills de är rustade, så att det nästa inte kommer för tidigt.
+    /// </summary>
+    [Theory, InlineData(0), InlineData(3), InlineData(4)]
+    public void NobodyIsToldToOrderWhatIsOrdered(int ordered)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, false)));
+        var rakes = TestData.Game.Unit("rafsbrigaden");
+        var advice = new Lesson([], [new MissionCondition(ConditionKind.Equipped, rakes.Index, 4)], "Beställ.");
+        var next = new Lesson([new MissionCondition(ConditionKind.Equipped, rakes.Index, 4)], [new MissionCondition(ConditionKind.Placed, TestData.Game.Building("koket").Index, 1)], "Köket.");
+        var barn = s.PlaceForTest(0, TestData.Game.Building("logen"), new TilePoint(20, 32));
+        barn.CompleteAtOnce([]);
+        if (ordered > 0) s.Give(CommandType.OrderUnits, barn.Id, rakes.Index, ordered);
+        s.Run(1);
+        var advisor = Teacher([advice, next]);
+        var said = Listen(s, advisor, 2 * Advisor.LessonRepeat).Where(r => r.Warning is null).Select(r => r.Text).ToList();
+        Assert.Equal(ordered == 4 ? 0 : 2, said.Count(t => t == "Beställ."));
+        Assert.DoesNotContain("Köket.", said);
+        Assert.Same(advice, advisor.Current);
+
+        s.Players[0].Equipped[rakes.Index] = 4;
+        Assert.Contains("Köket.", Listen(s, advisor, Advisor.LessonRepeat).Select(r => r.Text));
+    }
+
+    /// <summary>
+    /// Sjunde speltestet: "anfallsmål: grannens bod, samtliga på en gång" sades medan vi stod i snåret och klockan gick för oss. Den som
+    /// lydde hade gått ifrån en seger.
+    /// </summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void NobodyIsSentAwayWhileTheClockRunsForUs(Faction me)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (me, false), (me == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, false)));
+        var attack = Lesson.ParseMatch(TestData.Read("radgivare.json"), me, TestData.Game).Single(l => l.Text.Contains("har förlorat"));
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 12, new TilePoint(47, 19));
+        s.Run(20);
+        Assert.Equal(0, s.ThicketHolder);
+        Assert.True(attack.IsDue(s, 0), "utan sylt går ingen klocka");
+        s.Players[0].Produced[TestData.Game.GoodIndex("sylt")] = 1;
+        Assert.False(attack.IsDue(s, 0));
+    }
+
     [Fact]
     public void AnAdviceCanBeAboutTheChoiceAlone()
     {

@@ -248,7 +248,9 @@ def tour(opts):
         print(f"{'FEL ' if trouble else 'bra '} {' '.join(args)}" + (f": {trouble}" if trouble else ""), flush=True)
         if (args, steps) == stops[1]:
             replays = list(kept.glob("repriser/*.hkr"))
-            stops += [([f"--titta={file}"], ["v5", "Escape", "v5"]) for file in replays[:1]]
+            # Musen vilar lite varstans över gården. I sjunde speltestet kom det ett fel i varje bildruta när den låg still på ett hus i en repris.
+            rest = [step for x in range(340, 1200, 140) for y in range(120, 700, 140) for step in (f"p{x},{y}", "v30")]
+            stops += [([f"--titta={file}"], ["v5"] + rest + ["Escape", "v5"]) for file in replays[:1]]
             if not replays or not list(kept.glob("spara/*")):
                 bad += 1
                 print("FEL  ingen match blev sparad eller ingen repris, så listorna är tomma", flush=True)
