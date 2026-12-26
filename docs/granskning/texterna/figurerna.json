@@ -1,0 +1,256 @@
+{
+ "rubrik": "Sixten och Major, före och efter",
+ "ingress": "Stil C, bilderboken: korta meningar om det man ser. Det roliga kommer av vad någon gör.",
+ "rader": [
+  "Ett urval ur råden, varningarna, dagböckerna och raderna om grannens hus. Alla 600 rader är omskrivna eller genomlästa.",
+  "Tal och namn som spelet fyller i är exempel här.",
+  "Sidnumren är till för att det ska gå lätt att säga vilken text som inte blev bra."
+ ],
+ "kort": [
+  {
+   "slag": "Sixtens råd",
+   "namn": "Matchen börjar",
+   "bild": "djur:sixten_sitter",
+   "fore": [
+    "En stuga, sexton brädor, höns och ett rosteri. Jag hade nöjt mig med hönsen. Börja med Skogshuggarkojan intill skogen, så blir det fler brädor.",
+    "Sågboden gör timmer till brädor. Bygg den innan de sexton är slut, annars blir det inte mer."
+   ],
+   "efter": [
+    "En stuga, sexton brädor, höns och ett rosteri. Hönsen har redan ställt sig vid dörren. Börja med Skogshuggarkojan intill skogen, så blir det fler brädor.",
+    "Nu Sågboden, som gör brädor av timret. Bygg den innan de sexton är slut. Jag ligger på brädhögen, och den blir lägre för varje hus."
+   ]
+  },
+  {
+   "slag": "Sixtens råd",
+   "namn": "En bod och fler bärare",
+   "bild": "djur:sixten_sitter",
+   "fore": [
+    "Bygg en bod. Där ryms det vi gör, och på loftet sover tio till.",
+    "Utbilda tre bärare till. De kostar kaffe men inget verktyg. Allt som ligger och väntar utanför husen väntar på dem."
+   ],
+   "efter": [
+    "Bygg en bod. Där får varorna plats, och på loftet kan tio till sova. Jag har redan valt en bjälke.",
+    "Utbilda tre bärare till. De kostar kaffe men inget verktyg. Det ligger högar utanför husen, och jag får gå runt dem."
+   ]
+  },
+  {
+   "slag": "Majors råd",
+   "namn": "Mat och mjölk",
+   "bild": "djur:major",
+   "fore": [
+    "Kafferepet. Folket ska ha mat innan det blir hungrigt, inte efter.",
+    "Kon ger mjölk så länge hon har hö och vatten. Bygg Ängen och Brunnen. Varje morgon klockan åtta byter mejeribilen mjölken på Mjölkpallen mot kaffe. Den är punktlig."
+   ],
+   "efter": [
+    "Bygg Kafferepet. Folket ska ha mat innan det blir hungrigt. Jag har redan valt plats, vid bordets kortsida.",
+    "Kon ger mjölk så länge hon har hö och vatten. Bygg Ängen och Brunnen. Varje morgon klockan åtta byter mejeribilen mjölken på Mjölkpallen mot kaffe. Jag brukar möta den vid vägen."
+   ]
+  },
+  {
+   "slag": "Majors råd",
+   "namn": "Kö på stigen",
+   "bild": "djur:major",
+   "fore": [
+    "Kö på stigen. Det är oordning. Grusa den: en sten per ruta. Tre man möts utan att vänta, och alla går fortare."
+   ],
+   "efter": [
+    "Jag har suttit vid stigen sedan i morse. De står i rad och tittar varandra i nacken. Grusa där det är trängst, en sten per ruta. Då kommer tre förbi varandra, och alla går fortare."
+   ]
+  },
+  {
+   "slag": "Sixtens råd i kampanjen",
+   "namn": "Midsommar",
+   "bild": "hus:honshuset_torpet",
+   "fore": [
+    "Halva äggen. Jag har granskat dem. De är runda.",
+    "Folket blir hungrigt av att bygga. Ställ Kafferepet mitt på gården. Alla äter där, även de som inte har gjort något."
+   ],
+   "efter": [
+    "Det ligger sex ägg i korgen. Jag har luktat på vart och ett. Sex till, så räcker det till alla.",
+    "Folket blir hungrigt av att bygga. Ställ Kafferepet mitt på gården. Där äter alla. Jag brukar sitta under bordet."
+   ]
+  },
+  {
+   "slag": "Sixtens råd i kampanjen",
+   "namn": "Stenbacken",
+   "bild": "hus:stenrojarboden_torpet",
+   "fore": [
+    "En man och tre rutor. Det blir midsommar igen. Bygg en stenröjarbod till, gärna två.",
+    "Holger mäter hemma hos sig, efter vad han själv skriver i tidningen. Låt honom mäta."
+   ],
+   "efter": [
+    "Jag har legat i backen och tittat på. En ensam man hinner inte i tid. Bygg en stenröjarbod till, gärna två.",
+    "Holger mäter sin gård, det har han skrivit i tidningen. Jag såg honom vid gränsen i morse. Han höll i måttbandet, och Major höll i andra änden."
+   ]
+  },
+  {
+   "slag": "Sixten varnar",
+   "namn": "Grannen kommer, och bordet är tomt",
+   "bild": "djur:sixten_sitter",
+   "fore": [
+    "Jag sitter på taket och räknar till tolv man. De är här om en minut, och de har inte med sig kaffe.",
+    "Det står ingenting på bordet i kafferepet. Inte en smula. Det behövs mer bröd eller fisk än vi har."
+   ],
+   "efter": [
+    "Jag sitter på taket och räknar till tolv man. De är här om en minut. Samla folket.",
+    "Det står ingenting på bordet i kafferepet. Jag har letat under det också. Det behövs en åker till, eller en fiskebod."
+   ]
+  },
+  {
+   "slag": "Major varnar",
+   "namn": "Grannen kommer, och sängarna är slut",
+   "bild": "djur:major",
+   "fore": [
+    "Rapport från gränsen. Tolv man på väg hit. Framme om en minut.",
+    "Förläggningen är full. Det behövs fler sovplatser."
+   ],
+   "efter": [
+    "Jag står vid gränsen och ser tolv man. De är på väg hit. Framme om en minut.",
+    "Jag har räknat sängarna två gånger. Ingen är ledig. Bygg en bod, den har sängar på loftet."
+   ]
+  },
+  {
+   "slag": "Sixten efter ett slag",
+   "namn": "Vi vann, och vi förlorade",
+   "bild": "djur:sixten_sitter",
+   "fore": [
+    "Det där gick bra. Grannen är färre en stund. Det är oftast då man går dit.",
+    "Vi förlorade, och det var nästan på trappan. Tre gick hem. Beställ i logen och samla resten vid huset som de går mot."
+   ],
+   "efter": [
+    "Det där gick bra. Jag såg dem gå hem, en efter en. Nu är grannen färre en stund, så gå dit medan det varar.",
+    "Vi förlorade, nästan framme vid trappan. Tre gick hem. Beställ i Logen, och samla resten vid huset som de går mot."
+   ]
+  },
+  {
+   "slag": "Major efter ett slag",
+   "namn": "Vi vann, och vi förlorade",
+   "bild": "djur:major",
+   "fore": [
+    "Seger. Rekommendation: mat, och sedan tillbaka till posten. De brukar inte nöja sig med en gång.",
+    "Vi var för få. Det är inte modet det är fel på, det är antalet."
+   ],
+   "efter": [
+    "Seger. Jag skällde tills de var utom synhåll. De brukar komma tillbaka, så ge folket mat och gå till posten igen.",
+    "Vi var för få. Jag gick sist hem och räknade leden. Nästa gång ska vi vara fler."
+   ]
+  },
+  {
+   "slag": "Första gången det händer",
+   "namn": "Katten på bordet, och Rosa i höet",
+   "bild": "hus:kafferepet_torpet",
+   "fore": [
+    "Det sitter en katt på bordet i vårt kafferep. Det är inte jag. Ingen äter förrän han har gått.",
+    "Rosa har hittat hö och stannat. Hon går inte förbi hö, vems det än är. Lägg vägen runt ängen och ladugården nästa gång."
+   ],
+   "efter": [
+    "Det sitter en katt på bordet i vårt kafferep. Det är inte jag. Folket står runt omkring och väntar, och ingen äter förrän han har gått.",
+    "Rosa har hittat hö. Nu står hon och tuggar, och pysslingen på ryggen får vänta. Lägg vägen runt ängen och ladugården nästa gång."
+   ]
+  },
+  {
+   "slag": "När inget fattas",
+   "namn": "Sixten pratar",
+   "bild": "djur:sixten_sitter",
+   "fore": [
+    "Det blir regn i morgon. Eller inte.",
+    "Om man ställer kvarnen närmare åkern behöver mjölet gå kortare. Jag har tänkt på det länge.",
+    "Man ska aldrig lita på en hund som äter sylt."
+   ],
+   "efter": [
+    "När det regnar sitter jag under bordet på kafferepet. Där är det torrt, och ibland ramlar det ner en smula.",
+    "Mjölnaren stod i dörren i morse, vit från topp till tå. Hönsen gick en omväg.",
+    "Major grävde ner ett ben vid gränsen i går. Jag satt på muren och såg var."
+   ]
+  },
+  {
+   "slag": "När inget fattas",
+   "namn": "Major pratar",
+   "bild": "djur:major",
+   "fore": [
+    "En traktor löser de flesta problem. De andra löser en större traktor.",
+    "Ett gott råd: ställ alla byggnader i en rak linje. Det ser bättre ut.",
+    "Rökt fisk är bra. Rökt fisk med kaffe är bättre. Rökt fisk med kaffe på söndag är omöjligt."
+   ],
+   "efter": [
+    "Holger putsade traktorn hela förmiddagen. Jag låg bredvid och vaktade trasan.",
+    "Det låg tre pinnar på gårdsplanen. Nu ligger de i rad.",
+    "En dräng gav mig en korv. Jag grävde ner den och glömde var. Nu gräver jag på tre ställen."
+   ]
+  },
+  {
+   "slag": "Sixtens dagbok",
+   "namn": "Efter matchen",
+   "bild": "djur:sixten_sitter",
+   "fore": [
+    "Tolv man tog boden på onsdagen klockan tre. Jag hade räknat med det.",
+    "Vi vann. Det var väntat.",
+    "Vi förlorade. Själv var jag emot det från början."
+   ],
+   "efter": [
+    "Tolv man tog boden på onsdagen klockan tre. Jag gick in sist och valde en hylla.",
+    "Vi vann. Algot kokade kaffe åt alla, och jag fick grädden.",
+    "Vi förlorade. I kväll blir det knäckebröd, och i morgon börjar vi om."
+   ]
+  },
+  {
+   "slag": "Majors rapport",
+   "namn": "Efter matchen",
+   "bild": "djur:major",
+   "fore": [
+    "Onsdag 15.00. Tillslag mot boden. Styrka: tolv man. Dörren var olåst.",
+    "Läget: vunnet. Åtgärd: en rond runt gården, sedan vila.",
+    "Läget: förlorat. Åtgärd: ingen."
+   ],
+   "efter": [
+    "Onsdag 15.00. Tolv man tog boden. Jag låg vid dörren tills det blev mörkt.",
+    "Vi vann. Jag gick en rond runt gården, och sedan lade jag mig på trappan.",
+    "Vi förlorade. Jag skällde en gång och gick in."
+   ]
+  },
+  {
+   "slag": "Grannens hus, Sixten",
+   "namn": "Mangårdsbyggnaden",
+   "bild": "hus:mangardsbyggnaden_storgarden",
+   "fore": [
+    "Två våningar och en spegel i hallen. Holger bor där. Jag har sett honom öva på att se bekymrad ut."
+   ],
+   "efter": [
+    "Holger bor där. Jag såg honom stå framför spegeln i hallen och öva på ett tal."
+   ]
+  },
+  {
+   "slag": "Grannens hus, Sixten",
+   "namn": "Fiskeboden",
+   "bild": "hus:fiskeboden_storgarden",
+   "fore": [
+    "Abborre. Jag går förbi där ibland, som av en händelse."
+   ],
+   "efter": [
+    "Fiskaren lägger abborren på bryggan. Jag går förbi där varje morgon."
+   ]
+  },
+  {
+   "slag": "Grannens hus, Major",
+   "namn": "Stugan",
+   "bild": "hus:stugan_torpet",
+   "fore": [
+    "Högkvarteret, om man vill kalla det så. En våning. Bostad åt Algot och en katt."
+   ],
+   "efter": [
+    "Här bor Algot och en katt. Jag satt utanför en hel natt. De släckte klockan tio."
+   ]
+  },
+  {
+   "slag": "Grannens hus, Major",
+   "namn": "Brunnen",
+   "bild": "hus:brunnen_torpet",
+   "fore": [
+    "Vattentäkt. Djup, mörk. Jag har skällt i den. Någon svarade."
+   ],
+   "efter": [
+    "Brunnen är djup. Jag skällde i den, och någon skällde tillbaka."
+   ]
+  }
+ ]
+}

@@ -13,6 +13,13 @@ Slumpklicket hittade en krasch i motorn som inte hade med klicken att göra. Bar
 
 Hur det är visat, och vad varje tråd gör, står överst i `docs/granskning/stabilitet.md`.
 
+## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
+
+- **Lapparna uppe till höger är en rad var,** och ett tryck fäller ut dem en stund. Att bara göra dem mindre hade gjort dem oläsliga: raden säger det som gäller just nu, och resten är ett tryck bort.
+- **Det första trycket fäller bara ut.** På en dator tittar ett klick på lappen mot snåret eller en spelare. Hade det gjort det direkt på telefonen hade kartan flyttat sig för den som bara ville läsa.
+- **Rådgivarens bubbla går undan också när rådet inte är följt.** På datorn står det kvar, men på telefonen är det en sjättedel av kartan. Bubblan vid örat säger att han väntar, och det han talar om är inringat som förut.
+- **Bubblan får skymma ett hörn av det inringade** en kort stund. Annars flyttade den sig ofta så långt att den inte såg ut att vara hans.
+
 ## 2026-12-26: Vakterna efter språkfelet
 
 Det som stoppade gården på svenska är rättat (avsnittet nedanför). Det här ska göra att nästa fel av samma slag märks innan någon spelar, och att pynt aldrig mer kan stoppa en gård.
@@ -141,7 +148,7 @@ Aron tyckte att texterna ibland låter som en AI som försöker vara rolig, och 
 | --- | --- | --- |
 | Boken: husen, varorna, folket, förbanden och den löpande texten | **A, rak och varm.** Säger vad saken är och vad den gör. Inga skämt | `data/handboken.json`, `line` och `story` i `data/units.json` |
 | Sixten och Major: råden, dagböckerna och raderna om grannens hus | **C, bilderboken.** Korta meningar om det man ser. Det roliga kommer av vad någon gör | `data/radgivare.json`, `data/dagboken.json`, `data/grannens_hus.json`, `rad` i `data/handboken.json` |
-| Berättaren och tidningen | **B, kalendern 1958.** Högtidlig, och menar allvar | `data/berattaren.json`, `data/tidningen.json` |
+| Berättaren och tidningen | **B, kalendern 1958.** Högtidlig, och menar allvar | `data/berattaren.json`, `data/tidningen.json`, och `before`, `task` och `say` i `data/campaign/`. Efter uppdragen talar den som skriver: Sixten, Major, Elsa eller prosten |
 
 *Så skrivs A.* Hela meningar, som man förklarar för någon som ska sköta gården i morgon. Först vad saken är, sedan vad den är bra för eller när man behöver en till. "Du" går bra. Värmen ligger i att det är tydligt och hjälper. Texten ska tåla att läsas tjugo gånger.
 

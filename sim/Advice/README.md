@@ -15,3 +15,11 @@ Varningarna: inget kafferep, tomt bord, folk nära att ge upp, någon gav upp, l
 Det sägs också till när ett eget hus, eget folk eller hela gården är instängt (`GameState.ShutIn`).
 
 Replikerna står i `data/radgivare.json`. Rådgivaren läser bara tillståndet och är inte en del av det, så den finns inte i `Hash()` eller i sparfilen. Vad den har sagt minns den ändå efter en laddning: den lyssnar medan reprisen spelas upp (`Replay.Play` med `afterTick`).
+
+**Tonen** är bilderbokens (stil C, Arons beslut 26 december 2026, `docs/beslut.md`), i råden, dagboken och raderna om grannens hus:
+
+- Korta meningar om något som Sixten eller Major har sett eller gjort. Sixten sitter på taket, i fönstret eller under bordet. Major går ronden, vaktar och räknar.
+- Rådet sägs rakt ut i samma text, med husets namn och vad man ska klicka på. Helst först.
+- Det roliga kommer av vad någon gör. Ingen torr mening på slutet, och ingen av dem förklarar vad som är roligt.
+- Hitta inte på regler. "Jag har luktat på äggen" går bra, "hönsen värper bättre i solen" gör det inte.
+- Några meningar har egna regler i `game/Ui/FingerWords.cs`, som gör om musens ord till fingrets. Ändras de ska regeln med (`FingerWordsTests`).

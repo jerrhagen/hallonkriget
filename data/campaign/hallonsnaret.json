@@ -17,7 +17,7 @@
     "kind": "dagbok",
     "title": "Sixtens dagbok, söndag",
     "text": [
-      "Tio burkar. Det står Hallon 1958 på nio av dem och Bevismaterial på en. Samtliga bärplockare nekar. Samtliga är röda om munnen.",
+      "Tio burkar. Det står Hallon 1958 på nio av dem och Bevismaterial på en. Alla bärplockare nekar. Alla är röda om munnen.",
       "Bevismaterialet försvann i går kväll, medan Algot tittade åt ett annat håll. Han tittade länge."
     ]
   },
@@ -108,22 +108,22 @@
   "events": [
     {
       "when": { "built": "barplockarstugan" },
-      "say": "Bärplockarstugan är färdig. Korgen är märkt med namn, för säkerhets skull."
+      "say": "Bärplockarstugan är färdig. Korgen är märkt med namn."
     },
     {
       "second": 20,
-      "say": "Storgårdens drängar har ställt sig vid snåret. De säger att de väntar på bussen.",
+      "say": "Storgårdens drängar har ställt sig vid snåret. De uppger att de väntar på bussen.",
       "wave": [{ "unit": "rafsbrigaden", "count": 5, "at": [62, 20], "go_to": [48, 20] }]
     },
     {
       "minute": 1,
       "second": 40,
-      "say": "Major har satt sig på andra sidan snåret. Sixten har satt sig på den här. Ingen av dem väntar på bussen."
+      "say": "Major har satt sig på andra sidan snåret, och Sixten på den här. Båda håller uppsikt."
     },
-    { "when": { "have": { "sylt": 1 } }, "say": "Den första burken sylt är inburen. Locket sitter åt." },
+    { "when": { "have": { "sylt": 1 } }, "say": "Den första burken sylt är inburen. Nio återstår." },
     {
       "minute": 9,
-      "say": "Nya drängar är på väg mot snåret. Det går ingen buss där.",
+      "say": "Nya drängar är på väg mot snåret. Vakten bör förstärkas.",
       "wave": [{ "unit": "rafsbrigaden", "count": 5, "at": [62, 20], "go_to": [48, 20] }]
     },
     {
@@ -132,7 +132,7 @@
     },
     {
       "minute": 14,
-      "say": "Holger skickar sitt garde till snåret. De har kastrullock.",
+      "say": "Holger skickar sitt garde till snåret. Gardet är rustat med högaffel och kastrullock.",
       "wave": [
         { "unit": "hogaffelgardet", "count": 2, "at": [62, 20], "go_to": [48, 20] },
         { "unit": "rafsbrigaden", "count": 3, "at": [62, 24], "go_to": [48, 23] }
@@ -140,7 +140,7 @@
     },
     {
       "minute": 17,
-      "say": "Holger skickar alla han har till snåret. Han säger att det är en utflykt.",
+      "say": "Holger skickar alla han har till snåret. Han kallar det en utflykt.",
       "wave": [
         { "unit": "hogaffelgardet", "count": 2, "at": [62, 20], "go_to": [48, 20] },
         { "unit": "rafsbrigaden", "count": 5, "at": [62, 24], "go_to": [48, 23] }
