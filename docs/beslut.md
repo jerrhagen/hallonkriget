@@ -4,9 +4,9 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-26: Gården stannade halvvägs på svenska
 
-Aron provade på en riktig apparat och kunde varken flytta kartan med två fingrar, trycka på folk eller ställa ut hus. Minikartan och panelen fungerade. Felet hade inget med fingrar att göra, och det fanns på datorer också.
+Aron provade på en riktig apparat och kunde varken flytta kartan med två fingrar, trycka på folk eller ställa ut hus. Minikartan och panelen fungerade. Felet hade inget med fingrar att göra, och det fanns på Linux också.
 
-- **Vad som hände.** Svenskans minustecken är − och inte -. Mejeribilens bild heter `bil_-36`, och på en apparat som står på svenska letade spelet efter `bil_−36`. Då avbröts gården mitt i starten. Rådgivaren kom aldrig fram, fingrarna fick aldrig veta vilken gård de var på, och att spara, spara av sig självt och lämna matchen kopplades aldrig. Det kom med mejeribilens mjuka svängar (#120, 25 december), och ingen utgåva har publicerats med det.
+- **Vad som hände.** Svenskans minustecken är − och inte -. Mejeribilens bild heter `bil_-36`, och på en apparat som står på svenska letade spelet efter `bil_−36`. Då avbröts gården mitt i starten. Det hände på Android och Linux. Windows skriver minus med - också på svenska, och där gick spelet. Rådgivaren kom aldrig fram, fingrarna fick aldrig veta vilken gård de var på, och att spara, spara av sig självt och lämna matchen kopplades aldrig. Det kom med mejeribilens mjuka svängar (#120, 25 december), och ingen utgåva har publicerats med det.
 - **Varför ingen såg det.** Alla prov har gått på engelska: molnet, GitHub och emulatorn.
 - **Spelet räknar nu med ett enda språk för siffror,** vilket apparaten än står på (`game/Scenes/Language.cs`). Det sätts innan något annat körs. Att bara rätta bildens namn hade lämnat nästa likadana fel öppet. Orden är svenska som förut, och inga tal i spelet ser annorlunda ut: svenska, engelska och thailändska ger samma bild punkt för punkt.
 - **Proven kör på svenska:** slumpklicken, startprovet av paketen och emulatorn. Emulatorn spelar dessutom först som en kompis gör, från hallonet genom menyn, med fingrar som darrar och kommer ner efter varandra. Förut började provet alltid rakt i en gård, med Androids egna låtsastryck.

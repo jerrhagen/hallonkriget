@@ -37,7 +37,11 @@ runs:
       shell: bash
       run: |
         if [ "$RUNNER_OS" = Windows ]; then powershell -NoProfile -Command "Set-Culture sv-SE"; fi
-        if [ "$RUNNER_OS" = macOS ]; then defaults write -g AppleLocale -string sv_SE; fi
+        if [ "$RUNNER_OS" = macOS ]; then
+          defaults write -g AppleLocale -string sv_SE
+          defaults write -g AppleLanguages -array sv-SE
+          killall cfprefsd || true
+        fi
     - name: Starta spelet
       id: prov
       shell: bash

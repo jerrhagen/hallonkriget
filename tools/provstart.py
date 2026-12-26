@@ -61,6 +61,10 @@ def clean_environment(user: Path) -> dict[str, str]:
         folders = {"XDG_DATA_HOME": user / "data", "XDG_CONFIG_HOME": user / "config", "XDG_CACHE_HOME": user / "cache"}
     for folder in folders.values():
         folder.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "darwin" and (own := Path.home() / "Library/Preferences/.GlobalPreferences.plist").exists():
+        # Språket som Macen står på följer med till den nya användaren.
+        (user / "Library/Preferences").mkdir(parents=True)
+        shutil.copy(own, user / "Library/Preferences")
     return env | {k: str(v) for k, v in folders.items()}
 
 
