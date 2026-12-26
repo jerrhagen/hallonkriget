@@ -531,6 +531,7 @@ public partial class Gard : Node2D
 
     public MapTools Tools => _hud.Tools;
     public HandBar? Hand => _hud.Hand;
+    public Card Card => _hud.Card;
 
     /// <summary>Punkten på marken under fingret.</summary>
     public Vector2 GroundAt(Vector2 screen) => _hud.GroundAt(screen);

@@ -63,6 +63,23 @@ Det gäller:
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
 
+## 2026-12-26: Texterna säger tryck med fingrarna (F44, del fyra)
+
+- **Texterna skrivs om när de visas,** i stället för att varje rad får en syster i `data/`. Den som skriver en ny rad skriver den för datorn och behöver inte tänka på plattan, och speldatan och handbokens häfte är orörda. Ett test säger till när en rad inte går att skriva om.
+- **Kopplas en mus till plattan säger texterna klicka igen.** De följer det man senast pekade med.
+- **Rutan säger att man kan hålla kvar,** tills man har gjort det tre gånger. Det syns ingen annanstans.
+- **Häftet får ingen sida om fingrar.** Det är till för den första utgåvan, som är för datorer.
+
+## 2026-12-26: Rutan med förklaringar får knappar (F44, del tre)
+
+Med en mus pekar man för att få veta och klickar för att göra. Ett finger kan bara det ena, så på plattan är håll kvar att få veta. Bara plattan är ändrad.
+
+- **Rutan stannar när man håller kvar,** och har knappar för det som annars är skift, ett klick till eller tangenten B. Ett tryck visar den i fyra sekunder som förut, utan knappar.
+- **Ett tryck bredvid lägger undan rutan och gör inget mer.** Annars hade den som bara ville bli av med den skickat iväg en grupp.
+- **En vara spärras i rutan och inte av trycket.** Rutorna ligger kant i kant, och en spärr som man råkat göra märks först när något står still.
+- **−5, −1, +1 och +5** i stället för skift. Beställningens rad i panelen är redan full, så de ligger i rutan.
+- **Namnet står på det som bara var en bild:** flikarna, verktygen, och knapparna i ett hus. Husen i byggfliken har det inte: Uppfinnarverkstan ryms inte på tio millimeter, och ett tryck säger vad det är.
+
 ## 2026-12-26: Raden överst och arméfliken med fingrar (F44, del två)
 
 Det man trycker på i brådska. Bara plattan är ändrad, och ordrarna, rutorna och namnen bara när man inte har en mus.
