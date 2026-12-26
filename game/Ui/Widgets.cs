@@ -12,7 +12,7 @@ public partial class IconButton : Button
     private const int CaptionSize = 13;
 
     private string? _path;
-    private string _mark = "";
+    private string _mark = "", _caption = "";
     private Color _markColor = Style.Ink;
     private bool _dim, _bright, _circled;
     private Control? _picture;
@@ -37,7 +37,7 @@ public partial class IconButton : Button
     }
 
     /// <summary>Namnet under ikonen, där det inte går att peka för att få veta vad den är: på en surfplatta.</summary>
-    public string Caption { get; set; } = "";
+    public string Caption { get => _caption; set => Set(ref _caption, value); }
 
     public string? Path { get => _path; set => Set(ref _path, value); }
     public string Mark { get => _mark; set => Set(ref _mark, value); }
