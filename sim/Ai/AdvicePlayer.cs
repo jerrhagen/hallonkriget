@@ -124,10 +124,28 @@ public sealed class AdvicePlayer
             case WarningKind.LowCoffeeSaturday: return Choose(s, _data.GoodIndex("kaffe"), commands);
             case WarningKind.SiteWaits when _advisor.Shortage is { } shortage:
                 return shortage.Kind == ShortageKind.NotFetched ? Train(s, Carrier, commands) : Place(s, (shortage.Source ?? shortage.House).Def, commands, MostAlike);
+            case WarningKind.HouseWaits when _advisor.Standstill is { } why: return Unblock(s, why, commands);
             case WarningKind.RecruitsReady:
             case WarningKind.RecruitsWithoutGear: return Order(s, Rakes, 5, commands);
             case WarningKind.GearWithoutRecruits: return TrainRecruit(s, commands);
             default: return false;
+        }
+    }
+
+    /// <summary>Huset som står stilla: staplarna först, för det är ett klick, och sedan det som kostar något.</summary>
+    private bool Unblock(GameState s, Standstill why, List<Command> commands)
+    {
+        if ((why.HelpsToPrioritize || why.Kind == StandstillKind.NotFetched) && !(why.Stops.IsPriorityChosen && why.Stops.Priority == Priority.High))
+            return Do(s, commands, CommandType.SetPriority, why.Stops.Id, (int)Priority.High);
+        switch (why.Kind)
+        {
+            case StandstillKind.NotFetched: return Train(s, Carrier, commands);
+            case StandstillKind.Unstaffed: return Train(s, _data.Professions[_data.ProfessionIndex(why.Source!.Worker!)], commands);
+            case StandstillKind.NotChosen:
+                for (int r = 0; r < why.Source!.Recipes.Length; r++)
+                    if (why.Source.Recipes[r].Out[0].Good == why.Lacks) return Do(s, commands, CommandType.SelectRecipe, why.At!.Id, r);
+                return false;
+            default: return why.WantsHouse && Place(s, why.Source, commands, MostAlike);
         }
     }
 
