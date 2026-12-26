@@ -220,6 +220,8 @@ Aron undrade om något såg konstigt eller ologiskt ut när folk arbetar. Alla f
 - **Det som hänger i något följer det** och inte sin egen klocka: brunnens stång i vipparmen (`HangFrom`), och slipstenen efter tramporna (`Drives`).
 - **Det som leder upp till ett hus, som hönsens trappa, är en egen sorts bit** (`mot=True`, se Bitarna i `art/STIL.md`): foten på marken och överänden vid huset, hur brant det än är.
 - **Inget verktyg går över ansiktet.** Hammaren lyfts framför näsan, och skaften på slev och paddel är korta, och den som bär en hacka, lie eller yxa på axeln har bladet bakåt.
+- **Eggen går före.** Ett redskap med en egg eller tänder är vänt mot det det skär i, åt det håll det rör sig. Lien går från höger till vänster som på riktigt, alltså bort från den som tittar när bonden är vänd åt höger. Är bonden vänd åt vänster är bilden spegelvänd, och då är hen vänsterhänt. Det får vara så.
+- **Den som drar i något långt tar om.** Vid brunnen följer händerna inte stången ner under kanten (`HandOverHand` i `game/View/WorkPlaces.cs`): den ena håller medan den andra flyttar sig. Ett grepp som måste gå bakom huset löses hellre så än genom att armen ritas framför stenen.
 - **Den som arbetar ute på kartan står framför det hen arbetar med** och går direkt dit, inte genom buskens mitt (`FieldWork.InFront`).
 - **Skrotsamlaren har en egen rörelse** (`magnet`): något fastnar, rycks loss och läggs i säcken. Ljudet är cykelstödets, lite ljusare, så ingen ny inspelning behövdes.
 - **Den som sätter sig vid kaffet ställer ifrån sig oket.** Det syns ingenstans medan hen fikar, och det får vara så.
