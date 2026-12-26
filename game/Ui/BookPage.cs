@@ -66,11 +66,13 @@ public partial class BookPage : Sheet
         CustomMinimumSize = new Vector2(Mathf.Min(Widest, room.X - beside - 16), Mathf.Min(Tallest, room.Y - 20));
         _cell = CustomMinimumSize.X > 900 ? 42 : 36;
         bool narrow = CustomMinimumSize.X < 760;
-        if (narrow) (_columns, _gap) = (6, 12);
+        // En telefon i 16:9 med det största gränssnittet. Då tar flikarna och knapparna hela raden överst.
+        bool tiny = CustomMinimumSize.X < 670;
+        if (narrow) (_columns, _gap) = (tiny ? 5 : 6, 12);
 
         var top = (HBoxContainer)Rows.GetChild(0);
         // Bladets eget namn är skrivet med spelets vanliga bokstäver.
-        var name = BookText.Title("Gårdsboken").Fill();
+        var name = BookText.Title(tiny ? "" : "Gårdsboken").Fill();
         top.GetChild(0).Free();
         top.With(name);
         top.MoveChild(name, 0);
