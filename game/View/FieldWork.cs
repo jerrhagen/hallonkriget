@@ -106,7 +106,9 @@ public sealed class FieldWork
                 foreach (float x in new[] { 0.90f, 0.64f, 0.38f }) _stops.Add(new Stop(In(x, 0.80f), -1, "meja", In(x, 0.80f)));
                 break;
             case Terrain.RaspberryThicket:
-                foreach (var (foot, scale, _) in TerrainProps.Bushes(_tile)) Beside(foot + new Vector2(0, 5), 34 * scale + 10, "plocka");
+                foreach (var (foot, scale, _) in TerrainProps.Bushes(_tile)) Picking(foot + new Vector2(0, 5), 34 * scale + 10);
+                // Där grannbusken står för tätt syns hen inte. Då räcker det med buskens andra ställen.
+                if (_stops.Exists(s => !Hidden(s))) _stops.RemoveAll(Hidden);
                 break;
             case Terrain.PlumTree:
                 var trunk = TerrainProps.PlumFoot(_tile);
@@ -136,6 +138,45 @@ public sealed class FieldWork
         float wanted = Lay.Point(what).Y + near;
         for (int i = 0; i < 6; i++) at.Y += wanted - Lay.Point(at).Y;
         return at;
+    }
+
+    /// <summary>Vid en hallonbuske, på den sida och så långt fram att ingen annan buske står framför hen.</summary>
+    private void Picking(Vector2 bush, float distance)
+    {
+        int near = bush.X >= WorldView.TileCenter(_tile).X ? 1 : -1;
+        var (best, least) = (default(Stop), float.MaxValue);
+        foreach (int side in new[] { near, -near })
+        foreach (float aside in new[] { 1, 0.75f, 0.5f })
+        foreach (int front in new[] { 4, 10, 17, 24, 32 })
+        {
+            var at = InFront(bush, -side * distance * aside, front);
+            float cost = BehindBushes(at) + front * 0.004f + (1 - aside) * 0.2f + (side == near ? 0 : 0.02f);
+            if (cost < least) (best, least) = (new Stop(at, side, "plocka", bush), cost);
+        }
+        _stops.Add(best);
+    }
+
+    private bool Hidden(Stop stop) => BehindBushes(stop.At) > 0.12f;
+
+    /// <summary>Hur stor del av kroppen som har en hallonbuske framför sig när hen står på at. Kvistar kring stövlarna räknas inte.</summary>
+    private float BehindBushes(Vector2 at)
+    {
+        var feet = Lay.Point(at);
+        float half = Reach(15, 17), tall = Reach(50, 64), most = 0;
+        var body = new Rect2(feet.X - half, feet.Y - tall, half * 2, tall * 0.8f);
+        for (int dy = 0; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            var q = new TilePoint(_tile.X + dx, _tile.Y + dy);
+            if (!_map.Inside(q) || _map.TerrainAt(q) != Terrain.RaspberryThicket) continue;
+            foreach (var (foot, scale, pick) in TerrainProps.Bushes(q))
+            {
+                var (seen, bush) = (Lay.Point(foot), TerrainArt.Pick("hallon", pick));
+                if (seen.Y <= feet.Y) continue;
+                most = Mathf.Max(most, new Rect2(seen - bush.Foot * scale, bush.Size * scale).Intersection(body).Area / body.Area);
+            }
+        }
+        return most;
     }
 
     /// <summary>På den sida av något där hen syns bäst, eller annars på den sida hen kom ifrån.</summary>

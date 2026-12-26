@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Grannen ska störa klockan i tid (regelversion 30), och filmen görs nu (F8)
+
+Den styrande sessionens beslut efter det sjunde speltestet.
+
+- **Datorn ska gå till snåret medan spelarens klocka går, också på normal och svår.** Speltestet såg samma sak i fyra matcher: ingenting i nio till elva minuter, och sedan hela armén den sista halvminuten. Slutet är matchens bästa ögonblick, men tiden före står folket och väntar. En mindre styrka ska därför gå dit när ungefär halva klockan har gått, och det stora anfallet på slutet ska finnas kvar. Lätt gör redan så och lämnas. Det är en regeländring, så balanssessionen gör den som regelversion 30 och mäter om med tusen matcher per karta. Gränserna är de vanliga: 45 till 55 procent per läger, svår över normal, nybörjaren minst en av tre på normal och två av tre på lätt.
+- **Filmen om spelet (F8) görs nu och väntar inte på regelversion 30.** Allt som syns och hörs är inne: arbetet vid husen del två kom i dag. Tagningarna söker upp sina motiv, så de tål att reglerna ändras. En ny session gör den, eftersom den gamla hade minnet nästan fullt.
+- **Väntan på brädor minut 5 till 12 och 19 till 22 lämnas.** Speltestet räknade om matcherna med en sågbod eller en koja till, och det blev sämre: huset kostar mer brädor än det hinner ge. Det finns alltså inget enskilt hus som håller tillbaka gården. Om väntan är tråkig får Aron säga när han har spelat.
+- **Stridslåten ligger 13 decibel över slagen i ett slag med sexton man.** Det är mätt, inte lyssnat på. Aron avgör med öronen om slagen drunknar.
+
 ## 2026-12-26: Sjunde speltestet (F7): det rådgivaren säger om snåret, och musen i en repris
 
 Bara råd, texter och vy: reglerna är orörda, så regelversionen är fortfarande 29. Omgången står i `docs/speltest.md`.
@@ -181,6 +190,8 @@ Aron undrade om något såg konstigt eller ologiskt ut när folk arbetar. Alla f
 **Arons ord om filmerna, och det som följde.** "Hinken går utanför brunnen när den sänks ner. Bagaren stod på väggen, och håller brödet 90 grader så att det ser ut som att det borde ramla av. Gässen gick på staketen och pickade utanför. Fanns lite andra liknande tendenser med, men annars bra!" Alla tre är rättade, och allt arbete är genomgånget en gång till bildruta för bildruta. Fynden, och vad som är sett hur noga, står i granskningen. Det som bestämdes:
 
 - **Granska rörelse i rörelse.** Alla tre felen fanns i bilder jag hade tittat på. En enstaka bild visar inte att en hink går framför karmen i stället för bakom den. En ny arbetsrörelse ses bildruta för bildruta (`tools/arbetsark.py hus --bilder 36 --var 2` är varje bild figurerna har), och frågorna är tre: lämnar något det det hör till, står någon på något som inte går att stå på, hålls något så att det skulle ramla?
+- **Ett redskap som svingas ses också på ark**, bildruta för bildruta utan hus omkring (`art/people/konstark.py`). Yxan, klyvyxan, hackorna och magneten täckte ansiktet i enstaka bildrutor, och det gick förbi i spelet. Regeln: redskapet lyfts framför näsan och är över axeln i nästa bildruta. Tiderna i `HUGG` och `FALLA` är valda så att ingen bildruta hamnar däremellan.
+- **Den som plockar bär väljer det ställe där hen syns**, och hoppar över buskens andra ställen om en annan buske står framför dem. Hellre längre på ett ställe än försvunnen.
 - **Bagaren arbetar i två varv:** degen in, brödet ut, och brödet läggs på en pall vid ugnen. Spaden är ritad från sidan, för bara så kan något ligga på den.
 - **Djuren vet var gärdsgården går** (`game/View/Yard.cs`): dess lutning i bild, det som står på gården, trappan i en backe och hur långt just det djuret når åt det håll det är vänt. `Arbetsprov.tscn -- --hagar=300 --lager=torpet` räknar hur ofta något står fel, och det ska vara så gott som aldrig.
 - **Inga målade djur på husen.** De tre hönsen vid hönshuset stod still bredvid dem som gick.
