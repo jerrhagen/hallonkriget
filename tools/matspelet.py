@@ -12,9 +12,10 @@ Utan grafikkort (xvfb, llvmpipe) säger "ritning" bara något om förhållandet 
 import argparse
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+import processer
 
 # Matchen är densamma varje gång: frö 59 pågår i över tre timmar med regelversion 30, och har efter två timmar 435 personer och 291 hus
 # (av frö 25 till 92 räcker fem i två och en halv timme). Ändras reglerna kan den ta slut tidigare, och då syns slutscenen i stället. Mätaren säger till:
@@ -48,7 +49,7 @@ def run(project, view, opts):
     screen = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"]
     line = [*screen, os.environ.get("GODOT", "godot"), "--path", str(project), "--audio-driver", "Dummy", "--rendering-driver", "opengl3",
             "--fixed-fps", "60", "--resolution", "1280x720", "--", *args]
-    said = subprocess.run(line, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+    said = processer.run(line, seconds=900)
     if slow := re.search("OOPTIMERAT.*", said.stdout):
         sys.exit(f"{project}: {slow[0]}")
     if many := re.search("FÖR MÅNGA TING.*", said.stdout):

@@ -104,7 +104,7 @@ public sealed partial class GameState
     /// Varan där den ligger färdig: i förråden, i husen som gör den, och hos dem som använder den utan
     /// att göra något nytt av den (logen, kafferepet, Lillstugan).
     /// </summary>
-    private int OnHand(byte player, int good)
+    internal int OnHand(byte player, int good)
     {
         int n = 0;
         foreach (var b in _buildings)

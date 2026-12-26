@@ -229,17 +229,18 @@ def kalla_natter_efter(s):
 
 
 def _kryper(p, t):
-    """På alla fyra. Den bortre armen sträcker sig fram, och händerna sätts i scenen."""
+    """På alla fyra, med knäna och tårna i marken. Den bortre armen sträcker sig fram, och händerna sätts i scenen."""
+    m = p.sk.matt
     p.vrid("rot", 0)
-    p.vrid("benF_o", -10)
-    p.vrid("benF_u", 92)
-    p.vrid("benB_o", 14)
+    p.vrid("benF_o", -8)
+    p.vrid("benF_u", 94)
+    p.vrid("benB_o", 12)
     p.vrid("benB_u", 74)
     p.vrid("kropp", 74)
     p.vrid("huvud", -62)
     p.vrid("hatt", -4)
-    lag = max(p.punkt("benF_u", 0, 0)[1], p.punkt("benB_u", 0, 0)[1])
-    p.v["rot"][2] -= lag + 4
+    lag = max(p.punkt(f"ben{b}_u", 0, 0)[1] for b in "FB")
+    p.v["rot"][2] -= lag + m.bentjock * .5
 
 
 def hallonsnaret_fore(s):
@@ -264,8 +265,10 @@ def hallonsnaret_fore(s):
         N.snar(c, 424, 866, 540, 270, 110, mogna=1.0)
     # Bäret: ett enda, större än de andra, på en kvist som hänger ut mellan dem
     bar = (644, 474)
-    s.folk("t_gubben", 292, 590, 2.1, _kryper, F_vid=(430, 588), B_vid=(566, 494), verktyg="", andra="")
-    s.folk("s_gubben", 992, 594, 2.0, _kryper, F_vid=(858, 592), B_vid=(712, 486), verktyg="", spegel=True)
+    s.folk("t_gubben", 292, 590, 2.1, _kryper, F_vid=(430, 588), B_vid=(566, 494), verktyg="", andra="",
+           byt={f"ben{b}_u": ("knavad_algot", 1, 0, 0) for b in "FB"})
+    s.folk("s_gubben", 992, 594, 2.0, _kryper, F_vid=(858, 592), B_vid=(712, 486), verktyg="", spegel=True,
+           byt={f"ben{b}_u": ("knavad_holger", 1, 0, 0) for b in "FB"})
     with s.duk(1.0) as c:
         kvist = [(664, 584), (656, 524), (664, 470), (676, 428), (660, 408), (644, 424), (bar[0], bar[1] - 22)]
         c.ink(kvist, width=5.4, color="blck", taper=False, amp=.4)
@@ -647,16 +650,24 @@ def kaffebrist_efter(s):
             c.form([(hx - 7 * k, hy + 1), (hx - 5 * k, hy - 11 * k), (hx + 5 * k, hy - 11 * k), (hx + 7 * k, hy + 1)], "#c9ced2", 1.3, skugga=(-2, 0))
             for i in range(2):
                 c.line((hx - 5 * k, hy - 3 * k - i * 3.4 * k), (hx + 5 * k, hy - 3 * k - i * 3.4 * k), .8, opacity=.6)
-    # Pysslingen med säcken på ryggen, och hålet i den
-    h = s.folk("t_barare_3", 96, 628, 1.75, pose(kropp=16, huvud=4, F=(.52, .02), B=(.60, .06), gar=.1), verktyg="", byt=LAG, humor="glad", spegel=True)
+    # Pysslingen med säcken på ryggen, och hålet i den. Säcken hänger bakom honom, så att man ser vem som bär
+    with s.duk(1.05) as c:
+        c.form([(104, 520), (118, 508), (140, 506), (166, 516), (184, 538), (188, 566), (176, 588), (150, 594), (126, 584), (112, 560), (104, 538)], "#c9a877", 1.8, skugga=(-4, -5))
+        for q in ([(118, 516), (136, 520), (150, 532)], [(116, 526), (128, 546), (134, 566)], [(160, 520), (174, 542), (172, 562)]):
+            c.ink(q, width=1, opacity=.5)
+        c.form([(140, 540), (160, 536), (164, 554), (144, 558)], "#b8925c", 1.1, skugga=None)
+        for q in ([(143, 538), (141, 543)], [(152, 536), (151, 541)], [(160, 535), (159, 540)], [(146, 556), (147, 561)], [(157, 553), (158, 558)]):
+            c.ink(q, width=1.1, opacity=.8)
+        c.form(oval(170, 584, 6, 4), "#5a4634", 1.2, skugga=None)
+        for x, y in ((173, 594), (177, 604), (180, 614), (186, 623)):
+            c.form(oval(x, y, 4, 2.8), "#5a3a26", .9, skugga=None)
+    h = s.folk("t_barare_3", 92, 628, 1.75, pose(kropp=16, huvud=4, F=(.50, -.10), B=(.58, -.02), gar=.1), verktyg="", byt=LAG, humor="glad", spegel=True)
     x, y = h("verktyg")
     with s.duk(1.0) as c:
-        c.form([(x - 4, y - 8), (x + 8, y - 5), (x + 26, y - 20), (x + 58, y - 16), (x + 82, y + 14), (x + 86, y + 50), (x + 66, y + 74), (x + 38, y + 70), (x + 22, y + 44), (x + 10, y + 12), (x - 2, y + 6)], "#c9a877", 1.8, skugga=(-4, -4))
-        for q in ([(14, 0), (32, 2), (50, 12)], [(16, 10), (30, 26), (36, 44)], [(64, 0), (72, 22), (70, 40)]):
-            c.ink([(x + a, y + d) for a, d in q], width=1, opacity=.5)
-        c.form(oval(x + 74, y + 60, 6, 4), "#5a4634", 1.2, skugga=None)
-        for dx, dy in ((78, 70), (84, 84), (88, 100), (94, 118)):
-            c.form(oval(x + dx, y + dy, 4, 2.8), "#5a3a26", .9, skugga=None)
+        # Säckens hals över axeln, fram till händerna
+        c.form([(x - 5, y - 7), (x + 8, y - 7), (x + 26, y - 13), (x + 46, y - 12), (x + 64, y - 5), (x + 80, y + 6), (x + 82, y + 16), (x + 70, y + 24), (x + 60, y + 18), (x + 48, y + 5), (x + 30, y + 2),
+                (x + 10, y + 6), (x - 4, y + 7)], "#c9a877", 1.6, skugga=(-2, -3))
+        c.ink([(x + 4, y - 1), (x + 24, y - 6), (x + 44, y - 4), (x + 60, y + 6)], width=1, opacity=.5)
     s.grepp(x, y, 1.75, vrid=-20, spegel=True, hud="#ecc49a")
     with s.duk(1.0) as c:
         for i in range(9):
