@@ -10,15 +10,25 @@ namespace Hallonkriget.Game.Ui;
 /// Pratet under en match mot andra, nere till vänster på kartan. En rad syns en stund och bleknar sedan. Enter öppnar fältet
 /// och visar det som har sagts, Enter igen skickar och Escape stänger. Med lag väljer man bredvid fältet, eller med Tab, om alla
 /// ska se det eller bara laget. En rad om en plats på kartan går att klicka på.
+///
+/// Med fingrarna visar Skriv först färdiga rader att trycka på: skärmtangentbordet täcker halva kartan, och kommer fram när man
+/// trycker i fältet.
 /// </summary>
 public partial class ChatBox : VBoxContainer
 {
     private const float Wide = 380;
     private const int FadeMs = 1500, Few = 5, Many = 10;
 
+    /// <summary>Det man oftast hinner säga i en match: till laget, och till alla.</summary>
+    private static readonly string[] ToMates = { "Hjälp!", "Jag anfaller nu", "Vänta på mig", "Håll snåret", "Jag behöver mat", "Jag behöver brädor", "Bra!", "Strax tillbaka" };
+    private static readonly string[] ToAll = { "Hej!", "Vänta lite", "Nu kör vi", "Bra spelat", "Strax tillbaka", "Tack för matchen" };
+
     private readonly Hud _hud;
     private readonly VBoxContainer _lines = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly HBoxContainer _buttons = new(), _entry = new();
+
+    /// <summary>De färdiga raderna. Finns bara på plattan.</summary>
+    private readonly HFlowContainer? _ready = Tablet.IsOn ? new() { Visible = false } : null;
     private readonly List<(Talk.Line Line, Control Strip)> _strips = new();
     private LineEdit _field = null!;
     private Button _whom = null!, _point = null!;
@@ -43,11 +53,7 @@ public partial class ChatBox : VBoxContainer
         AddThemeConstantOverride("separation", 6);
         _lines.AddThemeConstantOverride("separation", 2);
 
-        _field = ChatLog.Field("", text =>
-        {
-            if (text.Trim() != "") (_hud.Match as NetMatch)?.Session.Say(text, _team && HasMates);
-            Close();
-        }).Fill();
+        _field = ChatLog.Field("", Say).Fill();
         _field.GuiInput += e =>
         {
             if (e is not InputEventKey { Pressed: true, Keycode: Key.Escape or Key.Tab } key) return;
@@ -59,17 +65,28 @@ public partial class ChatBox : VBoxContainer
         _whom.CustomMinimumSize = new Vector2(84, 34);
         _whom.OnPress(() => Choose(!_team));
         _entry.With(_whom, _field);
+        if (Tablet.IsOn)
+        {
+            // Escape finns inte, och fältet ska gå att träffa.
+            _whom.CustomMinimumSize = _field.CustomMinimumSize = new Vector2(84, 44);
+            _entry.AddChild(new IconButton(Icons.Symbol("stang"), 44) { IconSize = 24 }.OnPress(() => Close()));
+        }
         _entry.Visible = false;
 
         var write = MenuParts.Button("Skriv", 30);
         _point = MenuParts.Button("Peka", 30);
-        foreach (var b in new[] { write, _point }) b.CustomMinimumSize = new Vector2(76, 30);
+        foreach (var b in new[] { write, _point }) b.CustomMinimumSize = Tablet.IsOn ? new Vector2(84, 44) : new Vector2(76, 30);
         write.OnPress(Open);
         _point.OnPress(() => _hud.Tools.Toggle(MapTools.Tool.Point));
         _hud.Card.Explain(write, c => c.Title("Skriv till de andra (Enter)"));
         _hud.Card.Explain(_point, c => c.Title("Peka på kartan (E)").Line($"{(HasMates ? "Laget" : "Alla")} ser platsen och ditt namn. Hos en fiende betyder det anfall här, på din egen mark hjälp, och annars titta här."));
         _buttons.With(write, _point);
         this.With(_lines, _entry, _buttons);
+        if (_ready is not null)
+        {
+            AddChild(_ready);
+            MoveChild(_ready, _entry.GetIndex());
+        }
 
         _talk = NetGame.Talk;
         foreach (var line in _talk.Lines) Add(line);
@@ -85,7 +102,25 @@ public partial class ChatBox : VBoxContainer
         _team = team;
         _whom.Text = team ? "Laget" : "Alla";
         _field.PlaceholderText = team ? "Skriv till laget" : "Skriv till alla";
-        _field.GrabFocus();
+        if (_ready is not null) _ready.Visible = Tablet.Fingers;
+        if (_ready is null || !Tablet.Fingers)
+        {
+            _field.GrabFocus();
+            return;
+        }
+        _ready.Clear();
+        foreach (string line in team ? ToMates : ToAll)
+        {
+            var key = MenuParts.Button(line, 44);
+            key.CustomMinimumSize = new Vector2(GetThemeDefaultFont().GetStringSize(line, HorizontalAlignment.Left, -1, Style.TextSize).X + 24, 44);
+            _ready.AddChild(key.OnPress(() => Say(line)));
+        }
+    }
+
+    private void Say(string text)
+    {
+        if (text.Trim() != "") (_hud.Match as NetMatch)?.Session.Say(text, _team && HasMates);
+        Close();
     }
 
     public void Open()
@@ -101,6 +136,7 @@ public partial class ChatBox : VBoxContainer
         _field.ReleaseFocus();
         _field.Clear();
         (_entry.Visible, _buttons.Visible) = (false, true);
+        if (_ready is not null) _ready.Visible = false;
         return open;
     }
 
