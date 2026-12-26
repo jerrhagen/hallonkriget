@@ -55,6 +55,13 @@ public partial class HouseLife : Node2D
             _parts.Add(part);
             holder.AddChild(part);
         }
+        // Vippan och stången rörs av samma händer
+        foreach (var hanging in _parts.Where(p => p.Spec.Motion == "folj"))
+            if (_parts.Find(p => p.Spec.Motion == "gung" && p.Spec.Bit == hanging.Spec.Bit) is { } beam)
+            {
+                hanging.HangFrom(beam);
+                if (_inHands.Contains(hanging.Spec.Name)) _inHands.Add(beam.Spec.Name);
+            }
         // Det som sprutar där någon håller i något sprutar bara då, och där ett slag tar bara när det tar
         _sourcePart = art.Sources.Select(s => WorkPlaces.At(house).Any(b => b.Spray == s.Kind && b.Hit!.Value.DistanceTo(s.At) < 34) ? "" : s.When != "arbete" ? null
             : art.Parts.FirstOrDefault(p => _inHands.Contains(p.Name) && p.Place.Grow(12).HasPoint(s.At))?.Name).ToArray();

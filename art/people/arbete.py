@@ -88,7 +88,7 @@ def hissa(p: Pose, t: float):
     """Vid brunnen: drar ner stången så att hinken når vattnet, och låter tyngden lyfta den igen."""
     from people.rorelser import na_rel, sta
     a = 0.5 - 0.5 * math.cos(TAU * t)
-    p.vrid("kropp", 2 + 22 * a)
+    p.vrid("kropp", 2 + 13 * a)
     sta(p, 14, 3 + 15 * a)
     p.vrid("huvud", -10 + 16 * a)
     na_rel(p, "F", 0.62, -0.42 + 0.7 * a)
