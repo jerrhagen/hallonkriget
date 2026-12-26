@@ -78,7 +78,7 @@ public partial class GiftBox : PanelContainer
             cell.Disabled = Stored(good) <= 0;
         }
         var underway = _hud.State.Parcels.Where(p => p.From == _hud.Me && p.To == _to).ToList();
-        _under.Text = underway.Count == 0 ? $"Ett klick skickar {NarratorLines.Word(Few)}, med skift så många som får plats på lasset, {GameState.ParcelMax}."
+        _under.Text = underway.Count == 0 ? Tablet.Point($"Ett klick skickar {NarratorLines.Word(Few)}, med skift så många som får plats på lasset, {GameState.ParcelMax}.", $"Ett tryck skickar {NarratorLines.Word(Few)}. Håll kvar för att skicka {GameState.ParcelMax}.")
             : $"På väg: {string.Join(", ", underway.GroupBy(p => p.Good).Select(g => $"{g.Sum(p => p.Count)} {_hud.Data.Goods[g.Key].Name.ToLowerInvariant()}"))}. Framme om {(underway[0].ArrivesAt - _hud.State.TickCount) / GameState.TicksPerSecond + 1} s.";
         Size = Vector2.Zero;
         (OffsetLeft, OffsetRight, OffsetTop) = (-8, -8, Below);
@@ -95,12 +95,20 @@ public partial class GiftBox : PanelContainer
         foreach (int good in goods)
         {
             var cell = new GoodCell(Icons.Good(_hud.Data, good), pressable: true);
-            cell.OnPress(() =>
+            void Send(int most)
             {
-                _hud.Submit(CommandType.SendGoods, _to, good, Mathf.Min(Stored(good), Input.IsKeyPressed(Key.Shift) ? GameState.ParcelMax : Few));
+                _hud.Submit(CommandType.SendGoods, _to, good, Mathf.Min(Stored(good), most));
                 Refresh();
+            }
+            cell.OnPress(() => Send(Input.IsKeyPressed(Key.Shift) ? GameState.ParcelMax : Few));
+            _hud.Card.Explain(cell, c =>
+            {
+                c.Title(_hud.Data.Goods[good].Name);
+                // Knappen säger det som åker, också när det inte finns så många.
+                int most = Mathf.Min(Stored(good), GameState.ParcelMax);
+                c.Do($"Skicka {(most > 0 ? Mathf.Min(most, Few) : Few)}", () => Send(Few), most > 0);
+                if (most > Few) c.Do($"Skicka {most}", () => Send(GameState.ParcelMax));
             });
-            _hud.Card.Explain(cell, c => c.Title(_hud.Data.Goods[good].Name));
             grid.AddChild(cell);
             _cells[good] = cell;
         }

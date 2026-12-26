@@ -10,7 +10,10 @@ public partial class TopBar : PanelContainer
     private readonly Hud _hud;
     private readonly GameMenu _menu;
     private readonly NewsPanel _news;
-    private readonly IconButton _log = new(Icons.Symbol("tidning"), 32) { IconSize = 24 };
+    // På en surfplatta är knapparna en dryg centimeter ihop med luften: paus är det man trycker på i brådska.
+    private static readonly float Key = Tablet.IsOn ? 43 : 32, Picture = Tablet.IsOn ? 31 : 24, Sign = Tablet.IsOn ? 26 : 20;
+    private static readonly int Between = Tablet.IsOn ? 7 : 2;
+    private readonly IconButton _log = new(Icons.Symbol("tidning"), Key) { IconSize = Picture };
     private readonly Dictionary<int, IconButton> _speeds = new();
     private readonly HBoxContainer _speedRow = new();
     private readonly Label _clock = Style.Text("");
@@ -28,24 +31,25 @@ public partial class TopBar : PanelContainer
         // Raden är smal, så ramen får mindre luft innanför än panelen.
         var box = Style.Nine("panel");
         box.ContentMarginTop = box.ContentMarginBottom = 12;
-        box.ContentMarginLeft = box.ContentMarginRight = 20;
+        box.ContentMarginLeft = box.ContentMarginRight = Tablet.IsOn ? 16 : 20;
         AddThemeStyleboxOverride("panel", box);
 
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 20);
+        row.AddThemeConstantOverride("separation", Tablet.IsOn ? 14 : 20);
         AddChild(row);
 
         _clock.CustomMinimumSize = new Vector2(108, 0);
         row.AddChild(_clock);
 
         var speeds = _speedRow;
-        speeds.AddThemeConstantOverride("separation", 2);
-        foreach (var (speed, symbol, name) in new[] { (0, "paus", "Paus (mellanslag)"), (1, "hastighet_1", "Vanlig fart (1)"), (2, "hastighet_2", "Dubbel fart (2)") })
+        speeds.AddThemeConstantOverride("separation", Between);
+        foreach (var (speed, symbol, name) in new[] { (0, "paus", Tablet.Say("Paus (mellanslag)", "Paus")), (1, "hastighet_1", "Vanlig fart (1)"), (2, "hastighet_2", "Dubbel fart (2)") })
         {
-            var b = new IconButton(Icons.Symbol(symbol), 32) { IconSize = 20 };
+            var b = new IconButton(Icons.Symbol(symbol), Key) { IconSize = Sign };
             // Mot andra gäller pausen alla, och det finns bara en fart.
             b.OnPress(() => { if (_hud.Match.IsNetwork) _hud.TogglePause(); else _hud.Match.Speed = speed; });
-            _hud.Card.Explain(b, c => { c.Title(name); if (_hud.Match.IsNetwork) c.Line("Gäller alla. Vem som helst kan pausa, och sätta igång spelet igen."); });
+            // Efter ett finger står rutan kvar en stund, och här låg den över lappen som säger hur man fortsätter.
+            if (!Tablet.IsOn || _hud.Match.IsNetwork) _hud.Card.Explain(b, c => { c.Title(name); if (_hud.Match.IsNetwork) c.Line("Gäller alla. Vem som helst kan pausa, och sätta igång spelet igen."); });
             _speeds[speed] = b;
             speeds.AddChild(b);
         }
@@ -64,16 +68,16 @@ public partial class TopBar : PanelContainer
                 : $"{people} i folket och {beds} sängar. {beds - people} till kan utbildas.");
         });
 
-        var menu = new IconButton(Icons.Symbol("meny"), 32) { IconSize = 20 };
+        var menu = new IconButton(Icons.Symbol("meny"), Key) { IconSize = Sign };
         menu.OnPress(_menu.Open);
         _hud.Card.Explain(menu, c => c.Title("Meny (Esc)"));
-        var book = new IconButton(Icons.Symbol("bok"), 32) { IconSize = 24 };
+        var book = new IconButton(Icons.Symbol("bok"), Key) { IconSize = Picture };
         book.OnPress(() => _menu.OpenBook(null));
         _hud.Card.Explain(book, c => c.Title("Gårdsboken (B)").Line("Peka på ett hus, en vara eller en soldat och tryck B, så slås sidan upp."));
         _log.OnPress(_news.Toggle);
         _hud.Card.Explain(_log, c => c.Title("Vad som har hänt"));
         var right = new HBoxContainer();
-        right.AddThemeConstantOverride("separation", 2);
+        right.AddThemeConstantOverride("separation", Between);
         row.AddChild(right.With(_log, book, menu));
     }
 

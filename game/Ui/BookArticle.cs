@@ -316,8 +316,8 @@ public sealed class BookArticle
                     _rows.AddChild(Row(10).With(Top(Style.Wrapped(BookText.Title((i + 1).ToString()), 26)), Column(0).With(BookText.Heading(entries[i].Title), index == BookTopic.Tips ? Style.Wrapped(BookText.Hand(entries[i].Text), _width - 40) : Text(entries[i].Text, _width - 40, Style.Faded))));
                 break;
             case BookTopic.Keys:
-                _rows.AddChild(BookText.Title("Tangenter och klick"));
-                foreach (var group in _book.Keys)
+                _rows.AddChild(BookText.Title(Tablet.Point("Tangenter och klick", "Med fingrarna")));
+                foreach (var group in Tablet.Fingers ? Gestures() : _book.Keys)
                 {
                     Heading(group.Title);
                     var grid = new GridContainer { Columns = 2 };
@@ -339,6 +339,9 @@ public sealed class BookArticle
                 break;
         }
     }
+
+    private static IEnumerable<KeyGroup> Gestures() =>
+        FingerWords.Gestures.Select(g => new KeyGroup(g.Title, g.Lines.Select(l => new KeyLine(l.Key, l.Text)).ToArray()));
 
     // ---- Byggstenar ----
 

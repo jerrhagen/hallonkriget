@@ -42,6 +42,13 @@ public sealed class TerrainProps
         _country = new Countryside(map, field, _first);
     }
 
+    /// <summary>Så mycket ger en ruta med sten och en med skrot (per_tile i data/buildings.json).</summary>
+    public int StonesPerTile { get; init; } = 12;
+    public int ScrapPerTile { get; init; } = 20;
+
+    /// <summary>Hur mycket av rutan som är hämtat, 0 till 1.</summary>
+    private float Emptied(TilePoint p, int perTile) => Mathf.Clamp(_map.TakenAt(p) / (float)Mathf.Max(1, perTile), 0, 1);
+
     private ForestWall? _wall;
     private Task? _survey;
 
@@ -161,8 +168,8 @@ public sealed class TerrainProps
                 if (r.Chance(0.16f)) Scatter(p, ref r, items, "svamp", 1, 0.9f, 1.15f);
                 break;
             case Terrain.Stony:
-                // Stenröjaren tar sex stenar ur rutan, och det är de som ligger här (blocket är den sista).
-                for (int i = _map.TakenAt(p); i < 5; i++) Put(p, ref r, items, TerrainArt.Pick("sten", 0.25f + 0.75f * r.Next()), 0.85f, 1.35f);
+                // Stenarna blir färre medan stenröjaren tar av rutan, och blocket är det sista. Rutan blir glänta när det är borta.
+                for (int i = (int)(5 * Emptied(p, StonesPerTile)); i < 5; i++) Put(p, ref r, items, TerrainArt.Pick("sten", 0.25f + 0.75f * r.Next()), 0.85f, 1.35f);
                 Scatter(p, ref r, items, "sten", 2, 0.6f, 0.9f, upTo: 0.3f);
                 Scatter(p, ref r, items, "tuva", 3, 0.8f, 1.2f);
                 if (r.Chance(0.3f)) Scatter(p, ref r, items, "ris", 1, 0.7f, 0.9f);
@@ -242,7 +249,7 @@ public sealed class TerrainProps
                 }
                 break;
             case Terrain.Stony:
-                if (_map.TakenAt(p) < 6 && Block(p) is var (block, at, size)) sprites.Add(TerrainArt.Stand(block, at, size));
+                if (Block(p) is var (block, at, size)) sprites.Add(TerrainArt.Stand(block, at, size));
                 break;
             case Terrain.Bog:
                 if (r.Chance(0.20f)) sprites.Add(TerrainArt.Stand(TerrainArt.Pick("torrtall", r.Next()), At(p, r.Range(0.15f, 0.85f), r.Range(0.2f, 0.9f)), r.Range(0.75f, 1.1f)));
@@ -256,8 +263,8 @@ public sealed class TerrainProps
                 }
                 break;
             case Terrain.ScrapHeap:
-                // Högen sjunker ihop när skrotsamlaren har tagit sitt: rutan rymmer tolv skrot.
-                float left = 1 - _map.TakenAt(p) / 12f;
+                // Högen sjunker ihop medan skrotsamlaren tar sitt
+                float left = 1 - Emptied(p, ScrapPerTile);
                 sprites.Add(TerrainArt.Stand(TerrainArt.Pick("skrothog", r.Next()), At(p, r.Range(0.22f, 0.78f), r.Range(0.30f, 0.98f)), (0.66f + 0.40f * left) * r.Range(0.9f, 1.12f)));
                 break;
             case Terrain.RaspberryThicket:

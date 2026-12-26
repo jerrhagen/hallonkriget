@@ -130,9 +130,17 @@ class Game:
     def shown(self, seconds: float = 120) -> float:
         """Väntar tills spelet har läst in sig och ritar, och svarar med hur lång tid det tog."""
         took = self.until("att spelet ska börja rita", lambda: "OnGodotMainLoopStarted" in self.log(), seconds)
+        # Bilden med hallonsnåret ligger kvar medan gården läses in. Ett tryck som görs då försvinner, och bilden som jämförs är fel.
+        took += self.until("att startbilden ska försvinna", lambda: not self.is_splash(self.look()), seconds)
         time.sleep(4 * patience)
         self.sound()
         return took
+
+    @staticmethod
+    def is_splash(image: Image.Image) -> bool:
+        """Startbilden har samma ljusa färg i alla fyra hörnen."""
+        corners = [image.getpixel((x, y)) for x in (3, image.width - 4) for y in (3, image.height - 4)]
+        return all(max(abs(a - b) for a, b in zip(c, corners[0])) < 6 for c in corners) and min(corners[0]) > 200
 
     def sound(self) -> None:
         """Lever det, och utan fel?"""

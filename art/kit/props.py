@@ -310,9 +310,11 @@ def chopping_block(p: Pen, axe=True):
     p.ink(ellipse_points(0, -16, 6, 2.2, n=12), width=0.5, closed=True, opacity=0.6)
     p.ink(ellipse_points(0.6, -16, 2.6, 1, n=8), width=0.45, closed=True, opacity=0.6)
     if axe:
-        p.stick((3, -19), (20, -39), 2.8, "#c79a5c", ink=0.9)
-        p.fill([(-4, -15.5), (-1, -23), (6.5, -25), (8, -20), (2.5, -16.5)], "#9aa3a3", width=1.1)
-        p.ink([(-3.4, -16.2), (1, -17.4)], width=0.9, color="papper")
+        # En egen del: den sitter där bara när vedhuggaren inte har den i handen
+        with p.part("yxa", (2, -16), "ligger", "vila"):
+            p.stick((3, -19), (20, -39), 2.8, "#c79a5c", ink=0.9)
+            p.fill([(-4, -15.5), (-1, -23), (6.5, -25), (8, -20), (2.5, -16.5)], "#9aa3a3", width=1.1)
+            p.ink([(-3.4, -16.2), (1, -17.4)], width=0.9, color="papper")
 
 
 @prop
@@ -385,8 +387,8 @@ def shavings(p: Pen, n=22, spread=30):
 
 
 @prop
-def sawhorse(p: Pen, w=34, board=True):
-    """Sågbock."""
+def sawhorse(p: Pen, w=34, board=True, sagar=False):
+    """Sågbock. sagar: fogsvansen är en egen del som går när någon håller i den."""
     p.shadow(w * 0.6, 4)
     for u in (w / 2, -w / 2):
         p.stick((u - 6, 0), (u + 3, -25), 2.8, "#b9935a")
@@ -395,8 +397,15 @@ def sawhorse(p: Pen, w=34, board=True):
     if board:
         p.fill([(-w / 2 - 14, -20), (w / 2 + 16, -21), (w / 2 + 17, -25), (-w / 2 - 13, -24)], "nytt_tra", width=1.0)
         # Sågen sitter kvar
-        p.fill([(4, -18), (24, -39), (28, -37), (12, -17)], "#b9c0bf", width=0.9)
-        p.fill([(23, -36), (27, -45), (34, -42), (30, -34)], "tegel", width=0.9)
+        def sag():
+            p.fill([(4, -18), (24, -39), (28, -37), (12, -17)], "#b9c0bf", width=0.9)
+            p.fill([(23, -36), (27, -45), (34, -42), (30, -34)], "tegel", width=0.9)
+        if sagar:
+            with p.part("fogsvans", (28, -39), "skjut", "arbete", dx=-6.5, dy=7, takt=0.8):
+                sag()
+            p.c.kalla("span", p.m([(9, -18)])[0])
+        else:
+            sag()
 
 
 # --- redskap ------------------------------------------------------------------------------

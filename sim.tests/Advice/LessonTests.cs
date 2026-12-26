@@ -299,6 +299,27 @@ public class LessonTests
         Assert.True(carriers.IsDue(s, 0));
     }
 
+    /// <summary>
+    /// Mejeribilens kaffe räknades som att handlaren hade köpt det, så Major bad aldrig om kaffe mot ved. Den som följde honom hade
+    /// verktyg i mängd och inget kaffe åt rekryterna vid minut 32, och vann 25 av 100 på Skogstjärnen mot 46 för den som följde Sixten. Med rådet är det 41 mot 39 (regelversion 29).
+    /// </summary>
+    [Fact]
+    public void TheCoffeeFromTheDairyIsNotTheCoffeeFromTheShop()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var advice = Lesson.ParseMatch(TestData.Read("radgivare.json"), Faction.Storgarden, TestData.Game).Single(l => l.Text.StartsWith("Byt nu till kaffe"));
+        for (int x = 0; x < 30; x++) farm.State.Map.SetTerrain(new TilePoint(x, 2), Terrain.Road);
+        var shop = farm.PlaceDone("lanthandeln", 10, 3);
+        int Trade(string good) => Array.FindIndex(shop.Def.Recipes, r => r.Out[0].Good == farm.G(good) && r.In[0].Good == farm.G("ved"));
+        farm.State.Players[0].Produced[farm.G("kaffe")] = 5;
+        farm.State.Players[0].Produced[farm.G("verktyg")] = 1;
+        shop.SelectRecipe(Trade("verktyg"));
+        Assert.True(advice.IsDue(farm.State, 0));
+        Assert.False(advice.IsFollowed(farm.State, 0));
+        shop.SelectRecipe(Trade("kaffe"));
+        Assert.True(advice.IsFollowed(farm.State, 0));
+    }
+
     /// <summary>Femte speltestet: rådet att ta grannens bod kom när tolv hade rustats, och då var två kvar.</summary>
     [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
     public void NobodyIsToldToTakeTheStoreWithTwoMen(Faction me)

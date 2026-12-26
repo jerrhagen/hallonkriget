@@ -69,9 +69,9 @@ public sealed partial class Doorway : Node2D
     /// Det som ligger framför den som är på väg mot dörren: taket över farstun eller markisen, som ritas en gång till medan dörren är
     /// öppen, och en sak som står mellan dörren och vägen (korvställningen). Var och en sorteras bland folket för sig.
     /// </summary>
-    public static IEnumerable<(MeshInstance2D Node, int Bit)> InFront(HouseArt art, HouseStand stand)
+    public static IEnumerable<(MeshInstance2D Node, int Bit)> InFront(HouseArt art, HouseStand stand, IEnumerable<int>? atWork = null)
     {
-        foreach (int i in Apart(art))
+        foreach (int i in Apart(art).Union(atWork ?? Array.Empty<int>()))
         {
             var bit = art.Look.Bits[i];
             var foot = bit.Feet.Aggregate(Vector2.Zero, (a, b) => a + b) / bit.Feet.Length;

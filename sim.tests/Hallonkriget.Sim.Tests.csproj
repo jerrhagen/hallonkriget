@@ -29,6 +29,8 @@
     <Compile Include="..\game\Ui\PersonNames.cs;..\game\Ui\PersonTexts.cs" LinkBase="Diary\Ui" />
     <!-- Likadant med det spelet säger när två versioner möts, och det som sparas av sig självt, i Release/. -->
     <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs" LinkBase="Release\Ui" />
+    <!-- Texterna när man spelar med fingrarna, i Handbook/. -->
+    <Compile Include="..\game\Ui\FingerWords.cs" LinkBase="Handbook\Ui" />
     <!-- Repriserna att titta på. -->
     <Compile Include="..\game\Net\IMatch.cs;..\game\Net\ReplayMatch.cs" LinkBase="Replay\Net" />
     <!-- Och almanackan och texterna till det gömda i vyn, i Gomt/. -->

@@ -21,8 +21,8 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | Fil | Används till | Original | Upphov | Licens | Storlek |
 | --- | --- | --- | --- | --- | --- |
 | `yxa.flac` | yxa | [Wood - Chopping 4](https://freesound.org/people/ldezem/sounds/386222/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1588 kB |
-| `sag_1.flac` | sag 1, 3 | [Sawing Wood.wav](https://freesound.org/people/PapercutterJohn/sounds/320734/) | PapercutterJohn | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2642 kB |
-| `sag_2.flac` | sag 2 | [WoodSaw1.wav](https://freesound.org/people/Pingel/sounds/9886/) | Pingel | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1240 kB |
+| `sag_1.flac` | sag 1, 3, sagdrag, hyvel | [Sawing Wood.wav](https://freesound.org/people/PapercutterJohn/sounds/320734/) | PapercutterJohn | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2642 kB |
+| `sag_2.flac` | sag 2, klinga, slip | [WoodSaw1.wav](https://freesound.org/people/Pingel/sounds/9886/) | Pingel | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1240 kB |
 | `spik_1.flac` | hammare 1, 3, klart | [01_hammering_the_nail.wav](https://freesound.org/people/14F_Panska_Dittrichova_Diana/sounds/420105/) | 14F_Panska_Dittrichova_Diana | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2611 kB |
 | `spik_2.flac` | hammare 2 | [Hammering Nails.wav](https://freesound.org/people/14FPanskaSilovsky_Petr/sounds/419927/) | 14FPanskaSilovsky_Petr | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 657 kB |
 | `stenfall.flac` | sten, aska | [Concrete block hitting the ground.flac](https://freesound.org/people/CGEffex/sounds/93959/) | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1987 kB |
@@ -37,9 +37,9 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `stad_1.flac` | stad 1 | [Anvil - Lokomo A 100 kg - Forging hot steel 1 time](https://freesound.org/people/ldezem/sounds/386116/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 265 kB |
 | `stad_2.flac` | stad 2 | [Anvil - Lokomo 125 kg - Hammer on 6mm steel 1 time](https://freesound.org/people/ldezem/sounds/386129/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 265 kB |
 | `stad_3.flac` | stad 3 | [Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time](https://freesound.org/people/ldezem/sounds/386111/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 267 kB |
-| `bestick_1.flac` | stickor | [Cutlery-004.wav](https://freesound.org/people/kretopi/sounds/406427/) | kretopi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 45 kB |
-| `bestick_2.flac` | stickor | [Cutlery-001.wav](https://freesound.org/people/kretopi/sounds/406430/) | kretopi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 43 kB |
-| `bestick_3.flac` | stickor | [Cutlery-008.wav](https://freesound.org/people/kretopi/sounds/406431/) | kretopi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 46 kB |
+| `bestick_1.flac` | stickor, klipp | [Cutlery-004.wav](https://freesound.org/people/kretopi/sounds/406427/) | kretopi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 45 kB |
+| `bestick_2.flac` | stickor, klipp | [Cutlery-001.wav](https://freesound.org/people/kretopi/sounds/406430/) | kretopi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 43 kB |
+| `bestick_3.flac` | stickor, klipp | [Cutlery-008.wav](https://freesound.org/people/kretopi/sounds/406431/) | kretopi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 46 kB |
 | `hona_1.flac` | hona 1 | [poule.wav](https://freesound.org/people/davidou/sounds/88478/) | davidou | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 567 kB |
 | `hona_2.flac` | hona 2 | [Chicken - Buck - 96kHz.wav](https://freesound.org/people/JarredGibb/sounds/233093/) | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 147 kB |
 | `hona_3.flac` | hona 3 | [Chicken Cackling](https://freesound.org/people/josepharaoh99/sounds/353252/) | josepharaoh99 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 647 kB |
@@ -67,7 +67,7 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `vinande.flac` | slangbella | [Air Cutting 14](https://freesound.org/people/qubodup/sounds/60001/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 36 kB |
 | `hagelbossa.flac` | salthagel, aska | [Mossberg 500A - 1  shot and echo](https://freesound.org/people/AnthonyChan0/sounds/159706/) | AnthonyChan0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 279 kB |
 | `platslag.flac` | salthagel, cykelstod, rafsa_ur | [Steel_Disk_Bang_Multiple.wav](https://freesound.org/people/mickyman5000/sounds/340583/) | mickyman5000 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 469 kB |
-| `salt.flac` | salthagel | [salt shaking.wav](https://freesound.org/people/simosco/sounds/235561/) | simosco | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 929 kB |
+| `salt.flac` | salthagel, klipp | [salt shaking.wav](https://freesound.org/people/simosco/sounds/235561/) | simosco | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 929 kB |
 | `vasning.flac` | vas | [Hiss.flac](https://freesound.org/people/qubodup/sounds/160350/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2169 kB |
 | `tomgang.flac` | traktor | [tractor idling](https://freesound.org/people/videog/sounds/149193/) | videog | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1260 kB |
 | `suck_1.flac` | suck 1 | [Sigh, male](https://freesound.org/people/chrillz3r/sounds/336539/) | chrillz3r | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 449 kB |
@@ -106,7 +106,7 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `stam.flac` | brak, trad_faller, aska 1 | [Tree stump breaks and falls.wav](https://freesound.org/people/speedygonzo/sounds/257650/), 2.5–5.4 s | speedygonzo | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 555 kB |
 | `splitter.flac` | bryta | [Breaking wood](https://freesound.org/people/jorickhoofd/sounds/178658/) | jorickhoofd | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 289 kB |
 | `smull.flac` | agg, blad | [shell crunch - wide 01.wav](https://freesound.org/people/Anthousai/sounds/336619/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 110 kB |
-| `skvatt.flac` | agg | [splatter.wav](https://freesound.org/people/MattLeschuck/sounds/402402/) | MattLeschuck | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 53 kB |
+| `skvatt.flac` | agg, mjolk | [splatter.wav](https://freesound.org/people/MattLeschuck/sounds/402402/) | MattLeschuck | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 53 kB |
 | `krakor.flac` | kraka | [Carrion Crows.wav](https://freesound.org/people/Benboncan/sounds/96950/), 1.5–11.2 s | Benboncan | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1443 kB |
 | `plums.flac` | groda, takdropp | [small splash](https://freesound.org/people/ssierra1202/sounds/391948/) | ssierra1202 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 55 kB |
 | `kopp_1.flac` | koppar 1 | [teasounds_trans.03.wav](https://freesound.org/people/thumpmonk/sounds/60476/) | thumpmonk | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 132 kB |
@@ -155,7 +155,7 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `tyg_2.flac` | riv 2, tjuga_ur 1 | [Ripping Clothing](https://freesound.org/people/CraigSnedeker/sounds/221679/) | CraigSnedeker | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 60 kB |
 | `tyg_3.flac` | riv 3, tjuga_ur 2 | [tearing canvas.wav](https://freesound.org/people/13GPanska_Langerova_Lucie/sounds/378297/) | 13GPanska_Langerova_Lucie | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 152 kB |
 | `baktandning.flac` | baktandning | [S012_Engine_Backfire_Mono.wav](https://freesound.org/people/Pól/sounds/385935/) | Pól | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 44 kB |
-| `anga.flac` | ventil | [Ironer Steam](https://freesound.org/people/BEDEEN/sounds/425046/), 2,6–12,6 s | BEDEEN | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2606 kB |
+| `anga.flac` | ventil, balg | [Ironer Steam](https://freesound.org/people/BEDEEN/sounds/425046/), 2,6–12,6 s | BEDEEN | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2606 kB |
 | `hurra_1.flac` | hurra 1 | [Group of people - Screaming Yeaaaah - Outside - 02.wav](https://freesound.org/people/Sirderf/sounds/332316/) | Sirderf | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 181 kB |
 | `hurra_2.flac` | hurra 2 | [Woo 1 just guys.wav](https://freesound.org/people/jayfrosting/sounds/333418/), 0–0,56 s | jayfrosting | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 97 kB |
 | `hurra_3.flac` | hurra 3 | [Group of people - Screaming Aribaaaa - Outside - 02.wav](https://freesound.org/people/Sirderf/sounds/332310/) | Sirderf | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 159 kB |

@@ -352,6 +352,7 @@ public partial class Narrator : PanelContainer
     /// <summary>Ett besked som inte hör till kriget, som att spelet är sparat. Hamnar inte i loggen.</summary>
     public void Notify(string line)
     {
+        line = Tablet.Words(line);
         if (_left > 0 && _shown?.Text.Replace('\n', ' ') == line) return;
         // Raden som stod där får komma tillbaka efteråt: den kan ha sagt att det brinner.
         if (_left > Seconds / 2 && _shown?.At is not null) _waiting.Insert(0, _shown);

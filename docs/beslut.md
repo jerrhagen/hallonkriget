@@ -2,6 +2,156 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Fem fel ur sjätte speltestet (F7), regelversion 29
+
+Sjätte speltestet lämnade fyra saker som krävde en regeländring, och en skillnad mellan lägren. Alla fem är ändrade. `main` med regelversion 28 är "förut" i tabellerna.
+
+### Hantlangarna och bygget som väntar
+
+Hantlangaren tog det bygge som låg närmast. Nu räknas väntan som närhet: för varje tjugonde sekund som bygget har stått med allt virke framme är det en ruta närmare (`WaitPerTile` i `sim/People/GameState.People.cs`). Murar räknas inte.
+
+Den låtsade nybörjarens första 25 minuter, alla fyra kartorna och båda lägren:
+
+| | Förut | Nu |
+| --- | --- | --- |
+| Fjärde huset klart, minut | 5,75 | 5,35 |
+| Åttonde huset | 10,0 | 8,65 |
+| Tolfte huset | 15,8 | 14,3 |
+| Väntan med allt virke framme, sekunder i snitt | 100 | 92 |
+| Längsta väntan, sekunder | 365 | 264 |
+| Så stor del av tiden hantlangarna går | 22 % | 19 % |
+| Logen klar, minut | 20,9 | 19,9 |
+| Kafferepet klart, minut | 5,5 | 6,55 |
+
+- **De springer inte kors och tvärs**, de går mindre. Åtta takter provades. Räknas en ruta per sekund, alltså i praktiken äldst först, går de lika mycket som förut och väntan blir längre i snitt (110 sekunder). Från femtio sekunder och uppåt händer nästan ingenting i början. Mellan tio och trettio är det jämnt, och tjugo är mitt i.
+- **Kafferepet blir klart en minut senare**, för det ligger nära och fick förut gå före skogshuggarkojan. Ingen hinner bli hungrig till dess.
+
+### Ett anfall släpper den som flyr
+
+En grupp med order att anfalla följde den som flydde hela vägen hem. Nu släpper den när hela den anfallna gruppen är mer än åtta rutor längre bort än när ordern gavs (`chase_radius` i `data/units.json`), och ställer sig där fienden stod. Den som står kvar och slåss, den som kommer emot och ett hus anfalls som förut.
+
+Den låtsade nybörjaren på normal som anfaller grannen i hallonsnåret i stället för att gå dit, 200 matcher per ruta, andel vunna:
+
+| | Går dit | Anfall, 4 rutor | 8 rutor | 12 rutor | 16 rutor | Släpper aldrig (förut) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Skogstjärnen | 34,5 | 25,5 | 27 | 23 | 13 | 8,5 |
+| Grannarna | 68 | 55 | 54,5 | 53,5 | 54,5 | 19,5 |
+
+- **Åtta**, för att det är bäst på Skogstjärnen, inte sämre på Grannarna, och samma mått som för en grupp som står på sin plats.
+- **Högerklicket i snåret är fortfarande en marsch** (`sim/Advice/ThicketOrders.cs`): det är bättre också med den nya regeln.
+- **Anfallet följer inte med ledaren till kaffebordet.** Det siktar på någon i gruppen som är i tjänst.
+
+### Köket och mjölet
+
+Det minsta ingreppet: köket får mjölet sist tills någon har valt vad det ska laga (`last_until_chosen` i `data/buildings.json`). Bagaren får sitt först, och det som blir över går till köket. Att inte bära dit något alls hade gjort huset stumt för den som väntar på pannkakor utan att ha valt. Datorn väljer alltid själv och märker knappt av det.
+
+### Grannen på lätt går till snåret
+
+En lätt dator anfaller aldrig först, och ställde sig därför inte i snåret heller. Nu gör den det tio minuter efter sin tionde burk, med tre man (`guard_wait_minutes` i `data/ai/dator.json`). Mot någon som inte gör något, 32 matcher per karta:
+
+| Lätt | Förut | Nu |
+| --- | --- | --- |
+| Snabbstart: först i snåret, minut | omkring 76, och aldrig i 12 av 16 på Grannarna | 31 till 34, alltid |
+| Snabbstart: vunnit, minut | | 41 till 44, alltid vid snåret |
+| Vanlig start: först i snåret, minut | | 56 till 57, alltid |
+| Vanlig start: vunnit, minut | | 66 till 67, alltid vid snåret |
+
+De nya talen är mätta med ändringarna av lätt nedan. Den som inte bryr sig om snåret förlorar alltså också på lätt. Vakten är tre man, och högst hälften fler tills grannen har hållit snåret i fyra minuter. Normal och svår står där redan före den tionde burken.
+
+### Varför Storgården var svårare
+
+Det var två olika fel, och inget av dem satt i kartan eller i lägrens tal.
+
+**Nybörjaren: Major bad aldrig om kaffe.** Rådet "Byt nu till kaffe mot ved" räknades som följt så snart gården hade fått en kopp kaffe, och den kom med mejeribilen. Torpet har ingen mejeribil, så där sades rådet. Den som följde Major hade verktyg i mängd och inget kaffe vid minut 32, så rekryterna blev inte utlärda. Nu är rådet följt när handlaren är ställd på kaffe. Startplatsen och vägen till snåret spelade mindre roll: Storgården i öster var sämst, men blev lika bra som i väster när kaffet fanns.
+
+**Datorn: köket gjorde pannkakor medan hallonen låg.** När både pannkakor och sylt är slut avgör ordningen i planen, och där stod pannkakorna först. Torpet har ingen mjölk till dem och kokade därför sylt ändå. Nu står sylten först.
+
+Nybörjaren som följer råden, tusen matcher per karta på normal och fyra hundra på lätt, frön från 880000, förut → nu:
+
+| Nybörjaren vinner, % | Normal, Torpet | Normal, Storgården | Lätt, Torpet | Lätt, Storgården |
+| --- | --- | --- | --- | --- |
+| Grannarna | 69,6 → 82,4 | 39,8 → 59,2 | 99,5 → 99 | 79 → 97 |
+| Slätten | 46,2 → 82,6 | 49,4 → 64,4 | 97,5 → 98 | 78,5 → 97 |
+| Myrbäcken | 35,2 → 69 | 69,4 → 73,8 | 89,5 → 94 | 84,5 → 94 |
+| Skogstjärnen | 45,8 → 41,2 | 27,2 → 38 | 98,5 → 81,5 | 33 → 80,5 |
+
+Det mesta av ökningen på Slätten och Myrbäcken är hantlangarna: med bara den regeln vann nybörjaren 64,5 och 68 procent där (200 matcher per karta), mot 46,5 och 55 förut.
+
+| Tio burkar kokta, % av matcherna | Torpet | Storgården |
+| --- | --- | --- |
+| Grannarna | 88,8 → 89,7 | 68,3 → 78,8 |
+| Slätten | 92,9 → 94,6 | 73,5 → 82,5 |
+| Myrbäcken | 92,1 → 93,3 | 73,1 → 82,8 |
+| Skogstjärnen | 85,2 → 87,5 | 59,6 → 77,2 |
+
+**Är det samma sak som att Torpet vann två av tre vid snåret?** Delvis. Pannkakorna var skälet till att Storgårdens dator så sällan hade sina tio burkar, och Torpets andel av segrarna vid snåret har gått ner på Grannarna och Myrbäcken. Kvar är att Torpets bärplockarstuga står ett par minuter tidigare, för Storgården bygger logen först. Att vända på det prövades: då kom sylten 1,6 minuter tidigare, men armén blev svagare och Torpet vann 57,5 procent på Skogstjärnen mot 47,5 (200 matcher).
+
+### Lätt fick ställas om
+
+När båda de lätta datorerna går till snåret vann Torpet 97 procent av matcherna på Grannarna mot 57,5 förut: den lätta datorn på Torpet hade arton bärare och Storgården tolv, och det märktes först när de möttes före minut 75. Nu har de sjutton och sexton (`carriers` i `data/ai/dator.json`).
+
+En lätt dator kastade dessutom in hela armén vid snåret redan när fyra minuter återstod, medan en normal väntar tills det är en minut kvar. Det är nu samma för båda (`desperate_percent` 90 och `worried_percent` 40). Svår gör det som förut.
+
+| Lätt mot lätt, 200 matcher per karta | Torpet vinner, % | Avgjort vid snåret, % | Oavgjort, % |
+| --- | --- | --- | --- |
+| Grannarna, förut | 57,5 | 12 | 3,5 |
+| Grannarna | 52 | 56,5 | 0 |
+| Slätten | 51,5 | 55,5 | 0 |
+| Myrbäcken | 55,5 | 63 | 0 |
+| Skogstjärnen | 41 | 51,5 | 0 |
+
+### Slutmätningen
+
+Dator mot dator, `main` med regelversion 28 → nu. Tusen matcher per karta för två, 408 på Hallonbacken och 400 för svårighetsgraderna, frön från 200000 som inget tal är valt med. Tabellerna för normal är mätta före ändringarna av lätt, som inte rör normal och svår (hundra matcher på Skogstjärnen med de slutliga reglerna gav samma utskrift rad för rad).
+
+| Karta | Torpet vinner, % | Plats 1 vinner, % | Avgjort vid snåret, % | Torpets andel där, % | Minuter | Inom 45–75 minuter, % |
+| --- | --- | --- | --- | --- | --- | --- |
+| Grannarna | 51,5 → 49 | 47,9 → 45,2 | 36,1 → 38 | 62,3 → 54,2 | 61 → 60 | 88 → 90,5 |
+| Grannarna, snabbstart | 50,2 → 48,6 | 47,2 → 46,6 | 45,4 → 49 | 54 → 51 | 38 → 38 | – |
+| Slätten | 53,8 → 50,9 | 51,2 → 46,9 | 35,1 → 34 | 59 → 58,2 | 60 → 60 | 88,6 → 88,6 |
+| Slätten, snabbstart | 48,7 → 49 | 47,5 → 47,4 | 49,2 → 46,3 | 55,5 → 55,9 | 38 → 37 | – |
+| Myrbäcken | 51,8 → 49,3 | 47,7 → 45,5 | 33,7 → 37,4 | 63,5 → 56,1 | 60 → 61 | 89,3 → 88,6 |
+| Myrbäcken, snabbstart | 49,4 → 49,8 | 49,4 → 53,8 | 48,8 → 51,1 | 58,4 → 60,5 | 38 → 38 | – |
+| Skogstjärnen | 49,3 → 51,5 | 47,9 → 50,2 | 20,6 → 23,4 | 56,3 → 62,8 | 62 → 61 | 85,7 → 86,9 |
+| Skogstjärnen, snabbstart | 52,3 → 51,6 | 44,7 → 42,8 | 30,5 → 31,9 | 63,9 → 57,7 | 40 → 40 | – |
+
+| Hallonbacken | Plats 1 | Plats 2 | Plats 3 | Plats 4 | Torpet vinner | Avgjort vid snåret | Minuter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Vanlig start, förut | 23,8 | 27,2 | 27,7 | 21,1 | 55,6 | 44,4 | 92 |
+| Vanlig start, nu | 25,7 | 24,5 | 24,5 | 25 | 53,7 | 45,6 | 92 |
+| Snabbstart, förut | 27,7 | 27,9 | 23 | 21,3 | 48,5 | 45,8 | 70 |
+| Snabbstart, nu | 25,5 | 30,4 | 25,5 | 18,4 | 44,6 | 43,4 | 68 |
+
+Svår mot normal: 82,8 → 82,8. Normal mot lätt: 86 → 86 (som Torpet 98 → 85,5, som Storgården 74 → 86,5).
+
+### Det som inte nådde målet
+
+- **Plats 4 på Hallonbacken med snabbstart** fick 18,4 procent i slutmätningen, och målet är 20 till 30. Med andra frön (från 700000) blev det 26,7, 24,5, 25,2 och 23,5 för de fyra platserna, så tillsammans är det 26,1, 27,5, 25,4 och 21 på 816 matcher. `main` gav 29,3, 27,2, 24,3 och 19,3 med samma frön. Den är alltså fortfarande svagast, men på rätt sida av gränsen.
+- **Torpet vinner fortfarande oftare vid snåret**, 51 till 63 procent på normal, och Storgården oftare med förråden. Tillsammans är det jämnt. På lätt är skillnaden stor: Torpet tar 77 till 92 procent av segrarna vid snåret och nästan inga av dem vid förråden.
+- **Lätt mot lätt på Skogstjärnen** är 41 mot 59, på 200 matcher.
+- **Nybörjaren har det lättare som Torpet** på Grannarna (82 mot 59 procent) och Slätten (83 mot 64). Målet nås med god marginal i båda, så lägren är orörda.
+- **Normal kan ha blivit för lätt.** Den låtsade nybörjaren vinner nu omkring 70 procent på alla kartor utom Skogstjärnen, där det är 40. Hen glömmer aldrig ett råd, och en människa gör det, så det är värt att känna efter innan något görs svårare.
+- **Skogstjärnen har blivit något svårare som Torpet** för nybörjaren: 41 procent på normal (46 förut) och 82 på lätt (99 förut). På lätt är det priset för att båda lägren nu är jämna där.
+- **Skogstjärnen** avgörs vid snåret i 23 procent av matcherna (21 förut), och plats 1 vinner 43 procent med snabbstart (45 förut).
+
+### Provat före ihopslagningen
+
+På grenen med `main` ihopslagen: alla tester (1 217 i `sim.tests` och 106 i `net.tests`), `dotnet build` i `game/` utan varningar, nätprovets elva fall (`--fall alla --takt 4`), 6 000 slumpade klick i matcher och 4 000 i uppdragen utan fel, handboken `--kontrollera`. Uppdragen, 30 av 30 vunna, är körda med samma regler strax före ihopslagningen. Efter det slogs `main` ihop en gång till (plattans texter): `sim.tests` med 1 229 tester, bygget och 1 500 klick med `--surfplatta` är körda på det, nätprovet är det inte.
+
+`main` hade under tiden fått rådet om en sågbod till. Nybörjaren med det rådet, 400 matcher per karta på normal och 200 på lätt, båda lägren tillsammans: 69, 70, 68 och 42 procent på normal och 99, 98, 93 och 84 på lätt (Grannarna, Slätten, Myrbäcken, Skogstjärnen). Det är inom slumpen samma som i tabellen ovan.
+
+## 2026-12-26: Arbetet vid husen (F43)
+
+Aron undrade om något såg konstigt eller ologiskt ut när folk arbetar. Alla fynd står i `docs/granskning/arbetet-vid-husen.md`, med bilder före och efter. Bara vy, bilder och ljud är ändrat, och reglernas kontrollsummor är desamma.
+
+- **Var och en arbetar vid sitt redskap.** Alla utom vedkastaren stod förut på samma fläck vid dörren och gjorde sin rörelse i luften, medan husets redskap gick av sig själva. Nu har nitton hus ett till tre arbetsställen (`game/View/WorkPlaces.cs`). Arbetet är fortfarande ritat från sidan.
+- **Ett redskap rör sig bara i någons händer.** Det som drivs av något annat går när huset arbetar, som kvarnens vingar och sågklingan.
+- **Slaget hörs när det tar.** Den som syns hörs efter sin rörelse. Husets eget ljud av samma slag är tyst så länge. Hyveln, klingan, slipstenen, bälgen, saxen och mjölkstrålen har fått ljud. De är gjorda i `art/ljud/effects.py` och räknas ut ur inspelningar som redan fanns.
+- **Pysslingarna står på en låda.** Husen är byggda för människor, så städet och hyvelbänken är för höga för dem. I en backe, där huset står högre än marken, blir det flera lådor på varandra. I den brantaste backen är bagarens torn fem lådor högt. Det är med flit: det är så en pyssling hade löst det.
+- **Djuren väntar.** En ko eller ett får går fram och står still medan någon mjölkar eller klipper, och de andra håller sig borta därifrån.
+- **Varuhögarna i elva hus är flyttade** så att de inte skymmer arbetet. Varje vara ligger fortfarande på samma ställe varje gång.
+- **Stenen och skrotet på kartan minskar i den takt reglerna säger.** Förut tog bilden slut halvvägs, och stenröjaren bände i tomt gräs.
+
 ## Arons dom 26 december 2026: musiken ska inte vika undan för rösterna
 
 Den styrande sessionen lät musiken sjunka fem decibel medan någon svarar (pull request 146). Aron hörde filmen och skrev: "Angående röster, så funderar jag på om dämpandet av musiken är lite konstigt, brukar man göra så? Blir liksom subtilt men påtagligt och musiken går från bakgrund till något som tar plats. Räcker det inte att justera nivåerna en aning? Och kanske låta spelaren sen ställa music volume? (Inte bara på/av)"
@@ -43,6 +193,34 @@ Det gäller:
 - **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
+
+## 2026-12-26: Texterna säger tryck med fingrarna (F44, del fyra)
+
+- **Texterna skrivs om när de visas,** i stället för att varje rad får en syster i `data/`. Den som skriver en ny rad skriver den för datorn och behöver inte tänka på plattan, och speldatan och handbokens häfte är orörda. Ett test säger till när en rad inte går att skriva om.
+- **Kopplas en mus till plattan säger texterna klicka igen.** De följer det man senast pekade med.
+- **Rutan säger att man kan hålla kvar,** tills man har gjort det tre gånger. Det syns ingen annanstans.
+- **Häftet får ingen sida om fingrar.** Det är till för den första utgåvan, som är för datorer.
+
+## 2026-12-26: Rutan med förklaringar får knappar (F44, del tre)
+
+Med en mus pekar man för att få veta och klickar för att göra. Ett finger kan bara det ena, så på plattan är håll kvar att få veta. Bara plattan är ändrad.
+
+- **Rutan stannar när man håller kvar,** och har knappar för det som annars är skift, ett klick till eller tangenten B. Ett tryck visar den i fyra sekunder som förut, utan knappar.
+- **Ett tryck bredvid lägger undan rutan och gör inget mer.** Annars hade den som bara ville bli av med den skickat iväg en grupp.
+- **En vara spärras i rutan och inte av trycket.** Rutorna ligger kant i kant, och en spärr som man råkat göra märks först när något står still.
+- **−5, −1, +1 och +5** i stället för skift. Beställningens rad i panelen är redan full, så de ligger i rutan.
+- **Namnet står på det som bara var en bild:** flikarna, verktygen, och knapparna i ett hus. Husen i byggfliken har det inte: Uppfinnarverkstan ryms inte på tio millimeter, och ett tryck säger vad det är.
+
+## 2026-12-26: Raden överst och arméfliken med fingrar (F44, del två)
+
+Det man trycker på i brådska. Bara plattan är ändrad, och ordrarna, rutorna och namnen bara när man inte har en mus.
+
+- **Anfall, Storma och Halt ligger vid högra tummen** när en grupp är vald, och inte i panelen. Alla nio i samma rad hade täckt halva kartan. De tre är de som brådskar; resten (vänd, rader, dela, slå ihop, mat) ligger kvar i panelen med namnet under.
+- **En ruta att kryssa i framför varje grupp** i stället för skift. Rutan är en egen knapp: ett läge där hela listan väljer flera hade krävt att man kommer ihåg vilket läge man är i.
+- **Välj alla** är nytt och finns bara med fingrar. Hjälten och den som går runt med kaffet är inte med: den ena behövs ofta hemma, och den andra slutar med sitt när den får en order.
+- **Texten om vad ett tryck gör försvinner efter fem order** i en match. Då kan man det, och den tar plats från kartan.
+- **Paus är också en lapp att trycka på.** Knapparna i raden är 9,5 millimeter i stället för 7. Större än så, och lappen om hallonsnåret ryms sällan bredvid; den flyttar sig ner under raden när den inte gör det.
+- **Plus och minus i logen och skolan väntar till nästa del.** Raderna där är redan fulla, och de passar bättre i rutan med förklaringen, som då får knappar.
 
 ## 2026-12-26: En fast nyckel för plattans apk
 
@@ -111,7 +289,7 @@ Speltestet står i `docs/speltest.md` (sjätte omgången) och dagboken i `docs/g
 | Skogstjärnen | 32 % | 6,5 % | 20,5 % |
 | Grannarna | 47,5 % | 13,5 % | 32,5 % |
 
-  Den som vill jaga använder knappen Anfall. Utanför snåret är högerklicket som förut.
+  Den som vill jaga använder knappen Anfall. Utanför snåret är högerklicket som förut. (Sedan regelversion 29 släpper anfallet den som flyr, se ovan.)
 - **Rådgivaren ber om en kaffepyssling till när man är fler än tio** (`under_vapen` i `data/radgivare.json`). En räcker till tio, och det fick man veta när rasten redan var slut. Samma nybörjare:
 
 | Normal | Förut | Med rådet |
@@ -269,7 +447,7 @@ Minuten är vald efter nybörjaren. Med en vakt på 200 procent och 150 matcher 
 
 ### En grupp stannar där den ställts
 
-- Utan order att anfalla släpper gruppen en fiende som är mer än åtta rutor från platsen (`hold_radius` i `data/units.json`) och går tillbaka. Den som har fått ett anfall jagar som förut.
+- Utan order att anfalla släpper gruppen en fiende som är mer än åtta rutor från platsen (`hold_radius` i `data/units.json`) och går tillbaka. Den som har fått ett anfall jagar som förut (ändrat i regelversion 29).
 - Vid snåret går högst hälften och äter åt gången. Hur långt man går till ett kafferep är oförändrat, trettio rutor: kortare gjorde att vakten svalt på de kartor där bordet står långt bort.
 
 ### Småreglerna

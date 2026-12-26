@@ -2,14 +2,15 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
+using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Det man har i handen när man spelar med fingrarna: vad ett tryck på kartan gör just nu, och knapparna som annars är höger
-/// musknapp. Raden ligger bredvid rådgivaren, där högra tummen är. För ett hus som ska ställas ut är det i stället en bock och ett
-/// kryss under huset, och de följer det.
+/// musknapp. Raden ligger bredvid rådgivaren, där högra tummen är. Är grupper valda ligger också de order där som är bråttom: Anfall,
+/// Storma och Halt. För ett hus som ska ställas ut är det i stället en bock och ett kryss under huset, och de följer det.
 ///
 /// Finns bara på en surfplatta, och syns inte så länge man spelar med en mus. Vad fingrarna gör står i MapTools.Fingers.cs.
 /// </summary>
@@ -22,8 +23,11 @@ public sealed partial class HandBar : Control
 
     private readonly Hud _hud;
     private readonly PanelContainer _row = new() { MouseFilter = MouseFilterEnum.Stop };
-    private readonly Label _text = Style.Text("", Style.SmallSize);
-    private readonly IconButton _undo, _drop, _done, _no, _yes;
+    private readonly Label _text = Style.Text("", Style.SmallSize), _over = Style.Text("", Style.SmallSize);
+    private readonly IconButton _attack, _storm, _halt, _undo, _drop, _done, _no, _yes;
+
+    /// <summary>Vad ett tryck gör står kvar tills man har gett så här många order. Sedan tar raden mindre av kartan.</summary>
+    private const int Learned = 5;
 
     /// <summary>Huset bärs i fingret just nu: då skulle knapparna bara vara i vägen.</summary>
     public bool IsCarrying { get; set; }
@@ -33,21 +37,37 @@ public sealed partial class HandBar : Control
         _hud = hud;
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsPreset(LayoutPreset.FullRect);
-        IconButton Button(string icon, System.Action press) => new IconButton(Icons.Symbol(icon), Key, Style.BigButton) { IconSize = Key * 0.7f, SizeFlagsVertical = SizeFlags.ShrinkCenter }.OnPress(press);
-        _undo = Button("vand_vanster", () => _hud.Tools.Undo());
-        _drop = Button("stang", () => _hud.Cancel());
-        _done = Button("klart", () => _hud.Cancel());
-        _no = Button("stang", () => _hud.Cancel());
-        _yes = Button("klart", () => _hud.Tools.SetDown());
+        IconButton Button(string icon, string name, System.Action press) =>
+            new IconButton(Icons.Symbol(icon), Key, Style.BigButton) { IconSize = 34, Caption = name, SizeFlagsVertical = SizeFlags.ShrinkCenter }.OnPress(press);
+        _attack = Button("anfall", "Anfall", () => _hud.Tools.Toggle(MapTools.Tool.Attack));
+        _storm = Button("storma", "Storma", () => Orders.Storm());
+        _halt = Button("halt", "Halt", () => Orders.Give(CommandType.HaltGroup));
+        _undo = Button("vand_vanster", "Ångra", () => _hud.Tools.Undo());
+        _drop = Button("stang", "Släpp", () => _hud.Cancel());
+        _done = Button("klart", "Klar", () => _hud.Cancel());
+        _no = Button("stang", "Avbryt", () => _hud.Cancel());
+        _yes = Button("klart", "Bygg här", () => _hud.Tools.SetDown());
+        hud.Card.Explain(_attack, c => c.Title("Anfall").Line(Orders.AttackText()));
+        hud.Card.Explain(_storm, c =>
+        {
+            c.Title("Storma").Line(GroupOrders.StormText);
+            if (_storm.Disabled) c.Line(Orders.WhyNoStorm(), Style.Red);
+        });
+        hud.Card.Explain(_halt, c => c.Title("Halt").Line("Stannar på stället."));
     }
+
+    private GroupOrders Orders => new(_hud, GroupOrders.Chosen(_hud));
 
     public override void _Ready()
     {
         _row.AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 8);
+        row.AddThemeConstantOverride("separation", 7);
+        var rows = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        rows.AddThemeConstantOverride("separation", 4);
         Style.Wrapped(_text, TextWidth);
-        this.With(_row.With(row.With(_text, _undo, _drop, _done)), _no, _yes);
+        Style.Wrapped(_over, Key * 4 + 21);
+        this.With(_row.With(rows.With(_over, row.With(_text, _attack, _storm, _halt, _undo, _drop, _done))), _no, _yes);
     }
 
     /// <summary>Det raden, knapparna och huset man håller i tar av skärmen, för rådgivarens bubbla.</summary>
@@ -89,11 +109,22 @@ public sealed partial class HandBar : Control
         if (!Visible) return;
         var tools = _hud.Tools;
         string says = Says();
+        bool groups = tools.Current is MapTools.Tool.None or MapTools.Tool.Attack or MapTools.Tool.March && _hud.SelectedGroups.Count > 0;
         _row.Visible = says != "";
         _no.Visible = _yes.Visible = tools.HasHouse && !IsCarrying;
         if (_row.Visible)
         {
-            _text.Text = says;
+            _text.Text = _over.Text = says;
+            _text.Visible = !groups;
+            _over.Visible = groups && (tools.Current != MapTools.Tool.None || tools.OrdersGiven < Learned);
+            _attack.Visible = _storm.Visible = _halt.Visible = groups;
+            if (groups)
+            {
+                var orders = Orders;
+                _attack.SetChosen(tools.Current == MapTools.Tool.Attack);
+                _storm.Disabled = !orders.CanStorm;
+                _storm.SetChosen(orders.IsStorming);
+            }
             _undo.Visible = _done.Visible = tools.Draws;
             _drop.Visible = !tools.Draws;
             _undo.Disabled = !tools.CanUndo;
@@ -113,7 +144,7 @@ public sealed partial class HandBar : Control
         var size = new Vector2(Key * 2 + Handle, Key);
         var at = new Vector2(below.X - size.X / 2, below.Y + 4);
         if (at.Y + size.Y > Size.Y - Edge) at.Y = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;
-        var least = new Vector2(Hud.PanelWidth + Edge, 64);
+        var least = new Vector2(Hud.PanelWidth + Edge, 72);
         at = at.Clamp(least, Size - size - Vector2.One * Edge);
         // Porträttet är det första av det rådgivaren tar. Bubblan flyttar sig själv.
         if (_hud.Taken?.Invoke().First() is { } portrait && portrait.Intersects(new Rect2(at, size))) at.X = Mathf.Max(least.X, portrait.Position.X - size.X - 6);

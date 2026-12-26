@@ -9,8 +9,10 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class IconButton : Button
 {
+    private const int CaptionSize = 13;
+
     private string? _path;
-    private string _mark = "";
+    private string _mark = "", _caption = "";
     private Color _markColor = Style.Ink;
     private bool _dim, _bright, _circled;
     private Control? _picture;
@@ -33,6 +35,9 @@ public partial class IconButton : Button
         b.AddChild(picture);
         return b;
     }
+
+    /// <summary>Namnet under ikonen, där det inte går att peka för att få veta vad den är: på en surfplatta.</summary>
+    public string Caption { get => _caption; set => Set(ref _caption, value); }
 
     public string? Path { get => _path; set => Set(ref _path, value); }
     public string Mark { get => _mark; set => Set(ref _mark, value); }
@@ -89,6 +94,14 @@ public partial class IconButton : Button
     public override void _Draw()
     {
         var inner = Inner();
+        if (Caption != "")
+        {
+            var font = GetThemeDefaultFont();
+            int size = CaptionSize;
+            while (size > 9 && font.GetStringSize(Caption, HorizontalAlignment.Left, -1, size).X > Size.X - 8) size--;
+            DrawString(font, new Vector2(0, inner.End.Y - 1), Caption, HorizontalAlignment.Center, Size.X, size, new Color(Style.Ink, Disabled ? Style.Dim : 1));
+            inner.Size -= new Vector2(0, CaptionSize - 1);
+        }
         float alpha = Disabled && !_bright ? Style.Dim : _dim ? DimTo : 1;
         var at = inner.GetCenter() - Vector2.One * IconSize / 2 + Shift;
         if (_picture is not null)

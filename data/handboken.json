@@ -122,7 +122,7 @@
         "# Att ta ett hus",
         "Ställ en soldat vid dörren. Efter {units.rules.capture_seconds} sekunder är huset taget, om ingen försvarar det inom {ord:regel.forsvar} rutor. Varorna i huset är borta. Ägaren tar tillbaka det på samma sätt. Det krävs en människa för att ta ett hus. Gäss och höns kan bara skrämma ut folket.",
         "# Att vinna",
-        "Till grannens förråd går man med hela armén. Några man i taget räcker inte. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Ge den mat och kaffe. Algot, Holger och djuren kan inte hålla snåret, men de stannar grannens klocka.",
+        "Till grannens förråd går man med hela armén. Några man i taget räcker inte. Den som flyr får springa: efter {ord:units.rules.chase_radius} rutor vänder gruppen. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Ge den mat och kaffe. Algot, Holger och djuren kan inte hålla snåret, men de stannar grannens klocka.",
         "# Medaljen",
         "Den som har klarat {ord:units.rules.medal_after} sammanstötningar får medalj och slår hårdare."
       ]
@@ -278,7 +278,7 @@
     "farhagen": { "text": "Får på hö ger ull till mössorna.", "rad": "Ställ den vid ängen." },
     "fiskeboden": { "text": "Fiskaren drar abborre ur sjön. Fisken går rakt på bordet.", "rad": "Den mat som går fortast att få fram." },
     "barplockarstugan": { "text": "Plockar hallon i snåret och kårt under plommonträden.", "rad": "Hallonen blir sylt och saft, kårten blir skott till slangbellorna. Den som håller snåret bestämmer vem som plockar där." },
-    "koket": { "text": "Gräddar pannkakor av mjöl, ägg, mjölk och ved, och kokar sylt på hallon.", "rad": "Gör pannkakor tills du väljer sylt. Med {ord:snaret.jars} burkar går det att vinna vid hallonsnåret." },
+    "koket": { "text": "Gräddar pannkakor av mjöl, ägg, mjölk och ved, och kokar sylt på hallon.", "rad": "Välj vad det ska laga. Tills dess får bagaren mjölet först. Med {ord:snaret.jars} burkar sylt går det att vinna vid hallonsnåret." },
     "slakteriet": { "text": "En gris blir {ord:buildings.slakteriet.recipes.0.out.korv} korvar och {ord:buildings.slakteriet.recipes.0.out.skinn} skinn.", "rad": "Korven äts av folk och hund, eller byts mot kaffe." },
     "bryggstugan": { "text": "Brygger svagdricka av säd, eller saft av hallon. Båda kräver vatten och ved.", "rad": "Gör svagdricka tills du väljer saft. Den som har druckit svagdricka arbetar {food.svagdricka.percent} procent fortare i {ord:minuter:food.svagdricka.seconds} minuter." },
     "skrotboden": { "text": "Skrotsamlaren letar järn i skrothögarna. En ruta ger {ord:buildings.skrotboden.gathers.per_tile} bitar.", "rad": "Skrotet tar slut. Då får man flytta till nästa hög." },

@@ -291,7 +291,7 @@ public partial class Hud : CanvasLayer
     private void AddTab(HBoxContainer tabs, Tab tab, string symbol, string name, string key, Page page)
     {
         // Folket på Storgården är inga pysslingar.
-        var b = new IconButton(tab == Tab.People ? Icons.Symbol(symbol, Faction) : Icons.Symbol(symbol), 52, Style.TabButton) { IconSize = 38 }.Fill();
+        var b = new IconButton(tab == Tab.People ? Icons.Symbol(symbol, Faction) : Icons.Symbol(symbol), 52, Style.TabButton) { IconSize = Tablet.IsOn ? 31 : 38, Caption = Tablet.IsOn ? name : "" }.Fill();
         b.OnPress(() => ShowTab(tab));
         Card.Explain(b, c => c.Title($"{name} ({key})"));
         tabs.AddChild(b);
@@ -728,6 +728,7 @@ public partial class Hud : CanvasLayer
     {
         if (IsDeciding || _end is not null || _missionEnd is not null) return;
         if (_menu.Visible) _menu.Back();
+        else if (Card.IsHeld) Card.PutAway();
         else if (_gift.Close()) return;
         else if (_news.Visible) _news.Toggle();
         else if (!Cancel()) _menu.Open();

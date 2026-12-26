@@ -105,9 +105,11 @@ Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjuda
 
 - **Dra** med ett finger flyttar kartan. **Nyp** med två för att komma närmare eller längre bort.
 - **Tryck** på ett hus, en person eller en grupp väljer. I panelen till vänster förklarar det också det du tryckte på.
-- **Order:** välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Tryck på krysset nere till höger när du är klar med den.
+- **Håll kvar** på något i panelen för att få en ruta som stannar, med knappar för det du kan göra: beställa fem på en gång, spärra en vara, eller läsa mer i boken. Tryck bredvid för att lägga undan den.
+- **Order:** välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. **Anfall**, **Storma**, **Halt** och **Släpp** ligger nere till höger så länge den är vald.
 - **Åt vilket håll de ska stå:** håll kvar fingret tills ringen är hel, och dra.
-- **Flera grupper på en gång:** ha ingen vald, håll kvar fingret på marken tills ringen är hel, och dra en ruta runt dem.
+- **Flera grupper på en gång:** ha ingen vald, håll kvar fingret på marken tills ringen är hel, och dra en ruta runt dem. Eller kryssa i dem i arméfliken, där **Välj alla** också finns.
+- **Paus:** knappen överst. Tryck på lappen **Paus** för att fortsätta.
 - **Ett hus:** välj det i byggfliken, så ligger det på marken. Tryck där du vill ha det eller dra det dit, och tryck på bocken.
 - **En stig:** dra den med ett finger. Då flyttar du kartan med två. Blev det fel finns ångra nere till höger.
 - **Bakåtknappen** är ett steg tillbaka, och öppnar menyn när inget är valt.

@@ -206,7 +206,7 @@ public partial class Gard : Node2D
         }
         _camera.ForceUpdateScroll();
         _world.ShowFirst();
-        if (Loaded is not null) _hud.Notify($"Spelet står still. {Tablet.Say("Mellanslag", "Pilen överst")} startar det igen.");
+        if (Loaded is not null) _hud.Notify($"Spelet står still. {Tablet.Say("Mellanslag startar", "Tryck på lappen Paus, så går")} det igen.");
     }
 
     /// <summary>
@@ -531,6 +531,7 @@ public partial class Gard : Node2D
 
     public MapTools Tools => _hud.Tools;
     public HandBar? Hand => _hud.Hand;
+    public Card Card => _hud.Card;
 
     /// <summary>Punkten på marken under fingret.</summary>
     public Vector2 GroundAt(Vector2 screen) => _hud.GroundAt(screen);

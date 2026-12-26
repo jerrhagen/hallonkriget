@@ -130,6 +130,33 @@ public class DeliveryTests
     }
 
     /// <summary>
+    /// Sjätte speltestet: Köket gör pannkakor tills någon väljer något annat, och tog mjölet som bagaren väntade på. Utan ett val
+    /// får det sitt sist, men får det ändå när bagaren har så att det räcker.
+    /// </summary>
+    [Theory]
+    [InlineData(false, 4, "bagarstugan")]
+    [InlineData(true, 4, "koket")]
+    [InlineData(false, 5, "koket")]
+    public void TheKitchenWaitsUntilSomeoneHasChosen(bool chosen, int flourInBakery, string gets)
+    {
+        for (int offset = 0; offset < 30; offset += 5)
+        {
+            var farm = new Farm(width: 40, height: 20);
+            var store = farm.PlaceDone("boden", 5, 5);
+            var kitchen = farm.PlaceDone("koket", 9, 5);
+            var bakery = farm.PlaceDone("bagarstugan", 25, 5);
+            (bakery.WorkerId, kitchen.WorkerId) = (998, 999);
+            farm.Put(bakery, "mjol", flourInBakery);
+            if (chosen) farm.Command(Hallonkriget.Sim.Commands.CommandType.SelectRecipe, kitchen.Id, 0);
+            farm.Run(offset);
+            farm.Put(store, "mjol");
+            farm.State.SpawnPerson(0, PersonRole.Carrier, store.Entrance);
+            farm.RunUntil(() => farm.State.Deliveries.Count > 0, 50, "en leverans");
+            Assert.Equal(gets, farm.State.Buildings[farm.State.Deliveries[0].To].Def.Id);
+        }
+    }
+
+    /// <summary>
     /// Bagarstugan har fyra vedträn och Slakteriet inget. Det femte går till Slakteriet, vem det än är som står på tur: förut
     /// kunde det stå i tjugo minuter med fem grisar och vänta.
     /// </summary>

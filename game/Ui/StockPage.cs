@@ -73,20 +73,26 @@ public partial class StockPage : Page
     private GoodCell Cell(int good)
     {
         var cell = new GoodCell(Icons.Good(Hud.Data, good), pressable: true) { FontSize = Style.SmallSize, CustomMinimumSize = new Vector2(Hud.InnerWidth / Columns, CellHeight) };
-        cell.OnPress(() =>
+        void Toggle()
         {
             bool block = !IsBlocked(good);
+            foreach (var b in Users(good)) Hud.Submit(CommandType.BlockGood, b.Id, good, block ? 1 : 0);
+            string name = Hud.Data.Goods[good].Name;
+            Hud.Notify(block ? $"{name}: spärrad. Inget hus hämtar varan förrän du {Tablet.Point("klickar på den igen", "släpper den")}." : $"{name}: inte spärrad längre.");
+        }
+        cell.OnPress(() =>
+        {
+            // Med ett finger är det lätt att träffa fel vara. Spärren är då en knapp i rutan.
+            if (Tablet.Fingers && Hud.Card.Hold(cell)) return;
             if (!Users(good).Any()) return;
-            if (block && _asked != good)
+            if (!IsBlocked(good) && _asked != good)
             {
                 _asked = good;
                 Hud.RefreshSoon();
                 return;
             }
             _asked = -1;
-            foreach (var b in Users(good)) Hud.Submit(CommandType.BlockGood, b.Id, good, block ? 1 : 0);
-            string name = Hud.Data.Goods[good].Name;
-            Hud.Notify(block ? $"{name}: spärrad. Inget hus hämtar varan förrän du klickar på den igen." : $"{name}: inte spärrad längre.");
+            Toggle();
         });
         cell.MouseExited += () => _asked = -1;
         Live(() =>
@@ -97,7 +103,12 @@ public partial class StockPage : Page
         Hud.Card.Explain(cell, c =>
         {
             About(c, good);
-            if (IsBlocked(good)) c.Line("Spärrad: inget hus hämtar den. Klicka för att släppa.", Style.Red);
+            if (c.IsHeld)
+            {
+                if (IsBlocked(good)) c.Line("Spärrad: inget hus hämtar den.", Style.Red);
+                if (Users(good).Any()) c.Do(IsBlocked(good) ? "Släpp" : "Spärra", Toggle);
+            }
+            else if (IsBlocked(good)) c.Line("Spärrad: inget hus hämtar den. Klicka för att släppa.", Style.Red);
             else if (_asked == good) c.Line("Spärra? Klicka en gång till, så hämtar inget hus den.", Style.Red);
             else if (Users(good).Any()) c.Line("Klicka två gånger för att spärra: då hämtar inget hus den.");
         });

@@ -5,6 +5,8 @@ from husdelar_g3a import yoke
 from kit import *
 
 ONLY_2X = True
+NER = 25            # så många grader går vippan ner när hinken når vattnet
+GUNG = 6            # och så mycket lutar stången då: hinken går rakt ner, fast vippans ände går i en båge
 
 
 def _ring(c, x, y, rx, ry, h):
@@ -79,7 +81,7 @@ def draw(faction: str, frame: bool):
     with c.hus("brunn"):
         c.ink(ellipse_points(fork[0], fork[1], 2, 2, n=8), width=1.5, closed=True)
         # Vippan går upp och ner i klykan när någon hämtar vatten. Stången och hinken följer med i samma takt.
-        with c.part("vippa", fork, "gung", "arbete", grader=9, takt=3.4):
+        with c.part("vippa", fork, "gung", "arbete", grader=NER, takt=3.8):
             ribbon(c, [lo, (fork[0], fork[1] - (0 if not c.torpet else 2)), hi], 5.4, pole, ink=1.2)
             # Motvikten: en sten fastkedjad i vippans tunga ände
             props.stone(c, lo[0] + 6, lo[1] + 13, s=1.15)
@@ -89,7 +91,10 @@ def draw(faction: str, frame: bool):
         _ring(c, wx, wy + 10, 33, 18, 20)
         # Stången med hinken hänger rakt över mynningen
         tip = (hi[0] - 3, hi[1] + 2)
-        with c.part("hink", tip, "folj", "arbete", dy=round(math.sin(math.radians(9)) * (hi[0] - fork[0]), 1), takt=3.4):
+        # Vippans ände går i en båge, och hinken ska nå ner till vattnet
+        (ax, ay), v = (tip[0] - fork[0], tip[1] - fork[1]), math.radians(NER)
+        ner = (ax * math.cos(v) - ay * math.sin(v) - ax, ax * math.sin(v) + ay * math.cos(v) - ay)
+        with c.part("hink", tip, "folj", "arbete", dx=round(ner[0], 1), dy=round(ner[1], 1), grader=GUNG, takt=3.8):
             ribbon(c, [tip, (wx + 2, wy - 43)], 2.6, pole, ink=0.8)
             props.bucket(c, wx + 2, wy - 18, s=1.12, color="#a5835a")
     if c.torpet:
