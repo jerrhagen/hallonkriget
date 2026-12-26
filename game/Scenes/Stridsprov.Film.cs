@@ -158,9 +158,9 @@ public partial class Stridsprov
     {
         Stage(20, 26, 13, 7);
         for (int x = -12; x <= 12; x++) Grove((x, -5), (x, -4), (x, -3));
-        for (int i = 0; i < 3; i++) House(0, "skogshuggarkojan", At(-5 + 4 * i, 2), staffed: true);
+        for (int i = 0; i < 3; i++) House(0, "skogshuggarkojan", At(-5 + 4 * i, 4), staffed: true); // så långt ner att röken inte når bilden
         Grove((-4, -1), (-2, 0), (0, -1), (2, 0), (4, -1), (5, 0));
-        Trail((-9, 3), (9, 3));
+        Trail((-9, 5), (9, 5));
     }
 
     /// <summary>

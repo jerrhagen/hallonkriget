@@ -22,7 +22,7 @@
     {"tagning": "tvisten", "slag": 8, "texter": [{"text": "Den 14 juli plockas det på fel sida om snåret.", "fran": 0.5, "till": 7.75, "uppe": true}]},
     {"tagning": "tidningen", "slag": 8},
     {"tagning": "uppbadet", "slag": 4, "texter": [{"text": "Torpet rustar för krig.", "fran": 0, "till": 4}]},
-    {"tagning": "skogen", "slag": 2, "texter": [{"text": "Timmer.", "fran": 0, "till": 2}]},
+    {"tagning": "skogen", "slag": 2, "ur": 0.9, "texter": [{"text": "Timmer.", "fran": 0, "till": 2}]},
     {"tagning": "sagen", "slag": 2, "texter": [{"text": "Brädor.", "fran": 0, "till": 2}]},
     {"tagning": "snickaren", "slag": 2, "texter": [{"text": "Räfsor.", "fran": 0, "till": 2}]},
     {"tagning": "logen", "slag": 6, "texter": [{"text": "Soldater.", "fran": 0.5, "till": 6}]},
