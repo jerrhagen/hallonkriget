@@ -20,10 +20,12 @@ namespace Hallonkriget.Sim.Ai;
 /// WorriedPercent och DesperatePercent: så stor del av tiden får en granne ha hållit snåret innan den skickar fler än vakten, och
 /// innan alla går, också de som är för få. Noll är att alla aldrig går: då är snåret inte värt hela gården.
 /// GuardWait: så länge efter den tionde burken sylt ställer den ut vakten, om den inte anfaller först och ingen annan har rört snåret.
+/// Disturb: när en granne har hållit snåret DisturbPercent av tiden går så många räfsor dit och stör, en gång, fast de är för få för
+/// att ta det. Noll: ingen gör det.
 /// Reserve: grupper som stannar hemma. Columns: gruppernas bredd.
 /// </summary>
 public sealed record DifficultyPlan(int StepTicks, int AttackAt, bool Attacks, int Reserve, int Columns,
-    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter, int Guard, int SquadLeast, int Squad, int SquadBehind, int WorriedPercent, int DesperatePercent, int GuardWait)
+    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter, int Guard, int SquadLeast, int Squad, int SquadBehind, int WorriedPercent, int DesperatePercent, int GuardWait, int Disturb, int DisturbPercent)
 {
     /// <summary>Den första truppen mot en granne som har så många soldater och rekryter.</summary>
     public int SquadFor(bool behind, int arms) => IntMath.Max(SquadLeast, IntMath.Min(arms + 1, behind ? SquadBehind : Squad));
@@ -43,9 +45,10 @@ public sealed record ComputerStep(int Building, int Recipe, int Count, Difficult
 /// <summary>
 /// Datorn vid hallonsnåret. ReliefPercent: vakten går hem och äter när humöret är lägre än så, i procent av fullt.
 /// AgainstPercent: så många skickas mot dem som står där, i procent av hur många de är. MostPercent: högst så många, i procent av
-/// vakten, så länge grannen inte har hållit snåret i en god stund.
+/// vakten, så länge grannen inte har hållit snåret i en god stund. DisturbOneIn: de som bara går dit och stör är högst en för var så
+/// många som står där.
 /// </summary>
-public sealed record ComputerThicket(int ReliefPercent, int AgainstPercent, int MostPercent);
+public sealed record ComputerThicket(int ReliefPercent, int AgainstPercent, int MostPercent, int DisturbOneIn);
 
 /// <summary>
 /// En enhet datorn gör i logen, och högst så många figurer av den på en gång. After: så många soldater ska gården ha
@@ -91,7 +94,7 @@ public sealed class ComputerPlan
 
     public ComputerBigFarm BigFarm { get; init; } = new(0, 0, 0);
 
-    public ComputerThicket Thicket { get; init; } = new(50, 130, 160);
+    public ComputerThicket Thicket { get; init; } = new(50, 130, 160, 3);
 
     /// <summary>
     /// Så många av varje vara vill gården ha färdiga, per läger. Hus med flera recept gör det som det är
@@ -123,7 +126,8 @@ public sealed class ComputerPlan
             return new DifficultyPlan(Int("step_seconds") * GameState.TicksPerSecond, Int("attack_at"), e.GetProperty("attacks").GetBoolean(),
                 Int("reserve"), Int("columns"), Int("not_before_minute") * 60 * GameState.TicksPerSecond, Int("wave"), Int("sites"), Int("carriers"), Int("steps"), Int("again_at"), Int("edge_percent"), Int("war_sites"), Int("carriers_torpet"),
                 (e.TryGetProperty("attacks_after_minute", out var after) ? after.GetInt32() : 0) * 60 * GameState.TicksPerSecond, Int("guard"), Int("squad_least"), Int("squad"), Int("squad_behind"), Int("worried_percent"), Int("desperate_percent"),
-                (e.TryGetProperty("guard_wait_minutes", out var wait) ? wait.GetInt32() : 0) * 60 * GameState.TicksPerSecond);
+                (e.TryGetProperty("guard_wait_minutes", out var wait) ? wait.GetInt32() : 0) * 60 * GameState.TicksPerSecond,
+                e.TryGetProperty("disturb", out var disturb) ? disturb.GetInt32() : 0, e.TryGetProperty("disturb_percent", out var half) ? half.GetInt32() : 0);
         }
 
         int Building(string id)
@@ -201,7 +205,7 @@ public sealed class ComputerPlan
                 ? new ComputerBigFarm(big.GetProperty("houses").GetInt32(), big.GetProperty("torpet").GetInt32(), big.GetProperty("storgarden").GetInt32()) : new(0, 0, 0),
             Gravel = root.TryGetProperty("gravel", out var gr)
                 ? new ComputerGravel(gr.GetProperty("from").GetInt32(), gr.GetProperty("keep").GetInt32(), gr.GetProperty("traffic").GetInt32()) : null,
-            Thicket = new ComputerThicket(root.GetProperty("thicket").GetProperty("relief_percent").GetInt32(), root.GetProperty("thicket").GetProperty("against_percent").GetInt32(), root.GetProperty("thicket").GetProperty("most_percent").GetInt32()),
+            Thicket = new ComputerThicket(root.GetProperty("thicket").GetProperty("relief_percent").GetInt32(), root.GetProperty("thicket").GetProperty("against_percent").GetInt32(), root.GetProperty("thicket").GetProperty("most_percent").GetInt32(), root.GetProperty("thicket").GetProperty("disturb_one_in").GetInt32()),
             _stockTorpet = Stock(Faction.Torpet),
             _stockStorgarden = Stock(Faction.Storgarden),
         };
@@ -254,6 +258,8 @@ public sealed class ComputerPlan
             h.Add(d.WorriedPercent);
             h.Add(d.DesperatePercent);
             h.Add(d.GuardWait);
+            h.Add(d.Disturb);
+            h.Add(d.DisturbPercent);
         }
         h.Add(Laborers);
         h.Add(Servers);
@@ -283,6 +289,7 @@ public sealed class ComputerPlan
         h.Add(Thicket.ReliefPercent);
         h.Add(Thicket.AgainstPercent);
         h.Add(Thicket.MostPercent);
+        h.Add(Thicket.DisturbOneIn);
         h.Add(BigFarm.Houses);
         h.Add(BigFarm.Torpet);
         h.Add(BigFarm.Storgarden);

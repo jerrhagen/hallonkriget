@@ -24,6 +24,67 @@ Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och ver
 - **Allt spelas in med `--utan-gomt`.** Verktyget lägger till det själv, mäter gårdens ljud i varje klipp och varnar när ett är nästan tyst.
 - **Ett fel i spelet hittades på vägen.** Den som rusade in och gav upp i samma tick fick vyn att krascha när den som blev träffad skulle hoppa till (`PersonView.Shocked`). Det är rättat, och det hade kunnat hända i vilken match som helst.
 
+## 2026-12-26: Klockan i hallonsnåret störs på halva vägen (F7), regelversion 30
+
+Sjunde speltestet stod arton man i ringen på normal i nio minuter utan att någon kom, och sedan kom hela armén den sista halvminuten. Orsaken: datorn går bara till snåret när den är 130 procent av dem som står där. Mot femton man är den nästan aldrig det, så ingenting hände förrän vid 90 procent, då alla går.
+
+**När halva klockan har gått går nu en handfull räfsor dit på normal, fast de är för få för att ta det.** Det görs en gång. Går klockan tillbaka under hälften och sedan dit igen kommer en ny handfull. Det stora anfallet på slutet är kvar.
+
+- **Fem man** (`disturb`), men högst hälften av dem som är hemma, så att gården inte står tom.
+- **Högst en på tre mot dem som står i ringen** (`disturb_one_in`). Utan den gränsen störde två datorer varandras små vakter på åtta man, och på Grannarna sjönk andelen matcher som avgörs vid snåret från 38 till 30 procent (49 till 38 med snabbstart). Med den är den 36,9 (49,3 med snabbstart).
+- **Lätt är orörd.** Där är det tyst länge också (strid före den sista minuten i 16 till 46 procent av matcherna), men den som väljer lätt ska få ha det lugnt.
+- **Svår är orörd, efter mätning**, fast beslutet sade både normal och svår. Där är det redan strid före den sista minuten i 99 matcher av 100, för alla går när sex minuter har gått. Med en handfull vid 40 procent saknades de fem i det stora anfallet, och nybörjaren vann 48 procent mot svår på Grannarna i stället för 32,5, och 21,5 på Skogstjärnen i stället för 9,5.
+
+Så ser det ut för den låtsade nybörjaren på normal, i de matcher där klockan har gått minst fem minuter (200 matcher per karta, samma frön):
+
+| Karta | Strid före den sista minuten | Längsta tystnad, minuter (median) | Strid den sista minuten |
+| --- | --- | --- | --- |
+| Grannarna | 51,6 % → 99,5 % | 8,3 → 4,4 | 68,6 % → 70,2 % |
+| Slätten | 41,5 % → 100 % | 8,3 → 4,3 | 94,4 % → 81 % |
+| Myrbäcken | 43,2 % → 99,5 % | 8,2 → 4,3 | 95,5 % → 92 % |
+| Skogstjärnen | 76,6 % → 97,8 % | 7,7 → 4,2 | 57,6 % → 51,1 % |
+
+I matcherna mellan två datorer på normal går samma tal från 71 till 80 procent på Grannarna, 74 till 91 på Slätten, 72 till 84 på Myrbäcken och 88 till 89 på Skogstjärnen.
+
+- **Besöket**, 60 matcher per karta på Grannarna och Skogstjärnen: fem man i median, när klockan står på 5,5 minuter. De är i ringen i en till en och en halv minut, och spelaren förlorar två till fem man.
+- **Inte tidigare än halva klockan.** Vid 40 procent blev det lika många strider och ungefär lika många vinster för nybörjaren (71 och 46 procent på Grannarna och Skogstjärnen, mot 65,5 och 48).
+- **Provat och bortvalt:** en andra handfull 20 procent senare. Det gav fler strider men ett svagare anfall på slutet (strid den sista minuten i 65 procent av matcherna i stället för 72 på Grannarna). Att de som stör går hem när de är halvslagna ändrade ingenting som syntes.
+
+Dator mot dator, 1000 matcher per rad, förut (regelversion 29) och nu:
+
+| Karta | Torpet vinner | Avgjort vid snåret | Minuter |
+| --- | --- | --- | --- |
+| Grannarna | 49 → 49,6 | 38 → 36,9 | 60 → 61 |
+| Grannarna, snabbstart | 48,6 → 48,4 | 49 → 49,3 | 38 → 38 |
+| Slätten | 50,9 → 51,7 | 34 → 34,1 | 60 → 60 |
+| Slätten, snabbstart | 49 → 50,5 | 46,3 → 46,6 | 37 → 37 |
+| Myrbäcken | 49,3 → 50,7 | 37,4 → 35,1 | 61 → 61 |
+| Myrbäcken, snabbstart | 49,8 → 48,9 | 51,1 → 51,2 | 38 → 38 |
+| Skogstjärnen | 51,5 → 51,6 | 23,4 → 23,1 | 61 → 61 |
+| Skogstjärnen, snabbstart | 51,6 → 51,3 | 31,9 → 30 | 40 → 40 |
+
+| Hallonbacken, 408 matcher | Plats 1 | Plats 2 | Plats 3 | Plats 4 | Torpet vinner |
+| --- | --- | --- | --- | --- | --- |
+| Vanlig start, förut | 25,7 | 24,5 | 24,5 | 25 | 53,7 |
+| Vanlig start, nu | 23,3 | 27,2 | 24 | 25,2 | 52,2 |
+| Snabbstart, förut | 25,5 | 30,4 | 25,5 | 18,4 | 44,6 |
+| Snabbstart, nu | 25,2 | 29,7 | 27,7 | 17,2 | 43,4 |
+
+Svår mot normal, 400 matcher: 82,8 → 81,3 procent. Normal mot lätt: 86 → 86,5.
+
+| Nybörjaren på normal vinner, 1000 matcher | Båda | Torpet | Storgården |
+| --- | --- | --- | --- |
+| Grannarna | 71 → 71,8 | 82,8 → 84,8 | 59,2 → 58,8 |
+| Slätten | 73,8 → 71,8 | 83 → 88 | 64,6 → 55,6 |
+| Myrbäcken | 72,5 → 72,4 | 71,2 → 73 | 73,8 → 71,8 |
+| Skogstjärnen | 39,3 → 45,5 | 40,2 → 51,6 | 38,4 → 39,4 |
+
+På lätt vinner nybörjaren mellan 83,5 och 98,5 procent (200 matcher per karta), minst 83 i vart läger. Datorn på lätt har samma regler som förut.
+
+- **Gränserna håller:** 48 till 52 procent per läger dator mot dator, omkring en timme, och nybörjaren minst en av tre på normal i båda lägren.
+- **Skillnaden mellan lägren har ökat för nybörjaren.** På Slätten från 18 till 32 procentenheter och på Skogstjärnen från 2 till 12, med Torpet som det lättare. Troligen för att den som spelar Storgården störs av Torpets dator, som rustar fler räfsor (42 mot 31 per match i mätningen av lätt) och har fler kvar till slutet; det är inte mätt för sig. Det är inom gränserna och lämnas, men är det första att titta på om Aron tycker att Storgården är för svår.
+- **Mätaren har ett nytt frö.** Matchen med frö 28 i `tools/matspelet.py` tar slut före två timmar sedan regelversion 29. Frö 59 räcker i över tre timmar och har efter två timmar 435 personer, lika många som den gamla hade.
+
 ## 2026-12-26: Grannen ska störa klockan i tid (regelversion 30), och filmen görs nu (F8)
 
 Den styrande sessionens beslut efter det sjunde speltestet.
