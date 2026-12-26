@@ -19,7 +19,8 @@ namespace Hallonkriget.Game;
 /// 90 bildrutor och ett ord en tangent (Escape, Space). @24,12 i stället för x,y är en ruta på kartan, p före
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
-/// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
+/// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. ner:h300,200 och
+/// upp:h300,200 håller och släpper högerknappen medan annat händer (utan h den vänstra). Med --tatt går det ett steg i varje bildruta.
 /// Fingrar, med --surfplatta (Fingers.cs): f300,400 är ett tryck, f300,400-500,400 ett drag, och ~40 efter den första punkten
 /// håller fingret stilla i 40 bildrutor först (f300,400~40 är alltså ett högerklick). nyp:640,360*2 är två fingrar som går isär
 /// till dubbla avståndet, och nyp:640,360-500,300*1 två som flyttar kartan.
@@ -279,7 +280,23 @@ public partial class Regi : Node
         {
             int turns = int.Parse(step[5..], CultureInfo.InvariantCulture);
             for (int i = 0; i < Math.Abs(turns); i++)
-                _steps.Enqueue(() => Press(new Vector2(780, 360), turns > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, true));
+                _steps.Enqueue(() =>
+                {
+                    // Ett hack på hjulet är ett tryck och ett släpp, som från en riktig mus.
+                    foreach (bool down in new[] { true, false }) Press(new Vector2(780, 360), turns > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, down);
+                });
+            return;
+        }
+        if (step.StartsWith("ner:") || step.StartsWith("upp:"))
+        {
+            // En musknapp som hålls medan annat händer: ner:h300,200 och upp:h300,200 är höger, utan h vänster.
+            var held = step[4] == 'h' ? MouseButton.Right : MouseButton.Left;
+            _steps.Enqueue(() =>
+            {
+                var at = Point(step[4..].TrimStart('h'));
+                Move(at);
+                Press(at, held, step[0] == 'n');
+            });
             return;
         }
         if (step.StartsWith("titta@"))
@@ -317,10 +334,21 @@ public partial class Regi : Node
             _steps.Enqueue(() => _heard.Add(Measure()));
             return;
         }
+        if (step == "losa")
+        {
+            // Motorn skriver själv i loggen vilka de är (tools/slumpklick.py läser dem där).
+            _steps.Enqueue(Node.PrintOrphanNodes);
+            return;
+        }
         if (step == "bokprov")
         {
             _steps.Enqueue(() => { });
             if (BookPage.Current is { } book) LeafThrough(book);
+            return;
+        }
+        if (step == "slapp")
+        {
+            _steps.Enqueue(() => Touch(0, _resting, false));
             return;
         }
         if (step == "slut")
@@ -368,10 +396,14 @@ public partial class Regi : Node
         _steps.Enqueue(() => Press(points[^1], button, false, shift));
     }
 
-    /// <summary>Ett finger: 300,400~40-500,400 trycker ner, håller 40 bildrutor och drar.</summary>
+    /// <summary>
+    /// Ett finger: 300,400~40-500,400 trycker ner, håller 40 bildrutor och drar. Med _ sist ligger det kvar tills steget slapp, så
+    /// att det går att ta en bild så länge.
+    /// </summary>
     private void Finger(string step)
     {
-        var ends = step.Split('-');
+        bool stays = step.EndsWith('_');
+        var ends = step.TrimEnd('_').Split('-');
         var start = ends[0].Split('~');
         var from = Vector2.Zero;
         _steps.Enqueue(() => { from = Point(start[0]); Touch(0, from, true); });
@@ -382,8 +414,14 @@ public partial class Regi : Node
                 float part = i / 4f;
                 _steps.Enqueue(() => Slide(0, from.Lerp(Point(ends[1]), part)));
             }
-        _steps.Enqueue(() => Touch(0, ends.Length > 1 ? Point(ends[1]) : from, false));
+        _steps.Enqueue(() =>
+        {
+            _resting = ends.Length > 1 ? Point(ends[1]) : from;
+            if (!stays) Touch(0, _resting, false);
+        });
     }
+
+    private Vector2 _resting;
 
     /// <summary>Två fingrar: 640,360-500,300*2 flyttar mitten dit och gör det dubbelt så långt mellan dem.</summary>
     private void Pinch(string step)

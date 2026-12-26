@@ -119,7 +119,7 @@ public partial class PersonPage : Page
     /// <summary>Kikaren: kameran följer personen tills man flyttar kartan själv.</summary>
     public static IconButton FollowButton(Hud hud, Person p)
     {
-        var b = new IconButton(Icons.Symbol("folj"), 44, Style.BigButton) { IconSize = 32, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var b = new IconButton(Icons.Symbol("folj"), 44, Style.BigButton) { IconSize = Tablet.IsOn ? 22 : 32, Caption = Tablet.IsOn ? "Följ" : "", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         b.OnPress(() => hud.Follow(hud.Followed == p ? null : p));
         hud.Card.Explain(b, c => c.Title("Följ med kameran").Line("Tills du flyttar kartan själv."));
         b.TreeEntered += () => b.SetChosen(hud.Followed == p);

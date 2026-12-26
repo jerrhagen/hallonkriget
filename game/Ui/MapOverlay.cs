@@ -54,6 +54,12 @@ public sealed partial class MapOverlay : Node2D
         DrawSigns();
         DrawBox();
         DrawOrders();
+        if (!_hud.Tools.Shows)
+        {
+            // Inget finger är nere, så det finns ingen ruta under det.
+            if (_hud.Tools.Current == MapTools.Tool.Path) DrawLooseDoors();
+            return;
+        }
         var hover = _hud.Tools.Hover;
         switch (_hud.Tools.Current)
         {

@@ -2,7 +2,7 @@
 
 Spelet är gratis, och det finns för Windows, Mac och Linux. Ingenting installeras: du hämtar en fil, packar upp den och startar.
 
-Har du en surfplatta med Android finns ett prov för den, [längre ner](#på-en-surfplatta-med-android).
+Har du en surfplatta med Android finns ett prov för den, [längre ner](#på-en-surfplatta-eller-en-telefon-med-android).
 
 **[Hämta den senaste versionen här](https://github.com/jerrhagen/hallonkriget/releases/latest)**, och välj filen som slutar på:
 
@@ -64,15 +64,16 @@ Om det inte går:
 1. Packa upp filen, och starta `Hallonkriget.x86_64` i mappen som kom fram. I en terminal: `tar xf Hallonkriget-*-linux.tar.gz` och `./Hallonkriget/Hallonkriget.x86_64`.
 2. På Steam Deck: gör det i skrivbordsläget. Högerklicka sedan på filen och välj Add to Steam, så finns spelet i spelläget också. Spelet styrs med mus, så använd styrplattan, eller koppla in en mus.
 
-## På en surfplatta med Android
+## På en surfplatta eller en telefon med Android
 
-**Det här är ett prov.** Spelet är gjort för datorer med mus. Det startar och går att spela på en låtsad platta, men när det här skrivs har ingen spelat det på en riktig. Det kan gå långsamt, och något kan vara galet. Säg gärna till hur det gick.
+**Det här är ett prov.** Spelet är gjort för datorer med mus, och styrningen med fingrar håller på att byggas. Det startar och går att spela på en låtsad platta, men när det här skrivs har ingen spelat det på en riktig. Det kan gå långsamt, och något kan vara galet. Säg gärna till hur det gick.
 
 Du behöver:
 
 - en surfplatta med Android, helst elva tum och med minst 4 GB minne. Det går inte på en iPad
+- eller en **telefon** med Android. Det är samma fil, och spelet ser själv att skärmen är liten: kartan tar hela skärmen, och panelen är en låda som man drar ut med knapparna till vänster. Det är nyare än plattans och inte färdigt än, så menyernas sidor har små knappar
 - filen som heter `Hallonkriget-` och ett nummer och slutar på **`-android.apk`**. Den ligger inte bland de andra filerna, utan du får den av Aron. Den är på drygt 200 MB
-- helst en **mus**. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går att spela med fingrarna, men det är krångligare
+- gärna en **mus**, men det går att spela med bara fingrarna. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går fortfarande fortare med mus
 
 ### Lägg in spelet
 
@@ -88,32 +89,39 @@ Du behöver:
 2. På plattan: **Inställningar**, **Anslutna enheter**, **Parkoppla en ny enhet**. Tryck på musen när den dyker upp i listan.
 3. En pil syns på skärmen när du rör musen. Nu fungerar allt som på en dator: vänster, höger, hjulet och att dra.
 
-### Spela tillsammans med en dator hemma
+### Spela tillsammans i samma hem
 
-Datorn är värd och plattan ansluter. Alla ska ha samma version. Numret står längst ner i menyn.
+En är värd, på en dator eller en platta, och de andra ansluter. Alla ska ha samma version. Numret står längst ner i menyn.
 
-1. Se till att plattan och datorn är på **samma wifi**.
-2. På datorn: **Flera spelare**, **Bli värd**. Till höger, under **Bjud in**, står en adress efter **I samma hem**, till exempel `192.168.1.20`.
-3. På plattan: **Flera spelare**. Skriv ditt namn i den översta rutan, och siffrorna från datorn i rutan **Inbjudan**. Tryck på **Anslut**.
-4. Välj läger och färg på plattan och tryck på **Klar**. Värden trycker på **Starta**.
+1. Se till att alla är på **samma wifi**.
+2. Värden: **Flera spelare**, **Bli värd**.
+3. De andra, på sina plattor: **Flera spelare**. Skriv ditt namn i den översta rutan. Efter ett par sekunder står det att det finns en match i samma hem. Tryck på **Gå med**.
+4. Välj läger och färg och tryck på **Klar**. Värden trycker på **Starta**.
 
-Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjudan i ett meddelande på plattan, kopiera den, och tryck på **Klistra in**.
+**Syns ingen match?** En del nät låter inte apparaterna se varandra, som gästnät och nät på hotell. Hos värden, till höger under **Bjud in**, står en adress efter **I samma hem**, till exempel `192.168.1.20`. Skriv den i rutan **Inbjudan** och tryck på **Anslut**. Går inte det heller: låt en telefon dela ut sitt nät och anslut alla till det.
+
+Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjudan i ett meddelande på plattan, kopiera den, och tryck på **Klistra in**. Då ansluter plattan genast.
 
 **Byt inte app mitt i matchen.** Går skärmen ner i vila eller öppnar någon en annan app slutar spelet på plattan att lyssna. De andra väntar i 30 sekunder, och sedan tar datorn över gården så länge. Öppna Hallonkriget igen, så kommer man tillbaka in i matchen och får sin gård åter. Plattans skärm slocknar inte av sig själv medan spelet är igång.
 
 ### Med fingrarna
 
-- **Tryck** väljer, och förklarar det du tryckte på.
-- **Håll kvar** på marken skickar dit dem du har valt. En ring fylls runt fingret, och när den blir röd har det tagit.
-- **Dra** med ett finger ritar en ruta runt soldaterna, eller en stig när du bygger. Ett hus följer fingret och ställs där du släpper.
-- **Två fingrar** flyttar kartan. Nyp för att komma närmare eller längre bort.
+- **Dra** med ett finger flyttar kartan. **Nyp** med två för att komma närmare eller längre bort.
+- **Tryck** på ett hus, en person eller en grupp väljer. I panelen till vänster förklarar det också det du tryckte på.
+- **Håll kvar** på något i panelen för att få en ruta som stannar, med knappar för det du kan göra: beställa fem på en gång, spärra en vara, eller läsa mer i boken. Tryck bredvid för att lägga undan den.
+- **Order:** välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. **Anfall**, **Storma**, **Halt** och **Släpp** ligger nere till höger så länge den är vald.
+- **Åt vilket håll de ska stå:** håll kvar fingret tills ringen är hel, och dra.
+- **Flera grupper på en gång:** ha ingen vald, håll kvar fingret på marken tills ringen är hel, och dra en ruta runt dem. Eller kryssa i dem i arméfliken, där **Välj alla** också finns.
+- **Paus:** knappen överst. Tryck på lappen **Paus** för att fortsätta.
+- **Ett hus:** välj det i byggfliken, så ligger det på marken. Tryck där du vill ha det eller dra det dit, och tryck på bocken.
+- **En stig:** dra den med ett finger. Då flyttar du kartan med två. Blev det fel finns ångra nere till höger.
 - **Bakåtknappen** är ett steg tillbaka, och öppnar menyn när inget är valt.
 
 ### Om det inte går
 
 | Det händer | Gör så här |
 | --- | --- |
-| **Appen installerades inte** | Har du haft en äldre version på plattan måste den bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel. Annars: är det minst 1 GB ledigt på plattan? |
+| **Appen installerades inte** | Den som ligger på plattan är då oftast signerad med en annan nyckel, som filerna som gjordes innan den fasta nyckeln fanns. Den måste bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel, men det behövs bara en gång. Annars: är det minst 1 GB ledigt på plattan? |
 | Spelet hackar | Stäng andra appar, och starta om plattan. Se att **Kartans bilder** står på Lätta under Inställningar i spelet |
 | Spelet stänger sig självt | Oftast är minnet slut. Starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
 | Texten är för liten | Inställningar, Textens storlek, Större |
@@ -255,4 +263,4 @@ Den ingår inte i utgåvan. Den görs när någon ber om den:
 
 **Plattan och datorerna måste ha samma version, samma regler och samma speldata.** Har du utgåvan 0.9.0 på datorerna: gör filen till plattan ur taggen `v0.9.0` (välj den i listan **Use workflow from**), om den innehåller plattan. Säkrast är att ta alla filerna ur samma körning.
 
-**En ny fil går inte att lägga in ovanpå en gammal.** Nyckeln som filen är signerad med skapas vid varje bygge och kastas, för repot är publikt. Android ser en ny nyckel som en annan utgivare. Ta bort den gamla appen först. Vill du slippa det behövs en fast nyckel; hur står i [utgavor.md](utgavor.md).
+**En ny fil läggs in ovanpå den gamla**, och sparade spel är kvar, om bägge är signerade med den fasta nyckeln. Säger plattan att appen inte går att installera är den som ligger där signerad med en annan nyckel. Det gäller filerna som gjordes innan nyckeln fanns: ta bort appen en gång, och lägg in den nya. Vilken nyckel en fil har står i loggen från körningen, och hur nyckeln läggs in står i [utgavor.md](utgavor.md).

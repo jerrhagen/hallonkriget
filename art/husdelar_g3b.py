@@ -397,8 +397,9 @@ def kar(p: Pen, r=21, h=27, skum=True, paddel=True):
             t, q = p.r.uniform(0, TAU), p.r.uniform(0, 0.72)
             p.ell(r * q * math.cos(t), -h + ry * q * math.sin(t) - 1, p.r.uniform(3, 5), p.r.uniform(1.8, 2.8), p.r.choice(("#efe0ba", "#e6d2a2", "#f6ecd2")), width=0.5, n=9)
     if paddel:
-        with p.part("paddel", (4, -h), "pendel", "arbete", grader=13, takt=1.7):
-            p.stick((4, -h), (r * 1.05, -h - 34), 3.0, "#c79a5c")
+        # Skaftet tar slut strax ovanför händerna: ett längre gick över ansiktet på den som rör
+        with p.part("paddel", (4, -h), "pendel", "arbete", grader=15, takt=1.7):
+            p.stick((4, -h), (r * 0.72, -h - 21), 3.0, "#c79a5c")
 
 
 @prop
@@ -594,16 +595,25 @@ def ulltapp(p: Pen, r=9, color="#e4dccb"):
 # Bak
 
 
-def brodskiva(p: Pen, a: float, b: float, r: float, squash: float = 1.0) -> None:
-    """Ett knäckebröd med hål, prickat av kruskaveln."""
-    q = p.r
-    p.ell(a, b, r * squash, r, q.choice(("#c08d4c", "#b57f41", "#c99a5a")), width=1.05, n=18)
-    p.flat(ellipse_points(a - r * 0.12 * squash, b - r * 0.15, r * 0.74 * squash, r * 0.72, n=14), "#dcb67a", 0.7)
-    for i in range(11):
-        t = i * TAU / 11 + 0.3
-        k = 0.72 if i % 2 else 0.5
-        p.dot(a + r * k * squash * math.cos(t), b + r * k * math.sin(t), 0.55, "#8a5a2c", 0.7)
-    p.ell(a, b, r * 0.2 * squash, r * 0.2, "#4a3626", width=0.7, n=9)
+def uppradda(p: Pen, platser, y: float, borjar: float, bred: float = 3.2, farg: str = "#c79a5c") -> None:
+    """
+    Knäckebröd trädda på en stång på höjden y: platser är (u, radie) för vart och ett. De hänger med hålets överkant på stången, och
+    stången går in i hålet framifrån och kommer ut bakom, så att den syns över den vänstra halvan av varje kaka och är skymd av den
+    högra. Hängde de under stången såg de ut att vara fastklistrade. Själva stången målas före, hela vägen från borjar.
+    """
+    forst = min(platser)[0]
+    for u, r in sorted(platser, reverse=True):
+        smal, hal = 0.56, r * 0.27
+        cy = y + hal - bred * 0.3
+        p.ell(u + r * 0.10, cy + 0.2, r * smal, r, "#8f6233", width=1.0, n=18)          # kakans tjocklek
+        p.ell(u, cy, r * smal, r, p.r.choice(("#c08d4c", "#b57f41", "#c99a5a")), width=1.0, n=18)
+        p.flat(ellipse_points(u - r * 0.06, cy - r * 0.10, r * 0.80 * smal, r * 0.78, n=14), "#dcb67a", 0.7)
+        for i in range(11):
+            t = i * TAU / 11 + 0.3
+            k = 0.76 if i % 2 else 0.52
+            p.dot(u + r * k * smal * math.cos(t), cy + r * k * math.sin(t), 0.55, "#8a5a2c", 0.7)
+        p.ell(u, cy, hal * 0.8, hal, "#4a3626", width=0.7, n=11)
+        p.stick((borjar if u == forst else u - r * smal - 3, y), (u + hal * 0.3, y), bred, farg)
 
 
 @prop
@@ -616,11 +626,9 @@ def brodstang(p: Pen, w=84, h=42, n=7, r=10.5):
         p.stick((u + 6, 0), (u, -h), 3.0)
         p.ink([(u, -h + 2), (u - 3, -h - 6)], width=2.4, color="#8f897b", opacity=1)
         p.ink([(u, -h + 2), (u + 4, -h - 6)], width=2.4, color="#8f897b", opacity=1)
-    with p.part("brod", (0, -h), "hang", styrka=0.5):
-        for i in range(n):
-            u = -a + w * (i + 0.9) / (n + 0.8) + p.r.uniform(-1.5, 1.5)
-            brodskiva(p, u, -h + r * 0.62 + 1, r * p.r.uniform(0.92, 1.06), 0.78)
     p.stick((-a - 8, -h), (a + 9, -h - 1), 3.2, "#c79a5c")
+    with p.part("brod", (0, -h), "hang", styrka=0.5):
+        uppradda(p, [(-a + w * (i + 0.9) / (n + 0.8) + p.r.uniform(-1, 1), r * p.r.uniform(0.92, 1.06)) for i in range(n)], -h, -a - 8)
 
 
 def murstock(c: Sheet, x: float, y: float, w: float, h: float, mouth: bool = True, w_top: float | None = None, d: float = 44, shoulder: float = 0.42) -> None:
@@ -716,6 +724,25 @@ def grissla(p: Pen, h=70, lean=8, bread=True):
     p.stick((0, 0), (lean * 0.75, -h * 0.76), 2.6, "#c79a5c", ink=0.85)
     x, y = lean, -h
     p.fill([(x - 9, y + 16), (x - 9.5, y - 3), (x - 4, y - 8), (x + 5, y - 8), (x + 9.5, y - 3), (x + 8, y + 16), (x + 2, y + 21), (x - 5, y + 21)], "#d2a56a", width=1.1)
+
+
+@prop
+def bakpall(p: Pen, w=25, h=9):
+    """Pallen vid ugnen: ett tråg med degen till vänster och en korg med det som är gräddat till höger."""
+    a = w / 2
+    p.shadow(a + 3, 2.6)
+    for u in (-a + 2.5, a - 2.5):
+        p.stick((u, 0.5), (u, -h + 1), 2.2, "#a57c48")
+    p.fill([(-a - 1, -h + 1.6), (-a + 1, -h - 2.2), (a + 2, -h - 2.2), (a + 0.5, -h + 1.6)], "#dcb67a", width=0.9)
+    # Tråget
+    for u, v in ((-9.2, -13.6), (-5.4, -14.0)):
+        p.ell(u, v, 2.6, 2.0, "#f0e3c4", width=0.7, n=10)
+    p.fill([(-a - 0.6, -h - 4), (-1.4, -h - 4), (-2.8, -h + 0.4), (-a + 1, -h + 0.4)], "#c08d4c", width=0.9)
+    # Korgen
+    for u, v in ((4.2, -14.4), (8.8, -14.0), (6.6, -16.2)):
+        p.ell(u, v, 3.0, 2.2, "#b9793c", width=0.7, n=10)
+    p.fill([(1.2, -h - 4), (a + 0.4, -h - 4), (a - 1, -h + 0.4), (2.4, -h + 0.4)], "#cfa463", width=0.9)
+    p.ink([(1.8, -h - 1.8), (a - 0.4, -h - 1.8)], width=0.6, opacity=0.6)
 
 
 # ---------------------------------------------------------------------------

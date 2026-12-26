@@ -81,7 +81,12 @@ jobs:
           version: ${{ env.GODOT_VERSION }}
       - name: Exportera
         id: exportera
-        # ANDROID_HOME och JAVA_HOME finns redan på GitHubs maskiner. Nyckeln görs vid bygget och kastas.
+        # ANDROID_HOME och JAVA_HOME finns redan på GitHubs maskiner. Den fasta nyckeln ligger som två hemligheter i repots
+        # inställningar (docs/utgavor.md, Nyckeln till apk:n). Finns de inte är de tomma här, och då görs en nyckel vid bygget
+        # och kastas. Vilken det blev står i loggen, med certifikatets fingeravtryck.
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           python3 tools/exportera.py android emulator
           echo "version=$(python3 tools/utgava.py version)" >> "$GITHUB_OUTPUT"

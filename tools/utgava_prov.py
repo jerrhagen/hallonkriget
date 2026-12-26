@@ -1,13 +1,19 @@
 """
-Provar utgava.py, exe.py och licenserna i paketen, med påhittade paket. Tar någon sekund och kräver bara Python.
+Provar utgava.py, exe.py, licenserna i paketen och nyckeln till plattans apk, med påhittade paket och nycklar. Tar några sekunder
+och kräver bara Python (och Java för nyckeln).
 
     python tools/utgava_prov.py
 """
+import base64
 import json
+import os
 import re
+import shutil
 import struct
+import subprocess
 import tempfile
 import unittest
+import unittest.mock
 import zipfile
 from pathlib import Path
 
@@ -141,6 +147,55 @@ class Program(unittest.TestCase):
     def test_a_program_with_something_after_it_is_left_alone(self):
         with self.assertRaises(ValueError):
             exe.Exe(small_program() + b"pck").write_resources({})
+
+
+@unittest.skipUnless(shutil.which("keytool"), "kräver Java")
+class TabletKey(unittest.TestCase):
+    """Apk:ns nyckel. Den fasta görs här och nu och är inte den riktiga."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.room = Path(folder.name)
+
+    def key(self, file: str = "", word: str = "") -> tuple[str, dict[str, str]]:
+        outside = {k: v for k, v in os.environ.items() if not k.startswith("GODOT_ANDROID_KEYSTORE")}
+        with unittest.mock.patch.dict(os.environ, outside | {exportera.KEY_FILE: file, exportera.KEY_WORD: word}, clear=True):
+            return exportera.signing_key(self.room)
+
+    def fixed(self, word: str, alias: str = "hallonkriget") -> str:
+        made = self.room / "egen.p12"
+        subprocess.run(["keytool", "-genkeypair", "-keystore", str(made), "-storetype", "PKCS12", "-alias", alias, "-keyalg", "RSA", "-keysize", "2048",
+                        "-validity", "10000", "-storepass", word, "-dname", "CN=Prov"], check=True, capture_output=True)
+        return base64.b64encode(made.read_bytes()).decode()
+
+    def test_without_secrets_the_key_is_made_and_thrown_away(self):
+        called, key = self.key()
+        self.assertEqual("en tillfällig nyckel", called)
+        self.assertEqual(self.room, Path(key["GODOT_ANDROID_KEYSTORE_RELEASE_PATH"]).parent)
+        self.assertNotEqual(key["GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"], self.key_again()["GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"])
+
+    def key_again(self) -> dict[str, str]:
+        (self.room / "nyckel.keystore").unlink()
+        return self.key()[1]
+
+    def test_the_fixed_key_is_used_also_when_the_pasting_broke_the_line(self):
+        file = self.fixed("hemligt123")
+        called, key = self.key(file[:76] + "\n" + file[76:] + "\n", "hemligt123\n")
+        self.assertEqual("den fasta nyckeln", called)
+        self.assertEqual(base64.b64decode(file), Path(key["GODOT_ANDROID_KEYSTORE_RELEASE_PATH"]).read_bytes())
+        self.assertEqual(("hallonkriget", "hemligt123"), (key["GODOT_ANDROID_KEYSTORE_RELEASE_USER"], key["GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"]))
+
+    def test_a_key_that_does_not_work_stops_the_build_and_says_why_without_the_password(self):
+        file = self.fixed("hemligt123")
+        for given, why in [((file, ""), "PASSWORD saknas"), (("", "hemligt123"), "BASE64 saknas"), (("inte en nyckel!", "hemligt123"), "inte hel base64"),
+                           ((file[:400], "hemligt123"), "går inte att öppna"), ((file, "felord123"), "går inte att öppna")]:
+            with self.subTest(why), self.assertRaisesRegex(exportera.BadKey, why) as wrong:
+                self.key(*given)
+            self.assertNotRegex(str(wrong.exception), "hemligt123|felord123")
+        (self.room / "egen.p12").unlink()
+        with self.assertRaisesRegex(exportera.BadKey, "inget som heter hallonkriget"):
+            self.key(self.fixed("hemligt123", alias="annan"), "hemligt123")
 
 
 class Licences(unittest.TestCase):

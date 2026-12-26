@@ -21,9 +21,9 @@ namespace Hallonkriget.Game.Ui;
 /// Vänster väljer: ett klick på en soldat eller ett hus, eller ett drag runt flera grupper (skift lägger
 /// till). Höger ger de valda grupperna order: på en fiende anfaller de, på ett fiendehus tar de det, annars
 /// går de dit. Den som drar med höger knapp bestämmer åt vilket håll de ska stå. Är Sixten eller Major vald skickar höger
-/// honom till rutan eller huset.
+/// honom till rutan eller huset. Vad fingrarna på en surfplatta gör står i MapTools.Fingers.cs.
 /// </summary>
-public sealed class MapTools
+public sealed partial class MapTools
 {
     public enum Tool { None, Build, Path, Gravel, Demolish, Trap, March, Attack, Point }
 
@@ -99,6 +99,7 @@ public sealed class MapTools
         if (tool != Tool.Build) Placing = null;
         _leftFrom = null;
         _working = false;
+        _strokes.Clear();
         Changed?.Invoke();
     }
 
@@ -107,8 +108,10 @@ public sealed class MapTools
 
     public void Place(BuildingDef? def)
     {
+        bool held = Placing is { IsWall: false };
         Placing = def;
         Use(def is null ? Tool.None : Tool.Build);
+        if (Tablet.Fingers && Placing is { IsWall: false } house) SetDownInView(house, held);
     }
 
     /// <summary>Övre vänstra rutan när musen pekar på en ruta: huset centreras på muspekaren.</summary>
@@ -181,6 +184,8 @@ public sealed class MapTools
     public string PlacingNote()
     {
         if (Current != Tool.Build || Placing is not { IsWall: false } def || OriginFor(def, Hover) is var origin && !CanPlace(def, origin)) return "";
+        var door = Building.EntranceFor(def, origin);
+        if (!Roads.CanReachDoor(State.Map, door)) return $"Det går bra, men dörren hamnar {Catalog.Where(State.Map.TerrainAt(door))}, och dit går ingen stig.";
         for (int y = 0; y < def.Height; y++)
         for (int x = 0; x < def.Width; x++)
         {
@@ -188,6 +193,9 @@ public sealed class MapTools
             if (State.Map.IsTrodden(tile)) return "Det går bra, men stigen under huset försvinner.";
             if (IsStaked(tile)) return "Det går bra, men stigen som ska trampas här bryts.";
         }
+        // I åttonde speltestet lade sig åkern över gårdens enda stig till landsvägen, och ingen sade det.
+        foreach (var tile in Building.FieldTiles(def, origin))
+            if (State.Map.IsTrodden(tile) || IsStaked(tile)) return "Det går bra, men stigen under åkern försvinner.";
         return State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna lägger grunden först." : "";
     }
 
@@ -314,18 +322,27 @@ public sealed class MapTools
             if (CanLayPath(tile)) LayPath(tile);
             else if (State.Map.Inside(tile) && State.Map.PathAt(tile) != PathState.None) _stroke.Add(tile);
         }
-        if (Current == Tool.Gravel && CanLayGravel(tile)) _hud.Submit(CommandType.PlanGravel, tile.X, tile.Y);
+        if (Current == Tool.Gravel && CanLayGravel(tile)) Draw(CommandType.PlanGravel, tile);
         if (Current == Tool.Build && Placing is { IsWall: true } wall && CanPlace(wall, tile))
+        {
             _hud.Submit(CommandType.PlaceBuilding, wall.Index, tile.X, tile.Y);
+            Remember(CommandType.PlaceBuilding, tile);
+        }
         if (Current != Tool.Demolish) return;
-        if (CanRemovePath(tile)) _hud.Submit(CommandType.RemovePath, tile.X, tile.Y);
+        if (CanRemovePath(tile)) Draw(CommandType.RemovePath, tile);
         else if (DemolishAt(tile) is { Def.IsWall: true } old) _hud.Submit(CommandType.Demolish, old.Id);
     }
 
     private void LayPath(TilePoint tile)
     {
-        _hud.Submit(CommandType.PlanPath, tile.X, tile.Y);
+        Draw(CommandType.PlanPath, tile);
         _stroke.Add(tile);
+    }
+
+    private void Draw(CommandType type, TilePoint tile)
+    {
+        _hud.Submit(type, tile.X, tile.Y);
+        Remember(type, tile);
     }
 
     /// <summary>
@@ -579,8 +596,8 @@ public sealed class MapTools
 
     /// <summary>
     /// Anfaller fienden eller fiendehuset på rutan med alla valda grupper. Svarar false om det inte står någon där. Den som
-    /// högerklickar på grannen i hallonsnåret vill ha snåret: de går dit och stannar, i stället för att jaga hem hen
-    /// (sim/Advice/ThicketOrders.cs). Chase är knappen Anfall, och då jagar de.
+    /// högerklickar på grannen i hallonsnåret vill ha snåret: de går dit och stannar, i stället för att följa efter hen
+    /// (sim/Advice/ThicketOrders.cs). Chase är knappen Anfall, och då följer de efter en bit.
     /// </summary>
     private bool Attack(TilePoint tile, Vector2 world, bool chase = false)
     {
@@ -600,7 +617,8 @@ public sealed class MapTools
     /// <summary>Fiendegruppen eller fiendehuset under musen, det som ett högerklick skulle anfalla.</summary>
     public (int Group, int Building)? TargetAt(TilePoint tile, Vector2 world)
     {
-        if (_hud.World.PersonAt(world) is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me)) return (enemy.Group, -1);
+        var under = Tablet.Fingers ? EnemyNear(world) : _hud.World.PersonAt(world);
+        if (under is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me)) return (enemy.Group, -1);
         if (BuildingAt(tile) is { } b && State.AreEnemies(b.Owner, _hud.Me) && !(b.IsTaken && _hud.IsOurSide(b.TakenBy))) return (-1, b.Id);
         return null;
     }

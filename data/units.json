@@ -24,6 +24,7 @@
     "serve_radius": 2,
     "soldier_eat_percent": 60,
     "hold_radius": 8,
+    "chase_radius": 8,
     "storm": { "seconds": 4, "speed_percent": 190, "winded_seconds": 8, "winded_speed_percent": 65, "winded_defence": 2, "reach": 8, "rest_seconds": 40, "crash_mood": 12 }
   },
   "_camps": "Samma enhet heter olika och ser olika ut på de två gårdarna; reglerna är desamma och läser aldrig det som står här. name: i bestämd form. figure: klippdockan, om den inte heter t_ eller s_ och enhetens id. looks: så många utseenden finns (figure, figure_2 och så vidare). line: vad enheten är bra på, i rutan vid musen. story: vilka de är. Torpet är en enstöring med det som blev över; Storgården har samlat folk från granngårdarna.",

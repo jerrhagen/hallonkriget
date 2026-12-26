@@ -104,11 +104,12 @@ Hagar ritas med `props.fence_line(c, a, b)`: de bakre sidorna före djuren, de f
 
 ## Bitarna
 
-Marken i spelet är kuperad, och tomten planas inte i bild. Huset står vågrätt på en egen stenfot (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`), och allt annat på tomten står på marken just där det står. Därför delas varje bild i bitar av tre slag (`art/kit/bitar.py`):
+Marken i spelet är kuperad, och tomten planas inte i bild. Huset står vågrätt på en egen stenfot (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`), och allt annat på tomten står på marken just där det står. Därför delas varje bild i bitar av fyra slag (`art/kit/bitar.py`):
 
 - **hus**: ett hus med allt som sitter på det. Har tomten två hus får vart och ett sin egen grund på sin egen höjd.
 - **sak**: en tunna, en vedstapel, ett staket. En smal sak står på en punkt, en bred (över 34 px) följer marken i sidled.
 - **mark**: gårdsplanen, skuggorna, mattan i en hage. En mjuk bild för sig i 1×, som husets alla utseenden och stommen delar på.
+- **mot** (`c.bit("sak", (x0, y), (x1, y), mot=True)`): en sak som leder upp till ett hus, som hönsens trappa. Foten står på marken och överänden följer huset, så att den lutar mer eller mindre i en backe i stället för att släppa.
 
 Kitets hus, `props` och stängslen vet själva vad de är. Det som en modul ritar för hand hör till huset när det hamnar på det, och är annars en sak för sig. Ska det vara något annat säger man det:
 
@@ -152,12 +153,12 @@ I en sak med `Pen` heter det `p.part(...)` och fästet står i sakens egna mått
 | `topp` | står på sin fot: buskar, trädkronor, klätterväxter, fågelskrämman | `styrka` |
 | `pendel` | svänger kring fästet, i vinden eller i takt med arbetet | `grader`, `takt` |
 | `snurr`, `vev`, `vindsnurr` | går runt; den sista bara när det blåser | `varv` (sekunder) |
-| `gung`, `folj` | går ner och upp igen, vridet eller rakt; samma `takt` går i takt (brunnens vippa och hink) | `grader`, `dy`, `takt` |
+| `gung`, `folj` | går ner och upp igen, vridet, eller rakt med lite lutning (`grader`); samma `takt` går i takt (brunnens vippa och hink) | `grader`, `dy`, `takt` |
 | `skjut`, `gradda`, `blas`, `kast` | fram och tillbaka: stocken, brödspaden, bälgen, katapultens arm | `dx`, `grader`, `takt` |
 | `glod` | glöd och eld: släckt när ingen eldar | |
 | `flojel` | vindflöjel | |
 
-När: `alltid`, `arbete` (någon är där och arbetar) eller `eld` (det eldas). Källorna är `span`, `flis`, `gnistor`, `svets`, `anga`, `mjol`, `avgas`, `rok`, `bubblor`, `ringar`, `flugor`, `bin` och `fjaril`; `bord` betyder när det finns mat på bordet.
+När: `alltid`, `arbete` (någon är där och arbetar), `eld` (det eldas) eller `vila` med rörelsen `ligger` (syns bara när ingen är där: yxan i kubben). En del som någon håller i (`game/View/WorkPlaces.cs`) går i takt med handen och bara då. Källorna är `span`, `flis`, `gnistor`, `svets`, `anga`, `mjol`, `avgas`, `rok`, `bubblor`, `ringar`, `flugor`, `bin` och `fjaril`; `bord` betyder när det finns mat på bordet.
 
 Dörren (`Door`) och stängda portar (`Gate(leaves=1)`) blir delar av sig själva. Bara den vid dörrutan öppnas; resten läggs tillbaka i bilden.
 

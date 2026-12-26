@@ -79,7 +79,7 @@ public partial class NetSign : PanelContainer
         _detail.CustomMinimumSize = new Vector2(TextWidth, 0);
         Size = Vector2.Zero;
         // Mitt emellan panelen och spelarnas lapp, som inte får döljas: där står vem det gäller.
-        OffsetLeft = OffsetRight = (Hud.PanelWidth - _hud.CornerWidth) / 2;
+        OffsetLeft = OffsetRight = (Hud.MapLeft - _hud.CornerWidth) / 2;
         // Berättarens papper ligger ovanför och är olika högt. Det som står på det ska gå att läsa medan någon har pausat.
         OffsetTop = OffsetBottom = Mathf.Max(112, _hud.NarratorBottom + 6);
     }

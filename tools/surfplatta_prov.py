@@ -130,9 +130,17 @@ class Game:
     def shown(self, seconds: float = 120) -> float:
         """Väntar tills spelet har läst in sig och ritar, och svarar med hur lång tid det tog."""
         took = self.until("att spelet ska börja rita", lambda: "OnGodotMainLoopStarted" in self.log(), seconds)
+        # Bilden med hallonsnåret ligger kvar medan gården läses in. Ett tryck som görs då försvinner, och bilden som jämförs är fel.
+        took += self.until("att startbilden ska försvinna", lambda: not self.is_splash(self.look()), seconds)
         time.sleep(4 * patience)
         self.sound()
         return took
+
+    @staticmethod
+    def is_splash(image: Image.Image) -> bool:
+        """Startbilden har samma ljusa färg i alla fyra hörnen."""
+        corners = [image.getpixel((x, y)) for x in (3, image.width - 4) for y in (3, image.height - 4)]
+        return all(max(abs(a - b) for a, b in zip(c, corners[0])) < 6 for c in corners) and min(corners[0]) > 200
 
     def sound(self) -> None:
         """Lever det, och utan fel?"""
@@ -170,6 +178,53 @@ class Game:
             raise Failure(f"{wrong}\n{self.log()[-1500:]}")
         return now
 
+    def returns(self, name: str, was: Image.Image, box: tuple[float, float, float, float], most: float, wrong: str) -> Image.Image:
+        """Väntar tills rutan ser ut som förut igen. Den första bilden som skiljer sig räcker inte: då kan något vara halvvägs."""
+        end = time.monotonic() + 40 * patience
+        while (how := differs(was, now := self.look(), box)) > most and time.monotonic() < end:
+            time.sleep(1)
+        self.keep(name, now)
+        print(f"    {name}: skillnad {how:.1f} mot förut, får vara högst {most}", flush=True)
+        if how > most:
+            raise Failure(f"{wrong}\n{self.log()[-1500:]}")
+        return now
+
+    def next_frame(self, before: Image.Image) -> Image.Image:
+        """Nästa bild som spelet har ritat. Det kan ta flera sekunder, och två bilder av samma bildruta säger inget om vad som rör sig."""
+        end = time.monotonic() + 20 * patience
+        while ImageChops.difference(before, now := self.look()).getbbox() is None and time.monotonic() < end:
+            time.sleep(0.5)
+        return now
+
+    def still(self) -> Image.Image:
+        """Väntar tills kartan har rullat färdigt efter ett finger: tre bildrutor i rad med den på samma plats."""
+        frames = [self.look()]
+        for _ in range(60):
+            frames = [*frames[-2:], self.next_frame(frames[-1])]
+            if len(frames) == 3 and all(moved(frames[0], later)[:2] == (0, 0) for later in frames[1:]):
+                return frames[-1]
+        raise Failure("kartan slutade aldrig rulla")
+
+    def stands(self, when: str, start: Image.Image, now: Image.Image) -> tuple[int, int]:
+        """Skriver var kartan står, för den som bara har loggen."""
+        x, y, how = moved(start, now)
+        print(f"    {when}: kartan står {x}, {y} enheter från där den började (bilderna skiljer {how:.1f} när de läggs så; under 12 är samma gård)", flush=True)
+        return x, y
+
+    def go_home(self, start: Image.Image) -> None:
+        """
+        Kartan rullar vidare när ett finger släpper den, och hur långt beror på hur bildrutorna faller. I en halv bild i sekunden stod
+        den mer än hundra enheter fel i två varv av fjorton, och då klickar musen bredvid stugan. H ställer den där matchen började.
+        """
+        self.stands("efter fingrarna", start, self.still())
+        shell("input keyevent KEYCODE_H")
+        end = time.monotonic() + 40 * patience
+        while max(map(abs, moved(start, now := self.look())[:2])) > 8 and time.monotonic() < end:
+            time.sleep(1)
+        if max(map(abs, self.stands("efter H", start, now))) > 8:
+            self.keep("inte-hemma", now)
+            raise Failure(f"tangenten H ställde inte kartan på gården\n{self.log()[-1500:]}")
+
     def tell(self, line: str) -> None:
         self.told.append(line)
         print(line, flush=True)
@@ -197,6 +252,28 @@ def differs(a: Image.Image, b: Image.Image, box: tuple[float, float, float, floa
     """Hur olika en ruta (i gränssnittets enheter) är i två bilder, i medel, 0 till 255."""
     area = (*spot(*box[:2]), *spot(*box[2:]))
     return sum(ImageStat.Stat(ImageChops.difference(a.crop(area), b.crop(area))).mean) / 3
+
+
+def moved(start: Image.Image, now: Image.Image) -> tuple[int, int, float]:
+    """
+    Hur långt kartan står från där den stod i start, åt höger och nedåt, i gränssnittets enheter. Bara ur bilderna, så att det går
+    med vilken version av spelet som helst: de läggs på varandra i åttondels storlek och provas fram, på åtta enheter när. Sist hur
+    olika de är när de ligger som bäst: 3 till 12 för samma gård, 15 och uppåt när något ligger över den, och då säger platsen ingenting.
+    """
+    step = 8
+    area = (*spot(*MAP[:2]), *spot(*MAP[2:]))
+    wide, high = (MAP[2] - MAP[0]) // step, (MAP[3] - MAP[1]) // step
+    a, b = (i.crop(area).convert("L").resize((wide, high), Image.Resampling.BOX) for i in (start, now))
+    best = (256.0, 0, 0)
+    # Högst två tredjedelar bort: så mycket måste de ha gemensamt för att det ska gå att säga något.
+    for y in range(-high * 2 // 3, high * 2 // 3 + 1):
+        for x in range(-wide * 2 // 3, wide * 2 // 3 + 1):
+            shared = (max(0, -x), max(0, -y), min(wide, wide - x), min(high, high - y))
+            there = (shared[0] + x, shared[1] + y, shared[2] + x, shared[3] + y)
+            how = ImageStat.Stat(ImageChops.difference(a.crop(shared), b.crop(there))).mean[0]
+            if how < best[0]:
+                best = (how, x, y)
+    return best[1] * step, best[2] * step, best[0]
 
 
 class Mouse:
@@ -309,8 +386,8 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     empty = game.picture("gard")
     tap(*COTTAGE)
     chosen = game.answers("finger-stugan", empty, PANEL, 5, "ett tryck på stugan valde den inte")
-    drag(*FIELD, *FIELD, 1200)
-    page = game.answers("finger-haller", chosen, PANEL, 5, "ett finger som höll kvar på marken släppte inte stugan, som ett högerklick gör")
+    tap(*FIELD)
+    page = game.answers("finger-marken", chosen, PANEL, 5, "ett tryck på tom mark släppte inte stugan")
     tap(*STOCK_TAB)
     page = game.answers("finger-forradsfliken", page, PANEL, 5, "ett tryck på förrådsfliken öppnade den inte")
     tap(*BUILD_TAB)
@@ -318,18 +395,26 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     tap(*FIRST_HOUSE)
     time.sleep(3 * patience)
     game.picture("finger-valjer-ett-hus")
-    drag(*FIELD, *PLOT, 1500)
+    tap(*PLOT)
+    time.sleep(3 * patience)
+    game.picture("finger-flyttar-huset")
+    tap(*TICK)
     time.sleep(3 * patience)
     placed = game.picture("finger-staller-ett-hus")
     # Står huset där är verktyget borta, och då öppnar bakåtknappen menyn. Annars hade den bara lagt undan verktyget.
     shell("input keyevent BACK")
-    menu = game.answers("bakat-oppnar-menyn", placed, GAME_MENU, 15, "ett finger ställde inte ut huset")
+    game.answers("bakat-oppnar-menyn", placed, GAME_MENU, 15, "bocken ställde inte ut huset")
     shell("input keyevent BACK")
-    game.answers("bakat-stanger-menyn", menu, GAME_MENU, 15, "bakåtknappen stängde inte menyn")
+    still = game.returns("bakat-stanger-menyn", empty, GAME_MENU, 30, "bakåtknappen stängde inte menyn")
+    drag(*FIELD, FIELD[0] - 200, FIELD[1] + 120, 700)
+    away = game.answers("finger-flyttar-kartan", still, MAP, 12, "ett finger som drog flyttade inte kartan")
+    drag(FIELD[0] - 200, FIELD[1] + 120, *FIELD, 700)
+    game.answers("finger-flyttar-tillbaka", away, MAP, 12, "ett finger som drog åt andra hållet flyttade inte kartan")
     game.sound()
-    game.tell("Ett finger väljer stugan, släpper den, byter flik och ställer ut ett hus, och bakåtknappen öppnar och stänger menyn")
+    game.tell("Ett finger väljer stugan, släpper den, byter flik, flyttar ett hus och ställer ut det med bocken, och drar kartan. Bakåtknappen öppnar och stänger menyn")
 
-    try_mouse(game)
+    game.go_home(empty)
+    try_mouse(game, empty)
 
     shell("input keyevent HOME")
     game.until("att matchen ska sparas när spelet läggs i bakgrunden", lambda: "/spara/lamnad.hkr" in game.log(), 60)
@@ -341,17 +426,29 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     return game.told
 
 
-def try_mouse(game: Game) -> None:
-    """Vänster, höger, hjul och drag med en mus."""
+def try_mouse(game: Game, start: Image.Image) -> None:
+    """Vänster, höger, hjul och drag med en mus. start är en bild av gården med kartan där den ska stå."""
     mouse = Mouse()
     try:
         x, y = spot(*COTTAGE)
         mouse.go(x, y)
         before = game.picture("mus-over-stugan")
+        game.stands(f"musen är vid {mouse.place()}, stugan vid {(x, y)}", start, before)
         mouse.press(Mouse.LEFT)
-        chosen = game.answers("mus-vanster", before, PANEL, 5, "musens vänsterknapp valde inte stugan")
+        try:
+            chosen = game.answers("mus-vanster", before, PANEL, 5, "musens vänsterknapp valde inte stugan")
+        except Failure as why:
+            # Provet faller ändå, men loggen ska säga om det var klicket som försvann, kartan som stod fel eller musen som inte hörs.
+            now, near = game.look(), (COTTAGE[0] - 60, COTTAGE[1] - 50, COTTAGE[0] + 60, COTTAGE[1] + 50)
+            game.stands("efter klicket som inte gav något", start, now)
+            print(f"    Under pilen skiljer bilden {differs(start, now, near):.1f} från gården från början: under 30 är det stugan, närmare 100 ligger en ruta där", flush=True)
+            mouse.press(Mouse.LEFT)
+            time.sleep(20 * patience)
+            how = differs(before, game.picture("mus-vanster-igen"), PANEL)
+            raise Failure(f"{why}\nEtt klick till: panelen skiljer {how:.1f}. Musen är vid {mouse.place()}") from why
         mouse.press(Mouse.RIGHT)
         near = game.answers("mus-hoger", chosen, PANEL, 5, "musens högerknapp släppte inte stugan")
+        game.stands("före hjulet", start, near)
         mouse.wheel(-4)
         game.answers("mus-hjulet", near, MAP, 12, "musens hjul zoomade inte")
         mouse.press(Mouse.LEFT, (x + 260, y + 160))
@@ -365,7 +462,7 @@ def try_mouse(game: Game) -> None:
 # Var saker är i try_out, i gränssnittets enheter: skärmen är 1113 gånger 668 med en plattas större gränssnitt.
 PANEL, MAP, GAME_MENU = (11, 184, 267, 652), (334, 67, 824, 390), (590, 200, 775, 470)
 NEW_GAME = (144, 198)
-COTTAGE, FIELD, PLOT = (701, 323), (928, 122), (868, 191)
+COTTAGE, FIELD, PLOT, TICK = (701, 323), (928, 122), (868, 191), (878, 334)  # bocken hör till ett hus som ställs på PLOT
 BUILD_TAB, STOCK_TAB, FIRST_HOUSE = (48, 217), (111, 217), (40, 331)
 NAME_FIELD, INVITE_FIELD = (646, 258), (700, 401)
 

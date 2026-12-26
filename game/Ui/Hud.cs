@@ -21,11 +21,13 @@ namespace Hallonkriget.Game.Ui;
 /// minikartan överst och under den fyra flikar; ett valt hus ersätter flikens innehåll. Delarna:
 ///
 ///     Minimap, TopBar, GameMenu, Card               de fasta delarna och rutan med förklaringar
+///     Hud.Phone                                     telefonen: panelen som en låda och minikartan bakom en knapp
 ///     Narrator, NewsPanel, NarratorLines            berättaren, loggen och texterna i data/berattaren.json
 ///     BuildPage, StockPage, PeoplePage, ArmyPage    flikarna
 ///     BuildingPage                                  ett valt hus
 ///     PersonPage, PersonNames, PersonTexts          en vald person: vem det är och vad hen gör (namnen i data/namn.json)
 ///     MapTools, MapOverlay                          det man gör på kartan
+///     MapTools.Fingers, HandBar                     samma sak med fingrarna på en surfplatta, och knapparna som hör till
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
 ///     ReplayBar                                     i en repris: farten, tiden och vems ögon man ser med
@@ -63,7 +65,7 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
     public float CornerTop(float width) =>
-        _bar.GetViewportRect().Size.X - width - 16 < _bar.Position.X + _bar.Size.X ? _bar.Size.Y + 4 : 8;
+        _bar.GetViewportRect().Size.X - Phone.Right - width - 16 < _bar.Position.X + _bar.Size.X ? _bar.Size.Y + 4 : 8;
 
     /// <summary>Bredden inuti panelens ram.</summary>
     public const float InnerWidth = 252;
@@ -85,6 +87,7 @@ public partial class Hud : CanvasLayer
     private GameMenu _menu = null!;
     private Narrator _narrator = null!;
     private NewsPanel _news = null!;
+    private PauseSign _pause = null!;
     private NetSign _notice = null!;
     private PlayersNote _players = null!;
     private GiftBox _gift = null!;
@@ -92,6 +95,9 @@ public partial class Hud : CanvasLayer
     private GoalNote _goals = null!;
     private ThicketNote _thicket = null!;
     private MapOverlay? _overlay;
+
+    /// <summary>Knapparna till det man har i handen, när man spelar med fingrarna. Null på en dator.</summary>
+    public HandBar? Hand { get; private set; }
     private EndMoment? _moment;
     private Action? _putBack;
     private EndScene? _end;
@@ -182,6 +188,9 @@ public partial class Hud : CanvasLayer
 
     public bool NewsOpen => _news.Visible;
 
+    /// <summary>Loggen, från menyn på en telefon. På en dator har den sin knapp i raden överst.</summary>
+    public void ToggleNews() => _news.Toggle();
+
     /// <summary>Kameran visar uppdragets mål och är på väg hem.</summary>
     public OpeningView? Opening { get; set; }
     public bool IsOpening => IsInstanceValid(Opening);
@@ -219,6 +228,7 @@ public partial class Hud : CanvasLayer
         if (_minimap is null) BuildLayout();
         if (IsReplay && Current == Tab.Build) Current = Tab.Stock;
         _gift.Close();
+        SetDrawer(false);
         _minimap!.Attach();
         _narrator.Attach();
         foreach (var page in _pages.Values) page.Reset();
@@ -234,17 +244,23 @@ public partial class Hud : CanvasLayer
         AddChild(root);
 
         _minimap = new Minimap(this) { Name = "Minikarta", Size = new Vector2(PanelWidth, MapHeight) };
-        root.AddChild(_minimap);
+        if (!Phone.IsOn) root.AddChild(_minimap);
 
-        var panel = new PanelContainer { Name = "Panel", OffsetTop = MapHeight - 4, OffsetRight = PanelWidth, AnchorBottom = 1 };
+        var panel = new PanelContainer { Name = "Panel", OffsetTop = Phone.IsOn ? 0 : MapHeight - 4, OffsetRight = PanelWidth, AnchorBottom = 1 };
+        _panel = panel;
         root.AddChild(panel);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 8);
         panel.AddChild(column);
 
-        var tabs = new HBoxContainer();
-        tabs.AddThemeConstantOverride("separation", -1);
-        column.AddChild(tabs);
+        BoxContainer tabs;
+        if (Phone.IsOn) BuildPhone(root, (VBoxContainer)(tabs = new VBoxContainer { Name = "Flikar" }));
+        else
+        {
+            tabs = new HBoxContainer();
+            tabs.AddThemeConstantOverride("separation", -1);
+            column.AddChild(tabs);
+        }
         AddTab(tabs, Tab.Build, "bygg", "Bygg", "F1", new BuildPage(this));
         AddTab(tabs, Tab.Stock, "forrad", "Förråd", "F2", new StockPage(this));
         AddTab(tabs, Tab.People, "folk", "Folk", "F3", new PeoplePage(this));
@@ -265,7 +281,7 @@ public partial class Hud : CanvasLayer
         _narrator = new Narrator(this) { Name = "Berattare" };
         _narrator.Spoken += line => Spoken?.Invoke(line);
         _news = new NewsPanel(this, _narrator) { Name = "Logg" };
-        _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(PanelWidth, 0) };
+        _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(MapLeft, 0) };
         _notice = new NetSign(this) { Name = "Besked" };
         _gift = new GiftBox(this) { Name = "Lass" };
         _players = new PlayersNote(this, _gift) { Name = "Spelare" };
@@ -273,22 +289,36 @@ public partial class Hud : CanvasLayer
         _goals = new GoalNote(this) { Name = "Mal" };
         _thicket = new ThicketNote(this) { Name = "Snaret" };
         _overMap.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _overMap.With(new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _players, _gift, _chat);
+        _pause = new PauseSign(this) { Name = "Paus" };
+        _overMap.With(_pause, _goals, _thicket, _players, _gift, _chat);
         // Bara i en repris: annars blir delarna som den aldrig lägger ut kvar i minnet efter varje match.
         if (Match is ReplayMatch) _overMap.AddChild(new ReplayBar(this) { Name = "Repris" });
+        if (Tablet.IsOn) _overMap.AddChild(Hand = new HandBar(this) { Name = "Handen" });
         _overMap.With(_narrator, _news, _bar, _notice, new MapHint(this) { Name = "Varfor" });
         root.With(_overMap, _menu, Card);
+        if (_mapSheet is not null)
+        {
+            // Över allt som hör till kartan, men under flikarna: de går att trycka på medan den är framme.
+            root.AddChild(_mapSheet);
+            root.MoveChild(_mapSheet, _overMap.GetIndex() + 1);
+            root.MoveChild(_rail, _mapSheet.GetIndex() + 1);
+            Phone.Measure(GetViewport());
+            PlacePhone();
+        }
 
         GetTree().Root.SizeChanged += OnWindowResized;
         Settings.Changed += OnWindowResized;
     }
 
-    private void AddTab(HBoxContainer tabs, Tab tab, string symbol, string name, string key, Page page)
+    private void AddTab(BoxContainer tabs, Tab tab, string symbol, string name, string key, Page page)
     {
         // Folket på Storgården är inga pysslingar.
-        var b = new IconButton(tab == Tab.People ? Icons.Symbol(symbol, Faction) : Icons.Symbol(symbol), 52, Style.TabButton) { IconSize = 38 }.Fill();
-        b.OnPress(() => ShowTab(tab));
-        Card.Explain(b, c => c.Title($"{name} ({key})"));
+        string picture = tab == Tab.People ? Icons.Symbol(symbol, Faction) : Icons.Symbol(symbol);
+        var b = Phone.IsOn ? new IconButton(picture, RailKey, Style.BigButton) { IconSize = 38, Caption = name }
+            : new IconButton(picture, 52, Style.TabButton) { IconSize = Tablet.IsOn ? 31 : 38, Caption = Tablet.IsOn ? name : "" }.Fill();
+        b.OnPress(() => PressTab(tab));
+        // På en telefon står namnet redan på knappen, och lappen skulle ligga över kartan.
+        if (!Phone.IsOn) Card.Explain(b, c => c.Title($"{name} ({key})"));
         tabs.AddChild(b);
         _tabButtons[tab] = b;
         // Byggfliken är bara till för den som spelar.
@@ -331,6 +361,7 @@ public partial class Hud : CanvasLayer
     {
         if (Match is null || IsDeciding) return;
         ShowPointer();
+        KeepPhone();
         _overMap.Visible = !Reading;
         _refresh -= delta;
         if (_refresh > 0) return;
@@ -353,7 +384,8 @@ public partial class Hud : CanvasLayer
         _players.Refresh();
         _gift.Refresh();
         Approaching = Lookout.Approaching(State, Me);
-        _minimap.Refresh();
+        if (_mapSheet is null || MapOpen) _minimap.Refresh();
+        CircleMap();
         SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
         CircleTab();
         if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
@@ -559,6 +591,7 @@ public partial class Hud : CanvasLayer
         DropGroup();
         World.SetSelected(id);
         ShowPages();
+        SetDrawer(true);
     }
 
     /// <summary>Öppnar huset med rivknappen redan tryckt en gång.</summary>
@@ -571,6 +604,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Stänger det valda huset eller personen och visar fliken igen.</summary>
     public void CloseBuilding()
     {
+        SetDrawer(false);
         if (SelectedBuilding < 0 && SelectedPerson is null) return;
         if (SelectedPerson == Followed) Follow(null);
         ShowTab(Current);
@@ -594,6 +628,7 @@ public partial class Hud : CanvasLayer
         World.SelectedPerson = SelectedPerson = p;
         World.Answer(p, VoiceMood.Picked);
         ShowPages();
+        SetDrawer(true);
     }
 
     private void ForgetPerson()
@@ -671,13 +706,16 @@ public partial class Hud : CanvasLayer
         bool building = SelectedBuilding >= 0 || SelectedPerson is not null;
         _buildingPage.Visible = SelectedBuilding >= 0;
         _personPage.Visible = SelectedPerson is not null;
-        foreach (var (tab, page) in _pages)
-        {
-            page.Visible = !building && tab == Current;
-            _tabButtons[tab].SetChosen(!building && tab == Current);
-        }
+        foreach (var (tab, page) in _pages) page.Visible = !building && tab == Current;
+        MarkTabs();
         _scroll.ScrollVertical = 0;
         RefreshSoon();
+    }
+
+    private void MarkTabs()
+    {
+        bool shows = DrawerOpen && SelectedBuilding < 0 && SelectedPerson is null;
+        foreach (var (tab, button) in _tabButtons) button.SetChosen(shows && tab == Current);
     }
 
     // ---- Gårdsboken ----
@@ -713,7 +751,7 @@ public partial class Hud : CanvasLayer
         if (Tools.Current != MapTools.Tool.None) Tools.Use(MapTools.Tool.None);
         else if (_selectedGroups.Count > 0) SelectGroups(Array.Empty<int>());
         else if (ScoutSelected) DropScout();
-        else if (SelectedBuilding >= 0 || SelectedPerson is not null) CloseBuilding();
+        else if (SelectedBuilding >= 0 || SelectedPerson is not null || Phone.IsOn && DrawerOpen) CloseBuilding();
         else return false;
         return true;
     }
@@ -723,6 +761,8 @@ public partial class Hud : CanvasLayer
     {
         if (IsDeciding || _end is not null || _missionEnd is not null) return;
         if (_menu.Visible) _menu.Back();
+        else if (MapOpen) ShowMap(false);
+        else if (Card.IsHeld) Card.PutAway();
         else if (_gift.Close()) return;
         else if (_news.Visible) _news.Toggle();
         else if (!Cancel()) _menu.Open();
@@ -863,7 +903,7 @@ public partial class Hud : CanvasLayer
                 if (wanted is null && !State.Meets(Me, c) && !IsGiven(c))
                     wanted = c.Kind switch { ConditionKind.Placed or ConditionKind.Gravel => Tab.Build, ConditionKind.Profession => Tab.People, ConditionKind.Traps => Tab.Army, ConditionKind.Blocked => Tab.Stock, _ => null };
         }
-        foreach (var (tab, button) in _tabButtons) button.Circled = tab == wanted && !(SelectedBuilding < 0 ? tab == Current : tab == Tab.People && State.Buildings[SelectedBuilding].Def.School is not null);
+        foreach (var (tab, button) in _tabButtons) button.Circled = tab == wanted && !(SelectedBuilding < 0 ? tab == Current && DrawerOpen : tab == Tab.People && State.Buildings[SelectedBuilding].Def.School is not null);
     }
 
     // ---- Det sidorna behöver ----
@@ -947,8 +987,13 @@ public partial class Hud : CanvasLayer
     {
         var at = GetViewport().GetCanvasTransform() * Lay.Point(world);
         var screen = GetViewport().GetVisibleRect().Size;
-        return at.X > PanelWidth && at.X < screen.X && at.Y > 0 && at.Y < screen.Y;
+        return at.X > MapLeft && at.X < screen.X && at.Y > 0 && at.Y < screen.Y;
     }
+
+    /// <summary>Punkten på marken under en punkt på skärmen, och tvärtom, med kameran där den är nu.</summary>
+    public Vector2 GroundAt(Vector2 screen) => Lay.Ground(Camera.Position + (screen - ScreenSize / 2) / Camera.Zoom.X);
+    public Vector2 OnScreen(Vector2 ground) => (Lay.Point(ground) - Camera.Position) * Camera.Zoom.X + ScreenSize / 2;
+    public Vector2 ScreenSize => GetViewport().GetVisibleRect().Size;
 
     /// <summary>En annan vy av kartan: minikartan har flyttat kameran.</summary>
     public void LookAt(Vector2 world)
@@ -958,5 +1003,5 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>Kamerans plats när punkten ska vara mitt i det som syns bredvid panelen.</summary>
-    private Vector2 Beside(Vector2 world) => Lay.Point(world) - new Vector2(PanelWidth / 2 / Camera.Zoom.X, 0);
+    private Vector2 Beside(Vector2 world) => Lay.Point(world) - new Vector2(MapLeft / 2 / Camera.Zoom.X, 0);
 }

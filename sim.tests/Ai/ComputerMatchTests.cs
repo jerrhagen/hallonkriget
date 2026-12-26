@@ -158,6 +158,11 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
         Assert.All(_matches.StoresOnly, m => Assert.False(m.AtThicket));
     }
 
+    /// <summary>
+    /// Lägrets egna enheter räknas också i de snabbstartade matcherna. Rosa är med i hälften av tusen matcher, både före och efter
+    /// regelversion 29, men av de tjugofyra här i sju och av alla fyrtioåtta i femton. Gränsen är därför en fjärdedel av
+    /// fyrtioåtta, förut en tredjedel av tjugofyra: annars avgör fröna.
+    /// </summary>
     [Fact]
     public void TheArmiesAreMixedAndHaveTheirOwnUnits()
     {
@@ -166,8 +171,9 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
         foreach (var faction in new[] { Faction.Torpet, Faction.Storgarden })
         foreach (var own in data.Units.Where(u => u.AllowedFor(faction) && u.Faction != Hallonkriget.Sim.Data.FactionRule.Both))
         {
-            var sides = Sides.Where(s => s.Faction == faction).ToList();
-            Assert.True(sides.Count(s => s.Equipped[own.Index] > 0) >= sides.Count / 3, $"{own.Id} syns för sällan");
+            var sides = _matches.Normal.Concat(_matches.Quick).SelectMany(m => m.Sides).Where(s => s.Faction == faction).ToList();
+            int seen = sides.Count(s => s.Equipped[own.Index] > 0);
+            Assert.True(seen >= sides.Count / 4, $"{own.Id} syns för sällan: i {seen} av {sides.Count}");
         }
     }
 

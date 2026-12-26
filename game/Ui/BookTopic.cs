@@ -25,7 +25,7 @@ public readonly record struct BookTopic(BookTab Tab, int Index)
     {
         yield return (new(BookTab.Advice, Steps), "De första tio minuterna");
         yield return (new(BookTab.Advice, Tips), "Tio råd från Sixten");
-        yield return (new(BookTab.Advice, Keys), "Tangenter och klick");
+        yield return (new(BookTab.Advice, Keys), Tablet.Point("Tangenter och klick", "Med fingrarna"));
         for (int i = 0; i < book.Chapters.Count; i++) yield return (new(BookTab.Advice, FirstChapter + i), book.Chapters[i].Title);
     }
 

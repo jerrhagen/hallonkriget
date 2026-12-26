@@ -146,8 +146,8 @@ class Sheet(Canvas):
             self._bit, self.body = kept
 
     @contextmanager
-    def bit(self, slag: str, *fot: Point, namn: str = ""):
-        """Det som ritas i blocket är en bit för sig: "mark" eller "sak", med var saken står. Se kit/bitar.py."""
+    def bit(self, slag: str, *fot: Point, namn: str = "", mot: bool = False):
+        """Det som ritas i blocket är en bit för sig: "mark" eller "sak", med var saken står. mot: den leder upp till huset. Se kit/bitar.py."""
         if slag == bitar.MARK:
             if self._clips and self._bit:
                 yield self
@@ -157,7 +157,7 @@ class Sheet(Canvas):
             yield self
             return
         else:
-            b = self._ny(bitar.Bit(slag, sorted(fot), tid=self._saker * 0.618 % 1, namn=namn, fast=len(fot) > 1))
+            b = self._ny(bitar.Bit(slag, sorted(fot), tid=self._saker * 0.618 % 1, namn=namn, fast=len(fot) > 1, mot=mot))
         with self._i(b):
             yield self
 

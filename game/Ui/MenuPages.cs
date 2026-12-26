@@ -188,14 +188,6 @@ public partial class LoadPage : Sheet
         const float height = 62;
         var b = MenuParts.Button("", height).Fill();
         b.Disabled = file.Problem is not null;
-        // Bilden av gården, eller ett tomt papper när spelet sparades utan.
-        var picture = new Panel { CustomMinimumSize = new Vector2((height - 14) * SaveFiles.PictureShape, height - 14), SizeFlagsVertical = SizeFlags.ShrinkCenter, ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
-        picture.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Style.Paper });
-        picture.Draw += () =>
-        {
-            if (SaveFiles.Picture(file.Path) is { } farm) picture.DrawTextureRect(farm, new Rect2(Vector2.Zero, picture.Size), false, new Color(1, 1, 1, file.Problem is null ? 1 : Style.Dim));
-            picture.DrawRect(new Rect2(Vector2.Zero, picture.Size), new Color(Style.Ink, 0.6f), false, 1.4f);
-        };
         var words = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center }.Fill();
         words.AddThemeConstantOverride("separation", -2);
         // Namnet på en match med många val är långt: hellre tre prickar än utanför raden.
@@ -207,7 +199,7 @@ public partial class LoadPage : Sheet
         foreach (string format in new[] { "HH:mm", "yyyy-MM-dd" }) saved.AddChild(Style.Small(file.Saved.ToString(format)).Aligned(HorizontalAlignment.Right));
         var line = new HBoxContainer();
         line.AddThemeConstantOverride("separation", 10);
-        if (!_replays) line.AddChild(picture);
+        if (!_replays) line.AddChild(Picture(file, height - 14));
         b.Containing(line.With(words, saved), 6);
         b.OnPress(() => _load(file.Path));
 
@@ -223,6 +215,19 @@ public partial class LoadPage : Sheet
         });
         return row.With(b, remove);
     }
+
+    /// <summary>Bilden av gården, eller ett tomt papper när spelet sparades utan. En repris har ingen.</summary>
+    private static Panel Picture(SaveFile file, float height)
+    {
+        var picture = new Panel { CustomMinimumSize = new Vector2(height * SaveFiles.PictureShape, height), SizeFlagsVertical = SizeFlags.ShrinkCenter, ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
+        picture.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Style.Paper });
+        picture.Draw += () =>
+        {
+            if (SaveFiles.Picture(file.Path) is { } farm) picture.DrawTextureRect(farm, new Rect2(Vector2.Zero, picture.Size), false, new Color(1, 1, 1, file.Problem is null ? 1 : Style.Dim));
+            picture.DrawRect(new Rect2(Vector2.Zero, picture.Size), new Color(Style.Ink, 0.6f), false, 1.4f);
+        };
+        return picture;
+    }
 }
 
 /// <summary>Inställningarna. Samma sida i huvudmenyn och i menyn under spelet.</summary>
@@ -235,8 +240,8 @@ public partial class SettingsPage : Sheet
         Rows.With(
             MenuParts.Line("Ljud", new Volume(Settings.Sound, Settings.SetSound)),
             MenuParts.Line("Musik", new Volume(Settings.Music, Settings.SetMusic)),
-            MenuParts.Line("Röster", new Choice<bool>(Settings.Voices, Settings.SetVoices, (true, "På"), (false, "Av"))
-                { TooltipText = "Folket hummar och grymtar när man klickar på dem eller ger en order. De följer ljudets volym." }),
+            MenuParts.Line("Röster", new Volume(Settings.Voices, Settings.SetVoices)
+                { TooltipText = Tablet.Words("Folket hummar och grymtar när man klickar på dem eller ger en order. De följer också ljudets volym.") }),
             Style.Divider(),
             MenuParts.Line("Rådgivarens prat", new Choice<bool>(Settings.Chatter, Settings.SetChatter, (true, "På"), (false, "Av"))),
             Tablet.IsOn ? MenuParts.Line("Mätare", new Choice<bool>(Settings.Meter, Settings.SetMeter, (true, "På"), (false, "Av"))
@@ -250,7 +255,7 @@ public partial class SettingsPage : Sheet
             MenuParts.Line("Storlek", new Choice<int>(Settings.Scale, Settings.SetScale,
                 (Settings.Scales[0], "Liten"), (Settings.Scales[1], "Vanlig"), (Settings.Scales[2], "Stor"))),
             MenuParts.Line("Textens storlek", new Choice<bool>(Settings.LargeText, Settings.SetLargeText, (false, "Vanlig"), (true, "Större"))
-                { TooltipText = "Det berättaren och rådgivaren säger, och förklaringarna när man pekar." }),
+                { TooltipText = Tablet.Words("Det berättaren och rådgivaren säger, och förklaringarna när man pekar.") }),
             MenuParts.Line("Dygnets ljus", new Choice<bool>(Settings.DayAndNight, Settings.SetDayAndNight, (true, "På"), (false, "Alltid dag"))
                 { TooltipText = "Morgon, kväll och ljus sommarnatt, och en skur ibland. Alltid dag är samma klara ljus hela tiden." }),
             Style.Divider(),

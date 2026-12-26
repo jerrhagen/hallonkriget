@@ -34,7 +34,8 @@ public partial class MapHint : PanelContainer
     {
         // Raden hör till kartan: ligger panelen, menyn eller Sixten under musen säger den inget.
         // Knappen man just klickade på kan ha försvunnit, och då pekar musen på ingenting fast den är över panelen.
-        bool onMap = !_hud.Blocked && GetViewport().GuiGetHoveredControl() is null && GetViewport().GetMousePosition().X > Hud.PanelWidth;
+        // Ett finger pekar bara så länge det är nere och en stund efteråt (Fingers.cs).
+        bool onMap = !_hud.Blocked && (Tablet.Fingers ? _hud.Tools.Shows : GetViewport().GuiGetHoveredControl() is null && GetViewport().GetMousePosition().X > Hud.MapLeft);
         _still = onMap && _hud.Tools.Mouse == _at ? _still + delta : 0;
         _at = _hud.Tools.Mouse;
         if (!onMap || !Fill())
@@ -48,12 +49,32 @@ public partial class MapHint : PanelContainer
         var screen = GetViewportRect().Size;
         var mouse = GetViewport().GetCanvasTransform() * View.Lay.Point(_at);
         var at = mouse + new Vector2(18, 26);
-        var least = new Vector2(Hud.PanelWidth + 4, 4);
+        var least = new Vector2(Hud.MapLeft + 4, 4);
+        if (Tablet.Fingers) (at, least.Y) = (AboveFinger(mouse), 62);
         at = at.Clamp(least, (screen - Size - Vector2.One * 4).Max(least));
         // I nedre högra hörnet står rådgivaren med sin bubbla. Där flyttar raden sig åt vänster.
         foreach (var box in _hud.Taken?.Invoke() ?? System.Array.Empty<Rect2>())
             if (box.Intersects(new Rect2(at, Size))) at.X = Mathf.Max(least.X, box.Position.X - Size.X - 6);
+        // På en telefon är det så lågt att bocken och krysset ofta står ovanför huset, där raden också vill vara.
+        if (Phone.IsOn && _hud.Hand?.Keys is { } keys && keys.Intersects(new Rect2(at, Size)))
+        {
+            float above = keys.Position.Y - Size.Y - 6, right = keys.End.X + 6;
+            at = above >= least.Y ? new Vector2(at.X, above) : new Vector2(right + Size.X <= screen.X - Phone.Right ? right : keys.Position.X - Size.X - 6, keys.Position.Y);
+        }
         Position = at;
+    }
+
+    /// <summary>Under musen ligger handen, när man pekar med ett finger. Raden står ovanför det, och ovanför huset man håller i.</summary>
+    private Vector2 AboveFinger(Vector2 at)
+    {
+        float up = 40;
+        if (_hud.Tools is { HasHouse: true, Placing: { } def })
+        {
+            float tile = View.WorldView.Tile * _hud.Camera.Zoom.X;
+            at = _hud.OnScreen(_hud.Tools.Middle);
+            up = def.Height * tile / 2 + tile;
+        }
+        return at - new Vector2(Size.X / 2, Size.Y + up);
     }
 
     private bool Fill()
@@ -62,6 +83,7 @@ public partial class MapHint : PanelContainer
         if (_hud.Tools.PlacingNote() is { Length: > 0 } note) return Set("", note, Style.Faded);
         if (_hud.Tools.Current == MapTools.Tool.Point && _hud.Marks is { } marks && _hud.State.Map.Inside(_hud.Tools.Hover))
             return Set(MapMarks.TextOf(marks.KindAt(_hud.Tools.Hover, _hud.Tools.Mouse)), "", Style.Ink);
+        if (Tablet.Fingers) return _hud.Hovered() is { } touched && Set(touched.Name, touched.Status, touched.Color);
         if ((Visible || _still > Rest) && _hud.Tools.ScoutHint() is { Length: > 0 } scout) return Set(_hud.ScoutName, scout, Style.Faded);
         // Rutan får inte hoppa fram över varje hus man far förbi.
         return (Visible || _still > Rest) && _hud.Hovered() is { } house && Set(house.Name, house.Status, house.Color);

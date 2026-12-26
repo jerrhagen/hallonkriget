@@ -188,6 +188,52 @@ public class DiaryTests
         Assert.Equal(2, told[1].TheirsHome);
     }
 
+    /// <summary>
+    /// Sjunde speltestet: efter slagen jagade grannen bärare över gården, och gång på gång hette det "det har tystnat vid hallonsnåret, ingen
+    /// gick hem" medan hans folk gick från hus till hus. När inget nytt har hänt soldaterna är det sagt. Och blossar det upp på ett
+    /// annat ställe är det därifrån berättaren hör av sig: slaget om logen hette "vid bärplockarstugan".
+    /// </summary>
+    [Fact]
+    public void TheAftermathIsNotANewBattleAndANewBattleIsWhereItIs()
+    {
+        var farm = new Farm();
+        House(farm, 0, "boden", 2, 2);
+        House(farm, 1, "boden", 34, 2);
+        House(farm, 0, "bagarstugan", 6, 14);
+        House(farm, 0, "vedboden", 22, 14);
+        Soldiers(farm, 1, "hogaffelgardet", 6, 9, 19);
+        foreach (var p in Soldiers(farm, 0, "rafsbrigaden", 3, 9, 17)) p.Mood = 12;
+        var memory = new MatchMemory(farm.State, 0);
+        var told = new List<Battle>();
+        bool Until(Func<bool> done)
+        {
+            for (int i = 0; i < 900 && !done(); i++)
+            {
+                Run(farm, 1, memory);
+                told.AddRange(memory.JustEnded.Where(BattleReport.IsWorthTelling));
+            }
+            return done();
+        }
+        Assert.True(Until(() => told.Count == 1));
+        Assert.Equal(("vid bagarstugan", 3), (told[0].Place, told[0].OursHome));
+
+        // En bärare som blir skrämd när allt är över: samma strid, men inget nytt att säga om den.
+        var battle = Assert.Single(memory.Battles);
+        var foe = farm.State.People.First(p => p.Owner == 1 && p.Role == PersonRole.Soldier);
+        farm.State.SpawnPerson(0, PersonRole.Carrier, new TilePoint(foe.Tile.X, foe.Tile.Y - 1));
+        Assert.True(Until(() => battle.EndedAt < 0), "ingen skrämde bäraren");
+        Assert.True(Until(() => battle.EndedAt >= 0));
+        Assert.Single(told);
+
+        // Och tre till som går hem, tio rutor bort. Det hör ihop med det förra, men det är där det hände.
+        Soldiers(farm, 1, "hogaffelgardet", 6, 18, 19);
+        foreach (var p in Soldiers(farm, 0, "rafsbrigaden", 3, 18, 17)) p.Mood = 12;
+        Assert.True(Until(() => told.Count == 2));
+        Assert.Equal(("vid vedboden", 3), (told[1].Place, told[1].OursHome));
+        // Dagboken minns var den började.
+        Assert.Equal("vid bagarstugan", Assert.Single(memory.Battles).Place);
+    }
+
     /// <summary>Vid snåret är frågan vem som står kvar där, inte vems mark det är.</summary>
     [Fact]
     public void AtTheThicketTheAdvisorTalksAboutTheThicket()
@@ -206,6 +252,16 @@ public class DiaryTests
         Assert.Equal(("snaret_vi_utan_sylt", "snaret_de_utan_sylt"), (For(0, there, BattleEnd.Ours), For(1, there, BattleEnd.Theirs)));
         s.Players[0].Produced[TestData.Game.GoodIndex("sylt")]++;
         Assert.Equal(("snaret_vi", "snaret_de"), (For(0, there, BattleEnd.Ours), For(1, there, BattleEnd.Theirs)));
+        // Sjunde speltestet: "klockan står" när grannen höll snåret utan sylt. Hans står, men den vi hade gått upp gick bakåt.
+        s.Players[0].Produced[TestData.Game.GoodIndex("sylt")] = 0;
+        s.Players[1].Produced[TestData.Game.GoodIndex("sylt")] = 1;
+        s.Players[1].ThicketTicks = 3000;
+        Assert.Equal(("snaret_vi_utan_sylt", "snaret_de_bakat"), (For(0, there, BattleEnd.Ours), For(1, there, BattleEnd.Theirs)));
+        // Och "skicka in några och låt dem stanna" när åtta av våra stod där: en av grannens var kvar i andra änden.
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 1, new TilePoint(t.X0, t.Y0));
+        for (int i = 0; i < 10; i++) s.Tick([]);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+        Assert.Equal(("snaret_delat", "snaret_delat"), (For(0, there, BattleEnd.Ours), For(1, there, BattleEnd.Theirs)));
         Assert.Equal("vunnet", At(s.Buildings[0].Entrance, BattleEnd.Ours));
         Assert.Equal("hemma", At(s.Buildings[0].Entrance, BattleEnd.Theirs));
         Assert.Equal("borta", At(s.Buildings.First(b => b.Owner == 1).Entrance, BattleEnd.Theirs));
@@ -324,7 +380,7 @@ public class DiaryTests
         foreach (string voice in new[] { "sixten", "major" })
         {
             var lines = NarratorLines.Parse(TestData.Read("radgivare.json"), voice);
-            foreach (string meaning in new[] { "vunnet", "vunnet_utan_gard", "dyrt", "hemma", "borta", "emellan", "djuren", "jamnt", "snaret_vi", "snaret_de", "snaret_tomt", "snaret_vi_utan_sylt", "snaret_de_utan_sylt" })
+            foreach (string meaning in new[] { "vunnet", "vunnet_utan_gard", "dyrt", "hemma", "borta", "emellan", "djuren", "jamnt", "snaret_vi", "snaret_de", "snaret_tomt", "snaret_delat", "snaret_vi_utan_sylt", "snaret_de_utan_sylt", "snaret_de_bakat" })
                 for (int pick = 0; pick < 2; pick++)
                     Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("antal", "tre")));
         }

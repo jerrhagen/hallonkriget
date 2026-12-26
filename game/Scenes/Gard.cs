@@ -142,12 +142,13 @@ public partial class Gard : Node2D
         _hud.Attach(_match, _world, _camera);
         if (View is { } shown) _hud.ShowTab(shown.Tab);
         _advisor.Card = _hud.Card;
-        _advisor.Covered = () => _hud.Blocked;
-        _advisor.Away = () => _hud.Reading;
+        _advisor.Covered = () => _hud.Blocked || Phone.IsOn && _hud.Card.Visible;
+        _advisor.Away = () => _hud.Reading || _hud.MapOpen;
         _advisor.Busy = () => _hud.SeesFight;
-        _advisor.Pointed = () => AdvisedPlace.OnScreen(_hud, _advisor);
+        _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
-        _hud.Taken = () => _advisor.Taken;
+        // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.
+        if (Watched is null) _hud.Taken = () => _advisor.Taken;
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _hud.Warns = () => _advisor.Warning;
@@ -170,7 +171,7 @@ public partial class Gard : Node2D
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel)) Choose(sel);
         if (Args.TryGetValue("flik", out var tab))
-            _hud.ShowTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
+            _hud.OpenTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
         if (Args.TryGetValue("grupp", out var grp))
         {
             _hud.SelectGroup(int.Parse(grp));
@@ -206,7 +207,6 @@ public partial class Gard : Node2D
         }
         _camera.ForceUpdateScroll();
         _world.ShowFirst();
-        if (Loaded is not null) _hud.Notify($"Spelet står still. {Tablet.Say("Mellanslag", "Pilen överst")} startar det igen.");
     }
 
     /// <summary>
@@ -334,7 +334,7 @@ public partial class Gard : Node2D
         if ((_hud.BeforeMenu ?? Screen()) is not { } image) return null;
         // Raden överst, panelen till vänster och rådgivaren i hörnet ska inte vara med.
         float scale = image.GetHeight() / GetViewportRect().Size.Y;
-        var room = new Rect2(Hud.PanelWidth + 20, 70, GetViewportRect().Size.X - Hud.PanelWidth - 330, GetViewportRect().Size.Y - 110);
+        var room = new Rect2(Hud.MapLeft + 20, 70, GetViewportRect().Size.X - Hud.MapLeft - 330, GetViewportRect().Size.Y - 110);
         var size = new Vector2(room.Size.Y * SaveFiles.PictureShape, room.Size.Y);
         if (size.X > room.Size.X) size = new Vector2(room.Size.X, room.Size.X / SaveFiles.PictureShape);
         return path =>
@@ -391,6 +391,7 @@ public partial class Gard : Node2D
             if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
         }
         if (!Regi.Active && Settings.EdgeScroll) pan += EdgePan();
+        pan += FingerPush;
         FollowMascot();
         // Den som flyttar kartan själv har slutat följa.
         if (pan != Vector2.Zero || _dragging) _hud.Follow(null);
@@ -400,7 +401,7 @@ public partial class Gard : Node2D
         ClampCamera();
         _glide.Settle(_camera.Position - free);
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
-        if ((_camera.Position, _camera.Zoom) != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(Lay.Ground(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X), Input.GetMouseButtonMask());
+        if ((_camera.Position, _camera.Zoom) != _cameraAt && _mouseAt != Vector2.Zero && !Tablet.Fingers) _hud.Tools.MouseMoved(Lay.Ground(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X), Input.GetMouseButtonMask());
         _cameraAt = (_camera.Position, _camera.Zoom);
     }
 
@@ -441,6 +442,8 @@ public partial class Gard : Node2D
 
     public override void _UnhandledInput(InputEvent e)
     {
+        // Fingrarnas mus är till för gränssnittet. Kartan får veta vad fingrarna gör av Fingers.cs.
+        if (Tablet.IsOn && e is InputEventMouse { Device: Fingers.Made }) return;
         if (e is InputEventKey { Pressed: true, Echo: false } key)
         {
             if (_hud.Blocked)
@@ -462,7 +465,7 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.B) _hud.OpenBook(_hud.PointedTopic());
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
-            if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));
+            if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
             if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
             if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
             if (key.Keycode == Key.F5 && _match is LocalMatch) Save(SaveFiles.Quick);
@@ -523,21 +526,41 @@ public partial class Gard : Node2D
 
     // ---- Fingrarna (Fingers.cs) ----
 
-    /// <summary>Är ett verktyg valt? Då är fingret verktyget och ger inga order.</summary>
-    public bool HasTool => _hud.Tools.Current != MapTools.Tool.None;
+    /// <summary>Går det att ta på kartan, eller ligger menyn, boken eller slutet över den?</summary>
+    public bool TakesFingers => !_hud.Blocked && !_hud.Reading && !_hud.IsOpening;
 
-    /// <summary>Är det något som ställs ner på en ruta, och inte något som dras över flera?</summary>
-    public bool Carries => _hud.Tools.Current is MapTools.Tool.Trap or MapTools.Tool.March or MapTools.Tool.Attack or MapTools.Tool.Point || _hud.Tools.Placing is { IsWall: false };
+    public MapTools Tools => _hud.Tools;
+    public HandBar? Hand => _hud.Hand;
+    public Card Card => _hud.Card;
 
-    /// <summary>Två fingrar tar tag i kartan, eller släpper den så att den rullar ut.</summary>
-    public void HoldMap(bool held) => _glide.Hold(_dragging = held && !_hud.Blocked);
+    /// <summary>Punkten på marken under fingret.</summary>
+    public Vector2 GroundAt(Vector2 screen) => _hud.GroundAt(screen);
+
+    /// <summary>Ett tryck på kartan. Väljer det inget och ger ingen order kan det ha träffat något gömt.</summary>
+    public void Tap(Vector2 screen)
+    {
+        var at = GroundAt(screen);
+        bool free = !_hud.Tools.HasSomeoneToOrder && _hud.Tools.Current == MapTools.Tool.None;
+        if (!_hud.Tools.Tap(at) && free) _world.Secrets?.Click(at);
+        // Det som drogs syns ändå, och en ruta till runt det säger inget.
+        if (_hud.Tools.Draws) _hud.Tools.IsPointing = false;
+    }
+
+    /// <summary>Fingret drar något mot kartans kant, och då rullar den ditåt.</summary>
+    public Vector2 FingerPush { get; set; }
+
+    /// <summary>Kartan stannar när man lägger ett finger på den.</summary>
+    public void StopMap() => _glide.Stop();
+
+    /// <summary>Ett eller två fingrar tar tag i kartan, eller släpper den så att den rullar ut.</summary>
+    public void HoldMap(bool held) => _glide.Hold(_dragging = held && !_hud.Blocked, CameraGlide.Flick);
 
     /// <summary>Fingrarna har flyttat sig: middle är mitten mellan dem, by hur långt den gick och factor hur mycket längre isär de är.</summary>
     public void PinchMap(Vector2 middle, Vector2 by, float factor)
     {
         if (!_dragging) return;
         _glide.Drag(by);
-        _glide.Pinch(factor, middle - GetViewportRect().Size / 2);
+        if (factor != 1) _glide.Pinch(factor, middle - GetViewportRect().Size / 2);
     }
 
     /// <summary>
@@ -557,7 +580,7 @@ public partial class Gard : Node2D
     {
         var home = _match.State.Buildings.First(b => b.Owner == _match.LocalPlayer);
         var middle = new Vector2(home.Origin.X + home.Def.Width / 2f, home.Origin.Y + home.Def.Height / 2f) * WorldView.Tile;
-        _camera.Position = Lay.Point(middle) - new Vector2(Hud.PanelWidth / 2 / _camera.Zoom.X, 0);
+        _camera.Position = Lay.Point(middle) - new Vector2(Hud.MapLeft / 2 / _camera.Zoom.X, 0);
     }
 
     /// <summary>Musen mot fönstrets kant rullar kartan, när fönstret är aktivt och musen är i det.</summary>
@@ -596,7 +619,7 @@ public partial class Gard : Node2D
             return;
         }
         var half = GetViewportRect().Size / 2 / _camera.Zoom.X;
-        float panel = Hud.PanelWidth / _camera.Zoom.X;
+        float panel = Hud.MapLeft / _camera.Zoom.X;
         // Kartans övre kant ligger högre upp på skärmen där marken är hög.
         const float outside = ForestWall.Seen * WorldView.Tile;
         var min = half - new Vector2(panel + outside, outside + Lay.Height(new Vector2(_camera.Position.X, 0)));

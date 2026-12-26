@@ -12,6 +12,7 @@ public partial class YardAnimal : Node2D
     private readonly Klippdocka _doll;
     private readonly float _front, _speed;
     private readonly IReadOnlyList<YardAnimal>? _herd;
+    private readonly Yard? _yard;
     private Rect2 _area;
     private TileRandom _random;
     private Vector2 _at, _goal;
@@ -24,12 +25,13 @@ public partial class YardAnimal : Node2D
 
     /// <summary>
     /// front är husväggens fot: djuret sorteras alltid framför den, också långt in i en hage. herd är de andra i hagen, och det går bra
-    /// att de blir fler sedan.
+    /// att de blir fler sedan. yard är det som står i vägen: gärdsgården, sakerna på gården, huset och den som arbetar.
     /// </summary>
-    public YardAnimal(string figure, Rect2 area, float front, int seed, IReadOnlyList<YardAnimal>? herd = null)
+    public YardAnimal(string figure, Rect2 area, float front, int seed, IReadOnlyList<YardAnimal>? herd = null, Yard? yard = null)
     {
         Figure = figure;
         _herd = herd;
+        _yard = yard;
         _area = area;
         _front = front;
         _random = new TileRandom(seed, figure.Length, 60);
@@ -37,18 +39,24 @@ public partial class YardAnimal : Node2D
         _doll.SetPhase(_random.Next());
         _speed = figure.StartsWith("hon") ? 30 : figure is "ko" or "sugga" ? 14 : 20;
         AddChild(_doll);
-        _at = _goal = Spot();
+        _at = _goal = Spot() ?? _area.GetCenter();
         Stop();
         Place();
     }
 
-    /// <summary>En ledig fläck i hagen, så att de inte ställer sig i varandra. Är det trångt blir det den som har mest plats.</summary>
-    private Vector2 Spot()
+    /// <summary>
+    /// En ledig fläck i hagen, så att de inte ställer sig i varandra. Är det trångt blir det den som har mest plats. Null när det inte går
+    /// att gå raka vägen till någon av dem: då väntar djuret och försöker igen.
+    /// </summary>
+    private Vector2? Spot()
     {
-        var (best, room) = (_area.Position, -1f);
-        for (int i = 0; i < 10 && room < Elbow; i++)
+        var spots = _yard?.Spots(Figure);
+        Vector2? best = null;
+        float room = -1;
+        for (int i = 0; i < 16 && room < Elbow; i++)
         {
-            var spot = _area.Position + new Vector2(_random.Next() * _area.Size.X, _random.Next() * _area.Size.Y);
+            var spot = spots is { Count: > 0 } ? spots[(int)(_random.Next() * spots.Count)] : _area.Position + new Vector2(_random.Next() * _area.Size.X, _random.Next() * _area.Size.Y);
+            if (!_new && _yard is not null && (spot.DistanceTo(_at) < 12 || !CanTurn(_doll.Toward(spot - _at)) || !_yard.CanWalk(Figure, _at, spot, _doll.Toward(spot - _at)))) continue;
             float free = float.MaxValue;
             foreach (var other in _herd ?? System.Array.Empty<YardAnimal>())
                 if (other != this) free = Mathf.Min(free, ((other._goal - spot) * new Vector2(1, Behind)).Length());
@@ -80,7 +88,37 @@ public partial class YardAnimal : Node2D
         _hurry = 0;
         _wait = 1.6f;
         _doll.Play("vila");
-        _doll.Face(new Vector2(from.X - _at.X, 0));
+        if (Fits(from.X < _at.X ? 4 : 0, "vila")) Face(new Vector2(from.X - _at.X, 0));
+    }
+
+    /// <summary>Står still här, vänt åt det hållet, så länge någon mjölkar eller klipper det.</summary>
+    public (Vector2 At, int Way)? Post { get; set; }
+
+    /// <summary>Är framme där det ska stå.</summary>
+    public bool IsPosted => Post is { } post && _at.DistanceTo(post.At) < 1;
+
+    private bool _new = true;
+
+    private float StandAtPost(Vector2 post, int way, float seconds)
+    {
+        // Det som just har kommit in i bild stod där redan
+        if (_new) _at = post;
+        _goal = post;
+        float step = Mathf.Min(_speed * 2 * seconds, _at.DistanceTo(post));
+        _at = _at.MoveToward(post, step);
+        if (step > 0.01f)
+        {
+            Face(post - _at + new Vector2(way * 0.1f, 0));
+            _doll.Walk();
+        }
+        else
+        {
+            Face(new Vector2(way, 0));
+            _doll.Play("vila");
+        }
+        _wait = 1;
+        Place();
+        return step;
     }
 
     /// <summary>Stannar där det är så länge, i den här rörelsen.</summary>
@@ -101,7 +139,7 @@ public partial class YardAnimal : Node2D
         var reach = _area.Grow(WorldView.Tile * 1.6f);
         _goal = prey.Clamp(reach.Position, reach.End);
         _wait = 0.4f;
-        _doll.Face(_goal - _at);
+        Face(_goal - _at);
         float step = Mathf.Min(150 * seconds, Mathf.Max(0, _at.DistanceTo(_goal) - 24));
         if (step > 0.2f) _doll.Walk();
         else _doll.Play("vila");
@@ -119,14 +157,42 @@ public partial class YardAnimal : Node2D
     private void Stop()
     {
         _wait = _random.Range(1.5f, 7);
-        // Oftast stannar den som den gick, och ibland vänder den sig om efter något
-        if (_random.Chance(0.35f)) _doll.Face(new Vector2(_random.Chance(0.5f) ? 1 : -1, 0));
-        _doll.Play(_random.Chance(0.6f) ? "ata" : "vila");
+        // Oftast stannar den som den gick, och ibland vänder den sig om efter något. Aldrig så att nosen hamnar på fel sida om gärdsgården
+        int way = _random.Chance(0.5f) ? 1 : -1, came = _heading;
+        if (_random.Chance(0.35f) && CanTurn(way < 0 ? 4 : 0)) Face(new Vector2(way, 0));
+        else if (!Fits(_heading, "vila") && Fits(_heading is > 2 and < 6 ? 0 : 4, "vila")) Face(new Vector2(_heading is > 2 and < 6 ? 1 : -1, 0));
+        // Den som har vänt sig om betar inte förrän nästa gång: nosen får inte svepa över gärdsgården
+        _doll.Play(_random.Chance(0.6f) && _heading == came && Fits(_heading, "ata") ? "ata" : "vila");
     }
+
+    private int _heading;
+
+    /// <summary>Ryms djuret i varje steg av vändningen? Den som redan står fel får vända sig hur den vill.</summary>
+    private bool CanTurn(int goal)
+    {
+        if (!Fits(_heading, "vila")) return true;
+        int left = Mathf.PosMod(goal - _heading, 8), step = left < 4 || left == 4 && _heading < 4 ? 1 : 7;
+        for (int h = _heading; h != goal;)
+            if (!Fits(h = (h + step) % 8, "vila")) return false;
+        return true;
+    }
+
+    private bool Fits(int heading, string motion) => _yard?.Fits(Figure, _at, heading, motion) ?? true;
+
+    private void Face(Vector2 way)
+    {
+        _heading = _doll.Toward(way);
+        _doll.Face(way);
+    }
+
+    /// <summary>Så långt utanför gärdsgården är någon del av djuret just nu, och om det står på något. För provet (Arbetsprov --hagar).</summary>
+    public (float Outside, bool OnSomething) Astray => _yard is null || Post is not null ? default
+        : (_yard.Outside(_at, _doll.SpanNow(_yard.Lean) * _doll.Scale.X), _yard.OnSomething(_at, Yard.HoofsOf(Figure) - 1));
 
     private void Place()
     {
-        Position = new Vector2(_at.X, Mathf.Max(_at.Y, _front + 1));
+        // Den som är innanför väggens fot sorteras framför den, och de som är där sinsemellan efter vem som är närmast
+        Position = new Vector2(_at.X, _at.Y > _front ? _at.Y + 1 : _front + 1 + (_at.Y - _front) * 0.004f);
         _doll.Position = _at - Position;
     }
 
@@ -135,14 +201,19 @@ public partial class YardAnimal : Node2D
         float step = 0;
         if (_hop > 0) _hop = Mathf.Max(0, _hop - seconds * 3.2f);
         if (Prey is { } prey) step = Chase(prey, seconds);
+        else if (Post is { } post) step = StandAtPost(post.At, post.Way, seconds);
         else if (_wait > 0)
         {
             _wait -= seconds;
             if (_wait <= 0)
             {
-                _goal = Spot();
-                _doll.Face(_goal - _at);
-                _doll.Walk();
+                if (Spot() is { } spot)
+                {
+                    _goal = spot;
+                    Face(_goal - _at);
+                    _doll.Walk();
+                }
+                else Stop();
             }
         }
         else
@@ -153,6 +224,7 @@ public partial class YardAnimal : Node2D
             Place();
             if (_at.DistanceTo(_goal) < 0.5f) Stop();
         }
+        _new = false;
         _doll.Position = _at - Position - new Vector2(0, 11 * Mathf.Sin(_hop * Mathf.Pi));
         _doll.Advance(seconds, step / _doll.Scale.X);
     }

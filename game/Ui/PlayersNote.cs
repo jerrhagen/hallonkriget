@@ -88,7 +88,7 @@ public partial class PlayersNote : PanelContainer
             {
                 if (State.AreTeammates(id, _hud.Me))
                 {
-                    var give = new IconButton(Icons.Symbol("forrad"), 28) { IconSize = 20 };
+                    var give = new IconButton(Icons.Symbol("forrad"), Tablet.IsOn ? 38 : 28) { IconSize = Tablet.IsOn ? 28 : 20 };
                     give.OnPress(() => _gift.Toggle(id));
                     _hud.Card.Explain(give, c => c.Title($"Skicka varor till {_hud.Called(id)}"));
                     _grid.AddChild(give);
@@ -185,6 +185,8 @@ public partial class PlayersNote : PanelContainer
             _shown = State;
             Build();
         }
+        // Raden överst blir smalare när farterna göms, och på en platta avgör det om lappen får plats bredvid.
+        else if (Tablet.IsOn) Fit();
         foreach (var row in _farms)
         {
             var (text, color) = StateOf(row.Player);

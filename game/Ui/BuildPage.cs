@@ -40,18 +40,18 @@ public partial class BuildPage : Page
         AddThemeConstantOverride("separation", 2);
 
         var tools = Grid(Columns);
-        var path = Tool(Icons.Symbol("stig"));
+        var path = Tool(Icons.Symbol("stig"), "Stig");
         path.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Path));
         Live(() =>
         {
             path.SetChosen(Hud.Tools.Current == MapTools.Tool.Path);
             path.Circled = Hud.IsPathAdvised;
         });
-        Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line("Alla går dubbelt så fort på en stig. Dra med musen, från pilen vid husets dörr till en stig som redan finns."));
+        Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line($"Alla går dubbelt så fort på en stig. Dra {Tablet.Point("med musen", "med fingret")}, från pilen vid husets dörr till en stig som redan finns."));
         tools.AddChild(path);
         if (Hud.Data.Gravel is { } rules && Hud.State.IsGravelUnlocked(Hud.Me))
         {
-            var gravel = Tool(Icons.Symbol("grusvag"));
+            var gravel = Tool(Icons.Symbol("grusvag"), "Grus");
             gravel.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Gravel));
             Live(() =>
             {
@@ -63,7 +63,7 @@ public partial class BuildPage : Page
             tools.AddChild(gravel);
         }
         foreach (var id in Catalog.Walls.Where(id => Hud.State.IsUnlocked(Hud.Me, Hud.Data.Building(id)))) tools.AddChild(House(Hud.Data.Building(id), Icons.Symbol(id)));
-        var demolish = Tool(Icons.Symbol("riv"));
+        var demolish = Tool(Icons.Symbol("riv"), "Riv");
         demolish.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Demolish));
         Live(() => demolish.SetChosen(Hud.Tools.Current == MapTools.Tool.Demolish));
         Hud.Card.Explain(demolish, c => c.Title("Riv").Line("Stigar, gärdsgårdar och staket: dra över dem. Ett hus: klicka på det. Materialet kommer inte tillbaka."));
@@ -123,7 +123,7 @@ public partial class BuildPage : Page
     private IconButton House(BuildingDef def, string? icon)
     {
         // Ett hus utan bild får en ritning tills bilden finns.
-        var b = Tool(icon ?? Icons.Symbol("bygg"));
+        var b = Tool(icon ?? Icons.Symbol("bygg"), def.IsWall ? WallName(def) : "");
         b.OnPress(() =>
         {
             if (Input.IsKeyPressed(Key.Shift)) Hud.OpenBook(BookTopic.Of(def));
@@ -150,6 +150,8 @@ public partial class BuildPage : Page
         return b;
     }
 
+    private static string WallName(BuildingDef def) => def.Id == "staket" ? "Staket" : "Gärde";
+
     /// <summary>"tre brädor och en sten" som fattas för att bygga huset nu, eller en tom rad.</summary>
     private string Lacks(BuildingDef def)
     {
@@ -158,5 +160,10 @@ public partial class BuildPage : Page
         return string.Join(" och ", lacks);
     }
 
-    private static IconButton Tool(string icon) => new(icon, Cell, Style.BigButton) { IconSize = IconSize, DimTo = 0.6f, CustomMinimumSize = new Vector2(Cell, CellHeight) };
+    /// <summary>name står bara på en platta, och bara på det som inte är ett hus: där går det inte att peka för att få veta vad det är.</summary>
+    private static IconButton Tool(string icon, string name = "")
+    {
+        bool named = Tablet.IsOn && name != "";
+        return new(icon, Cell, Style.BigButton) { IconSize = named ? IconSize - 8 : IconSize, Caption = named ? name : "", DimTo = 0.6f, CustomMinimumSize = new Vector2(Cell, named ? 50 : CellHeight) };
+    }
 }
