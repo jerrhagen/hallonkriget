@@ -1,5 +1,5 @@
 {
-  "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Varningarna är alltid rätt, pratet sällan. Samma varning sägs högst två gånger, och under en strid bara de nio första. {antal}, {byggnad}, {yrke} och {vara} byts ut, och om striden {vilka} (tjugo man och tio gäss), {tid} (om en minut), {rekryter}, {folk}, {burkar} och {utrustning}.",
+  "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Varningarna är alltid rätt, pratet sällan. Samma varning sägs högst två gånger, och under en strid bara de nio första. {antal}, {byggnad}, {yrke} och {vara} byts ut, och om striden {vilka} (tjugo man och tio gäss), {tid} (om en minut), {rekryter}, {folk}, {burkar} och {utrustning}. Huset som står stilla (huset_vantar) sätts ihop av en början, ett led när felet sitter längre bak, en orsak och raden om staplarna: {hus} saknar {vara}, {byggnad} är huset i kedjan som saknar {ravara}, {kalla} det som gör den, {plats} där den ligger och {annat} det som tar av samma.",
   "sixten": {
     "namn": "Sixten",
     "forsta": {
@@ -211,6 +211,20 @@
           "{byggnad} gör {material} så fort den hinner, och bygget får vänta ändå. Det ligger {vara} på hög. Bygg en till och utbilda en {yrke}.",
           "Det finns gott om {vara}, men {material} fattas. {byggnad} hinner inte mer än så här. Det behövs en till, och en {yrke} som står i den."
         ]
+      },
+      "huset_vantar": {
+        "borjan": ["{hus} står still utan {vara}.", "Det är slut på {vara}, och {hus} står still."],
+        "led": "{byggnad} väntar i sin tur på {ravara}.",
+        "racker_inte": "{kalla} hinner inte med. Bygg {en} till.",
+        "delas": "{annat} tar av samma, och {kalla} räcker inte till båda. Bygg {en} till.",
+        "staplarna": "Bråttom? Klicka på staplarna i {byggnad}, så bärs det dit först.",
+        "slut_i_marken": "{kalla} hittar inget mer där den står. Bygg en ny där det finns.",
+        "sparrat": "Det är spärrat i {byggnad}. Klicka på huset och sedan på låset.",
+        "ligger_kvar": "Det ligger i {plats}, som inte lämnar ut något. Någon har spärrat det, och det var inte jag.",
+        "ingen_hamtar": "Det ligger vid {plats}, men ingen hinner bära det. Klicka på staplarna i {byggnad}, så går det först, och utbilda fler bärare.",
+        "inget_hus": "Ingen här gör {ravara}. Bygg {kalla}.",
+        "annat_valt": "{kalla} gör något annat. Klicka på {kalla} och välj {ravara}, eller låt det turas om.",
+        "ingen_dar": "Det finns ingen {yrke} i {plats}. Lillstugan kan utbilda en."
       }
     },
     "prat": [
@@ -440,6 +454,20 @@
           "Bygget väntar på {material}. {byggnad} går för fullt, och ändå ligger det {vara} på hög. Bygg en till och utbilda en {yrke}.",
           "Det ligger {vara} på hög, och {material} fattas. {byggnad} räcker inte till. Det behövs en till, med en {yrke} på sin post. Jag har räknat."
         ]
+      },
+      "huset_vantar": {
+        "borjan": ["{hus} står stilla. Saknas: {vara}.", "Slut på {vara}. {hus} står stilla."],
+        "led": "{byggnad} saknar i sin tur {ravara}.",
+        "racker_inte": "{kalla} hinner inte med. Det behövs {en} till.",
+        "delas": "{annat} tar av samma, och {kalla} räcker inte till båda. Det behövs {en} till.",
+        "staplarna": "Klicka på staplarna i {byggnad}, så går den leveransen före de andra.",
+        "slut_i_marken": "{kalla} har inget kvar inom räckhåll. Flytta verksamheten.",
+        "sparrat": "Det är spärrat i {byggnad}. Vem gav den ordern? Klicka på huset och häv den.",
+        "ligger_kvar": "Det finns i {plats}, som inte lämnar ut något. Order är order, men den här är er.",
+        "ingen_hamtar": "Det ligger vid {plats}, och samtliga bärare är upptagna. Klicka på staplarna i {byggnad}, och utbilda fler bärare.",
+        "inget_hus": "Ingen här gör {ravara}. Bygg {kalla}.",
+        "annat_valt": "{kalla} gör något annat. Klicka på {kalla} och välj {ravara}.",
+        "ingen_dar": "{plats} saknar {yrke}. Utbilda en i Lillstugan."
       }
     },
     "prat": [
