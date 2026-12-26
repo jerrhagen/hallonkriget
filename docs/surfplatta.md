@@ -155,7 +155,7 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 | | På telefonen | Var |
 | --- | --- | --- |
 | Storleken | 180 i stället för 115, så att skärmen är 400 enheter hög och en enhet en sjättedels millimeter. Liten och Stor är 160 och 200 | `Ui/Settings.cs` |
-| Kanterna | Allt som går att trycka på håller sig undan för kameran, åt båda hållen när man vänder på telefonen | `Phone.Measure` |
+| Kanterna | Allt som går att trycka på håller sig undan för kameran. Vänder man på telefonen vänder spelet, och kanten byter sida. Plattan är låst åt ett håll | `Phone.Measure`, `Phone.TurnWithTheHand` |
 | Flikarna | Fem knappar på en centimeter vid vänstra tummen: kartan och de fyra flikarna | `Ui/Hud.Phone.cs` |
 | Panelen | En låda bredvid flikarna, i skärmens hela höjd. En flik drar ut den och skjuter in den. Ett hus eller en person man trycker på öppnar den. Tom mark, krysset, bakåtknappen och ett verktyg i handen stänger den | `Ui/Hud.Phone.cs` |
 | Minikartan | Stor över allt, bakom knappen Karta. Ett tryck tittar dit, håll kvar är en order, och sedan går den undan. Händer det något bråttom utanför bild är knappen inringad | `Ui/Hud.Phone.cs`, `Ui/Minimap.cs` |

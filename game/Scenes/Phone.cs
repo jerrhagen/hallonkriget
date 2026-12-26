@@ -22,6 +22,12 @@ public static class Phone
     public static float Left { get; private set; }
     public static float Right { get; private set; }
 
+    /// <summary>Spelet ligger alltid ner, men på en telefon åt det håll man håller den, så att sladden och kameran hamnar där man vill. Plattan är låst åt ett håll.</summary>
+    public static void TurnWithTheHand()
+    {
+        if (IsOn && OS.HasFeature("android")) DisplayServer.ScreenSetOrientation(DisplayServer.ScreenOrientation.SensorLandscape);
+    }
+
     /// <summary>Kortsidan i dp, som inte beror på hur många punkter skärmen har.</summary>
     public static float ShortSide()
     {
