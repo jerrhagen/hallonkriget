@@ -158,6 +158,21 @@ Pull request 161 ändrade alltså ingenting här, fast den här granskningen sad
 
 De som är kvar ligger på rutor där snåret är så tätt att inget ställe är fritt. Där böjer sig revorna undan som förut.
 
+### Arons tre anmärkningar till, och eggarna
+
+Aron såg film ett igen och skrev: "Det jag såg, om man ska vara petig, ska inte pojken vid brunnens arm gå in i brunnen och inte bakom? Och brödskivorna, ska dom hängs på pinnen? Ser inte ut så. Och bonden, svingar han inte lien med skären åt fel håll?" Med armen menade Aron pojkens egen arm. Alla tre var rätt sedda. Sedan såg jag efter åt vilket håll alla andra redskap med en egg eller tänder är vända, och hittade ett fel till.
+
+| Var | Vad som var fel | Hur illa | Nu |
+|---|---|---|---|
+| Brunnen | Den som hissade höll fast i stången hela vägen ner, så armen försvann bakom stenen | stör | Hen tar om på stången, tag för tag, med båda händerna ovanför kanten i hela varvet. Hinken går ner i vattnet och fylls |
+| Bagarstugan | Stången låg framför brödkakorna, ovanför hålen, både på tomten och inne i dörren | stör | Kakorna är trädda på den: den går in i hålet och kommer ut bakom |
+| Åkern och ängen | Lien svingades åt vänster med bladet åt höger, så att ryggen gick först och spetsen pekade in i hens egna ben | stör | Bladet ligger åt vänster, med spetsen först och eggen inåt, och går i en båge längs marken. Tillbaka lyfts det över stubben |
+| Bygget | Hantlangaren sågade med bågsågen upp och ner: tänderna pekade mot himlen, en bit ovanför plankan | stör | Tänderna går i plankan på sågbocken, och den andra handen håller i den |
+
+![Brunnen, lien, brödet och bågsågen, förut och nu](arbetet/del4.jpg)
+
+Sett i spelet i båda lägren: brunnen i varje bildruta av varvet, också i en backe, lien på åkern och på ängen, bågsågen vid ett bygge, fogsvansen vid snickarboden och klingan i sågboden. Bara sett på ark, bildruta för bildruta i båda lägren: yxan, klyvyxan, köttyxan, spaden, hackorna, hammaren, spettet, räfsan och högaffeln. De var rätt vända. Lien och sågen finns bara ritade från sidan när någon arbetar med dem, och någon skära finns inte i spelet. När brödet ritades om fick bagarstugans tak ett annat slumpat mönster av tegel och mossa. Annars är huset sig likt.
+
 ### Hagarna i siffror
 
 Fem minuter i varje hage: hur stor del av bildrutorna ett djur är utanför gärdsgården, och hur ofta det står på något (ett kar, en hög, en trappa eller en stolpe). `Arbetsprov.tscn -- --hagar=300 --lager=torpet` räknar.

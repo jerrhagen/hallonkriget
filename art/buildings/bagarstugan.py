@@ -1,5 +1,5 @@
 """Bagarstugan, 2×2: den stora murade bakugnen utanpå gaveln och knäckebröden som hänger på sin stång."""
-from husdelar_g3b import bakpall, brodskiva, brodstang, grissla, murstock
+from husdelar_g3b import bakpall, brodstang, grissla, murstock, uppradda
 from kit import *
 
 ONLY_2X = True
@@ -10,9 +10,9 @@ def _bak(c, s, u0, u1, v0, v1):
     x, y = s.at(u0, v0 + 3)
     w = u1 - u0
     p = props.Pen(c, x, y)
-    for i in range(4):
-        brodskiva(p, 7 + i * (w - 10) / 3, -41, 6.4, 0.8)
-    p.stick((-2, -45), (w + 2, -46), 2.4, "#c79a5c")
+    with c.own_rng("brod"):
+        p.stick((-2, -38), (w + 2, -38), 2.2, "#c79a5c")
+        uppradda(p, [(7 + i * (w - 10) / 3, 6.2) for i in range(4)], -38, -2, 2.2)
     p.fill([(2, -14), (6, -21), (w + 4, -21), (w - 1, -14)], "#dcb67a", width=1.0)
     p.fill([(2, -14), (w - 1, -14), (w - 1, 0), (2, 0)], "#a57c48", width=1.0)
     for a in (12, 24, 35):
