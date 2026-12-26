@@ -51,13 +51,13 @@ def clean_environment(user: Path) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("DOTNET", "GODOT", "NUGET"))}
     path = next(k for k in env if k.upper() == "PATH")
     env[path] = os.pathsep.join(p for p in env[path].split(os.pathsep) if "dotnet" not in p.lower())
+    # På svenska, som hos en kompis. Windows läser språket någon annanstans (.github/actions/prova).
+    env["LC_ALL"] = env["LANG"] = "sv_SE.UTF-8"
     if sys.platform == "win32":
         folders = {"APPDATA": user / "Roaming", "LOCALAPPDATA": user / "Local"}
     elif sys.platform == "darwin":
         folders = {"HOME": user}
     else:
-        # På svenska, som hos en kompis. Windows och macOS läser språket någon annanstans (.github/actions/prova).
-        env["LC_ALL"] = "sv_SE.UTF-8"
         folders = {"XDG_DATA_HOME": user / "data", "XDG_CONFIG_HOME": user / "config", "XDG_CACHE_HOME": user / "cache"}
     for folder in folders.values():
         folder.mkdir(parents=True, exist_ok=True)
@@ -71,9 +71,6 @@ def play(program: Path, env: dict[str, str], runner: list[str], room: Path) -> s
     # Wine vill ha en Windowssökväg; i övrigt är det programmets egen.
     where = f"Z:{sound}" if runner else str(sound)
     command = [*runner, str(program), "--headless", "--", "--karta=grannarna", "--spola=5", f"--ljudprov={where}", "--ljudsekunder=5"]
-    if sys.platform == "darwin":
-        # Så startar Xcode ett program på ett annat språk. Spelet hoppar över det det inte känner igen.
-        command += ["-AppleLocale", "sv_SE", "-AppleLanguages", "(sv)"]
     # Raderna får en tid, så att det syns om ett fel kom under matchen eller när spelet stängdes. Fel skrivs genast, resten
     # kommer ofta först på slutet.
     lines: list[tuple[float, str]] = []
