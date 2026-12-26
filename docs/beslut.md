@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## Arons dom 26 december 2026: musiken ska inte vika undan för rösterna
+
+Den styrande sessionen lät musiken sjunka fem decibel medan någon svarar (pull request 146). Aron hörde filmen och skrev: "Angående röster, så funderar jag på om dämpandet av musiken är lite konstigt, brukar man göra så? Blir liksom subtilt men påtagligt och musiken går från bakgrund till något som tar plats. Räcker det inte att justera nivåerna en aning? Och kanske låta spelaren sen ställa music volume? (Inte bara på/av)"
+
+Han har rätt: när musiken rör sig hör man den, och då är den inte bakgrund längre. Det gäller:
+
+- **Musiken viker inte undan.** Dämpningen tas bort helt.
+- **Nivåerna rättas i stället, en aning:** rösterna lite upp och musiken lite ner i grundläget, så att ett vanligt svar ligger i jämnhöjd med musiken eller strax över. Golvet för den som svarar utanför bilden står kvar.
+- **Spelaren ställer själv.** Musiken har redan ett reglage under Inställningar (Musik, bredvid Ljud). Rösterna får ett likadant i stället för På och Av.
+
 ## Arons beslut 26 december 2026: fullt ut för platta och telefon (F44, F45)
 
 Aron frågade hur gränssnittet och styrningen är anpassade för Android och fick svaret att plattan är gjord för mus, med det minsta av pekstyrning. Han skrev: "Kan vi försöka göra det fullt ut anpassat till platta och telefon också? Med möjlighet att koppla in mus om man vill? Just nu är jag på resa och har bara telefon och plattorna utan mus, hade varit intressant att testa." Och: "Det är ju förståeligt då att det inte går att spela lika bra med samma snabbhet och kontroll på en mobiltelefon som på dator."
@@ -354,14 +364,11 @@ Vinden fanns, men den var lika stark dygnet runt, i sol och i regn, och kom allt
 - **Folk, hus och markeringar rör sig inte i vinden.** Gruppernas fanor hänger aldrig, för dem ska man kunna läsa.
 - **Ljudet** har samma styrka som det som syns, och en by som går genom bildens mitt hörs.
 
-**Röken.** Varje puff bärs av vinden där huset står från det att den lämnar skorstenen: rakt upp en stilla kväll, böjd på mitten när en by går förbi, nertryckt och kortare i blåst och regn. Smedjan, rökeriet och uppfinnarens verkstad ryker mörkare, och bagarugnen störst. Avgaserna och krutröken ritas i samma stil. Fyra utföranden finns, bakom `--rok=`:
+**Röken.** Varje puff bärs av vinden där huset står från det att den lämnar skorstenen: rakt upp en stilla kväll, böjd på mitten när en by går förbi, nertryckt och kortare i blåst och regn. Smedjan, rökeriet och uppfinnarens verkstad ryker mörkare, och bagarugnen störst. Krutröken ritas i samma stil.
 
-- **a, puffarna:** de gamla, men täta vid skorstenen och spruckna i flagor högst upp i stället för genomskinliga.
-- **b, bolmarna:** en bilderboks rökmoln, med tuschkontur runt hela molnet och krumelurer inuti. Den krymper bort i stället för att tona ut.
-- **c, laveringen:** en fläck som har fått flyta ut i papperet, med mörkare kant där den torkat.
-- **d, penseldragen:** två ljusa drag som slingrar kring varandra och ett smalt streck bläck.
+**Bolmarna valdes** (Aron, 26 december) bland fyra utföranden: en bilderboks rökmoln, med tuschkontur runt hela molnet och krumelurer inuti. Den krymper bort i stället för att tona ut. De tre andra (puffarna, laveringen och penseldragen, bilden finns i `docs/stilprov/f38-roken.jpg`) är borta ur koden och arket, och `--rok` med dem.
 
-**b är förvalet** tills Aron har valt. Allt annat på kartan har tuschkontur och täckande färg: med b ser röken ut att vara ritad av samma hand, och röken på traktorn och Ångpiskan är redan målad så. Den syns bäst på det avstånd man spelar på, i alla ljus, och den har ingen genomskinlighet i lager, som är det som får rök att se ut som en effekt. När han har valt tas de andra bort ur `Smoke.cs` och `art/effects/rok.py`, och `--rok` med dem.
+**Traktorn och Ångpiskan ryker likadant.** Röken var målad i deras bilder och följde med som en hatt. Nu ritas den som ur en skorsten, men mindre och kortare: den ligger kvar i luften där den släpptes, så att den drar ut sig bakåt när de kör, och vinden tar den. Avgaserna blåses upp ur röret med lite fart, och röken ligger bakom ekipaget, så att den aldrig skymmer föraren. Hur mycket det ryker följer rörelsen: lite på tomgång, mer i striden, ingenting när motorn hostar till och ett stort moln när den baktänder eller ventilen pyser. Utan bränsle ryker det inte.
 
 ## 2026-12-25: Röster utan ord, och musikens varianter (F40)
 
