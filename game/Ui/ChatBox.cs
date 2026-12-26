@@ -45,10 +45,12 @@ public partial class ChatBox : VBoxContainer
 
     private bool IsOpen => _entry.Visible;
 
+    internal void Place() => (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (Hud.MapLeft + 8, Hud.MapLeft + 8 + Wide, -8, -8);
+
     public override void _Ready()
     {
         (AnchorTop, AnchorBottom) = (1, 1);
-        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (Hud.PanelWidth + 8, Hud.PanelWidth + 8 + Wide, -8, -8);
+        Place();
         GrowVertical = GrowDirection.Begin;
         AddThemeConstantOverride("separation", 6);
         _lines.AddThemeConstantOverride("separation", 2);

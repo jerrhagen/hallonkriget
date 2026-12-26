@@ -25,8 +25,8 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public sealed partial class MapTools
 {
-    /// <summary>Så långt från fingret, i skärmens enheter, får det man menade ligga. Drygt fem millimeter på en platta.</summary>
-    private const float Finger = 26;
+    /// <summary>Så långt från fingret, i skärmens enheter, får det man menade ligga. Drygt fem millimeter på en platta och på en telefon.</summary>
+    private static readonly float Finger = Phone.IsOn ? 33 : 26;
 
     /// <summary>Så långt ovanför fingret ligger underkanten av det man bär, så att det syns.</summary>
     private const float Clear = 34;
@@ -287,17 +287,19 @@ public sealed partial class MapTools
     private void SetDownInView(BuildingDef def, bool held)
     {
         var screen = _hud.ScreenSize;
-        var room = new Rect2(Hud.PanelWidth, 60, screen.X - Hud.PanelWidth, screen.Y - 60);
+        var room = new Rect2(Hud.MapLeft, 60, screen.X - Hud.MapLeft, screen.Y - 60);
         if (held && room.Grow(-20).HasPoint(_hud.OnScreen(Mouse))) return;
         SetMiddle(_hud.GroundAt(room.GetCenter()));
         var middle = Hover;
+        // En telefon är så låg att det annars nästan inte finns några rutor att välja bland.
+        float edge = Phone.IsOn ? 40 : 80;
         bool Suits(TilePoint origin) => Enumerable.Range(0, def.Width * def.Height).All(i => State.Map.PathAt(new TilePoint(origin.X + i % def.Width, origin.Y + i / def.Width)) == PathState.None)
             && (!Gathers(def).Any() || Harvest(def, origin).Any());
         var free = from dy in Enumerable.Range(-7, 15)
             from dx in Enumerable.Range(-9, 19)
             let p = new TilePoint(middle.X + dx, middle.Y + dy)
             orderby dx * dx + dy * dy
-            where State.Map.Inside(p) && room.Grow(-80).HasPoint(_hud.OnScreen(WorldView.TileCenter(p))) && CanPlace(def, OriginFor(def, p))
+            where State.Map.Inside(p) && room.Grow(-edge).HasPoint(_hud.OnScreen(WorldView.TileCenter(p))) && CanPlace(def, OriginFor(def, p))
             select p;
         var places = free.ToList();
         Hover = places.Where(p => Suits(OriginFor(def, p))).Concat(places).Append(middle).First();

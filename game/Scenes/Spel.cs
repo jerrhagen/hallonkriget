@@ -61,6 +61,8 @@ public partial class Spel : Node
         Settings.Load(staged && !args.ContainsKey("spela") ? null : GetWindow());
         View.Daylight.Read(args);
         if (args.TryGetValue("storlek", out var scale)) GetWindow().ContentScaleFactor = int.Parse(scale) / 100f;
+        else if (Phone.IsOn) GetWindow().ContentScaleFactor = Settings.Scale / 100f;
+        Phone.TurnWithTheHand();
         Style.Fit(GetTree().Root);
         GetTree().Root.SizeChanged += OnScale;
         Settings.Changed += OnScale;

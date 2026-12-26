@@ -123,7 +123,7 @@ public sealed partial class Secrets : Node2D
     {
         var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
         Zoom = GetCanvasTransform().X.Length();
-        view = view.GrowIndividual(-Hud.PanelWidth / Zoom, 0, 0, 0);
+        view = view.GrowIndividual(-Hud.MapLeft / Zoom, 0, 0, 0);
         Still = view.GetCenter().DistanceTo(_seen.GetCenter()) < 3 && Mathf.IsEqualApprox(view.Size.X, _seen.Size.X) ? Still + (float)delta : 0;
         (_seen, View) = (view, Lay.Reach(view));
         float seconds = Mathf.Min((float)delta, 0.25f) * Match.Speed;

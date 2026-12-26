@@ -142,17 +142,18 @@ public partial class Card : PanelContainer
         var target = _target.GetGlobalRect();
         var screen = GetViewportRect().Size;
         Vector2 at;
-        if (target.Position.X < Hud.PanelWidth) at = new Vector2(Hud.PanelWidth + 4, target.Position.Y - 4);
+        if (target.Position.X < Hud.MapLeft) at = new Vector2(Hud.MapLeft + 4, target.Position.Y - 4);
         else if (target.Position.Y < screen.Y / 2) at = new Vector2(target.Position.X, target.End.Y + 8);
         else at = new Vector2(target.Position.X - Size.X - 8, target.Position.Y);
         // Handen ligger under fingret, så där går det inte att läsa.
-        if (Tablet.Fingers && target.Position.X < Hud.PanelWidth) at.Y = Mathf.Max(target.GetCenter().Y + 10 - Size.Y, 72);
+        if (Tablet.Fingers && target.Position.X < Hud.MapLeft) at.Y = Mathf.Max(target.GetCenter().Y + 10 - Size.Y, 72);
         // Knapparna till det man har i handen ska gå att nå, också medan rutan står kvar efter ett tryck.
         if (_hud.Hand is { } hand)
             foreach (var box in hand.Taken)
                 if (box.Intersects(new Rect2(at, Size))) at.Y = box.Position.Y - Size.Y - 6;
         // Rådgivarens bubbla ligger ovanpå, och med fingrarna vilar inget på porträttet när man vill läsa rutan.
-        if (Tablet.Fingers && _hud.Taken?.Invoke() is { } taken)
+        // På en telefon får inte båda plats, och då viker bubblan (Gard). Annars hamnade rutan över knappen man trycker på.
+        if (Tablet.Fingers && !Phone.IsOn && _hud.Taken?.Invoke() is { } taken)
             foreach (var box in taken)
                 if (box.Intersects(new Rect2(at, Size))) at.X = box.Position.X - Size.X - 6;
         Position = at.Clamp(new Vector2(4, 4), (screen - Size - new Vector2(4, 4)).Max(new Vector2(4, 4)));

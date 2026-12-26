@@ -24,7 +24,7 @@ public sealed partial class Fingers : CanvasLayer
     private const double HoldTime = 0.4, RingShows = 0.12;
 
     /// <summary>Så långt får fingret glida och ändå vara ett tryck, i gränssnittets enheter. Ett finger är inte så stilla som en mus.</summary>
-    private const float Slip = 12;
+    private static readonly float Slip = Phone.IsOn ? 16 : 12;
 
     /// <summary>Så långt ska musen flyttas innan den tar över efter fingrarna.</summary>
     private const float MouseWakes = 20;
@@ -331,7 +331,7 @@ public sealed partial class Fingers : CanvasLayer
         else farm.Tools.MouseMoved(at, MouseButtonMask.Left);
         var screen = GetViewport().GetVisibleRect().Size;
         float Push(float place, float least, float most) => place < least + Border ? -Mathf.Min(1, (least + Border - place) / Border) : place > most - Border ? Mathf.Min(1, (place - most + Border) / Border) : 0;
-        farm.FingerPush = new Vector2(Push(_at.X, Hud.PanelWidth, screen.X), Push(_at.Y, 0, screen.Y)) * 0.6f;
+        farm.FingerPush = new Vector2(Push(_at.X, Hud.MapLeft, screen.X), Push(_at.Y, 0, screen.Y)) * 0.6f;
     }
 
     /// <summary>Fingret har legat still så länge att det är ett långt tryck.</summary>
