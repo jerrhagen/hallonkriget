@@ -56,6 +56,17 @@ Det gäller:
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
 
+## 2026-12-26: Raden överst och arméfliken med fingrar (F44, del två)
+
+Det man trycker på i brådska. Bara plattan är ändrad, och ordrarna, rutorna och namnen bara när man inte har en mus.
+
+- **Anfall, Storma och Halt ligger vid högra tummen** när en grupp är vald, och inte i panelen. Alla nio i samma rad hade täckt halva kartan. De tre är de som brådskar; resten (vänd, rader, dela, slå ihop, mat) ligger kvar i panelen med namnet under.
+- **En ruta att kryssa i framför varje grupp** i stället för skift. Rutan är en egen knapp: ett läge där hela listan väljer flera hade krävt att man kommer ihåg vilket läge man är i.
+- **Välj alla** är nytt och finns bara med fingrar. Hjälten och den som går runt med kaffet är inte med: den ena behövs ofta hemma, och den andra slutar med sitt när den får en order.
+- **Texten om vad ett tryck gör försvinner efter fem order** i en match. Då kan man det, och den tar plats från kartan.
+- **Paus är också en lapp att trycka på.** Knapparna i raden är 9,5 millimeter i stället för 7. Större än så, och lappen om hallonsnåret ryms sällan bredvid; den flyttar sig ner under raden när den inte gör det.
+- **Plus och minus i logen och skolan väntar till nästa del.** Raderna där är redan fulla, och de passar bättre i rutan med förklaringen, som då får knappar.
+
 ## 2026-12-26: En fast nyckel för plattans apk
 
 Aron har sagt ja till en fast nyckel, så att en ny apk går att lägga in ovanpå den förra och sparade spel är kvar. Han lägger själv in den i repots inställningar, som två hemligheter. Hur, och vad de heter, står i `docs/utgavor.md` (Nyckeln till apk:n).
