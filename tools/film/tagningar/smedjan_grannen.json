@@ -1,5 +1,5 @@
 {
-  "om": "Storgårdens smed vid städet i skymningen",
+  "om": "Storgårdens smed vid slipstenen i skymningen, med eld i ässjan",
   "match": {
     "karta": "grannarna",
     "fro": 1958,
@@ -13,8 +13,9 @@
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -0.2, 0.2, 2.9],
-      [4, 0, 0.2, 3.3]
+      [0, 0.2, 0.2, 2.9],
+      [9.5, 0.2, 0.2, 2.9],
+      [14, 0.6, 0.3, 3.3]
     ]
   }
 }

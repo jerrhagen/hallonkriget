@@ -11,13 +11,19 @@ Aron föreslog "värdekedjebaserad stadsbyggarstrategi i klassisk svensk akvarel
 
 ## 2026-12-26: Filmen om spelet är tagen om (F8)
 
-Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och verktyg: reglerna och kontrollsummorna är som förut. Hur den görs om står i `docs/trailer/README.md`, och klippen i manusen.
+Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och verktyg: reglerna och kontrollsummorna är som förut. Hur den görs om står i `docs/trailer/README.md`, och klippen i manusen. Det här är den tredje tagningen, efter Arons synpunkter på den andra.
 
-- **En struntsak möts med fullt allvar.** Det är filmens bärande idé, efter Arons synpunkter på det första utkastet. Rösten är journalfilmens hela vägen. Ingen rad förklarar en regel och ingen blinkar åt den som tittar, så raden om att ingen skadas är borta.
-- **Vändningen går att peka ut.** Musiken tystnar vid snåret, och tidningen landar på marschens första slag och ligger stilla i fyra och en halv sekund. Sedan rustar gårdarna, först Torpet och sedan Storgården.
-- **Kedjorna visas led för led, ett ord i taget:** timmer, brädor, räfsor, soldater, och ull, mössor, högafflar, soldater. De slutar i logen.
-- **Slaget är en uppställd scen** (`film_storslaget`) med över trehundra man och alla slags förband. Det är fler än en vanlig match hinner få ihop, men simuleringen är den riktiga. Det är 28 sekunder i stället för tio, och det utspelas i gryningen: långa skuggor och dis gör samma slag dubbelt så stort som mitt på dagen.
-- **Huvudfilmen är 2 minuter och 8 sekunder** (förut 85 sekunder) och den korta 43 (förut 31). Bagaren, brunnen, kvarnen och de första slagen är borta. De hörde till en film som visade lite av allt.
+- **En struntsak möts med fullt allvar.** Det är filmens bärande idé. Rösten är journalfilmens hela vägen. Ingen rad förklarar en regel och ingen blinkar åt den som tittar.
+- **Idyllen är stilla.** Inget byggs, ingen klickar på någon och det regnar inte: stugan, brunnen, hönsen och kaffet, i långa klipp som tonar i varandra. Det som visade upp spelet låg där förut och ligger nu efter kaffet.
+- **Gränsen visas innan den bryts.** Först en bild av snåret mellan de två gårdarna, medan musiken klingar ut, och sedan Algot som plockar och Holger som pekar. Skylten säger vem som är på fel sida, enligt vem.
+- **Tidningen är vändningen.** Den landar på marschens första slag och ligger stilla i fyra och en halv sekund.
+- **Omställningen är en enda scen** (`film_omstallning`): samma torp och samma kamera som i filmens början, och ett hus på varje taktslag. Därefter kedjorna led för led, ett ord i taget.
+- **Slaget är en uppställd scen** (`film_storslaget`) med över trehundra man. Simuleringen är den riktiga. Hönsens anfall och Ångpiskan har var sin egen scen, för mitt i trehundra man är en höna för liten för att synas.
+- **Klockan tre läggs striden ned för kaffe,** och efter påtåren fortsätter de som inte har tappat humöret och gått hem. Så är det i spelet, sagt som en journalfilm hade sagt det. Sedan syns striden igen.
+- **Efter kaffet kommer det som pågår samtidigt:** mjölkningen, Sixten på vedtraven, vinden i säden, smeden, namnen, regnet med regnbågen och natten. Klippen är fler och kortare men tonar i varandra, till polskan.
+- **Slutskylten:** Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Raden om Gratis, Windows, Mac och Linux är borta. Adressen är ett fält (`adress`), så den går att byta utan att klippa om.
+- **Huvudfilmen är 2 minuter och 50 sekunder** (förut 2.08) och den korta 51 sekunder (förut 43). Idyllen och delen efter kaffet är det som har tillkommit.
+- **Inget "hen" i skyltar och texter.** Skriv om meningen i stället.
 - **Personens sida är det enda av gränssnittet som syns** (`--film=person`, `game/Scenes/PersonCard.cs`). Den är större än i spelet, annars går namnet inte att läsa på en telefon.
 - **Kafferasten är tre korta närbilder, ett led i taget.** Leden måste stå sju rutor isär för att sätta sig, och en bild som rymmer båda visar mest gräs.
 - **Ingen topp i ljudet är över −1,5 dB**, mätt på den packade filen.

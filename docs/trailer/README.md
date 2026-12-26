@@ -4,13 +4,14 @@ En journalfilm från 1958 om ett krig om tre kvadratmeter hallon. Filmen är ett
 
 | Fil | Vad |
 | --- | --- |
-| [utkast.mp4](utkast.mp4) | Huvudfilmen, 2 minuter och 8 sekunder |
-| [utkast-kort.mp4](utkast-kort.mp4) | Den korta, 43 sekunder |
+| [utkast.mp4](utkast.mp4) | Huvudfilmen, 2 minuter och 50 sekunder |
+| [utkast-kort.mp4](utkast-kort.mp4) | Den korta, 51 sekunder |
 | [utkast-kort-staende.mp4](utkast-kort-staende.mp4) | Den korta på höjden, för mobilen |
 | [manus-1-reportage.md](manus-1-reportage.md) | Allvarligt reportage rakt igenom. Blev inte huvudfilm |
-| [manus-2-idyllen.md](manus-2-idyllen.md) | **Huvudfilmen:** idyllen, tidningen och två gårdar som rustar för krig |
-| [manus-3-kort.md](manus-3-kort.md) | 43 sekunder, nedklippningen |
+| [manus-2-idyllen.md](manus-2-idyllen.md) | **Huvudfilmen:** idyllen, tidningen, två gårdar som ställer om till krig, kaffet och det som pågår samtidigt |
+| [manus-3-kort.md](manus-3-kort.md) | 51 sekunder, nedklippningen |
 | `bild-1` till `bild-6` | Sex stillbilder ur huvudfilmen |
+| `game/film/journalfilmen.ogv` | Den korta som den spelas i spelet, utan adress på slutskylten |
 
 ## Spela in om filmen
 
@@ -23,9 +24,10 @@ python tools/trailer.py --staende                # samma, 1080×1920 för mobile
 python tools/trailer.py huvudfilm --utkast --stillbilder     # 1280×720, högst 25 MB, och de sex bilderna
 python tools/trailer.py kort --utkast --hogst 10            # den korta, och samma rad med --staende för mobilen
 python tools/trailer.py --adress "github.com/..."            # adressen på slutskylten
+python tools/trailer.py kort --spelet --storlek 1280x720 --behall   # samma film till spelet, efter raden för den korta
 ```
 
-På en dator utan grafikkort tar huvudfilmen omkring en kvart i 1280×720 med fyra tagningar åt gången. Spelet får en egen användarmapp, så inga sparfiler rörs.
+På en dator utan grafikkort tar huvudfilmen omkring 25 minuter i 1280×720 med fyra tagningar åt gången. Spelet får en egen användarmapp, så inga sparfiler rörs.
 
 ## Ändra något
 
@@ -36,6 +38,7 @@ På en dator utan grafikkort tar huvudfilmen omkring en kvart i 1280×720 med fy
 | Ställa in kameran fort | `python tools/trailer.py --prov <namn> --glest`: samma ark på en femtedel av tiden, med sex bildrutor i sekunden. Med `--staende` för mobilen |
 | Titta igenom en färdig film | Lägg till `--granska`: en bild var halv sekund, med tiden på, i `bygge/film/granskning/` |
 | Se tagningarna, och vad någon av dem väntar på | `python tools/trailer.py --lista` |
+| Byta adressen på slutskylten | `adress` i `tools/film/huvudfilm.json` och `kort.json`, eller `--adress` för en gång. Kör med `--behall`: bara slutskylten ritas om |
 | Byta en låt | Ändra fil och takt i `tools/film/musik.json` |
 
 **Se upp:** `--behall` ser när en tagning har ändrats, men inte när *spelet* har ändrats. Kör utan `--behall` efter en ny version av spelet, eller när en scen i `Stridsprov.Film.cs` har ändrats.
@@ -66,21 +69,30 @@ Allt räknas i **taktslag**, så att varje klipp sitter på ett slag. Klipp hels
 
 Motivet måste finnas. Annars stannar verktyget och säger vilken tagning det gäller.
 
+## I spelet
+
+Den korta spelas av sig själv första gången spelet startas, och sedan med knappen Journalfilmen i huvudmenyn. Ett klick eller en tangent går vidare. När det ska hända väljs under Inställningar (Filmen vid start: en gång, varje gång, aldrig). Koden är `game/Ui/JournalFilm.cs`, och `--meny=filmen` visar den direkt.
+
+Filen är Ogg Theora, det enda Godot spelar utan tillägg. Den strömmas ur paketet. **Gör om den när den korta görs om:** `kort --spelet` ovan. Den ingår i paketen för Windows, Mac och Linux men inte i plattans (`exclude_filter` i `game/export_presets.cfg`), och `JournalFilmTests` vaktar båda delarna.
+
 ## Läget
 
-Alla tre filmerna togs om den 26 december 2026, när allt som syns och hörs var inne. Ingen tagning väntar på något. Filmen går i den här ordningen, och vändningen är tidningen: idyllen, överträdelsen, tidningen, båda gårdarna rustar, uppmarschen, slaget, kaffet, slutet.
+Alla tre filmerna togs om den 26 december 2026, tredje gången efter Arons synpunkter. Ingen tagning väntar på något. Ordningen är idyllen, gränsen, den 14 juli, tidningen, omställningen, uppmarschen, slaget, kaffet, slaget igen, det som pågår samtidigt på gården, slutet.
 
 | Det som visas | Tagningarna |
 | --- | --- |
-| Kedjorna, led för led | `skogen`, `sagen`, `snickaren`, `logen` på Torpet. `ullen`, `stickstugan`, `smedjan_grannen`, `logen_grannen` på Storgården |
-| Upprustningen | `uppbadet`, `uppbadet_grannen`, `honorna`, `grannen`, `traktorn` |
-| Striden | `uppmarsch`, `uppmarsch_grannen`, `uppstallda`, och `storslaget` med en egen kamera för varje klipp |
-| Ljuset och vädret | `snaret` och hela slaget är i gryningen, `skuren` är en skur med regnbåge, `smedjan_grannen` är i skymningen, `slutet` är kvällen när lamporna tänds |
+| Idyllen | `torpet`, `vattnet`, `honshuset`, `bordet`. Alla på samma uppställda torp (`film_torpet`), där inget byggs |
+| Tvisten | `gransen`, `tvisten` (bilden ur kampanjens bilderbok) och `tidningen` |
+| Omställningen | `omstallningen`: samma torp och samma kamera som `torpet`, och hus på taktslagen (`match.slag` är sekunder mellan dem) |
+| Kedjorna, led för led | `skogen`, `sagen`, `snickaren`, `logen` på Torpet. `ullen`, `stickstugan`, `logen_grannen` på Storgården |
+| Upprustningen | `uppbadet_grannen`, `honorna`, `grannen`, `traktorn` |
+| Striden | `uppmarsch`, `uppmarsch_grannen`, `uppstallda`, `storslaget` med en egen kamera för varje klipp, och `honsen` och `piskan` för sig, så nära att man ser vad de är |
+| Det som pågår samtidigt | `mjolkningen`, `veden`, `vinden`, `smedjan_grannen`, `klicket`, `regnet`, `natten` |
 
-**Slaget är uppställt.** Där står fler än en vanlig match hinner få ihop: över trehundra tillsammans. Förbanden är spelets egna, och simuleringen slåss.
+**Det mesta är uppställt.** I idyllen står husen redan där, och i slaget är de över trehundra tillsammans, fler än en vanlig match hinner få ihop. Folket, förbanden och slagen är spelets egna, och simuleringen går som vanligt.
 
 ## Nästa gång
 
-1. **Filmen är tittad på i bilder och mätt, men ingen har hört den.** Lyssna på en telefon, helst med hörlurar: hörs städet, kopparna och räfsorna lagom under musiken? Nivån är `gardsniva` i filmens fil, och `ljud` i en tagning.
-2. **Efter en regeländring:** kör `python tools/trailer.py --utkast --granska` och titta på `storslaget`, `logen` och `vaxer`. Det är de tre som reglerna påverkar mest.
-3. Filmerna är stora, omkring 40 MB tillsammans. Checka in nya först när bilden har ändrats så att det syns.
+1. **Filmen är tittad på i bilder och mätt, men ingen har hört den.** Lyssna på en telefon, helst med hörlurar: hörs yxan, kopparna och räfsorna lagom under musiken? Nivån är `gardsniva` i filmens fil, och `ljud` i en tagning.
+2. **Efter en regeländring:** kör `python tools/trailer.py --utkast --granska` och titta på `storslaget`, `honsen`, `piskan` och `logen`. Det är de fyra som reglerna påverkar mest.
+3. Filmerna är stora, omkring 60 MB tillsammans med spelets. Checka in nya först när bilden har ändrats så att det syns.

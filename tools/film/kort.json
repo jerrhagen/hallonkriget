@@ -31,7 +31,7 @@
     {"tagning": "grannen", "slag": 4, "texter": [{"text": "Suggorna sadlas.", "fran": 0, "till": 4}]},
     {"tagning": "storslaget", "slag": 4, "med": {"kamera": {"bana": [[0, -4, 0.6, 1.0], [4, -4.6, 0.1, 1.15]]}, "staende": {"kamera": {"bana": [[0, -4, -0.5, 1.05], [4, -4.6, -0.3, 1.25]]}}}, "texter": [{"text": "Slaget om hallonsnåret.", "fran": 0.25, "till": 3}]},
     {"tagning": "storslaget", "slag": 3, "ur": 0.8, "med": {"kamera": {"bana": [[0.8, -6.6, -0.5, 2.0], [4.6, -6.4, 0.1, 2.4]]}, "staende": {"kamera": {"bana": [[0.8, -6.8, -0.6, 2.3], [4.6, -6.6, 0, 2.7]]}}}},
-    {"tagning": "honsen", "slag": 3, "ur": 2.4, "texter": [{"text": "Hönsen går till anfall.", "fran": 0.15, "till": 2.85}]},
+    {"tagning": "honsen", "slag": 3, "ur": 4.9, "texter": [{"text": "Hönsen går till anfall.", "fran": 0.15, "till": 2.85}]},
     {"tagning": "piskan", "slag": 3, "ur": 2.2, "texter": [{"text": "Ångpiskan sätts in.", "fran": 0.15, "till": 2.85}]},
     {"tagning": "storslaget", "slag": 3, "ur": 14, "med": {"kamera": {"bana": [[14, -5.5, 0, 1.8], [17, -3.2, -0.1, 0.95]]}, "staende": {"kamera": {"bana": [[14, -5.2, 0, 2.0], [17, -3.6, -0.3, 1.0]]}}}},
     {"tagning": "rasten", "slag": 1, "ur": 2.9, "med": {"kamera": {"bana": [[2.8, -2.75, 1.65, 2.5], [5.4, -2.9, 1.6, 2.7]]}, "staende": {"kamera": {"bana": [[2.8, -2.9, 1.7, 3.1], [5.4, -2.9, 1.7, 3.3]]}}}, "texter": [{"text": "Klockan tre läggs striden ned för kaffe.", "fran": 0.15, "till": 1.75}]},
