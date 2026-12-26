@@ -84,9 +84,15 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 
 Allt i spelet är skrivet för en mus: "klicka", "högerklicka", "håll skift". `game/Ui/FingerWords.cs` skriver om en text när den visas och någon spelar med fingrarna, så `data/` och datorns texter är desamma som förut. Det mesta är ett ord som byts. En mening där greppet är ett annat har en egen rad där. `FingerWordsTests` läser rådgivaren, uppdragen, handboken och gränssnittets kod och säger till om en ny mening skulle bli obegriplig. I Gårdsboken är sidan om tangenterna bytt mot en om greppen.
 
+**Flera spelare**
+
+- **Matcher i samma hem** står överst på sidan Flera spelare, med knappen **Gå med**. Plattan ropar var annan sekund i hemnätet det som ENet säger när det börjar ansluta, på port 7958, och en värd med öppen lobby svarar som på vilken gäst som helst (`game/Net/HomeSearch.cs`, `EnetCall.cs`). Värden behöver ingenting nytt: en dator är orörd, och har ingen port till öppen. Det behövs ingen ny behörighet på Android.
+- **Klistra in** ansluter genast när raden är hel och namnet är skrivet.
+- **Skriv** i matchen visar först färdiga rader, till laget eller till alla. Ett tryck i fältet tar fram tangentbordet.
+
 ## Vad en riktig pekstyrning skulle kräva
 
-Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två), rutan med förklaringar (del tre) och texterna (del fyra) är gjorda och står ovan. Kvar på kartan:
+Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två), rutan med förklaringar (del tre) texterna (del fyra) och vägen in i en match (del fem) är gjorda och står ovan. Kvar på kartan:
 
 - *Dubbeltryck på en grupp* för att se den mitt i bilden, som ett andra klick i arméfliken.
 - *Ordern skulle kunna ångras* i en sekund, för den som råkar trycka med handloven. Bakåtknappen och krysset släpper bara valet.
@@ -114,8 +120,8 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 **Menyerna, lobbyn och pratet**
 
 - Går att använda som de är: knapparna är 9 mm höga och listorna rullar.
-- Skärmtangentbordet täcker halva skärmen. Bilden flyttar sig, men i matchen skriver man då med halva kartan borta. Färdiga rader att trycka på ("Hjälp!", "Anfall nu") är bättre på en platta.
-- Inbjudan är en lång rad som ska klistras in. En QR-kod hos värden att läsa med plattans kamera, eller en lista över värdar i samma hem, tar bort det svåraste steget.
+- Skärmtangentbordet täcker halva skärmen när man skriver något eget i matchen. De färdiga raderna räcker för det mesta.
+- En lista över matcher i hemmet säger inte vad värden heter förrän man är inne i lobbyn. Det kräver att värden, som kan vara en dator, svarar med mer än ENet gör av sig själv.
 
 **Gårdsboken, kampanjen och slutet**
 

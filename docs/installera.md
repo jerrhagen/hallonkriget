@@ -88,16 +88,18 @@ Du behöver:
 2. På plattan: **Inställningar**, **Anslutna enheter**, **Parkoppla en ny enhet**. Tryck på musen när den dyker upp i listan.
 3. En pil syns på skärmen när du rör musen. Nu fungerar allt som på en dator: vänster, höger, hjulet och att dra.
 
-### Spela tillsammans med en dator hemma
+### Spela tillsammans i samma hem
 
-Datorn är värd och plattan ansluter. Alla ska ha samma version. Numret står längst ner i menyn.
+En är värd, på en dator eller en platta, och de andra ansluter. Alla ska ha samma version. Numret står längst ner i menyn.
 
-1. Se till att plattan och datorn är på **samma wifi**.
-2. På datorn: **Flera spelare**, **Bli värd**. Till höger, under **Bjud in**, står en adress efter **I samma hem**, till exempel `192.168.1.20`.
-3. På plattan: **Flera spelare**. Skriv ditt namn i den översta rutan, och siffrorna från datorn i rutan **Inbjudan**. Tryck på **Anslut**.
-4. Välj läger och färg på plattan och tryck på **Klar**. Värden trycker på **Starta**.
+1. Se till att alla är på **samma wifi**.
+2. Värden: **Flera spelare**, **Bli värd**.
+3. De andra, på sina plattor: **Flera spelare**. Skriv ditt namn i den översta rutan. Efter ett par sekunder står det att det finns en match i samma hem. Tryck på **Gå med**.
+4. Välj läger och färg och tryck på **Klar**. Värden trycker på **Starta**.
 
-Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjudan i ett meddelande på plattan, kopiera den, och tryck på **Klistra in**.
+**Syns ingen match?** En del nät låter inte apparaterna se varandra, som gästnät och nät på hotell. Hos värden, till höger under **Bjud in**, står en adress efter **I samma hem**, till exempel `192.168.1.20`. Skriv den i rutan **Inbjudan** och tryck på **Anslut**. Går inte det heller: låt en telefon dela ut sitt nät och anslut alla till det.
+
+Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjudan i ett meddelande på plattan, kopiera den, och tryck på **Klistra in**. Då ansluter plattan genast.
 
 **Byt inte app mitt i matchen.** Går skärmen ner i vila eller öppnar någon en annan app slutar spelet på plattan att lyssna. De andra väntar i 30 sekunder, och sedan tar datorn över gården så länge. Öppna Hallonkriget igen, så kommer man tillbaka in i matchen och får sin gård åter. Plattans skärm slocknar inte av sig själv medan spelet är igång.
 
