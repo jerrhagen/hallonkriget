@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Military;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Orderna som ges med en knapp och inte på kartan, till de valda grupperna. De ligger i arméfliken, och på en surfplatta ligger de
+/// som är bråttom vid tummen i stället (HandBar).
+/// </summary>
+public sealed class GroupOrders
+{
+    private readonly Hud _hud;
+    private readonly List<Group> _chosen;
+
+    public GroupOrders(Hud hud, List<Group> chosen) => (_hud, _chosen) = (hud, chosen);
+
+    public static List<Group> Chosen(Hud hud) => hud.SelectedGroups.Select(id => hud.State.Groups[id]).Where(g => !g.IsEmpty).ToList();
+
+    public void Give(CommandType type, Func<Group, int>? a = null)
+    {
+        foreach (var g in _chosen) _hud.Submit(type, g.Id, a?.Invoke(g) ?? 0);
+    }
+
+    // ---- Anfall ----
+
+    public string AttackText()
+    {
+        bool thicket = _hud.State.HasThicketVictory;
+        string holds = thicket ? " Står fienden i hallonsnåret går de dit och håller det." : "";
+        return Tablet.Point(
+            thicket ? $"Högerklicka på en fiende eller ett fiendehus.{holds} Klicka här först om de ska jaga i stället." : "Högerklicka på en fiende eller ett fiendehus, eller klicka här först.",
+            $"Tryck på en fiende eller ett fiendehus på kartan.{holds} Tryck här först om de {(thicket ? "ska jaga i stället" : "står så tätt att det är svårt att träffa rätt")}.");
+    }
+
+    // ---- Storma ----
+
+    public const string StormText = "Springer sista biten och slår mycket hårt en gång. Sedan är de andfådda.";
+
+    public void Storm()
+    {
+        foreach (var g in _chosen.Where(g => _hud.State.CanStorm(_hud.Me, g.Id))) _hud.Submit(CommandType.StormGroup, g.Id);
+    }
+
+    public bool CanStorm => _chosen.Any(g => _hud.State.CanStorm(_hud.Me, g.Id));
+    public bool IsStorming => _chosen.Any(g => _hud.Waiting.IsStorming(g) || GroupStatus.Members(_hud, g).Any(p => p.StormTicks > 0));
+
+    /// <summary>Varför ingen av de valda kan storma: det som är närmast att gå över.</summary>
+    public string WhyNoStorm()
+    {
+        var best = _chosen.Select(g => (Group: g, Why: _hud.State.StormStatusOf(_hud.Me, g.Id))).Where(x => x.Why != StormStatus.NotThisUnit).ToList();
+        if (best.Count == 0) return "De här stormar inte.";
+        return best[0].Why switch
+        {
+            // Bara de som vilar räknas: en grupp som aldrig har stormat har tiden noll, och då stod det "en sekund".
+            StormStatus.Resting => $"Vilar i {GroupStatus.Seconds(Math.Max(1, (best.Where(x => x.Why == StormStatus.Resting).Min(x => x.Group.StormReadyAt) - _hud.State.TickCount) / GameState.TicksPerSecond))} till.",
+            StormStatus.OnBreak => "De har rast.",
+            StormStatus.InChurch => "Det är kyrktid.",
+            StormStatus.Locked => "De är redan framme.",
+            _ => $"Ingen fiende inom {_hud.Data.Combat.Storm.Reach} rutor.",
+        };
+    }
+}
