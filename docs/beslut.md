@@ -51,10 +51,12 @@ En lätt dator anfaller aldrig först, och ställde sig därför inte i snåret 
 
 | Lätt | Förut | Nu |
 | --- | --- | --- |
-| Snabbstart: först i snåret, minut | omkring 76, och aldrig i 12 av 16 på Grannarna | 32 till 34, alltid |
-| Vanlig start: först i snåret, minut | | 56 till 57, aldrig i högst 3 av 32 |
+| Snabbstart: först i snåret, minut | omkring 76, och aldrig i 12 av 16 på Grannarna | 31 till 34, alltid |
+| Snabbstart: vunnit, minut | | 41 till 44, alltid vid snåret |
+| Vanlig start: först i snåret, minut | | 56 till 57, alltid |
+| Vanlig start: vunnit, minut | | 66 till 67, alltid vid snåret |
 
-Normal och svår står där redan före den tionde burken.
+De nya talen är mätta med ändringarna av lätt nedan. Den som inte bryr sig om snåret förlorar alltså också på lätt. Vakten är tre man, och högst hälften fler tills grannen har hållit snåret i fyra minuter. Normal och svår står där redan före den tionde burken.
 
 ### Varför Storgården var svårare
 
@@ -64,15 +66,76 @@ Det var två olika fel, och inget av dem satt i kartan eller i lägrens tal.
 
 **Datorn: köket gjorde pannkakor medan hallonen låg.** När både pannkakor och sylt är slut avgör ordningen i planen, och där stod pannkakorna först. Torpet har ingen mjölk till dem och kokade därför sylt ändå. Nu står sylten först.
 
-NYTABELL
+Nybörjaren som följer råden, tusen matcher per karta på normal och fyra hundra på lätt, frön från 880000, förut → nu:
+
+| Nybörjaren vinner, % | Normal, Torpet | Normal, Storgården | Lätt, Torpet | Lätt, Storgården |
+| --- | --- | --- | --- | --- |
+| Grannarna | 69,6 → 82,4 | 39,8 → 59,2 | 99,5 → 99 | 79 → 97 |
+| Slätten | 46,2 → 82,6 | 49,4 → 64,4 | 97,5 → 98 | 78,5 → 97 |
+| Myrbäcken | 35,2 → 69 | 69,4 → 73,8 | 89,5 → 94 | 84,5 → 94 |
+| Skogstjärnen | 45,8 → 41,2 | 27,2 → 38 | 98,5 → 81,5 | 33 → 80,5 |
+
+Det mesta av ökningen på Slätten och Myrbäcken är hantlangarna: med bara den regeln vann nybörjaren 64,5 och 68 procent där (200 matcher per karta), mot 46,5 och 55 förut.
+
+| Tio burkar kokta, % av matcherna | Torpet | Storgården |
+| --- | --- | --- |
+| Grannarna | 88,8 → 89,7 | 68,3 → 78,8 |
+| Slätten | 92,9 → 94,6 | 73,5 → 82,5 |
+| Myrbäcken | 92,1 → 93,3 | 73,1 → 82,8 |
+| Skogstjärnen | 85,2 → 87,5 | 59,6 → 77,2 |
+
+**Är det samma sak som att Torpet vann två av tre vid snåret?** Delvis. Pannkakorna var skälet till att Storgårdens dator så sällan hade sina tio burkar, och Torpets andel av segrarna vid snåret har gått ner på Grannarna och Myrbäcken. Kvar är att Torpets bärplockarstuga står ett par minuter tidigare, för Storgården bygger logen först. Att vända på det prövades: då kom sylten 1,6 minuter tidigare, men armén blev svagare och Torpet vann 57,5 procent på Skogstjärnen mot 47,5 (200 matcher).
+
+### Lätt fick ställas om
+
+När båda de lätta datorerna går till snåret vann Torpet 97 procent av matcherna på Grannarna mot 57,5 förut: den lätta datorn på Torpet hade arton bärare och Storgården tolv, och det märktes först när de möttes före minut 75. Nu har de sjutton och sexton (`carriers` i `data/ai/dator.json`).
+
+En lätt dator kastade dessutom in hela armén vid snåret redan när fyra minuter återstod, medan en normal väntar tills det är en minut kvar. Det är nu samma för båda (`desperate_percent` 90 och `worried_percent` 40). Svår gör det som förut.
+
+| Lätt mot lätt, 200 matcher per karta | Torpet vinner, % | Avgjort vid snåret, % | Oavgjort, % |
+| --- | --- | --- | --- |
+| Grannarna, förut | 57,5 | 12 | 3,5 |
+| Grannarna | 52 | 56,5 | 0 |
+| Slätten | 51,5 | 55,5 | 0 |
+| Myrbäcken | 55,5 | 63 | 0 |
+| Skogstjärnen | 41 | 51,5 | 0 |
 
 ### Slutmätningen
 
-SLUTTABELL
+Dator mot dator, `main` med regelversion 28 → nu. Tusen matcher per karta för två, 408 på Hallonbacken och 400 för svårighetsgraderna, frön från 200000 som inget tal är valt med. Tabellerna för normal är mätta före ändringarna av lätt, som inte rör normal och svår.
+
+| Karta | Torpet vinner, % | Plats 1 vinner, % | Avgjort vid snåret, % | Torpets andel där, % | Minuter | Inom 45–75 minuter, % |
+| --- | --- | --- | --- | --- | --- | --- |
+| Grannarna | 51,5 → 49 | 47,9 → 45,2 | 36,1 → 38 | 62,3 → 54,2 | 61 → 60 | 88 → 90,5 |
+| Grannarna, snabbstart | 50,2 → 48,6 | 47,2 → 46,6 | 45,4 → 49 | 54 → 51 | 38 → 38 | – |
+| Slätten | 53,8 → 50,9 | 51,2 → 46,9 | 35,1 → 34 | 59 → 58,2 | 60 → 60 | 88,6 → 88,6 |
+| Slätten, snabbstart | 48,7 → 49 | 47,5 → 47,4 | 49,2 → 46,3 | 55,5 → 55,9 | 38 → 37 | – |
+| Myrbäcken | 51,8 → 49,3 | 47,7 → 45,5 | 33,7 → 37,4 | 63,5 → 56,1 | 60 → 61 | 89,3 → 88,6 |
+| Myrbäcken, snabbstart | 49,4 → 49,8 | 49,4 → 53,8 | 48,8 → 51,1 | 58,4 → 60,5 | 38 → 38 | – |
+| Skogstjärnen | 49,3 → 51,5 | 47,9 → 50,2 | 20,6 → 23,4 | 56,3 → 62,8 | 62 → 61 | 85,7 → 86,9 |
+| Skogstjärnen, snabbstart | 52,3 → 51,6 | 44,7 → 42,8 | 30,5 → 31,9 | 63,9 → 57,7 | 40 → 40 | – |
+
+| Hallonbacken | Plats 1 | Plats 2 | Plats 3 | Plats 4 | Torpet vinner | Avgjort vid snåret | Minuter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Vanlig start, förut | 23,8 | 27,2 | 27,7 | 21,1 | 55,6 | 44,4 | 92 |
+| Vanlig start, nu | 25,7 | 24,5 | 24,5 | 25 | 53,7 | 45,6 | 92 |
+| Snabbstart, förut | 27,7 | 27,9 | 23 | 21,3 | 48,5 | 45,8 | 70 |
+| Snabbstart, nu | 25,5 | 30,4 | 25,5 | 18,4 | 44,6 | 43,4 | 68 |
+
+Svår mot normal: 82,8 → 82,8. Normal mot lätt: 86 → 86 (som Torpet 98 → 85,5, som Storgården 74 → 86,5).
 
 ### Det som inte nådde målet
 
-RESTEN
+- **Plats 4 på Hallonbacken med snabbstart** fick 18,4 procent i slutmätningen, och målet är 20 till 30. Med andra frön (från 700000) blev det 26,7, 24,5, 25,2 och 23,5 för de fyra platserna, så tillsammans är det 26,1, 27,5, 25,4 och 21 på 816 matcher. `main` gav 29,3, 27,2, 24,3 och 19,3 med samma frön. Den är alltså fortfarande svagast, men på rätt sida av gränsen.
+- **Torpet vinner fortfarande oftare vid snåret**, 51 till 63 procent på normal, och Storgården oftare med förråden. Tillsammans är det jämnt. På lätt är skillnaden stor: Torpet tar 77 till 92 procent av segrarna vid snåret och nästan inga av dem vid förråden.
+- **Lätt mot lätt på Skogstjärnen** är 41 mot 59, på 200 matcher.
+- **Nybörjaren har det lättare som Torpet** på Grannarna (82 mot 59 procent) och Slätten (83 mot 64). Målet nås med god marginal i båda, så lägren är orörda.
+- **Normal kan ha blivit för lätt.** Den låtsade nybörjaren vinner nu omkring 70 procent på alla kartor utom Skogstjärnen, där det är 40. Hen glömmer aldrig ett råd, och en människa gör det, så det är värt att känna efter innan något görs svårare.
+- **Skogstjärnen** avgörs vid snåret i 23 procent av matcherna (21 förut), och plats 1 vinner 43 procent med snabbstart (45 förut).
+
+### Provat före ihopslagningen
+
+PROVAT
 
 ## 2026-12-25: Sjätte speltestet: råd, order och stigar
 
