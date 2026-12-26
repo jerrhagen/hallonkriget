@@ -37,13 +37,13 @@ public static class LightPictures
     public sealed record Half(Image Image, Vector2I Size);
 
     /// <summary>Börjar läsa filen på en annan tråd.</summary>
-    public static Task<Half?> Begin(string path) => Task.Run(() => Read(path, 1));
+    public static Task<Half?> Begin(string path) => Background.Run(() => Read(path, 1));
 
     /// <summary>Ett lager i en bildstapel (GroundPatterns), lätt eller fullt.</summary>
-    public static Task<Half?> BeginLayer(string path) => Task.Run(() => Read(path, On ? 1 : 0));
+    public static Task<Half?> BeginLayer(string path) => Background.Run(() => Read(path, On ? 1 : 0));
 
     /// <summary>Hela bilden utan de mindre storlekarna, för den som ska räkna om den till en ikon.</summary>
-    public static Task<Half?> BeginWhole(string path) => Task.Run(() => Read(path, 0, only: true));
+    public static Task<Half?> BeginWhole(string path) => Background.Run(() => Read(path, 0, only: true));
 
     /// <summary>Gör en bild av det som är läst. På huvudtråden. Null: filen har inga mindre storlekar, och läses som vanligt.</summary>
     public static Texture2D? Finish(Task<Half?> reading)

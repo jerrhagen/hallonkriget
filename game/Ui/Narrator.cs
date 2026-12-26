@@ -24,6 +24,9 @@ public partial class Narrator : PanelContainer
 {
     private const double Seconds = 8;
 
+    /// <summary>Där papperet börjar, under raden överst.</summary>
+    internal const float Top = 64;
+
     /// <summary>Så lång speltid ska det ha varit lugnt innan en ny sammanstötning är värd en rad.</summary>
     private const int CalmTicks = 60 * GameState.TicksPerSecond;
 
@@ -80,7 +83,7 @@ public partial class Narrator : PanelContainer
         AnchorLeft = AnchorRight = 0.5f;
         GrowHorizontal = GrowDirection.Both;
         OffsetLeft = OffsetRight = Middle;
-        OffsetTop = 64;
+        OffsetTop = Top;
     }
 
     /// <summary>Börjar från hur det är nu: det som redan har hänt berättas inte igen.</summary>
@@ -377,7 +380,7 @@ public partial class Narrator : PanelContainer
         Spoken?.Invoke($"{Catalog.ShortClock(_hud.State.ClockAt(_shown.Tick))} Berättaren: {_shown.Text}");
         _text.Text = _shown.Text;
         _text.ThemeTypeVariation = _shown.Front ? Style.Report : Style.Story;
-        _text.AddThemeFontSizeOverride("font_size", Style.Reading(_shown.Front ? Style.SmallSize : Style.HeadSize));
+        _text.AddThemeFontSizeOverride("font_size", Style.Reading(_shown.Front ? Style.SmallSize : Phone.IsOn ? Style.TextSize : Style.HeadSize));
         Fit();
         // Ett besked läses på ett ögonblick.
         _left = _shown.At is null && _shown.Text.Length < 30 ? Seconds / 3 : Seconds;
