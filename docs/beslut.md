@@ -20,7 +20,7 @@ Aron spelade på sin telefon och såg tre saker: skuggor som drog över landskap
 | Efter regnet, sol och moln | 21,1 % | 13,5 % | 22,6 % | 18,9 % |
 | Vacker dag | 16,1 % | 9,3 % | | |
 
-Mätt på samma ställe på Slätten i två minuter, med samma väder före och efter. Det som är kvar en vacker dag är molnen, som ska synas, men glesare.
+Mätt på samma ställe på Slätten i två minuter, med samma väder före och efter. Det som är kvar en vacker dag är molnen, som ska synas, men glesare. Efter regnet går klockan medan det mäts, så där är en del av talet kvällsljuset, både före och efter.
 
 **Träden rörde sig redan, men så lite att det inte syntes.** Toppen av ett stort träd flyttade sig ungefär sex bildpunkter i vanlig vind vid full inzoomning, tre på halva, långsamt och lika för alla slag. Nu står det nästan still när det är lugnt (en björk en halv punkt). I vanlig vind rör sig björkens topp sex punkter och granens fyra, och när en by går igenom dem tolv till tjugo och åtta till fjorton. Löven rör sig i klungor och vänder den ljusa sidan upp. Granar, tallar och enar gungar mindre, och deras grenar går upp och ner. Stammen står vid foten, slagskuggan följer med, och skogen utanför kartan rör sig i samma vind och samma by. Folk, hus och markeringar rör sig inte, som förut.
 
