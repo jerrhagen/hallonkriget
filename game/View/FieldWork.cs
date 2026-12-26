@@ -32,7 +32,7 @@ public sealed class FieldWork
     private readonly TilePoint _tile;
     private readonly List<Stop> _stops = new();
     private readonly bool _big;
-    private readonly int _ticks;
+    private int _ticks;
     private int _slot = -1, _now, _hits;
     private bool _caught, _ripe;
 
@@ -41,16 +41,35 @@ public sealed class FieldWork
         (_person, _world, _big) = (person, world, big);
         _map = world.Match.State.Map;
         _tile = person.TargetTile;
-        _ticks = Mathf.Max(1, person.Timer);
         FindStops();
         if (_stops.Count == 0) _stops.Add(new Stop(WorldView.TileCenter(_tile), 1, "", WorldView.TileCenter(_tile)));
+        if (!HasSomethingInTheWay(_map.TerrainAt(_tile))) return;
+        // Börjar på den plats som ligger närmast det håll hen kommer från
+        var from = WorldView.TileCenter(person.From);
+        for (int i = 1; i < _stops.Count; i++)
+            if (_stops[i].At.DistanceTo(from) < _stops[_now].At.DistanceTo(from)) _now = i;
+    }
+
+    /// <summary>
+    /// Står det något på rutan som hen arbetar vid? Då går hen på det sista steget direkt till sin plats. Annars gick hen till rutans mitt,
+    /// rakt in i hallonbusken, och kom ut ur den på framsidan.
+    /// </summary>
+    public static bool HasSomethingInTheWay(Terrain terrain) =>
+        terrain is Terrain.Forest or Terrain.Stony or Terrain.RaspberryThicket or Terrain.PlumTree or Terrain.ScrapHeap;
+
+    /// <summary>Framme: arbetet tar så här lång tid.</summary>
+    private void Begin(int ticks)
+    {
+        _ticks = Mathf.Max(1, ticks);
         // Med kort om tid stannar hen på färre ställen, jämnt fördelade, så att det blir mer arbete än spring.
-        int most = Mathf.Max(1, _ticks / StopTicks), all = _stops.Count;
-        if (most >= all) return;
-        var few = new List<Stop>();
-        for (int i = 0; i < most; i++) few.Add(_stops[(int)((i + 0.5f) * all / most)]);
+        int all = _stops.Count, most = Mathf.Min(all, Mathf.Max(1, _ticks / StopTicks));
+        bool anywhere = HasSomethingInTheWay(_map.TerrainAt(_tile));
+        var order = new List<Stop>();
+        for (int i = 0; i < most; i++)
+            order.Add(anywhere ? _stops[(_now + i * all / most) % all] : _stops[most < all ? (int)((i + 0.5f) * all / most) : i]);
         _stops.Clear();
-        _stops.AddRange(few);
+        _stops.AddRange(order);
+        _now = 0;
     }
 
     public TilePoint Tile => _tile;
@@ -214,6 +233,7 @@ public sealed class FieldWork
     /// <summary>Varje tick. Svarar med en rörelse som ska spelas en gång, eller null.</summary>
     public string? Tick(int tick)
     {
+        if (_ticks == 0) Begin(_person.Timer);
         float done = 1 - _person.Timer / (float)_ticks;
         _now = Mathf.Clamp((int)(done * _stops.Count), 0, _stops.Count - 1);
         if (_ripe) _world.Reap(_tile, Mathf.Max(0, 2 - (int)(done * 3)), (int)(done * 9) % 3 * 0.32f);
@@ -228,6 +248,7 @@ public sealed class FieldWork
     /// <summary>Rörelsen är framme vid sitt slag.</summary>
     public void Hit()
     {
+        if (_ticks == 0) return;
         var stop = _stops[_now];
         var tip = stop.At + new Vector2(stop.Side * Reach(28, 38), 2);
         _hits++;
