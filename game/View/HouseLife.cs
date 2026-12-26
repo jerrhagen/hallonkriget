@@ -112,6 +112,9 @@ public partial class HouseLife : Node2D
     /// <summary>Så högt över marken i den punkten sitter det som hör till huset, mot hur det är ritat: i en backe står huset på en stenfot.</summary>
     public float Under(Vector2 at) => Mathf.Max(0, _stand.Under(at, HouseAt(at.X)));
 
+    /// <summary>Så högt upp står den som står där, om det är på farstutrappan.</summary>
+    public float OnStairs(Vector2 at) => _stand.OnStairs(at);
+
     /// <summary>Trappan vid en av dörrarna går förbi där, så att den som är uppe vid huset har något att stå på.</summary>
     public bool HasStep(float x) => _art.Look.Bits.Any(b => b.Step is { } s && Mathf.Abs(x - s.At.X) < s.Half + 4);
 

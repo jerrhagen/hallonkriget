@@ -126,10 +126,15 @@ public partial class Workman : Node2D
         return new Post(b, new Vector2(b.X != 0 ? b.X : middle.X - b.Way * (hand.X + b.Away * (tall ? 1 : 1.2f)), -floor), raised, grip, second);
     }
 
-    /// <summary>I en backe står huset på en stenfot, och den som arbetar vid ugnen eller inne i porten följer med upp.</summary>
+    /// <summary>I en backe står huset på en stenfot, och den som arbetar vid ugnen eller inne i porten följer med upp. Den som sår framför dörren står på trappans sten.</summary>
     private Post OnFloor(Post post)
     {
-        if (_life is null || post.Bench is not { OnHouse: true }) return post;
+        if (_life is null || post.Bench is not { } b) return post;
+        if (!b.OnHouse)
+        {
+            float stone = b.Hit is null && b.Part is null && b.Animal is null ? _life.OnStairs(post.At) : 0;
+            return stone < 2 ? post : post with { Up = post.Up + stone, Floor = stone };
+        }
         float up = _life.Under(post.At);
         return up < 4 ? post : post with { Up = post.Up + up, Floor = _life.HasStep(post.At.X) ? up : 0 };
     }

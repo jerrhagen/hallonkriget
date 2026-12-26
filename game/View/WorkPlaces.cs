@@ -125,7 +125,7 @@ public static class WorkPlaces
         ["grisstian"] = new[] { new Bench("mata", -1, 57) { X = 138 } },
         ["gashagen"] = new[] { new Bench("sa", -1, 62) { X = 182, Tool = "", Other = "skoppa" } },
         ["farhagen"] = new[] { new Bench("klippa", -1, 77) { X = 182, Nearer = 9, Tool = "farsax", Animal = (P(150, 78), -1), NoCrate = true } },
-        ["honshuset"] = new[] { new Bench("sa", -1, 16) { X = 182, Tool = "", Other = "skoppa" } },
+        ["honshuset"] = new[] { new Bench("sa", -1, 16) { X = 174, Tool = "", Other = "skoppa" } },
         ["uppfinnarverkstan"] = new[]
         {
             new Bench("skruva", 1, 60) { OnHouse = true, X = 121 },

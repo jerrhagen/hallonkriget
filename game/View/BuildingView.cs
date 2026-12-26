@@ -854,7 +854,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
 
     private Yard? _paddock;
 
-    private Yard? Paddock() => _paddock ??= _art is null ? null : new Yard(_art.Look, AnimalArea(), Building.Def.Width * T, WorkPlaces.Clear(Building.Def.Id).Concat(PileRoom()));
+    private Yard? Paddock() => _paddock ??= _art is null ? null : new Yard(_art.Look, AnimalArea(), Building.Def.Width * T, WorkPlaces.Clear(Building.Def.Id).Concat(PileRoom()).Concat(_stand?.StairRoom() ?? Array.Empty<Rect2>()));
 
     /// <summary>Där varorna ligger när det finns några. Djuren ska inte gå in i kärvarna och äggen.</summary>
     private IEnumerable<Rect2> PileRoom()
