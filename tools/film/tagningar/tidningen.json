@@ -1,20 +1,20 @@
 {
-  "om": "Tre Socknars Allehanda den 18 juli: Krig utbrutet vid hallonsnår",
+  "om": "Tre Socknars Allehanda den 18 juli: Krig utbrutet vid hallonsnår. Tidningen landar på bordet och ligger sedan stilla, så att rubriken hinner läsas två gånger",
   "bild": {
     "berattelse": "gassen",
     "sida": "tidning"
   },
   "kamera": {
     "bana": [
-      [0, -14, -9, 1.25],
-      [4, -17.5, -14, 1.7]
+      [0, -12.4, -18.9, 2.7],
+      [0.27, -12.4, -18.9, 1.7]
     ]
   },
   "staende": {
     "kamera": {
       "bana": [
-        [0, -14, -2, 1.35],
-        [1.8, -22.5, -2, 1.85]
+        [0, -16.1, -1, 2.5],
+        [0.27, -16.1, -1, 1.64]
       ]
     }
   }

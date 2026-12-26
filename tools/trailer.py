@@ -44,6 +44,7 @@ HZ = 48000
 FORSPRANG = 15          # bildrutor innan klockan startar, så att marken hinner ritas. De klipps bort.
 STAENDE_ZOOM = 1.5      # så mycket närmare är kameran i den stående filmen, om tagningen inte säger annat
 NIVA = -15.0            # LUFS, ungefär vad webben räknar med
+TAK = -1.5              # dB. Ingen topp i den färdiga filen är högre, så att det inte sprakar i en telefon
 TYST = -50.0            # dB. En tagning som låter svagare än så har troligen blivit tyst av misstag
 
 
@@ -266,7 +267,9 @@ def texter(film: dict, klipp: list[dict], tid: Tid, storlek: tuple[int, int]) ->
                 fil, plats = skylt("namn", storlek)
             else:
                 blek = t.get("blek", "").replace("{adress}", film.get("adress", ""))
-                fil, plats = skylt("remsa", storlek, text=t["text"], blek=blek, uppe=t.get("uppe", False))
+                # En radbrytning i texten är gjord för den liggande bilden. På höjden bryts raden där den tar slut.
+                text = t["text"].replace("\n", " ") if storlek[1] > storlek[0] else t["text"]
+                fil, plats = skylt("remsa", storlek, text=text, blek=blek, uppe=t.get("uppe", False))
                 tecken = len((t["text"] + blek).replace("\n", ""))
                 if till - fran < tecken / 17:
                     print(f"  Obs: \"{t['text']}\" syns i {till - fran:.1f} s, det är kort för {tecken} tecken")
@@ -334,8 +337,8 @@ def bilden(klipp: list[dict], skyltar_: list[dict], tid: Tid, storlek: tuple[int
     return [*inn, "-filter_complex", ";".join(graf), "-map", "[ut]", "-r", FPS, "-c:v", "libx264", "-preset", "slow", "-profile:v", "high", *kvalitet]
 
 
-def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> None:
-    """Musiken på sina slag, gårdens ljud ur varje tagning, och de ljud som manuset lägger till."""
+def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> np.ndarray:
+    """Musiken på sina slag, gårdens ljud ur varje tagning, och de ljud som manuset lägger till, lika starkt som annat på nätet."""
     antal = round(tid.slut * HZ)
     musik, gard = np.zeros((antal, 2)), np.zeros((antal, 2))
 
@@ -366,7 +369,6 @@ def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> None:
     matt = ffmpeg("-i", ut, "-af", "ebur128=framelog=quiet", "-f", "null", "-")
     starkt = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", matt)[-1])
     lyft = 10 ** ((NIVA - starkt) / 20)
-    skriv_ljud(ut, np.tanh(blandat * lyft / 0.97) * 0.97 if np.abs(blandat).max() * lyft > 0.97 else blandat * lyft)
     print(f"  ljudet: {starkt:.1f} LUFS, justerat till {NIVA:.0f}")
     # Som det blir i filmen: gården och de tillagda ljuden mot musiken under samma klipp.
     print("  gården mot musiken i dB, klipp för klipp: " + ", ".join(
@@ -375,6 +377,32 @@ def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> None:
     for k in klipp:
         if k.get("hors") is not None and k["hors"] < TYST:
             print(f"  Obs: {k['tagning']} är nästan tyst. Låter det som det ska?")
+    return blandat * lyft
+
+
+def begransa(x: np.ndarray, tak: float) -> np.ndarray:
+    """Sänker bara de korta topparna som går över taket (dB), mjukt inom fem tusendelar åt vart håll."""
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d
+    from scipy.signal import resample_poly
+    # Toppen ligger ofta mellan två värden, så den räknas i fyra gånger så täta.
+    topp = np.abs(resample_poly(x, 4, 1, axis=0)).max(1).reshape(-1, 4).max(1)
+    ner = np.minimum(1, 10 ** (tak / 20) / np.maximum(topp, 1e-9))
+    bredd = 2 * round(0.005 * HZ) + 1
+    return x * uniform_filter1d(minimum_filter1d(ner, bredd), bredd)[:, None]
+
+
+def packa_ljudet(x: np.ndarray, wav: Path) -> Path:
+    """Ljudet som det ligger i filmen. Packningen gör topparna högre, så taket mäts på den packade filen och sänks tills det håller."""
+    fil, tak = wav.with_suffix(".m4a"), TAK
+    for _ in range(6):
+        skriv_ljud(wav, begransa(x, tak))
+        ffmpeg("-i", wav, "-c:a", "aac", "-b:a", "192k", fil)
+        topp = float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", ffmpeg("-i", fil, "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"))[-1])
+        if topp <= TAK:
+            break
+        tak -= topp - TAK + 0.2
+    print(f"  högsta toppen: {topp:.1f} dB")
+    return fil
 
 
 def styrka(bit: np.ndarray) -> float:
@@ -447,10 +475,10 @@ def gor_film(namn: str, storlek: tuple[int, int], a: argparse.Namespace) -> Path
     ut = UT / f"{film['fil']}{'_staende' if storlek[1] > storlek[0] else ''}.mp4"
     ljud = UT / f"{ut.stem}.wav"
     video = bilden(klipp, skyltar_, tid, storlek, ut, a.hogst)
-    ljudet(film, klipp, tid, ljud)
+    ljud = packa_ljudet(ljudet(film, klipp, tid, ljud), ljud)
     n = sum(1 for x in video if x == "-i")
     delar = video.index("-filter_complex")
-    ffmpeg(*video[:delar], "-i", ljud, *video[delar:], "-map", f"{n}:a", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", ut)
+    ffmpeg(*video[:delar], "-i", ljud, *video[delar:], "-map", f"{n}:a", "-c:a", "copy", "-movflags", "+faststart", ut)
     print(f"Klar: {ut} ({ut.stat().st_size / 1e6:.1f} MB)", flush=True)
     if a.stillbilder:
         for k in klipp:

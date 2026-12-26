@@ -1,0 +1,19 @@
+{
+  "om": "Fårhagen på Storgården",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "timme": 8,
+    "regn": 0
+  },
+  "motiv": "arbete:farhagen",
+  "sida": 1,
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, 0, 0, 2.7],
+      [4, 0, 0, 3]
+    ]
+  }
+}

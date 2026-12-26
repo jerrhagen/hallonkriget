@@ -19,7 +19,7 @@ namespace Hallonkriget.Game;
 /// tools/trailer.py sätter ihop argumenten ur en liten fil per tagning. Reglerna och matchen är orörda.
 ///
 /// --film filmar gården utan gränssnitt och utan musik, som läggs på i klippningen. --film=allt låter gränssnittet synas, och
-/// --film=person bara personens sida, som ett kort bredvid motivet: --klick=1.3 är sekunden då musen klickar på hen.
+/// --film=person bara personens sida, som ett kort bredvid motivet: --klick=1.3 är sekunden då musen klickar på hen, och 1.1;3.4 klickar på någon mer.
 /// --motiv=sort:id:antal är det tagningen handlar om. Matchen spolas fram tills det finns, och kamerans väg räknas
 /// från det i stället för från kartans hörn. Då håller tagningen också när reglerna ändras och matchen går annorlunda:
 ///     hus:kvarnen          det färdiga huset (hus::12 är när gården har tolv, och då är stugan motivet)
@@ -65,7 +65,7 @@ public partial class Filmning : Node
         _args = args;
         ProcessPriority = 100; // Efter gården, som annars flyttar tillbaka kameran och tänder rådgivaren.
         _bare = args.GetValueOrDefault("film") != "allt";
-        if (args.GetValueOrDefault("film") == "person") _card = new PersonCard(Number(args.GetValueOrDefault("klick", "1.3")));
+        if (args.GetValueOrDefault("film") == "person") _card = new PersonCard(args.GetValueOrDefault("klick", "1.3").Split(';').Select(at => (double)Number(at)).ToArray());
         _lead = int.Parse(args.GetValueOrDefault("forsprang", "15"));
         if (args.TryGetValue("tempo", out var tempo)) _tempo = Number(tempo);
         _motif = Motiv.From(args);

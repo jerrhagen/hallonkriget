@@ -1,0 +1,20 @@
+{
+  "om": "Storgårdens smed vid städet i skymningen",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 44,
+    "timme": 21.8,
+    "regn": 0
+  },
+  "motiv": "arbete:smedjan",
+  "sida": 1,
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, -0.2, 0.2, 2.9],
+      [4, 0, 0.2, 3.3]
+    ]
+  }
+}

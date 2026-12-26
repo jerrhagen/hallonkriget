@@ -1,0 +1,18 @@
+{
+  "om": "Storgårdens kolonn från andra hållet: suggorna, traktorn, cyklarna och höskrindan",
+  "scen": "strid",
+  "match": {
+    "visa": "film_uppmarsch_grannen",
+    "timme": 5,
+    "tick": 12,
+    "regn": 0
+  },
+  "motiv": "rutan:69,26.5",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, -2.4, -0.1, 1.75],
+      [8, -7, -0.1, 1.75]
+    ]
+  }
+}

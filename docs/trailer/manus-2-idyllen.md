@@ -1,36 +1,62 @@
 # Manus 2: Idyllen (huvudfilmen)
 
-105 sekunder. En journalfilm om en stilla sommardag i Småland, som får färg, växer till en hel gård och utan att höja rösten glider över i total mobilisering. Klipplistan står i `tools/film/huvudfilm.json`.
+2 minuter och 8 sekunder. En journalfilm om en stilla sommar i Småland. En granne plockar hallon på fel sida, tidningen skriver att det är krig, och två bondgårdar rustar med allt de har. Klipplistan står i `tools/film/huvudfilm.json`.
 
-**Tanken:** den som älskade Knights and Merchants ska känna igen sig på tjugo sekunder, utan att någon säger namnet: folk som bär en vara i taget längs upptrampade stigar, och en gård som växer hus för hus. Sedan vrids allt ett halvt varv. Det är samma lugna kamera och samma sakliga röst när hönsen får hjälmar som när äggen bärs in, och det är där skämtet sitter. Filmens topp är inte slaget utan kaffet: musiken tystnar tvärt, klockan slår och två arméer sätter sig.
+**Tanken:** en struntsak möts med fullt allvar. Filmen skämtar aldrig. Rösten är journalfilmens, bilden är en bilderbok, och det är avståndet mellan dem som är roligt. Den som älskade Knights and Merchants ska känna igen sig på tjugo sekunder: folk som bär en vara i taget längs upptrampade stigar, och en gård som växer hus för hus.
 
-**Musiken bär filmen.** Gånglåten på ensamt dragspel blir samma melodi som marsch när tvisten börjar, och samma melodi i moll i slaget. Efter tystnaden spelar nyckelharpan visan ensam, och på slutet kommer gånglåten tillbaka med hela kapellet. Varje klipp är räknat i taktslag, så varje hårt klipp sitter på ett slag.
+**Vändningen** är tidningen, 33 sekunder in. Musiken har varit tyst sedan snåret. Tidningen slår i bordet på marschens första slag och ligger stilla i fyra och en halv sekund, så att rubriken hinner läsas två gånger. Efter den heter allt upprustning.
 
-| Nr | Tid | Tagning | Bild | Kameran | Text i bild (berättaren) | Musik och ljud |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0–2,8 s | titelkort | Journalens titelkort | Stilla, bilden skakar som i en gammal projektor | BYGDEJOURNALEN. Vecka 29 1958 | Gånglåten, dragspelet ensamt |
-| 2 | 2,8–8,4 s | `snaret` | Sixten och Major öga mot öga vid hallonsnåret i gryningen. Svartvitt med korn, och färgen kommer medan man ser på | Från muren mot de två | Småland i juli. Hallonen är mogna. | Gånglåten, morgonens fåglar |
-| 3 | 8,4–12,6 s | `bararen` | Torpets gårdsplan mitt på dagen, folk på alla stigar | Går med en bärare | På Torpet bär man allt för hand. Det har alltid gått bra. | Gånglåten, gårdens ljud |
-| 4 | 12,6–18,1 s | `vaxer` | Torpet från tre hus till en hel gård, två hus till på varje taktslag | Sakta ut | Behövs det ett hus, så bygger man ett. | Gånglåten, hammare och fåglar |
-| 5 | 18,1–23,7 s | `klicket` | Någon klickar på en pyssling, och personens sida säger vad hen heter och hur hen mår | Nära, följer med | Här vet man vad alla heter. | Gånglåten, klicket och hens röst |
-| 6 | 23,7–27,9 s | `kafferepet` | De lediga sitter vid kafferepet på gården | Sakta in | Klockan tre dricks det kaffe. Så har det alltid varit. | Gånglåten, koppar |
-| 7 | 27,9–33,5 s | `skuren` | Skuren över gården: solen kommer, regnbågen står och marken torkar | Sakta ut | Skurar förekommer. De går över. | Gånglåten, regnet, takdroppet och åskan på håll |
-| 8 | 33,5–38 s | `tvisten` | Algot och Holger på alla fyra på var sin sida om snåret, Sixten och Major öga mot öga. Bilden är ur kampanjens bilderbok | Sakta in | Den 14 juli plockas det på fel sida om snåret. *(uppe i himlen)* | **Marschen börjar på klippet**, en åskknall |
-| 9 | 38–40,3 s | `tidningen` | Tre Socknars Allehanda den 18 juli: *Krig utbrutet vid hallonsnår* | In mot rubriken | | Marschen, ett blad |
-| 10 | 40,3–42,5 s | `bagaren` | Bagaren skjuter in degen på spaden | Närbild | Allt tillverkas på gården. Att köpa vore fusk. *(ligger kvar över de två nästa)* | Marschen, ugnen |
-| 11 | 42,5–44,8 s | `sagen` | Sågaren skjuter stocken mot klingan | Närbild | | Marschen, sågen |
-| 12 | 44,8–47,1 s | `brunnen` | Vattenbäraren hissar hinken | Närbild | | Marschen, veven |
-| 13 | 47,1–49,3 s | `smedjan` | Smeden vid städet i skymningen, med eld i ässjan | Närbild | Även nattetid. | Marschen, städet i takt med slagen |
-| 14 | 49,3–51,6 s | `bygget` | Väderkvarnen från pinnar och snöre till vingar | Nästan stilla | | Marschen, ett hammarslag på varje taktslag |
-| 15 | 51,6–56,1 s | `honorna` | Höns-chocktruppen bredvid hönshuset, i sina fingerborgar | Från huset till leden, och närmare | Tio höns får syfingerborgar. Frivilligt, uppges det. | Marschen, höns |
-| 16 | 56,1–60,7 s | `rafsorna` | Krattkompaniet på led utanför logen, med skogen bakom | Längs ledet | Krattkompaniet rycker in. Hjälm medtages hemifrån. | Marschen |
-| 17 | 60,7–65,2 s | `grannen` | Storgården rycker ut på vägen förbi maskinhallen, lagården, grisstian och vedboden: suggor med ryttare, och gässen efter | Går med suggorna | Grannen svarar med suggor. | Marschen, grisar och gäss |
-| 18 | 65,2–69,7 s | `traktorn` | Traktorn över ängen med cykelkåren omkring sig. Hjulspåren ligger kvar, röken driver med vinden, och alla vrider sig genom svängen | Går med traktorn | Och med traktor. Föraren har läst boken. | Marschen, traktorns motor |
-| 19 | 69,7–73,2 s | `slaget` | Arméerna möts i sluttningen nedanför hallonsnåret, med gränsmuren emellan | Från snåret ner till striden, och närmare | 14.10. Vid snåret. Utgången är oviss. | **Stridslåten börjar på klippet**, räfsor och skott |
-| 20 | 73,2–80,1 s | `narstrid` | Mitt i slaget: pareringar, finter och snurrar, de sura molnen över huvudet och de som lommar hemåt | Jämn, sakta in | Ingen skadas. Den som blir för sur går hem. | Stridslåten, räfsor |
-| 21 | 80,1–92,3 s | `rasten` | Två led går fram mot varandra med gränsmuren emellan. Klockan slår. Alla sätter sig, på båda sidor, och kaffet kommer på bricka | Sakta in mot Torpets led, och vid 87,5 s ett rakt klipp till Storgårdens | Klockan 15.00. Kaffe. | **Musiken tystnar tvärt vid 83,6 s.** Kyrkklockan, vinden, kaffepannan. Sedan visan på ensam nyckelharpa |
-| 22 | 92,3–105,2 s | `slutet` | Kvällen efter: Algot och Holger på var sin sida, Sixten och Major kvar vid snåret. Solen går ner och lamporna tänds i båda husen | Sakta ut | Namnet. Sommaren 1958. Gratis. För Windows, Mac och Linux. github.com/jerrhagen/hallonkriget | Gånglåtens fyra sista takter med hela kapellet, och efterklangen |
+**Kedjorna** är det spelet har som andra inte har, och de visas led för led, ett ord och ett klipp i taget: timmer, brädor, räfsor, soldater. Ull, mössor, högafflar, soldater. De slutar i logen, där folk går in med mössa och kommer ut med hjälm.
 
-**Valt framför manus 1** för att det visar gården växa, som är det en van KaM-spelare vill se, och för att vändningen gör skämtet starkare än om filmen är krigisk från början.
+**Musiken bär filmen.** Gånglåten på ensamt dragspel blir samma melodi som marsch när tidningen landar, och samma melodi i moll i slaget. När klockan slår för kaffe tystnar allt, och nyckelharpan spelar ensam. Varje klipp är räknat i taktslag, så varje hårt klipp sitter på ett slag.
 
-**Det som medvetet är utelämnat:** gränssnittet (det säljer ingen på en dryg minut), utom personens sida i `klicket`, för där är namnet själva poängen, att det finns en kampanj och ett flerspelarläge (en rad om dem hade blivit reklam, men tvisten och tidningen är hämtade ur kampanjen) och slutscenen (den ska man få själv).
+| Nr | Tid | Tagning | Bild | Text i bild | Musik och ljud |
+| --- | --- | --- | --- | --- | --- |
+| | | | **Idyllen** | | |
+| 1 | 0–2,8 s | titelkort | Journalens titelkort, stilla, med skak som i en gammal projektor | BYGDEJOURNALEN. Vecka 29 1958 | Gånglåten, dragspelet ensamt |
+| 2 | 2,8–8,4 s | `snaret` | Sixten och Major öga mot öga vid hallonsnåret i gryningen. Svartvitt med korn, och färgen kommer medan man ser på | Småland i juli. Hallonen är mogna. | Morgonens fåglar |
+| 3 | 8,4–11,2 s | `bararen` | Torpets gårdsplan, folk på alla stigar. Kameran går med en bärare | | Gårdens ljud |
+| 4 | 11,2–16,7 s | `vaxer` | Torpet från tre hus till en hel gård, två hus till på varje taktslag | Här reses en gård, hus för hus. | Hammare |
+| 5 | 16,7–22,3 s | `klicket` | Någon klickar på två av dem som bor på gården. Personens sida säger vad hen heter och hur hen mår | Var och en på gården har ett namn. | Klicken och två röster |
+| 6 | 22,3–25,1 s | `kafferepet` | De lediga vid kafferepet | | Koppar |
+| 7 | 25,1–27,9 s | `skuren` | Skuren drar bort, och regnbågen står över gården | | Regnet. **Låten bryts av tvärt** |
+| | | | **Överträdelsen** | | |
+| 8 | 27,9–33,5 s | `tvisten` | Algot och Holger på alla fyra på var sin sida om snåret. Bilden är ur kampanjens bilderbok | Den 14 juli plockas det på fel sida om snåret. *Sedan:* Det kan inte lämnas obesvarat. *(uppe i himlen)* | Tyst. Åska på håll, fåglar |
+| 9 | 33,5–38 s | `tidningen` | Tre Socknars Allehanda den 18 juli: *Krig utbrutet vid hallonsnår*. Den landar på en kvart sekund och ligger sedan stilla | | **Marschen börjar på slaget den landar** |
+| | | | **Torpet rustar** | | |
+| 10 | 38–40,3 s | `uppbadet` | Algot med bössan framför stugan, och hela Torpet på planen | Torpet rustar för krig. | Marschen, från och med här till slaget |
+| 11 | 40,3–42,6 s | `skogen` | Skogshuggaren tar det sista hugget, och granen faller | Timmer. | Yxan |
+| 12 | 42,6–44,8 s | `sagen` | Sågaren skjuter stocken mot klingan | Brädor. | Sågen |
+| 13 | 44,8–47,1 s | `snickaren` | Snickaren vid bänken | Räfsor. | Hyveln |
+| 14 | 47,1–51,6 s | `logen` | De går in i logen som pysslingar och kommer ut med räfsa och hjälm. Kompaniet växer | Soldater. | |
+| | | | **Storgården rustar** | | |
+| 15 | 51,6–53,9 s | `uppbadet_grannen` | Holger framför mangårdsbyggnaden, och drängar och pigor i led | Storgården rustar för krig. | |
+| 16 | 53,9–56,1 s | `ullen` | Fåren klipps | Ull. | Får och sax |
+| 17 | 56,1–58,4 s | `stickstugan` | Stickerskan bland de randiga mössorna | Mössor. | |
+| 18 | 58,4–60,7 s | `smedjan_grannen` | Smeden vid städet i skymningen, med eld i ässjan | Högafflar. | Städet i takt med slagen |
+| 19 | 60,7–62,9 s | `logen_grannen` | Drängarna kommer ut med högaffel och stickad mössa | Soldater. | |
+| 20 | 62,9–65,2 s | `honorna` | Hönsen framför hönshuset, i fingerborgar | Hönsen inkallas. | Höns |
+| 21 | 65,2–67,5 s | `grannen` | Suggorna med ryttare på vägen, och gässen efter | Suggorna sadlas. | Grisar och gäss |
+| 22 | 67,5–69,7 s | `traktorn` | Traktorn över ängen med cykelkåren omkring sig | Traktorn rullar ut. | Motorn |
+| | | | **Uppmarschen** | | |
+| 23 | 69,7–72 s | `uppmarsch` | Torpets kolonn genom skogen i gryningen: Dörrvakten, Ångpiskan med rökplym, hönsen | Hela snåret ska tas. | Steg |
+| 24 | 72–74,3 s | `uppmarsch_grannen` | Storgårdens kolonn från andra hållet: suggorna, traktorn, cyklarna | Eller hela granngården. | Steg och motor |
+| 25 | 74,3–76,5 s | `uppstallda` | Kameran går längs Torpets led, som fyller bilden | | |
+| 26 | 76,5–78,8 s | `uppstallda` | Och längs Storgårdens, åt andra hållet | | |
+| | | | **Slaget** | | |
+| 27 | 78,8–85,7 s | `storslaget` | Vid bild: suggorna rusar, och alla led går ihop | Slaget om hallonsnåret. | **Stridslåten börjar på klippet** |
+| 28 | 85,7–89,2 s | `storslaget` | Suggorna slår in i Dörrvakten, med damm och lansar | | Räfsor, grisar, skott |
+| 29 | 89,2–92,7 s | `storslaget` | Man mot man, räfsa mot räfsa. De sura går hem | | |
+| 30 | 92,7–94,4 s | `storslaget` | Traktorn bryter in från sidan, och spåret ligger kvar i gräset | | Motorn |
+| 31 | 94,4–96,2 s | `storslaget` | Kossan Rosa mitt i suggorna | | |
+| 32 | 96,2–99,7 s | `storslaget` | Lösa suggor, tappade räfsor och vedträn i luften | | |
+| 33 | 99,7–106,6 s | `storslaget` | Nära, och sedan utåt tills hela slaget syns | | Låtens starkaste takt. **Den bryts av tvärt** |
+| | | | **Kaffet** | | |
+| 34 | 106,6–109,6 s | `rasten` | Torpets led lägger ifrån sig räfsorna och sätter sig | Klockan 15.00. Kaffe. | Kyrkklockan, och inget mer |
+| 35 | 109,6–112,1 s | `rasten` | Kaffepigan kommer med pannan till Storgårdens led | | Kaffepannan. Visan på ensam nyckelharpa |
+| 36 | 112,1–115,3 s | `rasten` | Torpet dricker, med kaffepysslingen mitt ibland sig | | Visan |
+| 37 | 115,3–128,2 s | `slutet` | Kvällen: Algot och Holger på var sin sida, Sixten och Major kvar vid snåret. Solen går ner och lamporna tänds i båda husen | Namnet. Värdekedjebaserat grannkrig i småländsk bilderboksidyll. *Sedan:* Kampanj. Mot datorn. Upp till fyra över nätet. *Sedan:* Gratis. För Windows, Mac och Linux. github.com/jerrhagen/hallonkriget | Gånglåtens fyra sista takter med hela kapellet |
+
+**Skyltarnas regler:** korta rader, verb i presens, aldrig en förklaring av en spelregel och aldrig en blinkning åt den som tittar. Hellre ingen skylt än en som säger det bilden redan visar.
+
+**Det som medvetet är utelämnat:** gränssnittet, utom personens sida i `klicket`, för där är namnet själva poängen. Och slutscenen: den ska man få själv.
