@@ -21,6 +21,8 @@ public static class BookText
 
     public static Label Title(string text) => Make(text, Head, TitleSize);
 
+    public static float TitleWidth(string text) => Head.GetStringSize(text, HorizontalAlignment.Left, -1, TitleSize).X;
+
     public static Label Heading(string text) => Make(text, Head, HeadingSize);
 
     /// <summary>Ett tal som ska synas, som en enhets anfall.</summary>

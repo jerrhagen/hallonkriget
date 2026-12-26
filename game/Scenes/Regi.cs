@@ -223,6 +223,8 @@ public partial class Regi : Node
     private void LeafThrough(BookPage book)
     {
         int pages = 0, wide = 0;
+        // Bredden är densamma om ingenting ritas, och då tar det tjugo sekunder också i ett stort fönster.
+        _steps.Enqueue(() => RenderingServer.RenderLoopEnabled = false);
         foreach (var topic in book.Topics())
         {
             _steps.Enqueue(() => book.Open(topic));
@@ -236,7 +238,11 @@ public partial class Regi : Node
                 GD.Print($"Gårdsboken: {topic.Tab} {topic.Index} är {book.TooWide:F0} för bred");
             });
         }
-        _steps.Enqueue(() => GD.Print($"Gårdsboken: {pages} sidor, {wide} för breda"));
+        _steps.Enqueue(() =>
+        {
+            RenderingServer.RenderLoopEnabled = true;
+            GD.Print($"Gårdsboken: {pages} sidor, {wide} för breda. Bladet är {book.CustomMinimumSize.X:F0} brett");
+        });
     }
 
     private void Prepare(string step)

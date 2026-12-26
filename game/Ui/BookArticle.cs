@@ -17,6 +17,9 @@ public sealed class BookArticle
 {
     private const float Cell = 38;
 
+    /// <summary>Luften mellan två bilder överst, och mellan dem och rubriken.</summary>
+    private const int Between = 4, BesideTitle = 16;
+
     private readonly BookPage _page;
     private readonly GameData _data;
     private readonly Book _book;
@@ -60,7 +63,7 @@ public sealed class BookArticle
         if (def.Beds > 1) inside.AddChild(new IconCount(Icons.Symbol("sang"), 26, $"{def.Beds} sängar", 13));
         if (inside.GetChildCount() > 0) lines.Add(inside);
         else inside.Free();
-        Head(def.IsWall ? new IconView(BookPage.Picture(def, _page.Side(def.Faction)), 112) : OnEach(def.Faction, (f, size) => new IconView(BookPage.Picture(def, f), size)), def.Name, Only(def.Faction), text.Text, lines);
+        Head(def.IsWall ? new IconView(BookPage.Picture(def, _page.Side(def.Faction)), 112) : OnEach(def.Faction, (f, size) => new IconView(BookPage.Picture(def, f), size), def.Name), def.Name, Only(def.Faction), text.Text, lines);
         Say(text.Advice, Style.Faded);
         // Det en samlare hämtar i terrängen står i receptet.
         if (def.NextTo is not null) Say(Catalog.Needs(def), Style.Faded);
@@ -83,9 +86,9 @@ public sealed class BookArticle
         {
             Heading("Det en elev kostar");
             foreach (var pay in school.Pay)
-                foreach (var a in pay) _rows.AddChild(Row(6).With(From(a.Good, side), Arrow(), Named(a.Good, a.Count), BookText.Small(pay == school.Pay[0] ? "till varje elev" : "eller, om det inte finns kaffe")));
+                foreach (var a in pay) OnOneLine(6, From(a.Good, side), Arrow(), Named(a.Good, a.Count), BookText.Small(pay == school.Pay[0] ? "till varje elev" : "eller, om det inte finns kaffe"));
             foreach (int tool in _data.Professions.Select(p => p.Tool).Where(t => t >= 0).Distinct())
-                _rows.AddChild(Row(6).With(From(tool, side), Arrow(), Named(tool, 1), BookText.Small("till de flesta yrken")));
+                OnOneLine(6, From(tool, side), Arrow(), Named(tool, 1), BookText.Small("till de flesta yrken"));
         }
         if (def.Barracks)
         {
@@ -139,8 +142,15 @@ public sealed class BookArticle
         foreach (var u in r.Out.SelectMany(a => Links.Uses(_data, a.Good, side)).DistinctBy(u => u.Unit is { } unit ? BookTopic.Of(unit) : u.House is { } house ? BookTopic.Of(house) : (object)u.Kind))
             if (Consumer(u) is { } c) consumers.Add(c);
         if (consumers.Count == 0) return;
+        var on = Flow(3).With(consumers.ToArray<Node>());
         row.AddChild(Arrow());
-        row.AddChild(Flow(3).With(consumers.ToArray<Node>()));
+        row.AddChild(on);
+        if (row.GetCombinedMinimumSize().X <= _width) return;
+        // På telefonens smalaste blad får de en egen rad under.
+        var arrow = row.GetChild(row.GetChildCount() - 2);
+        row.RemoveChild(arrow);
+        row.RemoveChild(on);
+        _rows.AddChild(Row(6).With(arrow, on));
     }
 
     // ---- Varor ----
@@ -196,7 +206,7 @@ public sealed class BookArticle
     private void Profession(ProfessionDef p)
     {
         var house = Links.Workplace(_data, p) ?? (p.Role == PersonRole.Recruit ? _data.Buildings.FirstOrDefault(b => b.Barracks) : null);
-        var picture = OnEach(house?.Faction ?? FactionRule.Both, (f, size) => new DollIcon(Icons.Figure(p, f), size, whole: true));
+        var picture = OnEach(house?.Faction ?? FactionRule.Both, (f, size) => new DollIcon(Icons.Figure(p, f), size, whole: true), p.Name);
         Head(picture, p.Name, house is null ? "" : Only(house.Faction), _book.For(p), Array.Empty<Control>());
         if (house is not null)
         {
@@ -205,10 +215,11 @@ public sealed class BookArticle
         }
         if (_data.Buildings.FirstOrDefault(b => b.School is not null) is not { School: { } school } room) return;
         Heading("Lärs upp i");
-        var row = Row(6).With(_page.HouseButton(room, 52).Button, BookText.Text(room.Name));
-        foreach (var a in school.Pay[0]) row.AddChild(Named(a.Good, a.Count));
-        if (p.Tool >= 0) row.AddChild(Named(p.Tool, 1));
-        _rows.AddChild(row.With(BookText.Small($"{Seconds(school.Ticks)} s")));
+        var parts = new List<Control> { _page.HouseButton(room, 52).Button, BookText.Text(room.Name) };
+        foreach (var a in school.Pay[0]) parts.Add(Named(a.Good, a.Count));
+        if (p.Tool >= 0) parts.Add(Named(p.Tool, 1));
+        parts.Add(BookText.Small($"{Seconds(school.Ticks)} s"));
+        OnOneLine(6, parts.ToArray());
         if (p.Role == PersonRole.Carrier)
             foreach (var f in Links.Camps(FactionRule.Both, _faction)) Say($"På {Catalog.Name(f)} bär de {Goods(p.For(f).Load)} åt gången.", Style.Faded);
     }
@@ -220,10 +231,10 @@ public sealed class BookArticle
         var text = _book.For(unit);
         var side = _page.Side(unit.Faction);
         var camps = Links.Camps(unit.Faction, _faction);
-        // Bara enheter med en egen figur visas från topp till tå; katapulten, traktorn och husen visas som varan eller huset.
-        var picture = OnEach(unit.Faction, (f, size) => unit.Fixed is { } id ? new IconView(BookPage.Picture(_data.Building(id), f), size) : Whole(unit, f, size));
         // Samma enhet heter olika på de två gårdarna, och reglerna är desamma: båda namnen är rubriker, det egna först.
         var names = Links.Names(unit).OrderBy(n => n.Camp == side ? 0 : 1).ToList();
+        // Bara enheter med en egen figur visas från topp till tå; katapulten, traktorn och husen visas som varan eller huset.
+        var picture = OnEach(unit.Faction, (f, size) => unit.Fixed is { } id ? new IconView(BookPage.Picture(_data.Building(id), f), size) : Whole(unit, f, size), names.Select(n => n.Name).ToArray());
         Head(picture, names.ConvertAll(n => (n.Name, names.Count > 1 ? "På " + Catalog.Name(n.Camp!.Value) : Only(unit.Faction))), text.Text, Array.Empty<Control>());
         foreach (var f in camps)
             if (unit.LookOf(f).Story is { Length: > 0 } story)
@@ -271,7 +282,20 @@ public sealed class BookArticle
     {
         Heading("Så många slag eller träffar tar det");
         var others = _data.Units.Where(u => u.Fixed is null && u != unit).ToList();
-        float cell = Mathf.Min(Cell, (_width - 88) / others.Count - 3);
+        var whole = StrikeTable(unit, others, others.Count);
+        // Knapparna får sina rätta mått först när de sitter på bladet.
+        _rows.AddChild(whole);
+        if (whole.GetCombinedMinimumSize().X <= _width) return;
+        // På telefonens smalaste blad delas tabellen i två. Figurerna blir då så stora att talen får plats under dem.
+        whole.Free();
+        int half = (others.Count + 1) / 2;
+        _rows.With(StrikeTable(unit, others.GetRange(0, half), half), StrikeTable(unit, others.GetRange(half, others.Count - half), half));
+    }
+
+    /// <summary>En rad figurer med talen under. columns är hur många som ska få plats i bredd, så att två tabeller under varandra blir lika.</summary>
+    private GridContainer StrikeTable(UnitDef unit, List<UnitDef> others, int columns)
+    {
+        float cell = Mathf.Min(Cell, (_width - 88) / columns - 3);
         var grid = new GridContainer { Columns = others.Count + 1 };
         // Ett tresiffrigt tal är bredare än den minsta figuren, och tar då av luften emellan.
         grid.AddThemeConstantOverride("h_separation", 1);
@@ -290,7 +314,7 @@ public sealed class BookArticle
         }
         if (unit.Attack > 0) Line("Att slå ut", u => Links.StrikesToBeat(unit, u));
         if (unit.Fixed is null) Line("Den tål av", u => Links.StrikesToBeat(u, unit));
-        _rows.AddChild(grid);
+        return grid;
     }
 
     private Control Whole(UnitDef unit, Faction side, float size)
@@ -303,15 +327,16 @@ public sealed class BookArticle
 
     /// <summary>
     /// Bilden överst. Det som båda gårdarna har visas som det ser ut på var och en, bredvid varandra med gårdens namn under och
-    /// den egna först. Det som bara den ena har är en ensam bild, och då står det vid namnet.
+    /// den egna först. Det som bara den ena har är en ensam bild, och då står det vid namnet. titles är rubrikerna intill.
     /// </summary>
-    private Control OnEach(FactionRule rule, Func<Faction, float, Control> picture)
+    private Control OnEach(FactionRule rule, Func<Faction, float, Control> picture, params string[] titles)
     {
         var camps = Links.Camps(rule, _faction);
         if (camps.Count == 1) return picture(camps[0], 116);
         // Bredvid två bilder ska det gå in fyra eller fem ord på en rad också i det smalaste bladet.
-        float size = _width > 480 ? 112 : 88;
-        var row = Row(4);
+        // Ett långt namn går inte att bryta. På telefonens smalaste blad blir bilderna så små att det får plats.
+        float size = Mathf.Min(_width > 480 ? 112 : 88, Mathf.Floor((_width - BesideTitle - titles.Max(BookText.TitleWidth) - Between) / 2));
+        var row = Row(Between);
         foreach (var f in camps)
         {
             var name = BookText.Small(Catalog.Name(f));
@@ -370,7 +395,7 @@ public sealed class BookArticle
     private void Head(Control picture, IEnumerable<(string Name, string Only)> names, string text, IEnumerable<Control> more)
     {
         picture.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
-        float width = _width - picture.GetCombinedMinimumSize().X - 16;
+        float width = _width - picture.GetCombinedMinimumSize().X - BesideTitle;
         var words = Column(6);
         foreach (var (name, only) in names)
         {
@@ -380,7 +405,7 @@ public sealed class BookArticle
         }
         if (text != "") words.AddChild(Text(text, width));
         foreach (var c in more) words.AddChild(c);
-        _rows.AddChild(Row(16).With(picture, words));
+        _rows.AddChild(Row(BesideTitle).With(picture, words));
     }
 
     private void Heading(string text) => _rows.With(Style.Divider(), BookText.Heading(text));
@@ -423,6 +448,17 @@ public sealed class BookArticle
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", separation);
         return row;
+    }
+
+    /// <summary>En rad som bryts bara om den är bredare än bladet, som den kan vara på en telefon.</summary>
+    private void OnOneLine(int separation, params Control[] parts)
+    {
+        var row = Row(separation).With(parts);
+        _rows.AddChild(row);
+        if (row.GetCombinedMinimumSize().X <= _width) return;
+        foreach (var part in parts) row.RemoveChild(part);
+        row.Free();
+        _rows.AddChild(Flow(separation).With(parts));
     }
 
     private static VBoxContainer Column(int separation)
