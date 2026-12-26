@@ -105,9 +105,18 @@ def majstang_buren(c, fot, topp, s=1.0) -> None:
     hanger((hit[0] - 2 * s, hit[1] - 1 * s), 11 * s, 23 * s, 6 * s)
 
 
-def bord(c, x0, x1, y, djup=26, hojd=78, duk="#f7f1e2", rand="#48688f", ben=TRA, ner=.55, fall=True) -> None:
+def markskugga(c, x0, x1, y, styrka=.42, hoger=True) -> None:
+    """Den mörka fläcken under något som står på marken eller golvet mellan x0 och x1. y är där det står."""
+    d = 1 if hoger else -1
+    h = min(9, 3 + (x1 - x0) * .02)
+    c.glaze([(x0 - 2, y - h * .5), (x1 + 2, y - h * .7), (x1 + 10 * d + 4, y + h * .4), (x0 + 6 * d - 2, y + h * .7)], "#2f3020", styrka, max(1.4, h * .45))
+
+
+def bord(c, x0, x1, y, djup=26, hojd=78, duk="#f7f1e2", rand="#48688f", ben=TRA, ner=.55, fall=True, skugga=.42) -> None:
     """Ett bord sett lite uppifrån. y är framkanten på skivan. Utan duk syns plankorna."""
     r = c.rng
+    if skugga:
+        markskugga(c, x0 + 12, x1 - 12, y + hojd, skugga)
     for x in (x0 + 22, x1 - 22):
         c.form(stav((x, y + 6), (x + (-4 if x < (x0 + x1) / 2 else 4), y + hojd), 11, 9), ben, 1.5, skugga=(-3, 0))
     skiva = [(x0 + djup * .6, y - djup), (x1 - djup * .6, y - djup), (x1, y), (x0, y)]
@@ -136,6 +145,7 @@ def stol(c, x, y, h=104, spegel=False, farg="#8a9a6a") -> None:
     k = -1 if spegel else 1
     b = h * .36
     sits = y - h * .44
+    markskugga(c, x - b * .95, x + b * .95, y)
     for bx, lut in ((-b * .9, -4), (b * .9, 4)):
         c.form(stav((x + k * bx * .85, sits), (x + k * (bx + lut), y), h * .05, h * .036), farg, 1.4, skugga=None)
     c.form(stav((x - k * b * .85, sits), (x - k * (b * 1.15), y - h), h * .055, h * .042), farg, 1.4, skugga=None)
@@ -171,16 +181,22 @@ def cykel(c, x, y, s=1.0, farg="#3f4a44", korg=False, spegel=False) -> None:
     c.ink([P(31, 98), P(34, 106), P(22, 108), P(14, 104)], width=4 * s, color="#8d9096", taper=False)
     c.form(stav(P(19, 107), P(10, 103), 5.4 * s), "#4a3424", 1.1, skugga=None)
     c.ink(ellipse_points(*P(-6, 30), 9 * s, 9 * s), closed=True, width=2.6 * s, color="#8d9096")
-    c.ink([P(-6, 30), P(2, 16)], width=3 * s, color="#5c5f66", taper=False)
-    c.form([P(-5, 17), P(9, 17), P(9, 13), P(-5, 13)], "#3b3733", 1.1, skugga=None)
+    c.ink([P(-1, 44), P(-11, 16)], width=3 * s, color="#5c5f66", taper=False)
+    c.ink([P(31, 92), P(45, 95)], width=3.4 * s, color="#5c5f66", taper=False)
     c.form([P(43, 100), P(54, 100), P(56, 90), P(44, 90)], "#c9ccd0", 1.2, skugga=None)
     c.form([P(-78, 74), P(-34, 74), P(-34, 70), P(-78, 70)], "#5c5f66", 1.1, skugga=None)
+
+
+def pedal(c, x, y, s=1.0) -> None:
+    """Pedalen under en sula: (x, y) är mitt under foten."""
+    c.form([(x - 7 * s, y), (x + 7 * s, y), (x + 7 * s, y + 3.6 * s), (x - 7 * s, y + 3.6 * s)], "#3b3733", 1.1, skugga=None)
 
 
 def soffa(c, x0, x1, y, h=120, farg="#7f9a92", dyna="#b8544a") -> None:
     """En pinnsoffa framifrån. y är golvet."""
     r = c.rng
     sits = y - h * .40
+    markskugga(c, x0, x1, y)
     c.form([(x0, y - h), (x1, y - h), (x1, y - h * .86), (x0, y - h * .86)], farg, 1.6, skugga=(-2, -3))
     n = round((x1 - x0) / 17)
     for i in range(n + 1):

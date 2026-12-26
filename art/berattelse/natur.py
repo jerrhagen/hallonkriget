@@ -147,10 +147,14 @@ def gran(c, x, y, h, lutning=0.0, gles=0.0) -> None:
 
 
 def lovtrad(c, x, y, h, v=0) -> None:
-    """Ett gammalt plommonträd, i valfri storlek."""
+    """Ett gammalt plommonträd, i valfri storlek. Laven på stammen är en prick på kartan men ett spöke i storformat."""
     s = h / 180
-    with c.group(f"translate({x},{y}) scale({s:.3f})"):
-        trad._plommon(c, 0, 0, 180, v % 3)
+    lav, trad.LAV = trad.LAV, "none"
+    try:
+        with c.group(f"translate({x},{y}) scale({s:.3f})"):
+            trad._plommon(c, 0, 0, 180, v % 3)
+    finally:
+        trad.LAV = lav
 
 
 def bjork(c, x, y, h, lut=8.0) -> None:
@@ -428,6 +432,34 @@ def mur(c, a, b, h, h2=None, lucka=()) -> None:
                 x, y = _lerp(a, b, t2)
                 sten(c, x, y - hh / skift * (s + .5) + r.uniform(-1.5, 1.5), rx * 1.04, ry, r.choice(STENFARG), 1.4 if hh > 30 else 1.1)
             d += rx * 1.95
+
+
+def hallar(c, x0, x1, y, langd=96, tjock=16, djup=9, y1=None) -> None:
+    """
+    Flata hällar ovanpå en mur, så att den som står där har något att stå på. y är mitt på ovansidan till vänster och
+    y1 till höger; djup är hur mycket av ovansidan som syns.
+    """
+    r = c.rng
+    y1 = y if y1 is None else y1
+    x = x0
+    while x < x1 - langd * .4:
+        b = min(langd * r.uniform(.8, 1.2), x1 - x)
+        if x1 - x - b < langd * .4:
+            b = x1 - x
+        yy = y + (y1 - y) * (x + b / 2 - x0) / (x1 - x0) + r.uniform(-1, 1)
+        farg = r.choice(STENFARG)
+        fram = [(x, yy + djup * .5), (x + b * .3, yy + djup * .7), (x + b * .7, yy + djup * .6), (x + b - 1, yy + djup * .5)]
+        bak = [(x + b - 6, yy - djup * .5), (x + b * .5, yy - djup * .65), (x + 5, yy - djup * .5)]
+        ner = [(x + b - 2, yy + djup * .5 + tjock * .8), (x + b * .75, yy + djup * .5 + tjock), (x + b * .3, yy + djup * .6 + tjock), (x + 1, yy + djup * .5 + tjock * .8)]
+        yta(c, [*fram, *ner], farg, .5, 1.0)
+        c.glaze([(x + 4, yy + djup * .5 + tjock * .5), (x + b - 4, yy + djup * .5 + tjock * .45), (x + b - 5, yy + djup * .5 + tjock), (x + 5, yy + djup * .5 + tjock)], "#5b554f", .4, 2)
+        yta(c, [*fram, *bak], ljus(farg, .4), .4, .9)
+        c.ink([*fram, *bak], closed=True, width=1.2)
+        c.ink([fram[0], *ner[::-1], fram[-1]], width=1.5)
+        for _ in range(2):
+            q = r.uniform(x + b * .2, x + b * .7)
+            c.line((q, yy + djup * .5 + tjock * r.uniform(.4, .8)), (q + r.uniform(5, 12), yy + djup * .5 + tjock * r.uniform(.4, .8)), .8, opacity=.5)
+        x += b
 
 
 # --- hallonsnåret ---------------------------------------------------------
