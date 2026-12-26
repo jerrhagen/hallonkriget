@@ -77,7 +77,7 @@ public sealed class FieldWork
             case Terrain.Stony when TerrainProps.Stone(_tile) is var (foot, half):
                 Beside(foot + new Vector2(0, 5), half * 0.72f + Reach(24, 30), "bryta");
                 var first = _stops[0];
-                _stops.Add(first with { At = new Vector2(2 * foot.X - first.At.X, first.At.Y), Side = -first.Side });
+                _stops.Add(first with { At = InFront(first.Aim, foot.X - first.At.X, 4), Side = -first.Side });
                 break;
             case Terrain.Meadow:
                 foreach (float x in new[] { 0.10f, 0.36f, 0.62f }) _stops.Add(new Stop(In(x, 0.38f), 1, "meja", In(x, 0.38f)));
@@ -89,8 +89,8 @@ public sealed class FieldWork
             case Terrain.PlumTree:
                 var trunk = TerrainProps.PlumFoot(_tile);
                 Beside(trunk + new Vector2(0, 3), Reach(20, 27), "skaka");
-                _stops.Add(new Stop(trunk + new Vector2(-40, 14), -1, "plocka", trunk));
-                _stops.Add(new Stop(trunk + new Vector2(34, 18), 1, "plocka", trunk));
+                _stops.Add(new Stop(InFront(trunk, -40, 14), -1, "plocka", trunk));
+                _stops.Add(new Stop(InFront(trunk, 34, 18), 1, "plocka", trunk));
                 break;
             case Terrain.ScrapHeap:
                 Beside(TerrainProps.Heap(_tile) + new Vector2(0, 5), 52, "");
@@ -104,12 +104,24 @@ public sealed class FieldWork
         }
     }
 
+    /// <summary>
+    /// Platsen aside åt höger om något och near framför det, som det ser ut i bilden. Lutar marken i sidled räcker det inte
+    /// att stå lite närmare: den som står högre upp i backen hamnar bakom trädet hen hugger på.
+    /// </summary>
+    private static Vector2 InFront(Vector2 what, float aside, float near)
+    {
+        var at = what + new Vector2(aside, near);
+        float wanted = Lay.Point(what).Y + near;
+        for (int i = 0; i < 6; i++) at.Y += wanted - Lay.Point(at).Y;
+        return at;
+    }
+
     /// <summary>På den sida av något där hen syns bäst, eller annars på den sida hen kom ifrån.</summary>
     private void Beside(Vector2 what, float distance, string motion)
     {
         int Hidden(int side)
         {
-            var at = what - new Vector2(side * distance, 0);
+            var at = Lay.Point(InFront(what, -side * distance, 4));
             int trees = 0;
             for (int dy = 0; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
@@ -120,7 +132,7 @@ public sealed class FieldWork
                 {
                     var (foot, scale) = TerrainProps.TreeSpot(q, slot);
                     var stage = _map.TreeAt(q, slot);
-                    if (stage is TreeStage.Stump or TreeStage.Seedling || foot.Y <= at.Y + 2) continue;
+                    if (stage is TreeStage.Stump or TreeStage.Seedling || Lay.Point(foot).Y <= at.Y) continue;
                     if (Mathf.Abs(foot.X - at.X) < (stage == TreeStage.Grown ? 52 : 26) * scale) trees++;
                 }
             }
@@ -128,7 +140,7 @@ public sealed class FieldWork
         }
         int near = what.X >= WorldView.TileCenter(_tile).X ? 1 : -1;
         int side = Hidden(-near) < Hidden(near) ? -near : near;
-        _stops.Add(new Stop(what + new Vector2(-side * distance, 4), side, motion, what));
+        _stops.Add(new Stop(InFront(what, -side * distance, 4), side, motion, what));
     }
 
     private void TendField()
