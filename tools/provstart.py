@@ -61,10 +61,6 @@ def clean_environment(user: Path) -> dict[str, str]:
         folders = {"XDG_DATA_HOME": user / "data", "XDG_CONFIG_HOME": user / "config", "XDG_CACHE_HOME": user / "cache"}
     for folder in folders.values():
         folder.mkdir(parents=True, exist_ok=True)
-    if sys.platform == "darwin" and (own := Path.home() / "Library/Preferences/.GlobalPreferences.plist").exists():
-        # Språket som Macen står på följer med till den nya användaren.
-        (user / "Library/Preferences").mkdir(parents=True)
-        shutil.copy(own, user / "Library/Preferences")
     return env | {k: str(v) for k, v in folders.items()}
 
 
@@ -75,6 +71,9 @@ def play(program: Path, env: dict[str, str], runner: list[str], room: Path) -> s
     # Wine vill ha en Windowssökväg; i övrigt är det programmets egen.
     where = f"Z:{sound}" if runner else str(sound)
     command = [*runner, str(program), "--headless", "--", "--karta=grannarna", "--spola=5", f"--ljudprov={where}", "--ljudsekunder=5"]
+    if sys.platform == "darwin":
+        # Så startar Xcode ett program på ett annat språk. Spelet hoppar över det det inte känner igen.
+        command += ["-AppleLocale", "sv_SE", "-AppleLanguages", "(sv)"]
     # Raderna får en tid, så att det syns om ett fel kom under matchen eller när spelet stängdes. Fel skrivs genast, resten
     # kommer ofta först på slutet.
     lines: list[tuple[float, str]] = []
