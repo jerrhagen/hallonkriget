@@ -17,6 +17,12 @@ public sealed class CameraGlide
     /// <summary>Samma för den som kastar iväg kartan med ett finger: den rullar längre, som listor och kartor gör på en platta.</summary>
     public const float Flick = 0.3f;
 
+    /// <summary>
+    /// Är bildrutan längre än så går det inte att veta hur fort fingret gick när det släppte: det kan ha legat still sist i den. Då
+    /// stannar kartan där fingret släppte den. Annars kastades den iväg, upp till en halv skärm, när spelet hackade till.
+    /// </summary>
+    private const float TooLongToThrow = 0.05f;
+
     /// <summary>0,5 är normal zoom (64 px per ruta på skärmen), 2 är närmast.</summary>
     public const float Farthest = 0.2f, Nearest = 2.0f;
 
@@ -40,6 +46,7 @@ public sealed class CameraGlide
     public void Advance(float seconds, Vector2 pan, float full)
     {
         // En lång bildruta, när något laddas, ska inte kasta iväg kameran.
+        bool blind = seconds > TooLongToThrow && _rollFor == Flick;
         seconds = Mathf.Min(seconds, 0.1f);
         // Minikartan eller hemknappen har ställt kameran någon annanstans: där ska den stå.
         if (_camera.Position != _left) _speed = Vector2.Zero;
@@ -47,7 +54,8 @@ public sealed class CameraGlide
         if (_held)
         {
             // Farten i handen just nu, för den som släpper mitt i ett drag
-            if (seconds > 0) _speed = _speed.Lerp(_dragged / seconds, 1 - Mathf.Exp(-seconds / 0.04f));
+            if (blind) _speed = Vector2.Zero;
+            else if (seconds > 0) _speed = _speed.Lerp(_dragged / seconds, 1 - Mathf.Exp(-seconds / 0.04f));
             (_dragged, _rolls) = (Vector2.Zero, true);
         }
         else
