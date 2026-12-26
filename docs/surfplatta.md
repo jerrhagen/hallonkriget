@@ -92,7 +92,7 @@ Allt i spelet är skrivet för en mus: "klicka", "högerklicka", "håll skift". 
 
 **Mus och finger om vartannat**
 
-En mus går att koppla in och ur mitt i en match. Den tar över när den klickar, rullar eller flyttas tjugo punkter, och nästa finger tar tillbaka. Ordrarna vid tummen, rutorna att kryssa i och texterna byts genast; det man har valt eller håller på att bygga är kvar. En mus som bara darrar på bordet gör ingenting.
+En mus går att koppla in och ur mitt i en match. Den tar över när den klickar, rullar eller flyttas tjugo punkter, och nästa finger tar tillbaka. Ordrarna vid tummen, rutorna att kryssa i och texterna byts genast; det man har valt eller håller på att bygga är kvar. En mus som bara darrar på bordet gör ingenting, och så länge ett finger ligger nere gäller bara fingret.
 
 ## Vad en riktig pekstyrning skulle kräva
 
@@ -178,7 +178,7 @@ python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk pro
 
 En bild med `--skarmbild` tas efter `--vanta` bildrutor, hur långt följden än har kommit. Ett finger som håller kvar behöver därför ett högre tal, och `--fixed-fps 60` så att 40 bildrutor är längre än de 0,4 sekunderna: `$GODOT --path game --fixed-fps 60 -- --surfplatta --karta=grannarna --spola=42 --dator --valj=logen --klicka="v10;f36,385~40;v5" --vanta=90 --skarmbild=bild.png` visar rutan med knappar i logen.
 
-För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och stannar, och `slapp` lyfter det. Med `python3 tools/spela.py start --godot=--fixed-fps --godot=60 --stilla --surfplatta ...` går det att prova grepp för grepp.
+För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och stannar, och `slapp` lyfter det. `ner:h300,200` och `upp:h300,200` håller och släpper musens högerknapp medan annat händer (utan `h` den vänstra). Med `python3 tools/spela.py start --godot=--fixed-fps --godot=60 --stilla --surfplatta ...` går det att prova grepp för grepp.
 
 I GitHub Actions gör **Export** (Run workflow) allt det på en maskin där emulatorn går i full fart. Skärmbilderna ligger i `surfplatta-prov` på körningens sida. I loggen står hur långt kartan står från där den började efter fingrarna och före musen: emulatorn ritar en halv bild i sekunden, och då rullar kartan olika långt när fingret släpper, ibland mer än en stugas bredd. Därför ställer provet den på gården med H innan musen klickar.
 

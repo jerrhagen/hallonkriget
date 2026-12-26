@@ -236,6 +236,8 @@ Det gäller:
 ## 2026-12-26: Mus och finger om vartannat (F44, del sex)
 
 - **Det senast använda gäller,** utan inställning och utan omstart. Musen måste flyttas en bit eller klicka innan den tar över, så att en mus på bordet inte byter styrning mitt i en strid.
+- **Så länge ett finger ligger nere når musens knappar inte spelet.** Höll ett finger kvar på minikartan medan musen höll högerknappen nere och klickade med vänster kraschade motorn. Fingret och musen är samma mus för gränssnittet, och den tappade bort vad som hölls.
+- **Ett finger vars släpp tappas bort lämnar inget efter sig.** Förut gick varje tryck efter det till det som hölls sist: hölls minikartan var alla knappar döva, och kartan for iväg. Nu avbryts det gamla greppet när samma finger kommer ner igen.
 - **Säkra kanter väntar till telefonen.** Mätaren säger om skärmen har några, så att det syns på Arons apparater. Att flytta hela gränssnittet för en kant som plattorna kanske inte har vore att gissa.
 
 ## 2026-12-26: Vägen in i en match på plattan (F44, del fem)
