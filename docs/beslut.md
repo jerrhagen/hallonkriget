@@ -20,6 +20,17 @@ Det som var kvar efter sjätte speltestet. Bara råd: reglerna är orörda, och 
   Rådet skadar alltså inte, men siffrorna visar inte heller att det hjälper: nybörjaren ställer ut ett hus i taget och får nästan aldrig höra det (ingen gång i hundra matcher på Grannarna, 7 av 400 på Myrbäcken). Den som ställer ut sju hus på en gång, som jag gjorde, får det. I min match på Grannarna kommer det 16:19.
 - **Prövat och borttaget: att säga till om varje hus som står utan arbetare**, också när någon med yrket finns men är upptagen i ett annat hus. Det var sista spalten: sämre på två kartor av tre (Torpet på Grannarna 65 till 52 procent), och skillnaden på den tredje kan vara tur. Kaffet och verktygen gick till en bonde och en fiskare till, precis när snickaren och rekryterna behövde dem.
 
+## Arons dom 26 december 2026: röken, rösterna och arbetet vid husen (F43)
+
+Aron hade sett och hört filmerna från F38 till F41 och skrev:
+
+- **Röken blir bolmarna (b).** "Det var inget lätt val med röken, men bolmarna är dina och intressanta så de går in i stilen helt, vi kör på det!" De tre andra utförandena tas bort ur koden, och röken som är målad på traktorn och ångpiskan blir av samma slag och följer vinden.
+- **Rösterna fungerar.** "Rösterna funkar, jag hade dock nästan svårt att höra dom genom musiken så det var ingen stor skillnad, men kanske blir tydligare när man själv är den som klickar." Den styrande sessionen har bestämt att rösterna ska gå fram lite bättre: musiken viker undan ett par decibel medan någon svarar, hellre än att rösterna höjs.
+- **Vinden** "ser bra ut", och "i övrigt verkar det bra": åskan, regnbågen, natten, vattnet, menyerna, stridens rörelser och folkets reaktioner står som de är.
+- **Ett nytt steg, F43.** "Något jag funderar på är om en session ska kolla över rörelsemönster och animationer för föremål och folk i hus när arbete utförs, något som ser konstigt eller ologiskt ut? Något som går att förfina?" En session går igenom arbetet vid varje hus: vem som gör vad, var de står, vad de håller i, vart sakerna tar vägen och om ljudet stämmer, och rättar det som ser fel ut. Bara vy.
+
+Frågan om en fast nyckel för plattans apk är inte besvarad och står kvar.
+
 ## 2026-12-25: Sjätte speltestet: råd, order och stigar
 
 Speltestet står i `docs/speltest.md` (sjätte omgången) och dagboken i `docs/granskning/speltest-6.md`. Bara råd, text, vy och gränssnitt är ändrat: reglerna är orörda, och `prestanda summor` ger samma summor.
