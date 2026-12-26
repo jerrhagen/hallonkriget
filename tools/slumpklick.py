@@ -132,9 +132,16 @@ def finger(rng, plain):
     if rng.random() < 0.06:
         x, y = rng.randint(260, 1100), rng.randint(40, 600)
         return f"nyp:{x},{y}-{max(0, x + rng.randint(-200, 200))},{max(0, y + rng.randint(-150, 150))}*{rng.choice([0.4, 0.8, 1, 1.5, 2.5])}"
+    if rng.random() < 0.12:
+        # Knapparna till det man har i handen (HandBar.cs): krysset eller bocken i raden, och ångra.
+        return rng.choice(["f944,620", "f944,620", "f879,621"])
     if not (found := re.match(r"([hs]?)(\d+,\d+)(-\d+,\d+)?$", smaller)):
         return smaller
-    # Ett högerklick är ett finger som ligger kvar, ibland så kort att det blir ett tryck i stället.
+    if rng.random() < 0.05:
+        # Något händer medan fingret ligger kvar: tiden går, en tangent, eller två fingrar till.
+        meanwhile = rng.choice(["v20", "t2", "Escape", "Space", f"nyp:{rng.randint(300, 900)},{rng.randint(60, 500)}*1.4"])
+        return f"f{found[2]}~{rng.choice([2, 28])}-{rng.randint(290, 1100)},{rng.randint(10, 660)}_;{meanwhile};slapp"
+    # Ett finger som ligger kvar siktar en order eller drar en ruta. Ibland är det så kort att det blir ett tryck i stället.
     held = f"~{rng.choice([10, 26, 28, 40])}" if found[1] == "h" else ""
     return "f" + found[2] + held + (found[3] or "")
 
