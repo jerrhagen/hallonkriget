@@ -93,25 +93,19 @@ def traktor(rigg) -> None:
             if not r.mot:
                 c.strek(r.tvars(-53.5, [(-10, 87), (0, 89), (10, 87)]), 1.0, "#8a6a4c", 0.8)
 
-        def rok(r: Rit, c: Duk):
-            x, y = r.p(40, -16, 99)[:2]
-            c.form(oval(x + 1, y - 7, 6, 5), "#d8d2c6", 1.1, skugga=0.12)
-            c.form(oval(x - 1, y - 17, 8, 6.5), "#e0dace", 1.1, skugga=0.12)
-            c.form(oval(x - 5, y - 29, 10, 7.5), "#e8e3d8", 1.0, skugga=0.12)
-
         def dack(x, z, rr, w, n):
             return lambda r, c: r.dack(x, z, rr, w, GUMMI, KLACK, n)
         k = m.p(0, 0, 30)[:2]
-        d = {"kropp": (None, k, rita(huv)), "bakstam": ("kropp", k, rita(bakstam)), "ror": ("kropp", k, rita(ror)), "rok": ("kropp", m.p(40, -16, 99)[:2], rita(rok)), "ratt": ("kropp", k, rita(ratt)),
+        d = {"kropp": (None, k, rita(huv)), "bakstam": ("kropp", k, rita(bakstam)), "ror": ("kropp", k, rita(ror)), "rok": ("kropp", m.p(40, -16, 99)[:2], None), "ratt": ("kropp", k, rita(ratt)),
              "sate": ("kropp", k, rita(sate)), "sits": ("kropp", m.p(-32, 0, 72 - 11 * abs(m.sin))[:2], None), "skarm2": ("kropp", k, rita(skarm(1))), "skarm4": ("kropp", k, rita(skarm(-1)))}
         for h, x, z, rr, w, n, bild in (("hjul1", 56, 21, 18, 9, 18, "traktor_framhjul"), ("hjul3", 56, -21, 18, 9, 18, "traktor_framhjul"), ("hjul2", -34, 33, 34, 16, 18, "traktor_bakhjul"), ("hjul4", -34, -33, 34, 16, 18, "traktor_bakhjul")):
             hjulben(d, m, h, x, z + w / 2, rr, bild)
             d["dack" + h[-1]] = (None, m.p(x, z, 0)[:2], rita(dack(x, z, rr, w, n)))
         hj = {q: [f"dack{q}", f"hjul{q}s"] for q in "1234"}
         if m.mot:
-            ordning = [*hj["4"], "bakstam", "skarm4", "sate", *hj["3"], "barn1", "ratt", "rok", "ror", "kropp", *hj["2"], "skarm2", *hj["1"]]
+            ordning = [*hj["4"], "bakstam", "skarm4", "sate", *hj["3"], "barn1", "ratt", "ror", "kropp", *hj["2"], "skarm2", *hj["1"]]
         else:
-            ordning = [*hj["3"], "rok", "ror", "kropp", *hj["1"], *hj["4"], "skarm4", "ratt", "bakstam", "barn1", "sate", *hj["2"], "skarm2"]
+            ordning = [*hj["3"], "ror", "kropp", *hj["1"], *hj["4"], "skarm4", "ratt", "bakstam", "barn1", "sate", *hj["2"], "skarm2"]
         return d, ordning
 
     def snurra(p, m, fram, bak):
@@ -120,27 +114,21 @@ def traktor(rigg) -> None:
         for k in ("hjul2", "hjul4"):
             rulla(p, m, k, bak)
 
-    def bolmar(p: Pose, t: float) -> None:
-        q = (t * 3) % 1
-        p.skala("rok", 0.55 + 0.55 * q, 0.55 + 0.55 * q)
-        p.v["rok"][1], p.v["rok"][2] = -2 * q, -7.5 * q
-
     def ga(p, t, m):
         snurra(p, m, 240 * t, 120 * t)
         p.v["kropp"][0] = 1.0 * math.sin(TAU * t * 3)
         p.v["kropp"][2] = 1.1 * math.sin(TAU * t * 6)
-        bolmar(p, t)
 
     def vila(p, t, m):
         p.v["kropp"][2] = 0.8 * math.sin(TAU * t * 8)
-        bolmar(p, t)
+        p.skala("rok", 0.6, 0.6)
 
     def sla(p, t, m):
         a = nyckla(t, (0, 0.0), (0.16, 1.0), (0.4, 0.35), (0.6, 0.6), (1, 0.0))
         snurra(p, m, 0, 240 * nyckla(t, (0, 0.0), (0.7, 1.0), (1, 1.0)))
         p.v["kropp"][0] = -5 * a * m.cos
         p.v["kropp"][2] -= 3 * a * abs(m.sin)
-        bolmar(p, t)
+        p.skala("rok", 1.5, 1.5)
     lagg_till_modell(rigg, "traktor", HALV, 104, {vy: delar(vy) for vy in VINKLAR}, lambda p, m: snurra(p, m, 0, 0), {"ga": ga, "vila": vila, "sla": sla},
                     {"barn1": _folkvy()}, ("kropp", (-52, -16, 50)), {"traktorn": {}})
 
@@ -369,12 +357,8 @@ def angpiska(rigg, mattpiska) -> None:
             c.form(r.rund(NAV[0], 31, NAV[1], 4, 12), "#c9a24a", 1.0, skugga=0)
             c.band([r.p(30, 30, 78), r.p(48, 30, 74), r.p(NAV[0], 30, NAV[1] + 4)], 2.0, "#4a3424", 0.8)
 
-        def rok(r: Rit, c: Duk):
-            x, y = r.p(-28, 0, 141)[:2]
-            c.form(oval(x, y, 9, 7.4), "#f1ece0", 1.1, skugga=0.14)
-            c.form(oval(x - 6, y - 12, 11, 8.6), "#f6f2e8", 1.1, skugga=0.14)
         k = m.p(0, 0, 26)[:2]
-        d = {"kropp": (None, k, rita(ram)), "panna": ("kropp", k, rita(panna)), "rok": ("kropp", m.p(-28, 0, 141)[:2], rita(rok)), "axel": ("kropp", k, rita(axel)), "narmast": ("kropp", k, rita(narmast)),
+        d = {"kropp": (None, k, rita(ram)), "panna": ("kropp", k, rita(panna)), "rok": ("kropp", m.p(-28, 0, 141)[:2], None), "axel": ("kropp", k, rita(axel)), "narmast": ("kropp", k, rita(narmast)),
              "baktill": ("kropp", k, rita(baktill)), "sits1": (None, m.p(-110, 16 * s, 0)[:2], None), "sits2": ("kropp", m.p(-54, -8 * s, 32)[:2], None)}
         hjulben(d, m, "svang", 30, 29, 64, "angpiskan_svang")
         d["svang"] = ("kropp", *d["svang"][1:])
@@ -388,7 +372,7 @@ def angpiska(rigg, mattpiska) -> None:
         ordning = ["kropp", *(q for q in m.ordna(plats) if q != "kropp")]
         # Hjulen på andra sidan är bakom ramen
         bortom = [q for h in ("3", "4") for q in (f"dack{h}", f"hjul{h}s")]
-        return d, [*(["rok"] if m.mot else []), *bortom, *(q for q in ordning if q not in bortom), *([] if m.mot else ["rok"])]
+        return d, [*bortom, *(q for q in ordning if q not in bortom)]
 
     def piskar(p, m, t, varv, stort):
         for i, f in ((1, 0), (2, .5), (3, .25), (4, .75)):
@@ -397,12 +381,10 @@ def angpiska(rigg, mattpiska) -> None:
             p.skala(f"piska{i}", 1, max(0.1, langd))
         rulla(p, m, "svang", 360 * stort * t)
 
-    def angar(p, t, svaj):
+    def angar(p, t, svaj, rok):
         p.v["kropp"][0] = svaj * math.sin(TAU * t * 2)
         p.v["kropp"][2] = -0.8 * abs(math.sin(TAU * t * 3))
-        q = (t * 2) % 1
-        p.skala("rok", 0.5 + 0.6 * q, 0.5 + 0.6 * q)
-        p.v["rok"][1], p.v["rok"][2] = -5 * q, -10 * q
+        p.skala("rok", rok, rok)
 
     def grund(p, m, grader=0.0):
         for k in range(1, 5):
@@ -413,21 +395,21 @@ def angpiska(rigg, mattpiska) -> None:
         grund(p, m, 120 * t)
         _hoppar(p, t)
         piskar(p, m, t, 0.5, 0.5)
-        angar(p, t, 0.7)
+        angar(p, t, 0.7, 1)
 
     def vila(p, t, m):
         piskar(p, m, t, 0.5, 0.5)
-        angar(p, t, 0.4)
+        angar(p, t, 0.4, 0.8)
 
     def hotar(p, t, m):
         piskar(p, m, t, 1, 1)
-        angar(p, t, 0.9)
+        angar(p, t, 0.9, 1.2)
 
     def sla(p, t, m):
         piskar(p, m, t, 2, 2)
-        angar(p, t, 1.8)
+        angar(p, t, 1.8, 1.7)
     lagg_till_modell(rigg, "angpiskan", HALV, 98, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "hotar": hotar, "sla": sla}, {"barn1": _folkvy(), "barn2": _folkvy()}, ("kropp", (-81, -23, 32)),
-                    speglade={vy: delar(vy, -1) for vy in VINKLAR}, speglad_sida=({"sits1": -13}, ["rok", "barn1", "barn2", "kropp", "svang", "hjul2", "hjul1", "piskor"]))
+                    speglade={vy: delar(vy, -1) for vy in VINKLAR}, speglad_sida=({"sits1": -13}, ["barn1", "barn2", "kropp", "svang", "hjul2", "hjul1", "piskor"]))
 
 
 # ---------------------------------------------------------------------------

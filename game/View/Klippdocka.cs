@@ -336,14 +336,19 @@ public partial class Klippdocka : Node2D
     /// <summary>
     /// Var ett ben är just nu, i dockans egna mått: vimpelns fäste, avgasröret. Null om figuren inte har det.
     /// </summary>
-    public Vector2? Joint(string bone)
+    public Vector2? Joint(string bone) => Joint(bone, out _);
+
+    /// <summary>scale är benets egen storlek i den här bildrutan. Avgasröret säger med den hur mycket det ryker (art/animals/maskiner.py).</summary>
+    public Vector2? Joint(string bone, out float scale)
     {
+        scale = 0;
         var motion = _once ?? _motion;
         var (seen, mirrored, moved) = Turned(motion, Frame());
         int view = ViewOf(_figure, motion, seen);
         var bones = _figure.Skeleton.Bones(view, mirrored);
         if (!bones.Index.TryGetValue(bone, out int i)) return null;
         var pose = motion.Poses[view]![Frame()];
+        scale = pose[i].Scale.Y;
         var at = Vector2.Zero;
         for (; i >= 0; i = bones.Parents[i]) at = new Transform2D(pose[i].Rotation, pose[i].Scale, 0, bones.Rest[i] + pose[i].Offset) * at;
         return new Vector2(mirrored ? -at.X : at.X, at.Y) + moved;

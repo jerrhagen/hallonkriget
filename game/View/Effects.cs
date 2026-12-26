@@ -141,10 +141,10 @@ public partial class Effects : Node2D
     /// <summary>Ringen på vattnet runt flötet.</summary>
     public void Ripple(Vector2 at, float size = 1) => Add("ring", at, 0, Vector2.Zero, 0, 0, 0.3f * size, 1 * size, 1.3f, 0.9f);
 
-    /// <summary>En liten puff: avgaserna från traktorn, dammet när någon hoppar undan. drift är farten den har med sig, i punkter per sekund.</summary>
-    public void Puff(Vector2 at, float height, float size, bool exhaust, Vector2 drift = default, float soot = 0)
+    /// <summary>En liten puff: röken (exhaust) ur ett övergivet ekipage, dammet när någon hoppar undan.</summary>
+    public void Puff(Vector2 at, float height, float size, bool exhaust)
     {
-        Add(exhaust ? Smoky : "damm", at, height, drift + new Vector2(R(-7, 7) + (exhaust ? 44 : 14) * Wind.Push(at), 0), exhaust ? 26 : 10, 0, size * 0.4f, size, exhaust ? 1.3f : 0.6f, exhaust ? 0.95f : 0.8f, soot: soot);
+        Add(exhaust ? Smoky : "damm", at, height, new Vector2(R(-7, 7) + (exhaust ? 44 : 14) * Wind.Push(at), 0), exhaust ? 26 : 10, 0, size * 0.4f, size, exhaust ? 1.3f : 0.6f, exhaust ? 0.95f : 0.8f);
     }
 
     /// <summary>Strecken där räfsan eller kårten träffar.</summary>
