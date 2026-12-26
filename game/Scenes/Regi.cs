@@ -236,7 +236,7 @@ public partial class Regi : Node
                 GD.Print($"Gårdsboken: {topic.Tab} {topic.Index} är {book.TooWide:F0} för bred");
             });
         }
-        _steps.Enqueue(() => GD.Print($"Gårdsboken: {pages} sidor, {wide} för breda"));
+        _steps.Enqueue(() => GD.Print($"Gårdsboken: {pages} sidor, {wide} för breda. Bladet är {book.CustomMinimumSize.X:F0} brett"));
     }
 
     private void Prepare(string step)
