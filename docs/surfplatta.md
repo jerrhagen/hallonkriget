@@ -162,6 +162,7 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 | Raden överst | Klockan, paus, dubbel fart, folket och sängarna, och menyn. Paus och farten trycker man av och på. Folket och sängarna går undan när lådan är ute på en kort skärm | `Ui/TopBar.cs` |
 | Menyn i matchen | Två spalter. Gårdsboken och Vad som har hänt ligger där | `Ui/GameMenu.cs` |
 | Huvudmenyn | De knappar man trycker på mer sällan står två och två, så att alla syns | `Ui/MainMenu.cs` |
+| Bilderboken | Bilden först, nästan i hela skärmen, och texten med ett tryck. Tidningen är så bred som skärmen och rullar, och eftertexterna står i två spalter (F46) | `Ui/Storybook.cs`, `Ui/NewspaperPage.cs`, `Ui/CreditsPage.cs` |
 | Fingret | Cirkeln runt det är fem millimeter, som på plattan | `Ui/MapTools.Fingers.cs`, `Scenes/Fingers.cs` |
 
 **Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
