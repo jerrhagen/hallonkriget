@@ -51,6 +51,37 @@ Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och ver
 - **Allt spelas in med `--utan-gomt`.** Verktyget lägger till det själv, mäter gårdens ljud i varje klipp och varnar när ett är nästan tyst.
 - **Ett fel i spelet hittades på vägen.** När den som rusade in gav upp i samma tick som slaget tog blev det ett fel i `PersonView.Shocked`. Spelet stängdes inte och simuleringen påverkades inte, men resten av det tickets bild och ljud föll bort. Det är rättat, och det hade kunnat hända i vilken match som helst.
 
+## 2026-12-26: Gården stannade halvvägs på svenska
+
+Aron provade på en riktig apparat och kunde varken flytta kartan med två fingrar, trycka på folk eller ställa ut hus. Minikartan och panelen fungerade. I emulatorn gick det bra på engelska, men ställd på svenska blev det precis så. Felet har alltså inget med fingrar att göra. Skärmbilden från måltelefonen stämmer med det: bocken till huset låg i skärmens hörn, och Avsluta och Till huvudmenyn gjorde ingenting. Bekräftat är det först när den nya filen är provad där.
+
+- **Vad som hände.** Svenskans minustecken är − och inte -. Mejeribilens bild heter `bil_-36`, och på en apparat som står på svenska letade spelet efter `bil_−36`. Då avbröts gården mitt i starten. Det hände på Android och Linux. Paketet för Windows startade på svenska också före rättelsen, och hur det var på Mac är inte prövat. Rådgivaren kom aldrig fram, fingrarna fick aldrig veta vilken gård de var på, och att spara, spara av sig självt och lämna matchen kopplades aldrig. Det kom med mejeribilens mjuka svängar (#120, 25 december), och ingen utgåva har publicerats med det.
+- **Varför ingen såg det.** Alla prov av spelet har gått på engelska: molnet, GitHub och emulatorn. Och testerna har inget språk alls, hur datorn än står (`InvariantGlobalization` i `Directory.Build.props`). Godot bryr sig inte om den inställningen, så spelet hade ett språk som testerna aldrig såg.
+- **Spelet räknar nu med ett enda språk för siffror,** vilket apparaten än står på (`game/Scenes/Language.cs`). Det sätts innan något annat körs. Att bara rätta bildens namn hade lämnat nästa likadana fel öppet. Orden är svenska som förut, och inga tal i spelet ser annorlunda ut: svenska, engelska och thailändska ger samma bild punkt för punkt.
+- **Proven kör på svenska:** slumpklicken, startprovet av paketen och emulatorn. Emulatorn spelar dessutom först som en kompis gör, från hallonet genom menyn, med fingrar som darrar och kommer ner efter varandra. Förut började provet alltid rakt i en gård, med Androids egna låtsastryck.
+- **Reglerna är orörda.** Kontrollsummorna ur tjugo matcher är desamma på svenska och engelska, så ingen match mellan två datorer har gått isär av det här.
+- **Mätaren säger rakt ut vad spelet tror:** dator, platta eller telefon och varför, om det är fingrarna eller musen som styr, vilket språk apparaten står på och vilket bygge det är. Versionen 0.9.0 är densamma i alla byggen, så bygget är det som säger vilken fil Aron har.
+
+## 2026-12-26: Bilderboken på telefonen och plattan (F46, andra omgången)
+
+Tre bilder är gjorda om en gång till: gubbarna som kryper före Hallonsnåret, prosten på soffan och den som smiter med kaffet. Sedan är alla sidor sedda i telefonens och plattans storlek. Fynden står i `docs/granskning/bilderna.md`.
+
+- **På telefonen kommer bilden först och texten med ett tryck.** Båda på samma gång gick inte: skärmen är 400 enheter hög, och med sju rader text blev bilden mindre än halva bredden. Det kostar ett tryck per sida. Mindre text var alternativet, och den ska gå att läsa.
+- **Tidningen rullar på telefonen**, i skärmens bredd. En tidning får man flytta på.
+- **Bilden klipps aldrig i sidled**, inte på plattan och inte på en datorskärm i 16:10. Kanten av bilden är där bifigurerna står. Det är det enda som ändras på en dator, och bara när skärmen är högre än 16:9.
+- Koden är `StoryPage`, `NewspaperPage` och `CreditsPage` i `game/Ui/`. Det som bara gäller telefonen frågar `Phone.IsOn`.
+
+## 2026-12-26: Verktygen som kör spelet städar efter sig
+
+Två slumpklick samtidigt delade mapp och läste varandras svar, och den som avbröts lämnade sitt spel igång. Åtta sådana spel låg kvar och drog. Bara verktygen är ändrade, inte spelet.
+
+- **Varje körning har sin egen mapp** (`slumpklick.py`, `langkorning.py`). Den tas bort efteråt, men ligger kvar om något gick fel, och då står det var. `--mapp` väljer en själv.
+- **Spelet stängs alltid med verktyget**, också vid fel, timeout och avbrott, med allt det har startat. På Linux gäller det även om verktyget dödas på fläcken. Det delade ligger i `tools/processer.py`.
+- **`spela.py` startar inte ett andra spel i samma mapp**, utan säger att ett redan går. `slut` väntar tills spelet är borta och stänger det om det inte hör på, och den som spelar utan att ha startat får veta det direkt.
+- **Ett tomt eller halvt svar läses igen** tills det är färdigskrivet.
+
+`python tools/processer_prov.py` provar det med ett låtsasspel som svarar så dåligt som det går.
+
 ## 2026-12-26: Lugnare vind på ängen, pölar i skuggan och träd som rör sig (F48)
 
 Aron spelade på sin telefon och såg tre saker: skuggor som drog över landskapet men inte över pölarna när det regnade, "vågor" över fälten som var störande tydliga och där nästan hela tiden, och träd som stod still. Bara vy.

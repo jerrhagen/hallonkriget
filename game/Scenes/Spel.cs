@@ -49,7 +49,7 @@ public partial class Spel : Node
     {
         var args = Arguments.Parse();
         // Först i loggen, för den som letar efter ett fel och för tools/provstart.py.
-        GD.Print($"Hallonkriget {GameVersion.Current}");
+        GD.Print($"Hallonkriget {GameVersion.Current}, bygge {Tablet.Build}. {Tablet.Mode}. Språk {Language.OfDevice}.");
         LightPictures.Decide(args, Settings.ReadLightPictures());
         View.WarmStart.Begin();
         bool staged = Regi.IsWanted(args);

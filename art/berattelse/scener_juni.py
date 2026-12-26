@@ -337,14 +337,15 @@ def prasten_efter(s):
     s.folk("t_barare_4", 196, 339, 1.12, pose(sitter=True, kropp=30, huvud=-16), verktyg="", knutna="FB", F_vid=(229, 332), B_vid=(233, 331), F_fot=(202, 376), B_fot=(212, 374), byt={"mes": None, "rem": None},
            skugga=(0, 0, 0), kontakt=0)
     s.folk("t_barare_2", 96, 456, 1.2, pose(gar=.3, kropp=14, huvud=-8), F_vid=(128, 380), B_vid=(134, 378), verktyg="", byt={"mes": None, "rem": None})
-    # Prosten på soffan, med huvudet på kudden och hatten på magen
+    # Prosten på soffan: huvudet på kudden, magen i vädret, hatten på ena knäet och ena benet över kanten
     with s.duk(1.1) as c:
         c.glaze([(560, 560), (1010, 552), (1060, 570), (580, 582)], "#33351f", .45, 6)
-        T.soffa(c, 590, 990, 572, 176)
-        c.form([(616, 500), (618, 478), (634, 466), (680, 468), (726, 474), (738, 488), (734, 503), (680, 507)], "#f3ead6", 1.6, skugga=(-3, -4))
-        c.ink([(626, 494), (650, 486), (662, 488)], width=1, opacity=.4)
-    s.folk("x_prosten_servett", 924, 512, 1.95, _ligger, verktyg="", humor="lycklig", skugga=(0, 0, 0), kontakt=0, vrid=-81, byt={"hatt": None}, ram=(440, 440, 220, 220))
-    s.sak(F.hatten, 812, 441, 1.75)
+        T.soffa(c, 590, 990, 572, 158, sitt=60)
+        c.form([(604, 512), (600, 486), (608, 468), (640, 462), (690, 470), (716, 484), (722, 502), (704, 514)], "#f3ead6", 1.6, skugga=(-3, -4))
+        c.ink([(614, 498), (634, 488), (648, 491)], width=1, opacity=.4)
+    h = s.folk("x_prosten_servett", 800, 572, 1.95, _ligger, verktyg="", humor="lycklig", skugga=(0, 0, 0), kontakt=0, byt={"hatt": None, "kropp": ("prosten_matt", 1, 0, 54)}, ram=(440, 440, 220, 330))
+    x, y = h("benB_u")
+    s.sak(F.hatten, x + 2, y - 8, 1.75, vrid=8)
     # Bordet med traven
     with s.duk(1.0) as c:
         T.bord(c, 330, 560, 520, 24, 96, ner=.42)
@@ -367,15 +368,18 @@ def prasten_efter(s):
 
 
 def _ligger(p, t):
-    """Ligger på rygg med händerna på magen. Hela figuren vrids i scenen."""
+    """Ligger på rygg med huvudet till vänster: ena knäet uppe, andra benet över soffkanten och händerna på magen."""
     from people.rorelser import na_rel
-    p.vrid("benF_o", -8)
-    p.vrid("benF_u", 10)
-    p.vrid("benB_o", -3)
-    p.vrid("benB_u", 4)
-    p.vrid("huvud", 6)
-    na_rel(p, "F", .48, .66)
-    na_rel(p, "B", .40, .60)
+    m = p.sk.matt
+    p.vrid("benB_o", -124)
+    p.vrid("benB_u", 122)
+    p.vrid("benF_o", -60)
+    p.vrid("benF_u", 58)
+    p.vrid("kropp", -84)
+    p.vrid("huvud", 26)
+    p.v["rot"][2] = -m.hoft_y - 60 / 1.95 - m.bak
+    na_rel(p, "F", .74, -.58)
+    na_rel(p, "B", .82, -.70)
 
 
 def _spelar(p, t):

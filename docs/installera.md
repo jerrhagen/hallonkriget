@@ -128,7 +128,7 @@ Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjuda
 | Ingen svarade hos värden | Är bägge på samma wifi? Gästnätet räknas inte dit. Svarade datorn Tillåt när den frågade om nätverket? |
 | Musen rör sig men inget händer | Stäng av och slå på musen, eller parkoppla om den |
 
-Vill du berätta hur det gick: slå på **Mätare** under Inställningar. Då står det längst ner hur många bilder i sekunden spelet ritar och hur mycket minne det tar. Ta en bild av skärmen när ni har spelat en halvtimme och skicka den till Aron.
+Vill du berätta hur det gick: slå på **Mätare** under Inställningar. Då står det längst ner hur många bilder i sekunden spelet ritar och hur mycket minne det tar, och under det om spelet tror att det är på en platta eller en telefon och vilket **bygge** du har. Läs gärna upp den raden om något är galet. Ta en bild av skärmen när ni har spelat en halvtimme och skicka den till Aron.
 
 ## Handboken
 
