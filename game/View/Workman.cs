@@ -105,7 +105,10 @@ public partial class Workman : Node2D
         {
             var tip = Lowest(b.Motion, Doll.ToolTip(b.Tool, b.Head)) * s;
             var (up, ground) = Stand(-hit.Y - b.Ground + tip.Y, b, tall);
-            return new Post(b, new Vector2(hit.X - b.Way * tip.X, -ground), up, default, default);
+            var at = new Vector2(hit.X - b.Way * tip.X, -ground);
+            // Städet och kubben står på marken där de är. Ligger den högre där hen står går hen lite närmare, så att slaget tar lika lågt.
+            if (b.Thing is not null && !b.OnHouse) at.Y += Mathf.Clamp(Lift(at) - Lift(b.ThingAt), -20, 20);
+            return new Post(b, at, up, default, default);
         }
         // Handen tar på skaftet där den når utan att sträcka sig, och den andra en bit längre ner
         var hand = Doll.ToolAt(b.Motion, 0, Vector2.Zero) * s;
@@ -144,7 +147,7 @@ public partial class Workman : Node2D
     {
         // Människorna behöver ingen låda: de ställer sig längre bak, så når de lika högt i bild
         float up = tall || b.NoCrate || need <= 4 ? 0 : need <= 12 ? Crates[0].Up : Crates[1].Up;
-        return (up, b.Ground + (b.Hit is null ? 0 : Mathf.Clamp(need - up, -9, tall ? 24 : 9)));
+        return (up, b.Ground + (b.Hit is null ? 0 : Mathf.Clamp(need - up, -9, tall || b.Over is not null ? 24 : 9)));
     }
 
     // ---- Vad hen gör ----
@@ -283,7 +286,7 @@ public partial class Workman : Node2D
             float high = post.Up - post.Floor;
             if (post.Bench is not null && high > 2)
             {
-                var stack = new Node2D { Position = post.Bench is { Behind: true } && _life is not null ? new Vector2(post.At.X, _life.Position.Y - 1.4f) : Sorted(post.At) - new Vector2(0, 0.4f) };
+                var stack = new Node2D { Position = Sorted(post.Bench, post.At) - new Vector2(0, 0.4f) };
                 // En låda räcker på plan mark. I en backe staplas flera, och de är så höga att det går jämnt upp.
                 var (kind, tall) = high <= 12 ? Crates[0] : Crates[1];
                 int count = Mathf.Max(1, Mathf.RoundToInt(high / tall));
@@ -370,11 +373,16 @@ public partial class Workman : Node2D
             if (IsInstanceValid(p)) p.QueueFree();
     }
 
-    private Vector2 Sorted(Vector2 at) => new(at.X, Mathf.Max(at.Y, _front + 1));
+    private Vector2 Sorted(Bench? bench, Vector2 at) => new(at.X, bench switch
+    {
+        { Behind: true } when _life is not null => _life.Position.Y - 1,
+        { Over: { } over } => Mathf.Max(at.Y, -over),
+        _ => Mathf.Max(at.Y, _front + 1),
+    });
 
     private void Place()
     {
-        Position = _arrived && _post.Bench is { Behind: true } && _life is not null ? new Vector2(_at.X, _life.Position.Y - 1) : Sorted(_at);
+        Position = Sorted(_arrived ? _post.Bench : null, _at);
         Doll.Position = Seat(Position, _at, _up);
     }
 

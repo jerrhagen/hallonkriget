@@ -9,7 +9,7 @@ Aron undrade om något ser konstigt eller ologiskt ut när folk arbetar. Det gjo
 - arbetet ute på kartan (`Putsprov`), bygget och rivningen (`Vyprov`), och folk i dörrarna (`tools/husark.py`)
 - i en vanlig match på det avstånd man spelar
 
-Ljuden är kontrollerade hus för hus mot en lista över vad som spelas och när, och på nivå och spektrum. **Ingen har lyssnat på dem.** Det får Aron göra i filmerna.
+Ljuden är kontrollerade hus för hus mot en lista över vad som spelas och när, och på nivå och spektrum. **Ingen har lyssnat på dem.** Det får Aron göra i filmerna. I tre av klippen är ljudet jämfört med bilden: slaget hörs i samma bildruta som smedens hammare, vedhuggarens yxa och slaktarens yxa tar.
 
 ## Det stora felet
 
@@ -35,7 +35,7 @@ Nu har varje hus ett eller flera arbetsställen (`game/View/WorkPlaces.cs`), och
 | Garveriet | Garvaren vred ett skinn i luften mellan karen | stör | Han rör i det ena karet och vänder skinnet i det andra | [bild](arbetet/garveriet.jpg) |
 | Ladugården | Pigan stod och plockade med något, ofta gömd bakom en ko | stör | Hon mjölkar en ko som har ställt sig till rätta, med hinken under. Korna går inte in där hon arbetar | [bild](arbetet/ladugarden.jpg) |
 | Fårhagen | Faraherden var vänd bort från fåren | stör | Ett får ställer sig på plats, och hen klipper det | [bild](arbetet/farhagen.jpg) |
-| Grisstian och gåshagen | Den som matade var vänd bort från djuren | skaver | Hinken töms mot grisarna, och säden strös mot gässen | [bild](arbetet/hagarna.jpg) |
+| Grisstian och gåshagen | Den som skötte djuren var vänd bort från dem, och gåsaherden viftade med en kvist | skaver | Hinken töms mot grisarna, och säden strös mot gässen | [bild](arbetet/hagarna.jpg) |
 | Kvarnen | Det gick inte att se vad mjölnaren gjorde | skaver | Hen häller säd vid porten och trycker ihop säcken | [bild](arbetet/kvarnen.jpg) |
 | Rosteriet | Veven gick själv | skaver | Rostaren vevar | [bild](arbetet/rosteriet.jpg) |
 | Uppfinnarverkstan | Uppfinnaren skruvade i luften, och tramphjulet gick själv | skaver | Hen skruvar på maskinen i porten och trampar hjulet | [bild](arbetet/uppfinnarverkstan.jpg) |
