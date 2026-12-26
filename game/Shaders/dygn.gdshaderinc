@@ -13,6 +13,9 @@ global uniform vec4 dag_himmel;  // rgb himlens färg i vattnet och diset, a hur
 global uniform vec4 dag_lampa;   // rgb färgen där en lampa lyser, a hur starkt lamporna lyser
 global uniform float dag_blixt;  // en blixt just nu (Storm.cs), 0 till 1: molnen skymmer inget då
 global uniform vec4 kastkarta;   // ljuskartans övre vänstra hörn i rutor, och ett genom hur många rutor den är bred och hög
+// Så stor del av en slagskugga är ett molns skugga, lika på marken, det som ligger på den och det som står där.
+const float MOLNSKUGGA = 0.32;
+
 global uniform sampler2D kast : repeat_disable, filter_linear; // r slagskugga, g lampsken, b molnskugga, a dis
 
 vec4 kast_i(vec2 ruta) {
@@ -37,7 +40,7 @@ vec3 staende(vec3 col, float vid, float upp, float moln) {
 	// När solen står lågt når den bara topparna
 	float lagt = dag_sol.w * (1.0 - smoothstep(0.52, 0.75, dag_sol.z));
 	ton *= mix(vec3(1.0), mix(vec3(0.90, 0.92, 1.0), vec3(1.07, 1.03, 0.95), smoothstep(10.0, 130.0, upp)), lagt);
-	ton *= mix(vec3(1.0), dag_skugga.rgb, moln * 0.40 * dag_sol.w) * (1.0 - 0.10 * dag_sak.a);
+	ton *= mix(vec3(1.0), dag_skugga.rgb, moln * MOLNSKUGGA * dag_sol.w) * (1.0 - 0.10 * dag_sak.a);
 	col = skumt(col, 0.30) * ton;
 	return mix(col, dag_himmel.rgb * mix(vec3(1.0), ton, 0.5), dag_himmel.a * 0.34 * (1.0 - smoothstep(0.0, 70.0, upp)));
 }
@@ -50,7 +53,7 @@ float moln_i(vec2 fot) {
 // Något litet som ligger eller växer på marken: samma skugga, moln, lampsken och ton som marken under det.
 vec3 pa_marken(vec3 col, vec2 ruta) {
 	vec4 k = kast_i(ruta);
-	float skugga = max(smoothstep(0.3, 0.7, k.r) * min(1.0, dag_sol.w * 1.1) * 0.9, k.b * 0.42 * dag_sol.w);
+	float skugga = max(smoothstep(0.3, 0.7, k.r) * min(1.0, dag_sol.w * 1.1) * 0.9, k.b * MOLNSKUGGA * dag_sol.w);
 	col *= mix(vec3(1.0), dag_skugga.rgb, skugga);
 	vec3 ton = (dag_mark.rgb + dag_mark2.rgb) * 0.5;
 	// Det som är grått eller vitt på dagen är det om natten också. Annars lyste stenar och prästkragar klarblå.

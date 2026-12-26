@@ -83,8 +83,8 @@ public static class AdvisedPlace
             WarningKind.LowCoffeeSaturday or WarningKind.NoTrader => Trade() ?? School(),
             // Bygget som väntar på det som görs för hand.
             WarningKind.HandWork => Mine(hud).FirstOrDefault(b => b.Stage == BuildingStage.Construction),
-            // Huset i kedjan som bygget hänger på.
-            WarningKind.SiteWaits => hud.WarnedHouse,
+            // Huset i kedjan som bygget, eller köket, hänger på.
+            WarningKind.SiteWaits or WarningKind.HouseWaits => hud.WarnedHouse,
             _ => Home(),
         };
     }
