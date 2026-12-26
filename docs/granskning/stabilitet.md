@@ -1,3 +1,61 @@
+# Kraschen "rc_owner is true" (26 december 2026)
+
+Slumpklicket hittade en krasch i själva motorn, en gång av två körningar med samma frö. Den är förklarad, går att få fram när man vill och är rättad.
+
+```
+ERROR: FATAL: Condition "!rc_owner" is true.
+   at: _instance_binding_reference_callback (modules/mono/csharp_script.cpp:1246)
+ERROR: Caller thread can't call this function in this node (/root).
+handle_crash: Program crashed with signal 4
+```
+
+## Vad det var
+
+Husens bilder släpps av `HousePictures.Sweep` på huvudtråden, i varje bildruta, när räknaren säger att ingen annan har dem. Den som sist hade en bild är oftast ett material: bygget, dörren eller delen som satt framför huset. Materialet är C#-kodens, och det tas bort av **skräpsamlarens städare, på en egen tråd**. Också det lilla omslaget kring bilden i `SetShaderParameter(namn, bild)` släpps där.
+
+När städaren lämnar en bild ifrån sig räknar Godot först ner räknaren till ett, och går sedan till bildens koppling till C# för att göra den svag. Däremellan ser bilden ledig ut. Frågade huvudtråden just då avslutade den bilden, kopplingen försvann, och städaren hittade ingen ägare. Då stänger motorn av sig själv. Meddelandet om `/root` är bara kraschens egen följd: den hände inte på huvudtråden.
+
+Det hade inget med sparningen att göra, inte med klicken och inte med en gård som byts ut. Luckan är kortare än en tusendels millisekund och öppnas några gånger per match, så det gick bra i de allra flesta matcher. I det färdiga spelet saknas motorns kontroll, och där hade städaren i stället läst ur minne som inte längre var bildens.
+
+## Hur det är visat
+
+| Prov | Gamla koden | Nya koden |
+|---|---|---|
+| Ett eget Godotprogram på trettio rader, samma motor: en bild i ett material som ingen behåller, avslutad så fort räknaren säger ett | Samma krasch, samma rader, i 12 körningar av 12, efter några tusen bilder som mest | Ingen på 91 000 bilder när huvudtråden först låter städaren bli klar |
+| Godot 4.4.1 byggd ur källkoden med en mätpunkt som säger till när något avslutas medan en annan tråd är mitt i att släppa det, och som håller luckan öppen i tre tusendelar | Vanligt slumpklick: 4 träffar på 2 000 steg. Med `--skrap 40`: 4 000 på tjugo sekunder, alla husbilder, alla på huvudtråden | Inga, på MATNYA steg i match, uppdrag, meny, slut och med `--skrap 40` |
+| Vanliga motorn, `slumpklick.py match --skrap 40`, fyra samtidigt | KRASCHGAMLA | KRASCHNYA |
+
+## Rättningen
+
+`HousePictures.Sweep` släpper i två steg. En bild som bara finns kvar där får vänta tills städaren har arbetat undan allt den har framför sig (`GC.WaitForPendingFinalizers`, på en annan tråd så att ingen bildruta väntar), och avslutas sedan om den fortfarande är ledig. Den som ber om bilden under tiden får behålla den. När bara `HousePictures` har bilden kan ingen annan ta tag i den, så det som var på väg är klart när städaren är klar: luckan är borta och inte bara mindre.
+
+Plattans markbilder (`GroundPatterns`) hade samma sak på ett ställe: en lista med bilder lämnades åt städaren medan bilderna avslutades. Listan släpps nu direkt.
+
+## Allt som går på en annan tråd
+
+Alla ställen är genomlästa. Ingen av dem rör en nod, och ingen läser med `GD.Load`.
+
+| Var | Vad det gör där | Svaret |
+|---|---|---|
+| `Spel.Prepare` | spelar upp en sparad match eller en repris, i ren C# | hämtas av huvudtråden, som själv gör gården |
+| `TerrainProps.Survey` | eken, dikena och skogen utanför kartan: tal i egna listor, ur ark som redan är lästa | `Finish` väntar in det innan något ställs ut |
+| `GroundView.BuildNow`, `Icons.Prepare` | räknar hörn och ikoner på alla kärnor medan huvudtråden väntar | noder och texturer görs efteråt på huvudtråden |
+| `DollLibrary.Begin` | läser riggen (JSON) | arken hämtas på huvudtråden |
+| `LightPictures` (plattan, telefonen) | läser en bildfil till en egen `Image` | texturen görs på huvudtråden |
+| `AutoSaves` | packar ihop matchen, skriver filen och bilden bredvid, ur en egen kopia | bara ett felmeddelande, som läses av huvudtråden |
+| `EnetTransport.LookUp`, `RouterPort` | slår upp en adress, frågar routern (en egen `Upnp`) | text och tal |
+| `Pictures.Begin`, `HousePictures.Ask` | Godots egna lästrådar | när `LoadThreadedGet` ger ifrån sig bilden är lästråden klar med den, eller så håller motorn själv kvar den, och då avslutas den inte (läst i motorns källkod) |
+| Skräpsamlarens städare | släpper det som C# inte längre når | **det här var felet** |
+
+## Vakten
+
+- **`--skrap=40`** (slumpklicket och spelet) gör nu tre saker: städaren är långsam, som förut; allt som börjar med `Background.Run` kommer upp till fyrtio millisekunder sent; och husens bilder lånas, används och släpps flera hundra gånger i sekunden medan `Sweep` frågar så tätt det går (`PictureWear` i `SlowCleaner.cs`). Med den gamla koden dör spelet då inom någon minut.
+- **`ThreadTests`** faller om något i `game/` börjar arbeta på en annan tråd utan `Background.Run`, eller själv frågar räknaren om en bild är ledig.
+
+Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts motorn ska `slumpklick.py match --skrap 40` gå en halvtimme.
+
+---
+
 # Håller spelet i längden? (F7, 24 december 2026)
 
 Långa och hårda körningar av allt på en gång, innan Aron och hans kompisar sätter sig. Frågan var om spelet kraschar, hänger sig eller tappar en sparad match. Utgångspunkten var main vid `2c5a078`.
@@ -56,7 +114,7 @@ Allt på en Linuxdator i molnet med fyra kärnor och utan grafikkort. Grenen är
 
 ## Kvar att veta om
 
-- "Handle is not initialized" är inte framkallat i själva spelet. Orsaken är bevisad i ett litet prov, och alla ställen där den kunde uppstå är borta, men helt säkert blir det först när det inte har synts på länge.
+- "Handle is not initialized" är inte framkallat i själva spelet. Orsaken är bevisad i ett litet prov, och alla ställen där den kunde uppstå är borta, men helt säkert blir det först när det inte har synts på länge. (Den 26 december hittades en släkting, som är beskriven överst.)
 - När spelet avslutas skriver motorn några rader om bilder och typsnitt som inte släpptes ("leaked at exit"). De finns på main också, kommer efter att allt är sparat, och felkoden är 0.
 - Med den konstgjort långsamma städaren kraschade den gamla versionen när den avslutades. Den nya har inte gjort det i någon körning, men de var få.
 - En lätt dator avgör inte alltid en match mot en annan lätt dator på fyra timmar. Så är det i 6 av 210. Det är inget som har fastnat, bara två som inte får tummen ur.
