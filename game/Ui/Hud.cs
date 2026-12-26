@@ -26,6 +26,7 @@ namespace Hallonkriget.Game.Ui;
 ///     BuildingPage                                  ett valt hus
 ///     PersonPage, PersonNames, PersonTexts          en vald person: vem det är och vad hen gör (namnen i data/namn.json)
 ///     MapTools, MapOverlay                          det man gör på kartan
+///     MapTools.Fingers, HandBar                     samma sak med fingrarna på en surfplatta, och knapparna som hör till
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
 ///     ReplayBar                                     i en repris: farten, tiden och vems ögon man ser med
@@ -92,6 +93,9 @@ public partial class Hud : CanvasLayer
     private GoalNote _goals = null!;
     private ThicketNote _thicket = null!;
     private MapOverlay? _overlay;
+
+    /// <summary>Knapparna till det man har i handen, när man spelar med fingrarna. Null på en dator.</summary>
+    public HandBar? Hand { get; private set; }
     private EndMoment? _moment;
     private Action? _putBack;
     private EndScene? _end;
@@ -276,6 +280,7 @@ public partial class Hud : CanvasLayer
         _overMap.With(new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _players, _gift, _chat);
         // Bara i en repris: annars blir delarna som den aldrig lägger ut kvar i minnet efter varje match.
         if (Match is ReplayMatch) _overMap.AddChild(new ReplayBar(this) { Name = "Repris" });
+        if (Tablet.IsOn) _overMap.AddChild(Hand = new HandBar(this) { Name = "Handen" });
         _overMap.With(_narrator, _news, _bar, _notice, new MapHint(this) { Name = "Varfor" });
         root.With(_overMap, _menu, Card);
 
@@ -949,6 +954,11 @@ public partial class Hud : CanvasLayer
         var screen = GetViewport().GetVisibleRect().Size;
         return at.X > PanelWidth && at.X < screen.X && at.Y > 0 && at.Y < screen.Y;
     }
+
+    /// <summary>Punkten på marken under en punkt på skärmen, och tvärtom, med kameran där den är nu.</summary>
+    public Vector2 GroundAt(Vector2 screen) => Lay.Ground(Camera.Position + (screen - ScreenSize / 2) / Camera.Zoom.X);
+    public Vector2 OnScreen(Vector2 ground) => (Lay.Point(ground) - Camera.Position) * Camera.Zoom.X + ScreenSize / 2;
+    public Vector2 ScreenSize => GetViewport().GetVisibleRect().Size;
 
     /// <summary>En annan vy av kartan: minikartan har flyttat kameran.</summary>
     public void LookAt(Vector2 world)

@@ -198,6 +198,10 @@
         "ingen_hamtar": [
           "Bygget väntar på {material}, fast det ligger {vara} klart vid {byggnad}. Ingen hinner hämta det. Vi behöver fler bärare.",
           "Alla bärare har något i famnen, och ändå ligger det {vara} kvar vid {byggnad} som bygget behöver. Fler bärare."
+        ],
+        "hinner_inte": [
+          "{byggnad} gör {material} så fort den hinner, och bygget får vänta ändå. Det ligger {vara} på hög. Bygg en till och utbilda en {yrke}.",
+          "Det finns gott om {vara}, men {material} fattas. {byggnad} hinner inte mer än så här. Det behövs en till, och en {yrke} som står i den."
         ]
       }
     },
@@ -415,6 +419,10 @@
         "ingen_hamtar": [
           "Bygget väntar på {material}. Vid {byggnad} ligger {vara} klart, och ingen hämtar det. Utbilda fler bärare.",
           "{byggnad} har {vara} liggande, men samtliga bärare är upptagna. Bygget väntar. Förstärkning behövs."
+        ],
+        "hinner_inte": [
+          "Bygget väntar på {material}. {byggnad} går för fullt, och ändå ligger det {vara} på hög. Bygg en till och utbilda en {yrke}.",
+          "Det ligger {vara} på hög, och {material} fattas. {byggnad} räcker inte till. Det behövs en till, med en {yrke} på sin post. Jag har räknat."
         ]
       }
     },

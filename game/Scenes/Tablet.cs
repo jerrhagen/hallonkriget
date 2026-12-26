@@ -16,6 +16,12 @@ public static class Tablet
     /// <summary>Det senaste som pekade var en mus och inget finger. Bara en mus kan ligga mot kanten och rulla kartan.</summary>
     public static bool HasMouse { get; set; }
 
+    /// <summary>Spelas det med fingrarna just nu? Falskt på en dator, och på en platta så länge det senaste som pekade var en mus.</summary>
+    public static bool Fingers => IsOn && !HasMouse;
+
     /// <summary>En text som skiljer sig: datorns, eller plattans som inte har några tangenter.</summary>
     public static string Say(string computer, string tablet) => IsOn ? tablet : computer;
+
+    /// <summary>En text om hur man pekar: med en mus, också en som är kopplad till plattan, eller med fingrarna.</summary>
+    public static string Point(string mouse, string fingers) => Fingers ? fingers : mouse;
 }

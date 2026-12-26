@@ -137,6 +137,127 @@ Svår mot normal: 82,8 → 82,8. Normal mot lätt: 86 → 86 (som Torpet 98 → 
 
 PROVAT
 
+## 2026-12-26: Arbetet vid husen (F43)
+
+Aron undrade om något såg konstigt eller ologiskt ut när folk arbetar. Alla fynd står i `docs/granskning/arbetet-vid-husen.md`, med bilder före och efter. Bara vy, bilder och ljud är ändrat, och reglernas kontrollsummor är desamma.
+
+- **Var och en arbetar vid sitt redskap.** Alla utom vedkastaren stod förut på samma fläck vid dörren och gjorde sin rörelse i luften, medan husets redskap gick av sig själva. Nu har nitton hus ett till tre arbetsställen (`game/View/WorkPlaces.cs`). Arbetet är fortfarande ritat från sidan.
+- **Ett redskap rör sig bara i någons händer.** Det som drivs av något annat går när huset arbetar, som kvarnens vingar och sågklingan.
+- **Slaget hörs när det tar.** Den som syns hörs efter sin rörelse. Husets eget ljud av samma slag är tyst så länge. Hyveln, klingan, slipstenen, bälgen, saxen och mjölkstrålen har fått ljud. De är gjorda i `art/ljud/effects.py` och räknas ut ur inspelningar som redan fanns.
+- **Pysslingarna står på en låda.** Husen är byggda för människor, så städet och hyvelbänken är för höga för dem. I en backe, där huset står högre än marken, blir det flera lådor på varandra. I den brantaste backen är bagarens torn fem lådor högt. Det är med flit: det är så en pyssling hade löst det.
+- **Djuren väntar.** En ko eller ett får går fram och står still medan någon mjölkar eller klipper, och de andra håller sig borta därifrån.
+- **Varuhögarna i elva hus är flyttade** så att de inte skymmer arbetet. Varje vara ligger fortfarande på samma ställe varje gång.
+- **Stenen och skrotet på kartan minskar i den takt reglerna säger.** Förut tog bilden slut halvvägs, och stenröjaren bände i tomt gräs.
+
+## Arons dom 26 december 2026: musiken ska inte vika undan för rösterna
+
+Den styrande sessionen lät musiken sjunka fem decibel medan någon svarar (pull request 146). Aron hörde filmen och skrev: "Angående röster, så funderar jag på om dämpandet av musiken är lite konstigt, brukar man göra så? Blir liksom subtilt men påtagligt och musiken går från bakgrund till något som tar plats. Räcker det inte att justera nivåerna en aning? Och kanske låta spelaren sen ställa music volume? (Inte bara på/av)"
+
+Han har rätt: när musiken rör sig hör man den, och då är den inte bakgrund längre. Det gäller:
+
+- **Musiken viker inte undan.** Dämpningen tas bort helt.
+- **Nivåerna rättas i stället, en aning:** rösterna lite upp och musiken lite ner i grundläget, så att ett vanligt svar ligger i jämnhöjd med musiken eller strax över. Golvet för den som svarar utanför bilden står kvar.
+- **Spelaren ställer själv.** Musiken har redan ett reglage under Inställningar (Musik, bredvid Ljud). Rösterna får ett likadant i stället för På och Av.
+
+## 2026-12-26: Rösternas och musikens nivåer, och ett reglage för rösterna
+
+Det som domen ovanför ledde till. Bara ljud och en rad i inställningarna.
+
+- **Musiken är 4 dB svagare i grundläget** (`MusicBoost` i `game/Audio/GameAudio.cs`), all musik, också i strid och i menyn. Reglaget står kvar på 60, så det gäller även den som redan har rört det, och den som vill ha musiken som förut drar det till ungefär 75. Den rör sig aldrig för något annat ljuds skull.
+- **Marschen är lika stark som gårdens andra låtar.** Den låg en decibel över dem.
+- **Svaren är 3 dB starkare än i F40.** De ligger 2 dB under hammaren och 3 under yxan. Muttrandet för sig själv, "oj" och hurra är som förut.
+
+Det mittersta svaret mot mitten av hela låten, där spelet börjar (zoom 0,5):
+
+| Mot | Nu |
+|---|---|
+| Marschen | +1,5 dB |
+| Gårdens låtar | +1,5 till +2,5 dB |
+| Stridslåten | −0,2 dB |
+
+I filmernas klick spelas stridslåten, för där börjar numera en strid strax utanför bild. Där har samma svar gått från −7,6 dB i F40 till −0,5 i just de ögonblicken (zoom 0,5), och från −4,7 till +2,3 på filmens avstånd (zoom 0,85). Det är i jämnhöjd med vad dämpningen gav, −0,2 och +2,2.
+
+- **Rösterna har ett reglage** som ljudet och musiken, i stället för På och Av. Det börjar på 80, och då har de nivåerna ovan. Noll är av, och då hörs träskorna som förut. "Oj" och hurra följer med. Rösterna följer också ljudets reglage. Det sparas som `volym` under `[roster]` i `user://ljud.cfg`, och en gammal inställning Av blir noll.
+
+## Arons beslut 26 december 2026: fullt ut för platta och telefon (F44, F45)
+
+Aron frågade hur gränssnittet och styrningen är anpassade för Android och fick svaret att plattan är gjord för mus, med det minsta av pekstyrning. Han skrev: "Kan vi försöka göra det fullt ut anpassat till platta och telefon också? Med möjlighet att koppla in mus om man vill? Just nu är jag på resa och har bara telefon och plattorna utan mus, hade varit intressant att testa." Och: "Det är ju förståeligt då att det inte går att spela lika bra med samma snabbhet och kontroll på en mobiltelefon som på dator."
+
+Det gäller:
+
+- **F44, pekstyrning fullt ut på plattan.** Listan i `docs/surfplatta.md` (Vad en riktig pekstyrning skulle kräva) görs: ett finger flyttar kartan, order med ett tryck när en grupp är vald, huset ovanför fingret med bock och kryss, större knappar där man trycker i brådska, förklaringar som inte kräver att man pekar, texter som säger tryck i stället för klicka, och en enklare väg in i en match än att klistra in en inbjudan. Musen fungerar som förut när den kopplas in, och spelet byter sätt efter det man senast använde.
+- **F45, telefonen.** Ett eget, mindre gränssnitt för en liten skärm, byggt på greppen från F44. Det får vara långsammare och ha mindre kontroll än på en dator; det ska gå att spela, inte tävla.
+- **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
+- **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
+- Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
+
+## 2026-12-26: Raden överst och arméfliken med fingrar (F44, del två)
+
+Det man trycker på i brådska. Bara plattan är ändrad, och ordrarna, rutorna och namnen bara när man inte har en mus.
+
+- **Anfall, Storma och Halt ligger vid högra tummen** när en grupp är vald, och inte i panelen. Alla nio i samma rad hade täckt halva kartan. De tre är de som brådskar; resten (vänd, rader, dela, slå ihop, mat) ligger kvar i panelen med namnet under.
+- **En ruta att kryssa i framför varje grupp** i stället för skift. Rutan är en egen knapp: ett läge där hela listan väljer flera hade krävt att man kommer ihåg vilket läge man är i.
+- **Välj alla** är nytt och finns bara med fingrar. Hjälten och den som går runt med kaffet är inte med: den ena behövs ofta hemma, och den andra slutar med sitt när den får en order.
+- **Texten om vad ett tryck gör försvinner efter fem order** i en match. Då kan man det, och den tar plats från kartan.
+- **Paus är också en lapp att trycka på.** Knapparna i raden är 9,5 millimeter i stället för 7. Större än så, och lappen om hallonsnåret ryms sällan bredvid; den flyttar sig ner under raden när den inte gör det.
+- **Plus och minus i logen och skolan väntar till nästa del.** Raderna där är redan fulla, och de passar bättre i rutan med förklaringen, som då får knappar.
+
+## 2026-12-26: En fast nyckel för plattans apk
+
+Aron har sagt ja till en fast nyckel, så att en ny apk går att lägga in ovanpå den förra och sparade spel är kvar. Han lägger själv in den i repots inställningar, som två hemligheter. Hur, och vad de heter, står i `docs/utgavor.md` (Nyckeln till apk:n).
+
+- **Utan hemligheterna görs en tillfällig nyckel som förut.** Den som bygger på sin egen dator behöver ingenting.
+- **En nyckel som inte går att öppna fäller bygget.** Gjordes en tillfällig i stället skulle ingen märka det förrän plattan säger nej.
+- **Loggen säger vilken nyckel det blev,** med certifikatets fingeravtryck. Lösenordet skrivs aldrig ut, inte heller i ett fel.
+- Bara steget som gör apk:n får se hemligheterna. Programmen för datorerna är orörda.
+
+## 2026-12-26: Kartan med fingrar (F44, del ett)
+
+Första delen av pekstyrningen: greppen på kartan. Alla står i `docs/surfplatta.md` (Med fingrar). Bara plattan är ändrad, och bara när man inte har en mus.
+
+- **Med någon vald är ett tryck en order.** Undantagen är en egen grupp, som väljs, och ett eget hus, som öppnas. Dörrens ruta och åkern räknas som mark, annars släppte man gruppen när man ville ställa den hemma på gården. I en strid, där de står om varandra, går en fiende inom räckhåll före den egna gruppen som redan är vald.
+- **Håll kvar betyder två saker,** efter om någon är vald: hållet gruppen ska stå åt, eller rutan runt flera grupper. Ringen är röd när det är en order och svart annars. Ett eget läge med en knapp för rutan valdes bort: det hade blivit en knapp till att hitta, och man hade glömt att stänga av det.
+- **Krysset ligger vid högra tummen och inte i panelen.** Där står också med ord vad ett tryck gör just nu. Panelen är till vänster, och där når man inte krysset med handen som ger order.
+- **Huset ligger på marken och inte i fingret.** Man ser var det hamnar, kan flytta kartan och zooma under tiden, och ställer ut det med bocken. Det kostar ett tryck mer än med mus, men ett felställt hus kostar mer.
+- **Ångra gäller det man ritar:** stigar, grus och gärdsgårdar, och stigar man rev med kofoten, ett drag i taget så länge verktyget är valt. En riven stig läggs ut på nytt och måste trampas upp igen. Reglerna är orörda: ångra är samma kommandon som kofoten.
+- **Greppen går inte längre genom en låtsad mus på kartan,** så ett finger som ligger still visar inget "under musen" och kartan rullar inte för att ett finger senast var vid kanten. I gränssnittet är fingret en mus fortfarande.
+
+## 2026-12-26: Rådet om en sågbod till
+
+Det som var kvar efter sjätte speltestet. Bara råd: reglerna är orörda, och `prestanda summor` ger samma summor.
+
+- **Rådgivaren säger att det behövs en sågbod till och en sågare** när ett bygge väntar på brädor, sågboden går för fullt med fullt av timmer, och det ligger mer timmer på gården (`ShortageKind.Overloaded` i `sim/Advice/Shortage.cs`). Det ska ha varit så i drygt en minut, som med de andra varningarna om byggen. Är en sågbod redan utstakad, eller väntar den på sin sågare, sägs inget. Regeln är skriven för alla hus som gör byggmaterial av en råvara, men sågboden är det enda.
+- **Bara när Lillstugan står.** Den första versionen sade det så fort det var sant, och på Grannarna är det sant redan minut fem, när skogshuggaren hinner före sågen. Då finns ingen som kan bli sågare. Nybörjaren byggde en såg som ingen stod i (i alla 24 matcher jag följde till minut fyrtio), och gav bort sex brädor och tre sten när de behövdes som mest: 36,3 procent vunna i stället för 52,5.
+- **Nysågade brädor är inte kvarglömda.** Två brädor som ligger framme några sekunder räknades som att bärarna inte hinner, och väntan började om varje gång. Med den första versionen hade rådet därför inte kommit alls i min egen match, fast det var den som var skälet till det.
+- **Mätt** med den låtsade nybörjaren på normal, andel vunna:
+
+| | Förut | Den första versionen | Rådet som det är | Också om alla hus som står tomma |
+|---|---|---|---|---|
+| Grannarna, 400 matcher | 52,5 % | 36,3 % | 52,5 % | 46,8 % |
+| Skogstjärnen, 1 000 matcher | 35,6 % | 35,6 % | 35,6 % | 31,1 % |
+| Myrbäcken, 400 matcher | 50 % | 48,8 % | 49,5 % | 51,3 % |
+
+  Rådet skadar alltså inte, men siffrorna visar inte heller att det hjälper: nybörjaren ställer ut ett hus i taget och får nästan aldrig höra det (ingen gång i hundra matcher på Grannarna, 7 av 400 på Myrbäcken). Den som ställer ut sju hus på en gång, som jag gjorde, får det. I min match på Grannarna kommer det 16:19.
+- **Prövat och borttaget: att säga till om varje hus som står utan arbetare**, också när någon med yrket finns men är upptagen i ett annat hus. Det var sista spalten: sämre på två kartor av tre (Torpet på Grannarna 65 till 52 procent), och skillnaden på den tredje kan vara tur. Kaffet och verktygen gick till en bonde och en fiskare till, precis när snickaren och rekryterna behövde dem.
+
+## Arons dom 26 december 2026: röken, rösterna och arbetet vid husen (F43)
+
+Aron hade sett och hört filmerna från F38 till F41 och skrev:
+
+- **Röken blir bolmarna (b).** "Det var inget lätt val med röken, men bolmarna är dina och intressanta så de går in i stilen helt, vi kör på det!" De tre andra utförandena tas bort ur koden, och röken som är målad på traktorn och ångpiskan blir av samma slag och följer vinden.
+- **Rösterna fungerar.** "Rösterna funkar, jag hade dock nästan svårt att höra dom genom musiken så det var ingen stor skillnad, men kanske blir tydligare när man själv är den som klickar." Den styrande sessionen har bestämt att rösterna ska gå fram lite bättre: musiken viker undan ett par decibel medan någon svarar, hellre än att rösterna höjs.
+- **Vinden** "ser bra ut", och "i övrigt verkar det bra": åskan, regnbågen, natten, vattnet, menyerna, stridens rörelser och folkets reaktioner står som de är.
+- **Ett nytt steg, F43.** "Något jag funderar på är om en session ska kolla över rörelsemönster och animationer för föremål och folk i hus när arbete utförs, något som ser konstigt eller ologiskt ut? Något som går att förfina?" En session går igenom arbetet vid varje hus: vem som gör vad, var de står, vad de håller i, vart sakerna tar vägen och om ljudet stämmer, och rättar det som ser fel ut. Bara vy.
+
+Frågan om en fast nyckel för plattans apk var inte besvarad då. Svaret kom senare samma dag (ovan).
+
+## 2026-12-26: Musiken vek undan medan någon svarade (gäller inte längre)
+
+Musiken gick ner 5 dB medan någon svarade (#146). Aron hörde den röra sig, och det är borttaget: se de rättade nivåerna överst. Två saker därifrån står kvar:
+
+- **Den som svarar spelaren hörs nästan som mitt i bilden, var hen än står.** Rösterna följde zoomen som allt annat, och en order till en grupp utanför bilden gav ett svar som inte gick att höra.
+- **Så mäter man:** `--stammar --ljudfro=7` till ett ljudprov sparar musiken, rösterna och resten var för sig, med samma slump varje gång.
+
 ## 2026-12-25: Sjätte speltestet: råd, order och stigar
 
 Speltestet står i `docs/speltest.md` (sjätte omgången) och dagboken i `docs/granskning/speltest-6.md`. Bara råd, text, vy och gränssnitt är ändrat: reglerna är orörda, och `prestanda summor` ger samma summor.
@@ -273,7 +394,7 @@ Spelet går att bygga till Android och startar där. **Ingen har kört det på e
 
 **Hemknappen.** Android stannar den som inte syns, också nätet. I en match mot datorn sparas spelet och står i paus. I en match mot andra gäller det som redan fanns för den som tappar nätet: de andra väntar i trettio sekunder, sedan tar datorn över gården, och den som kommer tillbaka får den igen. Provat med hemknappen mitt i en match, i tolv sekunder: samma kontrollsummor hos bägge efteråt. En platta som är **värd** och läggs undan lämnar över värdskapet på samma sätt, men låt datorn vara värd. Skärmen slocknar inte av sig själv.
 
-**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot (`docs/utgavor.md`). Det är Arons sak att bestämma, så inget sådant är gjort.
+**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot, och det blev så (26 december, ovan).
 
 **Utgåvan är orörd.** Flödet Export gör apk:n när någon kör det för hand. Utgåva frågar inte efter den.
 
@@ -421,14 +542,11 @@ Vinden fanns, men den var lika stark dygnet runt, i sol och i regn, och kom allt
 - **Folk, hus och markeringar rör sig inte i vinden.** Gruppernas fanor hänger aldrig, för dem ska man kunna läsa.
 - **Ljudet** har samma styrka som det som syns, och en by som går genom bildens mitt hörs.
 
-**Röken.** Varje puff bärs av vinden där huset står från det att den lämnar skorstenen: rakt upp en stilla kväll, böjd på mitten när en by går förbi, nertryckt och kortare i blåst och regn. Smedjan, rökeriet och uppfinnarens verkstad ryker mörkare, och bagarugnen störst. Avgaserna och krutröken ritas i samma stil. Fyra utföranden finns, bakom `--rok=`:
+**Röken.** Varje puff bärs av vinden där huset står från det att den lämnar skorstenen: rakt upp en stilla kväll, böjd på mitten när en by går förbi, nertryckt och kortare i blåst och regn. Smedjan, rökeriet och uppfinnarens verkstad ryker mörkare, och bagarugnen störst. Krutröken ritas i samma stil.
 
-- **a, puffarna:** de gamla, men täta vid skorstenen och spruckna i flagor högst upp i stället för genomskinliga.
-- **b, bolmarna:** en bilderboks rökmoln, med tuschkontur runt hela molnet och krumelurer inuti. Den krymper bort i stället för att tona ut.
-- **c, laveringen:** en fläck som har fått flyta ut i papperet, med mörkare kant där den torkat.
-- **d, penseldragen:** två ljusa drag som slingrar kring varandra och ett smalt streck bläck.
+**Bolmarna valdes** (Aron, 26 december) bland fyra utföranden: en bilderboks rökmoln, med tuschkontur runt hela molnet och krumelurer inuti. Den krymper bort i stället för att tona ut. De tre andra (puffarna, laveringen och penseldragen, bilden finns i `docs/stilprov/f38-roken.jpg`) är borta ur koden och arket, och `--rok` med dem.
 
-**b är förvalet** tills Aron har valt. Allt annat på kartan har tuschkontur och täckande färg: med b ser röken ut att vara ritad av samma hand, och röken på traktorn och Ångpiskan är redan målad så. Den syns bäst på det avstånd man spelar på, i alla ljus, och den har ingen genomskinlighet i lager, som är det som får rök att se ut som en effekt. När han har valt tas de andra bort ur `Smoke.cs` och `art/effects/rok.py`, och `--rok` med dem.
+**Traktorn och Ångpiskan ryker likadant.** Röken var målad i deras bilder och följde med som en hatt. Nu ritas den som ur en skorsten, men mindre och kortare: den ligger kvar i luften där den släpptes, så att den drar ut sig bakåt när de kör, och vinden tar den. Avgaserna blåses upp ur röret med lite fart, och röken ligger bakom ekipaget, så att den aldrig skymmer föraren. Hur mycket det ryker följer rörelsen: lite på tomgång, mer i striden, ingenting när motorn hostar till och ett stort moln när den baktänder eller ventilen pyser. Utan bränsle ryker det inte.
 
 ## 2026-12-25: Röster utan ord, och musikens varianter (F40)
 
@@ -814,7 +932,7 @@ Långa och hårda körningar av allt på en gång. Vad som kördes och vad det g
 
 **Filer läses på ett enda sätt.** `GD.Load` finns bara i `Pictures`, som behåller det den läser, och i `HousePictures`, som släpper de stora bilderna på huvudtråden när ingen visar dem. Skälet är ett fel i Godot 4.4: samlar skräpsamlaren en resurs medan samma fil läses in igen tappar motorn bort handtaget. `LoadingTests` faller om någon läser på egen hand.
 
-**En nod som skapas ska läggas ut eller släppas.** Den som aldrig hamnar i trädet städas inte bort med sidan den hör till. Skapa den bara när den ska visas. `tools/slumpklick.py` räknar dem efter varje omgång och säger till.
+**En nod som skapas ska läggas ut eller släppas.** Den som aldrig hamnar i trädet städas inte bort med sidan den hör till. Skapa den bara när den ska visas. `tools/slumpklick.py` letar efter dem efter varje omgång och säger vilka de är, och `slumpklick.py sidor` öppnar varje sida en gång. (Ändrat 26 december 2026: sidan Repriser gjorde en bild till varje rad och lade aldrig ut den. Provet godtog en lös nod och började utan repriser, så det märktes först när en dator var hårt belastad och klicken råkade hamna där.)
 
 **Samma besked överallt när en sparad match inte går att öppna.** F9 och Fortsätt säger nu samma sak som listan i menyn: andra regler, en nyare version eller en trasig fil.
 ## 2026-12-24: Femte speltestet

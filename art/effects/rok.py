@@ -1,13 +1,12 @@
 """
-Röken: allt som ryker i spelet ritas ur det här arket (game/View/Smoke.cs och Effects.cs). Åtta gånger fyra rutor om 64×64 px,
-och varje bild har sin mitt i rutans mitt. Fyra utföranden att välja mellan, --rok=a till d:
+Röken: bolmar ur en bilderbok. Allt som ryker i spelet ritas ur det här arket (game/View/Smoke.cs och Effects.cs). Fyra gånger tre
+rutor om 64×64 px, och varje bild har sin mitt i rutans mitt:
 
-    rad 0   a  puffarna: tre täta med bläck på skuggsidan, tre som har börjat lösa upp sig, och två slöjor utan bläck
-    rad 1   b  bolmarna: fyra målade klot. Konturen är samma bild i bläckfärg, lite större och under alla, så att den går runt hela
-               molnet. Sedan tre färdiga små bolmar för det som ryker för sig (avgaser, krutrök)
-    rad 2   c  laveringen: tre fläckar för det som ryker för sig. Pelaren ur en skorsten målas av rok.gdshader
-            d  penseldragen: tre snirklar, likadant
-    rad 3      krumelurerna inne i bolmarna, tre
+    rad 0   fyra målade klot. Konturen är samma bild i bläckfärg, lite större och under alla, så att den går runt hela molnet
+    rad 1   tre färdiga små bolmar för det som ryker för sig (krutrök, pipan, en skorsten av plåt)
+    rad 2   krumelurerna inne i molnen, tre
+
+pelare() är samma rök i en stillbild, för handbokens figurer.
 """
 from __future__ import annotations
 
@@ -17,8 +16,9 @@ from svglib import Canvas
 
 ZOOMS = (2,)
 
-CELL, COLS, ROWS = 64, 8, 4
-LJUS, SKUGGA, VARM = "#f1eadb", "#a49c98", "#fdf8ec"
+CELL, COLS, ROWS = 64, 4, 3
+VARM = "#fdf8ec"
+SEED = 3354
 
 
 def _edge(r, lobes: int, reach: float, size: tuple[float, float], flat: float = 0.86) -> list[tuple[float, float]]:
@@ -46,38 +46,6 @@ def _at(points, x, y, sx=1.0, sy=None):
     return [(x + p * sx, y + q * (sx if sy is None else sy)) for p, q in points]
 
 
-def _arcs(c: Canvas, edge, x, y, spans, width, opacity):
-    for start, n in spans:
-        k = start + c.rng.randrange(3)
-        c.ink(_at([edge[(k + j) % 48] for j in range(n)], x, y), width=width, opacity=opacity, amp=0.5)
-
-
-def _puffs(c: Canvas, y: float) -> None:
-    """a: dagens puffar, men de börjar täta och löser upp sig i tre steg."""
-    r = c.rng
-    for i in range(3):
-        x = 32 + i * CELL
-        e = _edge(r, 6, 22, (0.40, 0.60))
-        c.wash(_at(e, x, y), LJUS, opacity=0.97, wet=0.7, grain=0.7, offset=0.6)
-        c.glaze(_at(e, x + 4, y + 6, 0.60, 0.46), SKUGGA, opacity=0.55, blur=2.6)
-        c.glaze(_at(e, x - 5, y - 6, 0.36, 0.28), VARM, opacity=0.8, blur=2.2)
-        _arcs(c, e, x, y, ((0, 14), (20, 7), (36, 5)), 1.5, 0.62)
-    for i in range(3, 6):
-        x = 32 + i * CELL
-        e = _edge(r, 7, 21, (0.44, 0.72), 0.8)
-        c.wash(_at(e, x, y), LJUS, opacity=0.95, wet=1.5, grain=1.0, offset=0.9)
-        c.glaze(_at(e, x + 4, y + 5, 0.62, 0.44), SKUGGA, opacity=0.40, blur=3.0)
-        _arcs(c, e, x, y, ((2, 9), (24, 5)), 1.1, 0.42)
-    for i in range(6, 8):
-        x = 32 + i * CELL
-        # Det sista: puffen har spruckit i flagor, som var och en är lika mycket färg. En genomskinlig puff ser ut som glas.
-        turn = r.uniform(0, math.tau)
-        for j, (far, size) in enumerate(((6, 11), (14, 8), (16, 6), (18, 4.5), (20, 3))):
-            a = turn + j * 2.3
-            e = _edge(r, 5, size, (0.5, 0.8), 0.7)
-            c.wash(_at(e, x + far * math.cos(a), y + far * 0.72 * math.sin(a)), LJUS, opacity=0.90, wet=1.6, grain=1.4, offset=0.8)
-
-
 def _billow(c: Canvas, x, y, e, shade=0.62) -> None:
     c.wash(_at(e, x, y), "#f4ecdc", wet=0.35, grain=0.45, offset=0.2, wobble_amp=0.5)
     # Skuggsidan är en form med kant, som när en lavering har torkat, och inte en toning
@@ -97,54 +65,47 @@ def _curl(c: Canvas, x, y, size, turn, width=1.5) -> None:
     c.ink(pts, width=width, opacity=0.72, amp=0.4)
 
 
-def _billows(c: Canvas, y: float) -> None:
+def _draw(seed: int = SEED) -> str:
+    c = Canvas(CELL * COLS, CELL * ROWS, seed)
     r = c.rng
     for i in range(4):
-        _billow(c, 32 + i * CELL, y, _edge(r, 5, 25, (0.36, 0.52), 0.95))
-    for i in range(4, 7):
-        x = 32 + i * CELL
+        _billow(c, 32 + i * CELL, 32, _edge(r, 5, 25, (0.36, 0.52), 0.95))
+    for i in range(3):
+        x, y = 32 + i * CELL, 32 + CELL
         e = _edge(r, 5, 23, (0.42, 0.60), 0.92)
         _billow(c, x, y, e)
         c.ink(_at(e, x, y), closed=True, width=2.2, opacity=0.86, amp=0.4)
         _curl(c, x + 1, y - 1, 9, r.uniform(2.4, 3.6))
-
-
-def _blots(c: Canvas, y: float) -> None:
-    r = c.rng
-    for i in range(3):
-        x = 32 + i * CELL
-        e = _edge(r, 7, 21, (0.4, 0.8), 0.85)
-        c.wash(_at(e, x, y), "#e9e1d2", opacity=0.80, wet=2.6, grain=1.6, offset=0.8, solid=False)
-        c.wash(_at(e, x + 2, y + 2, 0.66), "#b9b0a8", opacity=0.42, wet=3.0, grain=1.6, solid=False)
-        c.wash(_at(e, x - 5, y - 5, 0.36), VARM, opacity=0.75, wet=2.2, grain=0.8, solid=False)
-
-
-def _swirls(c: Canvas, y: float) -> None:
-    r = c.rng
-    for i in range(3):
-        x = 32 + (3 + i) * CELL
-        way = 1 if i % 2 == 0 else -1
-        # En svans som svänger upp i en snirkel, som när man skriver ett stort S och inte vill sluta
-        pts = [(x - way * (19 - 15 * t), y + 22 - 9 * t - 5 * math.sin(t * math.pi)) for t in (0.0, 0.25, 0.5, 0.75)]
-        turn = r.uniform(4.6, 5.6)
-        for j in range(17):
-            t = j / 16
-            a = 1.75 - t * turn
-            q = 15.5 * (1 - 0.72 * t)
-            pts.append((x + way * (q * math.cos(a) + 1), y - 2 + q * 0.95 * math.sin(a)))
-        c.ink(pts, width=8.0, color=LJUS, opacity=0.92, amp=0.8, jitter=0.5)
-        c.ink([(p + 1.2, q + 1.8) for p, q in pts[2:]], width=1.9, color="#8c8480", opacity=0.70, amp=0.6, jitter=0.7)
-
-
-def _draw() -> str:
-    c = Canvas(CELL * COLS, CELL * ROWS, 1958)
-    _puffs(c, 32)
-    _billows(c, 32 + CELL)
-    _blots(c, 32 + 2 * CELL)
-    _swirls(c, 32 + 2 * CELL)
     for i, (turn, size) in enumerate(((2.6, 13), (3.4, 11), (1.9, 14))):
-        _curl(c, 32 + i * CELL, 32 + 3 * CELL, size, turn, 2.0)
+        _curl(c, 32 + i * CELL, 32 + 2 * CELL, size, turn, 2.0)
     return c.to_svg()
+
+
+def pelare(ut, mynning: tuple[float, float], stor: float, sot: float, zoom: float, puffar: int = 7) -> None:
+    """Ritar en pelare ur ett rör, bakom det som ryker, så som Smoke._Draw gör i spelet: den driver bakåt för farten."""
+    from PIL import Image
+
+    from render import render
+    ark = render(_draw(), 4).convert("RGBA")
+    ton = [1 - 0.52 * sot, 1 - 0.56 * sot, 1 - 0.58 * sot]
+    klot = []
+    for i in range(puffar):
+        t, sida = (puffar - i - 0.7) / puffar * 0.92, 1 if i % 2 == 0 else -1
+        bred = (17 + 33 * math.sqrt(t)) * (1 - 0.62 * max(0, (t - 0.66) / 0.34)) * stor
+        klot.append((mynning[0] - 74 * t * t * (0.6 + stor) - 6 * t + sida * 5 * t * stor, mynning[1] - 4 - 62 * t * (0.6 + stor), bred, sida * 20 * t, i))
+    for lager in ("kontur", "klot", "krumelur"):
+        for x, y, bred, vriden, i in klot:
+            if lager == "krumelur" and (i % 2 == 0 or bred < 15):
+                continue
+            rad, sida = (2, i % 3) if lager == "krumelur" else (0, i % 4)
+            ruta = ark.crop((sida * CELL * 4, rad * CELL * 4, (sida + 1) * CELL * 4, (rad + 1) * CELL * 4))
+            if lager == "kontur":
+                ruta = Image.merge("RGBA", [Image.new("L", ruta.size, v) for v in (48, 38, 31)] + [ruta.getchannel("A")])
+            elif lager == "klot":
+                ruta = Image.merge("RGBA", [k.point(lambda v, q=q: int(v * q)) for k, q in zip(ruta.split(), ton)] + [ruta.getchannel("A")])
+            matt = max(1, round((bred + (3 if lager == "kontur" else 0)) * zoom))
+            ruta = ruta.rotate(-vriden, Image.BICUBIC).resize((matt, matt), Image.LANCZOS)
+            ut.alpha_composite(ruta, (round(x * zoom - matt / 2), round(y * zoom - matt / 2)))
 
 
 def build() -> dict[str, str]:

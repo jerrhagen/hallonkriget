@@ -130,9 +130,17 @@ class Game:
     def shown(self, seconds: float = 120) -> float:
         """Väntar tills spelet har läst in sig och ritar, och svarar med hur lång tid det tog."""
         took = self.until("att spelet ska börja rita", lambda: "OnGodotMainLoopStarted" in self.log(), seconds)
+        # Bilden med hallonsnåret ligger kvar medan gården läses in. Ett tryck som görs då försvinner, och bilden som jämförs är fel.
+        took += self.until("att startbilden ska försvinna", lambda: not self.is_splash(self.look()), seconds)
         time.sleep(4 * patience)
         self.sound()
         return took
+
+    @staticmethod
+    def is_splash(image: Image.Image) -> bool:
+        """Startbilden har samma ljusa färg i alla fyra hörnen."""
+        corners = [image.getpixel((x, y)) for x in (3, image.width - 4) for y in (3, image.height - 4)]
+        return all(max(abs(a - b) for a, b in zip(c, corners[0])) < 6 for c in corners) and min(corners[0]) > 200
 
     def sound(self) -> None:
         """Lever det, och utan fel?"""
@@ -309,8 +317,8 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     empty = game.picture("gard")
     tap(*COTTAGE)
     chosen = game.answers("finger-stugan", empty, PANEL, 5, "ett tryck på stugan valde den inte")
-    drag(*FIELD, *FIELD, 1200)
-    page = game.answers("finger-haller", chosen, PANEL, 5, "ett finger som höll kvar på marken släppte inte stugan, som ett högerklick gör")
+    tap(*FIELD)
+    page = game.answers("finger-marken", chosen, PANEL, 5, "ett tryck på tom mark släppte inte stugan")
     tap(*STOCK_TAB)
     page = game.answers("finger-forradsfliken", page, PANEL, 5, "ett tryck på förrådsfliken öppnade den inte")
     tap(*BUILD_TAB)
@@ -318,16 +326,23 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     tap(*FIRST_HOUSE)
     time.sleep(3 * patience)
     game.picture("finger-valjer-ett-hus")
-    drag(*FIELD, *PLOT, 1500)
+    tap(*PLOT)
+    time.sleep(3 * patience)
+    game.picture("finger-flyttar-huset")
+    tap(*TICK)
     time.sleep(3 * patience)
     placed = game.picture("finger-staller-ett-hus")
     # Står huset där är verktyget borta, och då öppnar bakåtknappen menyn. Annars hade den bara lagt undan verktyget.
     shell("input keyevent BACK")
-    menu = game.answers("bakat-oppnar-menyn", placed, GAME_MENU, 15, "ett finger ställde inte ut huset")
+    menu = game.answers("bakat-oppnar-menyn", placed, GAME_MENU, 15, "bocken ställde inte ut huset")
     shell("input keyevent BACK")
-    game.answers("bakat-stanger-menyn", menu, GAME_MENU, 15, "bakåtknappen stängde inte menyn")
+    still = game.answers("bakat-stanger-menyn", menu, GAME_MENU, 15, "bakåtknappen stängde inte menyn")
+    drag(*FIELD, FIELD[0] - 200, FIELD[1] + 120, 700)
+    away = game.answers("finger-flyttar-kartan", still, MAP, 12, "ett finger som drog flyttade inte kartan")
+    drag(FIELD[0] - 200, FIELD[1] + 120, *FIELD, 700)
+    game.answers("finger-flyttar-tillbaka", away, MAP, 12, "ett finger som drog åt andra hållet flyttade inte kartan")
     game.sound()
-    game.tell("Ett finger väljer stugan, släpper den, byter flik och ställer ut ett hus, och bakåtknappen öppnar och stänger menyn")
+    game.tell("Ett finger väljer stugan, släpper den, byter flik, flyttar ett hus och ställer ut det med bocken, och drar kartan. Bakåtknappen öppnar och stänger menyn")
 
     try_mouse(game)
 
@@ -365,7 +380,7 @@ def try_mouse(game: Game) -> None:
 # Var saker är i try_out, i gränssnittets enheter: skärmen är 1113 gånger 668 med en plattas större gränssnitt.
 PANEL, MAP, GAME_MENU = (11, 184, 267, 652), (334, 67, 824, 390), (590, 200, 775, 470)
 NEW_GAME = (144, 198)
-COTTAGE, FIELD, PLOT = (701, 323), (928, 122), (868, 191)
+COTTAGE, FIELD, PLOT, TICK = (701, 323), (928, 122), (868, 191), (878, 334)  # bocken hör till ett hus som ställs på PLOT
 BUILD_TAB, STOCK_TAB, FIRST_HOUSE = (48, 217), (111, 217), (40, 331)
 NAME_FIELD, INVITE_FIELD = (646, 258), (700, 401)
 

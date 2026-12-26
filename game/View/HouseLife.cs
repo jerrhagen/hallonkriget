@@ -25,6 +25,9 @@ public partial class HouseLife : Node2D
     private readonly string _faction;
     private readonly float _phase;
     private readonly (MeshInstance2D Node, int Bit)[] _before;
+    private readonly HashSet<string> _inHands;
+    private readonly string?[] _sourcePart;
+    private string? _holding;
     private Doorway? _doorway;
     private Material? _wall;
     private Node2D? _closed;
@@ -33,15 +36,16 @@ public partial class HouseLife : Node2D
     private bool _taken;
 
     /// <summary>corner är husets nedre vänstra hörn i världen.</summary>
-    public HouseLife(HouseArt art, HouseStand stand, WorldView world, Vector2 corner, string faction, int seed)
+    public HouseLife(HouseArt art, HouseStand stand, WorldView world, Vector2 corner, string faction, int seed, string house)
     {
+        _inHands = WorkPlaces.InHands(house);
         (_art, _stand, _world, _corner, _faction) = (art, stand, world, corner, faction);
         Position = new Vector2(0, stand.Front + 0.3f);
         _random.Seed = (ulong)seed;
         _phase = _random.Randf();
         _clock = _phase * 10;
         _waited = -_phase / Klippdocka.Fps;
-        _before = Doorway.InFront(art, stand).ToArray();
+        _before = Doorway.InFront(art, stand, WorkPlaces.Before(house, art)).ToArray();
         foreach (var p in art.Parts)
         {
             // Det som hänger på en sak som sorteras för sig följer med den
@@ -51,6 +55,9 @@ public partial class HouseLife : Node2D
             _parts.Add(part);
             holder.AddChild(part);
         }
+        // Det som sprutar där någon håller i något sprutar bara då, och där ett slag tar bara när det tar
+        _sourcePart = art.Sources.Select(s => WorkPlaces.At(house).Any(b => b.Spray == s.Kind && b.Hit!.Value.DistanceTo(s.At) < 34) ? "" : s.When != "arbete" ? null
+            : art.Parts.FirstOrDefault(p => _inHands.Contains(p.Name) && p.Place.Grow(12).HasPoint(s.At))?.Name).ToArray();
         _next = new float[art.Sources.Length];
         for (int i = 0; i < _next.Length; i++) _next[i] = _random.Randf();
         foreach (var (kind, at, _, bit) in art.Sources)
@@ -74,6 +81,66 @@ public partial class HouseLife : Node2D
 
     /// <summary>Delen med namnet, var den än sitter på huset.</summary>
     public HousePart? Part(string name) => _taken ? null : _parts.Find(p => p.Spec.Name == name);
+
+    // ---- Den som arbetar ----
+
+    /// <summary>Handen håller i delen, som går lika många varv som handen (HousePart.InHand). Det som matas in får sina pixlar.</summary>
+    public void Hold(string part, float? rounds, float power)
+    {
+        _holding = rounds is null ? null : part;
+        if (_parts.Find(p => p.Spec.Name == part) is not { } it) return;
+        if (WorkPlaces.IsFed(part)) it.Feed(rounds ?? _lastFed);
+        else it.InHand(rounds, power);
+        if (WorkPlaces.IsFed(part) && rounds is { } fed) _lastFed = fed;
+    }
+
+    private float _lastFed;
+
+    /// <summary>Var en punkt på en del är nu, i bild från husets nedre vänstra hörn. at är där den sitter när delen är stilla.</summary>
+    public Vector2? PointOn(string part, Vector2 at) => _parts.Find(p => p.Spec.Name == part) is { } it ? ((Node2D)it.GetParent()).Position + it.Carried(at) : null;
+
+    /// <summary>En punkt på tomten, i bild från husets nedre vänstra hörn.</summary>
+    public Vector2 Seen(Vector2 at) => _stand.Seen(-1, at);
+
+    /// <summary>Så högt över marken i den punkten sitter det som hör till huset, mot hur det är ritat: i en backe står huset på en stenfot.</summary>
+    public float Under(Vector2 at) => Mathf.Max(0, _stand.Under(at, HouseAt(at.X)));
+
+    /// <summary>Trappan vid en av dörrarna går förbi där, så att den som är uppe vid huset har något att stå på.</summary>
+    public bool HasStep(float x) => _art.Look.Bits.Any(b => b.Step is { } s && Mathf.Abs(x - s.At.X) < s.Half + 4);
+
+    /// <summary>Vilket av husen på tomten som har sin framvägg närmast.</summary>
+    private int HouseAt(float x)
+    {
+        int best = 0;
+        float near = float.MaxValue;
+        foreach (var b in _art.Look.Bits)
+        {
+            if (!b.IsHouse || b.Walls.Length == 0) continue;
+            var w = b.Walls[0];
+            float far = Mathf.Max(0, Mathf.Max(Mathf.Min(w.From.X, w.To.X) - x, x - Mathf.Max(w.From.X, w.To.X)));
+            if (far < near) (best, near) = (b.House, far);
+        }
+        return best;
+    }
+
+    /// <summary>Slaget tog: källan av det slaget närmast sprutar.</summary>
+    public void Spray(string kind, Vector2 at)
+    {
+        int best = -1;
+        for (int i = 0; i < _art.Sources.Length; i++)
+            if (_art.Sources[i].Kind == kind && (best < 0 || _art.Sources[i].At.DistanceTo(at) < _art.Sources[best].At.DistanceTo(at))) best = i;
+        Emit(kind, at, best >= 0 ? _art.Sources[best].Bit : -1);
+    }
+
+    /// <summary>Någon har verktyget i handen: då sitter det inte i kubben.</summary>
+    public bool Manned
+    {
+        set
+        {
+            foreach (var p in _parts)
+                if (p.Spec.When == "vila") p.Visible = !value;
+        }
+    }
 
     /// <summary>Någon går in eller ut. Svarar om dörren var stängd.</summary>
     public bool OpenDoor()
@@ -160,7 +227,7 @@ public partial class HouseLife : Node2D
     public void StartAtOnce(bool working, bool fire)
     {
         foreach (var p in _parts)
-            if (p.Spec.When == "arbete" && working || p.Spec.When == "eld" && fire) p.StartAtOnce();
+            if (p.Spec.When == "arbete" && working && !_inHands.Contains(p.Spec.Name) || p.Spec.When == "eld" && fire) p.StartAtOnce();
         if (_taken) _shut = 1;
     }
 
@@ -206,7 +273,7 @@ public partial class HouseLife : Node2D
         bool wasOpen = _open > 0;
         _open = _held ?? Mathf.MoveToward(_open, _doorLeft > 0.25f ? 1 : 0, seconds * 5);
         foreach (var p in _parts)
-            p.Advance(seconds, _clock, p.Spec.When switch { "arbete" => working, "eld" => fire, _ => true }, _open, wind);
+            p.Advance(seconds, _clock, p.Spec.When switch { "arbete" => working && !_inHands.Contains(p.Spec.Name), "eld" => fire, _ => true }, _open, wind);
         if (_open > 0 != wasOpen)
             foreach (var (node, bit) in _before)
                 if (bit < 0) node.Visible = _open > 0;
@@ -218,7 +285,7 @@ public partial class HouseLife : Node2D
         {
             var (kind, at, when, bit) = _art.Sources[i];
             if ((_next[i] -= seconds) > 0) continue;
-            bool on = when switch { "arbete" => working, "eld" => fire, "bord" => table, _ => !_taken };
+            bool on = (_sourcePart[i] is not { } name || name == _holding && name != "") && when switch { "arbete" => working, "eld" => fire, "bord" => table, _ => !_taken };
             _next[i] = on ? Emit(kind, at, bit) : 0.4f;
         }
     }
@@ -270,7 +337,7 @@ public partial class HouseLife : Node2D
                 _world.Effects.Steam(ground, height);
                 return _random.RandfRange(0.7f, 1.3f);
             case "mjol":
-                _world.Effects.Dust(ground, height, 1.1f);
+                _world.Effects.Dust(ground, Mathf.Max(6, height - 22), 0.7f);
                 return _random.RandfRange(0.7f, 1.4f);
             case "avgas":
                 _world.Effects.Wisp(ground, height, 0.55f);

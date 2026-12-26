@@ -23,6 +23,7 @@ EFFECTS = {
     # Arbetet
     "yxa": (3, -23), "sag": (3, -26), "hammare": (3, -24), "sten": (3, -24), "lie": (3, -27),
     "hammarslag": (5, -24), "sagdrag": (4, -26), "hacka": (3, -25), "kratta": (3, -31),
+    "hyvel": (3, -29), "klinga": (3, -27), "slip": (2, -32), "balg": (2, -31), "klipp": (2, -32), "mjolk": (2, -34),
     "plask": (3, -25), "kvarn": (1, -28), "stad": (3, -26), "stickor": (1, -32),
     "spade": (3, -27), "bryta": (3, -25), "brak": (2, -19), "trad_faller": (1, -23),
     # Folket
@@ -44,8 +45,9 @@ EFFECTS = {
     # Vädret, och bladen i menyerna
     "aska": (3, -20), "blad": (3, -33), "papper": (2, -32),
 }
-# Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under arbetet: man hör dem för att man just har klickat.
-VOICES = {"val": -29, "svar": -29, "mutter": -30, "oj": -29}
+# Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under yxan och hammaren, och i jämnhöjd med musiken
+# (MusicBoost i game/Audio/GameAudio.cs) där spelet börjar.
+VOICES = {"val": -26, "svar": -26, "mutter": -27, "oj": -29}
 LOOPS = {"traktor", "angmaskin", "skrinda", "bil"}
 
 # namn: (mål i medelnivå, slinga)
@@ -55,7 +57,7 @@ BACKGROUND = {
 }
 MUSIC = {
     "garden": (-26, False), "polska": (-26, False), "vals": (-26, False), "schottis": (-26, False), "visa": (-27, False),
-    "mobilisering": (-25, True), "strid": (-24, True),
+    "mobilisering": (-26, True), "strid": (-24, True),
 }
 # Samma låtar i andra kläder. De är så många att de packas lite hårdare.
 VARIATIONS = {

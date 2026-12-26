@@ -19,7 +19,7 @@
   "sida": "https://freesound.org/people/PapercutterJohn/sounds/320734/",
   "hamtad": "FSD50K, klipp 320734: https://zenodo.org/records/4060432",
   "byte": 2641622,
-  "till": "sag 1, 3"
+  "till": "sag 1, 3, sagdrag, hyvel"
  },
  {
   "fil": "sag_2.flac",
@@ -30,7 +30,7 @@
   "sida": "https://freesound.org/people/Pingel/sounds/9886/",
   "hamtad": "FSD50K, klipp 9886: https://zenodo.org/records/4060432",
   "byte": 1240426,
-  "till": "sag 2"
+  "till": "sag 2, klinga, slip"
  },
  {
   "fil": "spik_1.flac",
@@ -195,7 +195,7 @@
   "sida": "https://freesound.org/people/kretopi/sounds/406427/",
   "hamtad": "FSD50K, klipp 406427: https://zenodo.org/records/4060432",
   "byte": 44532,
-  "till": "stickor"
+  "till": "stickor, klipp"
  },
  {
   "fil": "bestick_2.flac",
@@ -206,7 +206,7 @@
   "sida": "https://freesound.org/people/kretopi/sounds/406430/",
   "hamtad": "FSD50K, klipp 406430: https://zenodo.org/records/4060432",
   "byte": 43474,
-  "till": "stickor"
+  "till": "stickor, klipp"
  },
  {
   "fil": "bestick_3.flac",
@@ -217,7 +217,7 @@
   "sida": "https://freesound.org/people/kretopi/sounds/406431/",
   "hamtad": "FSD50K, klipp 406431: https://zenodo.org/records/4060432",
   "byte": 45588,
-  "till": "stickor"
+  "till": "stickor, klipp"
  },
  {
   "fil": "hona_1.flac",
@@ -525,7 +525,7 @@
   "sida": "https://freesound.org/people/simosco/sounds/235561/",
   "hamtad": "FSD50K, klipp 235561: https://zenodo.org/records/4060432",
   "byte": 928502,
-  "till": "salthagel"
+  "till": "salthagel, klipp"
  },
  {
   "fil": "vasning.flac",
@@ -1003,7 +1003,7 @@
   "sida": "https://freesound.org/people/MattLeschuck/sounds/402402/",
   "hamtad": "FSD50K, klipp 402402: https://zenodo.org/records/4060432",
   "byte": 53302,
-  "till": "agg"
+  "till": "agg, mjolk"
  },
  {
   "fil": "krakor.flac",
@@ -3114,7 +3114,7 @@
   "sida": "https://freesound.org/people/BEDEEN/sounds/425046/",
   "hamtad": "FSD50K, klipp 425046: https://zenodo.org/records/4060432",
   "byte": 2606012,
-  "till": "ventil",
+  "till": "ventil, balg",
   "utsnitt": "2,6–12,6 s"
  },
  {

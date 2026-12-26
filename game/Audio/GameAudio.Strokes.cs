@@ -12,10 +12,14 @@ namespace Hallonkriget.Game.Audio;
 public partial class GameAudio
 {
     /// <summary>Ljudet till en rörelse, bildrutan där det ska börja, hur många slag som hörs i följd och hur lång pausen är sedan, på håll.</summary>
-    private readonly record struct Stroke(string Sound, int Frame, int Least, int Most, double RestMin, double RestMax);
+    private readonly record struct Stroke(string Sound, int Frame, int Least, int Most, double RestMin, double RestMax)
+    {
+        /// <summary>Hur ljust det låter mot inspelningen: slaktarens yxa är lättare än vedhuggarens.</summary>
+        public float Pitch { get; init; } = 1;
+    }
 
     /// <summary>
-    /// Bildrutorna är räknade ur art/people/rorelser.py. Ett ljud som tar i samma ögonblick som det börjar ligger på slaget. Lien, spaden,
+    /// Bildrutorna är räknade ur art/people/rorelser.py och arbete.py. Ett ljud som tar i samma ögonblick som det börjar ligger på slaget. Lien, spaden,
     /// krattan och stenen har en rörelse i ljudet, och börjar så mycket före att den stämmer.
     /// </summary>
     private static readonly Dictionary<string, Stroke> Strokes = new()
@@ -25,7 +29,21 @@ public partial class GameAudio
         ["grava"] = new("spade", 3, 1, 3, 1.5, 3), ["kratta"] = new("kratta", 6, 2, 4, 2, 5), ["bryta"] = new("hacka", 31, 1, 2, 2, 4),
         ["meja"] = new("lie", 3, 2, 4, 1.5, 3), ["skorda"] = new("lie", 3, 2, 4, 1.5, 3), ["plocka"] = new("sten", 5, 1, 2, 2, 5),
         ["fika"] = new("koppar", 21, 1, 1, 2, 6),
+        // Arbetet vid husens redskap (WorkPlaces). Hyveln, stocken, bälgen och hinken hörs medan de går åt det håll där något händer.
+        ["klyva"] = new("yxa", 25, 2, 3, 1.5, 3.5), ["hacka"] = new("yxa", 6, 2, 4, 1.5, 3.5) { Pitch = 1.3f },
+        ["hyvla"] = new("hyvel", 1, 2, 4, 2, 4), ["skjuta"] = new("klinga", 6, 2, 3, 2, 4), ["pumpa"] = new("balg", 1, 2, 3, 2, 5),
+        ["veva_rost"] = new("slip", 1, 2, 4, 2, 5), ["klippa"] = new("klipp", 1, 1, 2, 2, 5), ["mjolka"] = new("mjolk", 2, 4, 8, 2, 5),
+        ["hissa"] = new("plask", 22, 1, 2, 3, 6),
     };
+
+    /// <summary>Samma rörelse låter olika vid olika hus: smedens hammare är på städet, och mjölnaren trycker ihop en säck.</summary>
+    private static readonly Dictionary<(string House, string Motion), string?> ByHouse = new()
+    {
+        [("smedjan", "hamra")] = "stad", [("kvarnen", "pumpa")] = null, [("rosteriet", "veva_rost")] = null,
+    };
+
+    /// <summary>Ljudet till det någon syns göra vid huset, eller null när det är tyst.</summary>
+    public static string? StrokeAt(string house, string motion) => ByHouse.TryGetValue((house, motion), out var own) ? own : StrokeOf(motion);
 
     /// <summary>Den som låter just nu: hur många slag som är kvar, och när vi ger upp för att hen har slutat.</summary>
     private sealed class Run
@@ -95,7 +113,7 @@ public partial class GameAudio
         {
             if (_clock - _lastStroke < StrokeGap && _listener is { Match.Speed: > 1 }) return;
             // Sågen går precis så fort som den som sågar.
-            if (PlayAt(new SoundSource(run.Sound, at, SoundKind.Work), gain, run.Sound == "sagdrag" ? tempo : 1)) _lastStroke = _clock;
+            if (PlayAt(new SoundSource(run.Sound, at, SoundKind.Work), gain, run.Sound is "sagdrag" or "hyvel" or "klipp" or "klinga" ? tempo : Strokes[run.Motion].Pitch)) _lastStroke = _clock;
         }
         else run.Left = 1;
         if (--run.Left <= 0) EndRun(i);

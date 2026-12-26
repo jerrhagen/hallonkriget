@@ -21,9 +21,9 @@ namespace Hallonkriget.Game.Ui;
 /// Vänster väljer: ett klick på en soldat eller ett hus, eller ett drag runt flera grupper (skift lägger
 /// till). Höger ger de valda grupperna order: på en fiende anfaller de, på ett fiendehus tar de det, annars
 /// går de dit. Den som drar med höger knapp bestämmer åt vilket håll de ska stå. Är Sixten eller Major vald skickar höger
-/// honom till rutan eller huset.
+/// honom till rutan eller huset. Vad fingrarna på en surfplatta gör står i MapTools.Fingers.cs.
 /// </summary>
-public sealed class MapTools
+public sealed partial class MapTools
 {
     public enum Tool { None, Build, Path, Gravel, Demolish, Trap, March, Attack, Point }
 
@@ -99,6 +99,7 @@ public sealed class MapTools
         if (tool != Tool.Build) Placing = null;
         _leftFrom = null;
         _working = false;
+        _strokes.Clear();
         Changed?.Invoke();
     }
 
@@ -107,8 +108,10 @@ public sealed class MapTools
 
     public void Place(BuildingDef? def)
     {
+        bool held = Placing is { IsWall: false };
         Placing = def;
         Use(def is null ? Tool.None : Tool.Build);
+        if (Tablet.Fingers && Placing is { IsWall: false } house) SetDownInView(house, held);
     }
 
     /// <summary>Övre vänstra rutan när musen pekar på en ruta: huset centreras på muspekaren.</summary>
@@ -314,18 +317,27 @@ public sealed class MapTools
             if (CanLayPath(tile)) LayPath(tile);
             else if (State.Map.Inside(tile) && State.Map.PathAt(tile) != PathState.None) _stroke.Add(tile);
         }
-        if (Current == Tool.Gravel && CanLayGravel(tile)) _hud.Submit(CommandType.PlanGravel, tile.X, tile.Y);
+        if (Current == Tool.Gravel && CanLayGravel(tile)) Draw(CommandType.PlanGravel, tile);
         if (Current == Tool.Build && Placing is { IsWall: true } wall && CanPlace(wall, tile))
+        {
             _hud.Submit(CommandType.PlaceBuilding, wall.Index, tile.X, tile.Y);
+            Remember(CommandType.PlaceBuilding, tile);
+        }
         if (Current != Tool.Demolish) return;
-        if (CanRemovePath(tile)) _hud.Submit(CommandType.RemovePath, tile.X, tile.Y);
+        if (CanRemovePath(tile)) Draw(CommandType.RemovePath, tile);
         else if (DemolishAt(tile) is { Def.IsWall: true } old) _hud.Submit(CommandType.Demolish, old.Id);
     }
 
     private void LayPath(TilePoint tile)
     {
-        _hud.Submit(CommandType.PlanPath, tile.X, tile.Y);
+        Draw(CommandType.PlanPath, tile);
         _stroke.Add(tile);
+    }
+
+    private void Draw(CommandType type, TilePoint tile)
+    {
+        _hud.Submit(type, tile.X, tile.Y);
+        Remember(type, tile);
     }
 
     /// <summary>
@@ -600,7 +612,8 @@ public sealed class MapTools
     /// <summary>Fiendegruppen eller fiendehuset under musen, det som ett högerklick skulle anfalla.</summary>
     public (int Group, int Building)? TargetAt(TilePoint tile, Vector2 world)
     {
-        if (_hud.World.PersonAt(world) is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me)) return (enemy.Group, -1);
+        var under = Tablet.Fingers ? EnemyNear(world) : _hud.World.PersonAt(world);
+        if (under is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me)) return (enemy.Group, -1);
         if (BuildingAt(tile) is { } b && State.AreEnemies(b.Owner, _hud.Me) && !(b.IsTaken && _hud.IsOurSide(b.TakenBy))) return (-1, b.Id);
         return null;
     }

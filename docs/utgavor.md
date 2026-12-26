@@ -46,7 +46,38 @@ Apk:n till Android är ett prov och **hör inte till utgåvan**. Utgåva bygger 
 
 Plattan och datorerna måste ha samma version, regler och speldata för att spela mot varandra. Ta alla filerna ur samma körning.
 
-Nyckeln görs vid varje bygge och kastas, så en ny apk går inte att lägga över en gammal på plattan. En fast nyckel ordnar det: `tools/exportera.py` använder den som `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` och `_PASSWORD` pekar ut. I GitHub Actions skulle den ligga som en hemlighet i repots inställningar och läggas i en fil i steget Exportera. Den får aldrig checkas in, och den som tappar bort den är tillbaka där vi är nu.
+### Nyckeln till apk:n
+
+Android byter bara ut ett program mot ett som är signerat med samma nyckel. Därför finns en fast nyckel, som ligger som två hemligheter i repots inställningar (Settings, Secrets and variables, Actions, New repository secret):
+
+| Namn | Vad som ska stå där |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Nyckelfilen (PKCS12) som text i base64, på en rad |
+| `ANDROID_KEYSTORE_PASSWORD` | Lösenordet. Det är samma för filen och för nyckeln i den |
+
+Nyckeln heter `hallonkriget` inne i filen (alias). Det är ingen hemlighet och står i `tools/exportera.py`.
+
+- **Hemligheterna finns:** Export signerar med den fasta nyckeln, och en ny apk går att lägga in ovanpå den förra. Sparade spel och inställningar är kvar.
+- **De finns inte:** allt fungerar ändå. En nyckel görs vid bygget och kastas, och då måste den gamla appen tas bort först, med sina sparade spel.
+- **Bara den ena finns, eller nyckeln går inte att öppna:** jobbet `surfplatta` blir rött och säger vilket. Ingen apk görs.
+
+Steget Exportera skriver vilken nyckel det blev och certifikatets fingeravtryck: `Signerad med den fasta nyckeln. Certifikatets SHA-256: ...`. Arons nyckel, gjord den 26 december 2026, ska ge
+
+```
+EC:0B:82:BC:FA:B1:DF:72:5F:93:C8:1C:40:88:16:65:21:45:D4:E5:FE:55:AA:1A:62:EA:BE:A5:EA:C9:A5:22
+```
+
+Så görs en nyckel (Linux eller Mac, kräver Java). Lösenordet slumpas och ska aldrig vara ett man hittar på:
+
+```
+openssl rand -base64 24 | tr -d '\n' > losenord.txt
+keytool -genkeypair -storetype PKCS12 -keystore hallonkriget.p12 -alias hallonkriget -keyalg RSA -keysize 4096 \
+    -validity 10000 -dname "CN=Hallonkriget" -storepass:file losenord.txt
+base64 < hallonkriget.p12 | tr -d '\n' > hallonkriget.txt         # det här är ANDROID_KEYSTORE_BASE64
+keytool -list -v -keystore hallonkriget.p12 -storepass:file losenord.txt | grep SHA256:      # fingeravtrycket
+```
+
+Filerna får aldrig checkas in: repot är publikt, och den som har nyckeln kan göra en apk som plattan tar för vår. Spara dem på ett ställe till än i GitHub, för en hemlighet där går att byta men inte att läsa. Den som tappar bort nyckeln gör en ny, och då måste appen tas bort från plattorna en gång till.
 
 ## När körningen blir röd
 
