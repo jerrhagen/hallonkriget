@@ -654,8 +654,13 @@ def fiska(p: Pose, t: float):
     na(p, "B", *langs(p, 0.42 * armlangd(p.sk.matt)))
 
 
+NAPP_BILDER = 28
+
+
 def napp(p: Pose, t: float):
     """Drar upp fisken och håller upp den så att den sprattlar."""
+    # Längre än simuleringen väntar: fisken ska hänga kvar tills hen går, inte försvinna strax innan
+    t = min(1.0, t * NAPP_BILDER / 18)
     upp = nyckla(t, (0, 0.0), (0.22, 1.1), (0.34, 1.0), (1.0, 1.0))
     sprattel = math.sin(TAU * t * 5) * max(0.0, 1 - t)
     sta(p, 14, 6)
@@ -1176,7 +1181,7 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "sticka": Rorelse(sticka, 12, vyer=SIDA),
         "plocka": Rorelse(plocka, 18, vyer=SIDA),
         "fiska": Rorelse(fiska, 36, vyer=SIDA, verktyg="metspo_ute" if liten else "metspo_ute_lang"),
-        "napp": Rorelse(napp, 18, om=False, vyer=SIDA, verktyg="metspo_fisk"),
+        "napp": Rorelse(napp, NAPP_BILDER, om=False, vyer=SIDA, verktyg="metspo_fisk"),
         "sa": Rorelse(sa, 12, slag=5, vyer=SIDA, verktyg="", andra="skoppa"),
         "satta": Rorelse(satta, 16, slag=8, vyer=SIDA, verktyg="", andra="skoppa"),
         "falla": Rorelse(FALLA, 15, slag=10, vyer=SIDA),

@@ -585,6 +585,7 @@ public partial class PersonView : Node2D
         if (Person.Job != PersonJob.Gathering && !nearly)
         {
             if (_work is not null) _world.LookAt(_work.Tile);
+            if (_work is { Caught: true }) _doll.EndOnce();
             _work = null;
         }
         else _work ??= new FieldWork(Person, _world, big: state.Players[Person.Owner].Faction == Faction.Storgarden);

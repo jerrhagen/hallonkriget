@@ -32,6 +32,7 @@ VEM = {
     "trampa": ("pyssling",),
     "skruva": ("pyssling", "manniska"),
     "skaka": ("p_lang", "lang"),
+    "magnet": ("pyssling", "manniska"),
     "elda": ("p_rund", "bred"),
 }
 
@@ -191,6 +192,27 @@ def knyta(p: Pose, t: float):
     na(p, "B", x + 4 - 3.5 * vira * math.cos(a) + 0.7 * ut * drag, y - 2.5 * vira * math.sin(a) - 1)
 
 
+MAGNET_TAG = 22      # bildrutan där något fastnar
+
+
+def magnet(p: Pose, t: float):
+    """Skrotsamlaren letar i högen med magneten tills något klonkar fast, rycker loss det, tittar på det och lägger det i säcken på ryggen."""
+    from people.rorelser import armlangd, langs, na, na_rel, nyckla, rikta, sta
+    tag = MAGNET_TAG / 44
+    ut = nyckla(t, (0, 0.0), (0.06, 0.0), (0.24, 1.0), (tag, 1.0), (tag + 0.08, 0.35), (0.84, 0.35), (1.0, 0.0))
+    letar = math.sin(TAU * (t - 0.24) * 7) if 0.24 < t < tag else 0.0
+    v = nyckla(t, (0, -58), (0.06, -58), (0.24, 99), (tag, 99), (tag + 0.08, 34), (tag + 0.13, 40), (0.84, 40), (1.0, -58))
+    sta(p, 6 + 10 * ut, 3 + 9 * ut)
+    p.vrid("kropp", -2 + 22 * ut + letar)
+    p.vrid("huvud", 2 - 6 * ut)
+    na_rel(p, "F", 0.34 + 0.42 * ut + 0.10 * letar, 0.36 + 0.10 * ut)
+    rikta(p, v + 5 * letar)
+    if ut > 0.3:
+        na(p, "B", *langs(p, 0.45 * armlangd(p.sk.matt)))
+    else:
+        na_rel(p, "B", 0.2, 0.8)
+
+
 SADEL = 95           # sadelns höjd över marken, i figurens mått
 
 
@@ -265,6 +287,7 @@ def rorelser(m) -> dict[str, Rorelse]:
         "trampa": Rorelse(trampa, 15, vyer=SIDA),
         "skruva": Rorelse(skruva, 22, vyer=SIDA),
         "skaka": Rorelse(skaka, 34, vyer=SIDA),
+        "magnet": Rorelse(magnet, 44, slag=MAGNET_TAG, vyer=SIDA, verktyg="magnet_tom", verktyg_till=MAGNET_TAG),
         "elda": Rorelse(elda, 52, slag=round(52 * (0.14 + 0.52 * 0.25 / 3)), vyer=SIDA),
     }
     return {n: r for n, r in alla.items() if m.typ in VEM[n]}

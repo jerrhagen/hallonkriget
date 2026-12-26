@@ -79,6 +79,9 @@ public sealed class FieldWork
     /// <summary>Rörelsens namn, eller "" för yrkets vanliga.</summary>
     public string Motion => _stops[_now].Motion;
 
+    /// <summary>Fisken hänger på kroken. Den gör det tills hen går.</summary>
+    public bool Caught => _caught;
+
     /// <summary>Hur långt framför fötterna något når, i världspixlar: verktygen är större på Storgården.</summary>
     private float Reach(float small, float big) => _big ? big : small;
 
@@ -112,7 +115,7 @@ public sealed class FieldWork
                 _stops.Add(new Stop(InFront(trunk, 34, 18), 1, "plocka", trunk));
                 break;
             case Terrain.ScrapHeap:
-                Beside(TerrainProps.Heap(_tile) + new Vector2(0, 5), 52, "");
+                Beside(TerrainProps.Heap(_tile) + new Vector2(0, 5), Reach(52, 56), "magnet");
                 break;
             case Terrain.Field:
                 TendField();
@@ -270,6 +273,10 @@ public sealed class FieldWork
                 break;
             case "satta" or "hacka_jord":
                 _world.Effects.Puff(tip, 2, 0.32f, exhaust: false);
+                break;
+            case "magnet":
+                _world.Effects.Puff(stop.Aim - new Vector2(stop.Side * 14, 0), 2, 0.3f, exhaust: false);
+                _world.Tremble(_tile, 0, 0.02f, stop.Side);
                 break;
             case "skaka":
                 _world.Tremble(_tile, 0, 0.012f, stop.Side);

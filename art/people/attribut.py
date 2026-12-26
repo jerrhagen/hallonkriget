@@ -188,12 +188,17 @@ def rostpanna(c: Duk):
     c.strek([(5, -46), (2, -52), (6, -58)], 1.4, "#cfc7ba", 0.9)
 
 
-def magnet(c: Duk):
-    """Skrotsamlarens hästskomagnet på käpp, med en mutter som fastnat."""
+def magnet_tom(c: Duk):
+    """Skrotsamlarens hästskomagnet på käpp."""
     c.skaft((0, 32), (0, -32), 3.4)
     c.band([(-10, -56), (-11, -42), (0, -33), (11, -42), (10, -56)], 6.4, "#b8402f", 1.2)
     for x in (-10, 10):
         c.form([(x - 4, -52, 1), (x + 4, -52, 1), (x + 4, -60, 1), (x - 4, -60, 1)], "#d5d5d2", 1.2, skugga=0.1)
+
+
+def magnet(c: Duk):
+    """Magneten med en mutter som fastnat."""
+    magnet_tom(c)
     c.form(oval(12, -65, 5, 4.6, n=6), JARN_MORK, 1.2, skugga=0)
     c.dot(12, -65, 1.6, "#d9cdb4")
 
@@ -653,7 +658,7 @@ def medalj(c: Duk):
 
 VERKTYG = {f.__name__: f for f in (
     yxa, klyvyxa, slagga, hammare, pensel, hacka, jordhacka, spade, rafsa, hogaffel, lie, bagsag, brodspade, slev, metspo, herdestav,
-    vidja, rostpanna, magnet, bylte, vedtra, skiftnyckel, tralans, pipa, tumstock, kniv, bagge, kaffepanna, stickning, slangbella,
+    vidja, rostpanna, magnet, magnet_tom, bylte, vedtra, skiftnyckel, tralans, pipa, tumstock, kniv, bagge, kaffepanna, stickning, slangbella,
     slangbella_spand, bossa, kopp, agg, hink_skulor, mjolkkanna, korg_hona, korg_kaffe, skoppa, vag, skinn, oljekanna, baerhink,
     kastrullock, sack, vimpel, vimpelstang, medalj, spett)}
 # Linan ska nå ner till vattnet, och en dräng håller spöet högre upp än en pyssling.

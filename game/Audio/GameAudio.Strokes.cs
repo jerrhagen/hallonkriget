@@ -28,6 +28,8 @@ public partial class GameAudio
         ["hamra"] = new("hammarslag", 6, 2, 5, 1.2, 3), ["saga"] = new("sagdrag", 0, 3, 5, 1.5, 4), ["kapa"] = new("sagdrag", 0, 3, 5, 1.5, 4),
         ["grava"] = new("spade", 3, 1, 3, 1.5, 3), ["kratta"] = new("kratta", 6, 2, 4, 2, 5), ["bryta"] = new("hacka", 31, 1, 2, 2, 4),
         ["meja"] = new("lie", 3, 2, 4, 1.5, 3), ["skorda"] = new("lie", 3, 2, 4, 1.5, 3), ["plocka"] = new("sten", 5, 1, 2, 2, 5),
+        // Något av järn slår i magneten
+        ["magnet"] = new("cykelstod", 22, 1, 1, 2, 4) { Pitch = 1.25f },
         ["fika"] = new("koppar", 21, 1, 1, 2, 6),
         // Arbetet vid husens redskap (WorkPlaces). Hyveln, stocken, bälgen och hinken hörs medan de går åt det håll där något händer.
         ["klyva"] = new("yxa", 25, 2, 3, 1.5, 3.5), ["hacka"] = new("yxa", 6, 2, 4, 1.5, 3.5) { Pitch = 1.3f },
