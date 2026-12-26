@@ -12,6 +12,26 @@ Han har rätt: när musiken rör sig hör man den, och då är den inte bakgrund
 - **Nivåerna rättas i stället, en aning:** rösterna lite upp och musiken lite ner i grundläget, så att ett vanligt svar ligger i jämnhöjd med musiken eller strax över. Golvet för den som svarar utanför bilden står kvar.
 - **Spelaren ställer själv.** Musiken har redan ett reglage under Inställningar (Musik, bredvid Ljud). Rösterna får ett likadant i stället för På och Av.
 
+## 2026-12-26: Rösternas och musikens nivåer, och ett reglage för rösterna
+
+Det som domen ovanför ledde till. Bara ljud och en rad i inställningarna.
+
+- **Musiken är 4 dB svagare i grundläget** (`MusicBoost` i `game/Audio/GameAudio.cs`), all musik, också i strid och i menyn. Reglaget står kvar på 60, så det gäller även den som redan har rört det, och den som vill ha musiken som förut drar det till ungefär 75. Den rör sig aldrig för något annat ljuds skull.
+- **Marschen är lika stark som gårdens andra låtar.** Den låg en decibel över dem.
+- **Svaren är 3 dB starkare än i F40.** De ligger 2 dB under hammaren och 3 under yxan. Muttrandet för sig själv, "oj" och hurra är som förut.
+
+Det mittersta svaret mot mitten av hela låten, där spelet börjar (zoom 0,5):
+
+| Mot | Nu |
+|---|---|
+| Marschen | +1,5 dB |
+| Gårdens låtar | +1,5 till +2,5 dB |
+| Stridslåten | −0,2 dB |
+
+I filmernas klick spelas stridslåten, för där börjar numera en strid strax utanför bild. Där har samma svar gått från −7,6 dB i F40 till −0,5 i just de ögonblicken (zoom 0,5), och från −4,7 till +2,3 på filmens avstånd (zoom 0,85). Det är i jämnhöjd med vad dämpningen gav, −0,2 och +2,2.
+
+- **Rösterna har ett reglage** som ljudet och musiken, i stället för På och Av. Det börjar på 80, och då har de nivåerna ovan. Noll är av, och då hörs träskorna som förut. "Oj" och hurra följer med. Rösterna följer också ljudets reglage. Det sparas som `volym` under `[roster]` i `user://ljud.cfg`, och en gammal inställning Av blir noll.
+
 ## Arons beslut 26 december 2026: fullt ut för platta och telefon (F44, F45)
 
 Aron frågade hur gränssnittet och styrningen är anpassade för Android och fick svaret att plattan är gjord för mus, med det minsta av pekstyrning. Han skrev: "Kan vi försöka göra det fullt ut anpassat till platta och telefon också? Med möjlighet att koppla in mus om man vill? Just nu är jag på resa och har bara telefon och plattorna utan mus, hade varit intressant att testa." Och: "Det är ju förståeligt då att det inte går att spela lika bra med samma snabbhet och kontroll på en mobiltelefon som på dator."
@@ -53,21 +73,12 @@ Aron hade sett och hört filmerna från F38 till F41 och skrev:
 
 Frågan om en fast nyckel för plattans apk är inte besvarad och står kvar.
 
-## 2026-12-26: Musiken viker undan medan någon svarar
+## 2026-12-26: Musiken vek undan medan någon svarade (gäller inte längre)
 
-Aron hade svårt att höra rösterna genom musiken. Mätt i samma klick som i filmen låg svaren i mitten 4,7 dB under musiken, och på det avstånd spelet börjar med (längre bort än i filmen) 7,6 dB under. Bara ljud är ändrat.
+Musiken gick ner 5 dB medan någon svarade (#146). Aron hörde den röra sig, och det är borttaget: se de rättade nivåerna överst. Två saker därifrån står kvar:
 
-- **Musiken går ner 5 dB medan någon svarar på ett klick eller en order,** på en tolftedels sekund, och kommer tillbaka på en hel (`game/Audio/MusicAside.cs`). Bara musiken: fåglarna, regnet och arbetet står kvar. Den som muttrar för sig själv flyttar ingen musik, och inte heller "oj" och hurra.
-- **Svaren är 2 dB starkare.** De ligger fortfarande under yxan och hammaren. Muttrandet för sig själv är lika svagt som förut.
 - **Den som svarar spelaren hörs nästan som mitt i bilden, var hen än står.** Rösterna följde zoomen som allt annat, och en order till en grupp utanför bilden gav ett svar som inte gick att höra.
-
-| Röst mot musik, det mittersta svaret | Före | Efter |
-|---|---|---|
-| Filmens klick, zoom 0,85 | −4,7 dB | +2,2 dB |
-| Det svagaste svaret i dem | −20,9 dB | −1,4 dB |
-| Där spelet börjar, zoom 0,5 | −7,6 dB | −0,2 dB |
-
-Mot resten av gården (arbetet, djuren, bakgrunden) går svaren från 1,9 till 3,9 dB över mitten, och ett hammarslag är fortfarande starkare. Så mäter man om: `--stammar --ljudfro=7` till ett ljudprov sparar musiken, rösterna och resten var för sig, med samma slump varje gång.
+- **Så mäter man:** `--stammar --ljudfro=7` till ett ljudprov sparar musiken, rösterna och resten var för sig, med samma slump varje gång.
 
 ## 2026-12-25: Sjätte speltestet: råd, order och stigar
 
