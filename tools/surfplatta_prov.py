@@ -76,7 +76,7 @@ def root() -> None:
 
 def swedish() -> None:
     """
-    Android på svenska. Där är minustecknet ett annat, och det stoppade hela gården på Arons platta medan provet på engelska var grönt
+    Android på svenska. Där är minustecknet ett annat, och det stoppade hela gården medan provet på engelska var grönt
     (docs/beslut.md, 26 december 2026). Kräver root, och Android startar om.
     """
     if shell("getprop persist.sys.locale").strip() == "sv-SE":
