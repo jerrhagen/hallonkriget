@@ -24,6 +24,30 @@ Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och ver
 - **Allt spelas in med `--utan-gomt`.** Verktyget lägger till det själv, mäter gårdens ljud i varje klipp och varnar när ett är nästan tyst.
 - **Ett fel i spelet hittades på vägen.** När den som rusade in gav upp i samma tick som slaget tog blev det ett fel i `PersonView.Shocked`. Spelet stängdes inte och simuleringen påverkades inte, men resten av det tickets bild och ljud föll bort. Det är rättat, och det hade kunnat hända i vilken match som helst.
 
+## 2026-12-26: De stora bilderna ritas om (F46)
+
+Aron tyckte att Sixtens och Majors ben såg konstiga ut på startbilden, och att midsommarbilden var svår att läsa. Alla stora bilder är genomgångna. Vad som var fel i var och en står i `docs/granskning/bilderna.md`, med ark före och efter. Bara bilder är ändrade.
+
+- **Sixten och Major har egna figurer för stora bilder**, sittande, liggande och nosande. Riggen i spelet är orörd, och på kartan ser de ut som förut.
+- **Fyra pysslingar bär majstången i stället för fem**, så att stången syns hel mellan dem.
+- **Berättelsen är densamma.** Det som sker i varje bild är det texten säger, och ingen text är ändrad.
+- **Husen i förgrunden är mindre än förr.** Sidan i spelet visar bara mitten av bilden, och skorstenarna klipptes av. Det var bättre att krympa husen än att ändra sidan.
+- **Bilderna är lika stora som förut** (1920 × 1080), så de tar lika mycket minne.
+- Reglerna för nästa stora bild står i `art/STIL.md`, De stora bilderna.
+
+## 2026-12-26: Åttonde speltestet (F7): rådet när ringen anfalls, och stigar som inte går att lägga
+
+Bara råd, text och vy. Inga regler är ändrade, och regelversionen är fortfarande 30.
+
+- **"Anfallsmål: grannens bod" väntar också medan vi slåss om snåret**, inte bara medan klockan går. Klockan stannar när grannen kliver in, så rådet kom i samma sekund som störningen på halva vägen.
+- **Rådgivaren ber inte om en stig som inte går att lägga.** Hamnar husets dörr på ängen, i skogen eller på stenig mark räknas rådet som följt. I stället säger raden vid musen det medan huset placeras, och det går fortfarande att ställa ut det där.
+- **Raden vid musen säger när en åker tar bort en stig**, som den redan gjorde för hus.
+- **Det som är beställt är tyst också i bubblan.** Rådet finns kvar och visas när man klickar på porträttet, så att ordningen på råden är densamma (se Sjunde speltestet).
+- **När bärarna inte hinner säger varannan rad att staplarna i ett hus får det att gå först.** Fler bärare är fortfarande svaret. Staplarna hjälper medan man väntar.
+- **Störningen på halva vägen är lagom och ändras inte.** Skälen står i `docs/speltest.md`, åttonde omgången.
+
+Den låtsade nybörjaren på normal, 400 matcher per karta, samma frön före och efter: Skogstjärnen 52,5 → 53 procent som Torpet och 35 → 35 som Storgården, Slätten 86 → 86 och 58,5 → 58,5.
+
 ## 2026-12-26: Klockan i hallonsnåret störs på halva vägen (F7), regelversion 30
 
 Sjunde speltestet stod arton man i ringen på normal i nio minuter utan att någon kom, och sedan kom hela armén den sista halvminuten. Orsaken: datorn går bara till snåret när den är 130 procent av dem som står där. Mot femton man är den nästan aldrig det, så ingenting hände förrän vid 90 procent, då alla går.
@@ -328,6 +352,14 @@ Det gäller:
 - **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
+
+## 2026-12-26: Telefonen får ett eget läge (F45, del ett)
+
+- **Samma apk, och telefonen känner igen sig själv** på Androids egen gräns, 600 dp på kortsidan. Ingen inställning: mätaren säger vad spelet tog skärmen för och hur stor den är, så att fel gränssnitt går att förklara.
+- **Flikarna står kvar bredvid lådan** i stället för överst i den. Höjden är det som fattas på en telefon som ligger ner, och bredden finns. Därför är det också alltid samma knapp på samma ställe som öppnar och stänger.
+- **Den som väljer en grupp får inte lådan över kartan.** Orderna ligger vid högra tummen. Vill man ha uppställningen och resten trycker man på Armé.
+- **Dubbel fart är kvar i raden överst,** fast underlaget sa att bara paus och menyn skulle vara det: en match tar över en timme, och farten är det man rör mest efter pausen.
+- **Datorn och plattan** går samma väg genom koden som förut. Det som skiljer frågar `Phone.IsOn`.
 
 ## 2026-12-26: Mus och finger om vartannat (F44, del sex)
 

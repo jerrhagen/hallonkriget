@@ -130,6 +130,25 @@ public class LessonTests
         Assert.True(advice.IsFollowed(s, 0));
     }
 
+    /// <summary>Dörren på ängen får ingen stig, så ingen ska be om en. Nästa sågbod kan få en, och då kommer rådet tillbaka.</summary>
+    [Fact]
+    public void NobodyAsksForAPathThatCannotBeLaid()
+    {
+        var s = Sawmill();
+        int mill = TestData.Game.Building("sagboden").Index;
+        var advice = Lesson.Parse("""{ "uppdrag": { "a": [ { "efter": { "placed": "sagboden" }, "stig_till": "sagboden", "text": "Dra en stig." } ] } }""", "a", TestData.Game)[0];
+        s.Give(CommandType.PlaceBuilding, mill, 12, 12);
+        s.Run(1);
+        Assert.True(advice.IsDue(s, 0) && !advice.IsFollowed(s, 0));
+        s.Map.SetTerrain(s.Buildings.Single(x => x.Def.Index == mill).Entrance, Terrain.Meadow);
+        Assert.True(Roads.IsOutOfReach(s, 0, mill));
+        Assert.Empty(Listen(s, Teacher(new[] { advice }), Advisor.LessonRepeat + 50));
+        s.Give(CommandType.PlaceBuilding, mill, 16, 12);
+        s.Run(1);
+        Assert.False(Roads.IsOutOfReach(s, 0, mill));
+        Assert.False(advice.IsFollowed(s, 0));
+    }
+
     /// <summary>
     /// Den som drar en stig till huset menar dörren. I sjätte speltestet slutade tre stigar en ruta för tidigt: rutan under pilen,
     /// eller på själva huset.
@@ -372,6 +391,8 @@ public class LessonTests
         Assert.Equal(ordered == 4 ? 0 : 2, said.Count(t => t == "Beställ."));
         Assert.DoesNotContain("Köket.", said);
         Assert.Same(advice, advisor.Current);
+        // Bubblan och ringen följer Pointed. I åttonde speltestet stod rådet kvar i bubblan fast ingen hade sagt det.
+        Assert.Same(ordered == 4 ? null : advice, advisor.Pointed);
 
         s.Players[0].Equipped[rakes.Index] = 4;
         Assert.Contains("Köket.", Listen(s, advisor, Advisor.LessonRepeat).Select(r => r.Text));
@@ -392,6 +413,12 @@ public class LessonTests
         Assert.True(attack.IsDue(s, 0), "utan sylt går ingen klocka");
         s.Players[0].Produced[TestData.Game.GoodIndex("sylt")] = 1;
         Assert.False(attack.IsDue(s, 0));
+
+        // Åttonde speltestet: grannen kliver in i ringen, klockan stannar, och i samma stund kom rådet. Då behövs alla där de står.
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 5, new TilePoint(47, 23));
+        s.Run(1 * GameState.TicksPerSecond);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+        Assert.False(attack.IsDue(s, 0), "de slåss om snåret");
     }
 
     [Fact]

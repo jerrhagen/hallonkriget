@@ -302,7 +302,7 @@ def _kopp() -> str:
 
 def _penna() -> str:
     c = Ikon(7, 190, 60, fx=.8)
-    c.raw(f'<path d="{smooth_path(stav((18, 26), (178, 48), 13), True)}" fill="#3a2818" opacity=".35"/>')
+    c.raw(f'<path d="{smooth_path(stav((22, 27), (170, 46), 12), True)}" fill="#3a2818" opacity=".35"/>')
     c.form(stav((38, 23), (176, 41), 13), "#a8402c", 2.0, skugga=(0, -5), djup=.35)
     c.ink([(40, 21), (176, 38)], width=1.2, opacity=.5)
     c.form([(38, 16.5), (37, 29.5), (18, 21.5)], "nytt_tra", 1.7, skugga=None)

@@ -86,6 +86,9 @@ public sealed partial class HandBar : Control
         }
     }
 
+    /// <summary>Krysset och bocken till huset man håller i, eller null när de inte syns.</summary>
+    public Rect2? Keys => Visible && _no.Visible ? _no.GetRect().Merge(_yes.GetRect()) : null;
+
     /// <summary>Vad ett tryck på kartan gör just nu, eller en tom rad när det väljer som vanligt.</summary>
     private string Says() => _hud.Tools.Current switch
     {
@@ -144,7 +147,7 @@ public sealed partial class HandBar : Control
         var size = new Vector2(Key * 2 + Handle, Key);
         var at = new Vector2(below.X - size.X / 2, below.Y + 4);
         if (at.Y + size.Y > Size.Y - Edge) at.Y = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;
-        var least = new Vector2(Hud.PanelWidth + Edge, 72);
+        var least = new Vector2(Hud.MapLeft + Edge, 72);
         at = at.Clamp(least, Size - size - Vector2.One * Edge);
         // Porträttet är det första av det rådgivaren tar. Bubblan flyttar sig själv.
         if (_hud.Taken?.Invoke().First() is { } portrait && portrait.Intersects(new Rect2(at, size))) at.X = Mathf.Max(least.X, portrait.Position.X - size.X - 6);

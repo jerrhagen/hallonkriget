@@ -11,7 +11,7 @@ namespace Hallonkriget.Game;
 /// </summary>
 public static class Tablet
 {
-    public static bool IsOn { get; } = OS.HasFeature("android") || Arguments.Parse().ContainsKey("surfplatta");
+    public static bool IsOn { get; } = OS.HasFeature("android") || Arguments.Parse().ContainsKey("surfplatta") || Phone.IsOn;
 
     /// <summary>Det senaste som pekade var en mus och inget finger. Bara en mus kan ligga mot kanten och rulla kartan.</summary>
     public static bool HasMouse { get; set; }

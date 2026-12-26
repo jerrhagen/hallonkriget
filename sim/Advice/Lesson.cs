@@ -12,7 +12,7 @@ namespace Hallonkriget.Sim.Advice;
 /// <summary>
 /// Ett råd i ett uppdrag, från "uppdrag" i data/radgivare.json. Rådgivaren går igenom listan uppifrån och ger det
 /// första rådet som är aktuellt: After gäller och Until gäller inte än. Ett råd utan Until sägs en gång.
-/// PathTo är ett hus som ska få en stig: rådet är följt när dess dörr hänger ihop med ett förråd. Recruits är så många
+/// PathTo är ett hus som ska få en stig: rådet är följt när dess dörr hänger ihop med ett förråd, och det tiger när ingen stig kan gå dit. Recruits är så många
 /// som ska ha kallats in: soldaterna räknas, rekryterna och de som står i kö i Lillstugan. Choose är en vara som ett hus
 /// ska ställas på: rådet är följt redan när den är vald, inte först när den är gjord. Men är så många soldater som ska ha
 /// rustats innan rådet är aktuellt, vilket slag de än är av. Turns är ett hus som ska turas om mellan recepten i stället för
@@ -31,7 +31,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
         (NeighbourInThicket is not { } taken || taken == IsNeighbourInThicket(s, player)) && (OurClock is not { } ours || ours == IsOurClockRunning(s, player));
 
     public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
-        (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player));
+        (PathTo < 0 || Roads.Reaches(s, player, PathTo) || Roads.IsOutOfReach(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player));
 
     /// <summary>
     /// Är soldaterna som rådet ber om beställda i logen, fast räfsorna eller rekryterna dröjer? Då är det inget att säga om, men inte heller
@@ -113,16 +113,27 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
         if (s.ThicketHolder != GameMap.NoOwner) return s.AreEnemies(s.ThicketHolder, player);
         if (!s.HasThicketVictory) return false;
         foreach (var p in s.People)
-            if (p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && s.Data.Units[p.Unit] is { TakesHouses: true, Hero: false } && s.IsAtThicket(p.Tile) && s.AreEnemies(p.Owner, player)) return true;
+            if (IsInThicket(s, p) && s.AreEnemies(p.Owner, player)) return true;
         return false;
     }
 
     /// <summary>
     /// Håller vi snåret, eller en lagkamrat, med en första burk kokad? Då är det där det avgörs. I sjunde speltestet sade Major "anfallsmål:
-    /// grannens bod, samtliga på en gång" medan klockan gick för oss.
+    /// grannens bod, samtliga på en gång" medan klockan gick för oss. I åttonde sade han det i samma sekund som grannen klev in i ringen: då
+    /// håller ingen snåret, och klockan står, men det är just då alla behövs där.
     /// </summary>
-    private static bool IsOurClockRunning(GameState s, byte player) =>
-        s.ThicketHolder != GameMap.NoOwner && !s.AreEnemies(s.ThicketHolder, player) && s.HasStartedJam(s.ThicketHolder);
+    private static bool IsOurClockRunning(GameState s, byte player)
+    {
+        if (s.ThicketHolder != GameMap.NoOwner) return !s.AreEnemies(s.ThicketHolder, player) && s.HasStartedJam(s.ThicketHolder);
+        if (!s.HasThicketVictory) return false;
+        foreach (var p in s.People)
+            if (IsInThicket(s, p) && !s.AreEnemies(p.Owner, player) && s.HasStartedJam(p.Owner)) return true;
+        return false;
+    }
+
+    /// <summary>Står där och kan hålla snåret: ingen kaffedräng, inga djur och inte gubben själv.</summary>
+    private static bool IsInThicket(GameState s, Person p) =>
+        p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && s.Data.Units[p.Unit] is { TakesHouses: true, Hero: false } && s.IsAtThicket(p.Tile);
 
     private static int CalledUp(GameState s, byte player)
     {

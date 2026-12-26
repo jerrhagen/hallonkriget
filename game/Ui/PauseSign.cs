@@ -15,8 +15,10 @@ public partial class PauseSign : PanelContainer
         _hud = hud;
         Visible = false;
         MouseFilter = Tablet.IsOn ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
-        Position = new Vector2(Hud.PanelWidth + 10, Tablet.IsOn ? 72 : 58);
+        Place();
     }
+
+    internal void Place() => Position = new Vector2(Hud.MapLeft + 10, Tablet.IsOn ? 72 : 58);
 
     public override void _Ready()
     {

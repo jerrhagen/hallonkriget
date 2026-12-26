@@ -347,7 +347,7 @@ public partial class Narrator : PanelContainer
     public bool IsAlone { get; set; }
 
     /// <summary>Mitt på det som är fritt mellan panelen och lappen om hallonsnåret, som är för bred för att ligga under raden.</summary>
-    private float Middle => IsAlone ? 0 : (Hud.PanelWidth - _hud.CornerWidth) / 2;
+    private float Middle => IsAlone ? 0 : (Hud.MapLeft - _hud.CornerWidth) / 2;
 
     /// <summary>Ett besked som inte hör till kriget, som att spelet är sparat. Hamnar inte i loggen.</summary>
     public void Notify(string line)
@@ -389,7 +389,7 @@ public partial class Narrator : PanelContainer
         var font = _text.GetThemeFont("font");
         int size = _text.GetThemeFontSize("font_size");
         float Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
-        float room = Mathf.Min(620, IsAlone ? GetViewportRect().Size.X - 60 : GetViewportRect().Size.X - Hud.PanelWidth - _hud.CornerWidth - 40), whole = Measure(_text.Text);
+        float room = Mathf.Min(620, IsAlone ? GetViewportRect().Size.X - 60 : GetViewportRect().Size.X - Hud.MapLeft - _hud.CornerWidth - 40), whole = Measure(_text.Text);
         if (whole > room)
         {
             float line = whole / Mathf.Ceil(whole / room) * 1.06f;
@@ -403,8 +403,10 @@ public partial class Narrator : PanelContainer
         }
         // Rutan krymper runt mitten av kartan, inte runt sitt vänstra hörn.
         Size = Vector2.Zero;
-        OffsetLeft = OffsetRight = Middle;
+        Place();
     }
+
+    internal void Place() => OffsetLeft = OffsetRight = Middle;
 
     public override void _GuiInput(InputEvent e)
     {
@@ -433,8 +435,10 @@ public partial class NewsPanel : PanelContainer
     {
         (_hud, _narrator) = (hud, narrator);
         Visible = false;
-        Position = new Vector2(Hud.PanelWidth, 52);
+        Place();
     }
+
+    internal void Place() => Position = new Vector2(Hud.MapLeft, 52);
 
     public override void _Ready()
     {

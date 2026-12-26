@@ -189,8 +189,15 @@ public sealed class Advisor
     private readonly List<int> _told = new(); // hur många gånger ett råd är sagt
     private int _lesson = -1, _lessonSaid, _currentIndex = -1, _now;
 
-    /// <summary>Rådet som är sagt och väntar på att bli följt, eller null. Gränssnittet pekar ut det som rådet handlar om.</summary>
+    /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
     public Lesson? Current { get; private set; }
+
+    /// <summary>
+    /// Det av Current som spelaren har något att göra åt, eller null. Gränssnittet har det i bubblan och pekar ut det som det handlar om.
+    /// Soldater som redan är beställda är det inget att göra åt (Lesson.IsOnItsWay).
+    /// </summary>
+    public Lesson? Pointed => _onItsWay ? null : Current;
+    private bool _onItsWay;
 
     /// <summary>Det som förklaras första gången det händer. Hör till pratet.</summary>
     public FirstTimes? Firsts { get; init; }
@@ -242,6 +249,7 @@ public sealed class Advisor
         _lastCheck = _now = tick;
 
         if (Current is { } given && (!Chatter || given.IsFollowed(s, _player))) Current = null;
+        _onItsWay = Current?.IsOnItsWay(s, _player) == true;
 
         var found = new (bool On, int Count, int Subject, int Extra)[WarningCount];
         Check(s, found);
@@ -348,7 +356,7 @@ public sealed class Advisor
         else (Current, _currentIndex) = (Lessons[next], next);
         // Det som är beställt behöver ingen höra om. Han tiger då i stället för att gå vidare: när nästa råd kom tidigare i stället gick
         // virket till annat än räfsor, och den låtsade nybörjaren förlorade oftare (docs/beslut.md, Sjunde speltestet).
-        if (Lessons[next].IsOnItsWay(s, _player)) return null;
+        if (_onItsWay = Lessons[next].IsOnItsWay(s, _player)) return null;
         return new Remark(tick, Lessons[next].Text, null);
     }
 

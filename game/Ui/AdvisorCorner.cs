@@ -60,8 +60,8 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Det han tar upp av skärmen just nu: porträttet, och bubblan när den syns.</summary>
     public IEnumerable<Rect2> Taken => _bubble.Visible ? new[] { _portrait.GetRect(), _bubble.GetRect() } : new[] { _portrait.GetRect() };
 
-    /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
-    public Lesson? Advice => _advisor is { Chatter: true } a ? a.Current : null;
+    /// <summary>Rådet som väntar på att bli följt, eller null. Det som redan är beställt sägs bara till den som frågar.</summary>
+    public Lesson? Advice => _advisor is { Chatter: true } a ? _asked ? a.Current : a.Pointed : null;
 
     /// <summary>Varningen som nyss sades och fortfarande gäller, eller null.</summary>
     public WarningKind? Warning => _last?.Warning is { } kind && _match!.State.TickCount - _last.Tick < 60 * GameState.TicksPerSecond && _advisor!.Active.Contains(kind) ? kind : null;
@@ -201,6 +201,7 @@ public partial class AdvisorCorner : CanvasLayer
     public override void _Process(double delta)
     {
         _root.Visible = Away?.Invoke() != true;
+        if (Phone.IsOn) _root.OffsetRight = -Phone.Right;
         _portrait.Chosen = IsPicked?.Invoke() == true;
         if (_last is null || _match is null) return;
         if (_match.Speed > 0) _shown += delta;
@@ -253,7 +254,7 @@ public partial class AdvisorCorner : CanvasLayer
             var over = new Vector2(Above.X, r.Position.Y - screen.Y - Slack);
             if (over.Y < Above.Y && screen.Y + over.Y - size.Y > Ceiling) places.Add((over, false));
             var left = new Vector2(r.Position.X - screen.X - Slack, Beside.Y);
-            if (left.X < Beside.X && screen.X + left.X - size.X > Hud.PanelWidth + 8) places.Add((left, true));
+            if (left.X < Beside.X && screen.X + left.X - size.X > Hud.MapLeft + 8) places.Add((left, true));
         }
         Move(places.MinBy(at => Covers(at, Air)));
     }

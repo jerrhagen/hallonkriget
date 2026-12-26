@@ -164,7 +164,7 @@
       ],
       "bararna_hinner_inte": [
         "Bärarna springer hela tiden, ingen står still. Det behövs fler.",
-        "Varje bärare har något i famnen. Fler bärare."
+        "Varje bärare har något i famnen. Fler bärare. Så länge: klicka på staplarna i det hus som ska gå först."
       ],
       "forradet_fullt": [
         "{byggnad} är full. Det går inte att få in något mer.",
@@ -393,7 +393,7 @@
       ],
       "bararna_hinner_inte": [
         "Samtliga bärare är upptagna, hela tiden. Fler behövs.",
-        "Ingen bärare är ledig. Förstärkning behövs."
+        "Ingen bärare är ledig. Förstärkning behövs. Klicka på staplarna i det hus som ska gå före de andra."
       ],
       "forradet_fullt": [
         "{byggnad} är full till taket.",
