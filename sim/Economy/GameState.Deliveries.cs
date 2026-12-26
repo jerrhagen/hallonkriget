@@ -378,6 +378,7 @@ public sealed partial class GameState
             d.Count--;
             carrier.CarryingCount--;
         }
+        if (to is { Stage: BuildingStage.Construction, TimberSince: < 0 } && to.WorkAllowed >= to.Def.BuildTicks) to.TimberSince = TickCount;
         if (d.Count > 0)
         {
             Redirect(d, carrier);

@@ -73,6 +73,9 @@ public sealed class Building
     /// <summary>Byggarbete i tick, utfört av hantlangare.</summary>
     public int WorkDone { get; private set; }
 
+    /// <summary>Ticket då det sista virket kom fram till bygget, eller -1. Hantlangarna tar hellre den som har väntat.</summary>
+    public int TimberSince { get; internal set; } = -1;
+
     /// <summary>
     /// Markarbete i tick som är kvar innan bygget kan börja: hantlangarna jämnar marken under huset i GroundStages
     /// omgångar (GameState.Ground.cs). Noll när marken är jämn nog.
@@ -141,6 +144,9 @@ public sealed class Building
     /// <summary>Receptet spelaren valt, eller -1: turas om mellan de recept som går att göra.</summary>
     public int SelectedRecipe { get; private set; }
 
+    /// <summary>Har någon valt receptet? Annars är det husets eget, det som det står på från början.</summary>
+    public bool IsRecipeChosen { get; private set; }
+
     /// <summary>Lanthandeln väljer själv sitt byte (SelectedRecipe): det gården har minst av, betalat med det den har mest av.</summary>
     public bool TradesInTurn { get; private set; }
 
@@ -195,7 +201,8 @@ public sealed class Building
     /// Turen hos bärarna, den högsta först: 4 det spelaren har satt högt, 3 byggplatser, 2 hus som är höga från
     /// början, 1 andra hus och 0 det som är satt lågt. Bygget går före logens och kafferepets förråd om
     /// spelaren inte säger något annat; annars räcker bärarna inte till att gården växer. Betalningen för
-    /// nästa i Lillstugans kö går ändå före byggplatserna, se FeeSpace.
+    /// nästa i Lillstugans kö går ändå före byggplatserna, se FeeSpace. Köket som ingen har valt något för får sitt
+    /// sist: annars gräddade det pannkakor av mjölet som bagarna väntade på, medan spelaren trodde att det kokade sylt.
     /// </summary>
     internal int Turn => _priority switch
     {
@@ -203,6 +210,7 @@ public sealed class Building
         Priority.Low => 0,
         _ when Stage == BuildingStage.Construction => 3,
         null when Def.HighPriority => 2,
+        null when Def.LastUntilChosen && !IsRecipeChosen => 0,
         _ => 1,
     };
 
@@ -568,6 +576,7 @@ public sealed class Building
         if (recipe < -1 || recipe >= Def.Recipes.Length) return;
         TradesInTurn = false;
         SelectedRecipe = recipe;
+        IsRecipeChosen = true;
     }
 
     /// <summary>Bytet handlaren kom fram till när hen turas om, eller -1.</summary>
@@ -886,6 +895,7 @@ public sealed class Building
         h.Add(Origin.Y);
         h.Add((byte)Stage);
         h.Add(WorkDone);
+        h.Add(TimberSince);
         h.Add(GroundWork);
         h.Add(GroundLevel);
         h.Add(GroundStageTicks);
@@ -909,6 +919,7 @@ public sealed class Building
         h.Add(Demolished);
         h.Add(CaptureBy);
         h.Add(SelectedRecipe);
+        h.Add(IsRecipeChosen);
         h.Add(TradesInTurn);
         h.Add(LastOrder);
         h.Add(CurrentRecipe);

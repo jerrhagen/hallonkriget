@@ -359,8 +359,8 @@ public sealed partial class GameState
 
     /// <summary>
     /// Stigar och byggen delar på hantlangarna: finns det en planerad stig trampar en av dem den, eller lägger grus där
-    /// stenen ligger framme, och de andra tar närmaste bygge som kan byggas vidare på. När inget går att bygga går alla
-    /// till stigarna.
+    /// stenen ligger framme, och de andra tar närmaste bygge som kan byggas vidare på, där det som har väntat med allt sitt
+    /// virke framme räknas som närmare. När inget går att bygga går alla till stigarna.
     /// </summary>
     private void FindLaborerJob(Person p)
     {
@@ -372,7 +372,7 @@ public sealed partial class GameState
         {
             if (b.Owner != p.Owner || b.Stage != BuildingStage.Construction || (b.GroundWork == 0 && b.WorkDone >= b.WorkAllowed)) continue;
             if (CountWithTarget(PersonJob.ToSite, PersonJob.Building, b.Id) >= LaborersPerSite) continue;
-            int d = Distance(p.Tile, b.Entrance);
+            int d = Distance(p.Tile, b.Entrance) - Waited(b);
             if (d < best && CanReach(p, b.Entrance))
             {
                 best = d;
@@ -388,6 +388,16 @@ public sealed partial class GameState
         if (FindRepair(p) || FindTrapToLay(p) || FindPathToTread(p) || FindGravelToLay(p)) return;
         FindHandWork(p);
     }
+
+    /// <summary>
+    /// Så länge väntar ett bygge med allt virke framme för att räknas som en ruta närmare. Tiden är mätt: då väntade byggena
+    /// kortast tid och hantlangarna gick minst. Räknat enbart efter ålder gick de lika mycket som förut, och utan väntan stod
+    /// första skogshuggarkojan orörd i tre minuter medan husen närmare stugan byggdes.
+    /// </summary>
+    private const int WaitPerTile = 20 * TicksPerSecond;
+
+    /// <summary>Hur mycket närmare ett bygge räknas för att det har väntat på folk. Murar och staket tas som de ligger.</summary>
+    private int Waited(Building b) => b.TimberSince < 0 || b.Def.IsWall ? 0 : (TickCount - b.TimberSince) * Pathfinder.Straight / WaitPerTile;
 
     private bool IsAnyoneOnThePaths(byte owner)
     {

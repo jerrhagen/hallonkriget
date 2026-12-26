@@ -591,8 +591,8 @@ public sealed partial class MapTools
 
     /// <summary>
     /// Anfaller fienden eller fiendehuset på rutan med alla valda grupper. Svarar false om det inte står någon där. Den som
-    /// högerklickar på grannen i hallonsnåret vill ha snåret: de går dit och stannar, i stället för att jaga hem hen
-    /// (sim/Advice/ThicketOrders.cs). Chase är knappen Anfall, och då jagar de.
+    /// högerklickar på grannen i hallonsnåret vill ha snåret: de går dit och stannar, i stället för att följa efter hen
+    /// (sim/Advice/ThicketOrders.cs). Chase är knappen Anfall, och då följer de efter en bit.
     /// </summary>
     private bool Attack(TilePoint tile, Vector2 world, bool chase = false)
     {
