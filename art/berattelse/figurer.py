@@ -76,6 +76,17 @@ def fingrar(hud: str = "hud"):
     return rita
 
 
+def pekhand(hud="hud"):
+    """En knuten hand med pekfingret rakt fram."""
+    def rita(c: Duk) -> None:
+        c.form([(1, -3.6), (9, -4.2), (15.4, -3.6), (16.8, -1.9), (15.2, -.3), (8, .2), (1, .6)], hud, 1.2, skugga=.12)
+        c.form([(-5.4, -4.6), (-1, -6), (4.4, -4.6), (5.6, -.6), (4.6, 4.2), (0, 5.6), (-4.8, 4.2), (-6.2, 0)], hud, 1.3, skugga=.14)
+        for y in (-.8, 1.9):
+            c.strek([(1.6, y), (5.2, y + .2)], .8, opacity=.7)
+        c.strek([(-3, -3), (1.4, -2.6), (2.2, .2)], .9, opacity=.8)
+    return rita
+
+
 # --- sakerna --------------------------------------------------------------
 
 

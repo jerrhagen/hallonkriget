@@ -476,3 +476,56 @@ def lagor(c, x, y, b, h) -> None:
             N.flat(c, [(px - w, y), (px - w * .9, y - ph * .32), (px - w * .25 + lut * .3, y - ph * .62), (px + lut, y - ph), (px + w * .3 + lut * .4, y - ph * .55), (px + w * .95, y - ph * .28), (px + w, y)], farg, .9)
     for _ in range(9):
         c.dot(x + r.uniform(-.5, .5) * b, y - h * r.uniform(.9, 1.7), r.uniform(1, 2), "#ffc56a", .9)
+
+
+def tunna(c, x, y, b, h, del_="hel", farg="#94765a") -> None:
+    """
+    En öppen tunna, mitten i x och botten i y. del_: "bak" är insidan och den bortre kanten, "fram" det som står framför
+    den som är i tunnan.
+    """
+    t = b * .44
+    if del_ in ("hel", "bak"):
+        markskugga(c, x - b * .5, x + b * .5, y)
+        c.form(oval(x, y - h, t, b * .13), "#4a3a2c", 1.6, skugga=None)
+    if del_ in ("hel", "fram"):
+        kant = [(x - t, y - h), (x - t * .7, y - h + b * .09), (x, y - h + b * .13), (x + t * .7, y - h + b * .09), (x + t, y - h)]
+        c.form([*kant, (x + b * .5, y - h * .52), (x + t, y - 3), (x + t * .5, y + 2), (x - t * .5, y + 2), (x - t, y - 3), (x - b * .5, y - h * .52)], farg, 1.8, skugga=(-6, 0))
+        for u, bb in ((.80, .475), (.22, .475)):
+            c.ink([(x - b * bb, y - h * u), (x, y - h * u + b * .11), (x + b * bb, y - h * u)], width=5, color="#5c5f66", taper=False)
+        for u in (-.26, .02, .28):
+            c.line((x + b * u, y - h + b * .12), (x + b * u, y - 1), 1, opacity=.45)
+
+
+def balg(c, spets, bak, s=1.0) -> None:
+    """En blåsbälg med spetsen i spets och brädorna öppna vid bak = (x, övre y, nedre y). Skaftet pekar bakåt."""
+    (sx, sy), (x, y0, y1) = spets, bak
+    k = 1 if sx > x else -1
+    hals = sx - k * 24 * s
+    c.form([(x, y0 + 3), (hals, sy - 6 * s), (hals, sy + 6 * s), (x, y1 - 3), (x - k * 8 * s, (y0 + y1) / 2 + (y1 - y0) * .22), (x + k * 3 * s, (y0 + y1) / 2), (x - k * 8 * s, (y0 + y1) / 2 - (y1 - y0) * .22)], "#7a4e30", 1.6, skugga=(-3 * k, -3))
+    for u in (.25, .5, .75):
+        c.ink([(x + k * 2 * s, y0 + (y1 - y0) * u), (hals, sy + (u - .5) * 8 * s)], width=1.1, opacity=.6)
+    c.form(stav((x - k * 34 * s, y0 - 3 * s), (hals, sy - 6 * s), 7 * s), "#b08a5c", 1.5, skugga=None)
+    c.form(stav((x - k * 6 * s, y1 + 2 * s), (hals, sy + 6 * s), 7 * s), "#b08a5c", 1.5, skugga=None)
+    c.form([(hals - k * 3 * s, sy - 9 * s), (hals + k * 5 * s, sy - 7 * s), (sx, sy - 3 * s), (sx, sy + 3 * s), (hals + k * 5 * s, sy + 7 * s), (hals - k * 3 * s, sy + 9 * s)], "#5c5f66", 1.4, skugga=None)
+
+
+def assja(c, x0, x1, y, h) -> None:
+    """En murad ässja med glöd och eld i, utan springor mellan stenarna."""
+    r = c.rng
+    markskugga(c, x0, x1, y)
+    c.form([(x0, y - h), (x1, y - h), (x1 + 4, y), (x0 - 4, y)], "#5a5651", 1.7, skugga=None)
+    varv = 3
+    for i in range(varv):
+        hh = h / varv
+        n = round((x1 - x0) / 40)
+        b = (x1 - x0 + 4) / n
+        for k in range(n + (i % 2)):
+            px = x0 + (k + (.5 if i % 2 == 0 else 0)) * b
+            bb = b if 0 < k < n or i % 2 == 0 else b * .62
+            N.sten(c, min(x1 - bb * .38, max(x0 + bb * .38, px)), y - h + (i + .5) * hh, bb * .53, hh * .52, r.choice(N.STENFARG), 1.4, mossa=0)
+    c.form([(x0 - 8, y - h - 8), (x1 + 8, y - h - 8), (x1 + 8, y - h + 6), (x0 - 8, y - h + 6)], "#8d8a88", 1.6, skugga=None)
+    N.yta(c, [(x0 + 10, y - h - 7), (x1 - 10, y - h - 7), (x1 - 20, y - h - 17), ((x0 + x1) / 2, y - h - 22), (x0 + 20, y - h - 17)], "#3b322c", .5)
+    for _ in range(34):
+        x = r.uniform(x0 + 18, x1 - 18)
+        c.dot(x, y - h - r.uniform(6, 17), r.uniform(3, 7), r.choice(("#f0903c", "#f7c35a", "#d9552c", "#5a3a2c")), 1)
+    lagor(c, (x0 + x1) / 2, y - h - 12, (x1 - x0) * .56, 62)

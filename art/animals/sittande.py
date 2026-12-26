@@ -10,7 +10,9 @@ bakåt, och tassarna står platt på marken. Huvudena är spelets egna, så att 
 
     sixten_stor   vila (ser rakt fram), stirra (huvudet lågt och fram), upp (tittar uppåt)
     major_stor    vila, sank (huvudet lågt), upp
+    major_nosar   står med nosen i marken
     sixten_hanger  samma, med svansen ner för kanten av det han sitter på
+    sixten_forband  samma, med förband om svansen
     sixten_pa_stang  sover hängande över en stång
 """
 from __future__ import annotations
@@ -124,6 +126,18 @@ def svans_hanger(c: Duk) -> None:
     _svans(c, HANGER, (6.4, 6.8, 7.0, 6.8, 6.2, 4.4), GRA, (.34, .48, .62, .76, .90))
 
 
+def svans_forband(c: Duk) -> None:
+    """Svansen med förband om den yttersta biten."""
+    _svans(c, LIGGER, (6.4, 6.8, 7.0, 6.4, 4.4), GRA, (.30, .48))
+    c.band([(-37, -3.6), (-42.6, -5), (-46, -9), (-45.8, -13)], 8.6, "#fbf6e6", 1.2, rund=True)
+    for a, b in (((-39.4, -8.4), (-38.6, .6)), ((-43.6, -9.4), (-47.6, -2.6)), ((-42, -11), (-50, -11.6))):
+        c.strek([a, b], .8, opacity=.6, spets=False)
+    c.strek([(-46, -14), (-52, -18)], 1.8, "#fbf6e6")
+    c.strek([(-46, -14), (-49, -21)], 1.8, "#fbf6e6")
+    c.strek([(-46, -14), (-52, -18)], .8)
+    c.strek([(-46, -14), (-49, -21)], .8)
+
+
 def _pa_stang(huvud):
     """
     Sover på en stång, som på en gren: magen mot den, ett ben på var sida och svansen rakt ner. y = 0 är stångens
@@ -209,6 +223,52 @@ def _hund(huvud):
             "svans": ("kropp", (-24, -6), svans), "huvud": ("kropp", (14, -56), flyttad(huvud, -9, -14))}
 
 
+def _hund_nosar():
+    """Står med nosen i marken. Halsen är samma form som ryggen, och huvudet vrids ner i änden på den."""
+    def ben(x, bort):
+        farg, vit = (BRUN_BORT, morkare("#efe8da", .12)) if bort else (BRUN, VIT)
+        bak = x < 0
+
+        def rita(c):
+            b = 9 if bak else 6.4
+            q = c.form([(x - b, -36), (x + b - 1, -36), (x + 5, -20), (x + 3.6, -8), (x + 8.4, -3.6), (x + 8.8, -1.4), (x + 8, 0, 1), (x - 4.2, 0, 1), (x - 4.2, -8), (x - 5, -20)], farg, 1.5, skugga=.16, utom=lambda px, py: py < -30)
+            with c.klipp(q):
+                c.yta(mjuk([(x - 9, -17), (x - 1, -19), (x + 9, -17), (x + 12, 2), (x - 9, 2)]), vit)
+            c.kontur(q, 1.4, utom=lambda px, py: py < -30)
+            _tar(c, x + 8.4)
+        return rita
+
+    def kropp(c):
+        pts = [(-35, -38), (-31, -49), (-14, -51), (4, -49), (19, -46), (32, -37), (43, -25), (41, -15), (31, -17), (22, -25), (8, -25), (-12, -30), (-27, -26), (-35.4, -31)]
+        c.form(pts, BRUN, 1.7, skugga=.2)
+        for a in ([(-22, -42), (-26, -36)], [(-14, -40), (-18, -34)], [(8, -36), (4, -30)], [(16, -34), (12, -28)]):
+            c.strek(a, .8, opacity=.4)
+
+    def huvud(c):
+        ca, sa = math.cos(math.radians(40)), math.sin(math.radians(40))
+
+        def R(pts):
+            # Huvudet i djur.py, vridet runt nacken
+            return [(41 + (x - 31) * ca - (y + 60) * sa, -24.4 + (x - 31) * sa + (y + 60) * ca, *m) for x, y, *m in pts]
+        c.band([(27, -15.6), (30.6, -23), (36, -31.4)], 4.6, "halsband", 1.1)
+        c.form(oval(25.6, -13.4, 3.6, 3.8), "#e0b84a", 1.1, skugga=0)
+        c.form(R([(27, -68), (33, -72), (41, -72), (48, -65), (46, -57), (39, -50), (30, -50), (25, -58)]), BRUN, 1.7, utom=lambda x, y: x < 36.5 and y > -29)
+        c.form(R([(43, -66), (53, -62), (61, -58), (60, -52), (50, -49), (41, -52), (39, -59)]), VIT, 1.5, skugga=.14)
+        c.form(R([(56, -62), (62, -61.5), (62.5, -57), (57.5, -57)]), "nos", 1.2, skugga=0)
+        c.strek(R([(59, -52.5), (52, -52), (47, -54)]), 1.1)
+        (x, y), (x1, y1) = R([(43, -63.5), (43.8, -64.3)])
+        c.dot(x, y, 2.0)
+        c.dot(x1, y1, .6, "#ffffff")
+        c.strek(R([(39, -67), (43, -69), (47, -67)]), 2.0, MORK)
+        c.form([(38, -30), (45, -30), (46, -20), (44, -9), (38, -7.4), (34.6, -15), (35, -24)], MORK, 1.5)
+
+    def svans(c):
+        _svans(c, [(-31, -46), (-42, -51), (-52, -58), (-59, -68)], (8.2, 7.0, 5.6, 2.8), BRUN)
+
+    return {"kropp": (None, (0, 0), kropp), "svans": ("kropp", (-31, -46), svans), "ben2": ("kropp", (13, -34), ben(13, True)), "ben4": ("kropp", (-33, -34), ben(-32, True)),
+            "ben1": ("kropp", (22, -34), ben(23, False)), "ben3": ("kropp", (-24, -34), ben(-23, False)), "huvud": ("kropp", (40, -23), huvud)}
+
+
 ORDNING = ["svans", "bortre", "kropp", "lar", "bakfot", "huvud"]
 
 
@@ -223,11 +283,12 @@ def samla() -> None:
     if "sixten_stor" in djur.RIGG.figurer:
         return
     djur.docka("sixten_stor", _katt(djur.RIGG.delar["sixten_huvud"][0]), ORDNING, {"vila": _huvudet(0), "stirra": _huvudet(9, 1.5, 1.5), "upp": _huvudet(-14, -1)},
-               74, {"sixten_stor": {}, "sixten_hanger": {"svans": svans_hanger}}, arbete="vila", slag="vila", skugga=56, skugga_x=-3)
+               74, {"sixten_stor": {}, "sixten_hanger": {"svans": svans_hanger}, "sixten_forband": {"svans": svans_forband}}, arbete="vila", slag="vila", skugga=56, skugga_x=-3)
     djur.docka("sixten_pa_stang", _pa_stang(djur.RIGG.delar["sixten_sover_huvud"][0]), ["svans", "kropp", "bak", "fram", "huvud"], {"vila": Rorelse(lambda p, t: None, 1, vyer=("sida",))},
                30, arbete="vila", slag="vila", skugga=1)
     djur.docka("major_stor", _hund(_majors_huvud), ORDNING, {"vila": _huvudet(4), "sank": _huvudet(17, 2, 2), "upp": _huvudet(-9, -1)},
                86, arbete="vila", slag="vila", skugga=66, skugga_x=-4)
+    djur.docka("major_nosar", _hund_nosar(), ["svans", "ben2", "ben4", "kropp", "ben3", "ben1", "huvud"], {"vila": Rorelse(lambda p, t: None, 1, vyer=("sida",))}, 80, arbete="vila", slag="vila", skugga=88)
 
 
 @contextmanager
