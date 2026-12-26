@@ -6,6 +6,8 @@
     python tools/slumpklick.py slut                           slutscenerna och sidorna efter uppdragen
     python tools/slumpklick.py sidor                          ingen slump: varje sida i menyn, flikarna och boken en gång, med repriser
                                                               och sparade spel på plats (tre minuter)
+    python tools/slumpklick.py pynt                           ingen slump: allt som bara är pynt går sönder med flit, och gården ska gå ändå
+                                                              (Ornaments.cs, tio sekunder)
     python tools/slumpklick.py match --surfplatta             som på en surfplatta, med fingrar i hälften av stegen
     python tools/slumpklick.py match --telefon                likadant i en telefons storlek, med kameran i ena kanten i vartannat spel
 
@@ -282,6 +284,37 @@ def tour(opts, folder):
     return 1 if bad else 0
 
 
+def ornaments(opts, folder):
+    """Pyntet går sönder med flit. Gården ska öppnas och gå ändå, och varje fel ska stå i loggen så att de andra lägena räknar det."""
+    bad = 0
+    for what, wanted in (("allt", {"bilen", "djuren", "fisken", "nattfjarilarna", "regnet", "regnbagen", "roken", "vadret", "vinden"}), ("gomt", {"gomt"})):
+        room = folder / f"pynt_{what}"
+        game, trouble = Game(room, ["--karta=grannarna", "--snabbstart", "--spola=5", f"--trasigt={what}"] + pretend(opts), opts.fonster), []
+        try:
+            # Utan en öppen gård svarar spelet inte med någon klocka.
+            answer = game.play(["v5"])
+            if answer is None or number(can_go_on(game, answer) or "") is None:
+                trouble.append("gården öppnades inte")
+        except Stuck as e:
+            trouble.append(str(e))
+        game.close()
+        found, text = game.errors()
+        said = set(re.findall(r"^Pyntet (\S+) gick sönder", text, re.M))
+        if missing := wanted - said:
+            trouble.append("det här gick inte sönder, eller sades inte till: " + ", ".join(sorted(missing)))
+        if len(found) < len(said):
+            trouble.append("alla fel räknades inte")
+        rest = re.sub(r"^Pyntet .*\n(\s+at .*\n)*", "", text, flags=re.M)
+        if other := WRONG.search(rest):
+            trouble.append("något annat gick sönder:\n" + rest[max(0, other.start() - 200):other.start() + 1500])
+        if trouble:
+            bad += 1
+            processer.keep(folder)
+        print(f"{'FEL ' if trouble else 'bra '} --trasigt={what}: {len(said)} saker gick sönder" + "".join(f"\n     {t}" for t in trouble), flush=True)
+    print(f"{bad} av 2 med fel" + (f". Allt i {folder}" if bad else ""))
+    return 1 if bad else 0
+
+
 def click(opts, folder):
     rng = random.Random(opts.fro)
     room = folder / f"{opts.lage}{opts.fro}"
@@ -338,7 +371,7 @@ def click(opts, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut", "sidor"])
+    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut", "sidor", "pynt"])
     parser.add_argument("--klick", type=int, default=10000)
     parser.add_argument("--fro", type=int, default=1)
     parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
@@ -351,7 +384,7 @@ def main():
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     with processer.room("slump", opts.mapp) as folder:
-        return (tour if opts.lage == "sidor" else click)(opts, folder)
+        return {"sidor": tour, "pynt": ornaments}.get(opts.lage, click)(opts, folder)
 
 
 if __name__ == "__main__":

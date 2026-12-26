@@ -41,7 +41,8 @@ Speldatan läses av `sim/Data` till `GameData`. Varje mapp under `sim/` är en m
 ## Kommandon
 
 ```
-dotnet test -c Release              # alla tester, ska alltid vara gröna (Release går flera gånger fortare)
+dotnet test -c Release              # alla tester, ska alltid vara gröna (Release går flera gånger fortare). De går alltid på svenska, vilken dator det än är (sim.tests/Swedish.cs)
+python tools/slumpklick.py pynt     # allt som bara är pynt går sönder med flit, och gården ska öppnas och gå ändå (game/View/Ornaments.cs, tio sekunder)
 HALLON_LANGKORNING=14 dotnet test sim.tests -c Release --filter NothingGetsStuck   # långa datormatcher med en vakthund som letar efter det som fastnar
 HALLON_LANGKORNING=4 dotnet test sim.tests -c Release --filter "GoodsLedgerTests|InspectionTests|LookingTests|BrokenSaveTests|ScratchTests|SaveMidBattleTests"   # varuräkning, inspektion, frågor, trasiga sparfiler, arbetsminnet och ögonblicksbilden över långa matcher (docs/granskning/felsokning.md)
 python tools/slumpklick.py match    # tusentals slumpade klick i spelet, utan fönster (även uppdrag, meny, slut; sidor öppnar varje sida en gång och säger om något blir kvar i minnet; --lag spelar två mot två, --skrap 40 städar minnet långsamt med flit, --surfplatta med fingrar)
@@ -156,9 +157,11 @@ Tick: 10 per sekund. Ordning inom ett tick: tillämpa kommandon, flytta personer
 ## Konventioner
 
 - **Datorn går först** (Arons regel 26 december 2026). Plattan och telefonen får aldrig göra datorns spel sämre på något sätt: inte långsammare, inte fulare, inte svårare att styra, inte större att hämta och inte osäkrare. Allt som är för dem frågar `Tablet.IsOn` eller en inställning. En ändring för dem slås inte ihop förrän mätning och bild visar att datorn är lika: kontrollsummorna, `tools/matspelet.py` före och efter, skärmbilder som är lika punkt för punkt, och slumpklick utan `--surfplatta`.
-- **Siffror i text följer aldrig datorns språk** (`game/Scenes/Language.cs`): på svenska är minustecknet − och decimaltecknet ett komma, och det har stoppat hela gården en gång. Prova på Linux med `LC_ALL=sv_SE.UTF-8` framför Godot; slumpklicken, startprovet och emulatorn gör det själva. `sim/` och `net/` körs också utan spelet: ett namn eller en fil där får inte bero på språket.
+- **Siffror i text följer aldrig datorns språk** (`game/Scenes/Language.cs`): på svenska är minustecknet − och decimaltecknet ett komma, och det har stoppat hela gården en gång. Prova på Linux med `LC_ALL=sv_SE.UTF-8` framför Godot; slumpklicken, startprovet och emulatorn gör det själva. `sim/` och `net/` körs också utan spelet: ett namn eller en fil där får inte bero på språket (`LanguageTests`). Ett decimaltal som spelaren ska se skrivs på svenska med flit, på ett ställe i `Style`.
+- **Pynt får inte fälla gården** (`game/View/Ornaments.cs`): det gömda, djuren, röken, vädret och vinden läggs ut med `Ornaments.Lay` och körs med `Ornaments.Let`. Nytt pynt gör likadant och får ett namn. Det spelaren behöver för att spela ska inte dit. `--trasigt=bilen,regnet` låtsas att något går sönder.
 - Namn i koden på engelska (`GameState`, `Building`). Kommentarer, docs och commit-meddelanden på svenska.
 - Speldata-id är svenska utan å, ä, ö: `mjol`, `agg`, `stickad_mossa`, `koket`.
+- **Texterna har en stil för var och en som talar** (Arons beslut 26 december 2026, överst i `docs/beslut.md`): boken och förbanden är raka och varma, Sixten och Major berättar som i en bilderbok vad de har sett och gjort, och berättaren och tidningen låter som en lantbrukskalender från 1958. Aldrig en torr liten kvickhet på slutet, och aldrig en förklaring till varför spelet är som det är. Skriv om *hen* så att ordet inte behövs (yrket, namnet, "den som", flera), aldrig "han eller hon", också i kommentarer.
 - Allt som står i tabellerna i Produktionskedjor ligger i JSON under `data/`, inte i kod. Generell kod, inte en klass per byggnad.
 - Hallonsnåret som ett andra sätt att vinna (`VictoryRule`, `sim/Military/GameState.Thicket.cs`, siffrorna i `data/snaret.json`, platsen i `thicket` i kartans fil) gäller bara vanliga matcher. Uppdragen har sina egna mål. Husen som står från början står i `data/start.json` och `data/snabbstart.json`.
 - Tester före funktion. En session börjar med testet för det som ska byggas.

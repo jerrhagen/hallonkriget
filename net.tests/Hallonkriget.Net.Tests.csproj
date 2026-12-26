@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- På svenska, som hos dem som spelar (sim.tests/Swedish.cs). -->
+    <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,6 +23,9 @@
     <ProjectReference Include="..\net\Hallonkriget.Net.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\sim.tests\Swedish.cs" />
+  </ItemGroup>
   <!-- Ropet efter en värd i samma hem hör till spelet, men klarar sig utan Godot. -->
   <ItemGroup>
     <Compile Include="..\game\Net\EnetCall.cs" LinkBase="Game" />

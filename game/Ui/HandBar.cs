@@ -68,6 +68,7 @@ public sealed partial class HandBar : Control
         Style.Wrapped(_text, TextWidth);
         Style.Wrapped(_over, Key * 4 + 21);
         this.With(_row.With(rows.With(_over, row.With(_text, _attack, _storm, _halt, _undo, _drop, _done))), _no, _yes);
+        _no.Visible = _yes.Visible = false;
     }
 
     /// <summary>Det raden, knapparna och huset man håller i tar av skärmen, för rådgivarens bubbla.</summary>
@@ -114,7 +115,9 @@ public sealed partial class HandBar : Control
         string says = Says();
         bool groups = tools.Current is MapTools.Tool.None or MapTools.Tool.Attack or MapTools.Tool.March && _hud.SelectedGroups.Count > 0;
         _row.Visible = says != "";
-        _no.Visible = _yes.Visible = tools.HasHouse && !IsCarrying;
+        // De tänds först när de har fått sin plats: annars står de i skärmens hörn om något går fel på vägen.
+        bool holds = tools.HasHouse && !IsCarrying;
+        if (!holds) _no.Visible = _yes.Visible = false;
         if (_row.Visible)
         {
             _text.Text = _over.Text = says;
@@ -134,7 +137,7 @@ public sealed partial class HandBar : Control
             _row.Size = _row.GetCombinedMinimumSize();
             _row.Position = Size - _row.Size - new Vector2(Corner, Edge);
         }
-        if (_no.Visible) PlaceKeys(tools.Placing!);
+        if (holds) PlaceKeys(tools.Placing!);
     }
 
     /// <summary>Under huset, eller ovanför när det inte får plats där. Är huset utanför bild står knapparna vid kanten åt det hållet.</summary>
@@ -149,9 +152,11 @@ public sealed partial class HandBar : Control
         if (at.Y + size.Y > Size.Y - Edge) at.Y = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;
         var least = new Vector2(Hud.MapLeft + Edge, 72);
         at = at.Clamp(least, Size - size - Vector2.One * Edge);
-        // Porträttet är det första av det rådgivaren tar. Bubblan flyttar sig själv.
-        if (_hud.Taken?.Invoke().First() is { } portrait && portrait.Intersects(new Rect2(at, size))) at.X = Mathf.Max(least.X, portrait.Position.X - size.X - 6);
+        // Porträttet är det första av det rådgivaren tar, om rådgivaren är där. Bubblan flyttar sig själv.
+        foreach (var portrait in _hud.Taken?.Invoke().Take(1) ?? Enumerable.Empty<Rect2>())
+            if (portrait.Intersects(new Rect2(at, size))) at.X = Mathf.Max(least.X, portrait.Position.X - size.X - 6);
         (_no.Position, _yes.Position) = (at, at + new Vector2(Key + Handle, 0));
         _no.Size = _yes.Size = Vector2.One * Key;
+        _no.Visible = _yes.Visible = true;
     }
 }

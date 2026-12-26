@@ -23,7 +23,7 @@ namespace Hallonkriget.Game.View;
 public sealed partial class Secrets : Node2D
 {
     private readonly Hud _hud;
-    private readonly List<Secret> _all;
+    private readonly List<Secret> _all = new();
     private readonly Dictionary<int, Pastime> _pastimes = new();
     private readonly string[] _wanted;
     private float _started;
@@ -84,19 +84,30 @@ public sealed partial class Secrets : Node2D
         Today = args.TryGetValue("datum", out var date) && Almanac.Parse(date, Almanac.Today.Year) is { } pretended ? pretended : args.Count == 0 && !Regi.Active ? Almanac.Today : Almanac.Ordinary;
         Paths = new Pathfinder(State.Map);
         _wanted = args.TryGetValue("gomt", out var names) ? names.Split(',', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>();
-        _all = new List<Secret>
+        // Var och en för sig: går en sönder finns de andra kvar (Ornaments).
+        foreach (var make in new Func<Secret>[]
         {
             // Det man klickar på
-            new PetSecret(this), new YardSecret(this), new ScarecrowSecret(this), new WeathercockSecret(this), new WellSecret(this), new LaundrySecret(this), new MillSecret(this),
+            () => new PetSecret(this), () => new YardSecret(this), () => new ScarecrowSecret(this), () => new WeathercockSecret(this), () => new WellSecret(this), () => new LaundrySecret(this), () => new MillSecret(this),
             // Sommaren 1958
-            new RadioSecret(this), new SatelliteSecret(this), new DairyTruckSecret(this), new AdvertSecret(this), new AeroplaneSecret(this),
+            () => new RadioSecret(this), () => new SatelliteSecret(this), () => new DairyTruckSecret(this), () => new AdvertSecret(this), () => new AeroplaneSecret(this),
             // Det sällsynta
-            new ElkSecret(this), new LakeSecret(this), new SkvaderSecret(this), new HatSecret(this),
+            () => new ElkSecret(this), () => new LakeSecret(this), () => new SkvaderSecret(this), () => new HatSecret(this),
             // För den som har spelat förr
-            new LabourerSecret(this), new CrabSecret(this),
+            () => new LabourerSecret(this), () => new CrabSecret(this),
             // Årets dagar
-            new MidsummerSecret(this), new ChristmasSecret(this), new CrayfishSecret(this), new DayOfWarSecret(this), new LuciaSecret(this),
-        };
+            () => new MidsummerSecret(this), () => new ChristmasSecret(this), () => new CrayfishSecret(this), () => new DayOfWarSecret(this), () => new LuciaSecret(this),
+        })
+        {
+            try
+            {
+                _all.Add(make());
+            }
+            catch (Exception why)
+            {
+                Ornaments.Broke("gomt", why);
+            }
+        }
         // En film som någon ska titta på får inte avslöja något. Startas matchen från menyn eller lobbyn når argumenten inte hit.
         if (args.ContainsKey("utan-gomt") || Arguments.Parse().ContainsKey("utan-gomt")) _all.Clear();
         foreach (string name in _wanted)
@@ -116,7 +127,7 @@ public sealed partial class Secrets : Node2D
     private void OnTick()
     {
         _pastimes.Clear();
-        foreach (var s in _all) s.Tick();
+        foreach (var s in _all) Ornaments.Let(s.Name, s, 0, static (it, _) => it.Tick());
     }
 
     public override void _Process(double delta)
@@ -127,13 +138,16 @@ public sealed partial class Secrets : Node2D
         Still = view.GetCenter().DistanceTo(_seen.GetCenter()) < 3 && Mathf.IsEqualApprox(view.Size.X, _seen.Size.X) ? Still + (float)delta : 0;
         (_seen, View) = (view, Lay.Reach(view));
         float seconds = Mathf.Min((float)delta, 0.25f) * Match.Speed;
-        foreach (var s in _all) s.Show(seconds);
+        foreach (var s in _all) Ornaments.Let(s.Name, s, seconds, static (it, t) => it.Show(t));
         // En sekund in, så att kameran står där den ska.
         if (_wanted.Length == 0 || _started > 1 || (_started += (float)delta) <= 1) return;
         foreach (string name in _wanted) Force(name);
     }
 
-    public void Force(string name) => Find(name)?.Force();
+    public void Force(string name)
+    {
+        if (Find(name) is { } s) Ornaments.Let(s.Name, s, 0, static (it, _) => it.Force());
+    }
 
     /// <summary>Början av namnet räcker: alg är algen.</summary>
     private Secret? Find(string name) => _all.Find(s => s.Name.StartsWith(name));
@@ -141,14 +155,14 @@ public sealed partial class Secrets : Node2D
     /// <summary>Ett klick på kartan, utan verktyg i handen.</summary>
     public void Click(Vector2 at)
     {
-        foreach (var s in _all) s.Click(at);
+        foreach (var s in _all) Ornaments.Let(s.Name, s, at, static (it, p) => it.Click(p));
     }
 
     /// <summary>Raden vid musen, eller null.</summary>
     public (string Name, string Text)? HintAt(Vector2 at)
     {
         foreach (var s in _all)
-            if (s.HintAt(at) is { } key) return Texts.Hints[key];
+            if (Ornaments.Ask(s.Name, s, (at, Texts.Hints), static (it, w) => it.HintAt(w.at) is { } key ? w.Hints[key] : ((string, string)?)null) is { } hint) return hint;
         return null;
     }
 
@@ -156,7 +170,7 @@ public sealed partial class Secrets : Node2D
     public Sight? Sight(Vector2 from, bool fights)
     {
         foreach (var s in _all)
-            if (s.SightFrom(from, fights) is { } sight) return sight;
+            if (Ornaments.Ask(s.Name, s, (from, fights), static (it, w) => it.SightFrom(w.from, w.fights)) is { } sight) return sight;
         return null;
     }
 
@@ -166,7 +180,7 @@ public sealed partial class Secrets : Node2D
         get
         {
             foreach (var s in _all)
-                if (s.Greeted is { } at) return at;
+                if (Ornaments.Ask(s.Name, s, 0, static (it, _) => it.Greeted) is { } at) return at;
             return null;
         }
     }

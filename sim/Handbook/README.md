@@ -23,6 +23,15 @@ Inget av det här används i en match. Modulen ligger i `sim/` för att spelet, 
 | `kedjor` | de som ritas i häftet: en `vara` eller en `enhet`, `lager` om det spelar roll, och `byt` när en vara köps i stället för att göras |
 | `byt` | detsamma för alla andra kedjor |
 
+**Tonen** är rak och varm (stil A, Arons beslut 26 december 2026, `docs/beslut.md`). Säg vad saken är och vad den gör, i hela meningar, som till någon som ska sköta gården i morgon. Inga skämt, ingen torr mening på slutet och ingen förklaring till varför spelet är som det är.
+
+- Så: "Bär varorna mellan husen och ut till byggena. Ligger det högar utanför husen räcker bärarna inte till, och då behövs det fler."
+- Inte så: "Bär allt som ska någonstans. De blir aldrig för många."
+
+Husen har två texter: `text` säger vad huset är, `rad` vad som är bra att veta när det byggs. Säg inte samma sak i båda, och inte i `text` och `story` på en enhet. Undantaget är Sixtens råd (`rad` överst i filen), där det är han som talar: de skrivs som `data/radgivare.json`, i stil C.
+
+Häftets sidor är fulla. En vara får plats på två rader, och blir ett avsnitt längre måste sidan granskas i bild (`python tools/handbok.py --sidor mapp`).
+
 **Talen.** Ett tal ur spelet skrivs som vägen till det:
 
 | I texten | Blir |
