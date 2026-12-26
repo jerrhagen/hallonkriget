@@ -5,8 +5,8 @@ from husdelar_g3a import yoke
 from kit import *
 
 ONLY_2X = True
-NER = 25            # så många grader går vippan ner när hinken når vattnet
-GUNG = 6            # och så mycket lutar stången då: hinken går rakt ner, fast vippans ände går i en båge
+NER = 32            # så många grader går vippan ner när hinken är i vattnet och stången slutar nere i hålet
+GUNG = 9            # och så mycket lutar stången då: hinken går rakt ner, fast vippans ände går i en båge
 
 
 def _framkant(x, y, rx, ry, h):
@@ -114,7 +114,7 @@ def draw(faction: str, frame: bool):
         (ax, ay), v = (tip[0] - fork[0], tip[1] - fork[1]), math.radians(NER)
         ner = (ax * math.cos(v) - ay * math.sin(v) - ax, ax * math.sin(v) + ay * math.cos(v) - ay)
         with c.part("hink", tip, "folj", "arbete", dx=round(ner[0], 1), dy=round(ner[1], 1), grader=GUNG, takt=3.8):
-            ribbon(c, [tip, (wx + 2, wy - 43)], 2.6, pole, ink=0.8)
+            ribbon(c, [tip, (wx + 2, wy - 39)], 2.6, pole, ink=0.8)
             props.bucket(c, wx + 2, wy - 18, s=1.12, color="#a5835a")
         # Det som målas efter delen skymmer den: hinken går ner i brunnen, bakom karets främre kant
         _ring(c, wx, wy + 10, 33, 18, 20, fram=True)

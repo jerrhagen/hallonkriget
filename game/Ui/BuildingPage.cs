@@ -145,6 +145,12 @@ public partial class BuildingPage : Page
         {
             var buttons = Row(3).With(PriorityButton(b), DemolishButton(b));
             foreach (var button in buttons.GetChildren().OfType<Control>()) button.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+            if (Tablet.IsOn)
+            {
+                // Knapparna är bredare där, så raden bredvid dem får brytas i två i stället för att klippas.
+                status.ClipText = false;
+                Style.Wrapped(status, Hud.InnerWidth - 32 - 2 * 48 - 3 - 2 * 6);
+            }
             AddChild(header.With(buttons, close));
             Live(() => status.Text = Status(b).Text);
             Live(() => status.AddThemeColorOverride("font_color", Status(b).Color));

@@ -89,14 +89,19 @@ def rora_tungt(p: Pose, t: float):
 
 
 def hissa(p: Pose, t: float):
-    """Vid brunnen: drar ner stången så att hinken når vattnet, och låter tyngden lyfta den igen."""
+    """
+    Vid brunnen: drar ner stången hand över hand, två tag, så att hinken når vattnet, och håller emot när tyngden lyfter den igen. Var
+    händerna är räknar spelet ut (Workman.Climbing); här står de ungefär där.
+    """
     from people.rorelser import na_rel, sta
-    a = 0.5 - 0.5 * math.cos(TAU * t)
-    p.vrid("kropp", 2 + 13 * a)
-    sta(p, 14, 3 + 15 * a)
-    p.vrid("huvud", -10 + 16 * a)
-    na_rel(p, "F", 0.62, -0.42 + 0.7 * a)
-    na_rel(p, "B", 0.66, -0.12 + 0.6 * a)
+    gangna = 1 - math.cos(TAU * t)                      # 0 till 2 tag, och tillbaka
+    drag = math.sin(math.pi * (gangna % 1)) * (1 if t < 0.5 else 0.5)
+    hog = abs(1 - gangna)
+    p.vrid("kropp", 1 + 4.5 * gangna + 5 * drag)        # följer med stången, som lutar bort från hen när den går ner
+    sta(p, 14, 3 + 3 * gangna + 6 * drag)
+    p.vrid("huvud", 1 + 5 * gangna / 2)                 # ser efter hinken
+    na_rel(p, "F", 0.74, 0.30 - 0.34 * hog)
+    na_rel(p, "B", 0.74, -0.04 + 0.34 * hog)
 
 
 def veva_rost(p: Pose, t: float):
@@ -201,7 +206,8 @@ def magnet(p: Pose, t: float):
     tag = MAGNET_TAG / 44
     ut = nyckla(t, (0, 0.0), (0.06, 0.0), (0.24, 1.0), (tag, 1.0), (tag + 0.08, 0.35), (0.84, 0.35), (1.0, 0.0))
     letar = math.sin(TAU * (t - 0.24) * 7) if 0.24 < t < tag else 0.0
-    v = nyckla(t, (0, -58), (0.06, -58), (0.24, 99), (tag, 99), (tag + 0.08, 34), (tag + 0.13, 40), (0.84, 40), (1.0, -58))
+    # Magneten är bakom axeln i en bildruta och framför näsan i nästa, så att den aldrig går över ansiktet
+    v = nyckla(t, (0, -58), (0.09, -50), (0.112, 24), (0.24, 99), (tag, 99), (tag + 0.08, 34), (tag + 0.13, 40), (0.84, 40), (0.931, 24), (0.953, -50), (1.0, -58))
     sta(p, 6 + 10 * ut, 3 + 9 * ut)
     p.vrid("kropp", -2 + 22 * ut + letar)
     p.vrid("huvud", 2 - 6 * ut)

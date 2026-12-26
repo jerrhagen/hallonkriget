@@ -26,6 +26,9 @@ public sealed partial class Fingers : CanvasLayer
     /// <summary>Så långt får fingret glida och ändå vara ett tryck, i gränssnittets enheter. Ett finger är inte så stilla som en mus.</summary>
     private const float Slip = 12;
 
+    /// <summary>Så långt ska musen flyttas innan den tar över efter fingrarna.</summary>
+    private const float MouseWakes = 20;
+
     /// <summary>Så länge står rutan med förklaringen kvar efter ett tryck, och raden vid det man pekade på på kartan.</summary>
     private const double Lingers = 4, LingersOnMap = 2.5;
 
@@ -53,6 +56,12 @@ public sealed partial class Fingers : CanvasLayer
     private double _age, _leaves;
     private ScrollContainer? _list;
 
+    // Där musen låg när den började röra sig, efter det senaste fingret.
+    private Vector2? _mouseFrom;
+
+    // Musens knappar som trycktes medan ett finger låg nere, och därför inte har nått spelet.
+    private MouseButtonMask _ignored;
+
     /// <summary>Trycket lade undan rutan som stod kvar, och ska inte också ge en order på kartan under den.</summary>
     private bool _putAway;
 
@@ -72,11 +81,46 @@ public sealed partial class Fingers : CanvasLayer
 
     public override void _Input(InputEvent e)
     {
-        if (e is InputEventMouse && e.Device != Made) Tablet.HasMouse = true;
+        if (e is InputEventMouse mouse && e.Device != Made)
+        {
+            if (Ignores(mouse))
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+            TakeMouse(mouse);
+        }
         if (e is not (InputEventScreenTouch or InputEventScreenDrag)) return;
-        Tablet.HasMouse = false;
+        (Tablet.HasMouse, _mouseFrom) = (false, null);
         _events.Enqueue(e);
         GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>
+    /// Musen tas i bruk när den klickar, rullar eller flyttas en bit. En mus som ligger på bordet och darrar när någon trycker på plattan
+    /// får inte byta styrning mitt i en strid.
+    /// </summary>
+    private void TakeMouse(InputEventMouse mouse)
+    {
+        if (Tablet.HasMouse) return;
+        _mouseFrom ??= mouse.Position;
+        if (mouse is not InputEventMouseButton && _mouseFrom.Value.DistanceTo(mouse.Position) < MouseWakes) return;
+        Tablet.HasMouse = true;
+        _note.Hide();
+    }
+
+    /// <summary>
+    /// Så länge ett finger ligger nere är det fingret som gäller. Fingret och musen har samma knappar för gränssnittet, och trycker båda
+    /// på höger samtidigt tappar motorn bort vad som hölls: nästa klick på kartan får spelet att krascha.
+    /// </summary>
+    private bool Ignores(InputEventMouse mouse)
+    {
+        if (mouse is not InputEventMouseButton button) return _down.Count > 0;
+        var key = (MouseButtonMask)(1L << ((int)button.ButtonIndex - 1));
+        // Släppet hör till sitt tryck, också när fingret hinner lyftas emellan.
+        bool ignores = button.Pressed ? _down.Count > 0 : (_ignored & key) != 0;
+        _ignored = button.Pressed && ignores ? _ignored | key : _ignored & ~key;
+        return ignores;
     }
 
     public override void _Process(double delta)
@@ -115,6 +159,9 @@ public sealed partial class Fingers : CanvasLayer
 
     private void Pressed(int finger, Vector2 at)
     {
+        // Kommer samma finger ner igen har släppet tappats bort. Utan det tror gränssnittet att knappen hålls nere, och varje tryck efter
+        // det går till det som hölls.
+        if (_down.ContainsKey(finger)) Lifted(finger, at, true);
         _down[finger] = at;
         if (_down.Count == 2)
         {

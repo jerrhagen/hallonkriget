@@ -2,6 +2,76 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Klockan i hallonsnåret störs på halva vägen (F7), regelversion 30
+
+Sjunde speltestet stod arton man i ringen på normal i nio minuter utan att någon kom, och sedan kom hela armén den sista halvminuten. Orsaken: datorn går bara till snåret när den är 130 procent av dem som står där. Mot femton man är den nästan aldrig det, så ingenting hände förrän vid 90 procent, då alla går.
+
+**När halva klockan har gått går nu en handfull räfsor dit på normal, fast de är för få för att ta det.** Det görs en gång. Går klockan tillbaka under hälften och sedan dit igen kommer en ny handfull. Det stora anfallet på slutet är kvar.
+
+- **Fem man** (`disturb`), men högst hälften av dem som är hemma, så att gården inte står tom.
+- **Högst en på tre mot dem som står i ringen** (`disturb_one_in`). Utan den gränsen störde två datorer varandras små vakter på åtta man, och på Grannarna sjönk andelen matcher som avgörs vid snåret från 38 till 30 procent (49 till 38 med snabbstart). Med den är den 36,9 (49,3 med snabbstart).
+- **Lätt är orörd.** Där är det tyst länge också (strid före den sista minuten i 16 till 46 procent av matcherna), men den som väljer lätt ska få ha det lugnt.
+- **Svår är orörd, efter mätning**, fast beslutet sade både normal och svår. Där är det redan strid före den sista minuten i 99 matcher av 100, för alla går när sex minuter har gått. Med en handfull vid 40 procent saknades de fem i det stora anfallet, och nybörjaren vann 48 procent mot svår på Grannarna i stället för 32,5, och 21,5 på Skogstjärnen i stället för 9,5.
+
+Så ser det ut för den låtsade nybörjaren på normal, i de matcher där klockan har gått minst fem minuter (200 matcher per karta, samma frön):
+
+| Karta | Strid före den sista minuten | Längsta tystnad, minuter (median) | Strid den sista minuten |
+| --- | --- | --- | --- |
+| Grannarna | 51,6 % → 99,5 % | 8,3 → 4,4 | 68,6 % → 70,2 % |
+| Slätten | 41,5 % → 100 % | 8,3 → 4,3 | 94,4 % → 81 % |
+| Myrbäcken | 43,2 % → 99,5 % | 8,2 → 4,3 | 95,5 % → 92 % |
+| Skogstjärnen | 76,6 % → 97,8 % | 7,7 → 4,2 | 57,6 % → 51,1 % |
+
+I matcherna mellan två datorer på normal går samma tal från 71 till 80 procent på Grannarna, 74 till 91 på Slätten, 72 till 84 på Myrbäcken och 88 till 89 på Skogstjärnen.
+
+- **Besöket**, 60 matcher per karta på Grannarna och Skogstjärnen: fem man i median, när klockan står på 5,5 minuter. De är i ringen i en till en och en halv minut, och spelaren förlorar två till fem man.
+- **Inte tidigare än halva klockan.** Vid 40 procent blev det lika många strider och ungefär lika många vinster för nybörjaren (71 och 46 procent på Grannarna och Skogstjärnen, mot 65,5 och 48).
+- **Provat och bortvalt:** en andra handfull 20 procent senare. Det gav fler strider men ett svagare anfall på slutet (strid den sista minuten i 65 procent av matcherna i stället för 72 på Grannarna). Att de som stör går hem när de är halvslagna ändrade ingenting som syntes.
+
+Dator mot dator, 1000 matcher per rad, förut (regelversion 29) och nu:
+
+| Karta | Torpet vinner | Avgjort vid snåret | Minuter |
+| --- | --- | --- | --- |
+| Grannarna | 49 → 49,6 | 38 → 36,9 | 60 → 61 |
+| Grannarna, snabbstart | 48,6 → 48,4 | 49 → 49,3 | 38 → 38 |
+| Slätten | 50,9 → 51,7 | 34 → 34,1 | 60 → 60 |
+| Slätten, snabbstart | 49 → 50,5 | 46,3 → 46,6 | 37 → 37 |
+| Myrbäcken | 49,3 → 50,7 | 37,4 → 35,1 | 61 → 61 |
+| Myrbäcken, snabbstart | 49,8 → 48,9 | 51,1 → 51,2 | 38 → 38 |
+| Skogstjärnen | 51,5 → 51,6 | 23,4 → 23,1 | 61 → 61 |
+| Skogstjärnen, snabbstart | 51,6 → 51,3 | 31,9 → 30 | 40 → 40 |
+
+| Hallonbacken, 408 matcher | Plats 1 | Plats 2 | Plats 3 | Plats 4 | Torpet vinner |
+| --- | --- | --- | --- | --- | --- |
+| Vanlig start, förut | 25,7 | 24,5 | 24,5 | 25 | 53,7 |
+| Vanlig start, nu | 23,3 | 27,2 | 24 | 25,2 | 52,2 |
+| Snabbstart, förut | 25,5 | 30,4 | 25,5 | 18,4 | 44,6 |
+| Snabbstart, nu | 25,2 | 29,7 | 27,7 | 17,2 | 43,4 |
+
+Svår mot normal, 400 matcher: 82,8 → 81,3 procent. Normal mot lätt: 86 → 86,5.
+
+| Nybörjaren på normal vinner, 1000 matcher | Båda | Torpet | Storgården |
+| --- | --- | --- | --- |
+| Grannarna | 71 → 71,8 | 82,8 → 84,8 | 59,2 → 58,8 |
+| Slätten | 73,8 → 71,8 | 83 → 88 | 64,6 → 55,6 |
+| Myrbäcken | 72,5 → 72,4 | 71,2 → 73 | 73,8 → 71,8 |
+| Skogstjärnen | 39,3 → 45,5 | 40,2 → 51,6 | 38,4 → 39,4 |
+
+På lätt vinner nybörjaren mellan 83,5 och 98,5 procent (200 matcher per karta), minst 83 i vart läger. Datorn på lätt har samma regler som förut.
+
+- **Gränserna håller:** 48 till 52 procent per läger dator mot dator, omkring en timme, och nybörjaren minst en av tre på normal i båda lägren.
+- **Skillnaden mellan lägren har ökat för nybörjaren.** På Slätten från 18 till 32 procentenheter och på Skogstjärnen från 2 till 12, med Torpet som det lättare. Troligen för att den som spelar Storgården störs av Torpets dator, som rustar fler räfsor (42 mot 31 per match i mätningen av lätt) och har fler kvar till slutet; det är inte mätt för sig. Det är inom gränserna och lämnas, men är det första att titta på om Aron tycker att Storgården är för svår.
+- **Mätaren har ett nytt frö.** Matchen med frö 28 i `tools/matspelet.py` tar slut före två timmar sedan regelversion 29. Frö 59 räcker i över tre timmar och har efter två timmar 435 personer, lika många som den gamla hade.
+
+## 2026-12-26: Grannen ska störa klockan i tid (regelversion 30), och filmen görs nu (F8)
+
+Den styrande sessionens beslut efter det sjunde speltestet.
+
+- **Datorn ska gå till snåret medan spelarens klocka går, också på normal och svår.** Speltestet såg samma sak i fyra matcher: ingenting i nio till elva minuter, och sedan hela armén den sista halvminuten. Slutet är matchens bästa ögonblick, men tiden före står folket och väntar. En mindre styrka ska därför gå dit när ungefär halva klockan har gått, och det stora anfallet på slutet ska finnas kvar. Lätt gör redan så och lämnas. Det är en regeländring, så balanssessionen gör den som regelversion 30 och mäter om med tusen matcher per karta. Gränserna är de vanliga: 45 till 55 procent per läger, svår över normal, nybörjaren minst en av tre på normal och två av tre på lätt.
+- **Filmen om spelet (F8) görs nu och väntar inte på regelversion 30.** Allt som syns och hörs är inne: arbetet vid husen del två kom i dag. Tagningarna söker upp sina motiv, så de tål att reglerna ändras. En ny session gör den, eftersom den gamla hade minnet nästan fullt.
+- **Väntan på brädor minut 5 till 12 och 19 till 22 lämnas.** Speltestet räknade om matcherna med en sågbod eller en koja till, och det blev sämre: huset kostar mer brädor än det hinner ge. Det finns alltså inget enskilt hus som håller tillbaka gården. Om väntan är tråkig får Aron säga när han har spelat.
+- **Stridslåten ligger 13 decibel över slagen i ett slag med sexton man.** Det är mätt, inte lyssnat på. Aron avgör med öronen om slagen drunknar.
+
 ## 2026-12-26: Sjunde speltestet (F7): det rådgivaren säger om snåret, och musen i en repris
 
 Bara råd, texter och vy: reglerna är orörda, så regelversionen är fortfarande 29. Omgången står i `docs/speltest.md`.
@@ -181,12 +251,16 @@ Aron undrade om något såg konstigt eller ologiskt ut när folk arbetar. Alla f
 **Arons ord om filmerna, och det som följde.** "Hinken går utanför brunnen när den sänks ner. Bagaren stod på väggen, och håller brödet 90 grader så att det ser ut som att det borde ramla av. Gässen gick på staketen och pickade utanför. Fanns lite andra liknande tendenser med, men annars bra!" Alla tre är rättade, och allt arbete är genomgånget en gång till bildruta för bildruta. Fynden, och vad som är sett hur noga, står i granskningen. Det som bestämdes:
 
 - **Granska rörelse i rörelse.** Alla tre felen fanns i bilder jag hade tittat på. En enstaka bild visar inte att en hink går framför karmen i stället för bakom den. En ny arbetsrörelse ses bildruta för bildruta (`tools/arbetsark.py hus --bilder 36 --var 2` är varje bild figurerna har), och frågorna är tre: lämnar något det det hör till, står någon på något som inte går att stå på, hålls något så att det skulle ramla?
+- **Ett redskap som svingas ses också på ark**, bildruta för bildruta utan hus omkring (`art/people/konstark.py`). Yxan, klyvyxan, hackorna och magneten täckte ansiktet i enstaka bildrutor, och det gick förbi i spelet. Regeln: redskapet lyfts framför näsan och är över axeln i nästa bildruta. Tiderna i `HUGG` och `FALLA` är valda så att ingen bildruta hamnar däremellan.
+- **Den som plockar bär väljer det ställe där hen syns**, och hoppar över buskens andra ställen om en annan buske står framför dem. Hellre längre på ett ställe än försvunnen.
 - **Bagaren arbetar i två varv:** degen in, brödet ut, och brödet läggs på en pall vid ugnen. Spaden är ritad från sidan, för bara så kan något ligga på den.
 - **Djuren vet var gärdsgården går** (`game/View/Yard.cs`): dess lutning i bild, det som står på gården, trappan i en backe och hur långt just det djuret når åt det håll det är vänt. `Arbetsprov.tscn -- --hagar=300 --lager=torpet` räknar hur ofta något står fel, och det ska vara så gott som aldrig.
 - **Inga målade djur på husen.** De tre hönsen vid hönshuset stod still bredvid dem som gick.
 - **Det som hänger i något följer det** och inte sin egen klocka: brunnens stång i vipparmen (`HangFrom`), och slipstenen efter tramporna (`Drives`).
 - **Det som leder upp till ett hus, som hönsens trappa, är en egen sorts bit** (`mot=True`, se Bitarna i `art/STIL.md`): foten på marken och överänden vid huset, hur brant det än är.
 - **Inget verktyg går över ansiktet.** Hammaren lyfts framför näsan, och skaften på slev och paddel är korta, och den som bär en hacka, lie eller yxa på axeln har bladet bakåt.
+- **Eggen går före.** Ett redskap med en egg eller tänder är vänt mot det det skär i, åt det håll det rör sig. Lien går från höger till vänster som på riktigt, alltså bort från den som tittar när bonden är vänd åt höger. Är bonden vänd åt vänster är bilden spegelvänd, och då är hen vänsterhänt. Det får vara så.
+- **Den som drar i något långt tar om.** Vid brunnen följer händerna inte stången ner under kanten (`HandOverHand` i `game/View/WorkPlaces.cs`): den ena håller medan den andra flyttar sig. Ett grepp som måste gå bakom huset löses hellre så än genom att armen ritas framför stenen.
 - **Den som arbetar ute på kartan står framför det hen arbetar med** och går direkt dit, inte genom buskens mitt (`FieldWork.InFront`).
 - **Skrotsamlaren har en egen rörelse** (`magnet`): något fastnar, rycks loss och läggs i säcken. Ljudet är cykelstödets, lite ljusare, så ingen ny inspelning behövdes.
 - **Den som sätter sig vid kaffet ställer ifrån sig oket.** Det syns ingenstans medan hen fikar, och det får vara så.
@@ -232,6 +306,19 @@ Det gäller:
 - **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
+
+## 2026-12-26: Mus och finger om vartannat (F44, del sex)
+
+- **Det senast använda gäller,** utan inställning och utan omstart. Musen måste flyttas en bit eller klicka innan den tar över, så att en mus på bordet inte byter styrning mitt i en strid.
+- **Så länge ett finger ligger nere når musens knappar inte spelet.** Höll ett finger kvar på minikartan medan musen höll högerknappen nere och klickade med vänster kraschade motorn. Fingret och musen är samma mus för gränssnittet, och den tappade bort vad som hölls.
+- **Ett finger vars släpp tappas bort lämnar inget efter sig.** Förut gick varje tryck efter det till det som hölls sist: hölls minikartan var alla knappar döva, och kartan for iväg. Nu avbryts det gamla greppet när samma finger kommer ner igen.
+- **Säkra kanter väntar till telefonen.** Mätaren säger om skärmen har några, så att det syns på Arons apparater. Att flytta hela gränssnittet för en kant som plattorna kanske inte har vore att gissa.
+
+## 2026-12-26: Vägen in i en match på plattan (F44, del fem)
+
+- **Plattan hittar värdar i samma hem själv.** Den skickar det första paketet i ENets anslutning till alla i hemnätet, och den som har en lobby öppen svarar. En fyr hos värden hade kunnat säga namnet också, men då måste datorn lyssna på en port till för plattans skull, och datorn går först.
+- **Ingen QR-kod.** Att läsa den kräver kameran, alltså en behörighet till, och den hjälper bara den som ser värdens skärm. Den som gör det sitter i samma hem, och då finns knappen.
+- **Färdiga rader i pratet,** åtta till laget och sex till alla. De är vanliga rader, så den som sitter vid en dator ser dem som om de var skrivna.
 
 ## 2026-12-26: Texterna säger tryck med fingrarna (F44, del fyra)
 

@@ -1045,6 +1045,9 @@ public sealed class ComputerState
     /// <summary>Ticket då gården hade sylten som krävs för att vinna vid snåret, eller -1.</summary>
     internal int JamAt { get; set; } = -1;
 
+    /// <summary>Några har gått till snåret för att störa grannens klocka. Det görs en gång, tills klockan har gått tillbaka en bit och kommer dit igen.</summary>
+    internal bool HasDisturbed { get; set; }
+
     /// <summary>Vem som anfalls först av två grannar som är lika nära: den med lägst tal. Dras när datorn börjar spela.</summary>
     internal int[] Grudges { get; init; } = System.Array.Empty<int>();
 
@@ -1086,6 +1089,7 @@ public sealed class ComputerState
         foreach (int g in Guard) h.Add(g);
         h.Add(AttackedAt);
         h.Add(JamAt);
+        h.Add(HasDisturbed);
         foreach (int g in Grudges) h.Add(g);
         h.Add(Taste);
     }

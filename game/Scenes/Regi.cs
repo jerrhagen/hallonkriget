@@ -19,7 +19,8 @@ namespace Hallonkriget.Game;
 /// 90 bildrutor och ett ord en tangent (Escape, Space). @24,12 i stället för x,y är en ruta på kartan, p före
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
-/// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
+/// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. ner:h300,200 och
+/// upp:h300,200 håller och släpper högerknappen medan annat händer (utan h den vänstra). Med --tatt går det ett steg i varje bildruta.
 /// Fingrar, med --surfplatta (Fingers.cs): f300,400 är ett tryck, f300,400-500,400 ett drag, och ~40 efter den första punkten
 /// håller fingret stilla i 40 bildrutor först (f300,400~40 är alltså ett högerklick). nyp:640,360*2 är två fingrar som går isär
 /// till dubbla avståndet, och nyp:640,360-500,300*1 två som flyttar kartan.
@@ -279,7 +280,23 @@ public partial class Regi : Node
         {
             int turns = int.Parse(step[5..], CultureInfo.InvariantCulture);
             for (int i = 0; i < Math.Abs(turns); i++)
-                _steps.Enqueue(() => Press(new Vector2(780, 360), turns > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, true));
+                _steps.Enqueue(() =>
+                {
+                    // Ett hack på hjulet är ett tryck och ett släpp, som från en riktig mus.
+                    foreach (bool down in new[] { true, false }) Press(new Vector2(780, 360), turns > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, down);
+                });
+            return;
+        }
+        if (step.StartsWith("ner:") || step.StartsWith("upp:"))
+        {
+            // En musknapp som hålls medan annat händer: ner:h300,200 och upp:h300,200 är höger, utan h vänster.
+            var held = step[4] == 'h' ? MouseButton.Right : MouseButton.Left;
+            _steps.Enqueue(() =>
+            {
+                var at = Point(step[4..].TrimStart('h'));
+                Move(at);
+                Press(at, held, step[0] == 'n');
+            });
             return;
         }
         if (step.StartsWith("titta@"))
