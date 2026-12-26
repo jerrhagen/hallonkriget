@@ -1,7 +1,7 @@
 """Kör ett spel länge och mäter om minnet växer, och om något blir kvar när man byter match.
 
     python tools/langkorning.py                       dator mot dator i 90 minuter speltid, mätt var tionde minut
-    python tools/langkorning.py --fro 28 --minuter 140 --med --svarighet=normal --bara-bodarna   en viss match, längre
+    python tools/langkorning.py --fro 59 --minuter 140 --med --svarighet=normal --bara-bodarna   en viss match, längre
     python tools/langkorning.py --byten 20            startar och lämnar en match tjugo gånger från huvudmenyn
 
 Spelet körs utan fönster (--fonster visar det, och mäter då också bilderna i grafikkortet). Kräver $GODOT.

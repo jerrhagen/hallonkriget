@@ -585,10 +585,65 @@ KRATTA = tvahands([
 MALA = tvahands([
     (0.0, (0.72, -0.50, 48, 2, 3, -10)), (0.10, (0.84, -0.46, 58, 5, 4, -8)), (0.52, (0.86, 0.34, 92, 15, 12, 8)), (0.64, (0.74, 0.36, 84, 13, 11, 8)),
     (1.0, (0.72, -0.50, 48, 2, 3, -10))], grepp=None, brett=14)
-SAGA = tvahands([
+_SAGDRAG = tvahands([
     (0.0, (0.52, 0.40, 98, 18, 12, 10)), (0.5, (0.92, 0.42, 98, 27, 15, 12)), (1.0, (0.52, 0.40, 98, 18, 12, 10))], grepp=None, brett=18)
-MEJA = tvahands([
-    (0.0, (0.30, 0.42, 150, 8, 8, 8)), (0.45, (0.84, 0.40, 112, 20, 14, 10)), (0.6, (0.84, 0.36, 104, 18, 12, 10)), (1.0, (0.30, 0.42, 150, 8, 8, 8))], grepp=-0.6)
+
+
+def saga(p: Pose, t: float):
+    """Långa drag med bågsågen, med tänderna ner mot virket och bågen ovanför."""
+    _SAGDRAG(p, t)
+    p.skala("verktyg", -1, 1)
+
+
+SAGBOCK = 47        # så högt över marken är plankan på tomtens sågbock, i figurens mått (sawhorse i art/kit/props.py)
+
+
+def kapa(p: Pose, t: float):
+    """Hantlangaren kapar virke på sågbocken: bladet tar i plankan, och den andra handen håller den. Den långe får böja sig ner."""
+    a = 0.5 - 0.5 * math.cos(TAU * t)
+    liten = m_liten(p)
+    p.vrid("kropp", 3 + 5 * a if liten else 33 + 7 * a)
+    sta(p, 17 if liten else 24, 3 if liten else 17 + 3 * a)
+    p.vrid("huvud", (2 if liten else -12) - 2 * a)
+    L = armlangd(p.sk.matt)
+    x, _ = axel(p, "F")
+    na(p, "F", x + ((0.42 if liten else 0.22) + 0.40 * a) * L, -SAGBOCK + 2 * a + (3 if liten else -1))
+    rikta(p, 94)
+    p.skala("verktyg", -0.62 if liten else -1, 1)          # annars går bågen upp i ansiktet på den korta
+    x, _ = axel(p, "B")
+    na(p, "B", x + (0.72 - 0.10 * a) * L, -SAGBOCK - 2)
+    p.vrid("kjol", 5)
+
+
+def meja(p: Pose, t: float):
+    """
+    Lien går i en båge längs marken, från höger om hen, fram och ut åt vänster, med spetsen först och eggen in mot fötterna. Från sidan är
+    vänster bort från oss, alltså uppåt i bild. Låg bladet åt andra hållet gick ryggen först och spetsen in i de egna benen.
+    """
+    liten = m_liten(p)
+    fram = nyckla(t, (0, -34), (0.12, -40), (0.50, 52), (0.60, 55), (1.0, -34))         # grader runt fötterna: 0 är rakt fram
+    lyft = nyckla(t, (0, 0.0), (0.60, 0.0), (0.78, 5.0), (0.94, 0.0), (1.0, 0.0))        # tillbaka går den över stubben
+    s, c = math.sin(math.radians(fram)), math.cos(math.radians(fram))
+    p.vrid("kropp", 13 + 5 * c + 2 * s)
+    sta(p, 17, 9 - 2 * s)
+    p.vrid("huvud", 2 - 3 * s)
+    p.vrid("hatt", -1.5 * s)
+    ut = 55 if liten else 78
+    hal = (6 + ut * c, -0.26 * ut * s - 2 - lyft)
+    na_rel(p, "F", (0.38 if liten else 0.22) + 0.24 * c, 0.70 - 0.10 * s)
+    hx, hy = p.punkt("verktyg")
+    langt = math.hypot(hal[0] - hx, hal[1] - hy)
+    rikta(p, math.degrees(math.atan2(hal[0] - hx, hy - hal[1])))
+    # Hen håller längre bak på skaftet ju längre det är ner till marken: bladets häl är 46 pixlar från skaftets mitt
+    skaft = max(0.84, min(langt / 46, 0.92)) if liten else 1.12
+    m = p.matris("hand" if "hand" in p.b else p.b["verktyg"][0])
+    dx, dy = ((hal[i] - (hx, hy)[i]) / langt * (langt - 46 * skaft) for i in (0, 1))
+    p.lagg("verktyg", 0, m[0] * dx + m[1] * dy, m[2] * dx + m[3] * dy)
+    p.skala("verktyg", -(0.90 - 0.20 * s), skaft)
+    na(p, "B", *langs(p, min(33, (langt + (12 if liten else 16)) / skaft - 46)))
+    p.vrid("kjol", 4)
+
+
 # Yxan tar snett uppifrån i stammen, så att eggen och inte hammaren träffar, och sitter fast ett ögonblick.
 # Den lyfts framför näsan och är sedan över axeln i nästa bildruta: däremellan låg bladet över ansiktet.
 FALLA = tvahands([
@@ -1184,8 +1239,8 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "hacka": Rorelse(HAMMARE, 9, slag=6, vyer=SIDA),
         "grava": Rorelse(GRAV, 16, vyer=SIDA),
         "kratta": Rorelse(KRATTA, 12, vyer=SIDA),
-        "saga": Rorelse(SAGA, 8, vyer=SIDA),
-        "meja": Rorelse(MEJA, 14, slag=6, vyer=SIDA),
+        "saga": Rorelse(saga, 8, vyer=SIDA),
+        "meja": Rorelse(meja, 14, slag=6, vyer=SIDA),
         "rora": Rorelse(rora, 12, vyer=SIDA),
         "sticka": Rorelse(sticka, 12, vyer=SIDA),
         "plocka": Rorelse(plocka, 18, vyer=SIDA),
@@ -1196,7 +1251,7 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "falla": Rorelse(FALLA, 15, slag=10, vyer=SIDA),
         "bryta": Rorelse(bryta, 36, slag=31, vyer=SIDA, verktyg="spett", verktyg_till=round(36 * BRYT_TILL)),
         "hacka_jord": Rorelse(HACKA_JORD, 15, slag=10, vyer=SIDA),
-        "skorda": Rorelse(MEJA, 14, slag=6, vyer=SIDA, verktyg="lie"),
+        "skorda": Rorelse(meja, 14, slag=6, vyer=SIDA, verktyg="lie"),
         "skaka": Rorelse(skaka, 6, slag=2, vyer=SIDA, verktyg=""),
         "mata": Rorelse(mata, 16, vyer=SIDA),
         "bjud": Rorelse(bjud, 16, vyer=SIDA),
@@ -1224,7 +1279,7 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
     }
     if m.typ in ("manniska", "p_rund"):     # hantlangarnas kroppar
         ut["stodja"] = Rorelse(stodja, 36, vyer=SIDA, fart=8)
-        ut["kapa"] = Rorelse(SAGA, 8, verktyg="bagsag", vyer=SIDA)      # såga, men de bär på en spade
+        ut["kapa"] = Rorelse(kapa, 8, verktyg="bagsag", vyer=SIDA)      # de bär på en spade annars
     if m.typ == "pojke":        # från höskrindans lass, åt det håll skrindan står
         ut["skjut_lass"] = Rorelse(sikta, 14, om=False, humor="arg", verktyg="slangbella_spand", verktyg_till=8, slag=8)
     if m.typ in ("pojke", "manniska"):

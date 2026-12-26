@@ -117,6 +117,13 @@ public partial class Workman : Node2D
         var hand = Doll.ToolAt(b.Motion, 0, Vector2.Zero) * s;
         var (a, e) = b.Shaft;
         float low = Mathf.Min(-a.Y, -e.Y), high = Mathf.Max(-a.Y, -e.Y), reach = b.Ground - hand.Y;
+        if (Lowest(b, tall) is { } lowest)
+        {
+            // Mitt emellan det högsta och det lägsta som händerna går
+            float pull = lowest + Pull(b) / 2;
+            var (box, foot) = Stand(Mathf.Max(0, pull - reach), b, tall);
+            return new Post(b, new Vector2(OnShaft(b, pull + Pull(b)).X - b.Way * hand.X, -foot), tall ? 0 : box + b.Higher, a, e);
+        }
         var (raised, floor) = Stand(Mathf.Max(0, low - reach) + b.Higher, b, tall);
         float t = Mathf.Abs(a.Y - e.Y) < 0.5f ? 0.5f : Mathf.Clamp((reach + raised + a.Y) / (a.Y - e.Y), 0, 1);
         var grip = a.Lerp(e, t);
@@ -124,6 +131,29 @@ public partial class Workman : Node2D
         if (grip.DistanceTo(second) < 3 && a != e) second = grip.MoveToward(-a.Y < -e.Y ? e : a, tall ? 7 : 4);
         var middle = b.Round && _life?.Part(b.Part!) is { } wheel ? wheel.Spec.Pivot : grip;
         return new Post(b, new Vector2(b.X != 0 ? b.X : middle.X - b.Way * (hand.X + b.Away * (tall ? 1 : 1.2f) - (tall ? b.Closer : 0)), -floor), raised, grip, second);
+    }
+
+    /// <summary>En människa har axlarna högre och tar högre upp.</summary>
+    private static float? Lowest(Bench b, bool tall) => b.HandOverHand + (tall ? 4 : 0);
+
+    /// <summary>Så långt drar en hand innan den andra tar vid: delen går hela vägen på två tag.</summary>
+    private float Pull(Bench b) => (_life?.Part(b.Part!)?.Spec.Shift.Y ?? 0) / 2;
+
+    /// <summary>Punkten på skaftet så högt över marken, när delen är stilla.</summary>
+    private static Vector2 OnShaft(Bench b, float up) => b.Shaft.A.Lerp(b.Shaft.B, (up + b.Shaft.A.Y) / (b.Shaft.A.Y - b.Shaft.B.Y));
+
+    /// <summary>
+    /// Var händerna är på en del som dras ner och går upp igen (HousePart, "folj"). Den ena håller och följer med medan den andra släpper och
+    /// tar ett nytt tag, och händerna är lika högt upp vid samma läge på väg ner som på väg upp.
+    /// </summary>
+    private (Vector2 Front, Vector2 Back)? Climbing(Bench b, float lowest)
+    {
+        float pull = Pull(b), gone = 1 - Mathf.Cos(Doll.Rounds * Mathf.Tau), share = Mathf.Abs(1 - gone);        // gone: 0 till 2 tag
+        float loose = 3 * Mathf.Sin(share * Mathf.Pi);
+        if (On(share, gone > 1) is { } f && On(1 - share, gone < 1) is { } g) return (f, g);
+        return null;
+
+        Vector2? On(float high, bool free) => _life!.PointOn(b.Part!, OnShaft(b, lowest + pull * (high + gone))) - new Vector2(free ? b.Way * loose : 0, 0);
     }
 
     /// <summary>I en backe står huset på en stenfot, och den som arbetar vid ugnen eller inne i porten följer med upp. Den som sår framför dörren står på trappans sten.</summary>
@@ -275,7 +305,8 @@ public partial class Workman : Node2D
     {
         if (!AtWork || _post.Bench is not { } bench || _grip <= 0) return;
         Vector2? front = null, back = null;
-        if (bench is { Drives: null, Part: { } part } && _life?.PointOn(part, _post.GripF) is { } f)
+        if (Lowest(bench, Doll.Figure.Height > 120) is { } lowest && _life is not null && Climbing(bench, lowest) is { } hands) (front, back) = hands;
+        else if (bench is { Drives: null, Part: { } part } && _life?.PointOn(part, _post.GripF) is { } f)
         {
             front = f;
             if (bench.BothHands) back = _life.PointOn(part, _post.GripB);

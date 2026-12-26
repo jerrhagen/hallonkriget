@@ -360,6 +360,78 @@ public class ThicketTests
         Assert.Equal(goes, went);
     }
 
+    /// <summary>
+    /// Sjunde speltestet (Skogstjärnen, normal): arton man i ringen i nio minuter utan att någon kom, och sedan hela armén den sista
+    /// halvminuten. När halva klockan har gått kommer nu en handfull, fast de är för få, och de flesta stannar hemma.
+    /// </summary>
+    [Fact]
+    public void AHandfulDisturbsTheClockHalfway()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Normal)));
+        s.Computer(1)!.StoodReady = true;
+        var theirs = s.Buildings.First(b => b.Owner == 1).Entrance;
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 15, Here);
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 12, new TilePoint(theirs.X, theirs.Y + 4));
+        s.Players[0].Produced[Jam] = First;
+        var plan = TestData.Game.Computer!.Normal;
+        int Sent() => s.Computer(1)!.Guard.Sum(id => s.Groups[id].Members.Count);
+
+        s.Players[0].ThicketTicks = Hold * (plan.DisturbPercent - 5) / 100;
+        RunFed(s, 100);
+        Assert.Equal(0, Sent());
+
+        s.Players[0].ThicketTicks = Hold * plan.DisturbPercent / 100;
+        int most = 0;
+        bool met = false;
+        for (int i = 0; i < 3 * Minute && !met; i++)
+        {
+            RunFed(s, 1);
+            most = Math.Max(most, Sent());
+            met = s.People.Any(p => p.Owner == 1 && p.Role == PersonRole.Soldier && s.IsAtThicket(p.Tile));
+        }
+        Assert.True(met, "ingen kom till snåret");
+        Assert.InRange(most, 3, 6);
+        Assert.True(s.Players[0].ThicketTicks < Hold * 9 / 10);
+    }
+
+    /// <summary>De som störde är borta. Då går inte en handfull till: resten är hemma tills grannen nästan har vunnit.</summary>
+    [Fact]
+    public void TheHandfulIsNotSentOneAfterTheOther()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Normal)));
+        var ai = s.Computer(1)!;
+        ai.StoodReady = true;
+        var theirs = s.Buildings.First(b => b.Owner == 1).Entrance;
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 15, Here);
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 12, new TilePoint(theirs.X, theirs.Y + 4));
+        s.Players[0].Produced[Jam] = First;
+        s.Players[0].ThicketTicks = Hold * TestData.Game.Computer!.Normal.DisturbPercent / 100;
+        for (int i = 0; i < Minute && ai.Guard.Count == 0; i++) RunFed(s, 1);
+        Assert.NotEmpty(ai.Guard);
+        foreach (int id in ai.Guard) foreach (int m in s.Groups[id].Members.ToList()) s.People.First(p => p.Id == m).Mood = 0;
+        for (int i = 0; i < 200; i++) s.Tick(Array.Empty<Command>());
+        Assert.DoesNotContain(ai.Guard, id => !s.Groups[id].IsEmpty);
+    }
+
+    /// <summary>
+    /// En på tre: mot en vakt på åtta går ingen för att störa. Två datorer som störde varandras små vakter avgjorde bara tre matcher av
+    /// tio vid snåret, mot nära fyra förut.
+    /// </summary>
+    [Fact]
+    public void ASmallGuardIsLeftInPeace()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Normal)));
+        var ai = s.Computer(1)!;
+        ai.StoodReady = true;
+        var theirs = s.Buildings.First(b => b.Owner == 1).Entrance;
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 8, Here);
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 8, new TilePoint(theirs.X, theirs.Y + 4));
+        s.Players[0].Produced[Jam] = First;
+        s.Players[0].ThicketTicks = Hold * TestData.Game.Computer!.Normal.DisturbPercent / 100;
+        RunFed(s, 100);
+        Assert.Empty(ai.Guard);
+    }
+
     // ---- Lag ----
 
     /// <summary>Två mot två på hallonbacken: 0 och 1 är ett lag, 2 och 3 det andra.</summary>
