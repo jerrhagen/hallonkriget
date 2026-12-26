@@ -11,6 +11,8 @@ Kampanjens uppdrag. Ett uppdrag är en vanlig match med en egen början, låsta 
 
 Tidningen som följer efter bildsidan står i `data/tidningen.json` och skrivs av `game/Ui/NewspaperWriter.cs`.
 
+**Tonen** (stil B i `docs/beslut.md`, 26 december 2026): `before`, `task`, `say` och tidningen låter som en lantbrukskalender eller en journalfilm från 1958. Allt berättas som om det vore viktigt, och ingen låtsas om att det är höns. Sluta när saken är sagd: ingen torr mening på slutet, och ingen förklaring till varför något är som det är. I `after` talar den som skriver, i korta meningar om det den har sett.
+
 ## Filerna
 
 `data/campaign/kampanj.json` har uppdragen i ordning, epilogens sidor (`kind` är bildens namn), eftertexterna och `table`: var träpjäserna står på kartbordet inför varje uppdrag, och sist när allt är över. Varje steg säger bara vad som har flyttats; `null` tar bort en pjäs. Varje uppdrag är en fil, `data/campaign/<id>.json`, och kartorna ligger i `data/campaign/maps/` i samma format som skirmishkartorna (`sim/Map/README.md`).

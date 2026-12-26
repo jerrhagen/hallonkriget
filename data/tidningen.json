@@ -1,75 +1,75 @@
 {
-  "_kommentar": "Tre Socknars Allehanda, tidningen mellan uppdragen. Ett nummer per uppdrag: rubriken, notisen, bildtexten, insändaren, vädret och fyra egna småannonser. Efter hur det gick byts de sista mot annonser ur listan längst ner, högst två: snabbt och langsamt är gränserna i minuter, och {tid}, {antal} och {huset} fylls i. En rad ska aldrig påstå något som inte har hänt. Skrivs av game/Ui/NewspaperWriter.cs.",
+  "_kommentar": "Tre Socknars Allehanda, tidningen mellan uppdragen. Ett nummer per uppdrag: rubriken, notisen, bildtexten, insändaren, vädret och fyra egna småannonser. Efter hur det gick byts de sista mot annonser ur listan längst ner, högst två: snabbt och langsamt är gränserna i minuter, och {tid}, {antal} och {huset} fylls i. En rad ska aldrig påstå något som inte har hänt. Stil B, kalendern 1958 (docs/beslut.md, 26 december 2026): en lokaltidning som menar allvar, och som slutar när saken är sagd. Skrivs av game/Ui/NewspaperWriter.cs.",
   "namn": "Tre Socknars Allehanda",
-  "undertitel": "Grundad 1889. Utkommer måndag, onsdag och fredag, när vägen tillåter",
+  "undertitel": "Grundad 1889. Utkommer måndag, onsdag och fredag",
   "pris": "25 öre",
   "nummer": {
     "midsommar": {
       "datum": "Måndagen den 23 juni 1958", "nr": 73, "snabbt": 10, "langsamt": 25,
-      "rubrik": "Midsommar firad utan anmärkning",
+      "rubrik": "Midsommar firad på Torpet",
       "notis": [
-        "Midsommaraftonen förlöpte lugnt i de tre socknarna. På Torpet restes en stång, och den stod. Tolv ägg gick åt. Gårdens katt förde protokoll.",
+        "Midsommaraftonen firades under stor tillslutning i de tre socknarna. På Torpet restes stången av gårdens folk, varefter tolv ägg och sex knäckebröd dukades fram. Till dansen spelade Algot fiol.",
         "På Storgården var det dukat för två. Enligt förbipasserande stod bordet orört på söndagen."
       ],
-      "bildtext": "Hemmansägare Holger, Storgården, stannade vid Torpets grind. Han hade ett ärende men kom inte på vilket.",
-      "ordet": { "text": "Till den som har sill över: fråga grannen i tid. Efter midsommar är det för sent.", "fran": "Husmor med erfarenhet" },
-      "vader": "Högtryck. Inga förändringar väntas.",
+      "bildtext": "Hemmansägare Holger, Storgården, vid Torpets grind på midsommaraftonen. Hans ärende är inte känt.",
+      "ordet": { "text": "Sill bör bjudas ut före midsommar och inte efter. Den som har för mycket bör vända sig till grannen i tid.", "fran": "Husmor med erfarenhet" },
+      "vader": "Högtryck. Ingen förändring väntas.",
       "annonser": [
         ["Sill", "Cirka två kilo, finnes över. Storgården."],
-        ["Stol", "Den stol som står framsatt på Storgården sedan midsommarafton är inte till salu. Den bara står där."],
-        ["Fiol", "Den som hörde en fiol på Torpet efter klockan tio kan meddela när den slutade. Algot vill veta."],
-        ["Blommor", "Plockade i hage utan lov på midsommarafton. De kan behållas, men man bör skämmas. Kyrkvärden."]
+        ["Stol", "Den stol som står framsatt på Storgården sedan midsommarafton är inte till salu."],
+        ["Fiol", "Fiolspelet på Torpet pågick längre än avsett på midsommarafton. Algot ber grannarna om överseende."],
+        ["Blommor", "Plockade i hage utan lov på midsommarafton. De skyldiga ombeds anmäla sig hos kyrkvärden."]
       ]
     },
     "prasten": {
       "datum": "Måndagen den 30 juni 1958", "nr": 76, "snabbt": 15, "langsamt": 22,
       "rubrik": "Prosten åt tjugo pannkakor",
       "notis": [
-        "Prosten avlade i söndags besök på Torpet och åt tjugo pannkakor. Enligt närvarande yttrade han endast ordet tack, vid tjugo tillfällen.",
-        "Därefter vilade han i två timmar. Han lämnade platsen för egen maskin vid sextiden."
+        "Prosten avlade i söndags besök på Torpet och åt tjugo pannkakor. Enligt närvarande yttrade han ordet tack vid tjugo tillfällen.",
+        "Därefter vilade han i två timmar. Vid sextiden återvände han till prästgården per cykel."
       ],
       "bildtext": "Prosten vilar efter genomfört besök. Hatten begärde han själv.",
       "ordet": { "text": "Söndagens predikan var elva minuter kortare än vanligt. Vi är flera som vill rikta ett tack till Torpets kök.", "fran": "Tacksam församlingsbo" },
       "vader": "Varmt. Enstaka moln, främst över Storgården.",
       "annonser": [
-        ["Verktyg", "Alla slag. Stort lager, som räcker länge. Lanthandeln."],
-        ["Servett", "Vit, kvarglömd i trädgård. Ägaren är känd. Den är tvättad och kan hämtas på Torpet."],
-        ["Kyrkkaffe", "På söndag, med sju sorters kakor. Prosten låter meddela att han står över."],
-        ["Ägg", "Beställningar tas emot igen från onsdag. Hönorna har begärt ledigt. Torpet."]
+        ["Verktyg", "Alla slag, i stort lager. Lanthandeln."],
+        ["Servett", "Vit, kvarglömd i Torpets trädgård i söndags. Den är tvättad och kan avhämtas."],
+        ["Kyrkkaffe", "På söndag, med sju sorters kakor. Prosten har lämnat återbud."],
+        ["Ägg", "Beställningar tas emot igen från onsdag. Hönorna vilar till dess. Torpet."]
       ]
     },
     "stenbacken": {
       "datum": "Måndagen den 7 juli 1958", "nr": 79, "snabbt": 12, "langsamt": 25,
-      "rubrik": "Backe borta efter tiotusen år",
+      "rubrik": "Stenbacke bortförd",
       "notis": [
-        "Stenbacken öster om Torpet är borta. Den hade legat på platsen sedan inlandsisen och lämnade orten i lördags, i skottkärra.",
-        "Kommunalnämndens ordförande, Holger på Storgården, säger att beslutet var riktigt men att det verkställdes av fel person."
+        "Den stenbacke som sedan inlandsisens dagar legat öster om Torpet bortfördes i lördags. Arbetet utfördes med skottkärra och var avslutat till kvällen. Kommunalnämndens ordförande närvarade.",
+        "Enligt nämndens beslut tillfaller marken den som har röjt den, i detta fall Torpet."
       ],
       "bildtext": "Platsen där backen låg. Nämndens ordförande höll syn till sent på kvällen.",
-      "ordet": { "text": "Undertecknad har med förvåning sett att en backe som legat orörd i tiotusen år nu är borta. Den röjdes på en eftermiddag, av personer som inte vill träda fram. Sten är en resurs. Vart är vi på väg.", "fran": "Holger, Storgården" },
-      "vader": "Vackert. Fri sikt österut, för första gången.",
+      "ordet": { "text": "Undertecknad har med förvåning sett att en backe som legat orörd i tiotusen år nu är borta. Den röjdes på en eftermiddag. Sten är en resurs. Vart är vi på väg.", "fran": "Holger, Storgården" },
+      "vader": "Vackert. Fri sikt österut från Torpet.",
       "annonser": [
         ["Havre", "Till utsäde, fyrtio kilo, säljes av förekommen anledning. Storgården."],
-        ["Sten", "Bortskänkes. Stora mängder. Hämtas på Torpet, helst i dag."],
-        ["Verktyg", "Handlaren påminner om sitt lager. Handsågen på väggen är till prydnad."],
-        ["Utsikt", "Från stenbacken kunde man se kyrkan. Den som minns hur det såg ut kan höra av sig till hembygdsföreningen."]
+        ["Sten", "Bortskänkes i större mängd. Avhämtas på Torpet."],
+        ["Verktyg", "Nya i lager. Handsågen på väggen är till prydnad och säljes ej. Lanthandeln."],
+        ["Utsikt", "Fotografier med utsikt från stenbacken mottages tacksamt av hembygdsföreningen."]
       ]
     },
     "skrothogen": {
       "datum": "Måndagen den 14 juli 1958", "nr": 82, "snabbt": 13, "langsamt": 25,
       "rubrik": "Verktygen slut i tre socknar",
       "notis": [
-        "I lördags såldes samtliga verktyg i lanthandeln till en och samma kund. Handlaren väntar nya till advent.",
-        "På Torpet har man börjat göra egna. Det har inte förekommit i socknen sedan järnåldern. Sex stycken är klara, och fem av dem har namn."
+        "I lördags såldes samtliga verktyg i lanthandeln till en och samma kund. Handlaren väntar ny leverans till advent.",
+        "På Torpet har egen tillverkning inletts. Sådan har inte förekommit i socknen sedan järnåldern. Sex verktyg är färdiga."
       ],
-      "bildtext": "Smedjan på Torpet arbetade till långt in på natten. Järnet var tidigare en spis.",
-      "ordet": { "text": "Kunden har frågat om handsågen går att lämna tillbaka. Det gör den inte, enligt skylten. Jag har målat skylten själv och börjar ångra den.", "fran": "Handlaren" },
-      "vader": "Vackert hela dagen. Hallonen mognar. Ingenting särskilt väntas.",
+      "bildtext": "Smedjan på Torpet, där arbetet pågick till långt in på natten. Järnet kommer från en kasserad spis.",
+      "ordet": { "text": "Kunden har frågat om handsågen kan återlämnas. Enligt skylten går det inte. Jag har målat skylten själv och står fast vid den.", "fran": "Handlaren" },
+      "vader": "Vackert hela dagen. Hallonen mognar.",
       "annonser": [
         ["Födelsedag", "Sixten på Torpet fyller år i dag. Pannkakor med hallon serveras klockan elva. Grannar är välkomna."],
-        ["Spade", "Storgården har tjugoen och söker någon som gräver."],
-        ["Järnspis", "Ställd vid skrothögen i våras för avhämtning. Önskas åter. Änkefru i östra socknen."],
-        ["Verktyg", "Mottages. Alla slag. Lanthandeln."]
+        ["Spade", "Tjugoen stycken finnes på Storgården. Folk som kan gräva sökes."],
+        ["Järnspis", "Ställd vid skrothögen i våras för avhämtning. Önskas åter av ägaren, änkefru i östra socknen."],
+        ["Verktyg", "Alla slag mottages, även begagnade. Lanthandeln."]
       ]
     },
     "gassen": {
@@ -79,14 +79,14 @@
         "Sedan i måndags råder krigstillstånd mellan Torpet och Storgården. Saken gäller ett snår om tre kvadratmeter. I onsdags avvärjdes ett anfall av gäss.",
         "Landsfiskalen har underrättats. Han har semester till den 1 augusti och ber parterna vänta."
       ],
-      "bildtext": "Gässen på väg hem i onsdags kväll. De avstod från att uttala sig.",
-      "ordet": { "text": "Mina gäss har kommit hem i oordning och vill inte äta. Jag vill understryka att de var ute på en promenad. De blev bemötta med räfsa.", "fran": "Holger, Storgården" },
-      "vader": "Växlande. Vinden har vänt och kommer nu från grannen.",
+      "bildtext": "Gässen på väg hem i onsdags kväll.",
+      "ordet": { "text": "Mina gäss har kommit hem i oordning och vill inte äta. De var ute på promenad och blev bemötta med räfsa. Jag förväntar mig en ursäkt.", "fran": "Holger, Storgården" },
+      "vader": "Växlande. Vinden har vänt.",
       "annonser": [
-        ["Pannkakor", "Tjugo, serverade i måndags klockan elva, orörda. Kan hämtas på Torpet."],
-        ["Gåsherde", "Sökes. Ska kunna lugna. Storgården."],
-        ["Vittnen", "Till händelsen vid snåret ombeds höra av sig. Den som bara såg svansen behöver inte."],
-        ["Dun", "Cirka tre kilo. Ligger längs vägen till Storgården. Den som orkar plocka får behålla."]
+        ["Pannkakor", "Tjugo stycken, serverade i måndags klockan elva och ännu orörda. Avhämtas på Torpet."],
+        ["Gåsherde", "Sökes omgående. Lugnt sätt är ett krav. Storgården."],
+        ["Vittnen", "Till händelsen vid snåret i måndags ombeds höra av sig till landsfiskalen."],
+        ["Dun", "Cirka tre kilo, längs vägen till Storgården. Får plockas fritt."]
       ]
     },
     "kalla_natter": {
@@ -94,32 +94,32 @@
       "rubrik": "Garde uppställt i stickade mössor",
       "notis": [
         "Natten till fredagen uppmättes fyra grader på höglandet. På morgonen ställde Torpet upp ett garde i stickade mössor, det första i sitt slag.",
-        "Regementet i Eksjö har begärt att få se mönstret."
+        "Regementet i Eksjö har begärt att få ta del av mönstret."
       ],
-      "bildtext": "Mönstret kommer från Norrköping. Algots syster Elsa bekräftar mössorna men inte kastrullocken.",
-      "ordet": { "text": "Stickning hör inte hemma i ett försvar. En mössa ska vara köpt. Jag har själv en. Den kliar.", "fran": "Holger, Storgården" },
-      "vader": "Järnnätter. Mössa rekommenderas. Den bör vara stickad.",
+      "bildtext": "Mönstret till mössorna kommer från Algots syster Elsa i Norrköping.",
+      "ordet": { "text": "Stickning hör inte hemma i ett försvar. En mössa ska vara köpt. Jag har själv en sådan.", "fran": "Holger, Storgården" },
+      "vader": "Järnnätter. Stickad mössa rekommenderas.",
       "annonser": [
-        ["Papperskorg", "Köpes. Större än den jag har. Storgården."],
-        ["Kastrullock", "Fem saknas i köket på Torpet. Kokerskan vet var de är men vill ha dem åter."],
-        ["Garn", "Rött garn är slut i alla tre socknarna. Den som har blått kan höra av sig till Torpet."],
-        ["Öland", "Någon som varit där och kan säga hur det är? Handlaren."]
+        ["Papperskorg", "Köpes, av större modell. Storgården."],
+        ["Kastrullock", "Fem saknas i köket på Torpet och önskas åter. Kokerskan."],
+        ["Garn", "Rött garn är slut i alla tre socknarna. Blått mottages på Torpet."],
+        ["Öland", "Upplysningar om öns pensionat och badstränder mottages av handlaren."]
       ]
     },
     "hallonsnaret": {
       "datum": "Måndagen den 11 augusti 1958", "nr": 94, "snabbt": 22, "langsamt": 35,
       "rubrik": "Gräns dragen vid snåret",
       "notis": [
-        "Gränsen vid hallonsnåret är sedan i lördags utmärkt med gärdsgård. Den har varit oklar sedan 1889, då någon ställde en kaffekopp på kartan.",
+        "Gränsen vid hallonsnåret är sedan i lördags utmärkt med gärdsgård. Den har varit oklar sedan 1889, då en kaffekopp ställdes på kartan.",
         "Torpet uppger att tio burkar sylt har lagts in. Vid tidningens besök räknades nio."
       ],
-      "bildtext": "Burkarna på muren. Bilden togs strax före räkningen.",
-      "ordet": { "text": "En syltburk har påträffats på Storgården. Den är tom. Jag vet inte hur den har kommit hit. Den var god.", "fran": "Holger, Storgården" },
-      "vader": "Soligt. Röda fläckar kan förekomma.",
+      "bildtext": "Syltburkarna på muren. Bilden togs strax före räkningen.",
+      "ordet": { "text": "En syltburk har påträffats på Storgården. Den är tom. Jag vet inte hur den har kommit hit. Sylten var god.", "fran": "Holger, Storgården" },
+      "vader": "Soligt. God tillgång på hallon.",
       "annonser": [
-        ["Buss", "Den buss som väntades vid hallonsnåret i lördags går inte där och har aldrig gjort det. Trafikbolaget."],
-        ["Ridlektioner", "Drängar med god balans får grundläggande utbildning. Häst finnes ej. Storgården."],
-        ["Syltburkar", "Tomma, återtages på Torpet. Nio delades ut. Tio önskas åter."],
+        ["Buss", "Någon buss går inte förbi hallonsnåret och har inte heller gjort det tidigare. Trafikbolaget."],
+        ["Ridlektioner", "Drängar med god balans erbjudes grundläggande utbildning. Häst finnes ej. Storgården."],
+        ["Syltburkar", "Tomma, återtages på Torpet. Nio är utlämnade, och tio önskas åter."],
         ["Bron", "Söder om snåret är inte byggd för en hel gård på en gång. Vägföreningen."]
       ]
     },
@@ -128,16 +128,16 @@
       "rubrik": "Hallonsnåret nedridet",
       "notis": [
         "Vid söndagens strider gick Storgårdens kavalleri rakt igenom det hallonsnår som striderna gäller. En gren återstår.",
-        "Tidningen har frågat båda gårdarna vad de nu slåss om. Båda bad att få återkomma."
+        "Tidningen har frågat båda gårdarna vad striden nu gäller. Svar har utlovats till ett senare nummer."
       ],
-      "bildtext": "Prosten sade några ord på platsen. Båda sidor hörde dem.",
+      "bildtext": "Prosten talade på platsen. Båda sidor var närvarande.",
       "ordet": { "text": "Angående snåret. Det var inte meningen.", "fran": "Holger, Storgården" },
-      "vader": "Mulet. Ingen vill säga när det klarnar.",
+      "vader": "Mulet. Uppklarning kan inte utlovas.",
       "annonser": [
         ["Hallonplantor", "Köpes. Priset spelar mindre roll. Svar till Storgården."],
         ["Hallonplantor", "Köpes. Priset spelar mindre roll. Svar till Torpet."],
         ["Suggor", "Tre, som ej går över gräs, bytes mot tre som gör det. Storgården."],
-        ["Råttfällor", "Begagnade. Hämtas ur gräset på egen risk. Torpet."]
+        ["Råttfällor", "Begagnade, kvar i gräset. Avhämtas på egen risk. Torpet."]
       ]
     },
     "kaffebrist": {
@@ -145,73 +145,73 @@
       "rubrik": "Höns tog mjölkpall",
       "notis": [
         "Natten till lördagen intogs Storgårdens mjölkpall av tio höns. Överlämnandet skedde under lugna former.",
-        "Chauffören Evert Blom, som kör mejeribilen, säger till tidningen att han lastar av där det står en pall, och att det stod en pall."
+        "Chauffören Evert Blom, som kör mejeribilen, säger till tidningen att han lastar av där det står en pall."
       ],
-      "bildtext": "Mjölkpallen i gryningen. Brevet under stenen hör inte till saken.",
+      "bildtext": "Mjölkpallen i gryningen. Under stenen ligger ett brev.",
       "ordet": { "text": "Jag har lastat av på den pallen i nitton år. Varje gång har Holger stått där och väntat, fast han har drängar till det. Jag tror att han vill prata.", "fran": "Evert Blom, chaufför" },
-      "vader": "Dis i gryningen, därefter kaffe.",
+      "vader": "Dis i gryningen, därefter uppklarnande.",
       "annonser": [
-        ["Stängt", "Lanthandeln är stängd. Handlaren är på Öland och trivs."],
-        ["Kyrkokören", "Söker två basar. De två vi hade vill inte längre stå bredvid varandra."],
-        ["Syfingerborgar", "Tio, lånade ur flera hem. De återlämnas när hönorna vill."],
-        ["Transport", "Höns med vana vid ansvar söker stadigvarande plats. Torpet."]
+        ["Stängt", "Lanthandeln är stängd tills vidare. Handlaren vistas på Öland."],
+        ["Kyrkokören", "Söker två basar. De två ordinarie vill inte längre stå bredvid varandra."],
+        ["Syfingerborgar", "Tio stycken, lånade ur flera hem, återlämnas efter avslutat uppdrag. Torpet."],
+        ["Transport", "Tio höns med goda vitsord söker stadigvarande plats. Torpet."]
       ]
     },
     "mobilisering": {
       "datum": "Måndagen den 8 september 1958", "nr": 106, "snabbt": 45, "langsamt": 90,
       "rubrik": "Kriget slut. Kaffe serverat.",
       "notis": [
-        "Kriget mellan Torpet och Storgården är över. Storgårdens bod togs i lördags. Ingen kom till skada, men flera var sura.",
-        "Parterna sågs på kvällen vid gärdsgården med en termos. På frågan om vad saken hade gällt svarade båda att de inte mindes."
+        "Kriget mellan Torpet och Storgården är över. Storgårdens bod togs i lördags av samlad styrka från Torpet, varefter samtliga strider inställdes.",
+        "Parterna möttes på kvällen vid gärdsgården med en termos. På frågan om vad saken hade gällt svarade båda att de inte mindes."
       ],
-      "bildtext": "Boden efter intagandet. Vad som hände vid dörren bredvid hann fotografen inte med.",
+      "bildtext": "Storgårdens bod efter intagandet.",
       "ordet": { "text": "Vi tackar för visat intresse under sommaren. Snåret får från och med nu vara i fred.", "fran": "Algot och Holger" },
       "vader": "Det klarnar upp.",
       "annonser": [
         ["Bänk", "För två, helst med ryggstöd, köpes. Ska stå mitt emellan. Torpet och Storgården."],
-        ["Kyrkokören", "Har fått tillbaka två basar. De kom tillsammans."],
-        ["Öppet", "Lanthandeln har öppnat. Handsågen hänger på väggen igen."],
-        ["Långbord", "Lånas den 20 september. Det ska rymma två gårdar."]
+        ["Kyrkokören", "Har åter två basar. De infann sig tillsammans."],
+        ["Öppet", "Lanthandeln har öppnat. Handsågen hänger på sin plats igen."],
+        ["Långbord", "Önskas låna den 20 september. Det ska rymma två gårdar."]
       ]
     }
   },
   "annonser": {
     "snabbt": [
-      ["Tidtagarur", "Säljes. Behövs inte längre, saken var klar på {tid}. Torpet."],
-      ["Vila", "Torpets folk blev klart på {tid} och har resten av veckan ledigt. Man ombeds att inte ringa."],
-      ["Klockan", "På kyrkan går rätt. Det tog verkligen bara {tid}. Kyrkvaktmästaren."]
+      ["Tidtagarur", "Säljes. Arbetet var avslutat på {tid}, och uret behövs inte längre. Torpet."],
+      ["Vila", "Torpets folk blev klart på {tid} och har resten av veckan ledigt."],
+      ["Klockan", "På kyrkan går rätt. Arbetet på Torpet tog endast {tid}. Kyrkvaktmästaren."]
     ],
     "langsamt": [
-      ["Väggur", "Säljes. Går efter. Det märktes först efter {tid}. Torpet."],
-      ["Tålamod", "Den som väntade på Torpet i {tid} tackas för visat sådant."]
+      ["Väggur", "Säljes. Går efter, vilket upptäcktes först efter {tid}. Torpet."],
+      ["Tålamod", "Den som väntade på Torpet i {tid} tackas härmed."]
     ],
     "ingen_hem": [
       ["Förbandslåda", "Oöppnad, bytes mot sylt. Torpet."],
-      ["Sängar", "Stod bäddade hela dagen på Torpet. Ingen ville gå hem."],
-      ["Soppa", "Kokt för hemvändande, tio liter. Ingen har hämtat. Torpet."]
+      ["Sängar", "Stod bäddade hela dagen på Torpet utan att användas. Lånas ut."],
+      ["Soppa", "Tio liter, kokt för hemvändande. Ingen har gått hem, och soppan säljes. Torpet."]
     ],
     "en_hem": [
-      ["Soppa", "Mottages på Torpet. En deltagare har gått hem och lagt sig, inte skadad men sur."],
-      ["Tystnad", "Önskas kring Torpet till på torsdag. En deltagare vilar och vill att det märks."]
+      ["Soppa", "Mottages på Torpet. En deltagare har gått hem och lagt sig."],
+      ["Tystnad", "Önskas kring Torpet till på torsdag. En deltagare vilar."]
     ],
     "nagra_hem": [
-      ["Soppa", "Mottages på Torpet. {Antal} deltagare har gått hem och lagt sig. De är inte skadade, de är sura."],
-      ["Filtar", "Torpet lånar {antal}, över helgen. De som gått hem vill inte dela."]
+      ["Soppa", "Mottages på Torpet. {Antal} deltagare har gått hem och lagt sig."],
+      ["Filtar", "Torpet önskar låna {antal} över helgen, till hemkomna deltagare."]
     ],
     "manga_hem": [
-      ["Sängar", "Lånas till Torpet. {Antal} deltagare har gått hem och vill inte prata om det."],
-      ["Soppa", "I stor gryta mottages på Torpet. {Antal} har gått hem. De är inte skadade, de är många."]
+      ["Sängar", "Önskas låna till Torpet. {Antal} deltagare har gått hem för att vila."],
+      ["Soppa", "I stor gryta mottages på Torpet. {Antal} deltagare har gått hem."]
     ],
     "deras_hem": [
-      ["Varm mjölk", "Serveras på Storgården. {Antal} har kommit hem i förtid och vill inte säga varför."],
-      ["Hemkomst", "{Antal} från Storgården är tillbaka tidigare än väntat. De skyller på vädret. Vädret har inte velat kommentera saken."]
+      ["Varm mjölk", "Serveras på Storgården. {Antal} har kommit hem före utsatt tid."],
+      ["Hemkomst", "{Antal} från Storgården är tillbaka tidigare än väntat. Vädret uppges vara orsaken."]
     ],
     "tog": [
       ["Upplysning", "{Huset} på Storgården har bytt ägare. Förfrågningar ställs till Torpet."],
-      ["Skötselråd", "För {huset} på Storgården önskas. De nya ägarna är inte vana. Torpet."]
+      ["Skötselråd", "Sökes för {huset} på Storgården. De nya ägarna saknar vana. Torpet."]
     ],
     "forlorade": [
-      ["Önskas åter", "{Huset}, Torpet. Inga frågor ställs, men Algot kommer att titta på er."],
+      ["Önskas åter", "{Huset}, Torpet. Den som har tagit över nyckeln ombeds vända sig till Algot."],
       ["Klagomål", "Rörande {huset} på Torpet ställs tills vidare till Storgården, som har nyckeln."]
     ]
   }

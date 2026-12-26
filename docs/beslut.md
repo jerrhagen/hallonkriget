@@ -12,7 +12,7 @@ Aron tyckte att texterna ibland låter som en AI som försöker vara rolig, och 
 | --- | --- | --- |
 | Boken: husen, varorna, folket, förbanden och den löpande texten | **A, rak och varm.** Säger vad saken är och vad den gör. Inga skämt | `data/handboken.json`, `line` och `story` i `data/units.json` |
 | Sixten och Major: råden, dagböckerna och raderna om grannens hus | **C, bilderboken.** Korta meningar om det man ser. Det roliga kommer av vad någon gör | `data/radgivare.json`, `data/dagboken.json`, `data/grannens_hus.json`, `rad` i `data/handboken.json` |
-| Berättaren och tidningen | **B, kalendern 1958.** Högtidlig, och menar allvar | `data/berattaren.json`, `data/tidningen.json` |
+| Berättaren och tidningen | **B, kalendern 1958.** Högtidlig, och menar allvar | `data/berattaren.json`, `data/tidningen.json`, och `before`, `task` och `say` i `data/campaign/`. Efter uppdragen talar den som skriver: Sixten, Major, Elsa eller prosten |
 
 *Så skrivs A.* Hela meningar, som man förklarar för någon som ska sköta gården i morgon. Först vad saken är, sedan vad den är bra för eller när man behöver en till. "Du" går bra. Värmen ligger i att det är tydligt och hjälper. Texten ska tåla att läsas tjugo gånger.
 

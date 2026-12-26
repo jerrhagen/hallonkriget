@@ -90,18 +90,18 @@
   "gravel": true,
   "goals": [{ "equip": "hogaffelgardet", "count": 5, "text": "Fem man ur Dörrvakten" }],
   "events": [
-    { "when": { "built": "farhagen" }, "say": "Fåren har kommit till gården. De ser varandra och är nöjda med det." },
-    { "when": { "made": { "stickad_mossa": 1 } }, "say": "Den första mössan är stickad. Den är röd. Det var det garn som fanns." },
+    { "when": { "built": "farhagen" }, "say": "Fåren har kommit till gården. Klippningen inleds omgående." },
+    { "when": { "made": { "stickad_mossa": 1 } }, "say": "Den första mössan är stickad. Den är röd." },
     {
       "minute": 10,
-      "say": "Räfsor har siktats i öster. Holgers drängar säger att de bara ska titta på ängen.",
+      "say": "Räfsor har siktats i öster. Holgers drängar uppger att de endast ska titta på ängen.",
       "wave": [{ "unit": "rafsbrigaden", "count": 4, "at": [58, 19], "targets": ["farhagen", "angen"] }]
     },
     {
       "minute": 20,
-      "say": "Drängarna är tillbaka, och de är fler. Ängen är tydligen sevärd.",
+      "say": "Drängarna är tillbaka, och de är fler än förra gången.",
       "wave": [{ "unit": "rafsbrigaden", "count": 7, "at": [58, 19], "targets": ["farhagen", "angen", "stickstugan"] }]
     },
-    { "minute": 25, "say": "Termometern vid Storgården visar sex grader. Holger har tagit på sig en mössa. Den är köpt." }
+    { "minute": 25, "say": "Termometern vid Storgården visar sex grader. Holger har tagit på sig en köpt mössa." }
   ]
 }
