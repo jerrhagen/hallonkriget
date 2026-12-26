@@ -88,8 +88,9 @@ public sealed partial class GameState
         else if (!goes && halfway && !ai.HasDisturbed && foes > 0 && guards == 0 && !ai.Attacking && !atHomeFirst && TickCount - ai.AttackedAt >= CalmTicks)
         {
             // De är för få för att ta snåret, men grannen ska få hålla det och inte bara vänta där. Högst hälften går, så gården står
-            // aldrig tom för snårets skull, och resten finns kvar till slutet.
-            int few = IntMath.Min(level.Disturb * Rake, atHome / 2);
+            // aldrig tom för snårets skull, och resten finns kvar till slutet. Står bara en liten vakt där får den vara: en störning
+            // räcker då till att ta ringen, och två datorer kom aldrig fram till sina tio minuter.
+            int few = IntMath.Min(IntMath.Min(level.Disturb * Rake, foes / plan.Thicket.DisturbOneIn), atHome / 2);
             if (few >= LeastDisturb * Rake)
             {
                 ai.HasDisturbed = true;

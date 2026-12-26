@@ -413,6 +413,25 @@ public class ThicketTests
         Assert.DoesNotContain(ai.Guard, id => !s.Groups[id].IsEmpty);
     }
 
+    /// <summary>
+    /// En på tre: mot en vakt på åtta går ingen för att störa. Två datorer som störde varandras små vakter avgjorde bara tre matcher av
+    /// tio vid snåret, mot nära fyra förut.
+    /// </summary>
+    [Fact]
+    public void ASmallGuardIsLeftInPeace()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Normal)));
+        var ai = s.Computer(1)!;
+        ai.StoodReady = true;
+        var theirs = s.Buildings.First(b => b.Owner == 1).Entrance;
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 8, Here);
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 8, new TilePoint(theirs.X, theirs.Y + 4));
+        s.Players[0].Produced[Jam] = First;
+        s.Players[0].ThicketTicks = Hold * TestData.Game.Computer!.Normal.DisturbPercent / 100;
+        RunFed(s, 100);
+        Assert.Empty(ai.Guard);
+    }
+
     // ---- Lag ----
 
     /// <summary>Två mot två på hallonbacken: 0 och 1 är ett lag, 2 och 3 det andra.</summary>
