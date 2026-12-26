@@ -7,7 +7,7 @@
   "seed": 1965,
   "pin": [700, 260],
   "before": [
-    "Storgårdens kavalleri har ställt upp till parad. Suggorna är välfödda och går i takt, vilket ingen har lärt dem. Den tredje ryttaren sitter åt fel håll. Han har inte underrättats.",
+    "Storgårdens kavalleri har ställt upp till parad. Suggorna är välfödda och går i takt. Den tredje ryttaren sitter åt fel håll.",
     "Holger gör honnör i elva minuter. Det är länge sedan det var så mycket folk på gården."
   ],
   "task": [
@@ -113,18 +113,18 @@
   "gravel": true,
   "goals": [{ "repel": 3, "text": "Slå tillbaka tre anfall" }, { "keep": "boden", "text": "Boden får inte falla" }],
   "events": [
-    { "when": { "built": "vedtraven" }, "say": "Vedtraven är rest. Ett provträ har kastats. Det räckte." },
-    { "when": { "built": "hundkojan" }, "say": "Hundkojan har fått en hund. Den är lånad och vet inte om det." },
-    { "minute": 11, "second": 30, "say": "Damm syns i öster. Det är inte väder." },
+    { "when": { "built": "vedtraven" }, "say": "Vedtraven är rest. Ett provkast har utförts med gott resultat." },
+    { "when": { "built": "hundkojan" }, "say": "Hundkojan har fått en hund. Den är lånad." },
+    { "minute": 11, "second": 30, "say": "Damm syns i öster. Kavalleriet är på väg." },
     { "minute": 12, "wave": [{ "unit": "flaskkavalleriet", "count": 2, "at": [64, 18], "targets": ["boden"] }] },
     {
       "minute": 18,
-      "say": "Kavalleriet kommer tillbaka, och har tagit med sig släktingar.",
+      "say": "Kavalleriet kommer tillbaka, och det är fler än förut.",
       "wave": [{ "unit": "flaskkavalleriet", "count": 3, "at": [64, 18], "targets": ["boden"] }]
     },
     {
       "minute": 26,
-      "say": "Allt fläsk som Storgården har är nu på väg hit.",
+      "say": "Storgårdens hela kavalleri är nu på väg hit.",
       "wave": [{ "unit": "flaskkavalleriet", "count": 5, "at": [64, 18], "targets": ["boden"] }]
     }
   ]

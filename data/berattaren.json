@@ -1,17 +1,17 @@
 {
-  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Den skämtar aldrig om sig själv. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. {riktning} är ett väderstreck. {kaffebararen} och {en_kaffebarare} är den som bär ut kaffet på gården. enhet_ är hur man räknar folket i en enhet: {vilka}. Finns enheten i båda lägren har den som skiljer sig lägrets namn sist. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
+  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Stil B, kalendern 1958 (docs/beslut.md, 26 december 2026): allt berättas som om det vore viktigt, och ingen låtsas om att det är höns. Sluta när saken är sagd: ingen torr mening på slutet, och inget som blinkar åt läsaren. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. {riktning} är ett väderstreck. {kaffebararen} och {en_kaffebarare} är den som bär ut kaffet på gården. enhet_ är hur man räknar folket i en enhet: {vilka}. Finns enheten i båda lägren har den som skiljer sig lägrets namn sist. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
 
   "forsta_huset": [
-    "Det första huset är rest: {hus}. Grannen har sett det.",
+    "Det första huset är rest: {hus}. Det har omedelbart tagits i bruk.",
     "Bygget är klart: {hus}. Arbetet på gården fortsätter utan avbrott."
   ],
   "forsta_soldaten": [
-    "Den första soldaten har ryckt in. Läget kallas tills vidare lugnt.",
+    "Den första soldaten har ryckt in. Utrustningen är kvitterad.",
     "Inkallelsen har börjat. Den första är redan på plats."
   ],
   "sammanstotning": [
     "{tid}, {plats}. {Vi} mötte {de}. Utgången oviss.",
-    "{tid}, {plats}. {Vi} och {de} har drabbat samman. Båda sidor säger att det var den andra som började."
+    "{tid}, {plats}. {Vi} och {de} har drabbat samman. Striden pågår i denna stund."
   ],
   "sammanstotning_okand": [
     "{tid}, {plats}. {Vi} har råkat i strid. Utgången oviss."
@@ -23,13 +23,13 @@
     ],
     "de": [
       "{tid}, {plats}. Striden är över. {hem} Grannen står kvar.",
-      "{tid}. Det har tystnat {plats}. {hem} Platsen är grannens, tills vidare."
+      "{tid}. Det har tystnat {plats}. {hem} Platsen innehas av grannen."
     ],
     "bada": [
-      "{tid}, {plats}. Striden har avstannat. {hem} Båda sidor står kvar och ser åt andra hållet."
+      "{tid}, {plats}. Striden har avstannat. {hem} Båda sidor står kvar på platsen."
     ],
     "ingen": [
-      "{tid}, {plats}. Striden är över. {hem} Ingen stannade för att se vem som vann."
+      "{tid}, {plats}. Striden är över. {hem} Platsen har lämnats av båda sidor."
     ]
   },
   "slag_hem": {
@@ -40,86 +40,86 @@
     "{tid}, {plats}. Civila har blivit bortschasade av {de}. Upprördheten är stor."
   ],
   "tagit_hus": [
-    "{Hus} är i våra händer. Grannen kallar det stöld.",
-    "Vi håller {hus}. Kaffet på spisen var ännu varmt."
+    "{Hus} har i dag övergått i våra händer. Grannen har underrättats muntligen.",
+    "Vi håller {hus}. Nyckeln är överlämnad."
   ],
   "forlorat_hus": [
     "{Hus} har fallit i grannens händer.",
-    "Grannen håller {hus} och svarar inte på frågor."
+    "Grannen håller {hus}. En skriftlig protest har avsänts."
   ],
   "anfall_pa_vag": [
-    "Damm syns i {riktning}. Det är inte väder.",
+    "Damm syns i {riktning}. Folk är på marsch mot gården.",
     "Grannens folk har lämnat gården och går hitåt från {riktning}. De går i takt.",
-    "Folk på marsch i {riktning}. På frågan vart de ska har de inte svarat."
+    "Främmande folk har siktats i {riktning}. Marschen går mot vår gård."
   ],
   "anfall_pa_vag_djur": [
     "Fåglar på väg hitåt från {riktning}. De går i led."
   ],
   "anfall_mot_hus": [
-    "De går mot {hus}. Den som vill stå i vägen bör ställa sig nu.",
-    "Grannen har bestämt sig för {hus}. Så sent som i går var det ingen som brydde sig om {hus}."
+    "De går mot {hus}. Försvar bör infinna sig omgående.",
+    "Grannens marsch går mot {hus}. Läget där är allvarligt."
   ],
   "snaret_vi": [
-    "Vårt folk har ställt sig i hallonsnåret. De säger att de bara tittar.",
-    "Hallonsnåret är i våra händer. Så stod det redan på skifteskartan."
+    "Vårt folk har ställt sig i hallonsnåret. Vakthållningen har inletts.",
+    "Hallonsnåret är i våra händer. Vi stöder oss på skifteskartan."
   ],
   "snaret_grannen": [
-    "Grannens folk har ställt sig i hallonsnåret. De säger att de väntar på bussen.",
-    "Hallonsnåret är i grannens händer. Det går ingen buss där."
+    "Grannens folk har ställt sig i hallonsnåret. Något tillstånd har inte begärts.",
+    "Hallonsnåret är i grannens händer. Vår bärplockning där är tills vidare inställd."
   ],
   "snaret_vantar_vi": [
-    "Vårt folk har ställt sig i hallonsnåret. Klockan där väntar på den första burken sylt.",
-    "Hallonsnåret är i våra händer, men det räknas från den första burken. Köket är underrättat."
+    "Vårt folk har ställt sig i hallonsnåret. Tiden räknas från den första burken sylt.",
+    "Hallonsnåret är i våra händer. Tiden räknas först när en burk sylt är kokt, och det bör ske snarast."
   ],
   "snaret_vantar_grannen": [
-    "Grannens folk har ställt sig i hallonsnåret. De har ingen sylt än, så deras klocka står.",
-    "Hallonsnåret är i grannens händer. Så länge hans första burk inte är kokt räknas det inte."
+    "Grannens folk har ställt sig i hallonsnåret. De har ännu ingen sylt, och tiden räknas därför inte.",
+    "Hallonsnåret är i grannens händer. Tiden räknas inte förrän grannens första burk är kokt."
   ],
   "snaret_borjar_vi": [
-    "Den första burken är kokt, och klockan vid snåret går för oss. {Minuter} ska det stå någon där.",
-    "Det luktar sylt från Köket. Från och med nu räknas varje minut i snåret åt vårt håll. Det behövs {minuter}."
+    "Den första burken är kokt, och tiden vid snåret räknas nu åt vårt håll. I {minuter} ska platsen hållas.",
+    "Sylt har kokats på gården. Från denna stund räknas varje minut i snåret åt vårt håll. Det behövs {minuter}."
   ],
   "snaret_borjar_grannen": [
-    "Grannen har kokat sin första burk, och klockan vid snåret går för honom. {Minuter}, sedan är det avgjort.",
-    "Det luktar sylt från grannens håll. Från och med nu räknas varje minut i snåret åt honom. Det behövs {minuter}."
+    "Grannen har kokat sin första burk, och tiden vid snåret räknas nu åt grannen. Om {minuter} är det avgjort.",
+    "Syltkokning har iakttagits hos grannen. Från denna stund räknas varje minut i snåret åt grannen. Det behövs {minuter}."
   ],
   "snaret_tid_vi": [
-    "Snåret är vårt sedan en god stund, och sylten är kokad. {Minuter} till, så är det avgjort.",
-    "{Minuter} till vid snåret. Grannen har hörts harkla sig."
+    "Snåret är vårt sedan en god stund, och sylten är kokt. {Minuter} till, så är det avgjort.",
+    "{Minuter} till vid snåret. Vakten uppmanas att stå kvar."
   ],
   "snaret_tid_grannen": [
     "Grannen har kokat sin sylt och håller snåret. Om {minuter} är kriget avgjort där.",
-    "{Minuter} kvar, sedan är hallonen grannens. Invändningar tas emot vid snåret."
+    "{Minuter} kvar, sedan är hallonen grannens. Allt tillgängligt folk bör bege sig till snåret."
   ],
   "snaret_tid_utan_sylt_vi": [
-    "{Minuter} kvar att hålla snåret. Sylten räcker inte än."
+    "{Minuter} kvar att hålla snåret. Sylten räcker inte än, och kokningen bör påskyndas."
   ],
   "snaret_tid_utan_sylt_grannen": [
-    "Grannen håller snåret och har {minuter} kvar. Sylten är inte färdigkokt, men det luktar redan."
+    "Grannen håller snåret och har {minuter} kvar. Sylten är ännu inte färdigkokt."
   ],
   "snaret_utan_sylt_vi": [
-    "Snåret har hållits länge nog. Nu är det bara sylten som fattas."
+    "Snåret har hållits länge nog. Nu återstår endast sylten."
   ],
   "snaret_utan_sylt_grannen": [
-    "Grannen har hållit snåret länge nog och väntar bara på sylten. Det kokar."
+    "Grannen har hållit snåret länge nog. Nu återstår endast grannens sylt."
   ],
   "djur_vid_huset": [
     "{De} står på trappan till {hus}. De tar inga hus, men den som är där inne går snart hem."
   ],
   "djur_skramde": [
-    "{Hus} är tomt på folk. De har gått hem, och {de} står kvar och ser ut att trivas."
+    "{Hus} är tomt på folk. Samtliga har gått hem, och {de} står kvar på trappan."
   ],
   "vara_djur_skramde": [
-    "Grannens folk har gått hem från {hus}. Vår egen fågelstyrka håller trappan. För att ta huset behövs det någon med händer."
+    "Grannens folk har gått hem från {hus}. Vår fågelstyrka håller trappan. För att ta huset behövs soldater."
   ],
   "hus_brutet": [
-    "{Hus} stod i vägen för grannen. Det gör det inte längre."
+    "{Hus} stod i vägen för grannen och har rivits."
   ],
   "vi_brot_hus": [
-    "{Hus} stängde enda vägen fram. Nu är vägen öppen."
+    "{Hus} stängde enda vägen fram. Vägen är nu öppen."
   ],
   "hus_hotat": [
-    "Grannen står vid dörren till {hus}. Kommer ingen till försvar är huset snart förlorat.",
+    "Grannen står vid dörren till {hus}. Utan försvar är huset inom kort förlorat.",
     "Främmande folk vid {hus}, och ingen som försvarar. Huset är förlorat inom kort."
   ],
   "tagit_forrad": {
@@ -136,102 +136,102 @@
     "{Hus} är åter i våra händer."
   ],
   "spelare_ute": [
-    "{Namn} har inga förråd kvar och har gått hem och lagt sig.",
-    "{Namn} är ute ur kriget. Hallonen räcker till fler nu."
+    "{Namn} har inga förråd kvar och har dragit sig ur kriget.",
+    "{Namn} är ute ur kriget. Striden fortsätter utan den gården."
   ],
   "lagkamrat_ute": [
-    "{Namn} har inga förråd kvar, men sitter på gärdsgården och hejar på oss.",
-    "{Namn} är utan förråd. Nu hänger det på oss."
+    "{Namn} har inga förråd kvar. Vi fortsätter striden i bådas namn.",
+    "{Namn} är utan förråd. Ansvaret vilar nu på oss."
   ],
   "lass_kom": [
     "Ett lass från {namn} står vid {hus}: {varor}.",
     "{Namn} har skickat {varor}. Lasset står vid {hus}."
   ],
   "lass_tillbaka": [
-    "Lasset kom tillbaka. Det fanns ingen kvar att lämna det hos."
+    "Lasset har kommit tillbaka. Mottagaren fanns inte kvar."
   ],
   "granne_ute": [
-    "En granne har inga förråd kvar och har gått hem och lagt sig.",
-    "Ännu en granne är ute ur kriget. Hallonen räcker till fler nu."
+    "En granne har inga förråd kvar och har dragit sig ur kriget.",
+    "Ännu en granne är ute ur kriget. Striden fortsätter utan den gården."
   ],
   "forsta_rasten": [
-    "Kafferast. Soldaterna sätter sig där de står och går ingenstans på en minut. Kriget får vänta."
+    "Kafferast. Soldaterna sätter sig där de står och går ingenstans på en minut."
   ],
   "surrogat": [
-    "Det serveras surrogat på rasten. Soldaterna muttrar och tappar lite av humöret, men de står kvar.",
-    "Surrogat på rasten. En soldat har frågat vad det är gjort av, och har fått svar."
+    "Vid rasten serveras surrogat. Soldaterna tappar något av humöret men står kvar.",
+    "Surrogat vid rasten, av rostad säd. Kopparna är urdruckna, och humöret har sjunkit något."
   ],
   "utan_kaffe_med_barare": [
-    "Kafferasten är slut och kaffet räckte inte till alla soldater. Humöret har sjunkit. {En_kaffebarare} räcker till tio man, om det finns kaffe att hämta."
+    "Kafferasten är slut, och kaffet räckte inte till alla soldater. Humöret har sjunkit. {En_kaffebarare} räcker till tio man, om det finns kaffe att hämta."
   ],
   "utan_kaffe_slut": [
     "Kafferasten är slut. Det fanns inget kaffe på gården att bära ut, och humöret har sjunkit."
   ],
   "utan_kaffe": [
-    "Kafferasten är slut och soldaterna fick inget kaffe. Humöret har sjunkit. Att bära ut kaffet är en sak för {en_kaffebarare}."
+    "Kafferasten är slut, och soldaterna fick inget kaffe. Humöret har sjunkit. För utbärning av kaffe behövs {en_kaffebarare}."
   ],
   "sondag": [
     "Söndag. Lanthandeln är stängd. Kyrkan är välbesökt från båda sidor.",
-    "Söndag. Lanthandeln håller stängt. Kriget gör det inte."
+    "Söndag. Lanthandeln håller stängt. Handeln återupptas på måndag."
   ],
 
   "_spejarna": "Sixten och Major i reglerna. {namn} är vår egen, {katt} och {hund} grannens. {sak} är varan med sin artikel (vara nedan), {garden} är grannens gård.",
   "katt_hem": [
-    "{Namn} har varit {garden}. Han har {sak} med sig.",
-    "{Namn} är hemma igen, med {sak}. Han säger att det låg framme."
+    "{Namn} har återkommit efter ett besök {garden}. Med sig hade han {sak}.",
+    "{Namn} är hemma igen, med {sak}. Ägaren har inte tillfrågats."
   ],
   "katt_hittat": [
-    "{Namn} kom hem med {sak}. Han hittade det, vilket den här gången är sant."
+    "{Namn} kom hem med {sak}. Fyndet gjordes på marken, och ingen ägare syntes till."
   ],
   "katt_tom": [
-    "{Namn} har varit {garden}. Det fanns inget att ta, så han tittade i stället."
+    "{Namn} har varit {garden}. Där fanns inget att ta, och han återkom utan byte."
   ],
   "katt_bord": [
-    "{Namn} sitter på grannens bord. Ingen äter förrän han har gått."
+    "{Namn} sitter på grannens bord. Måltiden är uppskjuten tills han har gått."
   ],
   "stulet": [
-    "Grannens katt har setts vid {hus}. Efteråt saknades {sak}.",
-    "{Sak} har försvunnit ur {hus}. En katt lämnade platsen utan att springa."
+    "Grannens katt har setts vid {hus}. Därefter saknades {sak}.",
+    "{Sak} har försvunnit ur {hus}. Tassavtryck har säkrats på trappan."
   ],
   "stulen_sylt": [
-    "En burk sylt har försvunnit ur {hus}. Grannens katt sågs i närheten, och hade svårt att svara. Burken räknas nu hos grannen."
+    "En burk sylt har försvunnit ur {hus}. Grannens katt sågs i närheten. Burken räknas nu hos grannen."
   ],
   "katt_hem_sylt": [
     "{Namn} har kommit hem med en burk av grannens sylt. Den räknas härmed som vår."
   ],
   "vart_bord": [
-    "Grannens katt sitter på bordet i vårt kafferep. Folket står runt om och väntar."
+    "Grannens katt sitter på bordet i vårt kafferep. Måltiden är uppskjuten tills han har gått."
   ],
   "hund_skramde": [
-    "Grannens hund har varit här och skällt. En bärare tappade {sak} och sprang.",
-    "{Tid}, {plats}. En bärare mötte en hund. {Sak} ligger kvar på marken, till vem som helst."
+    "Grannens hund har varit på gården och skällt. En bärare tappade {sak} och sprang.",
+    "{Tid}, {plats}. En bärare har mött en hund. {Sak} ligger kvar på marken och kan hämtas av vem som helst."
   ],
   "hund_verkade": [
-    "{Namn} har skällt {garden}. {Sak} ligger på marken där, och bäraren ligger i skogsbrynet.",
-    "{Namn} rapporterar från andra sidan: en bärare avvisad, {sak} kvarlämnad."
+    "{Namn} har skällt {garden}. {Sak} ligger på marken där, och bäraren har tagit skydd i skogsbrynet.",
+    "{Namn} rapporterar från andra sidan: en bärare avvisad, {sak} kvar på platsen."
   ],
   "bortjagad": [
     "{Namn} blev bortjagad av {vem} och har sprungit hem. Han är tillbaka i tjänst om en minut.",
-    "{Namn} har återvänt i hög fart efter ett möte med {vem}. Han vill inte tala om det än."
+    "{Namn} har återvänt i hög fart efter ett möte med {vem}. Han vilar i en minut."
   ],
   "bortjagad_andra": [
     "Grannens {djur} har jagats av gården. Ordningen är återställd.",
-    "Grannens {djur} lämnade gården springande. Ingen följde med."
+    "Grannens {djur} har lämnat gården springande. Vakten kvarstår på sin post."
   ],
   "potatis": [
-    "Kavalleriet har gjort halt vid potatisen. Ryttarna säger att det var planerat."
+    "Kavalleriet har gjort halt vid potatisen. Framryckningen fortsätter när suggorna har ätit."
   ],
   "ho": [
     "Rosa har gjort halt vid höet. Framryckningen fortsätter när hon är klar."
   ],
   "kyrktid": [
-    "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Gässen gör som de vill."
+    "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Djuren omfattas inte."
   ],
   "gast": [
-    "Grannens soldat blev bjuden på kaffe av {kaffebararen}. Han tackade, och går ingenstans förrän det är gjort ordentligt."
+    "Grannens soldat blev bjuden på kaffe av {kaffebararen}. Han har stannat för att tacka och deltar så länge inte i striden."
   ],
   "gast_hos_oss": [
-    "På grannens sida hade {kaffebararen} kaffe över och bjöd en av våra. Det är svårt att anfalla någon man just har tackat."
+    "På grannens sida hade {kaffebararen} kaffe över och bjöd en av våra. Vår man har stannat för att tacka och deltar så länge inte i striden."
   ],
   "vara": {
     "timmer": "en stock", "brador": "en bräda", "ved": "ett vedträ", "sten": "en sten",
@@ -249,33 +249,33 @@
 
   "avgorandet_vinst": [
     "{tid}, {plats}. {Vilka} håller dörren. Det var grannens sista förråd.",
-    "{tid}, {plats}. {Vilka} har gått in utan att knacka. Grannen har inga förråd kvar."
+    "{tid}, {plats}. {Vilka} har gått in genom dörren. Grannen har inga förråd kvar."
   ],
   "avgorandet_vinst_man": [
-    "{tid}, {plats}. Grannens sista soldat har gått hem. Det blev tyst."
+    "{tid}, {plats}. Grannens sista soldat har gått hem. Striderna har upphört."
   ],
   "avgorandet_forlust": [
     "{tid}, {plats}. {Vilka} står på trappan. Det var vårt sista förråd.",
     "{tid}, {plats}. {Vilka} har tagit över nyckeln. Vi har inga förråd kvar."
   ],
   "avgorandet_forlust_man": [
-    "{tid}, {plats}. Vår sista soldat har gått hem. Det blev tyst."
+    "{tid}, {plats}. Vår sista soldat har gått hem. Striderna har upphört."
   ],
   "avgorandet_andra": [
     "{tid}, {plats}. Den sista av de andra gårdarna har inga förråd kvar."
   ],
 
   "avgorandet_snaret_vinst": [
-    "{tid}, vid hallonsnåret. Vårt folk står kvar, och ingen annan gör det. Sylten är inburen."
+    "{tid}, vid hallonsnåret. Endast vårt folk står kvar, och sylten är inburen. Snåret är vårt."
   ],
   "avgorandet_snaret_forlust": [
-    "{tid}, vid hallonsnåret. Grannens folk står kvar, och ingen annan gör det. Det luktar sylt därifrån."
+    "{tid}, vid hallonsnåret. Endast grannens folk står kvar, och grannens sylt är inburen. Snåret är förlorat."
   ],
   "slut_snaret_vinst": [
-    "Hallonkriget är över, och vi vann. Efter {tid_slut} är snåret vårt. Det har kokats {burkar} burkar sylt på det."
+    "Hallonkriget är över, och vi vann. Efter {tid_slut} är snåret vårt. Under kriget har vi kokat {burkar} burkar sylt."
   ],
   "slut_snaret_forlust": [
-    "Hallonkriget är över, och vi förlorade. Efter {tid_slut} är snåret {fiendens}. Det har kokats {burkar} burkar sylt på det."
+    "Hallonkriget är över, och vi förlorade. Efter {tid_slut} är snåret {fiendens}. Där har kokats {burkar} burkar sylt."
   ],
   "slut_vinst": [
     "Hallonkriget är över, och vi vann. Efter {tid_slut} har {fiende} inga förråd kvar."
@@ -284,7 +284,7 @@
     "Hallonkriget är över, och vi förlorade. Efter {tid_slut} är vårt sista förråd i {fiendens} händer."
   ],
   "slut_ute": [
-    "Vårt sista förråd är taget, efter {tid_slut}. Kriget går vidare utan oss. Termosen står kvar på muren."
+    "Vårt sista förråd är taget, efter {tid_slut}. Kriget går vidare utan oss."
   ],
   "slut_hem": {
     "noll": "Ingen man behövde gå hem.",
@@ -293,18 +293,18 @@
   },
   "slut_djur": {
     "noll": "",
-    "en": "En fågel är fortfarande sur.",
-    "flera": "{Antal} fåglar är fortfarande sura."
+    "en": "En fågel gick hem till sitt hus.",
+    "flera": "{Antal} fåglar gick hem till sina hus."
   },
   "slut_koppar_vinst": {
-    "noll": "Ingen av våra stod kvar vid gränsen. Grannen serverade ändå.",
+    "noll": "Ingen av våra stod kvar vid gränsen. Grannen serverade kaffe ändå.",
     "en": "En av våra stod kvar vid gränsen, och grannen serverade en kopp.",
     "flera": "{Antal} av våra stod kvar vid gränsen, och grannen serverade {antal} koppar."
   },
   "slut_koppar_forlust": {
-    "noll": "Grannen hade ingen kvar att bjuda, och hällde upp åt sig själv.",
-    "en": "Grannen hade en man kvar, och hällde upp en kopp. Vi väntar på vår.",
-    "flera": "Grannen hade {antal} man kvar, och hällde upp {antal} koppar. Vi väntar på vår."
+    "noll": "Grannen hade ingen man kvar och hällde upp kaffe åt sig själv.",
+    "en": "Grannen hade en man kvar och hällde upp en kopp.",
+    "flera": "Grannen hade {antal} man kvar och hällde upp {antal} koppar."
   },
   "slut_faglar_vinst": {
     "noll": "",
@@ -327,13 +327,13 @@
     "flera": "Grannen hade ingen man kvar, men {antal} fåglar. Där dukades {antal} fat."
   },
   "slut_sist": [
-    "Ingen nämnde hallonen."
+    "Hallonen berördes inte under samtalet."
   ],
   "slut_sist_snaret": [
-    "Det bjöds på sylt. Ingen frågade var hallonen kom ifrån."
+    "Till kaffet bjöds på sylt."
   ],
   "slut_sist_kvar": [
-    "Hallonen hänger kvar. Ingen nämnde dem."
+    "Hallonen hänger kvar på buskarna."
   ],
 
   "enhet_okand": [ "någon" ],
@@ -358,22 +358,22 @@
   "enhet_hundkojan": { "en": "en hund", "flera": "{antal} hundar" },
 
   "uppdrag_klart": [
-    "Uppdraget är utfört. Det tog {tid}. Inga tal hölls.",
-    "Uppdraget är utfört efter {tid}. Det är antecknat, med blyerts.",
+    "Uppdraget är utfört. Det tog {tid}. Samtliga deltagare har tackats.",
+    "Uppdraget är utfört efter {tid}. Det är infört i gårdens liggare.",
     "Uppdraget är utfört. Det tog {tid}, inräknat en paus för kaffe.",
-    "Uppdraget är utfört efter {tid}. Ingen har frågat vad det var bra för.",
+    "Uppdraget är utfört efter {tid}. Redskapen är rengjorda och upphängda.",
     "Uppdraget är utfört efter {tid}. Folket har gått till kafferepet."
   ],
   "uppdrag_tiden": [
-    "Tiden är ute. Uppdraget är inte utfört, och det har noterats på andra sidan snåret."
+    "Tiden är ute. Uppdraget är inte utfört."
   ],
   "uppdrag_hus": [
     "{Hus} är i grannens händer efter {tid}. Uppdraget är inte utfört."
   ],
   "uppdrag_hus_djur": [
-    "{Hus} står kvar, men efter {tid} är det fåglarna som bestämmer där. Uppdraget är inte utfört."
+    "{Hus} står kvar, men är efter {tid} besatt av fåglar. Uppdraget är inte utfört."
   ],
   "uppdrag_garden": [
-    "Gården är i grannens händer efter {tid}. Vi har blivit bjudna på kaffe, vilket gör det värre."
+    "Gården är i grannens händer efter {tid}. Uppdraget är inte utfört."
   ]
 }

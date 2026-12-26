@@ -68,10 +68,10 @@
       "when": { "built": "lanthandeln" },
       "say": "Lanthandeln har slagit upp portarna. Den tar emot ved, ägg och mjölk. Kredit lämnas inte."
     },
-    { "when": { "built": "ladugarden" }, "say": "En ko har anlänt till Torpet. Hon ser ut att ha väntat sig mer." },
-    { "when": { "made": { "pannkakor": 2 } }, "say": "De första pannkakorna är gräddade. Tjugo ska det bli. Prosten har cyklat hit för mindre." },
-    { "minute": 15, "say": "Det är lördag, och handlaren stänger för helgen i natt. Prosten skriver på sin predikan. Den handlar om måttlighet." },
+    { "when": { "built": "ladugarden" }, "say": "En ko har anlänt till Torpet. Hon har mottagits på gårdsplanen." },
+    { "when": { "made": { "pannkakor": 2 } }, "say": "De första pannkakorna är gräddade. Tjugo är beställda." },
+    { "minute": 15, "say": "Det är lördag, och handlaren stänger för helgen i natt. Prosten skriver på sin predikan." },
     { "minute": 23, "second": 56, "say": "Högmässan har börjat. Prosten är på plats i kyrkan. Predikan blir kort i dag." },
-    { "minute": 24, "second": 33, "say": "Prosten har satt på sig hatten. Han cyklar inte fort, men han cyklar." }
+    { "minute": 24, "second": 33, "say": "Prosten har satt på sig hatten. Han är på väg hit per cykel." }
   ]
 }
