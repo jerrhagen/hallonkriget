@@ -201,6 +201,7 @@ public partial class AdvisorCorner : CanvasLayer
     public override void _Process(double delta)
     {
         _root.Visible = Away?.Invoke() != true;
+        if (Phone.IsOn) _root.OffsetRight = -Phone.Right;
         _portrait.Chosen = IsPicked?.Invoke() == true;
         if (_last is null || _match is null) return;
         if (_match.Speed > 0) _shown += delta;
@@ -253,7 +254,7 @@ public partial class AdvisorCorner : CanvasLayer
             var over = new Vector2(Above.X, r.Position.Y - screen.Y - Slack);
             if (over.Y < Above.Y && screen.Y + over.Y - size.Y > Ceiling) places.Add((over, false));
             var left = new Vector2(r.Position.X - screen.X - Slack, Beside.Y);
-            if (left.X < Beside.X && screen.X + left.X - size.X > Hud.PanelWidth + 8) places.Add((left, true));
+            if (left.X < Beside.X && screen.X + left.X - size.X > Hud.MapLeft + 8) places.Add((left, true));
         }
         Move(places.MinBy(at => Covers(at, Air)));
     }

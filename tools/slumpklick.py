@@ -7,6 +7,7 @@
     python tools/slumpklick.py sidor                          ingen slump: varje sida i menyn, flikarna och boken en gång, med repriser
                                                               och sparade spel på plats (tre minuter)
     python tools/slumpklick.py match --surfplatta             som på en surfplatta, med fingrar i hälften av stegen
+    python tools/slumpklick.py match --telefon                likadant i en telefons storlek, med kameran i ena kanten i vartannat spel
 
 Spelet körs utan fönster och går så fort datorn hinner (--fonster visar det). Klicken går genom Regi (tools/spela.py),
 så riktiga sparfiler rörs inte. Efter varje omgång provas att spelet går att få igång igen med Escape. Svarar med 0 om
@@ -47,9 +48,9 @@ class Game:
         home.mkdir(exist_ok=True)
         env = os.environ | {"APPDATA": str(home), "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home)}
         project = Path(__file__).resolve().parent.parent / "game"
-        command = [os.environ["GODOT"], "--path", str(project), "--resolution", "1280x720", "--audio-driver", "Dummy", "--disable-vsync"]
+        command = [os.environ["GODOT"], "--path", str(project), "--resolution", "1616x720" if "--telefon" in args else "1280x720", "--audio-driver", "Dummy", "--disable-vsync"]
         # Fingrarna räknar tiden de ligger stilla, så där ska en bildruta vara lika lång hur fort det än går.
-        command += ([] if window else ["--headless"]) + (["--fixed-fps", "60"] if "--surfplatta" in args else []) + ["--", f"--spela={room}"] + ([] if window else ["--tatt"]) + args
+        command += ([] if window else ["--headless"]) + (["--fixed-fps", "60"] if {"--surfplatta", "--telefon"} & set(args) else []) + ["--", f"--spela={room}"] + ([] if window else ["--tatt"]) + args
         self.log = room / "logg.txt"
         self.out = open(self.log, "w", encoding="utf-8")
         self.process = subprocess.Popen(command, env=env, stdout=self.out, stderr=self.out, stdin=subprocess.DEVNULL)
@@ -84,6 +85,8 @@ class Game:
         # ritarens register har det (docs/granskning/stabilitet.md).
         if not self.window:
             real = re.sub(r"ERROR: (Initializing already initialized RID|Attempting to initialize the wrong RID|Parameter \"mem\" is null\.)\n\s+at: \w+ \(\./core/templates/rid_owner\.h:\d+\)\n", "", real)
+            # Utan fönster finns inget urklipp, och på plattan och telefonen är Klistra in en knapp.
+            real = re.sub(r"ERROR: Clipboard is not supported by this display server\.\n\s+at: .*\n", "", real)
         # Det som alltid ligger kvar när spelet stängs: teckensnitt, stilar och bilder som hålls i minnet hela tiden.
         real = re.sub(r"(WARNING: ObjectDB instances leaked|ERROR: \d+ resources still in use) at exit.*\n\s+at: .*\n", "", real)
         real = re.sub(r"ERROR: \d+ RID allocations of type .* were leaked at exit\.\n", "", real)
@@ -146,23 +149,34 @@ def step(rng, mode):
     return rng.choice(KEYS)
 
 
-def finger(rng, plain):
-    """Samma steg på en surfplatta: gränssnittet är 15 procent större, och hälften av stegen görs med fingrarna."""
-    smaller = re.sub(r"\d+(?=[,-]|$)", lambda m: str(round(int(m[0]) / 1.15)), plain) if re.match(r"[hsp]?\d+,", plain) else plain
-    if rng.random() < 0.5:
+def finger(rng, plain, phone=False):
+    """
+    Samma steg på en surfplatta: gränssnittet är 15 procent större, och hälften av stegen görs med fingrarna. En telefon är 898 gånger
+    400 enheter (en Pixel 9), och där är alla steg fingrar.
+    """
+    if phone:
+        plain = re.sub(r"(\d+),(\d+)", lambda m: f"{round(int(m[1]) * 898 / 1280)},{round(int(m[2]) * 400 / 720)}", plain) if re.match(r"[hsp]?\d+,", plain) else plain
+        # Flikarna till vänster, raden överst, orderna vid tummen och bocken har var sin plats, som slumpen sällan träffar.
+        if rng.random() < 0.2:
+            return f"f{rng.choice([36, 74])},{rng.choice([60, 130, 200, 270, 340])}"
+        if rng.random() < 0.08:
+            return rng.choice(["f735,360", "f640,360", "f590,360", "f504,33", "f250,33", "f300,33"])
+    smaller = re.sub(r"\d+(?=[,-]|$)", lambda m: str(round(int(m[0]) / 1.15)), plain) if not phone and re.match(r"[hsp]?\d+,", plain) else plain
+    wide, high = (780, 360) if phone else (1100, 660)
+    if not phone and rng.random() < 0.5:
         return smaller
     if rng.random() < 0.06:
-        x, y = rng.randint(260, 1100), rng.randint(40, 600)
+        x, y = rng.randint(260, wide), rng.randint(40, high - 60)
         return f"nyp:{x},{y}-{max(0, x + rng.randint(-200, 200))},{max(0, y + rng.randint(-150, 150))}*{rng.choice([0.4, 0.8, 1, 1.5, 2.5])}"
-    if rng.random() < 0.12:
+    if not phone and rng.random() < 0.12:
         # Knapparna till det man har i handen (HandBar.cs): krysset eller bocken i raden, och ångra.
         return rng.choice(["f944,620", "f944,620", "f879,621"])
     if not (found := re.match(r"([hs]?)(\d+,\d+)(-\d+,\d+)?$", smaller)):
         return smaller
     if rng.random() < 0.05:
         # Något händer medan fingret ligger kvar: tiden går, en tangent, eller två fingrar till.
-        meanwhile = rng.choice(["v20", "t2", "Escape", "Space", f"nyp:{rng.randint(300, 900)},{rng.randint(60, 500)}*1.4"])
-        return f"f{found[2]}~{rng.choice([2, 28])}-{rng.randint(290, 1100)},{rng.randint(10, 660)}_;{meanwhile};slapp"
+        meanwhile = rng.choice(["v20", "t2", "Escape", "Space", f"nyp:{rng.randint(300, wide - 200)},{rng.randint(60, high - 160)}*1.4"])
+        return f"f{found[2]}~{rng.choice([2, 28])}-{rng.randint(290, wide)},{rng.randint(10, high)}_;{meanwhile};slapp"
     # Ett finger som ligger kvar siktar en order eller drar en ruta. Ibland är det så kort att det blir ett tryck i stället.
     held = f"~{rng.choice([10, 26, 28, 40])}" if found[1] == "h" else ""
     return "f" + found[2] + held + (found[3] or "")
@@ -215,6 +229,11 @@ def weather(rng, turn):
     return [] if turn % 3 == 0 else [f"--timme={rng.choice([5, 13, 21.5, 23, 2])}", f"--regn={rng.choice([0, 0.5, 1])}"]
 
 
+def pretend(opts, turn=0):
+    """Plattan eller telefonen, som spelet låtsas vara."""
+    return (["--surfplatta"] if opts.surfplatta else []) + (["--telefon"] + ([["--kanter=115,0"], [], ["--kanter=0,115"], []][turn % 4]) if opts.telefon else [])
+
+
 def tour(opts):
     """Varje sida en gång. Först en match som sparas och en som tar slut, så att listorna över sparade spel och repriser inte är tomma."""
     farm = ["--karta=grannarna", "--snabbstart", "--spola=5"]
@@ -232,7 +251,7 @@ def tour(opts):
     kept = room / "anvandare/godot/app_userdata/Hallonkriget"
     bad = 0
     for args, steps in stops:
-        game, trouble = Game(room, args, opts.fonster), None
+        game, trouble = Game(room, args + pretend(opts), opts.fonster), None
         try:
             if game.play(steps) is None:
                 trouble = f"spelet dog med {game.process.returncode}"
@@ -268,6 +287,7 @@ def main():
     parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
     parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
     parser.add_argument("--surfplatta", action="store_true", help="fingrar, större gränssnitt och lätta bilder")
+    parser.add_argument("--telefon", action="store_true", help="fingrar i alla steg, i en telefons storlek")
     parser.add_argument("--mapp", default=str(Path(tempfile.gettempdir()) / "hallonkriget-slump"))
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -281,15 +301,15 @@ def main():
         args = start_args(opts.lage, rng, turn + opts.fro - 1)
         if opts.lag:
             args = ["--karta=hallonbacken", f"--lag={rng.choice(['1,1,2,2', '1,2,1,2', '1,2,2,1'])}"] + [a for a in args if not a.startswith("--karta")]
-        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else []) + (["--surfplatta"] if opts.surfplatta else [])
+        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else []) + pretend(opts, turn)
         game = Game(room, args, opts.fonster)
         history, trouble, here = [], None, 0
         try:
             game.play(["v5"])
             while here < opts.per_spel and done < opts.klick:
                 steps = [step(rng, opts.lage) for _ in range(40)]
-                if opts.surfplatta:
-                    steps = [finger(rng, s) for s in steps]
+                if opts.surfplatta or opts.telefon:
+                    steps = [finger(rng, s, opts.telefon) for s in steps]
                 history = (history + steps)[-400:]
                 here += len(steps)
                 done += len(steps)

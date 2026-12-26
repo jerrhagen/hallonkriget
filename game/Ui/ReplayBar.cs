@@ -31,13 +31,15 @@ public partial class ReplayBar : PanelContainer
         return seconds < 3600 ? $"{seconds / 60}:{seconds % 60:D2}" : $"{seconds / 3600}:{seconds / 60 % 60:D2}:{seconds % 60:D2}";
     }
 
+    internal void Place() => (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (Hud.MapLeft / 2, Hud.MapLeft / 2, -10, -10);
+
     public override void _Ready()
     {
         Visible = Match is not null;
         if (Match is not { } match) return;
         AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
         (AnchorLeft, AnchorRight, AnchorTop, AnchorBottom) = (0.5f, 0.5f, 1, 1);
-        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (Hud.PanelWidth / 2, Hud.PanelWidth / 2, -10, -10);
+        Place();
         (GrowHorizontal, GrowVertical) = (GrowDirection.Both, GrowDirection.Begin);
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 6);

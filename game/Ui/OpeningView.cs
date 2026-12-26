@@ -53,14 +53,14 @@ public partial class OpeningView : Node
         else return null;
         float zoom = camera.Zoom.X, far = zoom;
         if (state.Mission is null && state.Thicket is { } wide)
-            far = Mathf.Min(zoom * Wide, Fills / WorldView.Tile * Mathf.Min((screen.X - Hud.PanelWidth) / (wide.X1 - wide.X0 + 1), screen.Y / (wide.Y1 - wide.Y0 + 1)));
+            far = Mathf.Min(zoom * Wide, Fills / WorldView.Tile * Mathf.Min((screen.X - Hud.MapLeft) / (wide.X1 - wide.X0 + 1), screen.Y / (wide.Y1 - wide.Y0 + 1)));
         var goal = Lay.Point(ground);
         var away = (goal - camera.Position - Beside(zoom)).Abs() * zoom;
-        if (away.X < (screen.X - Hud.PanelWidth) / 3 && away.Y < screen.Y / 3) return null;
+        if (away.X < (screen.X - Hud.MapLeft) / 3 && away.Y < screen.Y / 3) return null;
         return new OpeningView(match, camera, goal, far);
     }
 
-    private static Vector2 Beside(float zoom) => new(Hud.PanelWidth / 2 / zoom, 0);
+    private static Vector2 Beside(float zoom) => new(Hud.MapLeft / 2 / zoom, 0);
 
     public override void _Ready()
     {

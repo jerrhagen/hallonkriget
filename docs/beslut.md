@@ -320,6 +320,14 @@ Det gäller:
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
 
+## 2026-12-26: Telefonen får ett eget läge (F45, del ett)
+
+- **Samma apk, och telefonen känner igen sig själv** på Androids egen gräns, 600 dp på kortsidan. Ingen inställning: mätaren säger vad spelet tog skärmen för och hur stor den är, så att fel gränssnitt går att förklara.
+- **Flikarna står kvar bredvid lådan** i stället för överst i den. Höjden är det som fattas på en telefon som ligger ner, och bredden finns. Därför är det också alltid samma knapp på samma ställe som öppnar och stänger.
+- **Den som väljer en grupp får inte lådan över kartan.** Orderna ligger vid högra tummen. Vill man ha uppställningen och resten trycker man på Armé.
+- **Dubbel fart är kvar i raden överst,** fast underlaget sa att bara paus och menyn skulle vara det: en match tar över en timme, och farten är det man rör mest efter pausen.
+- **Datorn och plattan** går samma väg genom koden som förut. Det som skiljer frågar `Phone.IsOn`.
+
 ## 2026-12-26: Mus och finger om vartannat (F44, del sex)
 
 - **Det senast använda gäller,** utan inställning och utan omstart. Musen måste flyttas en bit eller klicka innan den tar över, så att en mus på bordet inte byter styrning mitt i en strid.

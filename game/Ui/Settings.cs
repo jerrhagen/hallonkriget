@@ -14,8 +14,8 @@ public static class Settings
 {
     public const string Path = "user://installningar.cfg";
 
-    /// <summary>Gränssnittets storlekar i procent: liten, vanlig och stor.</summary>
-    public static readonly int[] Scales = { 85, 100, 115 };
+    /// <summary>Gränssnittets storlekar i procent: liten, vanlig och stor. På en telefon är den vanliga 400 enheter hög, och en enhet ungefär en sjättedels millimeter.</summary>
+    public static readonly int[] Scales = Phone.IsOn ? new[] { 160, 180, 200 } : new[] { 85, 100, 115 };
 
     public static int Sound => Mathf.RoundToInt((GameAudio.Instance?.SoundVolume ?? 0) * 100);
     public static int Music => Mathf.RoundToInt((GameAudio.Instance?.MusicVolume ?? 0) * 100);
@@ -42,7 +42,7 @@ public static class Settings
 
     /// <summary>[skarm] helskarm och storlek.</summary>
     public static bool Fullscreen { get; private set; } = Tablet.IsOn;
-    public static int Scale { get; private set; } = Tablet.IsOn ? 115 : 100;
+    public static int Scale { get; private set; } = Phone.IsOn ? 180 : Tablet.IsOn ? 115 : 100;
 
     /// <summary>
     /// [platta] latta_bilder och matare finns bara på en surfplatta: bilderna i halva upplösningen (LightPictures) och raden som
@@ -77,7 +77,7 @@ public static class Settings
             NewVersions = file.GetValue("spel", "nya_versioner", NewVersions).AsBool();
             Fullscreen = file.GetValue("skarm", "helskarm", Fullscreen).AsBool();
             Scale = file.GetValue("skarm", "storlek", Scale).AsInt32();
-            if (Array.IndexOf(Scales, Scale) < 0) Scale = 100;
+            if (Array.IndexOf(Scales, Scale) < 0) Scale = Phone.IsOn ? 180 : 100;
             LargeText = file.GetValue("skarm", "stor_text", LargeText).AsBool();
             DayAndNight = file.GetValue("skarm", "dygn", DayAndNight).AsBool();
             MapSpeed = file.GetValue("karta", "fart", MapSpeed).AsInt32();
