@@ -533,6 +533,13 @@ public partial class Gard : Node2D
     public HandBar? Hand => _hud.Hand;
     public Card Card => _hud.Card;
 
+    /// <summary>Huset som är valt, eller -1. Provet av greppen (GripTrial.cs) ser där om ett tryck tog.</summary>
+    public int ChosenHouse
+    {
+        get => _hud.SelectedBuilding;
+        set => _hud.SelectBuilding(value);
+    }
+
     /// <summary>Punkten på marken under fingret.</summary>
     public Vector2 GroundAt(Vector2 screen) => _hud.GroundAt(screen);
 
