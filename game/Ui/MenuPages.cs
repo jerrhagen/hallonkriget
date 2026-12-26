@@ -235,8 +235,8 @@ public partial class SettingsPage : Sheet
         Rows.With(
             MenuParts.Line("Ljud", new Volume(Settings.Sound, Settings.SetSound)),
             MenuParts.Line("Musik", new Volume(Settings.Music, Settings.SetMusic)),
-            MenuParts.Line("Röster", new Choice<bool>(Settings.Voices, Settings.SetVoices, (true, "På"), (false, "Av"))
-                { TooltipText = "Folket hummar och grymtar när man klickar på dem eller ger en order. De följer ljudets volym." }),
+            MenuParts.Line("Röster", new Volume(Settings.Voices, Settings.SetVoices)
+                { TooltipText = "Folket hummar och grymtar när man klickar på dem eller ger en order. De följer också ljudets volym." }),
             Style.Divider(),
             MenuParts.Line("Rådgivarens prat", new Choice<bool>(Settings.Chatter, Settings.SetChatter, (true, "På"), (false, "Av"))),
             Tablet.IsOn ? MenuParts.Line("Mätare", new Choice<bool>(Settings.Meter, Settings.SetMeter, (true, "På"), (false, "Av"))
