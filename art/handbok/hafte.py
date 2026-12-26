@@ -197,7 +197,7 @@ class Hafte:
 
     def regler(self) -> str:
         return (self.kapitel("regler") + self.stycken(self.kap["regler"]["lines"]) +
-                f'<figure style="margin-top:5mm">{self.foto("kaffe", "height:46mm", ruta=(33.5, 1.5, 100, 45))}<figcaption>Kafferast i fält. Fanan står kvar.</figcaption></figure>')
+                f'<figure style="margin-top:5mm">{self.foto("kaffe", "height:46mm", ruta=(33.5, 1.5, 100, 45))}<figcaption>Kafferast i fält.</figcaption></figure>')
 
     def skarmen(self) -> str:
         # Var delarna sitter, i hundradelar av bilden

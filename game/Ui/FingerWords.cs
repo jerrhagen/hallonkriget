@@ -28,7 +28,7 @@ public static class FingerWords
         (Rule(@"Håller du skift blir det fem\."), "Håll kvar på bilden, så går det att beställa fem."),
         (Rule(@"Drar du ut en ruta väljer du"), "Håller du kvar på marken och drar ut en ruta väljer du"),
         (Rule(@"Högerklicka och dra för att"), "Håll kvar på marken och dra för att"),
-        (Rule(@"Ett klick på låset släpper fram det\."), "Tryck på kaffet och sedan på Släpp in, så kommer det fram."),
+        (Rule(@"Klicka på låset om det ska serveras här också\."), "Tryck på kaffet och sedan på Släpp in om det ska serveras här också."),
         (Rule(@"Öppna byggfliken med F1\."), "Öppna byggfliken."),
         (Rule(@"Tryck Q och dra"), "Välj Stig i byggfliken och dra"),
         (Rule(@"Tryck G och dra"), "Välj Grus i byggfliken och dra"),
