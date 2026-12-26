@@ -136,7 +136,7 @@ Svår mot normal: 82,8 → 82,8. Normal mot lätt: 86 → 86 (som Torpet 98 → 
 
 ### Provat före ihopslagningen
 
-På grenen med `main` ihopslagen: alla tester (1 217 i `sim.tests` och 106 i `net.tests`), `dotnet build` i `game/` utan varningar, nätprovets elva fall (`--fall alla --takt 4`), 6 000 slumpade klick i matcher och 4 000 i uppdragen utan fel, handboken `--kontrollera`. Uppdragen, 30 av 30 vunna, är körda med samma regler strax före ihopslagningen.
+På grenen med `main` ihopslagen: alla tester (1 217 i `sim.tests` och 106 i `net.tests`), `dotnet build` i `game/` utan varningar, nätprovets elva fall (`--fall alla --takt 4`), 6 000 slumpade klick i matcher och 4 000 i uppdragen utan fel, handboken `--kontrollera`. Uppdragen, 30 av 30 vunna, är körda med samma regler strax före ihopslagningen. Efter det slogs `main` ihop en gång till (plattans texter): `sim.tests` med 1 229 tester, bygget och 1 500 klick med `--surfplatta` är körda på det, nätprovet är det inte.
 
 `main` hade under tiden fått rådet om en sågbod till. Nybörjaren med det rådet, 400 matcher per karta på normal och 200 på lätt, båda lägren tillsammans: 69, 70, 68 och 42 procent på normal och 99, 98, 93 och 84 på lätt (Grannarna, Slätten, Myrbäcken, Skogstjärnen). Det är inom slumpen samma som i tabellen ovan.
 
