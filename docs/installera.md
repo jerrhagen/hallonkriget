@@ -66,13 +66,13 @@ Om det inte går:
 
 ## På en surfplatta med Android
 
-**Det här är ett prov.** Spelet är gjort för datorer med mus. Det startar och går att spela på en låtsad platta, men när det här skrivs har ingen spelat det på en riktig. Det kan gå långsamt, och något kan vara galet. Säg gärna till hur det gick.
+**Det här är ett prov.** Spelet är gjort för datorer med mus, och styrningen med fingrar håller på att byggas. Det startar och går att spela på en låtsad platta, men när det här skrivs har ingen spelat det på en riktig. Det kan gå långsamt, och något kan vara galet. Säg gärna till hur det gick.
 
 Du behöver:
 
 - en surfplatta med Android, helst elva tum och med minst 4 GB minne. Det går inte på en iPad
 - filen som heter `Hallonkriget-` och ett nummer och slutar på **`-android.apk`**. Den ligger inte bland de andra filerna, utan du får den av Aron. Den är på drygt 200 MB
-- helst en **mus**. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går att spela med fingrarna, men det är krångligare
+- gärna en **mus**, men det går att spela med bara fingrarna. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går fortfarande fortare med mus
 
 ### Lägg in spelet
 
@@ -103,17 +103,20 @@ Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjuda
 
 ### Med fingrarna
 
-- **Tryck** väljer, och förklarar det du tryckte på.
-- **Håll kvar** på marken skickar dit dem du har valt. En ring fylls runt fingret, och när den blir röd har det tagit.
-- **Dra** med ett finger ritar en ruta runt soldaterna, eller en stig när du bygger. Ett hus följer fingret och ställs där du släpper.
-- **Två fingrar** flyttar kartan. Nyp för att komma närmare eller längre bort.
+- **Dra** med ett finger flyttar kartan. **Nyp** med två för att komma närmare eller längre bort.
+- **Tryck** på ett hus, en person eller en grupp väljer. I panelen till vänster förklarar det också det du tryckte på.
+- **Order:** välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Tryck på krysset nere till höger när du är klar med den.
+- **Åt vilket håll de ska stå:** håll kvar fingret tills ringen är hel, och dra.
+- **Flera grupper på en gång:** ha ingen vald, håll kvar fingret på marken tills ringen är hel, och dra en ruta runt dem.
+- **Ett hus:** välj det i byggfliken, så ligger det på marken. Tryck där du vill ha det eller dra det dit, och tryck på bocken.
+- **En stig:** dra den med ett finger. Då flyttar du kartan med två. Blev det fel finns ångra nere till höger.
 - **Bakåtknappen** är ett steg tillbaka, och öppnar menyn när inget är valt.
 
 ### Om det inte går
 
 | Det händer | Gör så här |
 | --- | --- |
-| **Appen installerades inte** | Har du haft en äldre version på plattan måste den bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel. Annars: är det minst 1 GB ledigt på plattan? |
+| **Appen installerades inte** | Den som ligger på plattan är då oftast signerad med en annan nyckel, som filerna som gjordes innan den fasta nyckeln fanns. Den måste bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel, men det behövs bara en gång. Annars: är det minst 1 GB ledigt på plattan? |
 | Spelet hackar | Stäng andra appar, och starta om plattan. Se att **Kartans bilder** står på Lätta under Inställningar i spelet |
 | Spelet stänger sig självt | Oftast är minnet slut. Starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
 | Texten är för liten | Inställningar, Textens storlek, Större |
@@ -255,4 +258,4 @@ Den ingår inte i utgåvan. Den görs när någon ber om den:
 
 **Plattan och datorerna måste ha samma version, samma regler och samma speldata.** Har du utgåvan 0.9.0 på datorerna: gör filen till plattan ur taggen `v0.9.0` (välj den i listan **Use workflow from**), om den innehåller plattan. Säkrast är att ta alla filerna ur samma körning.
 
-**En ny fil går inte att lägga in ovanpå en gammal.** Nyckeln som filen är signerad med skapas vid varje bygge och kastas, för repot är publikt. Android ser en ny nyckel som en annan utgivare. Ta bort den gamla appen först. Vill du slippa det behövs en fast nyckel; hur står i [utgavor.md](utgavor.md).
+**En ny fil läggs in ovanpå den gamla**, och sparade spel är kvar, om bägge är signerade med den fasta nyckeln. Säger plattan att appen inte går att installera är den som ligger där signerad med en annan nyckel. Det gäller filerna som gjordes innan nyckeln fanns: ta bort appen en gång, och lägg in den nya. Vilken nyckel en fil har står i loggen från körningen, och hur nyckeln läggs in står i [utgavor.md](utgavor.md).

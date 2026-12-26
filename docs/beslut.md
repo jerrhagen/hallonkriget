@@ -56,6 +56,26 @@ Det gäller:
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
 - Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
 
+## 2026-12-26: En fast nyckel för plattans apk
+
+Aron har sagt ja till en fast nyckel, så att en ny apk går att lägga in ovanpå den förra och sparade spel är kvar. Han lägger själv in den i repots inställningar, som två hemligheter. Hur, och vad de heter, står i `docs/utgavor.md` (Nyckeln till apk:n).
+
+- **Utan hemligheterna görs en tillfällig nyckel som förut.** Den som bygger på sin egen dator behöver ingenting.
+- **En nyckel som inte går att öppna fäller bygget.** Gjordes en tillfällig i stället skulle ingen märka det förrän plattan säger nej.
+- **Loggen säger vilken nyckel det blev,** med certifikatets fingeravtryck. Lösenordet skrivs aldrig ut, inte heller i ett fel.
+- Bara steget som gör apk:n får se hemligheterna. Programmen för datorerna är orörda.
+
+## 2026-12-26: Kartan med fingrar (F44, del ett)
+
+Första delen av pekstyrningen: greppen på kartan. Alla står i `docs/surfplatta.md` (Med fingrar). Bara plattan är ändrad, och bara när man inte har en mus.
+
+- **Med någon vald är ett tryck en order.** Undantagen är en egen grupp, som väljs, och ett eget hus, som öppnas. Dörrens ruta och åkern räknas som mark, annars släppte man gruppen när man ville ställa den hemma på gården. I en strid, där de står om varandra, går en fiende inom räckhåll före den egna gruppen som redan är vald.
+- **Håll kvar betyder två saker,** efter om någon är vald: hållet gruppen ska stå åt, eller rutan runt flera grupper. Ringen är röd när det är en order och svart annars. Ett eget läge med en knapp för rutan valdes bort: det hade blivit en knapp till att hitta, och man hade glömt att stänga av det.
+- **Krysset ligger vid högra tummen och inte i panelen.** Där står också med ord vad ett tryck gör just nu. Panelen är till vänster, och där når man inte krysset med handen som ger order.
+- **Huset ligger på marken och inte i fingret.** Man ser var det hamnar, kan flytta kartan och zooma under tiden, och ställer ut det med bocken. Det kostar ett tryck mer än med mus, men ett felställt hus kostar mer.
+- **Ångra gäller det man ritar:** stigar, grus och gärdsgårdar, och stigar man rev med kofoten, ett drag i taget så länge verktyget är valt. En riven stig läggs ut på nytt och måste trampas upp igen. Reglerna är orörda: ångra är samma kommandon som kofoten.
+- **Greppen går inte längre genom en låtsad mus på kartan,** så ett finger som ligger still visar inget "under musen" och kartan rullar inte för att ett finger senast var vid kanten. I gränssnittet är fingret en mus fortfarande.
+
 ## 2026-12-26: Rådet om en sågbod till
 
 Det som var kvar efter sjätte speltestet. Bara råd: reglerna är orörda, och `prestanda summor` ger samma summor.
@@ -83,7 +103,7 @@ Aron hade sett och hört filmerna från F38 till F41 och skrev:
 - **Vinden** "ser bra ut", och "i övrigt verkar det bra": åskan, regnbågen, natten, vattnet, menyerna, stridens rörelser och folkets reaktioner står som de är.
 - **Ett nytt steg, F43.** "Något jag funderar på är om en session ska kolla över rörelsemönster och animationer för föremål och folk i hus när arbete utförs, något som ser konstigt eller ologiskt ut? Något som går att förfina?" En session går igenom arbetet vid varje hus: vem som gör vad, var de står, vad de håller i, vart sakerna tar vägen och om ljudet stämmer, och rättar det som ser fel ut. Bara vy.
 
-Frågan om en fast nyckel för plattans apk är inte besvarad och står kvar.
+Frågan om en fast nyckel för plattans apk var inte besvarad då. Svaret kom senare samma dag (ovan).
 
 ## 2026-12-26: Musiken vek undan medan någon svarade (gäller inte längre)
 
@@ -228,7 +248,7 @@ Spelet går att bygga till Android och startar där. **Ingen har kört det på e
 
 **Hemknappen.** Android stannar den som inte syns, också nätet. I en match mot datorn sparas spelet och står i paus. I en match mot andra gäller det som redan fanns för den som tappar nätet: de andra väntar i trettio sekunder, sedan tar datorn över gården, och den som kommer tillbaka får den igen. Provat med hemknappen mitt i en match, i tolv sekunder: samma kontrollsummor hos bägge efteråt. En platta som är **värd** och läggs undan lämnar över värdskapet på samma sätt, men låt datorn vara värd. Skärmen slocknar inte av sig själv.
 
-**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot (`docs/utgavor.md`). Det är Arons sak att bestämma, så inget sådant är gjort.
+**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot, och det blev så (26 december, ovan).
 
 **Utgåvan är orörd.** Flödet Export gör apk:n när någon kör det för hand. Utgåva frågar inte efter den.
 
@@ -766,7 +786,7 @@ Långa och hårda körningar av allt på en gång. Vad som kördes och vad det g
 
 **Filer läses på ett enda sätt.** `GD.Load` finns bara i `Pictures`, som behåller det den läser, och i `HousePictures`, som släpper de stora bilderna på huvudtråden när ingen visar dem. Skälet är ett fel i Godot 4.4: samlar skräpsamlaren en resurs medan samma fil läses in igen tappar motorn bort handtaget. `LoadingTests` faller om någon läser på egen hand.
 
-**En nod som skapas ska läggas ut eller släppas.** Den som aldrig hamnar i trädet städas inte bort med sidan den hör till. Skapa den bara när den ska visas. `tools/slumpklick.py` räknar dem efter varje omgång och säger till.
+**En nod som skapas ska läggas ut eller släppas.** Den som aldrig hamnar i trädet städas inte bort med sidan den hör till. Skapa den bara när den ska visas. `tools/slumpklick.py` letar efter dem efter varje omgång och säger vilka de är, och `slumpklick.py sidor` öppnar varje sida en gång. (Ändrat 26 december 2026: sidan Repriser gjorde en bild till varje rad och lade aldrig ut den. Provet godtog en lös nod och började utan repriser, så det märktes först när en dator var hårt belastad och klicken råkade hamna där.)
 
 **Samma besked överallt när en sparad match inte går att öppna.** F9 och Fortsätt säger nu samma sak som listan i menyn: andra regler, en nyare version eller en trasig fil.
 ## 2026-12-24: Femte speltestet

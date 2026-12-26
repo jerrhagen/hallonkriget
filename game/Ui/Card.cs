@@ -94,6 +94,10 @@ public partial class Card : PanelContainer
         if (target.Position.X < Hud.PanelWidth) at = new Vector2(Hud.PanelWidth + 4, target.Position.Y - 4);
         else if (target.Position.Y < screen.Y / 2) at = new Vector2(target.Position.X, target.End.Y + 8);
         else at = new Vector2(target.Position.X - Size.X - 8, target.Position.Y);
+        // Knapparna till det man har i handen ska gå att nå, också medan rutan står kvar efter ett tryck.
+        if (_hud.Hand is { } hand)
+            foreach (var box in hand.Taken)
+                if (box.Intersects(new Rect2(at, Size))) at.Y = box.Position.Y - Size.Y - 6;
         Position = at.Clamp(new Vector2(4, 4), (screen - Size - new Vector2(4, 4)).Max(new Vector2(4, 4)));
     }
 
