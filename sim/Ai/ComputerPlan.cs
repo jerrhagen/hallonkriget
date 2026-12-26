@@ -19,7 +19,7 @@ namespace Hallonkriget.Sim.Ai;
 /// SquadLeast är det minsta: däremellan rustar den en mer än grannen har soldater och rekryter.
 /// WorriedPercent och DesperatePercent: så stor del av tiden får en granne ha hållit snåret innan den skickar fler än vakten, och
 /// innan alla går, också de som är för få. Noll är att alla aldrig går: då är snåret inte värt hela gården.
-/// GuardWait: så länge efter sin sista burk sylt ställer den ut vakten, om den inte anfaller först och ingen annan har rört snåret.
+/// GuardWait: så länge efter den tionde burken sylt ställer den ut vakten, om den inte anfaller först och ingen annan har rört snåret.
 /// Reserve: grupper som stannar hemma. Columns: gruppernas bredd.
 /// </summary>
 public sealed record DifficultyPlan(int StepTicks, int AttackAt, bool Attacks, int Reserve, int Columns,

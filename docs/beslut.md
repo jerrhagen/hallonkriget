@@ -102,7 +102,7 @@ En lätt dator kastade dessutom in hela armén vid snåret redan när fyra minut
 
 ### Slutmätningen
 
-Dator mot dator, `main` med regelversion 28 → nu. Tusen matcher per karta för två, 408 på Hallonbacken och 400 för svårighetsgraderna, frön från 200000 som inget tal är valt med. Tabellerna för normal är mätta före ändringarna av lätt, som inte rör normal och svår.
+Dator mot dator, `main` med regelversion 28 → nu. Tusen matcher per karta för två, 408 på Hallonbacken och 400 för svårighetsgraderna, frön från 200000 som inget tal är valt med. Tabellerna för normal är mätta före ändringarna av lätt, som inte rör normal och svår (hundra matcher på Skogstjärnen med de slutliga reglerna gav samma utskrift rad för rad).
 
 | Karta | Torpet vinner, % | Plats 1 vinner, % | Avgjort vid snåret, % | Torpets andel där, % | Minuter | Inom 45–75 minuter, % |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -131,11 +131,14 @@ Svår mot normal: 82,8 → 82,8. Normal mot lätt: 86 → 86 (som Torpet 98 → 
 - **Lätt mot lätt på Skogstjärnen** är 41 mot 59, på 200 matcher.
 - **Nybörjaren har det lättare som Torpet** på Grannarna (82 mot 59 procent) och Slätten (83 mot 64). Målet nås med god marginal i båda, så lägren är orörda.
 - **Normal kan ha blivit för lätt.** Den låtsade nybörjaren vinner nu omkring 70 procent på alla kartor utom Skogstjärnen, där det är 40. Hen glömmer aldrig ett råd, och en människa gör det, så det är värt att känna efter innan något görs svårare.
+- **Skogstjärnen har blivit något svårare som Torpet** för nybörjaren: 41 procent på normal (46 förut) och 82 på lätt (99 förut). På lätt är det priset för att båda lägren nu är jämna där.
 - **Skogstjärnen** avgörs vid snåret i 23 procent av matcherna (21 förut), och plats 1 vinner 43 procent med snabbstart (45 förut).
 
 ### Provat före ihopslagningen
 
-PROVAT
+På grenen med `main` ihopslagen: alla tester (1 217 i `sim.tests` och 106 i `net.tests`), `dotnet build` i `game/` utan varningar, nätprovets elva fall (`--fall alla --takt 4`), 6 000 slumpade klick i matcher och 4 000 i uppdragen utan fel, handboken `--kontrollera`. Uppdragen, 30 av 30 vunna, är körda med samma regler strax före ihopslagningen.
+
+`main` hade under tiden fått rådet om en sågbod till. Nybörjaren med det rådet, 400 matcher per karta på normal och 200 på lätt, båda lägren tillsammans: 69, 70, 68 och 42 procent på normal och 99, 98, 93 och 84 på lätt (Grannarna, Slätten, Myrbäcken, Skogstjärnen). Det är inom slumpen samma som i tabellen ovan.
 
 ## 2026-12-26: Arbetet vid husen (F43)
 
