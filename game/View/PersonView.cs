@@ -181,6 +181,43 @@ public partial class PersonView : Node2D
         GetWheels(StandsAt(Person) + _offset, new Vector2(x, y));
     }
 
+    /// <summary>Röken ur avgasröret eller pannan. Ligger bakom ekipaget, så att den aldrig skymmer föraren.</summary>
+    private Smoke? _exhaust;
+
+    /// <summary>
+    /// Det ryker ur röret så länge det finns något att elda med, så mycket som rörelsen säger. Röken blir kvar i luften där den släpptes, också
+    /// när föraren har gett upp och gått därifrån.
+    /// </summary>
+    private void Fume(float seconds)
+    {
+        if (!_near)
+        {
+            _exhaust?.Forget();
+            _fumed = true;
+            return;
+        }
+        float strength = 0;
+        var pipe = _unit >= 0 && Person.Fuel > 0 ? _doll.Joint("rok", out strength) : null;
+        if (_exhaust is null)
+        {
+            if (pipe is null || Fire.On(_data.Units[_unit].Id) is not { } fire) return;
+            AddChild(_exhaust = new Smoke(fire, new TileRandom(Person.Id, 1, 61).Next()));
+            MoveChild(_exhaust, 0);
+        }
+        var mouth = pipe is { } at ? _doll.Transform * at : _mouth;
+        _mouth = mouth;
+        _exhaust.Carry(mouth, Lay.Point(Position) + mouth, strength, seconds);
+        // Den som nyss kom in i bilden har rykt hela tiden, men den som just har fått bränsle börjar med en puff
+        _exhaust.Set(pipe is not null, already: _fumed);
+        _fumed = false;
+        if (!_exhaust.Gone) return;
+        _exhaust.QueueFree();
+        _exhaust = null;
+    }
+
+    private Vector2 _mouth;
+    private bool _fumed = true;
+
     /// <summary>Det som har hjul får sina hjul, och ett nytt spår att lämna.</summary>
     private void GetWheels(Vector2 at, Vector2 way)
     {
@@ -969,23 +1006,10 @@ public partial class PersonView : Node2D
         }
     }
 
-    /// <summary>Gässen väser åt den som är nära nog att skrämmas, och traktorn puttrar.</summary>
+    /// <summary>Gässen väser åt den som är nära nog att skrämmas.</summary>
     private void MakeNoise(GameState state, bool stepping)
     {
         var u = _data.Units[Person.Unit];
-        if (u.Fuel is not null)
-        {
-            if (Person.Fuel > 0 && (state.TickCount + Person.Id) % (stepping ? 4 : 9) == 0)
-            {
-                var pipe = (_doll.Joint("rok") ?? new Vector2(0, -Tall / _size)) * _size;
-                // Röken har farten med sig ur röret, annars kör föraren rakt in i den. Framifrån sitter hen bakom röret, och då tar vinden den,
-                // åt samma håll som flaggan.
-                var drift = _wagon is null ? Vector2.Zero : (_wagon.Now.At - _wagon.Was.At) * GameState.TicksPerSecond * 0.7f;
-                drift.X += 34 * Wind.Side * (1 - Mathf.Min(1, Mathf.Abs(_doll.Nose.X) * 1.4f));
-                _world.Effects.Puff(_to + new Vector2(pipe.X, 0), -pipe.Y + 4, stepping ? 0.42f : 0.3f, exhaust: true, drift, soot: u.Id == "angpiskan" ? 0 : 0.55f);
-            }
-            return;
-        }
         if (u.Scare is not { TimidOnly: false } scare || (state.TickCount + Person.Id * 7) % 13 != 0) return;
         foreach (var q in _world.People)
         {
@@ -1301,6 +1325,7 @@ public partial class PersonView : Node2D
             _doll.Transform = _wagon!.Stand(stands, _doll.Shown).Translated(at);
         }
         else if (at != _dollAt) _doll.Position = _dollAt = at;
+        if (_exhaust is not null || _wagon is { IsBike: false }) Fume(seconds);
         if (_flag is not null && _near) PlaceFlag(_flag, seconds, zoom);
     }
 
@@ -1320,7 +1345,12 @@ public partial class PersonView : Node2D
         }
         // Snett bakifrån står den bredvid, och då skulle vimpeln täcka ryttarens huvud om den låg framför.
         bool last = _doll.FromBehind && (_wagon is not null || (_doll.Foreshortened && Mathf.Abs(_doll.Nose.X) < 0.3f));
-        if (last != flag.GetIndex() > _doll.GetIndex()) MoveChild(flag, last ? -1 : 0);
+        if (last != flag.GetIndex() > _doll.GetIndex())
+        {
+            MoveChild(flag, last ? -1 : 0);
+            // Röken ligger bakom vimpeln också
+            if (_exhaust is not null) MoveChild(_exhaust, 0);
+        }
         flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
         flag.Advance(seconds);
     }

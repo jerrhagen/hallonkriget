@@ -19,7 +19,9 @@ if str(ART) not in sys.path:
 from PIL import Image  # noqa: E402
 
 UT = ART / "out" / "handbok"
-KALLOR = [*sorted((ART / "people").glob("*.py")), *sorted((ART / "animals").glob("*.py")), Path(__file__)]
+KALLOR = [*sorted((ART / "people").glob("*.py")), *sorted((ART / "animals").glob("*.py")), ART / "effects" / "rok.py", Path(__file__)]
+RAM, FOT = (420, 340), (210, 290)
+ROK = {"traktorn": (0.48, 0.34), "angpiskan": (0.66, 0)}      # hur stor röken är och hur sotig: Fire.On i game/View/Smoke.cs
 SKARPA = 4      # delarna i fyra gånger så stort som i spelet vid zoom 1
 
 _stampel = None
@@ -50,7 +52,13 @@ def klipp(figur: str, rorelse: str | None = None, bild: int = 0, vy: str = "sida
             sida = 54 * SKARPA
             r._enstaka[vara] = (Image.open(ART.parent / "game" / "art" / "goods" / f"{vara}.png").convert("RGBA").resize((sida, sida), Image.LANCZOS), sida / 2, sida * 122 / 128)
     try:
-        im = docka.satt_ihop(rigg, figur, vy, rorelse or f.arbete, bild, zoom=SKARPA, ram=(420, 340), fot=(210, 290), spegel=spegel, vara=vara, riggar=riggar)
+        botten = Image.new("RGBA", (RAM[0] * SKARPA, RAM[1] * SKARPA))
+        if figur in ROK and not spegel:
+            from effects import rok
+            poser = rigg.poser(f.skelett, rorelse or f.arbete, vy)
+            x, y = poser[bild % len(poser)].punkt("rok")
+            rok.pelare(botten, (FOT[0] + x, FOT[1] + y), *ROK[figur], SKARPA)
+        im = docka.satt_ihop(rigg, figur, vy, rorelse or f.arbete, bild, zoom=SKARPA, ram=RAM, fot=FOT, spegel=spegel, bakgrund=botten, vara=vara, riggar=riggar)
     finally:
         docka.ZOOM = sparat[0]
         for r, e, b in zip(riggar, sparat[1], sparat[2]):
