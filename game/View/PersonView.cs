@@ -551,6 +551,18 @@ public partial class PersonView : Node2D
         _from = _to = Position = _drawn = sill;
     }
 
+    /// <summary>De sista stegen in går DoorWalk.</summary>
+    public void GoIn(DoorWalk walk) => walk.FaceLike(_doll);
+
+    /// <summary>DoorWalk är framme på trappan, och hen ritas här igen i samma bildruta.</summary>
+    public void StepOut(Klippdocka door)
+    {
+        if (_inside <= 0 || !IsInstanceValid(this)) return;
+        _inside = 0;
+        _doll.FaceLike(door);
+        Modulate = Colors.White;
+    }
+
     /// <summary>Lämnade nyss det hen bar.</summary>
     public bool DroppedOff { get; private set; }
 
