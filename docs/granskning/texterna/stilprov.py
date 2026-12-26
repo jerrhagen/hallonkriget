@@ -145,6 +145,9 @@ def bild(vad: str) -> str:
         ims = [klipp(namn, "vila" if namn == "sixten_sitter" else "sitta", 0)]
     elif slag == "par":
         ims = [klipp(n, "bjud" if "kaffe" in n else "vila_vapen", 0) for n in namn.split(",")]
+    elif slag == "enhet":
+        from handbok.hafte import _hall
+        ims = [klipp(n, _hall(n), 0) for n in namn.split(",")]
     else:
         from handbok.hafte import ARBETE
         if namn == "hemgang":
@@ -242,13 +245,13 @@ const { chromium } = require('playwright');
 """ % BREDD
 
 
-def main() -> None:
+def tryck(sidor_: list[str], pdf: Path, titel: str) -> None:
+    """Sidorna som en pdf, och med --png mapp också som bilder."""
     typ = "".join(f"@font-face{{font-family:'{n}';font-weight:{v};font-style:{s};src:url(data:font/woff2;base64,{base64.b64encode((ROOT / 'art/handbok/typsnitt' / (f + '.woff2')).read_bytes()).decode()})}}\n" for n, v, s, f in TYPSNITT)
-    sidor = "\n".join(f"<section>{s}</section>" for s in sidorna())
-    pdf = HAR / "stilprov.pdf"
+    sidor = "\n".join(f"<section>{s}</section>" for s in sidor_)
     with tempfile.TemporaryDirectory() as mapp:
         fil, skript = Path(mapp) / "ark.html", Path(mapp) / "tryck.js"
-        fil.write_text(f'<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><title>Stilprov för texterna</title><style>{typ}{STIL}</style></head><body>{sidor}</body></html>', encoding="utf-8")
+        fil.write_text(f'<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><title>{html.escape(titel)}</title><style>{typ}{STIL}</style></head><body>{sidor}</body></html>', encoding="utf-8")
         skript.write_text(TRYCK, encoding="utf-8")
         subprocess.run(["node", str(skript), str(fil), str(pdf)], check=True)
     print(f"{pdf.relative_to(ROOT)}: {pdf.stat().st_size / 1e6:.2f} MB")
@@ -259,4 +262,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    tryck(sidorna(), HAR / "stilprov.pdf", "Stilprov för texterna")
