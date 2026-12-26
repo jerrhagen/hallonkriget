@@ -114,6 +114,89 @@ public class ShortageTests
         Assert.Equal(cutter.Id, said[0].House);
     }
 
+    /// <summary>Timmer på hög i stugan och brädor som tar slut så fort de är sågade: sågen är det som är för litet.</summary>
+    private static void Swamp(Farm farm)
+    {
+        Empty(farm, "brador");
+        if (farm.Home.OutputCount(farm.G("timmer")) < 8) farm.Home.CompleteAtOnce(new[] { new Hallonkriget.Sim.Data.GoodAmount(farm.G("timmer"), 8) });
+    }
+
+    [Theory]
+    [InlineData(Faction.Torpet)]
+    [InlineData(Faction.Storgarden)]
+    public void ASawThatCannotKeepUpNeedsAnother(Faction faction)
+    {
+        // Sjätte speltestet: sågen gick för fullt med timret på hög bakom sig, och sju byggen väntade på brädor i sju minuter.
+        // Spelaren hittade felet genom att klicka på huset. Ingen sade att det behövdes en såg till.
+        var (farm, saw, _, _) = Stuck();
+        farm.PlaceDone("lillstugan", 30, 20);
+        var advisor = new Advisor(Lines(faction), 0);
+        var said = Run(farm, advisor, Advisor.SitePatience + Advisor.Grace + 800, () => Swamp(farm));
+        Assert.Contains("en till", said[0].Text);
+        Assert.Contains("brädor", said[0].Text);
+        Assert.Contains("timmer", said[0].Text);
+        Assert.Contains(saw.Def.Name, said[0].Text);
+        // En såg till utan sågare är sex brädor och tre sten till ingen nytta.
+        Assert.Contains("sågare", said[0].Text);
+        Assert.Equal(saw.Id, said[0].House);
+        Assert.Equal(ShortageKind.Overloaded, advisor.Shortage?.Kind);
+    }
+
+    [Fact]
+    public void NobodyIsAskedForASecondSawBeforeAnyoneCanBeTaughtToUseIt()
+    {
+        // Den låtsade nybörjaren fick rådet i femte minuten på Grannarna, byggde en såg som ingen stod i, och vann 36
+        // procent i stället för 52.
+        var (farm, _, _, _) = Stuck();
+        Assert.Empty(Run(farm, new Advisor(Lines(), 0), Advisor.SitePatience + Advisor.Grace + 800, () => Swamp(farm)));
+    }
+
+    [Fact]
+    public void BoardsFreshFromTheSawAreNotForgottenOnes()
+    {
+        // I speltestet låg två nysågade brädor framme i några sekunder då och då, medan alla bärare gick. Då var det plötsligt
+        // bärarna det hängde på, och väntan började om från början varje gång.
+        var (farm, saw, _, _) = Stuck();
+        farm.PlaceDone("lillstugan", 30, 20);
+        var advisor = new Advisor(Lines(), 0);
+        int tick = 0;
+        var said = Run(farm, advisor, Advisor.SitePatience + Advisor.Grace + 800, () =>
+        {
+            Swamp(farm);
+            foreach (var p in farm.State.People) if (p.Role == PersonRole.Carrier && p.Job == PersonJob.Idle) p.Job = PersonJob.InBarracks;
+            while (saw.InputCount(farm.G("timmer")) < saw.Def.StockLimit && saw.PutInput(farm.G("timmer"))) { }
+            if (tick++ / 50 % 4 == 0) saw.CompleteAtOnce(new[] { new Hallonkriget.Sim.Data.GoodAmount(farm.G("brador"), 2) });
+        });
+        Assert.NotEmpty(said);
+        Assert.All(said, r => Assert.Contains("sågare", r.Text));
+    }
+
+    [Fact]
+    public void ASecondSawOnItsWayIsEnough()
+    {
+        // Den är utstakad, eller står klar och väntar på sin sågare. Då är rådet redan följt.
+        var (farm, _, _, _) = Stuck();
+        farm.PlaceDone("lillstugan", 30, 20);
+        farm.Place("sagboden", 32, 5);
+        var said = Run(farm, new Advisor(Lines(), 0), Advisor.SitePatience + Advisor.Grace + 800, () => Swamp(farm));
+        Assert.DoesNotContain(said, r => r.Text.Contains("sågare"));
+    }
+
+    [Fact]
+    public void ASawWithLittleTimberLeftIsNotTheProblem()
+    {
+        // Allt timmer som finns ligger i sågen. En såg till hade delat på det.
+        var (farm, saw, _, _) = Stuck();
+        farm.PlaceDone("lillstugan", 30, 20);
+        var said = Run(farm, new Advisor(Lines(), 0), Advisor.SitePatience + Advisor.Grace + 800, () =>
+        {
+            Empty(farm, "brador");
+            Empty(farm, "timmer");
+            if (saw.InputCount(farm.G("timmer")) == 0) saw.PutInput(farm.G("timmer"));
+        });
+        Assert.DoesNotContain(said, r => r.Text.Contains("sågare"));
+    }
+
     [Fact]
     public void AChainThatWorksSaysNothing()
     {
