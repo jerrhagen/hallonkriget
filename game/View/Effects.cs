@@ -147,7 +147,7 @@ public partial class Effects : Node2D
         Add(exhaust ? Smoky : "damm", at, height, new Vector2(R(-7, 7) + (exhaust ? 44 : 14) * Wind.Push(at), 0), exhaust ? 26 : 10, 0, size * 0.4f, size, exhaust ? 1.3f : 0.6f, exhaust ? 0.95f : 0.8f);
     }
 
-    /// <summary>Strecken där räfsan eller kårten träffar.</summary>
+    /// <summary>Strecken där räfsan eller karten träffar.</summary>
     public void Smack(Vector2 at, float height) => Add("smack", at, height, Vector2.Zero, 0, 0, 0.75f, 1.05f, 0.24f, 1, 0, R(-0.6f, 0.6f));
 
     /// <summary>Ett läte åt ett håll: "vas" från gåsen, "skall" från hunden.</summary>

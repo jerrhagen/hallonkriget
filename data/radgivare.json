@@ -4,7 +4,7 @@
     "namn": "Sixten",
     "forsta": {
       "skicka": "Klicka på mig och högerklicka på ett av grannens hus. Jag tar det som ligger framme och bär hem det. Det är inte stöld, det är spaning.",
-      "tappat": "En av våra blev skrämd, tappade det hen bar och sprang. Det ligger kvar tills någon plockar upp det. Vem som helst. Också de andra.",
+      "tappat": "En av våra blev skrämd, släppte det som skulle bäras och sprang. Det ligger kvar tills någon plockar upp det. Vem som helst. Också de andra.",
       "pannkakor": "Någon bär pannkakor. Då går det långsammare och det är ingen idé att säga till. Titta på ansiktet.",
       "somnat": "En höna har somnat på stående fot. Det gör de när humöret är lågt. Hon vaknar gladare, om hon får vara i fred.",
       "stulet": "Något saknas. Jag känner igen arbetet. Ställ en soldat eller en hund där, så kommer han inte tillbaka på en stund.",
@@ -183,7 +183,7 @@
         "Hantlangarna gör {vara} för hand. Det går lika fort som när jag städar. Bygg {hus}."
       ],
       "ingen_handlare": [
-        "Slut på {vara}, och ingen handlare som köper mer. Ställ en handlare i kön. Hen kommer ändå, handlare har eget kaffe med sig.",
+        "Slut på {vara}, och ingen handlare som köper mer. Ställ en handlare i kön. Det går ändå, handlare har eget kaffe med sig.",
         "Kön till Lillstugan står still, för det finns inget mer av {vara}. En handlare kommer utan betalning, den första i alla fall."
       ],
       "bygget_vantar": {
@@ -486,7 +486,7 @@
       { "efter": { "built": "snickarboden" }, "tills": { "made": { "rafsa": 1 } }, "valt": "rafsa", "text": "Klicka på Snickarboden och välj räfsor. Annars väntar den på järn till verktyg." },
       { "efter": { "built": "logen", "made": { "rafsa": 1 } }, "tills": { "equipped": { "rafsbrigaden": 4 } }, "text": "Klicka på Logen och beställ Krattkompaniet, ett klick för varje man. De ställer sig i kö och går ut när rekryterna och räfsorna finns. Välj dem sedan med vänster musknapp och peka ut platsen med höger." },
       { "snaret": true, "efter": { "built": "logen" }, "tills": { "placed": "barplockarstugan" }, "text": "Det är hallon vi bråkar om, om någon undrar. Ställ en Bärplockarstuga vid snåret. Det är inringat på kartan." },
-      { "snaret": true, "efter": { "built": "barplockarstugan" }, "tills": { "profession": "barplockare" }, "valt": "hallon", "text": "Lär upp en bärplockare och låt stugan plocka hallon. Kårt är till slangbellor och smakar därefter." },
+      { "snaret": true, "efter": { "built": "barplockarstugan" }, "tills": { "profession": "barplockare" }, "valt": "hallon", "text": "Lär upp en bärplockare och låt stugan plocka hallon. Kart är till slangbellor och smakar därefter." },
       { "snaret": true, "efter": { "made": { "hallon": 2 } }, "tills": { "placed": "koket" }, "text": "Hallon ensamma är bara hallon. Bygg Köket, så blir de sylt. Den är god på bröd också." },
       { "snaret": true, "efter": { "built": "koket", "made": { "hallon": 2 } }, "tills": { "made": { "sylt": 2 } }, "valt": "sylt", "text": "Klicka på Köket och välj sylt. Tio burkar och tio minuter vid snåret, så har vi vunnit utan att ta ett enda hus." },
       { "snaret": true, "snaret_hos_grannen": true, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Grannen står redan i hallonsnåret. Räkna dem, rusta fler än så och gå dit alla på en gång: välj dem, högerklicka mitt i ringen. Fyra man räcker inte." },
@@ -555,7 +555,7 @@
     "prasten": [
       { "tills": { "placed": "lillstugan" }, "text": "Vi har inget folk som kan sköta en ko. Bygg Lillstugan, där lär de sig. Varje elev kostar en kopp kaffe och ett verktyg." },
       { "tills": { "placed": "lanthandeln" }, "text": "Kaffe finns i Lanthandeln. Den ska stå intill landsvägen, annars hittar handlaren inte dit." },
-      { "efter": { "built": "lillstugan" }, "tills": { "profession": "handlare" }, "text": "Lillstugan är klar. Öppna Folk till vänster och utbilda en handlare. Hen är den i keps." },
+      { "efter": { "built": "lillstugan" }, "tills": { "profession": "handlare" }, "text": "Lillstugan är klar. Öppna Folk till vänster och utbilda en handlare. Det är den i keps." },
       { "efter": { "built": "lanthandeln" }, "tills": { "trades": "kaffe" }, "text": "Klicka på Lanthandeln och välj kaffe mot ved. Annars står handlaren där och ser vänlig ut." },
       { "tills": { "placed": "angen" }, "text": "Kon äter hö. Ställ Ängen intill den riktiga ängen i öster, och dra stig dit." },
       { "tills": { "placed": "ladugarden" }, "text": "Ladugården är stor. Leta upp en plats nära brunnen, för kon dricker också." },
@@ -621,7 +621,7 @@
       { "tills": { "traps": 3 }, "text": "Råttfällor finns under Armé. Lägg ut dem i gräset österut. En sugga tittar inte ner." },
       { "rekryter": 6, "text": "Utbilda rekryter i Lillstugan, sex stycken till att börja med. Det mesta de behöver ligger redan på Boden." },
       { "tills": { "equipped": { "hogaffelgardet": 4 } }, "text": "Högafflar stoppar suggor. Det är inte vackert men det är beprövat. Beställ fyra till ur Dörrvakten i Logen." },
-      { "tills": { "equipped": { "slangbellepojkarna": 2 } }, "text": "Gummibandet skjuter kårt över huvudet på Dörrvakten. Logen har slangbellor. Ställ dem bakom." },
+      { "tills": { "equipped": { "slangbellepojkarna": 2 } }, "text": "Gummibandet skjuter kart över huvudet på Dörrvakten. Logen har slangbellor. Ställ dem bakom." },
       { "efter": { "equipped": { "hogaffelgardet": 4 } }, "text": "Ställ alla vid Vedtraven. Suggorna kommer från öster vid minut tolv, och de svänger inte för någon." },
       { "efter": { "minute": 8 }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "En kaffepyssling bär kaffe och mat till dem som står ute. Den som blir utan på rasten tappar humöret." }
     ],
