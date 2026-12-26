@@ -152,12 +152,13 @@ public partial class SchoolView : VBoxContainer
         }
         else b = IconButton.WithPicture(new DollIcon(figure, ButtonFigure), Cell);
         b.CustomMinimumSize = new Vector2(Cell, CellHeight);
-        b.OnPress(() =>
+        // Kön räknar med det som just har beställts (Waiting), så fem på en gång fyller den och inte mer.
+        void Train(int count)
         {
-            // Kön räknar med det som just har beställts (Waiting), så fem på en gång fyller den och inte mer.
-            for (int i = 0; i < (Input.IsKeyPressed(Key.Shift) ? ManyAtOnce : 1); i++)
+            for (int i = 0; i < count; i++)
                 if (WithRoom(_hud, Schools()) is { } school) _hud.Submit(CommandType.Train, school.Id, profession.Index);
-        });
+        }
+        b.OnPress(() => Train(Input.IsKeyPressed(Key.Shift) ? ManyAtOnce : 1));
         _live.Add(() =>
         {
             int count = Count(profession);
@@ -172,11 +173,24 @@ public partial class SchoolView : VBoxContainer
             c.Title(profession.Name).About(BookTopic.Of(profession)).Cost(Price(profession));
             int vacant = Vacant(profession);
             if (vacant > 0) c.Line(vacant == 1 ? "Ett hus står utan." : $"{vacant} hus står utan.", Style.Red);
-            c.Line(Task(profession)).Line(profession.Role == PersonRole.Worker ? "" : "Skift ger fem.");
+            c.Line(Task(profession)).Line(profession.Role == PersonRole.Worker || c.IsHeld ? "" : "Skift ger fem.");
             if (Schools().Count > 0 && WithRoom(_hud, Schools()) is null) c.Line("Kön är full. Den blir kortare när någon är utlärd.", Style.Red);
             if (Schools().Count > 0 && _hud.State.Population(_hud.Me) >= _hud.State.Beds(_hud.Me)) c.Line("Ingen ledig säng. Bygg en bod.", Style.Red);
+            if (!c.IsHeld) return;
+            int queued = Queued(profession).Count();
+            c.Line(queued > 0 ? $"{queued} i kö." : "", Style.Ink)
+                .Count(by => { if (by > 0) Train(by); else for (int i = 0; i > by; i--) DropLast(profession); }, queued > 0, WithRoom(_hud, Schools()) is not null, ManyAtOnce);
         });
         return b;
+    }
+
+    /// <summary>De som väntar på att bli ett yrke, utom den som redan lärs upp.</summary>
+    private IEnumerable<Pupil> Queued(ProfessionDef profession) =>
+        Schools().SelectMany(s => _hud.Waiting.Queue(s).Select((p, i) => new Pupil(s, i, p))).Where(p => p.Profession == profession && !p.Taught);
+
+    private void DropLast(ProfessionDef profession)
+    {
+        if (Queued(profession).LastOrDefault() is { School: { } school } last) _hud.Submit(CommandType.CancelTraining, school.Id, last.Index + 1);
     }
 
     /// <summary>Kaffe, eller surrogat om det bara finns det, och ett verktyg för den som behöver.</summary>
