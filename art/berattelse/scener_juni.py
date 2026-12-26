@@ -104,7 +104,7 @@ def midsommar_fore(s):
     with s.duk(.7) as c:
         T.stol(c, 1088, 288, 34, spegel=True, farg="#6d6252")
     s.djur("major", 1160, 300, .36, "ga", 2, spegel=True, dis=.06)
-    P = s.hus("stugan_torpet", 176, 404, 340, rok=.8)
+    P = s.hus("stugan_torpet", 176, 404, 272, rok=.8)
     with s.duk(.9) as c:
         # Björkris på båda sidor om farstun
         for hx in (133, 214):
@@ -160,7 +160,7 @@ def midsommar_efter(s):
         N.angsmark(c, lambda x: 290 - 8 * math.sin(x / 260), "#b3b56c", 430, 60)
         N.vag(c, [(-20, 366), (420, 358), (900, 344), (1300, 336)], [(-20, 392), (420, 396), (900, 398), (1300, 402)], hjulspar=False)
     s.hus_bort("mangardsbyggnaden_storgarden", 1196, 304, 112, dis=.14, disfarg="#f0cf9c")
-    s.hus("stugan_torpet", 170, 428, 360, dis=.03, disfarg="#f0cf9c")
+    s.hus("stugan_torpet", 164, 428, 294, dis=.03, disfarg="#f0cf9c")
     # Holger utanför staketet
     s.djur("major", 1104, 404, .98, "ga", 3, spegel=True)
     s.folk("s_gubben", 1000, 400, 1.28, pose(gar=.2, kropp=5, huvud=-6, F=(-.28, .74), B=(-.26, .78)), verktyg="", andra=F.kuvert, spegel=True)
@@ -171,7 +171,7 @@ def midsommar_efter(s):
         T.grind(c, 822, 428, 90, 54)
         N.lovtrad(c, 356, 438, 170, 2)
     with s.duk(1.0) as c:
-        T.majstang(c, (590, 470), (590, 56), 1.25)
+        T.majstang(c, (590, 470), (590, 132), 1.12)
     # Dansen runt stången, hand i hand: först de bortre
     _ringdans(s, (("t_kokerska", 545, 478, 1.42, True), ("t_smed", 636, 478, 1.42, True), ("t_barare", 446, 506, 1.58, False), ("t_honsvakterska", 758, 506, 1.6, True),
                   ("t_barare_3", 535, 548, 1.78, False), ("t_ladugardspiga", 640, 552, 1.78, False)), ((2, 0), (0, 1), (1, 3), (2, 4), (4, 5), (5, 3)))
@@ -242,7 +242,7 @@ def prasten_fore(s):
     with s.duk() as c:
         N.vag(c, vagkant(1), vagkant(-1))
         N.strack(c, 420, 700, 120)
-    s.hus("stugan_torpet", 118, 380, 300, dis=.04)
+    s.hus("stugan_torpet", 118, 380, 249, dis=.04)
     P = s.hus("koket_torpet", 326, 376, 160, dis=.04)
     with s.duk() as c:
         # Pannkaksoset: ett brett slingrande band från köksskorstenen till prostens näsa
@@ -324,7 +324,7 @@ def prasten_efter(s):
         N.moln(c, 120, 100, .7)
         N.bryn(c, lambda x: 244 - 9 * math.sin(x / 210))
         N.angsmark(c, lambda x: 246 - 8 * math.sin(x / 240 + 1), "#b8bf7c", 420, 60)
-    s.hus("koket_torpet", 1090, 372, 250, dis=.05, rok=.5)
+    s.hus("koket_torpet", 1090, 372, 219, dis=.05, rok=.5)
     with s.duk() as c:
         N.angsmark(c, lambda x: 356 - 6 * math.sin(x / 170), "ang", H, 260)
         N.gardsgard(c, (-20, 384), (512, 372), 58, 54)

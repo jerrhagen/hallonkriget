@@ -41,26 +41,27 @@ def epilog_kaffet(s):
     with s.duk() as c:
         N.angsmark(c, lambda x: 434 - 5 * math.sin(x / 230), "#a5a860", H, 250)
         # Gärdsgården de har satt sig vid
-        N.gardsgard(c, (-30, 540), (1310, 540), 82, 82)
-        # Grenen med egen gärdsgård
-        c.glaze([(262, 594), (384, 594), (384, 604), (262, 604)], "#33351f", .4, 5)
-        kvist = [(322, 596), (318, 552), (328, 512), (318, 476), (302, 470), (296, 482)]
-        c.ink(kvist, width=5.6, color="blck", taper=False)
-        c.ink(kvist, width=3.4, color="#b98b5a", taper=False)
-        for a, b, l in (((318, 552), (290, 536), 20), ((325, 524), (356, 508), 20), ((320, 480), (342, 460), 16)):
-            q = N._hallonblad(a, b, l)
-            N.flat(c, q, "#a4bc68")
-            c.ink(q, closed=True, width=1.4)
-        N.hallon(c, 296, 496, 10)
-        for dx in (-6, 0, 6):
-            c.ink([(296, 482), (296 + dx, 490)], width=2.4, color="#5f7639")
-        N.gardsgard(c, (272, 604), (378, 604), 34, 34, tat=1.3)
-        # Bordet: en planka på två stolpar
-        T.markskugga(c, 552, 730, 614)
-        for x in (574, 708):
-            c.form(stav((x, 614), (x, 510), 12), "#94765a", 1.5, skugga=(-3, 0))
+        with c.group("translate(0,-28)"):
+            N.gardsgard(c, (-30, 540), (1310, 540), 82, 82)
+            # Grenen med egen gärdsgård
+            c.glaze([(262, 594), (384, 594), (384, 604), (262, 604)], "#33351f", .4, 5)
+            kvist = [(322, 596), (318, 552), (328, 512), (318, 476), (302, 470), (296, 482)]
+            c.ink(kvist, width=5.6, color="blck", taper=False)
+            c.ink(kvist, width=3.4, color="#b98b5a", taper=False)
+            for a, b, l in (((318, 552), (290, 536), 20), ((325, 524), (356, 508), 20), ((320, 480), (342, 460), 16)):
+                q = N._hallonblad(a, b, l)
+                N.flat(c, q, "#a4bc68")
+                c.ink(q, closed=True, width=1.4)
+            N.hallon(c, 296, 496, 10)
+            for dx in (-6, 0, 6):
+                c.ink([(296, 482), (296 + dx, 490)], width=2.4, color="#5f7639")
+            N.gardsgard(c, (272, 604), (378, 604), 34, 34, tat=1.3)
+            # Bordet: en planka på två stolpar
+            T.markskugga(c, 552, 730, 614)
+            for x in (574, 708):
+                c.form(stav((x, 614), (x, 510), 12), "#94765a", 1.5, skugga=(-3, 0))
     # Kubbarna de sitter på
-    golv, ka, kh = 616, 2.1, 2.12
+    golv, ka, kh = 588, 2.1, 2.12
     ha, hh = sitshojd(ALGOT, ka), sitshojd(HOLGER, kh)
     with s.duk(1.05) as c:
         for x, h in ((452, ha), (828, hh)):
@@ -71,26 +72,28 @@ def epilog_kaffet(s):
     s.folk("t_gubben", 452, golv, ka, pose(stol=True, kropp=4, huvud=-4, F=(.60, .14), B=(.44, .60)), verktyg="kopp", humor="glad", kontakt=0, skugga=(0, 0, 0))
     s.folk("s_gubben", 828, golv, kh, pose(stol=True, kropp=4, huvud=2, F=(.58, .16), B=(.44, .60)), verktyg="kopp", spegel=True, humor="glad", kontakt=0, skugga=(0, 0, 0))
     with s.duk(1.05) as c:
-        c.form([(546, 508), (556, 494), (726, 493), (736, 507)], "#cfb288", 1.6, skugga=None)
-        c.form([(546, 508), (736, 507), (737, 517), (545, 518)], "#b59668", 1.6, skugga=None)
-        c.line((562, 501), (724, 500), 1, opacity=.5)
-        # Kuvertet, öppnat
-        c.form([(690, 484), (694, 460), (718, 462), (716, 484)], "#fffaf0", 1.2, skugga=None)
-        c.form([(672, 502), (678, 482), (728, 482), (724, 502)], "#fbf6e6", 1.5, skugga=None)
-        c.form([(714, 486), (724, 486), (723, 494), (713, 494)], "#48688f", .9, skugga=None)
-        for x in (576, 592, 606):
-            c.form(oval(x, 501, 9, 3.4), "#c98f4a", 1.1, skugga=None)
-        c.form(oval(591, 496, 9, 3.4), "#d8a45c", 1.1, skugga=None)
-    s.sak(F.termos, 640, 476, 1.75)
+        with c.group("translate(0,-28)"):
+            c.form([(546, 508), (556, 494), (726, 493), (736, 507)], "#cfb288", 1.6, skugga=None)
+            c.form([(546, 508), (736, 507), (737, 517), (545, 518)], "#b59668", 1.6, skugga=None)
+            c.line((562, 501), (724, 500), 1, opacity=.5)
+            # Kuvertet, öppnat
+            c.form([(690, 484), (694, 460), (718, 462), (716, 484)], "#fffaf0", 1.2, skugga=None)
+            c.form([(672, 502), (678, 482), (728, 482), (724, 502)], "#fbf6e6", 1.5, skugga=None)
+            c.form([(714, 486), (724, 486), (723, 494), (713, 494)], "#48688f", .9, skugga=None)
+            for x in (576, 592, 606):
+                c.form(oval(x, 501, 9, 3.4), "#c98f4a", 1.1, skugga=None)
+            c.form(oval(591, 496, 9, 3.4), "#d8a45c", 1.1, skugga=None)
+    s.sak(F.termos, 640, 448, 1.75)
     # Filten med de båda på, framför
     with s.duk(1.0) as c:
-        c.form([(536, 632), (756, 628), (782, 668), (510, 674)], "#b8544a", 1.6, skugga=None)
-        for i in range(8):
-            c.line((552 + i * 27.5, 632), (532 + i * 32.5, 672), 2.4, "#efe0c0", opacity=.8)
-        for i in range(3):
-            c.line((529 - i * 5, 640 + i * 11), (762 + i * 6, 637 + i * 11), 2.4, "#efe0c0", opacity=.8)
-    s.djur("major_ligger", 694, 662, 1.45, "sova", 0, spegel=True)
-    s.djur("sixten_sover", 580, 662, 1.5, "vila")
+        with c.group("translate(0,-28)"):
+            c.form([(536, 632), (756, 628), (782, 668), (510, 674)], "#b8544a", 1.6, skugga=None)
+            for i in range(8):
+                c.line((552 + i * 27.5, 632), (532 + i * 32.5, 672), 2.4, "#efe0c0", opacity=.8)
+            for i in range(3):
+                c.line((529 - i * 5, 640 + i * 11), (762 + i * 6, 637 + i * 11), 2.4, "#efe0c0", opacity=.8)
+    s.djur("major_ligger", 694, 634, 1.45, "sova", 0, spegel=True)
+    s.djur("sixten_sover", 580, 634, 1.5, "vila")
     with s.duk() as c:
         N.tuvor(c, 656, 700, 36, (12, 24), ("#7d8548", "#5f7639", "#94924e"))
         N.blommor(c, 660, 700, 20)
@@ -106,15 +109,15 @@ def epilog_festen(s):
     with s.duk() as c:
         N.himmel(c, ["#51708c", "#8fa0a2", "#dcb78c", "#e8a878"], 340)
         N.stjarnor(c, 46, 170)
-        N.manen(c, 812, 92, 26)
+        N.manen(c, 812, 152, 22)
         N.bryn(c, lambda x: 292 - 8 * math.sin(x / 240), farger=("#6f7f80", "#4f6358"))
         N.angsmark(c, lambda x: 294 - 8 * math.sin(x / 250), "#a59c5c", 440, 60)
         for i in range(26):
             x = 40 + i * 48
             c.glaze([(x - 12, 319), (x + 8, 319), (x + 2, 325), (x - 24, 324)], "#33351f", .45, 1.6)
             c.form([(x - 9, 322), (x - 6, 304), (x, 294), (x + 6, 304), (x + 9, 322)], "halmgult", 1, skugga=(-3, 0))
-    s.hus("stugan_torpet", 150, 408, 330, dis=.0)
-    s.hus("mangardsbyggnaden_storgarden", 1140, 404, 300, dis=.0)
+    s.hus("stugan_torpet", 142, 408, 275, dis=.0)
+    s.hus("mangardsbyggnaden_storgarden", 1140, 404, 261, dis=.0)
     with s.duk() as c:
         N.angsmark(c, lambda x: 408, "#8f9a56", H, 250)
         # Lyktorna på lina, från Torpets stolpe till Storgårdens

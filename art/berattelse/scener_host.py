@@ -23,8 +23,8 @@ def kalla_natter_fore(s):
     with s.duk() as c:
         N.himmel(c, ["#5f7fa0", "#86a3b4", "#b9c6bd"], 330)
         N.stjarnor(c, 110, 250)
-        N.manen(c, 742, 104, 40)
-        N.slojor(c, 700, 150, 340, "#d9dfe0")
+        N.manen(c, 880, 170, 34)
+        N.slojor(c, 850, 206, 300, "#d9dfe0")
         N.bryn(c, lambda x: 278 - 14 * math.sin(x / 270 + 1), farger=("#6f8590", "#4f6872"))
         N.angsmark(c, lambda x: 280 - 12 * math.sin(x / 280 + 1), "#94a87c", 440, 60)
     P = s.hus_bort("mangardsbyggnaden_storgarden", 1096, 302, 176, dis=.10, disfarg="#6f8590", gras=("#5f7f6a", "#4e6a5a", "#7d957c"))
@@ -38,7 +38,7 @@ def kalla_natter_fore(s):
         N.flat(c, [(x + b * .14, y1), (x + b * .2, y1 - h * .16), (x + b * .84, y1 - h * .16), (x + b * .9, y1)], "#5a4634")
         c.ink([(x, y), (x1, y), (x1, y1), (x, y1)], closed=True, width=1.6, color="#e9e1cc")
         ljus = (x + b / 2, y + h / 2)
-    s.hus("stickstugan_torpet", 226, 412, 296, dis=.0)
+    s.hus("stickstugan_torpet", 206, 436, 226, dis=.0)
     s.hus("farhagen_torpet", 610, 420, 270, dis=.02)
     with s.duk() as c:
         # Dimman i dalen
@@ -81,7 +81,7 @@ def kalla_natter_fore(s):
     with s.duk() as c:
         N.tuvor(c, 634, 700, 40, (12, 24), ("#5f7f6a", "#4e6a5a", "#8aa38a"))
         N.marktuft(c, 714, farger=("#4e6a5a", "#5f7f6a", "#dfe9e4"))
-    return {"ljus": "natt", "lampor": [(742, 556, 360, .95, "#ffd08a"), (*ljus, 60, .9, "#ffdc9a"), (210, 378, 150, .55, "#ffd08a")]}
+    return {"ljus": "natt", "lampor": [(742, 556, 360, .95, "#ffd08a"), (*ljus, 60, .9, "#ffdc9a"), (196, 404, 130, .55, "#ffd08a")]}
 
 
 _BARA_HUVUD = {k: None for k in ("kropp", "armB_o", "armB_u", "armF_o", "armF_u", "benB_o", "benB_u", "benF_o", "benF_u", "verktyg", "andra", "hals", "kjol", "mes", "rem", "rygg")}
@@ -130,36 +130,37 @@ def kalla_natter_efter(s):
                 x, y = 30 + i * 56 + (j % 2) * 28, 26 + j * 46
                 c.ink([(x, y + 8), (x + 1, y - 2)], width=1.1, color="#8a9a6a", opacity=.7)
                 c.dot(x + 1, y - 5, 2.6, "#c07a6a", .8)
-        T.fonster(c, 170, 86, 330, 262, gatan, kruka=True)
+        T.fonster(c, 170, 124, 330, 226, gatan, kruka=True)
     with s.duk(1.0) as c:
         # Skolfotot
-        c.form([(640, 96), (848, 96), (848, 232), (640, 232)], "#6d4a2c", 1.8, skugga=(-4, -4))
-        c.form([(652, 108), (836, 108), (836, 220), (652, 220)], "#d9cba8", 1.1, skugga=None)
-        c.form([(652, 108), (836, 108), (836, 150), (652, 150)], "#b5a684", .8, skugga=None)
-        r = c.rng
-        for rad, (y, n, k) in enumerate(((164, 6, 1.0), (184, 7, 1.05))):
-            for i in range(n):
-                x = 690 + i * 20 - rad * 8
-                stor = rad == 0 and i == 5
-                kk = k * (1.35 if stor else r.uniform(.85, 1.0))
-                N.flat(c, [(x - 7 * kk, y + 22), (x - 6 * kk, y + 6), (x + 6 * kk, y + 6), (x + 7 * kk, y + 22)], r.choice(("#8a7a5c", "#a3946f", "#6d6048")))
-                c.form(oval(x, y, 5.6 * kk, 6.4 * kk), "#e6d9b8", 1.0, skugga=None)
-                if stor:
-                    c.form([(x - 9, y - 4), (x - 7, y - 12), (x + 6, y - 12), (x + 11, y - 4)], "#5a4e3a", 1, skugga=None)
-                    c.line((x - 3, y + 3), (x + 3, y + 3), 1)
-                elif i % 2:
-                    c.ink([(x - 6 * kk, y - 1), (x - 4 * kk, y - 7 * kk), (x + 4 * kk, y - 7 * kk), (x + 6 * kk, y - 1)], width=2.4, color="#6d5a3c")
-        # Magistern Algot, med svart skägg
-        N.flat(c, [(658, 214), (660, 176), (682, 176), (684, 214)], "#4f4636")
-        c.form(oval(671, 164, 7.4, 8.6), "#e6d9b8", 1.0, skugga=None)
-        c.form([(664, 165), (671, 169), (679, 165), (678, 178), (671, 186), (664, 178)], "#3b3126", .9, skugga=None)
-        # Väggklockan och järnspisen
-        c.form(oval(930, 142, 34, 34), "#f3ecda", 1.8, skugga=(-3, -3))
-        for i in range(12):
-            a = i * math.tau / 12
-            c.line((930 + 27 * math.cos(a), 142 + 27 * math.sin(a)), (930 + 31 * math.cos(a), 142 + 31 * math.sin(a)), 1.8)
-        c.line((930, 142), (944, 128), 3)
-        c.line((930, 142), (926, 166), 2)
+        with c.group("translate(0,26)"):
+            c.form([(640, 96), (848, 96), (848, 232), (640, 232)], "#6d4a2c", 1.8, skugga=(-4, -4))
+            c.form([(652, 108), (836, 108), (836, 220), (652, 220)], "#d9cba8", 1.1, skugga=None)
+            c.form([(652, 108), (836, 108), (836, 150), (652, 150)], "#b5a684", .8, skugga=None)
+            r = c.rng
+            for rad, (y, n, k) in enumerate(((164, 6, 1.0), (184, 7, 1.05))):
+                for i in range(n):
+                    x = 690 + i * 20 - rad * 8
+                    stor = rad == 0 and i == 5
+                    kk = k * (1.35 if stor else r.uniform(.85, 1.0))
+                    N.flat(c, [(x - 7 * kk, y + 22), (x - 6 * kk, y + 6), (x + 6 * kk, y + 6), (x + 7 * kk, y + 22)], r.choice(("#8a7a5c", "#a3946f", "#6d6048")))
+                    c.form(oval(x, y, 5.6 * kk, 6.4 * kk), "#e6d9b8", 1.0, skugga=None)
+                    if stor:
+                        c.form([(x - 9, y - 4), (x - 7, y - 12), (x + 6, y - 12), (x + 11, y - 4)], "#5a4e3a", 1, skugga=None)
+                        c.line((x - 3, y + 3), (x + 3, y + 3), 1)
+                    elif i % 2:
+                        c.ink([(x - 6 * kk, y - 1), (x - 4 * kk, y - 7 * kk), (x + 4 * kk, y - 7 * kk), (x + 6 * kk, y - 1)], width=2.4, color="#6d5a3c")
+            # Magistern Algot, med svart skägg
+            N.flat(c, [(658, 214), (660, 176), (682, 176), (684, 214)], "#4f4636")
+            c.form(oval(671, 164, 7.4, 8.6), "#e6d9b8", 1.0, skugga=None)
+            c.form([(664, 165), (671, 169), (679, 165), (678, 178), (671, 186), (664, 178)], "#3b3126", .9, skugga=None)
+            # Väggklockan och järnspisen
+            c.form(oval(930, 142, 34, 34), "#f3ecda", 1.8, skugga=(-3, -3))
+            for i in range(12):
+                a = i * math.tau / 12
+                c.line((930 + 27 * math.cos(a), 142 + 27 * math.sin(a)), (930 + 31 * math.cos(a), 142 + 31 * math.sin(a)), 1.8)
+            c.line((930, 142), (944, 128), 3)
+            c.line((930, 142), (926, 166), 2)
         c.form([(1040, 560), (1040, 380), (1250, 380), (1250, 560)], "#f1ebdc", 1.9, skugga=None)
         c.form([(1030, 366), (1262, 366), (1262, 384), (1030, 384)], "#4b4846", 1.7, skugga=None)
         c.form([(1060, 408), (1140, 408), (1140, 470), (1060, 470)], "#e4dcc8", 1.5, skugga=None)
@@ -173,7 +174,7 @@ def kalla_natter_efter(s):
         c.form([(1068, 344), (1048, 326), (1052, 322), (1070, 332)], "#5d7ea6", 1.4, skugga=None)
         for i in range(3):
             c.ink([(1050 - i * 3, 316 - i * 14), (1046 + i * 3, 306 - i * 14), (1052, 298 - i * 14)], width=3, color="#fbf6ea", opacity=.7)
-        T.fotogenlampa(c, 592, -20, 1.15, sladd=92)
+        T.fotogenlampa(c, 592, -20, 1.15, sladd=104)
     # Trasmattan
     with s.duk(1.1) as c:
         c.form([(300, 610), (1000, 596), (1060, 650), (250, 666)], "#b8a27c", 1.4, skugga=None)
@@ -204,7 +205,7 @@ def kalla_natter_efter(s):
             c.form(oval(901, 444, 3.4, 3), "#f1e2bd", 1, skugga=None)
             for i in range(2):
                 c.dot(898 + i * 6, 470, 1.1)
-    stol = (470, 652)
+    stol = (470, 640)
     k = 2.3
     from people.kroppsdelar import GUMMA
     with s.duk(1.0) as c:
@@ -212,16 +213,18 @@ def kalla_natter_efter(s):
     h = s.folk("x_elsa", stol[0] + 2, stol[1], k, pose(stol=True, kropp=6, huvud=10, F=(.52, .44), B=(.66, .36)), verktyg="stickning", byt={"hatt": None}, kontakt=0, skugga=(0, 0, 0))
     x, y = h("verktyg")
     with s.duk(1.0) as c:
-        # Garnkorgen på golvet, och tråden upp till stickorna
-        T.markskugga(c, 700, 776, 660)
-        c.ink([(x + 14, y + 16), (x + 24, 600), (x + 40, 652), (660, 664), (694, 640), (712, 606)], width=2.4, color="#b8402f", amp=1.0)
-        for gx, gy, f in ((716, 604, "#b8402f"), (740, 598, "#48688f"), (762, 606, "#d8ab4e")):
-            c.form(oval(gx, gy, 17, 15), f, 1.5, skugga=(-4, -4))
-            for i in range(3):
-                c.ink([(gx - 12, gy + 6 - i * 6), (gx, gy - 4 - i * 4), (gx + 13, gy - i * 5)], width=1, opacity=.5)
-        c.form([(704, 660), (692, 612), (778, 612), (766, 660)], "#cfa857", 1.7, skugga=(-6, -3))
-        for i in range(4):
-            c.line((697 + i * 2, 623 + i * 10), (773 - i * 2, 623 + i * 10), 1.1, opacity=.6)
+        y += 12
+        with c.group("translate(0,-12)"):
+            # Garnkorgen på golvet, och tråden upp till stickorna
+            T.markskugga(c, 700, 776, 660)
+            c.ink([(x + 14, y + 16), (x + 24, 600), (x + 40, 652), (660, 664), (694, 640), (712, 606)], width=2.4, color="#b8402f", amp=1.0)
+            for gx, gy, f in ((716, 604, "#b8402f"), (740, 598, "#48688f"), (762, 606, "#d8ab4e")):
+                c.form(oval(gx, gy, 17, 15), f, 1.5, skugga=(-4, -4))
+                for i in range(3):
+                    c.ink([(gx - 12, gy + 6 - i * 6), (gx, gy - 4 - i * 4), (gx + 13, gy - i * 5)], width=1, opacity=.5)
+            c.form([(704, 660), (692, 612), (778, 612), (766, 660)], "#cfa857", 1.7, skugga=(-6, -3))
+            for i in range(4):
+                c.line((697 + i * 2, 623 + i * 10), (773 - i * 2, 623 + i * 10), 1.1, opacity=.6)
     return {"ljus": "inne", "lampor": [(640, 90, 560, .5, "#ffe0a0"), (1100, 428, 200, .5, "#ffb870")]}
 
 
@@ -320,7 +323,7 @@ def hallonsnaret_efter(s):
         N.gardsgard(c, (430, 374), (930, 350), 52, 46, tat=.7)
         N.snar(c, 600, 780, 366, 76, 30)
     s.djur("major_stor", 1000, 372, .8, "vila", 0, spegel=True)
-    s.hus("syltkoket_torpet" if _hus("syltkoket_torpet") else "koket_torpet", 190, 440, 330, dis=.02)
+    s.hus("syltkoket_torpet" if _hus("syltkoket_torpet") else "koket_torpet", 190, 440, 279, dis=.02)
     with s.duk() as c:
         N.angsmark(c, lambda x: 430 - 6 * math.sin(x / 210), "ang", H, 230)
         N.lavering(c, [(200, 470), (520, 460), (700, 540), (520, 620), (220, 600)], "#c9b67c", .55, 2)
@@ -397,7 +400,7 @@ def flaskkavalleriet_fore(s):
         N.bryn(c, lambda x: 292 - 8 * math.sin(x / 230))
         N.angsmark(c, lambda x: 294 - 8 * math.sin(x / 260 + 2), "#b9bf78", 440, 60)
     s.hus("grisstian_storgarden", 212, 414, 300, dis=.05)
-    s.hus("mangardsbyggnaden_storgarden", 1010, 424, 380, dis=.02, rok=.7)
+    s.hus("mangardsbyggnaden_storgarden", 980, 424, 280, dis=.02, rok=.7)
     with s.duk() as c:
         N.angsmark(c, lambda x: 424 - 5 * math.sin(x / 230), "ang", H, 250)
         N.vag(c, [(-20, 490), (400, 488), (900, 490), (1300, 494)], [(-20, 640), (400, 642), (900, 646), (1300, 650)], hjulspar=True)
@@ -538,7 +541,7 @@ def kaffebrist_fore(s):
             c.line((x, y), (x - 5, y + 20), 1, "#e9eef0", opacity=.7)
     with s.duk() as c:
         T.rum(c, 486, "#dccb9c", "#a37c50", "#a3b08a", 366, 50)
-        T.fonster(c, 930, 92, 230, 220, ute)
+        T.fonster(c, 930, 122, 230, 202, ute)
         # Vedspisen till vänster
         c.form([(-20, 566), (-20, 330), (214, 330), (214, 566)], "#e9e1cc", 1.9, skugga=None)
         c.form([(-20, 314), (228, 314), (228, 336), (-20, 336)], "#4b4846", 1.7, skugga=None)
@@ -560,16 +563,17 @@ def kaffebrist_fore(s):
         c.form(oval(588, 184, 5, 5), "#8a6f4c", 1.3, skugga=None)
         c.form([(562, 240), (560, 210), (574, 192), (590, 188), (606, 194), (614, 214), (612, 240), (586, 246)], "#48688f", 1.6, skugga=(-4, -2))
         c.form([(564, 238), (586, 246), (610, 238), (604, 256), (584, 262), (566, 254)], "#3f5a80", 1.4, skugga=None)
-        # Almanackan: ett blad med kryss för varje kopp
-        c.form([(742, 116), (838, 116), (838, 246), (742, 246)], "#fbf6e6", 1.6, skugga=(-3, -3))
-        c.form([(742, 116), (838, 116), (838, 142), (742, 142)], "#b8402f", 1.2, skugga=None)
-        for i in range(5):
-            for j in range(6):
-                x, y = 754 + j * 15, 158 + i * 18
-                if i * 6 + j < 28:
-                    c.line((x - 4, y - 4), (x + 4, y + 4), 1.3, "#3f4f70")
-                    c.line((x - 4, y + 4), (x + 4, y - 4), 1.3, "#3f4f70")
-        T.fotogenlampa(c, 676, -26, 1.2, sladd=52)
+        with c.group("translate(0,14)"):
+            # Almanackan: ett blad med kryss för varje kopp
+            c.form([(742, 116), (838, 116), (838, 246), (742, 246)], "#fbf6e6", 1.6, skugga=(-3, -3))
+            c.form([(742, 116), (838, 116), (838, 142), (742, 142)], "#b8402f", 1.2, skugga=None)
+            for i in range(5):
+                for j in range(6):
+                    x, y = 754 + j * 15, 158 + i * 18
+                    if i * 6 + j < 28:
+                        c.line((x - 4, y - 4), (x + 4, y + 4), 1.3, "#3f4f70")
+                        c.line((x - 4, y + 4), (x + 4, y - 4), 1.3, "#3f4f70")
+        T.fotogenlampa(c, 676, -26, 1.2, sladd=84)
     # Bakom bordet
     rad = (("t_barare", 420), ("t_vedhuggare", 504), ("t_kokerska", 588), ("t_barplockare", 700), ("t_smed", 786), ("t_stickerska", 868))
     for i, (f, x) in enumerate(rad):
@@ -595,7 +599,7 @@ def kaffebrist_fore(s):
     s.folk("t_gubben", 270, 622, 2.12, pose(kropp=10, huvud=12, F=(.44, .46), B=(.40, .50), brett=7), verktyg="", byt={"hatt": None}, humor="ledsen")
     s.folk("t_kaffedrangen", 990, 622, 1.85, pose(kropp=8, huvud=14, F=(.34, .72), B=(.40, .60), verktyg=0), verktyg=F.panna, humor="ledsen", spegel=True, byt={"rygg": None})
     s.djur("sixten_stor", 540, 640, 1.75, "stirra", 0)
-    return {"ljus": "inne", "lampor": [(676, 96, 380, .55, "#ffe6b0"), (640, 456, 120, .5, "#fff0c8")]}
+    return {"ljus": "inne", "lampor": [(676, 128, 380, .55, "#ffe6b0"), (640, 456, 120, .5, "#fff0c8")]}
 
 
 def kaffebrist_efter(s):
@@ -716,7 +720,7 @@ def mobilisering_fore(s):
             x = 760 + i * 34
             c.glaze([(x - 12, 309), (x + 8, 309), (x + 2, 315), (x - 24, 314)], "#33351f", .45, 1.6)
             c.form([(x - 9, 312), (x - 6, 294), (x, 286), (x + 6, 294), (x + 9, 312)], "halmgult", 1, skugga=(-3, 0))
-    s.hus("stugan_torpet", 180, 430, 400, dis=.0)
+    s.hus("stugan_torpet", 158, 430, 296, dis=.0)
     with s.duk() as c:
         N.angsmark(c, lambda x: 420 - 5 * math.sin(x / 230), "ang", H, 250)
     # Hären: tre led
@@ -766,11 +770,11 @@ def mobilisering_efter(s):
         N.stjarnor(c, 14, 90)
         N.bryn(c, lambda x: 300 - 8 * math.sin(x / 240), farger=("#7f8a88", "#5c6e64"))
         N.angsmark(c, lambda x: 302 - 8 * math.sin(x / 250), "#a3a466", 440, 60)
-    s.hus("boden_storgarden", 236, 420, 300, dis=.05)
+    s.hus("boden_storgarden", 236, 424, 232, dis=.05)
     with s.duk(.9) as c:
-        c.line((262, 130), (262, 64), 4)
-        c.form([(264, 66), (330, 78), (264, 96)], "#b8402f", 1.6, skugga=None)
-        c.dot(262, 62, 4, "#c9a24a", 1)
+        c.line((256, 192), (256, 126), 3.6)
+        c.form([(258, 128), (314, 139), (258, 154)], "#b8402f", 1.6, skugga=None)
+        c.dot(256, 124, 3.6, "#c9a24a", 1)
     # Fasaden, nära
     with s.duk(1.1) as c:
         N.angsmark(c, lambda x: 414, "#98a058", H, 250)

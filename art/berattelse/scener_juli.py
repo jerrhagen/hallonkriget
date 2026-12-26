@@ -93,7 +93,7 @@ def stenbacken_fore(s):
         N.angsmark(c, lambda x: 376 - 14 * math.exp(-((x - 640) / 300) ** 2), "ang", H, 230)
     with s.duk() as c:
         hx, hy = _berget(c, 660, 568, 600, 400)
-        T.tall(c, hx + 56, hy, 100)
+        T.tall(c, hx + 56, hy, 74)
     s.djur("sixten_sover", hx - 26, hy + 5, 1.45, "vila", kontakt=30, skugga=(0, 0, 0))
     # Holger mäter, och Major håller i andra änden
     h = s.folk("s_gubben", 1088, 580, 2.0, pose(kropp=12, huvud=2, F=(.80, .28), B=(-.2, .72), brett=12, kna=4), verktyg=F.mattband, spegel=True, humor="arg")
@@ -366,7 +366,7 @@ def skrothogen_efter(s):
     for rita, x, y, v in ((A.rafsa, 818, 236, 60), (A.spade, 822, 240, 246), (A.lie, 812, 240, 70), (A.hogaffel, 826, 238, 40), (A.bagsag, 806, 246, 100)):
         s.sak(rita, x, y, .5, vrid=v, mork=.86)
     s.djur("major", 748, 264, .5, _knuffar, mork=.86, skugga=(0, 0, 0), kontakt=0)
-    s.hus("smedjan_torpet", 190, 452, 330, dis=.02, rok=.7)
+    s.hus("smedjan_torpet", 190, 452, 277, dis=.02, rok=.7)
     with s.duk() as c:
         N.angsmark(c, lambda x: 430 - 6 * math.sin(x / 190), "#8f9a56", H, 220)
         N.lavering(c, [(60, 470), (420, 440), (900, 460), (1100, 540), (800, 620), (240, 610)], "#a88a60", .7, 2)
@@ -550,7 +550,7 @@ def gassen_efter(s):
         s.djur("gas", x, y, sk, ror if ror in _gasror() else "ga", b)
     s.djur("gas", 764, 508, 1.2, "ga", 5)
     s.djur("gas", 900, 548, 1.3, "ga", 1, spegel=True)
-    s.hus("honshuset_torpet", 210, 520, 380, dis=.0)
+    s.hus("honshuset_torpet", 210, 520, 307, dis=.0)
     with s.duk() as c:
         N.angsmark(c, [(-20, 516), (300, 520), (480, 530), (600, 580), (760, 640), (1000, 652), (W + 20, 640)], "ang", H, 180)
         r = c.rng
@@ -561,19 +561,19 @@ def gassen_efter(s):
             N.flat(c, N.leaf((x, y), (x + fj * 1.6 * math.cos(rot), y + fj * math.sin(rot)), fj * .6), "#fbf6ea")
             c.ink([(x, y), (x + fj * 1.6 * math.cos(rot), y + fj * math.sin(rot))], width=.7, opacity=.5)
     with s.duk(.8) as c:
-        c.glaze(oval(214, 232, 44, 5), "#2f3020", .5, 3)
-    s.djur("sixten_forband", 212, 236, 1.3, "stirra", 0, skugga=(0, 0, 0), kontakt=0)
+        c.glaze(oval(213, 287, 36, 4), "#2f3020", .5, 3)
+    s.djur("sixten_forband", 212, 291, 1.15, "stirra", 0, skugga=(0, 0, 0), kontakt=0)
     # En höna i gluggen och en på väg ner för stegen
-    s.djur("hona", 148, 404, .92, "vila", 2, skugga=(0, 0, 0), kontakt=0)
-    s.djur("hona_brun", 214, 470, 1.0, "ata", 3)
+    s.djur("hona", 160, 426, .75, "vila", 2, skugga=(0, 0, 0), kontakt=0)
+    s.djur("hona_brun", 206, 484, .95, "ata", 3)
     s.djur("hona", 96, 590, 1.3, "vila", 5)
     s.djur("hona_brun", 40, 604, 1.3, "vila", 9)
     # Vakten med räfsorna
     s.folk("t_rafsbrigaden", 676, 598, 1.75, "vila_vapen", 3, humor="glad")
     s.folk("t_gubben", 276, 612, 2.0, pose(kropp=-4, huvud=-4, F=(.44, -.14), B=(.12, .66), brett=9), verktyg="kopp")
     s.folk("t_kaffedrangen", 452, 596, 1.75, pose(kropp=6, huvud=2, F=(.90, .30), B=(.62, .50)), verktyg="kopp")
-    s.folk("t_rafsbrigaden", 566, 622, 1.8, "sitta", 4, humor="glad", verktyg="")
-    s.sak(_rafsan, 568, 650, 1.35, vrid=87)
+    s.folk("t_rafsbrigaden", 566, 604, 1.8, "sitta", 4, humor="glad", verktyg="")
+    s.sak(_rafsan, 568, 628, 1.2, vrid=87)
     with s.duk(1.0) as c:
         N.tuvor(c, 636, 700, 36, (12, 24))
         N.blommor(c, 640, 700, 30)
