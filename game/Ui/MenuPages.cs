@@ -188,14 +188,6 @@ public partial class LoadPage : Sheet
         const float height = 62;
         var b = MenuParts.Button("", height).Fill();
         b.Disabled = file.Problem is not null;
-        // Bilden av gården, eller ett tomt papper när spelet sparades utan.
-        var picture = new Panel { CustomMinimumSize = new Vector2((height - 14) * SaveFiles.PictureShape, height - 14), SizeFlagsVertical = SizeFlags.ShrinkCenter, ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
-        picture.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Style.Paper });
-        picture.Draw += () =>
-        {
-            if (SaveFiles.Picture(file.Path) is { } farm) picture.DrawTextureRect(farm, new Rect2(Vector2.Zero, picture.Size), false, new Color(1, 1, 1, file.Problem is null ? 1 : Style.Dim));
-            picture.DrawRect(new Rect2(Vector2.Zero, picture.Size), new Color(Style.Ink, 0.6f), false, 1.4f);
-        };
         var words = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center }.Fill();
         words.AddThemeConstantOverride("separation", -2);
         // Namnet på en match med många val är långt: hellre tre prickar än utanför raden.
@@ -207,7 +199,7 @@ public partial class LoadPage : Sheet
         foreach (string format in new[] { "HH:mm", "yyyy-MM-dd" }) saved.AddChild(Style.Small(file.Saved.ToString(format)).Aligned(HorizontalAlignment.Right));
         var line = new HBoxContainer();
         line.AddThemeConstantOverride("separation", 10);
-        if (!_replays) line.AddChild(picture);
+        if (!_replays) line.AddChild(Picture(file, height - 14));
         b.Containing(line.With(words, saved), 6);
         b.OnPress(() => _load(file.Path));
 
@@ -222,6 +214,19 @@ public partial class LoadPage : Sheet
             Fill();
         });
         return row.With(b, remove);
+    }
+
+    /// <summary>Bilden av gården, eller ett tomt papper när spelet sparades utan. En repris har ingen.</summary>
+    private static Panel Picture(SaveFile file, float height)
+    {
+        var picture = new Panel { CustomMinimumSize = new Vector2(height * SaveFiles.PictureShape, height), SizeFlagsVertical = SizeFlags.ShrinkCenter, ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
+        picture.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Style.Paper });
+        picture.Draw += () =>
+        {
+            if (SaveFiles.Picture(file.Path) is { } farm) picture.DrawTextureRect(farm, new Rect2(Vector2.Zero, picture.Size), false, new Color(1, 1, 1, file.Problem is null ? 1 : Style.Dim));
+            picture.DrawRect(new Rect2(Vector2.Zero, picture.Size), new Color(Style.Ink, 0.6f), false, 1.4f);
+        };
+        return picture;
     }
 }
 

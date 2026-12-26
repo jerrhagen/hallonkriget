@@ -317,6 +317,12 @@ public partial class Regi : Node
             _steps.Enqueue(() => _heard.Add(Measure()));
             return;
         }
+        if (step == "losa")
+        {
+            // Motorn skriver själv i loggen vilka de är (tools/slumpklick.py läser dem där).
+            _steps.Enqueue(Node.PrintOrphanNodes);
+            return;
+        }
         if (step == "bokprov")
         {
             _steps.Enqueue(() => { });
