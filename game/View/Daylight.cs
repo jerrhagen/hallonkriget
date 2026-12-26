@@ -112,6 +112,7 @@ public static class Daylight
             if (hour == "dag") Still = true;
             else FixedHour = Number(hour);
         }
+        Ornaments.Read(args);
         if (args.TryGetValue("regn", out var rain)) FixedRain = Number(rain);
         if (args.TryGetValue("dygnsfart", out var pace)) Pace = Number(pace);
         if (args.TryGetValue("skur", out var shower) && Array.ConvertAll(shower.Split(','), Number) is [var from, var length, var strength])
@@ -152,8 +153,15 @@ public static class Daylight
     /// <summary>Regnbågen just nu (Storm.Bow).</summary>
     public static (float Strength, float Sun) Bow { get; private set; }
 
-    /// <summary>Matchen som syns. Utan match (menyns bild) är det dag.</summary>
+    /// <summary>Matchen som syns. Utan match (menyns bild) är det dag, och det är det också om vädret går sönder (Ornaments).</summary>
     public static void Follow(IMatch? match, double delta = 0)
+    {
+        const string name = "vadret";
+        if (match is not null) Ornaments.Let(name, match, delta, static (m, d) => Shine(m, d));
+        if (match is null || Ornaments.IsBroken(name)) Shine(null, delta);
+    }
+
+    private static void Shine(IMatch? match, double delta)
     {
         if (match is null)
         {

@@ -35,7 +35,7 @@ public sealed class Wildlife
 
     internal GameMap Map { get; }
     internal MarkField Field { get; }
-    internal FirstMap First { get; }
+    internal FirstMap First { get; private set; } = null!;
     internal WorldView World => _world;
     internal int Now => _match.State.TickCount;
     internal int Clock => _match.State.Clock;
@@ -44,13 +44,25 @@ public sealed class Wildlife
     public Wildlife(IMatch match, WorldView world, MarkField field, Node2D layer)
     {
         (_match, _world, _layer, Map, Field) = (match, world, layer, match.State.Map, field);
-        First = new FirstMap(Map, match.Replay.Map);
-        Look();
-        Hare.Settle(this);
-        Deer.Settle(this);
-        Crow.Settle(this);
-        Frog.Settle(this);
-        Barns();
+        Safely(match.Replay.Map, static (all, map) =>
+        {
+            all.First = new FirstMap(all.Map, map);
+            all.Look();
+            Hare.Settle(all);
+            Deer.Settle(all);
+            Crow.Settle(all);
+            Frog.Settle(all);
+            all.Barns();
+        });
+    }
+
+    /// <summary>Går något djur sönder är alla borta tills nästa gård öppnas, och gården går vidare (Ornaments).</summary>
+    private void Safely<TWith>(TWith with, Action<Wildlife, TWith> how)
+    {
+        const string name = "djuren";
+        Ornaments.Let(name, this, with, how);
+        if (Ornaments.IsBroken(name))
+            foreach (var a in _animals) a.Hide();
     }
 
     internal void Add(WildAnimal animal) => _animals.Add(animal);
@@ -59,18 +71,18 @@ public sealed class Wildlife
     internal TileRandom Random(int animal, int about) => new(animal, about, 200 + TerrainProps.Salt);
 
     /// <summary>Varje tick i simuleringen, när folket har flyttat sig.</summary>
-    public void Tick()
+    public void Tick() => Safely(0, static (all, _) =>
     {
-        Look();
-        if (Now % (4 * Second) == 0) Barns();
-        foreach (var a in _animals) a.Step();
-    }
+        all.Look();
+        if (all.Now % (4 * Second) == 0) all.Barns();
+        foreach (var a in all._animals) a.Step();
+    });
 
     /// <summary>Varje bildruta. near är det av marken som syns, med lite till.</summary>
-    public void Show(float alpha, float seconds, Rect2 near, float zoom)
+    public void Show(float alpha, float seconds, Rect2 near, float zoom) => Safely((alpha, seconds, near, zoom), static (all, s) =>
     {
-        foreach (var a in _animals) a.Show(_layer, alpha, seconds, near, zoom);
-    }
+        foreach (var a in all._animals) a.Show(all._layer, s.alpha, s.seconds, s.near, s.zoom);
+    });
 
     /// <summary>De djur som är framme just nu, för den som ska filma eller granska dem (Viltprov).</summary>
     public IEnumerable<WildAnimal> Out()
@@ -223,7 +235,7 @@ public abstract class WildAnimal
         float height = Mathf.Lerp(_wasHeight, Height, alpha);
         if (_fresh || seen < 0.02f || zoom < SeenFrom || !near.Grow(Tile + height).HasPoint(at))
         {
-            if (_node is not null) _node.Visible = false;
+            Hide();
             return;
         }
         if (_node is null) layer.AddChild(_node = new Flyer(Figure, _scale * Size));
@@ -233,6 +245,11 @@ public abstract class WildAnimal
         // Rådjuren går sakta och syns länge, så de vrider sig. De andra är små eller snabba, och ritas bara från sidan.
         _node.Doll.Face(Facing);
         _node.Show(at, height, Pitch, seconds, Motion, Moves);
+    }
+
+    public void Hide()
+    {
+        if (_node is not null) _node.Visible = false;
     }
 
     /// <summary>Storleken jämfört med artens: killingen är mindre.</summary>
