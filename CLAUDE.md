@@ -48,6 +48,7 @@ HALLON_LANGKORNING=4 dotnet test sim.tests -c Release --filter "GoodsLedgerTests
 python tools/slumpklick.py match    # tusentals slumpade klick i spelet, utan fönster (även uppdrag, meny, slut; sidor öppnar varje sida en gång och säger om något blir kvar i minnet; --lag spelar två mot två, --skrap 40 städar minnet långsamt med flit, --surfplatta med fingrar)
 python tools/langkorning.py         # lång körning som mäter minne (--fonster ritar också; --fro 59 --minuter 140 --med --svarighet=normal --bara-bodarna är en match som räcker i över tre timmar)
 python tools/processer_prov.py      # provar att slumpklick, langkorning, matspelet och spela går att köra flera åt gången och avbryta: varje körning har sin egen mapp, som ligger kvar bara om något gick fel, och spelet stängs med verktyget
+python tools/slumpklick.py grepp    # tar kartan varje tryck och drag med fingrarna, också när spelet hackar? Ska vara 0 fel (--telefon, två minuter)
 python3 tools/lasbarhet.py          # syns folket lika bra i varje ljus? En strid på dagen, kvällen, natten och i regn (kräver: pip install numpy pillow; --bilder=16 --mot=../main/game låter striden gå och jämför två versioner)
 python game/Net/natprov.py --fall alla   # flera spelare på riktigt, elva fall, mellan processer på samma dator (--mot mapp: mot en annan version av spelet)
 sudo python3 tools/internetprov.py  # anslutningen över ett låtsat internet: två hem med var sin router (Linux, root, nftables, miniupnpd)

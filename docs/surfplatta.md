@@ -224,6 +224,8 @@ En bild med `--skarmbild` tas efter `--vanta` bildrutor, hur långt följden än
 
 För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och stannar, och `slapp` lyfter det. `ner:h300,200` och `upp:h300,200` håller och släpper musens högerknapp medan annat händer (utan `h` den vänstra). Med `python3 tools/spela.py start --godot=--fixed-fps --godot=60 --stilla --surfplatta ...` går det att prova grepp för grepp.
 
+Tar kartan varje grepp? `python tools/slumpklick.py grepp` svarar på det på två minuter utan emulator: tryck och drag med ett och två fingrar i allt från 60 bilder i sekunden till en på sex sekunder (`Scenes/GripTrial.cs`). Kör det när något i `Fingers.cs` eller något som ligger över kartan ändras, också med `--telefon`.
+
 Provet ställer emulatorn på svenska och spelar först som en kompis: från hallonet, genom Nytt spel och Starta, och sedan kartan. Fingrarna där (`Fingers` i `tools/surfplatta_prov.py`) är händelser som skrivs till pekskärmens egen enhet. De darrar någon punkt, trycker olika hårt, och det andra kommer ner en stund efter det första. `input tap` gör inget av det. En platta på ett annat språk än svenska eller engelska går att låtsas med `LC_ALL=th_TH.UTF-8` framför Godot på Linux, och `sv_SE.UTF-8` är som hos de flesta.
 
 I GitHub Actions gör **Export** (Run workflow) allt det på en maskin där emulatorn går i full fart. Skärmbilderna ligger i `surfplatta-prov` på körningens sida. I loggen står hur långt kartan står från där den började efter fingrarna och före musen: emulatorn ritar en halv bild i sekunden, och då rullar kartan olika långt när fingret släpper, ibland mer än en stugas bredd. Därför ställer provet den på gården med H innan musen klickar.
