@@ -2,6 +2,13 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Trädet som faller har sin skugga med sig
+
+När ett träd fälldes försvann dess slagskugga i samma ögonblick som sista hugget föll, en knapp halv sekund innan trädet syntes luta. Det upptäcktes i filmen om spelet, där den långa morgonskuggan bara var borta.
+
+- **Skuggan följer lutningen.** Den svänger in under trädet medan det faller, ligger längs det när det har landat och bleknar bort tillsammans med det (`FallingTree.AddCast`).
+- **Det gäller varje träd och varje ljus,** också på plattan och telefonen. Så länge inget träd faller ritas precis samma sak som förut.
+
 ## 2026-12-26: Journalfilmen när spelet startas (F8)
 
 Den korta filmen går första gången spelet startas, och sedan när man vill med knappen Journalfilmen i huvudmenyn. Ett klick, en tangent eller en handkontroll går genast vidare. Under Inställningar väljer man en gång, varje gång eller aldrig (Filmen vid start).

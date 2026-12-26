@@ -12,6 +12,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Gårdarna börjar olika.** Torpet har höns och eget rosteri, Storgården ko och mjölkpall.
 - **Kullar.** Landskapet är kuperat: stigar, åkrar och gärdsgårdar går över kullarna, tjärnen ligger i sin sänka och berg i dagen stänger vägen. Ett hus vill stå plant, så på ojämn mark lägger hantlangarna grunden först, och där det är för brant går det inte att bygga. Huset står på en stenfot som är hög där backen faller undan.
 - **Dygnet syns.** Morgonen kommer med dis över ängarna, skuggorna vrider sig och blir långa på kvällen, och när det skymmer tänds fönstren och lyktorna. Sommarnatten är blå och ljus, så att det går att spela också då. Ibland kommer en skur. Den som hellre har samma dagsljus hela tiden väljer det under Inställningar.
+- **Skuggan faller med trädet.** När skogshuggaren fäller en gran svänger den långa slagskuggan in under den, och där ligger den kvar tills stammen är borta.
 - **Vädret har sina stunder.** I den hårdaste skuren kan det åska: landskapet ljusnar till, och mullret kommer senare ju längre bort det är. När regnet drar bort droppar det från taken, marken är mörk och blank och torkar sakta, pölarna på stigarna krymper, och ibland står det en regnbåge.
 - **Natten är inte tom.** Nattfjärilar kretsar kring lyktorna, fönstren fladdrar som fotogenlampor, och ett efter ett skruvas de ner när folk går och lägger sig.
 - **Tjärnen speglar himlen,** rosa och gul i gryningen och blå om natten, med skogen i kanten. Vassen rör sig, och ibland vakar en fisk.

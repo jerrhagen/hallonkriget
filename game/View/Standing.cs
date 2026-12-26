@@ -160,12 +160,22 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
         }
     }
 
+    /// <summary>Ett träds skugga som skuggbild läser den: bredd, höjd, slag och böjning, och var trädets bild ligger i arket.</summary>
+    internal static (Color Look, Color Own) TreeCast(Sprite2D tree)
+    {
+        var region = tree.RegionRect;
+        var sheet = tree.Texture.GetSize();
+        // Foten sitter strax ovanför bildens underkant
+        float foot = -tree.Offset.Y * tree.Scale.Y;
+        return (new Color(region.Size.X * tree.Scale.X, foot, 0, Wind.BendOf(tree)),
+            new Color(region.Position.X / sheet.X, region.Position.Y / sheet.Y, region.Size.X / sheet.X, foot / tree.Scale.Y / sheet.Y));
+    }
+
     private (float[], int) CastsOf(int chunk)
     {
         var data = new float[Stamps.SizeOf(64)];
         int count = 0, x0 = chunk % _across * Chunk, y0 = chunk / _across * Chunk;
         var tall = TerrainArt.Tall;
-        var sheet = tall.GetSize();
         for (int y = y0; y < y0 + Chunk && y < _map.Height; y++)
         for (int x = x0; x < x0 + Chunk && x < _map.Width; x++)
         {
@@ -174,18 +184,14 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
             if (terrain is Terrain.Field or Terrain.Water || _tiles[_map.Index(tile)] is not { } sprites) continue;
             foreach (var s in sprites)
             {
-                var region = s.RegionRect;
-                var size = region.Size * s.Scale;
+                var size = s.RegionRect.Size * s.Scale;
                 // Stubbar, plantor och vass är för låga för att det ska synas
                 if (size.Y < 34) continue;
                 bool tree = s.Texture == tall;
                 if (!tree && (terrain is not (Terrain.Stony or Terrain.ScrapHeap) || !Wind.IsStill(s.Material))) continue;
                 if (Stamps.SizeOf(count + 1) > data.Length) Array.Resize(ref data, data.Length * 2);
-                // Foten sitter strax ovanför bildens underkant
-                float foot = -s.Offset.Y * s.Scale.Y;
-                Stamps.Write(data, Stamps.SizeOf(count++), s.Position, Vector2.One,
-                    tree ? new Color(size.X, foot, 0, Wind.BendOf(s)) : new Color(size.X, foot * 0.75f, 3, 0),
-                    tree ? new Color(region.Position.X / sheet.X, region.Position.Y / sheet.Y, region.Size.X / sheet.X, foot / s.Scale.Y / sheet.Y) : default);
+                var (look, own) = tree ? TreeCast(s) : (new Color(size.X, -s.Offset.Y * s.Scale.Y * 0.75f, 3, 0), default);
+                Stamps.Write(data, Stamps.SizeOf(count++), s.Position, Vector2.One, look, own);
             }
         }
         return (data, count);
