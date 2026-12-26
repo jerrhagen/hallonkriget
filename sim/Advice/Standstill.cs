@@ -46,13 +46,22 @@ public sealed record Standstill(StandstillKind Kind, Building House, int Good, B
     private const int Few = 2;
 
     /// <summary>Hjälper det bara att bygga? Då är det inget att säga om huset inte får byggas.</summary>
-    public bool WantsHouse => Kind is StandstillKind.TooSlow or StandstillKind.Shared or StandstillKind.NothingLeft or StandstillKind.NoMaker;
+    public bool WantsHouse => WantsAnother || Kind is StandstillKind.NothingLeft or StandstillKind.NoMaker;
+
+    /// <summary>Behövs det ett hus till av slaget, utöver det som redan gör varan?</summary>
+    public bool WantsAnother => Kind is StandstillKind.TooSlow or StandstillKind.Shared;
+
+    /// <summary>
+    /// Är det värt brädorna nu? Handeln får bara det som blir över, och ett hus till för dess skull kostade den låtsade nybörjaren
+    /// fler matcher än veden gav (docs/beslut.md, Hus som står stilla).
+    /// </summary>
+    public bool IsWorthBuildingFor => !House.Def.IsTrade;
 
     /// <summary>Huset att titta på och klicka på: där något ska ändras, eller huset i kedjan som väntar.</summary>
     public Building Look => Kind is StandstillKind.NotChosen or StandstillKind.HeldBack or StandstillKind.Unstaffed ? At! : Stops;
 
     /// <summary>Hjälper det att bära dit varan först? Handlaren tar bara det som blir över, vilken prioritet han än har.</summary>
-    public bool HelpsToPrioritize => Kind == StandstillKind.Shared && !Stops.Def.IsTrade && !(Stops.IsPriorityChosen && Stops.Priority == Priority.High);
+    public bool HelpsToPrioritize => ((Kind == StandstillKind.Shared && !Stops.Def.IsTrade) || Kind == StandstillKind.NotFetched) && !(Stops.IsPriorityChosen && Stops.Priority == Priority.High);
 
     /// <summary>
     /// Varför huset står stilla just nu, eller null när det arbetar, när varan är på väg eller när det inte är någon vara det väntar på.
@@ -244,13 +253,14 @@ public sealed class StandstillWatch
     /// <summary>Så länge har huset stått innan det är något att säga om. Kortare än så är det vanlig väntan mellan två lass.</summary>
     public const int Patience = 80 * GameState.TicksPerSecond;
 
-    /// <summary>Så länge har det arbetat innan väntan är glömd. Ett enda vedträ då och då är inte att det går igen.</summary>
+    /// <summary>Så länge, och högst dubbelt så länge, ska det ha gått igen innan rådet inte gäller. Ett enda vedträ då och då är inte att det går.</summary>
     public const int Forgotten = 15 * GameState.TicksPerSecond;
 
     /// <summary>Så länge ska huset som gör varan ha haft allt det behöver innan det är det som inte hinner med. Den första skörden tar tid.</summary>
     public const int Settled = 120 * GameState.TicksPerSecond;
 
-    private readonly List<int> _since = new(), _seen = new(); // per hus: när väntan började, och när huset stod senast
+    private readonly List<int> _waited = new(); // per hus: hur länge det har stått, minus hur länge det har gått sedan dess
+    private int _last = -1;
     private readonly List<int> _fed = new(); // per hus: sedan när det har haft både arbetare och råvara, eller -1
     private readonly List<Standstill?> _why = new(); // per hus: orsaken, som den var senast den gick att se
     private readonly List<int> _told = new(), _toldAt = new(), _lacked = new(); // per vara: hur många gånger, när, och när den fattades senast
@@ -262,8 +272,9 @@ public sealed class StandstillWatch
     public Standstill? Update(GameState s, byte player, System.Func<Standstill, bool> worth)
     {
         int tick = s.TickCount;
-        Fill(_since, s.Buildings.Count, -1);
-        Fill(_seen, s.Buildings.Count, -Forgotten);
+        int passed = _last < 0 ? 0 : tick - _last;
+        _last = tick;
+        Fill(_waited, s.Buildings.Count, 0);
         Fill(_fed, s.Buildings.Count, -1);
         while (_why.Count < s.Buildings.Count) _why.Add(null);
         Fill(_told, s.Data.Goods.Count, 0);
@@ -278,24 +289,28 @@ public sealed class StandstillWatch
             if (b.Owner != player || b.Def.Recipes.Length == 0) continue;
             if (Standstill.Missing(s, b, missed: true) < 0)
             {
-                if (tick - _seen[b.Id] >= Forgotten) (_since[b.Id], _why[b.Id]) = (-1, null);
+                // Räkningen går bakåt lika fort. Den som får ett vedträ i taget står mer än den arbetar, och det ska också märkas.
+                _waited[b.Id] -= passed;
+                if (_waited[b.Id] <= 0) (_waited[b.Id], _why[b.Id]) = (0, null);
                 // Det som nyss sades gäller medan ett enda lass bärs dit. Annars försvann ringen kring huset innan man hann läsa.
-                if (best is null && _why[b.Id] is { } told && _told[told.Lacks] > 0 && tick - _toldAt[told.Lacks] < Advisor.BubbleInterval) best = told;
+                if (best is null && _why[b.Id] is { } told && IsToldJustNow(told.Lacks, tick) && _waited[b.Id] >= Patience - Forgotten) best = told;
                 continue;
             }
-            if (_since[b.Id] < 0) _since[b.Id] = tick;
-            _seen[b.Id] = tick;
+            _waited[b.Id] = IntMath.Min(_waited[b.Id] + passed, Patience + Forgotten);
             // Ett vedträ som bärs förbi är inte att veden är tillbaka: då gäller orsaken från nyss.
             if (Standstill.Of(s, b, missed: true) is { } now && (now.Kind is not (StandstillKind.TooSlow or StandstillKind.Shared) || tick - _fed[now.At!.Id] >= Settled)) _why[b.Id] = now;
-            if (tick - _since[b.Id] < Patience || Standstill.IsSpokenFor(s, b) || _why[b.Id] is not { Kind: not StandstillKind.OnItsWay } why || !worth(why)) continue;
+            if (_why[b.Id] is not { Kind: not StandstillKind.OnItsWay } why || _waited[b.Id] < (IsToldJustNow(why.Lacks, tick) ? Patience - Forgotten : Patience)) continue;
+            if (Standstill.IsSpokenFor(s, b) || !worth(why)) continue;
             if (tick - _lacked[why.Lacks] > Advisor.BubbleInterval) _told[why.Lacks] = 0;
             _lacked[why.Lacks] = tick;
             int important = Rank(s, b) + (MaySay(why.Lacks, tick) ? 10 : 0);
-            if (important < rank || (important == rank && tick - _since[b.Id] <= longest)) continue;
-            (best, rank, longest) = (why, important, tick - _since[b.Id]);
+            if (important < rank || (important == rank && _waited[b.Id] <= longest)) continue;
+            (best, rank, longest) = (why, important, _waited[b.Id]);
         }
         return best;
     }
+
+    private bool IsToldJustNow(int good, int tick) => _told[good] > 0 && tick - _toldAt[good] < Advisor.BubbleInterval;
 
     /// <summary>Högst två gånger om samma vara, med en stund emellan.</summary>
     public bool MaySay(int good, int tick) => _told[good] == 0 || (_told[good] < Advisor.MostTimes && tick - _toldAt[good] >= Advisor.BubbleInterval);

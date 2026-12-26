@@ -609,7 +609,7 @@ Den tredje bröts av att maskinen jag spelade på startades om. Jag hade tre rä
 
 ## Kvar
 
-- **Veden tog slut och ingen sade det**, igen (Storgården på Slätten, minut 27). Kaffe, bröd och verktyg stod på noll av samma skäl. Rådgivaren följer en vara bakåt när ett bygge väntar, men inte när ett kök eller Lanthandeln gör det. Det är nu två omgångar i rad, och det är värt ett eget steg.
+- **Veden tog slut och ingen sade det**, igen (Storgården på Slätten, minut 27). Kaffe, bröd och verktyg stod på noll av samma skäl. Rådgivaren följer en vara bakåt när ett bygge väntar, men inte när ett kök eller Lanthandeln gör det. Det är nu två omgångar i rad, och det är värt ett eget steg. *Rättat samma dag, för alla varor: se "Hus som står stilla" i `docs/beslut.md` och `s8-huset_som_star.jpg`.*
 - Kommer kaffepigan precis när man ger order dricker hela styrkan i en minut innan den går. Listan säger "Rast. Går sedan", men det ser man bara om man tittar där.
 
 ## Det som kräver en regeländring

@@ -74,12 +74,18 @@ public sealed class AdvisorLines
     public string StopLink { get; }
     public string StopPriority { get; }
 
+    /// <summary>"Bygg en till", för köken och för handeln, där det inte brådskar.</summary>
+    public string StopAnother { get; }
+    public string StopAnotherForTrade { get; }
+
     private AdvisorLines(string name, string[][] warnings, string[][] shortages, string[] chatter, JsonElement stops)
     {
         Stops = Strings(stops.GetProperty("borjan"));
         StopCauses = Array.ConvertAll(StandstillIds, id => stops.GetProperty(id).GetString()!);
         StopLink = stops.GetProperty("led").GetString()!;
         StopPriority = stops.GetProperty("staplarna").GetString()!;
+        StopAnother = stops.GetProperty("en_till").GetString()!;
+        StopAnotherForTrade = stops.GetProperty("en_till_handel").GetString()!;
         Name = name;
         Warnings = warnings;
         Shortages = shortages;
@@ -435,6 +441,7 @@ public sealed class Advisor
         string text = _lines.Stops[_lineIndex[(int)WarningKind.HouseWaits]++ % _lines.Stops.Count];
         if (why.Stops != why.House) text += " " + _lines.StopLink;
         text += " " + _lines.StopCauses[(int)why.Kind];
+        if (why.WantsAnother) text += " " + (why.IsWorthBuildingFor ? _lines.StopAnother : _lines.StopAnotherForTrade);
         if (why.HelpsToPrioritize) text += " " + _lines.StopPriority;
         text = text.Replace("{hus}", why.House.Def.Name).Replace("{vara}", Named(why.Good)).Replace("{byggnad}", why.Stops.Def.Name).Replace("{ravara}", Named(why.Lacks))
             .Replace("{kalla}", why.Source?.Name).Replace("{en}", why.Source?.Name.EndsWith("et", StringComparison.Ordinal) == true ? "ett" : "en") // determinism-ok: texten är inte tillstånd

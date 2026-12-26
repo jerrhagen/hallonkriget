@@ -135,8 +135,7 @@ public sealed class AdvicePlayer
     /// <summary>Huset som står stilla: staplarna först, för det är ett klick, och sedan det som kostar något.</summary>
     private bool Unblock(GameState s, Standstill why, List<Command> commands)
     {
-        if ((why.HelpsToPrioritize || why.Kind == StandstillKind.NotFetched) && !(why.Stops.IsPriorityChosen && why.Stops.Priority == Priority.High))
-            return Do(s, commands, CommandType.SetPriority, why.Stops.Id, (int)Priority.High);
+        if (why.HelpsToPrioritize) return Do(s, commands, CommandType.SetPriority, why.Stops.Id, (int)Priority.High);
         switch (why.Kind)
         {
             case StandstillKind.NotFetched: return Train(s, Carrier, commands);
@@ -145,8 +144,19 @@ public sealed class AdvicePlayer
                 for (int r = 0; r < why.Source!.Recipes.Length; r++)
                     if (why.Source.Recipes[r].Out[0].Good == why.Lacks) return Do(s, commands, CommandType.SelectRecipe, why.At!.Id, r);
                 return false;
+            // "När brädorna räcker": inte medan något annat byggs, och inte för de sista. "När det är lugnt" blir det aldrig i en match.
+            case StandstillKind.TooSlow:
+            case StandstillKind.Shared: return why.IsWorthBuildingFor && Affords(s, why.Source!) && Place(s, why.Source, commands, MostAlike);
             default: return why.WantsHouse && Place(s, why.Source, commands, MostAlike);
         }
+    }
+
+    /// <summary>Finns det till huset i förråden, utan att något annat bygge väntar på det?</summary>
+    private bool Affords(GameState s, BuildingDef def)
+    {
+        foreach (var b in s.Buildings) if (Mine(b) && b.Stage == BuildingStage.Construction) return false;
+        foreach (var c in def.Cost) if (s.OnHand(_player, c.Good) < c.Count) return false;
+        return true;
     }
 
     /// <summary>"En åker till, eller en fiskebod": fiskeboden först, sedan det som ger bröd.</summary>

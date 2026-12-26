@@ -4,6 +4,7 @@ using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Sim.Tests.Advice;
 
@@ -123,6 +124,25 @@ public class StandstillTests
             farm.Home.CompleteAtOnce(new[] { new GoodAmount(farm.G("ved"), farm.State.LeftForOthers(shop, farm.G("ved"))) });
         });
         Assert.Contains(said, r => r.Text.Contains(shop.Def.Name) && r.Text.Contains("ved"));
+    }
+
+    [Fact]
+    public void AnotherWoodshedForTheShopIsNoHurry()
+    {
+        // Handeln får bara det som blir över. Den låtsade nybörjaren som byggde en vedbod till för dess skull förlorade oftare.
+        var farm = Empty();
+        var shop = Staffed(farm, "lanthandeln", 30, 3);
+        Woodshed(farm);
+        farm.Command(CommandType.SelectRecipe, shop.Id, Array.FindIndex(shop.Def.Recipes, r => r.Out[0].Good == farm.G("verktyg") && r.In[0].Good == farm.G("ved")));
+        var advisor = new Advisor(Lines(), 0);
+        var said = Run(farm, advisor, LongEnough, () =>
+        {
+            Burn(farm);
+            Gone(farm, "verktyg");
+        });
+        Assert.Contains("lugnt", said[0].Text);
+        Assert.DoesNotContain("brädorna", said[0].Text);
+        Assert.False(advisor.Standstill!.IsWorthBuildingFor);
     }
 
     [Fact]
@@ -251,6 +271,24 @@ public class StandstillTests
         Assert.Contains("Åkern", first.Text);
     }
 
+    [Theory]
+    [InlineData(30, 50, true)]
+    [InlineData(50, 30, false)]
+    public void ASingleLoadNowAndThenIsStillAShortage(int carried, int gone, bool isSaid)
+    {
+        // Ett vedträ i taget: medan det bärs väntar huset inte på något, och sedan står det igen.
+        var farm = Empty();
+        var baker = Baker(farm);
+        Woodshed(farm);
+        int tick = 0;
+        var said = Run(farm, new Advisor(Lines(), 0), 6 * 600, () =>
+        {
+            Burn(farm);
+            baker.Incoming[farm.G("ved")] = tick++ % ((carried + gone) * GameState.TicksPerSecond) < carried * GameState.TicksPerSecond ? 1 : 0;
+        });
+        Assert.Equal(isSaid, said.Count > 0);
+    }
+
     [Fact]
     public void NobodyMissesWhatThereIsPlentyOf()
     {
@@ -276,7 +314,7 @@ public class StandstillTests
         advisor.Update(farm.State);
         Assert.Equal(-1, Standstill.Missing(farm.State, baker, missed: true));
         Assert.Contains(WarningKind.HouseWaits, advisor.Active);
-        Run(farm, advisor, StandstillWatch.Forgotten + 20, () => baker.Incoming[farm.G("ved")] = 1);
+        Run(farm, advisor, 2 * StandstillWatch.Forgotten + 20, () => baker.Incoming[farm.G("ved")] = 1);
         Assert.DoesNotContain(WarningKind.HouseWaits, advisor.Active);
     }
 
@@ -327,6 +365,28 @@ public class StandstillTests
         farm.Command(CommandType.Train, farm.State.Buildings.First(b => b.Def.School is not null).Id, farm.Data.ProfessionIndex("mjolnare"));
         farm.Run(1);
         Assert.Equal("Kvarnen väntar på sin mjölnare.", StandstillText.Of(farm.Data, Standstill.Of(farm.State, baker)!));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhatNobodyFetchesNeedsCarriersAndTheBarsOnlyIfTheyAreNotUsedAlready(bool isFirst)
+    {
+        var farm = Empty();
+        farm.PlaceDone("lillstugan", 30, 20);
+        var baker = Baker(farm);
+        var shed = Woodshed(farm);
+        if (isFirst) farm.Command(CommandType.SetPriority, baker.Id, (int)Priority.High);
+        var advisor = new Advisor(Lines(), 0);
+        var said = Run(farm, advisor, StandstillWatch.Patience + 200, () =>
+        {
+            foreach (var p in farm.State.People) if (p.Role == PersonRole.Carrier && p.Job == PersonJob.Idle) p.Job = PersonJob.InBarracks; // de gör något annat
+            while (shed.InputCount(farm.G("timmer")) < 4 && shed.PutInput(farm.G("timmer"))) { }
+        });
+        var first = Assert.Single(said);
+        Assert.Contains("fler bärare", first.Text);
+        Assert.Contains(shed.Def.Name, first.Text);
+        Assert.Equal(!isFirst, first.Text.Contains("staplarna"));
     }
 
     [Fact]
