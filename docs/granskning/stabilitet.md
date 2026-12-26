@@ -27,7 +27,7 @@ Det hade inget med sparningen att göra, inte med klicken och inte med en gård 
 | Vanliga motorn, dator mot dator i fyrtio sekunder med `--skrap=40`, fyra samtidigt, med `DOTNET_GCgen0size=0x800000` | 13 av 26 dog | Inget av 36 |
 | Samma, utan den inställningen | 2 av 10 dog | Inget av 12 |
 
-Inställningen låter skräpsamlaren gå oftare. Den stod i miljön i proven med vanliga motorn, också när slumpklicken gick. Den behövs inte för att det ska hända, men ser ut att göra det vanligare. Tio av de 26 gick på main med bara den gamla `HousePictures.cs` (och `Holds`, som slitaget frågar), och åtta med en tidigare version av slitaget. Så här gick en körning, med ett nytt frö varje gång. Den som dör slutar med 134 och skriver `rc_owner` eller `signal 11`:
+Inställningen låter skräpsamlaren gå oftare. Den stod i miljön i proven med vanliga motorn, också när slumpklicken gick. Den behövs inte. När den styrande sessionen gjorde om provet före sammanslagningen, på en annan dator, dog 7 av 12 med inställningen och 10 av 12 utan, och inget av 12 med rättningen. Hur ofta det händer beror alltså mer på datorn än på inställningen. Tio av de 26 gick på main med bara den gamla `HousePictures.cs` (och `Holds`, som slitaget frågar), och åtta med en tidigare version av slitaget. Så här gick en körning, med ett nytt frö varje gång. Den som dör slutar med 134 och skriver `rc_owner` eller `signal 11`:
 
 ```
 env -u DISPLAY DOTNET_GCgen0size=0x800000 $GODOT --headless --path game -- --karta=grannarna --fro=2 --snabbstart \
