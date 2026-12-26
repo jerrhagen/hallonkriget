@@ -9,6 +9,7 @@ Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och ver
 - **Huvudfilmen är 105 sekunder i stället för 85.** Kafferepet, regnskuren, klicket på en pyssling, tre närbilder till av arbetet och traktorn är nya, och allt det gamla är kvar. Marschen spelar fyra takter till, och de är valda där låten är starkast.
 - **Personens sida är det enda av gränssnittet som syns i filmen** (`--film=person`, `game/Scenes/PersonCard.cs`). Den är större än i spelet, annars går namnet inte att läsa på en telefon.
 - **Scenerna med förband är byggda för kameran** (`film_…` i `game/Scenes/Stridsprov.Film.cs`): leden står vid snåret, gränsmuren, logen eller vägen, och inte på öppen äng. Simuleringen är den riktiga. Det är bara uppställningen som är gjord.
+- **Kafferasten är två raka klipp, ett led i taget.** Leden måste stå tio rutor isär för att sätta sig, och en åkning från det ena till det andra visade bara mur och gräs i nästan två sekunder.
 - **Närstriden går i sidled.** Slogs paren framför varandra skymde den främre den bakre, och det syntes inte vad någon gjorde.
 - **Kameran i en film räknar med markens höjd** (`Lay.Point`), så att den inte hamnar vid sidan av den som står i en backe.
 - **Allt spelas in med `--utan-gomt`.** Verktyget lägger till det själv.

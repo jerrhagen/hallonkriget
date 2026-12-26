@@ -54,7 +54,8 @@
     { "tagning": "traktorn", "slag": 8, "texter": [{ "text": "Och med traktor. Föraren har läst boken." }] },
     { "tagning": "slaget", "slag": 4, "texter": [{ "text": "14.10. Vid snåret. Utgången är oviss.", "till": 3.75 }] },
     { "tagning": "narstrid", "slag": 8, "stillbild": "5-slaget", "stillbild_vid": 0.45, "texter": [{ "text": "Ingen skadas. Den som blir för sur går hem.", "fran": 1.5, "till": 7.5 }] },
-    { "tagning": "rasten", "slag": 14, "stillbild": "6-rasten", "stillbild_vid": 0.42, "texter": [{ "text": "Klockan 15.00. Kaffe.", "fran": 5, "till": 13.5 }] },
+    { "tagning": "rasten", "slag": 8, "texter": [{ "text": "Klockan 15.00. Kaffe.", "fran": 4.5 }] },
+    { "tagning": "rasten", "slag": 6, "ur": 7.3, "stillbild": "6-rasten", "stillbild_vid": 0.5, "med": {"kamera": {"bana": [[7, 7.2, -0.4, 1.5], [12.2, 7.4, -0.4, 1.75]]}} },
     { "tagning": "slutet", "slag": 16, "in": 0.8, "texter": [{ "namn": true, "fran": 1.5, "till": "slut" }, { "text": "Sommaren 1958.", "fran": 3, "till": 6.75 }, { "text": "Gratis. För Windows, Mac och Linux.", "blek": "{adress}", "fran": 7, "till": "slut" }] }
   ]
 }

@@ -5,11 +5,11 @@ En journalfilm från 1958 om ett krig om tre kvadratmeter hallon. Filmen är ett
 | Fil | Vad |
 | --- | --- |
 | [utkast.mp4](utkast.mp4) | Huvudfilmen, 105 sekunder |
-| [utkast-kort.mp4](utkast-kort.mp4) | Den korta, 30 sekunder |
+| [utkast-kort.mp4](utkast-kort.mp4) | Den korta, 31 sekunder |
 | [utkast-kort-staende.mp4](utkast-kort-staende.mp4) | Den korta på höjden, för mobilen |
 | [manus-1-reportage.md](manus-1-reportage.md) | Allvarligt reportage rakt igenom. Blev inte huvudfilm |
 | [manus-2-idyllen.md](manus-2-idyllen.md) | **Huvudfilmen:** idyllen som glider över i mobilisering |
-| [manus-3-kort.md](manus-3-kort.md) | 30 sekunder, nedklippningen |
+| [manus-3-kort.md](manus-3-kort.md) | 31 sekunder, nedklippningen |
 | `bild-1` till `bild-6` | Sex stillbilder ur huvudfilmen |
 
 ## Spela in om filmen
