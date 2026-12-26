@@ -99,7 +99,7 @@ Allt tre hade jag haft framför ögonen och inte sett, för att jag tittade på 
 | Var | Vad som var fel | Slag | Hur illa | Nu |
 |---|---|---|---|---|
 | Skogen, i en backe | Skogshuggaren stod bakom trädet hen högg i, och trädet blev bara streck | står i | stör | Hen står framför det |
-| Hallonsnåret, plommonträden, stenarna och skrothögen | Den som plockade gick in mitt i busken, var borta och kom ut på andra sidan | står i | stör | Hen går direkt till sin plats vid kanten |
+| Hallonsnåret, plommonträden, stenarna och skrothögen | Den som plockade gick in mitt i busken, var borta och kom ut på andra sidan | står i | stör | Hen går direkt till sin plats vid kanten. För hallonsnåret räckte det inte, se nedan |
 | Smedjans slipsten | Veven snurrade utan handen, och den andra handen höll i luften | lämnar handen | stör | Handen följer veven hela varvet, och den andra håller en yxa mot stenen |
 | Uppfinnarverkstan | Uppfinnaren stod och trampade bredvid cykeln | står i | stör | Hen sitter på sadeln med fötterna på tramporna |
 | Garveriet | Huden stod rakt upp i ansiktet på garvaren | vinkel | stör | Hen skakar vattnet ur den framför sig |
@@ -126,6 +126,38 @@ Allt tre hade jag haft framför ögonen och inte sett, för att jag tittade på 
 | Bonden, slåttern och skogshuggaren på väg | Hackans, liens och yxans blad låg över kinden som en grå bindel när de gick med dem på axeln | vinkel | skaver | Redskapet är vänt i greppet, så att bladet hänger bakom ryggen |
 | Fisket | Fisken försvann från kroken en bildruta innan fiskaren gick | lämnar | skaver | Den hänger kvar tills hen vänder sig om |
 
+### Det jag fortfarande hade missat
+
+Det här syntes först när filmen till Aron spelades in. Raden om hallonsnåret ovan var fel: plockaren gick visserligen direkt till sin plats, men platsen låg ofta bakom nästa buske.
+
+| Var | Vad som var fel | Slag | Hur illa | Nu |
+|---|---|---|---|---|
+| Hallonsnåret | Platsen räknades ut utan de andra buskarna, så plockaren stod med ansiktet i löven eller försvann helt | står i | stör | Hen väljer en sida och ett avstånd där ingen buske står framför |
+| Skogen | Yxan täckte ansiktet i en bildruta av varje hugg | går genom | skaver | Den lyfts framför näsan och ligger på axeln i nästa bildruta |
+| Vedboden och stenarna | Klyvyxan och hackan täckte ansiktet i ungefär hälften av bildrutorna när de lyftes | går genom | stör | Som yxan |
+| Stenarna, Storgården | Spettet gick genom ansiktet innan han hängde på | går genom | skaver | Han håller lägre på det |
+| Bonden, Torpet | Axet i halmhatten svävade ovanför den, för strået var för tunt för att synas | lämnar | skaver | Strået är tjockare och axet sitter närmare |
+| Potatislandet | Jordhackans skaft gick över ansiktet när den var som högst | går genom | skaver | Den lyfts framför hatten |
+| Skrothögen | Magneten gick över ansiktet på väg till och från säcken | går genom | skaver | Den är bakom axeln i en bildruta och framför näsan i nästa |
+
+![Bildrutan där det var som värst, förut och nu](arbetet/del3.jpg)
+
+Andelen plockställen med en annan buske framför mer än en åttondel av kroppen, räknat på varje hallonruta på de sex kartorna:
+
+| Karta | Före 161, Torpet | Storgården | Efter 161, Torpet | Storgården | Nu, Torpet | Storgården |
+|---|---|---|---|---|---|---|
+| Grannarna | 68 % | 67 % | 71 % | 68 % | 9 % | 5 % |
+| Slätten | 77 % | 74 % | 76 % | 74 % | 20 % | 18 % |
+| Skogstjärnen | 75 % | 73 % | 70 % | 68 % | 28 % | 27 % |
+| Myrbacken | 69 % | 64 % | 71 % | 67 % | 10 % | 3 % |
+| Hallonbacken | 74 % | 72 % | 74 % | 72 % | 17 % | 12 % |
+| Hemmanet | 71 % | 68 % | 71 % | 68 % | 7 % | 7 % |
+| **Alla** | **74 %** | **71 %** | **74 %** | **71 %** | **17 %** | **13 %** |
+
+Pull request 161 ändrade alltså ingenting här, fast den här granskningen sade det. Den ändrade bara vägen dit.
+
+De som är kvar ligger på rutor där snåret är så tätt att inget ställe är fritt. Där böjer sig revorna undan som förut.
+
 ### Hagarna i siffror
 
 Fem minuter i varje hage: hur stor del av bildrutorna ett djur är utanför gärdsgården, och hur ofta det står på något (ett kar, en hög, en trappa eller en stolpe). `Arbetsprov.tscn -- --hagar=300 --lager=torpet` räknar.
@@ -150,6 +182,7 @@ Figurerna rör sig tolv bilder i sekunden. Första gången jag gick igenom husen
 
 - **Varje bild, tre sekunder i följd**, i båda lägren, på plan mark i dagsljus: alla tjugoen husen med någon som arbetar synligt, vid vart och ett av deras arbetsställen, och brunnen, fiskaren vid sin bod, handlaren och vedkastaren. Bagarens varv är längre än så och är sett i var fjärde bild.
 - **Tio bilder i sekunden, fyra sekunder i följd**, i en vanlig match: skogshuggaren, fiskaren och skrotsamlaren i båda lägren, bygget i båda lägren (grunden, stommen och stegen), Storgårdens måltid, och på Torpet måltiden, stenröjaren, bonden, slåttern, bärplockaren och dörrarna. Den som trampar en stig är sedd i Putsprov.
+- **Varje bildruta på ark, utan hus omkring** (`konstark.py`): alla rörelser där någon svingar, sticker eller skjuter ett redskap, i båda lägren. Det var så de sista felen med redskapen syntes: i spelet är en bildruta en tolftedels sekund, och den går lätt förbi.
 - **Bara i glesare bildserier** (tre till åtta bilder): husen i backe, när de väntar på råvara och när de är tagna, slipstenen i backe åt alla håll, Lillstugan, logen och hundkojan.
 - **Bara i förbifarten:** bärarna, och rivningen, där ingen arbetar: huset tas ner av sig självt.
 - **Inte sett igen i den här omgången:** arbetet om natten, och hus som står tomma.
@@ -160,6 +193,7 @@ Provscenen lade in högst två av varje vara i husen, och uppfinnaren och maskin
 
 - I kartans allra brantaste backe tränger korna ihop sig vid silon, och kon som mjölkas står med fötterna på nedersta trappsteget.
 - I samma backe står bagaren och sågaren på flera lådor på varandra. Det är med flit, men det är nätt och jämnt.
+- I de tätaste hallonsnåren syns plockaren bara delvis (siffrorna står ovan). På en ruta med bara ett fritt ställe står hen kvar där hela tiden.
 - Bryggarens paddel når näsan i någon enstaka bildruta, och hammaren går framför mössan på smeden på Torpet och framför kepsskärmen på maskinisten när den är som högst.
 - Den som reser sig från bänken vid kaffet går framför knäna på dem som sitter kvar.
 

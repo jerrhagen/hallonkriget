@@ -201,7 +201,8 @@ def magnet(p: Pose, t: float):
     tag = MAGNET_TAG / 44
     ut = nyckla(t, (0, 0.0), (0.06, 0.0), (0.24, 1.0), (tag, 1.0), (tag + 0.08, 0.35), (0.84, 0.35), (1.0, 0.0))
     letar = math.sin(TAU * (t - 0.24) * 7) if 0.24 < t < tag else 0.0
-    v = nyckla(t, (0, -58), (0.06, -58), (0.24, 99), (tag, 99), (tag + 0.08, 34), (tag + 0.13, 40), (0.84, 40), (1.0, -58))
+    # Magneten är bakom axeln i en bildruta och framför näsan i nästa, så att den aldrig går över ansiktet
+    v = nyckla(t, (0, -58), (0.09, -50), (0.112, 24), (0.24, 99), (tag, 99), (tag + 0.08, 34), (tag + 0.13, 40), (0.84, 40), (0.931, 24), (0.953, -50), (1.0, -58))
     sta(p, 6 + 10 * ut, 3 + 9 * ut)
     p.vrid("kropp", -2 + 22 * ut + letar)
     p.vrid("huvud", 2 - 6 * ut)
