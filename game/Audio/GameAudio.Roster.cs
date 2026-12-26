@@ -10,7 +10,8 @@ namespace Hallonkriget.Game.Audio;
 /// Voices, och vad de säger i art/ljud/voices.py.
 ///
 /// Det finns bara en mun: medan någon svarar, och en liten stund till, svarar ingen annan. Då hörs i stället träskorna eller
-/// skaften, som när rösterna är avstängda i inställningarna.
+/// skaften, som när rösterna är avstängda i inställningarna. Och medan någon svarar viker musiken undan (MusicAside), men inte för
+/// den som muttrar för sig själv.
 /// </summary>
 public partial class GameAudio
 {
@@ -24,7 +25,13 @@ public partial class GameAudio
     private const float MutterWithin = 1;
 
     /// <summary>Den som muttrar för sig själv är så här mycket svagare än den som svarar.</summary>
-    private const float MutterQuieter = 4;
+    private const float MutterQuieter = 6;
+
+    /// <summary>
+    /// Den som svarar spelaren är aldrig svagare än så här: nästan som mitt i bilden på det avstånd spelet börjar med. Världen runt
+    /// omkring blir svagare när man zoomar ut, men en order ger man ofta därifrån, eller till en grupp utanför bilden.
+    /// </summary>
+    private const float AnswerFloor = -1;
 
     private AudioStreamPlayer2D _mouth = null!;
     private double _silentUntil, _lastMutter = -MutterGap, _lastClick;
@@ -46,7 +53,11 @@ public partial class GameAudio
         if (Instance is not { } audio || World is not { } world) return;
         var state = world.Match.State;
         string body = BodyOf(state.Data, p);
-        if (Speaks(body, mood) && audio.Say(p, at, audio.MoodOf(p, mood))) return;
+        if (Speaks(body, mood) && audio.Say(p, at, audio.MoodOf(p, mood), AnswerFloor))
+        {
+            audio._music.StepAside(audio._mouth.Stream.GetLength() / audio._mouth.PitchScale);
+            return;
+        }
         // En grupp som bara väljs är tyst när rösterna är avstängda.
         if (audio._voicesOn || p.Group < 0 || mood == VoiceMood.Ordered) Hear(body, at, own: true);
     }
@@ -64,16 +75,16 @@ public partial class GameAudio
     private void Mutter(Person p, Vector2 at)
     {
         if (_clock - _lastMutter < MutterGap || MusicMode == MusicMode.Battle || GainAt(at) < -4 * MutterWithin - 3) return;
-        if (Say(p, at, VoiceMood.Grumbling, MutterQuieter)) _lastMutter = _clock;
+        if (Say(p, at, VoiceMood.Grumbling, OwnFloor, MutterQuieter)) _lastMutter = _clock;
     }
 
-    private bool Say(Person p, Vector2 at, VoiceMood mood, float quieter = 0)
+    private bool Say(Person p, Vector2 at, VoiceMood mood, float floor, float quieter = 0)
     {
         if (!_voicesOn || _mouth.Playing || _clock < _silentUntil) return false;
         string name = Voices.Sound(World!.Match.State, p, mood);
         if (_bank.PickFresh(name) is not { } stream) return false;
         _mouth.Stream = stream;
-        _mouth.VolumeDb = Mathf.Max(GainAt(at), OwnFloor) - quieter + (float)_random.NextDouble() - 0.5f;
+        _mouth.VolumeDb = Mathf.Max(GainAt(at), floor) - quieter + (float)_random.NextDouble() - 0.5f;
         _mouth.PitchScale = Voices.PitchOf(p) * (1 + (float)(_random.NextDouble() - 0.5) * 0.03f);
         _mouth.GlobalPosition = PanPosition(at);
         _mouth.Play();
