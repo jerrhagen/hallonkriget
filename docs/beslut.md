@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Grannen ska störa klockan i tid (regelversion 30), och filmen görs nu (F8)
+
+Den styrande sessionens beslut efter det sjunde speltestet.
+
+- **Datorn ska gå till snåret medan spelarens klocka går, också på normal och svår.** Speltestet såg samma sak i fyra matcher: ingenting i nio till elva minuter, och sedan hela armén den sista halvminuten. Slutet är matchens bästa ögonblick, men tiden före står folket och väntar. En mindre styrka ska därför gå dit när ungefär halva klockan har gått, och det stora anfallet på slutet ska finnas kvar. Lätt gör redan så och lämnas. Det är en regeländring, så balanssessionen gör den som regelversion 30 och mäter om med tusen matcher per karta. Gränserna är de vanliga: 45 till 55 procent per läger, svår över normal, nybörjaren minst en av tre på normal och två av tre på lätt.
+- **Filmen om spelet (F8) görs nu och väntar inte på regelversion 30.** Allt som syns och hörs är inne: arbetet vid husen del två kom i dag. Tagningarna söker upp sina motiv, så de tål att reglerna ändras. En ny session gör den, eftersom den gamla hade minnet nästan fullt.
+- **Väntan på brädor minut 5 till 12 och 19 till 22 lämnas.** Speltestet räknade om matcherna med en sågbod eller en koja till, och det blev sämre: huset kostar mer brädor än det hinner ge. Det finns alltså inget enskilt hus som håller tillbaka gården. Om väntan är tråkig får Aron säga när han har spelat.
+- **Stridslåten ligger 13 decibel över slagen i ett slag med sexton man.** Det är mätt, inte lyssnat på. Aron avgör med öronen om slagen drunknar.
+
 ## 2026-12-26: Sjunde speltestet (F7): det rådgivaren säger om snåret, och musen i en repris
 
 Bara råd, texter och vy: reglerna är orörda, så regelversionen är fortfarande 29. Omgången står i `docs/speltest.md`.
