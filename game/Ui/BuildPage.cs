@@ -47,7 +47,7 @@ public partial class BuildPage : Page
             path.SetChosen(Hud.Tools.Current == MapTools.Tool.Path);
             path.Circled = Hud.IsPathAdvised;
         });
-        Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line("Alla går dubbelt så fort på en stig. Dra med musen, från pilen vid husets dörr till en stig som redan finns."));
+        Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line($"Alla går dubbelt så fort på en stig. Dra {Tablet.Point("med musen", "med fingret")}, från pilen vid husets dörr till en stig som redan finns."));
         tools.AddChild(path);
         if (Hud.Data.Gravel is { } rules && Hud.State.IsGravelUnlocked(Hud.Me))
         {

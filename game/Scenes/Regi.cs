@@ -329,6 +329,11 @@ public partial class Regi : Node
             if (BookPage.Current is { } book) LeafThrough(book);
             return;
         }
+        if (step == "slapp")
+        {
+            _steps.Enqueue(() => Touch(0, _resting, false));
+            return;
+        }
         if (step == "slut")
         {
             _steps.Enqueue(() => GetTree().Quit());
@@ -374,10 +379,14 @@ public partial class Regi : Node
         _steps.Enqueue(() => Press(points[^1], button, false, shift));
     }
 
-    /// <summary>Ett finger: 300,400~40-500,400 trycker ner, håller 40 bildrutor och drar.</summary>
+    /// <summary>
+    /// Ett finger: 300,400~40-500,400 trycker ner, håller 40 bildrutor och drar. Med _ sist ligger det kvar tills steget slapp, så
+    /// att det går att ta en bild så länge.
+    /// </summary>
     private void Finger(string step)
     {
-        var ends = step.Split('-');
+        bool stays = step.EndsWith('_');
+        var ends = step.TrimEnd('_').Split('-');
         var start = ends[0].Split('~');
         var from = Vector2.Zero;
         _steps.Enqueue(() => { from = Point(start[0]); Touch(0, from, true); });
@@ -388,8 +397,14 @@ public partial class Regi : Node
                 float part = i / 4f;
                 _steps.Enqueue(() => Slide(0, from.Lerp(Point(ends[1]), part)));
             }
-        _steps.Enqueue(() => Touch(0, ends.Length > 1 ? Point(ends[1]) : from, false));
+        _steps.Enqueue(() =>
+        {
+            _resting = ends.Length > 1 ? Point(ends[1]) : from;
+            if (!stays) Touch(0, _resting, false);
+        });
     }
+
+    private Vector2 _resting;
 
     /// <summary>Två fingrar: 640,360-500,300*2 flyttar mitten dit och gör det dubbelt så långt mellan dem.</summary>
     private void Pinch(string step)

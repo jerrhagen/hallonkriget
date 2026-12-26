@@ -14,6 +14,9 @@ public sealed class CameraGlide
     /// <summary>Sekunder till ungefär två tredjedelar av vägen: ta fart, bromsa, zooma och rulla ut.</summary>
     private const float Starts = 0.045f, Stops = 0.085f, Zooms = 0.06f, Rolls = 0.13f;
 
+    /// <summary>Samma för den som kastar iväg kartan med ett finger: den rullar längre, som listor och kartor gör på en platta.</summary>
+    public const float Flick = 0.3f;
+
     /// <summary>0,5 är normal zoom (64 px per ruta på skärmen), 2 är närmast.</summary>
     public const float Farthest = 0.2f, Nearest = 2.0f;
 
@@ -25,6 +28,7 @@ public sealed class CameraGlide
     private Vector2 _around;
     private float _zoomed;
     private bool _held, _rolls;
+    private float _rollFor = Rolls;
     private Vector2 _left;
 
     /// <summary>Utan mjukhet, för den som spelar genom Regi.cs: allt är framme med en gång.</summary>
@@ -49,7 +53,7 @@ public sealed class CameraGlide
         else
         {
             if (want != Vector2.Zero) _rolls = false;
-            float pace = want != Vector2.Zero ? Starts : _rolls ? Rolls : Stops;
+            float pace = want != Vector2.Zero ? Starts : _rolls ? _rollFor : Stops;
             float keep = AtOnce ? 0 : Mathf.Exp(-seconds / pace);
             // Vägen under bildrutan är exakt, så att kartan går lika långt i 30 som i 144 bilder i sekunden.
             var way = want * seconds + (_speed - want) * (AtOnce ? 0 : pace * (1 - keep));
@@ -77,15 +81,18 @@ public sealed class CameraGlide
         _dragged -= by;
     }
 
-    public void Hold(bool held)
+    /// <summary>roll är hur länge kartan rullar när man släpper den.</summary>
+    public void Hold(bool held, float roll = Rolls)
     {
         if (held == _held) return;
-        _held = held;
+        (_held, _rollFor) = (held, roll);
         _dragged = Vector2.Zero;
         // Den som håller kartan stilla innan hen släpper vill ha den där.
         if (held || AtOnce || _speed.Length() < 90) _speed = Vector2.Zero;
         else _speed = _speed.LimitLength(2400);
     }
+
+    public void Stop() => _speed = Vector2.Zero;
 
     /// <summary>Zoomar mot punkten, räknat från skärmens mitt. Flera steg i rad läggs ihop.</summary>
     public void ZoomBy(float factor, Vector2 around)
