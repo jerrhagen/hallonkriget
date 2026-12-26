@@ -311,12 +311,14 @@ public sealed class MatchListener
         foreach (var b in s.Buildings)
         {
             if (b.Stage != BuildingStage.Done || b.IsTaken) continue;
-            if (BuildingSound(b) is not { } sound) continue;
-            // Den som syns utanför huset hörs i takt med det hen gör. Annars låter det ur huset, i sin egen takt.
-            string? motion = sound.Name is "sag" or "yxa" or "stad" or "hammare" ? GameAudio.World?.HouseOf(b.Id)?.WorkerMotion : null;
-            if (GameAudio.StrokeOf(motion) is { } stroke)
-                into.Add(new SoundSource(sound.Name == "stad" ? "stad" : stroke, Center(b), sound.Kind, b.WorkerId, motion));
-            else into.Add(new SoundSource(sound.Name, Center(b), sound.Kind));
+            // Den som syns utanför huset hörs i takt med det hen gör: smeden slår på städet och trampar sedan bälgen. Då är husets eget
+            // slag tyst. Syns ingen låter det ur huset, i sin egen takt.
+            var house = b.CurrentRecipe >= 0 && b.HasWorker ? GameAudio.World?.HouseOf(b.Id) : null;
+            string? motion = house?.WorkerMotion;
+            if (motion is not null && GameAudio.StrokeAt(b.Def.Id, motion) is { } stroke)
+                into.Add(new SoundSource(stroke, house!.WorkerAt, SoundKind.Work, b.WorkerId, motion));
+            if (BuildingSound(b) is not { } sound || motion is not null && IsByHand(sound.Name)) continue;
+            into.Add(new SoundSource(sound.Name, Center(b), sound.Kind));
         }
         foreach (var p in s.People)
         {
@@ -380,6 +382,9 @@ public sealed class MatchListener
             if (engine is not null) add(engine, GameAudio.World?.ViewOf(p.Id)?.Position ?? WorldView.TileCenter(p.Tile));
         }
     }
+
+    /// <summary>Det som någon gör med händerna, och inte det som går av sig självt som kvarnen, eller djuren.</summary>
+    private static bool IsByHand(string sound) => sound is "sag" or "yxa" or "stad" or "hammare" or "plask";
 
     private static (string Name, SoundKind Kind)? BuildingSound(Building b)
     {

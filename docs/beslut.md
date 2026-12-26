@@ -2,6 +2,18 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Arbetet vid husen (F43)
+
+Aron undrade om något såg konstigt eller ologiskt ut när folk arbetar. Alla fynd står i `docs/granskning/arbetet-vid-husen.md`, med bilder före och efter. Bara vy, bilder och ljud är ändrat, och reglernas kontrollsummor är desamma.
+
+- **Var och en arbetar vid sitt redskap.** Alla utom vedkastaren stod förut på samma fläck vid dörren och gjorde sin rörelse i luften, medan husets redskap gick av sig själva. Nu har nitton hus ett till tre arbetsställen (`game/View/WorkPlaces.cs`). Arbetet är fortfarande ritat från sidan.
+- **Ett redskap rör sig bara i någons händer.** Det som drivs av något annat går när huset arbetar, som kvarnens vingar och sågklingan.
+- **Slaget hörs när det tar.** Den som syns hörs efter sin rörelse. Husets eget ljud av samma slag är tyst så länge. Hyveln, klingan, slipstenen, bälgen, saxen och mjölkstrålen har fått ljud. De är gjorda i `art/ljud/effects.py` och räknas ut ur inspelningar som redan fanns.
+- **Pysslingarna står på en låda.** Husen är byggda för människor, så städet och hyvelbänken är för höga för dem. I en backe, där huset står högre än marken, blir det flera lådor på varandra. I den brantaste backen är bagarens torn fem lådor högt. Det är med flit: det är så en pyssling hade löst det.
+- **Djuren väntar.** En ko eller ett får går fram och står still medan någon mjölkar eller klipper, och de andra håller sig borta därifrån.
+- **Varuhögarna i elva hus är flyttade** så att de inte skymmer arbetet. Varje vara ligger fortfarande på samma ställe varje gång.
+- **Stenen och skrotet på kartan minskar i den takt reglerna säger.** Förut tog bilden slut halvvägs, och stenröjaren bände i tomt gräs.
+
 ## Arons dom 26 december 2026: musiken ska inte vika undan för rösterna
 
 Den styrande sessionen lät musiken sjunka fem decibel medan någon svarar (pull request 146). Aron hörde filmen och skrev: "Angående röster, så funderar jag på om dämpandet av musiken är lite konstigt, brukar man göra så? Blir liksom subtilt men påtagligt och musiken går från bakgrund till något som tar plats. Räcker det inte att justera nivåerna en aning? Och kanske låta spelaren sen ställa music volume? (Inte bara på/av)"

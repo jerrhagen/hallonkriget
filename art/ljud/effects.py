@@ -68,6 +68,65 @@ def sagdrag(rng, v):
     return dry(clip("sag_1", a, b, SR, hp=120, fade_in=.03, fade_out=.06, speed=(b - a) / .64), rng, .1)
 
 
+def smooth(x, attack=.004, body=.12):
+    """Tar bort tändernas raspande ur ett sågdrag, så att bara fräset är kvar: som en hyvel, eller en klinga som går fort."""
+    fast, slow = envelope(x, SR, attack), envelope(x, SR, body)
+    return x / (fast + .04 * fast.max()) * slow
+
+
+def hyvel(rng, v):
+    """Ett drag med hyveln: ett jämnt fräs som börjar hårt och släpper när spånet går av."""
+    a = gap("sag_1", (19.55, 20.6, 5.2)[v], SR, .07)
+    x = smooth(clip("sag_1", a, a + .5, SR, hp=350, lp=6500, fade_in=.02, fade_out=.1, speed=(.8, .76, .84)[v]))
+    return dry(fade(x * np.linspace(1, .55, len(x)), SR, .03, .1), rng, .1)
+
+
+def klinga(rng, v):
+    """Stocken trycks mot sågklingan: den tar i, river och går fri igen."""
+    a = (2.3, 3.2, 10.9)[v]
+    x = smooth(clip("sag_2", a, a + .95, SR, hp=500, lp=7500, speed=1.12), .003, .3)
+    t = np.linspace(0, 1, len(x))
+    # Klingan slår lite, ett tjugotal varv i sekunden
+    x = x * (1 + .3 * np.sin(2 * np.pi * (21, 23, 20)[v] * np.arange(len(x)) / SR))
+    return dry(fade(x * np.sin(np.pi * t ** .8) ** .7, SR, .05, .15), rng, .12)
+
+
+def slip(rng, v):
+    """Eggen mot slipstenen, ett varv."""
+    a = (2.6, 11.0)[v]
+    x = smooth(clip("sag_2", a, a + .7, SR, hp=2600, lp=9000, speed=1), .003, .2)
+    return dry(fade(x * (1 + .35 * np.sin(np.linspace(0, 2 * np.pi, len(x)))), SR, .1, .2), rng, .1)
+
+
+def balg(rng, v):
+    """Bälgen trycks ihop: luften som går ner i glöden."""
+    x = clip("anga", (4.2, 7.4)[v], (4.2, 7.4)[v] + .5, SR, hp=140, lp=(1500, 1300)[v], speed=.75)
+    return dry(fade(unit(x) * np.sin(np.pi * np.linspace(0, 1, len(x)) ** .7), SR, .04, .15), rng, .1)
+
+
+def klipp(rng, v):
+    """Fårsaxen längs ryggen: åtta klipp på en och en tredjedels sekund, som figuren gör dem (klippa i art/people/arbete.py)."""
+    out = silence(1.5)
+    for k in range(8):
+        name = f"bestick_{1 + (k + v) % 3}"
+        s = hit(name, .07, SR, .06)
+        snip = decay(clip(name, s, s + .16, SR, hp=2200, lp=9000, fade_in=.004, fade_out=.06, speed=1.1 + .06 * rng.uniform(-1, 1)), .025)
+        mix_in(out, unit(snip), .083 + k * .1667, SR, .5 + .3 * rng.uniform(-1, 1))
+        # Bladen glider mot varandra innan de möts
+        slide = clip("salt", 1.3 + .4 * k, 1.38 + .4 * k, SR, hp=3000, fade_in=.03, fade_out=.02)
+        mix_in(out, unit(slide), .03 + k * .1667, SR, .16)
+    return dry(out, rng, .08)
+
+
+def mjolk(rng, v):
+    """Två strålar mjölk i hinken, en från var hand."""
+    out = silence(.62)
+    for k in range(2):
+        jet = clip("skvatt", .06 + .03 * v, .24 + .03 * v, SR, hp=900, lp=7000, fade_in=.03, fade_out=.09, speed=(1.25, 1.12)[k] + .05 * v)
+        mix_in(out, unit(jet), .03 + k * .27, SR, (.8, .65)[k])
+    return fade(out, SR, .01, .1)
+
+
 def hacka(rng, v):
     """Hackan i stenen: ett hårt slag, och skärvor som ramlar."""
     near = (4.85, 8.1, 12.7)[v]

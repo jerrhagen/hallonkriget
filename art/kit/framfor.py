@@ -64,7 +64,7 @@ def lagen(d) -> list[tuple[float, float, float, float, float, float]]:
     if d.motion in ("snurr", "vev", "vindsnurr"):
         return [vrid(k * 30) for k in range(12)]
     if d.motion in ("folj", "skjut", "gradda"):
-        return [(1, 0, 0, 1, e.get("dx", 0) * k, (-7 if d.motion == "gradda" else e.get("dy", 0)) * k) for k in (0, 0.33, 0.67, 1)]
+        return [(*vrid(e.get("grader", 0) * k)[:4], e.get("dx", 0) * k, (-7 if d.motion == "gradda" else e.get("dy", 0)) * k) for k in (0, 0.33, 0.67, 1)]
     return [still]
 
 

@@ -16,7 +16,7 @@ public sealed class SoundBank
     public static readonly string[] EffectNames =
     {
         "yxa", "sag", "hammare", "sten", "lie", "plask", "kvarn", "stad", "stickor", "spade", "bryta", "brak", "trad_faller",
-        "hammarslag", "sagdrag", "hacka", "kratta",
+        "hammarslag", "sagdrag", "hacka", "kratta", "hyvel", "klinga", "slip", "balg", "klipp", "mjolk",
         "dorr", "steg", "koppar", "prassel", "port",
         "hona", "gas", "gris", "ko", "far", "hund", "tupp", "gok", "uggla", "kraka", "groda", "jama", "kattilska", "frusta",
         "klick", "placera", "klart", "varning", "trasko", "skaft",

@@ -1144,8 +1144,8 @@ SIDA = ("sida",)
 
 
 def rorelser(m: Matt) -> dict[str, Rorelse]:
-    """Allt folket kan: det som står här, närstriden (stridsrorelser.py), dess egna rörelser (konster.py) och småsakerna i väntan (gester.py)."""
-    from people import pa_cykeln
+    """Allt folket kan: det som står här, närstriden (stridsrorelser.py), dess egna rörelser (konster.py), arbetet vid husens redskap (arbete.py) och småsakerna i väntan (gester.py)."""
+    from people import arbete, pa_cykeln
     from people.gester import gester
     from people.konster import konster
     from people.pa_ekipage import koppla
@@ -1220,4 +1220,5 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
     if liten:
         ut["skjut_klyka"] = Rorelse(klyka, 14, om=False, humor="arg", verktyg="armborst_spand", verktyg_till=8, slag=8, hallen=("gevar",))
     koppla(ut)
+    ut |= arbete.rorelser(m)
     return ut | strid(m) | konster(m) | pa_ekipage_egna(m) | gester()

@@ -43,7 +43,7 @@ def draw(faction: str, frame: bool):
     # Spännramarna till vänster, karen framför och till höger
     g.hide_frame(c, 60, y - 4, w=50, h=70, color=g.LADER[2])
     g.hide_frame(c, 36, y + 28, s=1.08, w=50, h=66, color=g.LADER[0])
-    g.vat(c, 228, y + 22, r=20, h=19, paddle=True)
+    g.vat(c, 228, y + 22, r=20, h=19, paddle=True, flip=-1)      # skaftet lutar mot den som rör
     g.vat(c, 116, b - 16, s=1.05, r=23, h=18, liquid="#8d5a30", draped=True)
     g.bark_heap(c, 234, b - 12, r=14)
     if c.torpet:

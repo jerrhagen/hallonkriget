@@ -118,7 +118,14 @@ public sealed class FarmLife
     /// <summary>Någon gick in på (entered) eller ut ur rutan vid en dörr, eller lämnade något där.</summary>
     public void AtDoor(PersonView v, bool entered, bool left)
     {
-        if (HouseAt(v.Person.Tile) is not { DoorSill: { } sill } house) return;
+        if (HouseAt(v.Person.Tile) is not { } house) return;
+        if (left && house.BenchOf(v.Person.Id) is { } bench)
+        {
+            // Hen stod redan ute vid sitt arbete och går därifrån
+            v.ComeFrom(bench, 0, 0);
+            return;
+        }
+        if (house.DoorSill is not { } sill) return;
         house.OpenDoor();
         if (entered)
         {
