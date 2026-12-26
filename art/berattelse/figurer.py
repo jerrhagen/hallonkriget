@@ -5,6 +5,8 @@ till dem när en bild ritas och tar bort dem igen.
 """
 from __future__ import annotations
 
+import math
+
 from people.dockstil import Duk, prickigt, randigt, rutigt
 from people.kroppsdelar import GUMMA, LANG, POJKE, RUND, SMAL, STADIG, Ansikte, Drakt
 
@@ -85,6 +87,70 @@ def pekhand(hud="hud"):
             c.strek([(1.6, y), (5.2, y + .2)], .8, opacity=.7)
         c.strek([(-3, -3), (1.4, -2.6), (2.2, .2)], .9, opacity=.8)
     return rita
+
+
+# --- på knä -----------------------------------------------------------------
+
+
+class _Vriden:
+    """En duk där allt ritas vridet v grader runt (x, y)."""
+
+    def __init__(self, c, x, y, v):
+        self.c, self.x, self.y, self.cos, self.sin = c, x, y, math.cos(math.radians(v)), math.sin(math.radians(v))
+
+    def _dit(self, pts):
+        return [(self.x + (p[0] - self.x) * self.cos - (p[1] - self.y) * self.sin, self.y + (p[0] - self.x) * self.sin + (p[1] - self.y) * self.cos, *p[2:]) for p in pts]
+
+    def form(self, pts, *arg, **kw):
+        return self.c.form(self._dit(pts), *arg, **kw)
+
+    def strek(self, pts, *arg, **kw):
+        self.c.strek(self._dit(pts), *arg, **kw)
+
+
+def knavad_algot(c: Duk) -> None:
+    """Algots underben när han kryper: vristen är sträckt, tån pekar bakåt och träskons sula uppåt."""
+    from people.kroppsdelar import ALGOT as m
+    from people.kroppsdelar import _sko, lapp
+    d = Drakt("#f0e6cc", byxor="#41618c", skor="trasko")
+    ln, t = m.ben[1], m.bentjock
+    _sko(_Vriden(c, 0, ln - m.sko * .2, 66), m, d, "sida", "hud")
+    c.lank([(-t * .5, 0), (-t * .5, ln * .3), (-t * .56, ln * .6), (-t * .5, ln * .86)], [(t * .5, 0), (t * .52, ln * .3), (t * .46, ln * .6), (t * .5, ln * .86)], "#41618c", 1.4, rak=True)
+    c.strek([(-t * .54, ln * .86), (0, ln * .9), (t * .52, ln * .86)], 1.1, spets=False)
+    c.strek([(-t * .4, ln * .5), (t * .1, ln * .55), (t * .4, ln * .5)], .75, opacity=.65)
+    lapp(c, t * .1, 3.4, t * .66, 7, "#b98a4a", .1)
+
+
+def knavad_holger(c: Duk) -> None:
+    """Holgers underben när han kryper: stöveln ligger längs marken med tån bakåt."""
+    from people.dockstil import ljusare
+    from people.kroppsdelar import HOLGER as m
+    ln, t, s, sko = m.ben[1], m.bentjock, m.sko, "#33291f"
+    y = ln * .2
+    c.lank([(-t * .5, 0), (-t * .52, ln * .3)], [(t * .5, 0), (t * .5, ln * .3)], "#6d6252", 1.4)
+    q = c.form([(-t * .62, y, 1), (0, y + 1.6), (t * .62, y, 1), (t * .5, ln * .5), (t * .52, ln * .8), (t * .5, ln + s * .1), (t * .3, ln + s * .42), (-t * .1, ln + s * .52), (-t * .42, ln + s * .4),
+                (-t * .5, ln + s * .1), (-t * .84, ln - s * .02, 1), (-t * .86, ln - s * .3, 1), (-t * .5, ln - s * .34), (-t * .5, ln * .5)], sko, 1.4, skugga=.25)
+    with c.klipp(q):
+        c.strek([(-t * .5, ln * .62), (0, ln * .68), (t * .5, ln * .6)], .8, ljusare(sko, .3), .8)
+        c.strek([(-t * .2, ln * .3), (-t * .16, ln * .55)], 1.4, ljusare(sko, .4), .6)
+        c.strek([(-t * .64, ln - s * .3), (-t * .3, ln), (-t * .3, ln + s * .4)], .8, ljusare(sko, .25), .8)
+
+
+def prosten_matt(c: Duk) -> None:
+    """Prostens kropp efter tjugo pannkakor, från sidan: magen är det största på honom, och servetten ligger över den."""
+    rock = "#3a383f"
+    q = c.form([(-5, -105), (7, -104), (20, -97), (33, -84), (38, -70), (34, -56), (22, -47), (4, -43), (-10, -45), (-15.5, -56), (-15, -76), (-13, -94)], rock, 1.4, skugga=.22)
+    with c.klipp(q):
+        c.strek([(-14, -60), (-4, -57), (4, -50)], .8, opacity=.6)
+        c.strek([(35, -56), (22, -58), (12, -54)], .8, opacity=.6)
+        c.strek([(-8, -96), (2, -88)], .8, opacity=.5)
+    c.form([(-6, -106), (9, -105), (12, -100), (-4, -100)], "#fdfaf0", 1.2, skugga=.1)
+    # Servetten: från hakan ut över magen
+    n = c.form([(2, -104), (12, -104), (25, -96), (37, -81), (39.5, -69), (30, -66), (21, -73), (10, -84), (3, -94)], "#fdfaf0", 1.4, skugga=.12)
+    with c.klipp(n):
+        c.strek([(9, -99), (20, -86), (28, -72)], .8, opacity=.4)
+        c.strek([(15, -100), (28, -88), (35, -74)], .8, opacity=.35)
+    c.form([(2, -103), (-8, -109), (-9, -99)], "#fdfaf0", 1.2, skugga=.1)
 
 
 # --- sakerna --------------------------------------------------------------

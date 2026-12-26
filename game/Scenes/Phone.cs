@@ -14,7 +14,7 @@ namespace Hallonkriget.Game;
 public static class Phone
 {
     /// <summary>Androids egen gräns: är skärmens kortsida mindre än så här många dp (160 på en tum) är det en telefon.</summary>
-    private const float SmallestTablet = 600;
+    public const int SmallestTablet = 600;
 
     public static bool IsOn { get; } = Arguments.Parse().ContainsKey("telefon") || OS.HasFeature("android") && ShortSide() is > 0 and < SmallestTablet;
 

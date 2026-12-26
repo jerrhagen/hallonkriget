@@ -1,3 +1,4 @@
+using System.Reflection;
 using Godot;
 
 namespace Hallonkriget.Game;
@@ -12,6 +13,14 @@ namespace Hallonkriget.Game;
 public static class Tablet
 {
     public static bool IsOn { get; } = OS.HasFeature("android") || Arguments.Parse().ContainsKey("surfplatta") || Phone.IsOn;
+
+    /// <summary>Vad spelet tar skärmen för, och varför. Det står i loggen när spelet startar och i mätaren, så att den som sitter med plattan kan läsa upp det.</summary>
+    public static string Mode { get; } = !IsOn ? "Dator: det här är inte Android"
+        : !OS.HasFeature("android") ? Phone.IsOn ? "Telefon: startat med --telefon" : "Platta: startat med --surfplatta"
+        : $"{(Phone.IsOn ? "Telefon" : "Platta")}: Android, och skärmens kortsida är {Phone.ShortSide():F0} dp ({(Phone.IsOn ? "under" : "minst")} {Phone.SmallestTablet})";
+
+    /// <summary>Vilken commit spelet är byggt ur, åtta tecken. Versionen är densamma i många byggen. Tomt om det byggdes utan git.</summary>
+    public static string Build { get; } = typeof(Tablet).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+') is [_, { Length: >= 8 } commit] ? commit[..8] : "";
 
     /// <summary>Det senaste som pekade var en mus och inget finger. Bara en mus kan ligga mot kanten och rulla kartan.</summary>
     public static bool HasMouse { get; set; }
