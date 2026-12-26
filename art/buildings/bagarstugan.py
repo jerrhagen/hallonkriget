@@ -36,8 +36,7 @@ def draw(faction: str, frame: bool):
         site_clutter(c)
         return c
     # Brödspaden åker in i ugnen och ut igen när någon bakar
-    with c.part("grissla", (82, y + 7), "gradda", "arbete", dx=-26, takt=3.2):
-        grissla(c, 82, y + 7, h=58, lean=4, s=0.92)
+    grissla(c, 82, y + 7, h=58, lean=4, s=0.92)      # den som inte används: bagaren gräddar med sin egen
     props.sack(c, 218, y + 8, color="#ece3cd")
     props.sack(c, 232, y + 13, s=0.88, flip=-1, color="#ece3cd")
     props.woodpile(c, 32, b - 22, w=38, h=18)

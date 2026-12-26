@@ -53,6 +53,10 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     private Smoke[] _smoke = Array.Empty<Smoke>();
     private Vanes? _vanes;
     private Klippdocka? _worker;
+    private Workman? _man;
+    private Rect2[]? _clear;
+    private int _manId = -1, _manSeen = -1;
+    private int _busyUntil = -1;
 
     /// <summary>Så många tick tar det att gå de sista stegen och in genom dörren. _cameIn är när arbetaren gick in, eller långt före vyn.</summary>
     private const int ThroughDoor = 9;
@@ -258,6 +262,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     {
         bool justBuilt = _stage == BuildingStage.Construction && Building.Stage == BuildingStage.Done;
         _stage = Building.Stage;
+        Dismiss();
         Borrow(_stage is BuildingStage.Construction or BuildingStage.Demolishing);
         _life?.QueueFree();
         _life = null;
@@ -289,11 +294,11 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
                 _house = !_waitsForArt ? Frame() : falls ? Whole(_art!, _stand!) : new Node2D { Position = new Vector2(0, _front) };
                 break;
             case BuildingStage.Done when _art is not null:
-                _house = Whole(_art, _stand!, Doorway.Apart(_art));
+                _house = Whole(_art, _stand!, Doorway.Apart(_art).Union(WorkPlaces.Before(Building.Def.Id, _art)).ToArray());
                 if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, _stand!.Seen(mill.Hub.Bit, mill.Hub.At), _front) { At = Position });
                 _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(_stand!.Seen(at.Bit, at.At), _front, new TileRandom(_seed, 1, 61).Next(), Fire.In(Building.Def.Id)));
                 foreach (var s in _smoke) AddChild(s);
-                AddChild(_life = new HouseLife(_art, _stand!, _world, Position, _faction, _seed));
+                AddChild(_life = new HouseLife(_art, _stand!, _world, Position, _faction, _seed, Building.Def.Id));
                 Light = new HouseLight(_art, _stand!, _life, Position, _seed);
                 _house.Material = Light.Material;
                 _life.Stand(this, Light.Material);
@@ -448,10 +453,19 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         return _falling < 1;
     }
 
+    /// <summary>Den som arbetar håller i husets delar och går före dem. Kommer någon hit igen börjar hen om vid dörren.</summary>
+    private void Dismiss()
+    {
+        if (_man is null) return;
+        _man.Present = false;
+        _man.QueueFree();
+        (_man, _worker) = (null, null);
+    }
+
     /// <summary>Rivningen har börjat: arbetaren, djuren, hunden och flaggan hör inte till huset längre.</summary>
     private void SendEveryoneAway()
     {
-        if (_worker is not null) _worker.Visible = false;
+        Dismiss();
         foreach (var a in _animals) a.QueueFree();
         _animals.Clear();
         _dog?.QueueFree();
@@ -584,7 +598,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         if (count <= 0) return;
         int tiles = Building.Def.Width;
-        var places = output ? OutPlaces(tiles) : InPlaces(tiles);
+        var places = Building.Stage == BuildingStage.Done && WorkPlaces.Heap(Building.Def.Id, output) is { } own ? own : output ? OutPlaces(tiles) : InPlaces(tiles);
         if (wholeYard) places = Interleave(places, OutPlaces(tiles));
         int slot = slots.IndexOf(-1);
         if (slot < 0)
@@ -619,39 +633,44 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// </summary>
     private void SyncWork()
     {
-        bool busy = Building.CurrentRecipe >= 0 || Building.Training >= 0;
+        // Mellan två omgångar är receptet slut i ett tick. Hen lägger inte ifrån sig verktyget för det
+        bool going = Building.CurrentRecipe >= 0 || Building.Training >= 0;
+        int now = _world.Match.State.TickCount;
+        if (going) _busyUntil = now + BetweenRounds;
+        bool busy = going || now < _busyUntil && !_firstSync;
         var person = Building.WorkerId >= 0 ? _world.PersonById(Building.WorkerId) : null;
         bool here = person is { Inside: true, Job: PersonJob.AtWork } && !Building.IsTaken && _world.ViewOf(person.Id) is not { Late: true };
         // Den som just gick in syns vid arbetet först när hen har hunnit in genom dörren, och den som vänder i den syns inte alls
-        int now = _world.Match.State.TickCount;
         if (!here) _cameIn = now;
         bool shown = here && now - _cameIn > ThroughDoor;
         if (shown && _worker is null)
         {
             string figure = (_faction == "storgarden" ? "s_" : "t_") + person!.Profession;
             if (!DollLibrary.Has(figure)) figure = figure[..2] + "barare";
-            // Hållaren sorteras framför huset också när arbetaren står uppe på något, som vedkastaren.
-            var at = WorkPlace();
-            var holder = new Node2D { Position = new Vector2(at.X, Mathf.Max(at.Y, -_foot + 1)) };
-            _worker = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale, Position = at - new Vector2(at.X, holder.Position.Y + Raised(at)) };
+            _man = new Workman(figure, _life is null ? Array.Empty<Bench>() : WorkPlaces.At(Building.Def.Id), WorkPlace(), _firstSync ? null : DoorPlace(), -_foot, _life, _seed, Position) { Lifted = Raised(WorkPlace()) };
+            _worker = _man.Doll;
+            _man.Struck += (kind, hit) => _life?.Spray(kind, hit);
             _worker.SetPhase(new TileRandom(_seed, 2, 61).Next());
             _worker.SetManner(1, 0, new TileRandom(_seed, 4, 61).Range(0.85f, 1.15f));
             _worker.Hit += () => _onThrow?.Invoke();
-            _worker.Beat += () => { if (_worker.Visible) Audio.GameAudio.Beat(Building.WorkerId, _worker.Motion, Position + WorkPlace(), _worker.Tempo); };
-            holder.AddChild(_worker);
-            AddChild(holder);
-            Lay.Follow(holder, Position);
+            _worker.Beat += () => { if (_worker is { Visible: true }) Audio.GameAudio.Beat(Building.WorkerId, _worker.Motion, Position + _man!.At, _worker.Tempo); };
+            AddChild(_man);
+            Lay.Follow(_man, Position);
+            _man.Furnish(this, prop => Lay.Follow(prop, Position));
         }
-        if (_worker is not null)
+        if (_worker is not null && _man is not null)
         {
-            _worker.Visible = shown;
-            if (busy) _worker.Work();
-            else _worker.Rest();
+            if (shown && !_man.Present) _man.ComeFrom(DoorPlace());
+            if (_man.Present != shown) _man.Present = shown;
+            if (shown) (_manId, _manSeen) = (person!.Id, now);
+            _man.Sync(busy, now, Progress());
             // Mellan två omgångar väntar arbetaren på varor och ser sig om efter bäraren.
             if (shown && !busy && _worker.Idle)
-                _fidgets.Tick(_worker, _world.Match.State.TickCount, _world.Notices.IsRaining ? Mind.Rain : Mind.Waiting, Position + WorkPlace(), _world.Crowd);
+                _fidgets.Tick(_worker, _world.Match.State.TickCount, _world.Notices.IsRaining ? Mind.Rain : Mind.Waiting, Position + _man.At, _world.Crowd);
             else _fidgets.Leave(_worker);
         }
+
+        if (_life is not null) _life.Manned = shown;
 
         if (_vanes is not null)
         {
@@ -670,10 +689,30 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         if (_firstSync) _life?.StartAtOnce(_working, _fire);
     }
 
+    /// <summary>Var någon alldeles nyss arbetade vid huset, i världen, när hen lämnar det. Null för alla andra.</summary>
+    public Vector2? BenchOf(int person) =>
+        _man is not null && _manId == person && _world.Match.State.TickCount - _manSeen <= 3 && Building.Def.Id != "vedtraven" ? Position + _man.At : null;
+
     /// <summary>Det arbetaren utanför huset syns göra, eller null när ingen syns där.</summary>
     public string? WorkerMotion => _worker is { Visible: true } && Building.CurrentRecipe >= 0 ? _worker.Motion : null;
 
+    /// <summary>Där arbetaren utanför huset står, i världen.</summary>
+    public Vector2 WorkerAt => _man is null ? Position : Position + _man.At;
+
     private bool _working, _fire, _table;
+
+    private const int BetweenRounds = 6;
+
+    /// <summary>Hur långt omgången har kommit, 0 till 1.</summary>
+    private float Progress()
+    {
+        if (Building.CurrentRecipe < 0) return 1;
+        int whole = Building.Def.Recipes[Building.CurrentRecipe].Ticks;
+        return Mathf.Clamp(1 - Building.CycleTicksLeft / (float)Mathf.Max(1, whole), 0, 1);
+    }
+
+    /// <summary>Marken framför dörren, där den som ska arbeta kommer ut.</summary>
+    private Vector2 DoorPlace() => _life?.Door is { } door ? new Vector2(door.At.X - Position.X, -_foot + 6) : WorkPlace();
 
     /// <summary>Vid dörren, på den sida där inte utlagret ligger.</summary>
     private Vector2 WorkPlace() => _art?.Work ?? Building.Def.Width switch
@@ -717,7 +756,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         foreach (var figure in _wanted)
         {
-            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13, _animals) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
+            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13, _animals, _clear ??= WorkPlaces.Clear(Building.Def.Id)) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
             _animals.Add(animal);
             AddChild(animal);
             Lay.Follow(animal, Position);
@@ -853,7 +892,12 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             if (_life is not null) _life.Shaken = _house.Position.X;
         }
         _dog?.Advance(seconds);
-        if (_worker is { Visible: true }) _worker.Advance(seconds, 0);
+        if (_man is { Present: true })
+        {
+            if (_animals.Count > 0) (_animals[0].Post, _man.HasAnimal) = (_man.Tends, _animals[0].IsPosted);
+            _man.Advance(seconds);
+            _man.Grasp(this);
+        }
         foreach (var a in _animals) a.Advance(seconds);
         foreach (var s in _smoke) s.Advance(seconds);
         _vanes?.Advance(seconds);
