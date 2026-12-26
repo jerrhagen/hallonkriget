@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Bilderboken på telefonen och plattan (F46, andra omgången)
+
+Tre bilder är gjorda om en gång till: gubbarna som kryper före Hallonsnåret, prosten på soffan och den som smiter med kaffet. Sedan är alla sidor sedda i telefonens och plattans storlek. Fynden står i `docs/granskning/bilderna.md`.
+
+- **På telefonen kommer bilden först och texten med ett tryck.** Båda på samma gång gick inte: skärmen är 400 enheter hög, och med sju rader text blev bilden mindre än halva bredden. Det kostar ett tryck per sida. Mindre text var alternativet, och den ska gå att läsa.
+- **Tidningen rullar på telefonen**, i skärmens bredd. En tidning får man flytta på.
+- **Bilden klipps aldrig i sidled**, inte på plattan och inte på en datorskärm i 16:10. Kanten av bilden är där bifigurerna står. Det är det enda som ändras på en dator, och bara när skärmen är högre än 16:9.
+- Koden är `StoryPage`, `NewspaperPage` och `CreditsPage` i `game/Ui/`. Det som bara gäller telefonen frågar `Phone.IsOn`.
+
 ## 2026-12-26: Verktygen som kör spelet städar efter sig
 
 Två slumpklick samtidigt delade mapp och läste varandras svar, och den som avbröts lämnade sitt spel igång. Åtta sådana spel låg kvar och drog. Bara verktygen är ändrade, inte spelet.
