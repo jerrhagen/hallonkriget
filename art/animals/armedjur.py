@@ -193,44 +193,38 @@ def angpiska(rigg) -> None:
         c.form(oval(0, 0, 7, 7), JARN, 1.4, skugga=0.1)
         c.form(oval(0, 0, 2.6, 2.6), "#c9a24a", 0.9, skugga=0)
 
-    def anga(c: Duk):
-        c.form(lurv(oval(0, 0, 9, 7.4), 0.8, c.rng, ner=0), "#f1ece0", 1.1, skugga=0.14)
-        c.form(lurv(oval(-9, -11, 11, 8.6), 0.8, c.rng, ner=0), "#f6f2e8", 1.1, skugga=0.14)
-
     from animals.maskiner import _hjul
     r = 17
     delar = {
         "kropp": (None, (0, -26), ram),
         "hjul1": (None, (26, -r), _hjul(r), LOS, "hjul"), "hjul2": (None, (-62, -r), _hjul(r), LOS, "hjul"),
-        "svang": ("kropp", (30, -64), svang, LOS), "piskor": ("kropp", (64, -54), piskor, LOS), "rok": ("kropp", (-28, -140), anga, LOS),
+        "svang": ("kropp", (30, -64), svang, LOS), "piskor": ("kropp", (64, -54), piskor, LOS), "rok": ("kropp", (-28, -140), None),        # skorstenens mynning, som på traktorn
         "sits1": (None, (-112, 0), None), "sits2": ("kropp", (-52, -26), None),
     }
 
-    def gang(fart, svaj):
+    def gang(fart, svaj, rok):
         def rita(p: Pose, t: float):
             p.vrid("piskor", 90 * fart * t)
             p.vrid("svang", 90 * max(1, fart) * t)
             p.v["kropp"][0] = svaj * math.sin(TAU * t * 2)
             p.v["kropp"][2] = -0.8 * abs(math.sin(TAU * t * 3))
-            q = (t * 2) % 1
-            p.skala("rok", 0.5 + 0.6 * q, 0.5 + 0.6 * q)
-            p.v["rok"][1], p.v["rok"][2] = -7 * q, -10 * q
+            p.skala("rok", rok, rok)
         return rita
 
     def ga(p: Pose, t: float):
-        gang(1, 0.7)(p, t)
+        gang(1, 0.7, 1)(p, t)
         for k in ("hjul1", "hjul2"):
             p.vrid(k, 60 * 2 * t)
 
     def sla(p: Pose, t: float):
         """Ventilen öppnas: piskorna går två varv och hela vagnen skakar. Hjulen står."""
-        gang(8, 1.8)(p, t)
+        gang(8, 1.8, 1.7)(p, t)
 
     folket = [{"plats": "barn1", "ben": "sits1", "figur": "t_skytt", "x": 4, "y": 2, "rorelser": {"*": "knuffa_still", "ga": "knuffa"}},
               {"plats": "barn2", "ben": "sits2", "figur": "t_eldare", "x": 0, "y": 0, "rorelser": {"*": "mata", "sla": "heja"}}]
     _satt(rigg, "angpiskan", delar,
-          ["rok", "barn2", "kropp", "svang", "hjul2", "hjul1", "piskor", "barn1"],
-          {"ga": Rorelse(ga, 12, TAU * r / 3), "vila": Rorelse(gang(1, 0.4), 16), "hotar": Rorelse(gang(4, 0.9), 16), "sla": Rorelse(sla, 12, om=False, slag=5)}, 150, 230, -6, folket)
+          ["barn2", "kropp", "svang", "hjul2", "hjul1", "piskor", "barn1"],
+          {"ga": Rorelse(ga, 12, TAU * r / 3), "vila": Rorelse(gang(1, 0.4, 0.8), 16), "hotar": Rorelse(gang(4, 0.9, 1.2), 16), "sla": Rorelse(sla, 12, om=False, slag=5)}, 150, 230, -6, folket)
     snett.angpiska(rigg, _mattpiska)
 
 

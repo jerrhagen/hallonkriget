@@ -44,9 +44,9 @@ EFFECTS = {
     # Vädret, och bladen i menyerna
     "aska": (3, -20), "blad": (3, -33), "papper": (2, -32),
 }
-# Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under yxan och hammaren. Musiken viker undan för dem (game/Audio/MusicAside.cs),
-# så höj hellre det än rösterna.
-VOICES = {"val": -27, "svar": -27, "mutter": -28, "oj": -29}
+# Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under yxan och hammaren, och i jämnhöjd med musiken
+# (MusicBoost i game/Audio/GameAudio.cs) där spelet börjar.
+VOICES = {"val": -26, "svar": -26, "mutter": -27, "oj": -29}
 LOOPS = {"traktor", "angmaskin", "skrinda", "bil"}
 
 # namn: (mål i medelnivå, slinga)
@@ -56,7 +56,7 @@ BACKGROUND = {
 }
 MUSIC = {
     "garden": (-26, False), "polska": (-26, False), "vals": (-26, False), "schottis": (-26, False), "visa": (-27, False),
-    "mobilisering": (-25, True), "strid": (-24, True),
+    "mobilisering": (-26, True), "strid": (-24, True),
 }
 # Samma låtar i andra kläder. De är så många att de packas lite hårdare.
 VARIATIONS = {
