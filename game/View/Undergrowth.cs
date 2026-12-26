@@ -211,7 +211,7 @@ public sealed class Undergrowth
         plant.Front -= seconds;
         plant.Sketched = Mathf.MoveToward(plant.Sketched, hides ? 1 : 0, seconds * (hides ? 4 : 1.2f));
         // Alfa är signalen till shadern: färgen lyfts bort och tuschen stannar
-        if (plant.Painted is null && sprite.Material is ShaderMaterial own) (plant.Painted, sprite.Material) = (own, Wind.Sketched(own));
+        if (plant.Painted is null && sprite.Material is ShaderMaterial own) (plant.Painted, sprite.Material) = (own, Wind.Sketched(own, sprite is TintedSprite { Tone.A: > 1 }));
         sprite.SelfModulate = new Color(1, 1, 1, 1 - Mathf.SmoothStep(0, 1, plant.Sketched));
         if (plant.Sketched > 0 || hides) return true;
         sprite.Material = plant.Painted;

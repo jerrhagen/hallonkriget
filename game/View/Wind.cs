@@ -11,10 +11,11 @@ namespace Hallonkriget.Game.View;
 /// frö och klocka, som vädret (Weather), så alla i samma match har samma vind och inget behöver sparas. Det blåser mest på
 /// eftermiddagen, kvällarna är stilla, och under timmen före en skur tar den i. Bara utseende; simuleringen vet inget om den.
 ///
-/// Styrkan är inte lika överallt: byar driver över kartan med vinden (Gust). De är ett mönster av fyra vågor som skuggarna räknar
-/// likadant i Shaders/vind.gdshaderinc, och ovanpå dem går en kortare krusning genom säd och gräs. Ändras den ena filen ska den
-/// andra ändras likadant. I C# frågar man At (hur mycket) och Push (hur mycket och åt vilket håll i bild), i en skuggare vind(),
-/// gung() för det som svajar och stra() för det som böjer sig i vågor.
+/// Styrkan är inte lika överallt: byar driver över kartan med vinden (Gust). De är topparna i ett mönster av fyra vågor som skuggarna
+/// räknar likadant i Shaders/vind.gdshaderinc, och ovanpå dem går en kortare krusning genom säd och gräs. Ändras den ena filen ska
+/// den andra ändras likadant. Däremellan blåser det jämnt: hur byigt det är går upp och ner (Gusting), så att en by är något som
+/// händer och inte något som pågår. I C# frågar man At (hur mycket) och Push (hur mycket och åt vilket håll i bild), i en skuggare
+/// vind(), bolja() för byn för sig, gung() för det som svajar, stra() för det som böjer sig i vågor och trad() för träden.
 /// </summary>
 public static class Wind
 {
@@ -45,8 +46,13 @@ public static class Wind
     /// <summary>Den som granskar bestämmer styrkan och hållet i grader, 0 åt höger och 90 nedåt (--vind=0.8 eller --vind=0.8,180).</summary>
     private static float? _fixedStrength, _fixedHeading;
 
+    /// <summary>--vindtid=66: vinden har redan blåst så många sekunder när det börjar, så att en film börjar strax före en by.</summary>
+    private static float? _already;
+
     public static void Read(IReadOnlyDictionary<string, string> args)
     {
+        if (args.TryGetValue("levande-trad", out var lively)) LivelyTrees = lively != "nej";
+        if (args.TryGetValue("vindtid", out var since)) _already = float.Parse(since, CultureInfo.InvariantCulture);
         if (!args.TryGetValue("vind", out var wind)) return;
         var n = Array.ConvertAll(wind.Split(','), s => float.Parse(s, CultureInfo.InvariantCulture));
         _fixedStrength = n[0];
@@ -59,7 +65,7 @@ public static class Wind
         (float strength, float heading) = (MenuStrength, Usual);
         if (match is not null)
         {
-            ulong seed = match.Replay.Seed;
+            ulong seed = _seed = match.Replay.Seed;
             double hours = Daylight.Total;
             float hour = Daylight.Hour;
             if (Daylight.Still)
@@ -73,6 +79,9 @@ public static class Wind
         }
         Strength = _fixedStrength ?? strength;
         Heading = Vector2.Right.Rotated(_fixedHeading ?? heading);
+        if (_already is not { } blown || match is null) return;
+        _already = null;
+        Blow(blown);
     }
 
     private static float StrengthAt(ulong seed, double hours, float hour, Weather.Sky sky)
@@ -108,11 +117,11 @@ public static class Wind
         }
     }
 
-    /// <summary>Ett tal mellan 0 och 1 som glider från ett slumpat värde till nästa.</summary>
-    private static float Drifting(ulong seed, double t, int salt)
+    /// <summary>Ett tal mellan 0 och 1 som glider från ett slumpat värde till nästa. Efter around värden börjar det om.</summary>
+    private static float Drifting(ulong seed, double t, int salt, int around = int.MaxValue)
     {
         int i = (int)Math.Floor(t);
-        return Mathf.Lerp(Roll(seed, i, salt), Roll(seed, i + 1, salt), Mathf.SmoothStep(0, 1, (float)(t - i)));
+        return Mathf.Lerp(Roll(seed, i % around, salt), Roll(seed, (i + 1) % around, salt), Mathf.SmoothStep(0, 1, (float)(t - i)));
     }
 
     private static float Roll(ulong seed, int i, int salt) => new TileRandom((int)(seed ^ seed >> 32) + i, i, salt).Next();
@@ -130,10 +139,28 @@ public static class Wind
     private static readonly Vector2 Middle = new(6000, 4000);
     private const float Ripple = 40;
 
-    private static readonly float[] Phases = new float[4];
-    private static float _ripple, _sent = 1;
+    /// <summary>Så många sekunder är det mellan två slumpade tal för hur byigt det är. Ska gå jämnt upp i timmen, där klockan börjar om.</summary>
+    private const int Breath = 12;
 
-    public static void Advance(float seconds)
+    private static readonly float[] Phases = new float[4];
+    private static ulong _seed;
+
+    /// <summary>
+    /// Hur byigt det är just nu, som ett tal som läggs till vågorna: vid 0,1 är en femtedel av kartan i en by, vid -0,7 ingen. En vanlig
+    /// eftermiddag kommer det en eller ett par i minuten, före regnet nästan jämt, och en stilla kväll inga alls.
+    /// </summary>
+    private static float Gusting()
+    {
+        float calm = 0.75f * (1 - Strength);
+        return Mathf.Lerp(-0.75f, 0.10f, Mathf.SmoothStep(calm, calm + 0.5f, Drifting(_seed, Time / Breath, 76, 3600 / Breath)));
+    }
+
+    /// <summary>Löven och grenarna rör sig var för sig (Settings.LivelyTrees). Annars gungar trädet bara i ett stycke, och det kostar inget.</summary>
+    public static bool LivelyTrees { get; set; } = true;
+    private static float _ripple, _sent = 1, _gusting = -0.4f;
+
+    /// <summary>Byarna och krusningen driver vidare med vinden.</summary>
+    private static void Blow(float seconds)
     {
         Time = (Time + seconds) % 3600;
         var step = Heading * ((Slowest + Faster * Strength) * seconds);
@@ -141,10 +168,17 @@ public static class Wind
         _ripple = Mathf.PosMod(_ripple + step.Length() / Ripple, Mathf.Tau);
         // Molnen går högt och jämnt, också när det är stilla nere på gården.
         Drifted = (Drifted + Heading * ((0.25f + 0.45f * Strength) * seconds)).PosMod(64 * 23);
+    }
+
+    public static void Advance(float seconds)
+    {
+        Blow(seconds);
         // Att byta ett globalt tal kostar en halv millisekund. Trettio gånger i sekunden räcker för det som gungar.
         if ((_sent += seconds) < 1 / 31f) return;
         _sent = 0;
+        _gusting = Gusting();
         RenderingServer.GlobalShaderParameterSet("vind_tid", Time);
+        RenderingServer.GlobalShaderParameterSet("vind_by", new Vector4(_gusting, LivelyTrees ? 1 : 0, 0, 0));
         RenderingServer.GlobalShaderParameterSet("vind_nu", new Vector4(Heading.X, Heading.Y, Strength, _ripple));
         RenderingServer.GlobalShaderParameterSet("vind_fas", new Vector4(Phases[0], Phases[1], Phases[2], Phases[3]));
     }
@@ -154,11 +188,11 @@ public static class Wind
     {
         float sum = 0;
         for (int i = 0; i < Waves.Length; i++) sum += Waves[i].Weight * Mathf.Sin(p.Dot(Waves[i].Turn) - Phases[i]);
-        return Mathf.SmoothStep(-0.45f, 0.70f, sum);
+        return Mathf.SmoothStep(0.10f, 0.75f, sum + _gusting);
     }
 
     /// <summary>Vindens styrka i en punkt på kartan: nära 0 en stilla kväll, ungefär 1 mitt i en by före regnet. vind() i skuggarna.</summary>
-    public static float At(Vector2 p) => Strength * (0.28f + 0.87f * Gust(p));
+    public static float At(Vector2 p) => Strength * (0.50f + 0.65f * Gust(p));
 
     /// <summary>Vinden så som den syns från sidan: At, över noll åt höger i bild och under noll åt vänster.</summary>
     public static float Push(Vector2 p) => At(p) * Heading.X;
@@ -181,9 +215,9 @@ public static class Wind
     {
         (float Bends, float Pace, float Leaves) h =
             sprite.Contains("_stubbe") ? default
-            : IsTree(sprite) ? (0.072f, 1.7f, 0.9f)
+            : IsTree(sprite) ? (0.15f, 1.35f, 1)
             : sprite.StartsWith("torrtall") ? (0.026f, 1.5f, 0)
-            : sprite.StartsWith("plommon") || sprite.StartsWith("hallon") ? (0.085f, 2.1f, 2.0f)
+            : sprite.StartsWith("plommon") || sprite.StartsWith("hallon") ? (0.12f, 1.6f, 1.3f)
             : sprite.StartsWith("aker_sad") ? (0.36f, 2.6f, 0)
             : sprite.StartsWith("aker_vaxande") ? (0.30f, 2.6f, 0)
             : sprite.StartsWith("aker_potatis") ? (0.09f, 2.6f, 0)
@@ -207,22 +241,34 @@ public static class Wind
         sprite.StartsWith("gran_") || sprite.StartsWith("bjork_") || sprite.StartsWith("asp_") || sprite.StartsWith("ronn_") || sprite.StartsWith("tall_")
         || sprite.StartsWith("buske_") || sprite.StartsWith("en_") || sprite.StartsWith("ek_");
 
+    /// <summary>De har styva grenar och gungar mindre än löven (trad.gdshaderinc).</summary>
+    public static bool IsConifer(string sprite) => IsTree(sprite) && !sprite.Contains("_stubbe") && (sprite.StartsWith("gran_") || sprite.StartsWith("tall_") || sprite.StartsWith("en_"));
+
+    /// <summary>Hur mycket trädet böjer sig, för skuggan (skuggbild): under noll för ett barrträd.</summary>
+    public static float BendOf(Sprite2D plant)
+    {
+        if (plant.Material is not ShaderMaterial material || material.GetShaderParameter("bojer") is not { VariantType: Variant.Type.Float } bends) return 0;
+        const float stiff = 0.62f; // STYV
+        return plant is TintedSprite { Tone.A: > 1 } ? -stiff * bends.AsSingle() : bends.AsSingle();
+    }
+
     /// <summary>Är det något som inte växer: en sten, en stubbe, en skrothög?</summary>
     public static bool IsStill(Material? material) => material is null || material == (_still ??= PlantMaterial("block"));
 
     private static ShaderMaterial? _still;
 
     /// <summary>Samma växt, men så att bara tuschen kan bli kvar (Undergrowth).</summary>
-    public static ShaderMaterial Sketched(ShaderMaterial plant)
+    public static ShaderMaterial Sketched(ShaderMaterial plant, bool conifer)
     {
-        if (Sketches.TryGetValue(plant, out var known) && GodotObject.IsInstanceValid(known)) return known;
+        if (Sketches.TryGetValue((plant, conifer), out var known) && GodotObject.IsInstanceValid(known)) return known;
         var material = new ShaderMaterial { Shader = Pictures.Shader("vaxt_skiss") };
         foreach (string name in new[] { "bojer", "takt", "lov", "glans" })
             if (plant.GetShaderParameter(name) is { VariantType: not Variant.Type.Nil } value) material.SetShaderParameter(name, value);
-        return Sketches[plant] = material;
+        if (conifer) material.SetShaderParameter("barrtrad", 1);
+        return Sketches[(plant, conifer)] = material;
     }
 
-    private static readonly Dictionary<ShaderMaterial, ShaderMaterial> Sketches = new();
+    private static readonly Dictionary<(ShaderMaterial, bool), ShaderMaterial> Sketches = new();
 
     /// <summary>Hur mycket överkanten på det som ligger i markens bitar rör sig, 0 till 1.</summary>
     public static float GroundBend(string sprite) =>
