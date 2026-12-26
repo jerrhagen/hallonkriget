@@ -320,7 +320,7 @@ public partial class ArmyPage : Page
         }
 
         var attack = Add("anfall", "Anfall", Hud.State.HasThicketVictory
-            ? Tablet.Say("Högerklicka på en fiende eller ett fiendehus.", "Högerklicka eller håll fingret på en fiende eller ett fiendehus.") + " Står fienden i hallonsnåret går de dit och håller det. " + Tablet.Say("Klicka", "Tryck") + " här först om de ska jaga i stället."
+            ? Tablet.Say("Högerklicka på en fiende eller ett fiendehus.", "Högerklicka eller håll fingret på en fiende eller ett fiendehus.") + " Står fienden i hallonsnåret går de dit och håller det. " + Tablet.Say("Klicka", "Tryck") + " här först om de ska följa efter en bit i stället."
             : Tablet.Say("Högerklicka på en fiende eller ett fiendehus, eller klicka här först.", "Högerklicka eller håll fingret på en fiende eller ett fiendehus, eller tryck här först."), () => Hud.Tools.Toggle(MapTools.Tool.Attack));
         var storm = Add("storma", "Storma", "", () =>
         {

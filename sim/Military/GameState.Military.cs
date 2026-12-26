@@ -863,7 +863,7 @@ public sealed partial class GameState
     /// <summary>
     /// Den som står på sin plats stannar där: en fiende som är för långt från platsen får gå, om hen inte är inom räckhåll. Annars
     /// drog tre grannar som sprang hem med sig hela vakten från hallonsnåret, som ingen då höll. Den som har fått order att anfalla
-    /// jagar som förut, och den som stormar gör det också.
+    /// följer efter en bit till (HasFled), och den som stormar gör det också.
     /// </summary>
     private bool LetsGo(Person p, UnitDef u, Person foe) =>
         p.Group >= 0 && p.StormTicks == 0 && _groups[p.Group] is { Order: GroupOrder.Idle } g
