@@ -16,6 +16,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Natten är inte tom.** Nattfjärilar kretsar kring lyktorna, fönstren fladdrar som fotogenlampor, och ett efter ett skruvas de ner när folk går och lägger sig.
 - **Tjärnen speglar himlen,** rosa och gul i gryningen och blå om natten, med skogen i kanten. Vassen rör sig, och ibland vakar en fisk.
 - **Bladen vänds.** Mellan menyn, bilderboken och tidningen vänds en sida, och pappren läggs på bordet. Det går på ett ögonblick, och den som klickar fort behöver aldrig vänta.
+- **De stora bilderna är omritade.** På startbilden, i bilderboken och när matchen är slut sitter Sixten och Major som en katt och en hund sitter, folk håller i det de bär, och husen står på marken.
 - **Det blåser.** Vinden går i byar över kartan: man ser dem vandra genom säden och gräset, kronorna vajar, tvätten och flaggorna slår, och röken ur skorstenarna följer med. Den har ett håll som ändras från dag till dag, lägger sig till kvällen och tar i strax innan regnet kommer.
 - **Röken är omritad.** Den bolmar som i en bilderbok, mörk ur smedjan och vit ur köket. Traktorn och Ångpiskan drar ett streck av bolmar efter sig när de kör.
 - **Det som har hjul rullar.** Mejeribilen svänger sig genom kurvorna, och traktorn, cyklarna, höskrindan, ångpiskan och vedkatapulten kör i bågar och vrids genom svängen, med flaggan på plats. Spåren växer fram precis bakom hjulen och följer vägen de tog.

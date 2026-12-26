@@ -17,11 +17,12 @@ from goods.pensel import Ikon, oval, stav
 from svglib import smooth_path
 
 X, Y = 27, 68
+K = .92
 TRA = "nytt_tra"
 
 
 def _fot(c: Ikon, rx: float = 17) -> None:
-    c.raw(f'<path d="{smooth_path(oval(X + 6, Y, rx + 4, 6), True)}" fill="#3a2818" opacity=".42"/>')
+    c.raw(f'<path d="{smooth_path(oval(X + 4, Y, min(rx + 3, 24.5), 6), True)}" fill="#3a2818" opacity=".42"/>')
     c.form([(X - rx, Y - 3), (X - rx + 1, Y + 2), (X, Y + 5), (X + rx - 1, Y + 2), (X + rx, Y - 3)], "#c99a5c", 1.5, skugga=None)
     c.form(oval(X, Y - 3, rx, 4.6), TRA, 1.6, skugga=None)
 
@@ -95,8 +96,8 @@ def _sugga(c: Ikon) -> None:
     c.dot(X - 19, Y - 21, 1.1)
     c.form(oval(X + 8, Y - 21, 5, 4), "#8f6f66", .9, skugga=None)
     # Ryttaren är en pinne med mössa och lans
-    c.line((X + 6, Y - 32), (X - 5, Y - 64), 2.6, "#8a6a42")
-    c.form([(X - 5, Y - 65), (X - 17, Y - 60), (X - 3, Y - 56)], "#48688f", 1.1, skugga=None)
+    c.line((X - 2, Y - 27), (X - 6, Y - 66), 2.6, "#8a6a42")
+    c.form([(X - 6, Y - 66), (X - 19, Y - 61), (X - 5, Y - 56)], "#48688f", 1.1, skugga=None)
     c.form([(X - 1, Y - 29), (X, Y - 40), (X + 9, Y - 40), (X + 10, Y - 29)], "#48688f", 1.4, skugga=(-2, 0))
     c.form(oval(X + 4.5, Y - 45, 5, 5.2), TRA, 1.4, skugga=None)
     c.form([(X - .6, Y - 47), (X + 4.5, Y - 54), (X + 9.6, Y - 47)], "#6b6f72", 1.3, skugga=None)
@@ -156,7 +157,9 @@ def bygg(mapp: Path) -> None:
     mapp.mkdir(parents=True, exist_ok=True)
     for i, (namn, rita) in enumerate(PJASER.items()):
         c = Ikon(300 + i, 54, 76, fx=.5)
-        rita(c)
+        # Lite mindre än rutan, så att varken tryne, svans eller skugga tar slut i kanten
+        with c.group(f"translate({X * (1 - K):.2f},{Y * (1 - K):.2f}) scale({K})"):
+            rita(c)
         png = resvg_py.svg_to_bytes(svg_string=c.to_svg(), zoom=2)
         Image.open(io.BytesIO(bytes(png))).save(mapp / f"pjas_{namn}.png", optimize=True)
     print("  berattelse/pjaser")
