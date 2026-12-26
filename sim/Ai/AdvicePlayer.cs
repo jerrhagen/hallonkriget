@@ -216,7 +216,7 @@ public sealed class AdvicePlayer
         return Do(s, commands, CommandType.PlaceBuilding, def.Index, spot.X, spot.Y);
     }
 
-    /// <summary>Receptet som plockar i hallonsnåret, eller -1. Rådet säger "vid snåret", och utan det hamnade stugan vid mossen där kårten växer.</summary>
+    /// <summary>Receptet som plockar i hallonsnåret, eller -1. Rådet säger "vid snåret", och utan det hamnade stugan vid mossen där karten växer.</summary>
     private static int AtThicket(BuildingDef def)
     {
         for (int r = 0; r < def.Recipes.Length; r++) if (def.Recipes[r].Gather?.Terrain == Terrain.RaspberryThicket) return r;

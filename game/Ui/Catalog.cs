@@ -107,7 +107,7 @@ public static class Catalog
     private static readonly Dictionary<string, (string Start, (string Good, string Name)[] Makes)> ManyThings = new()
     {
         ["akern"] = ("Odlar ", new[] { ("sad", "säd"), ("potatis", "potatis") }),
-        ["barplockarstugan"] = ("Plockar ", new[] { ("hallon", "hallon i snåret"), ("kart", "kårt under plommonträden") }),
+        ["barplockarstugan"] = ("Plockar ", new[] { ("hallon", "hallon i snåret"), ("kart", "kart under plommonträden") }),
         ["honshuset"] = ("Säd blir ", new[] { ("agg", "ägg"), ("hona", "höns") }),
         ["grisstian"] = ("Föder upp ", new[] { ("gris", "grisar"), ("sugga", "suggor att rida på") }),
         ["koket"] = ("Gör ", new[] { ("pannkakor", "pannkakor"), ("sylt", "sylt av hallon, till pannkakor och bröd") }),

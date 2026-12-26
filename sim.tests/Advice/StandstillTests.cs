@@ -361,7 +361,7 @@ public class StandstillTests
         Assert.Equal("Kvarnen saknar mjölnare.", StandstillText.Of(farm.Data, why!));
         Assert.Contains(Run(farm, advisor, LongEnough), r => r.Text.Contains("mjölnare"));
 
-        // När hen står i kön är det bara att vänta.
+        // När mjölnaren står i kön är det bara att vänta.
         farm.Command(CommandType.Train, farm.State.Buildings.First(b => b.Def.School is not null).Id, farm.Data.ProfessionIndex("mjolnare"));
         farm.Run(1);
         Assert.Equal("Kvarnen väntar på sin mjölnare.", StandstillText.Of(farm.Data, Standstill.Of(farm.State, baker)!));
