@@ -327,6 +327,14 @@ def farsax(c: Duk):
     c.form([(4.6, -9, 1), (1.4, -9.6, 1), (-1.4, -31, 1)], "#dde3e4", 0.8, skugga=0)
 
 
+@bild("eldraka")
+def eldraka(c: Duk):
+    """Rakan till röktunnan, i dockans mått: greppet i origo och kroken uppåt."""
+    c.band([(0, 9), (0, -30)], 1.9, "#4f5355", 0.7)
+    c.strek([(0, 9), (2.4, 12), (0, 14), (-2.2, 11.6), (0, 9)], 1.3, "#4f5355")
+    c.strek([(0, -30), (0.6, -34), (4.6, -35)], 2.4, "#3f4345")
+
+
 @bild("ulltuss", antal=2)
 def ulltuss(c: Duk, i: int):
     """En tuss ull som har ramlat i gräset."""

@@ -97,7 +97,11 @@ public static class WorkPlaces
             new Bench("rora_tungt", 1, 46) { Part = "paddel", Shaft = (P(218, 72), P(212, 90)), BothHands = true, Tool = "" },
             new Bench("rora", -1, 28) { X = 148 },
         },
-        ["slakteriet"] = new[] { new Bench("hacka", 1, 60) { OnHouse = true, Hit = P(169, 91), Head = 6 } },
+        ["slakteriet"] = new[]
+        {
+            new Bench("hacka", 1, 60) { OnHouse = true, Hit = P(169, 91), Head = 6 },
+            new Bench("elda", 1, 34) { Hit = P(226, 41), Tool = "eldraka", Head = 3, NoCrate = true },
+        },
         ["kvarnen"] = new[]
         {
             new Bench("mata", -1, 54) { OnHouse = true, X = 205, Tool = "baerhink" },
@@ -152,8 +156,9 @@ public static class WorkPlaces
     }
 
     /// <summary>Fläckarna där djuren ska hålla sig borta: där någon står, och en bit framför.</summary>
-    public static Rect2[] Clear(string house) => At(house).Where(b => b.X != 0)
-        .Select(b => b.Animal is { } a ? new Rect2(Mathf.Min(b.X, a.At.X) - 46, a.At.Y - 12, Mathf.Abs(b.X - a.At.X) + 92, 400) : new Rect2(b.X - 34, -b.Ground - 7, 68, 24)).ToArray();
+    public static Rect2[] Clear(string house) => At(house).Where(b => b.X != 0 || b is { Hit: not null, OnHouse: false })
+        .Select(b => b.Animal is { } a ? new Rect2(Mathf.Min(b.X, a.At.X) - 46, a.At.Y - 12, Mathf.Abs(b.X - a.At.X) + 92, 400)
+            : new Rect2((b.X != 0 ? b.X : b.Hit!.Value.X - b.Way * 34) - 34, -b.Ground - 7, 68, b.X != 0 ? 24 : 38)).ToArray();
 
     // ---- Högarna ----
 
@@ -167,6 +172,8 @@ public static class WorkPlaces
         ["bryggstugan"] = (new[] { P(38, 5), P(66, 6), P(62, 30), P(18, 32), P(154, 6) }, new[] { P(236, 5), P(200, 5), P(186, 32), P(176, 6) }),
         ["garveriet"] = (new[] { P(38, 8), P(70, 34), P(14, 6), P(64, 6), P(160, 6) }, new[] { P(196, 6), P(236, 4), P(176, 28), P(204, 26) }),
         ["slakteriet"] = (new[] { P(56, 5), P(150, 8), P(26, 5), P(150, 34), P(86, 5) }, new[] { P(236, 5), P(200, 6), P(206, 30), P(180, 8) }),
+        ["uppfinnarverkstan"] = (new[] { P(100, 6), P(166, 5), P(130, 30), P(162, 31), P(14, 4) }, new[] { P(236, 5), P(240, 31), P(196, 4), P(214, 52) }),
+        ["stickstugan"] = (new[] { P(24, 4), P(22, 28), P(66, 30) }, new[] { P(122, 7), P(116, 30) }),
         ["brunnen"] = (new[] { P(24, 4), P(20, 28) }, new[] { P(104, 4), P(60, 4) }),
         ["rosteriet"] = (new[] { P(20, 3), P(116, 30) }, new[] { P(100, 4), P(66, 3) }),
         ["ladugarden"] = (new[] { P(60, 8), P(26, 10), P(96, 10), P(24, 40), P(130, 6) }, new[] { P(262, 8), P(326, 6), P(236, 6), P(362, 6), P(290, 6) }),

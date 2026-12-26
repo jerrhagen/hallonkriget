@@ -17,7 +17,7 @@ public sealed class SoundBank
     {
         "yxa", "sag", "hammare", "sten", "lie", "plask", "kvarn", "stad", "stickor", "spade", "bryta", "brak", "trad_faller",
         "hammarslag", "sagdrag", "hacka", "kratta", "hyvel", "klinga", "slip", "balg", "klipp", "mjolk",
-        "slev", "paddel", "grissla", "skinn", "skruva", "trampa",
+        "slev", "paddel", "grissla", "skinn", "skruva", "trampa", "eldraka",
         "dorr", "steg", "koppar", "prassel", "port",
         "hona", "gas", "gris", "ko", "far", "hund", "tupp", "gok", "uggla", "kraka", "groda", "jama", "kattilska", "frusta",
         "klick", "placera", "klart", "varning", "trasko", "skaft",

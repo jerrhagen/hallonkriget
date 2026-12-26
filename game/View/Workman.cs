@@ -88,6 +88,9 @@ public partial class Workman : Node2D
     /// <summary>Hen är framme vid sitt ställe och arbetar.</summary>
     public bool AtWork => _busy && _arrived;
 
+    /// <summary>Hen har sitt eget verktyg i handen. Slaktaren hugger bilan i kubben när han går till röktunnan.</summary>
+    public bool HasOwnTool => !AtWork || _post.Bench?.Tool is null;
+
     /// <summary>Djuret som hen sköter om just nu.</summary>
     public (Vector2 At, int Way)? Tends => AtWork ? _post.Bench?.Animal : null;
 

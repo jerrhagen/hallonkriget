@@ -66,7 +66,7 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `gummiband.flac` | slangbella | [toy_guitar_elastic_11.wav](https://freesound.org/people/sergeeo/sounds/173054/) | sergeeo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 181 kB |
 | `vinande.flac` | slangbella | [Air Cutting 14](https://freesound.org/people/qubodup/sounds/60001/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 36 kB |
 | `hagelbossa.flac` | salthagel, aska | [Mossberg 500A - 1  shot and echo](https://freesound.org/people/AnthonyChan0/sounds/159706/) | AnthonyChan0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 279 kB |
-| `platslag.flac` | salthagel, cykelstod, rafsa_ur | [Steel_Disk_Bang_Multiple.wav](https://freesound.org/people/mickyman5000/sounds/340583/) | mickyman5000 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 469 kB |
+| `platslag.flac` | salthagel, cykelstod, rafsa_ur, eldraka | [Steel_Disk_Bang_Multiple.wav](https://freesound.org/people/mickyman5000/sounds/340583/) | mickyman5000 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 469 kB |
 | `salt.flac` | salthagel, klipp | [salt shaking.wav](https://freesound.org/people/simosco/sounds/235561/) | simosco | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 929 kB |
 | `vasning.flac` | vas | [Hiss.flac](https://freesound.org/people/qubodup/sounds/160350/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2169 kB |
 | `tomgang.flac` | traktor | [tractor idling](https://freesound.org/people/videog/sounds/149193/) | videog | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1260 kB |
@@ -125,7 +125,7 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `port.flac` | port | [Door Open Close Heavy Wooden Medium Creak Seal Theatre](https://freesound.org/people/LampEight/sounds/402464/), 5.2–6.8 s | LampEight | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 602 kB |
 | `katt_3.flac` | kattilska | [Cats Fighting Amplified](https://freesound.org/people/Rudmer_Rotteveel/sounds/316915/), 5.8–7.3 s | Rudmer_Rotteveel | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1531 kB |
 | `uggla.flac` | uggla | [Owl Hooting.mp3](https://freesound.org/people/howebzar/sounds/415153/), 0.2–5.865 s | howebzar | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 517 kB |
-| `skyffel.flac` | spade | [Forge - Adding coal shortest](https://freesound.org/people/ldezem/sounds/386145/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
+| `skyffel.flac` | spade, eldraka | [Forge - Adding coal shortest](https://freesound.org/people/ldezem/sounds/386145/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
 | `stock.flac` | ett hus som rasar, aska | [Falling logs 01](https://freesound.org/people/Jagadamba/sounds/258042/), 0–2.4 s | Jagadamba | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 274 kB |
 | `anglok.flac` | angmaskin | [steam train 02.wav](https://freesound.org/people/klankbeeld/sounds/174203/), 11.8–22.5 s | klankbeeld | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1993 kB |
 | `hastskjuts.flac` | skrinda | [Horse-drawn carriage - On board.wav](https://freesound.org/people/Sirderf/sounds/333679/), 7.9–14.4 s | Sirderf | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1270 kB |

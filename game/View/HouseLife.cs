@@ -343,7 +343,7 @@ public partial class HouseLife : Node2D
                 _world.Effects.Wisp(ground, height, 0.55f);
                 return 0.35f;
             case "rok":
-                _world.Effects.Wisp(ground, height, 0.3f);
+                _world.Effects.Wisp(ground, height, 0.3f, low: true);
                 return 0.8f;
             case "bubblor":
                 _world.Effects.Ripple(new Vector2(_corner.X + at.X + _random.RandfRange(-14, 14), _corner.Y + at.Y + _random.RandfRange(-4, 4)), 0.34f);

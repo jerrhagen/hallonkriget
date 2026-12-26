@@ -36,7 +36,7 @@ public partial class GameAudio
         ["hissa"] = new("plask", 22, 1, 2, 3, 6),
         // Brödspaden och paddeln hörs hela varvet: in och ut, fram och tillbaka
         ["gradda"] = new("grissla", 8, 1, 2, 3, 6), ["rora_tungt"] = new("paddel", 18, 2, 3, 2, 5), ["rora"] = new("slev", 5, 2, 4, 2, 5),
-        ["trampa"] = new("trampa", 0, 3, 5, 2, 5),
+        ["trampa"] = new("trampa", 0, 3, 5, 2, 5), ["elda"] = new("eldraka", 7, 1, 2, 3, 6),
     };
 
     /// <summary>Samma rörelse låter olika vid olika hus: smedens hammare är på städet, och mjölnaren trycker ihop en säck.</summary>
@@ -61,7 +61,7 @@ public partial class GameAudio
     private const float Near = 0.8f;
 
     /// <summary>De här är lika långa som rörelsen och går precis så fort som den som arbetar.</summary>
-    private static readonly HashSet<string> InStep = new() { "sagdrag", "hyvel", "klipp", "klinga", "grissla", "paddel", "trampa" };
+    private static readonly HashSet<string> InStep = new() { "sagdrag", "hyvel", "klipp", "klinga", "grissla", "paddel", "trampa", "eldraka" };
 
     /// <summary>Det längsta varvet är bagarens, knappt fem sekunder. Hörs inget på så här länge har hen slutat.</summary>
     private const double Forgotten = 6;

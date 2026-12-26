@@ -29,6 +29,7 @@ VEM = {
     "skjuta": ("p_lang", "manniska"),
     "pumpa": ("p_rund", "bred", "rund"),
     "trampa": ("pyssling",),
+    "elda": ("p_rund", "bred"),
 }
 
 STALLA = 0.36        # så stor del av varvet ställer vedhuggaren upp nästa klabb
@@ -186,6 +187,19 @@ def trampa(p: Pose, t: float):
     na_rel(p, "B", 0.78, 0.36)
 
 
+def elda(p: Pose, t: float):
+    """Böjer sig ner och rakar i glöden under röktunnan, tre tag, och rätar på ryggen och ser efter hur det tog sig."""
+    from people.rorelser import na_rel, nyckla, rikta, sta
+    ner = nyckla(t, (0, 0.0), (0.14, 1.0), (0.66, 1.0), (0.80, 0.0), (1.0, 0.0))
+    raka = math.sin(TAU * 3 * (t - 0.14) / 0.52) if 0.14 < t < 0.66 else 0.0
+    p.vrid("kropp", 6 + (27 + 3 * raka) * ner)
+    sta(p, 17, 4 + 15 * ner)
+    p.vrid("huvud", 2 - 10 * ner - 5 * nyckla(t, (0, 0.0), (0.8, 0.0), (0.88, 1.0), (0.95, 1.0), (1.0, 0.0)))
+    na_rel(p, "F", 0.52 + (0.16 + 0.17 * raka) * ner, 0.70 - 0.02 * ner)
+    rikta(p, 142 - (24 - 4 * raka) * ner)
+    na_rel(p, "B", 0.36 + 0.06 * ner, 0.78 - 0.16 * ner)
+
+
 def rorelser(m) -> dict[str, Rorelse]:
     alla = {
         "klyva": Rorelse(klyva, 32, slag=round(32 * (STALLA + (1 - STALLA) * 9 / 14)), vyer=SIDA),
@@ -199,5 +213,6 @@ def rorelser(m) -> dict[str, Rorelse]:
         "skjuta": Rorelse(skjuta, 26, vyer=SIDA),
         "pumpa": Rorelse(pumpa, 24, vyer=SIDA),
         "trampa": Rorelse(trampa, 15, vyer=SIDA),
+        "elda": Rorelse(elda, 52, slag=round(52 * (0.14 + 0.52 * 0.25 / 3)), vyer=SIDA),
     }
     return {n: r for n, r in alla.items() if m.typ in VEM[n]}

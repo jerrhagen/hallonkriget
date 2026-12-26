@@ -212,6 +212,18 @@ def trampa(rng, v):
     push = .35 + .65 * np.abs(np.sin(2 * np.pi * t / 1.25))
     return dry(fade(x * push, SR, .05, .12), rng, .1)
 
+def eldraka(rng, v):
+    """Rakan i glöden under röktunnan: tre tag på en dryg sekund och en halv, med krok mot plåt (elda i art/people/arbete.py)."""
+    out = silence(2.2)
+    for k in range(3):
+        a = (.02, .16)[v] + .05 * k
+        x = clip("skyffel", a, a + .36, SR, hp=420, lp=6500, fade_in=.05, fade_out=.14, speed=(.95, 1.02, .9)[k])
+        mix_in(out, unit(x), .04 + k * .75, SR, (.8, 1, .7)[k])
+    s = hit("platslag", .1, SR, .1)
+    mix_in(out, unit(decay(clip("platslag", s, s + .3, SR, hp=350, lp=3000, fade_in=.001, fade_out=.2), .04)), .79, SR, .3)
+    return dry(fade(out, SR, .004, .15), rng, .12)
+
+
 def hacka(rng, v):
     """Hackan i stenen: ett hårt slag, och skärvor som ramlar."""
     near = (4.85, 8.1, 12.7)[v]

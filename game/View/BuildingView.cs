@@ -670,7 +670,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             else _fidgets.Leave(_worker);
         }
 
-        if (_life is not null) _life.Manned = shown;
+        if (_life is not null) _life.Manned = shown && _man is not { HasOwnTool: false };
 
         if (_vanes is not null)
         {

@@ -210,7 +210,7 @@ public partial class Klippdocka : Node2D
     /// </summary>
     public Vector2 ToolTip(string? tool, float head)
     {
-        if ((string.IsNullOrEmpty(tool) ? OwnTool : DollLibrary.Part(tool)) is not { } part) return Vector2.Zero;
+        if ((string.IsNullOrEmpty(tool) ? OwnTool : DollLibrary.Part(tool!) ?? LifeArt.Held(tool!)) is not { } part) return Vector2.Zero;
         return new Vector2(part.Target.End.X * 0.85f, part.Target.Position.Y + head) * ToolScale(_figure);
     }
 
