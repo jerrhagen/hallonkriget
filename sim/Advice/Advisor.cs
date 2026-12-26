@@ -38,6 +38,7 @@ public enum WarningKind : byte
     HandWork,
     NoTrader,
     SiteWaits,
+    HouseWaits,
 }
 
 /// <summary>En pratbubbla. Warning är null för pratet.</summary>
@@ -51,11 +52,14 @@ public sealed class AdvisorLines
         "hus_faller", "snaret_faller", "snaret_utan_sylt", "anfall_pa_vag", "anfall_mot_hus", "anfall_mot_snaret", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
         "instangt_hus", "instangt_folk", "instangd_gard",
         "inget_kafferep", "inget_pa_bordet", "svalt", "gav_upp", "lite_kaffe_lordag",
-        "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "for_hand", "ingen_handlare", "bygget_vantar",
+        "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "for_hand", "ingen_handlare", "bygget_vantar", "huset_vantar",
     };
 
     /// <summary>Raderna om vad ett bygge hänger på, en per ShortageKind i den ordningen.</summary>
     public static readonly string[] ShortageIds = { "racker_inte", "delas", "slut_i_marken", "sparrat", "ligger_kvar", "ingen_hamtar", "hinner_inte" };
+
+    /// <summary>Varför ett hus står stilla, en per StandstillKind i den ordningen.</summary>
+    public static readonly string[] StandstillIds = { "racker_inte", "delas", "slut_i_marken", "sparrat", "ligger_kvar", "ingen_hamtar", "inget_hus", "annat_valt", "ingen_dar" };
 
     public string Name { get; }
     public IReadOnlyList<string[]> Warnings { get; }
@@ -64,8 +68,24 @@ public sealed class AdvisorLines
     /// <summary>Vad bygget hänger på, per ShortageKind. Det är de raderna som sägs, och Warnings har alla i en följd.</summary>
     public IReadOnlyList<string[]> Shortages { get; }
 
-    private AdvisorLines(string name, string[][] warnings, string[][] shortages, string[] chatter)
+    /// <summary>Om huset som står stilla: början, orsaken per StandstillKind, ledet emellan när det är ett annat hus som i sin tur väntar, och staplarna.</summary>
+    public IReadOnlyList<string> Stops { get; }
+    public IReadOnlyList<string> StopCauses { get; }
+    public string StopLink { get; }
+    public string StopPriority { get; }
+
+    /// <summary>"Bygg en till", för köken och för handeln, där det inte brådskar.</summary>
+    public string StopAnother { get; }
+    public string StopAnotherForTrade { get; }
+
+    private AdvisorLines(string name, string[][] warnings, string[][] shortages, string[] chatter, JsonElement stops)
     {
+        Stops = Strings(stops.GetProperty("borjan"));
+        StopCauses = Array.ConvertAll(StandstillIds, id => stops.GetProperty(id).GetString()!);
+        StopLink = stops.GetProperty("led").GetString()!;
+        StopPriority = stops.GetProperty("staplarna").GetString()!;
+        StopAnother = stops.GetProperty("en_till").GetString()!;
+        StopAnotherForTrade = stops.GetProperty("en_till_handel").GetString()!;
         Name = name;
         Warnings = warnings;
         Shortages = shortages;
@@ -88,11 +108,16 @@ public sealed class AdvisorLines
                 warnings[i] = Array.ConvertAll(shortages, l => l[0]);
                 continue;
             }
+            if (i == (int)WarningKind.HouseWaits)
+            {
+                warnings[i] = Strings(w.GetProperty(WarningIds[i]).GetProperty("borjan"));
+                continue;
+            }
             if (!w.TryGetProperty(WarningIds[i], out var list) || list.GetArrayLength() == 0)
                 throw new FormatException($"radgivare.json: {WarningIds[i]} saknas");
             warnings[i] = Strings(list);
         }
-        return new AdvisorLines(root.GetProperty("namn").GetString()!, warnings, shortages, Strings(root.GetProperty("prat")));
+        return new AdvisorLines(root.GetProperty("namn").GetString()!, warnings, shortages, Strings(root.GetProperty("prat")), w.GetProperty(WarningIds[(int)WarningKind.HouseWaits]));
     }
 
     private static string[] Strings(JsonElement list)
@@ -170,6 +195,8 @@ public sealed class Advisor
     private readonly Lookout _lookout;
     private readonly ShortageWatch _chain = new();
     private Shortage? _shortage; // det som bygget hänger på, när SiteWaits gäller
+    private readonly StandstillWatch _still = new();
+    private Standstill? _standstill; // huset som står stilla, när HouseWaits gäller
     private Warning? _news; // varslet som är på väg att sägas
     private int _newsTick, _newsSaid = -NewsPause;
     private bool _war;
@@ -226,10 +253,13 @@ public sealed class Advisor
     public void Interrupt(int tick) => _lastBubble = tick;
 
     /// <summary>Huset som varningen gäller, eller -1.</summary>
-    public int SubjectOf(WarningKind kind) => _subject[(int)kind];
+    public int SubjectOf(WarningKind kind) => kind == WarningKind.HouseWaits ? Standstill?.Look.Id ?? -1 : _subject[(int)kind];
 
     /// <summary>Det som ett bygge hänger på när varningen om det gäller, annars null.</summary>
     public Shortage? Shortage => Active.Contains(WarningKind.SiteWaits) ? _shortage : null;
+
+    /// <summary>Huset som står stilla och varför, när varningen om det gäller, annars null.</summary>
+    public Standstill? Standstill => Active.Contains(WarningKind.HouseWaits) ? _standstill : null;
 
     /// <summary>Lägena som gäller just nu, viktigast först, oavsett om de har varnats för.</summary>
     public List<WarningKind> Active { get; } = new();
@@ -279,13 +309,16 @@ public sealed class Advisor
                 _subject[k] = found[k].Subject;
             }
             bool instant = kind is WarningKind.GaveUp or <= WarningKind.GearWithoutRecruits;
-            if (!instant && tick - _since[k] < Grace) continue;
+            // Huset som står stilla har redan stått en stund (StandstillWatch).
+            if (!instant && kind != WarningKind.HouseWaits && tick - _since[k] < Grace) continue;
             Active.Add(kind);
             // Ett läge som kommer och går är inte nytt varje gång.
             bool again = kind > WarningKind.GearWithoutRecruits && !instant && _spoken[k] > 0 && _spokenOf[k] == found[k].Subject && tick - _spoken[k] < BubbleInterval;
             // Under striden får samma sak sägas en gång till om inget har hänt.
             if (kind <= WarningKind.GearWithoutRecruits && !IsNews(kind)) _said[k] = _spoken[k] > 0 && tick - _spoken[k] < (_spokenOf[k] == found[k].Subject ? WarRepeat : HousePause);
             bool waits = kind is WarningKind.RecruitsReady or WarningKind.RecruitsWithoutGear or WarningKind.GearWithoutRecruits && tick - _newsSaid < NewsPause;
+            // Att ett hus står brådskar inte: det som nyss sades får läsas först.
+            waits |= kind == WarningKind.HouseWaits && ((_lastBubble > 0 && tick - _lastBubble < LessonPause) || (_spoken[k] > 0 && tick - _spoken[k] < LessonRepeat));
             if (!_said[k] && fresh is null && !again && !waits && IsWorthSaying(kind))
             {
                 _said[k] = true;
@@ -323,7 +356,7 @@ public sealed class Advisor
     private static bool IsNews(WarningKind kind) => kind is WarningKind.ArmyComes or WarningKind.ArmyTakes or WarningKind.ArmyToThicket;
 
     /// <summary>Samma läge sägs högst två gånger, tills det har varit borta en stund. Den som ger upp är en ny varje gång, och en armé som kommer också.</summary>
-    private bool IsWorthSaying(WarningKind kind) => kind == WarningKind.GaveUp || IsNews(kind) || _times[(int)kind] < MostTimes;
+    private bool IsWorthSaying(WarningKind kind) => kind == WarningKind.HouseWaits ? _still.MaySay(_standstill!.Lacks, _now) : kind == WarningKind.GaveUp || IsNews(kind) || _times[(int)kind] < MostTimes;
 
     /// <summary>Rådet som är på tur, när det är nytt eller har väntat länge nog på att bli gjort. Det sägs två gånger och sedan inte mer.</summary>
     private Remark? Teach(GameState s)
@@ -347,8 +380,9 @@ public sealed class Advisor
             if (waiting >= 0 && tick - _lessonSaid >= LastWord) (Current, _currentIndex) = (Lessons[waiting], waiting);
             return null;
         }
+        // Också ett råd som sägs om väntar på det som nyss sades: en varning ska hinna läsas.
         bool fresh = next != _lesson;
-        if (fresh ? _lastBubble > 0 && tick - _lastBubble < (_lesson >= 0 && Lessons[_lesson].Once && _lastBubble == _lessonSaid ? OncePause : LessonPause) : tick - _lessonSaid < LessonRepeat) return null;
+        if (fresh ? _lastBubble > 0 && tick - _lastBubble < (_lesson >= 0 && Lessons[_lesson].Once && _lastBubble == _lessonSaid ? OncePause : LessonPause) : tick - _lessonSaid < LessonRepeat || tick - _lastBubble < LessonPause) return null;
         (_lesson, _lessonSaid, _lastBubble) = (next, tick, tick);
         while (_told.Count <= next) _told.Add(0);
         _told[next]++;
@@ -369,6 +403,7 @@ public sealed class Advisor
     {
         (_spoken[(int)kind], _spokenOf[(int)kind]) = (s.TickCount, subject);
         _times[(int)kind]++;
+        if (kind == WarningKind.HouseWaits) return SayStandstill(s, _standstill!);
         var options = kind == WarningKind.SiteWaits ? _lines.Shortages[(int)_shortage!.Kind] : _lines.Warnings[(int)kind];
         // Små tal skrivs ut: "7 gav upp" är en tabell och inget en katt säger.
         string many = count >= 0 && count < Words.Length ? Words[count] : count.ToString();
@@ -396,6 +431,52 @@ public sealed class Advisor
                 .Replace("{yrke}", _shortage.House.Def.Worker is { } worker ? s.Data.Professions[s.Data.ProfessionIndex(worker)].Name.ToLowerInvariant() : null);
         if (IsNews(kind)) (_news, _newsSaid) = (null, s.TickCount);
         return new Remark(s.TickCount, text, kind);
+    }
+
+    /// <summary>"Bagarstugan står still utan ved. Vedboden väntar i sin tur på timmer. Skogshuggarkojan hinner inte med. Bygg en till."</summary>
+    private Remark SayStandstill(GameState s, Standstill why)
+    {
+        _still.Said(why, s.TickCount);
+        string Named(int good) => s.Data.Goods[good].Name.ToLowerInvariant();
+        string text = _lines.Stops[_lineIndex[(int)WarningKind.HouseWaits]++ % _lines.Stops.Count];
+        if (why.Stops != why.House) text += " " + _lines.StopLink;
+        text += " " + _lines.StopCauses[(int)why.Kind];
+        if (why.WantsAnother) text += " " + (why.IsWorthBuildingFor ? _lines.StopAnother : _lines.StopAnotherForTrade);
+        if (why.HelpsToPrioritize) text += " " + _lines.StopPriority;
+        text = text.Replace("{hus}", why.House.Def.Name).Replace("{vara}", Named(why.Good)).Replace("{byggnad}", why.Stops.Def.Name).Replace("{ravara}", Named(why.Lacks))
+            .Replace("{kalla}", why.Source?.Name).Replace("{en}", why.Source?.Name.EndsWith("et", StringComparison.Ordinal) == true ? "ett" : "en") // determinism-ok: texten är inte tillstånd
+            .Replace("{plats}", why.At?.Def.Name).Replace("{annat}", why.Other?.Def.Name)
+            .Replace("{yrke}", why.Source?.Worker is { } worker ? s.Data.Professions[s.Data.ProfessionIndex(worker)].Name.ToLowerInvariant() : null);
+        return new Remark(s.TickCount, text, WarningKind.HouseWaits);
+    }
+
+    /// <summary>
+    /// Är orsaken något att säga? Inte när ett råd snart ber om huset, när en annan varning redan säger det, eller när det inte går att göra.
+    /// </summary>
+    private bool IsWorthSaying(GameState s, Standstill why, bool school, bool busy)
+    {
+        // Medan ett råd i ett uppdrag väntar vet det bättre vad som ska göras härnäst.
+        if (s.Mission is not null && Current is not null) return false;
+        if (_shortage is { } shortage && shortage.Good == why.Lacks) return false;
+        return why.Kind switch
+        {
+            StandstillKind.NotFetched => school && !busy && (_spoken[(int)WarningKind.CarriersBusy] == 0 || _now - _spoken[(int)WarningKind.CarriersBusy] >= BubbleInterval),
+            // Finns ingen alls med yrket säger NoWorker det. Här är det den andra vedboden som ingen har tänkt på.
+            StandstillKind.Unstaffed => school && HasProfession(s, why.Source!.Worker!),
+            _ => !why.WantsHouse || (why.Source is { Buildable: true } source && s.IsUnlocked(_player, source) && !IsAdvised(s, source)),
+        };
+    }
+
+    /// <summary>Ber något av råden om huset, och är det inte sagt färdigt än?</summary>
+    private bool IsAdvised(GameState s, Data.BuildingDef house)
+    {
+        for (int i = 0; i < Lessons.Count; i++)
+        {
+            if (_taught.Contains(i) || Told(i) >= MostTimes) continue;
+            foreach (var c in Lessons[i].Until)
+                if (c.Kind == Campaign.ConditionKind.Placed && c.Index == house.Index && !s.Meets(_player, c)) return true;
+        }
+        return false;
     }
 
     /// <summary>"tjugo man och tio gäss".</summary>
@@ -650,6 +731,11 @@ public sealed class Advisor
         // Ett hus till behöver en arbetare till, och hen kommer också därifrån. Innan dess kostar huset bara brädor.
         if (_shortage is { Kind: ShortageKind.Overloaded } && !school) _shortage = null;
         if (_shortage is { } shortage) found[(int)WarningKind.SiteWaits] = (true, 1, shortage.House.Id, -1);
+
+        // Ett hus som står stilla för att en vara är slut. Det räknas per vara: två kök utan ved är samma fel.
+        bool busy = found[(int)WarningKind.CarriersBusy].On;
+        _standstill = _still.Update(s, _player, why => IsWorthSaying(s, why, more && school, busy));
+        if (_standstill is { } still) found[(int)WarningKind.HouseWaits] = (true, 1, still.Lacks, -1);
     }
 
     /// <summary>Huset som gör varan och som gården varken har eller har ställt ut, eller det som gör råvaran till den. Null om alla är på väg.</summary>

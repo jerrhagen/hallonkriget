@@ -4,7 +4,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-26: Gården stannade halvvägs på svenska
 
-Aron provade på en riktig apparat och kunde varken flytta kartan med två fingrar, trycka på folk eller ställa ut hus. Minikartan och panelen fungerade. I emulatorn gick det bra på engelska, men ställd på svenska blev det precis så. Felet har alltså inget med fingrar att göra. Att det är samma sak på Arons apparat är troligt men inte bekräftat förrän den nya filen är provad där.
+Aron provade på en riktig apparat och kunde varken flytta kartan med två fingrar, trycka på folk eller ställa ut hus. Minikartan och panelen fungerade. I emulatorn gick det bra på engelska, men ställd på svenska blev det precis så. Felet har alltså inget med fingrar att göra. Skärmbilden från måltelefonen stämmer med det: bocken till huset låg i skärmens hörn, och Avsluta och Till huvudmenyn gjorde ingenting. Bekräftat är det först när den nya filen är provad där.
 
 - **Vad som hände.** Svenskans minustecken är − och inte -. Mejeribilens bild heter `bil_-36`, och på en apparat som står på svenska letade spelet efter `bil_−36`. Då avbröts gården mitt i starten. Det hände på Android och Linux. Paketet för Windows startade på svenska också före rättelsen, och hur det var på Mac är inte prövat. Rådgivaren kom aldrig fram, fingrarna fick aldrig veta vilken gård de var på, och att spara, spara av sig självt och lämna matchen kopplades aldrig. Det kom med mejeribilens mjuka svängar (#120, 25 december), och ingen utgåva har publicerats med det.
 - **Varför ingen såg det.** Alla prov har gått på engelska: molnet, GitHub och emulatorn.
@@ -12,6 +12,28 @@ Aron provade på en riktig apparat och kunde varken flytta kartan med två fingr
 - **Proven kör på svenska:** slumpklicken, startprovet av paketen och emulatorn. Emulatorn spelar dessutom först som en kompis gör, från hallonet genom menyn, med fingrar som darrar och kommer ner efter varandra. Förut började provet alltid rakt i en gård, med Androids egna låtsastryck.
 - **Reglerna är orörda.** Kontrollsummorna ur tjugo matcher är desamma på svenska och engelska, så ingen match mellan två datorer har gått isär av det här.
 - **Mätaren säger rakt ut vad spelet tror:** dator, platta eller telefon och varför, om det är fingrarna eller musen som styr, vilket språk apparaten står på och vilket bygge det är. Versionen 0.9.0 är densamma i alla byggen, så bygget är det som säger vilken fil Aron har.
+
+## 2026-12-26: Hus som står stilla: rådgivaren och husets sida säger varför
+
+I sjunde och åttonde speltestet tog veden slut, köken och Lanthandeln stod, och ingen sade varför. Bara råd, text och vy: kontrollsummorna är lika före och efter i alla matcher som `prestanda summor` spelar.
+
+- **Rådgivaren säger till när ett hus har stått för att en vara är slut**, och vad man gör åt det: "Det är slut på ved, och Lanthandeln står still. Vedboden väntar i sin tur på timmer. Det ligger vid Skogshuggarkojan, men ingen hinner bära det. Utbilda fler bärare." Han följer varan två led bakåt, som han redan gör för ett bygge, och huset där felet sitter ringas in (`sim/Advice/Standstill.cs`, bilden `docs/granskning/bilder/s8-huset_som_star.jpg`).
+- **Det gäller alla varor, inte bara veden.** I genomgången (två egna matcher och hundra med den låtsade nybörjaren på Slätten och på Grannarna) stod husen längst för ved till Lanthandeln, potatis till Grisstian (Åkern var inställd på säd), säd till Kvarnen, Ladugården och Rosteriet, hö till Ladugården, hallon till Köket, och vatten till Bagarstugan när ingen hade byggt en brunn. Alla går genom samma regel.
+- **Husets sida säger det direkt**, utan att vänta: "Slut på vatten" i rött när det inte finns något på gården, och en rad under det som bärs hit om varför ("Brunnen byggs.", "Vedboden gör mer så fort det går. Bagarstugan tar av samma."). Raden vid musen säger samma sak. Saknas flera varor nämns den som är slut och inte den första i listan.
+- **Han tiger** när gården har gott om det huset gör, när ett hus längre fram i kedjan säger samma sak, när ett annat råd snart ber om huset, i ett uppdrag så länge ett råd väntar, och efter två gånger om samma vara. Det blir två till tre sådana rader per match.
+- **"Bygg en till när brädorna räcker"**, och för handelns skull "när det är lugnt". Först sade han bara "bygg en till". Den som lydde genast vann 84,5 procent som Torpet på Slätten, och den som lät bli 90,8. Brädorna behövs till armén, och handeln får ändå bara det som blir över. Rådet om fler bärare är det som hjälper mest: utan det vann nybörjaren tio procentenheter mer sällan än med.
+- **Ett råd som sägs om väntar tolv sekunder efter en varning.** Förut kunde det ta bubblan en sekund efter att varningen kom.
+
+Den låtsade nybörjaren på normal, samma frön före och efter, 400 matcher per karta och 1200 på Slätten. Nu görs det som rådet säger:
+
+| Karta | Torpet | Storgården | Båda |
+| --- | --- | --- | --- |
+| Grannarna | 85 → 86,5 | 57 → 59 | 71 → 72,8 |
+| Slätten | 87 → 88,8 | 59,5 → 64,8 | 73,3 → 76,8 |
+| Myrbäcken | 75 → 76,5 | 75 → 87,5 | 75 → 82 |
+| Skogstjärnen | 53 → 51,5 | 35 → 44,5 | 44 → 48 |
+
+Torpet på Skogstjärnen är tre matcher av 200, och det är inom slumpen.
 
 ## 2026-12-26: Texterna och Gårdsbokens armésida (F47)
 

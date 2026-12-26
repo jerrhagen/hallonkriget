@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
@@ -157,6 +158,13 @@ public partial class BuildingPage : Page
             return;
         }
         AddChild(header.With(close));
+
+        // Hos Lanthandeln ligger raden om varför nedanför prislistan. Den som pekar här får den genast.
+        if (b.Owner == Hud.Me && b.Def.IsTrade)
+        {
+            Hud.Card.Explain(status, c => c.Title(Status(b).Text).Line(Why(b)));
+            Live(() => status.MouseFilter = Why(b).Length > 0 ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore);
+        }
 
         // Bara när den visas: en nod som aldrig läggs ut blir kvar i minnet.
         Meter? meter = null;
@@ -349,8 +357,11 @@ public partial class BuildingPage : Page
         var locks = Turns(b).Select(r => r.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count && Hud.Waiting.IsBlocked(b, a.Good))).ToList();
         if (locks.Count > 0 && locks.All(a => a.Count > 0) && locks[0] is var locked)
             return ($"Spärrat: {Named(locked.Good)}", Style.Red);
-        return (Idle(b, who), Style.Faded);
+        return Idle(b, who);
     }
+
+    /// <summary>Varför varan som huset väntar på inte kommer, eller en tom rad.</summary>
+    public string Why(Building b) => b.HasWorker && Standstill.Of(Hud.State, b) is { } why ? StandstillText.Of(Data, why) : "";
 
     private string Taker(byte player) => Hud.NameOf(player) ?? "grannen";
 
@@ -385,25 +396,31 @@ public partial class BuildingPage : Page
     }
 
     /// <summary>Varför arbetaren står still: utlagret är fullt, eller så saknas en vara.</summary>
-    private string Idle(Building b, string who)
+    private (string Text, Color Color) Idle(Building b, string who)
     {
         var turns = Turns(b).ToList();
-        if (turns.Count == 0) return $"{who} är på plats";
+        if (turns.Count == 0) return ($"{who} är på plats", Style.Faded);
         // Gården har nog av det huset gör: katapulter, räfsor. Då ska järnet och brädorna räcka till annat.
         var first = turns[0];
         turns.RemoveAll(r => HasEnough(b, r));
-        if (turns.Count == 0) return b.Def.IsTrade ? $"Gården har nog av {Named(first.Out[0].Good)}" : "Väntar tills fler behövs";
+        if (turns.Count == 0) return (b.Def.IsTrade ? $"Gården har nog av {Named(first.Out[0].Good)}" : "Väntar tills fler behövs", Style.Faded);
         // Huset som turas om står still först när inget av recepten går. Då sägs det som fattas till det första med plats i utlagret.
         var roomy = turns.Where(r => !r.Out.Any(a => b.OutputCount(a.Good) + a.Count > Math.Max(Building.StockLimit, a.Count))).ToList();
-        if (roomy.Count == 0) return "Utlagret är fullt";
+        if (roomy.Count == 0) return ("Utlagret är fullt", Style.Faded);
         var missing = roomy.Select(r => r.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count)).Where(a => a.Count > 0).ToList();
         if (missing.Count > 0)
-            return Hud.State.LeftForOthers(b, missing[0].Good) > 0 && Hud.InStorage(missing[0].Good) > 0 ? $"Sparar {Named(missing[0].Good)} åt de andra" : $"Väntar på {Named(missing[0].Good)}";
-        if (b.Def.FieldWidth > 0) return "Grödan växer";
-        if ((roomy[0].Gather ?? b.Def.Gather) is not { } gather) return $"{who} är på plats";
+        {
+            // Det som är slut går före det som ligger framme och ska bäras hit. Bagaren med mjöl på väg och ingen ved väntar på veden.
+            int gone = Standstill.Missing(Hud.State, b), good = gone >= 0 ? gone : missing[0].Good;
+            if (Hud.State.LeftForOthers(b, good) > 0 && Hud.InStorage(good) > 0) return ($"Sparar {Named(good)} åt de andra", Style.Faded);
+            if (gone >= 0 && b.Def.IsTrade && Hud.Waiting.TradesInTurn(b)) return ("Inget att betala med", Style.Red);
+            return gone >= 0 && Hud.IsGone(good) ? ($"Slut på {Named(good)}", Style.Red) : ($"Väntar på {Named(good)}", Style.Faded);
+        }
+        if (b.Def.FieldWidth > 0) return ("Grödan växer", Style.Faded);
+        if ((roomy[0].Gather ?? b.Def.Gather) is not { } gather) return ($"{who} är på plats", Style.Faded);
         // Karten växer på plommonträden, inte i hallonsnåret där stugan står: då är ingenting slut, det har aldrig funnits.
-        if (!Hud.Tools.TilesToGather(gather, b.Entrance).Any()) return Catalog.NoneNear(gather);
-        return gather.Terrain == Terrain.RaspberryThicket && !Hud.State.MayPickInThicket(b.Owner) ? "Grannens folk står i snåret" : "Inget kvar i närheten";
+        if (!Hud.Tools.TilesToGather(gather, b.Entrance).Any()) return (Catalog.NoneNear(gather), Style.Faded);
+        return (gather.Terrain == Terrain.RaspberryThicket && !Hud.State.MayPickInThicket(b.Owner) ? "Grannens folk står i snåret" : "Inget kvar i närheten", Style.Faded);
     }
 
     private bool HasEnough(Building b, Recipe r) => Hud.State.HasEnough(b, Array.IndexOf(b.Def.Recipes, r));
@@ -614,6 +631,7 @@ public partial class BuildingPage : Page
                     list.AddChild(Line(good, () => b.InputCount(good).ToString(), () => Lacks(b, good)).With(LockButton(b, good)));
                 AddChild(list);
             }
+            AddWhy(b);
         }
 
         var outputs = b.Def.IsTrade
@@ -636,6 +654,20 @@ public partial class BuildingPage : Page
             grid.AddChild(cell);
         }
         AddChild(grid);
+    }
+
+    /// <summary>
+    /// Varför det som är slut inte kommer. Raden står under det som bärs hit, så att inget man klickar på flyttar sig när den dyker upp.
+    /// </summary>
+    private void AddWhy(Building b)
+    {
+        var why = Style.Wrapped(Style.Small(""), Hud.InnerWidth);
+        Live(() =>
+        {
+            why.Text = Why(b);
+            why.Visible = why.Text.Length > 0;
+        });
+        AddChild(why);
     }
 
     private List<int> InputsOf(Building b) => Catalog.Inputs(Data, b, Hud.Faction).Where(g => Hud.IsUseful(g) || b.InputCount(g) > 0).ToList();

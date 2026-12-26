@@ -165,8 +165,8 @@ public partial class Hud : CanvasLayer
     /// <summary>Huset som varningen gäller, eller -1.</summary>
     public Func<int>? WarnsAbout;
 
-    /// <summary>Huset i kedjan som ett bygge hänger på, medan rådgivaren talar om det.</summary>
-    public Building? WarnedHouse => Warns?.Invoke() == WarningKind.SiteWaits && WarnsAbout?.Invoke() is >= 0 and var id ? State.Buildings[id] : null;
+    /// <summary>Huset i kedjan som ett bygge eller ett annat hus hänger på, medan rådgivaren talar om det.</summary>
+    public Building? WarnedHouse => Warns?.Invoke() is WarningKind.SiteWaits or WarningKind.HouseWaits && WarnsAbout?.Invoke() is >= 0 and var id ? State.Buildings[id] : null;
 
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
@@ -871,7 +871,8 @@ public partial class Hud : CanvasLayer
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
-        return (b.Def.Name, _buildingPage.Stakes(b) is { Length: > 0 } stakes ? $"{status}. {stakes}" : status, color);
+        string more = b.Owner == Me ? _buildingPage.Why(b) : _buildingPage.Stakes(b);
+        return (b.Def.Name, more.Length > 0 ? $"{status}. {more}" : status, color);
     }
 
     /// <summary>Sixten eller Major under musen. Långt ifrån behöver man inte pricka dem på pixeln.</summary>
@@ -944,6 +945,9 @@ public partial class Hud : CanvasLayer
             if (b.Owner == Me && b.Def.IsStorage && b.Stage == BuildingStage.Done) n += b.OutputCount(good);
         return n;
     }
+
+    /// <summary>Finns varan ingenstans på gården, varken i ett förråd eller färdig vid ett hus?</summary>
+    public bool IsGone(int good) => !State.Buildings.Any(b => b.Owner == Me && !b.IsTaken && b.OutputCount(good) > 0);
 
     /// <summary>
     /// Har gården med varan att göra än: ligger den i ett förråd, eller finns ett hus som gör den eller gör något av den? De
