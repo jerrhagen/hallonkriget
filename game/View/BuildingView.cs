@@ -262,6 +262,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     {
         bool justBuilt = _stage == BuildingStage.Construction && Building.Stage == BuildingStage.Done;
         _stage = Building.Stage;
+        Dismiss();
         Borrow(_stage is BuildingStage.Construction or BuildingStage.Demolishing);
         _life?.QueueFree();
         _life = null;
@@ -452,10 +453,19 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         return _falling < 1;
     }
 
+    /// <summary>Den som arbetar håller i husets delar och går före dem. Kommer någon hit igen börjar hen om vid dörren.</summary>
+    private void Dismiss()
+    {
+        if (_man is null) return;
+        _man.Present = false;
+        _man.QueueFree();
+        (_man, _worker) = (null, null);
+    }
+
     /// <summary>Rivningen har börjat: arbetaren, djuren, hunden och flaggan hör inte till huset längre.</summary>
     private void SendEveryoneAway()
     {
-        if (_man is not null) _man.Present = false;
+        Dismiss();
         foreach (var a in _animals) a.QueueFree();
         _animals.Clear();
         _dog?.QueueFree();
@@ -643,7 +653,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             _worker.SetPhase(new TileRandom(_seed, 2, 61).Next());
             _worker.SetManner(1, 0, new TileRandom(_seed, 4, 61).Range(0.85f, 1.15f));
             _worker.Hit += () => _onThrow?.Invoke();
-            _worker.Beat += () => { if (_worker.Visible) Audio.GameAudio.Beat(Building.WorkerId, _worker.Motion, Position + _man.At, _worker.Tempo); };
+            _worker.Beat += () => { if (_worker is { Visible: true }) Audio.GameAudio.Beat(Building.WorkerId, _worker.Motion, Position + _man!.At, _worker.Tempo); };
             AddChild(_man);
             Lay.Follow(_man, Position);
             _man.Furnish(this, prop => Lay.Follow(prop, Position));
