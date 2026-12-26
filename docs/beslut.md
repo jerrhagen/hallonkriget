@@ -2,6 +2,17 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Verktygen som kör spelet städar efter sig
+
+Två slumpklick samtidigt delade mapp och läste varandras svar, och den som avbröts lämnade sitt spel igång. Åtta sådana spel låg kvar och drog. Bara verktygen är ändrade, inte spelet.
+
+- **Varje körning har sin egen mapp** (`slumpklick.py`, `langkorning.py`). Den tas bort efteråt, men ligger kvar om något gick fel, och då står det var. `--mapp` väljer en själv.
+- **Spelet stängs alltid med verktyget**, också vid fel, timeout och avbrott, med allt det har startat. På Linux gäller det även om verktyget dödas på fläcken. Det delade ligger i `tools/processer.py`.
+- **`spela.py` startar inte ett andra spel i samma mapp**, utan säger att ett redan går. `slut` väntar tills spelet är borta och stänger det om det inte hör på, och den som spelar utan att ha startat får veta det direkt.
+- **Ett tomt eller halvt svar läses igen** tills det är färdigskrivet.
+
+`python tools/processer_prov.py` provar det med ett låtsasspel som svarar så dåligt som det går.
+
 ## 2026-12-26: Hus som står stilla: rådgivaren och husets sida säger varför
 
 I sjunde och åttonde speltestet tog veden slut, köken och Lanthandeln stod, och ingen sade varför. Bara råd, text och vy: kontrollsummorna är lika före och efter i alla matcher som `prestanda summor` spelar.

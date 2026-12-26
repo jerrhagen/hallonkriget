@@ -11,7 +11,8 @@
 
 Spelet körs utan fönster och går så fort datorn hinner (--fonster visar det). Klicken går genom Regi (tools/spela.py),
 så riktiga sparfiler rörs inte. Efter varje omgång provas att spelet går att få igång igen med Escape. Svarar med 0 om
-allt gick bra. Kräver $GODOT.
+allt gick bra. Flera kan köras samtidigt: varje körning har sin egen mapp, som ligger kvar bara om något gick fel (--mapp väljer
+en). Kräver $GODOT.
 """
 import argparse
 import os
@@ -20,10 +21,11 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from collections import Counter
 from pathlib import Path
+
+import processer
 
 MISSIONS = ["midsommar", "stenbacken", "prasten", "skrothogen", "gassen", "kalla_natter", "hallonsnaret", "flaskkavalleriet", "kaffebrist", "mobilisering"]
 MAPS = ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"]
@@ -53,7 +55,7 @@ class Game:
         command += ([] if window else ["--headless"]) + (["--fixed-fps", "60"] if {"--surfplatta", "--telefon"} & set(args) else []) + ["--", f"--spela={room}"] + ([] if window else ["--tatt"]) + args
         self.log = room / "logg.txt"
         self.out = open(self.log, "w", encoding="utf-8")
-        self.process = subprocess.Popen(command, env=env, stdout=self.out, stderr=self.out, stdin=subprocess.DEVNULL)
+        self.process = processer.start(command, env=env, stdout=self.out, stderr=self.out, stdin=subprocess.DEVNULL)
 
     def play(self, steps, seconds=300):
         """Spelar stegen. Svarar det spelet säger, eller None om det avslutades."""
@@ -66,15 +68,13 @@ class Game:
         while time.monotonic() < end:
             if self.process.poll() is not None:
                 return None
-            if not order.exists() and answer.exists():
-                return answer.read_text(encoding="utf-8")
+            if not order.exists() and (said := processer.answer(answer)):
+                return said
             time.sleep(0.01)
         raise Stuck(f"spelet svarar inte på {seconds} s")
 
     def close(self):
-        if self.process.poll() is None:
-            self.process.kill()
-        self.process.wait()
+        processer.stop(self.process)
         self.out.close()
 
     def errors(self):
@@ -234,7 +234,7 @@ def pretend(opts, turn=0):
     return (["--surfplatta"] if opts.surfplatta else []) + (["--telefon"] + ([["--kanter=115,0"], [], ["--kanter=0,115"], []][turn % 4]) if opts.telefon else [])
 
 
-def tour(opts):
+def tour(opts, folder):
     """Varje sida en gång. Först en match som sparas och en som tar slut, så att listorna över sparade spel och repriser inte är tomma."""
     farm = ["--karta=grannarna", "--snabbstart", "--spola=5"]
     stops = [(farm, ["F5", "v5"]), (["--karta=grannarna", "--fro=9172", "--snabbstart", "--spola=60"], ["v5"])]
@@ -245,7 +245,7 @@ def tour(opts):
     stops += [(farm + [f"--valj={house}"], ["v5"]) for house in ("lillstugan", "lanthandeln", "logen", "stugan", "!stugan", "folk:barare", "folk:!barare")]
     stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
     stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
-    room = Path(opts.mapp) / "sidor"
+    room = folder / "sidor"
     # Varje gång från början, så att det blir samma sak som förra gången.
     shutil.rmtree(room, ignore_errors=True)
     kept = room / "anvandare/godot/app_userdata/Hallonkriget"
@@ -263,7 +263,10 @@ def tour(opts):
         found, text = game.errors()
         if found:
             trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
-        bad += trouble is not None
+        if trouble:
+            bad += 1
+            processer.keep(folder)
+            (folder / f"fel_sidor_{bad}.txt").write_text(f"{args}\n{trouble}\n\nLoggen:\n{text}", encoding="utf-8")
         print(f"{'FEL ' if trouble else 'bra '} {' '.join(args)}" + (f": {trouble}" if trouble else ""), flush=True)
         if (args, steps) == stops[1]:
             replays = list(kept.glob("repriser/*.hkr"))
@@ -272,29 +275,15 @@ def tour(opts):
             stops += [([f"--titta={file}"], ["v5"] + rest + ["Escape", "v5"]) for file in replays[:1]]
             if not replays or not list(kept.glob("spara/*")):
                 bad += 1
+                processer.keep(folder)
                 print("FEL  ingen match blev sparad eller ingen repris, så listorna är tomma", flush=True)
-    print(f"{len(stops)} sidor, {bad} med fel")
+    print(f"{len(stops)} sidor, {bad} med fel" + (f". Allt i {folder}" if bad else ""))
     return 1 if bad else 0
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut", "sidor"])
-    parser.add_argument("--klick", type=int, default=10000)
-    parser.add_argument("--fro", type=int, default=1)
-    parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
-    parser.add_argument("--fonster", action="store_true")
-    parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
-    parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
-    parser.add_argument("--surfplatta", action="store_true", help="fingrar, större gränssnitt och lätta bilder")
-    parser.add_argument("--telefon", action="store_true", help="fingrar i alla steg, i en telefons storlek")
-    parser.add_argument("--mapp", default=str(Path(tempfile.gettempdir()) / "hallonkriget-slump"))
-    opts = parser.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
-    if opts.lage == "sidor":
-        return tour(opts)
+def click(opts, folder):
     rng = random.Random(opts.fro)
-    room = Path(opts.mapp) / f"{opts.lage}{opts.fro}"
+    room = folder / f"{opts.lage}{opts.fro}"
     done = turn = bad = quits = 0
     seen = Counter()
     while done < opts.klick:
@@ -335,7 +324,8 @@ def main():
             trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
         if trouble:
             bad += 1
-            keep = room.parent / f"fel_{opts.lage}{opts.fro}_{turn}.txt"
+            processer.keep(folder)
+            keep = folder / f"fel_{opts.lage}{opts.fro}_{turn}.txt"
             keep.write_text(f"{args}\n{trouble}\n\nDe sista stegen:\n{';'.join(history)}\n\nLoggen:\n{text}", encoding="utf-8")
             print(f"FEL i spel {turn} ({' '.join(args)}) efter {here} steg: {trouble[:700]}\n  Allt i {keep}", flush=True)
         else:
@@ -343,6 +333,24 @@ def main():
         turn += 1
     print(f"{done} steg i {turn} spel, {quits} avslutade med knappen, {bad} med fel. Efter omgångarna var spelet i: {dict(seen)}")
     return 1 if bad else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut", "sidor"])
+    parser.add_argument("--klick", type=int, default=10000)
+    parser.add_argument("--fro", type=int, default=1)
+    parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
+    parser.add_argument("--fonster", action="store_true")
+    parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
+    parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
+    parser.add_argument("--surfplatta", action="store_true", help="fingrar, större gränssnitt och lätta bilder")
+    parser.add_argument("--telefon", action="store_true", help="fingrar i alla steg, i en telefons storlek")
+    parser.add_argument("--mapp", help="där spelet har sina filer, i stället för en ny mapp som tas bort")
+    opts = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    with processer.room("slump", opts.mapp) as folder:
+        return (tour if opts.lage == "sidor" else click)(opts, folder)
 
 
 if __name__ == "__main__":
