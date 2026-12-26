@@ -181,7 +181,7 @@ Det som var fel oavsett stil rättades först, och listan står i `docs/granskni
 
 **På telefon tar Gårdsboken hela skärmen**, också från huvudmenyn. Där var bladet för smalt redan förut, och sidorna krymptes för att få plats. Datorns och plattans blad är lika stora som förut.
 
-**Alla sidor ryms på varje telefon.** Bokprovet gjordes först i ett fönster utan kamera, och då syntes det inte att några sidor var för breda och sköt ut bladet i sidled. Det som inte får plats delas nu: tabellen över slagen blir två rader med figurer, husen som ska ha en vara får en egen rad, raden om skolan bryts, och bilderna intill ett långt namn blir mindre. Varje sida mäts när den läggs ut, så en sida som ryms är som förut. Hur telefonen provas står i `docs/surfplatta.md` (Prova utan platta).
+**Alla sidor ryms på varje telefon.** Bokprovet gjordes först i ett fönster utan kamera, och då syntes det inte att några sidor var för breda och sköt ut bladet i sidled. Det som inte får plats delas nu: tabellen över slagen blir två rader med figurer, husen som ska ha en vara får en egen rad, raden om skolan bryts, och bilderna intill ett långt namn blir mindre. Varje sida mäts när den läggs ut, så en sida som ryms är som förut. Undantaget är en skärm i 16:9 med både kamera och det största gränssnittet, och någon sådan telefon känner vi inte till. Hur telefonen provas står i `docs/surfplatta.md` (Prova utan platta).
 
 ## 2026-12-26: De stora bilderna ritas om (F46)
 
