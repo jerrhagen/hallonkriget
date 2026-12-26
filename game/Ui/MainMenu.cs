@@ -177,7 +177,7 @@ public partial class MainMenu : Node
         _note.Text = "";
         _place.Clear();
         _open = _open == page ? "" : page;
-        FillWindow(false);
+        FillWindow(BookFillsWindow);
         Control? sheet = _open switch
         {
             "nytt" => new NewGamePage(_data, choice => StartRequested?.Invoke(choice), Close),
@@ -199,6 +199,9 @@ public partial class MainMenu : Node
         return page;
     }
 
+    /// <summary>På en telefon får Gårdsboken inte plats bredvid menyn. Den stängs med krysset, som i en match.</summary>
+    private bool BookFillsWindow => Phone.IsOn && _open == "boken";
+
     /// <summary>Lobbyn tar hela fönstret. Annars står menyn till vänster.</summary>
     private void FillWindow(bool full)
     {
@@ -216,6 +219,6 @@ public partial class MainMenu : Node
     public override void _UnhandledInput(InputEvent e)
     {
         // I lobbyn sitter fler och väntar, och därifrån går man med knappen.
-        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } && _panel.Visible) Close();
+        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } && (_panel.Visible || BookFillsWindow)) Close();
     }
 }

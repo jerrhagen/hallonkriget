@@ -186,7 +186,7 @@ Förlorad vid 19:27: grannen höll snåret i tio minuter och kokade sina tio bur
 
 - **14:01** Nu ser jag det. Häst 1/1, skrinda 1/1, rekryt 0/2, och varje rekryt som kommer in går till räfsorna bakom i kön. Skrindan vill ha två på en gång, och de kommer en i taget. Med räfsor i kön kommer Brunte aldrig ut. (Efteråt tittade jag i koden: datorns loge sparar rekryterna åt en maskin som väntar på folk, `GameState.Computer.cs`. Spelarens gör det inte.)
 - **15:05** Jag tog bort räfsorna ur kön, och skrindan kom ut så fort två rekryter var inne. Brunte har hatt på riktigt.
-- **17:54** Och han står still: "Slut på skott. Saknas i logen: kårt." Skrindan kommer ut utan ett enda skott om gården inte plockar kårt. Raden säger varför, och skylten över huvudet visar kårten.
+- **17:54** Och han står still: "Slut på skott. Saknas i logen: kart." Skrindan kommer ut utan ett enda skott om gården inte plockar kart. Raden säger varför, och skylten över huvudet visar karten.
 - **18:10** De två cyklisterna skickade mitt i ringen: 25 sekunder, och klockan stod stilla så länge. Det är vad de är till för.
 - **18:06** Mitt i det sade Major "Posta fyra man i hallonsnåret", fast tjugo av grannens stod där. Tio sekunder senare: "Fienden håller hallonen." De två raderna säger emot varandra. *(Rättat.)*
 

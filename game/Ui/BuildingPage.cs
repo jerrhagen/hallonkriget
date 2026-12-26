@@ -281,7 +281,7 @@ public partial class BuildingPage : Page
     private ProfessionDef? Worker(Building b) => b.Def.Worker is { } id ? Data.Professions[Data.ProfessionIndex(id)] : null;
 
     /// <summary>Det som avgör en vanlig match, sagt där man pekar på grannens förråd. Annars en tom rad.</summary>
-    public string Stakes(Building b) => !Hud.IsOurSide(b.Owner) && !b.IsTaken && b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Den som inte har några förråd kvar har förlorat." : "";
+    public string Stakes(Building b) => !Hud.IsOurSide(b.Owner) && !b.IsTaken && b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Den som inte har något förråd kvar, och inga soldater, har förlorat." : "";
 
     /// <summary>Hur det är med huset, i några ord. Rött när spelaren behöver göra något.</summary>
     public (string Text, Color Color) Status(Building b)
@@ -401,7 +401,7 @@ public partial class BuildingPage : Page
             return Hud.State.LeftForOthers(b, missing[0].Good) > 0 && Hud.InStorage(missing[0].Good) > 0 ? $"Sparar {Named(missing[0].Good)} åt de andra" : $"Väntar på {Named(missing[0].Good)}";
         if (b.Def.FieldWidth > 0) return "Grödan växer";
         if ((roomy[0].Gather ?? b.Def.Gather) is not { } gather) return $"{who} är på plats";
-        // Kårten växer på plommonträden, inte i hallonsnåret där stugan står: då är ingenting slut, det har aldrig funnits.
+        // Karten växer på plommonträden, inte i hallonsnåret där stugan står: då är ingenting slut, det har aldrig funnits.
         if (!Hud.Tools.TilesToGather(gather, b.Entrance).Any()) return Catalog.NoneNear(gather);
         return gather.Terrain == Terrain.RaspberryThicket && !Hud.State.MayPickInThicket(b.Owner) ? "Grannens folk står i snåret" : "Inget kvar i närheten";
     }
@@ -891,7 +891,7 @@ public partial class BuildingPage : Page
         });
     }
 
-    /// <summary>Den som skjuter går ut också utan ammunition, och det sades först när skrindan stod i snåret utan ett enda kårt.</summary>
+    /// <summary>Den som skjuter går ut också utan ammunition, och det sades först när skrindan stod i snåret utan en enda kart.</summary>
     private string NoShots(Building b, UnitDef unit) =>
         unit.Ammo is { } ammo && b.InputCount(ammo.Good) == 0 ? $"Går ut utan ett enda skott. Saknas i logen: {Named(ammo.Good)}." : "";
 

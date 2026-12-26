@@ -1,7 +1,7 @@
 {
   "id": "slatten",
   "name": "Slätten",
-  "about": "Öppet åt alla håll och ont om skog. Den som hugger måste plantera.",
+  "about": "Öppet åt alla håll och ont om skog. Skogshuggarna planterar nytt, men en gran tar tid på sig.",
   "size": [96, 64],
   "symmetry": "mirror",
   "starts": [[12, 26]],
