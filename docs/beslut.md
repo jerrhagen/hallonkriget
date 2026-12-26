@@ -33,6 +33,28 @@ Mätt på samma ställe på Slätten i två minuter (blåsigt i en och en halv),
 
 **Inställningen Träden i vinden:** Löv för löv eller Enkelt, där trädet gungar i ett stycke. Löv för löv är valt från början på en dator och på en telefon, Enkelt på en surfplatta. Utan grafikkort mätt kostar löven inget som märks på datorn, och ungefär tre procent mer ritning på plattans och telefonens läge när halva skärmen är skog. Ingen har mätt det på en riktig platta: Aron kan slå på det och titta på Mätaren.
 
+## 2026-12-26: Hus som står stilla: rådgivaren och husets sida säger varför
+
+I sjunde och åttonde speltestet tog veden slut, köken och Lanthandeln stod, och ingen sade varför. Bara råd, text och vy: kontrollsummorna är lika före och efter i alla matcher som `prestanda summor` spelar.
+
+- **Rådgivaren säger till när ett hus har stått för att en vara är slut**, och vad man gör åt det: "Det är slut på ved, och Lanthandeln står still. Vedboden väntar i sin tur på timmer. Det ligger vid Skogshuggarkojan, men ingen hinner bära det. Utbilda fler bärare." Han följer varan två led bakåt, som han redan gör för ett bygge, och huset där felet sitter ringas in (`sim/Advice/Standstill.cs`, bilden `docs/granskning/bilder/s8-huset_som_star.jpg`).
+- **Det gäller alla varor, inte bara veden.** I genomgången (två egna matcher och hundra med den låtsade nybörjaren på Slätten och på Grannarna) stod husen längst för ved till Lanthandeln, potatis till Grisstian (Åkern var inställd på säd), säd till Kvarnen, Ladugården och Rosteriet, hö till Ladugården, hallon till Köket, och vatten till Bagarstugan när ingen hade byggt en brunn. Alla går genom samma regel.
+- **Husets sida säger det direkt**, utan att vänta: "Slut på vatten" i rött när det inte finns något på gården, och en rad under det som bärs hit om varför ("Brunnen byggs.", "Vedboden gör mer så fort det går. Bagarstugan tar av samma."). Raden vid musen säger samma sak. Saknas flera varor nämns den som är slut och inte den första i listan.
+- **Han tiger** när gården har gott om det huset gör, när ett hus längre fram i kedjan säger samma sak, när ett annat råd snart ber om huset, i ett uppdrag så länge ett råd väntar, och efter två gånger om samma vara. Det blir två till tre sådana rader per match.
+- **"Bygg en till när brädorna räcker"**, och för handelns skull "när det är lugnt". Först sade han bara "bygg en till". Den som lydde genast vann 84,5 procent som Torpet på Slätten, och den som lät bli 90,8. Brädorna behövs till armén, och handeln får ändå bara det som blir över. Rådet om fler bärare är det som hjälper mest: utan det vann nybörjaren tio procentenheter mer sällan än med.
+- **Ett råd som sägs om väntar tolv sekunder efter en varning.** Förut kunde det ta bubblan en sekund efter att varningen kom.
+
+Den låtsade nybörjaren på normal, samma frön före och efter, 400 matcher per karta och 1200 på Slätten. Nu görs det som rådet säger:
+
+| Karta | Torpet | Storgården | Båda |
+| --- | --- | --- | --- |
+| Grannarna | 85 → 86,5 | 57 → 59 | 71 → 72,8 |
+| Slätten | 87 → 88,8 | 59,5 → 64,8 | 73,3 → 76,8 |
+| Myrbäcken | 75 → 76,5 | 75 → 87,5 | 75 → 82 |
+| Skogstjärnen | 53 → 51,5 | 35 → 44,5 | 44 → 48 |
+
+Torpet på Skogstjärnen är tre matcher av 200, och det är inom slumpen.
+
 ## 2026-12-26: Texterna och Gårdsbokens armésida (F47)
 
 Aron tyckte att texterna ibland låter som en AI som försöker vara rolig, och att armésidan var konstig: alla unika förband syntes för båda gårdarna, och de gemensamma bara i det egna utseendet. Reglerna är orörda, och regelversionen är fortfarande 30.
