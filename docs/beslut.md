@@ -2,6 +2,13 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-26: Sidorna i lådan på telefonen (F45, del tre)
+
+- **Allt man trycker på i lådan är drygt 7 mm högt,** och det mäts: steget `smatt` räknar det som är mindre. Listorna blir längre och rullar mer. Det är bättre än att träffa fel.
+- **Inget är uppdelat på flera sidor.** Raderna i logen, den längsta listan, är nio, och att rulla förbi fyra av dem går fortare än att välja sida.
+- **Rullisten är ett streck.** En list att dra i är för smal för ett finger, och den tog plats från det man trycker på.
+- **Varorna som bärs in i ett hus är rutor,** som hos Lanthandeln på en dator. Med en rad och ett lås var hade Smedjans sida blivit tre rader längre. Namnet och spärren kommer med ett tryck.
+
 ## 2026-12-26: Smedjan som skulle byggas fast den stod där
 
 - **Rådgivaren sade "Ingen här gör järn. Bygg Smedjan" om Smedjan själv.** Den stod ställd på syfingerborgar och väntade på järn, som den gör själv när den får turas om. Nu säger Sixten och Major just det, och sidan om huset likaså (`Standstill.IsItsOwn`, raden `gor_det_sjalv` i `data/radgivare.json`).

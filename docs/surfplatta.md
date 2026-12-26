@@ -144,7 +144,7 @@ Samma apk. Är skärmens kortsida under 600 dp, Androids egen gräns för en sur
 
 1. **Kartan får skärmen.** *Klart.* Se nedan.
 2. **Det som ligger över kartan.** *Klart.* Se nedan.
-3. **Sidorna i lådan.** Raderna i logen, förrådet, folket och arméfliken blir så stora att de går att träffa, och det som inte ryms delas upp.
+3. **Sidorna i lådan.** *Klart.* Se nedan.
 4. **Menyerna.** Nytt spel och Inställningar ett steg i taget i stället för allt på ett blad. I dag krymps de tills de får plats, och då är knapparna 3 till 5 mm.
 5. **Flera spelare.** Lobbyn, inbjudan och pratet, med tangentbordet framme.
 6. **Gårdsboken, kampanjen och slutet.** Listan först och sidan sedan, och det som visar sig vara för litet.
@@ -177,6 +177,19 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 | Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte | `Ui/HandBar.cs` |
 | Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
 | Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där | `Card.Explain` |
+
+**Del tre: sidorna i lådan**
+
+Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Finger`, `Phone.Tall`). Innan var 31 till 38 vanligt, ungefär 5 till 6 mm. Steget `smatt` i `--klicka` skriver vilka knappar som syns och är mindre än så (`Scenes/TooSmall.cs`): på lådans sidor är det noll. De andra sidorna, del fyra till sex, har kvar sina.
+
+| | På telefonen | Var |
+| --- | --- | --- |
+| Raderna i logen, varorna i förrådet och bodarna, yrkena, bytena och krysset | 44 höga. Bredden är densamma, så lika många får plats i en rad | `Ui/BuildingPage.cs`, `Ui/StockPage.cs`, `Ui/SchoolView.cs`, `Ui/TradeButton.cs`, `Ui/PersonPage.cs` |
+| Rullisten | Ett smalt streck som visar var man är. Man rullar med fingret. Förut ritades sidan mindre för att listen skulle få plats | `Ui/Widgets.cs`, `Ui/Style.cs` |
+| Lådan | 8 enheter bredare än panelen, för strecket | `Ui/Hud.Phone.cs` |
+| Det som bärs in i ett hus | Rutor i en rad i stället för en rad var, när varorna är fler än en. Ett tryck visar namnet och spärren | `Ui/BuildingPage.cs` |
+
+Rättat för både plattan och telefonen: Lillstugans sida var bredare än panelen, så att rullisten hamnade utanför, och när man rullade en lista kom rutan om det som råkade ligga under fingret upp över kartan.
 
 **Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
 
@@ -213,6 +226,7 @@ $GODOT --path game --resolution 2000x1200 -- --surfplatta                       
 ... --surfplatta --klicka="f700,320;v20;f600,300~40-700,300;nyp:640,360*2"         # fingrar: tryck, håll och dra, nyp (Regi.cs)
 ... --surfplatta --meny=flera --skarmtangentbord=0.5                               # som om ett tangentbord täckte halva skärmen
 $GODOT --path game --resolution 2424x1080 -- --telefon --kanter=173,0                # en Pixel 9 med kameran till vänster (0,173 när den är vänd)
+... --telefon --flik=folk --klicka="v20;smatt"                                     # skriver vilka knappar som är för små för ett finger
 ... --latta-bilder                                                                 # de lätta bilderna, men allt annat som på en dator
 python3 tools/exportera.py android                                                 # apk:n till plattan (ANDROID_HOME, Java)
 python3 tools/exportera.py emulator                                                # samma till en emulator på en vanlig dator
