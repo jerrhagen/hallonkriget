@@ -562,8 +562,8 @@ public partial class Hud : CanvasLayer
         if (group >= 0) World.Answer(State.Groups[group], VoiceMood.Ordered);
     }
 
-    /// <summary>En rad som bara står i loggen. aloud: berättaren säger den också.</summary>
-    public void Report(string line, TilePoint? at, bool aloud = false) => _narrator.Report(line, at, aloud);
+    /// <summary>En rad som bara står i loggen.</summary>
+    public void Report(string line, TilePoint? at) => _narrator.Report(line, at);
 
     /// <summary>Klockan som berättaren säger den: "14.10".</summary>
     public string ClockNow() => Catalog.Clock(State.Clock).Split(' ')[1].Replace(':', '.');

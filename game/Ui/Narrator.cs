@@ -322,8 +322,8 @@ public partial class Narrator : PanelContainer
     /// <summary>Raderna om en strid: en rapport från fronten, som börjar med klockslag och plats.</summary>
     private static bool IsFront(string key) => key.StartsWith("sammanstotning") || key.StartsWith("overfall") || key.StartsWith("anfall_");
 
-    /// <summary>En rad utifrån. Den hamnar i loggen, och sägs bara om aloud.</summary>
-    public void Report(string line, TilePoint? at, bool aloud) => Add(new NewsItem(_hud.State.TickCount, line, at), quiet: !aloud);
+    /// <summary>En rad utifrån. Den hamnar i loggen och sägs inte.</summary>
+    public void Report(string line, TilePoint? at) => Add(new NewsItem(_hud.State.TickCount, line, at), quiet: true);
 
     /// <summary>quiet: bara i loggen. first: går före det som väntar. Hur striden gick ska alltid sägas.</summary>
     private void Add(NewsItem item, bool quiet = false, bool first = false)

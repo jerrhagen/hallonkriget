@@ -36,6 +36,17 @@ public sealed class AdvicePlayer
     private int _withoutPath = -1;
     private bool _toThicket, _armed;
 
+    /// <summary>Tick mellan två saker. Den som aldrig har spelat förr, på en liten skärm, behöver längre tid än HandTicks.</summary>
+    public int Hand { get; init; } = HandTicks;
+
+    /// <summary>
+    /// Så många tick ska det ha varit tyst innan nästa råd kommer, räknat från att bubblan gick undan. Telefonen väntar så
+    /// (game/Ui/AdvisorCorner.cs), och då får också den som följer råden veta saker senare. Noll är datorn.
+    /// </summary>
+    public int Breath { get; init; }
+
+    private int _quietUntil;
+
     public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true)
     {
         _data = data;
@@ -49,7 +60,12 @@ public sealed class AdvicePlayer
     public List<Command> Next(GameState s)
     {
         var commands = new List<Command>();
-        if (_advisor.Update(s) is { } remark) Heard.Add(remark);
+        _advisor.HoldsBack = s.TickCount < _quietUntil;
+        if (_advisor.Update(s) is { } remark)
+        {
+            Heard.Add(remark);
+            if (Breath > 0) _quietUntil = s.TickCount + Advisor.ReadingTicks(remark.Text) + Breath;
+        }
         if (_withoutPath >= 0 && _withoutPath < s.Buildings.Count)
         {
             foreach (var t in s.PathHome(s.Buildings[_withoutPath])) commands.Add(new Command(s.TickCount, _player, CommandType.PlanPath, t.X, t.Y));
@@ -58,7 +74,7 @@ public sealed class AdvicePlayer
         }
         if (s.Players[_player].Defeated) return commands;
         if (s.TickCount % LookTicks == 0) LeadArmy(s, commands);
-        if (s.TickCount % HandTicks != 0) return commands;
+        if (s.TickCount % Hand != 0) return commands;
         if (_advisor.Current is { } lesson && Follow(s, lesson, commands)) return commands;
         foreach (var kind in _advisor.Active)
             if (Help(s, kind, commands)) return commands;
