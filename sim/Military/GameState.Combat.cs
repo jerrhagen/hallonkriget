@@ -153,7 +153,7 @@ public sealed partial class GameState
     private void Hurt(Person target, int damage, Person? attacker)
     {
         if (target.Mood <= 0 || target.Job is PersonJob.ToHome or PersonJob.Resting) return;
-        EndPause(target);
+        if (target.Pause != PauseKind.LinedUp) EndPause(target);
         target.Mood -= damage;
         if (target.Role == PersonRole.Soldier)
         {
@@ -216,7 +216,13 @@ public sealed partial class GameState
         p.Foe = -1;
         p.CombatTicks = 0;
         _players[p.Owner].SoldiersLost++;
-        if (u.Hero) return;
+        if (u.Hero)
+        {
+            p.StormTicks = p.WindedTicks = 0;
+            p.OnSignal = false;
+            HeroLeaves(p);
+            return;
+        }
         if (u.Recruits == 0)
         {
             _players[p.Owner].AnimalsLost++;
@@ -231,5 +237,9 @@ public sealed partial class GameState
         p.Clashes = 0;
         p.Medal = false;
         p.StormTicks = p.WindedTicks = 0;
+        p.OnSignal = false;
     }
+
+    /// <summary>För tester: ett slag utan någon som slår.</summary>
+    internal void HurtForTest(Person p, int damage) => Hurt(p, damage, null);
 }

@@ -191,6 +191,7 @@ public sealed partial class GameState
         AddDeliveriesToHash(ref h);
         AddGravelToHash(ref h);
         AddMilitaryToHash(ref h);
+        AddSlingsToHash(ref h);
         AddDefenceToHash(ref h);
         AddThicketToHash(ref h);
         AddComputersToHash(ref h);
