@@ -79,7 +79,6 @@ public sealed class HeroTricks
     private string CaptionOf(Slot slot)
     {
         if (TrickOf(slot) is not { } trick) return "Tom ficka";
-        if (_missed.TryGetValue(slot, out ulong at) && Time.GetTicksMsec() - at < MissedMs) return NoUse(trick);
         return AnswerOf(slot) switch
         {
             TrickAnswer.Cooling => $"{SecondsLeft(slot)} s",
@@ -88,6 +87,7 @@ public sealed class HeroTricks
             TrickAnswer.HeroAway => "Vilar",
             TrickAnswer.FoeTooNear => "Fiende intill",
             TrickAnswer.InLine => "På led",
+            TrickAnswer.NobodyNear when _missed.TryGetValue(slot, out ulong at) && Time.GetTicksMsec() - at < MissedMs => NoUse(trick),
             // Att ingen är nära är det vanliga: då står namnet kvar, och ett tryck säger varför knappen är blek.
             _ => NameOf(trick),
         };
