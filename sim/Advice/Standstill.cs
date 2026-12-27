@@ -98,7 +98,7 @@ public sealed record Standstill(StandstillKind Kind, Building House, int Good, B
             // Ett recept går, eller får strax det som fattas: då står huset inte stilla.
             if (lacks < 0 || (b.Def.IsTrade && s.TimesPaid(b, i) > 0)) return -1;
             // Den som har spärrat varan i huset har bestämt det själv.
-            if (locked || (missed && !IsMissed(s, b.Owner, r.Out[0].Good))) continue;
+            if (locked || (missed && (!IsMissed(s, b.Owner, r.Out[0].Good) || IsNoUseYet(s, b, r.Out[0].Good)))) continue;
             if (missing < 0 || (b.TradesInTurn && s.Data.Trade.LeaveOf(lacks) > s.Data.Trade.LeaveOf(missing))) missing = lacks;
         }
         return missing;
@@ -144,6 +144,35 @@ public sealed record Standstill(StandstillKind Kind, Building House, int Good, B
     {
         if (s.HasThicketVictory && s.Data.Thicket is { } thicket && good == s.Data.GoodIndex("sylt")) return s.JarsMade(owner) < thicket.Jars;
         return s.OnHand(owner, good) <= Few;
+    }
+
+    /// <summary>
+    /// Är varan bara till en enhet som också ska ha något som gården varken har eller gör? Då är den inget att sakna, om huset gör annat
+    /// också: Ladugården med mjölken full stod "stilla utan säd" för en häst, och ingen hade byggt Maskinhallen som gör skrindan.
+    /// </summary>
+    private static bool IsNoUseYet(GameState s, Building house, int good)
+    {
+        int turns = 0;
+        for (int i = 0; i < house.Def.Recipes.Length; i++) if (house.TakesTurn(i)) turns++;
+        if (turns < 2) return false;
+        foreach (var b in s.Buildings) if (b.Owner == house.Owner && !b.Def.Barracks && b.Uses(good)) return false;
+        bool gear = false;
+        foreach (var u in s.Data.Units)
+        {
+            if (u.Hero || !u.AllowedFor(s.Players[house.Owner].Faction) || !s.IsUnlocked(house.Owner, u)) continue;
+            if (u.Ammo?.Good == good || u.Fuel?.Good == good) return false;
+            if (!System.Array.Exists(u.Gear, a => a.Good == good)) continue;
+            gear = true;
+            if (System.Array.TrueForAll(u.Gear, a => a.Good == good || s.OnHand(house.Owner, a.Good) > 0 || IsMade(s, house.Owner, a.Good))) return false;
+        }
+        return gear;
+    }
+
+    private static bool IsMade(GameState s, byte owner, int good)
+    {
+        foreach (var b in s.Buildings)
+            if (b.Owner == owner && !b.IsTaken && System.Array.Exists(b.Def.Recipes, r => System.Array.Exists(r.Out, a => a.Good == good))) return true;
+        return false;
     }
 
     private static Standstill? Cause(GameState s, Building house, int good, Building stops, int lacks, int links)
