@@ -8,9 +8,13 @@ ONLY_2X = True
 def _build(c, s, u0, u1, v0, v1):
     x, y = s.at((u0 + u1) / 2, v0 + 5)
     c.path(s.path([(u0, v0 + 14), (u1, v0 + 14), (u1, v1), (u0, v1)]), "#6d5a49", 1.0)
-    for i, (kind, h) in enumerate((("spade", 40), ("hogaffel", 40))):
+    for i, (kind, h) in enumerate((("spade", 40), ("kvast", 40))):
         props.tool(c, x - 34 + i * 62, y - 4, s=0.8, kind=kind, h=h, lean=3)
-    g.catapult_body(c, x, y + 1, s=0.98)
+    # Det han håller på med, så länge han gör det
+    with c.vara("vedkatapult", "arbete"):
+        g.catapult_body(c, x, y + 1, s=0.98)
+    with c.vara("angpiska", "arbete"):
+        g.steam_body(c, x, y + 1, s=0.98)
 
 
 def draw(faction: str = "torpet", frame: bool = False):
@@ -55,7 +59,6 @@ def draw(faction: str = "torpet", frame: bool = False):
     g.gear(c, 224, y + 10, r=14, color="#8b9496")
     g.coil(c, 236, b - 24, h=22)
     g.old_kettle(c, 218, b - 14, s=0.95)
-    props.lumber(c, 122, b - 7, w=46, n=2, s=0.9)
     props.weeds(c, 22, y + 2, n=5)
     return c
 

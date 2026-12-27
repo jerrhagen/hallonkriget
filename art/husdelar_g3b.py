@@ -299,11 +299,13 @@ def trag(p: Pen, w=62, feed=True, color=None):
     for u in (-a * 0.6, a * 0.55):
         p.fill([(u - 4, 2), (u + 5, 2), (u + 4, -3), (u - 3, -3)], "bark", width=0.8)
     p.fill([(-a, -14), (-a + 6, -20), (a + 6, -20), (a, -14)], "#4b3a2a", width=1.1)
-    if feed:
+    if feed:                                  # potatisen i tråget är den som finns i inlagret
         q = p.r
-        p.flat([(-a + 4, -14), (-a + 9, -18.5), (-a * 0.3, -20), (a * 0.4, -19), (a + 1, -18), (a - 3, -14)], "#c2a56a", 1.0)
-        for _ in range(int(w / 5)):
-            p.ell(q.uniform(-a + 8, a - 2), q.uniform(-19, -15.5), 3.0, 2.2, q.choice(("#c9a35e", "#b98d55", "#a9b06a", "#d8bd84")), width=0.55, n=8)
+        for i in range(5):
+            u = -a + 10 + (w - 16) * (i + 0.5) / 5
+            with p.c.vara("potatis", "in", i + 1):
+                for k in range(4):
+                    p.ell(u + (k - 1.5) * 3.4 + q.uniform(-0.8, 0.8), -16.6 - (k % 2) * 2.2, 3.4, 2.6, q.choice(("#b98a55", "#c79a62", "#a87a48")), width=0.7, n=9)
     p.fill([(-a, -14), (a, -14), (a - 2, -3), (a * 0.5, -1), (-a * 0.5, -1), (-a + 2, -3)], k, width=1.3)
     p.fill([(a, -14), (a + 6, -20), (a + 5, -9), (a - 2, -3)], k, width=1.1, dark="#5e4c38")
     for _ in range(4):
@@ -445,10 +447,11 @@ def karve(p: Pen, h=34, w=13, lean=0.0):
 
 @prop
 def skyl(p: Pen, s2=1.0):
-    """Sädesskyl: kärvar som lutar mot varandra."""
-    for a, b, ln in ((-13, -6, 7), (12, -7, -7), (0, -8, 0), (-17, 0, 9), (16, 1, -9), (-1, 3, 1)):
+    """Sädesskyl: fem kärvar som lutar mot varandra, en för varje säd i utlagret. De ritas bakifrån, men den i mitten kommer först."""
+    for n, a, b, ln in ((3, -12, -6, 7), (2, 12, -7, -7), (5, -16, 1, 9), (4, 16, 1, -9), (1, 0, 3, 0)):
         x, y = p.m([(a, b)])[0]
-        karve(p.c, x, y, s=p.s * s2, h=36, w=12, lean=ln)
+        with p.c.vara("sad", "ut", n):
+            karve(p.c, x, y, s=p.s * s2, h=36, w=12, lean=ln)
 
 
 @prop
@@ -518,7 +521,7 @@ def _ho(p: Pen, pts, n: int, color="#c9b358", lo=0.0):
 
 @prop
 def hassja(p: Pen, w=56, h=50, rows=4):
-    """Hässja: störar med slanor där höet hänger på tork, som en lurvig vägg. (x, y) är mitten."""
+    """Hässja: störar med slanor där höet hänger på tork, som en lurvig vägg. (x, y) är mitten. Höet är det fjärde och femte i utlagret."""
     q, c = p.r, p.c
     p.shadow(w * 0.62, 5, cx=4)
     a = w / 2
@@ -536,9 +539,21 @@ def hassja(p: Pen, w=56, h=50, rows=4):
     hoger = [(a + (3.5 if j % 2 else -1.5), -h + 4 + (h - 14) * j / 7) for j in range(1, 7)]
     botten = [(a - w * i / n, -9 + q.uniform(-4, 3)) for i in range(n + 1)]
     vanster = [(-a - (3.5 if j % 2 else -1.5), -h + 4 + (h - 14) * j / 7) for j in range(6, 0, -1)]
-    _ho(p, topp + hoger + botten + vanster, int(w * 1.6), "#d2b64f")
-    with c.clip(p.m(topp + hoger + botten + vanster)):
-        for v in slanor[:-1]:                 # varje lager kastar skugga på det under
+    # Den nedre halvan hängs först, och sedan den övre
+    m = slanor[1]
+    mitt = [(-a - 3 + (w + 6) * i / 7, m - 3 + q.uniform(-2, 2)) for i in range(8)]
+    ned = mitt + [x for x in hoger if x[1] > m] + botten + [x for x in vanster if x[1] > m]
+    upp = topp + [x for x in hoger if x[1] <= m] + [(x, y + 7) for x, y in reversed(mitt)] + [x for x in vanster if x[1] <= m]
+    for n, yta, lager in ((4, ned, slanor[:1]), (5, upp, slanor[1:-1])):
+        with c.vara("ho", "ut", n):
+            _hassjeho(p, yta, int(w * 0.8), lager, a, w)
+
+
+def _hassjeho(p: Pen, yta, n: int, slanor, a: float, w: float) -> None:
+    q, c = p.r, p.c
+    _ho(p, yta, n, "#d2b64f")
+    with c.clip(p.m(yta)):
+        for v in slanor:                      # varje lager kastar skugga på det under
             kant = [(-a - 5 + (w + 10) * i / 9, v + q.uniform(-1, 4)) for i in range(10)]
             c.shade(p.m(kant + [(x, y + 5) for x, y in reversed(kant)]), opacity=0.6, blur=1.6)
             for x, y in kant:
@@ -567,14 +582,16 @@ def lie(p: Pen, h=58):
 
 @prop
 def foderhack(p: Pen, w=46):
-    """Foderhäck: spjälor i V-form, full av hö."""
+    """Foderhäck: spjälor i V-form. Höet i den är det som finns i inlagret."""
     p.shadow(w * 0.55, 5, cx=3)
     a = w / 2
     k = "#a08a66" if p.torpet else "#d8cdb2"
     for u in (-a + 2, a - 2):
         p.stick((u - 8, 0), (u + 7, -30), 3.0, k)
         p.stick((u + 8, 0), (u - 7, -30), 3.0, k)
-    _ho(p, [(-a, -17), (-a - 5, -30), (-a * 0.5, -39), (0, -36), (a * 0.5, -41), (a + 5, -30), (a, -17), (0, -13)], int(w * 1.4))
+    for i, upp in enumerate((0.45, 1.0)):
+        with p.c.vara("ho", "in", i + 1):
+            _ho(p, [(-a, -17), (-a - 5 * upp, -17 - 13 * upp), (-a * 0.5, -17 - 22 * upp), (0, -17 - 19 * upp), (a * 0.5, -17 - 24 * upp), (a + 5 * upp, -17 - 13 * upp), (a, -17), (0, -13)], int(w * 1.4 * upp))
     for i in range(7):
         u = -a + w * i / 6
         p.stick((u * 0.96, -13), (u * 1.12, -31), 1.9, k, ink=0.65)
@@ -757,18 +774,24 @@ def bakpall(p: Pen, w=25, h=9):
 
 
 @prop
-def barkorg(p: Pen, berry="hallon", w=15, h=14, blad=True):
-    """Spånkorg med råge av bär."""
+def barkorg(p: Pen, vara="hallon", w=15, h=14, forst=1, antal=3):
+    """Spånkorg för bär. Bären är varor i utlagret, i antal lager: forst är det understa lagret, och utan antal är korgen tom."""
     q = p.r
     p.shadow(w * 1.1)
-    p.flat([(-w, -h), (-w * 0.8, -h - 7), (-w * 0.25, -h - 11), (w * 0.35, -h - 10.5), (w * 0.85, -h - 6), (w, -h)], berry, 1.0)
-    for _ in range(int(w * 1.9)):
-        a = q.uniform(-w * 0.9, w * 0.9)
-        top = 10.5 * (1 - (a / w) ** 2)
-        b = -h - q.uniform(-1, max(0.5, top))
-        r = q.uniform(2.1, 3.0)
-        p.ell(a, b, r, r, q.choice((berry, berry, "#d0587a" if berry == "hallon" else "#8d96c4", "#8f2038" if berry == "hallon" else "#3f4a7a")), width=0.5, n=8)
-        p.dot(a - 0.8, b - 0.8, 0.6, "papper", 0.8)
+    p.fill([(-w * 1.02, -h), (-w * 0.7, -h - 3), (w * 0.7, -h - 3), (w * 1.02, -h)], "#8a6538", width=0.8)
+    farger = ("hallon", "hallon", "#d0587a", "#8f2038") if vara == "hallon" else ("#9db54a", "#9db54a", "#b9cc6a", "#7a9238")
+    for i in range(antal):
+        # Varje lager är en smalare rad ovanpå det förra
+        k, upp = 1 - 0.26 * i, -h - 1 - i * 4.4
+        with p.c.vara(vara, "ut", forst + i):
+            p.flat([(-w * 0.94 * k, upp + 3), (-w * 0.80 * k, upp - 2.6), (w * 0.80 * k, upp - 2.6), (w * 0.94 * k, upp + 3)], farger[0], 1.0)
+            n = max(3, round(w * 0.62 * k))
+            for j in range(2 * n):
+                a = -w * 0.86 * k + w * 1.72 * k * ((j % n) + 0.5) / n + q.uniform(-1, 1)
+                r = q.uniform(2.3, 3.0)
+                b = upp + (1.0 if j >= n else -2.4) + q.uniform(-0.8, 0.8)
+                p.ell(a, b, r, r, q.choice(farger), width=0.5, n=8)
+                p.dot(a - 0.8, b - 0.8, 0.6, "papper", 0.8)
     p.ink([(-w * 0.9, -h), (-w * 0.7, -h - 17), (0, -h - 23), (w * 0.7, -h - 17), (w * 0.9, -h)], width=2.6, color="#7d5c30", opacity=1)
     p.fill([(-w * 0.78, 0), (-w * 1.06, -h - 1), (w * 1.06, -h - 1), (w * 0.78, 0)], "#cfa866", width=1.2)
     for i in range(1, 6):
@@ -776,9 +799,6 @@ def barkorg(p: Pen, berry="hallon", w=15, h=14, blad=True):
         p.ink([(u * 0.8, 0), (u * 1.05, -h)], width=0.7, opacity=0.7)
     for v in (-h * 0.35, -h * 0.75):
         p.ink([(-w * 0.95, v), (0, v + 1.4), (w * 0.95, v)], width=0.8, opacity=0.75)
-    if blad:
-        for a in (-w * 0.5, w * 0.7):
-            p.fill([(a, -h), (a + 3, -h - 2.5), (a + 6, -h + 1), (a + 2.5, -h + 3)], "mossgront", width=0.55)
 
 
 @prop
@@ -838,17 +858,19 @@ def aror(p: Pen, h=66):
 
 
 @prop
-def fisklada(p: Pen, w=24):
-    """Låda med abborrar i."""
+def fisklada(p: Pen, w=30):
+    """Lådan för abborrarna: varje fisk är en vara i utlagret."""
     p.shadow(w * 0.6)
     a = w / 2
-    p.fill([(-a, -9), (-a + 5, -15), (a + 5, -15), (a, -9)], "#8fa3ad", width=0.9)
-    for i in range(4):
-        u, v = -a + 4 + i * 5, -12 - (i % 2) * 2
-        p.fill([(u - 5, v), (u, v - 3.2), (u + 6, v - 1), (u + 10, v - 4), (u + 9.5, v + 1.6), (u + 5, v + 0.6), (u, v + 2.4)], ("#7f8f5c", "#96a56c")[i % 2], width=0.75)
-        p.dot(u - 2.6, v - 0.6, 0.7)
-        for k in (0, 2.5, 5):
-            p.ink([(u + k, v - 2.4), (u + k, v + 1)], width=0.6, opacity=0.7)
+    p.fill([(-a, -9), (-a + 5, -15), (a + 5, -15), (a, -9)], "#6d7c84", width=0.9)
+    for i in range(5):
+        u, v = ((-a + 6, -12), (-a + 17, -12), (-a + 9, -15.6), (-a + 20, -15.4), (-a + 14, -19.0))[i]
+        with p.c.vara("abborre", "ut", i + 1):
+            p.fill([(u - 7, v), (u - 1, v - 4.2), (u + 6, v - 1), (u + 11, v - 4.6), (u + 10.4, v + 2.2), (u + 5, v + 0.8), (u - 1, v + 3.0)], ("#7f8f5c", "#96a56c", "#8a9a62")[i % 3], width=0.8)
+            p.fill([(u - 2, v + 2.4), (u + 1, v + 5.0), (u + 3, v + 1.6)], "#d0553a", width=0.5)
+            p.dot(u - 4.4, v - 0.6, 0.8)
+            for k in (-1, 1.8, 4.6):
+                p.ink([(u + k, v - 3.0), (u + k, v + 1.4)], width=0.7, opacity=0.75)
     p.fill([(-a, 0), (a, 0), (a, -9), (-a, -9)], "#c4a06c", width=1.1)
     p.ink([(-a, -4.5), (a, -4.5)], width=0.8)
     p.fill([(a, 0), (a + 5, -5), (a + 5, -15), (a, -9)], "#8d6f49", width=0.9)
@@ -1101,8 +1123,8 @@ def godselstack(p: Pen, w=66):
 
 
 @prop
-def mjolkpall(p: Pen, w=62, cans=3):
-    """Mjölkpallen: ett bord av plank med kannor som väntar på bilen."""
+def mjolkpall(p: Pen, w=62, cans=5):
+    """Mjölkpallen: ett bord av plank med kannor som väntar på bäraren. Varje kanna är en mjölk i utlagret."""
     a = w / 2
     k = None if p.torpet else "#d8cdb2"
     p.shadow(w * 0.55, 5)
@@ -1115,7 +1137,8 @@ def mjolkpall(p: Pen, w=62, cans=3):
     from kit.props import milk_can
     for i in range(cans):
         x, y = p.m([(-a + 12 + i * (w - 18) / max(1, cans - 1) * 0.9, -19)])[0]
-        milk_can(p.c, x, y, s=p.s * 0.95)
+        with p.c.vara("mjolk", "ut", i + 1):
+            milk_can(p.c, x, y, s=p.s * 0.95)
 
 
 @prop
@@ -1160,12 +1183,13 @@ def kvarnsten(p: Pen, r=17):
 
 @prop
 def ullkorg(p: Pen, w=17, h=15):
-    """Vid korg med nyklippt ull."""
-    x, y = p.m([(0, -h + 1)])[0]
+    """Vid korg för nyklippt ull. Varje tapp är en ull i utlagret."""
     p.shadow(w * 1.1)
-    ulltapp(p.c, x - 7 * p.s, y, s=p.s * 0.85, r=11, color="#efe8d8")
-    ulltapp(p.c, x + 8 * p.s, y, s=p.s * 0.8, r=11, color="#e4dccb")
-    ulltapp(p.c, x, y - 6 * p.s, s=p.s * 0.8, r=11, color="#f4eee0")
+    p.fill([(-w * 1.04, -h), (-w * 0.75, -h - 4), (w * 0.75, -h - 4), (w * 1.04, -h)], "#7d5c30", width=0.9)
+    x, y = p.m([(0, -h + 1)])[0]
+    for i, (a, b, color) in enumerate(((-8, 0, "#efe8d8"), (8.5, 0, "#e4dccb"), (0, -5, "#f4eee0"), (-6, -11, "#e9e1cf"), (6, -11.5, "#f4eee0"))):
+        with p.c.vara("ull", "ut", i + 1):
+            ulltapp(p.c, x + a * p.s, y + b * p.s, s=p.s * 0.8, r=11, color=color)
     p.fill([(-w * 0.8, 0), (-w * 1.06, -h), (w * 1.06, -h), (w * 0.8, 0)], "#c39a58", width=1.2)
     for v in (0.25, 0.5, 0.75):
         p.ink([(-w * (0.8 + 0.26 * v), -h * v), (0, -h * v + 1.4), (w * (0.8 + 0.26 * v), -h * v)], width=0.75)

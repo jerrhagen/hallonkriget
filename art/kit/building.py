@@ -77,23 +77,21 @@ def timemap(c: Sheet, draw, faction: str, look: int = 0):
 
 
 def site_clutter(c: Sheet) -> None:
-    """Virke, sågbock, stege och hink framför en stomme. Håller sig borta från dörrens mitt."""
+    """Sågbock, spån och hink framför en stomme. Håller sig borta från dörrens mitt. Virket som har kommit lägger spelet dit."""
     w, h = c.width, c.height
     n = c.tiles[0]
     if n == 1:
-        props.lumber(c, 34, h - 8, s=0.62, w=62, n=3)
         props.bucket(c, 108, h - 10, s=0.8)
         return
     left = c.door_x > w / 2
-    a, b = (0.27, 0.83) if left else (0.20, 0.80)
-    props.lumber(c, w * a, h - 16, w=64 + 10 * n, n=4)
+    b = 0.83 if left else 0.80
     props.sawhorse(c, w * b if n > 2 else w * 0.86, h - 14, s=0.9 if n > 2 else 0.72)
     props.shavings(c, w * b, h - 9, n=8, spread=16)
     props.bucket(c, c.door_x - 34, h - 24, s=0.9)
 
 
 def draw_site(n: int, seed: int = 40) -> Sheet:
-    """Byggplatsen: utstakad mark med stolpar och snöre, en brädhög, sten och en spade. n×n rutor."""
+    """Byggplatsen: utstakad mark med stolpar och snöre, grundstenarna och en spade. n×n rutor. Virket lägger spelet dit när det kommer."""
     over = 30
     c = Sheet(n, n, over, seed + n, "torpet")
     w, h = c.width, c.height
@@ -135,23 +133,20 @@ def draw_site(n: int, seed: int = 40) -> Sheet:
     with c.own_rng("grund"):
         spots = [(x + c.rng.uniform(-3, 3), y + c.rng.uniform(-2, 2), c.rng.random()) for x, y in spots]
     items = [(y, lambda x=x, y=y, q=q: props.stone(c, x, y, s=k * (0.75 + 0.4 * q))) for x, y, q in spots if q < 0.86]
-    # Virke, stenhög, spade och sågbock
+    # Spade och sågbock
     at = lambda u, v: (tl[0] + (tr[0] - tl[0]) * u, tl[1] + (bl[1] - tl[1]) * v)  # noqa: E731
 
     def put(fn, u, v, **kw):
         x, y = at(u, v)
         items.append((y, lambda: fn(c, x, y, **kw)))
 
-    put(props.lumber, 0.46, 0.50, s=k * 0.95, w=72, n=5)
     put(props.tool, 0.16 if n > 1 else 0.10, 0.80, s=k * 0.85, kind="spade_ner", h=44, lean=7)
     if n > 1:
         put(props.sawhorse, 0.62, 0.98, s=0.9)
         put(props.bucket, 0.33, 0.95, s=0.9)
         put(props.shavings, 0.66, 1.02, n=8, spread=15)
     if n > 2:
-        put(props.lumber, 0.70, 0.30, w=84, n=3)
         put(props.wheelbarrow, 0.25, 0.68, load="jord_mork")
-        put(props.logs, 0.80, 0.66, s=0.95, w=58)
         put(props.weeds, 0.05, 1.0)
     for _, fn in sorted(items, key=lambda q: q[0]):
         fn()

@@ -1,4 +1,4 @@
-"""Bärplockarstugan, 1×1: en liten timmerstuga med torvtak, korgar med råge av bär och konten på väggen."""
+"""Bärplockarstugan, 1×1: en liten timmerstuga med torvtak, korgar för bären och konten på väggen."""
 from husdelar_g3b import barkorg, kont
 from kit import *
 
@@ -18,14 +18,15 @@ def draw(faction: str, frame: bool):
     hus.render(c)
     if frame:
         site_clutter(c)
-        barkorg(c, 100, y + 13, s=0.95)
+        barkorg(c, 100, y + 13, s=0.95, antal=0)
         return c
     c.kalla("bin", (14, y - 14), "alltid")
     kont(c, *hus.front().at(14, 12), s=0.8)
     props.bush(c, 14, y + 4, r=12, berries="hallon")
-    barkorg(c, 100, y + 13, s=0.95)
+    # Två korgar för hallonen och en för karten, så mycket i dem som det finns i utlagret
     barkorg(c, 25, b - 9, s=0.98)
-    barkorg(c, 106, b - 7, s=0.85, berry="blaklocka")
+    barkorg(c, 100, y + 13, s=0.95, forst=4, antal=2)
+    barkorg(c, 106, b - 7, s=0.85, vara="kart")
     return c
 
 

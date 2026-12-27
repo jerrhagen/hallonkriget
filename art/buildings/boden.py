@@ -1,4 +1,4 @@
-"""Boden, 2×2: gårdens förråd på höga stenar, med loft som skjuter ut och hissbom. Säckarna väller ut genom dörren."""
+"""Boden, 2×2: gårdens förråd på höga stenar, med loft som skjuter ut och hissbom. Innanför dörren och på gården står det som finns i förrådet."""
 from svglib import densify
 
 from kit import *
@@ -7,20 +7,59 @@ ONLY_2X = True
 
 
 def _stock(c, s, u0, u1, v0, v1):
-    """Det man ser innanför dörren: hyllor och säckar ända upp."""
+    """Det man ser innanför dörren: hyllorna, och på dem en av varje vara som finns i förrådet. Säckarna står på golvet."""
     x, y = s.at((u0 + u1) / 2, v0)
     w = u1 - u0
     for v in (0.42, 0.72):
         ribbon(c, [s.at(u0, v0 + (v1 - v0) * v), s.at(u1, v0 + (v1 - v0) * v)], 2.6, "gratt_tra", ink=0.8)
-    for i, k in enumerate(("#c39a58", "#e9e2d0", "tegel", "#8e9796", "halmgult")):
-        a = u0 + 6 + i * w / 5
-        px, py = s.at(a, v0 + (v1 - v0) * 0.72 + 1.5)
-        c.fill([(px - 3.4, py), (px - 3.8, py - 7), (px + 3.8, py - 7.6), (px + 3.4, py)], k, width=0.8)
-        px, py = s.at(a + 2, v0 + (v1 - v0) * 0.42 + 1.5)
-        c.fill(ellipse_points(px, py - 3.4, 4.2, 3.6, n=9), ("agg", "#b9684a", "agg", "#c39a58", "#b9684a")[i], width=0.8)
-    props.sack(c, x - w * 0.24, y - 2, s=0.92)
-    props.sack(c, x + w * 0.24, y - 3, s=0.86, flip=-1)
-    props.sack(c, x, y + 1, s=0.95)
+    for i, (uppe, nere) in enumerate((("sylt", "jarn"), ("svagdricka", "skrot"), ("kaffe", "sten"), ("saft", "stickad_mossa"), ("surrogatkaffe", "ull"))):
+        px, py = s.at(u0 + 6 + i * w / 5, v0 + (v1 - v0) * 0.72 + 1.5)
+        with c.vara(uppe, "forrad"):
+            _uppe(c, px, py, uppe)
+        px, py = s.at(u0 + 7 + i * w / 5, v0 + (v1 - v0) * 0.42 + 1.5)
+        with c.vara(nere, "forrad"):
+            _nere(c, px, py, nere)
+    for vara, dx, dy, storlek in (("mjol", -0.24, -2, 0.92), ("sad", 0.24, -3, 0.86), ("potatis", 0, 1, 0.95)):
+        with c.vara(vara, "forrad"):
+            _sack(c, x + w * dx, y + dy, vara, s=storlek)
+
+
+def _sack(c, x, y, vara, **kw):
+    """Säcken som varan bärs i: mjölet vitt med ränder, potatisen öppen, säden med ett ax på."""
+    if vara == "mjol":
+        props.sack(c, x, y, color="#f3ece0", rand="#5f86b3", **kw)
+    elif vara == "potatis":
+        props.potato_sack(c, x, y, **kw)
+    else:
+        props.sack(c, x, y, color="#d9bd7c", rand="#a87a2c", **kw)
+
+
+def _uppe(c, x, y, vara):
+    """Översta hyllan: burken, flaskan, kannan och påsen, med varans egen färg."""
+    if vara in ("svagdricka", "saft"):
+        c.fill([(x - 2.6, y), (x - 2.6, y - 6), (x - 1.1, y - 8.6), (x - 1.1, y - 11.4), (x + 1.1, y - 11.4), (x + 1.1, y - 8.6), (x + 2.6, y - 6), (x + 2.6, y)],
+               "#6b4326" if vara == "svagdricka" else "#c5324c", width=0.8)
+        return
+    farg = {"sylt": "hallon", "kaffe": "#b9703f", "surrogatkaffe": "#c39a5e"}[vara]
+    c.fill([(x - 3.4, y), (x - 3.8, y - 7), (x + 3.8, y - 7.6), (x + 3.4, y)], farg, width=0.8)
+    if vara == "sylt":
+        c.fill([(x - 4.2, y - 6.4), (x - 3.2, y - 9.4), (x + 3.2, y - 9.8), (x + 4.2, y - 6.8)], "#f1e9d6", width=0.7)
+    elif vara == "kaffe":
+        c.fill([(x - 2.4, y - 7), (x - 1.2, y - 9.8), (x + 1.2, y - 10), (x + 2.4, y - 7.3)], farg, width=0.7)
+
+
+def _nere(c, x, y, vara):
+    """Nedersta hyllan: det som är tungt eller mjukt."""
+    if vara == "jarn":
+        for a, b in ((-2.6, 0), (2.6, 0), (0, -3.2)):
+            c.fill([(x + a - 2.8, y + b), (x + a - 2, y + b - 3), (x + a + 2, y + b - 3), (x + a + 2.8, y + b)], "#7d8688", width=0.7)
+        return
+    farg = {"skrot": "rost", "sten": "granit", "stickad_mossa": "bla_farg", "ull": "#efe8d8"}[vara]
+    c.fill(ellipse_points(x, y - 3.4, 4.2, 3.6, n=9), farg, width=0.8)
+    if vara == "stickad_mossa":
+        c.fill([(x - 4.4, y), (x - 4.4, y - 2.4), (x + 4.4, y - 2.4), (x + 4.4, y)], "#f1e9d6", width=0.7)
+    elif vara == "skrot":
+        c.fill(ellipse_points(x - 0.6, y - 3.6, 1.9, 1.7, n=8), "#4a3a32", width=0.6)
 
 
 @props.prop
@@ -76,9 +115,9 @@ def draw(faction: str, frame: bool):
         c.ink(ellipse_points(ex + 1, ey, 4.6, 5, n=12), width=1.6, closed=True)
         c.path(ellipse_points(ex + 1, ey, 4, 4.4, n=12), "#7b6146", 1.0)
         sx, sy = ex + 1, y - 66
-        with c.part("hisssack", (ex + 2, ey + 4), "pendel", grader=5):
+        with c.vara("mjol", "forrad", 5), c.part("hisssack", (ex + 2, ey + 4), "pendel", grader=5):
             c.ink([(ex + 2, ey + 4), (sx, sy - 26)], width=1.5, color="#7d5c30", opacity=1)
-            props.sack(c, sx, sy, s=1.0)
+            _sack(c, sx, sy, "mjol", s=1.0)
         # Trappan av kluvna stockar upp till dörren
         dx, dy = low.front().at(90, 0)
         for i, (v, k) in enumerate(((3, 25), (11, 28))):
@@ -86,18 +125,20 @@ def draw(faction: str, frame: bool):
             c.shade([(a + 2, e + 4) for a, e in q], opacity=0.4, blur=2)
             c.fill(densify(q, True, 7), "#a08f74" if c.torpet else "#c9b48c", width=1.1)
         c.i_hus().steg.append(((dx, dy + 18), 28, 0))
-    # Varorna som inte får plats
     props.barrel(c, 36, y + 4, lid=True)
     props.barrel(c, 54, y + 13, lid=True, s=0.92)
-    props.crate(c, 28, y + 30, contents="#b9684a", s=1.05)
-    props.sack(c, 56, y + 38, s=1.0)
-    props.sack(c, 74, y + 42, s=0.88, flip=-1)
-    props.sack(c, 218, y + 22, s=1.05)
-    props.milk_can(c, 236, y + 10, s=0.95)
-    props.basket(c, 238, y + 38, fill_color="agg", s=0.95)
+    # Varorna som inte får plats, så länge de finns i förrådet
+    for vara, antal, x, dy, storlek in (("potatis", 3, 28, 30, 1.0), ("mjol", 2, 56, 38, 1.0), ("mjol", 3, 74, 42, 0.88), ("sad", 3, 218, 22, 1.05)):
+        with c.vara(vara, "forrad", antal):
+            _sack(c, x, y + dy, vara, s=storlek)
+    with c.vara("mjolk", "forrad"):
+        props.milk_can(c, 236, y + 10, s=0.95)
+    with c.vara("agg", "forrad"):
+        props.basket(c, 238, y + 38, fill_color="agg", s=0.95)
+    with c.vara("brador", "forrad"):
+        props.lumber(c, 122, b - 12, w=52, n=2, s=0.9)
     if c.torpet:
         props.weeds(c, 100, y + 8, n=5, h=10)
-        props.lumber(c, 122, b - 12, w=52, n=2, s=0.9)
     return c
 
 

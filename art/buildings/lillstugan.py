@@ -7,7 +7,7 @@ ONLY_2X = True
 
 @props.prop
 def coffee_table(p, w=62):
-    """Ett litet bord med duk, pannan och en rad koppar som väntar på dem som ska börja."""
+    """Ett litet bord med duk och en rad koppar som väntar på dem som ska börja, och pannan när det finns kaffe."""
     c = p.c
     p.shadow(w * 0.6, 6)
     for a in (-w / 2 + 6, w / 2 - 5):
@@ -20,10 +20,12 @@ def coffee_table(p, w=62):
     p.fill(top, cloth, width=1.15)
     x = lambda a, b: p.m([(a, b)])[0]  # noqa: E731
     for i in range(3):
-        cup(c, *x(-w * 0.32 + i * 13, -30 + (i % 2)), s=0.86, color="#fbf6ea", band=band)
-    plate(c, *x(-w * 0.22, -23), s=0.8, kind="bullar")
-    cup(c, *x(w * 0.06, -23), s=0.9, band=band)
-    coffee_pot(c, *x(w * 0.35, -23.5), s=1.05, color="#b9703f" if p.torpet else "emalj_bla")
+        cup(c, *x(-w * 0.32 + i * 13, -30 + (i % 2)), s=0.86, color="#fbf6ea", band=band, coffee=False)
+    plate(c, *x(-w * 0.22, -23), s=0.8, kind="tomt")
+    cup(c, *x(w * 0.06, -23), s=0.9, band=band, coffee=False)
+    # Kaffet som lektionerna betalas med
+    with c.vara("kaffe", "in"):
+        coffee_pot(c, *x(w * 0.35, -23.5), s=1.05, color="#b9703f" if p.torpet else "emalj_bla")
 
 
 def _pegs(c, s, u0, u1, v):
@@ -95,7 +97,7 @@ def draw(faction: str, frame: bool):
     stool(c, 46, y + 55, color="#9c8a6c" if c.torpet else "#e6e2d6")
     if c.torpet:
         stool(c, 124, y + 60, color="#b98d55")
-    props.crate(c, 232, b - 22, contents="#8e9796")
+    props.crate(c, 232, b - 22)
     props.tool(c, 236, b - 30, s=0.6, kind="spade", h=40, lean=6)
     return c
 

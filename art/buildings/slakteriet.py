@@ -10,8 +10,8 @@ def _shop(c, s, u0, u1, v0, v1):
     p = props.Pen(c, x, y)
     w, h = u1 - u0, v1 - v0
     p.stick((-w / 2, -h + 12), (w / 2, -h + 12), 3, "#a57c48")
-    for i, a in enumerate((-w * 0.32, -w * 0.08, w * 0.15, w * 0.36)):
-        g.ring_sausage(p, a, -h + 13, 7 + i % 2, 4.8)
+    for a in (-w * 0.32, -w * 0.08, w * 0.15, w * 0.36):              # krokarna. Korven hänger på ställningen
+        p.ink([(a, -h + 11), (a, -h + 17), (a + 2.4, -h + 19), (a + 3.4, -h + 16.5)], width=1.3, color="#4a5154", opacity=1)
     g.cleaver_block(c, x + 1, y, s=0.95)
 
 
@@ -52,7 +52,6 @@ def draw(faction: str, frame: bool):
     # Korven på tork mellan ställningen och väggen, och röktunnan
     g.sausage_rack(c, 60, b - 14, w=84, h=68)
     g.smoke_barrel(c, 226, y + 24, s=1.0)
-    props.split_wood(c, 234, b - 16, n=5, spread=11, s=0.9)
     if c.torpet:
         props.bucket(c, 116, y + 22, s=0.85)
         props.pan(c, 116, b - 8, s=1.1)

@@ -7,8 +7,9 @@ ONLY_2X = True
 
 def _mjol(c, s, u0, u1, v0, v1):
     x, y = s.at((u0 + u1) / 2, v0 + 5)
-    for dx, dy, f in ((-10, -5, 1), (9, -6, -1), (-1, 1, 1)):
-        props.sack(c, x + dx, y + dy, s=0.92, flip=f, color="#ece3cd")
+    for i, (dx, dy, f) in enumerate(((-10, -5, 1), (9, -6, -1), (-1, 1, 1))):
+        with c.vara("mjol", "ut", i + 1):
+            props.sack(c, x + dx, y + dy, s=0.92, flip=f, color="#f3ece0", rand="#5f86b3")
 
 
 def _foten(c, x, y, w, d, h):
@@ -71,14 +72,12 @@ def draw(faction: str, frame: bool, vingar: bool = True):
         site_clutter(c)
         return c
     kvarnsten(c, 32, y + 13)
-    props.sack(c, 226, y + 16, s=1.0, color="#ece3cd")
-    props.sack(c, 238, y + 23, s=0.86, flip=-1, color="#ece3cd")
     if c.torpet:
         props.weeds(c, 66, y + 6, n=5)
-        props.wheelbarrow(c, 74, b - 14, load="#ece3cd", s=0.95)
+        props.wheelbarrow(c, 74, b - 14, s=0.95)
         props.ladder(c, 108, y + 4, h=56, lean=6, w=12)
     else:
-        props.crate(c, 70, b - 20, contents="halmgult_ljus")
+        props.crate(c, 70, b - 20)
     with c.bit("mark"), c.own_rng("mjol"):
         for _ in range(46):
             c.dot(c.rng.gauss(196, 14), c.rng.gauss(y + 10, 4), c.rng.uniform(0.4, 1.0), color="papper", opacity=0.9)

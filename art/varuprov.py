@@ -53,21 +53,25 @@ def _satt_ihop(c, varor: bool, z: int = 2) -> Image.Image:
     ut = Image.new("RGBA", (c.width * z, c.height * z), "#a9b06a")
     ut.alpha_composite(bitar._rit(bitar.svg_av(c, [d for b in c.bitar if b.slag == bitar.MARK for d in b.body]), z))
 
+    # Det som görs just nu är en sak i taget: den halva traktorn eller den halva kärran
+    gors = next((m["vara"][0] for m in (*matt, *lappar, *delar) if "vara" in m and m["vara"][1] == "arbete"), None)
+    varor = [m["vara"] for m in (*matt, *lappar, *delar) if varor and "vara" in m and (m["vara"][1] != "arbete" or m["vara"][0] == gors)]
+
     def lagg(bild, ruta, vid):
         x, y, w, h = (v * z for v in ruta)
         px, py = vid[0] * z, (c.height - vid[1]) * z
         ut.alpha_composite(bild.crop((x - min(0, px), y - min(0, py), x + w, y + h)), (max(0, px), max(0, py)))
 
     for i, m in enumerate(matt):
-        if "vara" in m and not varor:
+        if "vara" in m and m["vara"] not in varor:
             continue
         if "ark" in m:
             lagg(ark, m["ark"], m["vid"])
         for v in lappar:
-            if v["bit"] == i and varor:
+            if v["bit"] == i and v["vara"] in varor:
                 lagg(ark, v["ark"], v["vid"])
         for p, d in zip(c.parts, delar):
-            if c.bitar.index(p.bit) == i and (varor or "vara" not in d):
+            if c.bitar.index(p.bit) == i and ("vara" not in d or list(d["vara"]) in varor):
                 lagg(dark, d["ark"], d["vid"])
                 if "lapp" in d:
                     lagg(dark, d["lapp"][:4], d["lapp"][4:])
@@ -88,17 +92,32 @@ def _bilder(arg) -> list[tuple[str, Image.Image, Image.Image]]:
     return [(namn, _satt_ihop(c, False), _satt_ihop(c, True)) for namn, c in _arken(stem, utseenden)]
 
 
+def _tar(hus: dict, lager: str) -> set[str]:
+    """Varorna som huset gör ("ut"), eller tar emot ("in"): till arbetet, bordet, skolan eller soldaterna."""
+    las = lambda f: json.loads((DATA / f).read_text(encoding="utf-8"))  # noqa: E731
+    if lager != "in":
+        return {g for r in hus.get("recipes", []) for g in r["out"]}
+    har = {g for r in hus.get("recipes", []) for g in r["in"]}
+    if hus.get("table"):
+        har |= {m["good"] for m in las("food.json")["food"]}
+    if hus.get("school"):
+        har |= {g for pay in hus["school"]["pay"] for g in pay}
+    if hus.get("barracks"):
+        har |= {g for u in las("units.json")["units"] for g in u.get("gear", {})}
+    return har
+
+
 def _rader(stem: str) -> tuple[list[str], list[str]]:
-    hus = next((b for b in json.loads((DATA / "buildings.json").read_text(encoding="utf-8"))["buildings"] if b["id"] == stem), None)
+    hus = next((b for b in json.loads((DATA / "buildings.json").read_text(encoding="utf-8"))["buildings"] if b["id"] == stem), {})
     rader, fel = [], []
     for namn, c in _arken(stem, True):
         varor = lista(c)
         if varor:
             rader.append(f"{namn}: " + ", ".join(f"{v} {lager} {'-'.join(map(str, n)) if hus and hus.get('storage') else f'1-{n[-1]}'}" for (v, lager), n in varor.items()))
         for (v, lager), n in varor.items():
-            har = {g for r in (hus or {}).get("recipes", []) for g in r["out" if lager == "ut" else "in"]}
+            har = _tar(hus, lager)
             if lager == "forrad":
-                if not (hus or {}).get("storage"):
+                if not hus.get("storage"):
                     fel.append(f"{namn}: {v} ligger i ett förråd som huset inte har")
                 continue
             if v not in har:

@@ -269,12 +269,15 @@ class Sheet(Canvas):
                 self.parts.append(liv.Del(name, at, motion, when, extra, body, hos.body[-1].nr, hos))
 
     @contextmanager
-    def vara(self, vara: str, lager: str = "ut", antal: int = 1):
+    def vara(self, vara: str | None, lager: str = "ut", antal: int = 1):
         """
         Det som ritas i blocket är en vara som huset gör ("ut"), tar emot ("in") eller har i förråd ("forrad"), och syns i spelet bara
-        när det finns minst så många. Bröden på stången är fyra block, med antal ett till fyra. Det kan vara något på huset, en sak
+        när det finns minst så många. Med lagret "arbete" syns det medan huset gör varan: stocken i sågen, den halva traktorn. Bröden på stången är fyra block, med antal ett till fyra. Det kan vara något på huset, en sak
         på gården eller en rörlig del. Bygget och den som rivs har inga varor. Högen vid dörren får det som inte ryms i bilden.
         """
+        if vara is None:
+            yield self
+            return
         kept, self._vara, self._lopande = (self._vara, self._lopande), (vara, lager, antal), None
         n = len(self.bitar)
         try:

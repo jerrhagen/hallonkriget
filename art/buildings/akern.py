@@ -1,17 +1,16 @@
-"""Åkern, 2×2: bondens låga redskapsbod med halmtak, sädesskylar, plogen och fågelskrämman mot åkern."""
-from husdelar_g3b import karve, plog, skramma, skyl
+"""Åkern, 2×2: bondens låga redskapsbod med halmtak, sädesskylen, plogen och fågelskrämman mot åkern."""
+from husdelar_g3b import plog, skramma, skyl
 from kit import *
 
 ONLY_2X = True
 
 
 def _skord(c, s, u0, u1, v0, v1):
-    """Inne i boden: kärvar mot bakväggen och säckar med utsäde."""
+    """Inne i boden: säckarna med potatis som är upptagen."""
     x, y = s.at(u0, v0 + 4)
-    for i in range(4):
-        karve(c, x + 7 + i * 13, y - 7 - (i % 2) * 3, s=0.95, h=36, lean=(-2, 1, -1, 2)[i])
-    props.sack(c, x + 12, y + 1, s=0.72)
-    props.crate(c, x + 38, y + 2, s=0.72, contents="#c9a35e")
+    for i, (dx, dy) in enumerate(((12, -5), (28, -7), (44, -5), (20, 1), (37, 1))):
+        with c.vara("potatis", "ut", i + 1):
+            props.potato_sack(c, x + dx, y + dy, s=0.78)
 
 
 def draw(faction: str, frame: bool):
@@ -33,8 +32,6 @@ def draw(faction: str, frame: bool):
     else:
         props.tool(c, 88, y + 3, kind="spade", h=33, lean=3)
     skyl(c, 32, y + 14, s=0.98)
-    if c.torpet:
-        karve(c, 66, y + 27, s=0.85, lean=5)
     plog(c, 88, b - 13, s=1.0)
     c.kalla("fjaril", (40, y - 10), "alltid")
     skramma(c, 219, b - 28, s=1.0)

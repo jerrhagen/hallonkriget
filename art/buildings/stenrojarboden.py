@@ -29,7 +29,7 @@ def pick(p, h=40):
 
 @props.prop
 def sledge(p):
-    """Stensläde: två grova medar och ett par plank, med sten på."""
+    """Stensläde: två grova medar och ett par plank att lägga stenen på."""
     p.shadow(24, 4)
     p.fill([(-24, 1), (-29, -7), (-24, -8), (-20, -3), (22, -3), (22, 1)], "#8d6f49", width=1.1)
     for u in (-13, 2, 16):
@@ -69,10 +69,9 @@ def draw(faction: str, frame: bool):
     # Stenen som redan är uppbruten
     pick(c, 13, y + 4, s=0.95, h=36)
     sledge(c, 36, b - 9, s=0.86)
-    boulder(c, 29, b - 16, r=9.5)
-    boulder(c, 45, b - 16, r=7.5)
-    props.stone(c, 88, b - 9, s=0.8)
-    props.stone(c, 101, b - 7, s=1.05)
+    for i, (x, dy, r) in enumerate(((23, 15, 9), (41, 15, 8.5), (31, 23, 8), (88, 8, 8), (103, 6, 9))):
+        with c.vara("sten", "ut", i + 1):
+            boulder(c, x, b - dy, r=r)
     if c.torpet:
         props.weeds(c, 114, b - 9, n=4, h=9)
     return c
