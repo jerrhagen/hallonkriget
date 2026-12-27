@@ -361,7 +361,7 @@ public sealed class BookArticle
                 break;
             case BookTopic.Keys:
                 _rows.AddChild(BookText.Title(Tablet.Point("Tangenter och klick", "Med fingrarna")));
-                foreach (var group in Tablet.Fingers ? Gestures() : _book.Keys)
+                foreach (var group in Tablet.Fingers ? _book.Gestures : _book.Keys)
                 {
                     Heading(group.Title);
                     var grid = new GridContainer { Columns = 2 };
@@ -383,9 +383,6 @@ public sealed class BookArticle
                 break;
         }
     }
-
-    private static IEnumerable<KeyGroup> Gestures() =>
-        FingerWords.Gestures.Select(g => new KeyGroup(g.Title, g.Lines.Select(l => new KeyLine(l.Key, l.Text)).ToArray()));
 
     // ---- Byggstenar ----
 

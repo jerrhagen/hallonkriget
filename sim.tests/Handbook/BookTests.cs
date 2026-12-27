@@ -120,7 +120,7 @@ public class BookTests
             if (words.Match(text) is { Success: true } m) found.Add($"{path}: \"{m.Value}\" i \"{e.GetString()}\"");
         }
         foreach (var p in doc.RootElement.EnumerateObject())
-            if (p.Name is not ("_kommentar" or "tangenter")) Look(p.Value, p.Name);
+            if (p.Name is not ("_kommentar" or "tangenter" or "grepp")) Look(p.Value, p.Name);
         Assert.True(found.Count == 0, "Tal som är skrivna för hand:\n" + string.Join("\n", found));
     }
 

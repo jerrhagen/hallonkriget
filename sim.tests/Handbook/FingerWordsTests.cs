@@ -47,7 +47,7 @@ public class FingerWordsTests
             .Concat(TestData.Game.Buildings.SelectMany(b => new[] { book.For(b).Text, book.For(b).Advice }))
             .Concat(TestData.Game.Units.SelectMany(u => new[] { book.For(u).Text, book.For(u).Strong, book.For(u).Weak }))
             .Concat(TestData.Game.Goods.Select(g => book.For(g))).Concat(TestData.Game.Professions.Select(p => book.For(p))));
-        Check(FingerWords.Gestures.SelectMany(g => g.Lines).SelectMany(l => new[] { l.Key, l.Text }));
+        Check(book.Gestures.SelectMany(g => g.Lines).SelectMany(l => new[] { l.Key, l.Text }));
     }
 
     /// <summary>Raderna i gränssnittets kod. Den som har skrivit en egen rad för fingrarna (Tablet.Point) har redan svarat, och en
