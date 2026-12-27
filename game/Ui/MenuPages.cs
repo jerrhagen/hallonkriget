@@ -254,7 +254,7 @@ public partial class SettingsPage : Sheet
         var meter = !Tablet.IsOn ? null : MenuParts.Line("Mätare", new Choice<bool>(Settings.Meter, Settings.SetMeter, (true, "På"), (false, "Av"))
             { TooltipText = "En rad längst ner som säger hur många bilder i sekunden plattan hinner med och hur mycket minne spelet tar." });
         var screen = Tablet.IsOn ? MenuParts.Line("Kartans bilder", new Choice<bool>(Settings.LightPictures, Settings.SetLightPictures, (true, "Lätta"), (false, "Fulla"))
-                { TooltipText = "Lätta bilder tar en fjärdedel av minnet, och det syns bara när man zoomar in nära. Gäller från nästa gång spelet startas." }) :
+                { TooltipText = "Lätta tar mindre minne. Folket, djuren och marken blir lite mjukare när man zoomar in. Gäller från nästa gång spelet startas." }) :
             MenuParts.Line("Skärm", new Choice<bool>(Settings.Fullscreen, Settings.SetFullscreen, (false, "Fönster"), (true, "Helskärm")));
         var scale = MenuParts.Line("Storlek", new Choice<int>(Settings.Scale, Settings.SetScale,
             (Settings.Scales[0], "Liten"), (Settings.Scales[1], "Vanlig"), (Settings.Scales[2], "Stor")));
