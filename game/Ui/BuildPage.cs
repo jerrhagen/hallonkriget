@@ -161,7 +161,7 @@ public partial class BuildPage : Page
         bool away = Hud.Tools.Placing == def && Hud.Card.IsKeptFor(b);
         // Rutan först: huset ställs bredvid den, och på en telefon ligger lådan kvar för dess skull.
         if (away) Hud.Card.PutAway();
-        else Hud.Card.Keep(b, () => Hud.Tools.Placing == def);
+        else Hud.Card.Keep(b, () => Hud.Tools.Placing == def && !Hud.NewsOpen);
         Hud.Tools.Place(away ? null : def);
     }
 
