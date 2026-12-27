@@ -3,6 +3,7 @@
     python tools/matspelet.py                          alla vyer, en tabell (några minuter)
     python tools/matspelet.py meny ny                  bara de här vyerna
     python tools/matspelet.py --mot ../main/game       samma vyer i ett annat bygge också, varannan gång, och förhållandet
+    python tools/matspelet.py ny timme --sikt          det här bygget två gånger: med Allt syns, och med Bara det man ser
     python tools/matspelet.py ny --telefon             som på telefonen (ny och timme; de andra går också)
 
 Bygg med "dotnet build --no-incremental -p:Optimize=true" i båda, som i det färdiga spelet (utan --no-incremental byggs det som
@@ -38,9 +39,9 @@ PARTS = {
 }
 
 
-def run(project, view, opts):
+def run(project, more, view, opts):
     args, zooms = VIEWS[view]
-    args = args + [f"--matare={opts.sekunder}", f"--uppvarmning={opts.uppvarmning}"]
+    args = args + more + [f"--matare={opts.sekunder}", f"--uppvarmning={opts.uppvarmning}"]
     if zooms:
         args.append("--zoomar=" + ",".join(map(str, zooms)))
     if opts.natt:
@@ -77,13 +78,14 @@ def main():
     parser.add_argument("--natt", action="store_true", help="klockan elva på kvällen i hällande regn, med alla lyktor tända")
     parser.add_argument("--telefon", action="store_true", help="i måltelefonens storlek och med dess gränssnitt")
     parser.add_argument("--kamera", help="rutan i mitten, 24,12")
+    parser.add_argument("--sikt", action="store_true", help="sista spalten är med regeln Bara det man ser")
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     here = Path(__file__).resolve().parent.parent / "game"
-    builds = ([opts.mot.resolve()] if opts.mot else []) + [here]
+    builds = ([(opts.mot.resolve(), [])] if opts.mot else []) + [(here, [])] + ([(here, ["--sikt=ser"])] if opts.sikt else [])
     for view in opts.vyer or VIEWS:
         zooms = VIEWS[view][1] or [None]
-        laps = [[run(build, view, opts) for build in builds] for _ in range(opts.varv)]
+        laps = [[run(*build, view, opts) for build in builds] for _ in range(opts.varv)]
         for i, zoom in enumerate(zooms):
             best = [{k: min(lap[b][i][k] for lap in laps) for k in PARTS} for b in range(len(builds))]
             print(f"\n{view}" + (f", inzoomning {zoom}" if zoom else ""))
@@ -91,8 +93,8 @@ def main():
                 if k == "första bilden" and i:
                     continue
                 row = f"  {k:16}" + "".join(f"{b[k]:10.1f}" for b in best)
-                if opts.mot and best[0][k] > 0:
-                    row += f"   {best[1][k] / best[0][k]:5.2f}"
+                if best[0][k] > 0:
+                    row += "   " + "".join(f"{b[k] / best[0][k]:6.2f}" for b in best[1:])
                 print(row, flush=True)
 
 

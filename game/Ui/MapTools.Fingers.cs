@@ -153,7 +153,7 @@ public sealed partial class MapTools
         float reach = Near * 0.7f;
         foreach (var b in State.Buildings)
         {
-            if (b.Stage == BuildingStage.Ruined || b.Demolished || b.Def.IsWall) continue;
+            if (_hud.Eyes.Of(b) is not { Stands: true, Stage: not BuildingStage.Ruined } || b.Def.IsWall) continue;
             var ground = new Rect2(b.Origin.X, b.Origin.Y, b.Def.Width, b.Def.Height);
             ground = new Rect2(ground.Position * WorldView.Tile, ground.Size * WorldView.Tile);
             float away = at.DistanceTo(at.Clamp(ground.Position, ground.End));
@@ -306,6 +306,8 @@ public sealed partial class MapTools
     {
         var screen = _hud.ScreenSize;
         bool beside = _hud.Card.IsKept;
+        // Kartan kan vara på väg åt sidan för det man nyss tryckte på. Nu är det huset som gäller.
+        if (beside) _hud.LetMapBe();
         float left = beside ? _hud.Card.GetRect().End.X : Hud.MapLeft;
         // På en telefon ligger lappen om snåret eller spelarna ofta precis där krysset och bocken hamnar när huset inte ryms under den.
         float top = beside && Phone.IsOn && _hud.CornerNote is { } note ? Mathf.Max(60, note.End.Y) : 60;
@@ -325,7 +327,7 @@ public sealed partial class MapTools
             var middle = Hover;
             // En telefon är så låg att det annars nästan inte finns några rutor att välja bland.
             float edge = Phone.IsOn ? 40 : 80;
-            bool Suits(TilePoint origin) => Enumerable.Range(0, def.Width * def.Height).All(i => State.Map.PathAt(new TilePoint(origin.X + i % def.Width, origin.Y + i / def.Width)) == PathState.None)
+            bool Suits(TilePoint origin) => Enumerable.Range(0, def.Width * def.Height).All(i => _hud.Eyes.Map.PathAt(new TilePoint(origin.X + i % def.Width, origin.Y + i / def.Width)) == PathState.None)
                 && (!Gathers(def).Any() || Harvest(def, origin).Any());
             var free = from dy in Enumerable.Range(-7, 15)
                 from dx in Enumerable.Range(-9, 19)

@@ -4,6 +4,7 @@
     python3 tools/lasbarhet.py                                  # striden, sju ljus
     python3 tools/lasbarhet.py --ljus=12,23,23r --zoom=0.5      # andra ljus (r är regn) och ett annat avstånd
     python3 tools/lasbarhet.py --mapp=bilder                    # sparar bilderna
+    python3 tools/lasbarhet.py --sikt                           # med regeln Bara det man ser
     python3 tools/lasbarhet.py --bilder=20                      # striden går, och mäts i tjugo ögonblick klockan tolv
 
 Talet är hur långt det är mellan figurens färg och marken bakom den, i CIELAB (delta E), räknat på samma bildpunkter i
@@ -38,7 +39,7 @@ def lab(fil: Path) -> np.ndarray:
 def ta(mapp: Path, namn: str, a, *extra: str, spel: Path = ROT / "game", vyer: int = 1) -> subprocess.Popen:
     return subprocess.Popen(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", os.environ.get("GODOT", "godot"), "--path", str(spel), "--rendering-driver", "opengl3",
         "--audio-driver", "Dummy", "--fixed-fps", "30", "--resolution", "1280x720", "res://Scenes/Vyprov.tscn", "--", f"--karta={a.karta}", f"--spola={a.spola}", "--vyer=" + ";".join([f"0,0,{a.zoom}"] * vyer), f"--strid={a.strid}",
-        f"--hastighet={0 if vyer == 1 else 2}", "--vanta=20", f"--dygn={a.ljus}", f"--skarmbild={mapp / namn}.png", *extra], stdout=open(mapp / f"{namn}.txt", "w"), stderr=subprocess.DEVNULL)
+        f"--hastighet={0 if vyer == 1 else 2}", "--vanta=20", f"--dygn={a.ljus}", f"--skarmbild={mapp / namn}.png", *(["--sikt=ser"] if a.sikt else []), *extra], stdout=open(mapp / f"{namn}.txt", "w"), stderr=subprocess.DEVNULL)
 
 
 def striden_gar(mapp: Path, a) -> None:
@@ -72,6 +73,7 @@ def main() -> None:
     p.add_argument("--spola", default="30")
     p.add_argument("--strid", default="16")
     p.add_argument("--mapp")
+    p.add_argument("--sikt", action="store_true", help="regeln Bara det man ser")
     p.add_argument("--bilder", type=int, default=0, help="låt striden gå och mät i så många ögonblick")
     p.add_argument("--mot", help="game-mappen i en annan version, mätt i samma ögonblick (med --bilder)")
     a = p.parse_args()

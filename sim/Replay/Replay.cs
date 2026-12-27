@@ -14,7 +14,7 @@ namespace Hallonkriget.Sim.Replay;
 /// karta, spelare), alla kommandon i den ordning de gavs, och kontrollsummor längs vägen.
 /// Sparfiler är reprisfiler: att ladda är att spela upp kommandona till sista ticket.
 ///
-/// Formatet: "HKREPRIS", formatversion, regelversion, spelets version, datans kontrollsumma, fröet, uppdragets id, hur matchen börjar och går att vinna,
+/// Formatet: "HKREPRIS", formatversion, regelversion, spelets version, datans kontrollsumma, fröet, uppdragets id, hur matchen börjar och går att vinna, vad man ser,
 /// uppsättningen (kartan med sina höjder, spelarna), kommandona med CommandCodec, kontrollsummorna och sista ticket. Heltal som zigzag-varint. De fyra första ändras
 /// aldrig, så att varje version av spelet kan säga vilken version en fil kommer från (ReplayHeader).
 /// </summary>
@@ -25,10 +25,10 @@ public sealed class Replay
     /// <summary>
     /// Filformatets version. Höjs när filens uppbyggnad ändras. 3: uppdragets id efter fröet. 4: hur matchen börjar efter det. 5: spelets
     /// version efter regelversionen. 6: hur matchen går att vinna efter hur den börjar, och snåret efter tomterna. 7: lag, namn och färger.
-    /// 8: kartans höjder efter snåret. Filer från format 2 går att läsa.
+    /// 8: kartans höjder efter snåret. 9: vad spelarna ser efter hur matchen går att vinna. Filer från format 2 går att läsa.
     /// </summary>
-    public const int FormatVersion = 8;
-    private const int WithoutMission = 2, WithoutStart = 3, WithoutVersion = 4, WithoutVictory = 5, WithoutTeams = 6, WithoutHeights = 7;
+    public const int FormatVersion = 9;
+    private const int WithoutMission = 2, WithoutStart = 3, WithoutVersion = 4, WithoutVictory = 5, WithoutTeams = 6, WithoutHeights = 7, WithoutSight = 8;
 
     /// <summary>
     /// Reglernas version. Höjs med flit när en ändring i simuleringen gör att gamla repriser spelas
@@ -61,6 +61,9 @@ public sealed class Replay
     /// <summary>Hur matchen går att vinna.</summary>
     public VictoryRule Victory { get; init; }
 
+    /// <summary>Vad spelarna ser. Då är DataFingerprint också GameData.FingerprintFor det valet.</summary>
+    public SightRule Sight { get; init; }
+
     /// <summary>Vad spelarna heter, eller tomt när bara en människa var med. Till den som tittar; reglerna läser dem aldrig.</summary>
     public IReadOnlyList<string> Names { get; init; } = Array.Empty<string>();
 
@@ -89,13 +92,13 @@ public sealed class Replay
     }
 
     /// <summary>Uppsättningen för att starta matchen med den här datan.</summary>
-    public MatchSetup Setup(GameData data) => new(Seed, Map.Width, Map.Height, Players, data, Map, Mission(data)) { Start = Start, Victory = Victory };
+    public MatchSetup Setup(GameData data) => new(Seed, Map.Width, Map.Height, Players, data, Map, Mission(data)) { Start = Start, Victory = Victory, Sight = Sight };
 
     private Sim.Campaign.Mission? Mission(GameData data) => MissionId.Length == 0 ? null : data.Campaign.Find(MissionId);
 
     /// <summary>En ny inspelning av matchen.</summary>
     public static Replay For(MatchSetup setup) =>
-        new(setup.Seed, setup.Map!, setup.Players, setup.Data!.FingerprintFor(setup.Mission)) { MissionId = setup.Mission?.Id ?? "", Start = setup.Start, Victory = setup.Victory };
+        new(setup.Seed, setup.Map!, setup.Players, setup.Data!.FingerprintFor(setup.Mission, setup.Sight)) { MissionId = setup.Mission?.Id ?? "", Start = setup.Start, Victory = setup.Victory, Sight = setup.Sight };
 
     /// <summary>Går reprisen att spela upp med den här datan och de här reglerna?</summary>
     public bool Fits(GameData data) => Rules == RulesVersion && FitsData(data);
@@ -103,7 +106,7 @@ public sealed class Replay
     private bool FitsData(GameData data)
     {
         var mission = Mission(data);
-        return (MissionId.Length == 0 || mission is not null) && DataFingerprint == data.FingerprintFor(mission);
+        return (MissionId.Length == 0 || mission is not null) && DataFingerprint == data.FingerprintFor(mission, Sight);
     }
 
     /// <summary>Lägger till ett ticks kommandon. Anropas före GameState.Tick, med samma lista.</summary>
@@ -175,6 +178,7 @@ public sealed class Replay
         if (format > WithoutMission) WriteString(stream, MissionId);
         if (format > WithoutStart) stream.WriteByte((byte)Start);
         if (format > WithoutVictory) stream.WriteByte((byte)Victory);
+        if (format > WithoutSight) stream.WriteByte((byte)Sight);
 
         WriteString(stream, Map.Id);
         CommandCodec.WriteVarInt(stream, Map.Width);
@@ -268,6 +272,8 @@ public sealed class Replay
         // Förr fanns bara det ena sättet.
         var victory = format > WithoutVictory ? (VictoryRule)CommandCodec.ReadByte(stream) : VictoryRule.StoresOnly;
         if (victory > VictoryRule.StoresOnly) throw new InvalidDataException("Okänt sätt att vinna i reprisfilen");
+        var sight = format > WithoutSight ? (SightRule)CommandCodec.ReadByte(stream) : SightRule.All;
+        if (sight > SightRule.Seen) throw new InvalidDataException("Okänt val av sikt i reprisfilen");
 
         string mapId = ReadString(stream);
         int w = CommandCodec.ReadVarInt(stream), h = CommandCodec.ReadVarInt(stream);
@@ -320,7 +326,7 @@ public sealed class Replay
 
         var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories, Thicket = thicket, Heights = heights }, players, fingerprint, rules)
         {
-            MissionId = mission, Start = start, Victory = victory, Version = version, Names = names, Colors = colors,
+            MissionId = mission, Start = start, Victory = victory, Sight = sight, Version = version, Names = names, Colors = colors,
         };
         // Kommandona står i den ordning de gavs, och kontrollsummorna i den ordning de togs. Ett kommando med ett tidigare tick
         // än det före skulle aldrig köras, och inte heller något av dem som står efter det.

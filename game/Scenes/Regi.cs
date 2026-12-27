@@ -30,6 +30,7 @@ namespace Hallonkriget.Game;
 /// bokprov bläddrar igenom hela Gårdsboken, när den är uppslagen, och skriver vilka sidor som är för breda.
 /// knapp:Svår trycker på knappen med den texten på menyns blad.
 /// valprov trycker på alla val på menyns blad, när det är framme, och skriver vilka som gör att något flyttar sig (Valprov.cs).
+/// siktprov skriver hur många av grannens hus man inte ser, och om något av dem visar det man inte borde veta (Siktprov.cs).
 /// menyprov mäter huvudmenyn i alla storlekar och skriver om något hamnar utanför fönstret (Menyprov.cs).
 /// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
 /// smatt mäter det som syns och går att trycka på, i millimeter på en telefon, och skriver vad som är mindre än ett finger (TooSmall.cs).
@@ -379,6 +380,11 @@ public partial class Regi : Node
         if (step == "valprov")
         {
             Valprov.Queue(_steps, GetTree().Root);
+            return;
+        }
+        if (step == "siktprov")
+        {
+            _steps.Enqueue(() => { if (Gard.Open is { } farm) Siktprov.Print(farm.World); });
             return;
         }
         if (step == "menyprov")

@@ -62,7 +62,7 @@ public partial class Gard : Node2D
     public event System.Action? MenuRequested, ReplaysRequested;
 
     /// <summary>Samma repris vid ett annat tick, eller med någon annans ögon.</summary>
-    public event System.Action<int, byte>? JumpRequested;
+    public event System.Action<int, int>? JumpRequested;
     public event System.Action<MatchChoice>? StartRequested;
     public event System.Action<string>? LoadRequested;
 
@@ -149,7 +149,7 @@ public partial class Gard : Node2D
         _hud.SaveRequested = path => Save(path);
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
         _hud.ViewRequested = (factor, at, aside) => _glide.Move(factor, at - GetViewportRect().Size / 2, aside);
-        _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.LocalPlayer);
+        _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.Viewer);
         _hud.EyesRequested = player => JumpRequested?.Invoke(_match.State.TickCount, player);
         _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); MenuRequested?.Invoke(); };
         _hud.ReplaysRequested = () => ReplaysRequested?.Invoke();
@@ -263,6 +263,7 @@ public partial class Gard : Node2D
         Mission = Args.GetValueOrDefault("uppdrag"),
         Start = Args.ContainsKey("snabbstart") ? MatchStart.Quick : MatchStart.Normal,
         Victory = Args.ContainsKey("bara-bodarna") ? VictoryRule.StoresOnly : VictoryRule.ThicketOrStores,
+        Sight = Args.GetValueOrDefault("sikt") == "ser" ? SightRule.Seen : SightRule.All,
     };
 
     /// <summary>Byter till en annan match på plats, för --provspara.</summary>

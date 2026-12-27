@@ -93,15 +93,15 @@ public sealed class Lockstep
     /// <summary>Matchen enligt uppsättningen i en tom repris, sedd av en av spelarna.</summary>
     public Lockstep(GameData data, Replay setup, byte localPlayer)
     {
-        if (setup.DataFingerprint != data.Fingerprint) throw new ArgumentException("Matchen har annan speldata");
+        if (setup.DataFingerprint != data.FingerprintFor(null, setup.Sight)) throw new ArgumentException("Matchen har annan speldata");
         if (setup.Rules != Replay.RulesVersion) throw new ArgumentException("Matchen har andra regler");
         if (localPlayer >= setup.Players.Count) throw new ArgumentException("Spelaren finns inte i matchen");
         Data = data;
         LocalPlayer = localPlayer;
         State = GameState.NewMatch(setup.Setup(data));
-        Replay = new Replay(setup.Seed, setup.Map, setup.Players, data.Fingerprint)
+        Replay = new Replay(setup.Seed, setup.Map, setup.Players, setup.DataFingerprint)
         {
-            Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory, Names = setup.Names, Colors = setup.Colors,
+            Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory, Sight = setup.Sight, Names = setup.Names, Colors = setup.Colors,
         };
         int players = setup.Players.Count;
         _changes = new List<(int, bool)>[players];

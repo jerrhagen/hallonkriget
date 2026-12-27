@@ -81,6 +81,9 @@ public static class Daylight
     public static float? FixedHour { get; set; }
     public static float? FixedRain { get; set; }
 
+    /// <summary>Hela marken i ett molns skugga (1) eller inget moln någonstans (0), för den som mäter (--molnskugga=1, tools/siktkant.py).</summary>
+    public static float? FixedCloud { get; private set; }
+
     /// <summary>
     /// Så många gånger fortare dygnet går än matchen (--dygnsfart=5). Folket arbetar i sin vanliga takt medan ljuset, vädret och
     /// bakgrundsljudet hinner runt på ett par minuter: för en film, eller för att höra ett helt dygn. Med --timme=2 börjar det då.
@@ -114,6 +117,7 @@ public static class Daylight
         }
         Ornaments.Read(args);
         if (args.TryGetValue("regn", out var rain)) FixedRain = Number(rain);
+        if (args.TryGetValue("molnskugga", out var cloud)) FixedCloud = Number(cloud);
         if (args.TryGetValue("dygnsfart", out var pace)) Pace = Number(pace);
         if (args.TryGetValue("skur", out var shower) && Array.ConvertAll(shower.Split(','), Number) is [var from, var length, var strength])
         {

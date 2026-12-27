@@ -286,7 +286,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Stugan eller mangårdsbyggnaden.</summary>
-    private Building? HomeOf(byte owner)
+    internal Building? HomeOf(byte owner)
     {
         foreach (var b in _buildings)
             if (b.Owner == owner && !b.Def.Buildable && b.Def.IsStorage) return b;

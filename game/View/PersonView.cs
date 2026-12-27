@@ -254,7 +254,7 @@ public partial class PersonView : Node2D
         _offset = _wagon.Now.At - sim;
         _shuffling = _wagon.Rolls;
         _doll.Face(_wagon.Was.Way);
-        if (Person.Inside || _wagon.Skids && skidded)
+        if (Person.Inside || _wagon.Skids && skidded || !_world.Eyes.Sees(Person.Tile))
         {
             _rut!.Lift();
             return;
@@ -625,7 +625,7 @@ public partial class PersonView : Node2D
         if (snap) Position = _drawn = _to;
         if (snap || (!quitting && _offset.DistanceTo(wanted) < 12)) Late = false;
         // Den som gav upp går hela vägen hem i bild, fast simuleringen redan har låtit hen gå in.
-        Visible = !Person.Inside || Late;
+        Visible = (!Person.Inside || Late) && _world.Eyes.Sees(Person);
 
         _watches = null;
         UpdateFigure(state);

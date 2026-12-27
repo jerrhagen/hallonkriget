@@ -255,6 +255,9 @@ public sealed class Person
     /// <summary>Till det här ticket är suggan mätt på potatis, eller hönan utsövd.</summary>
     public int SatedUntil { get; internal set; }
 
+    /// <summary>Till vilket tick varje lag ser personen (Eyes.Side), eller null när ingen har gjort det. Se sim/Sight.</summary>
+    internal int[]? SeenUntil { get; set; }
+
     internal readonly List<TilePoint> Path = new();
     internal int PathIndex;
 

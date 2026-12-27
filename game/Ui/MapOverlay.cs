@@ -45,6 +45,7 @@ public sealed partial class MapOverlay : Node2D
 
     public override void _Draw()
     {
+        if (_hud.LookoutRing is { } sight) Chalk.Circle(this, sight.Middle * T, sight.Far * T, new Color(Chalk.White, 0.7f));
         if (_hud.ShowsPlacesToHold) foreach (var (tiles, holder) in _hud.PlacesToHold()) DrawPlace(tiles, holder);
         DrawWaiting();
         foreach (var b in _hud.AdvisedHouses().Concat(_hud.Targets())) Circle(b);

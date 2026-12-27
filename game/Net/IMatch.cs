@@ -21,6 +21,9 @@ public interface IMatch
     /// <summary>Spelaren vid den här datorn. I multiplayer är det inte alltid 0.</summary>
     byte LocalPlayer { get; }
 
+    /// <summary>Den vars ögon man ser matchen med när var och en bara ser det den ser (View/Eyesight), eller -1 för den som ser allt.</summary>
+    int Viewer => LocalPlayer;
+
     /// <summary>Mot andra spelare går det inte att pausa, byta hastighet eller ladda ett sparat spel.</summary>
     bool IsNetwork { get; }
 

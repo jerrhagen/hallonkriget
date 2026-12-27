@@ -39,11 +39,11 @@ public partial class WayWork : Node2D, Lay.IDrawsWholeMap
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     }
 
-    public void Tick(GameState state)
+    public void Tick(GameState state, Eyesight eyes)
     {
         foreach (var p in state.People)
         {
-            if (p.Job is not (PersonJob.Treading or PersonJob.LayingGravel)) continue;
+            if (p.Job is not (PersonJob.Treading or PersonJob.LayingGravel) || !eyes.Sees(p.TargetTile)) continue;
             if (!_jobs.TryGetValue(p.TargetTile, out var job)) _jobs[p.TargetTile] = job = new Job { Gravel = p.Job == PersonJob.LayingGravel };
             job.Total = Mathf.Max(job.Total, p.Timer);
             (job.Left, job.SeenAt, job.Fading) = (p.Timer, state.TickCount, 0);
