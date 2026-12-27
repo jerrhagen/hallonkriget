@@ -62,4 +62,5 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Den som väntar** har något för sig: två som står intill varandra pratar, någon rättar till mössan, och soldaten lutar sig mot räfsan.
 - **En del händer bara ibland.** Den som väntar, klickar och tittar efter får se. Var det är står inte här.
 - **Spelet sparar av sig självt** var femte minut. Stängs det oväntat går det att fortsätta därifrån med Fortsätt i menyn. En sparad match öppnas på någon sekund, hur lång den än är.
+- **Spelet har en egen sida,** jerrhagen.github.io/hallonkriget. Där finns filerna att hämta, handboken och hur man startar första gången.
 - **Windows, Mac och Linux** (också Steam Deck). Spelet säger till i menyn när det finns en ny version. Det går att stänga av under Inställningar.

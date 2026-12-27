@@ -2,6 +2,18 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet
+
+Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag godkänner att du fixar det!" Sidan ligger i `webb/` och läggs ut på jerrhagen.github.io/hallonkriget av flödet Webbsidan. Spelet är orört.
+
+- **Länkarna skrivs in när sidan läggs ut,** inte av webbläsaren. Flödet frågar GitHub efter den senaste utgåvan, och går en gång till när en utgåva publiceras eller tas bort. Då fungerar knapparna utan JavaScript, besökaren frågar ingen annan server, och GitHubs gräns på 60 frågor i timmen från samma adress stoppar ingen. Priset är att sidan är ett par minuter efter.
+- **Hellre den förra sidan än en som är fel.** Svarar GitHub inte, eller fattas en fil i utgåvan, stannar bygget och det som ligger ute är kvar. Bara ett klart besked om att ingen utgåva finns ger texten om den första.
+- **En utgåva startar om flödet på main.** Utgåvan hör till en tagg, och Pages tar från början bara emot sidan från main.
+- **Android får en knapp först när apk:n ligger i utgåvan.** I dag gör den inte det (`docs/utgavor.md`).
+- **Sidan hämtar inget från någon annan,** och webbläsaren vägrar om någon lägger dit det (Content-Security-Policy i `index.html`).
+- **Handboken, typsnitten och filmen kopieras vid bygget** från sina platser i repot, så att de bara finns på ett ställe och sidan alltid har den senaste.
+- **Filmen hämtas först när någon startar den.** Den är på över 20 MB, och många öppnar sidan på en telefon.
+
 ## 2026-12-26: Trädet som faller har sin skugga med sig
 
 När ett träd fälldes försvann dess slagskugga i samma ögonblick som sista hugget föll, en knapp halv sekund innan trädet syntes luta. Det upptäcktes i filmen om spelet, där den långa morgonskuggan bara var borta.

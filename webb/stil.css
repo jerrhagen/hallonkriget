@@ -1,0 +1,72 @@
+/* Webbsidan: samma papper, bläck och knappar som i spelet. Färgerna är Style.cs, och knapparna och ramen är gränssnittets
+   niodelade bilder (game/art/ui/material.json), gjorda om av bilder.py till tre punkter per enhet: 12 enheter är 36 punkter. */
+
+@font-face { font-family: Alegreya; font-weight: 400; font-display: swap; src: url(typsnitt/alegreya-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Alegreya; font-weight: 400; font-style: italic; font-display: swap; src: url(typsnitt/alegreya-latin-400-italic.woff2) format("woff2"); }
+@font-face { font-family: Alegreya; font-weight: 700; font-display: swap; src: url(typsnitt/alegreya-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 500; font-display: swap; src: url(typsnitt/alegreya-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; font-display: swap; src: url(typsnitt/alegreya-sans-latin-700-normal.woff2) format("woff2"); }
+
+:root { color-scheme: light; --black: #2b2119; --blekt: #5a4a3b; --rott: #8a2f20; --papper: #fbf5e6; }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--papper) url(bilder/papper.jpg); color: var(--black); font: 400 1.25rem/1.5 Alegreya, Georgia, serif; }
+header, main { max-width: 62rem; margin: 0 auto; padding: 0 1.25rem; }
+img, video { display: block; max-width: 100%; height: auto; }
+a { color: var(--rott); text-underline-offset: .15em; }
+a:focus-visible, summary:focus-visible, video:focus-visible { outline: 3px solid var(--rott); outline-offset: 3px; }
+
+header { text-align: center; padding-top: 1.5rem; }
+h1 { margin: 0; }
+h1 img { width: 36rem; margin: 0 auto; }
+header p { margin: 0 auto 1rem; }
+.genre { margin-top: 1rem; font-size: 1.6rem; line-height: 1.25; text-wrap: balance; }
+
+section { margin: 2.5rem 0 3.5rem; }
+h2 { margin: 0 0 .5rem; font-size: 2rem; line-height: 1.2; }
+p { margin: 0 0 1rem; max-width: 40em; }
+figure { margin: 0; }
+
+/* Filmen sitter i samma ram som minikartan */
+.film { border: 16px solid transparent; border-image: url(bilder/ram_karta.webp) 72 / 24px round; background: var(--black); background-clip: padding-box; }
+.film > * { width: 100%; }
+.under { margin: .5rem 0 0; color: var(--blekt); font-family: "Alegreya Sans", sans-serif; font-weight: 500; font-size: 1.1rem; }
+
+.bilder { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem 1.5rem; margin-top: 1.75rem; }
+.bilder img { width: 100%; border: 2px solid var(--black); }
+figcaption { margin-top: .4rem; font-style: italic; font-size: 1.15rem; line-height: 1.35; }
+
+.knapp { display: inline-block; padding: .35rem 1.25rem .6rem; border: 12px solid transparent; border-image: url(bilder/knapp_stor_vanlig.webp) 36 fill / 12px round;
+  color: var(--black); font: 500 1.1rem/1.3 "Alegreya Sans", sans-serif; text-decoration: none; }
+.knapp:hover { border-image-source: url(bilder/knapp_stor_pekad.webp); }
+.knapp:active { border-image-source: url(bilder/knapp_stor_nedtryckt.webp); }
+.knapp b { font-weight: 700; font-size: 1.4rem; }
+.knapp.stor { font-weight: 700; font-size: 1.4rem; }
+.besked { font-size: 1.4rem; }
+
+.system { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.25rem 0; padding: 0; list-style: none; }
+.system li { flex: 1 1 12rem; }
+.system .knapp { display: block; height: 100%; padding: .1rem .75rem .4rem; }
+.system .knapp > * { display: block; }
+/* Den som passar besökarens apparat ligger först och är vald, som en knapp i spelet (sida.js) */
+.system .din { flex-basis: 100%; }
+.system .din .knapp { border-image-source: url(bilder/knapp_stor_nedtryckt.webp); }
+.system .din b { font-size: 1.8rem; }
+
+details { border-top: 2px solid var(--black); }
+details:last-of-type { border-bottom: 2px solid var(--black); margin-bottom: 1.25rem; }
+summary { padding: .5rem 0; font-weight: 700; font-size: 1.4rem; cursor: pointer; }
+ol { margin: 0 0 1.25rem; padding-left: 1.6em; max-width: 40em; }
+li { margin-bottom: .4rem; }
+.lankar { margin: 0; padding-left: 1.1em; }
+
+@media (max-width: 40rem) {
+  body { font-size: 1.19rem; }
+  header, main { padding: 0 1rem; }
+  header { padding-top: 1rem; }
+  .genre { font-size: 1.4rem; }
+  .film { margin: 0 -.5rem; border-width: 12px; border-image-width: 18px; }
+  .bilder { grid-template-columns: 1fr; }
+  section { margin: 2rem 0 2.75rem; }
+}
