@@ -141,7 +141,7 @@ public sealed class HeroTricks
 
     private static string Describe(HeroTrick t, string hero)
     {
-        string near = $"inom {NarratorLines.Word(t.Radius)} rutor", time = $"{t.Ticks / GameState.TicksPerSecond} sekunder";
+        string near = $"inom {NarratorLines.Word(t.Radius)} rutor", time = $"{(t.Ticks / GameState.TicksPerSecond is <= 12 and var few ? NarratorLines.Word(few) : t.Ticks / GameState.TicksPerSecond)} sekunder";
         return t.Kind switch
         {
             TrickKind.LineUp => $"Alla fiender {near} ställer upp på led i {time}. Djuren bryr sig inte.",
