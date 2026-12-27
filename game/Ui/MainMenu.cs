@@ -117,7 +117,7 @@ public partial class MainMenu : Node
             bool low = root.Size.Y < 390;
             int gap = low ? 3 : 5;
             rows.AddThemeConstantOverride("separation", gap);
-            foreach (var button in _buttons.Values) button.CustomMinimumSize = button.CustomMinimumSize with { Y = PhoneSheet.Key };
+            foreach (var button in _buttons.Values) button.CustomMinimumSize = button.CustomMinimumSize with { Y = Phone.Finger };
             // Raden om en ny version behöver platsen där den egna står, och knapparna går inte att göra lägre. Skylten tar det som blir över.
             version.Visible = !_news.Visible;
             float frame = _panel.GetCombinedMinimumSize().Y - _panel.GetChild<Control>(0).GetCombinedMinimumSize().Y;

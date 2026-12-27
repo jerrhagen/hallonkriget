@@ -21,7 +21,7 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class BuildingPage : Page
 {
-    private static readonly float LineHeight = Phone.Tall(34);
+    private static float LineHeight => Phone.Tall(34);
 
     /// <summary>Ikonerna i logens tabell, där en rad kan ha fem.</summary>
     private const float UnitIcon = 26;

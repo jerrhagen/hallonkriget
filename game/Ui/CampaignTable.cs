@@ -146,7 +146,7 @@ public partial class CampaignTable : Node
         return rows.With(Style.Small("Läs igen"), row);
     }
 
-    private static Button Wide(string text, Action press, float height = 36) => MenuParts.Button(text, Phone.IsOn ? PhoneSheet.Key : height).Fill().OnPress(press);
+    private static Button Wide(string text, Action press, float height = 36) => MenuParts.Button(text, Phone.IsOn ? Phone.Finger : height).Fill().OnPress(press);
 
     private static HBoxContainer Line(Control icon, string text)
     {

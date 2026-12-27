@@ -35,7 +35,7 @@ public partial class ArmyPage : Page
 
     /// <summary>Med fingrarna: så stora är knapparna med namn på, och så bred är rutan att kryssa i framför varje grupp.</summary>
     private float Named => Low ? 54 : 61;
-    private const float Tick = 44;
+    private static float Tick => Phone.Tall(44);
 
     private List<Group> Chosen => GroupOrders.Chosen(Hud);
 

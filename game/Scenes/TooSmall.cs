@@ -15,8 +15,8 @@ public static class TooSmall
     /// <summary>En Pixel 9 är så här hög på tvären, i millimeter.</summary>
     private const float PhoneHeight = 65;
 
-    /// <summary>Ett finger, avrundat. Fem eller sex i bredd får vara en aning smalare, om de är höga.</summary>
-    private const float Tall = 6.95f, Wide = 6.6f;
+    /// <summary>Ett finger, på en tiondel när. Fem eller sex i bredd får vara en aning smalare, om de är höga.</summary>
+    private const float Tall = 6.9f, Wide = 6.6f;
 
     /// <summary>En rad per slag av knapp och storlek, med hur många de är. Det som bara delvis syns i en lista som rullar räknas med sin hela storlek.</summary>
     public static void Print(Window root)

@@ -162,7 +162,7 @@ public partial class Volume : HBoxContainer
         if (Phone.IsOn)
         {
             // Mätaren är två millimeter hög. Ett finger får ta i den en bit ovanför och under.
-            meter = new Control { CustomMinimumSize = new Vector2(200, PhoneSheet.Key), MouseFilter = MouseFilterEnum.Stop };
+            meter = new Control { CustomMinimumSize = new Vector2(200, Phone.Finger), MouseFilter = MouseFilterEnum.Stop };
             _meter.MouseFilter = MouseFilterEnum.Ignore;
             float half = _meter.CustomMinimumSize.Y / 2;
             (_meter.AnchorRight, _meter.AnchorTop, _meter.AnchorBottom, _meter.OffsetTop, _meter.OffsetBottom) = (1, 0.5f, 0.5f, -half, half);

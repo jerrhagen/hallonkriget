@@ -13,18 +13,13 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public static class PhoneSheet
 {
-    /// <summary>
-    /// Det minsta man trycker på: ett finger (Phone.Finger). Med storleken Liten är en enhet mindre, och då är det fler av dem.
-    /// </summary>
-    public static float Key => Phone.Finger * Mathf.Max(1, 1.8f / ((SceneTree)Engine.GetMainLoop()).Root.ContentScaleFactor);
-
     /// <summary>Bredare än så blir inget blad: då hamnar det som hör ihop för långt ifrån varandra.</summary>
     public const float Widest = 700;
 
     /// <summary>Gör alla knappar och fält i delen så stora att de går att träffa. Det som redan är större är som det är.</summary>
     public static void Enlarge(Node part)
     {
-        if (part is BaseButton or LineEdit) ((Control)part).CustomMinimumSize = ((Control)part).CustomMinimumSize.Max(Vector2.One * Key);
+        if (part is BaseButton or LineEdit) ((Control)part).CustomMinimumSize = ((Control)part).CustomMinimumSize.Max(Vector2.One * Phone.Finger);
         foreach (var child in part.GetChildren()) Enlarge(child);
     }
 
@@ -49,7 +44,7 @@ public static class PhoneSheet
         foreach (var (name, content) in parts)
         {
             int at = buttons.Count;
-            var b = MenuParts.Button(name, Key);
+            var b = MenuParts.Button(name, Phone.Finger);
             b.CustomMinimumSize = new Vector2(84, b.CustomMinimumSize.Y);
             b.AddToGroup(Valprov.Tabs);
             buttons.Add(b.OnPress(() => Show(at)));

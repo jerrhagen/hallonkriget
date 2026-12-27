@@ -180,7 +180,7 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 
 **Del tre: sidorna i lådan**
 
-Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Finger`, `Phone.Tall`). Innan var 31 till 38 vanligt, ungefär 5 till 6 mm. Steget `smatt` i `--klicka` skriver vilka knappar som syns och är mindre än så (`Scenes/TooSmall.cs`): på lådans sidor är det noll. På menyernas sidor också (del fyra). Del fem och sex har kvar sina.
+Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Finger`, `Phone.Tall`). Med storleken Liten är en enhet mindre, och då är det 49,5 av dem. Byter man storlek mitt i en match byggs lådan om (`Page`). Innan var 31 till 38 vanligt, ungefär 5 till 6 mm. Steget `smatt` i `--klicka` skriver vilka knappar som syns och är mindre än så (`Scenes/TooSmall.cs`): på lådans sidor är det noll. På menyernas sidor också (del fyra). Del fem och sex har kvar sina.
 
 | | På telefonen | Var |
 | --- | --- | --- |
@@ -200,7 +200,7 @@ Före och efter i bild: [granskning/telefonens-menyer/ark.jpg](granskning/telefo
 | Sidorna | Nytt spel, Ladda, Repriser och Inställningar tar hela skärmen i stället för att krympas bredvid menyn, också i menyn under en match. De stängs med krysset eller bakåtknappen | `FillsPlace` i `Ui/MenuWidgets.cs`, `PageFillsWindow` i `Ui/MainMenu.cs` |
 | Huvudmenyn | Kampanj och Nytt spel står bredvid varandra. Skylten tar det som blir över, så att raden om en ny version ryms utan att rulla | `Fit` i `Ui/MainMenu.cs` |
 | Flikarna | Nytt spel är Karta, Gårdar och Regler, och Starta ligger på samma ställe i alla tre. Inställningar är Ljud, Bild, Spelet och Tack till | `PhoneSheet.Divide` i `Ui/PhoneSheet.cs` |
-| Knapparna | Allt man trycker på är minst 44 enheter, drygt 7 mm. Med storleken Liten är det fler enheter, så att det blir lika många millimeter | `Phone.Tall`, `PhoneSheet.Enlarge` |
+| Knapparna | Allt man trycker på är minst ett finger, drygt 7 mm, i alla tre storlekarna | `Phone.Tall`, `PhoneSheet.Enlarge` |
 | Ljudets mätare | Ett finger får ta i den en bit ovanför och under | `Volume` i `Ui/MenuWidgets.cs` |
 | Fröet | Syns direkt under Regler, utan knappen Mer | `Ui/MenuPages.cs` |
 | Kartbordet | Bladet håller sig undan för kameran när den är till höger | `Ui/CampaignTable.cs` |
@@ -260,7 +260,7 @@ För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och st
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;valprov;slut"
 ```
 
-**Går knapparna att träffa?** `smatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9 (`Scenes/TooSmall.cs`). `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna, flikarna och kartbordet, med storlekarna Vanlig och Stor, och faller om något är för litet:
+**Går knapparna att träffa?** `smatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9 (`Scenes/TooSmall.cs`). `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna, flikarna och kartbordet, med alla tre storlekarna, och faller om något är för litet:
 
 ```
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;knapp:Gårdar;smatt;slut"
