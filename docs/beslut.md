@@ -4,7 +4,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-27: Den som ger upp är inte borta
 
-Efter det första provet på telefonen frågade Aron vad det innebär att någon går hem och drar täcket över sig, och vem det är man förlorar. Reglerna är som förut: den som arbetar vilar i tre minuter och har yrket kvar, en soldat blir rekryt igen och ett djur kommer inte ut. Det nya är att spelet säger det.
+Efter det första provet på telefonen frågade Aron vad det innebär att någon går hem och drar täcket över sig, och vem det är man förlorar. Reglerna är som förut: den som arbetar vilar i tre minuter och har yrket kvar, en soldat blir rekryt igen och ett djur kommer inte ut. Det nya är att spelet säger det. I bild: `docs/granskning/gav-upp/ark.jpg`.
 
 - **Rådet säger vilka och vad som händer sedan.** "Bagaren och två bärare gav upp och gick hem, för magen var tom. Efter tre minuter i sängen är allt som vanligt igen, och ingen behöver läras upp på nytt." Högst fyra yrken eller förband nämns, och resten blir ett tal. Tiden läses ur `food.mood.rest_seconds`.
 - **En rad i minuten om samma sak.** Finns det ingen mat går det hem en var tjugofjärde sekund, och med ett namn i varje rad blev det fjorton i följd. Nu sägs den första direkt, och de som går den närmaste minuten samlas i nästa.
