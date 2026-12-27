@@ -257,6 +257,11 @@ public static class Wind
 
     private static ShaderMaterial? _still;
 
+    /// <summary>Är det vass?</summary>
+    public static bool IsReed(Material? material) => material is not null && material == (_reed ??= PlantMaterial("vass"));
+
+    private static ShaderMaterial? _reed;
+
     /// <summary>Samma växt, men så att bara tuschen kan bli kvar (Undergrowth).</summary>
     public static ShaderMaterial Sketched(ShaderMaterial plant, bool conifer)
     {

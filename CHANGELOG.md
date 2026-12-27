@@ -18,7 +18,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Skuggan faller med trädet.** När skogshuggaren fäller en gran svänger den långa slagskuggan in under den, och där ligger den kvar tills stammen är borta.
 - **Vädret har sina stunder.** I den hårdaste skuren kan det åska: landskapet ljusnar till, och mullret kommer senare ju längre bort det är. När regnet drar bort droppar det från taken, marken är mörk och blank och torkar sakta, pölarna på stigarna krymper, och ibland står det en regnbåge.
 - **Natten är inte tom.** Nattfjärilar kretsar kring lyktorna, fönstren fladdrar som fotogenlampor, och ett efter ett skruvas de ner när folk går och lägger sig.
-- **Tjärnen speglar himlen,** rosa och gul i gryningen och blå om natten, med skogen i kanten. Vassen rör sig, och ibland vakar en fisk.
+- **Tjärnen speglar himlen,** rosa och gul i gryningen och blå om natten, med skogen i kanten. Vassen rör sig, och ibland vakar en fisk. Flötet och ringarna på vattnet ligger bakom det som växer framför dem.
 - **Journalfilmen.** Första gången spelet startas går en kort film om vad som hände i juli 1958. Ett klick eller en tangent går vidare. Sedan finns den i huvudmenyn, och under Inställningar väljer du om den ska visas en gång, varje gång eller aldrig.
 - **Bladen vänds.** Mellan menyn, bilderboken och tidningen vänds en sida, och pappren läggs på bordet. Det går på ett ögonblick, och den som klickar fort behöver aldrig vänta.
 - **De stora bilderna är omritade.** På startbilden, i bilderboken och när matchen är slut sitter Sixten och Major som en katt och en hund sitter, folk håller i det de bär, och husen står på marken.
