@@ -10,6 +10,8 @@ Tre tal. Det tredje höjs när något är rättat. Det andra höjs när det finn
 
 `CHANGELOG.md` har en rubrik per version, nyast överst, skriven för den som spelar. Den som gör något som märks i spelet lägger till en rad under den översta. `VersionTests` faller om den översta rubriken inte är versionen i `project.godot`.
 
+Android jämför inte namnet utan ett heltal, `version/code`. Det räknas ut ur numret när apk:n byggs (`tablet_preset` i `tools/exportera.py`): 0.9.1 blir 901 och 1.0.0 blir 10000. Därför går en äldre utgåva inte att lägga över en nyare. Två byggen av samma version får samma tal, och de går att byta fram och tillbaka.
+
 Vad numret avgör:
 
 | | Vad som krävs |
@@ -119,7 +121,7 @@ Mac-programmet heter `-mac-osignerad.zip` när det är byggt på något annat ä
 
 ## Om en version är dålig
 
-Publicera en rättad med högre nummer: spelen säger till om den. Ta inte tillbaka ett nummer, och byt inte filerna i en utgåva som är publicerad, för då finns det två olika spel med samma version, och de går isär när de spelar mot varandra. Är den farlig att ha kvar: ta bort utgåvan under Releases, så föreslår menyn den förra igen.
+Publicera en rättad med högre nummer: spelen säger till om den. Ta inte tillbaka ett nummer, och byt inte filerna i en utgåva som är publicerad, för då finns det två olika spel med samma version, och de går isär när de spelar mot varandra. Är den farlig att ha kvar: ta bort utgåvan under Releases, så föreslår menyn den förra igen. På Android måste den nyare appen avinstalleras innan den förra går att lägga in, och då försvinner det sparade.
 
 ## Varningarna
 
@@ -127,5 +129,10 @@ Windows och Mac varnar för att programmen inte är signerade av någon som de k
 
 - **Mac:** Apple Developer Program, 99 dollar om året. Då kan programmet signeras och notariseras, och startar med ett dubbelklick. Det är `tools/signera_mac.sh` som skulle ändras.
 - **Windows:** en signatur från till exempel Azure Trusted Signing, mot en månadsavgift. SignPath signerar gratis åt projekt med öppen källkod, efter ansökan. Varningen försvinner först när tillräckligt många har kört programmet.
+
+- **Android:** telefonen frågar om man får installera okända appar, och Play Protect kan varna. **Under 2027 räcker det inte längre att svara ja.** Google kräver sedan den 30 september 2026 att den som gör en app är registrerad, i Brasilien, Indonesien, Singapore och Thailand. Än så länge gäller det bara vissa appbutiker, inte appar som hämtas direkt, men under 2027 ska det gälla alla appar i hela världen. Datumet är inte sagt. Läst den 27 december 2026 på [developer.android.com](https://developer.android.com/developer-verification/guides/faq). Det finns tre vägar, och Aron väljer:
+  - ett konto för begränsad spridning. Det är gratis, kräver ingen legitimation och räcker till 50 telefoner, som godkänns var för sig med en länk eller en QR-kod
+  - ett fullt konto för 25 dollar, utan gräns för antalet
+  - inget konto. Då får var och en slå på utvecklarläget och Googles väg för oregistrerade appar, med ett dygns väntan, eller installera från en dator med `adb install`
 
 Det finns ingen installerare. Den hade gett samma varning, och bara lagt till en genväg och en avinstallation.
