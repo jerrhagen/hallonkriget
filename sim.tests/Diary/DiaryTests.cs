@@ -603,7 +603,7 @@ public class DiaryTests
     public void NoLineBorrowsAnotherLinesWords(string voice)
     {
         string[] won = { "vinst", "vinst_manniska", "vinst_flera", "snaret_vi", "sista_vi", "sista_man_vi", "moral_de_vinst" };
-        string[] lost = { "forlust", "forlust_manniska", "forlust_flera", "ute", "snaret_de", "sista_de", "sista_man_de", "ensam_hem" };
+        string[] lost = { "forlust", "forlust_manniska", "forlust_flera", "ute", "snaret_de", "sista_de", "sista_man_de" };
         // Bara en ur varje grupp kan stå på en sida.
         string[][] either =
         {

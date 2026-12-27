@@ -207,10 +207,10 @@
       "{Nar}. Snåret är förlorat. Jag räknade deras burkar genom fönstret, och de räckte."
     ],
     "sista_man_vi": [
-      "{Nar}. Den sista av dem gav upp: {vem}. Jag följde med till gränsen."
+      "{Nar}. Sist kvar hos dem var {vem}. Jag följde med till gränsen."
     ],
     "sista_man_de": [
-      "{Nar}. Den sista av oss gav upp: {vem}. Jag tog över posten vid grinden."
+      "{Nar}. Sist kvar hos oss var {vem}. Jag tog över posten vid grinden."
     ],
     "storsta": [
       "{Nar}, {plats}. Stort slagsmål. Våra: {vi_siffror}. Deras: {de_siffror}. {Hem}",
