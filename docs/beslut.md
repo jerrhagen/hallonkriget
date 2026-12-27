@@ -14,6 +14,13 @@ Två saker som Aron saknade på telefonen. Reglerna är orörda. Före och efter
 - **Gärdsgård och staket likadant.** Där stod ett rött kryss och "Det står redan något här." på varje ruta man just hade lagt. Landsvägen räknas som en stig att börja på, och där visade stigen också ett kryss.
 - **Ångra tar med den första rutan av en gärdsgård.** Den blev kvar förut.
 
+## 2026-12-27: Gårdsboken, kampanjen och slutet på telefonen (F45, del sex)
+
+- **Gårdsboken har kvar listan och sidan bredvid varandra.** I förslaget skulle listan komma först och sidan sedan, för att två spalter skulle bli för smala. Bladet är 753 enheter brett på måltelefonen, och det räcker till fem bilder i rad och en sida som går att läsa. Då ser man vad man slog upp och kan trycka på nästa.
+- **Slutscenens text står bredvid bilden.** Under bilden krympte allt till två tredjedelar. Nu är texten lika stor som på en dator, och bilden är nästan lika stor som den var.
+- **Dagboken rullar** i stället för att delas i två blad. Då syns det som hände och siffrorna samtidigt.
+- **Tidningens knapp ligger kvar ovanpå arket.** En rad under hade tagit en sjundedel av höjden.
+
 ## 2026-12-27: Flera spelare på telefonen (F45, del fem)
 
 Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den krymptes, och då var knapparna 3 till 5 mm höga.
