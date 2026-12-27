@@ -58,10 +58,12 @@ public static class Settings
     public static int Scale { get; private set; } = Phone.IsOn ? 180 : Tablet.IsOn ? 115 : 100;
 
     /// <summary>
-    /// [platta] latta_bilder och matare finns bara på en surfplatta: bilderna i halva upplösningen (LightPictures) och raden som
-    /// säger hur fort det går (FrameMeter). På en dator är båda av.
+    /// [platta] kartans_bilder och matare finns bara på en surfplatta: figurerna och marken i halva upplösningen (LightPictures)
+    /// och raden som säger hur fort det går (FrameMeter). På en dator är båda av. Har ingen valt bilder avgör minnet, och då står
+    /// inget i filen.
     /// </summary>
-    public static bool LightPictures { get; private set; } = Tablet.IsOn;
+    public static bool LightPictures => Tablet.IsOn && (_light ?? !Tablet.HasRoom);
+    private static bool? _light;
     public static bool Meter { get; private set; }
 
     /// <summary>[flera] namn och adress, som lobbyn fyller i nästa gång.</summary>
@@ -80,8 +82,17 @@ public static class Settings
     public static bool ReadLightPictures()
     {
         var file = new ConfigFile();
-        return Tablet.IsOn && (file.Load(Path) != Error.Ok || file.GetValue("platta", "latta_bilder", true).AsBool());
+        if (Tablet.IsOn && file.Load(Path) == Error.Ok) _light = ChosenPictures(file);
+        return LightPictures;
     }
+
+    /// <summary>latta_bilder är det gamla namnet. Där skrevs ja på varje platta utan att någon hade valt det, så bara nej räknas.</summary>
+    private static bool? ChosenPictures(ConfigFile file) => file.GetValue("platta", "kartans_bilder", "").AsString() switch
+    {
+        "latta" => true,
+        "fulla" => false,
+        _ => file.GetValue("platta", "latta_bilder", true).AsBool() ? null : false,
+    };
 
     public static void Load(Window? window)
     {
@@ -106,7 +117,7 @@ public static class Settings
             HostAddress = file.GetValue("flera", "adress", "").AsString();
             if (Tablet.IsOn)
             {
-                LightPictures = file.GetValue("platta", "latta_bilder", LightPictures).AsBool();
+                _light = ChosenPictures(file);
                 Meter = file.GetValue("platta", "matare", Meter).AsBool();
                 // En platta har inget fönster att gå ur.
                 Fullscreen = true;
@@ -160,7 +171,7 @@ public static class Settings
     public static void SetPlayerName(string name) => Store(() => PlayerName = name);
     public static void SetHostAddress(string address) => Store(() => HostAddress = address);
 
-    public static void SetLightPictures(bool on) => Store(() => LightPictures = on);
+    public static void SetLightPictures(bool on) => Store(() => _light = on);
     public static void SetMeter(bool on) => Store(() => Meter = on);
 
     private static void Store(Action change, bool window = false)
@@ -185,7 +196,7 @@ public static class Settings
         file.SetValue("flera", "adress", HostAddress);
         if (Tablet.IsOn)
         {
-            file.SetValue("platta", "latta_bilder", LightPictures);
+            if (_light is { } light) file.SetValue("platta", "kartans_bilder", light ? "latta" : "fulla");
             file.SetValue("platta", "matare", Meter);
             file.SetValue("platta", "nya_versioner", NewVersions);
         }

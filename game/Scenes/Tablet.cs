@@ -22,6 +22,16 @@ public static class Tablet
     /// <summary>Vilken commit spelet är byggt ur, åtta tecken. Versionen är densamma i många byggen. Tomt om det byggdes utan git.</summary>
     public static string Build { get; } = typeof(Tablet).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+') is [_, { Length: >= 8 } commit] ? commit[..8] : "";
 
+    /// <summary>
+    /// Apparatens minne i hela GB, som det brukar anges: Android säger lite mindre än det står på kartongen (11,4 för 12 och 3,7 för 4).
+    /// På en dator som låtsas är det 12 för en telefon och 4 för en platta, som i dem spelet är provat för, och --minne=6 ändrar det.
+    /// </summary>
+    public static int Memory { get; } = OS.HasFeature("android") ? Mathf.CeilToInt(OS.GetMemoryInfo()["physical"].AsInt64() / (double)(1L << 30))
+        : Arguments.Parse().TryGetValue("minne", out var pretended) ? int.Parse(pretended) : Phone.IsOn ? 12 : 4;
+
+    /// <summary>Har apparaten så gott om minne att alla bilder kan vara hela från början? (View/LightPictures.cs)</summary>
+    public static bool HasRoom => Memory >= 6;
+
     /// <summary>Det senaste som pekade var en mus och inget finger. Bara en mus kan ligga mot kanten och rulla kartan.</summary>
     public static bool HasMouse { get; set; }
 
