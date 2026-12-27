@@ -914,7 +914,7 @@ public partial class Hud : CanvasLayer
         }
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
         if (Tools.HoveredHouse is null && State.Places.FirstOrDefault(p => Alarms.Apart(p.Tile, Tools.Hover) <= 1) is { } place)
-            return (place.Def.Name, $"{(place.Flag == Sim.Map.GameMap.NoOwner ? "Ingen har tagit den." : place.Flag == Me ? "Vår vimpel." : $"{this.Whose(place.Flag)} vimpel.")} {Catalog.Describe(Data, place.Def, Faction)}", Style.Faded);
+            return (place.Def.Name, $"{(place.Flag == Sim.Map.GameMap.NoOwner ? "Ingen har tagit den." : place.Flag == Me ? "Vår vimpel." : $"{this.Whose(place.Flag)} vimpel.")} {Catalog.Describe(Data, place.Def, Faction, shortly: true)}", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
         string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), _buildingPage.Stakes(b) }.Where(line => line.Length > 0));

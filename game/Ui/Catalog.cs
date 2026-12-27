@@ -113,14 +113,14 @@ public static class Catalog
     /// <summary>Algot eller Holger.</summary>
     public static string HeroName(GameData data, Faction faction) => data.Units.First(u => u.Hero).NameIn(faction);
 
-    /// <summary>Vad en plats ger, och när: "Ger 3 kaffe klockan 9, men inte på söndagen."</summary>
-    public static string Describe(GameData data, PlaceDef place, Faction faction)
+    /// <summary>Vad en plats ger, och när: "Ger 3 kaffe klockan 9, men inte på söndagen." shortly: utan raden om fickan, vid musen.</summary>
+    public static string Describe(GameData data, PlaceDef place, Faction faction, bool shortly = false)
     {
         string hero = HeroName(data, faction);
         if (place.IsTower) return $"Den som håller det ser långt. Uppe i tornet skjuter {hero} längre.";
-        string gives = place.Gift.Length > 0 ? string.Join(" och ", place.Gift.Select(g => $"{g.Count} {data.Goods[g.Good].Name.ToLowerInvariant()}")) : "alla på gården bättre humör";
+        string gives = place.Gift.Length > 0 ? string.Join(" och ", place.Gift.Select(g => PersonTexts.Amount(data.Goods[g.Good], g.Count))) : "alla på gården bättre humör";
         string line = $"Ger {gives} klockan {place.Hour}{(place.ClosedSundays ? ", men inte på söndagen" : "")}.";
-        return place.Pocket < 0 ? line : $"{line} Står {hero} där då blir det något i fickan också.";
+        return place.Pocket < 0 || shortly ? line : $"{line} Står {hero} där då blir det något i fickan också.";
     }
 
     /// <summary>"koka tio burkar sylt och håll snåret i tio minuter".</summary>

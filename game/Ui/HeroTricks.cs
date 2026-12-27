@@ -96,7 +96,7 @@ public sealed class HeroTricks
     private string Lacks(HeroTrick trick) =>
         trick.Cost.Where(c => _hud.InStorage(c.Good) < c.Count).Select(c => _hud.Data.Goods[c.Good].Name.ToLowerInvariant()).FirstOrDefault("varor");
 
-    private string CostOf(HeroTrick trick) => string.Join(" och ", trick.Cost.Select(c => $"{c.Count} {_hud.Data.Goods[c.Good].Name.ToLowerInvariant()}"));
+    private string CostOf(HeroTrick trick) => string.Join(" och ", trick.Cost.Select(c => PersonTexts.Amount(_hud.Data.Goods[c.Good], c.Count)));
 
     private void Explain(Slot slot, Card c)
     {
