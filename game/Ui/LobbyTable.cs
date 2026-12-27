@@ -9,6 +9,10 @@ using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.Ui;
 
+/// <summary>Bordets delar. På en telefon ligger de i var sin flik (LobbyPage.Phone.cs).</summary>
+[Flags]
+public enum LobbyPart { Map = 1, Rules = 2, Seats = 4, All = Map | Rules | Seats }
+
 /// <summary>
 /// Bordet i lobbyn, likadant hos alla: kartan, starten, och en rad per plats med färg, namn, läger, lag och om spelaren är
 /// klar. Var och en ändrar sin egen rad, och värden allt annat. Byggs om när lobbyn ändras.
@@ -21,21 +25,34 @@ public partial class LobbyTable : VBoxContainer
 
     private LobbyUpdate Lobby => _session.Lobby;
 
-    public LobbyTable(NetSession session)
+    public LobbyTable(NetSession session, LobbyPart parts = LobbyPart.All)
     {
         (_session, _host) = (session, session as HostSession);
         AddThemeConstantOverride("separation", 10);
-        Build();
+        if (parts.HasFlag(LobbyPart.Map)) BuildMap();
+        if (parts.HasFlag(LobbyPart.Rules)) BuildRules();
+        if (parts.HasFlag(LobbyPart.Seats)) BuildSeats();
     }
 
-    private void Build()
+    /// <summary>Ett streck mellan delarna.</summary>
+    private void Divide()
+    {
+        if (GetChildCount() > 0) AddChild(Style.Divider());
+    }
+
+    private void BuildMap()
     {
         var lobby = Lobby;
         // Nålarna på kartan står där var och en hamnar.
         var pins = LobbyUpdate.Seating(lobby.Slots).Select(i => Paint.Palette[lobby.Slots[i].Color % Paint.Palette.Length]).ToList();
         Action<MapInfo>? pick = _host is null ? null : info => _host.SetMap(info.Map);
-        this.With(new MapPicker(lobby.MapId, pick, lobby.You, Math.Max(2, lobby.Slots.Count), pins), Style.Divider());
+        this.With(new MapPicker(lobby.MapId, pick, lobby.You, Math.Max(2, lobby.Slots.Count), pins));
+    }
 
+    private void BuildRules()
+    {
+        var lobby = Lobby;
+        Divide();
         Control start = _host is not null ? new Choice<MatchStart>(lobby.Start, _host.SetStart, 105, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart"))
             : Style.Text(lobby.Start == MatchStart.Quick ? "Snabbstart" : "Vanlig");
         Control victory = _host is not null ? new Choice<VictoryRule>(lobby.Victory, _host.SetVictory, 108, (VictoryRule.ThicketOrStores, "Med hallonen"), (VictoryRule.StoresOnly, "Bara bodarna"))
@@ -44,8 +61,13 @@ public partial class LobbyTable : VBoxContainer
             + (lobby.Victory == VictoryRule.StoresOnly ? "Ta alla fiendernas förråd." : "Ta fiendernas förråd, eller håll snåret och koka sylt."));
         var rules = new VBoxContainer();
         rules.AddThemeConstantOverride("separation", 4);
-        this.With(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)), meaning), Style.Divider());
+        this.With(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)), meaning));
+    }
 
+    private void BuildSeats()
+    {
+        var lobby = Lobby;
+        Divide();
         var seats = new VBoxContainer();
         seats.AddThemeConstantOverride("separation", 4);
         for (int i = 0; i < lobby.MaxPlayers; i++) seats.AddChild(i < lobby.Slots.Count ? Seat(i) : FreeSeat());
@@ -67,7 +89,7 @@ public partial class LobbyTable : VBoxContainer
         var slot = Lobby.Slots[index];
         var change = Changer(index);
         bool computer = slot.Kind == SlotKind.Computer;
-        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 40) };
+        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, Phone.Tall(40)) };
         row.AddThemeConstantOverride("separation", 8);
 
         var swatch = new ColorSwatch(Paint.Palette[slot.Color % Paint.Palette.Length], change is not null) { TooltipText = "" };
@@ -75,7 +97,7 @@ public partial class LobbyTable : VBoxContainer
         row.AddChild(Middle(swatch));
         row.AddChild(new DollIcon(slot.Faction == Faction.Torpet ? "t_gubben" : "s_gubben", 38));
         var name = Style.Text(slot.Name).Fill();
-        name.ClipText = true;
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         row.AddChild(name);
 
         // Ett klick går till nästa: lägret, laget, och hur bra datorn är.
@@ -90,8 +112,8 @@ public partial class LobbyTable : VBoxContainer
             row.AddChild(cell);
         }
 
-        if (_host is null || index == 0) return row.With(new Control { CustomMinimumSize = new Vector2(32, 0) });
-        var remove = new IconButton(Icons.Symbol("stang"), 32) { IconSize = 18 };
+        if (_host is null || index == 0) return row.With(new Control { CustomMinimumSize = new Vector2(Phone.Tall(32), 0) });
+        var remove = new IconButton(Icons.Symbol("stang"), Phone.Tall(32)) { IconSize = 18 };
         remove.OnPress(() => _host.Remove(index));
         return row.With(Middle(remove));
     }
@@ -106,18 +128,18 @@ public partial class LobbyTable : VBoxContainer
 
     private Control FreeSeat()
     {
-        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 40) };
+        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, Phone.Tall(40)) };
         row.AddThemeConstantOverride("separation", 8);
-        row.With(new Control { CustomMinimumSize = new Vector2(70, 0) }, Style.Text("Ledig plats", color: Style.Faded).Fill());
+        row.With(new Control { CustomMinimumSize = new Vector2(42 + Phone.Tall(28), 0) }, Style.Text("Ledig plats", color: Style.Faded).Fill());
         if (_host is null) return row;
-        var add = MenuParts.Button("Låt datorn spela", 34);
-        add.CustomMinimumSize = new Vector2(160, 34);
+        var add = MenuParts.Button("Låt datorn spela");
+        add.CustomMinimumSize = new Vector2(160, Phone.Tall(34));
         // Lägret som färst har, och vid lika det som värden inte har. Spelar man i lag fylls det minsta på.
         var slots = Lobby.Slots;
         int torpet = slots.Count(s => s.Faction == Faction.Torpet), storgarden = slots.Count - torpet;
         var faction = torpet != storgarden ? (torpet < storgarden ? Faction.Torpet : Faction.Storgarden) : slots[0].Faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
         byte team = slots.All(s => s.Team == 0) ? (byte)0 : (byte)(slots.Count(s => s.Team == 1) <= slots.Count(s => s.Team == 2) ? 1 : 2);
-        return row.With(Middle(add.OnPress(() => _host.AddComputer(faction, Difficulty.Normal, team))), new Control { CustomMinimumSize = new Vector2(32, 0) });
+        return row.With(Middle(add.OnPress(() => _host.AddComputer(faction, Difficulty.Normal, team))), new Control { CustomMinimumSize = new Vector2(Phone.Tall(32), 0) });
     }
 
     /// <summary>Hur långt bort var och en är, bredvid Klar. Uppdateras utan att bygga om något.</summary>
@@ -154,8 +176,8 @@ public partial class LobbyTable : VBoxContainer
     private static Control Turner(string text, float width, Action? next)
     {
         if (next is null) return Cell(text, width, Style.Ink);
-        var b = MenuParts.Button(text, 34);
-        b.CustomMinimumSize = new Vector2(width, 34);
+        var b = MenuParts.Button(text);
+        b.CustomMinimumSize = new Vector2(width, Phone.Tall(34));
         return Middle(b.OnPress(next));
     }
 
@@ -179,7 +201,7 @@ public partial class ColorSwatch : Button
     {
         _color = color;
         Disabled = !pressable;
-        CustomMinimumSize = new Vector2(28, 28);
+        CustomMinimumSize = Vector2.One * Phone.Tall(28);
         FocusMode = FocusModeEnum.None;
         if (!pressable) MouseFilter = MouseFilterEnum.Ignore;
         else MouseDefaultCursorShape = CursorShape.PointingHand;
@@ -188,7 +210,7 @@ public partial class ColorSwatch : Button
     public override void _Draw()
     {
         var box = new Rect2(Vector2.One * 6, Size - Vector2.One * 12);
-        if (Disabled) box = new Rect2(new Vector2(10, 2), new Vector2(8, Size.Y - 4));
+        if (Disabled) box = new Rect2(new Vector2((Size.X - 8) / 2, 2), new Vector2(8, Size.Y - 4));
         DrawRect(box, _color);
         DrawRect(box, Style.Ink, false, 1.4f);
     }
