@@ -83,7 +83,7 @@ Så är de klippta, efter Arons synpunkter på den tredje tagningen:
 - **Hårda klipp finns bara i slaget och när tidningen landar.** Allt annat tonar: 0,2–0,4 sekunder mellan leden i en kedja, 0,5–1 sekund där filmen byter del.
 - **Kameran står nästan stilla vid ett byte.** Den går långsamt, och banan börjar och slutar mjukt.
 - **En rörelse får gå klart.** Granen ligger på marken innan sågen kommer, och Ångpiskan har stannat i ledet.
-- **Det är lugnt före striden och efter den.** Leden står stilla i sex och en halv sekund utan musik, och kaffet får arton.
+- **Det är lugnt före striden och efter den.** Leden står stilla i sex och en halv sekund utan musik, och kaffet får arton. I den korta tonar striden i stället över i en enda lång bild av hela gården.
 - **Samma klocka på båda sidor om ett klipp.** Slaget går från gryning till klockan tre, så att kaffet inte kommer mitt i natten.
 
 Titta på en skarv i taget efter en ändring: verktyget skriver ut varje hopp i ljudet över 3 dB. De som är kvar är med flit: när tidningen landar, när musiken slutar för de stilla leden, när slaget börjar och när det läggs ned för kaffe. Skarven vid 2:20, mitt under kaffet, ligger precis på gränsen.
@@ -103,11 +103,12 @@ Alla tre filmerna togs om den 27 december 2026, fjärde gången efter Arons synp
 | Striden | `uppmarsch`, `uppmarsch_grannen`, `uppstallda`, `uppstallda_grannen`, `storslaget` med en egen kamera för varje klipp, och `honsen` och `piskan` för sig, så nära att man ser vad de är |
 | Kaffet | `rasten` med en egen kamera för varje led, och `rasten_vid` med båda |
 | Det som pågår samtidigt | `mjolkningen`, `klicket`, `regnet`, `vinden`, `natten` |
+| Hela gården, bara i den korta | `hela_garden`, ur en match på Slätten efter 58 minuter. Matchen får inte vara avgjord då, för i så fall kommer slutscenen upp i bilden: titta på den efter en regeländring |
 
 **Det mesta är uppställt.** I idyllen står husen redan där, och i slaget är de över trehundra tillsammans, fler än en vanlig match hinner få ihop. Folket, förbanden och slagen är spelets egna, och simuleringen går som vanligt.
 
 ## Nästa gång
 
 1. **Filmen är tittad på i bilder och mätt, men ingen har hört den.** Lyssna på en telefon, helst med hörlurar: hörs yxan, kopparna och räfsorna lagom under musiken? Nivån är `gardsniva` i filmens fil, och `ljud` i en tagning.
-2. **Efter en regeländring:** kör `python tools/trailer.py --utkast --granska` och titta på `storslaget`, `honsen`, `piskan` och `logen`. Det är de fyra som reglerna påverkar mest.
+2. **Efter en regeländring:** kör `python tools/trailer.py --utkast --granska` och titta på `storslaget`, `honsen`, `piskan` och `logen`. Det är de fyra som reglerna påverkar mest. I den korta är det `hela_garden`.
 3. Filmerna är stora, omkring 60 MB tillsammans med spelets. Checka in nya först när bilden har ändrats så att det syns.

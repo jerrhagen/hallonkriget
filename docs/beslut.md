@@ -14,6 +14,7 @@ Aron om den tredje: "Trailern är bättre nu! Tycker fortfarande att det klippa 
 - **Filmen börjar i hallonen:** *Småland i juli. Hallonen är mogna.* Sixten och Major sitter på var sin sida om snåret, och hallonen blir röda när färgen kommer. *Ingenting har hänt sedan midsommar.* är borta.
 - **Brunnen, vedtraven och smeden är borta** för att de klipp som är kvar ska få längre tid på sig.
 - **Slutskylten** har adressen till webbsidan, jerrhagen.github.io/hallonkriget.
+- **I den korta är kafferasten och regnet borta.** Aron: "Kafferasten och framförallt den korta snutten med 'därefter regn' kändes konstiga". De är för korta där för att gå att förstå. Striden tonar ut i bild och ljud, och sedan kommer en enda lång bild utan skylt: Torpet fullt utbyggt, ur en riktig match, från stugan i kvällssol tills hela gården syns med lamporna tända. Den bär över till slutskylten. I huvudfilmen är kaffet och regnet kvar.
 - **Huvudfilmen är 3 minuter och 9 sekunder** (förut 2.50) och den korta 57 sekunder (förut 51).
 
 ## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet

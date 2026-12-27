@@ -11,14 +11,12 @@
     {"lat": "schottis", "fran_takt": 24, "takter": 4, "niva": 0.85},
     {"lat": "schottis", "fran_takt": 30, "takter": 2, "niva": 0.85, "ton_ut": 1.2, "slut": "tvart"},
     {"lat": "strid", "fran_takt": 4, "takter": 4, "fore": 2, "ton_ut": 1.8, "slut": "tvart"},
-    {"tyst": 5.2, "slag": 2},
-    {"lat": "schottis", "fran_takt": 42, "takter": 6, "fore": 4, "niva": 0.85}
+    {"tyst": 2.4, "slag": 1},
+    {"lat": "schottis", "fran_takt": 40, "takter": 8, "fore": 2, "niva": 0.85}
   ],
   "ljud": [
     {"fil": "effects/aska_2.wav", "slag": 11.5, "niva": 0.4, "ton_in": 0.4},
-    {"fil": "effects/blad_1.wav", "slag": 16, "niva": 0.9},
-    {"fil": "effects/kyrkklocka_1.wav", "slag": 70.4, "niva": 0.8, "langd": 5.6, "ton_ut": 2.0},
-    {"fil": "effects/kaffepanna_1.wav", "slag": 73, "niva": 0.7}
+    {"fil": "effects/blad_1.wav", "slag": 16, "niva": 0.9}
   ],
   "klipp": [
     {"tagning": "snaret", "slag": 8, "texter": [{"text": "Småland i juli. Hallonen är mogna.", "fran": 0.75, "till": 7.2}]},
@@ -34,10 +32,8 @@
     {"tagning": "storslaget", "slag": 4, "med": {"kamera": {"bana": [[0, -4, 0.6, 1.0], [3.5, -4.4, 0.3, 1.12]], "jamn": true}, "staende": {"kamera": {"bana": [[0, -4, -0.5, 1.05], [3.5, -4.4, -0.4, 1.2]], "jamn": true}}}, "texter": [{"text": "Slaget om hallonsnåret.", "fran": 0.25, "till": 3.6}]},
     {"tagning": "honsen", "slag": 4, "ur": 3.4, "med": {"kamera": {"bana": [[3.4, -3.0, 0.6, 1.9], [7.2, -2.3, 0.75, 2.15]]}, "staende": {"kamera": {"bana": [[3.4, -2.6, 0.4, 2.25], [7.2, -2.2, 0.5, 2.5]]}}, "match": {"visa": "film_honsen", "timme": 9, "tick": 4, "regn": 0}}},
     {"tagning": "piskan", "slag": 4, "ur": 0.4, "med": {"kamera": {"bana": [[0.4, 0.6, -0.3, 1.9], [4.2, 0.5, -0.2, 2.15]]}, "staende": {"kamera": {"bana": [[0.4, 0.6, 0.2, 2.8], [4.2, 0.5, 0.2, 3.1]]}}, "match": {"visa": "film_piskan", "timme": 11.5, "tick": 60, "regn": 0}}},
-    {"tagning": "storslaget", "slag": 4, "ur": 14, "in": 0.2, "med": {"kamera": {"bana": [[14, -5.0, 0, 1.8], [17.2, -3.2, -0.1, 0.95]]}, "staende": {"kamera": {"bana": [[14, -5.0, 0, 2.0], [17.2, -3.6, -0.3, 1.0]]}}, "match": {"visa": "film_storslaget", "timme": 14.5, "tick": 1, "regn": 0}}},
-    {"tagning": "rasten", "slag": 1, "ur": 2.4, "in": 0.7, "ljud_fore": 0.8, "med": {"kamera": {"bana": [[2.3, -2.75, 1.65, 2.5], [5.6, -2.9, 1.6, 2.65]]}, "staende": {"kamera": {"bana": [[2.3, -2.9, 1.7, 3.1], [5.6, -2.9, 1.7, 3.25]]}}}, "texter": [{"text": "Klockan tre läggs striden ned för kaffe.", "fran": 0.15, "till": 1.3}]},
-    {"tagning": "rasten", "slag": 1, "ur": 5.1, "in": 0.5, "med": {"kamera": {"bana": [[5, 6.2, 0.35, 2.5], [8.4, 5.95, 0.3, 2.7]]}, "staende": {"kamera": {"bana": [[5, 5.95, 0.8, 2.8], [8.4, 5.8, 0.8, 3]]}}}},
-    {"tagning": "regnet", "slag": 8, "ur": 1.0, "in": 0.7, "texter": [{"text": "Därefter regn.", "fran": 1, "till": 5}]},
-    {"tagning": "slutet", "slag": 16, "ur": 2, "in": 0.9, "texter": [{"namn": true, "fran": 1, "till": "slut"}, {"text": "Ett värdekedjebaserat grannkrig\ni småländsk bilderboksidyll", "fran": 1.5, "till": 9.5}, {"text": "Kampanj. Mot datorn. Upp till fyra över nätet.", "fran": 10, "till": "slut", "blek": "{adress}"}]}
+    {"tagning": "storslaget", "slag": 4, "ur": 14, "in": 0.2, "ljud_efter": 1.8, "med": {"kamera": {"bana": [[14, -5.0, 0, 1.8], [19.6, -3.2, -0.1, 0.8]]}, "staende": {"kamera": {"bana": [[14, -5.0, 0, 2.0], [19.6, -3.6, -0.3, 0.85]]}}, "match": {"visa": "film_storslaget", "timme": 16.5, "tick": 1, "regn": 0}}},
+    {"tagning": "hela_garden", "slag": 17, "in": 1.8, "ljud_fore": 0.6},
+    {"tagning": "slutet", "slag": 16, "in": 1.0, "med": {"match": {"visa": "film_slutet", "timme": 22.1, "dygnsfart": 1.5, "regn": 0, "elda": ""}}, "texter": [{"namn": true, "fran": 1, "till": "slut"}, {"text": "Ett värdekedjebaserat grannkrig\ni småländsk bilderboksidyll", "fran": 1.5, "till": 9.5}, {"text": "Kampanj. Mot datorn. Upp till fyra över nätet.", "fran": 10, "till": "slut", "blek": "{adress}"}]}
   ]
 }

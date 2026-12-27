@@ -1,8 +1,10 @@
 # Manus 3: Den korta
 
-57 sekunder, för den som får en länk i en chatt och tittar på mobilen, och för den som startar spelet första gången (`game/Ui/JournalFilm.cs`). Klipplistan står i `tools/film/kort.json`. Det är huvudfilmen i samma ordning: hallonen, den 14 juli, tidningen, omställningen, slaget, kaffet, regnet.
+57 sekunder, för den som får en länk i en chatt och tittar på mobilen, och för den som startar spelet första gången (`game/Ui/JournalFilm.cs`). Klipplistan står i `tools/film/kort.json`. Det är huvudfilmen i samma ordning till och med slaget: hallonen, den 14 juli, tidningen, omställningen, slaget. Sedan tonar striden bort, och den färdiga gården bär över till slutskylten.
 
-**Musiken** är schottisen, för den är snabbast (138 slag i minuten) och låter som en dansbana mitt i ett krig. Ett taktslag är 0,43 sekunder, så kedjan går med ett ord på varje halv takt. I slaget tar stridslåten över: trumman börjar under klippet före, och den klingar ut medan kyrkklockan slår tre. Schottisen smyger in igen innan kaffet är slut.
+**Musiken** är schottisen, för den är snabbast (138 slag i minuten) och låter som en dansbana mitt i ett krig. Ett taktslag är 0,43 sekunder, så kedjan går med ett ord på varje halv takt. I slaget tar stridslåten över: trumman börjar under klippet före, och den klingar ut med striden. Schottisen smyger in igen när gården har kommit fram.
+
+**Kaffet och regnet är inte med här.** De behöver tid för att gå att förstå, och den har bara huvudfilmen. I stället kommer en enda lång bild utan skylt: hela gården, som den blir efter en timmes spel.
 
 | Tid | Tagning | Bild | Text i bild | Musik och ljud |
 | --- | --- | --- | --- | --- |
@@ -19,8 +21,6 @@
 | 24,3–27,8 s | `storslaget` | Vid bild: leden går ihop | Slaget om hallonsnåret. | Stridslåtens första takt på klippet |
 | 27,8–31,3 s | `honsen` | Räfsorna rusar mot hönsen mitt i äggkastningen | | Höns |
 | 31,3–34,8 s | `piskan` | Ångpiskan i ledet | | Ångan |
-| 34,8–38,3 s | `storslaget` | Nära, och sedan utåt tills hela slaget syns | | Låten klingar ut, och kyrkklockan slår medan de ännu slåss |
-| 38,3–40,9 s | `rasten` | Torpets led sätter sig | Klockan tre läggs striden ned för kaffe. | Kyrkklockan, och inget mer |
-| 40,9–43,5 s | `rasten` | Kaffepigan kommer till Storgårdens led | | Kaffepannan. Schottisen smyger in |
-| 43,5–46,9 s | `regnet` | Skuren drar bort, och regnbågen kommer | Därefter regn. | Schottisen igen |
-| 46,9–56,6 s | `slutet` | Kvällen: båda husen med snåret emellan, och lamporna tänds | Namnet. Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. *Sedan:* Kampanj. Mot datorn. Upp till fyra över nätet. jerrhagen.github.io/hallonkriget (inte i spelet) | Schottisens fem sista takter |
+| 34,8–38,3 s | `storslaget` | Nära, och sedan utåt tills hela slaget syns | | Låten och striden klingar ut tillsammans med bilden |
+| 38,3–47,6 s | `hela_garden` | Torpet när allt är byggt, ur en riktig match: kameran lyfter från stugan tills hela gården syns, kvällen kommer och lamporna tänds | | Gården, och sedan smyger schottisen in |
+| 47,6–57,3 s | `slutet` | Natten: båda husen med snåret emellan, och ljus i fönstren | Namnet. Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. *Sedan:* Kampanj. Mot datorn. Upp till fyra över nätet. jerrhagen.github.io/hallonkriget (inte i spelet) | Schottisens sista takter |
