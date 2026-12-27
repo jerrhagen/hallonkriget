@@ -8,6 +8,8 @@
                                                               och sparade spel på plats (tre minuter)
     python tools/slumpklick.py pynt                           ingen slump: allt som bara är pynt går sönder med flit, och gården ska gå ändå
                                                               (Ornaments.cs, tio sekunder)
+    python tools/slumpklick.py grepp                          tar plattan varje grepp? Sexhundra tryck och drag med ett och två fingrar, i allt
+                                                              från 60 bilder i sekunden till en på sex sekunder (två minuter; --telefon)
     python tools/slumpklick.py match --surfplatta             som på en surfplatta, med fingrar i hälften av stegen
     python tools/slumpklick.py match --telefon                likadant i en telefons storlek, med kameran i ena kanten i vartannat spel
 
@@ -81,19 +83,23 @@ class Game:
         self.out.close()
 
     def errors(self):
-        text = self.log.read_text(encoding="utf-8", errors="replace")
-        # Godots låtsasritare utan fönster klagar ibland på en bild som redan är borta. Det händer inte med fönster.
-        real = re.sub(r"ERROR: Parameter \"t\" is null\.\s+at: texture_\w+ \(servers/rendering/dummy[^\n]*\n", "", text)
-        # Samma sak när två trådar läser var sin fil: låtsasritarens register har inget lås, och båda får samma plats. Den riktiga
-        # ritarens register har det (docs/granskning/stabilitet.md).
-        if not self.window:
-            real = re.sub(r"ERROR: (Initializing already initialized RID|Attempting to initialize the wrong RID|Parameter \"mem\" is null\.)\n\s+at: \w+ \(\./core/templates/rid_owner\.h:\d+\)\n", "", real)
-            # Utan fönster finns inget urklipp, och på plattan och telefonen är Klistra in en knapp.
-            real = re.sub(r"ERROR: Clipboard is not supported by this display server\.\n\s+at: .*\n", "", real)
-        # Det som alltid ligger kvar när spelet stängs: teckensnitt, stilar och bilder som hålls i minnet hela tiden.
-        real = re.sub(r"(WARNING: ObjectDB instances leaked|ERROR: \d+ resources still in use) at exit.*\n\s+at: .*\n", "", real)
-        real = re.sub(r"ERROR: \d+ RID allocations of type .* were leaked at exit\.\n", "", real)
-        return [m.start() for m in WRONG.finditer(real)], real
+        return faults(self.log.read_text(encoding="utf-8", errors="replace"), self.window)
+
+
+def faults(text, window=False):
+    """Felen i det spelet skrev, och texten utan det som alltid står där."""
+    # Godots låtsasritare utan fönster klagar ibland på en bild som redan är borta. Det händer inte med fönster.
+    real = re.sub(r"ERROR: Parameter \"t\" is null\.\s+at: texture_\w+ \(servers/rendering/dummy[^\n]*\n", "", text)
+    # Samma sak när två trådar läser var sin fil: låtsasritarens register har inget lås, och båda får samma plats. Den riktiga
+    # ritarens register har det (docs/granskning/stabilitet.md).
+    if not window:
+        real = re.sub(r"ERROR: (Initializing already initialized RID|Attempting to initialize the wrong RID|Parameter \"mem\" is null\.)\n\s+at: \w+ \(\./core/templates/rid_owner\.h:\d+\)\n", "", real)
+        # Utan fönster finns inget urklipp, och på plattan och telefonen är Klistra in en knapp.
+        real = re.sub(r"ERROR: Clipboard is not supported by this display server\.\n\s+at: .*\n", "", real)
+    # Det som alltid ligger kvar när spelet stängs: teckensnitt, stilar och bilder som hålls i minnet hela tiden.
+    real = re.sub(r"(WARNING: ObjectDB instances leaked|ERROR: \d+ resources still in use) at exit.*\n\s+at: .*\n", "", real)
+    real = re.sub(r"ERROR: \d+ RID allocations of type .* were leaked at exit\.\n", "", real)
+    return [m.start() for m in WRONG.finditer(real)], real
 
 
 def strays(game):
@@ -315,6 +321,30 @@ def ornaments(opts, folder):
     return 1 if bad else 0
 
 
+def grips(opts, folder):
+    """Kartan ska ha gått lika långt som fingrarna varje gång (GripTrial.cs). Den rullar ut som i en match, så det går inte genom samtalet i Game."""
+    env = os.environ | {"LC_ALL": "sv_SE.UTF-8", "APPDATA": str(folder), "XDG_DATA_HOME": str(folder), "XDG_CONFIG_HOME": str(folder)}
+    project = Path(__file__).resolve().parent.parent / "game"
+    made = bad = 0
+    # Efter hundrafemtio grepp har så mycket speltid gått att grannen snart kommer och avgör matchen.
+    for seed in range(opts.fro, opts.fro + 4):
+        command = [os.environ["GODOT"], "--headless", "--path", str(project), "--resolution", "1616x720" if opts.telefon else "1280x720", "--audio-driver", "Dummy", "--fixed-fps", "60",
+                   "--", "--karta=grannarna", "--fro=13", "--utan-gomt", f"--klicka=v10;grepp:150*{seed}"] + (pretend(opts) if opts.telefon else ["--surfplatta", "--storlek=115"])
+        result = processer.run(command, 600, env=env)
+        found, text = faults(result.stdout + result.stderr)
+        count = re.search(r"^Grepp: (\d+) gjorda, (\d+) tappade, (\d+) där", text, re.M)
+        for line in re.findall(r"^Greppet .*", text, re.M):
+            print("     " + line)
+        made += int(count[1]) if count else 0
+        bad += int(count[2]) + int(count[3]) if count else 1
+        if found:
+            bad += 1
+            print("     något gick sönder:\n" + text[max(0, found[0] - 200):found[0] + 1500])
+        print(f"frö {seed}: " + (f"{count[1]} grepp, {count[2]} tappade och {count[3]} där kartan stod fel" if count else "provet blev aldrig klart:\n" + text[-1500:]), flush=True)
+    print(f"{made} grepp, {bad} fel")
+    return 1 if bad else 0
+
+
 def click(opts, folder):
     rng = random.Random(opts.fro)
     room = folder / f"{opts.lage}{opts.fro}"
@@ -371,7 +401,7 @@ def click(opts, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut", "sidor", "pynt"])
+    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut", "sidor", "pynt", "grepp"])
     parser.add_argument("--klick", type=int, default=10000)
     parser.add_argument("--fro", type=int, default=1)
     parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
@@ -384,7 +414,7 @@ def main():
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     with processer.room("slump", opts.mapp) as folder:
-        return {"sidor": tour, "pynt": ornaments}.get(opts.lage, click)(opts, folder)
+        return {"sidor": tour, "pynt": ornaments, "grepp": grips}.get(opts.lage, click)(opts, folder)
 
 
 if __name__ == "__main__":
