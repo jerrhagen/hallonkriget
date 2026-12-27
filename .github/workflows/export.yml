@@ -105,12 +105,16 @@ jobs:
           if-no-files-found: error
       # GitHubs maskiner kan köra en Android-emulator i full fart (/dev/kvm), och det kan inte en molnsession. Den har en vanlig
       # datorprocessor och ritar utan grafikkort, så provet svarar på om spelet startar och går att spela, inte på hur fort det går.
-      - name: Starta emulatorn
+      - name: Gör plats för emulatorn
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           pip install --break-system-packages pillow
-          python3 tools/surfplatta_prov.py emulator
+      # Just den fil som kompisen får, för en telefons processor. Faller den här blir det inget bevis, och apk:n följer inte med i utgåvan.
+      - name: Installera plattans egen apk
+        run: python3 tools/surfplatta_prov.py riktig bygge/Hallonkriget-*-android.apk prov
+      - name: Starta emulatorn
+        run: python3 tools/surfplatta_prov.py emulator
       - name: Prova spelet
         run: python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-*-emulator.apk prov --bevis bygge/Hallonkriget-*-android.apk
       - uses: actions/upload-artifact@v7
