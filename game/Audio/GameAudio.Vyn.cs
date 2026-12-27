@@ -109,7 +109,10 @@ public partial class GameAudio
         foreach (var e in _engines.Values) e.At.Clear();
         if (running)
         {
-            _listener!.CollectEngines(_addEngine ??= (name, at) => _engines[name].At.Add(at));
+            _listener!.CollectEngines(_addEngine ??= (name, at) =>
+            {
+                if (IsInSight(at)) _engines[name].At.Add(at);
+            });
             if (DairyTruck is { } truck) _engines["bil"].At.Add(truck);
         }
         foreach (var e in _engines.Values)

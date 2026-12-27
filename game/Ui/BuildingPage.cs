@@ -294,15 +294,29 @@ public partial class BuildingPage : Page
     private ProfessionDef? Worker(Building b) => b.Def.Worker is { } id ? Data.Professions[Data.ProfessionIndex(id)] : null;
 
     /// <summary>Det som avgör en vanlig match, sagt där man pekar på grannens förråd. Annars en tom rad.</summary>
-    public string Stakes(Building b) => !Hud.IsOurSide(b.Owner) && !b.IsTaken && b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Den som inte har något förråd kvar, och inga soldater, har förlorat." : "";
+    public string Stakes(Building b) => !Hud.IsOurSide(b.Owner) && Hud.Eyes.Of(b) is { IsTaken: false, Stage: BuildingStage.Done } && b.Def.IsStorage && Hud.Mission is null ? "Den som inte har något förråd kvar, och inga soldater, har förlorat." : "";
+
+    /// <summary>När någon av oss såg huset senast, om ingen ser det nu. Annars en tom rad.</summary>
+    public string LastSeen(Building b) =>
+        Hud.Eyes.Sees(b) ? "" : Hud.Eyes.Of(b).SeenAt is > 0 and var tick ? $"Vi såg det senast {SeenAt(tick)}." : "Ingen av oss har sett det sedan kriget började.";
+
+    /// <summary>"klockan 14.10", och en annan dag "i tisdags klockan 14.10".</summary>
+    private string SeenAt(int tick)
+    {
+        int then = Hud.State.ClockAt(tick);
+        var parts = Catalog.Clock(then).Split(' ');
+        string at = $"klockan {parts[1].Replace(':', '.')}";
+        return GameClock.Weekday(then) == GameClock.Weekday(Hud.State.Clock) ? at : $"i {parts[0].ToLowerInvariant()}s {at}";
+    }
 
     /// <summary>Hur det är med huset, i några ord. Rött när spelaren behöver göra något.</summary>
     public (string Text, Color Color) Status(Building b)
     {
         if (b.Owner != Hud.Me)
         {
-            if (b.IsTaken) return (b.TakenBy == Hud.Me ? "Taget av oss" : Hud.NameOf(b.TakenBy) is { } taker ? $"Taget av {taker}" : "Taget av en annan granne", Style.Faded);
-            if (GroupStatus.SecondsLeft(Hud, b) is { } left) return ($"Tas, {GroupStatus.Seconds(left)} kvar", Style.Faded);
+            var seen = Hud.Eyes.Of(b);
+            if (seen.IsTaken) return (seen.TakenBy == Hud.Me ? "Taget av oss" : Hud.NameOf(seen.TakenBy) is { } taker ? $"Taget av {taker}" : "Taget av en annan granne", Style.Faded);
+            if (Hud.Eyes.Sees(b) && GroupStatus.SecondsLeft(Hud, b) is { } left) return ($"Tas, {GroupStatus.Seconds(left)} kvar", Style.Faded);
             string whose = Hud.Whose(b.Owner);
             if (Hud.State.AreTeammates(b.Owner, Hud.Me) && b.Def.IsStorage && b.Stage == BuildingStage.Done) return ($"{whose} förråd, {b.StoredTotal} av {b.Def.Storage}", Style.Faded);
             return (b.Def.IsStorage ? $"{whose} förråd" : whose, Style.Faded);
@@ -474,6 +488,12 @@ public partial class BuildingPage : Page
     {
         if (Icons.House(b.Def, Hud.State.Players[b.Owner].Faction) is { } picture)
             AddChild(new IconView(picture, 168) { SizeFlagsHorizontal = SizeFlags.ShrinkCenter, SizeFlagsVertical = SizeFlags.ShrinkBegin });
+        if (Hud.Eyes.IsOn)
+        {
+            var seen = Style.Wrapped(Style.Small(LastSeen(b)), Hud.InnerWidth);
+            AddChild(seen);
+            Live(() => seen.Text = LastSeen(b));
+        }
         // Raderna är skrivna om en motståndare. En lagkamrats hus får tala för sig självt.
         if (Hud.IsOurSide(b.Owner)) return;
         AddChild(Style.Divider());

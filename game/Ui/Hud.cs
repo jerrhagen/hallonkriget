@@ -147,7 +147,7 @@ public partial class Hud : CanvasLayer
     public Action<string>? SaveRequested, LoadRequested;
     /// <summary>I en repris: hoppa till ett tick, och se med någon annans ögon. Scenen byter då gården mot en ny.</summary>
     public Action<int>? JumpRequested;
-    public Action<byte>? EyesRequested;
+    public Action<int>? EyesRequested;
 
     /// <summary>En repris: allt går att titta på och inget går att ändra.</summary>
     public bool IsReplay => Match is ReplayMatch;
@@ -156,6 +156,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Det berättaren säger, för den som spelar genom Regi.cs.</summary>
     public event Action<string>? Spoken;
+
+    /// <summary>Det som syns för den som spelar. Allt om någon annans gård ska frågas här.</summary>
+    public Eyesight Eyes => World.Eyes;
 
     /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
     public Func<Lesson?>? Advice;
@@ -392,11 +395,11 @@ public partial class Hud : CanvasLayer
         CircleMap();
         SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
         CircleTab();
-        if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
+        if (SelectedBuilding >= 0 && !Eyes.Of(State.Buildings[SelectedBuilding]).Stands) CloseBuilding();
         // Den som har gått hem för gott finns inte att titta på.
         if (Followed is { } followed && !State.People.Contains(followed)) Follow(null);
         if (SelectedSoldier is { } soldier && (!_selectedGroups.Contains(soldier.Group) || !State.People.Contains(soldier))) SelectedSoldier = null;
-        if (SelectedPerson is { } person && !State.People.Contains(person)) CloseBuilding();
+        if (SelectedPerson is { } person && (!State.People.Contains(person) || !Eyes.Sees(person))) CloseBuilding();
         if (SelectedPerson is not null) _personPage.Refresh();
         else if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
@@ -875,7 +878,7 @@ public partial class Hud : CanvasLayer
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
-        string more = b.Owner == Me ? _buildingPage.Why(b) : _buildingPage.Stakes(b);
+        string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), _buildingPage.Stakes(b) }.Where(line => line.Length > 0));
         return (b.Def.Name, more.Length > 0 ? $"{status}. {more}" : status, color);
     }
 

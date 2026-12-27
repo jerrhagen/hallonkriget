@@ -70,7 +70,7 @@ public sealed partial class MapOverlay : Node2D
                 break;
             case MapTools.Tool.Gravel:
                 // Grus som redan ligger eller är beställt är inget fel, som med stigen.
-                var map = _hud.State.Map;
+                var map = _hud.Eyes.Map;
                 Mark(hover, _hud.Tools.CanLayGravel(hover) || (map.Inside(hover) && (map.PathAt(hover) == PathState.Gravel || _hud.State.GravelSiteAt(hover) is not null)) || _hud.Waiting.Gravel.Contains(hover));
                 break;
             case MapTools.Tool.Demolish:

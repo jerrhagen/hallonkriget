@@ -26,6 +26,9 @@ namespace Hallonkriget.Game.Ui;
 ///
 /// En rödpennering slår runt det som är bråttom (Alarms): striderna, och husen som någon håller på att ta.
 ///
+/// Ser man bara det man ser (Eyesight) är kartan som den är känd: husen som de såg ut sist, fiendens soldater bara medan någon ser dem,
+/// och en tunn skugga över det som ingen ser just nu.
+///
 /// Fem lager, så att bara det som ändrats ritas om: marken, husen, soldaterna, ringarna och kamerans ram.
 /// </summary>
 public partial class Minimap : Control
@@ -41,6 +44,7 @@ public partial class Minimap : Control
     private BuildingDef? _held;
     private List<TilePoint> _spots = new();
     private MapSheet? _sheet;
+    private Shade? _shade;
     private int _lookedAt = -1;
     private ulong _groundLook, _houseLook;
     private bool _shaded;
@@ -101,6 +105,13 @@ public partial class Minimap : Control
         _sheet = new MapSheet(map.Width, map.Height, _tile) { Position = _paper.Position };
         AddChild(_sheet);
         MoveChild(_sheet, 0);
+        _shade?.QueueFree();
+        _shade = null;
+        if (_hud.Eyes.IsOn)
+        {
+            AddChild(_shade = new Shade(_hud.Eyes) { Position = _paper.Position, Size = _paper.Size });
+            MoveChild(_shade, 1);
+        }
         (_lookedAt, _groundLook, _houseLook, _drawnTick, _drawnView) = (-1, 0, 0, -1, default);
         _shaded = false;
         Refresh();
@@ -117,7 +128,8 @@ public partial class Minimap : Control
             _spots = _held is null ? new() : Spots(_held).ToList();
             _wanted.QueueRedraw();
         }
-        var map = State.Map;
+        _shade?.Refresh();
+        var map = _hud.Eyes.Map;
         if (_lookedAt < 0 || State.TickCount - _lookedAt >= GroundTicks)
         {
             _lookedAt = State.TickCount;
@@ -135,7 +147,7 @@ public partial class Minimap : Control
             _shaded = true;
         }
         ulong look = (ulong)State.Buildings.Count + 1 + ((ulong)_hud.PlacesToHold().Count() << 32) + ((ulong)State.ThicketHolder << 40);
-        foreach (var b in State.Buildings) look = (look ^ ((ulong)b.Stage + (b.IsTaken ? 16ul + (ulong)b.TakenBy : 0))) * 1099511628211;
+        foreach (var b in State.Buildings) look = (look ^ (_hud.Eyes.Of(b) is var seen && seen.Stands ? (ulong)seen.Stage + (seen.IsTaken ? 16ul + seen.TakenBy : 0) : 8)) * 1099511628211;
         if (look == _houseLook) return;
         _houseLook = look;
         _houses.QueueRedraw();
@@ -172,7 +184,7 @@ public partial class Minimap : Control
         int players = State.Players.Count;
         foreach (var b in State.Buildings)
         {
-            if (b.Stage == BuildingStage.Ruined || b.Demolished) continue;
+            if (_hud.Eyes.Of(b) is not { Stands: true, Stage: not BuildingStage.Ruined } seen) continue;
             var color = ColorOf(b.Owner, _hud.Me, players);
             var at = OnPaper(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f);
             // Gärdsgården är en rad prickar, som tillsammans blir ett streck.
@@ -184,7 +196,7 @@ public partial class Minimap : Control
             float size = b.Def.Width >= 3 ? 2.2f : b.Def.Width == 2 ? 1.7f : 1.35f;
             if (State.AreEnemies(b.Owner, _hud.Me)) MapSheet.Cross(_ink, at, players > 2 ? color.Darkened(0.15f) : Pencil, size);
             // En byggplats är nålen som inte är satt än.
-            else if (b.Stage == BuildingStage.Construction) _ink.Ring(at, size, 12, color, 1);
+            else if (seen.Stage == BuildingStage.Construction) _ink.Ring(at, size, 12, color, 1);
             else MapSheet.Pin(_ink, at, color, size);
         }
         foreach (var b in _hud.Targets())
@@ -232,14 +244,14 @@ public partial class Minimap : Control
         int players = State.Players.Count;
         foreach (var p in State.People)
         {
-            if (p.Role != PersonRole.Soldier || p.Inside) continue;
+            if (p.Role != PersonRole.Soldier || p.Inside || !_hud.Eyes.Sees(p)) continue;
             var at = OnPaper(p.Tile.X + 0.5f, p.Tile.Y + 0.5f);
             _ink.Disc(at, 1.7f, Style.PaperLight);
             _ink.Disc(at, 1.1f, ColorOf(p.Owner, _hud.Me, players));
         }
         foreach (var g in State.Groups)
         {
-            if (g.IsEmpty) continue;
+            if (g.IsEmpty || !_hud.Eyes.Sees(g)) continue;
             var tile = State.GroupCenter(g);
             var foot = OnPaper(tile.X + 0.5f, tile.Y + 0.5f);
             var top = foot - new Vector2(0, 9.5f);
@@ -318,5 +330,47 @@ public partial class Minimap : Control
         }
         _hud.LookAt((at - _paper.Position) / _tile * WorldView.Tile);
         AcceptEvent();
+    }
+
+    /// <summary>Den tunna skuggan över det som ingen ser just nu, en bildpunkt per ruta och mjuk i kanten.</summary>
+    private sealed partial class Shade : TextureRect
+    {
+        private const byte Dark = 78;
+
+        private readonly Eyesight _eyes;
+        private readonly byte[] _pixels;
+        private readonly Image _image;
+
+        public Shade(Eyesight eyes)
+        {
+            _eyes = eyes;
+            (MouseFilter, ExpandMode, StretchMode, TextureFilter) = (MouseFilterEnum.Ignore, ExpandModeEnum.IgnoreSize, StretchModeEnum.Scale, TextureFilterEnum.Linear);
+            SelfModulate = MapSheet.Sepia;
+            _pixels = new byte[eyes.Lit.Length * 2];
+            Paint();
+            _image = Image.CreateFromData(eyes.Map.Width, eyes.Map.Height, false, Image.Format.La8, _pixels);
+            Texture = ImageTexture.CreateFromImage(_image);
+        }
+
+        public void Refresh()
+        {
+            if (!Paint()) return;
+            _image.SetData(_image.GetWidth(), _image.GetHeight(), false, Image.Format.La8, _pixels);
+            ((ImageTexture)Texture).Update(_image);
+        }
+
+        /// <summary>Vitt överallt, och skuggan som genomskinlighet. Svarar om något har ändrats.</summary>
+        private bool Paint()
+        {
+            bool changed = false;
+            var lit = _eyes.Lit;
+            for (int i = 0; i < lit.Length; i++)
+            {
+                byte dark = lit[i] ? (byte)0 : Dark;
+                changed |= _pixels[i * 2 + 1] != dark;
+                (_pixels[i * 2], _pixels[i * 2 + 1]) = (255, dark);
+            }
+            return changed;
+        }
     }
 }

@@ -4,6 +4,7 @@ using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Sight;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.View;
@@ -53,7 +54,10 @@ public partial class BuildSite : Node2D
     private const float FootShare = 0.42f, LowFootShare = 0.25f;
 
     /// <summary>Hur stor del av grunden som är lagd på ojämn mark, 0 till 1. Hela tiden 1 när marken var jämn nog från början.</summary>
-    private float Levelled => _building.GroundWorkTotal == 0 ? 1 : 1 - _building.GroundWork / (float)_building.GroundWorkTotal;
+    private float Levelled => _building.GroundWorkTotal == 0 ? 1 : 1 - (_progress.Remembered?.GroundWork ?? _building.GroundWork) / (float)_building.GroundWorkTotal;
+
+    /// <summary>Bygget som någon såg det sist, eller null medan det syns.</summary>
+    public HouseMemory? Remembered { set => _progress.Remembered = value; }
 
     /// <summary>Hur högt över marken man står på ställningen.</summary>
     private float Deck => _eave - 34;
@@ -61,14 +65,14 @@ public partial class BuildSite : Node2D
     /// <summary>Husets framkant.</summary>
     private float Edge => -_art.Foot;
 
-    /// <summary>collapses: någon har brutit sig igenom huset, och CollapseTo säger hur mycket som står kvar.</summary>
-    public BuildSite(Building building, GameData data, WorldView world, HouseArt art, HouseStand stand, Node2D flat, bool collapses = false)
+    /// <summary>collapses: någon har brutit sig igenom huset, och CollapseTo säger hur mycket som står kvar. remembered: ingen ser bygget nu, och så här såg det ut sist.</summary>
+    public BuildSite(Building building, GameData data, WorldView world, HouseArt art, HouseStand stand, Node2D flat, bool collapses = false, HouseMemory? remembered = null)
     {
         (_building, _world, _art, _stand) = (building, world, art, stand);
-        _breaking = collapses || building.Stage == BuildingStage.Demolishing;
+        _breaking = collapses || (remembered?.Stage ?? building.Stage) == BuildingStage.Demolishing;
         _shape = art.Shapes.Length > 0 ? art.Shapes[0] : null;
         bool chimney = art.Smoke.Length > 0;
-        _progress = new BuildProgress(building, data, chimney, art.StoneWalls);
+        _progress = new BuildProgress(building, data, chimney, art.StoneWalls) { Remembered = remembered };
         YSortEnabled = true;
         _random.Seed = (ulong)building.Id;
 
