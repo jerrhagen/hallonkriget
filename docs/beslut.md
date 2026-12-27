@@ -2,6 +2,20 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Flera på samma gård (F52)
+
+Aron vill spela med familjen, där inte alla klarar en hel gård. Två eller fler kan därför dela en: en sköter ekonomin och en armén, eller ett barn tar hand om djuren medan en vuxen bygger. "När du sa att flera kan styra samma, jag tycker det är en bra idé! Skulle vilja ha in det." (27 december 2026)
+
+- **En plats är en människa, en gård är en spelare i simuleringen.** Förut var de samma sak. Nu vet lobbyn och låsteget vem som sitter var, och simuleringen vet det inte: den får gårdens order i en lista, som förut. Reglerna, kontrollsummorna, regelversionen och reprisens format är desamma. Bara nätets protokoll höjs.
+- **I lobbyn trycker man på Dela gård med Aron.** Den som hade gården först väljer läger, lag och färg, och alla på den trycker på Klar. Går den som hade gården blir den nästas. Man tar en egen gård igen med en knapp. Ingen behöver säga ja: det är kompisar och familj, och värden kan ta bort vem som helst.
+- **Åtta människor och datorer ryms i en lobby, på högst fyra gårdar.** Är alla gårdar tagna får den som kommer dela med värden i stället för att mötas av nej. En datorspelares gård går inte att dela.
+- **Alla på gården får göra allt.** Inga roller och inga lås: de kommer överens själva. Säger två olika saker om samma grupp eller hus gäller det som sades sist, och i samma ögonblick den som har den högre platsen, lika hos alla.
+- **Man ser vad den andra håller på med.** Det den har valt får en ram och namnet på kartan. När den ger en order står namnet en kort stund där det händer. Det som försvinner (ett hus som rivs, varor som skickas) får också en rad i pratet. Att peka med E når den man delar gård med, och laget. Var och en har sin egen kamera, sitt eget val, sin flik och sin rådgivare.
+- **Faller den ena ifrån spelar den andra vidare med gården.** Matchen väntar 30 sekunder som förut, för den som kommer tillbaka inom den tiden slipper räkna om matchen från början. Datorn tar över först när ingen är kvar på gården. Den som kommer tillbaka får sin plats på samma gård, också om datorn har hunnit ta den.
+- **Blir den som delar gård värd** händer ingenting med gården. Ordningen är platsernas, som förut.
+- **Paus, fart, spara och ladda** är som mellan spelare i dag: alla får pausa, och det finns varken fart, spara eller ladda.
+- **Gården heter Aron och Lina** överallt där det förut stod ett namn: listan, slutet, dagboken, tidningen och repriserna.
+
 ## 2026-12-27: Flera spelare på telefonen (F45, del fem)
 
 Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den krymptes, och då var knapparna 3 till 5 mm höga.
