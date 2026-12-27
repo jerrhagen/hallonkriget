@@ -28,6 +28,8 @@ namespace Hallonkriget.Game;
 /// ingen i bild flyttar sig kameran först.
 /// gomt:algen får något gömt att hända (View/Gomt/Secrets.cs).
 /// bokprov bläddrar igenom hela Gårdsboken, när den är uppslagen, och skriver vilka sidor som är för breda.
+/// knapp:Svår trycker på knappen med den texten på menyns blad.
+/// valprov trycker på alla val på menyns blad, när det är framme, och skriver vilka som gör att något flyttar sig (Valprov.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -350,6 +352,16 @@ public partial class Regi : Node
         {
             _steps.Enqueue(() => { });
             if (BookPage.Current is { } book) LeafThrough(book);
+            return;
+        }
+        if (step == "valprov")
+        {
+            Valprov.Queue(_steps, GetTree().Root);
+            return;
+        }
+        if (step.StartsWith("knapp:"))
+        {
+            _steps.Enqueue(() => Valprov.Press(GetTree().Root, step[6..]));
             return;
         }
         if (step == "slapp")

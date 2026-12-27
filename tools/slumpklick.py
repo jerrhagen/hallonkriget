@@ -242,6 +242,8 @@ def tour(opts, folder):
     farm = ["--karta=grannarna", "--snabbstart", "--spola=5"]
     stops = [(farm, ["F5", "v5"]), (["--karta=grannarna", "--fro=9172", "--snabbstart", "--spola=60"], ["v5"])]
     stops += [([f"--meny={page}"], ["v5"]) for page in ("nytt", "ladda", "repriser", "flera", "installningar", "boken")]
+    # Alla val på Nytt spel i alla kombinationer: bladet ska ligga still (game/Scenes/Valprov.cs).
+    stops += [(["--meny=nytt"], ["v5", "valprov"])]
     stops += [(["--meny=kampanj", "--klarade=4"], ["v5"]), (["--lobby=vard", "--namn=Aron"], ["v5"])]
     stops += [(["--berattelse=gassen", f"--sida={page}"], ["v5"]) for page in ("fore", "efter", "tidning")] + [(["--berattelse=epilog"], ["v5"])]
     stops += [(farm + [f"--flik={tab}"], ["v5"]) for tab in ("bygg", "forrad", "folk", "arme")]
@@ -266,6 +268,8 @@ def tour(opts, folder):
         found, text = game.errors()
         if found:
             trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
+        if "valprov" in steps and not re.search(r"^Valprov: \d+ sätt att välja, 0 val flyttar något", text, re.M):
+            trouble = (trouble or "något flyttar sig när man väljer") + ":\n" + "\n".join(re.findall(r"^Valprov: .*", text, re.M))
         if trouble:
             bad += 1
             processer.keep(folder)
