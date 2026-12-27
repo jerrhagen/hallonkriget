@@ -7,7 +7,7 @@ name: Webbsidan
 # Startas för hand med `gh workflow run webbsidan.yml`. På en annan gren än main byggs sidan men läggs inte ut.
 on:
   push:
-    branches: [main, claude/webbsidan]
+    branches: [main]
     paths:
       - 'webb/**'
       - 'docs/handbok/*.pdf'
@@ -81,7 +81,7 @@ jobs:
 
   # Hämtar varje fil som en besökare gör och jämför med den byggda. En nyss utlagd sida kan dröja någon minut.
   kontroll:
-    needs: bygg
+    needs: lagg-ut
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
