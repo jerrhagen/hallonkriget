@@ -11,7 +11,8 @@ namespace Hallonkriget.Sim.Data;
 /// <param name="Looks">Så många utseenden finns: Figure, Figure_2, Figure_3 och så vidare.</param>
 /// <param name="Line">Vad enheten är bra på och vad den ska akta sig för, i rutan vid musen.</param>
 /// <param name="Story">Vilka de är. Till handboken, och till den som ska rita dem.</param>
-public sealed record UnitLook(string Name, string Figure, int Looks = 1, string Line = "", string Story = "")
+/// <param name="Proper">Ett egennamn, som Rosa och Grållen: stor bokstav också mitt i en mening.</param>
+public sealed record UnitLook(string Name, string Figure, int Looks = 1, string Line = "", string Story = "", bool Proper = false)
 {
     /// <summary>Utseendet för den som har numret, 0 och uppåt.</summary>
     public string FigureOf(int look) => look % Looks == 0 ? Figure : $"{Figure}_{look % Looks + 1}";
@@ -26,7 +27,8 @@ public sealed record UnitLook(string Name, string Figure, int Looks = 1, string 
         string Text(string property, string fallback) => u.TryGetProperty(property, out var v) ? v.GetString() ?? fallback : fallback;
         int looks = u.TryGetProperty("looks", out var n) ? n.GetInt32() : 1;
         if (looks < 1) throw new GameDataException($"units.json, {camp}: {id} måste ha minst ett utseende");
-        return new UnitLook(Text("name", name), Text("figure", (camp == "torpet" ? "t_" : "s_") + id), looks, Text("line", ""), Text("story", ""));
+        return new UnitLook(Text("name", name), Text("figure", (camp == "torpet" ? "t_" : "s_") + id), looks, Text("line", ""), Text("story", ""),
+            u.TryGetProperty("proper", out var proper) && proper.GetBoolean());
     }
 
     /// <summary>En felstavad enhet i "camps" skulle annars bara tyst få fel namn.</summary>

@@ -53,6 +53,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Bärarna går på stigen** när det finns en, även om det är en omväg.
 - **Matchen börjar en måndag klockan sex på morgonen**, och varje uppdrag i kampanjen på sin egen veckodag. Mejeribilen kommer klockan åtta.
 - **Två arméer.** Torpet kommer med Krattkompaniet, Dörrvakten och Gummibandet, i det som fanns i köket. Storgården har kallat ut folket från granngårdarna, med armbindel. Torpet har dessutom kon Rosa och Ångpiskan, Storgården Höskrindan och Cykelkåren. Rosa går inte förbi hö.
+- **Tre förband har fått nya namn.** Storgårdens traktor heter Grållen. Torpets gäss heter Gåsskvadronen och Storgårdens Vita divisionen. Hönsen med syfingerborgar heter Chockhönsen.
 - **Spela tillsammans** över nätet, två till fyra gårdar, var för sig eller i lag. Värden skickar en rad i chatten och de andra klistrar in den. Spelet försöker öppna vägen genom routern själv. Tappar någon kontakten väntar matchen, och den som kommer tillbaka får sin gård åter. Alla ska ha samma version av spelet.
 - **Repriser:** varje match går att titta på efteråt, med vems ögon man vill. Knappen Meny i raden nere leder tillbaka till listan eller huvudmenyn.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar. De säger till när något fattas på gården, och berättar vad de själva har sett.
