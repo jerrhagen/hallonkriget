@@ -63,6 +63,7 @@ public partial class LobbyPage : CenterContainer
     /// <summary>Sidan stängs eller byts: den som inte har börjat spela lämnar lobbyn.</summary>
     public override void _ExitTree()
     {
+        Listen(null);
         if (!_handedOver) _session?.Dispose();
         _session = null;
     }
@@ -174,31 +175,37 @@ public partial class LobbyPage : CenterContainer
         if (lobby && _laidOut)
         {
             // Pratet och fältet att skriva i ska ligga kvar när någon ändrar något.
+            if (Phone.IsOn)
+            {
+                PhoneChanged();
+                return;
+            }
             BuildLeft();
             BuildBottom();
             return;
         }
         this.Clear();
         (_laidOut, _table) = (lobby, null);
-        Filled?.Invoke(lobby);
-        AddChild(lobby ? LobbySheet() : _session is null ? Entrance() : Connecting());
+        Filled?.Invoke(lobby || Phone.IsOn);
+        AddChild(lobby ? Phone.IsOn ? PhoneLobby() : LobbySheet() : _session is null ? Entrance() : Connecting());
     }
 
     private Sheet Entrance()
     {
-        var sheet = new Sheet("Flera spelare", Narrow, _close, $"Version {GameVersion.Current}");
         var name = Field(Settings.PlayerName, NetCodec.MaxNameLength, "");
         var invite = Field(Settings.HostAddress, 300, "Raden från värden, eller en adress").Fill();
         var host = Big("Bli värd");
         var join = Big("Anslut");
-        var paste = MenuParts.Button("Klistra in", 34);
-        paste.CustomMinimumSize = new Vector2(100, 34);
-        Label hostLine = Style.Small(""), joinLine = Style.Small("");
+        var paste = MenuParts.Button("Klistra in");
+        paste.CustomMinimumSize = new Vector2(100, Phone.Tall(34));
+        var hostLine = Style.Small("");
+        // På telefonen står inbjudan och knappen på samma rad, och då finns det ingen plats för den här.
+        var joinLine = Phone.IsOn ? null : Style.Small("");
         void Check()
         {
             bool nameless = name.Text.Trim() == "";
             hostLine.Text = nameless ? "Skriv ditt namn först." : "Du bestämmer kartan och bjuder in de andra.";
-            joinLine.Text = nameless ? "Skriv ditt namn först." : invite.Text.Trim() == "" ? "Inbjudan får du av den som är värd." : "";
+            if (joinLine is not null) joinLine.Text = nameless ? "Skriv ditt namn först." : invite.Text.Trim() == "" ? "Inbjudan får du av den som är värd." : "";
             host.Disabled = nameless || _maps.Count == 0;
             join.Disabled = nameless || invite.Text.Trim() == "";
         }
@@ -216,13 +223,16 @@ public partial class LobbyPage : CenterContainer
         host.OnPress(() => Host(name.Text));
         join.OnPress(() => Join(name.Text, invite.Text));
         Check();
+        if (name.Text == "") name.CallDeferred(Control.MethodName.GrabFocus);
+        if (Phone.IsOn) return PhoneEntrance(name, hostLine, host, invite, paste, join);
 
+        var sheet = new Sheet("Flera spelare", Narrow, _close, $"Version {GameVersion.Current}");
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
         sheet.Rows.AddChild(MenuParts.Line("Ditt namn", name, 100));
-        if (Tablet.IsOn) sheet.Rows.With(Style.Divider(), new HomeMatches(_port, place => Join(name.Text, new[] { place })) { HasName = () => name.Text.Trim() != "" });
+        if (Tablet.IsOn) sheet.Rows.With(Style.Divider(), Matches(name));
         sheet.Rows.With(Style.Divider(), Beside(hostLine, host), Style.Divider(),
-            MenuParts.Line("Inbjudan", row.With(invite, paste).Fill(), 100), Beside(joinLine, join));
+            MenuParts.Line("Inbjudan", row.With(invite, paste).Fill(), 100), Beside(joinLine!, join));
         if (_error.What is { Length: > 0 })
         {
             var why = new VBoxContainer();
@@ -231,9 +241,10 @@ public partial class LobbyPage : CenterContainer
             if (_fetch) sheet.Rows.AddChild(Big("Hämta").OnPress(NewVersion.OpenPage));
             else if (NetGame.CanRejoin) sheet.Rows.AddChild(Big("Anslut igen").OnPress(Rejoin));
         }
-        if (name.Text == "") name.CallDeferred(Control.MethodName.GrabFocus);
         return sheet;
     }
+
+    private HomeMatches Matches(LineEdit name) => new(_port, place => Join(name.Text, new[] { place })) { HasName = () => name.Text.Trim() != "" };
 
     private Sheet Connecting()
     {
@@ -286,6 +297,7 @@ public partial class LobbyPage : CenterContainer
         row.AddThemeConstantOverride("separation", 8);
         string waits = session is HostSession { RefusedVersion: { } other } ? VersionTexts.ForHost(other, GameVersion.Current) : LobbyTable.WaitsFor(session);
         var line = Style.Small(waits).Fill();
+        if (Phone.IsOn) Style.Wrapped(line, 0);
         row.With(line, Big("Lämna").OnPress(Leave));
         if (session is HostSession host)
         {
@@ -310,12 +322,12 @@ public partial class LobbyPage : CenterContainer
     }
 
     private static LineEdit Field(string text, int length, string hint) =>
-        new() { Text = text, MaxLength = length, CustomMinimumSize = new Vector2(240, 34), PlaceholderText = hint };
+        new() { Text = text, MaxLength = length, CustomMinimumSize = new Vector2(240, Phone.Tall(34)), PlaceholderText = hint };
 
     private static Button Big(string text)
     {
         var b = MenuParts.Button(text);
-        b.CustomMinimumSize = new Vector2(170, 40);
+        b.CustomMinimumSize = new Vector2(Phone.IsOn ? 140 : 170, Phone.Tall(40));
         b.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         return b;
     }

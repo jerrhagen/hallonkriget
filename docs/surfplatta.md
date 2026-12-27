@@ -161,7 +161,7 @@ Samma apk. Är skärmens kortsida under 600 dp, Androids egen gräns för en sur
 2. **Det som ligger över kartan.** *Klart.* Se nedan.
 3. **Sidorna i lådan.** *Klart.* Se nedan.
 4. **Menyerna.** *Klart.* Se nedan.
-5. **Flera spelare.** Lobbyn, inbjudan och pratet, med tangentbordet framme.
+5. **Flera spelare.** *Klart.* Se nedan.
 6. **Gårdsboken, kampanjen och slutet.** Listan först och sidan sedan, och det som visar sig vara för litet.
 
 Ordningen är den man möter det i: en match mot datorn går att starta redan, så kartan går först. Det Aron säger när han har provat går före.
@@ -220,7 +220,22 @@ Före och efter i bild: [granskning/telefonens-menyer/ark.jpg](granskning/telefo
 | Fröet | Syns direkt under Regler, utan knappen Mer | `Ui/MenuPages.cs` |
 | Kartbordet | Bladet håller sig undan för kameran när den är till höger | `Ui/CampaignTable.cs` |
 
-Det som sidorna delar med lobbyn (`Choice`, `MapPicker` och bladets kryss) frågar `Phone.Tall`. Lobbyn är annars som förut, och tills del fem är klar krymper dess blad lite mer än förut.
+Det som sidorna delar med lobbyn (`Choice`, `MapPicker` och bladets kryss) frågar `Phone.Tall`.
+
+**Del fem: flera spelare**
+
+Lobbyn tar hela skärmen, med en flik för varje sak i stället för tre spalter. Lämna och Starta, eller Klar hos en gäst, ligger alltid kvar längst ner.
+
+| | På telefonen | Var |
+| --- | --- | --- |
+| Sidan Flera spelare | Namnet, matcherna i samma hem, Bli värd och inbjudan under varandra. Säger spelet nej står varför överst, ovanför tangentbordet | `Ui/LobbyPage.Phone.cs` |
+| Värdens lobby | Fem flikar: Spelare, Karta, Regler, Bjud in och Prata. Gästen har Spelare, Karta och Prata | `Ui/LobbyPage.Phone.cs`, `Ui/LobbyTable.cs`, `Ui/InviteBox.cs` |
+| Prata | Fliken räknar rader man inte har sett | `Ui/LobbyPage.Phone.cs` |
+| Skriv i matchen | Lådan går in, och de färdiga raderna ligger ovanför fältet. Med tangentbordet framme syns fältet och det de andra har skrivit senast. Medan lådan är ute är Skriv och Peka borta | `Ui/ChatBox.cs`, `Ui/ScreenKeyboard.cs` |
+| Varor till en lagkamrat | Lappen med spelarna fälls ihop, och rutan räcker ner till kanten och rullar. Rådgivaren går undan så länge | `Ui/GiftBox.cs`, `Ui/PlayersNote.cs` |
+| Skylten om paus och den som tappade kontakten | Samma skylt, med en knapp för ett finger | `Ui/NetSign.cs` |
+
+Rättat för både plattan och telefonen: raden under Bjud in säger nu att också en telefon hittar matchen i samma hem utan inbjudan.
 
 **Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
 
