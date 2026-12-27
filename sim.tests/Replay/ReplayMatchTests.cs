@@ -59,9 +59,10 @@ public class ReplayMatchTests
             Assert.Equal(Math.Min(tick, 1500), match.State.TickCount);
             Assert.Equal(hashes[match.State.TickCount], match.State.Hash());
             Assert.Equal((4, 1), (match.Speed, (int)match.LocalPlayer));
-            // Den som visas just nu rörs inte när vi går bakåt.
-            Assert.Equal(tick < before, !ReferenceEquals(from, match));
-            if (tick < before) Assert.Equal(before, from.State.TickCount);
+            // Den som visas just nu rörs inte, vart vi än går: hoppet räknas på en annan tråd, och ljudet läser den varje bildruta.
+            Assert.NotSame(from, match);
+            Assert.NotSame(from.State, match.State);
+            Assert.Equal((before, hashes[before]), (from.State.TickCount, from.State.Hash()));
         }
     }
 
