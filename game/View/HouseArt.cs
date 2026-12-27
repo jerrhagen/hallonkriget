@@ -56,7 +56,14 @@ public sealed class HouseArt
     public Ware[] Wares { get; private init; } = Array.Empty<Ware>();
 
     /// <summary>Så många av varan får plats i husets bild. Resten ligger i en hög vid dörren (BuildingView).</summary>
-    public int Room(string good, string side) => Wares.Where(w => w.Good == good && w.Side == side).Select(w => w.Count).DefaultIfEmpty().Max();
+    public int Room(string good, string side)
+    {
+        // Frågas för varje hög i varje hus, så den får inte lämna något skräp efter sig
+        int room = 0;
+        foreach (var w in Wares)
+            if (w.Count > room && w.Side == side && w.Good == good) room = w.Count;
+        return room;
+    }
 
     /// <summary>Hör varan till huset som det visas på en bild, i menyn och boken: alla gör det, men bara en maskin i taget är halvfärdig.</summary>
     public bool OnPicture(Ware ware) => ware.Side != "arbete" || ware.Good == Array.Find(Wares, w => w.Side == "arbete")!.Good;

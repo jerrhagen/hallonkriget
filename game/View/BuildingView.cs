@@ -557,10 +557,17 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         if (Building.Stage != BuildingStage.Done) return false;
         return ware.Side switch
         {
-            "arbete" => _making >= 0 && !Building.IsTaken && Array.Exists(Building.Def.Recipes[_making].Out, a => a.Good == good),
+            "arbete" => _making >= 0 && !Building.IsTaken && IsMaking(good),
             "in" => Building.InputCount(good) >= ware.Count,
             _ => Building.OutputCount(good) >= ware.Count,
         };
+    }
+
+    private bool IsMaking(int good)
+    {
+        foreach (var made in Building.Def.Recipes[_making].Out)
+            if (made.Good == good) return true;
+        return false;
     }
 
     private ulong CountWares()

@@ -28,6 +28,10 @@ public sealed class Shadows
     private bool _fell = true;
     private int _light = -1, _built = -1, _standingBy = -1, _grown = -1;
 
+    /// <summary>Så många bildrutor går det minst mellan två gånger som sakernas nät byggs om, och så många har gått. Det första byggs direkt.</summary>
+    private const int ThingsEvery = 20;
+    private int _sinceThings = ThingsEvery;
+
     public Shadows(WorldView world, Standing standing, LightMap map)
     {
         (_world, _standing) = (world, standing);
@@ -163,8 +167,10 @@ public sealed class Shadows
         foreach (var h in _world.Houses)
             if (h.IsReady) hash.Add(h.Building.Id);
         int now = hash.ToHashCode();
-        if (now == _standingBy) return;
+        // I början av en stor match ställs husen dit ett efter ett, och nätet är stort: då byggs det om tre gånger i sekunden, inte varje bildruta
+        if (++_sinceThings < ThingsEvery || now == _standingBy) return;
         _standingBy = now;
+        _sinceThings = 0;
         _corners.Clear();
         _heights.Clear();
         _indices.Clear();
