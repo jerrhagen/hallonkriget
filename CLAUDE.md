@@ -34,6 +34,7 @@ net.tests/   xUnit: hela matcher över ett nät i minnet
 game/        Godot 4.4-projektet (C#), läser GameState och ritar
 art/         SVG-källor, palette.json, svg-biblioteket och render.py; ljudens inspelningar och låtarna i art/ljud/
 docs/        designdokumentet och beslut
+webb/        webbsidan där man ser filmen och hämtar spelet (webb/README.md). Följer inte med i spelets paket
 ```
 
 Speldatan läses av `sim/Data` till `GameData`. Varje mapp under `sim/` är en modul med ett tydligt gränssnitt och egna tester. En arbetssession tar en modul i taget.
@@ -81,6 +82,9 @@ python tools/provstart.py bygge/Hallonkriget-0.9.0-windows.zip --namn=windows   
 python tools/exportera.py android   # apk:n till en surfplatta (docs/surfplatta.md; kräver ANDROID_HOME och Java; emulator gör en för Androids emulator)
 python tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/   # finger, mus, hemknappen och en match mot datorn i emulatorn (emulator startar den)
 python tools/utgava.py kontrollera  # går det att göra en utgåva? (python tools/utgava_prov.py provar verktygen)
+python3 webb/bygg.py /tmp/sida --visa   # webbsidan som den blir på jerrhagen.github.io/hallonkriget, på http://localhost:8000 (--svar fil.json: en låtsad utgåva, --film fil.mp4)
+node webb/prov.js                   # går igenom webbsidan som en besökare: rätt fil till rätt apparat, filmen, inget från andra servrar (--bilder mapp: sidan i bild)
+python3 webb/bilder.py              # tar om webbsidans bilder ur spelet (kräver $GODOT och pillow)
 python tools/handbok.py             # bygger handboken i docs/handbok (html och pdf) ur data/, texterna i data/handboken.json och bilderna; --kontrollera säger om den är gammal, --bilder tar om bilderna ur spelet, --sidor mapp ger sidorna som png (kräver Chrome och: pip install pillow resvg-py)
 python3 art/ljud/render.py [namn]   # inspelningarna och låtarna i art/ljud -> game/Audio (kräver: pip install numpy scipy soundfile)
 python3 art/ljud/check.py           # kontrollerar nivåer, toppar, skarvar och licenser, ritar spektrogram i art/out/ljud (kräver också pillow; --mot mapp jämför med äldre ljud)

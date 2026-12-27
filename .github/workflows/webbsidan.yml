@@ -1,0 +1,80 @@
+name: Webbsidan
+
+# Lägger ut sidan om spelet (webb/) på jerrhagen.github.io/hallonkriget. Det händer när något av det som sidan byggs av ändras
+# i main, och när en utgåva publiceras eller tas bort, så att knapparna alltid leder till den senaste. Går bygget inte ligger
+# den förra sidan kvar. Pages ska vara påslaget i repots inställningar med GitHub Actions som källa. Mer i webb/README.md.
+#
+# Startas för hand med `gh workflow run webbsidan.yml`. På en annan gren än main byggs sidan men läggs inte ut.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'webb/**'
+      - 'docs/handbok/*.pdf'
+      - 'docs/trailer/*.mp4'
+      - 'art/handbok/typsnitt/**'
+      - '.github/workflows/webbsidan.yml'
+  release:
+    types: [published, edited, unpublished, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webbsidan-${{ github.event_name == 'release' && 'utgava' || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # En utgåva hör till en tagg, och Pages tar bara emot sidan från main. Därför startas flödet om där.
+  utgava:
+    if: ${{ github.event_name == 'release' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Bygg om sidan från main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MAIN: ${{ github.event.repository.default_branch }}
+        run: gh workflow run webbsidan.yml --ref "$MAIN"
+
+  bygg:
+    if: ${{ github.event_name != 'release' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /webb/
+            /tools/utgava.py
+            /docs/handbok/
+            /docs/trailer/
+            /art/handbok/typsnitt/
+      - name: Bygg sidan
+        shell: bash     # med pipefail, så att ett stoppat bygge inte göms av tee
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 webb/bygg.py ut | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ut
+
+  lagg-ut:
+    needs: bygg
+    if: ${{ github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.sidan.outputs.page_url }}
+    steps:
+      - id: sidan
+        uses: actions/deploy-pages@v5
