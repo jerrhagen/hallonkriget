@@ -9,6 +9,7 @@ Aron på telefonen: "En liten detalj, men borde inte ringarna på vattnet hos fi
 - **Ringar, solglimtar och fisken som hoppar sorteras på djupet** med vassen, folket och husen (`game/View/Afloat.cs`). Förut låg de i ett lager ovanpå allt, och en ring kunde hamna på fiskebodens tak. Nytt som ligger på en tjärn ska dit. Ringarna i ett kar vid ett hus hör till husets bild och ligger kvar i effekterna. Regnets ringar och näckrosorna är målade på marken och låg redan rätt, och grodan också.
 - **Fiskaren väljer sida om vassen.** En vassrugg sorteras vid sin mitt, men stråna går ner i vattnet i flera led. Ett flöte mitt i den låg ovanpå strån som stod framför det. Nu flyttar hen sig högst tolv punkter, helst framåt, tills flötet är tydligt framför ruggen eller bakom den. Det gällde 13 av de 706 strandrutorna på de sju kartorna, och nu ingen.
 - **Ringen ligger på flötets höjd.** Stranden är upp till fyra punkter högre än vattnet, och då hängde flötet ovanför sin ring.
+- **Med Bara det man ser syns de bara när någon ser dem.** Ringarna runt flötet följer fiskaren: går hen ur sikte slocknar de med hen. Annars hade de berättat att någon står vid grannens tjärn. Fisken, grodan, glimtarna och det andra syns där någon av de egna ser vattnet. Steget `siktprov` letar efter ringar som blir kvar. I bild: `docs/granskning/vatten/flotet-och-sikten.jpg`.
 
 ## 2026-12-27: Telefonen provad från början till slut (F45)
 

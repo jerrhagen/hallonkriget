@@ -220,7 +220,7 @@ public partial class WorldView : Node2D
         _relief.FollowChildrenOf(_objects);
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
-        _objects.AddChild(Afloat = new Afloat());
+        _objects.AddChild(Afloat = new Afloat(Eyes));
         AddChild(Effects = new Effects(marks) { Eyes = Eyes });
         _unseen = null;
         if (Eyes.IsOn) AddChild(_unseen = new Unseen(Eyes, _relief));
@@ -255,6 +255,7 @@ public partial class WorldView : Node2D
         if (_placeWaits) SyncPlace(snap: false);
         Eyes.Tick();
         _unseen?.Tick();
+        Afloat.Tick();
         SyncAll(snap: false);
         Mascots.Tick();
         Wild.Tick();

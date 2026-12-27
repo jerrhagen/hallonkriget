@@ -314,10 +314,10 @@ public sealed class FieldWork
         _now = Mathf.Clamp((int)(done * _stops.Count), 0, _stops.Count - 1);
         if (_ripe) _world.Reap(_tile, Mathf.Max(0, 2 - (int)(done * 3)), (int)(done * 9) % 3 * 0.32f);
         if (Motion != "fiska") return null;
-        if (!_caught && (tick + _person.Id * 5) % 17 == 0) _world.Afloat.Ring(_stops[_now].Aim, from: _stops[_now].At);
+        if (!_caught && (tick + _person.Id * 5) % 17 == 0) _world.Afloat.Ring(_stops[_now].Aim, 1, _person, _stops[_now].At);
         if (_caught || _person.Timer > CatchTicks) return null;
         _caught = true;
-        _world.Afloat.Ring(_stops[_now].Aim, 1.5f, _stops[_now].At);
+        _world.Afloat.Ring(_stops[_now].Aim, 1.5f, _person, _stops[_now].At);
         return "napp";
     }
 

@@ -75,7 +75,7 @@ public sealed partial class Fish : Node2D
         {
             var at = view.Position + new Vector2(_random.RandfRange(0.08f, 0.92f), _random.RandfRange(0.10f, 0.94f)) * view.Size;
             var tile = WorldView.TileAt(at);
-            if (!map.Inside(tile) || map.TerrainAt(tile) != Terrain.Water || !Open(at) || !Open(at + new Vector2(-90, 0)) || !Open(at + new Vector2(90, 0))) continue;
+            if (!map.Inside(tile) || map.TerrainAt(tile) != Terrain.Water || !_world.Eyes.Sees(tile) || !Open(at) || !Open(at + new Vector2(-90, 0)) || !Open(at + new Vector2(90, 0))) continue;
             bool alone = true;
             foreach (var p in _world.People) alone &= !p.Visible || p.Position.DistanceSquaredTo(at) > Shy * Shy;
             if (alone) return at;
