@@ -132,7 +132,7 @@ public partial class BuildSite : Node2D
                 _things.Add((Add(whole, _stand.Picture(done, new[] { thing }, whole.GetSize()), HouseLight.Unlit), when));
                 // Det som rör sig på saken kommer med den: trädets krona och tvätten på linan
                 foreach (var p in _art.Parts)
-                    if (!p.IsDoor && p.Bit == Array.IndexOf(done.Bits, thing)) _things.Add((Hang(p), when));
+                    if (!p.IsDoor && p.Ware is null && p.Bit == Array.IndexOf(done.Bits, thing)) _things.Add((Hang(p), when));
             }
             if (house == houses) break;
             HouseBit raw = Array.Find(frame.Bits, b => b.House == house) ?? frame.Bits[0], ready = Array.Find(done.Bits, b => b.House == house)!;
@@ -187,7 +187,7 @@ public partial class BuildSite : Node2D
             int seen = 0;
             foreach (var b in look.Bits)
                 if (b.IsHouse) seen++;
-                else if (!b.IsGround && seen == house) found.Add(b);
+                else if (!b.IsGround && b.Ware is null && seen == house) found.Add(b);      // varorna kommer när huset är klart
             return found;
         }
     }

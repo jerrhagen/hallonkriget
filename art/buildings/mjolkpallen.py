@@ -45,15 +45,19 @@ def draw(faction: str = "storgarden", frame: bool = False):
         site_clutter(c)
         return c
     with c.hus("pall"):
-        churns = [(16, 34), (38, 36), (60, 34), (76, 30), (26, 16), (50, 15)]
-        for x, q in churns:
+        # Mjölken som väntar på bilen
+        churns = [(16, 34), (38, 36), (60, 34), (26, 16), (50, 15)]
+        for i, (x, q) in enumerate(churns):
             px, py = P(x, q, h)
-            g.churn(c, px, py, s=1.12)
-        # Kaffet som mejeribilen lämnade i går
-        px, py = P(72, 8, h)
-        c.fill([(px - 7, py), (px - 7, py - 13), (px + 7, py - 13), (px + 7, py)], "mossa_rod", width=1.1)
-        c.fill([(px - 7, py - 5), (px - 7, py - 9), (px + 7, py - 9), (px + 7, py - 5)], "halmgult_ljus", width=0.7)
-        c.fill(ellipse_points(px, py - 13, 7, 2.5, n=12), "halmgult", width=0.9)
+            with c.vara("mjolk", "in", i + 1):
+                g.churn(c, px, py, s=1.12)
+        # Kaffet som mejeribilen lämnade
+        for i, (x, q) in enumerate(((76, 24), (74, 8))):
+            px, py = P(x, q, h)
+            with c.vara("kaffe", "ut", i + 1):
+                c.fill([(px - 7, py), (px - 7, py - 13), (px + 7, py - 13), (px + 7, py)], "mossa_rod", width=1.1)
+                c.fill([(px - 7, py - 5), (px - 7, py - 9), (px + 7, py - 9), (px + 7, py - 5)], "halmgult_ljus", width=0.7)
+                c.fill(ellipse_points(px, py - 13, 7, 2.5, n=12), "halmgult", width=0.9)
     # Pallen att kliva på, och hinken som kannorna sköljs med
     for i in (0, 1):
         ribbon(c, [(88 + i * 15, y + 16), (88 + i * 15, y + 7)], 3, dark, ink=0.9)

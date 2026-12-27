@@ -55,7 +55,7 @@ def _modul(stem: str) -> dict[str, dict]:
 
 
 def _hus(name: str, draw, factions) -> dict[str, dict]:
-    from kit import bitar, building, house, liv
+    from kit import bitar, building, house, kast, liv
 
     ut: dict[str, dict] = {}
     for f in factions:
@@ -63,12 +63,14 @@ def _hus(name: str, draw, factions) -> dict[str, dict]:
         for i, look in enumerate(building.looks(name)):
             c = building.finished(building.dressed(draw, f, i))         # dörrarna som inte används är fasta
             marken = marken or bitar.marken(c)[1]
-            bilden = bitar.atlas(c)[1]
+            _, bilden, varor = bitar.atlas(c)
             up = lambda p: [round(p[0]), round(c.height - p[1])]  # noqa: E731
             nr = lambda h: next((k for k, b in enumerate(c.bitar) if any(q is h for q in b.hus)), -1)  # noqa: E731
             for k, tid in building.timemap(c, draw, f, i)[1].items():
                 bilden[k] |= tid
             m: dict = {"ark": [c.width, c.height], "mark": marken, "bitar": bilden}
+            if varor:
+                m["varor"] = varor
             if c.houses:
                 m["fot"] = round(c.height - max(h.y for h in c.houses))
                 m["rok"] = [[*up(h.smoke), nr(h)] for h in c.houses if getattr(h, "smoke", None)]
@@ -77,11 +79,15 @@ def _hus(name: str, draw, factions) -> dict[str, dict]:
             if c.parts:
                 m["delar"] = [d | {"bit": c.bitar.index(p.bit)} for p, d in zip(c.parts, liv.delmatt(c))]
             if c.kallor:
-                m["kallor"] = [[kind, *up(at), when, c.bitar.index(b) if b in c.bitar else bitar.vems(c, at)] for kind, at, when, b in c.kallor]
+                m["kallor"] = [[kind, *up(at), when, c.bitar.index(b) if b in c.bitar else bitar.vems(c, at), *([list(vara)] if vara else [])] for kind, at, when, b, vara in c.kallor]
             if c.houses:
                 m["bygge"] = [d | {"bit": nr(h)} for h, d in zip(c.houses, liv.bygghus(c))]
                 walls = house.pick(c, max(c.houses, key=lambda h: h.w * h.wall).walls)
                 m["vagg"] = "sten" if walls in ("sten", "g3b_sten_och_panel") else "tra"
+            fil = HUS / f"{name}_{f}{look}.png"
+            if fil.exists():                # skuggans kroppar mäts ur bilden, som render.py har ritat strax innan
+                dark = HUS / f"{name}_{f}{look}_delar.png"
+                m["kast"] = kast.kropparna(c, bilden, Image.open(fil).convert("RGBA"), m.get("delar", []), Image.open(dark).convert("RGBA") if dark.exists() else None)
             m |= EGNA.get(name, {})
             m["rok"] = [p if len(p) > 2 else [*p, bitar.vems(c, (p[0], c.height - p[1]), False)] for p in m.get("rok", [])]
             ut[f"{name}_{f}{look}"] = m
@@ -111,10 +117,18 @@ def hel_tid(namn: str) -> Image.Image:
     return ut
 
 
-def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus", "sak")) -> Image.Image:
+def framme(*listor: list[dict]) -> list:
+    """Varorna i ett hus med fulla lager, ur listorna bitar, varor och delar. Det som är halvfärdigt är en sak i taget: traktorn eller kärran."""
+    alla = [m["vara"] for lista in listor for m in lista if "vara" in m]
+    gors = next((v[0] for v in alla if v[1] == "arbete"), None)
+    return [v for v in alla if v[1] != "arbete" or v[0] == gors]
+
+
+def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus", "sak"), varor: bool = True) -> Image.Image:
     """
     Husets bild med alla bitar på plats, som på plan mark. Läses ur spelets bilder. delar: också det som rör sig (dörren,
-    kronan, hinken), med det som är målat framför. mark: den trampade jorden runt om. slag: vilka bitar som ska med.
+    kronan, hinken, kvarnens vingar), med det som är målat framför. mark: den trampade jorden runt om. slag: vilka bitar som ska med.
+    varor: också det som bara syns när varorna finns, som om huset hade fullt.
     """
     m = json.loads(OUT.read_text(encoding="utf-8"))[namn]
     ark = Image.open(HUS / f"{namn}.png").convert("RGBA")
@@ -128,18 +142,28 @@ def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus",
         x, y, w, hojd = (2 * v for v in ruta)
         ut.alpha_composite(bild.crop((x, y, x + w, y + hojd)), (2 * vid[0], h - 2 * vid[1]))
 
-    rorligt = m.get("delar", []) if delar else []
+    finns = framme(m["bitar"], m.get("varor", []), m.get("delar", [])) if varor else []
+    rorligt = [d for d in m.get("delar", []) if "vara" not in d or d["vara"] in finns] if delar else []
     dark = Image.open(HUS / f"{namn}_delar.png").convert("RGBA") if rorligt else None
     for i, q in enumerate(m["bitar"]):
         if q["slag"] not in slag:
             continue
+        if "vara" in q and q["vara"] not in finns:
+            continue
         if "ark" in q:
             lagg(ark, q["ark"], q["vid"])
+        for v in m.get("varor", []):
+            if v["bit"] == i and v["vara"] in finns:
+                lagg(ark, v["ark"], v["vid"])
         for d in rorligt:
             if d["bit"] == i:
                 lagg(dark, d["ark"], d["vid"])
                 if "lapp" in d:
                     lagg(dark, d["lapp"][:4], d["lapp"][4:])
+    if delar and "nav" in m and "hus" in slag:          # kvarnens vingar snurrar i spelet och har en egen bild, med axeln i mitten
+        vingar = Image.open(HUS / f"{'_'.join(namn.split('_')[:2])}_vingar.png").convert("RGBA")
+        x0, y0, _, _ = ruta = vingar.getbbox()
+        ut.alpha_composite(vingar.crop(ruta), (2 * m["nav"][0] - vingar.width // 2 + x0, h - 2 * m["nav"][1] - vingar.height // 2 + y0))
     return ut
 
 

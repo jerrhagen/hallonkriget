@@ -34,22 +34,24 @@ def draw(faction: str, frame: bool):
     x, fy = house.slopes()[1][1].at(104, 62)
     with c.mura(liv.SKORSTEN, fy, fy - 90):
         g.forge_chimney(c, x, fy, lean=5 if c.torpet else 0)
+    with c.pa(house.front()):
+        c.kast_pa_taket(house, x - 22, x + 22, fy - 34, djup=22)
+        c.kast_pa_taket(house, x - 14, x + 16, fy - 89, djup=20)
     front = house.front()
     for u, v, r in ((104, 68, 15), (124, 70, 17), (142, 67, 12)):       # sot över porten
         c.glaze(ellipse_points(*front.at(u, v), r, 7, n=12), "#2e2621", opacity=0.38, blur=4)
     for i, u in enumerate((12, 66)):
         props.horseshoe(c, *front.at(u, 40 + (i % 2) * 1.5), s=1.15, rot=0.1 * (i - 1) if c.torpet else 0)
-    # Det färdiga järnet mot väggen
+    # Hjulringen som är klar, och högafflarna mot väggen så länge de är kvar
     g.tyre(c, 38, y + 7, s=1.05)
-    props.tool(c, 90, y + 4, kind="hogaffel", h=46, lean=2)
+    for i, x in enumerate((84, 94)):
+        with c.vara("hogaffel", "ut", i + 1):
+            props.tool(c, x, y + 4, kind="hogaffel", h=46, lean=2)
     g.trough(c, 226, y + 14, s=0.95, w=36)
     g.anvil(c, 88, b - 13, s=1.3)
     c.kalla("gnistor", (88, b - 64))
     if c.torpet:
-        g.scrap_pile(c, 28, b - 14, w=38, h=18, n=11)
         props.weeds(c, 26, y + 6, n=5)
-    else:
-        g.ingots(c, 36, b - 18, n=3)
     props.grindstone(c, 226, b - 13, s=1.0)
     return c
 

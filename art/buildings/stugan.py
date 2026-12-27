@@ -32,12 +32,14 @@ def draw(faction: str = "torpet", frame: bool = False):
     props.patch(c, roof, 168, 62, 27, 21, "rost", 0.1)
     props.roof_ladder(c, roof, 40, 0, roof.h * 0.93)
     Porch(house, 98, h=71, rise=32).render(c)
-    # Vänster: rabatt under fönstret, vedstapel vid tillbygget
+    # Vänster: rabatt under fönstret, vedstapel vid tillbygget så länge det finns ved
     c.kalla("bin", (290, y - 40), "alltid")
-    props.milk_can(c, 240, y + 24, s=0.85)
+    with c.vara("mjolk", "forrad"):
+        props.milk_can(c, 240, y + 24, s=0.85)
     props.weeds(c, 112, y + 9, n=7, h=13)
     props.weeds(c, 134, y + 11, n=6, h=16)
-    props.woodpile(c, 40, y + 22, w=44, h=22)
+    with c.vara("ved", "forrad"):
+        props.woodpile(c, 40, y + 22, w=44, h=22)
     props.bench(c, 262, y + 20, w=40)
     props.bucket(c, 296, y + 26, s=0.9)
     props.barrel(c, 318, y + 4)

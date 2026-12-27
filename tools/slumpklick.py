@@ -126,6 +126,11 @@ def orphans(game):
     return sorted(what for id, what in (strays(game) if first else {}).items() if id in first)
 
 
+def tells(line):
+    """Säger raden från siktprov att något hus visar det man inte har sett?"""
+    return not re.search(r"\b0 visar det man inte vet$", line.strip())
+
+
 def forgotten(left):
     return f"{len(left)} noder ligger kvar i minnet utan att vara med i trädet: " + ", ".join(f"{n} {what}" for what, n in Counter(left).items())
 
@@ -284,6 +289,10 @@ def tour(opts, folder):
     stops += [(farm + [f"--flik={tab}"], ["v5"] + (["v20", "smatt"] if opts.telefon else [])) for tab in ("bygg", "forrad", "folk", "arme")]
     stops += [(farm + [f"--valj={house}"], ["v5"]) for house in ("lillstugan", "lanthandeln", "logen", "stugan", "!stugan", "folk:barare", "folk:!barare")]
     stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
+    # Med Bara det man ser får grannens hus inte visa vad som finns i dem (game/Scenes/Siktprov.cs): i en ny match, efter en stund, när
+    # Sixten har varit där och när matchen har laddats. På telefonen sitter porträttet någon annanstans, så där går han inte.
+    visit = [] if opts.surfplatta or opts.telefon else ["p1220,655", "v5", "1220,655", "v5", "h@74,28", "t40", "siktprov", "t60", "siktprov"]
+    stops += [(farm + ["--sikt=ser"], ["v5", "siktprov", "t60", "siktprov", *visit, "F5", "v5", "F9", "v60", "siktprov"])]
     stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
     room = folder / "sidor"
     # Varje gång från början, så att det blir samma sak som förra gången.
@@ -313,6 +322,10 @@ def tour(opts, folder):
                 trouble = (trouble or f"huvudmenyn ryms inte, eller {', '.join(wanted)} är inte med") + ":\n" + "\n".join(re.findall(r"^Menyprov: .*", text, re.M))
         if "valprov" in steps and not re.search(r"^Valprov: \d+ sätt att välja, 0 val flyttar något", text, re.M):
             trouble = (trouble or "något flyttar sig när man väljer") + ":\n" + "\n".join(re.findall(r"^Valprov: .*", text, re.M))
+        # Det ska finnas något att avslöja varje gång, annars säger provet ingenting.
+        looks = re.findall(r"^Siktprov: .*", text, re.M)
+        if len(looks) < steps.count("siktprov") or any("varor i 0 av" in line or tells(line) for line in looks):
+            trouble = (trouble or "grannens hus visar det man inte har sett, eller hade ingenting att visa") + ":\n" + "\n".join(looks)
         measured = re.findall(r"^Smått, summa: (\d+)", text, re.M)
         if len(measured) < steps.count("smatt") or any(int(n) for n in measured):
             trouble = (trouble or "något är för litet att trycka på") + ":\n" + "\n".join(re.findall(r"^Smått.*", text, re.M))
@@ -410,7 +423,7 @@ def click(opts, folder):
                 history = (history + steps)[-400:]
                 here += len(steps)
                 done += len(steps)
-                answer = game.play(steps)
+                answer = game.play(steps + (["siktprov"] if opts.sikt else []))
                 seen[place(answer)] += 1
                 if answer is not None and opts.lage != "meny":
                     answer = can_go_on(game, answer)
@@ -423,6 +436,9 @@ def click(opts, folder):
                     break
                 if left := orphans(game):
                     trouble = forgotten(left)
+                    break
+                if opts.sikt and (told := [line for line in re.findall(r"^Siktprov: .*", game.log.read_text(encoding="utf-8", errors="replace"), re.M) if tells(line)]):
+                    trouble = "grannens hus visar det man inte har sett: " + told[0]
                     break
         except Stuck as e:
             trouble = str(e)

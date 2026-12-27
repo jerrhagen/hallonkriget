@@ -4,7 +4,7 @@
     python tools/matspelet.py meny ny                  bara de här vyerna
     python tools/matspelet.py --mot ../main/game       samma vyer i ett annat bygge också, varannan gång, och förhållandet
     python tools/matspelet.py ny timme --sikt          det här bygget två gånger: med Allt syns, och med Bara det man ser
-    python tools/matspelet.py timme --telefon          i telefonens storlek och med dess gränssnitt
+    python tools/matspelet.py ny --telefon             som på telefonen (ny och timme; de andra går också)
 
 Bygg med "dotnet build --no-incremental -p:Optimize=true" i båda, som i det färdiga spelet (utan --no-incremental byggs det som
 redan är byggt inte om), importera (se CLAUDE.md), och kör ingenting annat samtidigt. Kräver $GODOT. Varje vy körs --varv gånger och den
@@ -41,14 +41,17 @@ PARTS = {
 
 def run(project, more, view, opts):
     args, zooms = VIEWS[view]
-    args = args + more + (["--telefon"] if opts.telefon else []) + [f"--matare={opts.sekunder}", f"--uppvarmning={opts.uppvarmning}"]
+    args = args + more + [f"--matare={opts.sekunder}", f"--uppvarmning={opts.uppvarmning}"]
     if zooms:
         args.append("--zoomar=" + ",".join(map(str, zooms)))
     if opts.natt:
         args += ["--timme=23", "--regn=1"]
     if opts.kamera:
         args.append(f"--kamera={opts.kamera}")
-    size = "2424x1080" if opts.telefon else "1280x720"
+    size = "1280x720"
+    if opts.telefon:
+        args += ["--telefon", "--kanter=173,0"]
+        size = "2424x1080"
     screen = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", f"-screen 0 {size}x24"]
     line = [*screen, os.environ.get("GODOT", "godot"), "--path", str(project), "--audio-driver", "Dummy", "--rendering-driver", "opengl3",
             "--fixed-fps", "60", "--resolution", size, "--", *args]
@@ -73,9 +76,9 @@ def main():
     parser.add_argument("--sekunder", type=float, default=4)
     parser.add_argument("--uppvarmning", type=int, default=120)
     parser.add_argument("--natt", action="store_true", help="klockan elva på kvällen i hällande regn, med alla lyktor tända")
+    parser.add_argument("--telefon", action="store_true", help="i måltelefonens storlek och med dess gränssnitt")
     parser.add_argument("--kamera", help="rutan i mitten, 24,12")
     parser.add_argument("--sikt", action="store_true", help="sista spalten är med regeln Bara det man ser")
-    parser.add_argument("--telefon", action="store_true")
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     here = Path(__file__).resolve().parent.parent / "game"

@@ -1,5 +1,5 @@
 """Bryggstugan, 2×2: en jättetunna med tapp som halva huset, jäskaret på gården och humle på väggen."""
-from husdelar_g3b import flaskback, jattetunna, kar
+from husdelar_g3b import jattetunna, kar
 from kit import *
 
 ONLY_2X = True
@@ -42,10 +42,7 @@ def draw(faction: str, frame: bool):
     kar(c, 104, b - 22, s=1.0)
     c.kalla("bubblor", (104, b - 50))
     props.barrel(c, 226, y + 10, s=0.95, lid=True)
-    flaskback(c, 228, b - 24, s=1.0)
-    if c.torpet:
-        flaskback(c, 36, b - 16, s=0.95)
-    else:
+    if not c.torpet:
         props.barrel(c, 34, b - 18, s=0.95, lid=True)
     return c
 

@@ -84,13 +84,13 @@ class Gate:
 
 @dataclass
 class Hatch:
-    """Lucka på loftet. open visar mörker, och hö som tittar ut om hay är True."""
+    """Lucka på loftet. open visar mörker, och hö som tittar ut om hay är True. Är höet en vara står den där: ("ho", "in", 3)."""
     u: float
     v: float
     w: float = 24
     h: float = 22
     open: bool = True
-    hay: bool = False
+    hay: bool | tuple = False
     wall: str = "front"
 
 
@@ -127,6 +127,7 @@ class House:
     gable_boards: bool = True     # vindskivor
     open_front: bool = False      # bara stolpar fram (farstukvist, vagnslider)
     shadow: bool = True
+    upp: float = 0                # så högt över marken väggens fot är: ett loft, en kvarn på sin bock, en huv på ett tak. Slagskuggan räknas därifrån
     seed: str = "hus"
     lean: float | None = None     # egen lutning; None = lägrets
 
@@ -1089,7 +1090,9 @@ def draw_hatch(c: Sheet, s: Surface, o: Hatch) -> None:
     hole = s.path([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
     c.path(hole, "morker")
     c.ink(hole, closed=True, width=1.1)
-    if o.hay:
+    if not o.hay:
+        return
+    with c.vara(*o.hay) if isinstance(o.hay, tuple) else c.vara(None):
         x, y = s.at(o.u, v0)
         w = o.w
         heap = [(x - w * 0.52, y + 2), (x - w * 0.42, y - o.h * 0.45), (x - w * 0.1, y - o.h * 0.7), (x + w * 0.3, y - o.h * 0.5),
