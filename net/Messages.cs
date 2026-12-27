@@ -196,7 +196,7 @@ public sealed record Mark(byte Player, MarkKind Kind, int X, int Y) : NetMessage
 public static class NetCodec
 {
     /// <summary>Höjs när meddelandena eller låstegsreglerna ändras.</summary>
-    public const int ProtocolVersion = 8;
+    public const int ProtocolVersion = 9;
 
     /// <summary>Från och med det här protokollet står spelets version i Hello, och klienten förstår HostVersion.</summary>
     public const int FirstWithVersion = 4;
