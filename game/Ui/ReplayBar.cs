@@ -47,6 +47,8 @@ public partial class ReplayBar : PanelContainer
         float wide = Wide;
         // Bredvid lådan på en telefon är det smalare än så. Rutans egen kant är också med.
         if (Phone.IsOn) wide = Mathf.Min(Wide, _hud.ScreenSize.X - Hud.MapLeft - Phone.Right - 12 - GetThemeStylebox("panel").GetMinimumSize().X);
+        // I den största storleken, bredvid lådan, ryms inte tiden i siffror. Strecket säger ändå ungefär var man är.
+        _time.Visible = !Phone.IsOn || wide >= High * (ReplayMatch.Speeds.Length + 1) + LeastTimeWide + 132;
         _play.CustomMinimumSize = new Vector2(wide, 0);
         int several = match.State.Players.Count;
         float names = wide - MenuWide - (match.State.Sight == SightRule.Seen ? AllWide + 4 : 0);
