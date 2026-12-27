@@ -149,11 +149,22 @@ public sealed partial class HostSession : NetSession
     /// <summary>En karta med så många gårdar, när en till ansluter och den valda är full. Utan den får den som kommer dela med värden.</summary>
     public Func<int, MapDef?>? RoomFor { get; set; }
 
+    /// <summary>Kartan som värden hade valt innan den byttes för att ge plats åt en gård till, eller null.</summary>
+    private MapDef? _chosenMap;
+
+    /// <summary>Byter till en större karta om alla gårdar är tagna och det finns en.</summary>
+    private void MakeRoom()
+    {
+        if (FarmCount < _map.Starts.Length || RoomFor?.Invoke(FarmCount + 1) is not { } bigger || bigger.Starts.Length <= FarmCount) return;
+        _chosenMap ??= _map;
+        _map = bigger;
+    }
+
     /// <summary>Byter karta. Går inte om fler gårdar redan är tagna än kartan rymmer.</summary>
     public bool SetMap(MapDef map)
     {
         if (Phase != SessionPhase.Lobby || map.Starts.Length < FarmCount) return false;
-        _map = map;
+        (_map, _chosenMap) = (map, null);
         PublishLobby();
         return true;
     }
@@ -228,15 +239,18 @@ public sealed partial class HostSession : NetSession
     }
 
     /// <summary>
-    /// Sätter spelaren på gården där den som heter så sitter. Med ett tomt namn får spelaren en egen, om kartan har en ledig. En
-    /// dators gård går inte att dela. Den som byter gård får säga att den är klar en gång till, när den har sett hur det blev.
+    /// Sätter spelaren på gården där den som heter så sitter. Med ett tomt namn får spelaren en egen, om någon karta har en
+    /// ledig. En dators gård går inte att dela. Byttes kartan för att ge plats åt gården som nu blev över är det värdens val igen.
+    /// Den som byter gård får säga att den är klar en gång till, när den har sett hur det blev.
     /// </summary>
     private void Sit(int slot, string name)
     {
         var seat = _seats[slot];
         if (name.Length == 0)
         {
-            if (seat.With is null || FarmCount >= _map.Starts.Length) return;
+            if (seat.With is null) return;
+            MakeRoom();
+            if (FarmCount >= _map.Starts.Length) return;
             var (faction, color) = (SmallerSide(), FreeColor());
             seat.With = null;
             seat.Slot = seat.Slot with { Faction = faction, Team = 0, Color = color };
@@ -246,6 +260,8 @@ public sealed partial class HostSession : NetSession
             if (_seats.Find(s => !s.IsComputer && s.Slot.Name == name)?.Farm is not { } farm || farm == seat.Farm) return;
             PassOnFarm(seat);
             seat.With = farm;
+            // Är de som är kvar i samma lag måste någon byta, och lagen syns bara på en karta för fler än två.
+            if (_chosenMap is { } chosen && chosen.Starts.Length >= FarmCount && HasEnemies) (_map, _chosenMap) = (chosen, null);
         }
         if (slot != 0) seat.Slot = seat.Slot with { Ready = false };
         PublishLobby();
@@ -505,7 +521,7 @@ public sealed partial class HostSession : NetSession
                 return;
             }
             // Är kartan för liten byter vi till en där alla får en egen gård, om det finns någon. Annars får den nya dela med värden.
-            if (FarmCount >= _map.Starts.Length && RoomFor?.Invoke(FarmCount + 1) is { } bigger && bigger.Starts.Length > FarmCount) _map = bigger;
+            MakeRoom();
             _seats.Add(new Seat
             {
                 Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, SmallerSide(), Difficulty.Normal, Ready: false, 0, FreeColor()), Peer = peer, LastHeard = Now,

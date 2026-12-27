@@ -150,6 +150,38 @@ public class SharedFarmTests
         Assert.Equal(new[] { "Värden\nKalle", "Datorn" }, table.Host.Game!.Replay.Names);
     }
 
+    /// <summary>
+    /// En förälder har valt karta och lagt till en dator, och sedan kommer barnet. Då byts kartan till en där alla får en egen gård.
+    /// Sätter sig barnet på förälderns gård behövs den inte, och då är det den valda kartan igen.
+    /// </summary>
+    [Fact]
+    public void TheMapThatGrewForAFarmGoesBackWhenItIsShared()
+    {
+        var table = new Table(15, TestData.Neighbours);
+        table.Host.RoomFor = farms => farms <= 4 ? TestData.FourFarms : null;
+        string chosen = table.Host.Lobby.MapId;
+        Assert.True(table.Host.AddComputer(Faction.Storgarden));
+        table.Join("Lina");  // Plats 2 i lobbyn, för datorn har plats 1, men nummer 1 vid provbordet.
+        table.Run(500);
+        Assert.Equal("fyra", table.Host.Lobby.MapId);
+        Sit(table, 1, "Värden");
+        Assert.Equal((chosen, 0), (table.Host.Lobby.MapId, Shares(table)[2]));
+        // Den som ångrar sig får en egen gård med ett tryck, och då behövs den större kartan igen.
+        Sit(table, 1, "");
+        Assert.Equal(("fyra", -1), (table.Host.Lobby.MapId, Shares(table)[2]));
+        // Lagen syns bara på en karta för fler än två. Är de andra i samma lag måste det gå att ändra, så då ligger den kvar.
+        table.Host.SetOwn(Faction.Torpet, 1, 0);
+        table.Host.SetComputer(1, Faction.Storgarden, Difficulty.Normal, 1, 1);
+        Sit(table, 1, "Värden");
+        Assert.Equal(("fyra", false), (table.Host.Lobby.MapId, table.Host.HasEnemies));
+        table.Host.SetComputer(1, Faction.Storgarden, Difficulty.Normal, 0, 1);
+        Sit(table, 1, "");
+        // Har värden själv valt den stora kartan ligger den kvar.
+        Assert.True(table.Host.SetMap(TestData.FourFarms));
+        Sit(table, 1, "Värden");
+        Assert.Equal(("fyra", 0), (table.Host.Lobby.MapId, Shares(table)[2]));
+    }
+
     /// <summary>Kartan bestämmer hur många gårdarna är, inte hur många människorna är. Den som kommer när allt är taget delar med värden.</summary>
     [Fact]
     public void WhenTheFarmsAreTakenTheNextOneSharesWithTheHost()
