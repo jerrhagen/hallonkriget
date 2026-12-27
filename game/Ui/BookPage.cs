@@ -36,7 +36,7 @@ public partial class BookPage : Sheet
     private readonly Dictionary<BookTab, Button> _tabs = new();
     private readonly Dictionary<BookTopic, Button> _entries = new();
     private readonly Stack<BookTopic> _way = new();
-    private readonly Button _back = MenuParts.Button("Tillbaka", 32);
+    private readonly Button _back = MenuParts.Button("Tillbaka", Phone.Tall(32));
     private readonly VBoxContainer _index = new();
     private readonly VBoxContainer _article = new();
     private readonly ScrollContainer _indexScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -64,11 +64,13 @@ public partial class BookPage : Sheet
         // På en telefon ligger ingen panel bredvid medan man läser, och bladet står mitt på skärmen, fritt från kameran.
         float beside = Phone.IsOn ? 2 * Mathf.Max(Phone.Left, Phone.Right) : Hud.PanelWidth;
         CustomMinimumSize = new Vector2(Mathf.Min(Widest, room.X - beside - 16), Mathf.Min(Tallest, room.Y - 20));
-        _cell = CustomMinimumSize.X > 900 ? 42 : 36;
+        _cell = Phone.Tall(CustomMinimumSize.X > 900 ? 42 : 36);
         bool narrow = CustomMinimumSize.X < 760;
         // En telefon i 16:9 med det största gränssnittet. Då tar flikarna och knapparna hela raden överst.
         bool tiny = CustomMinimumSize.X < 670;
         if (narrow) (_columns, _gap) = (tiny ? 5 : 6, 12);
+        // Listan är lika bred på telefonen, med färre och större bilder i rad.
+        if (Phone.IsOn) _columns = tiny ? 4 : narrow ? 5 : 6;
 
         var top = (HBoxContainer)Rows.GetChild(0);
         // Bladets eget namn är skrivet med spelets vanliga bokstäver.
@@ -190,7 +192,7 @@ public partial class BookPage : Sheet
             default:
                 foreach (var (topic, title) in BookTopic.Pages(book))
                 {
-                    var b = new Button { ThemeTypeVariation = Style.FlatButton, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 31) };
+                    var b = new Button { ThemeTypeVariation = Style.FlatButton, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, Phone.Tall(31)) };
                     b.Containing(BookText.Text(title), 10);
                     b.OnPress(() => Open(topic));
                     _entries[topic] = b;
