@@ -224,6 +224,21 @@ En bild med `--skarmbild` tas efter `--vanta` bildrutor, hur långt följden än
 
 För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och stannar, och `slapp` lyfter det. `ner:h300,200` och `upp:h300,200` håller och släpper musens högerknapp medan annat händer (utan `h` den vänstra). Med `python3 tools/spela.py start --godot=--fixed-fps --godot=60 --stilla --surfplatta ...` går det att prova grepp för grepp.
 
+**Gårdsbokens sidor på telefonen.** `bokprov` bläddrar igenom alla sidor och säger vilka som är för breda, och hur brett bladet var. Det ritar ingenting medan det bläddrar, så det tar tjugo sekunder:
+
+```
+$GODOT --path game --resolution 2424x1080 -- --bok=stugan --telefon --kanter=173,0 --storlek=200 --klicka="v5;bokprov;slut"
+```
+
+Prova det i ett riktigt fönster (`xvfb-run` på Linux). Med `--headless` räknas skärmen som 16:9 utan kamera, vad `--resolution` och `--kanter` än säger, och texten mäts en aning annorlunda: då syns inte allt. Bladet är smalast med kameran i ena kanten och det största gränssnittet, så det räcker inte att prova det vanliga:
+
+| Fönster och argument | Bladet | Som |
+| --- | --- | --- |
+| `2424x1080`, `--kanter=173,0` | 753 | En Pixel 9 |
+| `2424x1080`, `--kanter=173,0 --storlek=200` | 677 | En Pixel 9 med det största gränssnittet |
+| `2160x1080`, `--kanter=100,0 --storlek=200` | 637 | En kortare telefon med kamera och det största gränssnittet |
+| `1280x720`, `--storlek=200` | 624 | En telefon i 16:9 med det största gränssnittet |
+
 Provet ställer emulatorn på svenska och spelar först som en kompis: från hallonet, genom Nytt spel och Starta, och sedan kartan. Fingrarna där (`Fingers` i `tools/surfplatta_prov.py`) är händelser som skrivs till pekskärmens egen enhet. De darrar någon punkt, trycker olika hårt, och det andra kommer ner en stund efter det första. `input tap` gör inget av det. En platta på ett annat språk än svenska eller engelska går att låtsas med `LC_ALL=th_TH.UTF-8` framför Godot på Linux, och `sv_SE.UTF-8` är som hos de flesta.
 
 I GitHub Actions gör **Export** (Run workflow) allt det på en maskin där emulatorn går i full fart. Skärmbilderna ligger i `surfplatta-prov` på körningens sida. I loggen står hur långt kartan står från där den började efter fingrarna och före musen: emulatorn ritar en halv bild i sekunden, och då rullar kartan olika långt när fingret släpper, ibland mer än en stugas bredd. Därför ställer provet den på gården med H innan musen klickar.
