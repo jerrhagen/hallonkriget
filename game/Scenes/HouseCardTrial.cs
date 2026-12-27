@@ -54,11 +54,11 @@ public static class HouseCardTrial
         if (!root.GetVisibleRect().Encloses(read)) hit.Add("skärmens kant");
         if (farm.Hand is { } hand)
         {
-            if (hand.Keys is { } keys && keys.Intersects(read)) hit.Add("krysset och bocken");
+            if (hand.Keys is { } keys && keys.Intersects(read)) hit.Add($"krysset och bocken {keys}");
             if (hand.Taken.Last().Intersects(read)) hit.Add("huset");
             // Ett hus som hänger utanför skärmen skyms inte av rutan, men platsen går inte att se för det.
             var house = hand.Taken.Last();
-            if (house.Position.X < card.GetGlobalRect().End.X - Slack || house.End.X > root.GetVisibleRect().End.X + Slack) hit.Add("huset, som inte får plats bredvid den");
+            if (house.Position.X < card.GetGlobalRect().End.X - Slack || house.End.X > root.GetVisibleRect().End.X + Slack) hit.Add($"huset, som inte får plats bredvid den {house}");
         }
         foreach (var hint in Below(root).OfType<MapHint>())
             if (hint.Visible && (hint.GetGlobalRect().Intersects(read) || farm.Hand?.Keys?.Intersects(hint.GetGlobalRect().Grow(-Slack)) == true)) hit.Add("raden om platsen");

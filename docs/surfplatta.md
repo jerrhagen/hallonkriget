@@ -305,7 +305,7 @@ För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och st
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;valprov;slut"
 ```
 
-**Skymmer rutan något?** `rutprov` trycker på vart och ett av husen i byggfliken och säger om rutan hamnar över platsen där huset ska stå, krysset och bocken eller raden om platsen (`Scenes/HouseCardTrial.cs`). Det ska vara 0:
+**Skymmer rutan något?** `rutprov` trycker på vart och ett av husen i byggfliken och säger om rutan hamnar över platsen där huset ska stå, krysset och bocken eller raden om platsen (`Scenes/HouseCardTrial.cs`). Det ska vara 0, också med `--storlek=160` och `200` (telefonens minsta och största) och `--kanter=173,0`:
 
 ```
 $GODOT --path game --resolution 2424x1080 --fixed-fps 60 -- --tatt --telefon --karta=brodgarden --byggordning=brodgarden --spola=14 --flik=bygg --klicka="v10;rutprov" --vanta=900 --skarmbild=/tmp/x.png

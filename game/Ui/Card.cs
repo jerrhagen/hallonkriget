@@ -97,8 +97,17 @@ public partial class Card : PanelContainer
     /// <summary>Som Hold, men rutan står kvar också när man trycker på annat än kartan, så länge meanwhile gäller.</summary>
     public void Keep(Control target, Func<bool> meanwhile)
     {
-        if (Hold(target)) _meanwhile = meanwhile;
+        if (!Hold(target)) return;
+        _meanwhile = meanwhile;
+        if (LineWidth < TextWidth) Rebuild();
     }
+
+    /// <summary>
+    /// Så breda är raderna. I telefonens största storlek, med kameran i kanten, är det så smalt att krysset och bocken till huset inte
+    /// ryms bredvid rutan, och då får den bli smalare så länge.
+    /// </summary>
+    private float LineWidth => !IsKept || !Phone.IsOn ? TextWidth
+        : Mathf.Min(TextWidth, _hud.ScreenSize.X - Phone.Right - Hud.MapLeft - 4 - GetThemeStylebox("panel").GetMinimumSize().X - HandBar.KeysWide - HandBar.Edge * 2);
 
     private void LetGo(Control target)
     {
@@ -256,7 +265,7 @@ public partial class Card : PanelContainer
             Callable.From(() => { if (IsHeld) Rebuild(); }).CallDeferred();
         };
         if (_keyRow is null) _rows.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4), MouseFilter = MouseFilterEnum.Ignore });
-        if (_keyRow is null || _keysWidth + width > TextWidth + 8)
+        if (_keyRow is null || _keysWidth + width > LineWidth + 8)
         {
             _keyRow = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             _keyRow.AddThemeConstantOverride("separation", (int)KeyGap);
@@ -287,7 +296,7 @@ public partial class Card : PanelContainer
     {
         text = Tablet.Words(text);
         _saysHold |= Tablet.Fingers && text.Contains("Håll kvar");
-        if (text != "") _rows.AddChild(Style.Wrapped(Style.Text(text, Style.Reading(Style.SmallSize), color ?? Style.Faded), TextWidth * Style.Reading(100) / 100f));
+        if (text != "") _rows.AddChild(Style.Wrapped(Style.Text(text, Style.Reading(Style.SmallSize), color ?? Style.Faded), LineWidth * Style.Reading(100) / 100f));
         return this;
     }
 

@@ -292,7 +292,7 @@ public sealed partial class MapTools
         if (HasHouse) UseTool(Hover, WorldView.TileCenter(Hover), false);
     }
 
-    /// <summary>Så nära är kartan i vanliga fall. Längre bort än så går den aldrig för att ett hus ska få plats.</summary>
+    /// <summary>Så nära är kartan i vanliga fall. Längre bort än så går den bara när ett hus är bredare än det som är fritt.</summary>
     private const float UsualZoom = 0.5f;
 
     /// <summary>
@@ -307,9 +307,13 @@ public sealed partial class MapTools
         var screen = _hud.ScreenSize;
         bool beside = _hud.Card.IsKept;
         float left = beside ? _hud.Card.GetRect().End.X : Hud.MapLeft;
-        var room = new Rect2(left, 60, screen.X - left, screen.Y - 60);
+        var room = new Rect2(left, 60, screen.X - Phone.Right - left, screen.Y - 60);
+        // Är det så smalt att knapparna inte ryms bredvid rådgivarens porträtt ska de stå ovanför det. Annars hamnade de under rutan.
+        bool narrow = beside && room.Size.X < HandBar.KeysWide + AdvisorCorner.PortraitSize + HandBar.Edge * 2;
+        if (narrow) room.Size -= new Vector2(0, AdvisorCorner.PortraitSize + 4);
         var center = room.GetCenter();
-        float zoom = _hud.Camera.Zoom.X, closer = beside ? Mathf.Min(1, Mathf.Max(UsualZoom, HandBar.FitsIn(def, room.Size)) / zoom) : 1;
+        float least = Mathf.Min(UsualZoom, room.Size.X / (def.Width * WorldView.Tile));
+        float zoom = _hud.Camera.Zoom.X, closer = beside ? Mathf.Min(1, Mathf.Max(least, HandBar.FitsIn(def, room.Size)) / zoom) : 1;
         // Var en punkt på marken ligger på skärmen när kartan har backat färdigt.
         Vector2 Seen(Vector2 ground) => center + (_hud.OnScreen(ground) - center) * closer;
 
@@ -332,8 +336,11 @@ public sealed partial class MapTools
             Mouse = WorldView.TileCenter(Hover);
         }
         if (!beside) return;
-        float half = SizeOf(def).X / 2 * zoom * closer + 4, at = Seen(Middle).X;
-        float aside = (at - Mathf.Max(room.Position.X + half, Mathf.Min(at, room.End.X - half))) / (zoom * closer);
-        if (closer < 1 || aside != 0) _hud.ViewRequested?.Invoke(closer, center, new Vector2(aside, 0));
+        float half = Mathf.Min(Mathf.Max(SizeOf(def).X * zoom * closer, HandBar.KeysWide) / 2 + 4, room.Size.X / 2);
+        var at = Seen(Middle);
+        var aside = new Vector2(at.X - Mathf.Max(room.Position.X + half, Mathf.Min(at.X, room.End.X - half)), 0);
+        // Knapparna ovanför porträttet, men hellre lite av dem på huset än taket under raden överst.
+        if (narrow) aside.Y = Mathf.Min(Mathf.Max(0, at.Y + HandBar.Below(def, zoom * closer) - room.End.Y), at.Y - SizeOf(def).Y / 2 * zoom * closer - room.Position.Y);
+        if (closer < 1 || aside != Vector2.Zero) _hud.ViewRequested?.Invoke(closer, center, aside / (zoom * closer));
     }
 }
