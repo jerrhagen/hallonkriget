@@ -73,7 +73,7 @@ public static class Performance
 
     // ---- Ticken ----
 
-    private static readonly string[] PartNames = { "kommandon", "folk", "spejare", "produktion", "leveranser", "humör", "strid", "snåret", "dator", "uppdrag", "sikt" };
+    private static readonly string[] PartNames = { "kommandon", "folk", "spejare", "produktion", "leveranser", "humör", "strid", "platserna", "snåret", "dator", "uppdrag", "sikt" };
 
     /// <summary>Tar tid på delarna av ett tick. Sökvägarna ligger inne i de andra delarna och räknas för sig också.</summary>
     private sealed class Meter : ITickMeter
