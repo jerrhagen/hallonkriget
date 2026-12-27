@@ -4,7 +4,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-27: Texterna om platserna och gubbarna (F53)
 
-- **Boken har två nya avsnitt,** Platserna och Algot och Holger, och häftet fyra nya sidor. Kartorna fick ett uppslag i stället för en sida, med en bokstav där varje plats ligger.
+- **Boken har två nya avsnitt,** Platserna och Algot och Holger, och häftet fyra nya sidor (`docs/stilprov/platserna-texterna.jpg`). Kartorna fick ett uppslag i stället för en sida, med en bokstav där varje plats ligger.
 - **En rad om något som är avstängt syns inte.** Den börjar med `{finns:gubbarna.skolklockan}` och kommer med av sig själv när `"off"` tas bort ur datan (`sim/Handbook/README.md`). Då behöver bara häftet byggas om.
 - **Rådet om en plats sägs en gång och håller inte upp bygget.** Det går att klara sig utan platserna. Sades det två gånger, som de andra, kom Kafferepet, Fiskeboden och Lillstugan tre minuter senare för den som inte brydde sig. Det gäller den närmaste platsen som ger något, och är följt när gubben är på väg.
 - **Rådet om att vara där** kommer högst en och en halv minut innan platsen ger något, bara om gubben hinner dit och fickan är tom.
