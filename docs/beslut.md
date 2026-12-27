@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Menyernas sidor är delade i flikar på telefonen
+
+Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds avstånd, med datorn och plattan som de är. Före och efter i bild: `docs/granskning/telefonens-menyer/ark.jpg`.
+
+- **Flikar i stället för ett steg i taget.** Den som bara vill spela trycker på Nytt spel och Starta, som förut. Med steg hade det blivit fyra tryck varje gång. Starta ligger därför på samma ställe i alla flikarna.
+- **Sidan tar hela skärmen, och menyn går undan.** Bredvid menyn blev det kvar drygt 500 enheter, och ett blad som ska vara 640 brett måste då krympas.
+- **Provet mäter i millimeter** (`knappmatt`), för det är fingret som är lika stort. Det går i `slumpklick.py sidor --telefon`, så en ny knapp som är för liten märks.
+- **Raden Nya versioner finns på plattan och telefonen också,** nu när apk:n läggs i utgåvan. Mätare är kvar. Plattans blad Inställningar är därför en rad längre och knappt fem procent mindre. I övrigt är plattan och datorn lika punkt för punkt.
+- **Lobbyn är inte rörd.** Den görs om i del fem.
+
 ## 2026-12-27: Handboken har fyra sidor om plattan och telefonen
 
 Aron bestämde att Android är med i den första utgåvan. Det ändrar beslutet den 26 december att häftet inte skulle ha någon sida om fingrar.
