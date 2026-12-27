@@ -111,6 +111,13 @@ public sealed class PlaceWatch
                 case GameEventKind.PocketFilled when e.Player == _hud.Me:
                     Show(new Sign(e.Person, e.At, PlaceArt.Icon(_hud.Data, _hud.Data.Heroes.Pocket[e.Trick]), Style.PaperLight));
                     break;
+                // Där det ligger, och hos den som tog upp det. Sixten och Major lägger det i gubbens ficka utan att han är med.
+                case GameEventKind.PocketDropped when e.Player == _hud.Me:
+                    _signs.Add(new Sign(-1, e.At, PlaceArt.Icon(_hud.Data, _hud.Data.Heroes.Pocket[e.Trick]), Style.PaperLight));
+                    break;
+                case GameEventKind.PocketFound when e.Player == _hud.Me:
+                    Show(new Sign(e.Person, e.At, PlaceArt.Icon(_hud.Data, _hud.Data.Heroes.Pocket[e.Trick]), Style.PaperLight));
+                    break;
                 case GameEventKind.AbilityFilled when e.Player == _hud.Me:
                     Show(new Sign(e.Person, e.At, PlaceArt.Icon(_hud.Data, _hud.Data.Heroes.Abilities[e.Trick]), Style.PaperLight));
                     break;

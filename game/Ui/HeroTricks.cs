@@ -79,16 +79,22 @@ public sealed class HeroTricks
     private string CaptionOf(Slot slot)
     {
         if (TrickOf(slot) is not { } trick) return "Tom ficka";
-        if (_missed.TryGetValue(slot, out ulong at) && Time.GetTicksMsec() - at < MissedMs) return trick.Kind switch { TrickKind.Eat => "Inte trött", TrickKind.Cheer => "Ingen är trött", _ => "Ingen nära" };
+        if (_missed.TryGetValue(slot, out ulong at) && Time.GetTicksMsec() - at < MissedMs) return NoUse(trick);
         return AnswerOf(slot) switch
         {
             TrickAnswer.Cooling => $"{SecondsLeft(slot)} s",
             TrickAnswer.Empty => "Fylls hemma",
             TrickAnswer.CannotPay => $"Fattas {Lacks(trick)}",
             TrickAnswer.HeroAway => "Vilar",
+            TrickAnswer.FoeTooNear => "Fiende intill",
+            TrickAnswer.InLine => "På led",
+            // Att ingen är nära är det vanliga: då står namnet kvar, och ett tryck säger varför knappen är blek.
             _ => NameOf(trick),
         };
     }
+
+    /// <summary>Varför den inte gör någon nytta här och nu, kort nog för knappen.</summary>
+    private static string NoUse(HeroTrick trick) => trick.Kind switch { TrickKind.Eat => "Inte trött", TrickKind.Cheer => "Ingen är trött", _ => "Ingen nära" };
 
     private int SecondsLeft(Slot slot) => (State.AbilityTicksLeft(_hud.Me, slot.Index) + GameState.TicksPerSecond - 1) / GameState.TicksPerSecond;
 
@@ -117,8 +123,21 @@ public sealed class HeroTricks
             case TrickAnswer.Empty: c.Line($"Tom. {hero} behöver gå hem.", Style.Red); break;
             case TrickAnswer.CannotPay: c.Line($"Det fattas {Lacks(trick)} i förrådet.", Style.Red); break;
             case TrickAnswer.HeroAway: c.Line($"{hero} är hemma och vilar.", Style.Red); break;
+            case TrickAnswer.NobodyNear: c.Line(NoUseInWords(trick, hero), Style.Red); break;
+            case TrickAnswer.FoeTooNear: c.Line("En fiende står intill och skulle välta den.", Style.Red); break;
+            case TrickAnswer.InLine: c.Line($"{hero} står på led för grannens skolklocka.", Style.Red); break;
         }
     }
+
+    private static string NoUseInWords(HeroTrick t, string hero) => t.Kind switch
+    {
+        TrickKind.LineUp => "Ingen fiende är så nära.",
+        TrickKind.Charge => "Ingen av vårt folk har en fiende att storma mot.",
+        TrickKind.Cheer => "Ingen så nära är trött.",
+        TrickKind.Eat => $"{hero} är inte trött.",
+        TrickKind.Scare => "Det finns ingen att skrämma så nära.",
+        _ => "Ingen av vårt folk är så nära.",
+    };
 
     private static string Describe(HeroTrick t, string hero)
     {
@@ -126,7 +145,7 @@ public sealed class HeroTricks
         return t.Kind switch
         {
             TrickKind.LineUp => $"Alla fiender {near} ställer upp på led i {time}. Djuren bryr sig inte.",
-            TrickKind.Sling => $"{hero} bygger en slunga på stället. Den kastar ved i {time}, eller tills någon välter den.",
+            TrickKind.Sling => $"{hero} bygger en slunga på stället. Den kastar ved på fiender {near} i {time}, eller tills någon välter den.",
             TrickKind.Charge => $"Vårt folk {near} stormar, och ingen blir andfådd efteråt. Major och hundarna springer med.",
             TrickKind.Cheer => $"Vårt folk {near} får {t.Mood} i humör.",
             TrickKind.Eat => $"{hero} får {t.Mood} i humör.",
@@ -153,7 +172,17 @@ public sealed class HeroTricks
         if (_hud.IsReplay || Slots.FindIndex(s => Keys[KeyOf(s)] == key) is not (>= 0 and var i) || State.HeroOf(_hud.Me) is not { } hero) return;
         var slot = Slots[i];
         if (AnswerOf(slot) == TrickAnswer.Ready) Use(slot);
-        else Tell(slot, hero);
+        else
+        {
+            Refuse(slot);
+            Tell(slot, hero);
+        }
+    }
+
+    /// <summary>Ett tryck på en knapp som inte gör någon nytta just nu: skälet står på den en stund.</summary>
+    private void Refuse(Slot slot)
+    {
+        if (AnswerOf(slot) == TrickAnswer.NobodyNear) _missed[slot] = Time.GetTicksMsec();
     }
 
     private void Tell(Slot slot, Person hero) =>
@@ -179,6 +208,8 @@ public sealed class HeroTricks
     {
         var b = new IconButton(null, size.Y, Style.BigButton) { IconSize = icon, CaptionDim = 0.85f, CustomMinimumSize = size, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter }.OnPress(() => Use(slot));
         _hud.Card.Explain(b, c => Explain(slot, c));
+        // En avstängd knapp svarar inte på tryck, men den får veta om dem.
+        b.GuiInput += e => { if (b.Disabled && e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) Refuse(slot); };
         b.TreeExiting += () => { if (Pointed == slot) Pointed = null; };
         Refresh(b, slot);
         return b;

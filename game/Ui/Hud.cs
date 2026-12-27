@@ -913,6 +913,10 @@ public partial class Hud : CanvasLayer
             return (who, person.Owner == Me ? PersonTexts.Doing(State, person) : PersonTexts.Odd(State, person) is { } odd ? $"{this.Whose(person.Owner)}. {odd}" : this.Whose(person.Owner), Style.Faded);
         }
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
+        if (State.LostThings.FirstOrDefault(l => l.Tile == Tools.Hover) is { } thing && Eyes.Sees(thing.Tile))
+            return (Data.Heroes.Pocket[thing.Thing].Name, "Ligger på marken. Den som kommer först av gubbarna, Sixten och Major tar det.", Style.Faded);
+        if (State.Slings.FirstOrDefault(s => s.Tile == Tools.Hover) is { } sling && Eyes.Sees(sling.Tile))
+            return ("Vedslungan", $"{(sling.Owner == Me ? "Vår" : this.Whose(sling.Owner))}. {GroupStatus.Seconds((sling.Until - State.TickCount + GameState.TicksPerSecond - 1) / GameState.TicksPerSecond)} kvar.", Style.Faded);
         if (Tools.HoveredHouse is null && State.Places.FirstOrDefault(p => Alarms.Apart(p.Tile, Tools.Hover) <= 1) is { } place)
             return (place.Def.Name, $"{(place.Flag == Sim.Map.GameMap.NoOwner ? "Ingen har tagit den." : place.Flag == Me ? "Vår vimpel." : $"{this.Whose(place.Flag)} vimpel.")} {Catalog.Describe(Data, place.Def, Faction, shortly: true)}", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
