@@ -218,7 +218,7 @@ Före och efter i bild: [granskning/telefonens-menyer/ark.jpg](granskning/telefo
 | Flikarna | Nytt spel är Karta, Gårdar och Regler, och Starta ligger på samma ställe i alla tre. Inställningar är Ljud, Bild, Spelet och Tack till | `PhoneSheet.Divide` i `Ui/PhoneSheet.cs` |
 | Knapparna | Allt man trycker på är minst ett finger, drygt 7 mm, i alla tre storlekarna | `Phone.Tall`, `PhoneSheet.Enlarge` |
 | Ljudets mätare | Ett finger får ta i den en bit ovanför och under | `Volume` i `Ui/MenuWidgets.cs` |
-| Fröet | Syns direkt under Regler, utan knappen Mer | `Ui/MenuPages.cs` |
+| Fröet | Syns direkt under Gårdar, utan knappen Mer | `Ui/MenuPages.cs` |
 | Kartbordet | Bladet håller sig undan för kameran när den är till höger | `Ui/CampaignTable.cs` |
 
 Det som sidorna delar med lobbyn (`Choice`, `MapPicker` och bladets kryss) frågar `Phone.Tall`.

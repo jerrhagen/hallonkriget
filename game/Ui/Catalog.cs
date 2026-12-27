@@ -100,6 +100,16 @@ public static class Catalog
         ? "Grannens folk och nya hus syns först när någon av oss ser dem."
         : "Hela kartan syns hela tiden.";
 
+    public static string Name(PlaceRule places) => places == PlaceRule.Places ? "Med platser" : "Utan";
+
+    /// <summary>Raden om platserna på kartan.</summary>
+    public static string Describe(PlaceRule places) => places == PlaceRule.Places
+        ? "Algot och Holger tar platser på kartan. De flesta ger gården något varje dag."
+        : "Det finns inget att ta ute på kartan.";
+
+    /// <summary>Samma sak i lobbyn, där den ska få plats bredvid raden om sikten.</summary>
+    public static string Short(PlaceRule places) => places == PlaceRule.Places ? "Algot och Holger tar platser på kartan." : "";
+
     /// <summary>"koka tio burkar sylt och håll snåret i tio minuter".</summary>
     private static string Hold(GameData data) => data.Thicket is { } r ? $"koka {NarratorLines.Word(r.Jars)} burkar sylt och håll snåret i {NarratorLines.Word(r.HoldTicks / (60 * GameState.TicksPerSecond))} minuter" : "";
 

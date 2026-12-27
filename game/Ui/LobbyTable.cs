@@ -64,14 +64,17 @@ public partial class LobbyTable : VBoxContainer
         if (_host is null)
         {
             // Gästen väljer inget, så allt får plats på en rad. På telefonen hade den nästa hamnat nedanför skärmen.
-            AddChild(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Sikt", Style.Text(Catalog.Name(lobby.Sight)), 38).Fill(), MenuParts.Line("Vinna", victory, 54)), meaning));
-            if (lobby.Sight == SightRule.Seen) rules.AddChild(Style.Small(Catalog.Describe(lobby.Sight)));
+            AddChild(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Sikt", Style.Text(Catalog.Name(lobby.Sight)), 38).Fill(), MenuParts.Line("Vinna", victory, 54).Fill(), MenuParts.Line("Platser", Style.Text(lobby.Places == PlaceRule.Places ? "Med" : "Utan"), 54)), meaning));
+            string more = $"{(lobby.Sight == SightRule.Seen ? Catalog.Describe(lobby.Sight) : "")} {Catalog.Short(lobby.Places)}".Trim();
+            if (more != "") rules.AddChild(Style.Small(more));
             return;
         }
         var sight = new Choice<SightRule>(lobby.Sight, _host.SetSight, 134, (SightRule.All, Catalog.Name(SightRule.All)), (SightRule.Seen, Catalog.Name(SightRule.Seen)));
+        var places = new Choice<PlaceRule>(lobby.Places, _host.SetPlaces, 108, (PlaceRule.Places, Catalog.Name(PlaceRule.Places)), (PlaceRule.None, Catalog.Name(PlaceRule.None)));
         // Förklaringen har plats för den längsta, så att bladet ligger still när man väljer.
-        var seen = new ChoiceLine<SightRule>(270, new[] { SightRule.All, SightRule.Seen }.Select(s => (s, Catalog.Describe(s)))) { Chosen = lobby.Sight, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        this.With(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)), new HBoxContainer().With(MenuParts.Line("Sikt", sight, 50), seen), meaning));
+        var seen = new ChoiceLine<SightRule>(352, new[] { SightRule.All, SightRule.Seen }.Select(s => (s, Catalog.Describe(s)))) { Chosen = lobby.Sight }.Fill();
+        var taken = new ChoiceLine<PlaceRule>(Phone.IsOn ? 283 : 250, new[] { PlaceRule.Places, PlaceRule.None }.Select(p => (p, Catalog.Short(p)))) { Chosen = lobby.Places };
+        this.With(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)), new HBoxContainer().With(MenuParts.Line("Sikt", sight, 50).Fill(), MenuParts.Line("Platser", places, 54)), meaning, new HBoxContainer().With(seen, taken)));
     }
 
     private void BuildSeats()
