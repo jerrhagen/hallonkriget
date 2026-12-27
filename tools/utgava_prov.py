@@ -194,6 +194,26 @@ class Program(unittest.TestCase):
             exe.Exe(small_program() + b"pck").write_resources({})
 
 
+class TabletPreset(unittest.TestCase):
+    """Mallen i game/export_presets.cfg, som den skrivs om för varje apk."""
+
+    BEFORE = exportera.PRESETS.read_text(encoding="utf-8")
+
+    def code(self, version: str) -> int:
+        return int(re.search(r"^version/code=(\d+)$", exportera.tablet_preset(self.BEFORE, "arm64-v8a", version), re.M)[1])
+
+    def test_a_newer_version_always_has_a_higher_number(self):
+        """Annars går en äldre utgåva att lägga över en nyare, och matcherna sparade i den nya."""
+        codes = [self.code(v) for v in ("0.9.0", "0.9.1", "0.9.12", "0.10.0", "1.0.0", "1.2.3", "2.0.0")]
+        self.assertEqual(sorted(set(codes)), codes)
+        self.assertEqual(901, self.code("0.9.1"))
+
+    def test_only_one_processor_is_chosen(self):
+        for cpu in exportera.TABLETS.values():
+            made = exportera.tablet_preset(self.BEFORE, cpu, "0.9.0")
+            self.assertEqual([cpu], re.findall(r"^architectures/(\S+)=true$", made, re.M))
+
+
 @unittest.skipUnless(shutil.which("keytool"), "kräver Java")
 class TabletKey(unittest.TestCase):
     """Apk:ns nyckel. Den fasta görs här och nu och är inte den riktiga."""
