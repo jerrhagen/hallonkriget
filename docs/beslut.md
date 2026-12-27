@@ -4,7 +4,9 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-27: Platserna, jakttornet och gubbarna (F53)
 
-Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, till den första utgåvan: "håller jag med om att förslagen är bra, med förbehåll att jag också vill ha jakttornen för det låter väldigt intressant. Att styra striden till ett jakttorn där Algot ser längre OCH skjuter längre kan bli avgörande vid en jämn strid." Om gubben: "tycker jag han ska slåss själv, eller möjligtvis tillfälligt med en egenskap", inte "bara ha en passiv + x % bonus". Om var platserna låg i det första utkastet: "lite tråkigt symmetriskt". Ingenting av det finns i spelet än.
+Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, till den första utgåvan: "håller jag med om att förslagen är bra, med förbehåll att jag också vill ha jakttornen för det låter väldigt intressant. Att styra striden till ett jakttorn där Algot ser längre OCH skjuter längre kan bli avgörande vid en jämn strid." Om gubben: "tycker jag han ska slåss själv, eller möjligtvis tillfälligt med en egenskap", inte "bara ha en passiv + x % bonus". Om var platserna låg i det första utkastet: "lite tråkigt symmetriskt".
+
+**Grunden är inne** (`sim/Places/README.md`): vimplarna, gåvorna, fickan och valet för matchen, med platser på Grannarna. Av egenskaperna finns termosen, och av det i fickan den rökta abborren. Det övriga står i `data/gubbarna.json` med `"off": true` tills regeln är byggd. Valet är av och syns inte i menyn förrän reglerna, bilden och panelen finns. Man klättrar inte upp i jakttornet med en egen knapp: gubben är uppe när han står på dess ruta och gårdens vimpel hänger där.
 
 **Reglerna**
 

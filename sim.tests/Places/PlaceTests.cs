@@ -213,6 +213,26 @@ public class PlaceTests
         Assert.InRange(s.TicksToPayment(s.Places[0]), GameClock.WeekTicks / 7 - 2, GameClock.WeekTicks / 7 + 1);
     }
 
+    /// <summary>Gåvorna och termosens kaffe står i böckerna, tick för tick i två dygn av en match mellan två datorer.</summary>
+    [Fact]
+    public void TheGiftsAreInTheBooks()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)) with { Start = MatchStart.Quick, Places = PlaceRule.Places });
+        foreach (var place in s.Places) place.Flag = (byte)(place.Id % 2);
+        var ledger = new Stability.GoodsLedger(s);
+        int thermos = s.Data.Heroes.Abilities.Single(a => a.Id == "termosen").Index, gifts = 0, filled = 0;
+        for (int t = 0; t < 2 * GameClock.WeekTicks / 7; t++)
+        {
+            if (t % 600 == 0 && s.HeroOf(1) is { } holger) holger.Mood = 60;
+            s.Tick(t % 600 == 0 ? new[] { new Command(t, 1, CommandType.UseAbility, thermos) } : None);
+            ledger.AfterTick();
+            gifts += s.Events.Count(e => e.Kind == GameEventKind.PlacePaid && e.Good >= 0);
+            filled += s.Events.Count(e => e.Kind == GameEventKind.AbilityFilled);
+        }
+        Assert.Empty(ledger.Found);
+        Assert.True(gifts >= 1 && filled >= 1, $"{gifts} gåvor och {filled} fyllningar");
+    }
+
     [Fact]
     public void TheDanceCheersEveryoneOnTheFarm()
     {

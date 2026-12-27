@@ -163,7 +163,7 @@ Kärnan är `GameState.Tick(kommandon)`. Samma tillstånd och samma kommandon ge
 6. Händelserna till vyn och ljudet (`GameState.Events`) är inte tillstånd: simuleringen läser dem aldrig. Vyn läser dem i stället för att gissa.
 7. `Hash()` täcker hela tillståndet. Lägger du till ett fält i tillståndet ska det in i `Hash()`. Det som bara är arbetsminne står i `HashCoverageTests.NotState` med skälet, och räknas det om i varje tick ska det också stå i `ScratchTests`, som fyller det med skräp mellan tickarna. Speldatan har samma regel: det som styr spelet ska in i `GameData.Fingerprint` (`FingerprintCoverageTests`).
 
-Tick: 10 per sekund. Ordning inom ett tick: tillämpa kommandon, flytta personer, produktion, leveranser, humör, strid, hallonsnåret, datorspelare, uppdraget, öka tickräknaren.
+Tick: 10 per sekund. Ordning inom ett tick: tillämpa kommandon, flytta personer, produktion, leveranser, humör, strid, platserna och gubbarnas egenskaper, hallonsnåret, datorspelare, uppdraget, öka tickräknaren.
 
 ## Konventioner
 

@@ -33,8 +33,9 @@ public enum TrickAnswer : byte
 /// </summary>
 public sealed partial class GameState
 {
-    /// <summary>Så nära stugans dörr är gubben hemma, i rutor.</summary>
-    private const int PorchRadius = 2;
+    /// <summary>Står gubben ute i fält, men hemma framför sin egen stuga? Där fylls det som är tomt på.</summary>
+    public bool IsAtHome(Person hero) =>
+        IsHero(hero) && hero.Job == PersonJob.Soldiering && HomeOf(hero.Owner) is { IsTaken: false } home && Chebyshev(hero.Tile, home.Entrance) <= Data.Heroes.HomeRadius;
 
     /// <summary>Går egenskapen att använda? ability är platsen i HeroRules.Abilities.</summary>
     public TrickAnswer CanUseAbility(int player, int ability)
@@ -102,7 +103,7 @@ public sealed partial class GameState
         return n;
     }
 
-    /// <summary>En gång i sekunden: är gubben hemma vid dörren fylls det som är tomt, om förrådet har det den kostar.</summary>
+    /// <summary>En gång i sekunden: är gubben hemma vid stugan fylls det som är tomt, om förrådet har det den kostar.</summary>
     private void UpdateTricks()
     {
         if (TickCount % TicksPerSecond != 0 || Data.Heroes.Abilities.Length == 0) return;
@@ -110,9 +111,9 @@ public sealed partial class GameState
         {
             for (int k = 0; k < player.AbilityReadyAt.Length; k++)
             {
-                if (player.AbilityReadyAt[k] != HeroTrick.Empty || HeroOf(player.Id) is not { } hero || HomeOf(player.Id) is not { IsTaken: false } home) continue;
+                if (player.AbilityReadyAt[k] != HeroTrick.Empty || HeroOf(player.Id) is not { } hero || !IsAtHome(hero)) continue;
                 var t = Data.Heroes.Abilities[k];
-                if (Chebyshev(hero.Tile, home.Entrance) > PorchRadius || !HasInStore(player.Id, t.Cost)) continue;
+                if (!HasInStore(player.Id, t.Cost)) continue;
                 TakeFromStore(player.Id, t.Cost);
                 player.AbilityReadyAt[k] = TickCount + t.CooldownTicks;
                 Emit(new GameEvent(GameEventKind.AbilityFilled, player.Id, Person: hero.Id, At: hero.Tile, Trick: k));

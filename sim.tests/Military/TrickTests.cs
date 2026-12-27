@@ -59,8 +59,8 @@ public class TrickTests
         Run(s, 2 * Second);
         Assert.Equal(TrickAnswer.Empty, s.CanUseAbility(1, Thermos));
 
-        // Hemma, men utan kaffe.
-        Field.Put(s, holger, home.Entrance);
+        // Hemma, men utan kaffe. Tre rutor framför dörren, där han står när matchen börjar.
+        Field.Put(s, holger, new TilePoint(home.Entrance.X, home.Entrance.Y + 3));
         for (int i = 0; i < 3; i++) home.PutOnTop(coffee);
         Run(s, 2 * Second);
         Assert.Equal(TrickAnswer.Empty, s.CanUseAbility(1, Thermos));
