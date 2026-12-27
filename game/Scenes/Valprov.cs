@@ -15,6 +15,9 @@ public sealed class Valprov
     /// <summary>Knapparna som är ett val hör till den här gruppen. En ny sorts val på ett blad ska också dit.</summary>
     public const string Group = "val";
 
+    /// <summary>Flikarna på ett blad som är delat (Ui/PhoneSheet.cs). Då provas allt en gång med varje flik framme.</summary>
+    public const string Tabs = "flikar";
+
     /// <summary>Fler kombinationer än så provas inte. Då ändras ett val i taget, som på sidan med inställningarna.</summary>
     private const int Most = 1000;
 
@@ -49,10 +52,12 @@ public sealed class Valprov
         var start = rows.Select(r => Math.Max(0, r.FindIndex(b => b.ToggleMode))).ToArray();
         check._now = start.ToArray();
         var all = counts.Aggregate(1L, (a, b) => a * b) <= Most ? Every(counts) : OneByOne(counts, start);
-        for (int round = 0; round < (once < 0 ? 1 : 2); round++)
+        int tabs = Math.Max(1, check.TabButtons().Count);
+        for (int round = 0; round < tabs * (once < 0 ? 1 : 2); round++)
         {
             int now = round;
-            if (round == 1) steps.Enqueue(() => Press(check.Rows()[once][0]));
+            if (round == tabs) steps.Enqueue(() => Press(check.Rows()[once][0]));
+            if (check.TabButtons().Count > 0) steps.Enqueue(() => Press(check.TabButtons()[now % tabs]));
             foreach (var wanted in all)
             {
                 steps.Enqueue(() => check.Choose(wanted));
@@ -61,10 +66,11 @@ public sealed class Valprov
             }
         }
         steps.Enqueue(() => check.Choose(start));
+        if (check.TabButtons().Count > 0) steps.Enqueue(() => Press(check.TabButtons()[0]));
         steps.Enqueue(() =>
         {
             RenderingServer.RenderLoopEnabled = true;
-            check.Report(names, all, start, counts.Aggregate(1L, (a, b) => a * b) <= Most, once);
+            check.Report(names, all, start, counts.Aggregate(1L, (a, b) => a * b) <= Most, once, tabs);
         });
     }
 
@@ -112,6 +118,8 @@ public sealed class Valprov
     private List<List<Button>> Rows() => Find() is not { } sheet ? new() :
         Below(sheet).OfType<Button>().Where(b => b.IsInGroup(Group) && !b.Disabled).GroupBy(b => b.GetParent()).Select(g => g.ToList()).ToList();
 
+    private List<Button> TabButtons() => Find() is not { } sheet ? new() : Below(sheet).OfType<Button>().Where(b => b.IsInGroup(Tabs)).ToList();
+
     private Sheet? Find() => Below(_root).OfType<SheetPlace>().SelectMany(Below).OfType<Sheet>().FirstOrDefault(s => s.IsVisibleInTree());
 
     private static IEnumerable<Node> Below(Node node) => node.GetChildren().SelectMany(c => Below(c).Prepend(c));
@@ -137,13 +145,13 @@ public sealed class Valprov
         return new(sheet.GetGlobalRect() with { Size = sheet.Size * sheet.Scale }, things);
     }
 
-    private void Report(List<string> names, List<int[]> all, int[] start, bool every, int once)
+    private void Report(List<string> names, List<int[]> all, int[] start, bool every, int once, int tabs)
     {
-        int rounds = once < 0 ? 1 : 2, moving = 0;
+        int rounds = tabs * (once < 0 ? 1 : 2), moving = 0;
         for (int i = 0; i < names.Count; i++)
         {
             int at = i;
-            var pairs = at == once ? all.Select(c => (_seen[Key(0, c)], _seen[Key(1, c)])) :
+            var pairs = at == once ? from tab in Enumerable.Range(0, tabs) from c in all select (_seen[Key(tab, c)], _seen[Key(tab + tabs, c)]) :
                 from round in Enumerable.Range(0, rounds) from c in all
                 where every ? c[at] > 0 : c.Where((v, j) => j != at).SequenceEqual(start.Where((_, j) => j != at))
                 select (_seen[Key(round, With(c, at, every ? 0 : start[at]))], _seen[Key(round, c)]);
