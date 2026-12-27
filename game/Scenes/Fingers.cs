@@ -187,6 +187,7 @@ public sealed partial class Fingers : CanvasLayer
             (_doing, _list) = (Doing.Pinching, null);
             (_middle, _apart) = Between();
             Gard.Open?.HoldMap(true);
+            Gard.Open?.TouchMap();
         }
         // En handlov som tar i är ett finger till, och då är mitten en annan.
         else if (_doing == Doing.Pinching) (_middle, _apart) = Between();
@@ -198,7 +199,8 @@ public sealed partial class Fingers : CanvasLayer
         {
             farm.StopMap();
             farm.Tools.IsPointing = false;
-            if (farm.Card.IsHeld && !farm.Card.GetGlobalRect().HasPoint(at))
+            // Rutan om huset man har valt i byggfliken går undan först när fingret visar sig ligga på kartan.
+            if (farm.Card.IsHeld && !farm.Card.IsKept && !farm.Card.GetGlobalRect().HasPoint(at))
             {
                 farm.Card.PutAway();
                 _putAway = true;
@@ -324,6 +326,7 @@ public sealed partial class Fingers : CanvasLayer
     {
         var tools = farm.Tools;
         var from = farm.GroundAt(_from);
+        farm.TouchMap();
         if (_doing == Doing.Looking && CanBox(farm))
         {
             _doing = Doing.Boxing;

@@ -259,6 +259,8 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Ett tryck på porträttet: visar rådet, eller lägger undan det som ligger framme. Är han vald släpps han, och raden om vart han ska gå försvinner.</summary>
     private void Touch()
     {
+        // På en telefon får inte rutan om huset man håller på att ställa ut plats bredvid bubblan. Då är det rådet man vill se.
+        if (Phone.IsOn) Card?.PutAway();
         bool picked = IsPicked?.Invoke() == true;
         if (picked) Dropped?.Invoke();
         if (!picked || _bubble.Visible) Press();
@@ -315,7 +317,8 @@ public partial class AdvisorCorner : CanvasLayer
             _advisor!.HoldsBack = _free < Breath;
         }
         if (_last is null || _match is null) return;
-        if (_match.Speed > 0) _shown += delta;
+        // Det han säger medan rutan om ett hus ligger över bubblan står kvar tills det har gått att läsa.
+        if (_match.Speed > 0 && !(Phone.IsOn && Card?.IsKept == true)) _shown += delta;
         if (_asked && _shown > BubbleSeconds) _asked = false;
         // Varningen har fått sin tid: då står rådet där igen, om det inte är följt.
         if (Said() != _text.Text || _bubble.Visible != (Said() is not null)) Refresh();

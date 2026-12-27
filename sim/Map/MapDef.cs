@@ -7,6 +7,9 @@ namespace Hallonkriget.Sim.Map;
 /// <summary>Ett rektangulärt område med en terräng, från och med (X0, Y0) till och med (X1, Y1).</summary>
 public readonly record struct TerrainArea(Terrain Terrain, int X0, int Y0, int X1, int Y1);
 
+/// <summary>En plats på kartan som gårdarna slåss om. Kind är slaget i data/platser.json, till exempel jakttornet.</summary>
+public readonly record struct MapPlace(string Kind, TilePoint At);
+
 /// <summary>
 /// En karta från data/maps: storlek, startplatser och terräng som rektanglar ovanpå glänta.
 /// Rektanglarna läggs i ordning, så en senare skriver över en tidigare.
@@ -32,6 +35,9 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
     /// Null på kartor utan ett sådant snår.
     /// </summary>
     public TerrainArea? Thicket { get; init; }
+
+    /// <summary>Platserna som Algot och Holger slåss om, i en match där valet Platser är på (sim/Places). Tomt på en karta utan platser.</summary>
+    public MapPlace[] Places { get; init; } = System.Array.Empty<MapPlace>();
 
     /// <summary>Namnet som visas, med å, ä och ö. Tomt om filen inte har något. Följer inte med i reprisfilerna.</summary>
     public string Name { get; init; } = "";
@@ -100,10 +106,34 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
             Heights = heights,
             Territories = territories.ToArray(),
             Thicket = root.TryGetProperty("thicket", out var th) ? ParseRect(th, Terrain.RaspberryThicket, id, w, h, "snåret") : null,
+            Places = ParsePlaces(root, id, w, h),
             Name = Text(root, "name"),
             About = Text(root, "about"),
         };
     }
+
+    /// <summary>
+    /// Platserna i filen, som [{ "place": "jakttornet", "at": [24, 36] }]. De speglas inte med kartan: de ligger snett emot varandra, och
+    /// därför står varje plats i filen.
+    /// </summary>
+    private static MapPlace[] ParsePlaces(JsonElement root, string id, int w, int h)
+    {
+        if (!root.TryGetProperty("places", out var list)) return System.Array.Empty<MapPlace>();
+        var places = new List<MapPlace>();
+        foreach (var e in list.EnumerateArray())
+        {
+            string kind = e.GetProperty("place").GetString() ?? "";
+            var at = new TilePoint(e.GetProperty("at")[0].GetInt32(), e.GetProperty("at")[1].GetInt32());
+            if (kind.Length == 0 || at.X < 0 || at.Y < 0 || at.X >= w || at.Y >= h) throw new GameDataException($"{id}: platsen {kind} {at} ligger utanför kartan eller har inget slag");
+            if (places.Exists(p => p.At == at)) throw new GameDataException($"{id}: två platser på {at}");
+            places.Add(new MapPlace(kind, at));
+        }
+        if (places.Count > MaxPlaces) throw new GameDataException($"{id}: högst {MaxPlaces} platser");
+        return places.ToArray();
+    }
+
+    /// <summary>Fler platser än så håller ingen reda på.</summary>
+    public const int MaxPlaces = 16;
 
     private static string Text(JsonElement root, string key) => root.TryGetProperty(key, out var e) ? e.GetString() ?? "" : "";
 

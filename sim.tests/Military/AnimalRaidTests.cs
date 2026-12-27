@@ -46,7 +46,7 @@ public class AnimalRaidTests
     }
 
     [Theory, InlineData("rafsbrigaden", true), InlineData("slangbellepojkarna", true), InlineData("flaskkavalleriet", true),
-     InlineData("gubben", true), InlineData("gasskvadronen", false), InlineData("honschocktruppen", false)]
+     InlineData("gubben", false), InlineData("gasskvadronen", false), InlineData("honschocktruppen", false)]
     public void ItTakesAPersonToTakeAHouse(string unit, bool takes)
     {
         var farm = new Farm(start: new TilePoint(5, 5));

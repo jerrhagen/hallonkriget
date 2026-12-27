@@ -32,7 +32,7 @@ public class LobbyTests
         throw new InvalidOperationException("Inget svar");
     }
 
-    private static readonly Hello Good = new(NetCodec.ProtocolVersion, Replay.RulesVersion, TestData.Game.FingerprintFor(null, SightRule.Seen), "Kalle", 0, 0);
+    private static readonly Hello Good = new(NetCodec.ProtocolVersion, Replay.RulesVersion, TestData.Game.FingerprintFor(null, SightRule.Seen, PlaceRule.Places), "Kalle", 0, 0);
 
     [Fact]
     public void OtherVersionsAndOtherDataAreRefused()
@@ -193,13 +193,16 @@ public class LobbyTests
         Assert.Equal(MatchStart.Normal, kalle.Session.Lobby.Start);
         Assert.Equal(VictoryRule.ThicketOrStores, kalle.Session.Lobby.Victory);
         Assert.Equal(SightRule.All, kalle.Session.Lobby.Sight);
+        Assert.Equal(PlaceRule.None, kalle.Session.Lobby.Places);
         table.Host.SetStart(MatchStart.Quick);
         table.Host.SetVictory(VictoryRule.StoresOnly);
         table.Host.SetSight(SightRule.Seen);
+        table.Host.SetPlaces(PlaceRule.Places);
         table.Run(500);
         Assert.Equal(MatchStart.Quick, kalle.Session.Lobby.Start);
         Assert.Equal(VictoryRule.StoresOnly, kalle.Session.Lobby.Victory);
         Assert.Equal(SightRule.Seen, kalle.Session.Lobby.Sight);
+        Assert.Equal(PlaceRule.Places, kalle.Session.Lobby.Places);
         ((ClientSession)kalle.Session).Choose(Faction.Storgarden, true);
         table.Run(500);
         Assert.True(table.Host.Start(7));
@@ -212,6 +215,8 @@ public class LobbyTests
             Assert.False(game.State.HasThicketVictory);
             Assert.Equal(SightRule.Seen, game.Replay.Sight);
             Assert.Equal(SightRule.Seen, game.State.Sight);
+            Assert.Equal(PlaceRule.Places, game.Replay.Places);
+            Assert.Equal(PlaceRule.Places, game.State.PlaceRule);
             Assert.True(game.Replay.Fits(TestData.Game));
             Assert.All(game.State.Players, p => Assert.True(game.State.Buildings.Count(b => b.Owner == p.Id) > 15));
         }
