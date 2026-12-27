@@ -62,6 +62,26 @@ public class ShutInTests
         Assert.Equal(new Enclosure(EnclosureKind.People, People: 1), farm.State.WouldShutIn(0, Wall, gap));
     }
 
+    /// <summary>
+    /// Datorn lägger sin gärdsgård ruta för ruta och hoppar över den där någon står. En traktor som stod i gluggen mellan ladugården och
+    /// logen fick en mur på var sida och kom aldrig därifrån (grannarna, svår, frö 9005: en kvart med order om anfall).
+    /// </summary>
+    [Fact]
+    public void TheComputerDoesNotWallInItsOwnTractor()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var s = farm.State;
+        var home = s.Buildings[0];
+        int x = home.Entrance.X + 10, y = home.Entrance.Y;
+        farm.PlaceDone("logen", x - 3, y - 1);
+        farm.PlaceDone("logen", x + 1, y - 1);
+        var tractor = s.SpawnPerson(0, PersonRole.Soldier, new TilePoint(x, y));
+
+        s.PlaceWall(0, Wall, 6, home);
+        Assert.Equal(6, s.Buildings.Count(b => b.Def == Wall));
+        Assert.True(new Pathfinder(s.Map).CanReach(tractor.Tile, home.Entrance, MoveClass.Foot));
+    }
+
     /// <summary>Hantlangaren som står på muren hen bygger är inte instängd.</summary>
     [Fact]
     public void TheOneWhoBuildsTheWallIsNotShutIn()

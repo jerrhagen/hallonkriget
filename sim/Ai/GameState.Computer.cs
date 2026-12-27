@@ -231,7 +231,7 @@ public sealed partial class GameState
     /// Gärdsgården och staketet: en rad tvärs över gränsen mot grannen, med luckor där folk går. Raden
     /// står tio rutor från stugan åt grannens håll, och varje sort har sin egen rad.
     /// </summary>
-    private void PlaceWall(byte player, BuildingDef def, int count, Building home)
+    internal void PlaceWall(byte player, BuildingDef def, int count, Building home)
     {
         int away = 10;
         foreach (var d in Data.Buildings)
@@ -241,6 +241,8 @@ public sealed partial class GameState
         {
             var p = new TilePoint(x, home.Entrance.Y + (k % 2 == 0 ? k / 2 : -(k + 1) / 2));
             if (p.Y % 4 == 0 || !Map.Inside(p) || Map.PathAt(p) != PathState.None || !CanPlace(player, def, p)) continue;
+            // Där någon står får ingen mur plats. Står den i en smal glugg blir det annars en mur på var sida, och ingen väg ut.
+            if (WouldShutIn(player, def, p, soldiers: true).Kind is EnclosureKind.House or EnclosureKind.People) continue;
             AddBuilding(player, def, p);
             placed++;
         }
