@@ -2,7 +2,7 @@
 
 Handbokens innehåll. Gårdsboken i spelet (`game/Ui/`, tangenten B) och det tryckta häftet (`tools/handbok.py`, `docs/handbok/`) läser båda härifrån, så att de alltid säger samma sak som speldatan.
 
-- `Book.cs`: läser `data/handboken.json` till `Book`: avsnitten, texten om varje hus, vara, yrke och enhet, de första minuterna, råden, tangenterna och kedjorna.
+- `Book.cs`: läser `data/handboken.json` till `Book`: avsnitten, texten om varje hus, vara, yrke och enhet, de första minuterna, råden, tangenterna, greppen och kedjorna.
 - `Numbers.cs`: talen i texterna. De skrivs aldrig för hand utan som vägen till talet i datan, och fylls i när boken läses.
 - `Links.cs`: var varje vara kommer ifrån och vart den går, räknat ur recepten, maten, Lillstugan, logen och byggkostnaderna. Här räknas också hur många slag som krävs för att en enhet ska ge upp.
 - `Chain.cs`: hela kedjan bakom en vara eller en enhet, med husen uppställda i steg så att så få streck som möjligt korsar varandra. Den som ritar behöver bara måtten på ett hus.
@@ -17,7 +17,7 @@ Inget av det här används i en match. Modulen ligger i `sim/` för att spelet, 
 | --- | --- |
 | `haftet` | titeln och det finstilta |
 | `avsnitt` | ett avsnitt i taget: `id`, `titel`, `ingress` och `text`, en rad per stycke. En rad som börjar med `# ` är en rubrik och en som börjar med `- ` en punkt |
-| `personer`, `skarmen`, `steg`, `rad`, `tangenter` | de fyra huvudpersonerna, skärmens delar, de första minuterna, Sixtens råd, och tangenter och klick |
+| `personer`, `skarmen`, `steg`, `rad`, `tangenter`, `grepp` | de fyra huvudpersonerna, skärmens delar, de första minuterna, Sixtens råd, tangenter och klick, och detsamma för fingrar |
 | `hus`, `varor`, `folk`, `enheter` | en text per id i speldatan. `rad` på ett hus är det som är bra att veta när det byggs, `bra` och `akta` på en enhet är vad den kan och vad den ska akta sig för |
 | `kartor` | kartorna i ordning. Namn och beskrivning står i kartfilen |
 | `kedjor` | de som ritas i häftet: en `vara` eller en `enhet`, `lager` om det spelar roll, och `byt` när en vara köps i stället för att göras |

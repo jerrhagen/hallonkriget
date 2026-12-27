@@ -104,6 +104,24 @@ public class BookletTests
         _out.WriteLine($"{arrows.Count} pilar jämförda.");
     }
 
+    /// <summary>Ett nytt avsnitt i data/handboken.json syns av sig självt i Gårdsboken, men i häftet behöver det en sida i art/handbok/hafte.py.</summary>
+    [Fact]
+    public void EveryChapterAndGestureIsInTheBooklet()
+    {
+        if (IsOld()) return;
+        static string Plain(string text) => Regex.Replace(System.Net.WebUtility.HtmlDecode(Regex.Replace(text, "<[^>]*>", "")), @"\s+", " ");
+        string text = Plain(Html[Html.IndexOf("<body>", StringComparison.Ordinal)..]);
+        // En sida kan klara sig utan underrubrikerna, och punkterna om hur jämna kartorna är står i en tabell.
+        var missing = BookTests.Book.Chapters.SelectMany(c => c.Lines.Append(c.Title).Append(c.Lead)).Where(l => !l.StartsWith("# ") && !l.Contains("med snabbstart"))
+            .Select(l => l.StartsWith("- ") ? l[2..] : l)
+            .Concat(BookTests.Book.Gestures.Concat(BookTests.Book.Keys).SelectMany(g => g.Lines).SelectMany(l => new[] { l.Key, l.Text })).Where(l => !text.Contains(Plain(l))).ToList();
+        Assert.True(missing.Count == 0, "Står inte i häftet:\n" + string.Join("\n", missing));
+    }
+
+    /// <summary>Häftet trycks fyra sidor på varje ark. Annars blir det tomma sidor i slutet.</summary>
+    [Fact]
+    public void TheBookletFillsItsSheets() => Assert.Equal(0, Regex.Matches(Html, "<section class=\"sida").Count % 4);
+
     /// <summary>Allt som går in i och kommer ut ur ett hus står i häftet, och allt det kostar.</summary>
     [Fact]
     public void EveryRecipeAndCostIsInTheBooklet()

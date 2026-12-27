@@ -21,6 +21,15 @@ Med både Fortsätt och Journalfilmen blev menyn för hög i vanlig storlek, och
 - **Där allt redan rymdes är bilden lika punkt för punkt,** på datorn och plattan i alla tre storlekarna. Telefonen har sina egna mått och är orörd.
 - **`menyprov` mäter menyn i Liten, Vanlig och Stor** och säger om något hamnar utanför. `python tools/slumpklick.py sidor` kör det med allt framme: en match med långt namn, raden om att spelet stängdes oväntat, filmen och en ny version.
 
+## 2026-12-27: Handboken har fyra sidor om plattan och telefonen
+
+Aron bestämde att Android är med i den första utgåvan. Det ändrar beslutet den 26 december att häftet inte skulle ha någon sida om fingrar.
+
+- **Häftet är 36 sidor.** De fyra nya ligger mellan Sixtens råd och baksidan, så alla andra sidor har kvar sitt nummer. Fyra, för att ett häfte trycks med fyra sidor på arket; `BookletTests` säger till annars. I innehållet står de som en rad, för fler får inte plats.
+- **Gårdsboken på datorn får en rad till under Råd,** På platta och telefon, och är annars densamma. Avsnittet Telefonen finns bara på en telefon och i häftet: med det också hade listan på datorn fått en rullist. På plattan och telefonen ligger avsnitten överst i stället för sist.
+- **Greppen står i `data/handboken.json`** (`grepp`) och inte i koden, så att häftet och Gårdsboken har samma tabell.
+- **Bilderna tas i plattans och telefonens egna fönster** (`FONSTER` i `art/handbok/skarmbilder.py`), 2000x1200 och 2424x1080.
+
 ## 2026-12-27: Fortsätt efter en seger, och eleverna som väntar på handeln
 
 De två sakerna som var kvar efter det nionde speltestet. Reglerna är orörda.
@@ -92,6 +101,7 @@ Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag god
 - **Sidan hämtar inget från någon annan,** och webbläsaren vägrar om någon lägger dit det (Content-Security-Policy i `index.html`).
 - **Handboken, typsnitten och filmen kopieras vid bygget** från sina platser i repot, så att de bara finns på ett ställe och sidan alltid har den senaste.
 - **Filmen är huvudfilmen,** `docs/trailer/utkast.mp4`, som Aron godkände den 27 december ("Huvudfilmen är klar, slå ihop den"). Den hämtas först när någon startar den: den är på 24 MB, och många öppnar sidan på en telefon.
+- **Bara det besökaren har nytta av står på sidan.** Aron om raden om filmens längd och storlek: "Behöver inte stå på hemsidan?" Den är borta, och med samma öga också utgåvans datum, handbokens storlek och en förklaring vid länken till koden. Spelets filer har kvar sin storlek på knapparna, för de är på runt 200 MB och hämtas ofta på en telefon.
 - **Bilden över filmen är en ruta ur den:** Algot och Holger vid snåret, med Sixten och Major. Den visar vad kriget gäller, den har ingen skylt, och tårtan som hör till det gömda är bortskuren.
 
 ## 2026-12-26: Trädet som faller har sin skugga med sig
@@ -711,7 +721,7 @@ Det gäller:
 - **Texterna skrivs om när de visas,** i stället för att varje rad får en syster i `data/`. Den som skriver en ny rad skriver den för datorn och behöver inte tänka på plattan, och speldatan och handbokens häfte är orörda. Ett test säger till när en rad inte går att skriva om.
 - **Kopplas en mus till plattan säger texterna klicka igen.** De följer det man senast pekade med.
 - **Rutan säger att man kan hålla kvar,** tills man har gjort det tre gånger. Det syns ingen annanstans.
-- **Häftet får ingen sida om fingrar.** Det är till för den första utgåvan, som är för datorer.
+- **Häftet får ingen sida om fingrar.** Det är till för den första utgåvan, som är för datorer. (Ändrat den 27 december: Android är med i den, och häftet har fyra sidor.)
 
 ## 2026-12-26: Rutan med förklaringar får knappar (F44, del tre)
 

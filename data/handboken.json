@@ -207,6 +207,46 @@
         "# Efteråt",
         "Matchen sparas under Repriser i menyn."
       ]
+    },
+    {
+      "id": "platta",
+      "titel": "På platta och telefon",
+      "ingress": "Spelet är detsamma som på en dator, men du styr det med fingrarna.",
+      "text": [
+        "# Titta omkring dig",
+        "Dra med ett finger för att flytta kartan. Nyp med {=två} för att komma närmare eller längre bort. Tryck på ett hus, en person eller en grupp för att välja. Ett tryck på tom mark släpper huset eller personen igen.",
+        "# Ta reda på mer",
+        "Håll kvar fingret på en knapp eller en vara, så kommer en ruta som säger vad det är. Där finns också knappar för det du kan göra, som att beställa {=fem} på en gång, spärra en vara eller läsa mer i Gårdsboken. Tryck bredvid för att lägga undan rutan.",
+        "# Bygga",
+        "Välj ett hus under Bygg, så ligger det mitt på kartan. Tryck där det ska stå, eller ta tag i det och dra det dit. Bocken intill ställer ut det, och krysset lägger undan det. Är bocken blek går det inte att bygga där, och ovanför huset står varför.",
+        "Stigar, grus, gärdsgårdar och staket drar du med ett finger. Så länge flyttar du kartan med {=två}. Blev det fel trycker du på Ångra, och när du är färdig på Klar.",
+        "# Ge order",
+        "Välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Vid högra tummen ligger Anfall, Storma, Halt och Släpp så länge gruppen är vald.",
+        "Håll kvar fingret på marken tills ringen är hel, och dra sedan, för att bestämma åt vilket håll gruppen ska stå. Är ingen grupp vald blir det i stället en ruta, och alla grupper i den blir valda. Under Armé kan du också kryssa i dem.",
+        "# Paus och tillbaka",
+        "Paus ligger överst på skärmen, och ett tryck på lappen Paus sätter igång spelet igen. Bakåtknappen är ett steg tillbaka. Är inget valt öppnar den menyn.",
+        "# Med en mus",
+        "Det går bra att koppla in en mus, med sladd eller Bluetooth. Då spelar du som på en dator. Rör du vid skärmen gäller fingrarna igen.",
+        "# När du lägger undan spelet",
+        "En match mot datorn sparas och står i paus när du kommer tillbaka. I en match mot andra väntar de en stund på dig."
+      ]
+    },
+    {
+      "id": "telefonen",
+      "titel": "Telefonen",
+      "ingress": "På en telefon har kartan hela skärmen. Det andra tar du fram när du behöver det.",
+      "text": [
+        "# Karta",
+        "Visar minikartan över hela skärmen. Tryck där du vill titta, eller håll kvar för att skicka dit den grupp som är vald. Är knappen inringad händer det något bråttom utanför bild.",
+        "# Flikarna",
+        "Bygg, Förråd, Folk och Armé. En flik drar ut lådan, och ett tryck till skjuter in den. Lådan kommer också fram när du trycker på ett hus eller en person, och går undan när du har valt vad du ska bygga.",
+        "# Raden överst",
+        "Klockan, paus, dubbel fart, folket, sängarna och menyn. Paus och farten trycker du av och på. Gårdsboken och Vad som har hänt ligger i menyn.",
+        "# Lapparna",
+        "Läget vid snåret, uppdragets mål och de andra spelarna är en rad var. Ett tryck fäller ut lappen en stund.",
+        "# Rådgivaren",
+        "Det Sixten eller Major säger går undan när du har hunnit läsa det. En liten bubbla vid örat betyder att rådet väntar. Tryck på porträttet för att läsa det igen."
+      ]
     }
   ],
 
@@ -460,6 +500,40 @@
       ["1 och 2", "Vanlig och dubbel fart"],
       ["F5 och F9", "Sparar och laddar snabbsparet"],
       ["Escape", "Avbryter, och öppnar menyn"]
+    ] }
+  ],
+
+  "grepp": [
+    { "titel": "Kartan", "rader": [
+      ["Dra", "Flyttar kartan"],
+      ["Nyp med två", "Närmare eller längre bort"],
+      ["Tryck", "Väljer ett hus, en person eller en grupp"],
+      ["Minikartan", "Ett tryck tittar dit, och på gården kommer man hem"]
+    ] },
+    { "titel": "Armén", "rader": [
+      ["Tryck", "Med en grupp vald: gå dit, anfall gruppen eller ta huset"],
+      ["Håll kvar och dra", "Med en grupp vald: går dit och ställer sig åt det hållet. Utan någon vald: en ruta runt flera grupper"],
+      ["Rutan att kryssa i", "I arméfliken: lägger till en grupp"],
+      ["Knapparna vid tummen", "Anfall, Storma och Halt. Krysset släpper gruppen"]
+    ] },
+    { "titel": "Bygget", "rader": [
+      ["Ett hus", "Tryck dit det ska stå eller dra det dit. Bocken ställer ut det"],
+      ["En stig", "Dra med ett finger. Då flyttar två fingrar kartan"],
+      ["Ångra", "Tar tillbaka det sista man drog"]
+    ] },
+    { "titel": "Panelen", "rader": [
+      ["Tryck", "Gör det, och säger i en ruta vad det var"],
+      ["Håll kvar", "Rutan stannar, med knappar: fem på en gång, spärra, Mer i boken"]
+    ] },
+    { "titel": "Tiden", "rader": [
+      ["Knapparna överst", "Paus och dubbel fart. På telefonen ger ett tryck till vanlig fart"],
+      ["Bakåtknappen", "Avbryter, och öppnar menyn"]
+    ] },
+    { "titel": "På telefonen", "rader": [
+      ["En flik", "Drar ut lådan, och skjuter in den igen"],
+      ["Karta", "Visar minikartan över hela skärmen"],
+      ["En lapp uppe till höger", "Ett tryck fäller ut den en stund"],
+      ["Sixten eller Major", "Ett tryck tar fram rådet igen"]
     ] }
   ]
 }

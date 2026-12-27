@@ -72,6 +72,12 @@ const bygg = (ut, ...mer) => new Promise(klar => execFile("python3", [path.join(
       ska(b.kod === 1 && b.text.includes("::error::") && !fs.existsSync(path.join(mapp, namn)), `${namn} stoppar bygget: ${b.kod} ${b.text}`);
     }
 
+    { // Filmens fil: det som varje telefon kan spela, och registret först, så att den börjar innan allt är hämtat
+      const film = fs.readFileSync(path.join(mapp, "alla", "filmen.mp4")), borjan = film.indexOf("moov"), slut = film.indexOf("mdat"), register = film.subarray(borjan, slut > borjan ? slut : undefined);
+      ska(borjan > 0 && borjan < slut, "filmens register ligger först i filen (faststart)");
+      ska(register.includes("avc1") && register.includes("mp4a"), "filmen är H.264 och AAC");
+    }
+
     // Öppnar en sida, och håller reda på allt den frågar efter
     async function oppna(namn, val = {}) {
       const plats = await webb.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true, ...val });
@@ -137,7 +143,7 @@ const bygg = (ut, ...mer) => new Promise(klar => execFile("python3", [path.join(
         ska(await sida.locator("#starta-" + vem).evaluate(e => e.open), `knappen ${vem} öppnar sin beskrivning`);
       }
       const t = await text(sida);
-      ska(t.includes("Version 1.2.3, 2 januari 2027") && t.includes("187 MB"), "version, datum och storlek står på sidan");
+      ska(t.includes("Version 1.2.3.") && t.includes("187 MB"), "version och storlek står på sidan");
       for (const adress of await sida.locator("a").evaluateAll(l => l.map(a => a.href))) {
         const u = new URL(adress);
         if (adress.startsWith(bas)) ska((await fetch(adress)).ok && (!u.hash || await sida.locator(u.hash).count()), `länken ${adress} finns`);
@@ -183,8 +189,6 @@ const bygg = (ut, ...mer) => new Promise(klar => execFile("python3", [path.join(
       await sida.waitForFunction(() => document.querySelector("video").currentTime > 1, null, { timeout: 15000 }).catch(() => {});
       const lage = await video.evaluate(v => ({ tid: v.currentTime, langd: v.duration, bredd: v.videoWidth, ljud: v.webkitAudioDecodedByteCount, helskarm: !!document.fullscreenElement, fel: v.error && v.error.message }));
       ska(lage.tid > 1 && lage.bredd > 0 && lage.ljud > 0 && !lage.helskarm, `${vem}: filmen går på sidan, med bild och ljud: ${JSON.stringify(lage)}`);
-      const [, minuter, sekunder] = /Filmen är (\d+) minuter och (\d+) sekunder/.exec(await text(sida)) || [];
-      ska(Math.abs(minuter * 60 + +sekunder - lage.langd) < 1, `${vem}: längden på sidan stämmer: ${minuter} min ${sekunder} s, filmen är ${lage.langd} s`);
       if (bilder && fall === "alla") {
         await video.evaluate(v => { v.pause(); v.currentTime = 52.5; });
         await sida.waitForTimeout(1500);

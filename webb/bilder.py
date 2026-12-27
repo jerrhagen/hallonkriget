@@ -69,7 +69,7 @@ def skarmbild(namn: str) -> str:
 def filmen() -> str:
     import imageio_ffmpeg
     sekund, ruta = FILMRUTAN
-    png = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-ss", str(sekund), "-i", str(FILM[0]), "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"],
+    png = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-ss", str(sekund), "-i", str(FILM), "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"],
                          capture_output=True, check=True).stdout
     im = Image.open(io.BytesIO(png)).convert("RGB").crop(ruta).resize((BREDD, BREDD * 9 // 16), Image.Resampling.LANCZOS)
     im.save(UT / "filmen.jpg", quality=84, optimize=True, progressive=True)
