@@ -2,7 +2,7 @@
 
 Ett förslag till Aron den 27 december 2026. Ingenting av det är ändrat i spelet.
 
-**Kort sagt.** Ja, det går för fort. En räfsa behöver 30 till 38 sekunder för att gå hem från snåret, och ett hus tas på 20. Förslaget är 60 sekunder för ett vanligt hus och 120 för ett förråd. Då hinner man hem, och 44 matcher av 100 avgörs vid snåret i stället för 34.
+**Kort sagt.** Ja, det går för fort. En räfsa behöver 30 till 38 sekunder för att gå hem från snåret, och ett hus tas på 20. Förslaget är 60 sekunder för ett vanligt hus och 120 för ett förråd. Då hinner man hem, och 44 matcher av 100 avgörs vid snåret i stället för 34. På Hallonbacken, för fyra, behåller vi 20 sekunder, för där blir matcherna annars för långa.
 
 Det som är **mätt** kommer ur matcher som simuleringen har spelat. Det som är **bedömt** är vad jag tror.
 
@@ -37,9 +37,17 @@ En skillnad mellan två rader är säker om den är större än 5 procentenheter
 - **90 sekunder är för långt.** Då blev 12 matcher av 100 längre än 90 minuter, och Torpet vann bara 40 (400 matcher).
 - **Den som har minst armé vinner lika ofta** vilken rad det än är, 30 till 33 av 100.
 
+**Hallonbacken, för fyra, tål det inte** (200 matcher per rad, ±7). Matcherna är långa redan, och snåret avgör redan 42 av 100.
+
+| Tid | Avgörs vid snåret | Längd | Över 90 min | Inte avgjord efter 150 min |
+| --- | --- | --- | --- | --- |
+| 20 / 20 s (i dag) | 42 % | 90 min | 46 % | 1 % |
+| 40 / 40 s | 47 % | 96 min | 60 % | 9 % |
+| 60 / 120 s | 52 % | 105 min | 77 % | 23 % |
+
 ## 3. Förslaget
 
-**Grundförslaget: bara långsammare.** 60 sekunder för ett vanligt hus och 120 för ett förråd, hur många som än står vid dörren. Ditt eget hus tar du tillbaka på 20 sekunder, som i dag. Det är en liten ändring, den svarar på det du råkade ut för, och den hinner med till den första utgåvan.
+**Grundförslaget: bara långsammare.** 60 sekunder för ett vanligt hus och 120 för ett förråd, hur många som än står vid dörren. Ditt eget hus tar du tillbaka på 20 sekunder, som i dag. Mellan datorer gör det ingen skillnad (mätt), och det är snällt mot den som ligger under (bedömt). Är fler än två gårdar med gäller 20 sekunder för allt. Det är en liten ändring, den svarar på det du råkade ut för, och den hinner med till den första utgåvan.
 
 **Alternativ 1: vanliga hus slås dessutom sönder.** Efter 60 sekunder rasar huset, och ägaren får bygga ett nytt. Förråden tas som i grundförslaget.
 
@@ -66,4 +74,8 @@ En skillnad mellan två rader är säker om den är större än 5 procentenheter
 2. **Ska det gå fortare när fler står vid dörren?** Nej. Då försvinner det mesta av vinsten, och det går fortast mot den som inte har någon armé.
 3. **Ska vanliga hus gå att slå sönder?** Ja, men som ett eget steg efter den första utgåvan.
 4. **Vart ska varorna ta vägen?** De ligger kvar, och ägaren får dem igen när huset tas tillbaka (bedömt, inte mätt). Vill du hellre att den som tar huset får några går det också bra.
-5. **Ska det gå fort att ta tillbaka sitt eget hus?** Ja, 20 sekunder som i dag. Mellan datorer gör det ingen skillnad (mätt).
+5. **Ska det vara 20 sekunder kvar när fler än två gårdar är med?** Ja. Nackdelen är att samma sak tar olika lång tid på olika kartor. Vill du ha en enda tid är 40 sekunder överallt en medelväg, men då flyttas få matcher till snåret.
+
+---
+
+**Mer om siffrorna.** När en svår dator möter en normal vinner den svåra 85 av 100 med förslaget och 81 i dag (240 matcher, ±6, inte mätt på Hallonbacken). På lätt vinner nybörjaren 98 av 100 i båda fallen. F53 rättar ett fel där ett hus med stig runt dörren aldrig togs. Med rättningen ändras de fyra kartornas siffror med högst en procentenhet, och tabellen för Hallonbacken är mätt med den. De nya gubbarna och sikten är inte med, så allt mäts om när de är inne. Verktyget heter `tahus` och finns i `sim.cli/Taking.cs`. Det ändrar ingenting i spelet.
