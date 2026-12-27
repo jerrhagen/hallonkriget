@@ -223,6 +223,7 @@
         "# Ge order",
         "Välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Vid högra tummen ligger Anfall, Storma, Halt och Släpp så länge gruppen är vald.",
         "Håll kvar fingret på marken tills ringen är hel, och dra sedan, för att bestämma åt vilket håll gruppen ska stå. Är ingen grupp vald blir det i stället en ruta, och alla grupper i den blir valda. Under Armé kan du också kryssa i dem.",
+        "Tassen vid Sixtens eller Majors råd väljer katten eller hunden. Tryck sedan på ett hus eller en ruta. Ett tryck på porträttet lägger undan rådet eller tar fram det igen.",
         "# Paus och tillbaka",
         "Paus ligger överst på skärmen, och ett tryck på lappen Paus sätter igång spelet igen. Bakåtknappen är ett steg tillbaka. Är inget valt öppnar den menyn.",
         "# Med en mus",
@@ -245,7 +246,7 @@
         "# Lapparna",
         "Läget vid snåret, uppdragets mål och de andra spelarna är en rad var. Ett tryck fäller ut lappen en stund.",
         "# Rådgivaren",
-        "Det Sixten eller Major säger går undan när du har hunnit läsa det. En liten bubbla vid örat betyder att rådet väntar. Tryck på porträttet för att läsa det igen."
+        "Det Sixten eller Major säger går undan när du har hunnit läsa det. En liten bubbla vid örat betyder att rådet väntar. Tryck på porträttet för att läsa det igen, och en gång till för att lägga undan det."
       ]
     }
   ],
@@ -514,7 +515,8 @@
       ["Tryck", "Med en grupp vald: gå dit, anfall gruppen eller ta huset"],
       ["Håll kvar och dra", "Med en grupp vald: går dit och ställer sig åt det hållet. Utan någon vald: en ruta runt flera grupper"],
       ["Rutan att kryssa i", "I arméfliken: lägger till en grupp"],
-      ["Knapparna vid tummen", "Anfall, Storma och Halt. Krysset släpper gruppen"]
+      ["Knapparna vid tummen", "Anfall, Storma och Halt. Krysset släpper gruppen"],
+      ["Tassen vid rådet", "Väljer Sixten eller Major. Tryck sedan på ett hus eller en ruta"]
     ] },
     { "titel": "Bygget", "rader": [
       ["Ett hus", "Tryck dit det ska stå eller dra det dit. Bocken ställer ut det"],
@@ -532,8 +534,7 @@
     { "titel": "På telefonen", "rader": [
       ["En flik", "Drar ut lådan, och skjuter in den igen"],
       ["Karta", "Visar minikartan över hela skärmen"],
-      ["En lapp uppe till höger", "Ett tryck fäller ut den en stund"],
-      ["Sixten eller Major", "Ett tryck tar fram rådet igen"]
+      ["En lapp uppe till höger", "Ett tryck fäller ut den en stund"]
     ] }
   ]
 }
