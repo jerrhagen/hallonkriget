@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.People;
 
@@ -29,7 +30,14 @@ public static class BattleReport
     /// går i tur och ordning. I sjätte speltestet valdes de av klockan, och samma rad kom tre strider i rad.
     /// </summary>
     public static string Explain(NarratorLines voice, GameState s, Battle b, byte me, int told) =>
-        voice.Say("slaget." + Meaning(s, b, me), told, ("antal", NarratorLines.Word(b.OurMenHome)));
+        voice.Say("slaget." + Meaning(s, b, me), told, ("vilka", WhoWentHome(voice, s, b)), ("rekryter", b.MenHome.Count == 1 ? "en rekryt" : $"{NarratorLines.Word(b.MenHome.Count)} rekryter"));
+
+    /// <summary>"tolv ur Räfsbrigaden och tre ur Högaffelgardet", de flesta först. Är det fler förband än så blir de andra ett tal.</summary>
+    private static string WhoWentHome(NarratorLines voice, GameState s, Battle b) => WentHome.Join(b.MenHome.GroupBy(u => u).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
+        .Select(g => (voice.Say("forbanden." + s.Data.Units[g.Key].Id, g.Count() == 1 ? 0 : 1, ("antal", NarratorLines.Word(g.Count()))), g.Count())).ToList(), MostCompanies);
+
+    /// <summary>Så många led får det bli om vilka som gick hem.</summary>
+    private const int MostCompanies = 2;
 
     /// <summary>
     /// vunnet (vunnet_utan_gard när grannen inte har något hus att gå till), dyrt (vi höll platsen men förlorade fler), hemma, borta och emellan (vi förlorade, på vår mark, deras eller ingens), djuren (bara djur
@@ -51,7 +59,7 @@ public static class BattleReport
         // Den som blir av med platsen har förlorat, också när lika många gick hem på båda sidor.
         bool lost = b.OursHome > 0 && (b.End == BattleEnd.Theirs || b.End == BattleEnd.Neither && b.OursHome > b.TheirsHome);
         if (!lost && b.End != BattleEnd.Ours) return "jamnt";
-        if (b.OurMenHome == 0) return "djuren";
+        if (b.MenHome.Count == 0) return "djuren";
         if (b.End == BattleEnd.Ours) return "dyrt";
         return IsNear(s, b, o => o == me) ? "hemma" : IsNear(s, b, o => s.AreEnemies(o, me)) ? "borta" : "emellan";
     }
