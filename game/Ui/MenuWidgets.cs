@@ -11,6 +11,9 @@ public partial class Sheet : PanelContainer
 {
     public VBoxContainer Rows { get; } = new();
 
+    /// <summary>Bladet är så stort som platsen tillåter, vad som än ligger på det. Bara på en telefon (PhoneSheet.cs).</summary>
+    public bool FillsPlace { get; protected set; }
+
     public Sheet(string title, float width, Action? close, string note = "")
     {
         CustomMinimumSize = new Vector2(width, 0);
@@ -62,6 +65,7 @@ public partial class SheetPlace : Control
         foreach (var node in GetChildren())
         {
             if (node is not Control sheet) continue;
+            if (sheet is Sheet { FillsPlace: true }) sheet.CustomMinimumSize = new Vector2(Mathf.Min(PhoneSheet.Widest, Size.X - 2 * Margin), Size.Y - 2 * Margin);
             var needed = sheet.GetCombinedMinimumSize();
             if (needed.X <= 0 || needed.Y <= 0) continue;
             float scale = Mathf.Min(1, Mathf.Min((Size.X - 2 * Margin) / needed.X, (Size.Y - 2 * Margin) / needed.Y));
@@ -154,8 +158,18 @@ public partial class Volume : HBoxContainer
         AddThemeConstantOverride("separation", 8);
         _text.CustomMinimumSize = new Vector2(30, 0);
         _text.HorizontalAlignment = HorizontalAlignment.Right;
-        _meter.GuiInput += OnMeter;
-        this.With(Nudge("−", -Step), _meter, Nudge("+", Step), _text);
+        Control meter = _meter;
+        if (Phone.IsOn)
+        {
+            // Mätaren är två millimeter hög. Ett finger får ta i den en bit ovanför och under.
+            meter = new Control { CustomMinimumSize = new Vector2(200, PhoneSheet.Key), MouseFilter = MouseFilterEnum.Stop };
+            _meter.MouseFilter = MouseFilterEnum.Ignore;
+            float half = _meter.CustomMinimumSize.Y / 2;
+            (_meter.AnchorRight, _meter.AnchorTop, _meter.AnchorBottom, _meter.OffsetTop, _meter.OffsetBottom) = (1, 0.5f, 0.5f, -half, half);
+            meter.AddChild(_meter);
+        }
+        meter.GuiInput += OnMeter;
+        this.With(Nudge("−", -Step), meter, Nudge("+", Step), _text);
         Show(value);
     }
 

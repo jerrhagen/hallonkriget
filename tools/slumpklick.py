@@ -250,6 +250,11 @@ def tour(opts, folder):
     stops += [([f"--meny={page}"], ["v5"]) for page in ("nytt", "ladda", "repriser", "flera", "installningar", "boken")]
     # Alla val på Nytt spel i alla kombinationer: bladet ska ligga still (game/Scenes/Valprov.cs).
     stops += [(["--meny=nytt"], ["v5", "valprov"])]
+    if opts.telefon:
+        # Allt man trycker på i menyerna ska gå att träffa med ett finger. Lobbyn är inte omgjord än (docs/surfplatta.md, Telefonen, del fem).
+        tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Tack till")}
+        stops += [([f"--meny={page}", *more], ["v5", "knappmatt"] + [s for tab in tabs.get(page, ()) for s in (f"knapp:{tab}", "knappmatt")])
+                  for size in ([], ["--storlek=200"]) for page, more in (("", size), ("nytt", size), ("ladda", size), ("repriser", size), ("installningar", size), ("kampanj", ["--klarade=4", *size]))]
     stops += [(["--meny=kampanj", "--klarade=4"], ["v5"]), (["--lobby=vard", "--namn=Aron"], ["v5"])]
     stops += [(["--berattelse=gassen", f"--sida={page}"], ["v5"]) for page in ("fore", "efter", "tidning")] + [(["--berattelse=epilog"], ["v5"])]
     stops += [(farm + [f"--flik={tab}"], ["v5"]) for tab in ("bygg", "forrad", "folk", "arme")]
@@ -276,6 +281,9 @@ def tour(opts, folder):
             trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
         if "valprov" in steps and not re.search(r"^Valprov: \d+ sätt att välja, 0 val flyttar något", text, re.M):
             trouble = (trouble or "något flyttar sig när man väljer") + ":\n" + "\n".join(re.findall(r"^Valprov: .*", text, re.M))
+        measured = re.findall(r"^Knappmått: \d+ att trycka på, (\d+) mindre", text, re.M)
+        if len(measured) < steps.count("knappmatt") or any(int(n) for n in measured):
+            trouble = (trouble or "något är för litet att trycka på") + ":\n" + "\n".join(re.findall(r"^Knapp.*", text, re.M))
         if trouble:
             bad += 1
             processer.keep(folder)
