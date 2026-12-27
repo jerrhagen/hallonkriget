@@ -2,17 +2,6 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
-## 2026-12-26: Ibland tog kartan inte greppet
-
-Exporten föll en gång av två på samma version: två fingrar flyttade inte kartan. Det var provet som hade fel den gången. Men när spelet fick tusentals grepp, uppdelade på bildrutorna på alla sätt, syntes tre saker som var fel i spelet, bara på plattan och telefonen. Ingen av dem kom med telefonens gränssnitt.
-
-- **Provet var för snabbt.** Spelet läser ett finger som kommer ner per bildruta, så med två fingrar rör sig kartan först i den tredje. Provet nöjde sig med tre bilder där kartan stod på samma plats. På en långsam maskin var det de tre bilderna innan. Nu väntar det tills kartan har börjat gå (`Game.sets_off`).
-- **Rutan som förklarar något fångade fingret.** Den ligger kvar över kartan i fyra sekunder efter ett tryck och ska gå att ta igenom, men raderna i den gjorde det inte. Ett drag eller ett tryck där gjorde ingenting.
-- **Kartan kastades iväg när spelet hackade.** Var en bildruta längre än en tiondel räknades handens fart ut för hög, och kartan for upp till en halv skärm. Nu rullar den inte ut efter en bildruta på mer än en tjugondel, utan stannar där fingret släppte den. Det var troligen också därför kartan har stått 100 till 250 enheter fel i exporten förut, så att musen klickade bredvid stugan.
-- **Ett drag som börjar på en lapp flyttar kartan.** Lapparna och rådgivaren har inget att dra i. Förut hände ingenting, eller så hoppade kartan till hallonsnåret.
-
-`python tools/slumpklick.py grepp` gör sexhundra tryck och drag och räknar dem som inte tog. Med den gamla koden 147 fel på plattan och 127 på telefonen, nu 0. Datorn är inte rörd: musens mittknapp rullar ut som förut.
-
 ## 2026-12-26: Smedjan som skulle byggas fast den stod där
 
 - **Rådgivaren sade "Ingen här gör järn. Bygg Smedjan" om Smedjan själv.** Den stod ställd på syfingerborgar och väntade på järn, som den gör själv när den får turas om. Nu säger Sixten och Major just det, och sidan om huset likaså (`Standstill.IsItsOwn`, raden `gor_det_sjalv` i `data/radgivare.json`).
@@ -30,6 +19,17 @@ Slumpklicket hittade en krasch i motorn som inte hade med klicken att göra. Bar
 - **`--skrap` är vassare:** trådarna kommer sent, och husens bilder slits så att ungefär vart femte spel dör med den gamla koden, i stället för nästan inget. Kör `python tools/slumpklick.py match --skrap 40` när något på en annan tråd ändras, och när Godot byts ut, och låt minst tolv spel gå: ett enda säger inte mycket.
 
 Hur det är visat, och vad varje tråd gör, står överst i `docs/granskning/stabilitet.md`.
+
+## 2026-12-26: Ibland tog kartan inte greppet
+
+Exporten föll en gång av två på samma version: två fingrar flyttade inte kartan. Det var provet som hade fel den gången. Men när spelet fick tusentals grepp, uppdelade på bildrutorna på alla sätt, syntes tre saker som var fel i spelet, bara på plattan och telefonen. Ingen av dem kom med telefonens gränssnitt.
+
+- **Provet var för snabbt.** Spelet läser ett finger som kommer ner per bildruta, så med två fingrar rör sig kartan först i den tredje. Provet nöjde sig med tre bilder där kartan stod på samma plats. På en långsam maskin var det de tre bilderna innan. Nu väntar det tills kartan har börjat gå (`Game.sets_off`).
+- **Rutan som förklarar något fångade fingret.** Den ligger kvar över kartan i fyra sekunder efter ett tryck och ska gå att ta igenom, men raderna i den gjorde det inte. Ett drag eller ett tryck där gjorde ingenting.
+- **Kartan kastades iväg när spelet hackade.** Var en bildruta längre än en tiondel räknades handens fart ut för hög, och kartan for upp till en halv skärm. Nu rullar den inte ut efter en bildruta på mer än en tjugondel, utan stannar där fingret släppte den. Det var troligen också därför kartan har stått 100 till 250 enheter fel i exporten förut, så att musen klickade bredvid stugan.
+- **Ett drag som börjar på en lapp flyttar kartan.** Lapparna och rådgivaren har inget att dra i. Förut hände ingenting, eller så hoppade kartan till hallonsnåret.
+
+`python tools/slumpklick.py grepp` gör sexhundra tryck och drag och räknar dem som inte tog. Med den gamla koden 147 fel på plattan och 127 på telefonen, nu 0. Datorn är inte rörd: musens mittknapp rullar ut som förut.
 
 ## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
 
@@ -198,6 +198,8 @@ Det som var fel oavsett stil rättades först, och listan står i `docs/granskni
 **Det heter kart, och vi undviker hen** (Arons svar 26 december). Frukten under plommonträden hette kårt i designdokumentet och Produktionskedjor; de är rättade, och spelet säger kart överallt. Varans id var redan `kart` och ligger ensamt i fingeravtrycket, så sparfiler och repriser är som förut. *Hen* skrivs om så att ordet inte behövs: yrket, namnet, "den som" eller flera. Inte "han eller hon". Det gäller allt som spelaren eller Aron läser, och nya kommentarer.
 
 **På telefon tar Gårdsboken hela skärmen**, också från huvudmenyn. Där var bladet för smalt redan förut, och sidorna krymptes för att få plats. Datorns och plattans blad är lika stora som förut.
+
+**Alla sidor ryms på varje telefon.** Bokprovet gjordes först i ett fönster utan kamera, och då syntes det inte att några sidor var för breda och sköt ut bladet i sidled. Det som inte får plats delas nu: tabellen över slagen blir två rader med figurer, husen som ska ha en vara får en egen rad, raden om skolan bryts, och bilderna intill ett långt namn blir mindre. Varje sida mäts när den läggs ut, så en sida som ryms är som förut. Undantaget är en skärm i 16:9 med både kamera och det största gränssnittet, och någon sådan telefon känner vi inte till. Hur telefonen provas står i `docs/surfplatta.md` (Prova utan platta).
 
 ## 2026-12-26: De stora bilderna ritas om (F46)
 
