@@ -328,7 +328,8 @@
       "per_food": 10,
       "blocked": [
         "kaffe"
-      ]
+      ],
+      "blocked_why": "Spärrad från början: kaffet behövs till eleverna i Lillstugan. Släpp in det när du har gott om det."
     },
     {
       "id": "lillstugan",
