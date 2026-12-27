@@ -189,7 +189,8 @@ Alla sex blev klara den 27 december 2026. Det Aron säger när han har provat g�
 | Rådgivaren | Porträttet är 70 enheter i stället för 120. Bubblan ligger till vänster om det, längs nederkanten, och aldrig på lådan. Den går undan efter 6 till 14 sekunder, så länge som det tar att läsa, också när rådet inte är följt. Då har han en liten bubbla vid örat, och ett tryck på porträttet tar fram rådet igen. Ett tryck till, eller ett på bubblan, viker undan den. Tassen på bubblan (44 enheter, sju millimeter) väljer honom. Ett nytt råd kommer först när kartan har varit fri från text i tio sekunder. Varningarna väntar aldrig (`Advisor.HoldsBack`) | `Ui/AdvisorCorner.cs` |
 | Lapparna uppe till höger | Snåret, uppdragets mål och de andra spelarna är en rad var: det som gäller just nu. En liten pil säger att det finns mer. Ett tryck fäller ut lappen i tio sekunder, och först då gör ett tryck det som ett klick gör på en dator | `Ui/Fold.cs`, `Ui/ThicketNote.cs`, `Ui/GoalNote.cs`, `Ui/PlayersNote.cs` |
 | Målen | Det första som är kvar att göra. Tiden kommer med när den är knapp | `Ui/GoalNote.cs` |
-| Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen | `Ui/Narrator.cs`, `Hud.CornerWidth` |
+| Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen. Dras lådan ut medan den är framme delas den om | `Ui/Narrator.cs`, `Hud.CornerWidth` |
+| Det man har valt | Trycker man på ett hus eller någon där lådan hamnar glider kartan åt sidan tills det syns. Tar man i kartan stannar den där man vill ha den | `Hud.Uncover` i `Ui/Hud.Phone.cs` |
 | Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte | `Ui/HandBar.cs` |
 | Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
 | Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också | `Card.Explain` |
@@ -250,6 +251,19 @@ Rättat för både plattan och telefonen: raden under Bjud in säger nu att ocks
 | Berättelsen och tidningen | Knapparna är ett finger höga och har en egen rad längst ner. Tidningens ark rullar ovanför den | `Ui/Storybook.cs`, `Ui/NewspaperPage.cs` |
 
 Kartbordet blev klart i del fyra.
+
+**Plats för nya knappar på telefonen**
+
+- *Raden vid tummen* (`Ui/HandBar.cs`) är 65 enheter per knapp. Med lådan ute ryms fem knappar bredvid porträttet, med lådan inne nio. Fyra är tagna när en grupp är vald: Anfall, Storma, Halt och Släpp. Gubben stormar inte, så för honom kan Storma ge plats åt två nya knappar.
+- *Lådan* är 252 enheter bred inuti. `Phone.Abreast` säger hur många rutor det blir i en rad, och `Phone.Tall` gör en knapp ett finger hög.
+- *Uppe till höger* ligger lapparna och *nere till höger* bubblan och raden vid tummen. Där ska inget mer ligga hela tiden.
+- `smatt` sist i `--klicka` säger om något blev mindre än 7 mm. Prova med `--storlek=160` också.
+
+**Det som fortfarande skaver på telefonen**
+
+- Med en grupp vald och ett råd framme täcker raden vid tummen och bubblan nästan hela nedre högra fjärdedelen av kartan.
+- Raden om vad ett tryck gör försvinner efter den första ordern, men inte om man gav den genom att hålla kvar eller på den stora kartan.
+- Den man har valt går vidare och kan gå in under lådan. Knappen Följ håller kvar kameran.
 
 **Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
 
