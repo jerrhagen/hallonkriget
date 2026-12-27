@@ -101,7 +101,7 @@ public partial class PlayersNote : PanelContainer
             {
                 if (State.AreTeammates(id, _hud.Me))
                 {
-                    var give = new IconButton(Icons.Symbol("forrad"), Tablet.IsOn ? 38 : 28) { IconSize = Tablet.IsOn ? 28 : 20 };
+                    var give = new IconButton(Icons.Symbol("forrad"), Phone.Tall(Tablet.IsOn ? 38 : 28)) { IconSize = Tablet.IsOn ? 28 : 20 };
                     give.OnPress(() => _gift.Toggle(id));
                     _hud.Card.Explain(give, c => c.Title($"Skicka varor till {_hud.Called(id)}"));
                     _grid.AddChild(give);
@@ -116,6 +116,8 @@ public partial class PlayersNote : PanelContainer
                 {
                     var jam = new IconView(Icons.Good(_hud.Data, _hud.Data.GoodIndex("sylt")), 24) { MouseFilter = MouseFilterEnum.Pass };
                     row = row with { Jars = Number(38), Line = new ThicketNote.ClockLine(color.Color), Time = Number(40) };
+                    // Knappen för lasset är bredare på en telefon. Med ett kortare streck får lappen ändå plats bredvid raden överst.
+                    if (Phone.IsOn && mates) row.Line!.CustomMinimumSize = new Vector2(76, 26);
                     foreach (var part in new Control[] { jam, row.Jars!, row.Line!, row.Time! })
                     {
                         part.MouseFilter = MouseFilterEnum.Stop;
@@ -165,7 +167,8 @@ public partial class PlayersNote : PanelContainer
     /// <summary>På en telefon: vilka rader som syns, och strecken bara när lappen är utfälld.</summary>
     private void FoldRows()
     {
-        if (_gift.Visible) _fold.KeepOpen();
+        // Rutan med varorna behöver platsen, och har ett eget kryss.
+        if (_gift.Visible) _fold.Close();
         bool open = _fold.IsOpen;
         int urgent = State.HasThicketVictory ? ThicketNote.MostUrgent(_hud) : _hud.Me;
         // Ett lag har sitt läge vid snåret på lagets första rad.

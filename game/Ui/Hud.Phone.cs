@@ -81,10 +81,14 @@ public partial class Hud
         SetDrawer(true);
     }
 
+    /// <summary>Rutan med varor till en lagkamrat är framme, och på en telefon räcker den ner till kanten där rådgivaren sitter.</summary>
+    public bool GiftCoversCorner => Phone.IsOn && _gift.Visible;
+
     internal void SetDrawer(bool open)
     {
         if (!Phone.IsOn || open == DrawerOpen) return;
         DrawerOpen = open;
+        if (open) _gift.Close();
         MarkTabs();
         PlacePhone();
         RefreshSoon();

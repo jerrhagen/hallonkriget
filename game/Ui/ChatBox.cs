@@ -194,7 +194,8 @@ public partial class ChatBox : VBoxContainer
         Visible = _hud.Match is NetMatch;
         if (!Visible) return;
         // Medan matchen avgörs syns bara kartan och det någon säger.
-        _buttons.Visible = !IsOpen && !_hud.IsDeciding;
+        // Bredvid lådan på en telefon ryms inte både knapparna och berättarens rad.
+        _buttons.Visible = !IsOpen && !_hud.IsDeciding && !(Phone.IsOn && _hud.DrawerOpen);
         // En telefon är så låg att bara fältet och ett par rader syns ovanför tangentbordet. Då är det de andras rader man vill se.
         if (Phone.IsOn && _ready is not null) _ready.Visible = IsOpen && Tablet.Fingers && !ScreenKeyboard.IsUp;
         MenuParts.SetChosen(_point, _hud.Tools.Current == MapTools.Tool.Point);
