@@ -35,6 +35,16 @@ Aron den 27 december: "terrängen och ursprungs gårdarna syns från början, me
 - **I en repris** visar Byta ögon den spelarens sikt, och den som bara tittar ser allt. När matchen är avgjord syns allt.
 - **Med Allt syns räknas och sparas ingenting.** Kontrollsummorna är desamma som förut, så gamla sparfiler och repriser går att öppna. Därför ingår `sikt.json` i summan bara när regeln är på.
 
+## 2026-12-27: Flera spelare på telefonen (F45, del fem)
+
+Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den krymptes, och då var knapparna 3 till 5 mm höga.
+
+- **En flik för varje sak, och hela skärmen.** Spelare, Karta, Regler, Bjud in och Prata. Ett steg i taget, som i en guide, hade gömt vem som sitter vid bordet medan man väljer karta. Det som startar matchen är inte en flik: Lämna och Starta, eller Klar, syns alltid.
+- **Fliken Prata räknar det man inte har sett,** för på telefonen syns inte raderna bredvid bordet.
+- **Ett val visas aldrig för den som inte får göra det.** Gästen har inga flikar för reglerna och inbjudan. Kartan får gästen titta på.
+- **Lådan går in när man skriver.** Bägge ryms inte, och det är det de andra säger man vill se just då. Rådgivaren går undan på samma sätt för rutan med varor till laget.
+- **Datorns lobby är orörd,** punkt för punkt. Samma bord ritas av samma kod: `LobbyTable` tar emot vilka delar som ska vara med, och på en dator är det alla.
+
 ## 2026-12-27: Med fingrarna är porträttet rådet, och tassen är Sixten (F49)
 
 Aron ville läsa rådet på telefonen, men trycket på porträttet valde också Sixten, och skylten "Tryck dit Sixten ska gå" låg kvar tills den stängdes. Före och nu i bild: `docs/stilprov/f49-portrattet.jpg`.

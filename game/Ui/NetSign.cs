@@ -88,8 +88,8 @@ public partial class NetSign : PanelContainer
     {
         void Button(string text, Action press)
         {
-            var b = MenuParts.Button(text, 34);
-            b.CustomMinimumSize = new Vector2(168, 34);
+            var b = MenuParts.Button(text);
+            b.CustomMinimumSize = new Vector2(168, Phone.Tall(34));
             _buttons.AddChild(b.OnPress(press));
         }
         void Ask(string text, Wish wish) => Button(text, () => net.Session.Request(wish));

@@ -37,13 +37,13 @@ public partial class HomeMatches : VBoxContainer
         if (_shown == _search.Found && _named == HasName()) return;
         (_shown, _named) = (_search.Found, HasName());
         this.Clear();
-        if (_shown.Count == 0) AddChild(Style.Wrapped(Style.Small("Letar efter en match i samma hem. När någon har blivit värd syns den här."), 540));
+        if (_shown.Count == 0) AddChild(Style.Wrapped(Style.Small("Letar efter en match i samma hem. När någon har blivit värd syns den här."), Phone.IsOn ? 0 : 540));
         foreach (var place in _shown.Take(Most))
         {
             // Vad värden heter vet man först i lobbyn. Adressen behövs bara när det finns flera att välja på.
             string name = _shown.Count == 1 ? "Det finns en match i samma hem." : $"En match i samma hem, på {place}.";
             var go = MenuParts.Button("Gå med");
-            (go.CustomMinimumSize, go.SizeFlagsHorizontal, go.Disabled) = (new Vector2(170, 44), SizeFlags.ShrinkEnd, !_named);
+            (go.CustomMinimumSize, go.SizeFlagsHorizontal, go.Disabled) = (new Vector2(170, Phone.Tall(44)), SizeFlags.ShrinkEnd, !_named);
             var line = Style.Text(_named ? name : $"{name} Skriv ditt namn först.");
             line.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             AddChild(new HBoxContainer().With(line.Fill(), go.OnPress(() => _join(place))));
