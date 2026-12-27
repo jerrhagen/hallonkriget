@@ -6,8 +6,9 @@ eller står utanför dess väggar. En kropp är en skiva med ett djup bakåt: de
 underkant på höjden lag och sin överkant på höjden hog, och är där från t0 till t1. Så blir en tunna en skiva, en lyktstolpe två
 och en tvättlina tre, två stolpar och tvätten.
 
-En sak mäts ur sin egen bild: dess rader av målade punkter blir skivor (`skivor`). Det som sitter på ett hus går inte att skilja
-från det i bilden, så där säger ritkoden det själv med `Sheet.kast`.
+En sak mäts ur sin egen bild: dess rader av målade punkter blir skivor (`skivor`). Det som är runt, ett kar eller en hög, har foten
+mitt under sig och är målat också framför den (`framfor`). Då ligger skivan runt foten i stället för bakom den, så djup som bilden
+visar. Det som sitter på ett hus går inte att skilja från det i bilden, så där säger ritkoden det själv med `Sheet.kast`.
 """
 from __future__ import annotations
 
@@ -86,6 +87,25 @@ def skivor(bild: Image.Image, foten: float) -> list[list[float]]:
     return [[v * RUTA for v in s] for s in ut]
 
 
+def framfor(bild: Image.Image, foten: float) -> float:
+    """
+    Hur långt framför foten en rund sak (2×) är målad, i 1×-pixlar: ett kar, en hög, en huggkubbe. Noll för det som inte är runt. Det
+    runda är en enda yta mitt för foten hela vägen ner, medan ett staket, en pall och en skottkärra står på ben och hjul.
+    """
+    malad = np.asarray(bild.convert("RGBA").getchannel("A")) > 128
+    rader = np.flatnonzero(malad.any(1))
+    vid = malad.shape[0] - 2 * foten                             # raden där foten är
+    fram = (rader[-1] + 1 - vid) / 2 if rader.size else 0
+    if fram < RUTA:
+        return 0
+    har, nere = np.flatnonzero(malad[max(0, round(vid) - 1)]), np.flatnonzero(malad[min(malad.shape[0] - 1, round(vid + fram))])
+    if not har.size or not nere.size:
+        return 0
+    bred, smal = har[-1] - har[0] + 1, nere[-1] - nere[0] + 1
+    sned = abs(nere[-1] + nere[0] - har[-1] - har[0]) / 2
+    return fram if smal > 0.45 * bred and nere.size > 0.85 * smal and sned < 0.1 * bred else 0
+
+
 def _bred(a: float, b: float) -> tuple[float, float]:
     mer = max(0, SMALAST - (b - a)) / 2
     return round(a - mer), round(b + mer)
@@ -122,11 +142,12 @@ def kropparna(c, bilden: list[dict], ark: Image.Image, delar: list[dict], delark
                 hel.paste(delark.crop((2 * a, 2 * b, 2 * (a + dw), 2 * (b + dh))), (2 * (d["vid"][0] - vx), 2 * (vy - d["vid"][1])))
                 bild = Image.alpha_composite(bild, hel)
         fot = min(fy, gy)
+        fram = framfor(bild, fot - (vy - h))
         for x0, x1, lag, t0, t1, hog in skivor(bild, fot - (vy - h)):
             if hog < LAGST:
                 continue
             # Saker är ungefär hälften så djupa som breda, och ett långt bord är inte djupare för att det är långt
-            djup = max(SMALAST - 1, min(0.5 * max(x1 - x0, t1 - t0), 22))
+            djup = max(SMALAST - 1, min(0.5 * max(x1 - x0, t1 - t0), 22 if fram == 0 else 2 * fram))
             x0, x1, t0, t1 = *_bred(x0, x1), *_bred(t0, t1)
-            ut.append([k, vx + x0, vx + x1, round(fot), lag, vx + t0, vx + t1, hog, round(djup)])
+            ut.append([k, vx + x0, vx + x1, round(fot - (djup / 2 if fram else 0)), lag, vx + t0, vx + t1, hog, round(djup)])
     return ut
