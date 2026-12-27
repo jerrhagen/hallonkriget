@@ -18,9 +18,9 @@ public class StandstillTests
 
     private static AdvisorLines Lines(Faction f = Faction.Torpet) => AdvisorLines.Parse(TestData.Read("radgivare.json"), f);
 
-    private static Farm Empty()
+    private static Farm Empty(Faction faction = Faction.Torpet)
     {
-        var farm = new Farm(width: 60, height: 40, start: new TilePoint(5, 5));
+        var farm = new Farm(width: 60, height: 40, start: new TilePoint(5, 5), faction: faction);
         for (int x = 0; x < 60; x++) farm.State.Map.SetTerrain(new TilePoint(x, 2), Terrain.Road);
         foreach (var b in farm.State.Buildings) for (int g = 0; g < farm.Data.Goods.Count; g++) while (b.TakeOutput(g)) { }
         return farm;
@@ -359,6 +359,29 @@ public class StandstillTests
         Woodshed(farm);
         farm.Home.CompleteAtOnce(new[] { new GoodAmount(farm.G("knackebrod"), 10) });
         Assert.Empty(Run(farm, new Advisor(Lines(), 0), LongEnough, () => Burn(farm)));
+    }
+
+    /// <summary>
+    /// Nionde speltestet: det fanns gott om mjölk, och Ladugården turas om. "Slut på säd. Ladugården står stilla." Säden var till en häst,
+    /// och ingen hade byggt Maskinhallen som gör skrindan. Den som lät säden gå dit först tog den från brödet.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NobodyMissesAHorseWithoutAWagon(bool wagon)
+    {
+        var farm = Empty(Faction.Storgarden);
+        var barn = Staffed(farm, "ladugarden", 20, 5);
+        Staffed(farm, "akern", 20, 20);
+        if (wagon) farm.PlaceDone("maskinhallen", 30, 12);
+        var said = Run(farm, new Advisor(Lines(Faction.Storgarden), 0), LongEnough, () =>
+        {
+            // Ingen hinner bära undan mjölken, och då är det bara hästen kvar att göra.
+            if (barn.OutputCount(farm.G("mjolk")) < 5) barn.CompleteAtOnce(new[] { new GoodAmount(farm.G("mjolk"), 5) });
+            foreach (string id in new[] { "ho", "vatten" }) while (barn.InputCount(farm.G(id)) < 5) barn.PutInput(farm.G(id));
+            Gone(farm, "sad");
+        });
+        Assert.Equal(wagon, said.Any(r => r.House == barn.Id));
     }
 
     [Fact]
