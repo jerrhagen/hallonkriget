@@ -20,7 +20,7 @@ Valet, märkena och knapparna till reglerna i F53. I bild: `docs/granskning/plat
 
 Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, till den första utgåvan: "håller jag med om att förslagen är bra, med förbehåll att jag också vill ha jakttornen för det låter väldigt intressant. Att styra striden till ett jakttorn där Algot ser längre OCH skjuter längre kan bli avgörande vid en jämn strid." Om gubben: "tycker jag han ska slåss själv, eller möjligtvis tillfälligt med en egenskap", inte "bara ha en passiv + x % bonus". Om var platserna låg i det första utkastet: "lite tråkigt symmetriskt".
 
-**Grunden är inne** (`sim/Places/README.md`): vimplarna, gåvorna, fickan och valet för matchen, med platser på Grannarna. Av egenskaperna finns termosen, och av det i fickan den rökta abborren. Det övriga står i `data/gubbarna.json` med `"off": true` tills regeln är byggd. Valet är av och syns inte i menyn förrän reglerna, bilden och panelen finns. Man klättrar inte upp i jakttornet med en egen knapp: gubben är uppe när han står på dess ruta och gårdens vimpel hänger där.
+**Grunden är inne** (`sim/Places/README.md`): vimplarna, gåvorna, fickan och valet för matchen, med platser på Grannarna. Valet är av och syns inte i menyn förrän reglerna, bilden och panelen finns. Man klättrar inte upp i jakttornet med en egen knapp: gubben är uppe när han står på dess ruta och gårdens vimpel hänger där.
 
 **Lagningarna, tornet och snåret är också inne** (`sim/Military/GameState.Hero.cs`). De gäller alla matcher, utom tornet som kräver valet. Mätt med spelets egna regler:
 
@@ -35,6 +35,31 @@ Fem saker bestämdes under bygget:
 - *I tornet stannar han* tills någon säger till, också när en fiende går förbi eller skotten är slut. Där uppe slår han med käppen på den som kommer intill.
 - *Kyrktiden gäller honom som alla andra.* Då står han still, också med en order.
 - *Varslet tiger om gubben i en match med platser,* så länge han inte ska ta ett hus. Annars sa det till varje gång grannens gubbe gick förbi på väg till en plats.
+
+**Egenskaperna och fickan är inne** (`GameState.Tricks.cs`, `GameState.Slings.cs`). Så mycket är var och en värd i rätt ögonblick, för gubben och tio räfsor mot räfsor (400 strider per tal), räknat i räfsor till som de klarar i snitt:
+
+| Egenskap | Värd | |
+| --- | --- | --- |
+| Termosen | 1,0 | För tidigt: 0,2 |
+| Visselpipan | 0,8 | Med en hund 1,0 och med tre 1,5 |
+| Vedslungan | 0,7 | 15 kast, varav 5 träffar |
+| Skolklockan | 0 | Med sju sekunder 0,3 |
+
+Beslutet säger ungefär en man för varje. **Klockan når inte dit.** Den ställer upp fem i snitt och ger 0,3, men då måste Algot gå fram till de sina, och det kostar lika mycket som han förlorar på att inte stå bakom och skjuta. Fem sekunder är Arons tal och står kvar tills någon säger annat. Klockan stoppar också en stormning och låter Algot komma undan, och det är inte med i måttet.
+
+Sju saker bestämdes under bygget:
+
+- *Vedslungan* når sju rutor, kastar var tredje sekund och träffar ungefär en gång av tre. Den kastar bara på soldater, och den är inte i vägen för någon. En fiende som står intill välter den, och då får Algot bygga en ny direkt.
+- *Visselpipan* hörs fyrtio rutor. Är Holger hos grannen stannar hundarna hemma och vaktar. Annars springer Major till fienden närmast Holger, och de biter soldater i femton sekunder. Gruppens egen stormning har de kvar.
+- *På led* står bara de som går, rider eller kör: soldater, kaffedrängar och Holger. Den som arbetar på gården bryr sig inte. Den som blir slagen står ändå kvar, och Holger kan inte blåsa eller bjuda på kaffe medan han står där.
+- *Smällarna* kostar djuren 15 humör, och hönsen det dubbla. Suggorna, Rosa och hästen räknas som djur.
+- *Dragspelet* gäller alla egna omkring honom, också bärarna, och också i en marsch där grupperna håller samma takt.
+- *Det han tappade* får hans egen gubbe också ta upp. Den som redan har något i fickan låter det ligga.
+- *Ingen går hem bara för att gubben gör det:* den som har mindre än tio humör kvar har ett kvar efteråt.
+
+Trycker man när ingen har nytta av den händer inget, och knappen säger varför.
+
+**Ett gammalt fel rättades på vägen:** ett hus med stig på alla sidor om dörren gick inte att ta. Soldater ställer sig inte på stigar, så hela gruppen stannade två rutor bort, och det räcker en. Nu ställer sig en av dem intill dörren ändå.
 
 **Reglerna**
 

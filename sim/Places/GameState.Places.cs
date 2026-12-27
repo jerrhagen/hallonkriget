@@ -163,10 +163,12 @@ public sealed partial class GameState
     /// <summary>Ger humör, högst till fullt. Den som har gett upp och går hem eller vilar får inget. Svarar om det gick.</summary>
     private bool Cheer(Person p, int mood)
     {
-        if (p.Mood <= 0 || p.Job is PersonJob.ToHome or PersonJob.Resting || p.Mood >= MaxMood(p)) return false;
+        if (!CanCheer(p)) return false;
         p.Mood = IntMath.Min(MaxMood(p), p.Mood + mood);
         return true;
     }
+
+    private bool CanCheer(Person p) => p.Mood > 0 && p.Job is not (PersonJob.ToHome or PersonJob.Resting) && p.Mood < MaxMood(p);
 
     private void AddPlacesToHash(ref StateHasher h)
     {

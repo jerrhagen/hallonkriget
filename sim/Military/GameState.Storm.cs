@@ -64,12 +64,18 @@ public sealed partial class GameState
         g.StormReadyAt = TickCount + Storming.RestTicks;
         foreach (int m in g.Members)
         {
-            if (FindPerson(m) is not { Job: PersonJob.Soldiering } p || HasFoeBeside(p)) continue;
-            EndPause(p);
-            p.StormTicks = Storming.Ticks;
-            p.WindedTicks = p.StrikeTimer = p.Timer = p.WaitTicks = 0;
+            if (FindPerson(m) is not { Job: PersonJob.Soldiering } p || p.Pause == PauseKind.LinedUp || HasFoeBeside(p)) continue;
+            StartStorm(p, signal: false);
         }
         Emit(new GameEvent(GameEventKind.Storm, player, Target: g.Id, At: GroupCenter(g), Unit: g.Unit));
+    }
+
+    private void StartStorm(Person p, bool signal)
+    {
+        EndPause(p);
+        p.StormTicks = Storming.Ticks;
+        p.OnSignal = signal;
+        p.WindedTicks = p.StrikeTimer = p.Timer = p.WaitTicks = 0;
     }
 
     private Group? NearestEnemyOf(Group g)
@@ -102,7 +108,8 @@ public sealed partial class GameState
     private void EndStorm(Person p)
     {
         p.StormTicks = 0;
-        p.WindedTicks = Storming.WindedTicks;
+        p.WindedTicks = p.OnSignal ? 0 : Storming.WindedTicks;
+        p.OnSignal = false;
     }
 
     /// <summary>
@@ -112,7 +119,7 @@ public sealed partial class GameState
     private bool IsMetByForks(Person p, Person foe)
     {
         if (foe.Role != PersonRole.Soldier || !Data.Units[foe.Unit].Braces || foe.StepProgress < foe.StepTotal || TickCount - foe.LastStepAt < BraceTicks
-            || foe.WindedTicks > 0 || IsFlanked(foe, p.Tile)) return false;
+            || foe.WindedTicks > 0 || foe.Pause == PauseKind.LinedUp || IsFlanked(foe, p.Tile)) return false;
         // Den som redan slåss med någon annan har inte tid.
         if (foe.Foe >= 0 && foe.Foe != p.Id && FindPerson(foe.Foe) is { } other && Chebyshev(other.Tile, foe.Tile) <= 1 && foe.CombatTicks > 0) return false;
         Emit(new GameEvent(GameEventKind.Crash, p.Owner, p.Id, foe.Id, At: p.Tile));
