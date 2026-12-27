@@ -7,8 +7,8 @@ name: Export
 # Jobbet svar säger hur det gick. Körningen kan bli röd fast det är grönt: GitHub har inte alltid en Mac med
 # Apple-processor ledig, och avbryter då provet efter en kvart. Därför görs tre försök, och det räcker att ett får en maskin.
 #
-# Körs det för hand görs också apk:n till en surfplatta (docs/installera.md, På en surfplatta), och den provas i en Android-emulator.
-# Den ingår inte i en utgåva, och går något fel där märks det inte på programmen.
+# Apk:n till en surfplatta eller en telefon (docs/installera.md) görs i ett eget jobb och provas i en Android-emulator. Går något fel
+# där märks det inte på programmen. En utgåva väntar på den: duger den inte säger utkastet att det inte ska ges ut.
 on:
   workflow_dispatch:
     inputs:
@@ -22,6 +22,11 @@ on:
       vad:
         type: string
         default: datorerna
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
 
 permissions:
   contents: read
@@ -107,7 +112,14 @@ jobs:
           pip install --break-system-packages pillow
           python3 tools/surfplatta_prov.py emulator
       - name: Prova spelet
-        run: python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-*-emulator.apk prov
+        run: python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-*-emulator.apk prov --bevis bygge/Hallonkriget-*-android.apk
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: prov-android
+          path: prov/prov-android.json
+          overwrite: true
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:

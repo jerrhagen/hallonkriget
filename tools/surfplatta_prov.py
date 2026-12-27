@@ -4,6 +4,7 @@ Provar apk:n i en Android-emulator: startar spelet, går det att spela med finge
     python3 tools/exportera.py emulator                                        # apk:n till emulatorns processor
     python3 tools/surfplatta_prov.py emulator                                  # skapar och startar emulatorn (första gången hämtas den)
     python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/
+    python3 tools/surfplatta_prov.py prova ...-emulator.apk prov/ --bevis ...-android.apk   # skriver också vad det betyder för plattans apk
     python3 tools/surfplatta_prov.py natet prov/                               # bara matchen mot en värd på den här datorn
 
 Emulatorn står på svenska, som plattan hos den som ska spela. Först spelas det som en kompis gör: spelet startas utan argument, och
@@ -18,19 +19,27 @@ läggs spelet i bakgrunden en stund, som när någon trycker på hemknappen. Kr�
 Emulatorn har en vanlig datorprocessor och ritar utan grafikkort: hur fort spelet går på en platta säger den inget om. Utan
 /dev/kvm är den ungefär trettio gånger långsammare än annars. --tid=6 ger allt sex gånger så lång tid på sig då.
 
+Emulatorns apk är samma spel som plattans, ur samma bygge men för en annan processor. Med --bevis skrivs prov/prov-android.json: hur
+det gick, plattans apk och nyckeln den är signerad med. Det är det tools/utgava.py går på när apk:n ska följa med i en utgåva.
+
 Kräver Android SDK i ANDROID_HOME, och: pip install pillow
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import http.server
 import io
 import json
 import os
 import random
 import re
+import socket
+import socketserver
 import struct
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -279,6 +288,11 @@ class Game:
         self.told.append(line)
         print(line, flush=True)
 
+    def news(self) -> str:
+        """Vad frågan om en ny version gav (NewVersion.cs)."""
+        found = re.findall(r"Nya versioner: (.*)", self.log())
+        return found[-1].strip() if found else ""
+
     def meter(self) -> str:
         found = re.findall(r"Mätare: (.*)", self.log())
         return found[-1] if found else ""
@@ -522,9 +536,14 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     # Matchen den spelade ska inte stå under Fortsätt i menyn här nedanför.
     shell(f"am force-stop {APP}; rm -rf {FILES}/spara")
 
-    game.start("--meny")
-    game.tell(f"Menyn syns efter {game.shown():.0f} s")
+    # Som när en ny utgåva finns: svaret kommer härifrån i stället för från GitHub, och datorn heter 10.0.2.2 i emulatorn.
+    with release("9.9.9") as port:
+        game.start("--meny", f"--utgavor=http://10.0.2.2:{port}/")
+        game.tell(f"Menyn syns efter {game.shown():.0f} s")
+        game.until("att spelet ska säga att en ny version finns", lambda: "9.9.9 finns" in game.news(), 60)
+        game.pause(3)
     menu = game.picture("meny")
+    game.tell("Menyn säger till när det finns en nyare version med en apk")
     tap(*NEW_GAME)
     page = game.answers("nytt-spel", menu, MAP, 15, "ett tryck på Nytt spel gjorde ingenting")
     shell("input keyevent BACK")
@@ -593,11 +612,87 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     return game.told
 
 
+GITHUB = ("api.github.com", 443)
+
+
+@contextlib.contextmanager
+def way_to_github():
+    """
+    På Actions kommer emulatorn inte ut på nätet, varken spelet eller Androids egna verktyg: Connection refused. Men den når den här datorn,
+    så det som ska till GitHub får gå den vägen. Bara vägen är en annan: spelet talar krypterat med GitHub själv och prövar GitHubs riktiga
+    certifikat, som på en platta. Ger False när den här datorn inte heller når GitHub. Då säger svaret inget om spelet.
+    """
+    try:
+        socket.create_connection(GITHUB, 10).close()
+    except OSError as e:
+        print(f"    Den här datorn når inte GitHub: {e}", flush=True)
+        yield False
+        return
+
+    class Passes(socketserver.BaseRequestHandler):
+        def handle(self) -> None:
+            with socket.create_connection(GITHUB, 10) as out:
+                back = threading.Thread(target=self.pump, args=(out, self.request), daemon=True)
+                back.start()
+                self.pump(self.request, out)
+                back.join(30)
+
+        @staticmethod
+        def pump(source: socket.socket, target: socket.socket) -> None:
+            with contextlib.suppress(OSError):
+                while said := source.recv(65536):
+                    target.sendall(said)
+                target.shutdown(socket.SHUT_WR)
+
+    server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Passes)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    rule = f"OUTPUT -p tcp --dport 443 -j DNAT --to-destination 10.0.2.2:{server.server_address[1]}"
+    try:
+        if said := shell(f"iptables -t nat -A {rule}").strip():
+            raise Failure("det gick inte att visa vägen till GitHub: " + said)
+        yield True
+    finally:
+        shell(f"iptables -t nat -D {rule}")
+        server.shutdown()
+        server.server_close()
+
+
+@contextlib.contextmanager
+def release(version: str):
+    """Svarar som GitHub om den senaste utgåvan, på en ledig port som bara den här datorn når."""
+    said = json.dumps({"tag_name": f"v{version}", "assets": [{"name": f"Hallonkriget-{version}-android.apk"}]}).encode()
+
+    class Answer(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(said)))
+            self.end_headers()
+            self.wfile.write(said)
+
+        def log_message(self, *_) -> None:
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Answer)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield server.server_port
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def try_fingers(game: Game) -> None:
     """Som när någon har fått spelet: hallonet, Nytt spel, Starta, och sedan kartan med fingrarna."""
-    game.start()
-    game.shown()
-    print("    " + next(iter(re.findall(r"Hallonkriget \d.*", game.log())), "spelet säger inte vad det är"), flush=True)
+    with way_to_github() as open_way:
+        game.start()
+        game.shown()
+        print("    " + next(iter(re.findall(r"Hallonkriget \d.*", game.log())), "spelet säger inte vad det är"), flush=True)
+        # Spelet ger upp efter tio sekunder. 404 är också ett svar: då finns ingen utgåva än.
+        game.until("att spelet ska få svar på om det finns en ny version", lambda: game.news() != "", 60)
+        game.tell(f"Den riktiga frågan till GitHub om en ny version gav: {game.news()}")
+        if open_way and "Success" not in game.news():
+            raise Failure("den här datorn når GitHub, men spelet på Android gör det inte: då säger det aldrig till om en ny version")
     fingers = Fingers()
     try:
         menu = game.picture("kompis-menyn")
@@ -751,15 +846,23 @@ def try_net(folder: Path, minutes: int) -> list[str]:
             p.close()
 
 
+def prove(apk: Path, folder: Path, problem: str) -> None:
+    import exportera
+    import utgava
+    (folder / "prov-android.json").write_text(json.dumps({"godkant": not problem, "problem": problem, "sha256": utgava.checksum(apk),
+                                                         "nyckel": exportera.certificate(apk, SDK), "system": "Android 12 i emulatorn"}, ensure_ascii=False), encoding="utf-8")
+
+
 def main() -> int:
     global patience, WIDTH
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("vad", choices=["emulator", "prova", "natet"])
     args.add_argument("rest", nargs="*")
     args.add_argument("--tid", type=float, default=1, help="så många gånger längre tid får allt ta")
+    args.add_argument("--bevis", type=Path, help="plattans apk ur samma bygge. Hur det gick skrivs i prov-android.json")
     args.add_argument("--minuter", type=int, default=3, help="hur lång matchen mot datorn är")
     given = args.parse_args()
-    patience = given.tid
+    patience, proof = given.tid, given.bevis and given.bevis.resolve()
     try:
         if given.vad == "emulator":
             emulator()
@@ -780,7 +883,11 @@ def main() -> int:
             (folder / "logg.txt").write_text(adb("logcat", "-d"), encoding="utf-8")
     except Failure as why:
         print(f"::error::{why}")
+        if proof:
+            prove(proof, folder, str(why).splitlines()[0])
         return 1
+    if proof:
+        prove(proof, folder, "")
     return 0
 
 

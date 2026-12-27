@@ -30,7 +30,7 @@ public static class Settings
     public static bool Chatter { get; private set; } = true;
 
     /// <summary>[spel] nya_versioner: fråga GitHub om det finns en nyare version när spelet startar.</summary>
-    public static bool NewVersions { get; private set; } = !Tablet.IsOn;
+    public static bool NewVersions { get; private set; } = true;
 
     /// <summary>[spel] filmen och filmen_sedd: journalfilmen när spelet startar (JournalFilm.cs), och om den har visats. Finns inte på en platta.</summary>
     public static FilmAtStart Film { get; private set; } = FilmAtStart.Once;
@@ -108,8 +108,10 @@ public static class Settings
             {
                 LightPictures = file.GetValue("platta", "latta_bilder", LightPictures).AsBool();
                 Meter = file.GetValue("platta", "matare", Meter).AsBool();
-                // En platta har inget fönster att gå ur, och ingen utgåva att fråga efter.
-                (Fullscreen, NewVersions) = (true, false);
+                // En platta har inget fönster att gå ur.
+                Fullscreen = true;
+                // Ett eget namn: innan apk:n låg bland utgåvorna skrevs nej i nya_versioner på varje platta, utan att någon hade valt det.
+                NewVersions = file.GetValue("platta", "nya_versioner", true).AsBool();
             }
         }
         Daylight.Still = !DayAndNight;
@@ -185,6 +187,7 @@ public static class Settings
         {
             file.SetValue("platta", "latta_bilder", LightPictures);
             file.SetValue("platta", "matare", Meter);
+            file.SetValue("platta", "nya_versioner", NewVersions);
         }
         file.Save(Path);
         if (window) ApplyWindow();

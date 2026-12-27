@@ -189,12 +189,30 @@ Exporten föll en gång av två på samma version: två fingrar flyttade inte ka
 
 `python tools/slumpklick.py grepp` gör sexhundra tryck och drag och räknar dem som inte tog. Med den gamla koden 147 fel på plattan och 127 på telefonen, nu 0. Datorn är inte rörd: musens mittknapp rullar ut som förut.
 
+## Arons beslut 27 december 2026: Android är med i den första utgåvan
+
+Aron skrev: "Ta med Android, tycker det kan ha samma prio med avseende på release just nu, även om det är PC-first beträffande själva spelet."
+
+- **Apk:n till plattan och telefonen hör till den första utgåvan,** och utgåvan väntar tills Android håller. Det ändrar beslutet från den 26 december, att datorerna inte skulle vänta på dem.
+- **Datorn går först** gäller oförändrat för själva spelet (`CLAUDE.md`, Konventioner).
+- **Valet Android i flödet Utgåva står på ja.** Det går att välja nej, till exempel för en rättning som bara rör datorerna.
+- **Fattas Android säger utkastet överst att det inte ska ges ut,** och varför, och körningen blir röd. Då görs utgåvan om. Utkastet läggs upp ändå, så att det andra går att läsa och prova under tiden.
+- **Spelet frågar efter nya versioner också på Android,** nu när apk:n ligger bland utgåvorna. Bara en utgåva med en apk räknas. Hämta öppnar webbsidan, där Android har en stor knapp: på GitHub är filerna små rader längst ner.
+- **En tillfällig nyckel duger aldrig i en utgåva.** Då hade nästa version inte gått att lägga in utan att ta bort spelet och det som är sparat.
+
 ## 2026-12-27: Exportens prov på en långsam maskin
 
 - **Exporten föll en gång på "musens pil kom inte fram".** Kartan stod rätt, och spelet hade inget fel. Provet frågar Android var pilen är (`dumpsys input`), och sist i det svaret ligger en bild från när ett program inte svarade på fem sekunder. Åldrarna där är frusna. Provet tog händelsen med lägst ålder och läste därför samma gamla plats hur mycket det än knuffade på pilen. Med en sådan bild i emulatorn faller det gamla provet varje gång, och det nya aldrig.
 - **Pilen får komma till ro innan den rättas.** På en lastad maskin kommer knuffen fram sekunder senare, och den som frågar för tidigt rättar samma fel två gånger. Nu går den halva vägen i taget och det sista i ett steg.
-- **Provet räknar i bildrutor, inte bara i sekunder.** En körning föll på att trycket på Nytt spel "gjorde ingenting" efter 25 sekunder. I tre körningar efteråt tog svaren på ett tryck 8 till 27 sekunder, så gränsen låg mitt bland dem. Nu väntar provet minst lika länge som förut, och tills spelet har hunnit rita femton. Ett tryck som försvinner faller fortfarande.
+- **Provet räknar i bildrutor, inte bara i sekunder.** En körning föll på att trycket på Nytt spel "gjorde ingenting" efter 25 sekunder. I tre körningar efteråt tog svaren på ett tryck 8 till 27 sekunder, så gränsen låg bland de längsta. Nu väntar provet minst lika länge som förut, och tills spelet har hunnit rita femton. Ett tryck som försvinner faller fortfarande.
 - **Fick Android vänta fem sekunder på spelet står det i provets rapport.** Provet faller inte för det: emulatorn ritar utan grafikkort.
+
+## 2026-12-26: Sidorna i lådan på telefonen (F45, del tre)
+
+- **Allt man trycker på i lådan är drygt 7 mm högt,** och det mäts: steget `smatt` räknar det som är mindre. Listorna blir längre och rullar mer. Det är bättre än att träffa fel.
+- **Inget är uppdelat på flera sidor.** Raderna i logen, den längsta listan, är nio, och att rulla förbi fyra av dem går fortare än att välja sida.
+- **Rullisten är ett streck.** En list att dra i är för smal för ett finger, och den tog plats från det man trycker på.
+- **Varorna som bärs in i ett hus är rutor,** som hos Lanthandeln på en dator. Med en rad och ett lås var hade Smedjans sida blivit tre rader längre. Namnet och spärren kommer med ett tryck.
 
 ## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
 
@@ -693,7 +711,7 @@ Det gäller:
 - **F45, telefonen.** Ett eget, mindre gränssnitt för en liten skärm, byggt på greppen från F44. Det får vara långsammare och ha mindre kontroll än på en dator; det ska gå att spela, inte tävla.
 - **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
-- Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
+- Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem. *Ändrat av Aron den 27 december: de är med (Android är med i den första utgåvan, ovan).*
 
 ## 2026-12-26: Telefonen får ett eget läge (F45, del ett)
 
