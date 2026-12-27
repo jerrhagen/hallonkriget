@@ -22,7 +22,7 @@ public class BookletTests
 
     private static readonly string Html = File.ReadAllText(Path.Combine(ArchitectureTests.RepoRoot(), "docs", "handbok", "hallonkriget-handbok.html"));
 
-    private static readonly Dictionary<string, JsonElement> Files = new[] { "buildings", "units", "food", "trade", "humor", "professions", "goods", "snabbstart", "start", "snaret" }
+    private static readonly Dictionary<string, JsonElement> Files = new[] { "buildings", "units", "food", "trade", "humor", "professions", "goods", "snabbstart", "start", "snaret", "sikt" }
         .ToDictionary(f => f, f => JsonDocument.Parse(TestData.Read(f + ".json")).RootElement);
 
     private static readonly string[] Words =

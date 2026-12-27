@@ -77,6 +77,7 @@ public sealed class ReplayMatch : IMatch
         State = GameState.NewMatch(replay.Setup(data));
         _memories = Follow(State);
         LocalPlayer = watching < State.Players.Count ? watching : (byte)0;
+        SeesAll = State.Sight == SightRule.Seen;
         (_marks, _markEvery) = (new(), markEvery);
     }
 
@@ -85,7 +86,7 @@ public sealed class ReplayMatch : IMatch
     {
         (Data, Replay, _marks, _markEvery) = (from.Data, from.Replay, from._marks, from._markEvery);
         (State, _memories) = (moment.State, moment.Memories);
-        (LocalPlayer, Speed) = (from.LocalPlayer, from.Speed);
+        (LocalPlayer, SeesAll, Speed) = (from.LocalPlayer, from.SeesAll, from.Speed);
         int tick = State.TickCount;
         while (_next < Replay.Commands.Count && Replay.Commands[_next].Tick < tick) _next++;
         if (from.WrongAt >= 0 && from.WrongAt <= tick) WrongAt = from.WrongAt;
@@ -94,10 +95,17 @@ public sealed class ReplayMatch : IMatch
     public static ReplayMatch Load(string path, GameData data) => new(data, SimReplay.FromBytes(File.ReadAllBytes(path)));
 
     /// <summary>Se matchen med någon annans ögon. Gränssnittet byggs om efteråt, för det är olika för lägren.</summary>
-    public void WatchAs(byte player)
+    /// <param name="viewer">Spelaren, eller -1 för att se allt i en match där var och en bara såg det den såg.</param>
+    public void WatchAs(int viewer)
     {
-        if (player < State.Players.Count) LocalPlayer = player;
+        SeesAll = viewer < 0;
+        if (viewer >= 0 && viewer < State.Players.Count) LocalPlayer = (byte)viewer;
     }
+
+    /// <summary>Den som bara tittar på ser allt, tills den väljer någons ögon. Har bara betydelse där var och en ser sitt (SightRule.Seen).</summary>
+    public bool SeesAll { get; private set; }
+
+    public int Viewer => SeesAll ? -1 : LocalPlayer;
 
     /// <summary>
     /// Den här matchen vid ett annat tick. Framåt räknas en kopia vidare, och bakåt blir det en ny från närmaste bild. Den här rörs inte:

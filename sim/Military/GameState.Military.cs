@@ -472,13 +472,14 @@ public sealed partial class GameState
                 case GroupOrder.AttackGroup:
                     if (_groups[g.Target].IsEmpty) HaltAfterFight(g);
                     else if ((TickCount + g.Id) % 10 != 0) break;
+                    else if (HasLostSight(g)) MoveGroup(g.Owner, g.Id, g.Anchor);
                     else if (HasFled(g, _groups[g.Target])) LetFlee(g);
                     else AimAtTarget(g);
                     break;
                 case GroupOrder.AttackBuilding:
                     // Med fler än två spelare kan någon annan ha hunnit före.
                     // Huset kan också vara slaget i bitar eller rivet av ägaren.
-                    if (_buildings[g.Target] is { IsTaken: true } or { Stage: BuildingStage.Ruined }) HaltAfterFight(g);
+                    if (_buildings[g.Target] is { IsTaken: true } or { Stage: BuildingStage.Ruined } && !IsYetToFindOut(g, _buildings[g.Target])) HaltAfterFight(g);
                     break;
                 case GroupOrder.Move:
                     if (AllInPlace(g)) g.Order = GroupOrder.Idle;
