@@ -341,7 +341,7 @@ public sealed class Advisor
         if (tick - _lastCheck < CheckInterval) return null;
         _lastCheck = _now = tick;
 
-        if (Current is { } given && (!Chatter || given.IsFollowed(s, _player))) Current = null;
+        if (Current is { } given && (!Chatter || given.IsFollowed(s, _player) || given.IsPast(s, _player))) Current = null;
         _onItsWay = Current?.IsOnItsWay(s, _player) == true;
 
         var found = new (bool On, int Count, int Subject, int Extra)[WarningCount];
