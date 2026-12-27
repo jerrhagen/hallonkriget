@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Filmens femte tagning: skyltarna och tidningens bild (F8)
+
+Aron om den fjärde: "Nu ser trailern ännu bättre ut, men vi är inte helt framme!" Klippningen är densamma. Det som är ändrat är fyra skyltar och en bild.
+
+- **En skylt till i det lugna:** *På Torpet är allt lugnt och stilla, precis som det alltid har varit.* Den ligger över stugan, efter att hallonen har visats och före gränsen. Klippet av Torpet är ett taktslag längre, så att den hinner läsas, och kafferepet ett kortare.
+- **Efter kaffet:** *Efter påtåren fortsätter de som inte har tappat humöret att strida.*
+- **Det som pågår samtidigt** börjar med *Under tiden skall gården skötas.* i stället för korna, och regnet har ingen skylt.
+- **Tidningens bild under "Krig utbrutet vid hallonsnår" visar bara Storgården.** Aron: "är det torpets enheter, men dom står vid Storgården?" Fotot är en bit av bilderbokens bild. Där står vakten vid Torpets hönshus, men i utsnittet var hönshuset bortskuret, och då såg han ut att stå hos grannen. Nu är fotot ritat utan honom, och gässen, Holger, Major och hela mangårdsbyggnaden är med. Bilden i boken är orörd. Rättningen är gjord vid källan (`EGNA` i `art/berattelse/tidning.py`), så tidningen i kampanjen, journalfilmen och alla filmerna har samma bild.
+
 ## 2026-12-27: Filmens fjärde tagning: skarvarna, färre skyltar och hallonen i början (F8)
 
 Aron om den tredje: "Trailern är bättre nu! Tycker fortfarande att det klippa lite plötsligt ibland dock och att övergångar mellan olika tempo/ljud är lite si sådär. Behöver heller inte ha skyltar för hönorna gör till anfall och ångpiskan sätts in, videon kan tala för sig själv. Gillade också förut att det var juli och hallonen vad mogna i introt eller vad man ska säga, som nu är borta." Bara filmen och verktyget: spelet är orört, utom att journalfilmen i det är den nya.

@@ -90,7 +90,7 @@ Titta på en skarv i taget efter en ändring: verktyget skriver ut varje hopp i 
 
 ## Läget
 
-Alla tre filmerna togs om den 27 december 2026, fjärde gången efter Arons synpunkter. Ingen tagning väntar på något. Ordningen är hallonen, idyllen, gränsen, den 14 juli, tidningen, omställningen, uppmarschen, lugnet, slaget, kaffet, slaget igen, det som pågår samtidigt på gården, slutet.
+Huvudfilmen togs om femte gången den 27 december 2026, efter Arons synpunkter. De korta är de från den fjärde, med tidningens nya bild. Ingen tagning väntar på något. Ordningen är hallonen, idyllen, gränsen, den 14 juli, tidningen, omställningen, uppmarschen, lugnet, slaget, kaffet, slaget igen, det som pågår samtidigt på gården, slutet.
 
 | Det som visas | Tagningarna |
 | --- | --- |

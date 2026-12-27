@@ -167,7 +167,8 @@ def spela_in(t: dict, storlek: tuple[int, int], sekunder: float, behall: bool, f
     mapp = UT / "tagningar"
     mapp.mkdir(parents=True, exist_ok=True)
     fil = mapp / f"{t['namn']}_{w}x{h}_{marke}.avi"
-    if behall and fil.exists():
+    # En stillbild ur spelet tas alltid om: den ändras när boken eller tidningen gör det, och det syns inte på tagningen
+    if behall and fil.exists() and "bild" not in t:
         return fil
     for gammal in mapp.glob(f"{t['namn']}_{w}x{h}_*"):
         gammal.unlink()
