@@ -242,10 +242,13 @@ public static class Taking
 
     public const string Grid = "20,40,60,90,20f40,40f80,60f120,90f180,20d,40d,60d,90d,20f40d,40f80d,60f120d,90f180d";
 
-    /// <summary>En match med en regel. Tider i tick, -1 när det aldrig hände.</summary>
+    /// <summary>
+    /// En match med en regel. Tider i tick, -1 när det aldrig hände. Weaker är den som hade minst armé av de två när någon först ställde sig
+    /// vid en dörr, och Wounded den som ägde huset: det ögonblicket är detsamma med alla regler, och därför går det att jämföra dem.
+    /// </summary>
     private sealed record Row(string Rule, string Map, string Levels, int Seed, int Farms, int Winner, Faction Faction, bool Strong, int Ticks, bool AtThicket,
         int FirstTaken, int FirstVictim, string FirstKind, int FirstArmy, int FirstFoes, int Started, int Taken, int Retaken, int TakenBarracks, int RetakenBarracks,
-        int TakenStores, int Smashed, int Rebuilt, int GoodsLost, int GoodsWon, double Hands);
+        int TakenStores, int Smashed, int Rebuilt, int GoodsLost, int GoodsWon, double Hands, int Weaker, int Wounded);
 
     public static int Run(string[] args, string dataDir)
     {
@@ -306,19 +309,24 @@ public static class Taking
         var s = New(data, map, seed, first, second, out var strong);
         string levels = first == second ? Tournament.Name(first) : $"{Tournament.Name(first)}-{Tournament.Name(second)}";
         byte[]? picture = null;
+        int weaker = -1, wounded = -1;
         while (s.Winner < 0 && s.TickCount < MostMinutes * Minute)
         {
             // Bilden tas före sekunden då det första försöket börjar, och den vet man först efteråt.
             byte[]? before = s.TickCount % (30 * Second) == 0 && s.People.Any(p => p.Role == PersonRole.Soldier) ? Snapshot.Write(s, data) : null;
             if (before is not null) picture = before;
             s.Tick(Array.Empty<Command>());
-            if (s.Events.Any(e => e.Kind == GameEventKind.CaptureStarted)) break;
+            if (s.Events.FirstOrDefault(e => e.Kind == GameEventKind.CaptureStarted) is not { Kind: GameEventKind.CaptureStarted } attempt) continue;
+            wounded = s.Buildings[attempt.Building].Owner;
+            int ours = s.ArmySize((byte)wounded), theirs = s.ArmySize(attempt.Player);
+            if (ours != theirs) weaker = ours < theirs ? wounded : attempt.Player;
+            break;
         }
         foreach (var rule in rules)
         {
             // Avgjord vid snåret utan att någon försökte ta ett hus: likadan med alla regler.
             var again = s.Winner >= 0 || s.TickCount >= MostMinutes * Minute || picture is null ? s : Snapshot.Read<GameState>(picture, data);
-            yield return Finish(again, rule, map.Id, levels, seed, strong);
+            yield return Finish(again, rule, map.Id, levels, seed, strong) with { Weaker = weaker, Wounded = wounded };
         }
     }
 
@@ -356,7 +364,7 @@ public static class Taking
             if (pace.Smashed > smashed && firstTaken < 0 && s.Buildings.Where(b => b.Demolished).MaxBy(b => b.Id) is { } gone) First(gone, s.Players.First(p => s.AreEnemies(p.Id, gone.Owner)).Id);
         }
         return new Row(rule.Text, map, levels, seed, s.Players.Count, s.Winner, s.Winner < 0 ? Faction.Torpet : s.Players[s.Winner].Faction, s.Winner >= 0 && strong[s.Winner], s.TickCount, s.WonAtThicket,
-            firstTaken, victim, kind, army, foes, started, taken, back, barracks, barracksBack, stores, pace.Smashed, pace.Rebuilt, pace.GoodsLost, pace.GoodsWon, pace.HandsAtEnd.Count == 0 ? 0 : pace.HandsAtEnd.Average());
+            firstTaken, victim, kind, army, foes, started, taken, back, barracks, barracksBack, stores, pace.Smashed, pace.Rebuilt, pace.GoodsLost, pace.GoodsWon, pace.HandsAtEnd.Count == 0 ? 0 : pace.HandsAtEnd.Average(), -1, -1);
     }
 
     // ---- Tabellen ----
@@ -385,6 +393,11 @@ public static class Taking
         }
     }
 
+    /// <summary>
+    /// Till slut: minuter från det första tagna huset till matchens slut. Vänder: så ofta den som blev av med det huset vann. Svagare och
+    /// anfall.: så ofta den som hade minst armé, och den som ägde huset, vann räknat från det första försöket. Tillb. och logen: andelen
+    /// tagna hus, och tagna logar, som ägaren tog tillbaka. Resten är antal per match.
+    /// </summary>
     private static void Table(string title, List<Row> rows)
     {
         if (rows.Count == 0) return;
@@ -392,7 +405,7 @@ public static class Taking
         int n = rules[0].Count(), farms = rows[0].Farms;
         Console.WriteLine();
         Console.WriteLine($"{title}: {n} matcher per regel, ±{One(98 / Math.Sqrt(n))} procentenheter på en andel och för två regler mot varandra högst ±{One(138.6 / Math.Sqrt(n))}");
-        Console.WriteLine($"{"regel",-10} {"snåret",6} {"längd",6} {">90",4} {"oavgj",5} {"Torpet",6} {(farms == 2 ? "väster" : "platserna"),-6} {(rows[0].Levels.Contains('-') ? "stark" : ""),5} {"första",6} {"till slut",9} {"vänder",6} {"försök",6} {"tagna",6} {"tillb.",6} {"logen",6} {"sönder",6} {"byggda",6} {"varor",6} {"vid dörren",10}");
+        Console.WriteLine($"{"regel",-10} {"snåret",6} {"längd",6} {">90",4} {"oavgj",5} {"Torpet",6} {(farms == 2 ? "väster" : "platserna"),-6} {(rows[0].Levels.Contains('-') ? "stark" : ""),5} {"första",6} {"till slut",9} {"vänder",6} {"svagare",7} {"anfall.",7} {"försök",6} {"tagna",6} {"tillb.",6} {"logen",6} {"sönder",6} {"byggda",6} {"varor",6} {"vid dörren",10}");
         var today = rules.FirstOrDefault(g => g.Key == "20")?.ToDictionary(r => (r.Map, r.Seed));
         foreach (var g in rules)
         {
@@ -405,7 +418,7 @@ public static class Taking
             string changed = today is null || g.Key == "20" ? "" : $"  annan vinnare än i dag: {Share(list.Count(r => today[(r.Map, r.Seed)].Winner != r.Winner), n)}";
             Console.WriteLine($"{g.Key,-10} {Share(list.Count(r => r.AtThicket), n),6} {One(decided.Average(r => (double)r.Ticks) / Minute),6} {Share(list.Count(r => r.Ticks > 90 * Minute), n),4} {Share(n - decided.Count, n),5} {Share(decided.Count(r => r.Faction == Faction.Torpet), n),6} {Seats(),-6} " +
                 $"{(rows[0].Levels.Contains('-') ? Share(decided.Count(r => r.Strong), n) : ""),5} {(hit.Count == 0 ? "-" : One(hit.Average(r => (double)r.FirstTaken) / Minute)),6} {(ended.Count == 0 ? "-" : One(ended.Average(r => (double)(r.Ticks - r.FirstTaken)) / Minute)),9} " +
-                $"{Share(ended.Count(r => r.Winner == r.FirstVictim), ended.Count),6} {One(list.Average(r => r.Started)),6} {One((double)taken / n),6} {Share(list.Sum(r => r.Retaken), taken),6} {Share(list.Sum(r => r.RetakenBarracks), barracks),6} " +
+                $"{Share(ended.Count(r => r.Winner == r.FirstVictim), ended.Count),6} {Share(decided.Count(r => r.Weaker >= 0 && r.Winner == r.Weaker), decided.Count(r => r.Weaker >= 0)),7} {Share(decided.Count(r => r.Wounded >= 0 && r.Winner == r.Wounded), decided.Count(r => r.Wounded >= 0)),7} {One(list.Average(r => r.Started)),6} {One((double)taken / n),6} {Share(list.Sum(r => r.Retaken), taken),6} {Share(list.Sum(r => r.RetakenBarracks), barracks),6} " +
                 $"{One(list.Average(r => r.Smashed)),6} {One(list.Average(r => r.Rebuilt)),6} {One(list.Average(r => r.GoodsLost + r.GoodsWon)),6} {One(list.Where(r => r.Hands > 0).Select(r => r.Hands).DefaultIfEmpty(0).Average()),10}{changed}");
         }
     }
