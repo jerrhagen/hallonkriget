@@ -63,6 +63,22 @@ public sealed partial class Secrets : Node2D
         return p.X < size.X - 300 || p.Y > 120 && p.Y < size.Y - 250;
     }
 
+    /// <summary>En plats i bild (Lay) som den ligger på skärmen, och tillbaka.</summary>
+    public Rect2 OnScreen(Rect2 at) => GetCanvasTransform() * at;
+    public Vector2 FromScreen(Vector2 at) => GetCanvasTransform().AffineInverse() * at;
+
+    /// <summary>Ligger platsen i den mellersta tredjedelen av det som syns av kartan, i båda leden?</summary>
+    public bool IsInTheMiddle(Vector2 at) => _seen.GrowIndividual(-_seen.Size.X / 3, -_seen.Size.Y / 3, -_seen.Size.X / 3, -_seen.Size.Y / 3).HasPoint(at);
+
+    /// <summary>Är rutan på skärmen fri från knappar, lappar och bubblor, och innanför kartans kanter?</summary>
+    public bool IsFree(Rect2 at) => OnScreen(_seen).Encloses(at) && !_hud.OverMap.Any(o => o.Intersects(at));
+
+    /// <summary>Finns det något annat att läsa: ett råd, en rad från berättaren, loggen, en ruta eller menyn?</summary>
+    public bool HasWords => _hud.HasWords;
+
+    /// <summary>Spelaren har varken något att läsa eller något för sig, och tittar bara på gården.</summary>
+    public bool HasNothingElse => !_hud.HasWords && !_hud.HasHandsFull;
+
     /// <summary>Hur länge kameran har stått still, i sekunder.</summary>
     public float Still { get; private set; }
 
@@ -174,6 +190,9 @@ public sealed partial class Secrets : Node2D
         return null;
     }
 
+    /// <summary>De gömda texterna som syns just nu och var, i bild (Lay).</summary>
+    public IEnumerable<(string Name, Rect2 At)> Words => _all.Where(s => s.Words is not null).Select(s => (s.Name, s.Words!.Value));
+
     /// <summary>Den som kör förbi och ska ha en vinkning, eller null.</summary>
     public Vector2? Greeted
     {
@@ -194,8 +213,8 @@ public sealed partial class Secrets : Node2D
     public Pastime? PastimeOf(int person) => _pastimes.GetValueOrDefault(person);
     public void Occupy(int person, Pastime with) => _pastimes.TryAdd(person, with);
 
-    /// <summary>En rad i loggen, bredvid kriget. aloud: berättaren säger den också.</summary>
-    public void Report(string line, TilePoint? at = null, bool aloud = false) => _hud.Report(line, at, aloud);
+    /// <summary>En rad i loggen, bredvid kriget. Berättaren säger den inte: det som ligger över kartan ska vara sådant man har nytta av.</summary>
+    public void Report(string line, TilePoint? at = null) => _hud.Report(line, at);
 
     public string ClockNow => _hud.ClockNow();
 

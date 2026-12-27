@@ -2,7 +2,7 @@
 
 Samma spel på en surfplatta med Android, tänkt för en Lenovo Tab P11 Plus och för en familj med fler spelare än datorer. Det började som ett prov med mus (F42), och nu görs styrningen om för fingrar del för del (F44). Sedan den 27 december hör plattan och telefonen till den första utgåvan (Arons beslut). Hur man installerar det står i [installera.md](installera.md), och varför det är gjort så här i [beslut.md](beslut.md) under F42.
 
-**Ingen har kört det på en riktig platta än.** Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
+**Ingen har kört det på en riktig platta än.** På en riktig telefon, en Pixel 9, går det sedan den 27 december 2026. Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
 
 ## Vad som skiljer sig
 
@@ -10,7 +10,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 
 | | På plattan | Var |
 | --- | --- | --- |
-| Kartans bilder | Halva upplösningen. Fulla går att välja under Inställningar, Kartans bilder | `View/LightPictures.cs` |
+| Kartans bilder | Hela från början, som på en dator. Lätta går att välja under Inställningar: då är figurerna och markens mönster i halva upplösningen. Vad det kostar: [Bilderna och minnet](#bilderna-och-minnet) | `View/LightPictures.cs` |
 | Träden i vinden | Enkelt från början: trädet gungar i ett stycke. Löv för löv går att välja under Inställningar, och är valt från början på en dator och en telefon | `Shaders/trad.gdshaderinc`, `Ui/Settings.cs` |
 | Markens mönster | Nio lager i en bild i stället för nio bilder: en skuggare får bara läsa sexton | `View/GroundPatterns.cs`, `STAPEL` i `mark.gdshader` |
 | Gränssnittet | Storleken Stor från början | `Ui/Settings.cs` |
@@ -23,6 +23,21 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | Hemknappen, eller skärmen släcks | En match mot datorn sparas och står i paus när man kommer tillbaka | `Gard.PutAside` |
 | Frågan om ny version | Bara en utgåva som har en apk räknas, och Hämta öppnar [webbsidan](https://jerrhagen.github.io/hallonkriget/) i stället för GitHub | `Ui/NewVersion.cs` |
 | Mätaren | Några rader längst ner: bilder i sekunden och minne, och under dem om spelet är i läget dator, platta eller telefon och varför, vad som styr, språket och bygget. Slås på under Inställningar | `Ui/FrameMeter.cs` |
+
+## Bilderna och minnet
+
+Bildminnet i MB med telefonens skärm, 2424 gånger 1080. På en platta är det lika till på några få MB när.
+
+| | Lätta förut | Lätta | Fulla |
+| --- | --- | --- | --- |
+| Huvudmenyn | 109 | 185 | 359 |
+| Två gårdar, 40 minuter | 163 | 318 | 493 |
+| Fyra gårdar, en timme | 173 | 354 | 529 |
+| Fyra gårdar, två timmar | 177 | 376 | 551 |
+
+Förut halverades allt på kartan. Husen och träden är ritade med två punkter per enhet, och med en syntes det redan utan att zooma att de var suddiga. Folket och djuren har nästan fem, så hälften av dem är skarpare än huset de står vid. Därför såg bärarna och vedtravarna skarpa ut bredvid suddiga hus.
+
+**Räcker 4 GB?** Ja. Med den längsta matchen (fyra gårdar, två timmar), hela bilder och Googles tjänster igång var 1 092 av 3 624 MB lediga i en emulator med 4 GB. Spelet självt tog 511 MB och bilderna 552. Det gick fortfarande när provet hade tagit 1 800 MB till, som var så långt det prövade. Emulatorn ritar på datorns sida, så provet lägger bildernas vikt i plattans minne som slump. En riktig platta har egna appar igång och kan ha mindre ledigt. Provet körs för hand i Actions (`gh workflow run export.yml -f vad=minnet`) och tar ungefär en kvart. Kör det när bilderna har blivit fler eller större.
 
 ## Med mus
 
@@ -170,7 +185,7 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 
 | | På telefonen | Var |
 | --- | --- | --- |
-| Rådgivaren | Porträttet är 70 enheter i stället för 120. Bubblan ligger till vänster om det, längs nederkanten, och aldrig på lådan. Den går undan efter 6 till 14 sekunder, så länge som det tar att läsa, också när rådet inte är följt. Då har han en liten bubbla vid örat, och ett tryck på honom tar fram rådet igen. Ett tryck på bubblan viker undan den | `Ui/AdvisorCorner.cs` |
+| Rådgivaren | Porträttet är 70 enheter i stället för 120. Bubblan ligger till vänster om det, längs nederkanten, och aldrig på lådan. Den går undan efter 6 till 14 sekunder, så länge som det tar att läsa, också när rådet inte är följt. Då har han en liten bubbla vid örat, och ett tryck på honom tar fram rådet igen. Ett tryck på bubblan viker undan den. Ett nytt råd kommer först när kartan har varit fri från text i tio sekunder. Varningarna väntar aldrig (`Advisor.HoldsBack`) | `Ui/AdvisorCorner.cs` |
 | Lapparna uppe till höger | Snåret, uppdragets mål och de andra spelarna är en rad var: det som gäller just nu. En liten pil säger att det finns mer. Ett tryck fäller ut lappen i tio sekunder, och först då gör ett tryck det som ett klick gör på en dator | `Ui/Fold.cs`, `Ui/ThicketNote.cs`, `Ui/GoalNote.cs`, `Ui/PlayersNote.cs` |
 | Målen | Det första som är kvar att göra. Tiden kommer med när den är knapp | `Ui/GoalNote.cs` |
 | Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen | `Ui/Narrator.cs`, `Hud.CornerWidth` |

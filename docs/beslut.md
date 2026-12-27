@@ -22,6 +22,32 @@ Aron den 27 december: "terrängen och ursprungs gårdarna syns från början, me
 - **I en repris** visar Byta ögon den spelarens sikt, och den som bara tittar ser allt. När matchen är avgjord syns allt.
 - **Med Allt syns räknas och sparas ingenting.** Kontrollsummorna är desamma som förut, så gamla sparfiler och repriser går att öppna. Därför ingår `sikt.json` i summan bara när regeln är på.
 
+## 2026-12-27: Det gömda tränger sig inte på, och råden kommer glesare på telefonen (F49)
+
+(Avslöjar en sak ur `docs/gomt.md`.) Aron spelade på sin telefon och tyckte att radions rader mest var störande, för en ny spelare på en liten skärm med mycket annan text. Så här många texter kom av sig själva under de första femton minuterna, i snitt av tolv matcher med en låtsad nybörjare som ofta tittar på stugan:
+
+| | Texter | Text över kartan | Två på en gång | Som längst fritt |
+| --- | --- | --- | --- | --- |
+| Telefonen före | 52, varav 30 från radion | 40 % av tiden | 66 s | 42 s |
+| Telefonen efter | 20, ingen från radion | 25 % av tiden | 4 s | 2 min 47 s |
+
+- **Radion talar till den som lyssnar.** Man ska ha zoomat in på fönstret, inte ha något valt eller något att läsa, och vänta i tolv sekunder. Den säger två rader per speldag, tidigast efter tjugo minuter, och tystnar så fort ett råd eller en lapp kommer. Valsen hörs som förut och är ledtråden. Samma regler på datorn, plattan och telefonen.
+- **Flygplanet väntar tills det är fritt** och kommer efter de första tjugo minuterna. Annonserna börjar också då.
+- **Berättaren säger inget om det gömda.** Älgen som går genom en strid står bara i loggen, för raden låg över kartan mitt i striden.
+- **På telefonen kommer ett råd först när kartan har varit fri från text i tio sekunder.** Varningarna väntar aldrig. Förut kom tio av de tjugo råden mindre än tio sekunder efter det förra, och nu nästan inget. Råden är i stort sett lika många, men de sista kommer senare: den som spelar snabbt har hört 18 olika efter en kvart i stället för 20. De två första minuterna är fortfarande tätast, med text över kartan ungefär halva tiden. Nybörjaren vinner lika ofta i telefonens takt (`nyborjare --telefon`, 200 matcher på Grannarna och 200 på Slätten): 70 och 84,5 % på normal mot 71,5 och 73 på datorn, 98,5 och 98 % på lätt mot 97,5 och 97,5. Datorn och plattan är som förut.
+- **Ett råd som nyss sades hörs inte en gång till för att något annat kom emellan.** Rådet om brödet sades två gånger på 25 sekunder i nästan varje match. Upprepningen räknas fortfarande, men den är tyst, på alla skärmar. Först fick rådet vänta på sin tur i stället. Då kom nästa råd senare, och nybörjaren vann tre till fyra procentenheter färre på lätt. Nu är de 800 matcherna exakt desamma som före ändringen. Rådgivaren är inte en del av matchen: kontrollsummorna, reglerna (version 31) och sparfilen är också desamma.
+- **Med fingrarna är det första trycket på ett hus spelets, och nästa på samma sak når det gömda.** Förut nådde inget tryck fram på plattan och telefonen. Reglerna står i `docs/gomt.md`.
+- **Orden i råden är orörda.** Om de ska vara kortare på telefonen väljer Aron ur `docs/stilprov/f49-raden-korta.jpg`.
+
+## 2026-12-27: Skarpa hus på plattan och telefonen
+
+Aron om telefonen: "Tycker att byggnader ser rätt suddigs och oixlihs ut när man zoomar in, mr bärare och vedtravar som är tillfälliga skarpa? Ser inte så snyggt ut, går det att ordna?" Och om vad som ska gälla från början: "Fulla ska nog vara default iaf tycker jag." Före och efter i bild: `docs/granskning/skarpa_hus/ark.jpg`. Datorn är orörd.
+
+- **Alla bilder är hela från början**, på både plattan och telefonen. Lätta finns kvar som val. Den som hade Lätta sparat får Fulla nu, för det skrevs på varje platta utan att någon hade valt det.
+- **4 GB räcker.** I den längsta matchen, med alla bilder inräknade, var 1 092 av 3 624 MB lediga i en emulator med 4 GB, och spelet gick fortfarande när 1 800 MB till hade tagits (`docs/surfplatta.md`, Bilderna och minnet). Ingen har provat det på en riktig platta.
+- **Husen och träden är hela också med Lätta.** De är ritade med två punkter per enhet, och hälften räcker inte ens utan att zooma. Folket och djuren har nästan fem. Därför såg bärarna skarpa ut bredvid suddiga hus. Bara husen hade kostat 58 MB mindre, men då stod skarpa hus i en suddig skog.
+- **Spelet frågar inte hur mycket minne som finns.** Godot svarar inte på det på Android: emulatorn sade noll. Ett förval efter minne hade gett telefonen de suddiga husen igen, och det syntes först i emulatorn.
+
 ## 2026-12-27: Låset säger varför, och huset väntar på sin elev
 
 Två frågor från Arons prov på telefonen: varför kaffet är spärrat på kafferepet, och om det går att se på en byggnad att den saknar arbetare. Reglerna och kartan är orörda. I bild: `docs/granskning/sparrat-kaffe/ark.jpg`.

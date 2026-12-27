@@ -38,7 +38,7 @@
     <!-- Och almanackan och texterna till det gömda i vyn, i Gomt/. -->
     <!-- Vad som spelas och vem som svarar, i Audio/. -->
     <Compile Include="..\game\Audio\TuneOrder.cs;..\game\Audio\Voices.cs" LinkBase="Audio\Game" />
-    <Compile Include="..\game\View\Gomt\Almanac.cs;..\game\View\Gomt\SecretTexts.cs" LinkBase="Gomt\View" />
+    <Compile Include="..\game\View\Gomt\Almanac.cs;..\game\View\Gomt\Manners.cs;..\game\View\Gomt\SecretTexts.cs" LinkBase="Gomt\View" />
   </ItemGroup>
 
   <ItemGroup>

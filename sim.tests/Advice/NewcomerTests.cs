@@ -1,3 +1,4 @@
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Ai;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
@@ -33,6 +34,18 @@ public class NewcomerTests(ITestOutputHelper output)
             if (theirClock < 0 && s.ThicketHolder == me) theirClock = s.Players[other].ThicketTicks;
         }
         return new Result(s.Winner == me, theirClock >= 0, theirClock);
+    }
+
+    [Fact]
+    public void OnThePhoneAdviceLeavesTheMapAloneForAWhile()
+    {
+        var data = TestData.Game;
+        var s = GameState.NewMatch(MatchSetup.OnMap(400_000, TestData.Map("grannarna"), data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Easy)));
+        var newcomer = new AdvicePlayer(data, Advice, Faction.Torpet, 0) { Breath = Advisor.PhoneBreath };
+        while (s.TickCount < 15 * 60 * GameState.TicksPerSecond) s.Tick(newcomer.Next(s));
+        Assert.True(newcomer.Heard.Count > 8, $"bara {newcomer.Heard.Count} råd");
+        foreach (var (last, next) in newcomer.Heard.Zip(newcomer.Heard.Skip(1)))
+            if (next.Warning is null) Assert.True(next.Tick - last.Tick >= Advisor.ReadingTicks(last.Text) + Advisor.PhoneBreath, $"\"{next.Text}\" kom {(next.Tick - last.Tick) / 10} sekunder efter \"{last.Text}\"");
     }
 
     [Theory]
