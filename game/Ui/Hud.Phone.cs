@@ -107,6 +107,32 @@ public partial class Hud
         RefreshSoon();
     }
 
+    /// <summary>Så långt är det kvar innan det valda syns bredvid lådan, i kartans enheter.</summary>
+    private float _aside;
+
+    /// <summary>
+    /// Lådan drogs ut för det man tryckte på, och låg det till vänster hamnade det under den. Då glider kartan åt sidan tills det syns.
+    /// Det som var utanför bild får vara det.
+    /// </summary>
+    private void Uncover(Vector2 ground, float half)
+    {
+        if (!Phone.IsOn) return;
+        var at = OnScreen(ground);
+        float zoom = Camera.Zoom.X, left = at.X - half * zoom;
+        _aside = new Rect2(Vector2.Zero, ScreenSize).HasPoint(at) ? Mathf.Max(0, MapLeft + 12 - left) / zoom : 0;
+    }
+
+    private void SlideAside(float delta)
+    {
+        if (_aside <= 0) return;
+        float step = _aside < 1 ? _aside : _aside * (1 - Mathf.Exp(-9 * delta));
+        Camera.Position -= new Vector2(step, 0);
+        _aside -= step;
+    }
+
+    /// <summary>Den som tar i kartan bestämmer själv var den ska vara.</summary>
+    public void LetMapBe() => _aside = 0;
+
     /// <summary>Lägger minikartan över spelet, så stor den får plats, eller tar bort den.</summary>
     private void ShowMap(bool open)
     {

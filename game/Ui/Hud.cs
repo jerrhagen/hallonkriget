@@ -605,6 +605,8 @@ public partial class Hud : CanvasLayer
         World.SetSelected(id);
         ShowPages();
         SetDrawer(true);
+        var (corner, def) = (State.Buildings[id].Origin, State.Buildings[id].Def);
+        Uncover(new Vector2(corner.X + def.Width / 2f, corner.Y + def.Height / 2f) * WorldView.Tile, def.Width * WorldView.Tile / 2f);
     }
 
     /// <summary>Öppnar huset med rivknappen redan tryckt en gång.</summary>
@@ -642,6 +644,7 @@ public partial class Hud : CanvasLayer
         World.Answer(p, VoiceMood.Picked);
         ShowPages();
         SetDrawer(true);
+        if (World.PositionOf(p) is { } at) Uncover(at, WorldView.Tile / 2f);
     }
 
     private void ForgetPerson()
@@ -664,6 +667,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Flyttar kameran mjukt efter den som följs. Är hen inomhus står den över huset.</summary>
     public void KeepUp(double delta)
     {
+        SlideAside((float)delta);
         if (Followed is not { } p) return;
         var at = World.PositionOf(p) ?? WorldView.TileCenter(p.Tile);
         Camera.Position = Camera.Position.Lerp(Beside(at), 1 - Mathf.Exp(-6 * (float)delta));
@@ -911,11 +915,14 @@ public partial class Hud : CanvasLayer
     /// <summary>Handlar rådet om att grusa en stig?</summary>
     public bool IsGravelAdvised => Advice?.Invoke() is { } advice && advice.Until.Any(c => c.Kind == ConditionKind.Gravel && !State.Meets(Me, c));
 
-    /// <summary>Ligger det rådet handlar om på en annan flik är fliken inringad.</summary>
+    /// <summary>
+    /// Ligger det rådet handlar om på en annan flik är fliken inringad. På en telefon går lådan in när man har valt ett hus eller ett
+    /// verktyg. Då är det på kartan man ska trycka, inte på fliken en gång till.
+    /// </summary>
     private void CircleTab()
     {
         Tab? wanted = null;
-        if (Advice?.Invoke() is { } advice)
+        if (!(Phone.IsOn && Tools.Current != MapTools.Tool.None) && Advice?.Invoke() is { } advice)
         {
             if (advice.PathTo >= 0) wanted = Tab.Build;
             else if (advice.Recruits > 0) wanted = Tab.People;
@@ -1026,6 +1033,7 @@ public partial class Hud : CanvasLayer
     public void LookAt(Vector2 world)
     {
         Follow(null);
+        LetMapBe();
         Camera.Position = Beside(world);
     }
 

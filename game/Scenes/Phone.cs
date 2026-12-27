@@ -27,6 +27,12 @@ public static class Phone
     /// <summary>Höjden på något man trycker på: other på en dator och en platta, och minst ett finger på en telefon.</summary>
     public static float Tall(float other) => IsOn ? Math.Max(other, Finger) : other;
 
+    /// <summary>
+    /// Så många rutor får plats i bredd, högst most: på en telefon ska var och en vara ett finger bred, på en tredjedels millimeter när.
+    /// Med storleken Liten är det färre. På en dator och en platta är det alltid most.
+    /// </summary>
+    public static int Abreast(float width, int most) => IsOn ? Math.Clamp((int)(width / (Finger * 0.95f)), 1, most) : most;
+
     /// <summary>Så mycket av skärmen, i gränssnittets enheter, tar kameran och hörnen till vänster och till höger. Noll på allt utom en telefon.</summary>
     public static float Left { get; private set; }
     public static float Right { get; private set; }

@@ -409,10 +409,16 @@ public partial class Gard : Node2D
         pan += FingerPush;
         FollowMascot();
         // Den som flyttar kartan själv har slutat följa.
-        if (pan != Vector2.Zero || _dragging) _hud.Follow(null);
+        if (pan != Vector2.Zero || _dragging)
+        {
+            _hud.Follow(null);
+            _hud.LetMapBe();
+        }
         _hud.KeepUp(delta);
         _glide.Advance((float)delta, pan, 7 * Settings.MapSpeed);
         var free = _camera.Position;
+        // Stängs lådan på telefonen glider kartans kant tillbaka i stället för att hoppa.
+        _left = Phone.IsOn && _left > Hud.MapLeft + 1 ? Mathf.Lerp(Hud.MapLeft, _left, Mathf.Exp(-9 * (float)delta)) : Hud.MapLeft;
         ClampCamera();
         _glide.Settle(_camera.Position - free);
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
@@ -632,6 +638,9 @@ public partial class Gard : Node2D
 
     private void ZoomBy(float factor, Vector2? mouse = null) => _glide.ZoomBy(factor, mouse is { } at ? at - GetViewportRect().Size / 2 : Vector2.Zero);
 
+    /// <summary>Där kartan börjar just nu, för dess kant.</summary>
+    private float _left;
+
     /// <summary>
     /// Kartan fyller det som syns bredvid panelen, med skogen utanför kanten och lite tomt papper bortom den. Är
     /// kartan mindre än så står den mitt i.
@@ -647,7 +656,7 @@ public partial class Gard : Node2D
             return;
         }
         var half = GetViewportRect().Size / 2 / _camera.Zoom.X;
-        float panel = Hud.MapLeft / _camera.Zoom.X;
+        float panel = _left / _camera.Zoom.X;
         // Kartans övre kant ligger högre upp på skärmen där marken är hög.
         const float outside = ForestWall.Seen * WorldView.Tile;
         var min = half - new Vector2(panel + outside, outside + Lay.Height(new Vector2(_camera.Position.X, 0)));
