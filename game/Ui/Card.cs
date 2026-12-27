@@ -10,11 +10,15 @@ namespace Hallonkriget.Game.Ui;
 /// utanför panelen, i höjd med det man pekar på, och följer med när talen i spelet ändras.
 ///
 /// Med fingrarna finns inget att peka med utan att trycka. Håller man kvar fingret på något stannar rutan (Hold) tills man trycker
-/// någon annanstans, och får då knappar för det som på en dator är skift, ett klick till eller tangenten B (Do).
+/// någon annanstans, och får då knappar för det som på en dator är skift, ett klick till eller tangenten B (Do). I byggfliken
+/// räcker ett vanligt tryck på ett hus (Keep), och då står rutan kvar tills man rör vid kartan eller trycker på huset igen.
 /// </summary>
 public partial class Card : PanelContainer
 {
     private const float TextWidth = 216;
+
+    /// <summary>Under raden överst, där rutan står när man spelar med fingrarna.</summary>
+    private const float Top = 72;
 
     private readonly VBoxContainer _rows = new();
     private readonly Hud _hud;
@@ -39,6 +43,15 @@ public partial class Card : PanelContainer
 
     /// <summary>Rutan står kvar tills man trycker någon annanstans, och har knappar.</summary>
     public bool IsHeld { get; private set; }
+
+    // Så länge det här gäller står rutan kvar fast man trycker på annat: huset den handlar om är det man har i handen.
+    private Func<bool>? _meanwhile;
+
+    /// <summary>Rutan stannar tills man rör vid kartan (Hud.TouchMap), och inte bara till nästa tryck.</summary>
+    public bool IsKept => IsHeld && _meanwhile is not null;
+
+    /// <summary>Är det target som rutan står kvar för?</summary>
+    public bool IsKeptFor(Control target) => IsKept && _target == target;
 
     /// <summary>Sidan i Gårdsboken om det man pekar på, eller null. B slår upp den.</summary>
     public BookTopic? Topic { get; private set; }
@@ -74,10 +87,17 @@ public partial class Card : PanelContainer
     public bool Hold(Control target)
     {
         if (!_known.TryGetValue(target, out var fill)) return false;
+        if (_target != target) _meanwhile = null;
         (_target, _fill, IsHeld, MouseFilter) = (target, fill, true, MouseFilterEnum.Stop);
         Rebuild();
         Visible = true;
         return true;
+    }
+
+    /// <summary>Som Hold, men rutan står kvar också när man trycker på annat än kartan, så länge meanwhile gäller.</summary>
+    public void Keep(Control target, Func<bool> meanwhile)
+    {
+        if (Hold(target)) _meanwhile = meanwhile;
     }
 
     private void LetGo(Control target)
@@ -88,6 +108,8 @@ public partial class Card : PanelContainer
 
     private void Open(Control target, Action<Card> fill)
     {
+        // Ett tryck på paus eller en flik ska inte ta rutan om huset man just valde.
+        if (IsKept && Tablet.Fingers) return;
         (_target, _fill, IsHeld, MouseFilter) = (target, fill, false, MouseFilterEnum.Ignore);
         Rebuild();
         Visible = true;
@@ -104,7 +126,7 @@ public partial class Card : PanelContainer
     /// <summary>Tar undan rutan när menyn eller Gårdsboken lägger sig över det man pekar på.</summary>
     public void PutAway()
     {
-        (IsHeld, MouseFilter) = (false, MouseFilterEnum.Ignore);
+        (IsHeld, MouseFilter, _meanwhile) = (false, MouseFilterEnum.Ignore, null);
         if (_target is { } target) Close(target);
     }
 
@@ -141,7 +163,7 @@ public partial class Card : PanelContainer
     {
         if (_target is null) return;
         _age += delta;
-        if (IsHeld && (!Tablet.Fingers || !_target.IsVisibleInTree()))
+        if (IsHeld && (!Tablet.Fingers || !_target.IsVisibleInTree() || _meanwhile?.Invoke() == false))
         {
             PutAway();
             return;
@@ -162,11 +184,12 @@ public partial class Card : PanelContainer
         else if (target.Position.Y < screen.Y / 2) at = new Vector2(target.Position.X, target.End.Y + 8);
         else at = new Vector2(target.Position.X - Size.X - 8, target.Position.Y);
         // Handen ligger under fingret, så där går det inte att läsa.
-        if (Tablet.Fingers && target.Position.X < Hud.MapLeft) at.Y = Mathf.Max(target.GetCenter().Y + 10 - Size.Y, 72);
+        if (Tablet.Fingers && target.Position.X < Hud.MapLeft) at.Y = Mathf.Max(target.GetCenter().Y + 10 - Size.Y, Top);
         // Knapparna till det man har i handen ska gå att nå, också medan rutan står kvar efter ett tryck.
+        // Är huset så stort på skärmen att rutan inte får plats ovanför det ligger den kvar: annars täckte den raden överst.
         if (_hud.Hand is { } hand)
             foreach (var box in hand.Taken)
-                if (box.Intersects(new Rect2(at, Size))) at.Y = box.Position.Y - Size.Y - 6;
+                if (box.Intersects(new Rect2(at, Size)) && (!IsKept || box.Position.Y - Size.Y - 6 >= Top)) at.Y = box.Position.Y - Size.Y - 6;
         // Rådgivarens bubbla ligger ovanpå, och med fingrarna vilar inget på porträttet när man vill läsa rutan.
         // På en telefon får inte båda plats, och då viker bubblan (Gard). Annars hamnade rutan över knappen man trycker på.
         if (Tablet.Fingers && !Phone.IsOn && _hud.Taken?.Invoke() is { } taken)

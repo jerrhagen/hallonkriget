@@ -77,8 +77,9 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 
 **Bygga**
 
-- **Ett hus** läggs mitt i bilden när man väljer det i byggfliken, på närmaste ställe där det går att bygga. Det ligger kvar på marken medan man flyttar kartan. Ett tryck flyttar det dit, och tar man tag i det lyfts det så att det syns ovanför fingret. **Bocken** under huset ställer ut det och **krysset** lägger undan det. Är bocken blek går det inte, och varför står ovanför huset.
-- **Stigen, gruset, gärdsgården och kofoten** drar man med ett finger, och då flyttar två fingrar kartan. Mot skärmens kant rullar den av sig själv. **Ångra** tar tillbaka ett drag i taget, och bocken lägger undan verktyget. Grus som redan är lagt, och hus och gärdsgårdar som är rivna, går inte att få tillbaka så.
+- **Rutan om huset** (vad det gör, vad det kostar och Mer i boken) kommer vid ett vanligt tryck på huset i byggfliken. Den ligger kvar tills man trycker på samma hus igen, som då också väljs bort, eller rör vid kartan. Ett annat hus byter den. På telefonen ligger lådan kvar lika länge, så att man kan titta på flera hus i rad (`Card.Keep`, `Hud.TouchMap`). Stig, grus, gärde, staket och riv har namnet på knappen och drar man med direkt: där kommer rutan som förut när man håller kvar.
+- **Ett hus** läggs mitt i bilden när man väljer det i byggfliken, bredvid rutan, på närmaste ställe där det går att bygga. Det ligger kvar på marken medan man flyttar kartan. Ett tryck flyttar det dit, och tar man tag i det lyfts det så att det syns ovanför fingret. **Bocken** under huset ställer ut det och **krysset** lägger undan det. Är bocken blek går det inte, och varför står ovanför huset.
+- **Stigen, gruset, gärdsgården och kofoten** drar man med ett finger, och då flyttar två fingrar kartan. Mot skärmens kant rullar den av sig själv. Strecket får börja på en stig, en gärdsgård eller landsvägen och gå över den: där är det blekare, och bara det som saknas byggs och kostar (`MapTools.Trail`, lika med musen). **Ångra** tar tillbaka ett drag i taget, och bocken lägger undan verktyget. Grus som redan är lagt, och hus och gärdsgårdar som är rivna, går inte att få tillbaka så.
 
 **Armén**
 
@@ -273,6 +274,12 @@ För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och st
 
 ```
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;valprov;slut"
+```
+
+**Skymmer rutan något?** `rutprov` trycker på vart och ett av husen i byggfliken och säger om rutan hamnar över platsen där huset ska stå, krysset och bocken eller raden om platsen (`Scenes/HouseCardTrial.cs`). Det ska vara 0:
+
+```
+$GODOT --path game --resolution 2424x1080 --fixed-fps 60 -- --tatt --telefon --karta=brodgarden --byggordning=brodgarden --spola=14 --flik=bygg --klicka="v10;rutprov" --vanta=900 --skarmbild=/tmp/x.png
 ```
 
 **Går knapparna att träffa?** `smatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9 (`Scenes/TooSmall.cs`). `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna, flikarna och kartbordet, med alla tre storlekarna, och faller om något är för litet:

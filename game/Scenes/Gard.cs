@@ -536,6 +536,9 @@ public partial class Gard : Node2D
     public HandBar? Hand => _hud.Hand;
     public Card Card => _hud.Card;
 
+    /// <summary>Ett finger tar i kartan: rutan om huset som ska byggas går undan.</summary>
+    public void TouchMap() => _hud.TouchMap();
+
     /// <summary>Huset som är valt, eller -1. Provet av greppen (GripTrial.cs) ser där om ett tryck tog.</summary>
     public int ChosenHouse
     {

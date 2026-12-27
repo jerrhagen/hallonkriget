@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Hallonkriget.Game.Ui;
+
+namespace Hallonkriget.Game;
+
+/// <summary>
+/// Trycker på vart och ett av husen i byggfliken, som med ett finger, och säger om rutan om huset hamnar över det som ska synas: platsen
+/// där huset ska stå, krysset och bocken, eller raden om platsen. Steget heter rutprov (Regi.cs) och behöver --telefon eller --surfplatta,
+/// och på en telefon att byggfliken är framme (--flik=bygg).
+/// </summary>
+public static class HouseCardTrial
+{
+    /// <summary>Ramarna får nudda varandra.</summary>
+    private const float Slack = 2;
+
+    public static void Queue(Queue<Action> steps, Window root)
+    {
+        var houses = new List<IconButton>();
+        int tried = 0, covered = 0;
+        steps.Enqueue(() =>
+        {
+            houses.AddRange(Below(root).OfType<BuildPage>().SelectMany(Below).OfType<IconButton>().Where(b => b is { Caption: "", Disabled: false }));
+            steps.Enqueue(Report);
+        });
+        // Husen räknas först när steget spelas, så varje hus lägger själv sina steg sist i kön.
+        void Report()
+        {
+            if (tried >= houses.Count)
+            {
+                GD.Print($"Rutprov: {houses.Count} hus, rutan skymmer något vid {covered}");
+                return;
+            }
+            var house = houses[tried++];
+            steps.Enqueue(() => house.EmitSignal(BaseButton.SignalName.Pressed));
+            // Rutan och raden tar sin plats, och husets bild kan behöva läsas in.
+            for (int i = 0; i < 6; i++) steps.Enqueue(() => { });
+            steps.Enqueue(() => covered += Covers(root) ? 1 : 0);
+            steps.Enqueue(Report);
+        }
+    }
+
+    private static bool Covers(Window root)
+    {
+        if (Gard.Open is not { Card: { IsKept: true } card, Tools.Placing: { } def } farm)
+        {
+            GD.Print("Rutprov: rutan står inte framme");
+            return true;
+        }
+        var read = card.GetGlobalRect().Grow(-Slack);
+        var hit = new List<string>();
+        if (!root.GetVisibleRect().Encloses(read)) hit.Add("skärmens kant");
+        if (farm.Hand is { } hand)
+        {
+            if (hand.Keys is { } keys && keys.Intersects(read)) hit.Add("krysset och bocken");
+            if (hand.Taken.Last().Intersects(read)) hit.Add("huset");
+        }
+        foreach (var hint in Below(root).OfType<MapHint>())
+            if (hint.Visible && (hint.GetGlobalRect().Intersects(read) || farm.Hand?.Keys?.Intersects(hint.GetGlobalRect().Grow(-Slack)) == true)) hit.Add("raden om platsen");
+        if (hit.Count > 0) GD.Print($"Rutprov: {def.Name}, rutan {card.GetGlobalRect()} skymmer {string.Join(" och ", hit)}");
+        return hit.Count > 0;
+    }
+
+    private static IEnumerable<Node> Below(Node node) => node.GetChildren().SelectMany(c => Below(c).Prepend(c));
+}

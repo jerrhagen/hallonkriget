@@ -49,7 +49,11 @@ public sealed partial class HandBar : Control
         _drop = Button("stang", "Släpp", () => _hud.Cancel());
         _done = Button("klart", "Klar", () => _hud.Cancel());
         _no = Button("stang", "Avbryt", () => _hud.Cancel());
-        _yes = Button("klart", "Bygg här", () => _hud.Tools.SetDown());
+        _yes = Button("klart", "Bygg här", () =>
+        {
+            _hud.Tools.SetDown();
+            if (!_hud.Tools.HasHouse) _hud.TouchMap();
+        });
         hud.Card.Explain(_attack, c => c.Title("Anfall").Line(Orders.AttackText()));
         hud.Card.Explain(_storm, c =>
         {

@@ -7,6 +7,7 @@ namespace Hallonkriget.Game.Ui;
 /// Gränssnittet på en telefon (Phone.cs). Kartan har hela skärmen. Till vänster, vid tummen, ligger fem knappar: kartan och de fyra
 /// flikarna. En flik drar ut lådan, som är samma panel som på en dator men i skärmens hela höjd, och samma knapp skjuter in den. Ett hus
 /// eller en person man trycker på öppnar den också. Den stängs av ett tryck på tom mark, av kryssen och när man tar ett verktyg i handen.
+/// Väljer man ett hus i byggfliken ligger den kvar med rutan om huset tills man rör vid kartan (TouchMap).
 /// Den som väljer en grupp får sina order vid högra tummen (HandBar), så då ligger lådan kvar som den var.
 ///
 /// Kartknappen lägger minikartan stor över allt. Ett tryck på den tittar dit, att hålla kvar är en order, och sedan går den undan.
@@ -56,7 +57,8 @@ public partial class Hud
         _mapSheet.AddChild(_minimap);
         _minimap.Done += () => ShowMap(false);
         _overMap.VisibilityChanged += () => { if (!_overMap.Visible) ShowMap(false); };
-        Tools.Changed += () => { if (Tools.Current != MapTools.Tool.None) SetDrawer(false); };
+        // Medan rutan om ett hus står framme är lådan kvar, så att man kan titta på nästa. Kartan skjuter in den.
+        Tools.Changed += () => { if (Tools.Current != MapTools.Tool.None && !Card.IsKept) SetDrawer(false); };
     }
 
     /// <summary>En flik: ett tryck visar den. På en telefon drar det ut lådan, och ett tryck till skjuter in den.</summary>
@@ -79,6 +81,17 @@ public partial class Hud
     {
         ShowTab(tab);
         SetDrawer(true);
+    }
+
+    /// <summary>
+    /// Ett finger tar i kartan, eller huset ställs ut: då är den färdig med rutan om huset i byggfliken, och på en telefon med lådan.
+    /// Trycket gör ändå det som det ska på kartan.
+    /// </summary>
+    public void TouchMap()
+    {
+        if (!Card.IsKept) return;
+        Card.PutAway();
+        SetDrawer(false);
     }
 
     private void SetDrawer(bool open)

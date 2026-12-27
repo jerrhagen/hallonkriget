@@ -90,6 +90,7 @@ public sealed partial class MapTools
     /// <summary>Svarar false när trycket inte gjorde något. Då får det visa vad som finns där.</summary>
     public bool Tap(Vector2 at)
     {
+        _hud.TouchMap();
         if (HasHouse)
         {
             // Ett tryck på huset själv flyttar det inte: då hoppade det en ruta när man bara ville ta i det.
@@ -292,7 +293,9 @@ public sealed partial class MapTools
     private void SetDownInView(BuildingDef def, bool held)
     {
         var screen = _hud.ScreenSize;
-        var room = new Rect2(Hud.MapLeft, 60, screen.X - Hud.MapLeft, screen.Y - 60);
+        // Bredvid rutan som säger vad det är för ett hus
+        float left = _hud.Card.IsKept ? _hud.Card.GetRect().End.X : Hud.MapLeft;
+        var room = new Rect2(left, 60, screen.X - left, screen.Y - 60);
         if (held && room.Grow(-20).HasPoint(_hud.OnScreen(Mouse))) return;
         SetMiddle(_hud.GroundAt(room.GetCenter()));
         var middle = Hover;
