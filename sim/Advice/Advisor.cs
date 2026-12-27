@@ -72,6 +72,7 @@ public sealed class AdvisorLines
     public string Name { get; }
     public IReadOnlyList<string[]> Warnings { get; }
     public IReadOnlyList<string> Chatter { get; }
+    public string Quiet { get; }
 
     /// <summary>Vad bygget hänger på, per ShortageKind. Det är de raderna som sägs, och Warnings har alla i en följd.</summary>
     public IReadOnlyList<string[]> Shortages { get; }
@@ -98,7 +99,7 @@ public sealed class AdvisorLines
     public string StopAnother { get; }
     public string StopAnotherForTrade { get; }
 
-    private AdvisorLines(string name, string[][] warnings, string[][] shortages, string[][] guards, string[][] gaveUp, List<CompanyWords> companies, string[] chatter, JsonElement stops)
+    private AdvisorLines(string name, string[][] warnings, string[][] shortages, string[][] guards, string[][] gaveUp, List<CompanyWords> companies, string[] chatter, string quiet, JsonElement stops)
     {
         Guards = guards;
         GaveUp = gaveUp;
@@ -114,6 +115,7 @@ public sealed class AdvisorLines
         Warnings = warnings;
         Shortages = shortages;
         Chatter = chatter;
+        Quiet = quiet;
     }
 
     /// <summary>Läser rådgivaren för fraktionen: Sixten för Torpet, Major för Storgården.</summary>
@@ -150,7 +152,7 @@ public sealed class AdvisorLines
                 throw new FormatException($"radgivare.json: {WarningIds[i]} saknas");
             warnings[i] = Strings(list);
         }
-        return new AdvisorLines(root.GetProperty("namn").GetString()!, warnings, shortages, guards, gaveUp, companies, Strings(root.GetProperty("prat")), w.GetProperty(WarningIds[(int)WarningKind.HouseWaits]));
+        return new AdvisorLines(root.GetProperty("namn").GetString()!, warnings, shortages, guards, gaveUp, companies, Strings(root.GetProperty("prat")), root.GetProperty("tyst").GetString()!, w.GetProperty(WarningIds[(int)WarningKind.HouseWaits]));
     }
 
     private static string[] Strings(JsonElement list)
@@ -292,6 +294,9 @@ public sealed class Advisor
     public bool HoldsBack { get; set; }
 
     public string Name => _lines.Name;
+
+    /// <summary>Det han säger till den som frågar innan han har sagt något.</summary>
+    public string Quiet => _lines.Quiet;
 
     public Advisor(AdvisorLines lines, byte player)
     {

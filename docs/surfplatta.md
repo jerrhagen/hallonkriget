@@ -69,7 +69,8 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 | Greppet | Gör |
 | --- | --- |
 | Tryck | Väljer det närmaste inom drygt fem millimeter: egna soldater först, sedan Sixten eller Major, hus och folk. På tom mark släpper det huset eller personen man hade valt |
-| Tryck, med en grupp eller Sixten vald | En order: gå dit, anfall eller ta huset. Ett tryck på en egen grupp väljer den i stället, och på ett eget hus öppnas huset |
+| Tryck, med en grupp eller Sixten vald | En order: gå dit, anfall eller ta huset. Ett tryck på en egen grupp väljer den i stället, och på ett eget hus öppnas huset. Sixten eller Major släpps när ordern är given, en grupp är kvar |
+| Porträttet i hörnet | Visar rådet, och nästa tryck lägger undan det. Tassen, en flik på bubblan, väljer honom, flyttar kameran dit och lägger undan rådet. Är han vald släpper ett tryck på porträttet honom (F49) |
 | Dra | Flyttar kartan, som rullar vidare en bit när man släpper |
 | Två fingrar | Flyttar kartan, och nyper man zoomar den mot fingrarna |
 | Håll kvar | En ring fylls runt fingret på 0,4 sekunder. Med en grupp vald är den röd, och drar man sedan väljer man åt vilket håll gruppen ska stå. Utan någon vald är den svart, och drar man sedan blir det en ruta runt flera grupper |
@@ -185,13 +186,13 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 
 | | På telefonen | Var |
 | --- | --- | --- |
-| Rådgivaren | Porträttet är 70 enheter i stället för 120. Bubblan ligger till vänster om det, längs nederkanten, och aldrig på lådan. Den går undan efter 6 till 14 sekunder, så länge som det tar att läsa, också när rådet inte är följt. Då har han en liten bubbla vid örat, och ett tryck på honom tar fram rådet igen. Ett tryck på bubblan viker undan den. Ett nytt råd kommer först när kartan har varit fri från text i tio sekunder. Varningarna väntar aldrig (`Advisor.HoldsBack`) | `Ui/AdvisorCorner.cs` |
+| Rådgivaren | Porträttet är 70 enheter i stället för 120. Bubblan ligger till vänster om det, längs nederkanten, och aldrig på lådan. Den går undan efter 6 till 14 sekunder, så länge som det tar att läsa, också när rådet inte är följt. Då har han en liten bubbla vid örat, och ett tryck på porträttet tar fram rådet igen. Ett tryck till, eller ett på bubblan, viker undan den. Tassen på bubblan (44 enheter, sju millimeter) väljer honom. Ett nytt råd kommer först när kartan har varit fri från text i tio sekunder. Varningarna väntar aldrig (`Advisor.HoldsBack`) | `Ui/AdvisorCorner.cs` |
 | Lapparna uppe till höger | Snåret, uppdragets mål och de andra spelarna är en rad var: det som gäller just nu. En liten pil säger att det finns mer. Ett tryck fäller ut lappen i tio sekunder, och först då gör ett tryck det som ett klick gör på en dator | `Ui/Fold.cs`, `Ui/ThicketNote.cs`, `Ui/GoalNote.cs`, `Ui/PlayersNote.cs` |
 | Målen | Det första som är kvar att göra. Tiden kommer med när den är knapp | `Ui/GoalNote.cs` |
 | Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen | `Ui/Narrator.cs`, `Hud.CornerWidth` |
 | Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte | `Ui/HandBar.cs` |
 | Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
-| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där | `Card.Explain` |
+| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också | `Card.Explain` |
 
 **Del tre: sidorna i lådan**
 

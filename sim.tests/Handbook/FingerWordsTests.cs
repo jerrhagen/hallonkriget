@@ -10,7 +10,8 @@ public class FingerWordsTests
     private static readonly Regex ForAMouse = new(@"klick|skift\b|musknapp|\bmusen\b|mellanslag|tangent|\bF[1-9]\b|med höger\b|\btryck(er)? (?-i:[A-Z])\b", RegexOptions.IgnoreCase);
 
     [Theory]
-    [InlineData("Klicka på mig och högerklicka på ett av grannens hus.", "Tryck på mig och sedan på ett av grannens hus.")]
+    [InlineData("Klicka på mig och högerklicka på ett av grannens hus.", "Tryck på min tass och sedan på ett av grannens hus.")]
+    [InlineData("Klicka på figuren eller på porträttet och högerklicka på ett hus eller en ruta.", "Tryck på figuren, eller på tassen vid rådet, och sedan på ett hus eller en ruta.")]
     [InlineData("Klicka på Logen och beställ Krattkompaniet, ett klick för varje man.", "Tryck på Logen och beställ Krattkompaniet, ett tryck för varje man.")]
     [InlineData("Välj dem, högerklicka mitt i ringen.", "Välj dem, tryck mitt i ringen.")]
     [InlineData("Vill du ta grannens: dra en ruta runt hela armén och högerklicka på hans bod.", "Vill du ta grannens: håll kvar på marken, dra en ruta runt hela armén och tryck på hans bod.")]
