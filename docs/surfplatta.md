@@ -10,7 +10,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 
 | | På plattan | Var |
 | --- | --- | --- |
-| Kartans bilder | Med minst 6 GB minne är alla hela. Med mindre är figurerna och markens mönster i halva upplösningen, och husen och träden hela. Går att välja under Inställningar, Kartans bilder. Vad det kostar: [Bilderna och minnet](#bilderna-och-minnet) | `View/LightPictures.cs` |
+| Kartans bilder | Hela från början, som på en dator. Lätta går att välja under Inställningar: då är figurerna och markens mönster i halva upplösningen. Vad det kostar: [Bilderna och minnet](#bilderna-och-minnet) | `View/LightPictures.cs` |
 | Träden i vinden | Enkelt från början: trädet gungar i ett stycke. Löv för löv går att välja under Inställningar, och är valt från början på en dator och en telefon | `Shaders/trad.gdshaderinc`, `Ui/Settings.cs` |
 | Markens mönster | Nio lager i en bild i stället för nio bilder: en skuggare får bara läsa sexton | `View/GroundPatterns.cs`, `STAPEL` i `mark.gdshader` |
 | Gränssnittet | Storleken Stor från början | `Ui/Settings.cs` |
@@ -37,7 +37,7 @@ Bildminnet i MB med telefonens skärm, 2424 gånger 1080. På en platta är det 
 
 Förut halverades allt på kartan. Husen och träden är ritade med två punkter per enhet, och med en syntes det redan utan att zooma att de var suddiga. Folket och djuren har nästan fem, så hälften av dem är skarpare än huset de står vid. Därför såg bärarna och vedtravarna skarpa ut bredvid suddiga hus.
 
-Android säger lite mindre minne än det står på kartongen (11,4 för 12 och 3,7 för 4), så spelet räknar uppåt till hela GB (`Tablet.Memory`). Vad det blev står i mätaren och först i loggen. På en dator låtsas `--telefon` ha 12 GB och `--surfplatta` 4, och `--minne=6` ändrar det.
+**Räcker 4 GB?** Ja. Med den längsta matchen (fyra gårdar, två timmar), hela bilder och Googles tjänster igång var 1 092 av 3 624 MB lediga i en emulator med 4 GB. Spelet självt tog 511 MB och bilderna 552. Det gick fortfarande när provet hade tagit 1 800 MB till, som var så långt det prövade. Emulatorn ritar på datorns sida, så provet lägger bildernas vikt i plattans minne som slump. En riktig platta har egna appar igång och kan ha mindre ledigt. Provet körs för hand i Actions (`gh workflow run export.yml -f vad=minnet`) och tar ungefär en kvart. Kör det när bilderna har blivit fler eller större.
 
 ## Med mus
 

@@ -4,12 +4,12 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-27: Skarpa hus på plattan och telefonen
 
-Aron om telefonen: "Tycker att byggnader ser rätt suddigs och oixlihs ut när man zoomar in, mr bärare och vedtravar som är tillfälliga skarpa? Ser inte så snyggt ut, går det att ordna?" Datorn är orörd.
+Aron om telefonen: "Tycker att byggnader ser rätt suddigs och oixlihs ut när man zoomar in, mr bärare och vedtravar som är tillfälliga skarpa? Ser inte så snyggt ut, går det att ordna?" Och om vad som ska gälla från början: "Fulla ska nog vara default iaf tycker jag." Före och efter i bild: `docs/granskning/skarpa_hus/ark.jpg`. Datorn är orörd.
 
-- **Med minst 6 GB minne är alla bilder hela från början.** En Pixel 9 har 12 och en Lenovo Tab P11 Plus 4. Den som själv har valt Fulla eller Lätta behåller det. Att det gamla valet stod på Lätta räknas inte, för det skrevs på varje platta utan att någon hade valt det.
-- **Husen och träden är hela också med Lätta.** De är ritade med två punkter per enhet, och hälften räcker inte ens utan att zooma. Folket och djuren har nästan fem och ser likadana ut som förut.
-- **Det kostar minne.** Lätta tar 376 MB bilder i den längsta matchen, mot 177 förut, och Fulla 551. Hela spelet tog omkring 700 MB i emulatorn förut, så det blir omkring 900 på en platta med 4 GB. Det bör räcka, men ingen har provat det på en riktig platta.
-- **Bara husen hade kostat 318 MB**, men då stod skarpa hus i en suddig skog.
+- **Alla bilder är hela från början**, på både plattan och telefonen. Lätta finns kvar som val. Den som hade Lätta sparat får Fulla nu, för det skrevs på varje platta utan att någon hade valt det.
+- **4 GB räcker.** I den längsta matchen, med alla bilder inräknade, var 1 092 av 3 624 MB lediga i en emulator med 4 GB, och spelet gick fortfarande när 1 800 MB till hade tagits (`docs/surfplatta.md`, Bilderna och minnet). Ingen har provat det på en riktig platta.
+- **Husen och träden är hela också med Lätta.** De är ritade med två punkter per enhet, och hälften räcker inte ens utan att zooma. Folket och djuren har nästan fem. Därför såg bärarna skarpa ut bredvid suddiga hus. Bara husen hade kostat 58 MB mindre, men då stod skarpa hus i en suddig skog.
+- **Spelet frågar inte hur mycket minne som finns.** Godot svarar inte på det på Android: emulatorn sade noll. Ett förval efter minne hade gett telefonen de suddiga husen igen, och det syntes först i emulatorn.
 
 ## 2026-12-27: Den trötta vakten
 
