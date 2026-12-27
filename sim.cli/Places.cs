@@ -36,7 +36,7 @@ public static class Places
     private static readonly Dictionary<string, Place[]> On = new()
     {
         ["grannarna"] = new Place[] { new(Bus, "buss", 47, 41), new(Dance, "dans", 47, 6), new(Tower, "torn", 47, 31) },
-        ["slatten"] = new Place[] { new(Bus, "buss", 47, 34), new(Dance, "dans", 44, 7), new(Pond, "damm", 47, 44) },
+        ["slatten"] = new Place[] { new(Bus, "buss", 47, 34), new(Dance, "dans", 47, 7), new(Pond, "damm", 47, 44) },
         ["skogstjarnen"] = new Place[] { new(Bus, "buss", 41, 66), new(Pond, "damm", 38, 31), new(Tower + " i väster", "torn", 29, 25), new(Tower + " i öster", "torn", 50, 25) },
         ["myrbacken"] = new Place[] { new(Bus, "buss", 47, 57), new(Pond, "damm", 46, 13), new(Tower + " i väster", "torn", 36, 23), new(Tower + " i öster", "torn", 59, 23) },
         ["hallonbacken"] = new Place[] { new(Bus + " i väster", "buss", 9, 63), new(Bus + " i öster", "buss", 113, 63), new(Pond + " i norr", "damm", 63, 49), new(Pond + " i söder", "damm", 63, 81) },
