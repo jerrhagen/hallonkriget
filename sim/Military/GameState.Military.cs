@@ -534,6 +534,9 @@ public sealed partial class GameState
         var slot = g.SlotTile(index);
         if (Map.Inside(slot) && CanStand(slot, p)) return slot;
         bool mirrored = IsInTheEast(p.Owner);
+        // Den som ska ta ett hus måste stå intill dörren, också när det är stig på alla sidor om den.
+        if (g.Order == GroupOrder.AttackBuilding && slot == _buildings[g.Target].Entrance
+            && (NearestTile(slot, 2, t => Chebyshev(t, slot) <= 1 && CanStand(t, p), mirrored) ?? NearestTile(slot, 2, t => t != slot && Chebyshev(t, slot) <= 1 && Map.IsWalkable(t, MoveOf(p)), mirrored)) is { } beside) return beside;
         return NearestTile(slot, 2, t => CanStand(t, p), mirrored) ?? NearestTile(slot, 2, t => Map.IsWalkable(t, MoveOf(p)), mirrored) ?? g.Anchor;
     }
 

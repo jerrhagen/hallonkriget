@@ -294,8 +294,10 @@ public class PlaceTests
         // Mätt på humör äter han inte upp den i onödan.
         hero.Mood = s.MaxMood(hero);
         s.Tick(new[] { new Command(s.TickCount, 0, CommandType.UsePocket) });
-        Assert.Equal(TrickAnswer.Ready, s.CanUsePocket(0));
+        Assert.Equal(TrickAnswer.NobodyNear, s.CanUsePocket(0));
+        Assert.True(s.Players[0].Pocket >= 0);
         hero.Mood = 30;
+        Assert.Equal(TrickAnswer.Ready, s.CanUsePocket(0));
         s.Tick(new[] { new Command(s.TickCount, 0, CommandType.UsePocket) });
         Assert.InRange(hero.Mood, 89, 90);
         Assert.Equal(-1, s.Players[0].Pocket);

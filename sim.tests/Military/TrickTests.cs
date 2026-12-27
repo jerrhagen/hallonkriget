@@ -76,6 +76,8 @@ public class TrickTests
         foreach (var p in rakes.Append(holger)) p.Mood = s.MaxMood(p);
         Use(s, 1, Thermos);
         Assert.DoesNotContain(s.Events, e => e.Kind == GameEventKind.AbilityUsed);
+        Assert.Equal(TrickAnswer.NobodyNear, s.CanUseAbility(1, Thermos));
+        rakes[0].Mood = 40;
         Assert.Equal(TrickAnswer.Ready, s.CanUseAbility(1, Thermos));
     }
 

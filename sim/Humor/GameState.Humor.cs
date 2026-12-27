@@ -32,6 +32,8 @@ public sealed partial class GameState
     {
         if (Smokes(p)) p.PipeTimer--;
         if (p.PauseTicks <= 0) return false;
+        // Den som ställer upp på led går klart steget först.
+        if (p.Pause == PauseKind.LinedUp && p.StepProgress < p.StepTotal) p.StepProgress += EffectiveSpeed(p);
         if (--p.PauseTicks > 0) return true;
         // Den som inte blev störd har fått det hen stannade för.
         if (p.Pause == PauseKind.Treat && Data.Humor!.TreatFor(p.Unit) is { } treat) p.Mood = IntMath.Min(MaxMood(p), p.Mood + treat.Mood);

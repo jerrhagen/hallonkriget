@@ -125,6 +125,14 @@ public class HashCoverageTests(ITestOutputHelper output)
             }
         }
 
+        // Algot bygger en vedslunga och går sedan hem sur med något i fickan. Det händer sällan just när de andra matcherna stannar.
+        var field = GameState.NewMatch(new MatchSetup(5, 80, 40, new[] { new PlayerSetup(Faction.Torpet, false, new TilePoint(5, 12)), new PlayerSetup(Faction.Storgarden, false, new TilePoint(65, 12)) }, TestData.Game));
+        field.Tick(Array.Empty<Command>());
+        field.Players[0].Pocket = 0;
+        field.Tick(new[] { new Command(field.TickCount, 0, CommandType.UseAbility, TestData.Game.Heroes.Abilities.Single(a => a.Kind == TrickKind.Sling).Index) });
+        field.HurtForTest(field.HeroOf(0)!, 1000);
+        yield return field;
+
         var missions = TestData.Game.Campaign.Missions;
         foreach (var mission in missions.Where(m => m.Events.Length > 0).TakeLast(2))
         {
