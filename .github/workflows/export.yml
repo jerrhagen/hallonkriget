@@ -73,7 +73,8 @@ jobs:
   surfplatta:
     if: ${{ inputs.vad != 'datorerna' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Brukar ta 20 till 25. En långsam maskin får mer tid på sig (Game.views i tools/surfplatta_prov.py).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/godot

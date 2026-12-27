@@ -184,28 +184,48 @@ class Game:
         raw = subprocess.run([str(SDK / "platform-tools" / "adb"), "exec-out", "screencap", "-p"], capture_output=True, timeout=60 * patience).stdout
         return Image.open(io.BytesIO(raw)).convert("RGB")
 
-    def answers(self, name: str, before: Image.Image, box: tuple[float, float, float, float], least: float, wrong: str) -> Image.Image:
-        """Väntar tills det som gjordes syns i rutan. Utan grafikkort kan en bildruta ta någon sekund."""
-        end = time.monotonic() + 25 * patience
+    def views(self, seconds: float, frames: int = 15, most: float = 180):
+        """
+        Skärmen, om och om igen, så länge det är värt att vänta: minst så många sekunder, och tills spelet har hunnit rita så många
+        bildrutor. Emulatorn ritar utan grafikkort, och på en långsam maskin tar en bildruta flera sekunder. Då är 25 sekunder nästan
+        ingenting: ett tryck tar två bildrutor, och sidan som ska komma några till. En bild som står still går inte att räkna, därav most.
+        """
+        began, last, self.drawn, self.took = time.monotonic(), None, 0, 0.0
         while True:
             now = self.look()
-            how = differs(before, now, box)
-            if how >= least or time.monotonic() > end:
+            self.drawn += last is not None and ImageChops.difference(last, now).getbbox() is not None
+            self.took, last = time.monotonic() - began, now
+            yield now
+            if self.took > most * patience or self.took > seconds * patience and self.drawn >= frames:
+                return
+            time.sleep(0.5)
+
+    def pause(self, seconds: float) -> None:
+        """Så länge, och tills det som just gjordes säkert har kommit in i spelet."""
+        for _ in self.views(seconds, frames=5, most=60):
+            pass
+
+    def waited(self) -> str:
+        return f"efter {self.took:.0f} s och minst {self.drawn} bildrutor"
+
+    def answers(self, name: str, before: Image.Image, box: tuple[float, float, float, float], least: float, wrong: str) -> Image.Image:
+        """Väntar tills det som gjordes syns i rutan."""
+        for now in self.views(25):
+            if (how := differs(before, now, box)) >= least:
                 break
-            time.sleep(1)
         self.keep(name, now)
-        print(f"    {name}: skillnad {how:.1f}, ska vara minst {least}", flush=True)
+        print(f"    {name}: skillnad {how:.1f}, ska vara minst {least}, {self.waited()}", flush=True)
         if how < least:
             raise Failure(f"{wrong}\n{self.log()[-1500:]}")
         return now
 
     def returns(self, name: str, was: Image.Image, box: tuple[float, float, float, float], most: float, wrong: str) -> Image.Image:
         """Väntar tills rutan ser ut som förut igen. Den första bilden som skiljer sig räcker inte: då kan något vara halvvägs."""
-        end = time.monotonic() + 40 * patience
-        while (how := differs(was, now := self.look(), box)) > most and time.monotonic() < end:
-            time.sleep(1)
+        for now in self.views(40):
+            if (how := differs(was, now, box)) <= most:
+                break
         self.keep(name, now)
-        print(f"    {name}: skillnad {how:.1f} mot förut, får vara högst {most}", flush=True)
+        print(f"    {name}: skillnad {how:.1f} mot förut, får vara högst {most}, {self.waited()}", flush=True)
         if how > most:
             raise Failure(f"{wrong}\n{self.log()[-1500:]}")
         return now
@@ -231,9 +251,9 @@ class Game:
         Väntar tills kartan har börjat följa fingrarna. Spelet läser ett finger som kommer ner per bildruta, så med två fingrar går kartan
         först i den tredje. När en bildruta tar flera sekunder hinner still() annars se tre bilder av en karta som inte har rört sig än.
         """
-        end = time.monotonic() + 40 * patience
-        while moved(before, self.look())[:2] == (0, 0) and time.monotonic() < end:
-            time.sleep(0.5)
+        for now in self.views(40):
+            if moved(before, now)[:2] != (0, 0):
+                return
 
     def stands(self, when: str, start: Image.Image, now: Image.Image) -> tuple[int, int]:
         """Säger var kartan står, och skriver det för den som bara har loggen."""
@@ -248,9 +268,9 @@ class Game:
         """
         self.stands("efter fingrarna", start, self.still())
         shell("input keyevent KEYCODE_H")
-        end = time.monotonic() + 40 * patience
-        while max(map(abs, moved(start, now := self.look())[:2])) > 8 and time.monotonic() < end:
-            time.sleep(1)
+        for now in self.views(40):
+            if max(map(abs, moved(start, now)[:2])) <= 8:
+                break
         if max(map(abs, self.stands("efter H", start, now))) > 8:
             self.keep("inte-hemma", now)
             raise Failure(f"tangenten H ställde inte kartan på gården\n{self.log()[-1500:]}")
@@ -540,13 +560,13 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     tap(*BUILD_TAB)
     game.answers("finger-byggfliken", page, PANEL, 5, "ett tryck på byggfliken öppnade den inte")
     tap(*FIRST_HOUSE)
-    time.sleep(3 * patience)
+    game.pause(3)
     game.picture("finger-valjer-ett-hus")
     tap(*PLOT)
-    time.sleep(3 * patience)
+    game.pause(3)
     game.picture("finger-flyttar-huset")
     tap(*TICK)
-    time.sleep(3 * patience)
+    game.pause(3)
     placed = game.picture("finger-staller-ett-hus")
     # Står huset där är verktyget borta, och då öppnar bakåtknappen menyn. Annars hade den bara lagt undan verktyget.
     shell("input keyevent BACK")
@@ -596,12 +616,12 @@ def try_fingers(game: Game) -> None:
         fingers.tap(*BUILD_TAB)
         game.answers("kompis-byggfliken", chosen, PANEL, 5, "ett finger på byggfliken öppnade den inte")
         fingers.tap(*FIRST_HOUSE)
-        time.sleep(3 * patience)
+        game.pause(3)
         fingers.tap(*PLOT)
-        time.sleep(3 * patience)
+        game.pause(3)
         game.picture("kompis-flyttar-huset")
         fingers.tap(*NEW_TICK)
-        time.sleep(3 * patience)
+        game.pause(3)
         placed = game.picture("kompis-staller-huset")
         # Står huset där är verktyget borta, och då öppnar bakåtknappen menyn. Annars hade den bara lagt undan verktyget.
         shell("input keyevent BACK")
