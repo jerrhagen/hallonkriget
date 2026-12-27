@@ -6,12 +6,12 @@ namespace Hallonkriget.Game.View;
 
 /// <summary>
 /// Det lilla livet på kartan: ärlor som letar i gräset och lyfter när någon går förbi, fjärilar över ängen, solglimtar
-/// och ringar i vattnet, och gnistorna från smedjan. Bara det som syns i bilden finns; när kameran flyttar sig
+/// i vattnet (Afloat), och gnistorna från smedjan. Bara det som syns i bilden finns; när kameran flyttar sig
 /// kommer nya. Inget av det gäller spelet.
 /// </summary>
 public partial class Critters : Node2D
 {
-    private const int MostBirds = 3, MostGlints = 16, MostFlies = 4;
+    private const int MostBirds = 3, MostFlies = 4;
 
     /// <summary>På långt håll syns det bara som skräp.</summary>
     private const float SeenFrom = 0.42f;
@@ -21,13 +21,6 @@ public partial class Critters : Node2D
         public Vector2 At, Velocity;
         public float Height, Clock, Wait;
         public bool Flies, Left;
-    }
-
-    private struct Glint
-    {
-        public Vector2 At;
-        public float Age, Life;
-        public int Look;
     }
 
     private struct Butterfly
@@ -46,7 +39,6 @@ public partial class Critters : Node2D
 
     private readonly WorldView _world;
     private readonly List<Bird> _birds = new();
-    private readonly List<Glint> _glints = new();
     private readonly List<Butterfly> _flies = new();
     private readonly List<Spark> _sparks = new();
     private readonly RandomNumberGenerator _random = new() { Seed = 1958 };
@@ -82,12 +74,6 @@ public partial class Critters : Node2D
             if (!near || !view.Grow(160).HasPoint(b.At) || b.Height > 420) _birds.RemoveAt(i);
             else _birds[i] = b;
         }
-        for (int i = _glints.Count - 1; i >= 0; i--)
-        {
-            var g = _glints[i];
-            if ((g.Age += seconds) > g.Life) _glints.RemoveAt(i);
-            else _glints[i] = g;
-        }
         for (int i = _flies.Count - 1; i >= 0; i--)
         {
             var f = _flies[i];
@@ -105,7 +91,7 @@ public partial class Critters : Node2D
             else _sparks[i] = s;
         }
         // Tolv bilder i sekunden som annat tecknat, men gnistorna och en flygande fågel behöver alla
-        bool any = _birds.Count + _glints.Count + _flies.Count + _sparks.Count > 0;
+        bool any = _birds.Count + _flies.Count + _sparks.Count > 0;
         _beat += seconds * Klippdocka.Fps;
         bool quick = _sparks.Count > 0;
         foreach (var b in _birds) quick |= b.Flies;
@@ -125,10 +111,10 @@ public partial class Critters : Node2D
             var tile = WorldView.TileAt(at);
             if (!map.Inside(tile)) continue;
             var terrain = map.TerrainAt(tile);
-            if (terrain == Terrain.Water && _glints.Count < MostGlints && _world.Field.Sample(at / WorldView.Tile, Ground.Water) > 0.60f)
+            if (terrain == Terrain.Water && _world.Afloat.HasRoomForGlint && _world.Field.Sample(at / WorldView.Tile, Ground.Water) > 0.60f)
             {
-                _glints.Add(new Glint { At = at, Life = _random.RandfRange(0.7f, 1.6f), Look = i });
-                if (_random.Randf() < 0.07f) _world.Effects.Ripple(at, 0.8f);
+                _world.Afloat.Glint(at, _random.RandfRange(0.7f, 1.6f), i);
+                if (_random.Randf() < 0.07f) _world.Afloat.Ring(at, 0.8f);
             }
             else if (terrain is Terrain.Meadow or Terrain.RaspberryThicket && _flies.Count < MostFlies && _random.Randf() < 0.25f)
                 _flies.Add(new Butterfly { Home = at, Clock = _random.Randf() * 20, Left = _random.RandfRange(14, 40), Kind = (int)(_random.Randf() * 3) });
@@ -173,11 +159,6 @@ public partial class Critters : Node2D
 
     public override void _Draw()
     {
-        foreach (var g in _glints)
-        {
-            DrawSetTransform(Lay.Point(g.At));
-            LifeArt.Draw(this, LifeArt.Pick("glimt", g.Look), new Color(1, 1, 1, 0.8f * Mathf.Sin(g.Age / g.Life * Mathf.Pi)));
-        }
         foreach (var f in _flies)
         {
             float t = f.Clock * 0.5f;

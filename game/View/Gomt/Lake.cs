@@ -60,8 +60,8 @@ public sealed partial class LakeSecret : Secret
             {
                 b.Ring = 0.34f;
                 b.Rings++;
-                World.Effects.Ripple(b.Position + new Vector2(b.Rings % 2 == 0 ? 36 : -50, 1), 1.1f);
-                World.Effects.Ripple(b.Position + new Vector2(b.Rings % 2 == 0 ? -88 : -9, 2), 0.8f);
+                World.Afloat.Ring(b.Position + new Vector2(b.Rings % 2 == 0 ? 36 : -50, 1), 1.1f);
+                World.Afloat.Ring(b.Position + new Vector2(b.Rings % 2 == 0 ? -88 : -9, 2), 0.8f);
             }
             if (t < Rises + Swims + Stares + Sinks) return;
             b.QueueFree();
