@@ -146,6 +146,11 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Spara till och ladda från en fil; sätts av scenen, liksom det som lämnar matchen.</summary>
     public Action<string>? SaveRequested, LoadRequested;
+    /// <summary>
+    /// Kartan ska gå så många gånger närmare, kring en punkt på skärmen, och flytta sig så långt på marken. Scenen har kameran och låter
+    /// den glida dit.
+    /// </summary>
+    public Action<float, Vector2, Vector2>? ViewRequested;
     /// <summary>I en repris: hoppa till ett tick, och se med någon annans ögon. Scenen byter då gården mot en ny.</summary>
     public Action<int>? JumpRequested;
     public Action<byte>? EyesRequested;

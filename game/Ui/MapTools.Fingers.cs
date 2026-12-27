@@ -292,31 +292,48 @@ public sealed partial class MapTools
         if (HasHouse) UseTool(Hover, WorldView.TileCenter(Hover), false);
     }
 
+    /// <summary>Så nära är kartan i vanliga fall. Längre bort än så går den aldrig för att ett hus ska få plats.</summary>
+    private const float UsualZoom = 0.5f;
+
     /// <summary>
     /// Huset man just har valt i byggfliken läggs mitt i det som syns, eller på det närmaste stället där det går att bygga, helst
     /// utan att en stig försvinner och där det finns något att hämta. Byter man till ett annat hus tar det samma plats.
+    ///
+    /// Bredvid rutan som säger vad det är för ett hus är det smalt på en telefon. Har man tittat nära backar kartan så mycket att
+    /// huset och knapparna får plats där, och ligger huset ändå under rutan glider kartan åt sidan.
     /// </summary>
     private void SetDownInView(BuildingDef def, bool held)
     {
         var screen = _hud.ScreenSize;
-        // Bredvid rutan som säger vad det är för ett hus
-        float left = _hud.Card.IsKept ? _hud.Card.GetRect().End.X : Hud.MapLeft;
+        bool beside = _hud.Card.IsKept;
+        float left = beside ? _hud.Card.GetRect().End.X : Hud.MapLeft;
         var room = new Rect2(left, 60, screen.X - left, screen.Y - 60);
-        if (held && room.Grow(-20).HasPoint(_hud.OnScreen(Mouse))) return;
-        SetMiddle(_hud.GroundAt(room.GetCenter()));
-        var middle = Hover;
-        // En telefon är så låg att det annars nästan inte finns några rutor att välja bland.
-        float edge = Phone.IsOn ? 40 : 80;
-        bool Suits(TilePoint origin) => Enumerable.Range(0, def.Width * def.Height).All(i => State.Map.PathAt(new TilePoint(origin.X + i % def.Width, origin.Y + i / def.Width)) == PathState.None)
-            && (!Gathers(def).Any() || Harvest(def, origin).Any());
-        var free = from dy in Enumerable.Range(-7, 15)
-            from dx in Enumerable.Range(-9, 19)
-            let p = new TilePoint(middle.X + dx, middle.Y + dy)
-            orderby dx * dx + dy * dy
-            where State.Map.Inside(p) && room.Grow(-edge).HasPoint(_hud.OnScreen(WorldView.TileCenter(p))) && CanPlace(def, OriginFor(def, p))
-            select p;
-        var places = free.ToList();
-        Hover = places.Where(p => Suits(OriginFor(def, p))).Concat(places).Append(middle).First();
-        Mouse = WorldView.TileCenter(Hover);
+        var center = room.GetCenter();
+        float zoom = _hud.Camera.Zoom.X, closer = beside ? Mathf.Min(1, Mathf.Max(UsualZoom, HandBar.FitsIn(def, room.Size)) / zoom) : 1;
+        // Var en punkt på marken ligger på skärmen när kartan har backat färdigt.
+        Vector2 Seen(Vector2 ground) => center + (_hud.OnScreen(ground) - center) * closer;
+
+        if (!held || !room.Grow(-20).HasPoint(Seen(Mouse)))
+        {
+            SetMiddle(_hud.GroundAt(center));
+            var middle = Hover;
+            // En telefon är så låg att det annars nästan inte finns några rutor att välja bland.
+            float edge = Phone.IsOn ? 40 : 80;
+            bool Suits(TilePoint origin) => Enumerable.Range(0, def.Width * def.Height).All(i => State.Map.PathAt(new TilePoint(origin.X + i % def.Width, origin.Y + i / def.Width)) == PathState.None)
+                && (!Gathers(def).Any() || Harvest(def, origin).Any());
+            var free = from dy in Enumerable.Range(-7, 15)
+                from dx in Enumerable.Range(-9, 19)
+                let p = new TilePoint(middle.X + dx, middle.Y + dy)
+                orderby dx * dx + dy * dy
+                where State.Map.Inside(p) && room.Grow(-edge).HasPoint(Seen(WorldView.TileCenter(p))) && CanPlace(def, OriginFor(def, p))
+                select p;
+            var places = free.ToList();
+            Hover = places.Where(p => Suits(OriginFor(def, p))).Concat(places).Append(middle).First();
+            Mouse = WorldView.TileCenter(Hover);
+        }
+        if (!beside) return;
+        float half = SizeOf(def).X / 2 * zoom * closer + 4, at = Seen(Middle).X;
+        float aside = (at - Mathf.Max(room.Position.X + half, Mathf.Min(at, room.End.X - half))) / (zoom * closer);
+        if (closer < 1 || aside != 0) _hud.ViewRequested?.Invoke(closer, center, new Vector2(aside, 0));
     }
 }

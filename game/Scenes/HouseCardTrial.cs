@@ -56,10 +56,13 @@ public static class HouseCardTrial
         {
             if (hand.Keys is { } keys && keys.Intersects(read)) hit.Add("krysset och bocken");
             if (hand.Taken.Last().Intersects(read)) hit.Add("huset");
+            // Ett hus som hänger utanför skärmen skyms inte av rutan, men platsen går inte att se för det.
+            var house = hand.Taken.Last();
+            if (house.Position.X < card.GetGlobalRect().End.X - Slack || house.End.X > root.GetVisibleRect().End.X + Slack) hit.Add("huset, som inte får plats bredvid den");
         }
         foreach (var hint in Below(root).OfType<MapHint>())
             if (hint.Visible && (hint.GetGlobalRect().Intersects(read) || farm.Hand?.Keys?.Intersects(hint.GetGlobalRect().Grow(-Slack)) == true)) hit.Add("raden om platsen");
-        if (hit.Count > 0) GD.Print($"Rutprov: {def.Name}, rutan {card.GetGlobalRect()} skymmer {string.Join(" och ", hit)}");
+        if (hit.Count > 0) GD.Print($"Rutprov: {def.Name}, rutan {card.GetGlobalRect()}, zoom {farm.Camera.Zoom.X:0.00}, skymmer {string.Join(" och ", hit)}");
         return hit.Count > 0;
     }
 

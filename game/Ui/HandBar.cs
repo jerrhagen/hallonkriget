@@ -94,6 +94,10 @@ public sealed partial class HandBar : Control
         }
     }
 
+    /// <summary>Den närmaste zoom där huset, med dörrens ruta och knapparna under, ryms i room.</summary>
+    public static float FitsIn(BuildingDef def, Vector2 room) =>
+        Mathf.Min((room.X - Edge * 2) / (def.Width * WorldView.Tile), (room.Y - Key - Edge * 2) / ((def.Height + 1) * WorldView.Tile));
+
     /// <summary>Krysset och bocken till huset man håller i, eller null när de inte syns.</summary>
     public Rect2? Keys => Visible && _no.Visible ? _no.GetRect().Merge(_yes.GetRect()) : null;
 

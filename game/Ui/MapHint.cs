@@ -76,12 +76,12 @@ public partial class MapHint : PanelContainer
 
     /// <summary>
     /// Rutan om huset man just valde i byggfliken ligger ovanpå, och bredvid den finns sällan plats på en telefon. Då fortsätter raden
-    /// under rutan, eller längst ner om knapparna till huset är där.
+    /// under rutan, eller längst ner om knapparna till huset är där. Är rutan så hög att inget av det går skjuts raden åt höger.
     /// </summary>
     private Vector2 BesideCard(Rect2 card, Vector2 at, Vector2 screen)
     {
         var under = new Vector2(card.Position.X, card.End.Y + 6);
-        foreach (var place in new[] { at, under, new Vector2(card.Position.X, screen.Y - Size.Y - 4) })
+        foreach (var place in new[] { at, under, new Vector2(card.Position.X, screen.Y - Size.Y - 4), new Vector2(card.End.X + 6, at.Y) })
         {
             var box = new Rect2(place, Size);
             if (box.End.Y <= screen.Y && !box.Intersects(card) && _hud.Hand?.Keys?.Intersects(box) != true) return place;
