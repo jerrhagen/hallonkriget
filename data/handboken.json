@@ -188,14 +188,14 @@
         "{finns:gubbarna.skolklockan}- Skolklockan: fiendens soldater inom {ord:gubbarna.skolklockan.radius} rutor ställer upp på led i {ord:gubbarna.skolklockan.seconds} sekunder och slår ingen. Det gäller också den andra gubben, men inte gäss och höns. Den går att ringa i igen efter {gubbarna.skolklockan.cooldown_seconds} sekunder.",
         "{finns:gubbarna.vedslungan}- Vedslungan: han bygger en slunga där han står. Den kastar ved på soldater inom {ord:gubbarna.vedslungan.radius} rutor i {gubbarna.vedslungan.seconds} sekunder, eller tills en fiende hinner fram och välter den. Den kostar {ord:gubbarna.vedslungan.cost.ved} ved och {en:gubbarna.vedslungan.cost.brador} bräda.",
         "{finns:gubbarna.visselpipan,gubbarna.termosen}# Det Holger kan",
-        "{finns:gubbarna.visselpipan}- Visselpipan: allt hans folk inom {ord:gubbarna.visselpipan.radius} rutor stormar på en gång, och ingen blir andfådd efteråt. Major och hundarna i kojorna hör den {gubbarna.visselpipan.hear} rutor bort, och de kommer och biter i {ord:gubbarna.visselpipan.seconds} sekunder. Den går att blåsa i igen efter {gubbarna.visselpipan.cooldown_seconds} sekunder.",
+        "{finns:gubbarna.visselpipan}- Visselpipan: hans soldater inom {ord:gubbarna.visselpipan.radius} rutor stormar på en gång, och ingen blir andfådd efteråt. Major och hundarna i kojorna hör den på {gubbarna.visselpipan.hear} rutors håll, och då kommer de och biter i {ord:gubbarna.visselpipan.seconds} sekunder. Den går att blåsa i igen efter {gubbarna.visselpipan.cooldown_seconds} sekunder.",
         "{finns:gubbarna.termosen}- Termosen: allt hans folk inom {ord:gubbarna.termosen.radius} rutor får {gubbarna.termosen.mood} i humör. Den är full från början. Sedan fylls den på hemma vid mangårdsbyggnaden, med {ord:gubbarna.termosen.cost.kaffe} koppar kaffe ur förrådet.",
         "# Det gubben har i fickan",
         "På en plats som ger något får gubben en sak i fickan, om han står där just när gåvan kommer. Han har en sak i taget och kan använda den en gång.",
         "{finns:gubbarna.rokt_abborre}- En rökt abborre från Kvarndammen: han äter upp den och får {gubbarna.rokt_abborre.mood} i humör.",
         "{finns:gubbarna.smallare}- En påse smällare från Hållplatsen: fiendens djur inom {ord:gubbarna.smallare.radius} rutor tappar {ord:gubbarna.smallare.mood} i humör, och hönsen dubbelt så mycket. Den som stormar stannar, och är grannens katt eller hund där springer den hem.",
         "{finns:gubbarna.dragspelet}- Dragspelet från Dansbanan: allt hans folk inom {ord:gubbarna.dragspelet.radius} rutor går {regel.dragspelet_fortare} procent fortare i {ord:gubbarna.dragspelet.seconds} sekunder, också bärarna.",
-        "Går han hem sur ligger saken kvar på marken. Den andra gubben, Sixten eller Major kan ta upp den."
+        "Går han hem sur blir saken liggande. Båda gubbarna, Sixten och Major kan ta upp den."
       ]
     },
     {

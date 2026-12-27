@@ -514,7 +514,7 @@ class Hafte:
             return f'<div>{bild}<h2>Det {namn} kan</h2>{self.stycken(rader)}</div>' if rader else f"<div>{bild}<h2>{namn}</h2></div>"
         forst = self.stycken(delar.pop(""))
         gubbar = gubbe("Algot", "t_gubben", False) + gubbe("Holger", "s_gubben", True)
-        return self.kapitel("gubbarna") + forst + f'<div class="gubbar">{gubbar}</div>' + "".join(f"<h2>{t}</h2>{self.stycken(r)}" for t, r in delar.items())
+        return self.kapitel("gubbarna") + f'<div class="gubbarna">{forst}<div class="gubbar">{gubbar}</div>' + "".join(f"<h2>{t}</h2>{self.stycken(r)}" for t, r in delar.items()) + "</div>"
 
     def karta(self, m: dict, bredd: float) -> str:
         """Kartan med sin text bredvid, och en bokstav där varje plats ligger."""

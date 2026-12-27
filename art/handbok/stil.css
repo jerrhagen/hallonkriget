@@ -180,8 +180,9 @@ td .bild { width: 7mm; height: 7mm; }
 .plats { display: grid; grid-template-columns: 52mm 1fr; column-gap: 5mm; align-items: center; margin: 2.6mm 0; }
 .plats .foto { height: 32mm; }
 .plats.tornet .foto { height: 41mm; }
-.gubbar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; margin: 4mm 0; }
-.gubbar .bild { width: 100%; height: 34.5mm; background-position: center bottom; border-bottom: .3mm solid var(--blck); margin-bottom: 2.4mm; }
+.gubbarna { font-size: 8.9pt; line-height: 11pt; }
+.gubbar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; margin: 3mm 0; }
+.gubbar .bild { width: 100%; height: 25.5mm; background-position: center bottom; border-bottom: .3mm solid var(--blck); margin-bottom: 2.4mm; }
 
 /* Sixten och Major */
 .sist { position: relative; margin-top: 3mm; }
