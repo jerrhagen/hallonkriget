@@ -1,7 +1,7 @@
 // Slagskuggan av allt som står för sig: träd, buskar, stenblock, folk och djur. Alla är samma fyrkant (MultiMesh), utlagd från
 // foten åt det håll solen inte står. Trädet lånar sin egen bild som schablon. Folket är för smått för det: en kropp, ett
 // huvud och ben som går.
-// Bildens färg är bredd och höjd i världspixlar, slag och steg. Det egna talet är schablonens plats i arket. Ett träds steg är hur
+// Bildens färg är bredd och höjd i världspixlar, slag och steg. Ett träd har slag 0, och upp mot 0,49 medan det bleknar bort (FallingTree). Det egna talet är schablonens plats i arket. Ett träds steg är hur
 // mycket det böjer sig i vinden, under noll för ett barrträd: skuggan gungar med trädet.
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
@@ -43,7 +43,7 @@ float kapsel(vec2 p, vec2 a, vec2 b, float ra, float rb) {
 void fragment() {
 	float a;
 	if (slag.x < 0.5) {
-		a = texture(TEXTURE, plats.xy + UV * plats.zw).a;
+		a = texture(TEXTURE, plats.xy + UV * plats.zw).a * (1.0 - slag.x / 0.49);
 	} else {
 		vec2 p = vec2(UV.x - 0.5, 1.0 - UV.y);
 		float d;
