@@ -40,6 +40,13 @@ Aron den 27 december: "terrängen och ursprungs gårdarna syns från början, me
 - **I en repris** visar Byta ögon den spelarens sikt, och den som bara tittar ser allt. När matchen är avgjord syns allt.
 - **Med Allt syns räknas och sparas ingenting.** Kontrollsummorna är desamma som förut, så gamla sparfiler och repriser går att öppna. Därför ingår `sikt.json` i summan bara när regeln är på.
 
+## 2026-12-27: Gårdsboken, kampanjen och slutet på telefonen (F45, del sex)
+
+- **Gårdsboken har kvar listan och sidan bredvid varandra.** I förslaget skulle listan komma först och sidan sedan, för att två spalter skulle bli för smala. Bladet är 753 enheter brett på måltelefonen, och det räcker till fem bilder i rad och en sida som går att läsa. Då ser man vad man slog upp och kan trycka på nästa.
+- **Slutscenens text står bredvid bilden.** Under bilden krympte allt till två tredjedelar. Nu är texten lika stor som på en dator, och bilden är nästan lika stor som den var.
+- **Dagboken rullar** i stället för att delas i två blad. Då syns det som hände och siffrorna samtidigt.
+- **Tidningens knapp ligger kvar ovanpå arket.** En rad under hade tagit en sjundedel av höjden.
+
 ## 2026-12-27: Flera spelare på telefonen (F45, del fem)
 
 Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den krymptes, och då var knapparna 3 till 5 mm höga.

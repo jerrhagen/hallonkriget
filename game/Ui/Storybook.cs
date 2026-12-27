@@ -98,8 +98,8 @@ public partial class Storybook : Node
         root.AddChild(_place);
 
         _buttons.AddThemeConstantOverride("separation", 8);
-        _next.CustomMinimumSize = new Vector2(132, 40);
-        _skip.CustomMinimumSize = new Vector2(112, 40);
+        _next.CustomMinimumSize = new Vector2(132, Phone.Tall(40));
+        _skip.CustomMinimumSize = new Vector2(112, Phone.Tall(40));
         root.AddChild(_buttons.With(_skip.OnPress(() => Finished?.Invoke()), _next.OnPress(() => Turn(1))));
         ShowPage();
         GetTree().Root.SizeChanged += ShowPage;
@@ -138,7 +138,7 @@ public partial class Storybook : Node
         page.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _place.AddChild(page);
         if (_reading) (page as StoryPage)?.LayText(still: true);
-        if (Phone.IsOn) (_buttons.OffsetLeft, _buttons.OffsetRight, _buttons.OffsetTop, _buttons.OffsetBottom) = (-18 - Phone.Right, -18 - Phone.Right, -8, -8);
+        if (Phone.IsOn) (_buttons.OffsetLeft, _buttons.OffsetRight, _buttons.OffsetTop, _buttons.OffsetBottom) = (-18 - Phone.Right, -18 - Phone.Right, -6, -6);
         NameButtons();
     }
 

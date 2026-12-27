@@ -35,6 +35,7 @@ public partial class MissionEnd : CanvasLayer
         shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var place = new SheetPlace();
         place.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        if (Phone.IsOn) (place.OffsetLeft, place.OffsetRight) = (Phone.Left, -Phone.Right);
         root.With(shade, place, new KeyFocus());
 
         var rows = new VBoxContainer();
@@ -89,7 +90,7 @@ public partial class MissionEnd : CanvasLayer
             : new[] { again, ("Till kartbordet", () => _hud.TableRequested?.Invoke()) })
         {
             var b = MenuParts.Button(text);
-            b.CustomMinimumSize = new Vector2(184, 40);
+            b.CustomMinimumSize = new Vector2(184, Phone.Tall(40));
             row.AddChild(b.OnPress(press));
         }
         return row;
