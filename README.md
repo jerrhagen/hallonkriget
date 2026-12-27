@@ -22,7 +22,7 @@ Gårdsbyggarstrategi i realtid, i Knights and Merchants anda, på en småländsk
 
 Sidan om spelet, med filerna att hämta: [jerrhagen.github.io/hallonkriget](https://jerrhagen.github.io/hallonkriget/).
 
-Färdiga program för Windows, Mac och Linux finns under [Releases](https://github.com/jerrhagen/hallonkriget/releases/latest) när en version är utgiven. Hur man kommer igång och hur man spelar tillsammans står i [docs/installera.md](docs/installera.md), och vad som är nytt i [CHANGELOG.md](CHANGELOG.md).
+Färdiga program för Windows, Mac, Linux och Android finns under [Releases](https://github.com/jerrhagen/hallonkriget/releases/latest) när en version är utgiven. Hur man kommer igång och hur man spelar tillsammans står i [docs/installera.md](docs/installera.md), och vad som är nytt i [CHANGELOG.md](CHANGELOG.md).
 
 Från källkoden behövs:
 

@@ -17,12 +17,13 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class SchoolView : VBoxContainer
 {
-    private const int Places = 6, Columns = 5;
+    private const int Columns = 5;
+    private static int Places => Phone.Abreast(Hud.InnerWidth, 6);
 
     /// <summary>Så många ställer sig i kön med skift nere, som i logen.</summary>
     private const int ManyAtOnce = 5;
     private static float CellHeight => Phone.Tall(38);
-    private static readonly float Place = Phone.IsOn ? 42 : 39.5f;
+    private static float Place => Phone.IsOn ? Hud.InnerWidth / Places : 39.5f;
     private const float Cell = 48, FigureSize = 34, ButtonFigure = 35, HouseSize = 33, HeadSize = 25;
 
     private readonly Hud _hud;
