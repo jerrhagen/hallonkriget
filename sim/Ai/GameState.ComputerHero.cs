@@ -66,7 +66,7 @@ public sealed partial class GameState
 
         var (errand, to, place) = Decide(player, ai, state, level, home, hero);
         int at = place?.Id ?? -1;
-        if (errand != state.Errand || at != state.Place) (state.Errand, state.Place, state.Since) = (errand, at, TickCount);
+        if (errand != state.Errand || at != state.Place) (state.Errand, state.Place, state.Until) = (errand, at, TickCount + WalkTicks(hero, to) + StuckTicks);
         // Efter armén går han i stora steg, så att han inte får en ny order för varje ruta de rör sig.
         int slack = errand is HeroErrand.Army or HeroErrand.Defend ? 3 : 0;
         if (g.Order is GroupOrder.Idle or GroupOrder.Move && Chebyshev(g.Anchor, to) <= slack) return;
@@ -88,7 +88,7 @@ public sealed partial class GameState
         if (Attackers(player.Id) is { } threat) return StandBy(player.Id, ai, level, home, hero, threat);
         if (level.WithArmy && ai.Attacking && ArmyAt(player.Id, ai, home) is { } army && CatchesUp(ai, hero, army))
             return TowerNear(player.Id, level, hero, army) is { } post ? (HeroErrand.Tower, post.Tile, post) : (HeroErrand.Army, Towards(army, home.Entrance, 3), null);
-        if (ChooseVisit(player.Id, state, level, hero, own) is { } visit) return (HeroErrand.Visit, visit.Tile, visit);
+        if (ChooseVisit(player.Id, state, level, home, hero, own) is { } visit) return (HeroErrand.Visit, visit.Tile, visit);
 
         // Allt är taget, och inget betalar än. Då vilar han hemma, och står sedan i tornet närmast gården, om det finns ett.
         if (level.Tower && hero.Mood * 100 >= MaxMood(hero) * level.FitPercent && OwnTower(player.Id, home) is { } tower) return (HeroErrand.Tower, tower.Tile, tower);
@@ -119,24 +119,24 @@ public sealed partial class GameState
     // ---- Valet av plats ----
 
     /// <summary>Platsen som snabbast ger något, eller null när det inte finns någon att ta. En egen som strax betalar går före de andra.</summary>
-    private Place? ChooseVisit(byte player, ComputerHero state, HeroLevel level, Person hero, int own)
+    private Place? ChooseVisit(byte player, ComputerHero state, HeroLevel level, Building home, Person hero, int own)
     {
         // Står han vid samma plats för länge är något i vägen, och då får den vara en stund.
-        if (state.Errand == HeroErrand.Visit && state.Place >= 0 && _places[state.Place].Flag != player && TickCount - state.Since > StuckTicks + WalkTicks(hero, _places[state.Place].Tile))
+        if (state.Errand == HeroErrand.Visit && state.Place >= 0 && _places[state.Place].Flag != player && TickCount > state.Until)
             (state.Avoid, state.AvoidUntil) = (state.Place, TickCount + AvoidTicks);
         Place? best = null;
         int bestScore = int.MaxValue;
         foreach (var place in _places)
         {
             if (place.Id == state.Avoid && TickCount < state.AvoidUntil) continue;
-            if (ScoreOf(player, state, level, hero, place) is not { } score || score >= bestScore || !Dares(player, place.Tile, own, level)) continue;
+            if (ScoreOf(player, state, level, home, hero, place) is not { } score || score >= bestScore || !Dares(player, place.Tile, own, level)) continue;
             (best, bestScore) = (place, score);
         }
         return best;
     }
 
     /// <summary>Hur länge det dröjer innan platsen ger något, i tick, eller null när han inte har något där att göra.</summary>
-    private int? ScoreOf(byte player, ComputerHero state, HeroLevel level, Person hero, Place place)
+    private int? ScoreOf(byte player, ComputerHero state, HeroLevel level, Building home, Person hero, Place place)
     {
         int walk = WalkTicks(hero, place.Tile), left = TicksToPayment(place);
         if (place.Flag == player)
@@ -148,6 +148,9 @@ public sealed partial class GameState
         if (place.Flag != GameMap.NoOwner && !AreEnemies(place.Flag, player)) return null;
 
         int there = walk + Data.Places!.TakeTicks - (place.Taker == player ? place.TakeTicks : 0);
+        // Grannens plats på grannens sida är hans igen om en stund. Den är värd vägen bara när den betalar innan dess, och tornet där
+        // bara när hans gubbe inte är ute.
+        if (place.Flag != GameMap.NoOwner && !IsOnOurSide(player, home, place.Tile) && (left < 0 ? HeroOf(place.Flag) is not null : left < there || left > there + SoonTicks)) return null;
         // Tornet ger inget på en viss tid. Det räknas som en plats som betalar om ett drygt halvt dygn.
         int wait = left < 0 ? DayTicks * 2 / 3 : left >= there ? left - there : left + DayTicks - there;
         int score = there + wait / 8;
@@ -164,7 +167,8 @@ public sealed partial class GameState
         return state.Errand == HeroErrand.Visit && state.Place == place.Id ? score - KeepTicks : score;
     }
 
-    private const int DayTicks = GameClock.WeekTicks / 7;
+    /// <summary>Ett dygn, och så långt i förväg det lönar sig att ta en plats som grannen snart tar tillbaka.</summary>
+    private const int DayTicks = GameClock.WeekTicks / 7, SoonTicks = DayTicks / 4;
 
     /// <summary>Ungefär så lång tid tar det honom att gå dit. Vägen är lite längre än fågelvägen.</summary>
     private int WalkTicks(Person p, TilePoint to) => Distance(p.Tile, to) * 100 / Data.Units[p.Unit].Speed * 6 / 5;
@@ -446,9 +450,9 @@ public sealed class ComputerHero
 {
     public HeroErrand Errand { get; internal set; }
 
-    /// <summary>Platsen det gäller, eller -1, och sedan när han håller på med det.</summary>
+    /// <summary>Platsen det gäller, eller -1, och när han borde ha varit klar där. Räknat från när han gick, med hela vägen dit.</summary>
     public int Place { get; internal set; } = -1;
-    internal int Since { get; set; }
+    internal int Until { get; set; }
 
     internal int ThinkAt { get; set; }
 
@@ -474,7 +478,7 @@ public sealed class ComputerHero
     {
         h.Add((byte)Errand);
         h.Add(Place);
-        h.Add(Since);
+        h.Add(Until);
         h.Add(ThinkAt);
         h.Add(Resting);
         h.Add(RestUntil);

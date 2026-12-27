@@ -25,8 +25,8 @@ Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en g�
   2. Går hem och vilar när humöret är lågt (`HomePercent`) eller skotten är slut, tills han är pigg (`FitPercent`) eller i högst 75 sekunder.
   3. När gården anfalls: upp i det egna jakttornet om det når dit och han hinner, annars strax bakom dem som försvarar.
   4. När armén anfaller: till samlingsplatsen om han hinner dit innan vågen går, och sedan strax bakom de främsta.
-  5. Till platsen som snabbast ger något: vägen dit, tiden att hissa vimpeln och en åttondel av väntan tills den betalar. En egen plats som strax betalar går före. Är grannens gubbe närmare är den sämre, och är han borta och vilar är hans platser bättre. Två i samma lag går till var sin.
-  6. Annars står han i det egna tornet närmast gården, eller på farstukvisten.
+  5. Till platsen som snabbast ger något: vägen dit, tiden att hissa vimpeln och en åttondel av väntan tills den betalar. En egen plats som strax betalar går före. En plats på grannens sida tar han bara när den betalar inom ett kvarts dygn, och grannens torn bara när grannens gubbe inte är ute: annars hissade de två om varandras vimplar en gång i minuten. Är grannens gubbe närmare är den sämre, och är han borta och vilar är hans platser bättre. Två i samma lag går till var sin.
+  6. Annars vilar han färdigt på farstukvisten och ställer sig sedan i det egna tornet närmast gården, om det finns ett.
 
   Några räfsor som gården har över vaktar en plats på den egna sidan (`GuardPlaces`), byts av när de är hungriga och går hem när gården anfalls. Står någon annan där går fler än de är dit och röjer. Grannens gubbe ensam vid gården drar inte ut hela armén: några stycken går ut mot honom (`HuntHero`). Graderna skiljer sig bara i `HeroLevel`: hur tidigt han börjar, hur ofta han tänker om, hur nära klockslaget han ställer sig, hur mycket han vågar, och om det finns vakt. Talen står i koden och inte i `dator.json`, för den filens kontrollsumma gäller också matcher utan platser.
 - **Grusvägen** (`GameState.ComputerGravel.cs`): med stenar över (`gravel` i planen) grusas vägen från stugan till den stigruta där flest går, en gata i taget.

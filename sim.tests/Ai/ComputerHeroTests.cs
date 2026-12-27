@@ -132,9 +132,45 @@ public class ComputerHeroTests
         Assert.Same(s.Places[0], s.TowerOf(Hero(s, 0)));
     }
 
-    /// <summary>Grannens gubbe är borta och vilar: då är det hans plats han går till, fast en annan är lite närmare.</summary>
+    /// <summary>
+    /// Platsen på grannens sida ger bara något när den betalar, och innan dess hade grannen tagit tillbaka den. Han går dit när
+    /// det är dags, och inte förr. Matchen börjar klockan sex, och burarna töms klockan fem.
+    /// </summary>
+    [Theory]
+    [InlineData(Difficulty.Normal)]
+    [InlineData(Difficulty.Hard)]
+    public void HeGoesToTheNeighboursSideWhenItPaysSoon(Difficulty level)
+    {
+        var s = Match(level, ("kvarndammen", 70, 20));
+        s.Places[0].Flag = 1;
+        // Grannens gubbe är borta, så att ingen är i vägen.
+        Field.Put(s, Hero(s, 1), new TilePoint(116, 36));
+        int took = -1;
+        foreach (var _ in Enumerable.Range(0, 9 * Minute))
+        {
+            int left = s.TicksToPayment(s.Places[0]);
+            s.Tick(None);
+            if (took < 0 && s.Places[0].Flag == 0) took = left;
+        }
+        Assert.InRange(took, 1, 4 * Minute);
+    }
+
+    /// <summary>Grannens eget torn låter han vara så länge grannens gubbe är ute, men det som ingen har tagit tar han.</summary>
     [Fact]
-    public void HeTakesTheNeighboursPlaceWhenNobodyIsThere()
+    public void HeLeavesTheNeighboursTowerAlone()
+    {
+        var s = Match(Difficulty.Hard, ("jakttornet", 70, 20));
+        s.Places[0].Flag = 1;
+        Run(s, 6 * Minute);
+        Assert.Equal((byte)1, s.Places[0].Flag);
+        s.Places[0].Flag = GameMap.NoOwner;
+        Run(s, 4 * Minute, () => s.Places[0].Flag == 0);
+        Assert.Equal((byte)0, s.Places[0].Flag);
+    }
+
+    /// <summary>En plats på den egna sidan tar han tillbaka så fort ingen är där.</summary>
+    [Fact]
+    public void HeTakesBackThePlaceOnHisOwnSide()
     {
         var s = Match(Difficulty.Hard, ("jakttornet", 40, 20));
         s.Places[0].Flag = 1;
