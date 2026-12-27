@@ -7,7 +7,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 - **Gårdsboken har kvar listan och sidan bredvid varandra.** I förslaget skulle listan komma först och sidan sedan, för att två spalter skulle bli för smala. Bladet är 753 enheter brett på måltelefonen, och det räcker till fem bilder i rad och en sida som går att läsa. Då ser man vad man slog upp och kan trycka på nästa.
 - **Slutscenens text står bredvid bilden.** Under bilden krympte allt till två tredjedelar. Nu är texten lika stor som på en dator, och bilden är nästan lika stor som den var.
 - **Dagboken rullar** i stället för att delas i två blad. Då syns det som hände och siffrorna samtidigt.
-- **Tidningens knapp ligger kvar ovanpå arket.** En rad under hade tagit en sjundedel av höjden.
+- **Tidningens knapp har en egen rad under arket**, som på berättelsens sidor. Först låg den kvar ovanpå, för raden tar en sjundedel av höjden, men då skymde den en annons tills man rullade.
 
 ## 2026-12-27: Flera spelare på telefonen (F45, del fem)
 
