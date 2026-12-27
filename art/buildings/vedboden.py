@@ -1,19 +1,24 @@
-"""Vedboden, 1×1: ett öppet skjul fullt av vedändar, och huggkubben framför."""
+"""Vedboden, 1×1: ett öppet skjul som fylls av vedändar, och huggkubben framför."""
 from kit import *
 
 ONLY_2X = True
 
 
 def _wood(c, s, u0, u1, v0, v1):
-    """Veden inne i skjulet: travad till höger, urplockad till vänster."""
+    """Veden inne i skjulet: fem travar från höger, en för varje ved i utlagret. Bakom dem är bakväggen."""
     x, y = s.at(u0, v0)
     p = props.Pen(c, x, y - 3)
     w, h = u1 - u0, v1 - v0
-    p.flat([(-3, 4), (w + 3, 4), (w + 3, -h), (-3, -h)], "morker", 1.0)
-    k = 0.30 if c.torpet else 0.06
-    props.wood_wall(p, w * k, w + 2, 0, -h * 0.94, r=4.7, ragged=5 if c.torpet else 0)
-    if c.torpet:
-        props.wood_wall(p, -2, w * k, 0, -h * 0.42, r=4.4, ragged=5)
+    p.flat([(-3, 4), (w + 3, 4), (w + 3, -h), (-3, -h)], "#4a3d33", 1.0)
+    for i in range(9):
+        a = -3 + (w + 6) * i / 9
+        p.flat([(a + 0.8, -2), (a + (w + 6) / 9 - 0.8, -2), (a + (w + 6) / 9 - 0.8, -h), (a + 0.8, -h)], "#64544a" if i % 2 else "#5c4d42", 0.9)
+    c.shade([(x - 3, y - 1), (x + w + 3, y - 1), (x + w + 3, y - h), (x - 3, y - h)], opacity=0.35, blur=5)
+    b = (w + 4) / 5
+    for i in range(5):
+        with c.vara("ved", "ut", i + 1):
+            a = w + 2 - b * (i + 1)
+            props.wood_wall(p, a, a + b, 0, -h * ((0.94, 0.90, 0.94, 0.74, 0.62)[i] if c.torpet else 0.94), r=4.6, ragged=4 if c.torpet else 0)
 
 
 def draw(faction: str, frame: bool):
@@ -27,17 +32,14 @@ def draw(faction: str, frame: bool):
     shed.render(c)
     if frame:
         site_clutter(c)
-        props.woodpile(c, 100, y + 8, w=28, h=18, r=3.9)
         return c
     if c.torpet:
         s = shed.slopes()[0][1]
         props.patch(c, s, 27, 34, 21, 15, "takpapp", 0.15)
         props.stone(c, *s.at(70, 40), s=0.8)            # stenen som håller taket på plats
         props.weeds(c, 107, y + 4, n=5, h=10)
-    props.woodpile(c, 101, b - 13, w=28, h=18, r=3.9)
     props.chopping_block(c, 42, b - 12, s=0.92)
     c.kalla("flis", (42, b - 24))
-    props.split_wood(c, 72, b - 7, n=4, spread=9, s=0.8)
     return c
 
 

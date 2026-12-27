@@ -27,7 +27,7 @@ from itertools import count
 from dataclasses import dataclass, field
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops
 
 from kit import liv
 from kit.packa import packa
@@ -85,6 +85,7 @@ class Bit:
     lutar: bool = False                               # hus: står utan grund och följer marken
     fast: bool = False                                # foten är angiven och ska inte räknas om
     krafs: bool = False                               # ställd vid väggen av props.krafs, sist av allt
+    vara: tuple | None = None                         # sak: den är en vara (Sheet.vara) och finns bara när varan gör det
 
     def punkter(self) -> tuple[list[float], list[float]]:
         xs, ys = [], []
@@ -98,6 +99,17 @@ class Bit:
     def ram(self) -> tuple[float, float, float, float] | None:
         xs, ys = self.punkter()
         return (min(xs), min(ys), max(xs), max(ys)) if xs else None
+
+
+@dataclass(eq=False)
+class Vara:
+    """En vara som är målad på en bit av huset (Sheet.vara): den ligger för sig i arket, och spelet lägger dit den när den finns."""
+    vara: str                     # id i data/goods.json
+    lager: str                    # "ut", "in" eller "forrad"
+    antal: int                    # syns när det finns minst så många
+    body: list
+    nr: int                       # när den målades: det som har högre nummer på samma bit ligger framför
+    bit: Bit
 
 
 class Losa(list):
@@ -153,9 +165,13 @@ def ordna(c, som=None) -> list[Bit]:
             ut.append(b)
             continue
         till = alla[hemma]
-        for d in c.parts:
+        for d in (*c.parts, *c.varor):
             if d.bit is b:
                 d.bit = till
+        if b.vara:                             # hela biten är en vara som sitter på huset
+            if not c.karta and b.body:
+                c.varor.append(Vara(*b.vara, [str(d) for d in b.body], b.body[0].nr, till))
+            continue
         till.body += b.body                    # dragen behåller sina nummer
         if c.karta:
             for lista in ("balkar", "golv", "saker"):
@@ -232,14 +248,17 @@ def synlig(im: Image.Image, minst: int = 5) -> tuple[int, int, int, int] | None:
 
 @dataclass
 class Atlas:
-    """Ett hus bitar i en bild: storleken i 1×, och för varje bit SVG:n och var den ligger."""
+    """Ett hus bitar i en bild: storleken i 1×, och för varje bit SVG:n, var den ligger och vad som står framför den och ska bort (varorna)."""
     storlek: tuple[int, int]
-    delar: list[tuple[str, int, int]]
+    delar: list[tuple[str, int, int, str | None]]
 
     def rita(self, zoom: int) -> Image.Image:
         ut = Image.new("RGBA", (self.storlek[0] * zoom, self.storlek[1] * zoom))
-        for svg, x, y in self.delar:
-            ut.paste(_rit(svg, zoom), (x * zoom, y * zoom))
+        for svg, x, y, framfor in self.delar:
+            bild = _rit(svg, zoom)
+            if framfor:
+                bild.putalpha(ImageChops.multiply(bild.getchannel("A"), ImageChops.invert(_rit(framfor, zoom).getchannel("A"))))
+            ut.paste(bild, (x * zoom, y * zoom))
         return ut
 
 
@@ -254,25 +273,39 @@ def _uppat(c, p) -> list[float]:
     return [round(p[0], 1), round(c.height - p[1], 1)]
 
 
-def atlas(c) -> tuple[Atlas, list[dict]]:
-    """Bilden med alla bitar utom marken, och måtten på dem, y uppåt från arkets underkant."""
+def atlas(c) -> tuple[Atlas, list[dict], list[dict]]:
+    """
+    Bilden med alla bitar utom marken, måtten på dem, y uppåt från arkets underkant, och varorna som är målade på dem: vilken
+    vara, vilken bit den sitter på och var den ligger. Varorna ligger sist i arket, i den ordning de målades.
+    """
+    from kit import framfor
+
     bitar = ordna(c)
-    ramar = [synlig(_rit(svg_av(c, b.body), 1)) if b.body and b.slag != MARK else None for b in bitar]
+    varor = sorted((v for v in c.varor if v.bit in bitar), key=lambda v: v.nr)
+    ramar = [synlig(_rit(svg_av(c, b.body), 1)) if b.body and b.slag != MARK else None for b in bitar] + [synlig(_rit(svg_av(c, v.body), 1)) for v in varor]
     med = [i for i, r in enumerate(ramar) if r]
     matt, lagen = packa([ramar[i][2:] for i in med])
     plats = dict(zip(med, lagen))
-    delar, mått = [], []
+    delar, mått, lappar = [], [], []
+    for i, v in enumerate(varor, len(bitar)):
+        if i in plats:
+            (x, y), r = plats[i], ramar[i]
+            efter = framfor._efter(v.bit.body, v.nr)
+            delar.append((svg_av(c, v.body, r), x, y, svg_av(c, efter, r) if any("<path" in d for d in efter) else None))
+            lappar.append({"bit": bitar.index(v.bit), "vara": [v.vara, v.lager, v.antal], "ark": [x, y, r[2], r[3]], "vid": [r[0], c.height - r[1]]})
     for i, b in enumerate(bitar):
         m: dict = {"slag": b.slag}
         if i in plats:
             (x, y), r = plats[i], ramar[i]
-            delar.append((svg_av(c, b.body, r), x, y))
+            delar.append((svg_av(c, b.body, r), x, y, None))
             m |= {"ark": [x, y, r[2], r[3]], "vid": [r[0], c.height - r[1]]}
         if b.slag == SAK:
             m["fot"] = [_uppat(c, p) for p in b.fot]
             m["tid"] = round(b.tid, 3)
             if b.mot:
                 m["mot"] = 1
+            if b.vara:
+                m["vara"] = list(b.vara)
         elif b.slag == HUS:
             m["namn"] = b.namn
             m["fot"] = [[*_uppat(c, p), *_uppat(c, q), int(vad == "sida")] for p, q, vad in b.sten]
@@ -286,7 +319,7 @@ def atlas(c) -> tuple[Atlas, list[dict]]:
             if steg:
                 m["steg"] = [*_uppat(c, steg[0]), round(steg[1], 1)]
         mått.append(m)
-    return Atlas(matt, delar), mått
+    return Atlas(matt, delar), mått, lappar
 
 
 def marken(c) -> tuple[str, list[int]]:

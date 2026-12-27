@@ -172,9 +172,9 @@ public static class WorkPlaces
             for (int i = 0; i < art.Look.Bits.Length; i++)
             {
                 var bit = art.Look.Bits[i];
-                if (bit.IsHouse || bit.Feet.Length == 0 || bit.Sheet.Size.X <= 0) continue;
+                if (bit.IsHouse || bit.Feet.Length == 0 || bit.Reach is not { Size.X: > 0 } reach) continue;
                 float foot = bit.Feet.Average(f => f.Y);
-                if (foot > -b.Ground + 2 && new Rect2(bit.At, bit.Sheet.Size).Intersects(body)) yield return i;
+                if (foot > -b.Ground + 2 && reach.Intersects(body)) yield return i;
             }
         }
     }
@@ -200,6 +200,7 @@ public static class WorkPlaces
         ["stickstugan"] = (new[] { P(24, 4), P(22, 28), P(66, 30) }, new[] { P(122, 7), P(116, 30) }),
         ["brunnen"] = (new[] { P(24, 4), P(20, 28) }, new[] { P(104, 4), P(60, 4) }),
         ["rosteriet"] = (new[] { P(20, 3), P(116, 30) }, new[] { P(100, 4), P(66, 3) }),
+        ["honshuset"] = (new[] { P(30, 6), P(34, 32) }, new[] { P(236, 5), P(206, 4) }),      // inte framför äggkorgen
         ["ladugarden"] = (new[] { P(60, 8), P(26, 10), P(96, 10), P(24, 40), P(130, 6) }, new[] { P(262, 8), P(326, 6), P(236, 6), P(362, 6), P(290, 6) }),
     };
 

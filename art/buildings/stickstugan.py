@@ -23,7 +23,6 @@ def draw(faction: str, frame: bool):
     g.cap_tree(c, 28.5, b - 11, h=98, r=9.4)
     g.yarn_basket(c, 100, b - 12, s=1.05)
     if c.torpet:
-        g.wool(c, 47, b - 6, r=8)
         props.weeds(c, 114, y + 5, n=4)
     return c
 
