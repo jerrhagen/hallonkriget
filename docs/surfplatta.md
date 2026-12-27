@@ -147,7 +147,7 @@ Samma apk. Är skärmens kortsida under 600 dp, Androids egen gräns för en sur
 3. **Sidorna i lådan.** *Klart.* Se nedan.
 4. **Menyerna.** Nytt spel och Inställningar ett steg i taget i stället för allt på ett blad. I dag krymps de tills de får plats, och då är knapparna 3 till 5 mm.
 5. **Flera spelare.** *Klart.* Se nedan.
-6. **Gårdsboken, kampanjen och slutet.** Listan först och sidan sedan, och det som visar sig vara för litet.
+6. **Gårdsboken, kampanjen och slutet.** *Klart.* Se nedan.
 
 Ordningen är den man möter det i: en match mot datorn går att starta redan, så kartan går först. Det Aron säger när han har provat går före.
 
@@ -205,6 +205,18 @@ Lobbyn tar hela skärmen, med en flik för varje sak i stället för tre spalter
 | Skylten om paus och den som tappade kontakten | Samma skylt, med en knapp för ett finger | `Ui/NetSign.cs` |
 
 Rättat för både plattan och telefonen: raden under Bjud in säger nu att också en telefon hittar matchen i samma hem utan inbjudan.
+
+**Del sex: Gårdsboken, kampanjen och slutet**
+
+| | På telefonen | Var |
+| --- | --- | --- |
+| Slutscenen | Bilden till vänster med knapparna under, och texten bredvid i samma storlek som på en dator. Är den lång rullar den | `EndScene.LayBeside` |
+| Dagboken | Uppslaget är så brett som skärmen är och rullar under fingret | `EndScene.Rolled` |
+| Beskedet efter ett uppdrag | Samma blad, med knappar för ett finger, bredvid kameran | `Ui/MissionEnd.cs` |
+| Gårdsboken | Bilderna i listan och länkarna på sidorna är ett finger höga. Listan är lika bred som förut, med fem bilder i rad i stället för sex | `Ui/BookPage.cs`, `Ui/BookArticle.cs` |
+| Berättelsen och tidningen | Knapparna är ett finger höga | `Ui/Storybook.cs` |
+
+Kartbordet behövde inget. Knappen på tidningen ligger ovanpå arket medan man läser. Arket rullar längre än det är, så att den sista annonsen går att läsa.
 
 **Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
 
