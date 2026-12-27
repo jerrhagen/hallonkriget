@@ -16,7 +16,7 @@ namespace Hallonkriget.Game;
 /// bild var tredje bildruta till fil_000.png och framåt.
 /// --klicka=x,y;x,y klickar och --peka=x,y håller musen där (i enheter, fönstret är 720 högt). I listan
 /// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, v90 en väntan på
-/// 90 bildrutor och ett ord en tangent (Escape, Space). @24,12 i stället för x,y är en ruta på kartan, p före
+/// 90 bildrutor och ett ord en tangent (Escape, Space). x,y-x,y_ drar och håller kvar knappen. @24,12 i stället för x,y är en ruta på kartan, p före
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. ner:h300,200 och
@@ -424,7 +424,9 @@ public partial class Regi : Node
         var button = step[0] == 'h' ? MouseButton.Right : MouseButton.Left;
         var points = Array.Empty<Vector2>();
         bool shift = step[0] == 's';
-        var texts = step.TrimStart('h', 's').Split('-');
+        // Med _ efter hålls knappen kvar, som fingret: upp:x,y släpper den.
+        bool stays = step.EndsWith('_');
+        var texts = step.TrimStart('h', 's').TrimEnd('_').Split('-');
         // Rutorna på kartan räknas om först när steget spelas: kameran kan ha flyttat sig.
         _steps.Enqueue(() => { points = texts.Select(Point).ToArray(); Move(points[0]); Press(points[0], button, true, shift); });
         if (texts.Length > 1)
@@ -432,7 +434,7 @@ public partial class Regi : Node
             _steps.Enqueue(() => Move(points[0].Lerp(points[1], 0.5f), button));
             _steps.Enqueue(() => Move(points[1], button));
         }
-        _steps.Enqueue(() => Press(points[^1], button, false, shift));
+        if (!stays) _steps.Enqueue(() => Press(points[^1], button, false, shift));
     }
 
     /// <summary>

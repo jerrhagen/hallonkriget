@@ -79,7 +79,11 @@ public sealed partial class MapTools
     }
 
     /// <summary>Det påbörjade draget blir ingenting: ett finger till kom ner, eller så tog systemet över.</summary>
-    public void LetGo() => (_leftFrom, _rightFrom, _working) = (null, null, false);
+    public void LetGo()
+    {
+        (_leftFrom, _rightFrom, _working) = (null, null, false);
+        _trail.Clear();
+    }
 
     // ---- Ett tryck ----
 
@@ -200,6 +204,7 @@ public sealed partial class MapTools
     public void Undo()
     {
         if (_strokes.Count == 0) return;
+        _trail.Clear();
         var stroke = _strokes[^1];
         _strokes.RemoveAt(_strokes.Count - 1);
         for (int i = stroke.Count - 1; i >= 0; i--)
