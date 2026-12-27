@@ -175,6 +175,26 @@ public class PlaceLessonTests
         Assert.Null(advisor.Current);
     }
 
+    /// <summary>Den som inte bryr sig om platserna får höra det en gång, och sedan kommer råden om gården som vanligt.</summary>
+    [Fact]
+    public void ThePlaceDoesNotHoldUpTheFarm()
+    {
+        var s = Match(new MapPlace("dansbanan", Near));
+        s.Run(1);
+        var take = Take(Faction.Torpet, "dansbanan");
+        var table = Of(Faction.Torpet).First(l => l.Text.Contains("Nu Kafferepet"));
+        var advisor = new Advisor(AdvisorLines.Parse(TestData.Read("radgivare.json"), Faction.Torpet), 0) { Lessons = new[] { take, table } };
+        var said = new List<(int Tick, string Text)>();
+        for (int i = 0; i < 5 * 60 * Second; i++)
+        {
+            s.Run(1);
+            if (advisor.Update(s) is { Warning: null } r) said.Add((r.Tick, r.Text));
+        }
+        Assert.Single(said, l => l.Text == take.Text);
+        Assert.Equal(2, said.Count(l => l.Text == table.Text));
+        Assert.InRange(said.First(l => l.Text == table.Text).Tick - said.First(l => l.Text == take.Text).Tick, Advisor.LessonPause, 30 * Second);
+    }
+
     /// <summary>Den som följer råden har en vimpel uppe innan den första gåvan kommer, och något i fickan.</summary>
     [Theory]
     [InlineData(Faction.Torpet, 0)]

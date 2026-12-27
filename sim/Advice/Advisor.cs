@@ -282,7 +282,7 @@ public sealed class Advisor
     public FirstTimes? Firsts { get; init; }
 
     /// <summary>Rådet i Current är sagt för sista gången och har stått en stund. Ringen är kvar, men bubblan kan vikas undan.</summary>
-    public bool HasSaidEnough => Current is not null && Told(_currentIndex) >= MostTimes && _now - _lessonSaid >= LastWord;
+    public bool HasSaidEnough => Current is not null && Told(_currentIndex) >= TimesFor(Current) && _now - _lessonSaid >= LastWord;
 
     /// <summary>Pågår en strid på gården, eller är en på väg hit? Då sägs inget annat.</summary>
     public bool IsWar => _war;
@@ -437,7 +437,7 @@ public sealed class Advisor
             if (done || !l.IsDue(s, _player)) continue;
             if (waiting < 0) waiting = i;
             // Det som nyss sades får stå färdigt innan nästa tar vid.
-            if (Told(i) < MostTimes || (i == _lesson && tick - _lessonSaid < LessonRepeat)) next = i;
+            if (Told(i) < TimesFor(l) || (i == _lesson && tick - _lessonSaid < (l.TakePlace >= 0 ? OncePause : LessonRepeat))) next = i;
         }
         if (next < 0)
         {
@@ -468,6 +468,9 @@ public sealed class Advisor
         _saidAt[next] = tick;
         return new Remark(tick, Lessons[next].Text, null);
     }
+
+    /// <summary>En plats går det att klara sig utan. Rådet om den sägs en gång och håller inte upp bygget.</summary>
+    private static int TimesFor(Lesson lesson) => lesson.TakePlace >= 0 ? 1 : MostTimes;
 
     private int Told(int lesson) => lesson >= 0 && lesson < _told.Count ? _told[lesson] : 0;
 
