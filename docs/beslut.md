@@ -10,6 +10,15 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 - **Den man har valt hålls fri från lådan** också när den går, tills man själv flyttar kartan.
 - **`--mus-som-finger`** gör musen till ett finger på en dator. Med guiden Rätta ett litet fel själv i `docs/surfplatta.md` går det att ändra i telefonens gränssnitt utan en session.
 
+## 2026-12-27: Det som ligger på vattnet ligger på sin plats
+
+Aron på telefonen: "En liten detalj, men borde inte ringarna på vattnet hos fiskaren vara bakom vassen?" Bilden före och efter är `docs/granskning/vatten/flotet-och-vassen.jpg`.
+
+- **Ringar, solglimtar och fisken som hoppar sorteras på djupet** med vassen, folket och husen (`game/View/Afloat.cs`). Förut låg de i ett lager ovanpå allt, och en ring kunde hamna på fiskebodens tak. Nytt som ligger på en tjärn ska dit. Ringarna i ett kar vid ett hus hör till husets bild och ligger kvar i effekterna. Regnets ringar och näckrosorna är målade på marken och låg redan rätt, och grodan också.
+- **Fiskaren väljer sida om vassen.** En vassrugg sorteras vid sin mitt, men stråna går ner i vattnet i flera led. Ett flöte mitt i den låg ovanpå strån som stod framför det. Nu flyttar hen sig högst tolv punkter, helst framåt, tills flötet är tydligt framför ruggen eller bakom den. Det gällde 13 av de 706 strandrutorna på de sju kartorna, och nu ingen.
+- **Ringen ligger på flötets höjd.** Stranden är upp till fyra punkter högre än vattnet, och då hängde flötet ovanför sin ring.
+- **Med Bara det man ser syns de bara när någon ser dem.** Ringarna runt flötet följer fiskaren: går hen ur sikte slocknar de med hen. Annars hade de berättat att någon står vid grannens tjärn. Fisken, grodan, glimtarna och det andra syns där någon av de egna ser vattnet. Steget `siktprov` letar efter ringar som blir kvar. I bild: `docs/granskning/vatten/flotet-och-sikten.jpg`.
+
 ## 2026-12-27: Telefonen provad från början till slut (F45)
 
 En genomgång som ny spelare, bara med fingrar: menyn, kampanjens första uppdrag till vinst, tidningen, en snabbstart, en sen strid och en match mot en dator i lobbyn. Allt gick att göra. Det som skavde är rättat, och datorn är lika punkt för punkt.
@@ -169,6 +178,7 @@ Aron spelade på sin telefon och såg tre saker: bagarstugans skugga var bara en
 
 - **Konturen var kullen.** På den sida av en kulle som solen inte når är marken redan mörkare, och en slagskugga som föll där lade inget till, utom i kanten. Det var likadant på datorn, och för alla hus och träd. Nu syns skuggan också där, tunnare än på solsidan.
 - **Sakerna på gårdarna kastar skugga.** Allt som står på marken i ett hus bild mäts en gång, när bilden ritas (`art/kit/kast.py`), och blir några enkla skivor som spelet räknar skuggan ur, på samma sätt som för husen. Den vrider sig med dagen. Inget är målat, och den mjuka fläcken under sakerna är kvar: den är där de möter marken. Detsamma gäller det som sticker upp ur husen, som bakugnen, silon och klockstapeln, och varuhögarna.
+- **Runda saker har skuggan runt foten.** Ett kar eller en hög står med foten mitt under sig, och skuggan räknades först som om hela saken stod bakom den. Barkhögen vid garveriet såg då ut att ha en buske bakom sig. Nu är skuggan så djup som saken är ritad. I bild: `docs/granskning/skuggor/runda-saker.jpg`.
 - **Boden och kvarnen kastar sin skugga från marken.** De står på stenar och på en bock, och skuggan räknades som om loftet och kvarnhuset stod på marken bakom.
 - **Kvarnens vingar har ingen skugga.** De snurrar, och en skugga som snurrar över gården drar blicken till sig mer än den säger.
 

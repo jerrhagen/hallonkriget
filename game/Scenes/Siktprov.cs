@@ -8,7 +8,8 @@ namespace Hallonkriget.Game;
 /// <summary>
 /// Letar efter det man inte borde veta, med regeln Bara det man ser: ett hus som ingen av mina ser får inte visa vad som finns i det.
 /// Har det inte synts sedan det ställdes dit ska det vara tomt på varor, både i bilden och på gården. Har det synts ska det se ut
-/// som då, hur mycket som än har hänt. Det andra jämförs med förra gången provet gjordes. Steget heter siktprov (Regi.cs), och
+/// som då, hur mycket som än har hänt. Det andra jämförs med förra gången provet gjordes. På vattnet får det inte finnas ringar där
+/// ingen ser vattnet eller den som fiskar. Steget heter siktprov (Regi.cs), och
 /// tools/slumpklick.py sidor gör det i en ny match, efter en stund, när Sixten har varit där och när matchen har laddats.
 /// </summary>
 public static class Siktprov
@@ -35,6 +36,8 @@ public static class Siktprov
             }
             Before[b.Id] = now;
         }
+        // Fiskaren vid grannens tjärn: ringarna runt flötet får inte ligga kvar när ingen ser den som fiskar
+        if (world.Afloat.Telling is > 0 and var rings) telling.Add($"{rings} ringar på vattnet");
         GD.Print($"Siktprov: {hidden} hus man inte ser, varor i {stocked} av dem, {known} har synts förut, {telling.Count} visar det man inte vet{(telling.Count > 0 ? ": " + string.Join(", ", telling) : "")}");
     }
 }
