@@ -140,15 +140,28 @@ public class ComputerTricksTests
         return g;
     }
 
-    /// <summary>I en jämn strid ger klockan ingenting. Den är till för att stoppa en stormning.</summary>
+    /// <summary>Många nära medan de egna slåss. Några få räcker inte.</summary>
+    [Fact]
+    public void AlgotRingsTheBellWhenManyAreClose()
+    {
+        var (s, algot) = Field40(Faction.Torpet);
+        Line(s, 0, "rafsbrigaden", 8, 39, y: 16);
+        Line(s, 1, "rafsbrigaden", 4, 43);
+        Assert.False(Now(s, algot, TrickKind.LineUp));
+        Line(s, 1, "rafsbrigaden", 3, 42);
+        Assert.True(Now(s, algot, TrickKind.LineUp));
+        Assert.False(Now(s, algot, TrickKind.LineUp, Difficulty.Easy));
+    }
+
+    /// <summary>Mot en stormning räcker det med ungefär en tredjedel: sedan är de framme.</summary>
     [Fact]
     public void AlgotRingsTheBellAtThoseWhoStorm()
     {
         var (s, algot) = Field40(Faction.Torpet);
-        Line(s, 0, "rafsbrigaden", 8, 39);
-        var foes = Line(s, 1, "rafsbrigaden", 6, 43);
+        Line(s, 0, "rafsbrigaden", 8, 39, y: 16);
+        var foes = Line(s, 1, "rafsbrigaden", 3, 43);
         Assert.False(Now(s, algot, TrickKind.LineUp));
-        foreach (int m in foes.Members.Take(3)) s.People.First(p => p.Id == m).StormTicks = 20;
+        foreach (int m in foes.Members) s.People.First(p => p.Id == m).StormTicks = 20;
         Assert.True(Now(s, algot, TrickKind.LineUp));
         Assert.False(Now(s, algot, TrickKind.LineUp, Difficulty.Easy));
     }

@@ -39,9 +39,10 @@ public sealed partial class GameState
         // Han är låg, och äter i stället för att gå hem. Hemma får han humöret tillbaka ändå.
         TrickKind.Eat => !IsAtHome(hero) && hero.Mood * 100 < MaxMood(hero) * level.HomePercent,
 
-        // Någon stormar, eller så är de för många och han ska hem: på led hinner de inte efter. I en jämn strid ger klockan ingenting,
-        // för han måste gå fram till de sina för att nå. Djuren bryr sig inte om den.
-        TrickKind.LineUp => Around(hero, t.Radius, p => IsGrownFoe(hero, p) && p.StormTicks > 0) >= level.Crowd / 2
+        // Många vuxna på en gång medan de egna slåss, några som stormar, eller så är de för många och han ska hem: på led hinner de
+        // inte efter. Djuren bryr sig inte om klockan.
+        TrickKind.LineUp => Around(hero, t.Radius, p => IsGrownFoe(hero, p)) >= level.Crowd && Around(hero, t.Radius, p => p.Owner == hero.Owner && !IsHero(p)) >= level.Crowd / 2
+            || Around(hero, t.Radius, p => IsGrownFoe(hero, p) && p.StormTicks > 0) >= level.Crowd / 2
             || (Around(hero, t.Radius, p => IsGrownFoe(hero, p)) >= IntMath.Max(1, level.Crowd / 4) && !Dares(hero.Owner, hero.Tile, WorthOf(hero), level)),
 
         // Fienden är ett språng bort, och så många av de egna kan springa. En färre räcker: de kommer på led, och de sista är inte framme.
