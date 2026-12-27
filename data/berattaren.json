@@ -107,7 +107,7 @@
     "{De} står på trappan till {hus}. De tar inga hus, men den som är där inne går snart hem."
   ],
   "djur_skramde": [
-    "{Hus} är tomt på folk. Samtliga har gått hem, och {de} står kvar på trappan."
+    "Det är tomt på folk vid {hus}. Samtliga har gått hem, och {de} står kvar på trappan."
   ],
   "vara_djur_skramde": [
     "Grannens folk har gått hem från {hus}. Vår fågelstyrka håller trappan. För att ta huset behövs soldater."

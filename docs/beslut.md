@@ -11,6 +11,14 @@ Aron spelade på telefonen och såg att hela Nytt spel ändrade storlek när sv�
 - **`valprov` trycker på alla val i alla kombinationer** och säger om något på bladet flyttar sig. `python tools/slumpklick.py sidor` kör det på Nytt spel och faller om något gör det.
 - **Lobbyn lämnas som den är** (Arons beslut 27 december 2026: "Det med lobbyn lät bra enligt era förslag"). Där får bladet växa när värden väljer kartan för fyra, för då kommer två platser till vid bordet. Med plats för fyra jämt vore det onödigt högt för två.
 
+## 2026-12-27: Nionde speltestet, före en utgåva. Regelversion 31
+
+- **Datorn bygger ingen gärdsgård som stänger in dess eget folk eller en egen soldat.** På Grannarna stängde den in sin traktor i den lediga rutan mellan Ladugården och Logen, och den stod där från minut 31 till matchens slut: en mur mitt på traktorn, som aldrig blev byggd, och en på var sida. Nu ställs ingen mur där en egen soldat står, och `WouldShutIn` räknar också soldater när datorn frågar. För spelaren är frågan densamma som förut: den som ställer sin egen traktor innanför muren kan köra ut den först. I alla matcher i `prestanda summor` är kontrollsummorna desamma som förut, men en sällsynt match blir en annan, så regelversionen är 31 och Brödgårdens repris är inspelad igen.
+- **Ett hopp framåt i en repris räknas på en kopia,** som hoppen bakåt. Förut räknades den visade matchen vidare på en annan tråd, medan ljudet läste den varje bildruta. Det gav åtta fel i loggen i ett enda spel, och i de bildrutorna följde ljudet inte med. PR 185 rättade samma fel från ljudets håll, och den raden är kvar i `GameAudio`: medan hoppet räknas står gården still, och då ska den vara tyst. Den döljer inget, för `ReplayMatchTests` faller om den visade matchen rörs, vad ljudet än gör.
+- **Rådgivaren ber om rekryter bara när de hjälper:** det finns en säng, och utrustningen räcker till någon som kan slåss. En slangbella utan kart räknas inte.
+- **En vara som gården inte kan använda är inget att sakna.** Major sade att Ladugården stod stilla utan säd, till en häst som ingen kunde spänna för någonting: Maskinhallen fanns inte.
+- **En rad böjer aldrig ett ord efter ett hus namn.** "Köket är tom" och "Ängen är tomt på folk" är omskrivna, och `HouseWordsTests` faller om det händer igen.
+
 ## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet
 
 Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag godkänner att du fixar det!" Sidan ligger i `webb/` och läggs ut på jerrhagen.github.io/hallonkriget av flödet Webbsidan. Spelet är orört.
@@ -40,6 +48,17 @@ Slumpklicket hittade en krasch i motorn som inte hade med klicken att göra. Bar
 - **`--skrap` är vassare:** trådarna kommer sent, och husens bilder slits så att ungefär vart femte spel dör med den gamla koden, i stället för nästan inget. Kör `python tools/slumpklick.py match --skrap 40` när något på en annan tråd ändras, och när Godot byts ut, och låt minst tolv spel gå: ett enda säger inte mycket.
 
 Hur det är visat, och vad varje tråd gör, står överst i `docs/granskning/stabilitet.md`.
+
+## 2026-12-26: Ibland tog kartan inte greppet
+
+Exporten föll en gång av två på samma version: två fingrar flyttade inte kartan. Det var provet som hade fel den gången. Men när spelet fick tusentals grepp, uppdelade på bildrutorna på alla sätt, syntes tre saker som var fel i spelet, bara på plattan och telefonen. Ingen av dem kom med telefonens gränssnitt.
+
+- **Provet var för snabbt.** Spelet läser ett finger som kommer ner per bildruta, så med två fingrar rör sig kartan först i den tredje. Provet nöjde sig med tre bilder där kartan stod på samma plats. På en långsam maskin var det de tre bilderna innan. Nu väntar det tills kartan har börjat gå (`Game.sets_off`).
+- **Rutan som förklarar något fångade fingret.** Den ligger kvar över kartan i fyra sekunder efter ett tryck och ska gå att ta igenom, men raderna i den gjorde det inte. Ett drag eller ett tryck där gjorde ingenting.
+- **Kartan kastades iväg när spelet hackade.** Var en bildruta längre än en tiondel räknades handens fart ut för hög, och kartan for upp till en halv skärm. Nu rullar den inte ut efter en bildruta på mer än en tjugondel, utan stannar där fingret släppte den. Det var troligen också därför kartan har stått 100 till 250 enheter fel i exporten förut, så att musen klickade bredvid stugan.
+- **Ett drag som börjar på en lapp flyttar kartan.** Lapparna och rådgivaren har inget att dra i. Förut hände ingenting, eller så hoppade kartan till hallonsnåret.
+
+`python tools/slumpklick.py grepp` gör sexhundra tryck och drag och räknar dem som inte tog. Med den gamla koden 147 fel på plattan och 127 på telefonen, nu 0. Datorn är inte rörd: musens mittknapp rullar ut som förut.
 
 ## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
 

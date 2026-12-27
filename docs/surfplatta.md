@@ -230,6 +230,8 @@ För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och st
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;valprov;slut"
 ```
 
+Tar kartan varje grepp? `python tools/slumpklick.py grepp` svarar på det på två minuter utan emulator: tryck och drag med ett och två fingrar i allt från 60 bilder i sekunden till en på sex sekunder (`Scenes/GripTrial.cs`). Kör det när något i `Fingers.cs` eller något som ligger över kartan ändras, också med `--telefon`.
+
 **Gårdsbokens sidor på telefonen.** `bokprov` bläddrar igenom alla sidor och säger vilka som är för breda, och hur brett bladet var. Det ritar ingenting medan det bläddrar, så det tar tjugo sekunder:
 
 ```

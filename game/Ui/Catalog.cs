@@ -99,7 +99,7 @@ public static class Catalog
     /// <summary>Vad som skiljer lägren: bara det som finns i spelet.</summary>
     public static string Describe(Faction faction) => faction == Faction.Torpet
         ? "Börjar med höns, och gör eget kaffe av säd. Har vedkatapult och en sadlad ko."
-        : "Börjar med en ko, och får kaffe för mjölken. Har fläskkavalleri och traktor.";
+        : "Börjar med kor, och får kaffe för mjölken. Har fläskkavalleri och traktor.";
 
     public static string Describe(BuildingDef def) => Lines.GetValueOrDefault(def.Id, "");
 

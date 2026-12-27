@@ -30,6 +30,7 @@ namespace Hallonkriget.Game;
 /// bokprov bläddrar igenom hela Gårdsboken, när den är uppslagen, och skriver vilka sidor som är för breda.
 /// knapp:Svår trycker på knappen med den texten på menyns blad.
 /// valprov trycker på alla val på menyns blad, när det är framme, och skriver vilka som gör att något flyttar sig (Valprov.cs).
+/// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -340,6 +341,12 @@ public partial class Regi : Node
         if (step == "matt")
         {
             _steps.Enqueue(() => _heard.Add(Measure()));
+            return;
+        }
+        if (step.StartsWith("grepp:"))
+        {
+            var (times, seed) = (int.Parse(step[6..].Split('*')[0]), int.Parse(step[6..].Split('*')[1]));
+            _steps.Enqueue(() => GetTree().Root.AddChild(new GripTrial(times, seed)));
             return;
         }
         if (step == "losa")

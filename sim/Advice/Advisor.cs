@@ -544,7 +544,7 @@ public sealed class Advisor
         foreach (var b in s.Buildings)
         {
             if (b.Owner != _player || !b.Def.Barracks || b.Stage != BuildingStage.Done || b.IsTaken) continue;
-            int recruits = s.RecruitsIn(b).Count, gear = 0;
+            int recruits = s.RecruitsIn(b).Count, gear = 0, armed = 0;
             // Två enheter kan dela på en vara (den stickade mössan): det som har räknats till den ena finns inte kvar till den andra.
             var stock = new int[s.Data.Goods.Count];
             for (int g = 0; g < stock.Length; g++) stock[g] = b.InputCount(g);
@@ -555,6 +555,8 @@ public sealed class Advisor
                 foreach (var a in u.Gear) sets = IntMath.Min(sets, stock[a.Good] / a.Count);
                 foreach (var a in u.Gear) stock[a.Good] -= sets * a.Count;
                 gear += sets;
+                // En slangbella utan en enda kart är inget att utbilda en rekryt för.
+                if (u.Ammo is null || stock[u.Ammo.Good] > 0) armed += sets;
             }
             // Den som redan har beställt något och väntar på det ska inte få höra "beställ". I uppdrag 6 var rekryterna tingade av tre
             // dörrvakter som väntade på lock, och den som följde rådet gav bort dem till räfsorna.
@@ -564,7 +566,8 @@ public sealed class Advisor
             // En ensam rekryt är inget att avbryta en strid för.
             if (recruits >= 2 && gear > 0) found[(int)WarningKind.RecruitsReady] = (true, recruits, b.Id, gear);
             else if (recruits >= 2) found[(int)WarningKind.RecruitsWithoutGear] = (true, recruits, b.Id, 0);
-            else if (gear >= 2 && recruits == 0 && !AreRecruitsComing(s)) found[(int)WarningKind.GearWithoutRecruits] = (true, 0, b.Id, gear);
+            // Är sängarna slut finns det ingen att utbilda. Det säger NoBeds.
+            else if (armed >= 2 && recruits == 0 && s.Population(_player) < s.Beds(_player) && !AreRecruitsComing(s)) found[(int)WarningKind.GearWithoutRecruits] = (true, 0, b.Id, armed);
             else continue;
             break;
         }

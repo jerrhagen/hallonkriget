@@ -234,7 +234,7 @@
     { "id": "veden", "titel": "Ved och sten", "text": "Vedboden klyver timmer till ved. Stenröjarboden ska stå vid den grå, steniga marken. Du har {ord:start.torpet.stock.sten} stenar från början, och de räcker bara till de första husen." },
     { "id": "maten", "titel": "Kafferepet", "text": "Folk blir hungriga runt minut {ord:regel.forsta_hungriga}, och då ska Kafferepet stå färdigt. Ställ Fiskeboden vid vattnet, så finns det mat på bordet." },
     { "id": "lillstugan", "titel": "Lillstugan och Lanthandeln", "text": "I Lillstugan lär du upp nytt folk. Var och en kostar kaffe, och de flesta ett verktyg. Du har {ord:start.torpet.stock.verktyg} från början. Lär upp en handlare tidigt, och bygg Lanthandeln intill landsvägen." },
-    { "id": "handeln", "titel": "Gårdens eget kaffe", "text": "Torpet har ett rosteri som behöver säd: bygg en åker. Storgården har en ko som behöver hö och vatten: bygg äng och brunn. I Lanthandeln köper du verktyg för ved, och sedan kaffe." },
+    { "id": "handeln", "titel": "Gårdens eget kaffe", "text": "Torpet har ett rosteri som behöver säd: bygg en åker. Storgården har kor som behöver hö och vatten: bygg äng och brunn. I Lanthandeln köper du verktyg för ved, och sedan kaffe." },
     { "id": "brodet", "titel": "Brödet", "text": "Lär upp {=tre} bärare till och bygg en bod mitt på gården. Bygg sedan åker, brunn, kvarn och bagarstuga nära varandra, och lär upp en mjölnare och en bagare. När brödet står på bordet klarar sig gården, och du kan börja rusta en armé." }
   ],
 

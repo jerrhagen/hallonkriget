@@ -352,7 +352,8 @@ public partial class GameAudio : Node
         if (_listener is not null)
         {
             _music.SetMode(_listener.Mode);
-            bool running = _listener.Match.Speed > 0;
+            // Medan ett hopp i en repris räknas fram på en annan tråd står gården still, och då är den tyst.
+            bool running = _listener.Match.Speed > 0 && !Spel.Loading;
             UpdateEngines(running, delta);
             UpdateTimeOfDay(running, delta);
             if (running) ForgetRuns();

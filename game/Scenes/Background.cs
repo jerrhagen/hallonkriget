@@ -6,11 +6,12 @@ using Godot;
 namespace Hallonkriget.Game;
 
 /// <summary>
-/// Allt som spelet gör på en annan tråd börjar här. Tre regler gäller för det (docs/granskning/stabilitet.md):
+/// Allt som spelet gör på en annan tråd börjar här. Fyra regler gäller för det (docs/granskning/stabilitet.md):
 ///
 /// 1. Det räknar och läser filer, och rör ingen nod och ingenting som trädet äger.
 /// 2. Det det gör lämnas över till huvudtråden, som hämtar det när det är klart.
 /// 3. Det tål att gården det började för är borta när det blir klart.
+/// 4. Det räknar aldrig vidare på matchen som visas, utan på en kopia (ReplayMatch.At): gården och ljudet läser den varje bildruta.
 ///
 /// Med --skrap=40 får varje sådan uppgift vänta upp till fyrtio millisekunder innan den börjar, så att det som bara går fel när
 /// en uppgift blir sen går fel ofta (tools/slumpklick.py --skrap 40). sim.tests/Release/ThreadTests.cs ser till att ingen går förbi.
