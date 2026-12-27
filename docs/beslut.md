@@ -2,6 +2,42 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Telefonen provad från början till slut (F45)
+
+En genomgång som ny spelare, bara med fingrar: menyn, kampanjens första uppdrag till vinst, tidningen, en snabbstart, en sen strid och en match mot en dator i lobbyn. Allt gick att göra. Det som skavde är rättat, och datorn är lika punkt för punkt.
+
+- **Det man trycker på syns bredvid lådan.** Lådan täcker vänstra halvan av kartan, så den som tryckte på ett hus eller någon där fick lådan ovanpå just det. Nu glider kartan åt sidan tills det valda syns. Den som tar i kartan under tiden bestämmer själv, och ligger det redan fritt rör sig ingenting. Vid kartans kant glider den tillbaka när lådan stängs.
+- **Den röda ringen på fliken är borta medan man håller i ett hus.** Den sade att man skulle trycka på Bygg en gång till, när det var på kartan man skulle trycka.
+- **Berättarens rad får plats bredvid lådan** också när den dras ut medan raden är framme. Förut lade den sig över lappen uppe till höger.
+- **Rutorna i lådan är ett finger breda också med storleken Liten.** Då är det färre i rad.
+
+## 2026-12-27: Dagboken säger en sak en gång
+
+Aron efter sin första hela match på telefonen: "lite väl upprepande med vilka som gick hem osv". Algot hade gått ensam mot åtta, och det hette "Det stora slaget. Vi var en och de var åtta. Av våra gick en hem, och av deras en. De stod kvar, och vi gick hem." Fyra dagböcker före och efter: `docs/stilprov/dagboken.jpg`.
+
+- **Den som står ensam nämns vid namn.** "På förmiddagen stod Algot ensam mot åtta av dem." Det stora slaget är när minst sexton är med och minst fem på varje sida. Däremellan är det ett bråk.
+- **Varje rad har sina egna ord.** Upp till sex står på samma sida, och åtta av Sixtens rader kunde sluta med att någon gick hem. Nu sägs det bara om den största striden. Testet `NoLineBorrowsAnotherLinesWords` stoppar en ny rad som lånar fyra ord i följd, eller sina två sista, av en annan som kan stå på samma sida.
+- **Sidan minns vad den har sagt** (`DiaryWriter.Page`). Dagen står överst och nämns bara när det gäller en annan dag. Samma plats blir "på samma ställe", och de som just har nämnts blir "de" eller "vi".
+- **Sixten går efter ljuset och inte efter klockan:** "på förmiddagen", "natten till söndagen", "en stund senare". Det ändrar beslutet från den 23 december. Med tolv timmar på klockan kom "kvart över fem" efter "kvart över sex", för det ena var på morgonen. Major skriver klockslag och siffror som förut.
+- **"Vår sista soldat" är den det var.** Hade gården aldrig haft några soldater var det Algot eller Holger, och då står det så.
+
+## 2026-12-27: Grållen, Vita divisionen och Chockhönsen
+
+Arons namn på tre förband. Id:na (`traktorn`, `gasskvadronen`, `honschocktruppen`) och reglerna är desamma, och namnen ingår inte i speldatans summa, så sparfiler, repriser och matcher över nätet påverkas inte. I bild: `docs/stilprov/namnen.jpg`.
+
+| Förut | Nu |
+| --- | --- |
+| Traktorn (Storgården) | **Grållen** |
+| Gåsskvadronen (Storgårdens gäss) | **Vita divisionen** |
+| Mårtensgässen (Torpets gäss) | **Gåsskvadronen** |
+| Höns-chocktruppen (Torpet) | **Chockhönsen** |
+
+- **Traktor är fortfarande ett vanligt ord.** Varan heter Traktor, den byggs i Maskinhallen, hönsen är rädda för den, och berättaren räknar "två traktorer". Rutan om Grållen börjar med att det är en grå traktor, för namnet säger det inte.
+- **Där båda gårdarnas gäss menas står det gässen,** och fem gäss är en grupp. "Skvadron" är Torpets nu.
+- **Ett egennamn behåller sin stora bokstav mitt i en mening:** "Krattkompaniet mötte Grållen". Det gäller Grållen, Vita divisionen och Rosa, som förut blev "rosa" hos berättaren (`proper` under `camps` i `data/units.json`).
+- **Dörrvakten behåller sitt namn.** Aron: "Dörrvakten kan vara kvar, är faktiskt bra vid närmare eftertanke."
+- **Designdokumentet och Produktionskedjor har kvar de gamla namnen.**
+
 ## 2026-12-27: Platserna, jakttornet och gubbarna (F53)
 
 Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, till den första utgåvan: "håller jag med om att förslagen är bra, med förbehåll att jag också vill ha jakttornen för det låter väldigt intressant. Att styra striden till ett jakttorn där Algot ser längre OCH skjuter längre kan bli avgörande vid en jämn strid." Om gubben: "tycker jag han ska slåss själv, eller möjligtvis tillfälligt med en egenskap", inte "bara ha en passiv + x % bonus". Om var platserna låg i det första utkastet: "lite tråkigt symmetriskt".
@@ -29,9 +65,18 @@ Fem saker bestämdes under bygget:
 | Termosen | 1,0 | För tidigt: 0,2 |
 | Visselpipan | 0,8 | Med en hund 1,0 och med tre 1,5 |
 | Vedslungan | 0,7 | 15 kast, varav 5 träffar |
-| Skolklockan | 0 | Med sju sekunder 0,3 |
+| Skolklockan | 0,7 | Mot en stormning 1,2 |
 
-Beslutet säger ungefär en man för varje. **Klockan når inte dit.** Den ställer upp fem i snitt och ger 0,3, men då måste Algot gå fram till de sina, och det kostar lika mycket som han förlorar på att inte stå bakom och skjuta. Fem sekunder är Arons tal och står kvar tills någon säger annat. Klockan stoppar också en stormning och låter Algot komma undan, och det är inte med i måttet.
+Beslutet säger ungefär en man för varje. **Skolklockan når fem rutor och de står på led i sju sekunder**, i stället för fyra och fem som i förslaget. Med de talen var den värd noll: Algot måste lämna sin plats bakom de sina för att ringa, och det kostade lika mycket som det gav. Den styrande sessionen bestämde det den 27 december 2026, medan Aron sov; de första talen stod i förslaget han godkände. Mätt med `platserna skolklockan` (200 strider per tal, ±0,1):
+
+| Rutor | Sekunder | Jämn strid, ringer där han står | Fienden stormar, ringer där han står | Fienden stormar, ringer bredvid främsta raden |
+| --- | --- | --- | --- | --- |
+| 4 | 5 | 0,1 | 0,4 | 1,0 |
+| 5 | 5 | 0,5 | 1,1 | 1,1 |
+| **5** | **7** | **0,7** | **1,2** | **1,1** |
+| 6 | 7 | 0,9 | 0,7 | 1,8 |
+
+Sex rutor når nio eller tio på en gång i en jämn strid och är värda nästan två man mot en stormning, och det är för mycket. Med fem är det ungefär fem av tolv till sjutton stormare som ställer upp, resten slår till, och klockan går att använda igen först efter 90 sekunder.
 
 Sju saker bestämdes under bygget:
 
@@ -45,7 +90,19 @@ Sju saker bestämdes under bygget:
 
 Trycker man när ingen har nytta av den händer inget, och knappen säger varför.
 
-**Ett gammalt fel rättades på vägen:** ett hus med stig på alla sidor om dörren gick inte att ta. Soldater ställer sig inte på stigar, så hela gruppen stannade två rutor bort, och det räcker en. Nu ställer sig en av dem intill dörren ändå.
+**Ett gammalt fel rättades på vägen:** ett hus med stig på alla sidor om dörren gick inte att ta. Soldater ställer sig inte på stigar, så hela gruppen stannade två rutor bort, och där tar ingen ett hus. Nu ställer sig en av dem intill dörren ändå.
+
+**Gubben tar inte grannens hus.** Han försvarar och återtar gårdens egna, som förut. Det är samma regel som i snåret: gubben tar platser, folket tar hus. Utan den gick matchen att vinna på två och en halv minut: skicka gubben rakt på datorns stuga, slå den andra gubben vid dörren och stå där i 20 sekunder. Så ofta lyckades det inom en kvart, i 120 matcher mot normal och svår på Slätten, Skogstjärnen och Grannarna:
+
+| | Vunna genom rusningen |
+| --- | --- |
+| Före F53, när gubben gick hem efter sex skott | 5 av 120 |
+| Med käppen (1a) | 74 av 120 |
+| Med regeln | 0 av 120 |
+
+Den styrande sessionen sade ja till regeln den 27 december 2026. **Aron har inte sett den än.**
+
+**Den som har skjutit slut följer inte med en fiende över kartan.** Gubben och slangbellepojkarna som stod på vakt utan skott följde efter så länge fienden var inom det skotthåll de inte hade. Nu släpper de den efter åtta rutor, som räfsorna.
 
 **Reglerna**
 
@@ -111,7 +168,7 @@ Aron den 27 december: "terrängen och ursprungs gårdarna syns från början, me
 - **Gårdsboken har kvar listan och sidan bredvid varandra.** I förslaget skulle listan komma först och sidan sedan, för att två spalter skulle bli för smala. Bladet är 753 enheter brett på måltelefonen, och det räcker till fem bilder i rad och en sida som går att läsa. Då ser man vad man slog upp och kan trycka på nästa.
 - **Slutscenens text står bredvid bilden.** Under bilden krympte allt till två tredjedelar. Nu är texten lika stor som på en dator, och bilden är nästan lika stor som den var.
 - **Dagboken rullar** i stället för att delas i två blad. Då syns det som hände och siffrorna samtidigt.
-- **Tidningens knapp ligger kvar ovanpå arket.** En rad under hade tagit en sjundedel av höjden.
+- **Tidningens knapp har en egen rad under arket**, som på berättelsens sidor. Först låg den kvar ovanpå, för raden tar en sjundedel av höjden, men då skymde den en annons tills man rullade.
 
 ## 2026-12-27: Flera spelare på telefonen (F45, del fem)
 
@@ -149,7 +206,7 @@ Aron ville läsa rådet på telefonen, men trycket på porträttet valde också 
 - **På telefonen kommer ett råd först när kartan har varit fri från text i tio sekunder.** Varningarna väntar aldrig. Förut kom tio av de tjugo råden mindre än tio sekunder efter det förra, och nu nästan inget. Råden är i stort sett lika många, men de sista kommer senare: den som spelar snabbt har hört 18 olika efter en kvart i stället för 20. De två första minuterna är fortfarande tätast, med text över kartan ungefär halva tiden. Nybörjaren vinner lika ofta i telefonens takt (`nyborjare --telefon`, 200 matcher på Grannarna och 200 på Slätten): 70 och 84,5 % på normal mot 71,5 och 73 på datorn, 98,5 och 98 % på lätt mot 97,5 och 97,5. Datorn och plattan är som förut.
 - **Ett råd som nyss sades hörs inte en gång till för att något annat kom emellan.** Rådet om brödet sades två gånger på 25 sekunder i nästan varje match. Upprepningen räknas fortfarande, men den är tyst, på alla skärmar. Först fick rådet vänta på sin tur i stället. Då kom nästa råd senare, och nybörjaren vann tre till fyra procentenheter färre på lätt. Nu är de 800 matcherna exakt desamma som före ändringen. Rådgivaren är inte en del av matchen: kontrollsummorna, reglerna (version 31) och sparfilen är också desamma.
 - **Med fingrarna är det första trycket på ett hus spelets, och nästa på samma sak når det gömda.** Förut nådde inget tryck fram på plattan och telefonen. Reglerna står i `docs/gomt.md`.
-- **Orden i råden är orörda.** Om de ska vara kortare på telefonen väljer Aron ur `docs/stilprov/f49-raden-korta.jpg`.
+- **Orden i råden är orörda.** De är desamma på telefonen som på datorn, och kortas inte. Aron, om förslaget i `docs/stilprov/f49-raden-korta.jpg`: "Råden vet jag inte vad du rekommenderade men de ska vara samma tycker jag."
 
 ## 2026-12-27: Skarpa hus på plattan och telefonen
 
