@@ -80,8 +80,8 @@ public partial class BookPage : Sheet
         tabs.AddThemeConstantOverride("separation", 3);
         foreach (var (tab, label) in new[] { (BookTab.Houses, "Hus"), (BookTab.Goods, "Varor"), (BookTab.Folk, "Folk"), (BookTab.Army, "Armé"), (BookTab.Advice, "Råd") })
         {
-            var b = MenuParts.Button(label, 32);
-            b.CustomMinimumSize = new Vector2(narrow ? 72 : 84, 32);
+            var b = MenuParts.Button(label, Phone.Tall(32));
+            b.CustomMinimumSize = new Vector2(narrow ? 72 : 84, Phone.Tall(32));
             b.OnPress(() => Open(First(tab)));
             tabs.AddChild(_tabs[tab] = b);
         }

@@ -14,6 +14,18 @@ Två frågor från Arons prov på telefonen: om det går att se på en byggnad a
 - **En vara som är spärrad från början säger varför** tills någon har rört låset. Raden är `blocked_why` i `data/buildings.json`. Efter det står det som förut att varan är spärrad, för då är det spelarens eget val.
 - **Katapultens ved sade det redan:** den bärs hit när den första som skjuter med den är på plats. Den raden är orörd.
 
+## 2026-12-27: Menyernas sidor är delade i flikar på telefonen
+
+Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds avstånd, med datorn och plattan som de är. Före och efter i bild: `docs/granskning/telefonens-menyer/ark.jpg`.
+
+- **Flikar i stället för ett steg i taget.** Den som bara vill spela trycker på Nytt spel och Starta, som förut. Med steg hade det blivit fyra tryck varje gång. Starta ligger därför på samma ställe i alla flikarna.
+- **Sidan tar hela skärmen, och menyn går undan.** Bredvid menyn blev det kvar drygt 500 enheter, och ett blad som ska vara 640 brett måste då krympas.
+- **Provet mäter i millimeter** (`smatt`), för det är fingret som är lika stort. Det går i `slumpklick.py sidor --telefon`, så en ny knapp som är för liten märks.
+- **Lika många millimeter med storleken Liten.** Där är en enhet mindre, och lådans rader var 6,4 mm. Nu räknar `Phone.Finger` med storleken, så menyerna och lådan har samma mått. Kvar i Liten: de tre knapparna i raden överst är 6,2 mm (del fem), och rutorna i Stugan och Lillstugan är höga nog men 6,1 till 6,5 mm breda, för fem i bredd får inte mer plats.
+- **Raden Nya versioner finns på plattan och telefonen också,** nu när apk:n läggs i utgåvan. Mätare är kvar. Plattans blad Inställningar är därför en rad längre och knappt fem procent mindre. I övrigt är plattan och datorn lika punkt för punkt.
+- **Huvudmenyn ryms utan att rulla, också med en match att fortsätta och en ny version.** Knapparna är redan så små de får vara, så skylten ger plats: den blir lägre, och med storleken Stor och en ny version är den borta. Den egna versionen står inte kvar när raden om den nya är framme. Bara raden om att spelet stängdes oväntat får menyn att rulla. `slumpklick.py sidor` provar det nu på telefonen också.
+- **Lobbyn görs om i del fem.** Den har fått de högre knapparna för kartan, starten och hur man vinner, för de byggdelarna delar den med Nytt spel. Bladet krymps därför lite mer tills dess.
+
 ## 2026-12-27: Den som ger upp är inte borta
 
 Efter det första provet på telefonen frågade Aron vad det innebär att någon går hem och drar täcket över sig, och vem det är man förlorar. Reglerna är som förut: den som arbetar vilar i tre minuter och har yrket kvar, en soldat blir rekryt igen och ett djur kommer inte ut. Det nya är att spelet säger det. I bild: `docs/granskning/gav-upp/ark.jpg`.

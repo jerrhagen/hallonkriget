@@ -21,7 +21,7 @@ public partial class SchoolView : VBoxContainer
 
     /// <summary>Så många ställer sig i kön med skift nere, som i logen.</summary>
     private const int ManyAtOnce = 5;
-    private static readonly float CellHeight = Phone.Tall(38);
+    private static float CellHeight => Phone.Tall(38);
     private static readonly float Place = Phone.IsOn ? 42 : 39.5f;
     private const float Cell = 48, FigureSize = 34, ButtonFigure = 35, HouseSize = 33, HeadSize = 25;
 

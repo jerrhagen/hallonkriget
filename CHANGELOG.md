@@ -54,10 +54,12 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Spela tillsammans** över nätet, två till fyra gårdar, var för sig eller i lag. Värden skickar en rad i chatten och de andra klistrar in den. Spelet försöker öppna vägen genom routern själv. Tappar någon kontakten väntar matchen, och den som kommer tillbaka får sin gård åter. Alla ska ha samma version av spelet.
 - **Repriser:** varje match går att titta på efteråt, med vems ögon man vill.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar. De säger till när något fattas på gården, och berättar vad de själva har sett.
+- **På surfplatta och telefon med Android:** samma spel, med fingrarna. På telefonen har kartan hela skärmen, och menyerna är delade i flikar med stora knappar.
 - **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först. Där står rakt ut vad var och en av husen, varorna och förbanden är bra för. Förbanden som båda gårdarna har visas med båda gårdarnas utseende. Det som bara den ena har står för sig, eller är märkt. Fyra sidor handlar om att spela med fingrarna, på en platta eller en telefon.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.
 - **Snåren och säden viker undan** för den som går där: hallonrevorna böjs åt sidorna och säden läggs i en fåra som sakta reser sig igen. Träden framför en dörr, och framför det hus du har valt, blir bara tusch, så att du ser vad som står där.
 - **Folket har namn.** Klicka på en person för att se namn, syssla och humör, och låt kameran följa med.
+- **Det syns vilka hus som står tomma.** En skylt med en mössa på taket säger att huset saknar arbetare. Är en elev på väg visar skylten det i stället.
 - **På bygget** har var och en sin plats, och ingen står i vägen för hammaren. Den som väntar på virke lutar sig mot spaden bredvid tomten.
 - **Den som väntar** har något för sig: två som står intill varandra pratar, någon rättar till mössan, och soldaten lutar sig mot räfsan.
 - **En del händer bara ibland.** Den som väntar, klickar och tittar efter får se. Var det är står inte här.

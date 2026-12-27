@@ -293,7 +293,7 @@ public static class ControlExtensions
 public partial class GoodCell : Button
 {
     public const float Width = 60;
-    public static readonly float Height = Phone.Tall(36);
+    public static float Height => Phone.Tall(36);
 
     public float IconSize { get; init; } = 28;
     public int FontSize { get; init; } = Style.TextSize;
