@@ -24,11 +24,12 @@ def scener() -> dict:
     return scener_juni.SCENER | scener_juli.SCENER | scener_host.SCENER | scener_epilog.SCENER
 
 
-def rita(namn: str, mapp: str) -> str:
+def rita(namn: str, mapp: str, **val) -> str:
+    """En av scenerna. `val` går till dess funktion: tidningens foto ritas utan den som inte ska vara med."""
     from berattelse.scen import Scen
     s = scener()[namn]
     with Scen(namn, s["fro"], s.get("skugga", (.55, .16, .30))) as sc:
-        ljus = s["rita"](sc) or {}
+        ljus = s["rita"](sc, **val) or {}
         sc.spara(Path(mapp), **({"ljus": s.get("ljus", "dag")} | ljus))
     return namn
 

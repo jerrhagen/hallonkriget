@@ -274,7 +274,7 @@ Startbilden, bilderboken, tidningens foton och slutscenen visar figurerna fem ti
 - **Ett hus långt bort** ritas med `s.hus_bort`, som ställer det i gräset med skugga. Tona aldrig ett hus tomt mot dimma: då svävar det.
 - **Allt på marken har en skugga** där det står (`T.markskugga` för saker), och mat står på bordet, inte på duken framför.
 - **Sidan i spelet visar inte hela bilden.** Av de 720 raderna syns ungefär 115 till 645, för texten täcker den nedre kanten och en lång text skjuter upp bilden. Skorstenar, flaggor, månen och tassar ska ligga däremellan. Titta på sidan i spelet också: `--berattelse=gassen --sida=fore`, och på telefonen (`--telefon --resolution 2424x1080 --kanter=173,0`) och plattan (`--surfplatta --resolution 2000x1200`). I sidled klipps ingenting.
-- **Tidningens foton är utsnitt ur bilden efter uppdraget** (`UTSNITT` i `art/berattelse/tidning.py`). Ändras bilden ska utsnittet ses över och `python3 art/render.py berattelse.tidning` köras.
+- **Tidningens foton är utsnitt ur bilden efter uppdraget** (`UTSNITT` i `art/berattelse/tidning.py`). Ändras bilden ska utsnittet ses över och `python3 art/render.py berattelse.tidning` köras. Utsnittet ska gå att förstå utan resten: den vars hus är bortskuret ser ut att höra till det hus som är kvar. Då ritas fotot utan den figuren (`EGNA` i samma fil).
 - **En figur i spelets rigg har en ram.** Det som sticker ut långt, som en lans, klipps av den. Rita då bäraren för sig.
 
 ## Den lilla skalan

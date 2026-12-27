@@ -6,4 +6,5 @@
 *.hkr binary
 *.pdf binary
 *.mp4 binary
+*.ogv binary
 *.woff2 binary
