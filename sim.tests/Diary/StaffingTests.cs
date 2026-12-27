@@ -7,8 +7,8 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Sim.Tests.Diary;
 
 /// <summary>
-/// Aron på telefonen: "Kan man se tydligt på en byggnad om den har en arbetare tilldelad eller ej?" Skylten på kartan sitter på de hus som
-/// inte har någon, och bara där (game/Ui/Staffing.cs).
+/// Aron på telefonen: "Kan man se tydligt på en byggnad om den har en arbetare tilldelad eller ej?" Husets sida säger om det saknar någon
+/// eller väntar på sin elev (game/Ui/Staffing.cs).
 /// </summary>
 public class StaffingTests
 {
@@ -25,7 +25,7 @@ public class StaffingTests
     private static ProfessionDef Trade(string id) => TestData.Game.Professions[TestData.Game.ProfessionIndex(id)];
 
     [Fact]
-    public void AHouseWithoutAWorkerHasASignUntilSomeoneIsOnTheWay()
+    public void AHouseLacksAWorkerUntilSomeoneIsOnTheWay()
     {
         var farm = Fed(out var s);
         var bakery = farm.PlaceDone("bagarstugan", 20, 20);
@@ -49,9 +49,9 @@ public class StaffingTests
         Assert.Equal(new[] { (far, false), (near, true), (smithy, false) }, Staffing.Vacant(s, 0, new[] { (school, Trade("bagare")), (school, Trade("mjolnare")) }));
     }
 
-    /// <summary>Den som är ute, äter eller vilar hemma har kvar sitt hus. Det som ingen arbetar i, det grannen har tagit och grannens egna hus har ingen skylt.</summary>
+    /// <summary>Den som är ute, äter eller vilar hemma har kvar sitt hus. Det som ingen arbetar i, det grannen har tagit och grannens egna hus räknas inte.</summary>
     [Fact]
-    public void OnlyAHouseThatLacksItsWorkerHasASign()
+    public void OnlyAHouseThatLacksItsWorkerCounts()
     {
         var farm = Fed(out var s);
         farm.PlaceDone("boden", 26, 8);

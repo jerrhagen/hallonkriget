@@ -2,17 +2,14 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
-## 2026-12-27: En skylt på huset som står utan arbetare, och låset säger varför
+## 2026-12-27: Låset säger varför, och huset väntar på sin elev
 
-Två frågor från Arons prov på telefonen: om det går att se på en byggnad att den saknar arbetare, och varför kaffet är spärrat på kafferepet. Reglerna är orörda. I bild: `docs/granskning/ledigt-hus/ark.jpg`.
+Två frågor från Arons prov på telefonen: varför kaffet är spärrat på kafferepet, och om det går att se på en byggnad att den saknar arbetare. Reglerna och kartan är orörda. I bild: `docs/granskning/sparrat-kaffe/ark.jpg`.
 
-- **En mössa utan någon under sitter på taket** på det egna färdiga huset som ingen är tilldelad (`Staffing`, `MapOverlay.DrawVacant`). Papperet är detsamma som på arméns skyltar, med röd kant. Den står still och ser likadan ut dygnet runt, och långt ut krymper den med huset. Den finns på datorn, plattan och telefonen.
-- **Står det en elev i kön till huset är det eleven som är på skylten,** med mörk kant i stället för röd, och husets sida säger "Väntar på sin elev". Så går det att se i början av en match vilka hus som är ordnade. En elev räknas till ett hus, det närmaste, för det är dit den går.
-- **Knappen Utbilda på husets sida är grå bara när just det huset har en elev på väg.** Förut räckte det med en bagare i kön för att låsa den på alla bagarstugor. Går den som står i kön till ett närmare hus säger rutan vid knappen det.
-- **Den som är ute, äter eller vilar hemma har kvar sitt hus,** och där är det ingen skylt.
-- **På telefonen syns "Ingen bagare" och knappen Utbilda utan att rulla.** Där behövdes ingenting ändras.
-- **En vara som är spärrad från början säger varför** tills någon har rört låset. Raden är `blocked_why` i `data/buildings.json`. Efter det står det som förut att varan är spärrad, för då är det spelarens eget val.
-- **Katapultens ved sade det redan:** den bärs hit när den första som skjuter med den är på plats. Den raden är orörd.
+- **En vara som är spärrad från början säger varför** tills någon har rört låset. Raden är `blocked_why` i `data/buildings.json`. Efter det står det som förut att varan är spärrad, för då är det spelarens eget val. Katapultens ved förklarade sig redan och är orörd.
+- **Ingen skylt på taket.** En mössa på papper över de hus som står utan arbetare provades och ströks på Arons ord: "Vill inte förfula den vackra grafiken med en massa skyltar på byggnaderna". Det räcker att det syns när man klickar på huset. Raden "Ingen bagare" och knappen Utbilda syns på telefonen utan att rulla.
+- **Står en elev i kön till huset säger dess sida "Väntar på sin elev"** i grått i stället för rött. En elev räknas till ett hus, det närmaste, för det är dit den går (`Staffing`).
+- **Knappen Utbilda är grå bara när just det huset har en elev på väg.** Förut räckte det med en bagare i kön för att låsa den på alla bagarstugor. Går den som står i kön till ett närmare hus säger rutan vid knappen det.
 
 ## 2026-12-27: Menyernas sidor är delade i flikar på telefonen
 

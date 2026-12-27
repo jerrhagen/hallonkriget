@@ -9,8 +9,8 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Husen som inte har någon arbetare: de får en skylt på kartan (MapOverlay) och en rad på sin sida (BuildingPage). Den som är ute, äter
-/// eller vilar hemma har kvar sitt hus. Klarar sig utan Godot och provas i sim.tests/Diary.
+/// Husen som inte har någon arbetare, och om en elev är på väg: det står på husets sida (BuildingPage). Den som är ute, äter eller vilar
+/// hemma har kvar sitt hus. Klarar sig utan Godot och provas i sim.tests/Diary.
 /// </summary>
 public static class Staffing
 {

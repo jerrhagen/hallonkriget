@@ -299,30 +299,6 @@ def utbilda_storgarden(c: Ikon) -> None:
     _plus(c)
 
 
-TOM = "#a08d74"     # konturen av den som fattas: blek, så att mössan bär bilden
-
-
-def ledig_torpet(c: Ikon) -> None:
-    # Mössan är framme, men under den är det bara en kontur: huset har ingen som arbetar där.
-    t = _i(60, 86, .9)
-    c.streck(t("M94,58 C96,66 95,70 96,72 C108,74 119,73 120,80 C121,88 106,94 92,92 C92,100 86,106 78,107 C92,111 98,120 98,130"), 7, TOM, spets=False)
-    c.streck(t("M36,60 C28,82 36,98 50,106 C34,109 26,118 26,130"), 7, TOM, spets=False)
-    vante, rand = "#dda63a", "#b4532f"
-    c.form(t("M42,30 C28,30 14,18 18,8 C24,-2 40,8 50,18 Z"), vante, 4.4, skugga=None)
-    c.form(t("M40,42 C34,16 36,-14 60,-16 C86,-18 100,10 98,42 Z"), vante, 5.2, skugga=(-8, -4))
-    c.streck(t("M43,14 Q68,8 92,13"), 10, rand, spets=False)
-    c.form(t("M32,60 C30,50 32,42 34,38 Q68,28 102,38 C105,44 106,52 104,58 Q68,48 32,60 Z"), ljus(vante, .3), 4.4, skugga=(-5, 0))
-
-
-def ledig_storgarden(c: Ikon) -> None:
-    t = _i(62, 72, .98)
-    c.streck(t("M93,54 C97,66 116,69 118,77 C119,86 104,90 90,88 C90,98 82,104 74,104 C88,108 96,118 96,132"), 7, TOM, spets=False)
-    c.streck(t("M36,48 C31,72 35,90 46,102 C30,108 22,119 22,132"), 7, TOM, spets=False)
-    keps = "#7d8186"
-    c.form(t("M88,40 C104,38 122,44 124,52 C112,54 100,52 88,50 Z"), mork(keps, .25), 4.4, skugga=None)
-    c.form(t("M30,48 C22,28 38,10 66,10 C94,10 108,26 104,42 Q68,40 30,48 Z"), keps, 5.2, skugga=(-8, -5))
-
-
 def varning(c: Ikon) -> None:
     # En bräda på en stör, målad för hand med rött.
     c.form(stav((66, 78), (62, 126), 13), TRA, 3.6, skugga=(-4, 0))
@@ -529,7 +505,7 @@ SYMBOLER: list[Callable[[Ikon], None]] = [
     hastighet_2, spara, ladda, meny, utbilda_torpet, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
     dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag, storma,
     # Nya läggs sist: platsen i listan är fröet, och en som läggs emellan ritar om alla efter sig.
-    folk_storgarden, utbilda_storgarden, folj, bok, ledig_torpet, ledig_storgarden]
+    folk_storgarden, utbilda_storgarden, folj, bok]
 
 ZOOMS = (1,)
 

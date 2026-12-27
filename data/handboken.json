@@ -67,7 +67,7 @@
       "text": [
         "Klicka på Lillstugan och välj yrke. En elev tar {buildings.lillstugan.school.seconds} sekunder och kostar en kopp kaffe, eller {ord:buildings.lillstugan.school.pay.1.surrogatkaffe} koppar surrogat. De flesta yrken kräver också ett verktyg. Bärare, hantlangare och rekryter klarar sig utan.",
         "Alla behöver en säng. Stugan har {buildings.stugan.beds} sängar och mangårdsbyggnaden {buildings.mangardsbyggnaden.beds}. Varje bod har {buildings.boden.beds} och logen {buildings.logen.beds}, och de flesta andra hus har {en:regel.sang}. När sängarna är slut går det inte att lära upp fler.",
-        "Den som är färdig går själv till ett hus som saknar arbetare. Ett rött tal under Folk och en röd skylt på taket betyder att ett hus står utan."
+        "Den som är färdig går själv till ett hus som saknar arbetare. Ett rött tal under Folk betyder att ett hus står utan."
       ]
     },
     {

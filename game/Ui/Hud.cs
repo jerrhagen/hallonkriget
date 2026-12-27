@@ -928,17 +928,9 @@ public partial class Hud : CanvasLayer
 
     public IEnumerable<Building> MyBuildings => State.Buildings.Where(b => b.Owner == Me && b.Stage != BuildingStage.Ruined);
 
-    private List<(Building House, bool IsComing)> _vacant = new();
-    private (GameState?, int, int, byte) _vacantAt;
-
-    /// <summary>De egna husen utan arbetare, och om någon är på väg dit. Kartan frågar i varje bildruta, och det räknas om bara när något har hänt.</summary>
-    public List<(Building House, bool IsComing)> Vacant()
-    {
-        var now = (State, State.TickCount, Waiting.Count, Me);
-        if (_vacantAt == now) return _vacant;
-        _vacantAt = now;
-        return _vacant = Staffing.Vacant(State, Me, MyBuildings.Where(b => b.Def.School is not null).SelectMany(b => Waiting.Queue(b).Select(trade => (b, trade))));
-    }
+    /// <summary>De egna husen utan arbetare, och om någon är på väg dit.</summary>
+    public List<(Building House, bool IsComing)> Vacant() =>
+        Staffing.Vacant(State, Me, MyBuildings.Where(b => b.Def.School is not null).SelectMany(b => Waiting.Queue(b).Select(trade => (b, trade))));
 
     public IEnumerable<Group> MyGroups => State.Groups.Where(g => g.Owner == Me && !g.IsEmpty);
 
