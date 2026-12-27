@@ -121,7 +121,7 @@ public class QuickStartTests
 
     /// <summary>
     /// Storgårdens gäss ligger i boden från början. De går fem och fem, så de fyra väntar på den första ungen ur hagen. Med fem i boden
-    /// stod skvadronen klar med logen, och då vann Torpet bara 35 av hundra.
+    /// stod Vita divisionen klar med logen, och då vann Torpet bara 35 av hundra.
     /// </summary>
     [Fact]
     public void TheGeeseInTheStoreBecomeSoldiers()
