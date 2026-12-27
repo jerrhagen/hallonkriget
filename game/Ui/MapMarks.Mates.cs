@@ -98,6 +98,7 @@ public sealed partial class MapMarks
         {
             CommandType.PlanPath or CommandType.PlaceTrap or CommandType.RemovePath or CommandType.PlanGravel or CommandType.SendScout => new TilePoint(order.A, order.B),
             CommandType.PlaceBuilding or CommandType.MoveGroup => new TilePoint(order.B, order.C),
+            CommandType.UseAbility or CommandType.UsePocket => s.HeroOf(_hud.Me)?.Tile,
             _ => group >= 0 && group < s.Groups.Count && s.Groups[group] is { IsEmpty: false } g && _hud.Eyes.Sees(g) ? s.GroupCenter(g) : null,
         };
         if (at is { } tile && s.Map.Inside(tile)) _orders[seat] = (tile, house?.Id ?? -1, 0);
