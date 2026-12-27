@@ -307,6 +307,8 @@ public partial class Gard : Node2D
     /// <summary>Matchen är inte avgjord än.</summary>
     private bool Going => _match.State.Mission is { } mission ? mission.Outcome == Hallonkriget.Sim.Campaign.MissionOutcome.Ongoing : _match.State.Winner < 0;
 
+    private bool IsWon => _match.State.Mission is { } mission ? mission.Outcome == Hallonkriget.Sim.Campaign.MissionOutcome.Won : _match.State.HasWon(_match.LocalPlayer);
+
     private bool Save(string path)
     {
         // Det som är klickat i paus finns inte i reprisen än. Ett enda tick, så kommer det med.
@@ -420,6 +422,7 @@ public partial class Gard : Node2D
         {
             _autoSaves.Finish();
             _autoSaves = null;
+            if (_match is LocalMatch && IsWon) WonMatches.Note(GameFiles.SaveDir, _match.Replay, System.DateTime.Now);
         }
     }
 

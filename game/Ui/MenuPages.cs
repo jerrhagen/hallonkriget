@@ -287,6 +287,11 @@ public partial class SettingsPage : Sheet
         Rows.AddThemeConstantOverride("separation", 6);
         Rows.With(sound, music, voices, Style.Divider(), chatter, versions);
         if (meter is not null) Rows.AddChild(meter);
+        // Filmen finns bara på en dator.
+        if (JournalFilm.Exists)
+            Rows.With(MenuParts.Line("Filmen vid start", new Choice<FilmAtStart>(Settings.Film, Settings.SetFilm,
+                (FilmAtStart.Once, "En gång"), (FilmAtStart.Always, "Varje gång"), (FilmAtStart.Never, "Aldrig"))
+                { TooltipText = "Journalfilmen spelas av sig själv första gången spelet startas. Sedan finns den i huvudmenyn." }));
         Rows.With(Style.Divider(), screen, scale, text, light, trees, Style.Divider(), speed, edge, Style.Divider(), credits);
     }
 }

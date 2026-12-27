@@ -169,8 +169,8 @@ public partial class Hud : CanvasLayer
     /// <summary>Huset som varningen gäller, eller -1.</summary>
     public Func<int>? WarnsAbout;
 
-    /// <summary>Huset i kedjan som ett bygge eller ett annat hus hänger på, medan rådgivaren talar om det.</summary>
-    public Building? WarnedHouse => Warns?.Invoke() is WarningKind.SiteWaits or WarningKind.HouseWaits && WarnsAbout?.Invoke() is >= 0 and var id ? State.Buildings[id] : null;
+    /// <summary>Huset i kedjan som ett bygge eller ett annat hus hänger på, eller det som tar handelns ved, medan rådgivaren talar om det.</summary>
+    public Building? WarnedHouse => Warns?.Invoke() is WarningKind.SiteWaits or WarningKind.HouseWaits or WarningKind.TradeWaits && WarnsAbout?.Invoke() is >= 0 and var id ? State.Buildings[id] : null;
 
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
