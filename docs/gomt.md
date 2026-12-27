@@ -15,7 +15,7 @@ Det gömda ska hittas av den som letar, och aldrig tränga sig på. Aron spelade
 - **Det berättaren säger högt är på riktigt.** Det gömda skriver bara i loggen (`Secrets.Report`), också när älgen har gått genom en strid.
 - **Det man klickar på svarar genast,** för då har man bett om det.
 
-Texten är liten och ligger på en plats där inget annat ligger (`Secrets.IsFree`). Finns det ingen sådan plats sägs den inte. `--textmatt=15` räknar hur mycket text som kommer av sig själv (`game/Scenes/TextPressure.cs`).
+Texten är liten och ligger på en plats där inget annat ligger (`Secrets.IsFree`). Finns det ingen sådan plats sägs den inte. `--textmatt=15` räknar hur mycket text som kommer av sig själv (`game/Scenes/TextPressure.cs`). Var radions rad hamnar på telefonen, före och efter, syns i `docs/stilprov/gomt-radion.jpg`.
 
 ## Det man klickar på
 
