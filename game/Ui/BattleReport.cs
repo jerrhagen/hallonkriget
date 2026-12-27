@@ -95,9 +95,9 @@ public static class BattleReport
     private static bool IsAtThicket(GameState s, Battle b) => s.HasThicketVictory && s.Thicket is { } t
         && b.At.X >= t.X0 - Near && b.At.X <= t.X1 + Near && b.At.Y >= t.Y0 - Near && b.At.Y <= t.Y1 + Near;
 
-    /// <summary>Står det soldater från ett sådant läger i ringen? Den som bär kaffet håller ingen klocka.</summary>
+    /// <summary>Står det soldater från ett sådant läger i ringen? Den som bär kaffet håller ingen klocka, och inte Algot eller Holger.</summary>
     private static bool StandsThere(GameState s, Func<byte, bool> whose) => s.People.Any(p => p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering
-        && p.Unit >= 0 && !s.Data.Units[p.Unit].Server && s.IsAtThicket(p.Tile) && whose(p.Owner));
+        && p.Unit >= 0 && s.Data.Units[p.Unit] is { Server: false, Hero: false } && s.IsAtThicket(p.Tile) && whose(p.Owner));
 
     /// <summary>Så många rutor utanför snåret gäller striden fortfarande det.</summary>
     private const int Near = 5;
