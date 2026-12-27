@@ -32,8 +32,11 @@ public readonly record struct Enclosure(EnclosureKind Kind, int Building = -1, i
 /// </summary>
 public sealed partial class GameState
 {
-    /// <summary>Det som skulle bli instängt om spelaren ställde huset där. Det som redan är instängt räknas inte.</summary>
-    public Enclosure WouldShutIn(byte player, BuildingDef def, TilePoint origin)
+    /// <summary>
+    /// Det som skulle bli instängt om spelaren ställde huset där. Det som redan är instängt räknas inte. Soldater räknas bara med
+    /// soldiers: en människa får lämna sina utanför muren, men datorn river aldrig en mur och får inte bygga in dem.
+    /// </summary>
+    public Enclosure WouldShutIn(byte player, BuildingDef def, TilePoint origin, bool soldiers = false)
     {
         if (HomeOf(player) is not { } home) return default;
         // Musen kan stå vid kartans kant, där dörren hamnar utanför. Dit kommer ingen.
@@ -48,7 +51,7 @@ public sealed partial class GameState
         int people = 0;
         foreach (var p in _people)
             // Den som står på en mur hen bygger, eller i ett hus som ställdes ut över hen, går ut därifrån.
-            if (p.Owner == player && !p.Inside && p.Role != PersonRole.Soldier && Map.IsWalkable(p.Tile, MoveClass.Foot) && Lost(p.Tile)) people++;
+            if (p.Owner == player && !p.Inside && (soldiers || p.Role != PersonRole.Soldier) && Map.IsWalkable(p.Tile, MoveClass.Foot) && Lost(p.Tile)) people++;
         if (people > 0) return new Enclosure(EnclosureKind.People, People: people);
         // Den som drar en gärdsgård tvärs över kartan vet vad hen gör.
         if (!def.IsWall)

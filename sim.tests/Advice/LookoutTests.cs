@@ -275,4 +275,31 @@ public class LookoutTests
         // Finns det ingen rekryt någonstans ska det sägas, när varslet har fått stå.
         Assert.Equal(!recruitAsleep, said.Any(r => r.Warning == WarningKind.GearWithoutRecruits));
     }
+
+    /// <summary>
+    /// Uppdrag 8, mitt i anfallet: "utrustning till nitton, utbilda rekryter i Lillstugan", strax efter att Sixten hade sagt att alla sängar
+    /// var tagna. Och de flesta av de nitton var slangbellor utan en enda kart till.
+    /// </summary>
+    [Theory]
+    [InlineData("rafsa", false, false, 12)]
+    [InlineData("rafsa", true, false, 0)]
+    [InlineData("slangbella", false, false, 0)]
+    [InlineData("slangbella", false, true, 12)]
+    public void RecruitsAreAskedForOnlyWhenTheyWouldHelp(string gear, bool bedsTaken, bool ammo, int sets)
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var s = farm.State;
+        var barn = farm.PlaceDone("logen", 14, 5);
+        farm.Put(barn, gear, 12);
+        if (ammo) farm.Put(barn, "kart", 4);
+        while (bedsTaken && s.Population(0) < s.Beds(0)) s.SpawnPerson(0, PersonRole.Carrier, farm.Home.Entrance);
+        var men = s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 5, new TilePoint(34, 22));
+        farm.Command(CommandType.AttackBuilding, men.Id, farm.Home.Id, player: 1);
+        var said = Listen(s, Sixten(), 1200, () =>
+        {
+            foreach (var p in s.People) p.Mood = s.MaxMood(p);
+        });
+        Assert.Contains(said, r => r.Warning == WarningKind.ArmyTakes);
+        Assert.Equal(sets > 0, said.Any(r => r.Warning == WarningKind.GearWithoutRecruits));
+    }
 }

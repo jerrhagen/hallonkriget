@@ -621,3 +621,66 @@ Den tredje bröts av att maskinen jag spelade på startades om. Jag hade tre rä
 ## Inte spelat
 
 Svår och lätt, Myrbäcken och Hallonbacken, uppdragen och surfplattan. Skogstjärnen till slut.
+
+# Nionde omgången, 27 december 2026
+
+Det sista före en utgåva: en genomgång av main efter nattens tolv sammanslagningar (texterna, vinden, bilderna, språket, pyntet, trådarna och telefonen). Två uppdrag och en match på normal är spelade klick för klick, och de långa proven är körda. Dagboken är `docs/granskning/speltest-9.md` och bilderna `docs/granskning/bilder/s9-*.jpg`.
+
+**Inget stoppar en utgåva.**
+
+| Som | Karta | Slut | Tid |
+|---|---|---|---|
+| Torpet | Uppdrag 1, Midsommar | **vunnet** | 7:16 |
+| Torpet | Uppdrag 8, Fläskkavalleriet | **vunnet** | 26:40 |
+| Storgården | Myrbäcken, normal | förlorad, sista förrådet taget | 47:52 |
+
+**De nya texterna håller.** Råden, varningarna, berättaren, slutscenen, dagboken och tidningen stämmer med det som händer, utom på de ställen som står i tabellen nedan. Siffrorna i dagboken är kontrollerade mot reprisen.
+
+**Förlusten var min.** Jag skickade fyra räfsor för tidigt, lät tio stå för länge i snåret utan avbyte, och gick hem med nitton trötta mot 26. Major varnade både för de fyra och för de 26 innan det hände.
+
+## Rättat
+
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| **Ett hopp framåt i en repris gav fel i loggen.** Den visade matchen räknades vidare på en annan tråd medan ljudet läste den. Slumpklicket hittade det, åtta fel i ett spel | Hoppet räknas på en kopia. Samma frö faller två gånger av två utan rättningen och ingen gång av två med den |
+| **Datorn stängde in sin egen traktor** med en gärdsgård mellan Ladugården och Logen, på Grannarna på svår. Den stod där från minut 31 till slutet. Den långa körningen hittade det | Datorn ställer ingen mur där en egen soldat står, och ingen som stänger in den. Regelversion 31 |
+| "Utbilda fler rekryter" med alla sängar tagna, och för slangbellor utan kart | Rådet kommer när det finns en säng och utrustningen räcker till någon som kan slåss |
+| "Slut på säd. Ladugården står stilla", för en häst som ingen hade nytta av | En vara som gården inte kan använda är inget att sakna |
+| "Köket är tom", "Ängen är tomt på folk" | Raderna är omskrivna så att inget ord böjs efter husets namn, och ett test vaktar det |
+| "Det ligger vid Boden", om brädor | "Det finns brädor vid Boden, men ingen hinner dit" |
+| "En ko och en mjölkpall. Jag har räknat dem." | Tre kor, överallt där gårdens start beskrivs |
+| Sixten ville ha tre råttfällor och sade det inte | "Lägg ut tre i gräset österut" |
+
+## Kvar
+
+Inget av det här hindrar en utgåva.
+
+| Hur det syns | Vad jag tror |
+|---|---|
+| **Fortsätt i huvudmenyn erbjuder ett uppdrag som redan är vunnet** (`s9-fortsatt_ett_vunnet.jpg`). Gå ut mitt i ett uppdrag, fortsätt det och vinn: raden står kvar med det gamla klockslaget | Sparfilen från när man gick ut ligger kvar. Den ska inte raderas utan vidare, för den som förlorade kan vilja ha den. Ett eget litet steg |
+| **Tre i Lillstugan väntar på verktyg i fyra minuter, och ingen säger varför.** Lanthandeln är ställd på verktyg mot ved, men lämnar den sista veden åt de andra husen | Rådgivaren räknar verktygen som på väg så fort Lanthandeln är inställd på dem, också när den inte har något att betala med |
+| Kaffet är slut, inget byte är valt i Lanthandeln, och ingen säger något (uppdrag 8, minut 7) | Samma sak från andra hållet |
+| Vedboden säger "Utlagret är fullt" med två ved, medan gården är utan | Den klyver fyra åt gången och har plats för fem. Plats för åtta skulle hjälpa, men det är en regeländring |
+| "Det är slut på järn", med ett eller två järn liggande i Smedjan som gjorde dem (Grannarna, frö 13, minut 42) | Rådgivaren ser förrådet men inte det som ligger kvar i huset självt |
+| En ensam planerad stigruta intill en färdig stig syns bara som en pinne | Snöret går bara mellan planerade rutor |
+| Råttfällan läggs undan efter varje, fast det behövs tre | Den kunde ligga kvar i handen, som stigen |
+
+## De långa proven
+
+Körda på main som den var, och de som rör rättningarna en gång till efteråt.
+
+| Prov | Hur mycket | Svar |
+|---|---|---|
+| `NothingGetsStuck`, 14 varv | alla kartor och svårigheter, dator mot dator | Traktorn på main, som första rättningen inte räckte till. Med den färdiga rättningen: ingen fastnar. Två matcher på lätt på Hallonbacken var inte avgjorda efter två timmar |
+| Varuräkningen, inspektionen, frågorna, trasiga sparfiler, arbetsminnet, sparning mitt i striden, slumpade kommandon, 4 varv | 29 min | gröna |
+| `ChaosTests`, 40 varv, och `EveningTests` | | gröna |
+| `natprov.py --fall alla` | elva fall, 36 min | alla gröna, med samma kontrollsummor och repriser hos alla |
+| `langkorning.py` | 140 minuter speltid i fönster (frö 59), en match på Hallonbacken till slutet efter 78 minuter, och tjugo matcher från menyn och tillbaka | Inga fel i loggen. I fönstret 193 MB efter tio minuter, 222 efter 90 och 223 efter 140, och med den färdiga koden 225 efter 190. Menyn är tillbaka på 572 MB efter var och en av de tjugo matcherna |
+| `slumpklick.py`: match, uppdrag, meny, slut och lag, med och utan `--skrap 40`, och platta och telefon | 48 000 steg i 79 spel, och 14 000 i 19 med den färdiga koden | ett fel, reprisen ovan, och inget efteråt |
+| `slumpklick.py sidor` och `pynt` | 34 sidor, två gårdar | inga fel |
+| Alla tio uppdragen med sin spelplan, tre frön | 30 matcher | 30 vinster |
+| Den låtsade nybörjaren på Slätten | 200 matcher på normal och 200 på lätt | vinner 78 och 95 procent (gränsen är 33 och 67) |
+| Dator mot dator på normal, Grannarna | 300 matcher | Torpet 46 procent, Storgården 54, och 33 procent avgörs vid snåret |
+| `prestanda summor` | 25 matcher och uppdrag | samma summor före och efter rättningarna |
+
+Långkörningarna mäter speltid. I verklig tid tog de 29 minuter tillsammans.
