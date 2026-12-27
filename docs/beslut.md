@@ -43,6 +43,12 @@ Exporten föll en gång av två på samma version: två fingrar flyttade inte ka
 
 `python tools/slumpklick.py grepp` gör sexhundra tryck och drag och räknar dem som inte tog. Med den gamla koden 147 fel på plattan och 127 på telefonen, nu 0. Datorn är inte rörd: musens mittknapp rullar ut som förut.
 
+## 2026-12-27: Musens pil i exportens prov
+
+- **Exporten föll en gång på "musens pil kom inte fram".** Kartan stod rätt, och spelet hade inget fel. Provet frågar Android var pilen är (`dumpsys input`), och sist i det svaret ligger en bild från när ett program inte svarade på fem sekunder. Åldrarna där är frusna. Provet tog händelsen med lägst ålder och läste därför samma gamla plats hur mycket det än knuffade på pilen. Med en sådan bild i emulatorn faller det gamla provet varje gång, och det nya aldrig.
+- **Pilen får komma till ro innan den rättas.** På en lastad maskin kommer knuffen fram sekunder senare, och den som frågar för tidigt rättar samma fel två gånger. Nu går den halva vägen i taget och det sista i ett steg.
+- **Fick Android vänta fem sekunder på spelet står det i provets rapport.** Provet faller inte för det: emulatorn ritar utan grafikkort.
+
 ## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
 
 - **Lapparna uppe till höger är en rad var,** och ett tryck fäller ut dem en stund. Att bara göra dem mindre hade gjort dem oläsliga: raden säger det som gäller just nu, och resten är ett tryck bort.

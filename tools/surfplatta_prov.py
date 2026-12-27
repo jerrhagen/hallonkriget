@@ -394,6 +394,7 @@ class Mouse:
     LEFT, RIGHT = 1, 2
     SPEED = -7             # pekarens fart i Androids inställningar, -7 till 7. Så långsam tar den inga skutt
     GAIN = 2 ** (SPEED / 4)  # så många punkter flyttas pilen för varje steg musen säger (VelocityControl i Android)
+    HUNG = "Input Dispatcher State at time of last ANR"
     SHAPE = [0x05, 1, 0x09, 2, 0xA1, 1, 0x09, 1, 0xA1, 0, 0x05, 9, 0x19, 1, 0x29, 3, 0x15, 0, 0x25, 1, 0x95, 3, 0x75, 1, 0x81, 2, 0x95, 1, 0x75, 5, 0x81, 3,
              0x05, 1, 0x09, 0x30, 0x09, 0x31, 0x09, 0x38, 0x15, 0x81, 0x25, 0x7F, 0x75, 8, 0x95, 3, 0x81, 6, 0xC0, 0xC0]
 
@@ -415,25 +416,55 @@ class Mouse:
 
     @staticmethod
     def place() -> tuple[float, float] | None:
-        """Var pilen är, enligt den senaste händelsen som Android skickade till spelet."""
-        seen = [(float(m[3]), float(m[1]), float(m[2]))
-                for m in re.finditer(r"xCursorPosition=([\d.]+), yCursorPosition=([\d.]+),.*age=([\d.]+)ms", shell("dumpsys input"))]
-        return min(seen)[1:] if seen else None
+        """
+        Var pilen är, enligt den senaste händelsen som Android skickade till spelet. Sist i svaret ligger en bild från när ett program inte
+        svarade på fem sekunder. Åldrarna där är desamma för alltid, så den som går på dem kan få en plats som pilen lämnade för länge sedan.
+        """
+        now = shell("dumpsys input").split(Mouse.HUNG)[0]
+        seen = [(int(m[1]), n, float(m[2]), float(m[3])) for n, m in
+                enumerate(re.finditer(r"eventTime=(\d+),.*xCursorPosition=([\d.]+), yCursorPosition=([\d.]+)", now))]
+        return max(seen)[2:] if seen else None
+
+    @staticmethod
+    def hung() -> str:
+        """Vad Android skrev om ett program svarade för sent, annars tomt."""
+        _, there, then = shell("dumpsys input").partition(Mouse.HUNG)
+        why = re.search(r"Reason: (?:\w+ )?(\S+).*?Waited (\d+)ms", then) if there else None
+        return f"Android fick vänta {int(why[2]) / 1000:.0f} s på {why[1]}" if why else ""
+
+    def rests(self, before: tuple[float, float] | None) -> tuple[float, float] | None:
+        """
+        Var pilen stannar efter en knuff från before. På en lastad maskin kommer knuffen fram först efter en stund, och den som frågar för
+        tidigt får veta var pilen var. Rättar man det en gång till far pilen förbi, och förbi igen på vägen tillbaka.
+        """
+        end, last = time.monotonic() + 15 * patience, None
+        while True:
+            time.sleep(0.3 * patience)
+            here = self.place()
+            late = time.monotonic() > end
+            if here and here == last and (here != before or late) or late and here is None:
+                return here
+            last = here
 
     def go(self, x: int, y: int) -> None:
         """Flyttar pilen dit. Den som rör en mus fort får pilen att gå längre, så hur långt ett steg räcker vet man först efteråt."""
-        self.push(8, 8)
-        for _ in range(12):
-            time.sleep(0.6 * patience)
-            here = self.place()
+        end, way, here = time.monotonic() + 60 * patience, [], self.place()
+        while True:
             if here and abs(here[0] - x) <= 5 and abs(here[1] - y) <= 5:
                 return
-            if here:
-                self.push((x - here[0]) / self.GAIN * 0.9, (y - here[1]) / self.GAIN * 0.9)
-        raise Failure(f"musens pil kom inte fram till {x}, {y}: den är vid {here}")
+            if time.monotonic() > end:
+                raise Failure(f"musens pil kom inte fram till {x}, {y}. Den gick " + ", ".join(f"{a:.0f},{b:.0f}" if a else "?" for a, b in way) + f". {self.hung()}")
+            self.push(*((x - here[0]) / self.GAIN, (y - here[1]) / self.GAIN) if here else (8, 8))
+            here = self.rests(here)
+            way.append(here or (None, None))
 
     def push(self, x: float, y: float) -> None:
-        count = max(1, round(max(abs(x), abs(y)) / 8))
+        # Kommer stegen i klump lägger Android på fart, och pilen går upp till tre gånger så långt. Halva vägen i taget kommer man ändå
+        # alltid närmare. Det sista går i ett enda steg: en mus som har legat still får ingen fart, så då stämmer det på punkten.
+        near = max(abs(x), abs(y)) <= 120
+        count = 1 if near else round(max(abs(x), abs(y)) / 16)
+        if not near:
+            x, y = x / 2, y / 2
         for i in range(1, count + 1):
             self.report(round(x * i / count) - round(x * (i - 1) / count), round(y * i / count) - round(y * (i - 1) / count), rest=0.012)
 
@@ -628,6 +659,8 @@ def try_mouse(game: Game, start: Image.Image) -> None:
         game.picture("mus-drag")
         game.sound()
         game.tell("En mus väljer med vänster knapp, avbryter med höger, zoomar med hjulet och drar")
+        if late := mouse.hung():
+            game.tell(late)
     finally:
         mouse.close()
 
