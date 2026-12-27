@@ -34,7 +34,7 @@ public sealed partial class PlaceNote : PanelContainer
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 7);
         AddChild(row.With(_icon, _text));
-        if (_hud.State.Places.Count > 0) _hud.Card.Explain(this, c => { if (_place is { } p) c.Title(p.Def.Name).Line(Catalog.Describe(_hud.Data, p.Def, _hud.Faction)); });
+        _hud.Card.Explain(this, c => { if (_place is { } p) c.Title(p.Def.Name).Line(Catalog.Describe(_hud.Data, p.Def, _hud.Faction)); });
     }
 
     public void Refresh()
