@@ -49,6 +49,8 @@ STAENDE_ZOOM = 1.5      # så mycket närmare är kameran i den stående filmen,
 NIVA = -15.0            # LUFS, ungefär vad webben räknar med
 TAK = -1.5              # dB. Ingen topp i den färdiga filen är högre, så att det inte sprakar i en telefon
 TYST = -50.0            # dB. En tagning som låter svagare än så har troligen blivit tyst av misstag
+FORE, EFTER = 0.3, 0.6  # sekunder som en tagnings ljud hörs före och efter ett hårt klipp, så att yxan inte kapas med bilden
+STEG = 3.0              # dB. Ändras styrkan mer än så över en skarv hörs det som ett hopp
 
 
 def las(fil: Path) -> dict:
@@ -202,8 +204,22 @@ class Tid:
             else:
                 lat = latar[del_["lat"]]
                 antal, langd = del_["takter"] * lat["slag_per_takt"], 60 / lat["slag_per_minut"]
-                self.stycken.append({"fil": ROT / lat["fil"], "vid": borjan, "fran": del_["fran_takt"] * lat["slag_per_takt"] * langd,
-                                     "langd": antal * langd, "slut": del_.get("slut", "mjukt"), "niva": del_.get("niva", 1.0)})
+                # Upptakten: slagen före den första takten, som tonas in medan bilden före ännu syns. En slinga har sitt slut före sin början.
+                fore, efter = del_.get("fore", 0) * langd, del_.get("efter", 0) * langd
+                fran = del_["fran_takt"] * lat["slag_per_takt"] * langd
+                varv = lat.get("slinga", 0) * lat["slag_per_takt"] * langd
+                bit = {"fil": ROT / lat["fil"], "vid": borjan - fore, "fran": fran - fore, "langd": fore + antal * langd + efter,
+                       "in": del_.get("ton_in", fore), "ut": del_.get("ton_ut", efter), "slut": del_.get("slut", "mjukt"), "niva": del_.get("niva", 1.0)}
+                if bit["fran"] < 0:
+                    if not varv:
+                        sys.exit(f"{del_['lat']} är ingen slinga, så den har ingen upptakt före första takten")
+                    self.stycken.append(bit | {"fran": varv - fore, "langd": fore, "ut": 0, "slut": "tvart"})
+                    bit |= {"vid": borjan, "fran": 0.0, "langd": antal * langd + efter, "in": 0}
+                if varv and efter and fran + antal * langd > varv - 0.01:
+                    # Slingan är slut, och det sista anslaget är det första i nästa varv.
+                    self.stycken.append(bit | {"vid": borjan + antal * langd, "fran": 0.0, "langd": efter, "in": 0, "slut": "tvart"})
+                    bit |= {"langd": bit["langd"] - efter, "ut": 0, "slut": "tvart"}
+                self.stycken.append(bit)
             self.slag += [borjan + langd * (i + 1) for i in range(antal)]
         self.slut = self.slag[-1] + film.get("efterklang", 0)
 
@@ -355,17 +371,19 @@ def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> np.ndarray:
         sista = s["vid"] + s["langd"] > tid.slag[-1] - 0.01
         svans = {"tvart": 0.03, "mjukt": 0.25}[s["slut"]] if not sista else tid.slut - tid.slag[-1]
         bit = las_ljud(s["fil"], s["fran"], s["langd"] + svans)
-        lagg(musik, tona(bit, 0.004, svans), s["vid"], s["niva"])
+        lagg(musik, tona(bit, max(s["in"], 0.004), max(s["ut"], svans)), s["vid"], s["niva"])
     for i, k in enumerate(klipp):
         if "journal" in k or "bild" in k["t"]:
             continue
-        inn, uttoning = max(k.get("in", 0), 0.05), max(k["svans"] / FPS, 0.05)
-        bit = las_ljud(k["fil"], (FORSPRANG + k.get("ur", 0) * FPS) / FPS, (k["till"] - k["fran"]) / FPS + uttoning)
+        # Ljudet börjar strax före bilden och slutar strax efter: det är bilden som klipps, inte gården.
+        fore, efter = ljudets_kanter(k)
+        inn, uttoning = fore + k.get("in", 0) + 0.05, efter + 0.05
+        bit = las_ljud(k["fil"], FORSPRANG / FPS + k.get("ur", 0) - fore, fore + (k["till"] - k["fran"]) / FPS + efter)
         k["hors"] = styrka(bit) if k["t"].get("ljud", 1.0) else None
-        lagg(gard, tona(bit, inn, uttoning), k["fran"] / FPS, k["t"].get("ljud", 1.0) * k.get("ljud", 1.0))
+        lagg(gard, tona(bit, inn, uttoning), k["fran"] / FPS - fore, k["t"].get("ljud", 1.0) * k.get("ljud", 1.0))
     for e in film.get("ljud", []):
         bit = las_ljud(ROT / "game" / "Audio" / e["fil"], e.get("ur", 0), e.get("langd", 30))
-        lagg(gard, tona(bit, 0.002, 0.2), tid(e["slag"]), e.get("niva", 1.0))
+        lagg(gard, tona(bit, e.get("ton_in", 0.002), e.get("ton_ut", 0.2)), tid(e["slag"]), e.get("niva", 1.0))
     blandat = musik * film.get("musikniva", 0.8) + gard * film.get("gardsniva", 0.9)
     skriv_ljud(ut, blandat)
     # Lika starkt som annat på nätet, utan att pressa ihop det som ska vara tyst.
@@ -380,7 +398,19 @@ def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> np.ndarray:
     for k in klipp:
         if k.get("hors") is not None and k["hors"] < TYST:
             print(f"  Obs: {k['tagning']} är nästan tyst. Låter det som det ska?")
+    # Skarvarna: styrkan en och en halv sekund före och efter varje byte av bild.
+    for fore, k in zip(klipp, klipp[1:]):
+        t = round(k["fran"] / FPS * HZ)
+        steg = styrka(blandat[t:t + 3 * HZ // 2]) - styrka(blandat[max(0, t - 3 * HZ // 2):t])
+        if abs(steg) > STEG:
+            print(f"  Obs: ljudet hoppar {steg:+.1f} dB vid {k['fran'] / FPS:.1f} s, mellan {fore.get('tagning', 'journalen')} och {k['tagning']}")
     return blandat * lyft
+
+
+def ljudets_kanter(k: dict) -> tuple[float, float]:
+    """Så många sekunder som klippets ljud hörs före och efter bilden. En mjuk övergång har redan sitt eget överlapp efter klippet."""
+    fore = min(k.get("ljud_fore", FORE), FORSPRANG / FPS + k.get("ur", 0), k["fran"] / FPS)
+    return fore, k.get("ljud_efter", EFTER) + k["svans"] / FPS
 
 
 def begransa(x: np.ndarray, tak: float) -> np.ndarray:
@@ -448,7 +478,7 @@ def spela_in_alla(klipp: list[dict], storlek: tuple[int, int], behall: bool, sam
     for i, k in enumerate(klipp):
         if "t" not in k:
             continue
-        svans = klipp[i + 1].get("in", 0) if i + 1 < len(klipp) else 0
+        svans = (klipp[i + 1].get("in", 0) if i + 1 < len(klipp) else 0) + k.get("ljud_efter", EFTER)
         sekunder = k.get("ur", 0) + (k["till"] - k["fran"]) / FPS + svans + 0.2
         b = behov.setdefault(json.dumps(k["t"], sort_keys=True), {"t": k["t"], "sekunder": 0.0, "klipp": []})
         b["sekunder"] = max(b["sekunder"], math.ceil(sekunder * 2) / 2)
