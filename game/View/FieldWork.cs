@@ -257,6 +257,8 @@ public sealed class FieldWork
             }
         }
         if (best is not { } stop) return;
+        var clear = new Vector2(0, ClearOfReeds(stop));
+        stop = stop with { At = stop.At + clear, Aim = stop.Aim + clear };
         _stops.Add(stop);
         _world.Shores[(_tile, _big)] = (stop.At, stop.Side, stop.Aim);
 
@@ -272,6 +274,36 @@ public sealed class FieldWork
         }
     }
 
+    /// <summary>
+    /// Så långt fram eller bakåt ska hen flytta sig för att flötet säkert ska ligga framför en vassrugg eller bakom den. En rugg sorteras vid
+    /// sin mitt, men stråna är målade i flera led (_vass i art/terrain/smasaker.py): ett flöte mitt i den låg ovanpå strån som går ner i
+    /// vattnet framför det.
+    /// </summary>
+    private float ClearOfReeds(Stop stop)
+    {
+        const float Rows = 4, Float = 5, Most = 12;
+        var reeds = new List<(float Y, float Front)>();
+        var tile = WorldView.TileAt(stop.Aim);
+        for (int y = tile.Y - 1; y <= tile.Y + 1; y++)
+        for (int x = tile.X - 1; x <= tile.X + 1; x++)
+        {
+            if (!_map.Inside(new TilePoint(x, y))) continue;
+            foreach (var s in _world.StandingOn(new TilePoint(x, y)))
+                if (Wind.IsReed(s.Material) && Mathf.Abs(s.Position.X - stop.Aim.X) < s.RegionRect.Size.X * s.Scale.X / 2 + Float)
+                    reeds.Add((Lay.Point(s.Position).Y, Rows * s.Scale.Y * 2 + 1));
+        }
+        // Helst framåt: då syns både flötet och den som fiskar.
+        for (int way = 1; way >= -1; way -= 2)
+            for (float step = 0; step <= Most; step++)
+            {
+                var clear = new Vector2(0, step * way);
+                float depth = Lay.Point(stop.At + clear).Y;
+                if (reeds.Exists(r => depth > r.Y - 1 && depth < r.Y + r.Front)) continue;
+                if (step == 0 || _world.Field.Sample((stop.Aim + clear) / T, Ground.Water) > 0.55f && _world.Field.Sample((stop.At + clear) / T, Ground.Water) < 0.53f) return clear.Y;
+            }
+        return 0;
+    }
+
     // ---- Medan arbetet pågår ----
 
     /// <summary>Varje tick. Svarar med en rörelse som ska spelas en gång, eller null.</summary>
@@ -282,10 +314,10 @@ public sealed class FieldWork
         _now = Mathf.Clamp((int)(done * _stops.Count), 0, _stops.Count - 1);
         if (_ripe) _world.Reap(_tile, Mathf.Max(0, 2 - (int)(done * 3)), (int)(done * 9) % 3 * 0.32f);
         if (Motion != "fiska") return null;
-        if (!_caught && (tick + _person.Id * 5) % 17 == 0) _world.Effects.Ripple(_stops[_now].Aim);
+        if (!_caught && (tick + _person.Id * 5) % 17 == 0) _world.Afloat.Ring(_stops[_now].Aim, 1, _person, _stops[_now].At);
         if (_caught || _person.Timer > CatchTicks) return null;
         _caught = true;
-        _world.Effects.Ripple(_stops[_now].Aim, 1.5f);
+        _world.Afloat.Ring(_stops[_now].Aim, 1.5f, _person, _stops[_now].At);
         return "napp";
     }
 
