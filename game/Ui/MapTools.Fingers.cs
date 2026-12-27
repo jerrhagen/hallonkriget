@@ -17,9 +17,10 @@ namespace Hallonkriget.Game.Ui;
 /// Kartan med fingrar, på en surfplatta. Fingers.cs avgör vilket grepp det är, och här står vad det betyder:
 ///
 /// Ett tryck väljer den närmaste inom en cirkel, för ett finger prickar inte. Är en grupp eller Sixten vald är trycket i stället
-/// en order, utom på en egen grupp eller ett eget hus. Ett hus som ska byggas ligger kvar på kartan medan man tittar sig
-/// omkring: det flyttas med ett tryck eller genom att man tar tag i det, och ställs ut med bocken (HandBar). Det man har dragit
-/// med stigen, gruset, gärdsgården eller kofoten går att ångra, ett drag i taget.
+/// en order, utom på en egen grupp eller ett eget hus. Sixten tar en order och släpps sedan. En grupp är vald tills man släpper den.
+/// Ett hus som ska byggas ligger kvar på kartan medan man tittar sig omkring: det flyttas med ett tryck eller genom att man tar tag
+/// i det, och ställs ut med bocken (HandBar). Det man har dragit med stigen, gruset, gärdsgården eller kofoten går att ångra, ett
+/// drag i taget.
 ///
 /// Med en mus används inget av det här, inte heller på plattan.
 /// </summary>
@@ -101,7 +102,12 @@ public sealed partial class MapTools
             if (Draws) EndStroke();
             return true;
         }
-        if (!State.Map.Inside(Hover)) return false;
+        if (!State.Map.Inside(Hover))
+        {
+            // Dit går ingen. Då var det inte en order, och Sixten släpps.
+            _hud.DropScout();
+            return false;
+        }
         if (HasSomeoneToOrder) Order(at);
         else return Pick(at);
         return true;

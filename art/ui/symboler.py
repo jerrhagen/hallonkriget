@@ -323,6 +323,13 @@ def folj(c: Ikon) -> None:
         c.streck([(x - 10, 60), (x - 13, 92)], 3, "#b98a63")
 
 
+def tass(c: Ikon) -> None:
+    # Ett tassavtryck i blått bläck: Sixtens eller Majors. Trampdynan och fyra tår.
+    for x, y, rx, ry in ((22, 62, 12, 16), (47, 32, 13, 18), (81, 32, 13, 18), (106, 62, 12, 16)):
+        c.form(oval(x, y, rx, ry), "#5b7690", 3.8, skugga=(-3, -4))
+    c.form("M64,58 C80,58 86,72 96,82 C108,95 100,115 82,113 C74,112 70,109 64,109 C58,109 54,112 46,113 C28,115 20,95 32,82 C42,72 48,58 64,58 Z", "#5b7690", 4.2, skugga=(-6, -6))
+
+
 # --- armén --------------------------------------------------------------------------------------
 
 
@@ -505,7 +512,7 @@ SYMBOLER: list[Callable[[Ikon], None]] = [
     hastighet_2, spara, ladda, meny, utbilda_torpet, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
     dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag, storma,
     # Nya läggs sist: platsen i listan är fröet, och en som läggs emellan ritar om alla efter sig.
-    folk_storgarden, utbilda_storgarden, folj, bok]
+    folk_storgarden, utbilda_storgarden, folj, bok, tass]
 
 ZOOMS = (1,)
 
