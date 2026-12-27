@@ -115,5 +115,6 @@ public class ChainTests
         Assert.Equal(10, Links.StrikesToBeat(b, a));
         Assert.Equal(0, Links.StrikesToBeat(server, a));
         Assert.Equal(1, Links.StrikesToBeat(new UnitDef { Attack = 15, HitOneIn = 3 }, b));
+        Assert.Equal(6, Links.StrikesToBeat(b, a, 60)); // den som är trött har mindre kvar: 36 av 60
     }
 }
