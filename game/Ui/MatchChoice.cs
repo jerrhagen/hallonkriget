@@ -46,16 +46,7 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
         var players = LocalMatch.Players(map, Faction, Difficulty, Neighbours, computer);
         for (int i = 0; i < players.Length && i < teams.Count; i++) players[i] = players[i] with { Team = teams[i] };
         var setup = MatchSetup.OnMap(Seed, map, data, players) with { Start = Start, Victory = Victory };
-        string file = Path.GetTempFileName();
-        try
-        {
-            File.WriteAllBytes(file, SimReplay.For(setup).ToBytes());
-            return LocalMatch.Load(file, data);
-        }
-        finally
-        {
-            File.Delete(file);
-        }
+        return LocalMatch.Read(SimReplay.For(setup).ToBytes(), data);
     }
 
     /// <summary>Samma karta, läger, grannar och svårighetsgrad som i en match, med ett nytt frö.</summary>

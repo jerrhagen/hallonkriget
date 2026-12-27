@@ -146,9 +146,12 @@ public sealed class LocalMatch : IMatch
     public Func<byte[]> Pack() => SaveFile.Take(Replay, Advisor is { } a ? new SaveFile.Moment(State, Memory, a) : null);
 
     /// <summary>Läser en sparfil: ögonblicksbilden om den går att använda, annars spelas matchen upp till där den sparades.</summary>
-    public static LocalMatch Load(string path, GameData data)
+    public static LocalMatch Load(string path, GameData data) => Read(File.ReadAllBytes(path), data);
+
+    /// <summary>Som Load, med det som skulle ha stått i filen.</summary>
+    public static LocalMatch Read(byte[] file, GameData data)
     {
-        var (replay, moment) = SaveFile.Read(File.ReadAllBytes(path), data);
+        var (replay, moment) = SaveFile.Read(file, data);
         if (moment is not null)
         {
             moment.Advisor.Chatter = Settings.Chatter; // kan ha ändrats sedan dess

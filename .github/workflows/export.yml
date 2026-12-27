@@ -15,7 +15,7 @@ on:
       vad:
         description: Vad som ska byggas. Den som ska spela på en platta mot en dator behöver bägge ur samma körning
         type: choice
-        options: [allt, datorerna, surfplattan]
+        options: [allt, datorerna, surfplattan, minnet]
         default: allt
   workflow_call:
     inputs:
@@ -36,7 +36,7 @@ env:
 
 jobs:
   bygg:
-    if: ${{ inputs.vad != 'surfplattan' }}
+    if: ${{ inputs.vad == 'allt' || inputs.vad == 'datorerna' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -75,8 +75,33 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
+  # Räcker minnet på en platta med 4 GB till den längsta matchen? Körs för hand när bilderna har ändrats (docs/surfplatta.md, Bilderna och minnet).
+  minnet:
+    if: ${{ inputs.vad == 'minnet' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+      - name: Mät
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --break-system-packages pillow
+          python3 tools/exportera.py emulator
+          python3 tools/surfplatta_prov.py minnet bygge/Hallonkriget-*-emulator.apk prov
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: surfplatta-minnet
+          path: prov/
+          overwrite: true
+          if-no-files-found: warn
+
   surfplatta:
-    if: ${{ inputs.vad != 'datorerna' }}
+    if: ${{ inputs.vad == 'allt' || inputs.vad == 'surfplattan' }}
     runs-on: ubuntu-latest
     # Brukar ta 20 till 25. En långsam maskin får mer tid på sig (Game.views i tools/surfplatta_prov.py).
     timeout-minutes: 60
