@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -107,17 +108,21 @@ def dansbana(c: Ikon) -> None:
         c.prick(106, y, 5)
 
 
-def jakttorn(c: Ikon) -> None:
-    for a, b in (((36, 60), (20, 122)), ((92, 60), (108, 122))):
-        c.form(stav(a, b, 9), "#8a5230", skugga=(-3, 0))
-    c.streck([(30, 86), (102, 112)], 5)
-    c.streck([(98, 86), (26, 112)], 5)
-    c.form("M28,38 L100,38 L98,68 L30,68 Z", "gratt_tra", skugga=(-6, -4))
-    c.form("M46,44 L82,44 L82,56 L46,56 Z", "morker", 2.6, skugga=None)
-    c.form("M16,40 L64,8 L112,40 Z", "takpapp", skugga=(-6, -5))
+def kvarndamm(c: Ikon) -> None:
+    # Vattenhjulet, med dammen under.
+    c.form(oval(64, 54, 46), "#8a5230", skugga=(-8, -7))
+    c.form(oval(64, 54, 31), "papper", 3.0, skugga=None)
+    for i in range(4):
+        v = math.pi * i / 4
+        x, y = 44 * math.cos(v), 44 * math.sin(v)
+        c.form(stav((64 - x, 54 - y), (64 + x, 54 + y), 8), "nytt_tra", 2.8, skugga=None)
+    c.form(oval(64, 54, 9), "gratt_tra", 3.0, skugga=None)
+    c.form("M4,88 Q18,78 34,88 Q50,98 64,88 Q80,78 94,88 Q110,98 124,88 L122,122 L6,122 Z", "bla_farg", skugga=(0, -8))
+    c.streck("M18,106 Q32,98 46,106", 4, "bjorkvitt")
+    c.streck("M74,108 Q88,100 102,108", 4, "bjorkvitt")
 
 
-SYMBOLER = [skolklocka, vedslunga, visselpipa, termos, hallplats, dansbana, jakttorn]
+SYMBOLER = [skolklocka, vedslunga, visselpipa, termos, hallplats, dansbana, kvarndamm]
 
 
 def _uri(png: bytes, slag: str = "png") -> str:
@@ -176,8 +181,8 @@ class Blad:
 
 # (namn, symbol, rutan, när, vad gården får, vad gubben får). Rutorna är desamma som i sim.cli/Places.cs.
 PLATSER = [
-    ("Dansbanan", dansbana, (47, 6), "klockan 19", "5 humör till alla på gården", "Gubben, om han är där: dragspelet"),
-    ("Jakttornet", jakttorn, (47, 31), "när som helst", "Gubben klättrar upp, laddar om och ser långt", "så länge han sitter där"),
+    ("Dansbanan", dansbana, (47, 6), "klockan 19", "3 humör till alla på gården", "Gubben, om han är där: dragspelet"),
+    ("Kvarndammen", kvarndamm, (47, 31), "klockan 5", "4 abborrar", "Gubben, om han är där: en rökt abborre"),
     ("Hållplatsen", hallplats, (47, 41), "klockan 9", "3 koppar kaffe", "Gubben, om han är där: en påse smällare"),
 ]
 

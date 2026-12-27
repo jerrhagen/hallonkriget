@@ -1,29 +1,24 @@
 # Platserna och gubbarna
 
-Ett förslag till Aron, den 27 december 2026. Inget av det här finns i spelet än. Sist står åtta frågor som går att svara på med en siffra var.
+Ett förslag till Aron, den 27 december 2026, att bygga före den första utgåvan. Sist står åtta frågor som går att svara på med en siffra var.
 
-**Kort sagt.** I dag finns det ingen att slåss med före ungefär minut 35. Förslaget är att lägga ut tre eller fyra platser i bygden som ger gården något litet varje dag, och att låta Algot och Holger vara de som tar dem. De två finns från första minuten. Då blir den tidiga skärmytslingen och den större rollen för gubbarna samma sak.
+**Kort sagt.** I dag finns det ingen att slåss med före ungefär minut 35. Förslaget är tre platser i bygden som ger gården något litet varje dag, och att det är Algot och Holger som tar dem. De två finns från första minuten. Då blir den tidiga skärmytslingen och den större rollen för gubbarna samma sak.
 
-Det som är **mätt** kommer ur matcher som simuleringen har spelat. Resten är **bedömningar**, och det står vilket.
+Det som är **mätt** kommer ur matcher som simuleringen har spelat. Resten är bedömningar.
 
-## 1. Grundförslaget: platserna
+## 1. Platserna
 
 ![Grannarna med platserna utsatta](grannarna.png)
 
-**Så tas en plats.** Gubben ställer sig där i 20 sekunder, utan någon fiende inom sex rutor. Då hissar han gårdens vimpel, och sedan får han gå. Vimpeln hänger kvar tills grannens gubbe kommer dit och byter den. Soldater kan inte hissa en vimpel, men de kan stå vakt: medan de är där kommer grannens gubbe inte åt den.
+**Så tas en plats.** Gubben ställer sig där i 20 sekunder, utan någon fiende inom sex rutor. Då hissar han gårdens vimpel, och sedan får han gå. Vimpeln hänger kvar tills grannens gubbe kommer dit och byter den. Soldater kan inte hissa en vimpel, men medan de står vakt kommer grannens gubbe inte åt den.
 
-**Så betalar den.** En gång om dagen, på ett bestämt klockslag. En dag är åtta och en halv minut. Gården vars vimpel hänger där får en gåva. Står gubben där själv när det händer får han dessutom något i fickan, som han kan använda en gång. Alla vet alltså när det är värt att vara på plats, och därför möts gubbarna där.
+**Så betalar den.** En gång om dagen, på ett bestämt klockslag. En dag är åtta och en halv minut. Gården vars vimpel hänger där får en gåva. Står gubben där själv just då får han dessutom något i fickan, som han kan använda en gång. Alla vet alltså när det är värt att vara där, och därför möts gubbarna.
 
-- **Hållplatsen vid landsvägen**, klockan nio utom på söndagen (minut 9:38, 18:12, 26:47). Gården: **3 koppar kaffe** med bussen, nog till tre nya bärare eller rekryter. Fickan: **en påse smällare**, som skrämmer djuren och stoppar den som stormar.
-- **Dansbanan**, klockan sju på kvällen (minut 13:12, 21:47, 30:21). Gården: **5 humör till alla**. Fickan: **dragspelet**, som får folket omkring honom att gå hälften fortare i 20 sekunder.
-- **Kvarndammen**, klockan fem på morgonen (minut 8:12, 16:47, 25:21). Gården: **4 abborrar**. Fickan: **en rökt abborre**, som ger honom själv 60 humör när han äter den.
-- **Jakttornet**, när som helst. Gubben klättrar upp och laddar om där i stället för hemma. Så länge han sitter där ser han 14 rutor, om matchen har regeln *Bara det man ser*.
+- **Kvarndammen**, klockan fem (minut 8:12, 16:47, 25:21). Gården: **4 abborrar**. Fickan: **en rökt abborre**. Han äter den och får själv 60 humör.
+- **Hållplatsen**, klockan nio utom på söndagen (minut 9:38, 18:12, 26:47). Gården: **3 koppar kaffe** med bussen, nog till tre nya bärare eller rekryter. Fickan: **en påse smällare**, som skrämmer djuren och stoppar den som stormar.
+- **Dansbanan**, klockan sju på kvällen (minut 13:12, 21:47, 30:21). Gården: **3 humör till alla**. Fickan: **dragspelet**. Folket omkring honom går hälften fortare i 20 sekunder.
 
-En karta för två får tre eller fyra platser, och Hallonbacken fyra. De ligger ungefär lika långt från båda gårdarna, eller i par med en på var sida.
-
-**Varför det är värt en skärmytsling men inte avgör.** «FORDEL»
-
-Jag har valt bort snabbare bärare (en liten ändring av deras fart har förut flyttat vinsterna flera procentenheter), sylt (den räknas vid snåret) och honung (en ny vara till att hålla reda på).
+**Värt att slåss om, men inte avgörande.** En gård som får kaffet varje dag hela matchen vinner ungefär 52 matcher av 100 i stället för 50, och lika många med abborrarna (mätt). Fem humör om dagen gav 60, vilket är för mycket, så därför står det tre. I verkligheten byter platserna ägare, och då blir skillnaden mindre.
 
 ## 2. Gubbarna
 
@@ -31,13 +26,12 @@ Jag har valt bort snabbare bärare (en liten ändring av deras fart har förut f
 
 Gubben slåss själv. Allt annat han kan är sådant du trycker på i rätt ögonblick och som verkar en kort stund. Ingenting är ett påslag som bara finns där.
 
-**Först tre lagningar.** Så här är han i dag, mätt:
+**Fyra lagningar först.** Så här är han i dag, mätt: två gubbar som möts avgör det på 1,2 sekunder, för den som träffas först går hem. Står en fiende inom skotthåll lyder han inte när du säger åt honom att gå. Han får aldrig tillbaka humör av att vara hemma. Och när de sex skotten är slut är han hjälplös. Därför:
 
-- Två gubbar som möts avgör det på 1,2 sekunder. Den som träffas först går hem, och hans 120 humör spelar ingen roll.
-- Står en fiende inom skotthåll lyder han inte. Sex högafflar kom, han fick order att gå hem, och fyra sekunder senare stod han kvar varje gång.
-- Han får aldrig tillbaka humör av att vara hemma, bara av att ge upp och vila.
-
-Därför ska ett salthagelskott kosta den andra gubben 30 humör i stället för allt. Han ska alltid gå när du säger till, som den enda i spelet. Och han ska få tillbaka sitt humör på farstukvisten, på en minut. Då finns det något att vara försiktig med.
+- Ett salthagelskott kostar den andra gubben 30 av hans 120 humör, i stället för allt.
+- Han går alltid när du säger till, som den enda i spelet.
+- På farstukvisten får han tillbaka sitt humör på en minut.
+- Han har en käpp när skotten är slut. Den slår som en räfsa.
 
 **Algot**, uppfinnaren och småskolläraren, stoppar och håller:
 
@@ -46,88 +40,97 @@ Därför ska ett salthagelskott kosta den andra gubben 30 humör i stället för
 
 **Holger**, storbonden och ordföranden, driver på:
 
-- **Visselpipan.** Hans folk inom sex rutor stormar på signalen, och ingen blir andfådd efteråt. Major och hundarna i gårdens kojor springer med. Gratis, var 90:e sekund, men kojorna står tomma så länge.
+- **Visselpipan.** Hans folk inom sex rutor stormar på signalen, och ingen blir andfådd efteråt. Major och hundarna i gårdens kojor springer med, och kojorna står tomma så länge. Gratis, var 90:e sekund.
 - **Termosen.** Hans folk inom fyra rutor får 20 humör, som av en kopp på kafferepet. 4 koppar kaffe, och den fylls på hemma.
 
-**Vad det är värt** (mätt, 200 strider per siffra). Tio räfsor mot tio är jämnt. Med klockan, termosen eller visselpipan i rätt ögonblick vinner man alla. Mot elva räcker termosen alltid, visselpipan i 84 av 100 och klockan aldrig, och mot tolv räcker ingen av dem. För tidigt ger termosen ingenting och klockan lite. En egenskap är alltså värd ungefär en man av tio, om man trycker i rätt stund.
+**Vad en egenskap är värd** (mätt). Tio räfsor mot tio är jämnt. Med klockan, termosen eller visselpipan i rätt ögonblick vinner man alla sådana strider. Mot elva räcker termosen och oftast visselpipan, och mot tolv räcker ingen av dem. För tidigt ger termosen ingenting och klockan lite. Det är alltså ungefär en man av tio, om man trycker i rätt stund.
 
-**Han växer med gården**, inte genom poäng. Slungan behöver ved, termosen kaffe och visselpipan hundar. När Uppfinnarverkstan står får Algot ha två slungor ute, och varje ny hundkoja ger Holger en hund till. I fickan har han en sak i taget, och den syns på honom.
+**Han växer med gården**, inte genom poäng. Slungan behöver ved, termosen kaffe, och varje hundkoja ger Holger en hund till. I fickan har han en sak i taget, och den syns på honom.
 
-**Hur stark han är.** Mot räfsor på öppen mark, i 400 strider per siffra (mätt). Talet är hur ofta han står kvar när de har gått hem:
+**Hur stark han är** (mätt, 400 strider per siffra). Så ofta står han kvar när räfsorna har gått hem:
 
-| Räfsor | I dag | Med en käpp |
+| Räfsor mot honom | I dag | Med käppen |
 | --- | --- | --- |
-| 1 | 94 % | 100 % |
 | 2 | 65 % | 91 % |
 | 3 | 34 % | 66 % |
 | 4 | 11 % | 35 % |
 | 5 | 2 % | 13 % |
 
-I dag är han hjälplös när de sex skotten är slut. Käppen slår som en räfsa. Då är han värd tre räfsor och förlorar mot en full grupp, och där tycker jag att han ska ligga.
+Han blir värd ungefär tre räfsor och förlorar mot en full grupp. Där tycker jag att han ska ligga.
 
-**Att jaga hem honom.** Tar humöret slut går han hem och vilar, precis som nu. Från grannens gård tar det fyra minuter i allt (mätt), och från en plats i mitten ungefär tre och en halv. Jag vill behålla det. Det är en knapp halv dag, så han missar en betalning men sällan två, och den som blir utan gubbe får alltid tillbaka honom till nästa. Den andra gården vinner fyra saker på det:
+**Att jaga hem honom.** Tar humöret slut går han hem och vilar tre minuter, precis som nu. Från grannens gård är han borta i fyra minuter (mätt), från en plats i mitten knappt det. Jag vill behålla det: han missar en betalning men sällan två. Den andra gården vinner fyra saker:
 
 - Platserna är fria så länge, och vimplarna kan bytas.
 - Det han hade i fickan ligger kvar på marken, och den andra gubben, Sixten eller Major kan ta det.
 - Folket omkring honom tappar 10 humör när han går, och de som jagade honom får 10.
-- I det stora slaget saknar hans armé klockan eller visselpipan när den behövs som bäst.
+- I det stora slaget saknar hans armé klockan eller visselpipan.
 
 ## 3. Två andra vägar
 
-**Försiktigare: bara platserna.** Gubben är som i dag, plus att han lyder när han ska gå hem. Hälften så mycket arbete, inga nya knappar och liten risk för balansen. Men när gubbarna möts är det slantsingling på en sekund, så skärmytslingen blir tunn. «SALT0»
+**Försiktigare: bara platserna.** Gubben får de fyra lagningarna men inga egenskaper och ingen ficka. Ungefär hälften så mycket arbete och liten risk för balansen. Men då gör han samma sak i minut 40 som i minut 10, och han blir inte den aktiva roll du bad om.
 
-**Djärvare: gubben som hjälte.** Fyra egenskaper var, saker att köpa av bussen för kaffe, platser som skickar folk till den som äger dem, och en gubbe som är värd åtta räfsor. Större ögonblick och mer att göra. Men här går gränsen, tycker jag: då handlar matchen om honom och inte om gården, den som har spelat Knights and Merchants känner inte igen sig, och telefonen får dubbelt så många knappar. Det går att bygga vidare dit från grundförslaget, en sak i taget.
+**Djärvare: gubben som hjälte.** Fyra egenskaper var, saker att köpa av bussen för kaffe, och en gubbe som är värd åtta räfsor. Större ögonblick. Men här går gränsen, tycker jag: då handlar matchen om honom och inte om gården, den som har spelat Knights and Merchants känner inte igen sig, och telefonen får dubbelt så många knappar.
 
 ## 4. Vad det för med sig
 
 **Matchen och snåret.** «PROV»
 
-**Telefonen.** Lika många knappar som nu. Anfall, Storma och Halt byts mot två egenskaper och fickan när gubben är vald, för han kan inte storma, och ett tryck på en fiende är redan anfall. Platserna behöver ett märke på kartan och en kort rad innan de betalar. Speltesten hittade långa stunder av väntan på brädor (minut 5 till 12 och 19 till 22), och det är dem platserna fyller.
+**Telefonen.** Lika många knappar som nu. När gubben är vald byts Anfall, Storma och Halt mot två egenskaper och fickan. Han kan ändå inte storma, och ett tryck på en fiende är redan anfall. Platserna behöver ett märke på kartan och en kort rad innan de betalar.
 
-**Sikten (F50).** En plats med vår vimpel ser sex rutor runt sig. Att ta en plats blir också att få veta.
+**Sikten (F50).** En plats med vår vimpel ser sex rutor runt sig. **Två på samma gård (F52)** får en naturlig delning: en sköter gården och en går med gubben.
 
-**Två på samma gård (F52).** En naturlig delning: en sköter gården och en går med gubben. Jag har inte sett hur F52 byggs, så det är en bedömning.
+**Spelet som det är, eller ett val?** Ett val för matchen, som Sikt, med platserna **på från början**. De som börjar spela ska möta spelet med platserna. Men kampanjens kartor har inga, så regeln måste ändå gå att stänga av, och den som vill ha det gamla ska få det. Gubbens lagningar och egenskaper gäller alltid.
 
-**Kampanjen** rörs inte. Gubben är med bara i det sista uppdraget, och där gäller dagens regler tills någon har provspelat med de nya.
+**Det du räknade upp.** Balansen är det stora arbetet, och striderna det näst största. Handboken får ett uppslag och en text per plats och egenskap. Filmen visar inte hur gubbarna slåss, så inget i den blir fel. En ny tagning vore bra men kan vänta. Inga nya hus byggs på gården. Kartorna får var sina platser och är annars som i dag.
 
-**Vad det kostar.** Allt här är bedömningar. Ett steg är ett pass av den storlek vi brukar göra.
+## 5. Så byggs det
 
-- **Strider och regler:** ett steg. Platserna, vimplarna, lagningarna, fyra egenskaper och fyra saker till fickan. Gamla repriser går inte att spela efteråt.
-- **Datorn:** ett steg, det svåraste. Den ska välja plats, gå hem i tid, ställa vakt och trycka i rätt ögonblick, olika bra på lätt, normal och svår. De två första har jag provat i en enkel form, och de fungerar.
-- **Bild och ljud:** ett steg. Tre landmärken och ett torn, vimpeln, och en rörelse och ett ljud för varje egenskap. Inga nya hus att bygga på gården.
-- **Balans och kartor:** ett halvt steg. Fem kartor får platser, och varje karta mäts om med båda lägren och båda sätten att börja.
-- **Handboken och råden:** litet. Ett uppslag, en text per plats och egenskap, och ett par nya råd.
-- **Filmen:** litet, och kan vänta. Den visar Algot och Holger men inte hur de slåss, så inget i den blir fel. En ny tagning med gubbarna vid Hållplatsen vore bra att ha.
+**Först, en session: grunden.** Speldatan för platserna och egenskaperna, platserna i kartfilen, kommandona och händelserna, med tester och tomma regler. Det är litet, men alla andra behöver det. Sedan går det här **parallellt**:
 
-Efter det första steget går det att spela två människor mot varandra och ångra sig.
+1. **Reglerna** i `sim/`: lagningarna, vimplarna och gåvorna, sedan fickan och egenskaperna.
+2. **Kartorna:** platserna på de fem kartorna, och provet att de är rättvisa.
+3. **Bild och ljud:** tre platser, vimpeln i två färger, käppen, och en rörelse och ett ljud för varje egenskap.
+4. **Panelen** på dator, platta och telefon, märket på kartan och valet i menyn.
+5. **Råden, Gårdsboken och handboken.** Texterna först, talen när reglerna har satt sig.
 
-## 5. Siffrorna
+**Sedan, när reglerna finns: datorspelaren.** Den ska välja plats, gå hem i tid, ställa vakt och trycka i rätt ögonblick, olika bra på lätt, normal och svår. De två första är provade i enkel form. **Sist: balansen**, på fem kartor med båda sätten att börja, och låtsasnybörjaren. Den går inte att korta genom att vara fler.
 
-**Hur stor en fördel får vara** (mätt, Grannarna, dator mot dator på normal, 400 matcher per rad). Samma match spelas två gånger, och gåvan går till var sin gård. Utan gåva blir det därför precis 50 procent. Gåvan kommer varje dag från minut 9:38 till slutet, alltså som om en gård aldrig förlorade sin plats.
+**Minsta hela versionen för utgåvan:** de tre platserna, fickan, de fyra lagningarna, två egenskaper per gubbe, och en dator som klarar allt det. Slungan kan bygga på vedtravens regler, som redan finns, och hundarna på Majors.
 
-«TABELL»
+**Kan vänta:** ett jakttorn där gubben laddar om och ser långt, fler saker till fickan, platser i kampanjen, två slungor när Uppfinnarverkstan står, och filmen. I kampanjen är gubben med bara i det sista uppdraget. Det måste provspelas med de nya egenskaperna före utgåvan.
 
-**De första soldaterna** (mätt). «FORSTA»
+**Risken** är datorn och balansen. Hinner de inte bli bra är reservplanen det försiktigare förslaget, som är samma arbete fast tidigare stoppat.
 
-**Vägen till platserna** för gubben, i sekunder från den egna dörren (mätt).
+## 6. Siffrorna
 
-- Grannarna: Hållplatsen 35 och 36, Jakttornet 47 och 47, Dansbanan 60 och 62.
+**Hur stor en fördel får vara** (mätt, Grannarna, dator mot dator på normal, 400 matcher per rad). Samma match spelas två gånger, och gåvan går till var sin gård. Utan gåva blir det därför precis 50 procent. Den kommer varje dag från minut 9:38, som om gården aldrig förlorade sin plats.
+
+| Gåva varje dag | Vinner |
+| --- | --- |
+| 3 koppar kaffe | 52,5 % (±4,7) |
+| 6 koppar kaffe | 55 % (±4,6) |
+| 4 abborrar | 52,3 % (±4,6) |
+| 5 humör till alla | 60,1 % (±4,6) |
+«HUMOR3»
+
+**De första soldaterna** (mätt). Mellan två datorer på normal finns den första soldaten i minut 36 i hälften av matcherna, tidigast i minut 32, och det första slaget kommer i minut 39. En människa hade sin första räfsa i minut 23 till 28 i speltesten.
+
+**Vägen till platserna** för gubben, i sekunder från den egna dörren (mätt):
+
+- Grannarna: Hållplatsen 35 och 36, Kvarndammen 47 och 47, Dansbanan 60 och 62.
 - Slätten: Hållplatsen 32 och 33, Kvarndammen 45 och 42, Dansbanan 59 och 61.
-- Skogstjärnen: Kvarndammen 30 och 38, Hållplatsen 37 och 41, ett torn på var sida 19 och 20.
-- Myrbäcken: Hållplatsen 36 och 36, Kvarndammen 62 och 66, ett torn på var sida 43 och 43.
-- Hallonbacken: två hållplatser och två dammar, 34 till 47 till den närmaste av vart slag.
+- Skogstjärnen: Kvarndammen 30 och 38, Hållplatsen 37 och 41. Myrbäcken: 62 och 66, 36 och 36. Där finns inget jämnt läge för en tredje plats utanför snåret, så de får en dansbana på var sida.
+- Hallonbacken: två hållplatser och två dammar, 34 till 47 till den närmaste av varje slag.
 
-**Så säkert är det.** «OSAKERT»
+**Så säkert är det.** Talen gäller datorn, på en karta, och datorn vet inte att den får något. En människa kan ha större nytta av gåvan. Fickan är inte mätt alls. Allt går att räkna om med `dotnet run --project sim.cli -c Release -- platserna`.
 
-Allt går att räkna om med `dotnet run --project sim.cli -c Release -- platserna`.
+## 7. Åtta frågor
 
-## 6. Åtta frågor
-
-1. **Vilken väg?** 1: grundförslaget. 2: det försiktigare. 3: det djärvare. *Mitt förslag: 1, och att du spelar det efter första steget.*
+1. **Vilken väg?** 1: grundförslaget. 2: det försiktigare. 3: det djärvare. *Mitt förslag: 1.*
 2. **Vem får ta en plats?** 1: bara gubben. 2: gubben eller fem soldater. *Mitt förslag: 1. Då behövs han hela matchen.*
-3. **Hänger vimpeln kvar när han går?** 1: ja. 2: nej, någon måste stå där. *Mitt förslag: 1. Det är mindre att passa, särskilt på telefonen.*
+3. **Hänger vimpeln kvar när han går?** 1: ja. 2: nej, någon måste stå där. *Mitt förslag: 1. Det är mindre att passa.*
 4. **Vad ska platserna ge?** 1: litet till gården varje dag och en sak till gubben som är där. 2: bara saker till gubben. 3: något stort en enda gång. *Mitt förslag: 1.*
 5. **Hur stark ska han vara?** 1: som tre räfsor. 2: som sex. 3: som i dag. *Mitt förslag: 1.*
 6. **Hur länge är han borta?** 1: som nu, tre minuters vila och vägen hem. 2: dubbelt så länge. *Mitt förslag: 1.*
-7. **Ska det gå att stänga av?** 1: ja, ett val för matchen, påslaget från början. 2: nej, det hör till spelet. *Mitt förslag: 1, som med snåret.*
-8. **Vilka egenskaper byggs först?** 1: alla fyra. 2: bara skolklockan och visselpipan, och resten när de har provats. *Mitt förslag: 2.*
+7. **Ska platserna gå att stänga av?** 1: ja, ett val för matchen, på från början. 2: nej, de hör till spelet. *Mitt förslag: 1.*
+8. **De fyra egenskaperna: klockan, slungan, visselpipan och termosen?** 1: ja, alla fyra till utgåvan. 2: bara klockan och visselpipan först. 3: några andra, skriv vilka. *Mitt förslag: 1.*

@@ -31,20 +31,20 @@ public static class Places
     /// <summary>En plats. X och Y är där gubben ska stå.</summary>
     private sealed record Place(string Name, string Kind, int X, int Y);
 
-    private const string Bus = "Hållplatsen", Dance = "Dansbanan", Tower = "Jakttornet", Pond = "Kvarndammen";
+    private const string Bus = "Hållplatsen", Dance = "Dansbanan", Pond = "Kvarndammen";
 
     /// <summary>Platserna som föreslås. De ligger mitt emellan gårdarna, eller i par med en på var sida.</summary>
     private static readonly Dictionary<string, Place[]> On = new()
     {
-        ["grannarna"] = new Place[] { new(Bus, "buss", 47, 41), new(Dance, "dans", 47, 6), new(Tower, "torn", 47, 31) },
+        ["grannarna"] = new Place[] { new(Bus, "buss", 47, 41), new(Dance, "dans", 47, 6), new(Pond, "damm", 47, 31) },
         ["slatten"] = new Place[] { new(Bus, "buss", 47, 34), new(Dance, "dans", 47, 7), new(Pond, "damm", 47, 44) },
-        ["skogstjarnen"] = new Place[] { new(Bus, "buss", 41, 66), new(Pond, "damm", 38, 31), new(Tower + " i väster", "torn", 29, 25), new(Tower + " i öster", "torn", 50, 25) },
-        ["myrbacken"] = new Place[] { new(Bus, "buss", 47, 57), new(Pond, "damm", 46, 13), new(Tower + " i väster", "torn", 36, 23), new(Tower + " i öster", "torn", 59, 23) },
+        ["skogstjarnen"] = new Place[] { new(Bus, "buss", 41, 66), new(Pond, "damm", 38, 31), new(Dance + " i väster", "dans", 29, 25), new(Dance + " i öster", "dans", 50, 25) },
+        ["myrbacken"] = new Place[] { new(Bus, "buss", 47, 57), new(Pond, "damm", 46, 13), new(Dance + " i väster", "dans", 36, 23), new(Dance + " i öster", "dans", 59, 23) },
         ["hallonbacken"] = new Place[] { new(Bus + " i väster", "buss", 9, 63), new(Bus + " i öster", "buss", 113, 63), new(Pond + " i norr", "damm", 63, 49), new(Pond + " i söder", "damm", 63, 81) },
     };
 
-    /// <summary>Timmen på dygnet då platsen ger något. Jakttornet ger ingenting på en viss timme.</summary>
-    private static int HourOf(string kind) => kind switch { "buss" => 9, "dans" => 19, "damm" => 5, _ => -1 };
+    /// <summary>Timmen på dygnet då platsen ger något.</summary>
+    private static int HourOf(string kind) => kind switch { "buss" => 9, "dans" => 19, _ => 5 };
 
     private const int Second = GameState.TicksPerSecond, Minute = 60 * Second;
 
@@ -74,6 +74,9 @@ public static class Places
         {
             case "vagar":
                 foreach (var id in On.Keys) Ways(data, Map(id));
+                return 0;
+            case "leta":
+                Search(data, Map(mapId));
                 return 0;
             case "klockan":
                 Hours();
@@ -124,6 +127,23 @@ public static class Places
                 each.Add(paths.FindPath(s.Buildings[a].Entrance, to, MoveClass.Foot, way) ? $"{paths.LastCost * 10 / hero / Second,3} ({paths.LastCost * 10 / rake / Second}), {way.Count} rutor" : "ingen väg");
             string others = string.Join(", ", On[map.Id].Where(o => o != place).Select(o => paths.FindPath(to, Spot(s, o), MoveClass.Foot, way) ? $"{paths.LastCost * 10 / hero / Second} s till {o.Name}" : ""));
             Console.WriteLine($"  {place.Name,-22} ({to.X},{to.Y}): {string.Join("; ", each)}. Gubben därifrån: {others}");
+        }
+    }
+
+    /// <summary>Letar efter fler lägen: lika långt från båda gårdarna, utanför snåret och en bit från platserna som redan står på kartan.</summary>
+    private static void Search(GameData data, MapDef map)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(1, map, data, map.Starts.Select(_ => new PlayerSetup(Faction.Torpet, true)).ToArray()));
+        var paths = new Pathfinder(s.Map);
+        var way = new List<TilePoint>();
+        int hero = data.Unit("gubben").Speed;
+        int Time(TilePoint a, TilePoint b) => paths.FindPath(a, b, MoveClass.Foot, way) ? paths.LastCost * 10 / hero / Second : 9999;
+        foreach (var t in s.Map.AllTiles().Where(t => t.X % 3 == 0 && t.Y % 3 == 0 && s.Map.IsWalkable(t, MoveClass.Foot) && s.Map.TerrainAt(t) is not (Terrain.Forest or Terrain.Bog)))
+        {
+            int a = Time(s.Buildings[0].Entrance, t), b = Time(s.Buildings[1].Entrance, t);
+            if (Math.Abs(a - b) > 3 || Math.Max(a, b) > 80) continue;
+            int near = On[map.Id].Min(p => Time(t, Spot(s, p)));
+            if (near >= 20) Console.WriteLine($"  ({t.X},{t.Y}): {a} och {b} sekunder, {near} till närmaste plats");
         }
     }
 
@@ -519,8 +539,8 @@ public static class Places
             if (s.TickCount % Second == 0) Take(s, flags, hero, notes, early);
             foreach (var f in flags)
             {
-                if (f.Owner < 0 || HourOf(f.At.Kind) is var hour && (hour < 0 || !IsHour(s, hour)) || (f.At.Kind == "buss" && GameClock.IsSunday(s.Clock))) continue;
-                Give(s, (byte)f.Owner, Gifts(f.At.Kind switch { "buss" => "kaffe:3", "dans" => "humor:5", _ => "abborre:4" }));
+                if (f.Owner < 0 || !IsHour(s, HourOf(f.At.Kind)) || (f.At.Kind == "buss" && GameClock.IsSunday(s.Clock))) continue;
+                Give(s, (byte)f.Owner, Gifts(f.At.Kind switch { "buss" => "kaffe:3", "dans" => "humor:3", _ => "abborre:4" }));
                 notes.Paid[f.Owner]++;
                 if (early) notes.PaidEarly[f.Owner]++;
             }
@@ -605,14 +625,13 @@ public static class Places
         {
             if (f.Owner == me) continue;
             int hour = HourOf(f.At.Kind), now = GameClock.Hour(s.Clock);
-            // Timmar tills den ger något. Tornet är alltid bra att ha, men aldrig bråttom.
-            double wait = hour < 0 ? 12 : (hour - now + 24) % 24;
-            double score = wait + Apart(man.Tile, f.Tile) / 6.0;
+            // Timmar tills den ger något, och en timme till för var sjätte ruta dit.
+            double score = (hour - now + 24) % 24 + Apart(man.Tile, f.Tile) / 6.0;
             if (score < least) (least, best) = (score, f);
         }
         if (best is not null) return best.Tile;
         // Alla är våra: stå vid den som ger något härnäst.
-        return flags.Where(f => HourOf(f.At.Kind) >= 0).MinBy(f => (HourOf(f.At.Kind) - GameClock.Hour(s.Clock) + 24) % 24)?.Tile;
+        return flags.MinBy(f => (HourOf(f.At.Kind) - GameClock.Hour(s.Clock) + 24) % 24)?.Tile;
     }
 
     private static void Take(GameState s, Flag[] flags, int hero, Notes notes, bool early)
