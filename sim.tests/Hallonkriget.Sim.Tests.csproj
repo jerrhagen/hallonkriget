@@ -30,7 +30,7 @@
     <!-- Personens namn och det som sägs om hen. -->
     <Compile Include="..\game\Ui\PersonNames.cs;..\game\Ui\PersonTexts.cs;..\game\Ui\StandstillText.cs" LinkBase="Diary\Ui" />
     <!-- Likadant med det spelet säger när två versioner möts, och det som sparas av sig självt, i Release/. -->
-    <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs" LinkBase="Release\Ui" />
+    <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs;..\game\Ui\WonMatches.cs" LinkBase="Release\Ui" />
     <!-- Texterna när man spelar med fingrarna, i Handbook/. -->
     <Compile Include="..\game\Ui\FingerWords.cs" LinkBase="Handbook\Ui" />
     <!-- Repriserna att titta på. -->

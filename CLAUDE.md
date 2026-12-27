@@ -86,7 +86,7 @@ python tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov
 python tools/utgava.py kontrollera  # går det att göra en utgåva? (python tools/utgava_prov.py provar verktygen)
 python3 webb/bygg.py /tmp/sida --visa   # webbsidan som den blir på jerrhagen.github.io/hallonkriget, på http://localhost:8000 (--svar fil.json: en låtsad utgåva, --film fil.mp4)
 node webb/prov.js                   # går igenom webbsidan som en besökare: rätt fil till rätt apparat, filmen, inget från andra servrar (--bilder mapp: sidan i bild)
-python3 webb/bilder.py              # tar om webbsidans bilder ur spelet (kräver $GODOT och pillow)
+python3 webb/bilder.py              # tar om webbsidans bilder ur spelet (kräver $GODOT och pillow; bara filmen: bilden över filmen, ur filmen själv, kräver imageio_ffmpeg)
 python tools/handbok.py             # bygger handboken i docs/handbok (html och pdf) ur data/, texterna i data/handboken.json och bilderna; --kontrollera säger om den är gammal, --bilder tar om bilderna ur spelet, --sidor mapp ger sidorna som png (kräver Chrome och: pip install pillow resvg-py)
 python3 art/ljud/render.py [namn]   # inspelningarna och låtarna i art/ljud -> game/Audio (kräver: pip install numpy scipy soundfile)
 python3 art/ljud/check.py           # kontrollerar nivåer, toppar, skarvar och licenser, ritar spektrogram i art/out/ljud (kräver också pillow; --mot mapp jämför med äldre ljud)

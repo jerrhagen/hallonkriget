@@ -651,15 +651,20 @@ Det sista före en utgåva: en genomgång av main efter nattens tolv sammanslagn
 | "En ko och en mjölkpall. Jag har räknat dem." | Tre kor, överallt där gårdens start beskrivs |
 | Sixten ville ha tre råttfällor och sade det inte | "Lägg ut tre i gräset österut" |
 
+## Rättat efteråt
+
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| **Fortsätt i huvudmenyn erbjöd ett uppdrag som redan var vunnet** (`s9-fortsatt_ett_vunnet.jpg`) | Det som är vunnet sedan det sparades erbjuds inte. Filen står kvar under Ladda |
+| **Tre i Lillstugan väntade på verktyg i fyra minuter, och ingen sade varför.** Lanthandeln var ställd på verktyg mot ved, men lämnade den sista veden åt Bagarstugan | Sixten och Major säger vad handlaren saknar, vilket hus som tar det, och att det går att spärra där en stund |
+
 ## Kvar
 
 Inget av det här hindrar en utgåva.
 
 | Hur det syns | Vad jag tror |
 |---|---|
-| **Fortsätt i huvudmenyn erbjuder ett uppdrag som redan är vunnet** (`s9-fortsatt_ett_vunnet.jpg`). Gå ut mitt i ett uppdrag, fortsätt det och vinn: raden står kvar med det gamla klockslaget | Sparfilen från när man gick ut ligger kvar. Den ska inte raderas utan vidare, för den som förlorade kan vilja ha den. Ett eget litet steg |
-| **Tre i Lillstugan väntar på verktyg i fyra minuter, och ingen säger varför.** Lanthandeln är ställd på verktyg mot ved, men lämnar den sista veden åt de andra husen | Rådgivaren räknar verktygen som på väg så fort Lanthandeln är inställd på dem, också när den inte har något att betala med |
-| Kaffet är slut, inget byte är valt i Lanthandeln, och ingen säger något (uppdrag 8, minut 7) | Samma sak från andra hållet |
+| Kaffet är slut, inget byte är valt i Lanthandeln, och ingen säger något (uppdrag 8, minut 7) | Ingen stod i kö till Lillstugan, och då är det bara på lördagen som rådgivaren tittar på kaffet |
 | Vedboden säger "Utlagret är fullt" med två ved, medan gården är utan | Den klyver fyra åt gången och har plats för fem. Plats för åtta skulle hjälpa, men det är en regeländring |
 | "Det är slut på järn", med ett eller två järn liggande i Smedjan som gjorde dem (Grannarna, frö 13, minut 42) | Rådgivaren ser förrådet men inte det som ligger kvar i huset självt |
 | En ensam planerad stigruta intill en färdig stig syns bara som en pinne | Snöret går bara mellan planerade rutor |
