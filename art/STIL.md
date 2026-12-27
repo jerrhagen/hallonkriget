@@ -134,7 +134,7 @@ for i in range(4):
 with c.vara("brador", "arbete"): ...               # stocken i sågen, medan någon sågar bräder
 ```
 
-Lagren är `in` och `ut`, `forrad` för stugan och boden, och `arbete` för det som är halvfärdigt. Rita ett drag i taget från ett och uppåt, högst fem, och rita det som finns bakom också: den tomma hyllan, stången, korgens botten. Varan får en egen bild i arket (`varor` i `husmatt.json`), och spelet lägger det som inte ryms i högen vid dörren (`BuildingView`, `HouseArt.Room`). Ligger varan löst på marken ska den inte ritas alls, för där visar högarna vad som finns. Hinkar är tomma. `props.basket`, `logs`, `leaning_boards` och `sack` tar varan som argument.
+Lagren är `in` och `ut`, `forrad` för stugan och boden, och `arbete` för det som är halvfärdigt. Rita ett drag i taget från ett och uppåt, högst fem, och rita det som finns bakom också: den tomma hyllan, stången, korgens botten. Varan får en egen bild i arket (`varor` i `husmatt.json`), och spelet lägger det som inte ryms i högen vid dörren (`BuildingView`, `HouseArt.Room`). Ligger varan löst på marken ska den inte ritas alls, för där visar högarna vad som finns. Hinkar är tomma. `props.basket` tar varan som argument, och `logs` och `leaning_boards` lagret.
 
 `python3 art/varuprov.py` listar varorna i alla hus och säger till om någon ligger framför en dörr eller hör till fel hus, och `python3 art/varuprov.py ut.png smedjan` ritar huset tomt och fullt. I spelet: `python3 tools/husark.py --lagen stangd,tva,fullt`.
 
