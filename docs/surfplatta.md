@@ -200,7 +200,8 @@ Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Fing
 
 | | På telefonen | Var |
 | --- | --- | --- |
-| Raderna i logen, varorna i förrådet och bodarna, yrkena, bytena och krysset | 44 höga. Bredden är densamma, så lika många får plats i en rad | `Ui/BuildingPage.cs`, `Ui/StockPage.cs`, `Ui/SchoolView.cs`, `Ui/TradeButton.cs`, `Ui/PersonPage.cs` |
+| Raderna i logen, varorna i förrådet och bodarna, yrkena, bytena och krysset | 44 höga. Bredden är densamma, så lika många får plats i en rad. Med storleken Liten är det en färre i raden för det som inte är på gården än och i skolans kö | `Phone.Abreast`, `Ui/BuildingPage.cs`, `Ui/StockPage.cs`, `Ui/SchoolView.cs`, `Ui/TradeButton.cs`, `Ui/PersonPage.cs` |
+| Enheterna i logen | Den som behöver mycket får två rader. I en rad blev sidan bredare än lådan, och då syntes inte rullisten | `Ui/BuildingPage.cs` |
 | Rullisten | Ett smalt streck som visar var man är. Man rullar med fingret. Förut ritades sidan mindre för att listen skulle få plats | `Ui/Widgets.cs`, `Ui/Style.cs` |
 | Lådan | 8 enheter bredare än panelen, för strecket | `Ui/Hud.Phone.cs` |
 | Det som bärs in i ett hus | Rutor i en rad i stället för en rad var, när varorna är fler än en. Ett tryck visar namnet och spärren | `Ui/BuildingPage.cs` |
@@ -303,7 +304,7 @@ För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och st
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;valprov;slut"
 ```
 
-**Går knapparna att träffa?** `smatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9 (`Scenes/TooSmall.cs`). `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna, flikarna och kartbordet, med alla tre storlekarna, och faller om något är för litet:
+**Går knapparna att träffa?** `smatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9 (`Scenes/TooSmall.cs`). Det säger också till när en sida är bredare än lådan, för då syns varken högerkanten eller rullisten. `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna och kartbordet med alla tre storlekarna, och på lobbyn, flikarna och några hus med Liten, och faller om något är för litet:
 
 ```
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;knapp:Gårdar;smatt;slut"
