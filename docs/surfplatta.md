@@ -217,7 +217,7 @@ Rättat för både plattan och telefonen: Lillstugans sida var bredare än panel
 - **Tangentbordet** täcker nästan hela skärmen när en telefon ligger ner. De färdiga raderna i pratet är då det enda rimliga sättet att skriva i en match.
 - **Datorn och plattan** ska vara orörda: det behövs ett tredje läge bredvid `Tablet.IsOn`, valt av skärmens storlek i millimeter (`DisplayServer.ScreenGetDpi`), och panelens bredd (`Hud.PanelWidth`), som i dag är ett fast tal på ett trettiotal ställen, måste bli noll när lådan är stängd.
 
-**Startar apk:n på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Det var före del ett, så allt var i halva storleken mot på plattan. Ingen riktig telefon är provad. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB, vilket några av de nyaste gör, startar dem inte eller varnar. Det är rättat i senare versioner av Godot än 4.4.
+**Startar apk:n på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Det var före del ett, så allt var i halva storleken mot på plattan. Ingen riktig telefon är provad. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB startar dem inte med Android 15. [Från Android 16](https://developer.android.com/about/versions/16/behavior-changes-all) varnar den och försöker ändå; det har vi inte provat. Pixel 8 och 9 har 16 kB som ett val bland utvecklarinställningarna, och är annars på 4 kB. Vilka modeller som har 16 kB från början har vi inte hittat någon lista över. `readelf -lW` på apk:ns bibliotek säger vad de är gjorda för (0x1000 är 4 kB). Det är rättat i senare versioner av Godot än 4.4, och ett byte av Godot får vänta till efter den första utgåvan. Det som en spelare behöver veta står i `docs/installera.md`.
 
 ## Prova utan platta
 
@@ -237,6 +237,12 @@ python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk pro
 En bild med `--skarmbild` tas efter `--vanta` bildrutor, hur långt följden än har kommit. Ett finger som håller kvar behöver därför ett högre tal, och `--fixed-fps 60` så att 40 bildrutor är längre än de 0,4 sekunderna: `$GODOT --path game --fixed-fps 60 -- --surfplatta --karta=grannarna --spola=42 --dator --valj=logen --klicka="v10;f36,385~40;v5" --vanta=90 --skarmbild=bild.png` visar rutan med knappar i logen.
 
 För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och stannar, och `slapp` lyfter det. `ner:h300,200` och `upp:h300,200` håller och släpper musens högerknapp medan annat händer (utan `h` den vänstra). Med `python3 tools/spela.py start --godot=--fixed-fps --godot=60 --stilla --surfplatta ...` går det att prova grepp för grepp.
+
+**Menyns blad ska ligga still när man väljer.** `valprov` trycker på alla val på bladet som är framme, i alla kombinationer (på Inställningar ett i taget), och säger vilka som gör att bladet byter storlek eller att något flyttar sig. `knapp:Svår` trycker på en enda knapp. Prova i ett riktigt fönster, som med boken här nedanför:
+
+```
+$GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;valprov;slut"
+```
 
 Tar kartan varje grepp? `python tools/slumpklick.py grepp` svarar på det på två minuter utan emulator: tryck och drag med ett och två fingrar i allt från 60 bilder i sekunden till en på sex sekunder (`Scenes/GripTrial.cs`). Kör det när något i `Fingers.cs` eller något som ligger över kartan ändras, också med `--telefon`.
 

@@ -1,36 +1,39 @@
 {
-  "titel": "Hallonkriget, 30 sekunder",
-  "om": "Nedklippningen. Manuset står i docs/trailer/manus-3-kort.md",
+  "titel": "Hallonkriget, den korta",
+  "om": "Nedklippningen, som också spelas när spelet startas. Manuset står i docs/trailer/manus-3-kort.md",
   "fil": "hallonkriget_kort",
-  "adress": "(adressen kommer här)",
-  "efterklang": 1.5,
+  "adress": "jerrhagen.github.io/hallonkriget",
+  "efterklang": 2.7,
   "musikniva": 0.8,
-  "gardsniva": 0.7,
+  "gardsniva": 1.2,
   "musik": [
-    { "lat": "schottis", "fran_takt": 8, "takter": 8 },
-    { "lat": "strid", "fran_takt": 14, "takter": 2, "slut": "tvart" },
-    { "tyst": 4.2, "slag": 2 },
-    { "lat": "schottis", "fran_takt": 46, "takter": 2 }
+    {"lat": "schottis", "fran_takt": 8, "takter": 8},
+    {"lat": "schottis", "fran_takt": 24, "takter": 4, "niva": 0.85},
+    {"lat": "schottis", "fran_takt": 30, "takter": 2, "niva": 0.85, "ton_ut": 1.2, "slut": "tvart"},
+    {"lat": "strid", "fran_takt": 4, "takter": 4, "fore": 2, "ton_ut": 1.8, "slut": "tvart"},
+    {"tyst": 2.4, "slag": 1},
+    {"lat": "schottis", "fran_takt": 40, "takter": 8, "fore": 2, "niva": 0.85}
   ],
   "ljud": [
-    { "fil": "effects/kyrkklocka_1.wav", "slag": 40, "niva": 0.9, "langd": 4.5 },
-    { "fil": "effects/kaffepanna_1.wav", "slag": 41, "niva": 0.7 }
+    {"fil": "effects/aska_2.wav", "slag": 11.5, "niva": 0.4, "ton_in": 0.4},
+    {"fil": "effects/blad_1.wav", "slag": 16, "niva": 0.9}
   ],
   "klipp": [
-    { "tagning": "tvisten", "slag": 8, "texter": [ { "text": "Den 14 juli plockas det på fel sida om snåret.", "fran": 0.5, "till": 7.75, "uppe": true } ] },
-    { "tagning": "tidningen", "slag": 4 },
-    { "tagning": "vaxer", "slag": 8, "hus_varje": 1, "hus_per_gang": 3, "texter": [ { "text": "Gården byggs ut." } ] },
-    { "tagning": "bygget", "slag": 4, "med": { "match": { "karta": "grannarna", "fro": 1958, "dator": true, "spola": 10, "hastighet": 40 } } },
-    { "tagning": "honorna", "slag": 4, "texter": [ { "text": "Tio höns får syfingerborgar.", "fran": 0, "till": 4 } ] },
-    { "tagning": "grannen", "slag": 4, "texter": [ { "text": "Grannen svarar med suggor.", "fran": 0, "till": 4 } ] },
-    { "tagning": "slaget", "slag": 4, "texter": [ { "text": "14.10. Utgången är oviss.", "fran": 0.25 } ] },
-    { "tagning": "narstrid", "slag": 4 },
-    { "tagning": "rasten", "slag": 2, "ur": 3.0, "texter": [ { "text": "Klockan 15.00. Kaffe.", "fran": 0.25, "till": 1.9 } ] },
-    { "tagning": "slutet", "slag": 8, "ur": 3,
-      "texter": [
-        { "namn": true, "fran": 0.25, "till": "slut" },
-        { "text": "Sommaren 1958.", "fran": 0.75, "till": 3.25 },
-        { "text": "Gratis. För Windows, Mac och Linux.", "blek": "{adress}", "fran": 3.5, "till": "slut" }
-      ] }
+    {"tagning": "snaret", "slag": 8, "texter": [{"text": "Småland i juli. Hallonen är mogna.", "fran": 0.75, "till": 7.2}]},
+    {"tagning": "tvisten", "slag": 8, "in": 0.4, "med": {"kamera": {"bana": [[0, -9, 2.5, 1.5], [1.2, -9, 2.5, 1.52], [2.7, 9, -7, 1.55], [4.5, 9.3, -7, 1.57]]}, "staende": {"kamera": {"bana": [[0, -13, 0, 1.0], [1.1, -13, 0, 1.01], [2.7, 15, 0, 1.02], [4.5, 15.3, 0, 1.03]]}}}, "texter": [{"text": "Den 14 juli plockar Algot hallon\npå fel sida om gränsen.", "fran": 0.5, "till": 8, "uppe": true}]},
+    {"tagning": "tidningen", "slag": 8},
+    {"tagning": "omstallningen", "slag": 8, "in": 0.3, "ljud": 0.6, "med": {"match": {"visa": "film_omstallning", "timme": 8, "tick": 200, "regn": 0, "slag": 0.29}, "kamera": {"bana": [[0, 0, -0.7, 0.92], [4, 2.4, -1.7, 0.54]]}}, "texter": [{"text": "Torpet ställer om till krigsekonomi.", "fran": 0.75, "till": 7.5}]},
+    {"tagning": "skogen", "slag": 4, "ur": 2.8, "in": 0.3, "texter": [{"text": "Timmer.", "fran": 0.4, "till": 3.8}]},
+    {"tagning": "sagen", "slag": 4, "in": 0.2, "texter": [{"text": "Brädor.", "fran": 0.4, "till": 3.8}]},
+    {"tagning": "snickaren", "slag": 4, "in": 0.2, "texter": [{"text": "Räfsor.", "fran": 0.4, "till": 3.8}]},
+    {"tagning": "logen", "slag": 4, "ur": 1.2, "in": 0.2, "texter": [{"text": "Soldater.", "fran": 0.4, "till": 3.8}]},
+    {"tagning": "uppbadet_grannen", "slag": 4, "in": 0.2, "texter": [{"text": "Storgården gör detsamma.", "fran": 0.4, "till": 4}]},
+    {"tagning": "grannen", "slag": 4, "ur": 0.5, "in": 0.2},
+    {"tagning": "storslaget", "slag": 4, "med": {"kamera": {"bana": [[0, -4, 0.6, 1.0], [3.5, -4.4, 0.3, 1.12]], "jamn": true}, "staende": {"kamera": {"bana": [[0, -4, -0.5, 1.05], [3.5, -4.4, -0.4, 1.2]], "jamn": true}}}, "texter": [{"text": "Slaget om hallonsnåret.", "fran": 0.25, "till": 3.6}]},
+    {"tagning": "honsen", "slag": 4, "ur": 3.4, "med": {"kamera": {"bana": [[3.4, -3.0, 0.6, 1.9], [7.2, -2.3, 0.75, 2.15]]}, "staende": {"kamera": {"bana": [[3.4, -2.6, 0.4, 2.25], [7.2, -2.2, 0.5, 2.5]]}}, "match": {"visa": "film_honsen", "timme": 9, "tick": 4, "regn": 0}}},
+    {"tagning": "piskan", "slag": 4, "ur": 0.4, "med": {"kamera": {"bana": [[0.4, 0.6, -0.3, 1.9], [4.2, 0.5, -0.2, 2.15]]}, "staende": {"kamera": {"bana": [[0.4, 0.6, 0.2, 2.8], [4.2, 0.5, 0.2, 3.1]]}}, "match": {"visa": "film_piskan", "timme": 11.5, "tick": 60, "regn": 0}}},
+    {"tagning": "storslaget", "slag": 4, "ur": 14, "in": 0.2, "ljud_efter": 1.8, "med": {"kamera": {"bana": [[14, -5.0, 0, 1.8], [19.6, -3.2, -0.1, 0.8]]}, "staende": {"kamera": {"bana": [[14, -5.0, 0, 2.0], [19.6, -3.6, -0.3, 0.85]]}}, "match": {"visa": "film_storslaget", "timme": 16.5, "tick": 1, "regn": 0}}},
+    {"tagning": "hela_garden", "slag": 17, "in": 1.8, "ljud_fore": 0.6},
+    {"tagning": "slutet", "slag": 16, "in": 1.0, "med": {"match": {"visa": "film_slutet", "timme": 22.1, "dygnsfart": 1.5, "regn": 0, "elda": ""}}, "texter": [{"namn": true, "fran": 1, "till": "slut"}, {"text": "Ett värdekedjebaserat grannkrig\ni småländsk bilderboksidyll", "fran": 1.5, "till": 9.5}, {"text": "Kampanj. Mot datorn. Upp till fyra över nätet.", "fran": 10, "till": "slut", "blek": "{adress}"}]}
   ]
 }

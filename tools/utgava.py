@@ -148,11 +148,12 @@ def gather(packages: Path, proofs: Path, out: Path, root: Path = ROOT, android: 
     sums_file.write_text("".join(f"{checksum(p)}  {p.name}\n" for p in sorted(files.iterdir())), encoding="utf-8", newline="\n")
 
     link = lambda name: f"[{name}]({REPO}/releases/download/v{now}/{name})"
-    text = [f"- **{who}:** {link(names[ending])}" for ending, who in PACKAGES]
-    if APK in names:
-        text += [f"- **Android, surfplatta och telefon:** {link(names[APK])}"]
+    text = ["Gårdsbyggarstrategi i realtid, på en småländsk bondgård 1958. Gratis.", ""]
     if why:
         text = [f"**Ge inte ut det här utkastet: Android fattas.** Skälet: {why}. Vad man gör står i docs/utgavor.md, Surfplattan.", "", *text]
+    text += [f"- **{who}:** {link(names[ending])}" for ending, who in PACKAGES]
+    if APK in names:
+        text += [f"- **Android, surfplatta och telefon:** {link(names[APK])}"]
     text += [f"- **Handboken:** {link(p.name)}" for p in extra]
     text += ["", f"Första gången: läs [hur man installerar och startar]({REPO}/blob/main/docs/installera.md). {'Windows, Mac och Android' if APK in names else 'Windows och Mac'} varnar för "
              "program som de inte känner till, och där står vad man klickar på.",
