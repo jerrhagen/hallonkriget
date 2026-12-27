@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Telefonen provad från början till slut (F45)
+
+En genomgång som ny spelare, bara med fingrar: menyn, kampanjens första uppdrag till vinst, tidningen, en snabbstart, en sen strid och en match mot en dator i lobbyn. Allt gick att göra. Det som skavde är rättat, och datorn är lika punkt för punkt.
+
+- **Det man trycker på syns bredvid lådan.** Lådan täcker vänstra halvan av kartan, så den som tryckte på ett hus eller någon där fick lådan ovanpå just det. Nu glider kartan åt sidan tills det valda syns. Den som tar i kartan under tiden bestämmer själv, och ligger det redan fritt rör sig ingenting. Vid kartans kant glider den tillbaka när lådan stängs.
+- **Den röda ringen på fliken är borta medan man håller i ett hus.** Den sade att man skulle trycka på Bygg en gång till, när det var på kartan man skulle trycka.
+- **Berättarens rad får plats bredvid lådan** också när den dras ut medan raden är framme. Förut lade den sig över lappen uppe till höger.
+- **Rutorna i lådan är ett finger breda också med storleken Liten.** Då är det färre i rad.
+
 ## 2026-12-27: Dagboken säger en sak en gång
 
 Aron efter sin första hela match på telefonen: "lite väl upprepande med vilka som gick hem osv". Algot hade gått ensam mot åtta, och det hette "Det stora slaget. Vi var en och de var åtta. Av våra gick en hem, och av deras en. De stod kvar, och vi gick hem." Fyra dagböcker före och efter: `docs/stilprov/dagboken.jpg`.
@@ -59,7 +68,7 @@ Mätt med `dotnet run --project sim.cli -c Release -- platserna`, som inte ändr
 - **Gårdsboken har kvar listan och sidan bredvid varandra.** I förslaget skulle listan komma först och sidan sedan, för att två spalter skulle bli för smala. Bladet är 753 enheter brett på måltelefonen, och det räcker till fem bilder i rad och en sida som går att läsa. Då ser man vad man slog upp och kan trycka på nästa.
 - **Slutscenens text står bredvid bilden.** Under bilden krympte allt till två tredjedelar. Nu är texten lika stor som på en dator, och bilden är nästan lika stor som den var.
 - **Dagboken rullar** i stället för att delas i två blad. Då syns det som hände och siffrorna samtidigt.
-- **Tidningens knapp ligger kvar ovanpå arket.** En rad under hade tagit en sjundedel av höjden.
+- **Tidningens knapp har en egen rad under arket**, som på berättelsens sidor. Först låg den kvar ovanpå, för raden tar en sjundedel av höjden, men då skymde den en annons tills man rullade.
 
 ## 2026-12-27: Flera spelare på telefonen (F45, del fem)
 
