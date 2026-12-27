@@ -63,6 +63,9 @@ public sealed class AdvisorLines
     /// <summary>Raderna om den trötta vakten: när någon kan ta över, och när ingen kan det.</summary>
     public static readonly string[] GuardIds = { "avlosning", "ingen_annan" };
 
+    /// <summary>Om dem som gav upp av hunger: början, och vad det betyder för dem som arbetar, för soldaterna, när det var båda delarna, och för djuren.</summary>
+    public static readonly string[] GaveUpIds = { "borjan", "arbetare", "soldater", "bada", "djur" };
+
     /// <summary>Varför ett hus står stilla, en per StandstillKind i den ordningen.</summary>
     public static readonly string[] StandstillIds = { "racker_inte", "delas", "slut_i_marken", "sparrat", "ligger_kvar", "ingen_hamtar", "inget_hus", "annat_valt", "ingen_dar" };
 
@@ -75,6 +78,12 @@ public sealed class AdvisorLines
 
     /// <summary>Den trötta vakten i snåret, i samma ordning som GuardIds. Också de står i en följd i Warnings.</summary>
     public IReadOnlyList<string[]> Guards { get; }
+
+    /// <summary>De som gav upp, i samma ordning som GaveUpIds. Raderna hör ihop två och två: samma nummer i början och i det som följer.</summary>
+    public IReadOnlyList<string[]> GaveUp { get; }
+
+    /// <summary>"en ur Räfsbrigaden" och "{antal} ur Räfsbrigaden" för varje enhet på gården, efter dess id.</summary>
+    public IReadOnlyList<CompanyWords> Companies { get; }
 
     /// <summary>Om huset som står stilla: början, orsaken per StandstillKind, ledet emellan när det är ett annat hus som i sin tur väntar, och staplarna.</summary>
     public IReadOnlyList<string> Stops { get; }
@@ -89,9 +98,11 @@ public sealed class AdvisorLines
     public string StopAnother { get; }
     public string StopAnotherForTrade { get; }
 
-    private AdvisorLines(string name, string[][] warnings, string[][] shortages, string[][] guards, string[] chatter, JsonElement stops)
+    private AdvisorLines(string name, string[][] warnings, string[][] shortages, string[][] guards, string[][] gaveUp, List<CompanyWords> companies, string[] chatter, JsonElement stops)
     {
         Guards = guards;
+        GaveUp = gaveUp;
+        Companies = companies;
         Stops = Strings(stops.GetProperty("borjan"));
         StopCauses = Array.ConvertAll(StandstillIds, id => stops.GetProperty(id).GetString()!);
         StopLink = stops.GetProperty("led").GetString()!;
@@ -115,6 +126,9 @@ public sealed class AdvisorLines
         var shortages = new string[ShortageIds.Length][];
         for (int i = 0; i < ShortageIds.Length; i++) shortages[i] = Strings(w.GetProperty(WarningIds[(int)WarningKind.SiteWaits]).GetProperty(ShortageIds[i]));
         var guards = Array.ConvertAll(GuardIds, id => Strings(w.GetProperty(WarningIds[(int)WarningKind.GuardTired]).GetProperty(id)));
+        var gaveUp = Array.ConvertAll(GaveUpIds, id => Strings(w.GetProperty(WarningIds[(int)WarningKind.GaveUp]).GetProperty(id)));
+        var companies = new List<CompanyWords>();
+        foreach (var c in root.GetProperty("forbanden").EnumerateObject()) companies.Add(new CompanyWords(c.Name, Strings(c.Value)[0], Strings(c.Value)[1]));
         for (int i = 0; i < WarningIds.Length; i++)
         {
             if (i == (int)WarningKind.SiteWaits)
@@ -127,7 +141,7 @@ public sealed class AdvisorLines
                 warnings[i] = Array.ConvertAll(guards, l => l[0]);
                 continue;
             }
-            if (i == (int)WarningKind.HouseWaits)
+            if (i is (int)WarningKind.HouseWaits or (int)WarningKind.GaveUp)
             {
                 warnings[i] = Strings(w.GetProperty(WarningIds[i]).GetProperty("borjan"));
                 continue;
@@ -136,7 +150,7 @@ public sealed class AdvisorLines
                 throw new FormatException($"radgivare.json: {WarningIds[i]} saknas");
             warnings[i] = Strings(list);
         }
-        return new AdvisorLines(root.GetProperty("namn").GetString()!, warnings, shortages, guards, Strings(root.GetProperty("prat")), w.GetProperty(WarningIds[(int)WarningKind.HouseWaits]));
+        return new AdvisorLines(root.GetProperty("namn").GetString()!, warnings, shortages, guards, gaveUp, companies, Strings(root.GetProperty("prat")), w.GetProperty(WarningIds[(int)WarningKind.HouseWaits]));
     }
 
     private static string[] Strings(JsonElement list)
@@ -194,6 +208,12 @@ public sealed class Advisor
     /// <summary>Så länge får ett varsel stå kvar innan han talar om logen. Det är varslet man behöver hinna läsa.</summary>
     public const int NewsPause = 15 * GameState.TicksPerSecond;
 
+    /// <summary>
+    /// Så länge är det tyst om dem som ger upp sedan han har sagt det en gång. De som går under tiden kommer i nästa rad, allihop på en gång: finns
+    /// det ingen mat går det hem en var tjugofjärde sekund, och det blev fjorton rader i följd om samma sak.
+    /// </summary>
+    public const int GaveUpPause = 60 * GameState.TicksPerSecond;
+
     /// <summary>Så lång tid har en granne kvar vid hallonsnåret när han säger till.</summary>
     public const int ThicketLate = 4 * 60 * GameState.TicksPerSecond;
 
@@ -228,9 +248,8 @@ public sealed class Advisor
     private int _lastWar = -WarMemory;
     private int _chatterIndex;
     private int _lastBubble;
-    private int _gaveUpSeen;
+    private readonly WentHome _home; // de som har gett upp sedan han sade något om det senast
     private int _lastFight = -1;
-    private bool _firstCheck = true;
     private int _lastCheck = -CheckInterval;
 
     private static readonly int WarningCount = Enum.GetValues<WarningKind>().Length;
@@ -273,6 +292,7 @@ public sealed class Advisor
         _lines = lines;
         _player = player;
         _lookout = new Lookout(player);
+        _home = new WentHome(player);
         Array.Fill(_since, -1);
         Array.Fill(_subject, -1);
     }
@@ -295,11 +315,12 @@ public sealed class Advisor
     /// <summary>Lägena som gäller just nu, viktigast först, oavsett om de har varnats för.</summary>
     public List<WarningKind> Active { get; } = new();
 
-    /// <summary>Anropas efter varje tick (eller mer sällan). Returnerar en ny replik eller null.</summary>
+    /// <summary>Anropas efter varje tick, för händelserna finns bara då. Returnerar en ny replik eller null.</summary>
     public Remark? Update(GameState s)
     {
         int tick = s.TickCount;
         Firsts?.Read(s);
+        _home.Read(s);
         // Den som är ute kan inte göra något åt det som är fel. Det gäller också den som bara lyssnar efter varningar (ljudet).
         if (_player < s.Players.Count && s.Players[_player].Defeated)
         {
@@ -447,11 +468,14 @@ public sealed class Advisor
     private static readonly string[] Words =
         { "inget", "en", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "elva", "tolv", "tretton", "fjorton", "femton", "sexton", "sjutton", "arton", "nitton", "tjugo" };
 
+    internal static string Word(int n) => n >= 0 && n < Words.Length ? Words[n] : n.ToString();
+
     private Remark Say(GameState s, WarningKind kind, int count, int subject, int extra)
     {
         (_spoken[(int)kind], _spokenOf[(int)kind]) = (s.TickCount, subject);
         _times[(int)kind]++;
         if (kind == WarningKind.HouseWaits) return SayStandstill(s, _standstill!);
+        if (kind == WarningKind.GaveUp) return SayWentHome(s);
         var options = kind switch
         {
             WarningKind.SiteWaits => _lines.Shortages[(int)_shortage!.Kind],
@@ -459,7 +483,7 @@ public sealed class Advisor
             _ => _lines.Warnings[(int)kind],
         };
         // Små tal skrivs ut: "7 gav upp" är en tabell och inget en katt säger.
-        string many = count >= 0 && count < Words.Length ? Words[count] : count.ToString();
+        string many = Word(count);
         var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", many)
             .Replace("{rekryter}", count == 1 ? "en rekryt" : $"{many} rekryter").Replace("{folk}", count == 1 ? "En av oss" : $"{many} av oss")
             .Replace("{man}", $"{many} man")
@@ -486,6 +510,21 @@ public sealed class Advisor
                 .Replace("{yrke}", _shortage.House.Def.Worker is { } worker ? s.Data.Professions[s.Data.ProfessionIndex(worker)].Name.ToLowerInvariant() : null);
         if (IsNews(kind)) (_news, _newsSaid) = (null, s.TickCount);
         return new Remark(s.TickCount, text, kind);
+    }
+
+    /// <summary>"Bagaren och två bärare gav upp och gick hem, för magen var tom. Efter tre minuter i sängen är allt som vanligt igen."</summary>
+    private Remark SayWentHome(GameState s)
+    {
+        int line = _lineIndex[(int)WarningKind.GaveUp]++, soldiers = _home.Soldiers(s.Data);
+        string Line(int id) => _lines.GaveUp[id][line % _lines.GaveUp[id].Length];
+        string text = Line(0);
+        if (_home.AnyWorkers || soldiers > 0) text += " " + Line(soldiers == 0 ? 1 : _home.AnyWorkers ? 3 : 2);
+        if (_home.AnyAnimals(s.Data)) text += " " + Line(4);
+        string names = _home.Names(s, _lines.Companies);
+        text = text.Replace("{vilka}", names).Replace("{Vilka}", char.ToUpperInvariant(names[0]) + names[1..])
+            .Replace("{vila}", WentHome.Minutes(s.Data.Mood.RestTicks)).Replace("{rekryter}", soldiers == 1 ? "en rekryt" : $"{Word(soldiers)} rekryter");
+        _home.Clear();
+        return new Remark(s.TickCount, text, WarningKind.GaveUp);
     }
 
     /// <summary>"Bagarstugan står still utan ved. Vedboden väntar i sin tur på timmer. Skogshuggarkojan hinner inte med. Bygg en till."</summary>
@@ -720,16 +759,12 @@ public sealed class Advisor
         if (HasJustFought(s)) found[(int)WarningKind.Starving] = default;
 
         // Någon gav upp sedan sist. Räknas som ett nytt läge varje gång. När fienden är på gården är det inte hungern.
-        // Det som hände innan rådgivaren kom, i ett laddat spel, är redan sagt.
-        if (HasJustFought(s) || (_firstCheck && s.TickCount > CheckInterval)) _gaveUpSeen = player.GaveUp;
-        _firstCheck = false;
-        if (player.GaveUp > _gaveUpSeen)
+        if (HasJustFought(s)) _home.Clear();
+        if (_home.Count > 0 && (_spoken[(int)WarningKind.GaveUp] == 0 || s.TickCount - _spoken[(int)WarningKind.GaveUp] >= GaveUpPause))
         {
-            int n = player.GaveUp - _gaveUpSeen;
-            _gaveUpSeen = player.GaveUp;
             _since[(int)WarningKind.GaveUp] = -1;
             _said[(int)WarningKind.GaveUp] = false;
-            found[(int)WarningKind.GaveUp] = (true, n, -1, -1);
+            found[(int)WarningKind.GaveUp] = (true, _home.Count, -1, -1);
         }
 
         // Lördag och lite kaffe: lanthandeln är stängd i morgon. I ett uppdrag utan lanthandel finns inget att köpa.

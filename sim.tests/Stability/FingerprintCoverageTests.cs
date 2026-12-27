@@ -23,6 +23,7 @@ public class FingerprintCoverageTests(ITestOutputHelper output)
     /// <summary>Det som inte styr spelet, och varför. Nyckeln är filen och vägen i den, med [] för platsen i en lista.</summary>
     private static readonly Dictionary<string, string> NotRules = new()
     {
+        ["professions.json: professions[].many"] = "yrkets namn när de är flera",
     };
 
     private static GameData Parse(Func<string, string> read) => GameData.Parse(read(Files[0]), read(Files[1]), read(Files[2]), read(Files[3]), read(Files[4]), read(Files[5]),

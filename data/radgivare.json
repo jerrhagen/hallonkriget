@@ -1,7 +1,18 @@
 {
-  "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Stil C, bilderboken (docs/beslut.md, 26 december 2026): korta meningar om det rösten har sett och gjort. Det spelaren ska göra sägs rakt ut i samma text. Varningarna är alltid rätt. Pratet är bara något som har hänt på gården. Samma varning sägs högst två gånger, och under en strid bara de nio första. {antal}, {byggnad}, {yrke} och {vara} byts ut, och om striden {vilka} (tjugo man och tio gäss), {tid} (om en minut), {rekryter}, {folk}, {burkar} och {utrustning}. Huset som står stilla (huset_vantar) sätts ihop av en början, ett led när felet sitter längre bak, en orsak och raden om staplarna: {hus} saknar {vara}, {byggnad} är huset i kedjan som saknar {ravara}, {kalla} det som gör den, {plats} där den ligger och {annat} det som tar av samma.",
+  "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Stil C, bilderboken (docs/beslut.md, 26 december 2026): korta meningar om det rösten har sett och gjort. Det spelaren ska göra sägs rakt ut i samma text. Varningarna är alltid rätt. Pratet är bara något som har hänt på gården. Samma varning sägs högst två gånger, och under en strid bara de nio första. {antal}, {byggnad}, {yrke} och {vara} byts ut, och om striden {vilka} (tjugo man och tio gäss), {tid} (om en minut), {rekryter}, {folk}, {burkar} och {utrustning}. De som ger upp av hunger (gav_upp) sätts ihop av en början med {vilka} (bagaren, två bärare och tre ur Räfsbrigaden; orden för varje enhet står i forbanden) och vad det betyder, med vilans längd {vila}: raderna med samma nummer hör ihop. Huset som står stilla (huset_vantar) sätts ihop av en början, ett led när felet sitter längre bak, en orsak och raden om staplarna: {hus} saknar {vara}, {byggnad} är huset i kedjan som saknar {ravara}, {kalla} det som gör den, {plats} där den ligger och {annat} det som tar av samma.",
   "sixten": {
     "namn": "Sixten",
+    "forbanden": {
+      "rafsbrigaden": ["en ur Krattkompaniet", "{antal} ur Krattkompaniet"],
+      "hogaffelgardet": ["en ur Dörrvakten", "{antal} ur Dörrvakten"],
+      "slangbellepojkarna": ["en ur Gummibandet", "{antal} ur Gummibandet"],
+      "gasskvadronen": ["en gås", "{antal} gäss"],
+      "kaffedrangen": ["en kaffepyssling", "{antal} kaffepysslingar"],
+      "honschocktruppen": ["en höna", "{antal} hönor"],
+      "vedkatapulten": ["en från Vedkatapulten", "{antal} från Vedkatapulterna"],
+      "rosa": ["Rosas ryttare", "{antal} av Rosas ryttare"],
+      "angpiskan": ["en från Ångpiskan", "{antal} från Ångpiskorna"]
+    },
     "forsta": {
       "skicka": "Klicka på mig och högerklicka på ett av grannens hus. Då smyger jag dit, tar det som ligger framme och bär hem det. Helst fisk.",
       "tappat": "En av våra blev skrämd, släppte det som skulle bäras och sprang. Det ligger kvar i gräset tills någon tar upp det, och det kan grannen också göra.",
@@ -24,20 +35,20 @@
         "Det där gick bra. Gå tillbaka till platsen ni hade och ät i tur och ordning. Jag håller utkik så länge."
       ],
       "dyrt": [
-        "Vi står kvar, men {antal} av oss gick hem. När de har sovit är de rekryter och behöver nya redskap. Vänta in dem innan ni går vidare.",
-        "Vi vann, men {antal} av oss ligger hemma och sover. Rusta om i Logen innan grannen kommer tillbaka."
+        "Vi står kvar, men {vilka} gick hem. Efter vilan är det {rekryter} som ska rustas på nytt i Logen. Vänta med att gå vidare.",
+        "Vi vann, men {vilka} ligger hemma och sover. Rusta om i Logen innan grannen kommer tillbaka."
       ],
       "hemma": [
-        "Vi förlorade, nästan framme vid trappan. {Antal} gick hem. Beställ i Logen, och samla resten vid huset som de går mot.",
+        "Vi förlorade, nästan framme vid trappan, och {vilka} gick hem. Beställ i Logen, och samla resten vid huset som grannen går mot.",
         "Det gick inte. Nu går de till det hus där ingen står i vägen. Ställ någon vid dörren."
       ],
       "borta": [
-        "Vi gick dit, och {antal} gick hem. När de har sovit är de rekryter igen. Nästa gång behöver vi vara fler, eller komma från sidan.",
+        "Vi gick dit, och {vilka} gick hem. Efter vilan är det {rekryter} som ska rustas på nytt. Nästa gång behöver vi vara fler, eller komma från sidan.",
         "Det var deras gård, och de var hemma. Låt folket vila och äta, och rusta om innan vi går dit igen."
       ],
       "emellan": [
-        "Vi förlorade, och {antal} gick hem. När de har sovit är de rekryter igen. Vänta in alla nästa gång, och gå tillsammans.",
-        "Det gick inte. {Antal} av oss ligger och sover. Rusta om, och gå allihop på en gång."
+        "Vi förlorade, och {vilka} gick hem. Efter vilan är det {rekryter} som ska rustas på nytt. Vänta in alla nästa gång, och gå tillsammans.",
+        "Det gick inte. {Vilka} ligger hemma och sover. Rusta om, och gå allihop på en gång."
       ],
       "djuren": [
         "Fåglarna sprang raka vägen hem och gick in. De kommer inte ut igen, så det behövs nya.",
@@ -156,10 +167,28 @@
         "Vi har folk som är så hungriga att de snart lägger sig. Jag räknar till {antal}. Ställ fram mat.",
         "Jag räknar till {antal} som sitter och tittar mot kafferepet. De har inte ätit på länge. Ställ fram mat."
       ],
-      "gav_upp": [
-        "{antal} gav upp och gick hem för att lägga sig, för magen var tom.",
-        "Där gick {antal} hem och drog täcket över huvudet. Det var hungern. Det behövs mer mat."
-      ],
+      "gav_upp": {
+        "borjan": [
+          "{Vilka} gick hem med tom mage.",
+          "{Vilka} ligger hemma och sover."
+        ],
+        "arbetare": [
+          "Om {vila} är det arbete igen, och ingen behöver läras upp på nytt.",
+          "Om {vila} är det arbete igen, men det behövs mer mat."
+        ],
+        "soldater": [
+          "Efter {vila} i sängen är det {rekryter} att rusta i Logen.",
+          "Om {vila} är det {rekryter} att rusta i Logen, och det behövs mer mat."
+        ],
+        "bada": [
+          "Om {vila} är det arbete igen, men den som var soldat ska rustas på nytt.",
+          "Den som var soldat ska rustas på nytt om {vila}, och det behövs mer mat."
+        ],
+        "djur": [
+          "Djuren kommer inte ut igen, så skaffa nya.",
+          "Djuren stannar där, så det behövs nya."
+        ]
+      },
       "lite_kaffe_lordag": [
         "Vi har {antal} kaffe kvar, och det är lördag. I morgon har Lanthandeln stängt. Köp mer i dag.",
         "Handlaren har börjat plocka in skyltarna. I morgon är det stängt, och vi har {antal} kaffe kvar. Köp mer i dag."
@@ -263,6 +292,17 @@
   },
   "major": {
     "namn": "Major",
+    "forbanden": {
+      "rafsbrigaden": ["en ur Räfsbrigaden", "{antal} ur Räfsbrigaden"],
+      "hogaffelgardet": ["en ur Högaffelgardet", "{antal} ur Högaffelgardet"],
+      "slangbellepojkarna": ["en av Slangbellepojkarna", "{antal} av Slangbellepojkarna"],
+      "gasskvadronen": ["en gås", "{antal} gäss"],
+      "kaffedrangen": ["en kaffepiga", "{antal} kaffepigor"],
+      "flaskkavalleriet": ["en ur Fläskkavalleriet", "{antal} ur Fläskkavalleriet"],
+      "traktorn": ["en traktorförare", "{antal} traktorförare"],
+      "hoskrindan": ["en från Höskrindan", "{antal} från Höskrindorna"],
+      "cykelkaren": ["en ur Cykelkåren", "{antal} ur Cykelkåren"]
+    },
     "forsta": {
       "skicka": "Klicka på mig och högerklicka på grannens gård. När bärarna där ser mig släpper de allt och springer. Skicka mig till hundkojan först, så följer hunden med.",
       "pipa": "En av drängarna har stannat mitt på stigen och tänt pipan. Det gör de var femte minut, och bakom honom blir det kö. På en grusväg går det att komma förbi.",
@@ -284,19 +324,19 @@
         "Seger. Jag skällde tills de var utom synhåll. De brukar komma tillbaka, så ge folket mat och gå till posten igen."
       ],
       "dyrt": [
-        "Platsen är vår, men {antal} man gick hem. De blir rekryter igen och behöver ny utrustning. Stå kvar här så länge.",
-        "Vi vann, men det blev glest i ledet. {Antal} man ska rustas om i Logen. Anfall inte innan dess."
+        "Platsen är vår, men {vilka} gick hem. Efter vilan är det {rekryter} som ska rustas på nytt i Logen. Stå kvar här så länge.",
+        "Vi vann, men det blev glest i ledet. {Vilka} ska rustas om i Logen. Anfall inte innan dess."
       ],
       "hemma": [
-        "Vi förlorade på vår egen mark. {Antal} man gick hem. Beställ i Logen, och ställ alla som finns vid huset de går mot.",
+        "Vi förlorade på vår egen mark, och {vilka} gick hem. Beställ i Logen, och ställ alla som finns vid huset som grannen går mot.",
         "Vi förlorade, och de är kvar på gården. Nu går de till det hus som ingen vaktar. Ställ en vakt där."
       ],
       "borta": [
-        "Vi fick vända. {Antal} man gick hem, och de är rekryter igen när de har sovit. Rusta om, bli fler och gå runt till sidan.",
+        "Vi fick vända, och {vilka} gick hem. Efter vilan är det {rekryter} som ska rustas på nytt. Bli fler, och gå runt till sidan.",
         "Vi var för få. Jag gick sist hem och räknade leden. Nästa gång ska vi vara fler."
       ],
       "emellan": [
-        "Platsen är förlorad. {Antal} man gick hem, och de är rekryter igen när de har sovit. Samla hela styrkan innan vi går ut.",
+        "Platsen är förlorad. {Vilka} gick hem. Efter vilan är det {rekryter} som ska rustas på nytt. Samla hela styrkan innan vi går ut.",
         "Vi fick lämna fältet. Rusta om, och anfall med alla på en gång. Inte en grupp i taget."
       ],
       "djuren": [
@@ -416,10 +456,28 @@
         "Snart går de hem av hunger. Antal: {antal}. Ställ fram mat.",
         "Jag har gått ronden, och de orkar inte länge till utan mat. Antal: {antal}."
       ],
-      "gav_upp": [
-        "{antal} har lämnat sin post och gått hem för att vila. Det var hungern.",
-        "{antal} gav upp och gick hem med tom mage. Jag följde med till dörren."
-      ],
+      "gav_upp": {
+        "borjan": [
+          "{Vilka} lämnade sin post av hunger.",
+          "{Vilka} gick hem för att vila."
+        ],
+        "arbetare": [
+          "Vilan är {vila}, och ingen behöver läras upp på nytt.",
+          "Om {vila} är det arbete igen, men det behövs mer mat."
+        ],
+        "soldater": [
+          "Vilan är {vila}, och sedan är det {rekryter} att rusta i Logen.",
+          "Om {vila} är det {rekryter} att rusta i Logen, och det behövs mer mat."
+        ],
+        "bada": [
+          "Vilan är {vila}, och den som var soldat ska rustas på nytt.",
+          "Den som var soldat ska rustas på nytt om {vila}, och det behövs mer mat."
+        ],
+        "djur": [
+          "Djuren kommer inte ut igen, så skaffa nya.",
+          "Djuren stannar där, så skaffa nya."
+        ]
+      },
       "lite_kaffe_lordag": [
         "{antal} kaffe kvar, och det är lördag. Lanthandeln är stängd i morgon. Köp mer i dag.",
         "Lördag. Jag har räknat kaffet på gården: {antal}. I morgon är det stängt, så köp mer i dag."
