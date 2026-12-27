@@ -675,12 +675,12 @@ Körda på main som den var, och de som rör rättningarna en gång till efterå
 | Varuräkningen, inspektionen, frågorna, trasiga sparfiler, arbetsminnet, sparning mitt i striden, slumpade kommandon, 4 varv | 29 min | gröna |
 | `ChaosTests`, 40 varv, och `EveningTests` | | gröna |
 | `natprov.py --fall alla` | elva fall, 36 min | alla gröna, med samma kontrollsummor och repriser hos alla |
-| `langkorning.py` | 140 minuter speltid i fönster (frö 59), en match på Hallonbacken till slutet efter 78 minuter, och tjugo matcher från menyn och tillbaka | Inga fel i loggen. I fönstret 193 MB efter tio minuter, 222 efter 90 och 223 efter 140. Menyn är tillbaka på 572 MB efter var och en av de tjugo matcherna |
-| `slumpklick.py`: match, uppdrag, meny, slut och lag, med och utan `--skrap 40`, och platta och telefon | 48 000 steg i 79 spel | ett fel, reprisen ovan |
+| `langkorning.py` | 140 minuter speltid i fönster (frö 59), en match på Hallonbacken till slutet efter 78 minuter, och tjugo matcher från menyn och tillbaka | Inga fel i loggen. I fönstret 193 MB efter tio minuter, 222 efter 90 och 223 efter 140, och med den färdiga koden 225 efter 190. Menyn är tillbaka på 572 MB efter var och en av de tjugo matcherna |
+| `slumpklick.py`: match, uppdrag, meny, slut och lag, med och utan `--skrap 40`, och platta och telefon | 48 000 steg i 79 spel, och 14 000 i 19 med den färdiga koden | ett fel, reprisen ovan, och inget efteråt |
 | `slumpklick.py sidor` och `pynt` | 34 sidor, två gårdar | inga fel |
 | Alla tio uppdragen med sin spelplan, tre frön | 30 matcher | 30 vinster |
 | Den låtsade nybörjaren på Slätten | 200 matcher på normal och 200 på lätt | vinner 78 och 95 procent (gränsen är 33 och 67) |
 | Dator mot dator på normal, Grannarna | 300 matcher | Torpet 46 procent, Storgården 54, och 33 procent avgörs vid snåret |
 | `prestanda summor` | 25 matcher och uppdrag | samma summor före och efter rättningarna |
 
-Långkörningarna mäter speltid. I verklig tid tog de 18 minuter tillsammans.
+Långkörningarna mäter speltid. I verklig tid tog de 29 minuter tillsammans.
