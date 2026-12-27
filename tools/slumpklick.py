@@ -273,10 +273,14 @@ def tour(opts, folder):
     # Alla val på Nytt spel i alla kombinationer: bladet ska ligga still (game/Scenes/Valprov.cs).
     stops += [(["--meny=nytt"], ["v5", "valprov"])]
     if opts.telefon:
-        # Allt man trycker på i menyerna ska gå att träffa med ett finger. Lobbyn är inte omgjord än (docs/surfplatta.md, Telefonen, del fem).
+        # Allt man trycker på ska gå att träffa med ett finger, och ingen sida får vara bredare än lådan (docs/surfplatta.md, Telefonen).
         tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Tack till")}
         stops += [([f"--meny={page}", *more], ["v5", "smatt"] + [s for tab in tabs.get(page, ()) for s in (f"knapp:{tab}", "smatt")])
                   for size in ([], ["--storlek=160"], ["--storlek=200"]) for page, more in (("", size), ("nytt", size), ("ladda", size), ("repriser", size), ("installningar", size), ("kampanj", ["--klarade=4", *size]))]
+        # Storgårdens loge har enheten som behöver mest. Med storleken Liten är rutorna minst.
+        stops += [(["--lobby=vard", "--namn=Aron", "--storlek=160"], ["v5", "smatt"] + [s for tab in ("Karta", "Regler", "Bjud in", "Prata") for s in (f"knapp:{tab}", "smatt")])]
+        stops += [(farm + [f"--valj={house}", "--storlek=160"] + more, ["v20", "smatt"]) for house, more in (("lillstugan", []), ("stugan", []), ("lanthandeln", []), ("logen", ["--lager=storgarden"]))]
+        stops += [(farm + [f"--flik={tab}", "--storlek=160"], ["v20", "smatt"]) for tab in ("bygg", "forrad", "folk", "arme")]
     # Hela huvudmenyn ska rymmas i alla storlekar (game/Scenes/Menyprov.cs), också med allt framme: en match med ett långt namn att fortsätta,
     # raden om att spelet stängdes oväntat, filmen och en ny version. Matchen sparas av steget före.
     server = HTTPServer(("127.0.0.1", 0), NewRelease)
