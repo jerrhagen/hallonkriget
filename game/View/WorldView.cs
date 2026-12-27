@@ -310,17 +310,19 @@ public partial class WorldView : Node2D
             _runaways[i].QueueFree();
             _runaways.RemoveAt(i);
         }
-        bool placed = false;
+        bool placed = false, seen = false;
         foreach (var b in _buildings)
         {
             // De som syns ställs dit på en gång när matchen öppnas, och sedan ett i varje bildruta när bilderna är lästa.
             if (b.Waits && (b.IsNear(near) || !placed && b.HasArt))
             {
                 placed = true;
+                seen |= b.IsNear(near);
                 b.Sync();
             }
             b.Animate(seconds, view);
         }
+        FillsInFarAway = placed && !seen;
         Ornaments.Let("fisken", _fish, (seconds, view, zoom), static (it, s) => it!.Advance(s.seconds, s.view, s.zoom));
         Ornaments.Let("nattfjarilarna", _moths, (seconds, view, zoom), static (it, s) => it!.Advance(s.seconds, s.view, s.zoom));
         foreach (var w in _walls) w.Advance(seconds);
@@ -329,6 +331,9 @@ public partial class WorldView : Node2D
         Effects.Advance(seconds);
         Effects.Marks.Advance(seconds);
     }
+
+    /// <summary>Matchen öppnas, och i den här bildrutan ställdes det bara dit ett hus som inte syns. Då har skuggorna inte bråttom (Shadows).</summary>
+    public bool FillsInFarAway { get; private set; }
 
     /// <summary>Markerar den valda byggnaden, eller ingen med -1.</summary>
     public void SetSelected(int buildingId)

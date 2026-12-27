@@ -301,7 +301,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
                 _house = !_waitsForArt ? Frame() : falls ? Whole(_art!, _stand!) : new Node2D { Position = new Vector2(0, _front) };
                 break;
             case BuildingStage.Done when _art is not null:
-                _wares = CountWares();
+                _drawnWares = _wares = CountWares();
                 _apart = Doorway.Apart(_art).Union(WorkPlaces.Before(Building.Def.Id, _art)).ToArray();
                 _house = Whole(_art, _stand!, _apart);
                 if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, _stand!.Seen(mill.Hub.Bit, mill.Hub.At), _front) { At = Position });
@@ -549,8 +549,11 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
 
     private int[] _apart = Array.Empty<int>();
 
-    /// <summary>Vilka av HouseArt.Wares som syns nu, en bit för var och en, vilka varor det är, och receptet som arbetaren har på gång.</summary>
-    private ulong _wares;
+    /// <summary>
+    /// Vilka av HouseArt.Wares som finns framme nu, en bit för var och en, och vilka som är ritade. Sedan vilka varor det är, och receptet som
+    /// arbetaren har på gång.
+    /// </summary>
+    private ulong _wares, _drawnWares;
     private readonly int[] _wareGoods;
 
     /// <summary>Det på tomten som har egen skugga så länge varan finns: en enda vara, eller en hög där bara det som finns ligger framme.</summary>
@@ -588,22 +591,43 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// <summary>Syns varan i bilden just nu? Allt som ritar huset frågar samma sak, så att väggen runt dörren och huset är överens.</summary>
     private bool Shows(Ware ware) => _stage == BuildingStage.Done && (_wares >> Array.IndexOf(_art!.Wares, ware) & 1) != 0;
 
-    /// <summary>Bilden av huset görs om när något har kommit eller gått, och bara då.</summary>
+    /// <summary>Ser efter vad som har kommit och gått.</summary>
     private void SyncWares()
     {
         // Mellan två omgångar är receptet slut i ett tick, och det halvfärdiga ska inte blinka för det
         _making = Building.CurrentRecipe >= 0 ? Building.CurrentRecipe : _world.Match.State.TickCount < _busyUntil ? _making : -1;
-        if (_art is not { Wares.Length: > 0 } || CountWares() is var here && here == _wares) return;
-        _wares = here;
-        HouseStand.Give((MeshInstance2D)_house, Standing(_art, _stand!, _apart));
-        _life!.ShowWares();
+        if (_art is { Wares.Length: > 0 }) _wares = CountWares();
+    }
+
+    /// <summary>
+    /// Bilden av huset görs om när något har kommit eller gått, och bara medan huset syns: i en stor match flyttas varor i hundratals hus,
+    /// och de flesta är utanför bilden.
+    /// </summary>
+    private void DrawWares()
+    {
+        if (_drawnWares == _wares || !IsReady || _life is null) return;
+        _drawnWares = _wares;
+        HouseStand.Give((MeshInstance2D)_house, Standing(_art!, _stand!, _apart));
+        _life.ShowWares();
     }
 
     /// <summary>Lägger skuggan av de varor som står på marken för sig på ljuskartan. Det som ligger i eller på huset har husets.</summary>
     public void AddWareCasts(Stamps to, Rect2 near)
     {
-        // Frågas för varje hus i varje bildruta, och de flesta har inget sådant
+        // Frågas för varje hus i varje bildruta, och de flesta har inget sådant. Skuggorna räknas ut när varorna har ändrats
         if (_wareCasts.Length == 0 || _wares == 0 || _stage != BuildingStage.Done || !near.HasPoint(_at)) return;
+        if (_castWares != _wares) MeasureWareCasts();
+        foreach (var (at, own) in _casts) to.Add(at, Vector2.One, own);
+    }
+
+    /// <summary>Skuggorna av det som ligger framme nu, och vilka varor de räknades ur.</summary>
+    private readonly List<(Vector2 At, Color Own)> _casts = new();
+    private ulong _castWares;
+
+    private void MeasureWareCasts()
+    {
+        _castWares = _wares;
+        _casts.Clear();
         foreach (var b in _wareCasts)
         {
             Rect2? all = b.Ware is { } own && Shows(own) ? b.Place : null;
@@ -616,7 +640,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             int row = Mathf.Clamp(Mathf.RoundToInt(seen.Size.X / Mathf.Max(24, 2 * up)), 1, 5);
             float each = seen.Size.X / row;
             for (int i = 0; i < row; i++)
-                to.Add(_at + new Vector2(seen.Position.X + (i + 0.5f) * each, foot), Vector2.One, new Color(row == 1 ? each : each * 1.5f, up, 3, 0));
+                _casts.Add((_at + new Vector2(seen.Position.X + (i + 0.5f) * each, foot), new Color(row == 1 ? each : each * 1.5f, up, 3, 0)));
         }
     }
 
@@ -980,6 +1004,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         if (!_onScreen) return;
         Site?.Advance(seconds);
         if (_stage is not (BuildingStage.Done or BuildingStage.Demolishing)) return;
+        DrawWares();
         _life?.Advance(seconds, _working, _fire, _table);
         Light?.Advance(seconds, Building.IsTaken);
         if (_wreath is not null && (_feast -= seconds) < 1)
