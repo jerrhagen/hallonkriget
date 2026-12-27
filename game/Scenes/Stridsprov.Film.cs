@@ -291,27 +291,27 @@ public partial class Stridsprov
         Decorate(Squad(owner, unit, 12, At(4, 1), South, 4), 1);
     }
 
-    /// <summary>Allt kommer på vägen förbi grannens uthus, i en lång rad mellan husväggarna och gärdsgården.</summary>
+    /// <summary>
+    /// Suggorna i en lång rad på vägen förbi grannens små uthus, och gässen efter. De går på en rad och husen är låga, så att kameran kan gå
+    /// nära och ändå få med taken. Ladugården och maskinhallen är för höga för det och står utanför bilden.
+    /// </summary>
     private void Neighbour()
     {
         Stage(70, 24, 16, 7);
-        Grove((-15, -5), (-14, -5), (-13, -6), (-10, -5), (-9, -6), (-3, -6), (-2, -6), (3, -6), (4, -6), (8, -6), (-15, 4), (-14, 5), (-6, 4), (-5, 4), (4, 4), (5, 5));
-        House(1, "boden", At(-12, -4));
-        House(1, "vedboden", At(-9, -3), staffed: true);
-        House(1, "grisstian", At(-7, -4), staffed: true);
-        House(1, "ladugarden", At(-4, -5), staffed: true);
-        House(1, "maskinhallen", At(0, -5), staffed: true);
-        House(1, "smedjan", At(4, -4), staffed: true);
-        House(1, "gashagen", At(7, -4), staffed: true);
-        Trail((-16, -2), (12, -2));
-        Trail((-16, -1), (12, -1));
+        Grove((-15, -5), (-14, -5), (-13, -6), (-7, -6), (-6, -6), (-2, -6), (-1, -6), (3, -6), (4, -6), (8, -6), (-15, 4), (-14, 5), (-6, 4), (-5, 4), (4, 4), (5, 5));
+        House(1, "ladugarden", At(-12, -5), staffed: true);
+        House(1, "brunnen", At(-7, -3), staffed: true);
+        House(1, "vedboden", At(-4, -3), staffed: true);
+        House(1, "grisstian", At(0, -4), staffed: true);
+        House(1, "gashagen", At(5, -4), staffed: true);
+        House(1, "maskinhallen", At(9, -5), staffed: true);
+        Trail((-16, -2), (15, -2));
+        Trail((-16, -1), (15, -1));
         Fence(1, "gardsgard", -14, 9, 1, -6, -5);
-        var pigs = Squad(1, "flaskkavalleriet", 5, At(1, -2), West, 2);
-        var geese = Squad(1, "gasskvadronen", 8, At(5, -2), West, 2);
-        var rakes = Squad(1, "rafsbrigaden", 10, At(10, -2), West, 2);
+        var pigs = Squad(1, "flaskkavalleriet", 8, At(4, -2), West, 1);
+        var geese = Squad(1, "gasskvadronen", 8, At(12, -2), West, 2);
         March(pigs, -15, -2);
         March(geese, -11, -2);
-        March(rakes, -6, -2);
     }
 
     /// <summary>Traktorn först och cyklarna efter, förbi maskinhallen och runt hörnet ner på ängen.</summary>

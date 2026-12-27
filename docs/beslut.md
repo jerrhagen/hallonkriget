@@ -10,6 +10,7 @@ Aron tyckte att filmen ibland var för inzoomad, så att byggnader klipptes, "me
 - **Figurerna får bli mindre, men den som gör något är minst 50 punkter hög i 1280×720.** Då ser man fortfarande vad händerna gör.
 - **Kameran står nästan still i de korta klippen.** Att börja vitt och gå nära på två sekunder blev oroligt, och då hade huset klippts på slutet ändå.
 - **Hönsens anfall och Ångpiskan är närmare,** för där är det figurerna man ska se.
+- **Suggorna och sågaren är också närmare.** Aron om första förslaget: "Gå närmare på suggorna och sågaren, resten är bra." Suggorna rider på en rad förbi låga hus i stället för i två led förbi ladugården, så att taken ryms ändå.
 - **Stickstugan och snickarboden är filmade med ett annat frö.** Den ena låg i skogsbrynet och den andra bakom träd.
 
 ## 2026-12-27: Flera spelare på telefonen (F45, del fem)

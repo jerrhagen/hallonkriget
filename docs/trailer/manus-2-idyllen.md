@@ -44,7 +44,7 @@
 | 16 | 71,5–73,8 s | `stickstugan` | Stickerskan bland de randiga mössorna | Mössor. | |
 | 17 | 73,8–76 s | `logen_grannen` | Drängarna kommer ut med högaffel och stickad mössa | Soldater. | |
 | 18 | 76–80,5 s | `honorna` | Hönsen framför hönshuset, i fingerborgar | Hönsen inkallas. | Höns |
-| 19 | 80,5–85,1 s | `grannen` | Suggorna med ryttare på vägen förbi ladugården, och gässen efter | Suggorna sadlas. | Grisar och gäss |
+| 19 | 80,5–85,1 s | `grannen` | Suggorna med ryttare i en lång rad förbi stian och vedboden, och gässen efter | Suggorna sadlas. | Grisar och gäss |
 | | | | **Uppmarschen** | | |
 | 20 | 85,1–89,6 s | `uppmarsch` | Torpets kolonn genom skogen i gryningen: Dörrvakten, Ångpiskan med rökplym, hönsen | Hela snåret ska tas. | Steg |
 | 21 | 89,6–94,1 s | `uppmarsch_grannen` | Storgårdens kolonn från andra hållet: suggorna, traktorn, cyklarna, höskrindan | Eller hela granngården. | Steg och motor. Marschen slutar på sitt sista slag |

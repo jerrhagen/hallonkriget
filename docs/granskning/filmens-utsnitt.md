@@ -8,6 +8,8 @@ Jag har gått igenom alla tagningarna i den färdiga filmen, i rörelse. Kameran
 - [Djuren och striden](filmens-utsnitt/2-djuren-och-striden.jpg)
 - [Gården, i filmens början och slut](filmens-utsnitt/3-garden.jpg)
 
+Aron om arken: "Gå närmare på suggorna och sågaren, resten är bra." De två är gjorda om: [före, förra förslaget och nu](filmens-utsnitt/4-narmare.jpg). På de första arken syns de som de var i förra förslaget.
+
 ## Regeln
 
 - **Är huset motivet ska hela huset synas,** med tak och skorsten, och det som görs där ligga ovanför skylten.
@@ -19,6 +21,7 @@ Jag har gått igenom alla tagningarna i den färdiga filmen, i rörelse. Kameran
 
 - **Stickstugan** låg i skogsbrynet, så halva bilden var björk vart kameran än ställdes. Nu är det samma karta med ett annat frö, där den står fritt.
 - **Snickarboden** har också ett annat frö. Med hela huset i bild syntes träden framför den, och spelet ritar dem streckade när någon går bakom.
+- **Suggorna sadlas:** suggorna red i två led förbi ladugården, som är hög. Då blev de små så fort taken skulle med. Nu är det åtta suggor i en lång rad förbi låga hus: stian, vedboden och brunnen. Kameran går med dem, och gässen kommer sist.
 - **Hönsen inkallas:** hönshuset i filmscenen står en ruta längre bak, så att kameran kan gå nära hönsen utan att få med halmen.
 
 ## Lämnade som de är
@@ -30,6 +33,6 @@ Jag har gått igenom alla tagningarna i den färdiga filmen, i rörelse. Kameran
 
 ## Den stående filmen
 
-Formatet är högt, så husen rymdes redan. Tre banor är ändrade: logen, där sidoskjulet kapades, slutbilden, där Storgården kapades, och Ångpiskan, som var för liten.
+Formatet är högt, så husen rymdes redan. Fem banor är ändrade: logen, där sidoskjulet kapades, slutbilden, där Storgården kapades, och Ångpiskan, suggorna och sågaren, som var för små.
 
 Filmerna i `docs/trailer/` är inte omspelade än.
