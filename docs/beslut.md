@@ -60,6 +60,15 @@ Brunnen har tomma hinkar. Hundkojan, vedtraven och mangårdsbyggnaden hade inget
 - **Ett hus som är taget, byggs eller rivs visar inga varor i bilden.** Det tagna är tömt, och vid en rivning ligger allt på gården. I menyerna, bilderna i byggfliken och Gårdsboken är huset fullt, så att man ser vad det gör.
 - **Reglerna är orörda.** Bara vyn läser lagren. `PaintedGoodsTests` vaktar att varje målad vara är något som huset verkligen har, och `python3 art/varuprov.py` listar dem och ritar alla hus tomma och fulla.
 
+## 2026-12-27: Låset säger varför, och huset väntar på sin elev
+
+Två frågor från Arons prov på telefonen: varför kaffet är spärrat på kafferepet, och om det går att se på en byggnad att den saknar arbetare. Reglerna och kartan är orörda. I bild: `docs/granskning/sparrat-kaffe/ark.jpg`.
+
+- **En vara som är spärrad från början säger varför** tills någon har rört låset. Raden är `blocked_why` i `data/buildings.json`. Efter det står det som förut att varan är spärrad, för då är det spelarens eget val. Katapultens ved förklarade sig redan och är orörd.
+- **Ingen skylt på taket.** En mössa på papper över de hus som står utan arbetare provades och ströks på Arons ord: "Vill inte förfula den vackra grafiken med en massa skyltar på byggnaderna". Det räcker att det syns när man klickar på huset. Raden "Ingen bagare" och knappen Utbilda syns på telefonen utan att rulla.
+- **Står en elev i kön till huset säger dess sida "Väntar på sin elev"** i grått i stället för rött. En elev räknas till ett hus, det närmaste, för det är dit den går (`Staffing`).
+- **Knappen Utbilda är grå bara när just det huset har en elev på väg.** Förut räckte det med en bagare i kön för att låsa den på alla bagarstugor. Går den som står i kön till ett närmare hus säger rutan vid knappen det.
+
 ## 2026-12-27: Menyernas sidor är delade i flikar på telefonen
 
 Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds avstånd, med datorn och plattan som de är. Före och efter i bild: `docs/granskning/telefonens-menyer/ark.jpg`.
@@ -76,7 +85,7 @@ Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds 
 
 Efter det första provet på telefonen frågade Aron vad det innebär att någon går hem och drar täcket över sig, och vem det är man förlorar. Reglerna är som förut: den som arbetar vilar i tre minuter och har yrket kvar, en soldat blir rekryt igen och ett djur kommer inte ut. Det nya är att spelet säger det. I bild: `docs/granskning/gav-upp/ark.jpg`.
 
-- **Rådet säger vilka och vad som händer sedan.** "Bagaren och två bärare gav upp och gick hem, för magen var tom. Efter tre minuter i sängen är allt som vanligt igen, och ingen behöver läras upp på nytt." Högst fyra yrken eller förband nämns, och resten blir ett tal. Tiden läses ur `food.mood.rest_seconds`.
+- **Rådet säger vilka och vad som händer sedan.** "Bagaren och två bärare gick hem med tom mage. Om tre minuter är det arbete igen, och ingen behöver läras upp på nytt." Högst fyra yrken eller förband nämns, och resten blir ett tal. Tiden läses ur `food.mood.rest_seconds`.
 - **En rad i minuten om samma sak.** Finns det ingen mat går det hem en var tjugofjärde sekund, och med ett namn i varje rad blev det fjorton i följd. Nu sägs den första direkt, och de som går den närmaste minuten samlas i nästa.
 - **Den som kastades ut ur ett hus nämns inte.** Det var inte hungern, och varningarna ska alltid vara sanna.
 - **Efter en strid nämns de två största förbanden,** och att det blir rekryter som ska rustas på nytt.
