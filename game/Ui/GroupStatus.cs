@@ -120,6 +120,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         if (g.Order != GroupOrder.AttackBuilding || g.Target < 0) return "Tar ett hus.";
         var b = hud.State.Buildings[g.Target];
         string name = NarratorLines.Small(b.Def.Name);
+        if (hud.Data.Units[g.Unit].Hero) return $"Går till {name}. Tar inga hus.";
         if (!hud.Data.Units[g.Unit].TakesHouses && b.SiegeBy == hud.Me) return "Skrämmer folket. Tar inga hus.";
         return SecondsLeft(hud, b) is { } left && b.CaptureBy == hud.Me ? $"Tar {name}. {NarratorLines.Capital(Seconds(left))} kvar." : $"På väg till {name}.";
     }

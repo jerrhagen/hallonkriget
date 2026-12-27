@@ -109,6 +109,11 @@ public partial class Hud : CanvasLayer
     private ChatBox _chat = null!;
     private GoalNote _goals = null!;
     private ThicketNote _thicket = null!;
+    /// <summary>Är bara Algot eller Holger vald, och inga andra?</summary>
+    public bool HeroAlone => HeroSelected && _selectedGroups.All(id => State.Groups[id] is var g && (g.IsEmpty || Data.Units[g.Unit].Hero));
+
+    public string HeroTakesNoHouses => $"{Catalog.HeroName(Data, Faction)} tar inga hus. Det gör folket.";
+
     private PlaceNote _placeNote = null!;
     private MapOverlay? _overlay;
 
@@ -921,7 +926,7 @@ public partial class Hud : CanvasLayer
             return (place.Def.Name, $"{(place.Flag == Sim.Map.GameMap.NoOwner ? "Ingen har tagit den." : place.Flag == Me ? "Vår vimpel." : $"{this.Whose(place.Flag)} vimpel.")} {Catalog.Describe(Data, place.Def, Faction, shortly: true)}", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
-        string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), _buildingPage.Stakes(b) }.Where(line => line.Length > 0));
+        string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), HeroAlone && Tools.EnemyHouseAt(Tools.Hover) is not null ? HeroTakesNoHouses : _buildingPage.Stakes(b) }.Where(line => line.Length > 0));
         return (b.Def.Name, more.Length > 0 ? $"{status}. {more}" : status, color);
     }
 
