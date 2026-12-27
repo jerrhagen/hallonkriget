@@ -71,7 +71,7 @@ Om det inte går:
 Du behöver:
 
 - en surfplatta med Android, helst elva tum och med minst 4 GB minne. Det går inte på en iPad
-- eller en **telefon** med Android. Det är samma fil, och spelet ser själv att skärmen är liten: kartan tar hela skärmen, och panelen är en låda som man drar ut med knapparna till vänster. Det är nyare än plattans och inte färdigt än: under Flera spelare är knapparna fortfarande små
+- eller en **telefon** med Android. Det är samma fil, och spelet ser själv att skärmen är liten: kartan tar hela skärmen, och panelen är en låda som man drar ut med knapparna till vänster. Det är nyare än plattans och inte färdigt än: under Flera spelare och i Gårdsbokens lista är knapparna fortfarande små
 - filen som heter `Hallonkriget-` och ett nummer och slutar på **`-android.apk`**. Ligger den inte bland de andra filerna får du den av Aron. Den är på drygt 200 MB
 - gärna en **mus**, men det går att spela med bara fingrarna. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går fortfarande fortare med mus
 
