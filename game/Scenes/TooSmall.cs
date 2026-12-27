@@ -26,7 +26,9 @@ public static class TooSmall
         var small = all.Where(x => x.Size.X < Wide || x.Size.Y < Tall)
             .GroupBy(x => $"{Place(x.Target)} {x.Target.GetType().Name} {Tenths(x.Size.X)} x {Tenths(x.Size.Y)} mm").ToList();
         foreach (var group in small) GD.Print($"Smått: {group.Count()} {group.Key}{Name(group.First().Target)}");
-        GD.Print($"Smått, summa: {small.Sum(g => g.Count())} av {all.Count}. Den minsta är {Tenths(all.Select(x => Mathf.Min(x.Size.X, x.Size.Y)).DefaultIfEmpty().Min())} mm");
+        var wide = Under<Fitted>(root).Where(f => f.IsVisibleInTree() && f.Outside > 0.5f).ToList();
+        foreach (var page in wide) GD.Print($"Smått: sidan i lådan är {Tenths(page.Outside * unit)} mm för bred, så högerkanten syns inte");
+        GD.Print($"Smått, summa: {small.Sum(g => g.Count()) + wide.Count} av {all.Count}. Den minsta är {Tenths(all.Select(x => Mathf.Min(x.Size.X, x.Size.Y)).DefaultIfEmpty().Min())} mm");
     }
 
     private static string Tenths(float mm) => mm.ToString("F1", CultureInfo.InvariantCulture);
@@ -38,6 +40,8 @@ public static class TooSmall
         foreach (var child in node.GetChildren())
             foreach (var found in Targets(child)) yield return found;
     }
+
+    private static IEnumerable<T> Under<T>(Node node) => node.GetChildren().SelectMany(c => Under<T>(c)).Concat(node is T found ? new[] { found } : System.Array.Empty<T>());
 
     /// <summary>Den av spelets egna delar som knappen ligger i.</summary>
     private static string Place(Node button)

@@ -165,7 +165,7 @@ Samma apk. Är skärmens kortsida under 600 dp, Androids egen gräns för en sur
 5. **Flera spelare.** *Klart.* Se nedan.
 6. **Gårdsboken, kampanjen och slutet.** *Klart.* Se nedan.
 
-Ordningen är den man möter det i: en match mot datorn går att starta redan, så kartan går först. Det Aron säger när han har provat går före.
+Alla sex blev klara den 27 december 2026. Det Aron säger när han har provat går före det som står här.
 
 **Del ett: kartan får skärmen**
 
@@ -189,7 +189,8 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 | Rådgivaren | Porträttet är 70 enheter i stället för 120. Bubblan ligger till vänster om det, längs nederkanten, och aldrig på lådan. Den går undan efter 6 till 14 sekunder, så länge som det tar att läsa, också när rådet inte är följt. Då har han en liten bubbla vid örat, och ett tryck på porträttet tar fram rådet igen. Ett tryck till, eller ett på bubblan, viker undan den. Tassen på bubblan (44 enheter, sju millimeter) väljer honom. Ett nytt råd kommer först när kartan har varit fri från text i tio sekunder. Varningarna väntar aldrig (`Advisor.HoldsBack`) | `Ui/AdvisorCorner.cs` |
 | Lapparna uppe till höger | Snåret, uppdragets mål och de andra spelarna är en rad var: det som gäller just nu. En liten pil säger att det finns mer. Ett tryck fäller ut lappen i tio sekunder, och först då gör ett tryck det som ett klick gör på en dator | `Ui/Fold.cs`, `Ui/ThicketNote.cs`, `Ui/GoalNote.cs`, `Ui/PlayersNote.cs` |
 | Målen | Det första som är kvar att göra. Tiden kommer med när den är knapp | `Ui/GoalNote.cs` |
-| Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen | `Ui/Narrator.cs`, `Hud.CornerWidth` |
+| Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen. Dras lådan ut medan den är framme delas den om, och är lappen i hörnet dessutom utfälld väntar raden tills den fälls ihop | `Ui/Narrator.cs`, `Hud.CornerWidth` |
+| Det man har valt | Trycker man på ett hus eller någon där lådan hamnar glider kartan åt sidan tills det syns. Tar man i kartan stannar den där man vill ha den | `Hud.Uncover` i `Ui/Hud.Phone.cs` |
 | Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte | `Ui/HandBar.cs` |
 | Algot och Holger | Är gubben vald ensam ligger egenskaperna och fickan vid tummen i stället för Anfall, Storma och Halt. På surfplattan ligger de bredvid | `Ui/HeroTricks.cs`, `Ui/HandBar.cs` |
 | Raden om platserna | Finns inte. Skylten på kartan räknar sekunderna, och Kartknappen ringas in när någon tar en av våra | `Ui/PlaceNote.cs` |
@@ -198,11 +199,12 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 
 **Del tre: sidorna i lådan**
 
-Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Finger`, `Phone.Tall`). Med storleken Liten är en enhet mindre, och då är det 49,5 av dem. Byter man storlek mitt i en match byggs lådan om (`Page`). Innan var 31 till 38 vanligt, ungefär 5 till 6 mm. Steget `smatt` i `--klicka` skriver vilka knappar som syns och är mindre än så (`Scenes/TooSmall.cs`): på lådans sidor är det noll. På menyernas sidor också (del fyra). Del fem och sex har kvar sina.
+Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Finger`, `Phone.Tall`). Med storleken Liten är en enhet mindre, och då är det 49,5 av dem. Byter man storlek mitt i en match byggs lådan om (`Page`). Innan var 31 till 38 vanligt, ungefär 5 till 6 mm. Steget `smatt` i `--klicka` skriver vilka knappar som syns och är mindre än så (`Scenes/TooSmall.cs`): det är noll på alla sidor, också på menyernas och lobbyns och i Gårdsboken.
 
 | | På telefonen | Var |
 | --- | --- | --- |
-| Raderna i logen, varorna i förrådet och bodarna, yrkena, bytena och krysset | 44 höga. Bredden är densamma, så lika många får plats i en rad | `Ui/BuildingPage.cs`, `Ui/StockPage.cs`, `Ui/SchoolView.cs`, `Ui/TradeButton.cs`, `Ui/PersonPage.cs` |
+| Raderna i logen, varorna i förrådet och bodarna, yrkena, bytena och krysset | 44 höga. Bredden är densamma, så lika många får plats i en rad. Med storleken Liten är det en färre i raden för det som inte är på gården än och i skolans kö | `Phone.Abreast`, `Ui/BuildingPage.cs`, `Ui/StockPage.cs`, `Ui/SchoolView.cs`, `Ui/TradeButton.cs`, `Ui/PersonPage.cs` |
+| Enheterna i logen | Den som behöver mycket får två rader. I en rad blev sidan bredare än lådan, och då syntes inte rullisten | `Ui/BuildingPage.cs` |
 | Rullisten | Ett smalt streck som visar var man är. Man rullar med fingret. Förut ritades sidan mindre för att listen skulle få plats | `Ui/Widgets.cs`, `Ui/Style.cs` |
 | Lådan | 8 enheter bredare än panelen, för strecket | `Ui/Hud.Phone.cs` |
 | Det som bärs in i ett hus | Rutor i en rad i stället för en rad var, när varorna är fler än en. Ett tryck visar namnet och spärren | `Ui/BuildingPage.cs` |
@@ -248,9 +250,22 @@ Rättat för både plattan och telefonen: raden under Bjud in säger nu att ocks
 | Dagboken | Uppslaget är så brett som skärmen är och rullar under fingret | `EndScene.Rolled` |
 | Beskedet efter ett uppdrag | Samma blad, med knappar för ett finger, bredvid kameran | `Ui/MissionEnd.cs` |
 | Gårdsboken | Bilderna i listan och länkarna på sidorna är ett finger höga. Listan är lika bred som förut, med fem bilder i rad i stället för sex | `Ui/BookPage.cs`, `Ui/BookArticle.cs` |
-| Berättelsen och tidningen | Knapparna är ett finger höga | `Ui/Storybook.cs` |
+| Berättelsen och tidningen | Knapparna är ett finger höga och har en egen rad längst ner. Tidningens ark rullar ovanför den | `Ui/Storybook.cs`, `Ui/NewspaperPage.cs` |
 
-Kartbordet blev klart i del fyra. Knappen på tidningen ligger ovanpå arket medan man läser. Arket rullar längre än det är, så att den sista annonsen går att läsa.
+Kartbordet blev klart i del fyra.
+
+**Plats för nya knappar på telefonen**
+
+- *Raden vid tummen* (`Ui/HandBar.cs`) är 65 enheter per knapp. Med lådan ute ryms fem knappar bredvid porträttet, med lådan inne nio. Fyra är tagna när en grupp är vald: Anfall, Storma, Halt och Släpp. Gubben stormar inte, så för honom kan Storma ge plats åt två nya knappar.
+- *Lådan* är 252 enheter bred inuti. `Phone.Abreast` säger hur många rutor det blir i en rad, och `Phone.Tall` gör en knapp ett finger hög.
+- *Uppe till höger* ligger lapparna och *nere till höger* bubblan och raden vid tummen. Där ska inget mer ligga hela tiden.
+- `smatt` sist i `--klicka` säger om något blev mindre än 7 mm. Prova med `--storlek=160` också.
+
+**Det som fortfarande skaver på telefonen**
+
+- Med en grupp vald och ett råd framme täcker raden vid tummen och bubblan nästan hela nedre högra fjärdedelen av kartan.
+- Raden om vad ett tryck gör försvinner efter den första ordern, men inte om man gav den genom att hålla kvar eller på den stora kartan.
+- Den man har valt går vidare och kan gå in under lådan. Knappen Följ håller kvar kameran.
 
 **Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
 
@@ -278,7 +293,7 @@ Kartbordet blev klart i del fyra. Knappen på tidningen ligger ovanpå arket med
 - **Tangentbordet** täcker nästan hela skärmen när en telefon ligger ner. De färdiga raderna i pratet är då det enda rimliga sättet att skriva i en match.
 - **Datorn och plattan** ska vara orörda: det behövs ett tredje läge bredvid `Tablet.IsOn`, valt av skärmens storlek i millimeter (`DisplayServer.ScreenGetDpi`), och panelens bredd (`Hud.PanelWidth`), som i dag är ett fast tal på ett trettiotal ställen, måste bli noll när lådan är stängd.
 
-**Startar apk:n på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Det var före del ett, så allt var i halva storleken mot på plattan. Ingen riktig telefon är provad. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB startar dem inte med Android 15. [Från Android 16](https://developer.android.com/about/versions/16/behavior-changes-all) varnar den och försöker ändå; det har vi inte provat. Pixel 8 och 9 har 16 kB som ett val bland utvecklarinställningarna, och är annars på 4 kB. Vilka modeller som har 16 kB från början har vi inte hittat någon lista över. `readelf -lW` på apk:ns bibliotek säger vad de är gjorda för (0x1000 är 4 kB). Det är rättat i senare versioner av Godot än 4.4, och ett byte av Godot får vänta till efter den första utgåvan. Det som en spelare behöver veta står i `docs/installera.md`.
+**Startar apk:n på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Det var före del ett, så allt var i halva storleken mot på plattan. Sedan dess har en riktig telefon startat den, måltelefonen. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB startar dem inte med Android 15. [Från Android 16](https://developer.android.com/about/versions/16/behavior-changes-all) varnar den och försöker ändå; det har vi inte provat. Pixel 8 och 9 har 16 kB som ett val bland utvecklarinställningarna, och är annars på 4 kB. Vilka modeller som har 16 kB från början har vi inte hittat någon lista över. `readelf -lW` på apk:ns bibliotek säger vad de är gjorda för (0x1000 är 4 kB). Det är rättat i senare versioner av Godot än 4.4, och ett byte av Godot får vänta till efter den första utgåvan. Det som en spelare behöver veta står i `docs/installera.md`.
 
 ## Prova utan platta
 
@@ -305,7 +320,7 @@ För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och st
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;valprov;slut"
 ```
 
-**Går knapparna att träffa?** `smatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9 (`Scenes/TooSmall.cs`). `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna, flikarna och kartbordet, med alla tre storlekarna, och faller om något är för litet:
+**Går knapparna att träffa?** `smatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9 (`Scenes/TooSmall.cs`). Det säger också till när en sida är bredare än lådan, för då syns varken högerkanten eller rullisten. `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna och kartbordet med alla tre storlekarna, och på lobbyn, flikarna och några hus med Liten, och faller om något är för litet:
 
 ```
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;knapp:Gårdar;smatt;slut"

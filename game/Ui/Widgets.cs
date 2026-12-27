@@ -191,6 +191,9 @@ public partial class Fitted : Control
         AddChild(scroll);
     }
 
+    /// <summary>Så mycket bredare än rutan är sidan. Då syns varken högerkanten eller rullisten, och det ska aldrig hända på en telefon.</summary>
+    public float Outside => Mathf.Max(0, _scroll.GetCombinedMinimumSize().X * _scroll.Scale.X - Size.X);
+
     public override void _Process(double delta)
     {
         float needed = _content.GetCombinedMinimumSize().Y;

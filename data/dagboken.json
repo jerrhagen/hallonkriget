@@ -1,59 +1,94 @@
 {
-  "_om": "Dagboken efter matchen (game/Ui/DiaryWriter.cs). Stil C, bilderboken (docs/beslut.md, 26 december 2026): korta meningar om det rösten har sett och gjort. Sixten berättar var han satt och vad han såg. Major för rapport, med klockslag och siffror, och skriver vad han själv gjorde. Varje rad skrivs bara när det den säger har hänt. {nar} är när det hände, {vilka} vilka som gjorde det (tio gäss), {plats} var, {hus} huset i bestämd form: skriv inget som böjs efter det, för det heter både stugan och köket. {Nar} börjar med stor bokstav. Rader som räknar något har formerna en och flera. Finns det flera rader väljs en.",
+  "_om": "Dagboken efter matchen (game/Ui/DiaryWriter.cs). Stil C, bilderboken (docs/beslut.md, 26 december 2026): korta meningar om det rösten har sett och gjort. Sixten berättar var han satt och vad han såg. Major för rapport, med klockslag och siffror, och skriver vad han själv gjorde. Varje rad skrivs bara när det den säger har hänt. Upp till sex rader står på samma sida, så varje rad har sina egna ord: ingen annan slutar likadant, och att någon gick hem sägs bara om den största striden (ett test vaktar det). {nar} är när det hände, {vilka} vilka som gjorde det (tio gäss, men vi eller de när raden före har sagt vilka de är), {vem} en enda (Algot, en man med räfsa), {plats} var, {hus} huset i bestämd form: skriv inget som böjs efter det, för det heter både stugan och köket. {Nar} börjar med stor bokstav. {vi_siffror} är {vi} i siffror. Rader som räknar något har formerna en och flera. Finns det flera rader väljs en. Dagen då dagboken skrivs står överst på sidan: nar är för en annan dag, nar_samma när dagen är sagd, nar_sedan när det hände strax efter raden före, och nar_forut när veckodagen har varit en gång till sedan dess.",
 
   "sixten": {
     "titel": [ "Sixtens dagbok" ],
-    "nar": [ "på {dagen} klockan {ord}" ],
+    "nar": {
+      "natt": "natten till {dagen}", "morgon": "på {dag}smorgonen", "formiddag": "på {dag}sförmiddagen", "mitt": "mitt på {dagen}",
+      "eftermiddag": "på {dag}seftermiddagen", "kvall": "på {dag}skvällen", "sent": "sent på {dag}skvällen"
+    },
+    "nar_samma": {
+      "natt": "mitt i natten", "morgon": "på morgonen", "formiddag": "på förmiddagen", "mitt": "mitt på dagen",
+      "eftermiddag": "på eftermiddagen", "kvall": "på kvällen", "sent": "sent på kvällen"
+    },
+    "nar_sedan": { "stund": [ "en stund senare", "lite senare" ], "timmar": "{antal} timmar senare" },
+    "nar_forut": { "en": "{nar} veckan före", "flera": "{nar} {antal} veckor före" },
+    "plats_samma": "på samma ställe",
 
     "vi_tog": [
       "{Vilka} tog {hus} {nar}. Jag gick in sist och valde en hylla.",
-      "{Nar} tog {vilka} {hus}. Jag såg det från taket, och sedan gick jag dit och luktade."
+      "{Nar} tog {vilka} {hus}. Nu har jag luktat på allt därinne."
     ],
     "de_tog": [
       "{Vilka} tog {hus} {nar}. Jag hann ut genom gluggen.",
-      "{Nar} tog {vilka} {hus}. Jag hade just somnat på hyllan."
+      "{Nar} tog {vilka} {hus}. Jag hade just somnat därinne."
     ],
     "sista_vi": [
-      "{Hus} var det sista de hade. {Vilka} gick in {nar}, och jag gick in efter.",
-      "Till sist gick {vilka} in i {hus}, {nar}. Det var deras sista förråd. Jag har luktat i alla hörn."
+      "{Nar} gick {vilka} in i {hus}, och det var det sista de hade. Jag följde med och såg mig om.",
+      "Till sist hade de bara {hus} kvar. Dit gick {vilka} {nar}, och jag satte mig i dörren."
     ],
     "sista_de": [
-      "{Hus} var det sista vi hade. {Vilka} gick in {nar} utan att torka av fötterna.",
-      "Till sist gick {vilka} in i {hus}, {nar}. Jag låg kvar på golvet och låtsades sova."
+      "Till sist hade vi bara {hus} kvar. Dit kom {vilka} {nar}, och ingen torkade av fötterna.",
+      "{Nar} gick {vilka} in i {hus}, och det var det sista vi hade. Jag låg kvar på golvet och låtsades sova."
     ],
     "snaret_vi": [
-      "Det avgjordes i hallonsnåret, {nar}. Vi hade kokat sylten och stått där längst. Jag har hallon i pälsen än.",
-      "{Nar} hade vi stått i hallonen så länge att de blev våra. Algot gick dit och åt det första."
+      "{Nar} var hallonen våra. Vi hade kokat sylten och stått där längst, och jag har bär i pälsen än.",
+      "{Nar} hade vi stått i snåret så länge att hallonen blev våra. Algot gick dit och åt det första."
     ],
     "snaret_de": [
-      "Det avgjordes i hallonsnåret, {nar}. De hade kokat sylten och stått där längst. Jag såg burkarna, uppställda på deras trappa.",
-      "{Nar} hade de stått i hallonen så länge att de blev deras. Algot gick dit på kvällen och tittade på buskarna."
+      "{Nar} var hallonen deras. De hade kokat sylten och stått där längst. Jag har sett burkarna i deras fönster.",
+      "{Nar} hade de stått i snåret så länge att hallonen blev deras. Algot gick dit efteråt och tittade på buskarna."
     ],
     "sista_man_vi": [
-      "Deras sista soldat gick hem {nar} och stängde grinden efter sig."
+      "Den sista av dem som gav upp var {vem}, {nar}. Jag hörde grinden slå igen."
     ],
     "sista_man_de": [
-      "Vår sista soldat gick hem {nar}. Vi hade sällskap."
+      "Den sista av oss som gav upp var {vem}, {nar}. Sedan var det bara jag kvar där ute."
     ],
     "storsta": [
       "Det stora slaget stod {nar}, {plats}. Vi var {vi} och de var {de}. {Hem}",
-      "{Nar}, {plats}, stod det stora slaget. Det var {vi} av oss mot {de} av dem. {Hem}"
+      "{Nar} stod det stora slaget, {plats}. Det var {vi} av oss mot {de} av dem. {Hem}"
     ],
-    "storsta_hem": [ "Av våra gick {hem_vi} hem, och av deras {hem_de}." ],
+    "mindre": [
+      "Det blev bråk {nar}, {plats}. Vi var {vi} och de var {de}. {Hem}",
+      "{Nar} blev det bråk, {plats}. Det var {vi} av oss mot {de} av dem. {Hem}"
+    ],
+    "storsta_hem": {
+      "nagra": "Av våra gick {hem_vi} hem, och av deras {hem_de}.",
+      "alla_vi": "Alla våra gick hem, och av deras {hem_de}.",
+      "alla_de": "Alla deras gick hem, och av våra {hem_vi}.",
+      "alla": "Alla gick hem."
+    },
     "storsta_platsen": {
       "vi": "Vi stod kvar. Då kom jag ner från taket.",
-      "de": "De stod kvar, och vi gick hem.",
+      "de": "De stod kvar. Jag låg platt i gräset tills det blev tyst.",
       "bada": "Sedan stod alla kvar och pustade.",
-      "ingen": "Sedan gick alla därifrån, och jag lade mig där gräset var nertrampat."
+      "ingen": "När jag kom dit var det tomt, och jag lade mig där gräset var nertrampat."
     },
+    "ensam_vi": [
+      "{Nar} stod {vi} ensam mot {de} av dem, {plats}. {Hem}",
+      "{Vi} stod ensam mot {de} av dem {nar}, {plats}. {Hem}"
+    ],
+    "ensam_de": [
+      "{Nar} kom {de} ensam mot {vi} av oss, {plats}. {Hem}",
+      "{De} kom ensam mot {vi} av oss {nar}, {plats}. {Hem}"
+    ],
+    "ensam_hem": {
+      "nog_de": "{Hem_de} av dem fick nog.",
+      "nog_vi": "{Hem_vi} av oss fick nog.",
+      "vi": "Sedan gick vi hem tillsammans, med mig först.",
+      "vi_sista": "Vi hade ingen mer att skicka, så vi gick hem tillsammans.",
+      "de": "Det blev hemgång till slut, och jag följde efter en bit."
+    },
+    "ensam_platsen": { "vi": "Platsen blev vår, och då vågade jag mig fram." },
     "forsta": [
-      "Första sammanstötningen kom {nar}, {plats}. {Vi} mötte {de}. Jag såg den från taket."
+      "Första sammanstötningen kom {nar}, {plats}. {Vi} mötte {de}. Jag låg på en gren och såg på."
     ],
     "forsta_samma": [
-      "Första sammanstötningen kom {nar}, {plats}. {Vi} mötte en likadan från andra sidan. Jag såg den från taket."
+      "Första sammanstötningen kom {nar}, {plats}. {Vi} mötte en likadan från andra sidan. Jag tog fel på dem till en början."
     ],
     "jagade": [
-      "{Nar} blev vårt folk bortjagat {plats}. De sprang hem, och jag sprang före."
+      "{Nar} blev vårt folk bortjagat {plats}. De sprang allt vad de kunde, och jag sprang före."
     ],
     "ater": [
       "{Hus} tog vi tillbaka {nar}. Det låg någon annans mössa på min plats."
@@ -67,8 +102,8 @@
       "Ingen stod i vägen för någon. Dörrarna stod öppna."
     ],
     "utan_kaffe": {
-      "en": "En kafferast gick utan kaffe. De satt där med tomma koppar.",
-      "flera": "{Antal} kafferaster gick utan kaffe. De satt där med tomma koppar, och jag satt hos dem."
+      "en": "En kafferast gick utan kaffe. Alla tittade ner i sina tomma koppar.",
+      "flera": "{Antal} kafferaster gick utan kaffe. Alla tittade ner i sina tomma koppar, och det gjorde jag också."
     },
     "fallor": {
       "en": "En av deras klev i en råttfälla. Det hördes ända hit.",
@@ -76,13 +111,13 @@
     },
     "hem_ofta": {
       "en": "",
-      "flera": "En {yrke} gick hem och lade sig {antal} gånger. Jag låg redan i sängen."
+      "flera": "En {yrke} gav upp och lade sig {antal} gånger. Jag låg redan i sängen."
     },
     "mest_atet": {
       "en": "",
       "flera": [
         "Det som åts mest var {mat}, {antal} portioner. Jag satt under bordet hela tiden.",
-        "Det gick åt {antal} portioner {mat}. Jag fick smulorna."
+        "Det gick åt {antal} portioner {mat}. Jag fick smaka när ingen såg."
       ]
     },
     "oanvand_enhet": [
@@ -95,8 +130,8 @@
     "hallon": {
       "en": "Vi plockade ett hallon. Algot lade det på ett fat.",
       "flera": [
-        "Vi plockade {antal} hallon. Jag gick bredvid korgen hela vägen hem.",
-        "Vi fick ihop {antal} hallon. Algot räknade dem vid köksbordet, och jag såg på."
+        "Vi plockade {antal} hallon. Jag gick bredvid korgen ända till köket.",
+        "Vi fick ihop {antal} hallon. Algot räknade dem vid köksbordet, och jag tittade på."
       ]
     },
     "klickad": {
@@ -105,19 +140,19 @@
     },
     "honshus": {
       "en": "",
-      "flera": "Vi hade {antal} hönshus. Det kacklade från alla håll när jag gick hem."
+      "flera": "Vi hade {antal} hönshus. Det kacklade från alla håll, och jag gick mitt emellan."
     },
     "alg": [
       "{Nar} gick en älg förbi. Vi såg på varandra, och sedan gick den vidare."
     ],
     "ingen_loge": [
-      "Vi byggde aldrig någon loge, så det blev inga soldater. Folket gick till åkern som vanligt."
+      "Vi byggde aldrig någon loge, så det blev inga soldater. Jag övade på egen hand, med ett garnnystan."
     ],
     "forsta_soldaten": [
       "Den första soldaten ryckte in {nar} och frågade var maten stod."
     ],
     "inget_byggt": [
-      "Vi byggde ingenting. Hantlangarna satt på trappan med hammaren i knät."
+      "Vi byggde ingenting. Hantlangarna låg på brädhögen med mössan över ögonen."
     ],
     "forsta_huset": [
       "Vi började med {hus}, {nar}. Jag satt på brädhögen tills de behövde den."
@@ -134,56 +169,82 @@
     "langd": [ "Det varade i {langd}. Det tog {minuter}." ],
     "langd_ute": [ "För oss varade det i {langd}. Det tog {minuter}." ],
     "moral_vi": [ "Vi åt flest pannkakor. Kokerskan gräddade en till efteråt, och den är min." ],
-    "moral_de": [ "De åt fler pannkakor än vi. Det luktade ända hit." ],
-    "moral_de_vinst": [ "De åt fler pannkakor än vi, men vi vann. Det luktade ända hit." ],
+    "moral_de": [ "De åt fler pannkakor än vi. Lukten kom ända in på gården." ],
+    "moral_de_vinst": [ "De åt fler pannkakor än vi, men vi vann. Lukten kom ända in på gården." ],
     "moral_lika": [ "Lika många pannkakor på båda sidor. Algot har räknat två gånger." ]
   },
 
   "major": {
     "titel": [ "Majors rapport" ],
-    "nar": [ "{dag} {siffror}" ],
+    "nar": [ "{dagen_i_ordning} {siffror}" ],
+    "nar_samma": [ "{siffror}" ],
+    "nar_sedan": { "stund": "", "timmar": "" },
+    "nar_forut": { "en": "{nar}", "flera": "{nar}" },
+    "plats_samma": "samma plats",
 
     "vi_tog": [
       "{Nar}. {Vilka} tog {hus}. Jag sprang först.",
-      "{Nar}. {Vilka} tog {hus}. Jag låg vid dörren tills det blev mörkt."
+      "{Nar}. {Vilka} tog {hus}. Jag låg i dörren och släppte inte förbi någon."
     ],
     "de_tog": [
       "{Nar}. {Vilka} tog {hus}. Jag skällde hela tiden.",
       "{Nar}. {Vilka} gick in i {hus}. Jag har sparat deras fotspår."
     ],
     "sista_vi": [
-      "{Nar}. {Vilka} tog {hus}, deras sista förråd. Jag har gått igenom det och inte hittat fler.",
+      "{Nar}. {Vilka} tog {hus}, deras sista förråd. Jag har letat efter fler och inte hittat något.",
       "{Nar}. {Vilka} stod i dörren till {hus}. Det var deras sista förråd, så jag satte mig."
     ],
     "sista_de": [
-      "{Nar}. {Vilka} tog {hus}, vårt sista förråd. Jag skällde tills jag blev hes.",
+      "{Nar}. {Vilka} tog {hus}, vårt sista förråd. Jag stod emot så länge det gick.",
       "{Nar}. {Vilka} tog {hus}. Det var vårt sista förråd. Jag låg på trappan, och de klev över mig."
     ],
     "snaret_vi": [
-      "{Nar}, hallonsnåret. Vakten stod kvar hela tiden, och jag låg bredvid. Hallonen är våra.",
-      "{Nar}. Vi har stått i hallonsnåret så länge som krävs, och sylten är kokt. Jag räknade burkarna två gånger."
+      "{Nar}. Hallonen är våra. Vakten stod där så länge som krävs, och jag låg bredvid.",
+      "{Nar}. Vi har hållit snåret så länge som krävs, och sylten är kokt. Burkarna står på trappan, och jag vaktar dem."
     ],
     "snaret_de": [
-      "{Nar}, hallonsnåret. De stod kvar så länge som krävs. Jag skällde från andra sidan.",
-      "{Nar}. Hallonsnåret är förlorat. Jag räknade deras burkar genom fönstret, och de räckte."
+      "{Nar}. Hallonen är deras. De stod där så länge som krävs, och jag vaktade från andra sidan.",
+      "{Nar}. Snåret är förlorat. Jag räknade deras burkar genom fönstret, och de räckte."
     ],
     "sista_man_vi": [
-      "{Nar}. Deras sista soldat gick hem. Jag följde med till gränsen."
+      "{Nar}. Sist kvar hos dem var {vem}. Jag följde med till gränsen."
     ],
     "sista_man_de": [
-      "{Nar}. Vår sista soldat gick hem. Jag tog över posten vid grinden."
+      "{Nar}. Sist kvar hos oss var {vem}. Jag tog över posten vid grinden."
     ],
     "storsta": [
-      "{Nar}, {plats}. Stort slagsmål. Våra: {vi}. Deras: {de}. {Hem}",
-      "{Nar}. Det största slagsmålet, {plats}. Våra: {vi}. Deras: {de}. {Hem}"
+      "{Nar}, {plats}. Stort slagsmål. Våra: {vi_siffror}. Deras: {de_siffror}. {Hem}",
+      "{Nar}. Det största slagsmålet, {plats}. Våra: {vi_siffror}. Deras: {de_siffror}. {Hem}"
     ],
-    "storsta_hem": [ "Hem gick {hem_vi} av våra och {hem_de} av deras." ],
-    "storsta_platsen": {
-      "vi": "Våra stod kvar. Jag gick ett varv runt platsen.",
-      "de": "Platsen hölls av de andra. Jag gick sist hem.",
-      "bada": "Alla stod kvar. Ingen ville gå först.",
-      "ingen": "Alla gick därifrån. Jag undersökte platsen och hittade en mössa."
+    "mindre": [
+      "{Nar}, {plats}. Mindre slagsmål. Våra: {vi_siffror}. Deras: {de_siffror}. {Hem}"
+    ],
+    "storsta_hem": {
+      "nagra": "Hem gick {hem_vi_siffror} av våra och {hem_de_siffror} av deras.",
+      "alla_vi": "Hem gick alla våra och {hem_de_siffror} av deras.",
+      "alla_de": "Hem gick {hem_vi_siffror} av våra och alla deras.",
+      "alla": "Hem gick alla, från båda sidor."
     },
+    "storsta_platsen": {
+      "vi": "Våra stod kvar. Jag har nosat igenom hela platsen.",
+      "de": "Platsen hölls av de andra. Jag satt en bit bort och höll dem under uppsikt.",
+      "bada": "Alla stod kvar. Ingen ville gå först.",
+      "ingen": "Sedan var platsen tom. Jag undersökte den och hittade en mössa."
+    },
+    "ensam_vi": [
+      "{Nar}, {plats}. {Vi} stod ensam mot {de} av dem. {Hem}"
+    ],
+    "ensam_de": [
+      "{Nar}, {plats}. {De} kom ensam mot {vi} av oss. {Hem}"
+    ],
+    "ensam_hem": {
+      "nog_de": "{Hem_de} av dem gav upp.",
+      "nog_vi": "{Hem_vi} av oss gav upp.",
+      "vi": "Jag gick bredvid hela vägen hem.",
+      "vi_sista": "Sedan fanns ingen kvar att skicka, och jag gick bredvid hela vägen hem.",
+      "de": "Det blev reträtt, och jag sprang efter en bit."
+    },
+    "ensam_platsen": { "vi": "Platsen är vår. Jag har skrivit upp det." },
     "forsta": [
       "{Nar}, {plats}. Första bråket, mellan {vi} och {de}. Båda sade att den andra började."
     ],
@@ -191,7 +252,7 @@
       "{Nar}, {plats}. Första bråket, med {vi} på båda sidor. Jag skällde på fel grupp först."
     ],
     "jagade": [
-      "{Nar}, {plats}. Vårt folk blev bortjagat. Jag hämtade hem dem, en i taget."
+      "{Nar}, {plats}. Vårt folk blev bortjagat. Jag samlade ihop dem, en i taget."
     ],
     "ater": [
       "{Nar}. Vi tog tillbaka {hus}. De hade inte sopat golvet."
@@ -209,18 +270,18 @@
       "flera": "Kafferaster utan kaffe: {antal}. Jag letade i alla skåp."
     },
     "fallor": {
-      "en": "En av deras klev i en råttfälla. Jag satt bredvid tills han kom loss.",
-      "flera": "Så många av deras klev i våra råttfällor: {antal}. Jag satt bredvid tills de kom loss."
+      "en": "En av deras klev i en råttfälla. Jag satt hos den stackaren tills det var ordnat.",
+      "flera": "Så många av deras klev i våra råttfällor: {antal}. Jag satt hos dem tills de kom loss."
     },
     "hem_ofta": {
       "en": "",
-      "flera": "En {yrke} gick hem {antal} gånger. Jag följde med och väntade vid dörren."
+      "flera": "En {yrke} gav upp {antal} gånger, och varje gång låg jag vid sängen."
     },
     "mest_atet": {
       "en": "",
       "flera": [
-        "Mest uppätet: {mat}, {antal} portioner. Jag har räknat tallrikarna.",
-        "{Antal} portioner {mat} gick åt. Jag satt bredvid bordet varje gång."
+        "Mest uppätet: {mat}, {antal} portioner. Jag har slickat tallrikarna.",
+        "{Antal} portioner {mat} gick åt. Jag satt bredvid bordet och väntade."
       ]
     },
     "oanvand_enhet": [
@@ -233,7 +294,7 @@
     "hallon": {
       "en": "Plockade hallon: ett. Det ligger på ett fat i köket.",
       "flera": [
-        "Plockade hallon: {antal}. Jag gick framför korgen hela vägen hem.",
+        "Plockade hallon: {antal}. Jag gick framför korgen och höll vägen fri.",
         "Plockade hallon: {antal}. Holger har räknat dem också, och vi kom till samma."
       ]
     },

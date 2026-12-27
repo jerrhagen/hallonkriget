@@ -12,8 +12,8 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>Ett hus som bytte ägare. By och Unit är den som tog det, Count hur många av dem som stod vid dörren.</summary>
 public sealed record HouseTaken(int Tick, int Building, string Name, bool IsStorage, byte Owner, byte By, int Unit, int Count, TilePoint At);
 
-/// <summary>Det som avgjorde det för en gård: ett förråd som togs, eller den sista soldaten som gick hem (House är då null).</summary>
-public sealed record LastBlow(int Tick, byte Loser, HouseTaken? House, TilePoint At, string Place);
+/// <summary>Det som avgjorde det för en gård: ett förråd som togs, eller den sista soldaten som gick hem (House är då null, och Unit den soldatens enhet).</summary>
+public sealed record LastBlow(int Tick, byte Loser, HouseTaken? House, TilePoint At, string Place, int Unit = -1);
 
 /// <summary>Vilka som stod kvar när striden var över.</summary>
 public enum BattleEnd { Neither, Ours, Theirs, Both }
@@ -344,7 +344,7 @@ public sealed class MatchMemory
             }
             else battle.TheirsHome++;
         }
-        _blows[e.Player] = new LastBlow(s.TickCount, e.Player, null, e.At, NarratorLines.PlaceOf(s, e.At, _me));
+        _blows[e.Player] = new LastBlow(s.TickCount, e.Player, null, e.At, NarratorLines.PlaceOf(s, e.At, _me), e.Unit);
     }
 
     private void Take(GameState s, GameEvent e)
