@@ -18,7 +18,7 @@ Aron vill spela med familjen, där inte alla klarar en hel gård. Två eller fle
 
 I bild: `docs/granskning/samma-gard/ark.jpg`. Så här är det provat:
 
-- **Utan en delad gård är allt som förut.** Kontrollsummorna ur 20 matcher är lika main. Bilder av datorn, plattan och telefonen är lika main punkt för punkt: gården, armén, lobbyn, menyn, slutet och dagboken.
+- **Utan en delad gård är allt som förut.** Kontrollsummorna ur 20 matcher är lika main. Tio bilder av datorn, plattan och telefonen är lika main punkt för punkt: gården, armén, lobbyn, menyn, slutet och dagboken.
 - **Nätet:** 960 slumpade matcher med avbrott och värdbyten, hälften med delade gårdar (`ChaosTests`), och alla tretton fall i `natprov.py`. Två är nya: `delad`, där två ger order på samma gård hela tiden, och `deladdod`, där den som är värd och delar gård dödas mitt i.
 - **Dator och telefon ihop:** en hel match i två fönster, med lobbyn, valen, pratet, ett avbrott, slutet, dagboken och tillbaka till lobbyn. Telefonen var låtsad.
 - **Inte provat:** två riktiga apparater, en riktig telefon, och hur det känns att vara två på en gård. Det kan bara de som spelar svara på.
