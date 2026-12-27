@@ -57,6 +57,7 @@ Varje karta för en vanlig match har platser: en i varje fjärdedel, två som be
 
 - De nio rutorna runt platsen är glänta, och marken är någorlunda jämn: högst 10 stegs lutning, och högst 5 under dansbanan.
 - Den ligger där en sådan sak hör hemma: hållplatsen högst två rutor från landsvägen, kvarndammen lika nära vatten, jakttornet i ett skogsbryn, vid en strand eller på en höjd.
+- Inga träd och inget hallonsnår växer framför den eller vid vimpeln: inte på de två raderna söder om mitten, och inte i kolumnen till höger om de nio rutorna. Annars syns det inte vems platsen är. På jakttornet sitter vimpeln på taket, så där räcker det att foten är fri.
 - Den ligger minst fyra rutor in på någons sida av gränsen, minst tolv rutor från en stuga, minst fjorton från nästa plats och minst åtta från hallonsnåret. Jakttornet ligger längre bort än så, för annars når den som står i tornet in i snåret.
 - **Lika långt för alla.** Vägen till alla platser tillsammans skiljer högst tio procent mellan gårdarna, och vägen till den närmaste högst en fjärdedel. Prova med lägren på båda hållen: Torpets och Storgårdens hus står olika runt gårdsplanen, så vägen ut är några procent kortare för den ena. Det räcker för att fälla en karta som är jämn när båda har samma läger.
 - **Inte genom snåret.** Ligger två platser rakt norr och söder om varandra på var sin sida av snåret går gubbarna genom det hela tiden. På Slätten möttes de där var femte gång. När platserna flyttades ut mot sidorna blev det var hundrade.

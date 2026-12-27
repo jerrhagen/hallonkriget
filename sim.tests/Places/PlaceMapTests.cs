@@ -109,6 +109,27 @@ public class PlaceMapTests
         }
     }
 
+    /// <summary>
+    /// Träd och hallonsnår växer inte framför platsen, och inte där vimpeln är. En plats är ritad på tre gånger tre rutor, och ett träd når två
+    /// rutor upp över sin egen. Stången står i platsens högra kant och duken går en ruta till åt höger. På jakttornet sitter den uppe på taket,
+    /// så där räknas bara det som skymmer foten.
+    /// </summary>
+    [Theory, MemberData(nameof(WithPlaces))]
+    public void NothingGrowsInFrontOfThePlaceOrItsPennant(string id)
+    {
+        var s = Start(id);
+        foreach (var place in s.Places)
+        {
+            var (x0, x1, y0) = place.Def.IsTower ? (0, 1, 1) : (-1, 2, -1);
+            for (int y = y0; y <= 2; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                var t = new TilePoint(place.Tile.X + x, place.Tile.Y + y);
+                Assert.False(s.Map.TerrainAt(t) is Terrain.Forest or Terrain.PlumTree or Terrain.RaspberryThicket, $"{id}: {s.Map.TerrainAt(t)} på {t} skymmer {place.Def.Id} {place.Tile}");
+            }
+        }
+    }
+
     [Theory, MemberData(nameof(WithPlaces))]
     public void EveryPlaceIsOnOpenGroundThatEveryoneCanReach(string id)
     {

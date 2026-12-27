@@ -9,7 +9,7 @@
   "thicket": [39, 13, 56, 28],
   "places": [
     { "place": "kvarndammen", "at": [74, 14] },
-    { "place": "dansbanan", "at": [25, 55] },
+    { "place": "dansbanan", "at": [23, 55] },
     { "place": "jakttornet", "at": [12, 10] },
     { "place": "jakttornet", "at": [69, 53] }
   ],
