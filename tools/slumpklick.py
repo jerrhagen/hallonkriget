@@ -269,7 +269,7 @@ def tour(opts, folder):
     if opts.telefon:
         # Allt man trycker på i menyerna ska gå att träffa med ett finger. Lobbyn är inte omgjord än (docs/surfplatta.md, Telefonen, del fem).
         tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Tack till")}
-        stops += [([f"--meny={page}", *more], ["v5", "knappmatt"] + [s for tab in tabs.get(page, ()) for s in (f"knapp:{tab}", "knappmatt")])
+        stops += [([f"--meny={page}", *more], ["v5", "smatt"] + [s for tab in tabs.get(page, ()) for s in (f"knapp:{tab}", "smatt")])
                   for size in ([], ["--storlek=200"]) for page, more in (("", size), ("nytt", size), ("ladda", size), ("repriser", size), ("installningar", size), ("kampanj", ["--klarade=4", *size]))]
     # Hela huvudmenyn ska rymmas i alla storlekar (game/Scenes/Menyprov.cs), också med allt framme: en match med ett långt namn att fortsätta,
     # raden om att spelet stängdes oväntat, filmen och en ny version. Matchen sparas av steget före.
@@ -280,7 +280,7 @@ def tour(opts, folder):
     stops += [(long_name, ["F5", "v5"]), whole]
     stops += [(["--meny=kampanj", "--klarade=4"], ["v5"]), (["--lobby=vard", "--namn=Aron"], ["v5"])]
     stops += [(["--berattelse=gassen", f"--sida={page}"], ["v5"]) for page in ("fore", "efter", "tidning")] + [(["--berattelse=epilog"], ["v5"])]
-    stops += [(farm + [f"--flik={tab}"], ["v5"]) for tab in ("bygg", "forrad", "folk", "arme")]
+    stops += [(farm + [f"--flik={tab}"], ["v5"] + (["v20", "smatt"] if opts.telefon else [])) for tab in ("bygg", "forrad", "folk", "arme")]
     stops += [(farm + [f"--valj={house}"], ["v5"]) for house in ("lillstugan", "lanthandeln", "logen", "stugan", "!stugan", "folk:barare", "folk:!barare")]
     stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
     stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
@@ -312,9 +312,9 @@ def tour(opts, folder):
                 trouble = (trouble or f"huvudmenyn ryms inte, eller {', '.join(wanted)} är inte med") + ":\n" + "\n".join(re.findall(r"^Menyprov: .*", text, re.M))
         if "valprov" in steps and not re.search(r"^Valprov: \d+ sätt att välja, 0 val flyttar något", text, re.M):
             trouble = (trouble or "något flyttar sig när man väljer") + ":\n" + "\n".join(re.findall(r"^Valprov: .*", text, re.M))
-        measured = re.findall(r"^Knappmått: \d+ att trycka på, (\d+) mindre", text, re.M)
-        if len(measured) < steps.count("knappmatt") or any(int(n) for n in measured):
-            trouble = (trouble or "något är för litet att trycka på") + ":\n" + "\n".join(re.findall(r"^Knapp.*", text, re.M))
+        measured = re.findall(r"^Smått, summa: (\d+)", text, re.M)
+        if len(measured) < steps.count("smatt") or any(int(n) for n in measured):
+            trouble = (trouble or "något är för litet att trycka på") + ":\n" + "\n".join(re.findall(r"^Smått.*", text, re.M))
         if trouble:
             bad += 1
             processer.keep(folder)

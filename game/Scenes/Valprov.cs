@@ -101,24 +101,6 @@ public sealed class Valprov
         else GD.Print($"Knappen {name} finns inte på bladet");
     }
 
-    /// <summary>En Pixel 9 är så här hög på tvären, i millimeter, och ett finger behöver minst så här mycket.</summary>
-    private const float PhoneHeight = 65, Finger = 7;
-
-    /// <summary>
-    /// Skriver hur stort det minsta man kan trycka på är, i millimeter på en telefon, och allt som är för litet för ett finger.
-    /// Gäller allt som syns, också utanför bladet. Steget heter knappmatt (Regi.cs).
-    /// </summary>
-    public static void Sizes(Window root)
-    {
-        float unit = PhoneHeight / root.GetVisibleRect().Size.Y;
-        var all = Below(root).OfType<Control>().Where(c => c is BaseButton or LineEdit && c.IsVisibleInTree()).Select(c => (Name: Name(c), Size: c.GetGlobalRect().Size * unit)).ToList();
-        var small = all.Where(c => Mathf.Min(c.Size.X, c.Size.Y) < Finger).ToList();
-        GD.Print($"Knappmått: {all.Count} att trycka på, {small.Count} mindre än {Finger} mm. Den minsta är {Tenths(all.Select(c => Mathf.Min(c.Size.X, c.Size.Y)).DefaultIfEmpty().Min())}");
-        foreach (var (name, size) in small) GD.Print($"Knappmått: {name} är {Tenths(size.X)} gånger {Tenths(size.Y)}");
-    }
-
-    private static string Tenths(float mm) => mm.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
-
     private static void Press(Button button) => button.EmitSignal(BaseButton.SignalName.Pressed);
 
     private void Choose(int[] wanted)
