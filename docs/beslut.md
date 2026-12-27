@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Flera spelare på telefonen (F45, del fem)
+
+Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den krymptes, och då var knapparna 3 till 5 mm höga.
+
+- **En flik för varje sak, och hela skärmen.** Spelare, Karta, Regler, Bjud in och Prata. Ett steg i taget, som i en guide, hade gömt vem som sitter vid bordet medan man väljer karta. Det som startar matchen är inte en flik: Lämna och Starta, eller Klar, syns alltid.
+- **Fliken Prata räknar det man inte har sett,** för på telefonen syns inte raderna bredvid bordet.
+- **Ett val visas aldrig för den som inte får göra det.** Gästen har inga flikar för reglerna och inbjudan. Kartan får gästen titta på.
+- **Lådan går in när man skriver.** Bägge ryms inte, och det är det de andra säger man vill se just då. Rådgivaren går undan på samma sätt för rutan med varor till laget.
+- **Datorns lobby är orörd,** punkt för punkt. Samma bord ritas av samma kod: `LobbyTable` tar emot vilka delar som ska vara med, och på en dator är det alla.
+
 ## 2026-12-27: Filmens femte tagning: skyltarna och tidningens bild (F8)
 
 Aron om den fjärde: "Nu ser trailern ännu bättre ut, men vi är inte helt framme!" Klippningen är densamma. Det som är ändrat är fem skyltar och en bild.
