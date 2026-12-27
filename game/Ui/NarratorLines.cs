@@ -66,9 +66,10 @@ public sealed class NarratorLines
         return Count(_lines.ContainsKey(own + ".en") ? own : key, count);
     }
 
-    /// <summary>"räfsbrigaden", eller gubben vid namn.</summary>
-    public static string UnitName(GameState state, int unit, byte owner) =>
-        unit < 0 ? "" : state.Data.Units[unit] is var u && u.Hero ? u.NameIn(state.Players[owner].Faction) : Small(u.NameIn(state.Players[owner].Faction));
+    /// <summary>"räfsbrigaden", men Holger, Rosa och Grållen: enhetens namn mitt i en mening.</summary>
+    public static string UnitName(GameState state, int unit, byte owner) => unit < 0 ? "" : UnitName(state.Data.Units[unit], state.Players[owner].Faction);
+
+    public static string UnitName(UnitDef unit, Faction faction) => unit.LookOf(faction) is var look && look.Proper ? look.Name : Small(look.Name);
 
     /// <summary>Den som bär ut kaffet på gården, i de två former som raderna behöver: "kaffepigan" och "en kaffepiga".</summary>
     public (string, string)[] ServerOf(GameState state, byte owner)
