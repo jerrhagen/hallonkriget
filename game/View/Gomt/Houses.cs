@@ -97,12 +97,14 @@ public sealed class WeathercockSecret : Secret
 /// <summary>Brunnen svarar som brunnar gör, med det sista man sade. Den fjärde gången svarar någon.</summary>
 public sealed class WellSecret : Secret
 {
-    private const float Between = 0.85f;
+    /// <summary>Sekunder mellan ropen och så länge ett syns, och hur fort det stiger.</summary>
+    private const float Between = 0.85f, Lasts = 1.9f, Rises = 26;
     private const int Echoes = 4, Answers = 4;
 
     private readonly Dictionary<int, int> _calls = new();
     private readonly List<(Sprite2D Word, float Age, float Size)> _words = new();
     private readonly List<(float In, int Word, Vector2 At, float Size)> _coming = new();
+    private bool _onlyHeard;
 
     public WellSecret(Secrets all) : base(all) { }
 
@@ -138,22 +140,31 @@ public sealed class WellSecret : Secret
                 continue;
             }
             _coming.RemoveAt(i);
+            if (word > 0) Secrets.Sound("plask", at, 14 + word * 3, 0.6f);
             var sprite = SecretArt.Node($"rop_{word}");
             // Lagret ovanför gården följer inte marken: ropet lyfts dit huset står i bilden.
             sprite.Position = Lay.Point(at);
+            size *= sprite.Scale.X * Mathf.Clamp(0.95f / All.Zoom, 1.1f, 2.1f);
+            // Med fingrar ligger husets sida och rådgivarens bubbla ofta intill. Då hörs ropet bara, och ekot efter det.
+            var over = new Rect2(sprite.Position + sprite.Offset * size, sprite.RegionRect.Size * size).GrowSide(Side.Top, Rises * Lasts);
+            _onlyHeard = Tablet.IsOn && (word > 0 && _onlyHeard || !All.IsFree(All.OnScreen(over)));
+            if (_onlyHeard)
+            {
+                sprite.Free();
+                continue;
+            }
             All.Sky.AddChild(sprite);
-            _words.Add((sprite, 0, size * sprite.Scale.X * Mathf.Clamp(0.95f / All.Zoom, 1.1f, 2.1f)));
-            if (word > 0) Secrets.Sound("plask", at, 14 + word * 3, 0.6f);
+            _words.Add((sprite, 0, size));
         }
         for (int i = _words.Count - 1; i >= 0; i--)
         {
             var (word, age, size) = _words[i];
             age += real;
-            word.Position -= new Vector2(0, 26 * real);
+            word.Position -= new Vector2(0, Rises * real);
             word.Scale = Vector2.One * size * (0.7f + 0.3f * Mathf.Min(1, age * 5));
-            word.Modulate = new Color(1, 1, 1, Mathf.Clamp((1.9f - age) * 1.6f, 0, 1));
+            word.Modulate = new Color(1, 1, 1, Mathf.Clamp((Lasts - age) * 1.6f, 0, 1));
             _words[i] = (word, age, size);
-            if (age < 1.9f) continue;
+            if (age < Lasts) continue;
             word.QueueFree();
             _words.RemoveAt(i);
         }

@@ -7,21 +7,25 @@ using Hallonkriget.Sim;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Radion i köksfönstret. Den står alltid där, men den som zoomar in på den egna stugan medan det är lugnt hör också vad de
-/// säger på den sommaren 1958, en rad i taget, och en vals genom en högtalare stor som ett tefat. Raderna blandas av matchens
-/// frö och alla kommer innan någon kommer igen. Ju längre man sitter kvar, desto mer vals mellan raderna: ingen ska få en skylt
-/// framför huset var tionde sekund för att hen bygger nära.
+/// Radion i köksfönstret. Den står alltid där, och den som är nära den egna stugan medan det är lugnt hör en vals genom en högtalare
+/// stor som ett tefat. Den som då zoomar in på fönstret och väntar får också veta vad de säger på den sommaren 1958, ett par rader om
+/// dagen (RadioHours). Raderna blandas av matchens frö och alla kommer innan någon kommer igen.
+///
+/// Raden är liten och ligger bredvid fönstret, aldrig på något annat som ska läsas. Får den inte plats säger radion inget.
 /// </summary>
 public sealed class RadioSecret : Secret
 {
-    private const float SeenFrom = 1.15f, Listens = 2, Reads = 7.5f, Pauses = 6, LongerEach = 7, LongestPause = 45;
+    /// <summary>Härifrån hörs musiken, och härifrån talet. 2 är närmast (CameraGlide).</summary>
+    private const float HeardFrom = 1.15f, SeenFrom = 1.6f;
 
+    /// <summary>Så bred är raden, och så långt från fönstret och från annat papper ligger den. I skärmens enheter.</summary>
+    private const float Width = 200, Beside = 12, Air = 6;
+
+    private readonly RadioHours _hours = new();
     private readonly PanelContainer _paper;
     private readonly Label _text;
     private readonly int[] _order;
-    private int _next, _heard;
-    private float _clock, _away;
-    private bool _saying, _forced;
+    private bool _forced, _rush;
     private Node2D? _set;
     private int _house = -1;
 
@@ -34,7 +38,8 @@ public sealed class RadioSecret : Secret
         _order = _order.Select(i => (i + from) % _order.Length).ToArray();
         _paper = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, Theme = Style.Build() };
         _paper.AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
-        _text = Style.Wrapped(Style.Tale("", Style.Reading(16)), 260);
+        _text = Style.Wrapped(Style.Tale("", Style.Reading(Style.SmallSize)), Width);
+        _text.AddThemeConstantOverride("line_spacing", -4);
         _text.HorizontalAlignment = HorizontalAlignment.Center;
         _text.MouseFilter = Control.MouseFilterEnum.Ignore;
         _paper.AddChild(_text);
@@ -54,10 +59,10 @@ public sealed class RadioSecret : Secret
         return best;
     }
 
-    /// <summary>Köksfönstret, om någon lyssnar: inzoomat, mitt i bilden och lugnt.</summary>
+    /// <summary>Köksfönstret, om det är nära nog att höra musiken: inzoomat, i bilden och lugnt.</summary>
     private Rect2? Window()
     {
-        if (All.Zoom < SeenFrom || All.HasVisitors || !_forced && !All.IsCalm || House is not { } house || Kitchen(house) is not { } window) return null;
+        if (All.Zoom < HeardFrom || All.HasVisitors || !_forced && !All.IsCalm || House is not { } house || Kitchen(house) is not { } window) return null;
         return All.View.Grow(-Mathf.Min(All.View.Size.X, All.View.Size.Y) * 0.12f).HasPoint(window.GetCenter()) ? window : null;
     }
 
@@ -88,44 +93,50 @@ public sealed class RadioSecret : Secret
         Place();
         var window = Window();
         GameAudio.Instance?.Radio(window is not null && All.Match.Speed > 0 ? window.Value.GetCenter() : null, (float)World.GetProcessDeltaTime());
-        if (window is not { } w)
+        // Den som bygger, läser eller har lådan framme lyssnar inte. Inte heller den som bara far förbi.
+        bool listens = window is { } near && All.Zoom >= SeenFrom && All.IsInTheMiddle(near.GetCenter()) && (_forced || All.HasNothingElse && All.Still > 1);
+        if (_hours.Update(_rush ? RadioHours.Listens : seconds, _forced ? int.MaxValue : Now, _forced ? _hours.Line : GameClock.Day(State.Clock), listens))
         {
-            _paper.Visible = _saying = false;
-            _clock = 0;
-            // Den som har varit borta en stund får höra nästa rad med en gång.
-            if ((_away += seconds) > 30) _heard = 0;
-            return;
-        }
-        _away = 0;
-        _clock += seconds;
-        if (!_saying && _clock > (_heard == 0 ? Listens : Mathf.Min(Pauses + (_heard - 1) * LongerEach, LongestPause)))
-        {
-            (_saying, _clock) = (true, 0);
-            _heard++;
-            _text.Text = All.Texts.Radio[_order[_next++ % _order.Length]];
+            _rush = false;
+            _text.Text = All.Texts.Radio[_order[_hours.Line % _order.Length]];
             _paper.Size = Vector2.Zero;
-            _paper.Visible = true;
         }
-        if (!_saying) return;
-        if (_clock > Reads)
-        {
-            (_saying, _clock) = (false, 0);
-            _paper.Visible = false;
-            return;
-        }
-        // Papperet är lika stort på skärmen hur långt in man än har zoomat.
-        float size = 1 / All.Zoom;
-        _paper.Scale = new Vector2(size, size);
-        var free = new Vector2(w.Position.X - (_paper.Size.X + 16) * size, w.GetCenter().Y - _paper.Size.Y * size * 0.7f);
-        _paper.Position = new Vector2(Mathf.Max(free.X, All.View.Position.X + 10 * size), free.Y);
-        _paper.Modulate = new Color(1, 1, 1, Mathf.Clamp(Mathf.Min(_clock * 4, (Reads - _clock) * 3), 0, 1));
+        _paper.Visible = _hours.Speaks && window is { } at && FindRoom(at);
+        if (!_paper.Visible) return;
+        var w = window!.Value;
+        _paper.Modulate = new Color(1, 1, 1, Mathf.Clamp(Mathf.Min(_hours.Shown * 4, (RadioHours.Reads - _hours.Shown) * 3), 0, 1));
         if (seconds > 0 && Now % 14 == 0 && _beat != Now && House?.InAir(new Vector2(w.End.X + 4, w.GetCenter().Y)) is { } note) World.Effects.Float("not", note.Ground, note.Height);
         _beat = Now;
     }
 
     private int _beat = -1;
 
-    public override void Force() => _forced = true;
+    /// <summary>
+    /// Raden till vänster om fönstret, där gårdsplanen är fri, annars till höger, över eller under. Den är lika stor på skärmen hur långt
+    /// in man än har zoomat. Svarar false när det ligger något annat på alla fyra ställena.
+    /// </summary>
+    private bool FindRoom(Rect2 window)
+    {
+        var (win, size) = (All.OnScreen(window), _paper.Size);
+        var middle = win.GetCenter() - size / 2;
+        foreach (var at in new[]
+        {
+            new Vector2(win.Position.X - size.X - Beside, middle.Y), new Vector2(win.End.X + Beside, middle.Y),
+            new Vector2(middle.X, win.Position.Y - size.Y - Beside), new Vector2(middle.X, win.End.Y + Beside),
+        })
+        {
+            if (!All.IsFree(new Rect2(at, size).Grow(Air))) continue;
+            _paper.Scale = Vector2.One / All.Zoom;
+            _paper.Position = All.FromScreen(at);
+            return true;
+        }
+        return false;
+    }
+
+    public override Rect2? Words => _paper.Visible ? new Rect2(_paper.Position, _paper.Size * _paper.Scale) : null;
+
+    /// <summary>Den första raden med en gång, och sedan en rad i taget så länge någon tittar, vad som än ligger framme.</summary>
+    public override void Force() => (_forced, _rush) = (true, true);
 }
 
 /// <summary>Annonserna i bygdens tidning hamnar i loggen, bredvid kriget. Någon varannan dag, och ingen läser upp dem.</summary>
@@ -139,10 +150,10 @@ public sealed class AdvertSecret : Secret
     {
         var random = all.Dice(14);
         _from = (int)(random.Next() * all.Texts.Adverts.Length);
-        // Den som laddar ett spel får inte alla på en gång.
+        // Den som laddar ett spel får inte alla på en gång, och den som är ny har nog av det som är på riktigt i loggen.
         _next = Now / Every;
         _at = _next * Every + (int)(random.Range(0.3f, 0.7f) * Every);
-        if (_at <= Now) (_next, _at) = (_next + 1, _at + Every);
+        while (_at <= Now || _at < Manners.QuietTicks) (_next, _at) = (_next + 1, _at + Every);
     }
 
     /// <summary>Två speldagar.</summary>

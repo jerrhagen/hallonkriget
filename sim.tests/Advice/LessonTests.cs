@@ -65,6 +65,63 @@ public class LessonTests
         Assert.True(again.Tick - warned >= Advisor.LessonPause);
     }
 
+    private static readonly Lesson AfterAMinute = new(new[] { new MissionCondition(ConditionKind.Minute, -1, 1) }, Array.Empty<MissionCondition>(), "En minut.");
+
+    [Fact]
+    public void AnAdviceIsNotNewBecauseSomethingElseWasSaidInBetween()
+    {
+        // På telefonen kom rådet om brödet två gånger på 25 sekunder i nästan varje match: en rad emellan gjorde det nytt.
+        var advisor = Teacher(new[] { AfterAMinute, Two[0] });
+        var s = Empty();
+        var said = Listen(s, advisor, Advisor.LessonRepeat + 50);
+        Assert.Equal(new[] { "Bygg brunnen.", "En minut." }, said.Select(r => r.Text));
+        // Det gäller ändå igen, och syns i ringen.
+        Assert.Equal("Bygg brunnen.", advisor.Current?.Text);
+    }
+
+    [Fact]
+    public void AnAdviceThatWasNotSaidAloudMakesTheNextOneComeAsSoonAsBefore()
+    {
+        // Upprepningen räknas också när den inte hörs. När den väntade på sin tur kom nästa råd senare, och den låtsade nybörjaren
+        // förlorade oftare.
+        var last = new Lesson(Array.Empty<MissionCondition>(), Two[1].Until, "Sedan det sista.");
+        var said = Listen(Empty(), Teacher(new[] { AfterAMinute, Two[0], last }), 3 * Advisor.LessonRepeat);
+        Assert.Equal(new[] { "Bygg brunnen.", "En minut.", "Sedan det sista." }, said.Take(3).Select(r => r.Text));
+        Assert.InRange(said[2].Tick - said[1].Tick, Advisor.LessonRepeat, Advisor.LessonRepeat + Advisor.OncePause + 20);
+    }
+
+    [Fact]
+    public void AnAdviceThatHadToWaitIsPointedOutAgainWithoutBeingSaid()
+    {
+        // Ett råd som går före blev följt med en gång. Då gäller det förra igen, och syns i ringen, men det sägs inte.
+        var s = Empty();
+        var well = TestData.Game.Building("brunnen").Index;
+        var urgent = new Lesson(AfterAMinute.After, new[] { new MissionCondition(ConditionKind.Placed, well, 1) }, "Bråttom.");
+        var later = new Lesson(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Placed, well, 2) }, "Bygg två.");
+        var advisor = Teacher(new[] { urgent, later });
+        Assert.Equal(new[] { "Bygg två.", "Bråttom." }, Listen(s, advisor, 620).Select(r => r.Text));
+        s.Give(CommandType.PlaceBuilding, well, 12, 12);
+        Assert.Empty(Listen(s, advisor, 150));
+        Assert.Equal(later, advisor.Current);
+    }
+
+    [Fact]
+    public void AnAdviceThatIsHeldBackComesWhenTheMapIsFree()
+    {
+        // På telefonen väntar råden tills det förra har varit borta en stund. Det som väntar är inte sagt och inte borta.
+        var s = Empty();
+        var advisor = Teacher(Two);
+        advisor.HoldsBack = true;
+        Assert.Empty(Listen(s, advisor, 300));
+        advisor.HoldsBack = false;
+        Assert.Equal("Bygg brunnen.", Assert.Single(Listen(s, advisor, 20)).Text);
+        // Följs det medan nästa hålls inne är det följt ändå.
+        advisor.HoldsBack = true;
+        s.Give(CommandType.PlaceBuilding, TestData.Game.Building("brunnen").Index, 12, 12);
+        Assert.Empty(Listen(s, advisor, Advisor.LessonRepeat + 50));
+        Assert.Null(advisor.Current);
+    }
+
     /// <summary>
     /// Speltestet: efter en laddning sades råden en gång till. Den som laddar spelar upp reprisen, och en rådgivare som
     /// lyssnar under tiden minns allt: den säger samma saker härefter som den som var med från början.

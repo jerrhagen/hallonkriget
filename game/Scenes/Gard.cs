@@ -26,6 +26,7 @@ namespace Hallonkriget.Game;
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish, och --gor=varv går runt huset), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
+/// --textmatt=15 låter en låtsad nybörjare spela så många minuter och räknar texten som kommer av sig själv (TextPressure.cs).
 /// --autospar=10 sparar av sig självt var tionde sekund, också när Regi spelar.
 /// </summary>
 public partial class Gard : Node2D
@@ -108,6 +109,9 @@ public partial class Gard : Node2D
             if (local.State.Mission is { } mission) local.MissionPilot = new Hallonkriget.Sim.Campaign.MissionPlanPlayer(GameFiles.LoadMissionPlan(mission.Mission.Id, data));
             else local.Autopilot = new Hallonkriget.Sim.Ai.BuildOrderPlayer(GameFiles.LoadBuildOrder(order, data), 0);
         }
+        if (local is not null && Args.ContainsKey("textmatt"))
+            local.Newcomer = new Hallonkriget.Sim.Ai.AdvicePlayer(data, GameFiles.ReadText("radgivare.json"), local.State.Players[0].Faction, 0, local.State.Start, local.State.HasThicketVictory)
+                { Hand = int.Parse(Args.GetValueOrDefault("hand", "6")) * GameState.TicksPerSecond, Breath = Phone.IsOn ? Hallonkriget.Sim.Advice.Advisor.PhoneBreath : 0 };
         // Råd om vad man borde bygga hör inte hemma i en repris.
         if (Watched is null) _advisor.Attach(_match);
         if (local is not null && Args.TryGetValue("spola", out var minutes))
@@ -157,10 +161,12 @@ public partial class Gard : Node2D
         _advisor.Covered = () => _hud.Blocked || Phone.IsOn && _hud.Card.Visible;
         _advisor.Away = () => _hud.Reading || _hud.MapOpen;
         _advisor.Busy = () => _hud.SeesFight;
+        _advisor.Crowded = () => _hud.Papers.Any();
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
         // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.
         if (Watched is null) _hud.Taken = () => _advisor.Taken;
+        _hud.Bubble = () => _advisor.Bubble;
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _hud.Warns = () => _advisor.Warning;
@@ -188,6 +194,8 @@ public partial class Gard : Node2D
         }
 
         if (Args.ContainsKey("provspara")) TrySaveAndLoad();
+        if (Args.TryGetValue("textmatt", out var measured))
+            AddChild(new TextPressure(this, _hud, float.Parse(measured, CultureInfo.InvariantCulture), cam is null ? float.Parse(Args.GetValueOrDefault("nara", "1.3"), CultureInfo.InvariantCulture) : null));
         // Skärmbilder och prov ska inte lämna sparfiler efter sig.
         if (Arguments.Parse().TryGetValue("autospar", out var often)) StartAutoSaves(double.Parse(often, CultureInfo.InvariantCulture));
         else if (!Regi.Active) StartAutoSaves(AutoSaves.Every);
@@ -549,12 +557,14 @@ public partial class Gard : Node2D
     /// <summary>Punkten på marken under fingret.</summary>
     public Vector2 GroundAt(Vector2 screen) => _hud.GroundAt(screen);
 
-    /// <summary>Ett tryck på kartan. Väljer det inget och ger ingen order kan det ha träffat något gömt.</summary>
+    /// <summary>Ett tryck på kartan. Väljer det inget nytt och ger ingen order kan det ha träffat något gömt.</summary>
     public void Tap(Vector2 screen)
     {
         var at = GroundAt(screen);
         bool free = !_hud.Tools.HasSomeoneToOrder && _hud.Tools.Current == MapTools.Tool.None;
-        if (!_hud.Tools.Tap(at) && free) _world.Secrets?.Click(at);
+        var before = _hud.Opened;
+        bool took = _hud.Tools.Tap(at);
+        if (free && Manners.Reaches(took, before, _hud.Opened)) _world.Secrets?.Click(at);
         // Det som drogs syns ändå, och en ruta till runt det säger inget.
         if (_hud.Tools.Draws) _hud.Tools.IsPointing = false;
     }

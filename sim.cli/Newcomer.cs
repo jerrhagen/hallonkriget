@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Ai;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
@@ -9,7 +10,9 @@ using Hallonkriget.Sim.People;
 /// En låtsad nybörjare (sim/Ai/AdvicePlayer.cs) mot datorn: den som gör vad rådgivaren säger, i den ordning han säger det. Svarar på
 /// om det räcker för att vinna ibland, och om det kommer folk till hallonsnåret innan grannens klocka har gått länge.
 ///
-///   dotnet run --project sim.cli -c Release -- nyborjare [matcher] [svårighet] [--karta=grannarna] [--snabb] [--fro=0] [--visa]
+///   dotnet run --project sim.cli -c Release -- nyborjare [matcher] [svårighet] [--karta=grannarna] [--snabb] [--fro=0] [--visa] [--telefon]
+///
+/// Med --telefon kommer råden i telefonens takt: först när det förra har varit borta i tio sekunder.
 /// </summary>
 public static class Newcomer
 {
@@ -32,14 +35,15 @@ public static class Newcomer
         int seedFrom = int.Parse(Tournament.Option(args, "fro") ?? "0");
         var start = args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal;
         bool show = args.Contains("--visa");
+        int breath = args.Contains("--telefon") ? Advisor.PhoneBreath : 0;
 
         var data = GameData.FromFiles(name => File.ReadAllText(Path.Combine(dataDir, name)));
         string advice = File.ReadAllText(Path.Combine(dataDir, "radgivare.json"));
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}");
+        Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}");
         var sw = Stopwatch.StartNew();
         var all = new Notes[matches];
-        Parallel.For(0, matches, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, show && matches == 1));
+        Parallel.For(0, matches, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1));
 
         foreach (var group in all.GroupBy(_ => "Båda lägren").Concat(all.GroupBy(n => n.Faction.ToString()).OrderByDescending(g => g.Key)))
         {
@@ -59,7 +63,7 @@ public static class Newcomer
         return 0;
     }
 
-    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, bool show)
+    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show)
     {
         var ours = index % 2 == 0 ? Faction.Torpet : Faction.Storgarden;
         // Nybörjaren är alltid spelare noll, och kartans platser byts varannan omgång om två.
@@ -69,7 +73,7 @@ public static class Newcomer
         byte me = (byte)(east ? 1 : 0), other = (byte)(1 - me);
         var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data, east ? foe : player, east ? player : foe) with { Start = start };
         var s = GameState.NewMatch(setup);
-        var newcomer = new AdvicePlayer(data, advice, ours, me, start);
+        var newcomer = new AdvicePlayer(data, advice, ours, me, start) { Breath = breath };
         var notes = new Notes { Faction = ours };
         int heard = 0;
         for (int minute = 0; minute < 120 && s.Winner < 0; minute++)
