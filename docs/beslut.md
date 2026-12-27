@@ -2,6 +2,20 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Filmens fjärde tagning: skarvarna, färre skyltar och hallonen i början (F8)
+
+Aron om den tredje: "Trailern är bättre nu! Tycker fortfarande att det klippa lite plötsligt ibland dock och att övergångar mellan olika tempo/ljud är lite si sådär. Behöver heller inte ha skyltar för hönorna gör till anfall och ångpiskan sätts in, videon kan tala för sig själv. Gillade också förut att det var juli och hallonen vad mogna i introt eller vad man ska säga, som nu är borta." Bara filmen och verktyget: spelet är orört, utom att journalfilmen i det är den nya.
+
+- **Varje skarv är genomgången för sig,** i bild och i ljud. Listan står i pull requesten, och reglerna i `docs/trailer/README.md` under Skarvarna.
+- **Bilden och ljudet byter inte längre samtidigt.** Förut bytte låten i samma bildruta som bilden, och gårdens ljud kapades på en tjugondels sekund. Nu börjar nästa låt en till två sekunder före bilden eller klingar ut över den nya, och gården hörs en stund på båda sidor om sitt klipp. Verktyget säger till när ljudet hoppar mer än 3 dB vid en skarv.
+- **Striden har fått ett lugn före sig och ett längre efter.** Leden står stilla mitt emot varandra utan musik. Klockan slår tre medan de ännu slåss, och kaffet är arton sekunder.
+- **Kameran går långsammare,** och den står nästan stilla när bilden byts. Traktorn har inget eget klipp längre: den syns i uppmarschen.
+- **Skyltarna i striden är borta utom en.** Hönsens anfall, Ångpiskan, suggorna och traktorn har ingen. *Slaget om hallonsnåret.* är kvar, för den är filmens kapitelrubrik.
+- **Filmen börjar i hallonen:** *Småland i juli. Hallonen är mogna.* Sixten och Major sitter på var sin sida om snåret, och hallonen blir röda när färgen kommer. *Ingenting har hänt sedan midsommar.* är borta.
+- **Brunnen, vedtraven och smeden är borta** för att de klipp som är kvar ska få längre tid på sig.
+- **Slutskylten** har adressen till webbsidan, jerrhagen.github.io/hallonkriget.
+- **Huvudfilmen är 3 minuter och 9 sekunder** (förut 2.50) och den korta 57 sekunder (förut 51).
+
 ## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet
 
 Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag godkänner att du fixar det!" Sidan ligger i `webb/` och läggs ut på jerrhagen.github.io/hallonkriget av flödet Webbsidan. Spelet är orört.

@@ -1,15 +1,15 @@
 # Trailern
 
-En journalfilm från 1958 om ett krig om tre kvadratmeter hallon. Filmen är ett skript: den spelas in om med ett kommando när spelet har blivit snyggare. Den som ligger här är tagen den 26 december 2026.
+En journalfilm från 1958 om ett krig om tre kvadratmeter hallon. Filmen är ett skript: den spelas in om med ett kommando när spelet har blivit snyggare. Den som ligger här är tagen den 27 december 2026.
 
 | Fil | Vad |
 | --- | --- |
-| [utkast.mp4](utkast.mp4) | Huvudfilmen, 2 minuter och 50 sekunder |
-| [utkast-kort.mp4](utkast-kort.mp4) | Den korta, 51 sekunder |
+| [utkast.mp4](utkast.mp4) | Huvudfilmen, 3 minuter och 9 sekunder |
+| [utkast-kort.mp4](utkast-kort.mp4) | Den korta, 57 sekunder |
 | [utkast-kort-staende.mp4](utkast-kort-staende.mp4) | Den korta på höjden, för mobilen |
 | [manus-1-reportage.md](manus-1-reportage.md) | Allvarligt reportage rakt igenom. Blev inte huvudfilm |
 | [manus-2-idyllen.md](manus-2-idyllen.md) | **Huvudfilmen:** idyllen, tidningen, två gårdar som ställer om till krig, kaffet och det som pågår samtidigt |
-| [manus-3-kort.md](manus-3-kort.md) | 51 sekunder, nedklippningen |
+| [manus-3-kort.md](manus-3-kort.md) | 57 sekunder, nedklippningen |
 | `bild-1` till `bild-6` | Sex stillbilder ur huvudfilmen |
 | `game/film/journalfilmen.ogv` | Den korta som den spelas i spelet, utan adress på slutskylten |
 
@@ -43,16 +43,16 @@ På en dator utan grafikkort tar huvudfilmen omkring 25 minuter i 1280×720 med 
 
 **Se upp:** `--behall` ser när en tagning har ändrats, men inte när *spelet* har ändrats. Kör utan `--behall` efter en ny version av spelet, eller när en scen i `Stridsprov.Film.cs` har ändrats.
 
-Verktyget skriver ut hur starkt gården låter i varje klipp och varnar när ett klipp är nästan tyst, och det jämnar ut hela filmen till −15 LUFS med ingen topp över −1,5 dB, mätt på det packade ljudet. Allt spelas in med `--utan-gomt`: det gömda i spelet ska ingen få se här.
+Verktyget skriver ut hur starkt gården låter i varje klipp och varnar när ett klipp är nästan tyst eller när ljudet hoppar mer än 3 dB vid en skarv, och det jämnar ut hela filmen till −15 LUFS med ingen topp över −1,5 dB, mätt på det packade ljudet. Allt spelas in med `--utan-gomt`: det gömda i spelet ska ingen få se här.
 
 ## En film (`tools/film/*.json`)
 
 Allt räknas i **taktslag**, så att varje klipp sitter på ett slag. Klipp helst på taktens etta (slag 0, 4, 8 i en låt i fyrtakt): där finns nästan alltid ett anslag att klippa på, mitt i takten kan låten vara tyst. Klippen måste vara lika många slag som musiken, annars säger verktyget ifrån.
 
-- `musik`: styckena i ordning. `lat` är ett namn i `musik.json`, `fran_takt` och `takter` säger var i låten. `"slut": "tvart"` klipper av tvärt. `{ "tyst": 2.2, "slag": 2 }` är tystnad i 2,2 sekunder, räknad som två slag.
-- `klipp`: `tagning` och `slag`. `in` är sekunder av mjuk övertoning från klippet före (utan den är klippet hårt). `ur` hoppar över sekunder i början av tagningen. `svartvit: [4, 6]` är svartvitt med korn till slag 4 och färg från slag 6. `hus_varje: 1` låter matchen hoppa fram till nästa färdiga hus på varje slag, och `hus_per_gang: 2` två hus i taget. `stillbild` sparar en bild ur klippet, `stillbild_vid` är hur långt in (0–1).
+- `musik`: styckena i ordning. `lat` är ett namn i `musik.json`, `fran_takt` och `takter` säger var i låten. `fore: 2` är en upptakt: de två slagen före den första takten tonas in medan bilden före ännu syns (en låt som börjar om, `slinga` i `musik.json`, tar dem från sitt slut). `efter: 1` låter det sista slaget klinga ut, och `ton_in` och `ton_ut` är hur många sekunder det tar. `"slut": "tvart"` klipper annars av tvärt. `{ "tyst": 2.2, "slag": 2 }` är tystnad i 2,2 sekunder, räknad som två slag.
+- `klipp`: `tagning` och `slag`. `in` är sekunder av mjuk övertoning från klippet före (utan den är klippet hårt). `ur` hoppar över sekunder i början av tagningen. `ljud_fore` och `ljud_efter` är hur länge gården i klippet hörs före och efter sin bild (0,3 och 0,6 sekunder om inget sägs). `svartvit: [4, 6]` är svartvitt med korn till slag 4 och färg från slag 6. `hus_varje: 1` låter matchen hoppa fram till nästa färdiga hus på varje slag, och `hus_per_gang: 2` två hus i taget. `stillbild` sparar en bild ur klippet, `stillbild_vid` är hur långt in (0–1).
 - `texter`: `fran` och `till` i slag från klippets början. De får börja före klippet och sluta efter. `"uppe": true` lägger skylten uppe i himlen, när motivet är längst ner. `blek` är den mindre raden under, och `{adress}` byts mot adressen. Verktyget varnar när en text syns för kort för att hinna läsas (17 tecken i sekunden).
-- `ljud`: extra ljud ur `game/Audio/`, på ett slag.
+- `ljud`: extra ljud ur `game/Audio/`, på ett slag, med `langd`, `ton_in` och `ton_ut` i sekunder.
 
 ## En tagning (`tools/film/tagningar/*.json`)
 
@@ -75,19 +75,34 @@ Den korta spelas av sig själv första gången spelet startas, och sedan med kna
 
 Filen är Ogg Theora, det enda Godot spelar utan tillägg. Den strömmas ur paketet. **Gör om den när den korta görs om:** `kort --spelet` ovan. Den ingår i paketen för Windows, Mac och Linux men inte i plattans (`exclude_filter` i `game/export_presets.cfg`), och `JournalFilmTests` vaktar båda delarna.
 
+## Skarvarna
+
+Så är de klippta, efter Arons synpunkter på den tredje tagningen:
+
+- **Bilden och ljudet byter aldrig samtidigt där filmen byter del.** Nästa låt börjar en till två sekunder före bilden, eller så klingar den förra ut över den nya.
+- **Hårda klipp finns bara i slaget och när tidningen landar.** Allt annat tonar: 0,2–0,4 sekunder mellan leden i en kedja, 0,5–1 sekund där filmen byter del.
+- **Kameran står nästan stilla vid ett byte.** Den går långsamt, och banan börjar och slutar mjukt.
+- **En rörelse får gå klart.** Granen ligger på marken innan sågen kommer, och Ångpiskan har stannat i ledet.
+- **Det är lugnt före striden och efter den.** Leden står stilla i sex och en halv sekund utan musik, och kaffet får arton.
+- **Samma klocka på båda sidor om ett klipp.** Slaget går från gryning till klockan tre, så att kaffet inte kommer mitt i natten.
+
+Titta på en skarv i taget efter en ändring: verktyget skriver ut varje hopp i ljudet över 3 dB. De som är kvar är med flit: när tidningen landar, när musiken slutar för de stilla leden, när slaget börjar och när det läggs ned för kaffe. Skarven vid 2:20, mitt under kaffet, ligger precis på gränsen.
+
 ## Läget
 
-Alla tre filmerna togs om den 26 december 2026, tredje gången efter Arons synpunkter. Ingen tagning väntar på något. Ordningen är idyllen, gränsen, den 14 juli, tidningen, omställningen, uppmarschen, slaget, kaffet, slaget igen, det som pågår samtidigt på gården, slutet.
+Alla tre filmerna togs om den 27 december 2026, fjärde gången efter Arons synpunkter. Ingen tagning väntar på något. Ordningen är hallonen, idyllen, gränsen, den 14 juli, tidningen, omställningen, uppmarschen, lugnet, slaget, kaffet, slaget igen, det som pågår samtidigt på gården, slutet.
 
 | Det som visas | Tagningarna |
 | --- | --- |
-| Idyllen | `torpet`, `vattnet`, `honshuset`, `bordet`. Alla på samma uppställda torp (`film_torpet`), där inget byggs |
+| Hallonen | `snaret`, med Sixten och Major på var sin sida |
+| Idyllen | `torpet`, `honshuset`, `bordet`. Alla på samma uppställda torp (`film_torpet`), där inget byggs |
 | Tvisten | `gransen`, `tvisten` (bilden ur kampanjens bilderbok) och `tidningen` |
 | Omställningen | `omstallningen`: samma torp och samma kamera som `torpet`, och hus på taktslagen (`match.slag` är sekunder mellan dem) |
 | Kedjorna, led för led | `skogen`, `sagen`, `snickaren`, `logen` på Torpet. `ullen`, `stickstugan`, `logen_grannen` på Storgården |
-| Upprustningen | `uppbadet_grannen`, `honorna`, `grannen`, `traktorn` |
-| Striden | `uppmarsch`, `uppmarsch_grannen`, `uppstallda`, `storslaget` med en egen kamera för varje klipp, och `honsen` och `piskan` för sig, så nära att man ser vad de är |
-| Det som pågår samtidigt | `mjolkningen`, `veden`, `vinden`, `smedjan_grannen`, `klicket`, `regnet`, `natten` |
+| Upprustningen | `uppbadet_grannen`, `honorna`, `grannen` |
+| Striden | `uppmarsch`, `uppmarsch_grannen`, `uppstallda`, `uppstallda_grannen`, `storslaget` med en egen kamera för varje klipp, och `honsen` och `piskan` för sig, så nära att man ser vad de är |
+| Kaffet | `rasten` med en egen kamera för varje led, och `rasten_vid` med båda |
+| Det som pågår samtidigt | `mjolkningen`, `klicket`, `regnet`, `vinden`, `natten` |
 
 **Det mesta är uppställt.** I idyllen står husen redan där, och i slaget är de över trehundra tillsammans, fler än en vanlig match hinner få ihop. Folket, förbanden och slagen är spelets egna, och simuleringen går som vanligt.
 
