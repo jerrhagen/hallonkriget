@@ -8,7 +8,7 @@ namespace Hallonkriget.Game.View;
 /// en match där var och en bara ser det den ser.
 ///
 /// Hur mycket som är i skugga står i en liten bild med en punkt per ruta. En ruta som kommer i sikte ljusnar på en halv sekund, och
-/// skuggaren (osett.gdshader) gör kanten mjuk, som en lavering. Ytan följer kullarna precis som marken (Relief).
+/// skuggaren (osett.gdshader) rundar kanten och drar ett smalt streck längs den, som där en lavering har torkat. Ytan följer kullarna precis som marken (Relief).
 /// </summary>
 public sealed partial class Unseen : MeshInstance2D, Lay.IDrawsWholeMap
 {
@@ -20,6 +20,8 @@ public sealed partial class Unseen : MeshInstance2D, Lay.IDrawsWholeMap
     private readonly float[] _dark;
     private readonly Image _image;
     private readonly ImageTexture _texture;
+    private readonly ShaderMaterial _material;
+    private float _points;
     private bool _moving = true;
 
     public Unseen(Eyesight eyes, Relief relief)
@@ -32,7 +34,7 @@ public sealed partial class Unseen : MeshInstance2D, Lay.IDrawsWholeMap
         Paint();
         _image = Image.CreateFromData(width, height, false, Image.Format.R8, _pixels);
         _texture = ImageTexture.CreateFromImage(_image);
-        var material = new ShaderMaterial { Shader = Pictures.Shader("osett") };
+        var material = _material = new ShaderMaterial { Shader = Pictures.Shader("osett") };
         material.SetShaderParameter("osett", _texture);
         material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
         material.SetShaderParameter("karta", new Vector2(width, height));
@@ -46,6 +48,9 @@ public sealed partial class Unseen : MeshInstance2D, Lay.IDrawsWholeMap
 
     public void Advance(float seconds)
     {
+        // Strecket är lika brett i gränssnittets mått på varje skärm, annars blir det tunt på en telefon.
+        float points = GetViewport().GetFinalTransform().X.X;
+        if (points != _points) _material.SetShaderParameter("punkter", _points = points);
         if (!_moving) return;
         _moving = false;
         bool changed = false;
