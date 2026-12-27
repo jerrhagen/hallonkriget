@@ -123,7 +123,7 @@ public sealed partial class GameState
     /// <summary>En order mot ett hus kräver att man vet att det finns.</summary>
     private bool CanAimAtHouse(byte player, int building) => !OrdersBySight(player) || ((uint)building < (uint)_buildings.Count && Knows(player, _buildings[building]));
 
-    /// <summary>Har gruppen tappat bort den hon följer efter? Då går hon dit den sågs sist.</summary>
+    /// <summary>Syns inte längre de som gruppen följer efter? Då går den dit de sågs sist.</summary>
     private bool HasLostSight(Group g) => OrdersBySight(g.Owner) && !Sees(g.Owner, _groups[g.Target]);
 
     /// <summary>
