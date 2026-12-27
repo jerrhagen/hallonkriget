@@ -6,7 +6,12 @@
 <!-- Webbläsaren får bara hämta det som ligger bredvid sidan, aldrig något från en annan server. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <title>Hallonkriget</title>
+<!--om android-->
+<meta name="description" content="Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Gårdsbyggarstrategi i realtid, gratis till Windows, Mac, Linux och Android.">
+<!--slut-->
+<!--om ingen android-->
 <meta name="description" content="Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Gårdsbyggarstrategi i realtid, gratis till Windows, Mac och Linux.">
+<!--slut-->
 <meta name="theme-color" content="#fbf5e6">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="sv_SE">
@@ -34,22 +39,12 @@
 
 <section aria-label="Filmen">
   <figure class="film">
-    <!--om film-->
     <video controls playsinline preload="none" poster="bilder/filmen.jpg" width="1280" height="720" aria-label="Filmen om Hallonkriget">
       <source src="filmen.mp4" type="video/mp4">
       <a href="filmen.mp4">Hämta filmen</a>
     </video>
-    <!--slut-->
-    <!--om ingen film-->
-    <img src="bilder/filmen.jpg" width="1280" height="720" alt="Torpet från ovan: den röda stugan, sågen, hönshuset och folk som bär varor längs stigarna.">
-    <!--slut-->
   </figure>
-  <!--om film-->
   <p class="under">Filmen är {film.langd} lång och {film.storlek}.</p>
-  <!--slut-->
-  <!--om ingen film-->
-  <p class="under">Här kommer filmen om spelet.</p>
-  <!--slut-->
 </section>
 
 <section>
@@ -100,7 +95,7 @@
     <!--slut-->
   </ul>
   <!--om android-->
-  <p>Spelet är gjort för en dator med mus. På en surfplatta eller telefon med Android är det ett prov. Till iPhone och iPad finns det inte.</p>
+  <p>Spelet är gjort för en dator med mus. På en surfplatta eller telefon med Android är det ett prov: det går att spela med fingrarna, men det kan gå långsamt, och det behövs minst 4 GB minne. Till iPhone och iPad finns det inte.</p>
   <!--slut-->
   <!--om ingen android-->
   <p>Spelet är gjort för en dator med mus. Till surfplattor och telefoner finns det inget att hämta än.</p>
@@ -144,9 +139,10 @@
   <details id="starta-android" open>
     <summary>Android</summary>
     <ol>
-      <li>Öppna appen <b>Filer</b>, gå till <b>Nedladdningar</b> och tryck på filen.</li>
+      <li>Öppna appen <b>Filer</b> (den kan också heta Files), gå till <b>Nedladdningar</b> och tryck på filen.</li>
       <li>Android säger att du inte får installera okända appar därifrån. Tryck på <b>Inställningar</b>, slå på <b>Tillåt från den här källan</b> och tryck på bakåtpilen.</li>
       <li>Tryck på <b>Installera</b>. Kommer en varning från Play Protect: tryck på <b>Mer information</b> och sedan <b>Installera ändå</b>.</li>
+      <li>Hallonkriget ligger nu bland apparna.</li>
     </ol>
   </details>
   <!--slut-->

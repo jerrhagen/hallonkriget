@@ -7,7 +7,7 @@ Bygger webbsidan (jerrhagen.github.io/hallonkriget) ur webb/ till en mapp som g�
     python3 webb/bygg.py ut/ --film film.mp4     # med en annan film än FILM
 
 All text står i index.html. Här fylls det i som ändras: versionen, länkarna och storlekarna. En bit mellan <!--om x--> och
-<!--slut--> är med när x är sant: utgåva, android (utgåvan har en apk) och film, eller motsatsen, som "ingen utgåva".
+<!--slut--> är med när x är sant: utgåva och android (utgåvan har en apk), eller motsatsen, som "ingen utgåva".
 
 Handboken, typsnitten och filmen kopieras från sina platser i repot, så att de bara finns på ett ställe. I GitHub Actions
 körs det av .github/workflows/webbsidan.yml. Kräver bara Python.
@@ -38,9 +38,8 @@ SENASTE = REPO.replace("https://github.com/", "https://api.github.com/repos/") +
 HANDBOKEN = ROOT / "docs/handbok/hallonkriget-handbok.pdf"
 TYPSNITT = ROOT / "art/handbok/typsnitt"
 
-# Filmen, och hur lång den är. None tills den är färdig: då visar sidan en bild ur spelet i stället. När den är klar:
-# FILM = (ROOT / "docs/trailer/utkast.mp4", "2 minuter och 50 sekunder")
-FILM: tuple[Path, str] | None = None
+# Filmen, och hur lång den är. prov.js säger till när längden inte stämmer.
+FILM = (ROOT / "docs/trailer/utkast.mp4", "3 minuter och 9 sekunder")
 
 # Det som står i sidans text, och hur filens namn slutar.
 SYSTEM = {ending.split(".")[0]: "-" + ending for ending, _ in PACKAGES}
@@ -107,14 +106,12 @@ def fyll(mall: str, sant: dict[str, bool], ord: dict[str, str]) -> str:
     return re.sub(r"\{([a-z.]+)\}", lambda m: html.escape(ord[m[1]]), "".join(ut))
 
 
-def bygg(ut: Path, svar: str, film: tuple[Path, str] | None) -> str:
+def bygg(ut: Path, svar: str, film: tuple[Path, str]) -> str:
     utgava = senaste(svar)
-    ord = {"sidan": SIDAN, "repo": REPO, "handboken.storlek": storlek(HANDBOKEN.stat().st_size)}
+    ord = {"sidan": SIDAN, "repo": REPO, "handboken.storlek": storlek(HANDBOKEN.stat().st_size), "film.langd": film[1], "film.storlek": storlek(film[0].stat().st_size)}
     if utgava:
         ord |= utgavan(utgava)
-    if film:
-        ord |= {"film.langd": film[1], "film.storlek": storlek(film[0].stat().st_size)}
-    sida = fyll((HAR / "index.html").read_text(encoding="utf-8"), {"utgåva": bool(utgava), "android": "android.adress" in ord, "film": bool(film)}, ord)
+    sida = fyll((HAR / "index.html").read_text(encoding="utf-8"), {"utgåva": bool(utgava), "android": "android.adress" in ord}, ord)
 
     if ut.exists():
         if any(ut.iterdir()) and not (ut / "sida.js").is_file():
@@ -124,10 +121,9 @@ def bygg(ut: Path, svar: str, film: tuple[Path, str] | None) -> str:
     shutil.copytree(TYPSNITT, ut / "typsnitt", ignore=lambda _, filer: [f for f in filer if "alegreya" not in f.lower()])
     for fil in (HAR / "stil.css", HAR / "sida.js", HANDBOKEN):
         shutil.copy(fil, ut)
-    if film:
-        shutil.copy(film[0], ut / "filmen.mp4")
+    shutil.copy(film[0], ut / "filmen.mp4")
     (ut / "index.html").write_text(sida, encoding="utf-8", newline="\n")
-    return (f"Utgåvan {ord['version']}" + (" med" if "android.adress" in ord else " utan") + " Android" if utgava else "Ingen utgåva") + (", med filmen" if film else ", utan film")
+    return f"Utgåvan {ord['version']}" + (" med" if "android.adress" in ord else " utan") + " Android" if utgava else "Ingen utgåva"
 
 
 def main() -> int:
@@ -136,7 +132,7 @@ def main() -> int:
     val.add_argument("ut", type=Path)
     val.add_argument("--svar", default=SENASTE)
     val.add_argument("--film", type=Path)
-    val.add_argument("--langd", default=FILM[1] if FILM else "några minuter")
+    val.add_argument("--langd", default=FILM[1])
     val.add_argument("--visa", action="store_true")
     v = val.parse_args()
     try:
