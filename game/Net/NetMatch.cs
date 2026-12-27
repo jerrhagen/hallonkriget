@@ -142,6 +142,22 @@ public sealed class NetMatch : IMatch, IDisposable
     /// <summary>Finns gruppen kvar, så att den kan spela igen?</summary>
     public bool InLobby => Session.Phase == SessionPhase.Lobby;
 
+    /// <summary>
+    /// Vem vi delar gården med sägs när matchen börjar, för på telefonen syns annars bara det egna namnet. Matchen hinner gå en
+    /// stund medan gården laddas, så det väntar tills vi är ikapp. Den som kommer tillbaka mitt i matchen vet det redan.
+    /// </summary>
+    private void GreetMates()
+    {
+        if (_greeted || Session.CatchingUp) return;
+        _greeted = true;
+        if (Mates.Count > 0 && State.TickCount <= GreetWithinTicks) NetGame.Talk.Tell($"Du sköter gården med {Farms.Listed(Mates.Select(NameOf).ToList())}.");
+    }
+
+    private bool _greeted;
+
+    /// <summary>En långsam telefon laddar gården i flera sekunder.</summary>
+    private const int GreetWithinTicks = 300;
+
     private void Listen()
     {
         var session = Session;
@@ -154,6 +170,7 @@ public sealed class NetMatch : IMatch, IDisposable
         {
             if (_retired) return;
             Memory.Update(State);
+            GreetMates();
             // Vyn behöver inte rita varje tick när tusentals ska köras ikapp. Den får det sista.
             _skippedTick = session.CatchingUp;
             if (!_skippedTick) Ticked?.Invoke();

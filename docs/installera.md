@@ -224,7 +224,8 @@ Börjar adressen utifrån på 10, 172.16–172.31, 192.168 eller 100.64–100.12
 | Adressen gäller bara hemma hos värden | Du har fått en adress som börjar på 192.168. Be om hela inbjudan |
 | Det är en adress i Tailscale, och det är inte igång på den här datorn | Starta Tailscale, logga in och försök igen |
 | Ni har olika versioner | Den med det lägsta numret hämtar den nya |
-| Alla platser är tagna | Fler än fyra går inte. Är någon av dem en dator kan värden ta bort den |
+| Alla gårdar är tagna, så du delar gård med Aron | Det finns fyra gårdar. Vill du hellre vara hos någon annan trycker du på **Dela gård** på den spelarens rad. Tar värden bort en dator kan du få en egen |
+| Alla platser är tagna | Fler än åtta går inte, med datorerna. Är någon av dem en dator kan värden ta bort den |
 | Port 7958 är upptagen | Du har spelet öppet två gånger. Stäng det ena |
 
 ### Under matchen

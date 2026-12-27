@@ -98,11 +98,14 @@ public partial class LobbyTable : VBoxContainer
         var name = Style.Text(slot.Name);
         name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         name.CustomMinimumSize = new Vector2(Mathf.Min(170, name.GetThemeDefaultFont().GetStringSize(slot.Name, HorizontalAlignment.Left, -1, Style.TextSize).X + 2), 0);
-        var with = Style.Small($"delar gård med {Lobby.Slots[slot.Shares].Name}").Fill();
+        // På den egna gården står det i svart: där är det viktigt vem som är med och styr.
+        int ours = LobbyUpdate.FarmOf(Lobby.Slots, Lobby.You);
+        var with = Style.Text($"delar gård med {(slot.Shares == Lobby.You ? "dig" : Lobby.Slots[slot.Shares].Name)}", Style.SmallSize, slot.Shares == ours ? Style.Ink : Style.Faded).Fill();
         with.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         // Namnet står en bit in, under namnet på den som har gården.
         row.With(Middle(new ColorSwatch(Paint.Palette[slot.Color % Paint.Palette.Length], false)), new Control { CustomMinimumSize = new Vector2(48, 0) }, name, with);
-        if (index == Lobby.You && Owners.Count < Lobby.MaxPlayers) row.AddChild(Sit("Egen gård", ""));
+        // Är kartan full men inte den största byter värden till en med plats, som när någon kommer.
+        if (index == Lobby.You && Owners.Count < MapInfo.ForMatch().Max(m => m.Map.Starts.Length)) row.AddChild(Sit("Egen gård", ""));
         return row.With(ReadyCell(index), Remover(index));
     }
 
@@ -204,8 +207,25 @@ public partial class LobbyTable : VBoxContainer
         }
     }
 
-    /// <summary>Vad som återstår innan matchen kan börja, så att ingen undrar över en knapp som inte går att trycka på.</summary>
-    public static string WaitsFor(NetSession session)
+    /// <summary>De andra på vår gård.</summary>
+    private static List<string> Mates(LobbyUpdate lobby)
+    {
+        int farm = LobbyUpdate.FarmOf(lobby.Slots, lobby.You);
+        return Enumerable.Range(0, lobby.Slots.Count).Where(i => i != lobby.You && LobbyUpdate.FarmOf(lobby.Slots, i) == farm).Select(i => lobby.Slots[i].Name).ToList();
+    }
+
+    /// <summary>
+    /// Raden bredvid knapparna. Först vem vi delar gård med, så att ingen upptäcker det först i matchen, och sedan vad som återstår
+    /// innan den kan börja, så att ingen undrar över en knapp som inte går att trycka på.
+    /// </summary>
+    /// <param name="placed">Fick vi dela gård för att alla var tagna när vi kom?</param>
+    public static string StatusOf(NetSession session, bool placed)
+    {
+        string shares = Mates(session.Lobby) is not { Count: > 0 } mates ? "" : $"{(placed ? "Alla gårdar är tagna, så du" : "Du")} delar gård med {Farms.Listed(mates)}.";
+        return $"{shares} {WaitsFor(session)}".Trim();
+    }
+
+    private static string WaitsFor(NetSession session)
     {
         var lobby = session.Lobby;
         string first = lobby.Slots[0].Name;
@@ -215,7 +235,7 @@ public partial class LobbyTable : VBoxContainer
             return me.Ready ? $"Väntar på att {first} startar." : me.Shares >= 0 ? $"Tryck på Klar. {first} startar." : $"Välj läger och tryck på Klar. {first} startar.";
         }
         if (lobby.Slots.Count < 2) return "Väntar på att någon ansluter. Datorn kan också spela.";
-        if (host.FarmCount < 2) return "Ni delar gård. Någon måste vara mot er, till exempel datorn.";
+        if (host.FarmCount < 2) return "Någon måste vara mot er, till exempel datorn.";
         if (!host.HasEnemies) return "Alla är i samma lag. Någon måste vara mot er.";
         var choosing = lobby.Slots.Where(s => s.Kind != SlotKind.Computer && !s.Ready).Select(s => s.Name).ToList();
         return choosing.Count > 0 ? $"Väntar på att {Farms.Listed(choosing)} trycker på Klar." : "";
