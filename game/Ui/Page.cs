@@ -14,6 +14,7 @@ public abstract partial class Page : VBoxContainer
     protected readonly Hud Hud;
     private readonly List<Action> _live = new();
     private string? _shape;
+    private float _finger;
 
     protected Page(Hud hud)
     {
@@ -33,9 +34,11 @@ public abstract partial class Page : VBoxContainer
     public void Refresh()
     {
         string shape = Shape();
-        if (shape != _shape)
+        // På telefonen är knapparna olika höga med olika storlek på gränssnittet. På en dator är det alltid noll.
+        float finger = Phone.Tall(0);
+        if (shape != _shape || finger != _finger)
         {
-            _shape = shape;
+            (_shape, _finger) = (shape, finger);
             _live.Clear();
             this.Clear();
             Build();
