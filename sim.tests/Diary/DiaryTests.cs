@@ -147,9 +147,11 @@ public class DiaryTests
 
         // Grannen hör samma sak från sitt håll.
         var lost = Assert.Single(toldThem);
-        Assert.Equal((BattleEnd.Theirs, 4, 4), (lost.End, lost.OursHome, lost.OurMenHome));
+        Assert.Equal((BattleEnd.Theirs, 4, 4), (lost.End, lost.OursHome, lost.MenHome.Count));
         Assert.Contains("Av våra gick fyra hem, av deras ingen.", BattleReport.Tell(Narrator, lost, "14.10"));
         Assert.Equal("emellan", BattleReport.Meaning(farm.State, lost, 1));
+        // Och rådgivaren säger vilka det var, som logen kallar dem.
+        Assert.Contains("Fyra ur Räfsbrigaden gick hem", BattleReport.Explain(NarratorLines.Parse(TestData.Read("radgivare.json"), "major"), farm.State, lost, 1, 0));
         Assert.Contains("Platsen hölls av de andra", All(Write(farm.State, theirs, -1)));
         Assert.Contains("Vi stod kvar", All(Write(farm.State, ours, -1)));
     }
@@ -234,6 +236,25 @@ public class DiaryTests
         Assert.Equal("vid bagarstugan", Assert.Single(memory.Battles).Place);
     }
 
+    /// <summary>De två största förbanden nämns vid namn. Fler blir en lista som ingen hinner läsa.</summary>
+    [Fact]
+    public void ALostBattleNamesTheTwoBiggestCompanies()
+    {
+        var data = TestData.Game;
+        var voice = NarratorLines.Parse(TestData.Read("radgivare.json"), "sixten");
+        var s = new Farm().State;
+        int rake = data.Unit("rafsbrigaden").Index, fork = data.Unit("hogaffelgardet").Index, sling = data.Unit("slangbellepojkarna").Index;
+        string Told(params int[] home)
+        {
+            var b = new Battle { Tick = 0, Place = "", Foe = 1, At = new TilePoint(20, 20), End = BattleEnd.Theirs, OursHome = home.Length };
+            b.MenHome.AddRange(home);
+            return BattleReport.Explain(voice, s, b, 0, 0);
+        }
+        Assert.Contains("en ur Krattkompaniet gick hem", Told(rake));
+        Assert.Contains("tre ur Krattkompaniet och två ur Dörrvakten gick hem", Told(fork, rake, rake, fork, rake));
+        Assert.Contains("tre ur Krattkompaniet och tre till gick hem", Told(sling, fork, rake, rake, fork, rake));
+    }
+
     /// <summary>Vid snåret är frågan vem som står kvar där, inte vems mark det är.</summary>
     [Fact]
     public void AtTheThicketTheAdvisorTalksAboutTheThicket()
@@ -242,7 +263,7 @@ public class DiaryTests
         Assert.True(s.HasThicketVictory);
         var t = s.Thicket!.Value;
         var there = new TilePoint((t.X0 + t.X1) / 2, (t.Y0 + t.Y1) / 2);
-        string For(byte me, TilePoint at, BattleEnd end) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = (byte)(1 - me), At = at, End = end, OursHome = 2, OurMenHome = 2, TheirsHome = 3 }, me);
+        string For(byte me, TilePoint at, BattleEnd end) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = (byte)(1 - me), At = at, End = end, OursHome = 2, MenHome = { 0, 0 }, TheirsHome = 3 }, me);
         string At(TilePoint at, BattleEnd end) => For(0, at, end);
         // Femte speltestet: "vi står i hallonen", när de som vann hade jagat ut ur snåret eller gått hem och ätit och klockan stod.
         foreach (var end in new[] { BattleEnd.Ours, BattleEnd.Theirs, BattleEnd.Neither, BattleEnd.Both }) Assert.Equal("snaret_tomt", At(there, end));
@@ -272,7 +293,7 @@ public class DiaryTests
     public void ALostBattleBetweenTheFarmsIsNotAtTheirFarm()
     {
         var s = GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find("hallonsnaret")!, TestData.Game));
-        string At(TilePoint at) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = at, End = BattleEnd.Theirs, OursHome = 5, OurMenHome = 5, TheirsHome = 2 }, 0);
+        string At(TilePoint at) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = at, End = BattleEnd.Theirs, OursHome = 5, MenHome = { 0, 0, 0, 0, 0 }, TheirsHome = 2 }, 0);
         var hold = s.Mission!.Mission.Goals.Single(g => g.Kind == Sim.Campaign.GoalKind.Hold).At;
         Assert.Equal("emellan", At(hold));
         Assert.Equal("hemma", At(s.Buildings.First(b => b.Owner == 0).Entrance));
@@ -285,7 +306,7 @@ public class DiaryTests
     [Fact]
     public void NobodyIsSentToANeighbourWithoutHouses()
     {
-        string Won(GameState s) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = s.Buildings[0].Entrance, End = BattleEnd.Ours, OursHome = 1, OurMenHome = 1, TheirsHome = 4 }, 0);
+        string Won(GameState s) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = s.Buildings[0].Entrance, End = BattleEnd.Ours, OursHome = 1, MenHome = { 0 }, TheirsHome = 4 }, 0);
         foreach (string id in new[] { "kalla_natter", "hallonsnaret" })
             Assert.Equal("vunnet_utan_gard", Won(GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find(id)!, TestData.Game))));
         Assert.Equal("vunnet", Won(GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find("mobilisering")!, TestData.Game))));
@@ -382,7 +403,7 @@ public class DiaryTests
             var lines = NarratorLines.Parse(TestData.Read("radgivare.json"), voice);
             foreach (string meaning in new[] { "vunnet", "vunnet_utan_gard", "dyrt", "hemma", "borta", "emellan", "djuren", "jamnt", "snaret_vi", "snaret_de", "snaret_tomt", "snaret_delat", "snaret_vi_utan_sylt", "snaret_de_utan_sylt", "snaret_de_bakat" })
                 for (int pick = 0; pick < 2; pick++)
-                    Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("antal", "tre")));
+                    Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("vilka", "tre ur Räfsbrigaden"), ("rekryter", "tre rekryter")));
         }
     }
 

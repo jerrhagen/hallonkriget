@@ -235,7 +235,7 @@ public partial class ArmyPage : Page
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var mood = new Meter("gron");
         var moodRow = new VBoxContainer { MouseFilter = MouseFilterEnum.Stop, SizeFlagsVertical = SizeFlags.ShrinkCenter }.Fill();
-        Hud.Card.Explain(moodRow, c => c.Title("Humör").Line("Sjunker av hunger och av strid. Den som når noll går hem."));
+        Hud.Card.Explain(moodRow, c => c.Title("Humör").Line("Sjunker av hunger och av strid. " + (alone ? PersonTexts.AtZero(first) : "Den som når noll går hem.")));
         words.With(name, new Control { CustomMinimumSize = new Vector2(0, 4) }, moodRow.With(mood));
         AddChild(head.With(words, FeedButton(chosen)));
         // Raden står under huvudet, där en hel mening får plats.

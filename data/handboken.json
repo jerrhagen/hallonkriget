@@ -29,7 +29,7 @@
       "ingress": "Reglerna är desamma för båda gårdarna.",
       "text": [
         "# Humöret",
-        "Varje slag sänker humöret. De som inte har något humör kvar ger upp och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar de igen. En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Djur som ger upp går hem till sitt hus och kommer inte ut igen.",
+        "Varje slag sänker humöret. De som inte har något humör kvar ger upp och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar de igen, och ingen behöver läras upp på nytt. En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Djur som ger upp går hem till sitt hus och kommer inte ut igen.",
         "# Allt görs på gården",
         "En räfsa börjar som en gran, och en mössa som ull på ett får. Det mesta måste du alltså göra själv. I Lanthandeln går det att köpa kaffe, verktyg, bensin och cyklar.",
         "# Kafferast och kyrktid",
@@ -75,7 +75,7 @@
       "titel": "Mat och humör",
       "ingress": "Humöret går från {food.mood.max} till noll. Den som når noll går hem och vilar.",
       "text": [
-        "Alla blir hungriga med tiden. Humöret sjunker ett steg var {ordning:food.mood.seconds_per_point} sekund. Vid {food.mood.eat_at} går man och äter på kafferepet, när man är klar med det man håller på med.",
+        "Alla blir hungriga med tiden. Humöret sjunker ett steg var {ordning:food.mood.seconds_per_point} sekund. Vid {food.mood.eat_at} går man och äter på kafferepet, när man är klar med det man håller på med. Den som ger upp har ändå kvar sitt yrke.",
         "Alla äter det bästa på bordet först, en portion av varje slag, tills de är mätta. Knäckebröd räcker för att hålla folk i arbete, men pannkakor mättar dubbelt så mycket.",
         "- Bordet rymmer {buildings.kafferepet.table} portioner, högst {buildings.kafferepet.per_food} av varje slag.",
         "- {Ord:buildings.kafferepet.seats} personer kan sitta samtidigt, och en portion tar {food.mood.portion_seconds} sekunder.",
