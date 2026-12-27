@@ -21,7 +21,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | Arméfliken | Med fingrar: en ruta att kryssa i framför varje grupp, namn under ordrarna och Välj alla. Anfall, Storma och Halt ligger vid tummen i stället | `Ui/ArmyPage.cs`, `Ui/GroupOrders.cs` |
 | Bakåtknappen | Är Escape | `Scenes/Spel.cs` |
 | Hemknappen, eller skärmen släcks | En match mot datorn sparas och står i paus när man kommer tillbaka | `Gard.PutAside` |
-| Frågan om ny version | Ställs inte: plattans fil ligger inte bland utgåvorna | `Ui/Settings.cs` |
+| Frågan om ny version | Bara en utgåva som har en apk räknas, och Hämta öppnar [webbsidan](https://jerrhagen.github.io/hallonkriget/) i stället för GitHub | `Ui/NewVersion.cs` |
 | Mätaren | Några rader längst ner: bilder i sekunden och minne, och under dem om spelet är i läget dator, platta eller telefon och varför, vad som styr, språket och bygget. Slås på under Inställningar | `Ui/FrameMeter.cs` |
 
 ## Med mus

@@ -27,6 +27,8 @@ Kräver Android SDK i ANDROID_HOME, och: pip install pillow
 from __future__ import annotations
 
 import argparse
+import contextlib
+import http.server
 import io
 import json
 import os
@@ -35,6 +37,7 @@ import re
 import struct
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -283,6 +286,11 @@ class Game:
         self.told.append(line)
         print(line, flush=True)
 
+    def news(self) -> str:
+        """Vad frågan om en ny version gav (NewVersion.cs)."""
+        found = re.findall(r"Nya versioner: (.*)", self.log())
+        return found[-1].strip() if found else ""
+
     def meter(self) -> str:
         found = re.findall(r"Mätare: (.*)", self.log())
         return found[-1] if found else ""
@@ -526,9 +534,14 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     # Matchen den spelade ska inte stå under Fortsätt i menyn här nedanför.
     shell(f"am force-stop {APP}; rm -rf {FILES}/spara")
 
-    game.start("--meny")
-    game.tell(f"Menyn syns efter {game.shown():.0f} s")
+    # Som när en ny utgåva finns: svaret kommer härifrån i stället för från GitHub, och datorn heter 10.0.2.2 i emulatorn.
+    with release("9.9.9") as port:
+        game.start("--meny", f"--utgavor=http://10.0.2.2:{port}/")
+        game.tell(f"Menyn syns efter {game.shown():.0f} s")
+        game.until("att spelet ska säga att en ny version finns", lambda: "9.9.9 finns" in game.news(), 60)
+        game.pause(3)
     menu = game.picture("meny")
+    game.tell("Menyn säger till när det finns en nyare version med en apk")
     tap(*NEW_GAME)
     page = game.answers("nytt-spel", menu, MAP, 15, "ett tryck på Nytt spel gjorde ingenting")
     shell("input keyevent BACK")
@@ -597,6 +610,30 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     return game.told
 
 
+@contextlib.contextmanager
+def release(version: str):
+    """Svarar som GitHub om den senaste utgåvan, på en ledig port som bara den här datorn når."""
+    said = json.dumps({"tag_name": f"v{version}", "assets": [{"name": f"Hallonkriget-{version}-android.apk"}]}).encode()
+
+    class Answer(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(said)))
+            self.end_headers()
+            self.wfile.write(said)
+
+        def log_message(self, *_) -> None:
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Answer)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield server.server_port
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def try_fingers(game: Game) -> None:
     """Som när någon har fått spelet: hallonet, Nytt spel, Starta, och sedan kartan med fingrarna."""
     game.start()
@@ -605,6 +642,8 @@ def try_fingers(game: Game) -> None:
     fingers = Fingers()
     try:
         menu = game.picture("kompis-menyn")
+        # Den riktiga frågan till GitHub. Nätet kan vara nere eller GitHub ha fått för många frågor, så provet faller inte på svaret.
+        game.tell(f"Frågan till GitHub om en ny version gav: {game.news() or 'inget svar än'}")
         fingers.tap(*NEW_GAME)
         page = game.answers("kompis-nytt-spel", menu, MAP, 15, "ett finger på Nytt spel gjorde ingenting")
         fingers.tap(*START)
