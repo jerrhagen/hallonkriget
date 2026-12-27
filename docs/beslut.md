@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Ett blad i menyn ligger still när man väljer
+
+Aron spelade på telefonen och såg att hela Nytt spel ändrade storlek när svårigheten byttes. Före och efter i bild: `docs/granskning/nytt-spel/ark.jpg`.
+
+- **Raden om det som är valt har alltid den plats som den längsta behöver.** Raderna för alla valen ligger på samma plats och bara den valdas syns (`ChoiceLine` i `game/Ui/MenuWidgets.cs`). Ingen har skrivit höjden för hand, så en ny text eller ett annat gränssnitt får rätt plats av sig själv.
+- **Grannar står längst till höger,** i linje med bladets kant. Förut hoppade de undan när fröet kom fram.
+- **`valprov` trycker på alla val i alla kombinationer** och säger om något på bladet flyttar sig. `python tools/slumpklick.py sidor` kör det på Nytt spel och faller om något gör det.
+- **Lobbyn är som förut:** där växer bladet när kartan rymmer fyra i stället för två, för då kommer två platser till vid bordet.
+
 ## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet
 
 Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag godkänner att du fixar det!" Sidan ligger i `webb/` och läggs ut på jerrhagen.github.io/hallonkriget av flödet Webbsidan. Spelet är orört.
