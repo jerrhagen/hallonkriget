@@ -16,6 +16,9 @@ public partial class NewVersion : Node
 {
     /// <summary>Sidan med den senaste utgåvan. Knappen öppnar alltid den här, aldrig en adress ur svaret.</summary>
     public const string Page = "https://github.com/jerrhagen/hallonkriget/releases/latest";
+
+    /// <summary>Samma sak för en platta eller telefon: webbsidan har en stor knapp för Android, och på GitHub är filerna små rader långt ner.</summary>
+    public const string TabletPage = "https://jerrhagen.github.io/hallonkriget/";
     private const string Question = "https://api.github.com/repos/jerrhagen/hallonkriget/releases/latest";
 
     private readonly string _question;
@@ -39,7 +42,9 @@ public partial class NewVersion : Node
 
     private void Answered(long result, long status, string[] headers, byte[] body)
     {
-        if (result == (long)HttpRequest.Result.Success && status == 200) Found = VersionTexts.NewerIn(Encoding.UTF8.GetString(body), GameVersion.Current);
+        if (result == (long)HttpRequest.Result.Success && status == 200) Found = VersionTexts.NewerIn(Encoding.UTF8.GetString(body), GameVersion.Current, Tablet.IsOn ? "-android.apk" : "");
+        // Till exportens prov och den som läser plattans logg: på en platta går det inte att se varför raden inte kom.
+        if (Tablet.IsOn) GD.Print($"Nya versioner: {(HttpRequest.Result)result} {status}, {(Found is null ? "inget nytt" : Found + " finns")}.");
         if (Found is not null) Changed?.Invoke();
         QueueFree();
     }
@@ -47,6 +52,6 @@ public partial class NewVersion : Node
     public static void OpenPage()
     {
         // Ingen webbläsare när spelet tar skärmbilder eller provspelas.
-        if (!Regi.Active) OS.ShellOpen(Page);
+        if (!Regi.Active) OS.ShellOpen(Tablet.IsOn ? TabletPage : Page);
     }
 }
