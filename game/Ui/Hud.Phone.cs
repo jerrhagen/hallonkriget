@@ -81,7 +81,7 @@ public partial class Hud
         SetDrawer(true);
     }
 
-    private void SetDrawer(bool open)
+    internal void SetDrawer(bool open)
     {
         if (!Phone.IsOn || open == DrawerOpen) return;
         DrawerOpen = open;

@@ -183,7 +183,7 @@ public partial class MainMenu : Node
         _note.Text = "";
         _place.Clear();
         _open = _open == page ? "" : page;
-        FillWindow(BookFillsWindow);
+        FillWindow(Phone.IsOn && _open is "boken" or "flera");
         Control? sheet = _open switch
         {
             "nytt" => new NewGamePage(_data, choice => StartRequested?.Invoke(choice), Close),
@@ -200,13 +200,18 @@ public partial class MainMenu : Node
 
     private LobbyPage Lobby()
     {
-        var page = new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close);
+        var page = _lobby = new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close);
         page.Filled += FillWindow;
         return page;
     }
 
-    /// <summary>På en telefon får Gårdsboken inte plats bredvid menyn. Den stängs med krysset, som i en match.</summary>
-    private bool BookFillsWindow => Phone.IsOn && _open == "boken";
+    private LobbyPage? _lobby;
+
+    /// <summary>
+    /// På en telefon får Gårdsboken och Flera spelare inte plats bredvid menyn. De stängs med krysset eller bakåtknappen, men i en lobby
+    /// sitter fler och väntar, och därifrån går man med knappen.
+    /// </summary>
+    private bool PageFillsWindow => Phone.IsOn && (_open == "boken" || _open == "flera" && _lobby is { InLobby: false });
 
     /// <summary>Lobbyn tar hela fönstret. Annars står menyn till vänster.</summary>
     private void FillWindow(bool full)
@@ -225,6 +230,6 @@ public partial class MainMenu : Node
     public override void _UnhandledInput(InputEvent e)
     {
         // I lobbyn sitter fler och väntar, och därifrån går man med knappen.
-        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } && (_panel.Visible || BookFillsWindow)) Close();
+        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } && (_panel.Visible || PageFillsWindow)) Close();
     }
 }

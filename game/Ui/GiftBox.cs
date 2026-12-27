@@ -88,7 +88,7 @@ public partial class GiftBox : PanelContainer
     {
         _rows.Clear();
         _cells.Clear();
-        var close = new IconButton(Icons.Symbol("stang"), 28) { IconSize = 18 };
+        var close = new IconButton(Icons.Symbol("stang"), Phone.Tall(28)) { IconSize = 18 };
         close.OnPress(() => Close());
         _rows.AddChild(new HBoxContainer().With(Style.Heading($"Till {_hud.Called(_to)}").Fill(), close));
         var grid = new GridContainer { Columns = Columns };

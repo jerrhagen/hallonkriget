@@ -128,6 +128,8 @@ public partial class ChatBox : VBoxContainer
     public void Open()
     {
         if (_hud.Match is not NetMatch) return;
+        // Lådan och pratet får inte plats bredvid varandra på en telefon.
+        _hud.SetDrawer(false);
         (_entry.Visible, _buttons.Visible, _whom.Visible) = (true, false, HasMates);
         Choose(HasMates && _team);
     }
@@ -193,6 +195,8 @@ public partial class ChatBox : VBoxContainer
         if (!Visible) return;
         // Medan matchen avgörs syns bara kartan och det någon säger.
         _buttons.Visible = !IsOpen && !_hud.IsDeciding;
+        // En telefon är så låg att bara fältet och ett par rader syns ovanför tangentbordet. Då är det de andras rader man vill se.
+        if (Phone.IsOn && _ready is not null) _ready.Visible = IsOpen && Tablet.Fingers && !ScreenKeyboard.IsUp;
         MenuParts.SetChosen(_point, _hud.Tools.Current == MapTools.Tool.Point);
         Fade();
     }
