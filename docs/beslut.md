@@ -2,6 +2,23 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Sikten, ett val för matchen (F50)
+
+Aron den 27 december: "terrängen och ursprungs gårdarna syns från början, men att nu byggnader och väg syns först när dom setts [...] Enheter syns bara när man ser dom och några sekunder efteråt. Det man inte ser ska då alltså inte vara svart, utan bara lite skuggat". Så här fungerar det. Talen står i `data/sikt.json`.
+
+- **Valet heter Sikt:** *Allt syns* (som i dag, förvalt) eller *Bara det man ser*. Det står under Nytt spel och Regler, och i lobbyn väljer värden för alla. Kampanjen har alltid Allt syns.
+- **Vem som ser:** folk, soldater och djur sex rutor, färdiga hus åtta, Sixten och Major tolv. Lagkamrater delar sikt. Hemma håller Sixten utkik från taket, så den som skickar i väg honom ser sämre hemma. Den som är inomhus ser inget själv, det gör huset. Skog och höjder skymmer inte.
+- **Marken minns man:** allt som stod på kartan när matchen började syns från början. Det som någon annan bygger, trampar, odlar eller river syns när någon av mina ser rutan, och står sedan kvar i bilden som det såg ut då.
+- **Folk minns man inte:** den som går ur sikte syns i fyra sekunder till. Den som slåss med någon av mina syns alltid.
+- **Det man inte ser är skuggat,** inte svart: en tunn lavering över kartan, med mjuk kant. Ur skorstenarna hos någon annan ryker det bara medan man ser huset, och ljud därifrån hörs inte.
+- **Order:** man kan inte anfalla den man inte ser, och inte ett hus man aldrig har sett. Är huset man minns borta går de dit och tittar. Försvinner gruppen de följer efter går de dit den sågs sist.
+- **Hallonsnåret är för alla:** vem som håller det och hur lång tid som är kvar syns alltid, för det kan man förlora på. Vilka som står där syns först när man ser dit.
+- **Varslet om anfall kommer när någon av mina ser armén.** Det blir mycket senare än i dag, och därför ser husen längre än folket. Vill man veta tidigare ställer man en vakt vid vägen eller skickar Sixten. Hur lång tid det blir mäts på Grannarna och Myrbäcken, och husens tal väljs efter det.
+- **Datorn ser allt** i den här versionen, och det står i Gårdsboken. Den spelar precis som förut.
+- **Vilda djur, det gömda och vädret** är som vanligt. Lyfter kråkorna i skogen kan det vara någon där.
+- **I en repris** visar Byta ögon den spelarens sikt, och den som bara tittar ser allt. När matchen är avgjord syns allt.
+- **Med Allt syns räknas och sparas ingenting.** Kontrollsummorna är desamma som förut, så gamla sparfiler och repriser går att öppna. Därför ingår `sikt.json` i summan bara när regeln är på.
+
 ## 2026-12-27: Menyernas sidor är delade i flikar på telefonen
 
 Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds avstånd, med datorn och plattan som de är. Före och efter i bild: `docs/granskning/telefonens-menyer/ark.jpg`.
