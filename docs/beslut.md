@@ -13,7 +13,10 @@ Aron den 27 december: "terrängen och ursprungs gårdarna syns från början, me
 - **Det man inte ser är skuggat,** inte svart: en tunn lavering över kartan, med mjuk kant. Ur skorstenarna hos någon annan ryker det bara medan man ser huset, och ljud därifrån hörs inte.
 - **Order:** man kan inte anfalla den man inte ser, och inte ett hus man aldrig har sett. Är huset man minns borta går de dit och tittar. Försvinner gruppen de följer efter går de dit den sågs sist.
 - **Hallonsnåret är för alla:** vem som håller det och hur lång tid som är kvar syns alltid, för det kan man förlora på. Vilka som står där syns först när man ser dit.
-- **Varslet om anfall kommer när någon av mina ser armén.** Det blir mycket senare än i dag, och därför ser husen längre än folket. Vill man veta tidigare ställer man en vakt vid vägen eller skickar Sixten. Hur lång tid det blir mäts på Grannarna och Myrbäcken, och husens tal väljs efter det.
+- **Varslet om anfall kommer när någon av mina ser armén,** och det är sent. I 200 matcher på Grannarna mot datorn på normal kom det 12 sekunder före det första slaget i hälften av matcherna, mot 56 när allt syns. På Myrbäcken är det 33 sekunder (80 matcher). Arméerna går på landsvägen i dubbla farten, så ett hus som ser tolv rutor i stället för åtta ändrar nästan ingenting.
+- **En vakt vid landsvägen halvvägs till grannen ger 35 sekunder.** Därför säger Sixten och Major det, en gång, efter råden om snåret. Det står också i Gårdsboken. En vakt på den kortaste vägen mellan gårdarna, som först var rådet, hjälpte inte alls. Myrbäckens landsväg ligger längre bort, och där vinner man bara några sekunder.
+- **För den som är ny är Allt syns kvar som förval.** Den låtsade nybörjaren vinner lika ofta med båda valen (71,5 och 70,5 procent), men den tittar inte på kartan. En människa hinner mindre på tolv sekunder än på femtiosex.
+- **Den som tar ett förråd får veta hur många grannen har kvar,** också de som ingen har sett. Annars vet man inte att det finns något att leta efter.
 - **Datorn ser allt** i den här versionen, och det står i Gårdsboken. Den spelar precis som förut.
 - **Vilda djur, det gömda och vädret** är som vanligt. Lyfter kråkorna i skogen kan det vara någon där.
 - **I en repris** visar Byta ögon den spelarens sikt, och den som bara tittar ser allt. När matchen är avgjord syns allt.

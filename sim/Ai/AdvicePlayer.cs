@@ -36,11 +36,11 @@ public sealed class AdvicePlayer
     private int _withoutPath = -1;
     private bool _toThicket, _armed;
 
-    public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true)
+    public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All)
     {
         _data = data;
         _player = player;
-        _advisor = new Advisor(AdvisorLines.Parse(advice, faction), player) { Lessons = Lesson.ParseMatch(advice, faction, data, start, thicket) };
+        _advisor = new Advisor(AdvisorLines.Parse(advice, faction), player) { Lessons = Lesson.ParseMatch(advice, faction, data, start, thicket, sight) };
     }
 
     /// <summary>Det rådgivaren har sagt, med ticket.</summary>

@@ -14,8 +14,8 @@ Varje lag tittar efter två gånger i sekunden, och lagen turas om (`UpdateSight
 |---|---|
 | `Sees(spelare, ruta)` | någon av de egna ser rutan nu |
 | `Sees(spelare, person)`, och `Scout` och `Group` | sedd nu eller för högst `linger_seconds` sedan. De egna och lagkamraternas syns alltid, och den som slåss med någon av dem |
-| `Sees(spelare, hus)`, `Knows`, `MemoryOf` | syns huset nu, har någon sett det, och hur det såg ut sist (`HouseMemory`, med ticket) |
-| `GroundAsSeen(spelare, ruta)` | rutan som spelaren känner den, för `GameMap.SetLook`: stigar, åkrar, träd och vad som står där. Den egna marken känner man alltid |
+| `Sees(spelare, hus)`, `Knows`, `MemoryOf` | syns huset nu, har någon sett det, och hur det såg ut sist (`HouseMemory`, med ticket; `Gone` när någon har sett att det är borta) |
+| `GroundAsSeen(spelare, ruta)` | rutan som spelaren känner den, för `GameMap.SetLook`: stigar, åkrar, träd och vad som står där. Den egna marken känner man alltid. `CopyGroundAsSeen` ger hela kartan på en gång, till vyn |
 | `SeesEverything(spelare)` | allt syns: valet är Allt syns, matchen är avgjord, hela laget är ute, eller så är det någon som bara tittar (-1) |
 
 Kartan och husen som de såg ut när matchen började känner alla till. En ruta minns man som den var när den gick ur sikte.
@@ -30,4 +30,4 @@ En lucka är kvar med flit: går det inte att bygga på ett ställe där ingen h
 
 Ögonen och `SeenUntil` på folket står i `Hash()` när valet är gjort. Talen i `sikt.json` står inte i `GameData.Fingerprint`, för då hade alla gamla summor ändrats, utan i `FingerprintFor(uppdrag, sikt)`.
 
-Hur tidigt varslet om ett anfall kommer mäts med `sim.cli -- nyborjare 40 normal --sikt=ser` och `dator`, och vad det kostar med `prestanda tick hallonbacken 60 --sikt=ser`.
+Hur tidigt varslet om ett anfall kommer mäts med `sim.cli -- nyborjare 200 normal --sikt=ser` och `dator`. `nyborjare` säger också vad en vakt vid landsvägen hade gett. Fyrtio matcher räcker inte: medianen hoppade mellan 12 och 48 sekunder. Vad det kostar mäts med `prestanda tick hallonbacken 60 --sikt=ser`.
