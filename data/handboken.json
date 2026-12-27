@@ -182,7 +182,7 @@
       "titel": "Algot och Holger",
       "ingress": "Gubbarna slåss själva, med salthagelbössa. De kan också hjälpa sitt folk när det behövs.",
       "text": [
-        "Gubben finns från början och kostar ingenting. Han har {ord:units.gubben.max_shots} skott och laddar om hemma vid stugan. Var {ordning:units.gubben.hit_one_in} skott träffar.",
+        "Gubben finns från början och kostar ingenting. Han har {ord:units.gubben.max_shots} skott och laddar om hemma vid stugan. Var {ordning:units.gubben.hit_one_in} skott träffar. I hallonsnåret räknas han inte, varken för eller emot.",
         "När du väljer gubben syns knapparna för det han kan göra. Det verkar där han står, så gå dit först. Tar det inte på någon händer ingenting, och då kan du trycka igen.",
         "{finns:gubbarna.skolklockan,gubbarna.vedslungan}# Det Algot kan",
         "{finns:gubbarna.skolklockan}- Skolklockan: alla fiender inom {ord:gubbarna.skolklockan.radius} rutor ställer upp på led i {ord:gubbarna.skolklockan.seconds} sekunder och slår ingen. Det gäller också Holger, men inte djuren. Den går att ringa i igen efter {gubbarna.skolklockan.cooldown_seconds} sekunder.",
@@ -535,6 +535,8 @@
       ["F1 F2 F3 F4", "Bygg, Förråd, Folk, Armé"],
       ["Q", "Stig"],
       ["G", "Grus"],
+      ["Z X", "Algots eller Holgers egenskaper"],
+      ["C", "Det Algot eller Holger har i fickan"],
       ["B", "Gårdsboken. Pekar du på något slås det upp"],
       ["Skift och klick", "På ett hus i byggfliken: slår upp det i Gårdsboken"]
     ] },
@@ -557,7 +559,7 @@
       ["Tryck", "Med en grupp vald: gå dit, anfall gruppen eller ta huset"],
       ["Håll kvar och dra", "Med en grupp vald: går dit och ställer sig åt det hållet. Utan någon vald: en ruta runt flera grupper"],
       ["Rutan att kryssa i", "I arméfliken: lägger till en grupp"],
-      ["Knapparna vid tummen", "Anfall, Storma och Halt. Krysset släpper gruppen"],
+      ["Knapparna vid tummen", "Anfall, Storma och Halt. Är Algot eller Holger vald: det han kan göra. Krysset släpper gruppen"],
       ["Tassen vid rådet", "Väljer Sixten eller Major. Tryck sedan på ett hus eller en ruta"]
     ] },
     { "titel": "Bygget", "rader": [
