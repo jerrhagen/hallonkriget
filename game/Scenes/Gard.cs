@@ -407,7 +407,11 @@ public partial class Gard : Node2D
         pan += FingerPush;
         FollowMascot();
         // Den som flyttar kartan själv har slutat följa.
-        if (pan != Vector2.Zero || _dragging) _hud.Follow(null);
+        if (pan != Vector2.Zero || _dragging)
+        {
+            _hud.Follow(null);
+            _hud.LetMapBe();
+        }
         _hud.KeepUp(delta);
         _glide.Advance((float)delta, pan, 7 * Settings.MapSpeed);
         var free = _camera.Position;

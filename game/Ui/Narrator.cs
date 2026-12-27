@@ -372,6 +372,12 @@ public partial class Narrator : PanelContainer
             _left = 0;
         }
         _left -= delta;
+        // På telefonen kan lådan dras ut medan raden är framme, och då är det mindre plats.
+        if (_left > 0 && Phone.IsOn && Visible && _shown is not null && _room != Room)
+        {
+            _text.Text = _shown.Text;
+            Fit();
+        }
         if (_left > 0) return;
         Visible = _waiting.Count > 0;
         if (!Visible) return;
@@ -386,23 +392,37 @@ public partial class Narrator : PanelContainer
         _left = _shown.At is null && _shown.Text.Length < 30 ? Seconds / 3 : Seconds;
     }
 
+    /// <summary>Så bred får raden vara, och så bred fick den vara när den delades.</summary>
+    private float Room => IsAlone ? GetViewportRect().Size.X - 60 : GetViewportRect().Size.X - Hud.MapLeft - _hud.CornerWidth - 40;
+
+    private float _room;
+
     /// <summary>En lång rad delas i två eller tre lika långa, så att den inte går ut över kartans kanter.</summary>
     private void Fit()
     {
         var font = _text.GetThemeFont("font");
         int size = _text.GetThemeFontSize("font_size");
         float Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
-        float room = Mathf.Min(620, IsAlone ? GetViewportRect().Size.X - 60 : GetViewportRect().Size.X - Hud.MapLeft - _hud.CornerWidth - 40), whole = Measure(_text.Text);
+        _room = Room;
+        float room = Mathf.Min(620, _room), whole = Measure(_text.Text);
         if (whole > room)
         {
-            float line = whole / Mathf.Ceil(whole / room) * 1.06f;
-            string done = "", now = "";
-            foreach (var word in _text.Text.Split(' '))
+            string Split(float line)
             {
-                if (now != "" && Measure($"{now} {word}") > Mathf.Min(line, room)) (done, now) = (done + now + "\n", word);
-                else now = now == "" ? word : $"{now} {word}";
+                string done = "", now = "";
+                foreach (var word in _text.Text.Split(' '))
+                {
+                    if (now != "" && Measure($"{now} {word}") > Mathf.Min(line, room)) (done, now) = (done + now + "\n", word);
+                    else now = now == "" ? word : $"{now} {word}";
+                }
+                return done + now;
             }
-            _text.Text = done + now;
+
+            float least = Mathf.Ceil(whole / room), line = whole / least * 1.06f;
+            string split = Split(line);
+            // Bredvid lådan på telefonen är raderna korta, och ett långt ord kan ge en rad för mycket. Då får de bli lite bredare.
+            while (Phone.IsOn && line < room && split.Count(c => c == '\n') >= least) split = Split(line *= 1.06f);
+            _text.Text = split;
         }
         // Rutan krymper runt mitten av kartan, inte runt sitt vänstra hörn.
         Size = Vector2.Zero;
