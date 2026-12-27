@@ -297,6 +297,36 @@ public class HeroTests
         Assert.Equal((0, 100), (s.ThicketHolder, s.Players[0].ThicketTicks));
     }
 
+    // ---- Den som står på vakt ----
+
+    /// <summary>
+    /// Den som har skjutit slut når bara så långt som armen. Annars följer han med en fiende som går, steg för steg över hela kartan, för
+    /// den ligger alltid inom det skotthåll han inte har (datorn mot datorn på Skogstjärnen).
+    /// </summary>
+    [Theory]
+    [InlineData("gubben")]
+    [InlineData("slangbellepojkarna")]
+    public void WhoeverIsOutOfShotsDoesNotFollowAPasserByAcrossTheMap(string unit)
+    {
+        var (s, _, holger) = Match();
+        var guard = unit == "gubben" ? s.HeroOf(0)! : Put(s, 0, unit, new TilePoint(58, 20));
+        Field.Put(s, guard, new TilePoint(58, 20));
+        Field.Put(s, holger, new TilePoint(58, 22));
+        s.Groups[guard.Group].Anchor = guard.Tile;
+        guard.Shots = 0;
+        holger.Mood = 900;
+        Go(s, holger, new TilePoint(100, 22));
+        int far = 0;
+        for (int i = 0; i < 60 * Second; i++)
+        {
+            s.Tick(None);
+            guard.Shots = 0;
+            far = Math.Max(far, Math.Abs(guard.Tile.X - 58));
+        }
+        Assert.InRange(far, 0, s.Data.Combat.HoldRadius + 2);
+        Assert.InRange(Math.Abs(guard.Tile.X - 58), 0, 2);
+    }
+
     // ---- Varslet ----
 
     /// <summary>I en match med platser är gubben ute och går jämt. Det är inget anfall förrän han går för att ta ett hus.</summary>
