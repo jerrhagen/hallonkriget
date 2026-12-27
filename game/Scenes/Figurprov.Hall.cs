@@ -31,12 +31,12 @@ public partial class Figurprov
         }),
         ("2. Förbanden som är många", new Mover[]
         {
-            new("Höns-chocktruppen", "honschocktruppen", 0.56f), new("Gässen, Torpet", "gas_marten", 0.5f), new("Gässen, Storgården", "gas_parad", 0.5f),
+            new("Chockhönsen", "honschocktruppen", 0.56f), new("Gåsskvadronen", "gas_marten", 0.5f), new("Vita divisionen", "gas_parad", 0.5f),
             new("Fläskkavalleriet", "flaskkavalleriet", 0.42f), new("Cykelkåren", "cykelkaren", 0.42f),
         }),
         ("3. Förbanden som är ett ekipage", new Mover[]
         {
-            new("Kon Rosa", "rosa", 0.42f), new("Traktorn", "traktorn", 0.42f), new("Vedkatapulten", "vedkatapulten", 0.42f), new("Ångpiskan", "angpiskan", 0.42f),
+            new("Kon Rosa", "rosa", 0.42f), new("Grållen", "traktorn", 0.42f), new("Vedkatapulten", "vedkatapulten", 0.42f), new("Ångpiskan", "angpiskan", 0.42f),
             new("Höskrindan", "hoskrindan", 0.42f),
         }),
         ("4. Gårdens djur", new Mover[]
