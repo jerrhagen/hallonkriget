@@ -116,7 +116,7 @@ public class HashCoverageTests(ITestOutputHelper output)
         for (int i = 0; i < 2; i++)
         {
             var players = new[] { new PlayerSetup(i == 0 ? Faction.Torpet : Faction.Storgarden, true), new PlayerSetup(i == 0 ? Faction.Storgarden : Faction.Torpet, true, null, Difficulty.Hard) };
-            var state = GameState.NewMatch(MatchSetup.OnMap((ulong)(41 + i), map, TestData.Game, players) with { Start = i == 0 ? MatchStart.Quick : MatchStart.Normal, Sight = i == 0 ? SightRule.Seen : SightRule.All });
+            var state = GameState.NewMatch(MatchSetup.OnMap((ulong)(41 + i), map, TestData.Game, players) with { Start = i == 0 ? MatchStart.Quick : MatchStart.Normal, Sight = i == 0 ? SightRule.Seen : SightRule.All, Places = PlaceRule.Places });
             var random = new RandomCommands((ulong)(77 + i), percent: 8);
             for (int t = 0; t < 50 * 600 && state.Winner < 0; t++)
             {
@@ -252,6 +252,7 @@ public class HashCoverageTests(ITestOutputHelper output)
 
         private object? OtherDef(object def)
         {
+            if (def is PlaceDef) return state.Data.Places!.Kinds.First(k => !ReferenceEquals(k, def));
             foreach (var property in typeof(GameData).GetProperties())
                 if (property.GetValue(state.Data) is IEnumerable items && property.PropertyType != typeof(string))
                     foreach (object? item in items)

@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Skirmishkarta för två (fas 3): Torpet i väster och Storgården i öster, spegelvända så att ingen har fördel. Var och en har sin tomt (territories, i samma ordning som starts). Skog, sten, äng och vatten ligger nära gården så att ekonomin kommer igång. Hallonsnåret står på gränsen, och thicket är platsen runt det som man kan vinna matchen på. Landsvägen går tvärs över kartan söder om gårdarna. rect är [x0, y0, x1, y1], hörnen inräknade.",
+  "_kommentar": "Skirmishkarta för två (fas 3): Torpet i väster och Storgården i öster, spegelvända så att ingen har fördel. Var och en har sin tomt (territories, i samma ordning som starts). Skog, sten, äng och vatten ligger nära gården så att ekonomin kommer igång. Hallonsnåret står på gränsen, och thicket är platsen runt det som man kan vinna matchen på. Landsvägen går tvärs över kartan söder om gårdarna. places är platserna som Algot och Holger slåss om (data/platser.json): en i varje fjärdedel, snett emot varandra, så att de inte ligger på gränsen. rect är [x0, y0, x1, y1], hörnen inräknade.",
   "id": "grannarna",
   "name": "Grannarna",
   "about": "Två lika gårdar med hallonsnåret på gränsen. Lätt att hitta på, bra för den första matchen.",
@@ -13,6 +13,12 @@
     [48, 0, 95, 47]
   ],
   "thicket": [40, 12, 55, 26],
+  "places": [
+    { "place": "dansbanan", "at": [36, 4] },
+    { "place": "hallplatsen", "at": [62, 42] },
+    { "place": "jakttornet", "at": [24, 36] },
+    { "place": "jakttornet", "at": [71, 14] }
+  ],
   "heights": {
     "symmetry": "mirror",
     "base": 26,

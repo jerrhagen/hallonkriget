@@ -10,6 +10,7 @@ public enum TickPart : byte
     Deliveries,
     Mood,
     Combat,
+    Places,
     Thicket,
     Computers,
     Mission,

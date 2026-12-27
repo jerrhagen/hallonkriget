@@ -123,10 +123,35 @@ public enum GameEventKind : byte
 
     /// <summary>Count av Good från Target är framme hos Player, i förrådet Building.</summary>
     ParcelArrived,
+
+    // ---- Platserna (sim/Places): Place är platsens nummer i GameState.Places, och At dess ruta. ----
+
+    /// <summary>Gubben Person står vid Place och börjar ta den åt Player.</summary>
+    PlaceTaking,
+
+    /// <summary>Player har hissat sin vimpel på Place. Target är spelaren vars vimpel satt där förut, eller -1.</summary>
+    PlaceTaken,
+
+    /// <summary>Place betalade Player: Count av Good till förrådet Building, eller Count i humör till alla när Good är -1.</summary>
+    PlacePaid,
+
+    // ---- Algot och Holger: Person är gubben, och At rutan där han står. ----
+
+    /// <summary>Gubben fick saken Trick (platsen i HeroRules.Pocket) i fickan, på Place.</summary>
+    PocketFilled,
+
+    /// <summary>Gubben använde saken i fickan, Trick i HeroRules.Pocket. Count är hur många den tog på.</summary>
+    PocketUsed,
+
+    /// <summary>Gubben använde egenskapen Trick i HeroRules.Abilities. Count är hur många den tog på.</summary>
+    AbilityUsed,
+
+    /// <summary>Egenskapen Trick är fylld igen, hemma vid stugan.</summary>
+    AbilityFilled,
 }
 
 /// <summary>
 /// En händelse i det senaste ticket. Player är den som gjorde det, om inget annat står vid slaget.
 /// </summary>
 public readonly record struct GameEvent(GameEventKind Kind, byte Player, int Person = -1, int Target = -1, int Building = -1,
-    TilePoint At = default, int Good = -1, int Unit = -1, int Count = 0);
+    TilePoint At = default, int Good = -1, int Unit = -1, int Count = 0, int Place = -1, int Trick = -1);

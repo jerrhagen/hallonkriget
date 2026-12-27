@@ -1,0 +1,14 @@
+{
+  "_kommentar": "Det Algot och Holger kan göra (docs/beslut.md, F53). abilities är deras egenskaper, två var, och pocket det de kan få i fickan på en plats och använda en gång. kind säger vilken regel som gäller (TrickKind i sim/Data/HeroRules.cs): line_up fienderna ställer upp på led, sling han bygger en vedslunga, charge folket stormar, cheer folket får humör, eat han får själv humör, scare djuren blir skrämda, hurry folket går fortare. radius: så långt når den, i rutor. seconds: så länge varar den. cooldown_seconds: så länge dröjer det till nästa gång. cost: varorna ur förrådet. fill_at_home: den betalas och fylls på hemma vid stugan i stället för när den används. mood: humör till var och en. speed_percent: farten medan den varar. off: regeln är inte byggd än, och då finns den inte i spelet.",
+  "abilities": [
+    { "id": "skolklockan", "name": "Skolklockan", "faction": "torpet", "kind": "line_up", "radius": 4, "seconds": 5, "cooldown_seconds": 90, "off": true },
+    { "id": "vedslungan", "name": "Vedslungan", "faction": "torpet", "kind": "sling", "seconds": 60, "cost": { "ved": 4, "brador": 1 }, "off": true },
+    { "id": "visselpipan", "name": "Visselpipan", "faction": "storgarden", "kind": "charge", "radius": 6, "cooldown_seconds": 90, "off": true },
+    { "id": "termosen", "name": "Termosen", "faction": "storgarden", "kind": "cheer", "radius": 4, "mood": 20, "cost": { "kaffe": 4 }, "fill_at_home": true }
+  ],
+  "pocket": [
+    { "id": "rokt_abborre", "name": "En rökt abborre", "kind": "eat", "mood": 60 },
+    { "id": "smallare", "name": "En påse smällare", "kind": "scare", "radius": 4, "off": true },
+    { "id": "dragspelet", "name": "Dragspelet", "kind": "hurry", "radius": 6, "seconds": 20, "speed_percent": 150, "off": true }
+  ]
+}
