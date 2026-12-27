@@ -6,7 +6,7 @@ Spelets sida av multiplayer. Logiken ligger i `net/`; här finns ENet, matchen s
 |---|---|
 | `IMatch.cs` | Det spelscenen, vyn och gränssnittet använder av en match |
 | `LocalMatch.cs` | En match på den här datorn |
-| `NetMatch.cs` | En match mot andra. `Situation` säger vad som är fel just nu, och `Marked` att någon har pekat på kartan |
+| `NetMatch.cs` | En match mot andra. `Situation` säger vad som är fel just nu, och `Marked` att någon har pekat på kartan. `LocalPlayer` är gården och `LocalSeat` platsen (`net/README.md`, Platser och gårdar); det den som delar gård med en gör kommer i `Picked` och `MateOrdered` och ritas av `game/Ui/MapMarks.Mates.cs` |
 | `ReplayMatch.cs` | En sparad match att titta på |
 | `NetGame.cs` | Vägen in: `Host`, `Join`, `Update`, tillbaka till en match eller lobbyn, och texter när det tar slut |
 | `Talk.cs` | Pratet från lobbyn till lobbyn igen, med det spelet själv säger om de andra |
@@ -24,6 +24,7 @@ ClientSession guest = NetGame.Join(data, "Kalle", Invite.Read(rad).Places);   //
 
 session.LobbyChanged += ...;   // session.Lobby.Slots: namn, läger, människa eller dator, klar
 guest.Choose(Faction.Storgarden, ready: true);
+session.Sit("Aron");           // dela gård med Aron; Sit("") tar en egen igen
 host.SetMap(map); host.SetFaction(f); host.AddComputer(f, svårighet); host.Remove(plats);
 if (host.CanStart) host.Start(seed);
 
@@ -59,7 +60,7 @@ godot --path game -- --lobby=127.0.0.1 --namn=Kalle
 
 ## Provet
 
-Två Godot-processer utan fönster spelar mot varandra över localhost och klickar på måfå:
+Två Godot-processer utan fönster spelar mot varandra över localhost och klickar på måfå (i `delad` och `deladdod` delar några av dem gård):
 
 ```
 python game/Net/natprov.py                        # 3 minuter i normal fart

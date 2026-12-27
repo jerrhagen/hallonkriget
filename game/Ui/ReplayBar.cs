@@ -132,7 +132,7 @@ public partial class ReplayBar : PanelContainer
     {
         var state = match.State;
         if (state.Winner < 0) return "Här slutar reprisen. Matchen blev inte avgjord.";
-        var won = state.Players.Where(p => state.HasWon(p.Id)).Select(p => _hud.NameOf(p.Id) ?? Catalog.Name(p.Faction)).ToList();
+        var won = state.Players.Where(p => state.HasWon(p.Id)).SelectMany(p => Farms.PeopleOn(match.Replay, p.Id).DefaultIfEmpty(Catalog.Name(p.Faction))).ToList();
         return $"Här slutar reprisen. {Farms.Listed(won)} vann.";
     }
 }

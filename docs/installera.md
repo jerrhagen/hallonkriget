@@ -98,6 +98,8 @@ En är värd, på en dator eller en platta, och de andra ansluter. Alla ska ha s
 3. De andra, på sina plattor: **Flera spelare**. Skriv ditt namn i den översta rutan. Efter ett par sekunder står det att det finns en match i samma hem. Tryck på **Gå med**.
 4. Välj läger och färg och tryck på **Klar**. Värden trycker på **Starta**.
 
+Vill ni sköta en gård ihop, till exempel en vuxen och ett barn, trycker den ena på **Dela gård** på den andras rad innan ni trycker på Klar. Det går lika bra mellan en dator, en platta och en telefon.
+
 **Syns ingen match?** En del nät låter inte apparaterna se varandra, som gästnät och nät på hotell. Hos värden, till höger under **Bjud in**, står en adress efter **I samma hem**, till exempel `192.168.1.20`. Skriv den i rutan **Inbjudan** och tryck på **Anslut**. Går inte det heller: låt en telefon dela ut sitt nät och anslut alla till det.
 
 Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjudan i ett meddelande på plattan, kopiera den, och tryck på **Klistra in**. Då ansluter plattan genast.
@@ -160,7 +162,7 @@ Har spelets regler ändrats går det inte att fortsätta en match som är sparad
 
 ![Värdens lobby med inbjudan, lag och prat](stilprov/flera-lobbyn.jpg)
 
-Två till fyra kan spela. En av er är **värd** och de andra ansluter till värden. Datorn kan ta de platser som blir över.
+Två till fyra gårdar kan spela mot varandra eller i lag, och flera kan dela en gård, så att ni kan vara upp till åtta. En av er är **värd** och de andra ansluter till värden. Datorn kan ta de gårdar som blir över.
 
 **Alla ska ha samma version av spelet.** Numret står längst ner i menyn. Har någon en annan säger spelet det, och vem som behöver hämta den nya.
 
@@ -175,7 +177,7 @@ Två till fyra kan spela. En av er är **värd** och de andra ansluter till vär
 
 1. Kopiera hela raden som värden skickade.
 2. Välj **Flera spelare** och klistra in den i rutan. Tryck på **Anslut**.
-3. Välj läger, lag och färg, och tryck på **Klar**.
+3. Välj läger, lag och färg, och tryck på **Klar**. Vill du sköta en gård tillsammans med någon trycker du först på **Dela gård** på den spelarens rad.
 
 Det är allt när det går som det ska. Samma inbjudan fungerar också för den som sitter i samma hem som värden.
 

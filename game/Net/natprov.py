@@ -19,6 +19,9 @@ Fallen:
   varddod   likadant som vardgar, men värdens process dödas, så att gästerna först väntar i 30 sekunder
   storning  fyra spelare där var gäst har en egen dålig ledning (storning.py): 100–300 ms åt vart håll, i oordning,
             och 3 procent av paketen borta. En av dem har dessutom en hackig dator. Alltid i normal fart
+  delad     två på samma gård mot en dator: båda ger order hela tiden, och ska se varandras
+  deladdod  två mot två på två gårdar, och värdens process dödas: den hen delade med blir värd och sköter gården, och
+            datorn ska inte ta över någon
   avbrott   likadana ledningar, och en av dem är död i tio sekunder mitt i matchen. Alltid i normal fart
 
 Kräver Godot 4.4 .NET (--godot eller miljövariabeln GODOT) och dotnet. Svarar med 0 om allt gick bra.
@@ -38,7 +41,7 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 GUESS = pathlib.Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/Godot/Godot_v4.4.1-stable_mono_win64/Godot_v4.4.1-stable_mono_win64.exe"
 
 
-CASES = ["normal", "avvik", "ater", "frys", "overtag", "hackig", "fyra", "vardgar", "varddod", "storning", "avbrott"]
+CASES = ["normal", "avvik", "ater", "frys", "overtag", "hackig", "fyra", "vardgar", "varddod", "delad", "deladdod", "storning", "avbrott"]
 
 
 class Failure(Exception):
@@ -206,8 +209,62 @@ def run_four(opts, folder, line=None, cut=0):
             p.close()
 
 
+def run_shared(case, opts, folder):
+    """Två på samma gård, mot en dator eller mot två andra. I deladdod försvinner värden, och den hen delade med ska sköta gården."""
+    last = opts.minuter * 600
+    playtime = opts.minuter * 60 / opts.takt
+    slack = 60
+    dies = case == "deladdod"
+    host = Peer(opts, folder, "vard", "vard", **(dict(spelare=4) if dies else dict(spelare=3, datorer=1)))
+    peers = [host]
+    try:
+        wait("att värden öppnar porten", lambda: host.lines("REDO"), slack, peers)
+        for label, mate in (("gast", None), ("gast2", "vard"), ("gast3", "gast")) if dies else (("gast", "vard"),):
+            peers.append(Peer(opts, folder, label, "gast", namn=label, **({"dela": mate} if mate else {})))
+            wait("att gästen är med i lobbyn", lambda: any(label + ":" in " ".join(l) for l in host.lines("LOBBY")), slack, peers)
+        wait("att matchen börjar", lambda: all(p.lines("START") for p in peers), slack, peers)
+        farms = [int(p.lines("START")[0][2]) for p in peers]
+        if farms != ([0, 1, 0, 1] if dies else [0, 0]):
+            raise Failure(f"de sitter på fel gårdar: {farms}")
+        if dies:
+            wait("en tredjedel av matchen", lambda: peers[2].tick() >= last // 3, playtime + slack, peers)
+            host.kill()
+            peers = peers[1:]
+        wait("att matchen är slut", lambda: all(p.lines("KLART") for p in peers), playtime + 3 * slack, peers)
+        for p in peers:
+            p.sums_cache = p.sums()
+        wait("att processerna avslutas", lambda: all(p.process.poll() == 0 for p in peers), slack, peers)
+        count = compare(peers, last)
+        for other in peers[1:]:
+            code, text = compare_replays(peers[0], other)
+            if code != 0:
+                raise Failure(f"repriserna skiljer sig:\n{text}")
+        told = f"{count} kontrollsummor lika hos alla {len(peers)}, repriserna lika"
+        if dies:
+            if [len(p.lines("VARD")) for p in peers].count(1) != 1:
+                raise Failure("en gäst och ingen annan ska bli värd")
+            left = [l for p in peers for l in p.lines("BESKED") if "Datorn tar över" in " ".join(l)]
+            if left:
+                raise Failure(f"spelet sa att datorn tar över fast någon sitter kvar: {' '.join(left[0])}")
+            keeper = next(p for p in peers if p.label == "gast2")
+            told += f". Värden försvann vid tick {keeper.lines('OVERTAG')[0][2]} och gast2 skötte gården"
+            told += "\n    " + "\n    ".join(" ".join(l) for l in keeper.lines("BESKED"))
+        for p in peers:
+            if p.lines("DELAT"):
+                picks, orders = map(int, p.lines("DELAT")[0][1:])
+                told += f"\n    {p.label} såg {picks} val och {orders} order av den andra"
+                if not picks or not orders:
+                    raise Failure(f"{p.label} såg inte vad den andra gjorde")
+        return told
+    finally:
+        for p in [host] + peers:
+            p.close()
+
+
 def run(case, opts, folder):
     folder.mkdir(parents=True)
+    if case in ("delad", "deladdod"):
+        return run_shared(case, opts, folder)
     if case == "fyra":
         return run_four(opts, folder)
     if case in ("storning", "avbrott"):

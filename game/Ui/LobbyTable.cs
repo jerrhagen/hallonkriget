@@ -14,8 +14,9 @@ namespace Hallonkriget.Game.Ui;
 public enum LobbyPart { Map = 1, Rules = 2, Seats = 4, All = Map | Rules | Seats }
 
 /// <summary>
-/// Bordet i lobbyn, likadant hos alla: kartan, starten, och en rad per plats med färg, namn, läger, lag och om spelaren är
-/// klar. Var och en ändrar sin egen rad, och värden allt annat. Byggs om när lobbyn ändras.
+/// Bordet i lobbyn, likadant hos alla: kartan, starten, och en rad per gård med färg, namn, läger, lag och om spelaren är
+/// klar. Var och en ändrar sin egen rad, och värden allt annat. Den som delar någons gård står på en egen rad under den.
+/// Byggs om när lobbyn ändras.
 /// </summary>
 public partial class LobbyTable : VBoxContainer
 {
@@ -24,6 +25,9 @@ public partial class LobbyTable : VBoxContainer
     private readonly List<(int Seat, Label Cell)> _links = new();
 
     private LobbyUpdate Lobby => _session.Lobby;
+
+    /// <summary>Platserna som har en egen gård, i lobbyns ordning.</summary>
+    private List<int> Owners => Enumerable.Range(0, Lobby.Slots.Count).Where(i => Lobby.Slots[i].Shares < 0).ToList();
 
     public LobbyTable(NetSession session, LobbyPart parts = LobbyPart.All)
     {
@@ -44,9 +48,11 @@ public partial class LobbyTable : VBoxContainer
     {
         var lobby = Lobby;
         // Nålarna på kartan står där var och en hamnar.
-        var pins = LobbyUpdate.Seating(lobby.Slots).Select(i => Paint.Palette[lobby.Slots[i].Color % Paint.Palette.Length]).ToList();
+        var farms = LobbyUpdate.Farms(lobby.Slots);
+        var pins = farms.Select(i => Paint.Palette[lobby.Slots[i].Color % Paint.Palette.Length]).ToList();
+        int own = farms.FindIndex(i => LobbyUpdate.FarmOf(lobby.Slots, i) == LobbyUpdate.FarmOf(lobby.Slots, lobby.You));
         Action<MapInfo>? pick = _host is null ? null : info => _host.SetMap(info.Map);
-        this.With(new MapPicker(lobby.MapId, pick, lobby.You, Math.Max(2, lobby.Slots.Count), pins));
+        this.With(new MapPicker(lobby.MapId, pick, own, Math.Max(2, farms.Count), pins));
     }
 
     private void BuildRules()
@@ -70,8 +76,42 @@ public partial class LobbyTable : VBoxContainer
         Divide();
         var seats = new VBoxContainer();
         seats.AddThemeConstantOverride("separation", 4);
-        for (int i = 0; i < lobby.MaxPlayers; i++) seats.AddChild(i < lobby.Slots.Count ? Seat(i) : FreeSeat());
+        var owners = Owners;
+        foreach (int owner in owners)
+        {
+            seats.AddChild(Seat(owner));
+            for (int i = 0; i < lobby.Slots.Count; i++)
+                if (lobby.Slots[i].Shares == owner) seats.AddChild(Sharer(i));
+        }
+        for (int i = owners.Count; i < lobby.MaxPlayers; i++) seats.AddChild(FreeSeat());
         AddChild(seats);
+    }
+
+    // ---- Att dela gård ----
+
+    /// <summary>Raden för den som delar gården ovanför. Den har gårdens färg, läger och lag, så här står bara vem det är och om den är klar.</summary>
+    private HBoxContainer Sharer(int index)
+    {
+        var slot = Lobby.Slots[index];
+        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, Phone.Tall(30)) };
+        row.AddThemeConstantOverride("separation", 8);
+        var name = Style.Text(slot.Name);
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        name.CustomMinimumSize = new Vector2(Mathf.Min(170, name.GetThemeDefaultFont().GetStringSize(slot.Name, HorizontalAlignment.Left, -1, Style.TextSize).X + 2), 0);
+        var with = Style.Small($"delar gård med {Lobby.Slots[slot.Shares].Name}").Fill();
+        with.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        // Namnet står en bit in, under namnet på den som har gården.
+        row.With(Middle(new ColorSwatch(Paint.Palette[slot.Color % Paint.Palette.Length], false)), new Control { CustomMinimumSize = new Vector2(48, 0) }, name, with);
+        if (index == Lobby.You && Owners.Count < Lobby.MaxPlayers) row.AddChild(Sit("Egen gård", ""));
+        return row.With(ReadyCell(index), Remover(index));
+    }
+
+    /// <summary>Knappen på raden för någon annans gård, eller på den egna raden för den som delar. En dators gård går inte att dela.</summary>
+    private Control Sit(string text, string name)
+    {
+        var b = MenuParts.Button(text, Phone.Tall(34));
+        b.CustomMinimumSize = new Vector2(b.GetThemeDefaultFont().GetStringSize(text, HorizontalAlignment.Left, -1, Style.TextSize).X + 24, Phone.Tall(34));
+        return Middle(b.OnPress(() => _session.Sit(name)));
     }
 
     /// <summary>Ändrar raden: sin egen, eller en datorspelares för värden. Null när man inte får.</summary>
@@ -99,30 +139,39 @@ public partial class LobbyTable : VBoxContainer
         var name = Style.Text(slot.Name).Fill();
         name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         row.AddChild(name);
+        if (!computer && LobbyUpdate.FarmOf(Lobby.Slots, Lobby.You) != index) row.AddChild(Sit("Dela gård", slot.Name));
 
         // Ett klick går till nästa: lägret, laget, och hur bra datorn är.
         row.AddChild(Turner(Catalog.Name(slot.Faction), 112, change is null ? null : () => change(slot with { Faction = slot.Faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet })));
         if (Lobby.MaxPlayers > 2)
             row.AddChild(Turner(slot.Team == 0 ? "Eget lag" : $"Lag {slot.Team}", 84, change is null ? null : () => change(slot with { Team = (byte)((slot.Team + 1) % (HostSession.TeamCount + 1)) })));
         if (computer) row.AddChild(Turner(Level(slot.Difficulty), 104, change is null ? null : () => change(slot with { Difficulty = (Difficulty)(((int)slot.Difficulty + 1) % 3) })));
-        else
-        {
-            var cell = Cell(slot.Ready ? "Klar" : "Väljer", 104, slot.Ready ? Style.Green : Style.Faded);
-            _links.Add((index, cell));
-            row.AddChild(cell);
-        }
+        else row.AddChild(ReadyCell(index));
+        return row.With(Remover(index));
+    }
 
-        if (_host is null || index == 0) return row.With(new Control { CustomMinimumSize = new Vector2(Phone.Tall(32), 0) });
+    private Label ReadyCell(int index)
+    {
+        bool ready = Lobby.Slots[index].Ready;
+        var cell = Cell(ready ? "Klar" : "Väljer", 104, ready ? Style.Green : Style.Faded);
+        _links.Add((index, cell));
+        return cell;
+    }
+
+    /// <summary>Värdens kryss, som tar bort någon ur lobbyn.</summary>
+    private Control Remover(int index)
+    {
+        if (_host is null || index == 0) return new Control { CustomMinimumSize = new Vector2(Phone.Tall(32), 0) };
         var remove = new IconButton(Icons.Symbol("stang"), Phone.Tall(32)) { IconSize = 18 };
         remove.OnPress(() => _host.Remove(index));
-        return row.With(Middle(remove));
+        return Middle(remove);
     }
 
     /// <summary>Nästa färg som ingen annan har.</summary>
     private byte NextColor(byte color)
     {
         do color = (byte)((color + 1) % HostSession.ColorCount);
-        while (Lobby.Slots.Any(s => s.Color == color) && Lobby.Slots.Count < HostSession.ColorCount);
+        while (Lobby.Slots.Any(s => s.Color == color) && Owners.Count < HostSession.ColorCount);
         return color;
     }
 
@@ -135,10 +184,11 @@ public partial class LobbyTable : VBoxContainer
         var add = MenuParts.Button("Låt datorn spela");
         add.CustomMinimumSize = new Vector2(160, Phone.Tall(34));
         // Lägret som färst har, och vid lika det som värden inte har. Spelar man i lag fylls det minsta på.
-        var slots = Lobby.Slots;
+        var slots = Owners.Select(i => Lobby.Slots[i]).ToList();
         int torpet = slots.Count(s => s.Faction == Faction.Torpet), storgarden = slots.Count - torpet;
         var faction = torpet != storgarden ? (torpet < storgarden ? Faction.Torpet : Faction.Storgarden) : slots[0].Faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
         byte team = slots.All(s => s.Team == 0) ? (byte)0 : (byte)(slots.Count(s => s.Team == 1) <= slots.Count(s => s.Team == 2) ? 1 : 2);
+        add.Disabled = Lobby.Slots.Count >= Lockstep.MaxSeats;
         return row.With(Middle(add.OnPress(() => _host.AddComputer(faction, Difficulty.Normal, team))), new Control { CustomMinimumSize = new Vector2(Phone.Tall(32), 0) });
     }
 
@@ -159,8 +209,13 @@ public partial class LobbyTable : VBoxContainer
     {
         var lobby = session.Lobby;
         string first = lobby.Slots[0].Name;
-        if (session is not HostSession host) return lobby.Slots[lobby.You].Ready ? $"Väntar på att {first} startar." : $"Välj läger och tryck på Klar. {first} startar.";
+        if (session is not HostSession host)
+        {
+            var me = lobby.Slots[lobby.You];
+            return me.Ready ? $"Väntar på att {first} startar." : me.Shares >= 0 ? $"Tryck på Klar. {first} startar." : $"Välj läger och tryck på Klar. {first} startar.";
+        }
         if (lobby.Slots.Count < 2) return "Väntar på att någon ansluter. Datorn kan också spela.";
+        if (host.FarmCount < 2) return "Ni delar gård. Någon måste vara mot er, till exempel datorn.";
         if (!host.HasEnemies) return "Alla är i samma lag. Någon måste vara mot er.";
         var choosing = lobby.Slots.Where(s => s.Kind != SlotKind.Computer && !s.Ready).Select(s => s.Name).ToList();
         return choosing.Count > 0 ? $"Väntar på att {Farms.Listed(choosing)} trycker på Klar." : "";

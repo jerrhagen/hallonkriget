@@ -27,6 +27,9 @@ public partial class Underfoot : Node2D
 
     public List<(Vector2 At, float Width, Color Color, bool Selected)> Feet => _feet;
 
+    /// <summary>De som någon annan på samma gård har valt: en streckad ring.</summary>
+    public List<(Vector2 At, float Width)> Mates { get; } = new();
+
     /// <summary>Behövs platserna alls vid den här zoomen?</summary>
     public static bool ShowsDabs(float zoom) => zoom < DabFrom;
 
@@ -35,8 +38,9 @@ public partial class Underfoot : Node2D
         _dab = Mathf.Clamp((DabFrom - zoom) / (DabFrom - DabFull), 0, 1);
         // Kritan blir inte tunnare på skärmen när man zoomar ut.
         _thick = Mathf.Clamp(0.55f / zoom, 1, 2.5f);
-        if (_feet.Count > 0 || _drew) QueueRedraw();
-        _drew = _feet.Count > 0;
+        bool any = _feet.Count > 0 || Mates.Count > 0;
+        if (any || _drew) QueueRedraw();
+        _drew = any;
     }
 
     /// <summary>En ring dragen med krita för hand: lite ojämn, och ändarna går om varandra.</summary>
@@ -69,5 +73,12 @@ public partial class Underfoot : Node2D
             for (int i = 0; i < line.Length; i++) line[i] = at + Ring[i] * width * (1 + (_thick - 1) * 0.4f);
             ChalkRing.Stroke(this, line, _thick * 0.75f);
         }
+        foreach (var (at, width) in Mates)
+            for (int i = 0; i + 3 < Ring.Length; i += 5)
+            {
+                var dash = new Vector2[4];
+                for (int j = 0; j < dash.Length; j++) dash[j] = at + Ring[i + j] * width * (1 + (_thick - 1) * 0.4f);
+                ChalkRing.Stroke(this, dash, _thick * 0.75f);
+            }
     }
 }

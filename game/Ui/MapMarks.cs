@@ -14,7 +14,7 @@ namespace Hallonkriget.Game.Ui;
 /// Det på kartan som bara finns när flera spelar: namnet vid var och ens arméer, och platserna någon har pekat på. Den som
 /// pekar behöver inte välja vad hen menar, för det säger platsen: hos en fiende är det anfall, på den egna marken hjälp, och
 /// annars titta. Vad det blir står vid musen innan man klickar. De andra får en ring på kartan och på minikartan, ett ljud
-/// och en rad i pratet som går att klicka på.
+/// och en rad i pratet som går att klicka på. Det man ser av den som delar gård med en står i MapMarks.Mates.cs.
 /// </summary>
 public sealed partial class MapMarks : Node2D
 {
@@ -41,17 +41,22 @@ public sealed partial class MapMarks : Node2D
         ZIndex = 51;
         Material = Daylight.Untouched;
         if (_match is not null) _match.Marked += Add;
+        ListenToMates(true);
     }
 
     public override void _ExitTree()
     {
         if (_match is not null) _match.Marked -= Add;
+        ListenToMates(false);
     }
 
     /// <summary>Platserna som någon pekar på just nu, i spelarens färg, för minikartan.</summary>
-    public IEnumerable<(TilePoint Tile, Color Color, float Age)> Places => _marks.Select(m => (new TilePoint(m.Mark.X, m.Mark.Y), ColorOf(m.Mark.Player), (float)m.Age));
+    public IEnumerable<(TilePoint Tile, Color Color, float Age)> Places => _marks.Select(m => (new TilePoint(m.Mark.X, m.Mark.Y), ColorOf(m.Mark), (float)m.Age));
 
     private Color ColorOf(int player) => Minimap.ColorOf(player, _hud.Me, _hud.State.Players.Count);
+
+    /// <summary>Den som pekar är en plats vid bordet, och färgen är gårdens.</summary>
+    private Color ColorOf(Mark mark) => ColorOf(_match!.FarmOf(mark.Player));
 
     // ---- Att peka ----
 
@@ -63,7 +68,9 @@ public sealed partial class MapMarks : Node2D
         var s = _hud.State;
         int owner = _hud.World.PersonAt(world)?.Owner ?? (_hud.Tools.BuildingAt(tile)?.Owner ?? s.Map.OwnerAt(tile));
         if (owner == GameMap.NoOwner) return MarkKind.Look;
-        return owner == _hud.Me ? MarkKind.Help : s.AreEnemies(owner, _hud.Me) ? MarkKind.Attack : MarkKind.Look;
+        // Den som bara har någon på samma gård att peka för står redan där, så det finns ingen att kalla på.
+        if (owner == _hud.Me) return SharesFarm && !s.Players.Any(p => s.AreTeammates(p.Id, _hud.Me)) ? MarkKind.Look : MarkKind.Help;
+        return s.AreEnemies(owner, _hud.Me) ? MarkKind.Attack : MarkKind.Look;
     }
 
     public void Point(TilePoint tile, Vector2 world)
@@ -78,8 +85,9 @@ public sealed partial class MapMarks : Node2D
         // Den som pekar igen har ändrat sig.
         _marks.RemoveAll(m => m.Mark.Player == mark.Player);
         _marks.Add(new Shown { Mark = mark });
-        NetGame.Talk.Point(_hud.Called(mark.Player), _match!.Replay.Colors.Count > mark.Player ? _match.Replay.Colors[mark.Player] : mark.Player, $"{TextOf(mark.Kind)}.", tile);
-        GameAudio.Instance?.Play(mark.Player == _hud.Me ? "klick" : mark.Kind == MarkKind.Look ? "klart" : "varning");
+        int farm = _match!.FarmOf(mark.Player);
+        NetGame.Talk.Point(_match.NameOf(mark.Player), _match.Replay.Colors.Count > farm ? _match.Replay.Colors[farm] : farm, $"{TextOf(mark.Kind)}.", tile);
+        GameAudio.Instance?.Play(mark.Player == _match.LocalSeat ? "klick" : mark.Kind == MarkKind.Look ? "klart" : "varning");
     }
 
     // ---- Att rita ----
@@ -88,6 +96,11 @@ public sealed partial class MapMarks : Node2D
     {
         foreach (var m in _marks) m.Age += delta;
         _marks.RemoveAll(m => m.Age > Seconds);
+        if (SharesFarm)
+        {
+            AgeMates(delta);
+            TellMates(delta);
+        }
         QueueRedraw();
     }
 
@@ -96,11 +109,12 @@ public sealed partial class MapMarks : Node2D
     public override void _Draw()
     {
         DrawNames();
+        if (SharesFarm) DrawMates();
         foreach (var m in _marks)
         {
             var at = WorldView.TileCenter(new TilePoint(m.Mark.X, m.Mark.Y));
             float alpha = (float)Math.Min(1, (Seconds - m.Age) * 1.5);
-            var color = new Color(ColorOf(m.Mark.Player), alpha);
+            var color = new Color(ColorOf(m.Mark), alpha);
             DrawSetTransform(at, 0, new Vector2(1, 0.62f));
             // Två ringar som drar ihop sig mot platsen, en gång i sekunden.
             foreach (float phase in new[] { 0f, 0.5f })
@@ -110,7 +124,7 @@ public sealed partial class MapMarks : Node2D
                 DrawArc(Vector2.Zero, radius, 0, Mathf.Tau, 40, new Color(color, alpha * turn), Pen(4), true);
             }
             DrawSetTransform(Vector2.Zero);
-            Label(at - new Vector2(0, Pen(48)), $"{_hud.Called(m.Mark.Player)}: {TextOf(m.Mark.Kind).ToLowerInvariant()}", color, Style.TextSize, alpha);
+            Label(at - new Vector2(0, Pen(48)), $"{_match!.NameOf(m.Mark.Player)}: {TextOf(m.Mark.Kind).ToLowerInvariant()}", color, Style.TextSize, alpha);
         }
     }
 
