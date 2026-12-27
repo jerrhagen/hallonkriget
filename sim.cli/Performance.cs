@@ -46,7 +46,7 @@ public static class Performance
         if (what == "start-inne") StartInside(dataDir, Word(1, "hallonbacken"));
         if (what == "ladda-inne") LoadInside(data, Word(1, ""));
         if (what is "allt" or "strid") Battle(data, Map("slatten"), what == "allt" ? 60 : int.Parse(Word(1, "60")), laps);
-        if (what is "allt" or "tick") Ticks(data, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), what == "allt" ? 120 : int.Parse(Word(2, "120")), seed, laps, Tournament.Sight(args));
+        if (what is "allt" or "tick") Ticks(data, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), what == "allt" ? 120 : int.Parse(Word(2, "120")), seed, laps, Tournament.Sight(args), Tournament.Places(args));
         if (what is "allt" or "ladda") SaveAndLoad(data, dataDir, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), seed, what == "allt" ? 120 : int.Parse(Word(2, "120")));
         if (what == "summor") Checksums(data, Map, name => File.ReadAllText(Path.Combine(dataDir, name)), int.Parse(Word(1, "3")), int.Parse(Word(2, "90")));
         return 0;
@@ -169,7 +169,7 @@ public static class Performance
     private static string Size(GameState s) =>
         $"{s.People.Count} personer, {s.Buildings.Count} hus, {s.Groups.Count} grupper ({s.Groups.Count(g => !g.IsEmpty)} levande), {s.Deliveries.Count} leveranser";
 
-    private static void Ticks(GameData data, MapDef map, int minutes, ulong seed, int laps, SightRule sight = SightRule.All)
+    private static void Ticks(GameData data, MapDef map, int minutes, ulong seed, int laps, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
     {
         int ticks = minutes * 60 * GameState.TicksPerSecond;
         var costs = new Costs(ticks);
@@ -178,7 +178,7 @@ public static class Performance
         long hashed = long.MaxValue;
         for (int lap = 0; lap < laps; lap++)
         {
-            var state = GameState.NewMatch(Computers(map, data, seed) with { Sight = sight });
+            var state = GameState.NewMatch(Computers(map, data, seed) with { Sight = sight, Places = places });
             var meter = new Meter();
             state.Meter = meter;
             for (int i = 0; i < ticks; i++)
