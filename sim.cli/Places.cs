@@ -18,7 +18,7 @@ using Hallonkriget.Sim.People;
 ///   dotnet run --project sim.cli -c Release -- platserna vagar                          hur långt gubben har till platserna på de fem kartorna
 ///   dotnet run --project sim.cli -c Release -- platserna klockan                        när bussen, dansen och burarna kommer, i matchens minuter
 ///   dotnet run --project sim.cli -c Release -- platserna gubben [matcher]               gubben mot räfsor och mot den andra gubben (--kapp=6: med ett hårdare slag)
-///   dotnet run --project sim.cli -c Release -- platserna egenskaper [strider]            vad skolklockan, termosen och visselpipan är värda i en strid, i rätt och i fel ögonblick
+///   dotnet run --project sim.cli -c Release -- platserna egenskaper [strider]            vad egenskaperna är värda i en strid, i rätt och i fel ögonblick (--gubbarna=vedslungan.attack=9: med ett annat tal)
 ///   dotnet run --project sim.cli -c Release -- platserna tornet [strider]                vad gubben är värd uppe i jakttornet, med räfsor vid foten
 ///   dotnet run --project sim.cli -c Release -- platserna leta [28,36 66,10]              letar lägen för platserna på en karta, eller säger vägen till några rutor
 ///   dotnet run --project sim.cli -c Release -- platserna forsta [matcher] [svårighet]   när de första soldaterna finns, och vad gubben gör i dag
@@ -72,7 +72,19 @@ public static class Places
             if (defence is not null) line = line.Replace("\"defence\": 2", "\"defence\": " + defence);
             return mood is null ? line : line.Replace("\"mood\": 120", "\"mood\": " + mood);
         }));
-        var data = GameData.FromFiles(name => name == "units.json" ? Units(Read(name)) : Read(name));
+        // --gubbarna=vedslungan.attack=9,visselpipan.seconds=10: andra tal för egenskaperna.
+        string Tricks(string text)
+        {
+            if (Tournament.Option(args, "gubbarna") is not { } changes) return text;
+            var root = System.Text.Json.Nodes.JsonNode.Parse(text)!;
+            foreach (var change in changes.Split(','))
+            {
+                var words = change.Split('.', '=');
+                root["abilities"]!.AsArray().Concat(root["pocket"]!.AsArray()).Single(t => (string?)t!["id"] == words[0])![words[1]] = int.Parse(words[2]);
+            }
+            return root.ToJsonString();
+        }
+        var data = GameData.FromFiles(name => name switch { "units.json" => Units(Read(name)), "gubbarna.json" => Tricks(Read(name)), _ => Read(name) });
         MapDef Map(string id) => MapDef.Parse(Read(Path.Combine("maps", id + ".json")));
         string mapId = Tournament.Option(args, "karta") ?? "grannarna";
         foreach (var id in On.Keys.ToArray())
@@ -264,77 +276,107 @@ public static class Places
         Console.WriteLine(Healing(data, map));
     }
 
-    private enum Ability { None, Bell, Thermos, Storm, Whistle }
-
-    /// <summary>Skolklockan: fienderna så här nära mitten står still och slår inte, så här länge.</summary>
-    private const int BellRadius = 4, BellSeconds = 5;
-
-    /// <summary>Termosen: så mycket humör får var och en.</summary>
-    private const int ThermosMood = 20;
+    private enum Moment { Never, Early, Right, OnlyWalk }
 
     /// <summary>
-    /// Tio räfsor mot tio eller fler, och de tio får använda en egenskap en gång. Rätt ögonblick är klockan när de har slagits i tre sekunder,
-    /// termosen när humöret i snitt är under hälften och visselpipan när fienden är sex rutor bort. Fel är så fort striden börjar.
-    /// Gubben själv är inte med, så att bara egenskapen räknas.
+    /// Tio räfsor och gubben mot tio räfsor eller fler, och gubben får använda en egenskap en gång. Rätt ögonblick är skolklockan när de har
+    /// slagits i tre sekunder, termosen när humöret i snitt är under hälften, visselpipan när fienden är sex rutor bort och vedslungan när den
+    /// är nio. Fel är så fort det går. Med kennels har gården så många hundkojor tjugo rutor bort.
     /// </summary>
-    private static bool With(GameData data, MapDef map, int seed, Ability ability, bool rightTime, int against)
+    private static bool With(GameData data, MapDef map, int seed, string ability, Moment when, int against, int kennels, int[]? tally = null)
     {
         var s = Field(data, map, seed);
-        bool swap = seed % 2 == 1;
-        byte me = (byte)(swap ? 1 : 0), foe = (byte)(1 - me);
+        var t = data.Heroes.Abilities.FirstOrDefault(a => a.Id == ability);
+        byte me = (byte)(t is null ? seed % 2 : t.Faction == Faction.Torpet ? 0 : 1), foe = (byte)(1 - me);
+        // Var och en slåss på sin egen sida, för det är där kojorna är.
+        bool swap = me == 1;
+        for (int i = 0; i < 4; i++) s.Buildings.First(b => b.Owner == me).PutOnTop(data.GoodIndex("ved"));
         var ours = Line(s, me, "rafsbrigaden", 10, swap ? East : West, swap ? 6 : 2);
+        // Gårdens egen gubbe, för det är han som har egenskaperna.
+        s.Tick(None);
+        var hero = s.HeroOf(me)!;
+        var him = s.Groups[hero.Group];
+        him.Anchor = hero.Tile = hero.From = swap ? new TilePoint(East.X + 2, East.Y) : new TilePoint(West.X - 2, West.Y);
         var them = Line(s, foe, "rafsbrigaden", against, swap ? West : East, swap ? 2 : 6);
-        s.Tick(new[] { new Command(s.TickCount, foe, CommandType.AttackGroup, them.Id, ours.Id), new Command(s.TickCount, me, CommandType.AttackGroup, ours.Id, them.Id) });
-        int fighting = 0, bell = 0;
-        bool used = ability == Ability.None;
-        Person[] Of(Group g) => g.Members.Select(m => s.People.First(p => p.Id == m)).ToArray();
-        while (s.TickCount < 3 * Minute && Standing(s, ours) > 0 && Standing(s, them) > 0)
+        for (int i = 0; i < kennels; i++) s.PlaceForTest(me, data.Building("hundkojan"), new TilePoint(swap ? 62 : 16, 26 + 4 * i)).CompleteAtOnce(Array.Empty<GoodAmount>());
+        if (t?.Kind == TrickKind.Charge && s.ScoutOf(me) is { } major)
         {
-            var mine = Of(ours);
-            var theirs = Of(them);
-            int gap = mine.Min(a => theirs.Min(b => Apart(a.Tile, b.Tile)));
-            if (gap <= 1) fighting++;
-            bool now = ability switch
-            {
-                Ability.Bell => !rightTime || fighting >= 3 * Second,
-                Ability.Thermos => !rightTime || mine.Average(p => p.Mood) < 30,
-                _ => gap <= 6,
-            };
+            // Major väntar lika långt bort som kojorna.
+            var home = new TilePoint(swap ? 62 : 16, 30);
+            (major.Tile, major.From, major.Goal, major.State, major.Timer) = (home, home, home, Hallonkriget.Sim.Scouts.ScoutState.Busy, 60 * Second);
+        }
+        s.Tick(new[] { new Command(s.TickCount, foe, CommandType.AttackGroup, them.Id, ours.Id), new Command(s.TickCount, me, CommandType.AttackGroup, ours.Id, them.Id), new Command(s.TickCount, me, CommandType.AttackGroup, him.Id, them.Id) });
+        int fighting = 0;
+        bool used = when == Moment.Never;
+        Person[] Of(Group g) => g.Members.Select(m => s.People.First(p => p.Id == m)).ToArray();
+        while (s.TickCount < 3 * Minute && Standing(s, ours) + Standing(s, him) > 0 && Standing(s, them) > 0)
+        {
             var orders = None;
-            if (!used && now)
+            if (!used && Standing(s, ours) > 0)
             {
-                used = true;
-                if (ability == Ability.Bell) bell = BellSeconds * Second;
-                if (ability == Ability.Thermos) foreach (var p in mine) p.Mood = Math.Min(s.MaxMood(p), p.Mood + ThermosMood);
-                if (ability is Ability.Storm or Ability.Whistle) orders = new[] { new Command(s.TickCount, me, CommandType.StormGroup, ours.Id) };
+                var mine = Of(ours);
+                var theirs = Of(them);
+                int gap = mine.Min(a => theirs.Min(b => Apart(a.Tile, b.Tile)));
+                if (gap <= 1) fighting++;
+                bool now = when == Moment.Early || (t is null ? gap <= 6 : t.Kind switch
+                {
+                    TrickKind.LineUp => fighting >= 3 * Second,
+                    TrickKind.Cheer => mine.Average(p => p.Mood) < 30,
+                    TrickKind.Sling => gap <= 9,
+                    _ => gap <= 6,
+                });
+                now &= when != Moment.OnlyWalk;
+                if (now && t is null) orders = new[] { new Command(s.TickCount, me, CommandType.StormGroup, ours.Id) };
+                if (now && t is not null && s.CanUseAbility(me, t.Index) == TrickAnswer.Ready) orders = new[] { new Command(s.TickCount, me, CommandType.UseAbility, t.Index) };
+                used = orders.Length > 0;
             }
-            if (bell > 0)
+            // Klockan och termosen når bara fyra rutor, så då går han fram till sina egna när de drabbar samman.
+            if (!used && t?.Kind is TrickKind.LineUp or TrickKind.Cheer && when is Moment.Right or Moment.OnlyWalk && fighting == 1)
             {
-                bell--;
-                var middle = new TilePoint((int)mine.Average(p => p.Tile.X), (int)mine.Average(p => p.Tile.Y));
-                foreach (var p in theirs) if (Apart(p.Tile, middle) <= BellRadius) p.StrikeTimer = Math.Max(p.StrikeTimer, 2);
+                var front = Of(ours);
+                orders = new[] { new Command(s.TickCount, me, CommandType.MoveGroup, him.Id, (int)Math.Round(front.Average(p => p.Tile.X)), (int)Math.Round(front.Average(p => p.Tile.Y))) };
             }
-            // På visselpipans signal blir ingen andfådd efteråt.
-            if (ability == Ability.Whistle) foreach (var p in mine) p.WindedTicks = 0;
+            // Den som har tagit räfsorna går på gubben.
+            if (Standing(s, ours) == 0 && Standing(s, him) > 0 && s.TickCount % Second == 0) orders = new[] { new Command(s.TickCount, foe, CommandType.AttackGroup, them.Id, him.Id) };
             s.Tick(orders);
+            if (tally is null) continue;
+            foreach (var e in s.Events)
+            {
+                if (e.Kind == GameEventKind.AbilityUsed) (tally[0], tally[1]) = (tally[0] + 1, tally[1] + e.Count);
+                if (e.Kind == GameEventKind.SlingThrew) (tally[2], tally[3]) = (tally[2] + 1, tally[3] + (e.Target >= 0 ? 1 : 0));
+                if (e.Kind == GameEventKind.Bit) tally[4]++;
+            }
         }
         return Standing(s, them) == 0;
     }
 
     private static void Abilities(GameData data, MapDef map, int fights)
     {
-        var foes = new[] { 10, 11, 12, 13, 14, 16 };
-        Console.WriteLine($"Så ofta vinner tio räfsor som får använda en egenskap en gång, mot {string.Join(", ", foes)} räfsor ({fights} strider per tal, ±{One(196 * Math.Sqrt(.25 / fights))} som mest):");
-        foreach (var (ability, right, name) in new[] { (Ability.None, true, "ingen"), (Ability.Bell, true, "skolklockan mitt i striden"), (Ability.Bell, false, "skolklockan för tidigt"),
-            (Ability.Thermos, true, "termosen när humöret är under hälften"), (Ability.Thermos, false, "termosen för tidigt"), (Ability.Storm, true, "storma, som i dag"), (Ability.Whistle, true, "visselpipan: storma utan att bli andfådd") })
+        var foes = new[] { 11, 12, 13, 14, 15, 16, 17, 18 };
+        Console.WriteLine($"Så ofta vinner gubben och tio räfsor när han använder en egenskap en gång, mot {string.Join(", ", foes)} räfsor ({fights} strider per tal, ±{One(196 * Math.Sqrt(.25 / fights))} som mest):");
+        foreach (var (ability, when, kennels, name) in new[]
         {
+            ("", Moment.Never, 0, "ingen"), ("", Moment.Right, 0, "räfsorna stormar själva"), ("skolklockan", Moment.OnlyWalk, 0, "gubben går fram till de sina, men gör inget"), ("skolklockan", Moment.Right, 0, "skolklockan mitt i striden"), ("skolklockan", Moment.Early, 0, "skolklockan för tidigt"),
+            ("vedslungan", Moment.Right, 0, "vedslungan"), ("termosen", Moment.Right, 0, "termosen när humöret är under hälften"), ("termosen", Moment.Early, 0, "termosen för tidigt"),
+            ("visselpipan", Moment.Right, 0, "visselpipan, med Major"), ("visselpipan", Moment.Right, 1, "visselpipan, Major och en hund"), ("visselpipan", Moment.Right, 3, "visselpipan, Major och tre hundar"),
+        })
+        {
+            var tally = new int[5];
             var row = foes.Select(n =>
             {
                 int won = 0;
-                Parallel.For(0, fights, i => { if (With(data, map, i, ability, right, n)) Interlocked.Increment(ref won); });
-                return Tournament.Percent(won, fights);
-            });
-            Console.WriteLine($"  {name,-42} {string.Join("  ", row.Select(r => $"{r,7}"))}");
+                Parallel.For(0, fights, i =>
+                {
+                    var seen = new int[5];
+                    if (With(data, map, i, ability, when, n, kennels, seen)) Interlocked.Increment(ref won);
+                    for (int k = 0; k < seen.Length; k++) Interlocked.Add(ref tally[k], seen[k]);
+                });
+                return won * 100.0 / fights;
+            }).ToArray();
+            double all = fights * foes.Length;
+            string what = ability switch { "" => "", "vedslungan" => $"  {One(tally[2] / all)} kast, {One(tally[3] / all)} träffar", _ => $"  tog på {One(tally[1] / (double)Math.Max(1, tally[0]))}{(tally[4] > 0 ? $", {One(tally[4] / all)} bett" : "")}, använd i {Tournament.Percent(tally[0], (int)all)}" };
+            // Summan av raden, i män: så många räfsor fler än elva klarar de i snitt.
+            Console.WriteLine($"  {name,-43} {string.Join(" ", row.Select(n => $"{n,5:F0}"))}   {One(11 + row.Sum() / 100 - .5),4}{what}");
         }
     }
 
