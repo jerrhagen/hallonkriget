@@ -723,7 +723,8 @@ public partial class BuildingPage : Page
     private void ToggleBlock(Building b, int good) => Hud.Submit(CommandType.BlockGood, b.Id, good, Hud.Waiting.IsBlocked(b, good) ? 0 : 1);
 
     private string BlockText(Building b, int good) =>
-        Hud.Card.IsHeld ? Hud.Waiting.IsBlocked(b, good) ? "Spärrad: bärs inte hit." : "En spärrad vara bärs inte hit."
+        Hud.Waiting.IsLockedFromStart(b, good) && b.Def.BlockedWhy is { Length: > 0 } why ? why + (Hud.Card.IsHeld ? "" : " Ett klick öppnar låset.")
+        : Hud.Card.IsHeld ? Hud.Waiting.IsBlocked(b, good) ? "Spärrad: bärs inte hit." : "En spärrad vara bärs inte hit."
         : Hud.Waiting.IsBlocked(b, good) ? "Spärrad: bärs inte hit. Klicka för att släppa in den." : "Klicka för att spärra: då bärs den inte hit.";
 
     /// <summary>Varan behövs för det som ska göras och är slut här.</summary>
