@@ -7,10 +7,10 @@ using Godot;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Lätta bilder, för en surfplatta med lite minne: figurerna och markens mönster läses i halva upplösningen och tar en fjärdedel
+/// Lätta bilder, ett val på en surfplatta: figurerna och markens mönster läses i halva upplösningen och tar en fjärdedel
 /// av minnet. Husen, träden och det andra på kartan har två punkter per enhet i sina filer och är alltid hela: med en punkt syns
 /// det direkt att de är suddiga. Figurerna har nästan fem, så hälften av dem är fortfarande skarpare än huset bredvid. Marken är
-/// målad mjukt. Den som har gott om minne får allt helt (Tablet.HasRoom).
+/// målad mjukt. Från början är allt helt också på en platta (Arons beslut, 27 december 2026).
 ///
 /// Godots bildfil (.ctex) har bilden i alla storlekar, var och en packad för sig: full, halv, fjärdedel och så vidare. Här läses
 /// filen från den halva och nedåt, så den största packas aldrig upp. Det finns bara en uppsättning bilder i spelet, och de är

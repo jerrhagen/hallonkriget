@@ -585,11 +585,16 @@ def try_memory(apk: Path, folder: Path) -> list[str]:
         game.tell(f"Android {shell('getprop ro.build.version.release').strip()} med Googles tjänster: {free()[0]} av {free()[1]} MB är lediga innan spelet startar")
         for kind, light in ("Lätta", "ja"), ("Fulla", "nej"):
             game.start(*LONGEST, f"--latta-bilder={light}")
-            game.until("att den långa matchen ska ha gått tre minuter", lambda: game.log().count("Mätare:") >= 3, 2400)
+            game.shown(1200)
+            game.until("att den långa matchen ska ha gått tre minuter", lambda: game.log().count("Mätare:") >= 3, 1200)
+            game.sound()
+            game.picture(f"minnet-{kind.lower()}")
+            print("\n".join("    " + line[:300] for line in game.log().splitlines() if "Mätare:" not in line), flush=True)
             pictures = int(re.search(r"Bilder (\d+) MB", game.meter())[1])
             used = int(re.search(r"TOTAL(?: PSS:)?\s+(\d+)", shell(f"dumpsys meminfo {APP}"))[1]) // 1024
             game.tell(f"{kind}: spelet tar {used} MB och bilderna {pictures} till. {free()[0]} MB är lediga utan bilderna. {game.meter()}")
-        game.picture("minnet-fulla")
+        if pictures < 450:
+            raise Failure(f"bara {pictures} MB bilder: det är inte den längsta matchen som syns")
         runs = shell(f"pidof {APP}").strip()
         spare = -1
         for extra in range(0, SMALL // 2, 100):

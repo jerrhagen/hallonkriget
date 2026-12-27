@@ -57,7 +57,7 @@ public sealed partial class FrameMeter : CanvasLayer
     }
 
     /// <summary>Vilket läge spelet är i och varför, vad som styr, och vilket bygge det är: det som behövs för att hitta ett fel på en apparat som ingen annan har.</summary>
-    private static string About(string between) => $"{Tablet.Mode}. {(Tablet.Fingers ? "Fingrarna" : "Musen")} styr. Bilderna är {View.LightPictures.Named}, minnet {Tablet.Memory} GB. Språk {Language.OfDevice}.{between}Version {GameVersion.Current}, bygge {Tablet.Build}.{Edges()}";
+    private static string About(string between) => $"{Tablet.Mode}. {(Tablet.Fingers ? "Fingrarna" : "Musen")} styr. Bilderna är {View.LightPictures.Named}. Språk {Language.OfDevice}.{between}Version {GameVersion.Current}, bygge {Tablet.Build}.{Edges()}";
 
     /// <summary>Hur mycket av skärmen som en kamera eller ett runt hörn tar, om något. Telefonens gränssnitt räknar med det (Phone.cs).</summary>
     private static string Edges()
