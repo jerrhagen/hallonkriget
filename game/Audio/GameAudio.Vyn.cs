@@ -76,13 +76,16 @@ public partial class GameAudio
         public readonly List<Vector2> At = new();
     }
 
-    private static readonly string[] EngineNames = { "traktor", "angmaskin", "skrinda", "bil" };
+    private static readonly string[] EngineNames = { "traktor", "angmaskin", "skrinda", "bil", "buss" };
 
     private readonly Dictionary<string, Engine> _engines = new();
     private Action<string, Vector2>? _addEngine;
 
     /// <summary>Var mejeribilen är, eller null när den inte är ute.</summary>
     public Vector2? DairyTruck { get; set; }
+
+    /// <summary>Var bussen till hållplatsen är, eller null.</summary>
+    public Vector2? Bus { get; set; }
 
     private void AddEngines()
     {
@@ -101,7 +104,7 @@ public partial class GameAudio
             e.Player.Stop();
             e.Player.VolumeDb = -60;
         }
-        (Aeroplane, DairyTruck) = (null, null);
+        (Aeroplane, DairyTruck, Bus) = (null, null, null);
     }
 
     private void UpdateEngines(bool running, double delta)
@@ -114,6 +117,7 @@ public partial class GameAudio
                 if (IsInSight(at)) _engines[name].At.Add(at);
             });
             if (DairyTruck is { } truck) _engines["bil"].At.Add(truck);
+            if (Bus is { } bus && IsInSight(bus)) _engines["buss"].At.Add(bus);
         }
         foreach (var e in _engines.Values)
         {

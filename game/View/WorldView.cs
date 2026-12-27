@@ -556,6 +556,7 @@ public partial class WorldView : Node2D
                     break;
                 case GameEventKind.PlaceTaken:
                     ViewOf(e.Person)?.Hoisted();
+                    Audio.GameAudio.Hear("vimpel", TileCenter(e.At), own: e.Player == _match.LocalPlayer);
                     break;
                 case GameEventKind.AbilityUsed:
                     ViewOf(e.Person)?.Use(_match.Data.Heroes.Abilities[e.Trick]);

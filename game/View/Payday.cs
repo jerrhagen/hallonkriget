@@ -116,7 +116,10 @@ public sealed partial class Payday : Node
                 // Den räknar ner tick för tick. Är betalningen redan förbi är den framme
                 _at = next > 0 && next < _way.Count ? _way[^(next + 1)] : _way[^1];
             }
-            else if (_waits > 0) _waits--;
+            else if (_waits > 0)
+            {
+                if (_waits-- == Stops) Audio.GameAudio.Hear("bussdorr", _road.Stands(_at).Middle);
+            }
             else
             {
                 _speed = Mathf.MoveToward(_speed, Speed * _road.Ease(_at), Starts * Dt);
@@ -126,6 +129,7 @@ public sealed partial class Payday : Node
             {
                 _rut?.Lift(done: true);
                 (_rut, _at, _node.Visible) = (null, -1, false);
+                if (Audio.GameAudio.Instance is { } quiet) quiet.Bus = null;
                 return;
             }
             var (near, far, way) = _road.Stands(_was).BackWheels;
@@ -140,6 +144,7 @@ public sealed partial class Payday : Node
             _node.Visible = view.Grow(2 * WorldView.Tile).HasPoint(Lay.Point(stands.Middle));
             if (_node.Modulate.A < 1) _node.Modulate = new Color(1, 1, 1, Mathf.Min(1, _node.Modulate.A + seconds * 2));
             float speed = (_at - _was) / Dt;
+            if (Audio.GameAudio.Instance is { } audio) audio.Bus = stands.Middle;
             _node.Show(stands, at, speed, seconds);
             _rut?.Reach(stands.BackWheels.Near, stands.BackWheels.Far, stands.BackWheels.Way);
             if (_node.Visible && speed > 120 && _world.Match.State.TickCount is var now && now % 3 == 0 && _dust != now)
@@ -185,7 +190,11 @@ public sealed partial class Payday : Node
             bool plays = _until > now;
             if (plays && !_doll.Visible) (_doll.Visible, _doll.Modulate) = (true, new Color(1, 1, 1, 0));
             if (!plays) return;
-            if (left > TunesUp || left == 0) _doll.Play("spelar_dragspel");
+            if (left > TunesUp || left == 0)
+            {
+                _doll.Play("spelar_dragspel");
+                Audio.GameAudio.Accordion(_place.Position + _at);
+            }
             else _doll.Rest();
             if (_doll.Motion == "spelar_dragspel" && now % 9 == 0) _world.Effects.Float("not", _place.Position + _at + new Vector2(now % 18 == 0 ? 26 : -26, 0), StageFloor + 58);
         }

@@ -28,8 +28,8 @@ public partial class PersonView
 
     private bool IsHeroHere => State.PlaceRule == PlaceRule.Places && _world.IsHero(Person);
 
-    /// <summary>Käppen är framme när skotten är slut.</summary>
-    private bool Canes => _canes;
+    /// <summary>Slår han när skotten är slut? Käppen är framme då, utom uppe i tornet, där han laddar om bössan i ett kör.</summary>
+    private bool Canes => _canes || IsHeroHere && Person.Shots == 0;
 
     /// <summary>Platsen där han står och hissar just nu, eller null.</summary>
     private Landmark? HoistsAt()
@@ -48,7 +48,8 @@ public partial class PersonView
     {
         if (!IsHeroHere) return;
         _hoists = HoistsAt();
-        bool canes = Person.Unit >= 0 && Person.Shots == 0;
+        if (_playsUntil > State.TickCount && Visible) Audio.GameAudio.Accordion(Position);
+        bool canes = Person.Unit >= 0 && Person.Shots == 0 && State.TowerOf(Person) is null;
         if (canes == _canes) return;
         _canes = canes;
         if (canes) _doll.TakeUp(PlaceArt.Held("kapp"));
@@ -131,6 +132,7 @@ public partial class PersonView
         {
             case "klang":
                 for (int side = -1; side <= 1; side += 2) _world.Effects.Call("klang", Position + new Vector2(Heading * 12 + side * 24, 0), Tall * 1.08f, side);
+                HearHero("skolklocka");
                 _due = null;
                 return true;
             case "blas" or "hall" or "kast":
@@ -138,6 +140,7 @@ public partial class PersonView
                 return true;
             case "tugga":
                 _world.Effects.Seeds(Position + Ahead(-4), Tall * 0.72f, Heading);
+                HearHero("tugga");
                 _due = null;
                 return true;
         }
@@ -152,13 +155,16 @@ public partial class PersonView
         switch (what.Kind)
         {
             case TrickKind.LineUp:
-                HeroCue("klang");
+                for (int side = -1; side <= 1; side += 2) _world.Effects.Call("klang", Position + new Vector2(Heading * 12 + side * 24, 0), Tall * 1.08f, side);
+                HearHero("skolklocka");
                 break;
             case TrickKind.Charge:
                 _world.Effects.Call("visselton", Position + Ahead(12), Tall * 0.84f, Heading, 1.2f, 0.75f);
+                HearHero("visselpipa");
                 break;
             case TrickKind.Cheer:
                 _world.Effects.Steam(Position + Ahead(24), Tall * 0.55f);
+                HearHero("termos");
                 // De som fick en kopp: det ryker om dem också
                 foreach (var p in _world.People)
                     if (p != this && p.Visible && p.Person.Owner == Person.Owner && p.Person.Unit >= 0 && Math.Max(Math.Abs(p.Person.Tile.X - Person.Tile.X), Math.Abs(p.Person.Tile.Y - Person.Tile.Y)) <= what.Radius)
@@ -166,10 +172,14 @@ public partial class PersonView
                 break;
             case TrickKind.Scare:
                 var spot = NearestFoe(what.Radius) is { } foe ? foe.Lerp(Position, 0.35f) : Position + new Vector2(Heading * 130, 10);
-                _world.Effects.Toss("hand_smallarpase", Position + Ahead(18), Tall * 0.7f, spot, () => _world.Effects.Crackers(spot, 11, (_, _) => { }));
+                HearHero("stubin");
+                _world.Effects.Toss("hand_smallarpase", Position + Ahead(18), Tall * 0.7f, spot, () => _world.Effects.Crackers(spot, 11, at => Audio.GameAudio.Hear("smallare", at)));
                 break;
         }
     }
+
+    /// <summary>Hörs svagt också utanför bilden när det är spelarens egen gubbe.</summary>
+    private void HearHero(string name) => Audio.GameAudio.Hear(name, Position, own: Person.Owner == _world.Match.LocalPlayer);
 
     /// <summary>Fick en kopp ur Holgers termos.</summary>
     private void Warmed()

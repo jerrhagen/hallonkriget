@@ -934,6 +934,144 @@ def hurra_ensam(rng, v):
     return dry(clip("hurra_ensam", .02, .59, SR, hp=130, lp=7000, fade_in=.02, fade_out=.25, speed=(.92, .84)[v]), rng, .15, .4)
 
 
+# ---- Platserna, och det Algot och Holger gör ----
+# Var och en hörs i bildrutan där den syns (game/View/PersonView.Gubben.cs och Payday.cs).
+
+def skolklocka(rng, v):
+    """Handklockan från småskolan, ett slag av kläppen. Kyrkklockan i mer än dubbla farten: liten, ljus och ivrig."""
+    a = hit("klocka", 9.3, SR, .15)
+    x = clip("klocka", a, 11.1, SR, hp=150, lp=5200, fade_in=.0008, fade_out=.9, speed=(2.4, 2.35, 2.44)[v])
+    out = silence(1.0)
+    mix_in(out, unit(decay(x, .38)), 0, SR)
+    # Kläppen mot mässingen
+    b = hit("ringklocka_1", 1.0, SR, .1)
+    mix_in(out, unit(decay(clip("ringklocka_1", b, b + .3, SR, hp=1500, lp=8000, fade_in=.0005, fade_out=.15, speed=.8), .05)), 0, SR, .3)
+    return dry(fade(out, SR, .0008, .3), rng, .12, .4)
+
+
+def visselpipa(rng, v):
+    """Pipan med ärtan i: en blockflöjts höga ton, dubbelt så hög till, som ärtan hackar i bitar, och blåset runt den."""
+    secs = (.85, .7)[v]
+    n = int(secs * SR)
+    t = np.arange(n) / SR
+    tone = clip("instrument/flojt_D6", .25, .25 + secs * 2.32 + .05, SR, hp=600, fade_in=.001, fade_out=.001, speed=2.3)[:n]
+    # Tonen är kortare än blåset: den spelas fram och tillbaka
+    tone = unit(np.pad(tone, (0, n - len(tone)), mode="reflect"))
+    # Ärtan går runt fyrtio varv i sekunden, lite fortare när det blåses som hårdast
+    rate = 36 + 7 * np.sin(np.pi * np.clip(t / secs, 0, 1))
+    turn = 2 * np.pi * np.cumsum(rate) / SR + .4 * np.sin(2 * np.pi * 5.3 * t)
+    read = np.clip(np.arange(n) + .00022 * SR * np.sin(turn), 0, n - 1)
+    tone = np.interp(read, np.arange(n), tone) * (.55 + .45 * np.cos(turn + .8))
+    breath = bandpass(rng.normal(0, 1, n), 2300, 7000, SR) * (.7 + .3 * np.cos(turn))
+    x = unit(tone) + .16 * unit(breath)
+    push = np.minimum(1, t / .03) * np.clip((secs - t) / .07, 0, 1)
+    return room(fade(x * push, SR, .004, .03), SR, .6, .2, rng, bright=4200, stereo=False)
+
+
+def lina(rng, v):
+    """
+    Två tag i flagglinan, ett med var hand: repet genom händerna, och trissan uppe i stången som gnisslar till. Lika långt som varvet
+    i figurens rörelse (hissa_vimpel i art/people/gubbarna.py).
+    """
+    out = silence(1.33)
+    for k in range(2):
+        mix_in(out, _tag((v + k) % 3), k * .667, SR, (1, .85)[k])
+    return dry(fade(out, SR, .01, .1), rng, .1)
+
+
+def _tag(v):
+    out = silence(.6)
+    a = (1.72, 3.05, .62)[v]
+    x = clip("handflator", a, a + .5, SR, hp=350, lp=5200, clean=9, speed=1.0)
+    x = x / (envelope(x, SR, .02) + .1 * np.abs(x).max()) * envelope(x, SR, .12)
+    mix_in(out, unit(x) * np.sin(np.pi * np.linspace(0, 1, len(x)) ** .7), 0, SR, .7)
+    b = (.6, 1.9, 3.1)[v]
+    y = clip("kugghjul", b, b + .4, SR, hp=1100, lp=4800, speed=1.3)
+    mix_in(out, unit(y) * np.sin(np.pi * np.linspace(0, 1, len(y))), .1, SR, .4)
+    return out
+
+
+def vimpel(rng, v):
+    """Vimpeln är uppe: knuten dras åt mot stången, och duken fångar vinden och smäller till två gånger."""
+    out = silence(1.0)
+    a = hit("trabit_3", .01, SR, .01)
+    mix_in(out, unit(decay(clip("trabit_3", a, a + .25, SR, hp=250, lp=5000, fade_in=.0005, fade_out=.1, speed=.8), .04)), 0, SR, .45)
+    for at, level, speed in ((.12, 1, .8), (.36, .75, .95), (.6, .4, 1.1)):
+        at += (0, .03)[v]
+        mix_in(out, unit(clip("kapp", .02, .3, SR, hp=220, lp=2600, fade_in=.04, fade_out=.12, speed=speed)), at, SR, .5 * level)
+        b = hit("madrass", .05, SR, .05)
+        mix_in(out, unit(decay(clip("madrass", b, b + .2, SR, hp=350, lp=5000, fade_in=.001, fade_out=.1, speed=1.5 * speed), .03)), at + .11, SR, .6 * level)
+    return dry(fade(out, SR, .001, .2), rng, .15)
+
+
+def termos(rng, v):
+    """Kaffe ur termosen i muggen: strålen som blir ljusare när muggen fylls, och muggen som får en klang av pipen."""
+    secs = 1.05
+    out = silence(1.5)
+    n = int(secs * SR)
+    t = np.linspace(0, 1, n)
+    x = np.zeros(n)
+    for i in range(9):
+        a = .03 + .02 * ((i * 3 + v) % 5)
+        jet = clip("skvatt", a, a + .24, SR, hp=350, lp=5200, fade_in=.05, fade_out=.1, speed=.85 + .05 * i + .06 * v)
+        mix_in(x, unit(jet), i * .11, SR, rng.uniform(.7, 1))
+    bubbles = clip("kaffe", (.6, 1.6)[v], (.6, 1.6)[v] + secs * 1.25, SR, hp=250, lp=3200, clean=9, speed=1.25)[:n]
+    x[:len(bubbles)] += .8 * unit(bubbles)
+    mix_in(out, x * np.clip(t / .05, 0, 1) * np.clip((1 - t) / .12, 0, 1), 0, SR, .7)
+    name = f"kopp_{v + 1}"
+    b = hit(name, (.03, .02)[v], SR, .06)
+    mix_in(out, unit(decay(clip(name, b, b + .4, SR, hp=600, fade_in=.0005, fade_out=.2), .08)), 1.08, SR, .4)
+    return dry(fade(out, SR, .01, .15), rng, .1)
+
+
+def tugga(rng, v):
+    """En tugga av den rökta abborren: skinnet som spricker, och käkarna."""
+    out = silence(.5)
+    a = hit("smull", (.03, .24, .4)[v], SR, .06)
+    mix_in(out, unit(decay(clip("smull", a, a + .2, SR, hp=350, lp=6000, fade_in=.001, fade_out=.08, speed=.75), .05)), 0, SR)
+    for k in range(2):
+        b = hit("smull", (.24, .4, .03)[(v + k) % 3], SR, .06)
+        mix_in(out, unit(decay(clip("smull", b, b + .12, SR, hp=250, lp=2600, fade_in=.004, fade_out=.06, speed=.55), .04)), .17 + .15 * k, SR, .35)
+    return dry(fade(out, SR, .001, .1), rng, .08)
+
+
+def stubin(rng, v):
+    """Stubinen fräser medan påsen är i luften."""
+    x = clip("anga", 3.9, 4.75, SR, hp=2800, lp=9500, fade_in=.02, fade_out=.25, speed=1.15)
+    n = len(x)
+    # Krutet brinner i små ryck
+    return fade(unit(x) * (.6 + .4 * np.abs(np.interp(np.arange(n), np.arange(0, n + 400, 400), rng.normal(0, 1, len(np.arange(0, n + 400, 400)))))), SR, .01, .2)
+
+
+def smallare(rng, v):
+    """En enda smällare. Spelet spelar en för varje som går av i bild. Kort och torr, långt ifrån gubbarnas bössor."""
+    a = hit("hagelbossa", .22, SR)
+    x = decay(clip("hagelbossa", a, a + .3, SR, hp=420, fade_in=.0004, fade_out=.12, speed=(1.9, 2.15, 1.75, 2.4)[v]), .03)
+    out = silence(.4)
+    mix_in(out, unit(x), 0, SR)
+    mix_in(out, lowpass(unit(x), 2200, SR), .085, SR, .12)
+    return dry(fade(out, SR, .0004, .1), rng, .15, .3)
+
+
+def buss(rng, v):
+    """Bussen på landsvägen: samma slags motor som mejeribilens, större och lugnare, och utan kannor."""
+    return running(lifted(clip("lastbil", 0, 8.7, SR, hp=55, lp=3200, fade_out=.01, speed=.98), 180, 1400, 1.5), 3, 5.5)
+
+
+def bussdorr(rng, v):
+    """Bussen har stannat: en pust ur bromsen, och dörren som viks upp."""
+    out = silence(1.7)
+    a = hit("anga", 3.77, SR)
+    n = clip("anga", a, a + .5, SR, hp=700, lp=7500, fade_in=.004, fade_out=.35)
+    mix_in(out, unit(decay(n, .16)), 0, SR, .5)
+    b = hit("dorr", 5.28, SR)
+    mix_in(out, unit(clip("dorr", 2.9, 3.6, SR, hp=150, lp=6000, fade_in=.03, fade_out=.1, speed=1.2)), .35, SR, .45)
+    mix_in(out, unit(clip("dorr", b, b + .5, SR, hp=130, fade_in=.002, fade_out=.25, speed=1.25)), .92, SR, .8)
+    p = hit("platslag", .1, SR, .1)
+    mix_in(out, unit(decay(clip("platslag", p, p + .3, SR, hp=350, lp=3000, fade_in=.001, fade_out=.2), .05)), .93, SR, .35)
+    return dry(fade(out, SR, .003, .2), rng, .15, .4)
+
+
 # ---- Vädret och papperet ----
 
 def aska(rng, v):
