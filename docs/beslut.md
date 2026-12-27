@@ -2,6 +2,17 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Den trötta vakten
+
+I det nionde speltestet stod vakten kvar i hallonsnåret tills den var trött, och grannen kom med utvilat folk. Reglerna är orörda, och kontrollsummorna är desamma.
+
+- **Sixten och Major säger till när vakten i snåret har 70 procent av humöret kvar** (`TiredGuard`). Finns det utvilade hemma ber de spelaren skicka dit dem och mata de andra. Annars säger de hur man matar vakten, och nästa gång att det går att bygga ett kafferep intill. De tiger när vakten redan äter, och när kafferepet står så nära att den går dit själv.
+- **70, och inte 60 som först var tänkt:** i matchen från speltestet kom rådet vid 60 en dryg halv minut före anfallet, och det tar nästan lika lång tid att gå mellan gården och snåret. Vid 70 kommer det två minuter före.
+- **Den låtsade nybörjaren följer rådet, och vinner lika ofta som förut.** Med 400 matcher per läger och karta mot datorn på normal: 81 procent före och 83 efter på Myrbäcken, 74 och 73 på Grannarna. Skillnaderna ryms i slumpen. Den skickar redan allt sitt folk till snåret, och dess vakt är under 60 procent bara en sjundedel av tiden, mest just efter en strid. Rådet är alltså till för den som ställer en vakt och glömmer den, och om det hjälper en människa har ingen mätt.
+- **Ett försök som såg ut att hjälpa gjorde det inte.** Med gränsen 70 och 10 sekunders väntan i stället för 20 vann nybörjaren 82 procent på Grannarna. Men väntan gällde alla råd, och utan det nya rådet blev det 83. Den vinner på att göra allt lite fortare, inte på att vakten äter.
+- **Gårdsboken säger nu vad humöret är värt i en strid.** Det stod inte förut. En mätt räfsa tål tjugo slag från en annan, och en med 60 procent kvar bara tolv. I 160 slumpade slag med tjugo räfsor på var sida vann de som hade 71 procent inget mot dem som hade 86.
+- **Två saker är uppskrivna och inte ändrade:** varslet som ibland kommer för sent, och att den som rustas sist vinner lite oftare (`docs/speltest.md`, Två mätningar efteråt).
+
 ## 2026-12-27: Fortsätt efter en seger, och eleverna som väntar på handeln
 
 De två sakerna som var kvar efter det nionde speltestet. Reglerna är orörda.
