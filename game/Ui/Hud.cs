@@ -129,6 +129,23 @@ public partial class Hud : CanvasLayer
     public Tab Current { get; private set; }
     public int SelectedBuilding { get; private set; } = -1;
 
+    /// <summary>
+    /// Så långt ser utkiken man håller i eller har valt, i en match där man bara ser det man ser: mitten och radien i rutor. Den räknas från
+    /// väggen, som i sim/Sight. Null för alla andra hus.
+    /// </summary>
+    public (Vector2 Middle, float Far)? LookoutRing
+    {
+        get
+        {
+            if (!Eyes.IsOn) return null;
+            if (Tools.Current == MapTools.Tool.Build && Tools.Placing is { } def) return Tools.Shows ? Ring(def, MapTools.OriginFor(def, Tools.Hover)) : null;
+            return SelectedBuilding >= 0 && State.Buildings[SelectedBuilding] is { Stage: not BuildingStage.Ruined, IsTaken: false } b && !State.AreEnemies(b.Owner, Me) ? Ring(b.Def, b.Origin) : null;
+
+            (Vector2, float)? Ring(BuildingDef d, TilePoint at) =>
+                Eyes.Lookout(d) is > 0 and var far ? (new Vector2(at.X + d.Width / 2f, at.Y + d.Height / 2f), far + Mathf.Max(d.Width, d.Height) / 2f) : null;
+        }
+    }
+
     /// <summary>Den som visas på personens sida, eller null.</summary>
     public Sim.People.Person? SelectedPerson { get; private set; }
 
@@ -148,7 +165,7 @@ public partial class Hud : CanvasLayer
     public Action<string>? SaveRequested, LoadRequested;
     /// <summary>I en repris: hoppa till ett tick, och se med någon annans ögon. Scenen byter då gården mot en ny.</summary>
     public Action<int>? JumpRequested;
-    public Action<byte>? EyesRequested;
+    public Action<int>? EyesRequested;
 
     /// <summary>En repris: allt går att titta på och inget går att ändra.</summary>
     public bool IsReplay => Match is ReplayMatch;
@@ -157,6 +174,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Det berättaren säger, för den som spelar genom Regi.cs.</summary>
     public event Action<string>? Spoken;
+
+    /// <summary>Det som syns för den som spelar. Allt om någon annans gård ska frågas här.</summary>
+    public Eyesight Eyes => World.Eyes;
 
     /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
     public Func<Lesson?>? Advice;
@@ -393,11 +413,11 @@ public partial class Hud : CanvasLayer
         CircleMap();
         SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
         CircleTab();
-        if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
+        if (SelectedBuilding >= 0 && !Eyes.Of(State.Buildings[SelectedBuilding]).Stands) CloseBuilding();
         // Den som har gått hem för gott finns inte att titta på.
         if (Followed is { } followed && !State.People.Contains(followed)) Follow(null);
         if (SelectedSoldier is { } soldier && (!_selectedGroups.Contains(soldier.Group) || !State.People.Contains(soldier))) SelectedSoldier = null;
-        if (SelectedPerson is { } person && !State.People.Contains(person)) CloseBuilding();
+        if (SelectedPerson is { } person && (!State.People.Contains(person) || !Eyes.Sees(person))) CloseBuilding();
         if (SelectedPerson is not null) _personPage.Refresh();
         else if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
@@ -880,7 +900,7 @@ public partial class Hud : CanvasLayer
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
-        string more = b.Owner == Me ? _buildingPage.Why(b) : _buildingPage.Stakes(b);
+        string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), _buildingPage.Stakes(b) }.Where(line => line.Length > 0));
         return (b.Def.Name, more.Length > 0 ? $"{status}. {more}" : status, color);
     }
 

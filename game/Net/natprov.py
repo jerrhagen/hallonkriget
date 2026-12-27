@@ -53,7 +53,7 @@ class Peer:
         self.log = folder / f"{label}.log"
         self.replay = folder / f"{label}.hkr"
         args = {**dict(roll=role, namn=role, port=opts.port, minuter=opts.minuter, takt=opts.takt,
-                       karta=opts.karta, logg=self.log, repris=self.replay), **extra}
+                       karta=opts.karta, logg=self.log, repris=self.replay), **({"sikt": "ser"} if opts.sikt else {}), **extra}
         command = [str(opts.godot), "--headless", "--path", str(repo / "game"), "res://Net/Natprov.tscn", "--"]
         self.output = open(folder / f"{label}.godot.txt", "w", encoding="utf-8")
         self.process = subprocess.Popen(command + [f"--{k}={v}" for k, v in args.items()],
@@ -104,7 +104,9 @@ def wait(what, done, seconds, peers):
 
 
 def compare(peers, last):
-    """Alla ska ha räknat fram samma kontrollsumma var tionde tick, hela vägen."""
+    """Alla ska ha samma regler, och ha räknat fram samma kontrollsumma var tionde tick, hela vägen."""
+    if len(rules := {l[2] for p in peers for l in p.lines("START")}) != 1:
+        raise Failure(f"alla har inte samma sikt: {rules}")
     for tick in range(10, last + 1, 10):
         values = {p.label: p.sums_cache.get(tick) for p in peers}
         if len(set(values.values())) != 1 or None in values.values():
@@ -273,7 +275,7 @@ def run(case, opts, folder):
         if case == "frys" and not any("Tappade kontakten" in " ".join(l) for l in guest.lines("BESKED")):
             raise Failure("gästens förbindelse bröts aldrig, så provet prövade ingenting")
         end = " ".join(host.lines("KLART")[0][1:])
-        return f"{count} kontrollsummor lika hos båda på {seconds:.0f} s, repriserna lika. Slut vid tick {end}"
+        return f"{count} kontrollsummor lika hos båda på {seconds:.0f} s, repriserna lika, sikt {host.lines('START')[0][2]}. Slut vid tick {end}"
     finally:
         for p in peers:
             p.close()
@@ -311,6 +313,7 @@ def main():
     parser.add_argument("--takt", type=int, default=1, help="klockans fart; 1 är som i spelet")
     parser.add_argument("--port", type=int, default=7958)
     parser.add_argument("--karta", default="grannarna")
+    parser.add_argument("--sikt", action="store_true", help="värden väljer Bara det man ser, och alla ska få det")
     parser.add_argument("--godot", default=os.environ.get("GODOT", str(GUESS)))
     opts = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):

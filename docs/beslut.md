@@ -71,6 +71,44 @@ Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, til
 
 Mätt med `dotnet run --project sim.cli -c Release -- platserna`, som inte ändrar något i spelet.
 
+## 2026-12-27: Sikten, ett val för matchen (F50)
+
+Aron den 27 december: "terrängen och ursprungs gårdarna syns från början, men att nu byggnader och väg syns först när dom setts [...] Enheter syns bara när man ser dom och några sekunder efteråt. Det man inte ser ska då alltså inte vara svart, utan bara lite skuggat". Så här fungerar det. Talen står i `data/sikt.json`. Med och utan i bild: `docs/granskning/sikten/ark.jpg`.
+
+- **Valet heter Sikt:** *Allt syns* (som i dag, förvalt) eller *Bara det man ser*. Det står under Nytt spel och Regler, och i lobbyn väljer värden för alla. Kampanjen har alltid Allt syns.
+- **Vem som ser:** folk, soldater och djur sex rutor, färdiga hus åtta, Sixten och Major tolv och vedtraven fjorton. Lagkamrater delar sikt. Den som är inomhus ser inget själv, det gör huset. Skog och höjder skymmer inte.
+- **Marken minns man:** allt som stod på kartan när matchen började syns från början. Det som någon annan bygger, trampar, odlar eller river syns när någon av mina ser rutan, och står sedan kvar i bilden som det såg ut då. Varorna i husets bild och högarna på gården är likadana: de visar det man såg sist, och ingenting i ett hus man bara vet finns.
+- **Folk minns man inte:** den som går ur sikte syns i fyra sekunder till. Den som slåss med någon av mina syns alltid.
+- **Det man inte ser är skuggat,** inte svart: en tunn, blek lavering över kartan. **Kanten är skarp,** med ett smalt mörkare streck som där akvarell har torkat. Först var den mjuk, och då gick det inte att säga vad som var osett och vad som var ett moln: båda var mörkare fläckar med luddig kant, och marken har egna. Kanten ligger stilla när molnen driver, och glider undan när någon kommer gående. Skuggan är grå och inte blå, för då såg den ut som en sjö. `docs/granskning/sikten/gransen.jpg` visar den i fyra ljus, och `tools/siktkant.py` mäter den. Ur skorstenarna hos någon annan ryker det bara medan man ser huset, och ljud därifrån hörs inte.
+- **Skuggan är 38 procent.** Aron samma dag, om tre styrkor bredvid varandra (`docs/granskning/sikten/styrkor.jpg`): "Kör på 38." Den var 51 först. Kanten är nästan lika tydlig: färgskillnaden tvärs över den är 22,4 på dagen, 23,5 på kvällen, 10,5 på natten och 16,8 i regn, mot 23,8, 25,7, 11,9 och 18,9 vid 51. Ett molns kant är mellan 1,1 och 3,7. Talet är `shade_percent` i `data/sikt.json`, och det går att ändra utan att gamla matcher slutar gå att öppna.
+- **Order:** man kan inte anfalla den man inte ser, och inte ett hus man aldrig har sett. Är huset man minns borta går de dit och tittar. Försvinner gruppen de följer efter går de dit den sågs sist.
+- **Hallonsnåret är för alla:** vem som håller det och hur lång tid som är kvar syns alltid, för det kan man förlora på. Vilka som står där syns först när man ser dit.
+- **Valet är kvar.** Aron den 27 december: "Behåll valet för sikten med, med Allt syns som förval".
+- **Vedtraven är utkiken.** Aron samma dag: "Ja, låt vedtraven vara utkik". Den ser fjorton rutor (`per_house` i `data/sikt.json`), längre än alla andra, och kostar tre brädor och en sten. Båda gårdarna får ha hur många de vill. Hundkojan hade passat sämre, för Torpet får ha en och Storgården tre. I bild: `docs/granskning/sikten/utkiken.jpg`.
+- **Den ser lika långt utan vedkastare,** och därför säger rådgivaren inte att det fattas en. En vedkastare kostar ett verktyg, en kopp kaffe och en som kunde ha blivit rekryt. Den låtsade nybörjaren som skaffade en vann 63 procent av 200 matcher på Grannarna, och 72 utan. Vill man att den ska kasta också utbildar man en från vedtravens egen sida.
+- **Rådet säger att den ska stå vid landsvägen, halvvägs till grannen.** Det kommer efter rådet om rekryterna. Kom det före vann den som struntade i vedtraven 44 procent av matcherna på Grannarna, och nu 65: medan ett råd väntar på att bli gjort säger rådgivaren inte nästa.
+- **Man ser hur långt den ser** när man ställer ut den eller väljer den: en streckad ring på marken och på minikartan, och en rad vid huset. På telefonen är det raden som syns, för där är ringen större än skärmen.
+- **Varslet om anfall kommer när någon av mina ser armén,** och det är sent, för arméerna springer på landsvägen: ungefär tjugofem sekunder från gård till gård på Grannarna. Så lång tid är det från varslet till det första slaget, i 400 matcher på varje karta där en låtsad nybörjare möter datorn på normal och bygger vedtraven när rådet säger det. Grannen kom till gården i ungefär var tredje match på Grannarna och var fjärde på Myrbäcken, och det är de som räknas. De två högra spalterna är samma matcher: där räknas ut när varslet hade kommit om vedtraven inte hade stått där.
+
+| | Allt syns | Med vedtraven | Samma matcher utan den |
+| --- | --- | --- | --- |
+| Grannarna, hälften av gångerna | 67 s | 26 s | 11 s |
+| Grannarna, minst en kvart minut | 100 % | 85 % | 37 % |
+| Grannarna, minst en halv minut | 98 % | 38 % | 35 % |
+| Myrbäcken, hälften av gångerna | 95 s | 84 s | 83 s |
+| Myrbäcken, minst en kvart minut | 100 % | 80 % | 70 % |
+| Myrbäcken, minst en halv minut | 100 % | 71 % | 66 % |
+
+- **Vedtraven tar bort de riktigt korta varslen, men ger sällan en halv minut.** En fjärdedel av varslen på Grannarna kom mindre än fyra sekunder före det första slaget utan den, och mindre än arton med. Längre än så går det inte att komma med synvidden: grannen har inte långt att springa. Tio rutor närmare hemmet ger den ungefär lika mycket (22 sekunder), så det är inte noga var den står. Den togs av grannen före anfallet i sju matcher av hundra.
+- **Storgården får kortast tid.** På Grannarna får den en halv minut i 23 procent av gångerna och Torpet i 67. En kvarts minut får den i 93 procent, mot 24 utan vedtraven.
+- **Sixten eller Major hemma ändrar inte varslet.** Husen runt omkring ser redan lika långt, så varslet kommer inte senare när de är ute och går.
+- **En ny spelare har en rimlig chans med regeln på.** Den låtsade nybörjaren vinner 70 procent mot 73 med Allt syns på Grannarna, och 81 mot 83 på Myrbäcken. Det är inom slumpen. Den bryr sig inte om varslen, så det säger inget om hur bråttom det känns.
+- **Den som tar ett förråd får veta hur många grannen har kvar,** också de som ingen har sett. Annars vet man inte att det finns något att leta efter.
+- **Datorn ser allt** i den här versionen, och det står i Gårdsboken. Den spelar precis som förut.
+- **Vilda djur, det gömda och vädret** är som vanligt. Lyfter kråkorna i skogen kan det vara någon där.
+- **I en repris** visar Byta ögon den spelarens sikt, och den som bara tittar ser allt. När matchen är avgjord syns allt.
+- **Med Allt syns räknas och sparas ingenting.** Kontrollsummorna är desamma som förut, så gamla sparfiler och repriser går att öppna. Därför ingår `sikt.json` i summan bara när regeln är på.
+
 ## 2026-12-27: Gårdsboken, kampanjen och slutet på telefonen (F45, del sex)
 
 - **Gårdsboken har kvar listan och sidan bredvid varandra.** I förslaget skulle listan komma först och sidan sedan, för att två spalter skulle bli för smala. Bladet är 753 enheter brett på måltelefonen, och det räcker till fem bilder i rad och en sida som går att läsa. Då ser man vad man slog upp och kan trycka på nästa.

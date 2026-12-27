@@ -93,6 +93,13 @@ public static class Catalog
         ? "Ta alla grannens förråd."
         : $"Ta grannens förråd, eller {Hold(data)}.";
 
+    public static string Name(SightRule sight) => sight == SightRule.Seen ? "Bara det man ser" : "Allt syns";
+
+    /// <summary>Raden om vad som syns.</summary>
+    public static string Describe(SightRule sight) => sight == SightRule.Seen
+        ? "Grannens folk och nya hus syns först när någon av oss ser dem."
+        : "Hela kartan syns hela tiden.";
+
     /// <summary>"koka tio burkar sylt och håll snåret i tio minuter".</summary>
     private static string Hold(GameData data) => data.Thicket is { } r ? $"koka {NarratorLines.Word(r.Jars)} burkar sylt och håll snåret i {NarratorLines.Word(r.HoldTicks / (60 * GameState.TicksPerSecond))} minuter" : "";
 

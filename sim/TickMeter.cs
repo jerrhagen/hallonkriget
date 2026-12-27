@@ -13,6 +13,7 @@ public enum TickPart : byte
     Thicket,
     Computers,
     Mission,
+    Sight,
 }
 
 /// <summary>

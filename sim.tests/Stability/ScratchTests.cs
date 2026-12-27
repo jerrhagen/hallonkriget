@@ -19,7 +19,7 @@ public class ScratchTests(ITestOutputHelper output)
     {
         "GameState._soldierAt", "GameState._soldiersOn", "GameState._soldierOwner", "GameState._claimed", "GameState._standing", "GameState._gear",
         "GameState._cost", "GameState._cameFrom", "GameState._done", "GameState._byCost", "Person.Pursuers", "Group.InBattle", "Group.Pace",
-        "GameState._guests", "GameState._atTable",
+        "GameState._guests", "GameState._atTable", "GameState._lit",
     };
 
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -129,6 +129,7 @@ public class ScratchTests(ITestOutputHelper output)
                         {
                             bool[] => junk.Chance(50),
                             byte[] => (byte)junk.Next(4),
+                            ulong[] => junk.NextULong(),
                             _ => (object)(junk.Chance(30) ? 0 : junk.Chance(50) ? junk.Range(1, 40) : 1_000_000 + junk.Next(1000)),
                         };
                     break;

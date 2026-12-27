@@ -127,14 +127,15 @@ public sealed partial class MapTools
     /// <summary>Vad som hindrar att huset står just här på rutan, eller null.</summary>
     public string? Obstacle(TilePoint p)
     {
-        var map = State.Map;
+        // Bara det man har sett
+        var map = _hud.Eyes.Map;
         if (!map.Inside(p)) return "Utanför kartan.";
         if (_hud.Waiting.IsUnderHouse(p)) return "Här ska det redan stå ett hus.";
         if (map.OwnerAt(p) != GameMap.NoOwner && map.OwnerAt(p) != _hud.Me) return $"Det här är {_hud.WhoseSmall(map.OwnerAt(p))} mark.";
         if (map.OccupantAt(p) != 0) return "Det står redan något här.";
         if (map.PathAt(p) == PathState.Gravel) return "Här går en grusväg. Riv den först.";
         if (!TerrainRules.IsBuildable(map.TerrainAt(p))) return Catalog.InTheWay(map.TerrainAt(p));
-        return State.Buildings.Any(b => b.Entrance == p && !b.Def.IsWall && b.Stage != BuildingStage.Ruined) ? "Här går folk in och ut." : null;
+        return State.Buildings.Any(b => b.Entrance == p && !b.Def.IsWall && _hud.Eyes.Of(b) is { Stands: true, Stage: not BuildingStage.Ruined }) ? "Här går folk in och ut." : null;
     }
 
     /// <summary>Lutar rutan för mycket för att ett hus ska kunna stå på den? Murar och åkerns odlingsrutor följer marken.</summary>
@@ -196,6 +197,7 @@ public sealed partial class MapTools
         // I åttonde speltestet lade sig åkern över gårdens enda stig till landsvägen, och ingen sade det.
         foreach (var tile in Building.FieldTiles(def, origin))
             if (State.Map.IsTrodden(tile) || IsStaked(tile)) return "Det går bra, men stigen under åkern försvinner.";
+        if (_hud.Eyes.Lookout(def) is > 0 and var far) return $"Det går bra. Härifrån ser man {NarratorLines.Word(far)} rutor åt alla håll.";
         return State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna lägger grunden först." : "";
     }
 
@@ -637,9 +639,9 @@ public sealed partial class MapTools
     public Building? BuildingAt(TilePoint tile)
     {
         if (!State.Map.Inside(tile)) return null;
-        if (State.Map.OccupantAt(tile) is > 0 and var occupant) return State.Buildings[occupant - 1];
+        if (_hud.Eyes.Map.OccupantAt(tile) is > 0 and var occupant) return State.Buildings[occupant - 1];
         // Dörrutan och åkerns odlingsrutor hör också till huset.
-        return State.Buildings.FirstOrDefault(b => b.Stage != BuildingStage.Ruined &&
+        return State.Buildings.FirstOrDefault(b => _hud.Eyes.Of(b) is { IsKnown: true, Stage: not BuildingStage.Ruined } &&
             (b.Entrance == tile || (b.Def.FieldWidth > 0 && Building.FieldTiles(b.Def, b.Origin).Contains(tile))));
     }
 }

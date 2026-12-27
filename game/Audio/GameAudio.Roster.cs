@@ -131,6 +131,7 @@ public partial class GameAudio
 
     private bool Shout(string name, Vector2 at, float quieter, float pitch)
     {
+        if (!IsInSight(at)) return false;
         // Ropen delar spelare med gårdens ljud, så reglaget för rösterna räknas in här.
         float gain = GainAt(at) - quieter + VoiceBoost + Mathf.LinearToDb(_voiceVolume * _voiceVolume);
         return gain > Inaudible && PlayAt(new SoundSource(name, at, SoundKind.Combat), gain, pitch);

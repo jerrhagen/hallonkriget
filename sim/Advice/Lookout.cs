@@ -19,7 +19,8 @@ public sealed record Warning(Approach Army, bool IsNew);
 /// <summary>
 /// Utkiken: säger till när en grannes armé lämnar sin gård på väg mot spelarens, och när den går mot ett visst hus. Gäller
 /// både datorn och människor, och var och en ser bara det som är på väg mot den egna gården. Som rådgivaren läser den bara,
-/// och samma tillstånd i samma ordning ger samma varsel. Vad som är "på väg" står i GameState.IsApproaching.
+/// och samma tillstånd i samma ordning ger samma varsel. Vad som är "på väg" står i GameState.IsApproaching. Med valet Bara det
+/// man ser räknas bara de grupper som någon av de egna ser.
 /// </summary>
 public sealed class Lookout
 {
@@ -56,7 +57,7 @@ public sealed class Lookout
             bool elsewhere = true;
             foreach (var g in s.Groups)
             {
-                if (g.Owner != enemy || !s.IsApproaching(g, player)) continue;
+                if (g.Owner != enemy || !s.IsApproaching(g, player) || !s.Sees(player, g)) continue;
                 groups.Add(g.Id);
                 elsewhere &= s.IsGoingToHeldPlace(g, player);
                 if (s.Data.Units[g.Unit].TakesHouses) men += g.Members.Count;
