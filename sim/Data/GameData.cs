@@ -237,12 +237,15 @@ public sealed class UnitDef
     /// <summary>Gubben: finns från start, en per sida.</summary>
     public bool Hero { get; init; }
 
-    /// <summary>Gubben: så många tick tar det att ladda om vid stugans dörr, utan att det kostar någon vara. Noll för andra.</summary>
+    /// <summary>Gubben: så många tick tar det att ladda om hemma vid stugan, utan att det kostar någon vara. Noll för andra.</summary>
     public int ReloadAtHomeTicks { get; init; }
     public bool ReloadsAtHome => ReloadAtHomeTicks > 0;
 
     /// <summary>Träffar en gång av så många, och den som träffas ger upp direkt. Noll: vanlig träff.</summary>
     public int HitOneIn { get; init; }
+
+    /// <summary>Så mycket humör kostar en sådan träff den andra gubben, i stället för allt.</summary>
+    public int HeroHit { get; init; }
 
     /// <summary>Byggnaden enheten sitter i (vedtraven, hundkojan), annars null.</summary>
     public string? Fixed { get; init; }
@@ -1032,6 +1035,7 @@ public sealed class GameData
                 Hero = Flag("hero"),
                 ReloadAtHomeTicks = Int("reload_at_home_seconds") * GameState.TicksPerSecond,
                 HitOneIn = Int("hit_one_in"),
+                HeroHit = Int("hero_hit"),
                 Fixed = u.TryGetProperty("fixed", out var fx) ? fx.GetString() : null,
                 Eats = u.TryGetProperty("eats", out var ea) ? good(ea.GetString()!, id) : -1,
             };
@@ -1251,6 +1255,7 @@ public sealed class GameData
             h.Add(u.Hero);
             h.Add(u.ReloadAtHomeTicks);
             h.Add(u.HitOneIn);
+            h.Add(u.HeroHit);
             AddString(ref h, u.Fixed ?? "");
             h.Add(u.Eats);
         }

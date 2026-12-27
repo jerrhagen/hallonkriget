@@ -67,7 +67,7 @@ public sealed partial class GameState
     /// <summary>Närmaste fiendebyggnad soldaten kan slå på inom räckhåll.</summary>
     private Building? BuildingFoeInReach(Person p, UnitDef u)
     {
-        int reach = u.IsRanged ? u.Range : u.Reach;
+        int reach = u.IsRanged ? RangeOf(p, u) : u.Reach;
         if (u.IsRanged && p.Shots <= 0) return null;
         if (p.Breach >= 0)
         {

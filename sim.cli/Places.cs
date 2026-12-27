@@ -11,13 +11,13 @@ using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
 
 /// <summary>
-/// Siffrorna till förslaget om platserna och gubbarna (docs/forslag/platserna-och-gubbarna.md). Reglerna som provas läggs utanpå matchen av
-/// mätningen, och datorernas gubbar går till platserna, vilket datorn i spelet inte kan än. Lägena är de i kartans fil, eller de i den här
-/// filen för en karta som inte har fått några.
+/// Siffrorna om platserna och gubbarna (docs/beslut.md, F53). Vimplarna, gåvorna, tornet och gubben är spelets egna regler. Egenskaperna
+/// läggs utanpå matchen av mätningen, och det är den som skickar datorernas gubbar till platserna, vilket datorn i spelet inte kan än.
+/// Lägena är de i kartans fil, eller de i den här filen för en karta som inte har fått några.
 ///
 ///   dotnet run --project sim.cli -c Release -- platserna vagar                          hur långt gubben har till platserna på de fem kartorna
 ///   dotnet run --project sim.cli -c Release -- platserna klockan                        när bussen, dansen och burarna kommer, i matchens minuter
-///   dotnet run --project sim.cli -c Release -- platserna gubben [matcher]               gubben mot räfsor och mot den andra gubben, som reglerna är nu (--kapp=4 --rackvidd=8: med käppen, och uppe i jakttornet)
+///   dotnet run --project sim.cli -c Release -- platserna gubben [matcher]               gubben mot räfsor och mot den andra gubben (--kapp=6: med ett hårdare slag)
 ///   dotnet run --project sim.cli -c Release -- platserna egenskaper [strider]            vad skolklockan, termosen och visselpipan är värda i en strid, i rätt och i fel ögonblick
 ///   dotnet run --project sim.cli -c Release -- platserna tornet [strider]                vad gubben är värd uppe i jakttornet, med räfsor vid foten
 ///   dotnet run --project sim.cli -c Release -- platserna leta [28,36 66,10]              letar lägen för platserna på en karta, eller säger vägen till några rutor
@@ -26,8 +26,8 @@ using Hallonkriget.Sim.People;
 ///   dotnet run --project sim.cli -c Release -- platserna prov [matcher]                 båda gubbarna går till platserna och slåss om dem
 ///
 /// Gåvan i fordel är en eller flera av vara:antal, humor:antal (åt alla på gården), bord:antal (portioner bröd på kafferepet) och barare:antal
-/// (en gång, vid minut 9), till exempel kaffe:3,humor:5. Med prov: --tal=30 är humöret ett salthagelskott kostar den andra gubben (0: han
-/// går hem direkt, som nu), --utan spelar samma matcher utan platser, och --bara=buss,damm bara med de slagen.
+/// (en gång, vid minut 9), till exempel kaffe:3,humor:5. Med prov: --utan spelar samma matcher utan platser, och --bara=buss,damm bara
+/// med de slagen.
 /// </summary>
 public static class Places
 {
@@ -63,20 +63,16 @@ public static class Places
         var words = args.Where(a => !a.StartsWith("--")).ToArray();
         string what = words.Length > 0 ? words[0] : "";
         string Read(string name) => File.ReadAllText(Path.Combine(dataDir, name));
-        // --kapp=4 --forsvar=3 --humor=150 --rackvidd=8: gubben med en käpp när skotten är slut, bättre försvar, mer humör eller uppe i ett torn. Bara här, aldrig i data/.
-        string? stick = Tournament.Option(args, "kapp"), defence = Tournament.Option(args, "forsvar"), mood = Tournament.Option(args, "humor"), range = Tournament.Option(args, "rackvidd");
+        // --kapp=6 --forsvar=3 --humor=150: gubben med en hårdare käpp, bättre försvar eller mer humör. Bara här, aldrig i data/.
+        string? stick = Tournament.Option(args, "kapp"), defence = Tournament.Option(args, "forsvar"), mood = Tournament.Option(args, "humor");
         string Units(string text) => string.Join('\n', text.Split('\n').Select(line =>
         {
             if (!line.Contains("\"id\": \"gubben\"")) return line;
-            if (stick is not null) line = line.Replace("\"range\": 5", "\"melee\": " + stick + ", \"range\": 5");
+            if (stick is not null) line = line.Replace("\"melee\": 4", "\"melee\": " + stick);
             if (defence is not null) line = line.Replace("\"defence\": 2", "\"defence\": " + defence);
-            if (range is not null) line = line.Replace("\"range\": 5", "\"range\": " + range);
             return mood is null ? line : line.Replace("\"mood\": 120", "\"mood\": " + mood);
         }));
         var data = GameData.FromFiles(name => name == "units.json" ? Units(Read(name)) : Read(name));
-        // Samma spel, men med så här lång räckvidd för gubben och käppen i handen.
-        GameData Reaching(int tiles) => GameData.FromFiles(name => name != "units.json" ? Read(name) : string.Join('\n', Read(name).Split('\n').Select(line =>
-            line.Contains("\"id\": \"gubben\"") ? line.Replace("\"range\": 5", $"\"melee\": 4, \"range\": {tiles}") : line)));
         MapDef Map(string id) => MapDef.Parse(Read(Path.Combine("maps", id + ".json")));
         string mapId = Tournament.Option(args, "karta") ?? "grannarna";
         foreach (var id in On.Keys.ToArray())
@@ -101,7 +97,7 @@ public static class Places
                 Fights(data, Map("slatten"), Number(1, 400));
                 return 0;
             case "tornet":
-                InTower(Reaching, Map("slatten"), Number(1, 200));
+                InTower(data, Map("slatten"), Number(1, 200));
                 return 0;
             case "egenskaper":
                 Abilities(data, Map("slatten"), Number(1, 200));
@@ -113,7 +109,7 @@ public static class Places
                 Advantage(data, Map(mapId), words.Length > 1 ? words[1] : "kaffe:3", Number(2, 400), seed);
                 return 0;
             case "prov":
-                Trial(data, Map(mapId), Number(1, 200), seed, int.Parse(Tournament.Option(args, "tal") ?? "30"), !args.Contains("--utan"));
+                Trial(data, Map(mapId), Number(1, 200), seed, !args.Contains("--utan"));
                 return 0;
             default:
                 Console.Error.WriteLine("platserna vagar | leta | klockan | gubben | egenskaper | tornet | forsta | fordel | prov");
@@ -343,21 +339,22 @@ public static class Places
     }
 
     /// <summary>
-    /// Åtta räfsor står vid tornets fot och gubben uppe i det, två rutor bakom dem. Fienden anfaller. Så ofta håller de tornet.
-    /// reload: så många tick mellan skotten han får tillbaka där uppe, eller noll.
+    /// Åtta räfsor står vid tornets fot, och gubben två rutor bakom dem: i tornet, med gårdens vimpel, eller bredvid. Fienden anfaller.
+    /// Så ofta håller de platsen.
     /// </summary>
-    private static bool Holds(GameData data, MapDef map, int seed, int against, bool hero, int reload)
+    private static bool Holds(GameData data, MapDef map, int seed, int against, bool hero, bool tower)
     {
-        var s = Field(data, map, seed);
         bool swap = seed % 2 == 1;
         byte me = (byte)(swap ? 1 : 0), foe = (byte)(1 - me);
+        var at = swap ? new TilePoint(East.X + 2, East.Y) : new TilePoint(West.X - 2, West.Y);
+        var s = Field(data, map, seed, tower ? at : null);
+        if (tower) s.Places[0].Flag = me;
         var ours = Line(s, me, "rafsbrigaden", 8, swap ? East : West, swap ? 6 : 2);
-        Group? up = hero ? Line(s, me, "gubben", 1, swap ? new TilePoint(East.X + 2, East.Y) : new TilePoint(West.X - 2, West.Y), swap ? 6 : 2) : null;
+        Group? up = hero ? Line(s, me, "gubben", 1, at, swap ? 6 : 2) : null;
         var them = Line(s, foe, "rafsbrigaden", against, swap ? new TilePoint(West.X - 4, West.Y) : new TilePoint(East.X + 4, East.Y), swap ? 2 : 6);
         s.Tick(new[] { new Command(s.TickCount, foe, CommandType.AttackGroup, them.Id, ours.Id) });
         while (s.TickCount < 3 * Minute && Standing(s, them) > 0 && (Standing(s, ours) > 0 || up is not null && Standing(s, up) > 0))
         {
-            if (reload > 0 && s.TickCount % reload == 0 && up is { Members.Count: > 0 } && s.People.First(p => p.Id == up.Members[0]) is { Shots: < 6 } man) man.Shots++;
             // Den som har tagit räfsorna går på gubben: annars står de kvar när gruppen de fick order om är borta.
             if (Standing(s, ours) == 0 && up is not null && s.TickCount % Second == 0) s.Tick(new[] { new Command(s.TickCount, foe, CommandType.AttackGroup, them.Id, up.Id) });
             else s.Tick(None);
@@ -365,29 +362,26 @@ public static class Places
         return Standing(s, them) == 0;
     }
 
-    private static void InTower(Func<int, GameData> reaching, MapDef map, int fights)
+    private static void InTower(GameData data, MapDef map, int fights)
     {
         var foes = new[] { 8, 9, 10, 11, 12, 13, 14, 16 };
         Console.WriteLine($"Så ofta håller åtta räfsor platsen mot {string.Join(", ", foes)} som anfaller ({fights} strider per tal, ±{One(196 * Math.Sqrt(.25 / fights))} som mest):");
-        foreach (var (name, range, hero, reload) in new[] { ("utan gubben", 5, false, 0), ("gubben bredvid, på marken", 5, true, 0), ("i tornet, 8 rutor, laddar inte om", 8, true, 0),
-            ("i tornet, 5 rutor, ett skott var 5:e sekund", 5, true, 50), ("i tornet, 8 rutor, ett skott var 5:e sekund", 8, true, 50), ("i tornet, 8 rutor, ett skott var 3:e sekund", 8, true, 30) })
+        foreach (var (name, hero, tower) in new[] { ("utan gubben", false, false), ("gubben bredvid, på marken", true, false), ("gubben i tornet", true, true) })
         {
-            var data = reaching(range);
             var row = foes.Select(n =>
             {
                 int won = 0;
-                Parallel.For(0, fights, i => { if (Holds(data, map, i, n, hero, reload)) Interlocked.Increment(ref won); });
+                Parallel.For(0, fights, i => { if (Holds(data, map, i, n, hero, tower)) Interlocked.Increment(ref won); });
                 return Tournament.Percent(won, fights);
             });
-            Console.WriteLine($"  {name,-46} {string.Join("  ", row.Select(r => $"{r,7}"))}");
+            Console.WriteLine($"  {name,-26} {string.Join("  ", row.Select(r => $"{r,7}"))}");
         }
     }
 
-    private static GameState Field(GameData data, MapDef map, int seed)
-    {
-        var s = GameState.NewMatch(MatchSetup.OnMap((ulong)(1000 + seed), map, data, (Faction.Torpet, false), (Faction.Storgarden, false)));
-        return s;
-    }
+    /// <summary>Ett tomt fält, eller med ett jakttorn på rutan.</summary>
+    private static GameState Field(GameData data, MapDef map, int seed, TilePoint? tower = null) =>
+        GameState.NewMatch(MatchSetup.OnMap((ulong)(1000 + seed), tower is { } at ? map with { Places = new[] { new MapPlace("jakttornet", at) } } : map, data, (Faction.Torpet, false), (Faction.Storgarden, false))
+            with { Places = tower is null ? PlaceRule.None : PlaceRule.Places });
 
     private static readonly TilePoint West = new(34, 31), East = new(44, 31);
 
@@ -409,8 +403,7 @@ public static class Places
         var hero = Line(s, me, "gubben", 1, swap ? East : West, swap ? 6 : 2);
         var them = Line(s, foe, "rafsbrigaden", rakes, swap ? West : East, swap ? 2 : 6);
         s.Tick(new[] { new Command(s.TickCount, foe, CommandType.AttackGroup, them.Id, hero.Id) });
-        // Han står kvar tills någon är borta. Sedan han har skjutit slut går han hem och laddar, och då räknas det som att han fick ge sig.
-        while (s.TickCount < 2 * Minute && Standing(s, hero) > 0 && Standing(s, them) > 0 && (data.Unit("gubben").Melee > 0 || s.People.First(p => p.Id == hero.Members[0]).Shots > 0)) s.Tick(None);
+        while (s.TickCount < 2 * Minute && Standing(s, hero) > 0 && Standing(s, them) > 0) s.Tick(None);
         return (Standing(s, them) == 0, rakes - Standing(s, them), s.TickCount);
     }
 
@@ -456,6 +449,10 @@ public static class Places
         }
         return $"Sex högafflar fem rutor bort, och gubben får order att gå hem: fyra sekunder senare står han kvar i {Tournament.Percent(stayed, n)} av gångerna.";
     }
+
+    /// <summary>Spelets egen väg hem för den vars humör tar slut. Den är privat i simuleringen, och där ska den förbli.</summary>
+    private static readonly Action<GameState, Person> GiveUp =
+        typeof(GameState).GetMethod("GiveUp", BindingFlags.NonPublic | BindingFlags.Instance)!.CreateDelegate<Action<GameState, Person>>();
 
     /// <summary>Får gubben tillbaka sitt humör av att vara hemma?</summary>
     private static string Healing(GameData data, MapDef map)
@@ -530,11 +527,11 @@ public static class Places
         Console.WriteLine($"  Gubbarna i dag, båda tillsammans per match ({minutes.Average():F0} minuter): {One(shots.Average())} skott, {One(sour.Average())} gånger hem sur, {One(away.Average() / 60)} minuter mer än femton rutor hemifrån. Inget skott alls i {Tournament.Percent(shots.Count(n => n == 0), matches)} av matcherna.");
     }
 
-    private static GameState Match(GameData data, MapDef map, int seed, Difficulty level)
+    private static GameState Match(GameData data, MapDef map, int seed, Difficulty level, PlaceRule places = PlaceRule.None)
     {
         bool swap = seed % 2 == 1;
         return GameState.NewMatch(MatchSetup.OnMap((ulong)(1958_07_14 + seed), map, data,
-            new PlayerSetup(swap ? Faction.Storgarden : Faction.Torpet, true, null, level), new PlayerSetup(swap ? Faction.Torpet : Faction.Storgarden, true, null, level)));
+            new PlayerSetup(swap ? Faction.Storgarden : Faction.Torpet, true, null, level), new PlayerSetup(swap ? Faction.Torpet : Faction.Storgarden, true, null, level)) with { Places = places });
     }
 
     // ---- Hur stor får en fördel vara? ----
@@ -600,62 +597,59 @@ public static class Places
 
     // ---- Det grova provet ----
 
-    /// <summary>En plats i provet: vems vimpel som sitter där, och hur länge någon har stått där ensam.</summary>
-    private sealed class Flag
-    {
-        public Place At = null!;
-        public TilePoint Tile;
-        public int Owner = -1, Taker = -1, Progress;
-    }
-
     private sealed class Notes
     {
-        public int Winner, Minutes, Meetings, MeetingsEarly, MeetingsAway, MeetingsThicket, Sour, SourEarly, Changes, ChangesEarly;
+        public int Winner, Minutes, Meetings, MeetingsEarly, MeetingsAway, MeetingsThicket, Sour, SourEarly, Changes, ChangesEarly, InTower;
         public int[] Paid = new int[2], PaidEarly = new int[2], Held = new int[2];
         public bool AtThicket;
         public Faction West;
     }
 
-    /// <summary>Så nära platsen står den som tar den, och så nära får ingen fiende stå.</summary>
-    private const int Near = 2, Clear = 6;
+    private const int EarlyMinute = 25;
 
-    private const int TakeSeconds = 20, EarlyMinute = 25;
+    /// <summary>Kartan med lägena som ska provas: beslutets, eller de i --platser.</summary>
+    private static MapDef WithPlaces(GameState on, MapDef map) => map with
+    {
+        Places = (Tried ?? On[map.Id]).Select(p => new MapPlace(p.Kind switch { "buss" => "hallplatsen", "dans" => "dansbanan", "damm" => "kvarndammen", _ => "jakttornet" }, Spot(on, p))).ToArray(),
+    };
 
     /// <summary>
     /// Provet: från minut 7 går gubbarna till den plats som ger något härnäst, om grannens vimpel eller ingen sitter där. Den som får ner till en
-    /// tredjedel av sitt humör går hem, och hemma får han tillbaka två enheter i sekunden. Gubben lyder också när en fiende står nära. Ett salthagelskott kostar
-    /// den andra gubben <paramref name="salt"/> humör i stället för allt. Soldaterna rör inte platserna. Datorn spelar i övrigt som den gör, och vet inget om dem.
+    /// tredjedel av sitt humör går hem och vilar. Soldaterna rör inte platserna. Datorn spelar i övrigt som den gör, och vet inget om dem.
     /// </summary>
-    private static Notes TrialMatch(GameData data, MapDef map, int seed, int salt, bool places)
+    private static Notes TrialMatch(GameData data, MapDef map, int seed, bool places)
     {
-        var s = Match(data, map, seed, Difficulty.Normal);
+        var s = Match(data, map, seed, Difficulty.Normal, places ? PlaceRule.Places : PlaceRule.None);
         var notes = new Notes { West = s.Players[0].Faction };
-        var flags = (Tried ?? On[map.Id]).Select(p => new Flag { At = p, Tile = Spot(s, p) }).ToArray();
-        var dice = new Random(seed);
         int hero = data.Unit("gubben").Index;
         var goal = new TilePoint?[2];
         var hiding = new bool[2];
         int quiet = 0;
         while (s.Winner < 0 && s.TickCount < 120 * Minute)
         {
-            if (places && s.TickCount >= 7 * Minute) Steer(s, flags, goal, hiding, hero, salt, dice, notes, ref quiet);
-            s.Tick(None);
+            s.Tick(places && s.TickCount >= 7 * Minute ? Steer(s, goal, hiding, notes, ref quiet) : None);
             bool early = s.TickCount < EarlyMinute * Minute;
             foreach (var e in s.Events)
+            {
                 if (e.Kind == GameEventKind.GaveUp && e.Unit == hero)
                 {
                     notes.Sour++;
                     if (early) notes.SourEarly++;
                 }
-            if (!places || s.TickCount < 7 * Minute) continue;
-            if (s.TickCount % Second == 0) Take(s, flags, hero, notes, early);
-            foreach (var f in flags)
-            {
-                if (f.Owner < 0 || HourOf(f.At.Kind) < 0 || !IsHour(s, HourOf(f.At.Kind)) || (f.At.Kind == "buss" && GameClock.IsSunday(s.Clock))) continue;
-                Give(s, (byte)f.Owner, Gifts(f.At.Kind switch { "buss" => "kaffe:3", "dans" => "humor:3", _ => "abborre:4" }));
-                notes.Paid[f.Owner]++;
-                if (early) notes.PaidEarly[f.Owner]++;
+                if (e.Kind == GameEventKind.PlaceTaken && e.Target >= 0)
+                {
+                    notes.Changes++;
+                    if (early) notes.ChangesEarly++;
+                }
+                if (e.Kind == GameEventKind.PlacePaid)
+                {
+                    notes.Paid[e.Player]++;
+                    if (early) notes.PaidEarly[e.Player]++;
+                }
             }
+            if (s.TickCount % Second != 0) continue;
+            foreach (var p in s.Places) if (p.Flag != GameMap.NoOwner) notes.Held[p.Flag]++;
+            for (int me = 0; me < 2; me++) if (s.HeroOf(me) is { } man && s.TowerOf(man) is not null) notes.InTower++;
         }
         notes.Winner = s.Winner;
         notes.Minutes = s.TickCount / Minute;
@@ -663,56 +657,26 @@ public static class Places
         return notes;
     }
 
-    /// <summary>Vart gubbarna ska, och deras tvekamp. Körs före varje tick.</summary>
-    private static void Steer(GameState s, Flag[] flags, TilePoint?[] goal, bool[] hiding, int hero, int salt, Random dice, Notes notes, ref int quiet)
+    /// <summary>Vart gubbarna ska. Körs före varje tick.</summary>
+    private static Command[] Steer(GameState s, TilePoint?[] goal, bool[] hiding, Notes notes, ref int quiet)
     {
-        var men = new Person?[2];
-        foreach (var p in s.People) if (p.Unit == hero) men[p.Owner] = p;
+        var orders = new List<Command>();
+        var men = new[] { s.HeroOf(0), s.HeroOf(1) };
         for (byte me = 0; me < 2; me++)
         {
-            if (men[me] is not { Job: PersonJob.Soldiering } man || man.Group < 0) continue;
+            if (men[me] is not { Group: >= 0 } man) continue;
             var home = s.Buildings.First(b => b.Owner == me);
-            bool atHome = Apart(man.Tile, home.Entrance) <= 4;
-            if (atHome && man.CombatTicks == 0 && s.TickCount % 5 == 0) man.Mood = Math.Min(s.MaxMood(man), man.Mood + 1);
-            if (atHome && man.CombatTicks == 0 && man.Shots < 6 && s.TickCount % (5 * Second) == 0) man.Shots++;
-            if (man.Mood * 3 <= s.MaxMood(man) || man.Shots == 0) hiding[me] = true;
+            if (man.Mood * 3 <= s.MaxMood(man)) hiding[me] = true;
             else if (hiding[me] && man.Mood * 10 >= s.MaxMood(man) * 9 && man.Shots >= 5) hiding[me] = false;
             // Är grannens armé på gården stannar han hemma, som datorn gör med honom i dag.
-            bool alarm = s.People.Any(p => p.Owner != me && p.Role == PersonRole.Soldier && p.Unit != hero && Apart(p.Tile, home.Entrance) <= 20);
-            if (s.TickCount % Second == 0) goal[me] = hiding[me] || alarm ? null : Next(s, flags, me, man);
+            bool alarm = s.People.Any(p => p.Owner != me && p.Role == PersonRole.Soldier && !s.Data.Units[p.Unit].Hero && Apart(p.Tile, home.Entrance) <= 20);
+            if (s.TickCount % Second == 0) goal[me] = hiding[me] || alarm ? null : Next(s, me, man);
             var to = goal[me] ?? new TilePoint(home.Entrance.X, home.Entrance.Y + 2);
             var g = s.Groups[man.Group];
-            bool foeNear = men[1 - me] is { Job: PersonJob.Soldiering } other && Apart(other.Tile, man.Tile) <= s.Data.Units[hero].Range;
-            // Den som går hem lyder också med en fiende inom skotthåll, och den som slåss om en plats står kvar där.
-            if (hiding[me])
-            {
-                man.Foe = -1;
-                man.Timer = 4;
-            }
-            if (g.Anchor != to)
-            {
-                g.Anchor = to;
-                g.Order = GroupOrder.Move;
-            }
-            else if (g.Order == GroupOrder.AttackGroup) g.Order = GroupOrder.Move;
-            if (!foeNear || men[1 - me] is not { } enemy || man.Foe != enemy.Id || man.StrikeTimer > 1 || man.Shots == 0 || man.CombatTicks == 0) continue;
-            if (salt == 0) continue;
-            // Skottet mot den andra gubben räknas här, så att det kostar humör i stället för allt. Alla andra skjuter han på som vanligt.
-            man.Shots--;
-            man.StrikeTimer = s.Data.Combat.StrikeTicks + dice.Next(-2, 3);
-            man.CombatTicks = enemy.CombatTicks = 2 * s.Data.Combat.StrikeTicks;
-            if (dice.Next(3) != 0) continue;
-            if (enemy.Mood > salt)
-            {
-                enemy.Mood -= salt;
-                continue;
-            }
-            GiveUp(s, enemy);
-            notes.Sour++;
-            if (s.TickCount < EarlyMinute * Minute) notes.SourEarly++;
+            if (g.Anchor != to || g.Order == GroupOrder.AttackGroup) orders.Add(new Command(s.TickCount, me, CommandType.MoveGroup, g.Id, to.X, to.Y));
         }
         // Ett möte är att de står inom skotthåll av varandra, och ett nytt börjar först när de har varit isär i en halv minut.
-        if (men[0] is { Job: PersonJob.Soldiering } a && men[1] is { Job: PersonJob.Soldiering } b && Apart(a.Tile, b.Tile) <= 6)
+        if (men[0] is { } a && men[1] is { } b && Apart(a.Tile, b.Tile) <= 6)
         {
             if (quiet <= 0)
             {
@@ -724,80 +688,42 @@ public static class Places
             quiet = 30 * Second;
         }
         else if (quiet > 0) quiet--;
+        return orders.ToArray();
     }
-
-    /// <summary>Spelets egen väg hem för den vars humör tar slut. Den är privat i simuleringen, och där ska den förbli.</summary>
-    private static readonly Action<GameState, Person> GiveUp =
-        typeof(GameState).GetMethod("GiveUp", BindingFlags.NonPublic | BindingFlags.Instance)!.CreateDelegate<Action<GameState, Person>>();
 
     /// <summary>Den plats som ger något härnäst och som inte redan är vår. Har han god tid tar han en som ligger på vägen.</summary>
-    private static TilePoint? Next(GameState s, Flag[] flags, byte me, Person man)
+    private static TilePoint? Next(GameState s, byte me, Person man)
     {
-        Flag? best = null;
+        TilePoint? best = null;
         double least = double.MaxValue;
-        foreach (var f in flags)
+        foreach (var p in s.Places)
         {
-            if (f.Owner == me) continue;
-            int hour = HourOf(f.At.Kind), now = GameClock.Hour(s.Clock);
+            if (p.Flag == me) continue;
             // Timmar tills den ger något, och en timme till för var sjätte ruta dit. Tornet är alltid bra att ha, men aldrig bråttom.
-            double score = (hour < 0 ? 12 : (hour - now + 24) % 24) + Apart(man.Tile, f.Tile) / 6.0;
-            if (score < least) (least, best) = (score, f);
+            double score = Hours(s, p) + Apart(man.Tile, p.Tile) / 6.0;
+            if (score < least) (least, best) = (score, p.Tile);
         }
-        if (best is not null) return best.Tile;
-        // Alla är våra: stå vid den som ger något härnäst.
-        return flags.Where(f => HourOf(f.At.Kind) >= 0).MinBy(f => (HourOf(f.At.Kind) - GameClock.Hour(s.Clock) + 24) % 24)?.Tile;
+        // Är alla våra står han vid den som ger något härnäst.
+        return best ?? s.Places.Where(p => !p.Def.IsTower).MinBy(p => Hours(s, p))?.Tile;
+
+        static double Hours(GameState s, Hallonkriget.Sim.Places.Place p) => p.Def.IsTower ? 12 : s.TicksToPayment(p) * 24.0 * 7 / GameClock.WeekTicks;
     }
 
-    private static void Take(GameState s, Flag[] flags, int hero, Notes notes, bool early)
-    {
-        foreach (var f in flags)
-        {
-            if (f.Owner >= 0) notes.Held[f.Owner]++;
-            int there = -1;
-            bool several = false;
-            foreach (var p in s.People)
-            {
-                if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering) continue;
-                int d = Apart(p.Tile, f.Tile);
-                if (p.Unit == hero && d <= Near)
-                {
-                    several |= there >= 0 && there != p.Owner;
-                    there = p.Owner;
-                }
-            }
-            if (there >= 0 && s.People.Any(p => p.Owner != there && p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && Apart(p.Tile, f.Tile) <= Clear)) several = true;
-            if (there < 0 || several || there == f.Owner)
-            {
-                if (there < 0) f.Progress = 0;
-                continue;
-            }
-            f.Progress = f.Taker == there ? f.Progress + 1 : 1;
-            f.Taker = there;
-            if (f.Progress < TakeSeconds) continue;
-            if (f.Owner >= 0)
-            {
-                notes.Changes++;
-                if (early) notes.ChangesEarly++;
-            }
-            f.Owner = there;
-            f.Progress = 0;
-        }
-    }
-
-    private static void Trial(GameData data, MapDef map, int matches, int seedFrom, int salt, bool places)
+    private static void Trial(GameData data, MapDef map, int matches, int seedFrom, bool places)
     {
         var sw = Stopwatch.StartNew();
         var all = new Notes[matches];
-        Parallel.For(0, matches, i => all[i] = TrialMatch(data, map, seedFrom + i, salt, places));
+        if (places) map = WithPlaces(Match(data, map, 0, Difficulty.Normal), map);
+        Parallel.For(0, matches, i => all[i] = TrialMatch(data, map, seedFrom + i, places));
         string Share(int n, int of) => Tournament.Percent(n, of);
-        Console.WriteLine($"{map.Id}, {(places ? $"med platser, ett salthagelskott kostar gubben {(salt == 0 ? "allt" : salt)}" : "utan platser")}: {matches} matcher dator mot dator på normal ({sw.Elapsed.TotalSeconds:F0} s)");
+        Console.WriteLine($"{map.Id}, {(places ? "med platser" : "utan platser")}: {matches} matcher dator mot dator på normal ({sw.Elapsed.TotalSeconds:F0} s)");
         Console.WriteLine($"  Gården i väster vinner {Share(all.Count(n => n.Winner == 0), matches)}, Torpet {Share(all.Count(n => n.Winner >= 0 && (n.Winner == 0 ? n.West == Faction.Torpet : n.West != Faction.Torpet)), matches)}, avgjort vid snåret {Share(all.Count(n => n.AtThicket), matches)}, {all.Average(n => n.Minutes):F0} minuter.");
         if (!places) return;
         Console.WriteLine($"  Gubbarna möts {One(all.Average(n => n.MeetingsEarly))} gånger före minut {EarlyMinute} och {One(all.Average(n => n.Meetings))} i allt. Hem sur {One(all.Average(n => n.SourEarly))} gånger före minut {EarlyMinute} och {One(all.Average(n => n.Sour))} i allt, båda tillsammans.");
         int meetings = all.Sum(n => n.Meetings);
         Console.WriteLine($"  Av mötena är {Share(all.Sum(n => n.MeetingsAway), meetings)} mer än tolv rutor från mittlinjen och {Share(all.Sum(n => n.MeetingsThicket), meetings)} i snåret.");
         Console.WriteLine($"  En vimpel byts mot grannens {One(all.Average(n => n.ChangesEarly))} gånger före minut {EarlyMinute} och {One(all.Average(n => n.Changes))} i allt.");
-        Console.WriteLine($"  Betalningar per gård: {One(all.Average(n => n.PaidEarly.Sum() / 2.0))} före minut {EarlyMinute}, {One(all.Average(n => n.Paid.Sum() / 2.0))} i allt. Skillnaden mellan gårdarna i slutet: {One(all.Average(n => Math.Abs(n.Paid[0] - n.Paid[1])))} i snitt.");
+        Console.WriteLine($"  Betalningar per gård: {One(all.Average(n => n.PaidEarly.Sum() / 2.0))} före minut {EarlyMinute}, {One(all.Average(n => n.Paid.Sum() / 2.0))} i allt. Skillnaden mellan gårdarna i slutet: {One(all.Average(n => Math.Abs(n.Paid[0] - n.Paid[1])))} i snitt. Uppe i ett torn {One(all.Average(n => n.InTower / 2.0))} sekunder.");
         var lead = all.Where(n => n.PaidEarly[0] != n.PaidEarly[1] && n.Winner >= 0).ToList();
         Console.WriteLine($"  Den som hade fått mest vid minut {EarlyMinute} vann {Share(lead.Count(n => n.Winner == (n.PaidEarly[0] > n.PaidEarly[1] ? 0 : 1)), lead.Count)} av {lead.Count} matcher där någon ledde.");
         var held = all.Where(n => n.Held[0] != n.Held[1] && n.Winner >= 0).ToList();

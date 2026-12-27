@@ -61,6 +61,23 @@ public sealed partial class GameState
         return null;
     }
 
+    /// <summary>Är rutan ett jakttorn, och personen inte någons gubbe? Bara gubben får plats där uppe.</summary>
+    private bool IsClosedTower(TilePoint t, Person p)
+    {
+        if (_places.Count == 0 || IsHero(p)) return false;
+        foreach (var place in _places)
+            if (place.Def.IsTower && place.Tile == t) return true;
+        return false;
+    }
+
+    /// <summary>Står personen så nära en plats att det går att ta den, och att få det den ger i fickan?</summary>
+    private bool IsAtPlace(Person p)
+    {
+        foreach (var place in _places)
+            if (Chebyshev(p.Tile, place.Tile) <= Data.Places!.TakeRadius) return true;
+        return false;
+    }
+
     /// <summary>Tick till platsen betalar nästa gång, eller -1 för den som aldrig gör det. Räknar inte om vimpeln hänger där.</summary>
     public int TicksToPayment(Place place)
     {
