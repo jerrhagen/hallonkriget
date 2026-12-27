@@ -107,18 +107,18 @@ public partial class MainMenu : Node
         if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta" or "filmen")) Toggle(_first);
         GetTree().Root.SizeChanged += ForgetIcons;
 
-        if (!Phone.IsOn)
-        {
-            MenuFit.Keep(root, _panel, rows, sign, air, _buttons.Values);
-            return;
-        }
+        // Telefonens mått. På datorn och plattan står raderna så glest som fönstret räcker till.
         void Fit()
         {
             rows.AddThemeConstantOverride("separation", root.Size.Y < 640 ? 3 : 8);
             foreach (var button in _buttons.Values) button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, 39);
         }
-        root.Resized += Fit;
-        Fit();
+        if (Phone.IsOn)
+        {
+            root.Resized += Fit;
+            Fit();
+        }
+        else MenuFit.Keep(root, _panel, rows, sign, air, _buttons.Values);
     }
 
     private const float ButtonHeight = 44;

@@ -3,7 +3,7 @@
 //     node webb/prov.js                     # säger vad som är fel, om något är det
 //     node webb/prov.js --bilder mapp/      # och sparar sidan i bild: dator, telefon och liggande telefon
 //
-// Kräver Playwright och en film att prova med (docs/trailer/utkast.mp4 om inget annat sägs med --film).
+// Kräver Playwright.
 "use strict";
 const { chromium } = require("playwright");
 const { execFile } = require("child_process");
@@ -11,7 +11,6 @@ const fs = require("fs"), http = require("http"), os = require("os"), path = req
 
 const ROOT = path.dirname(__dirname);
 const val = namn => { const i = process.argv.indexOf(namn); return i < 0 ? null : process.argv[i + 1]; };
-const film = path.resolve(val("--film") || path.join(ROOT, "docs/trailer/utkast.mp4"));
 const bilder = val("--bilder");
 const TYPER = { html: "text/html; charset=utf-8", css: "text/css", js: "text/javascript", jpg: "image/jpeg", png: "image/png", webp: "image/webp", woff2: "font/woff2", mp4: "video/mp4", pdf: "application/pdf" };
 
@@ -64,8 +63,8 @@ const bygg = (ut, ...mer) => new Promise(klar => execFile("python3", [path.join(
   const webb = await chromium.launch();
   try {
     // Bygget
-    for (const [namn, ...mer] of [["alla", "--film", film, "--langd", "85 sekunder"], ["datorer"], ["ingen"]]) {
-      const b = await bygg(path.join(mapp, namn), "--svar", `${bas}/github/${namn}`, ...mer);
+    for (const namn of ["alla", "datorer", "ingen"]) {
+      const b = await bygg(path.join(mapp, namn), "--svar", `${bas}/github/${namn}`);
       ska(b.kod === 0, `${namn} går att bygga: ${b.text}`);
     }
     for (const namn of ["trasig", "halv", "annans"]) {
@@ -171,22 +170,29 @@ const bygg = (ut, ...mer) => new Promise(klar => execFile("python3", [path.join(
       await plats.close();
     }
 
-    // Filmen: tyst och still tills någon trycker, sedan går den och går att spola i
-    {
-      const { sida, fragor, plats } = await oppna("alla");
+    // Filmen: tyst och still tills någon trycker, sedan går den och går att spola i. Också innan någon utgåva finns
+    for (const [namn, fall] of [["dator", "alla"], ["telefon", "alla"], ["telefon", "ingen"]]) {
+      const { sida, fragor, plats } = await oppna(fall, matt[namn]), vem = `${fall}, ${namn}`, video = sida.locator("video");
       await sida.waitForTimeout(500);
-      ska(await sida.locator("video").evaluate(v => v.paused && v.controls && !v.autoplay) && !fragor.some(f => f.endsWith(".mp4")), "filmen hämtas inte förrän någon startar den");
-      const ruta = await sida.locator("video").boundingBox();
-      await sida.locator("video").scrollIntoViewIfNeeded();
-      await sida.locator("video").focus();
-      await sida.keyboard.press("Space");
+      ska(await video.evaluate(v => v.paused && v.controls && !v.autoplay) && !fragor.some(f => f.endsWith(".mp4")), `${vem}: filmen hämtas inte förrän någon startar den`);
+      const ruta = await video.boundingBox();
+      ska(Math.abs(ruta.width / ruta.height - 16 / 9) < 0.01 && ruta.x >= 0 && ruta.x + ruta.width <= matt[namn].viewport.width, `${vem}: filmen har rätt form och får plats: ${JSON.stringify(ruta)}`);
+      await video.scrollIntoViewIfNeeded();
+      if (matt[namn].hasTouch) await video.tap({ position: { x: 24, y: ruta.height - 50 } });    // startknappen, längst ner till vänster i den här webbläsaren
+      else { await video.focus(); await sida.keyboard.press("Space"); }
       await sida.waitForFunction(() => document.querySelector("video").currentTime > 1, null, { timeout: 15000 }).catch(() => {});
-      const lage = await sida.locator("video").evaluate(v => ({ tid: v.currentTime, langd: v.duration, bredd: v.videoWidth, ljud: v.webkitAudioDecodedByteCount, fel: v.error && v.error.message }));
-      ska(lage.tid > 1 && lage.bredd > 0 && lage.ljud > 0, `filmen går, med bild och ljud: ${JSON.stringify(lage)}`);
-      ska(Math.abs(ruta.width / ruta.height - 16 / 9) < 0.01, "filmen har rätt form");
-      if (bilder) await sida.screenshot({ path: path.join(bilder, "filmen-spelas.jpg"), quality: 62, type: "jpeg" });
-      await sida.locator("video").evaluate(v => { v.currentTime = v.duration - 5; });
-      await sida.waitForFunction(() => { const v = document.querySelector("video"); return !v.seeking && v.currentTime > v.duration - 5; }, null, { timeout: 15000 }).then(() => ska(true), () => ska(false, "det går att spola i filmen"));
+      const lage = await video.evaluate(v => ({ tid: v.currentTime, langd: v.duration, bredd: v.videoWidth, ljud: v.webkitAudioDecodedByteCount, helskarm: !!document.fullscreenElement, fel: v.error && v.error.message }));
+      ska(lage.tid > 1 && lage.bredd > 0 && lage.ljud > 0 && !lage.helskarm, `${vem}: filmen går på sidan, med bild och ljud: ${JSON.stringify(lage)}`);
+      const [, minuter, sekunder] = /Filmen är (\d+) minuter och (\d+) sekunder/.exec(await text(sida)) || [];
+      ska(Math.abs(minuter * 60 + +sekunder - lage.langd) < 1, `${vem}: längden på sidan stämmer: ${minuter} min ${sekunder} s, filmen är ${lage.langd} s`);
+      if (bilder && fall === "alla") {
+        await video.evaluate(v => { v.pause(); v.currentTime = 52.5; });
+        await sida.waitForTimeout(1500);
+        await sida.screenshot({ path: path.join(bilder, `filmen-spelas-${namn}.jpg`), quality: 62, type: "jpeg" });
+      }
+      await video.evaluate(v => { v.currentTime = v.duration - 5; return v.play(); });
+      await sida.waitForFunction(() => { const v = document.querySelector("video"); return !v.seeking && v.currentTime > v.duration - 5; }, null, { timeout: 15000 }).then(() => ska(true), () => ska(false, `${vem}: det går att spola i filmen`));
+      ska(bara(fragor).length === 0, `${vem}: filmen hämtar inget från en annan server: ${bara(fragor)}`);
       await plats.close();
     }
   } finally {
