@@ -31,6 +31,7 @@ public sealed partial class HostSession : NetSession
     private MapDef _map;
     private MatchStart _start;
     private VictoryRule _victory;
+    private SightRule _sight;
     private int _revision;
     private readonly List<Seat> _seats = new();
     private byte[] _setup = Array.Empty<byte>();
@@ -44,10 +45,10 @@ public sealed partial class HostSession : NetSession
         /// <summary>Det alla ser. För den som delar gård följer läger, lag och färg den som har gården (FollowFarms).</summary>
         public required LobbySlot Slot { get; set; }
 
-        /// <summary>Den vars gård hen sitter på, eller null för den som har en egen.</summary>
+        /// <summary>Den vars gård spelaren sitter på, eller null för den som har en egen.</summary>
         public Seat? With { get; set; }
 
-        /// <summary>Den som har gården där hen sitter: hen själv, eller den hen delar med.</summary>
+        /// <summary>Den som har gården där spelaren sitter: samma spelare, eller den som delar med sig.</summary>
         public Seat Farm => With ?? this;
 
         /// <summary>Anslutningen, eller -1 för värden, datorn och den som tappat kontakten.</summary>
@@ -115,6 +116,8 @@ public sealed partial class HostSession : NetSession
     {
         _map = game.Replay.Map;
         _start = game.Replay.Start;
+        _victory = game.Replay.Victory;
+        _sight = game.Replay.Sight;
         _setup = EmptySetup(game.Replay).ToBytes();
         _farms = game.Farms.ToArray();
         for (int p = 0; p < game.SeatCount; p++)
@@ -140,7 +143,7 @@ public sealed partial class HostSession : NetSession
     }
 
     private static Replay EmptySetup(Replay r) =>
-        new(r.Seed, r.Map, r.Players, r.DataFingerprint) { Start = r.Start, Names = r.Names, Colors = r.Colors, MissionId = r.MissionId };
+        new(r.Seed, r.Map, r.Players, r.DataFingerprint) { Start = r.Start, Victory = r.Victory, Sight = r.Sight, Names = r.Names, Colors = r.Colors, MissionId = r.MissionId };
 
     private static ulong NewToken() => BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8)) | 1;
 
@@ -182,6 +185,14 @@ public sealed partial class HostSession : NetSession
     {
         if (Phase != SessionPhase.Lobby || victory == _victory) return;
         _victory = victory;
+        PublishLobby();
+    }
+
+    /// <summary>Syns allt, eller bara det man ser? För alla i matchen.</summary>
+    public void SetSight(SightRule sight)
+    {
+        if (Phase != SessionPhase.Lobby || sight == _sight) return;
+        _sight = sight;
         PublishLobby();
     }
 
@@ -303,11 +314,11 @@ public sealed partial class HostSession : NetSession
         var farms = _seats.Take(FarmCount).Select(s => s.Farm).ToList();
         _farms = _seats.Select(s => (byte)farms.IndexOf(s.Farm)).ToArray();
         var players = farms.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty, s.Slot.Team)).ToArray();
-        var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory };
+        var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory, Sight = _sight };
         var names = _seats.Select(s => s.Slot.Name).ToArray();
-        var replay = new Replay(seed, _map, setup.Players, Data.Fingerprint)
+        var replay = new Replay(seed, _map, setup.Players, Data.FingerprintFor(null, _sight))
         {
-            Start = _start, Victory = _victory, Colors = farms.Select(s => s.Slot.Color).ToArray(),
+            Start = _start, Victory = _victory, Sight = _sight, Colors = farms.Select(s => s.Slot.Color).ToArray(),
             // En gård heter som alla som sitter på den.
             Names = farms.Select(f => string.Join(Replay.NameBreak, _seats.Where(s => s.Farm == f).Select(s => s.Slot.Name))).ToArray(),
         };
@@ -363,7 +374,7 @@ public sealed partial class HostSession : NetSession
         var slots = _seats.Select(s => s.Slot).ToArray();
         for (int i = 0; i < _seats.Count; i++)
         {
-            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start, _victory, _seats[i].LastChoice) { Round = Round };
+            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start, _victory, _seats[i].LastChoice, _sight) { Round = Round };
             if (i == 0) Lobby = update;
             else if (_seats[i].Peer >= 0) Send(_seats[i].Peer, update);
         }
@@ -512,7 +523,7 @@ public sealed partial class HostSession : NetSession
             if (Phase == SessionPhase.Lobby) RaiseLobbyChanged();
         }
         else if (hello.Rules != Replay.RulesVersion) Refuse(peer, GoodbyeReason.OtherRules);
-        else if (hello.DataFingerprint != Data.Fingerprint) Refuse(peer, GoodbyeReason.OtherData);
+        else if (hello.DataFingerprint != DataSum(Data)) Refuse(peer, GoodbyeReason.OtherData);
         else if (Phase == SessionPhase.Lobby)
         {
             if (_seats.Count >= Lockstep.MaxSeats)

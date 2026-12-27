@@ -216,11 +216,11 @@ public partial class SchoolView : VBoxContainer
     private int Count(ProfessionDef profession) => _hud.State.People.Count(p => p.Owner == _hud.Me && p.Role == profession.Role &&
         (profession.Role != PersonRole.Worker || p.Profession == profession.Id));
 
-    /// <summary>Färdiga hus som saknar arbetaren, utöver dem som någon i kön eller någon ledig kan ta.</summary>
+    /// <summary>Färdiga hus som saknar arbetaren, utöver dem som någon i kön eller någon ledig kan ta. En utkik saknar ingen.</summary>
     private int Vacant(ProfessionDef profession)
     {
         if (profession.Role != PersonRole.Worker) return 0;
-        int houses = _hud.MyBuildings.Count(b => b.Def.Worker == profession.Id && b.Stage == BuildingStage.Done);
+        int houses = _hud.MyBuildings.Count(b => b.Def.Worker == profession.Id && b.Stage == BuildingStage.Done && _hud.Eyes.Lookout(b.Def) == 0);
         int coming = _hud.MyBuildings.Sum(b => _hud.Waiting.Queue(b).Count(q => q == profession));
         return Math.Max(0, houses - Count(profession) - coming);
     }

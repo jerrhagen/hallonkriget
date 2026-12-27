@@ -200,7 +200,7 @@ public class SharedFarmTests
         table.Seats.Remove(ninth);
 
         Assert.False(table.Host.SetMap(TestData.Neighbours));
-        // Olle går från sin gård, och då blir den Pelles tills hen också sätter sig hos Kalle.
+        // Olle går från sin gård, och då blir den Pelles, tills Pelle också sätter sig hos Kalle.
         Sit(table, 2, "Kalle");
         Sit(table, 3, "Kalle");
         Assert.Equal(new[] { -1, -1, 1, 1, -1, 0, 0, 0 }, Shares(table));

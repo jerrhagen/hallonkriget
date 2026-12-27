@@ -153,7 +153,7 @@ public sealed class ClientSession : NetSession
         _heard.Clear();
         _awaitingStart = Game is not null;
         _askedAt = Now;
-        Send(peer, new Hello(NetCodec.ProtocolVersion, Replay.RulesVersion, Data.Fingerprint, Game is null ? _name : Names[Game.LocalSeat], _token, Game?.NextStep ?? 0));
+        Send(peer, new Hello(NetCodec.ProtocolVersion, Replay.RulesVersion, DataSum(Data), Game is null ? _name : Names[Game.LocalSeat], _token, Game?.NextStep ?? 0));
     }
 
     protected override void OnDisconnected(int peer)

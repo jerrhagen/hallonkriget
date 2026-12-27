@@ -12,7 +12,7 @@ using Hallonkriget.Sim.Map;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// När flera delar en gård: vad var och en av de andra har valt, och var hen just gav en order. Valet är en streckad kritring
+/// När flera delar en gård: vad var och en av de andra har valt, och var den senaste ordern gavs. Valet är en streckad kritring
 /// med namnet på en lapp, så att två inte tar samma grupp utan att veta om det. En order får namnet där den hände i ett par
 /// sekunder. Det som inte går att ta tillbaka, som ett hus som rivs, blir också en rad i pratet.
 ///
@@ -98,7 +98,7 @@ public sealed partial class MapMarks
         {
             CommandType.PlanPath or CommandType.PlaceTrap or CommandType.RemovePath or CommandType.PlanGravel or CommandType.SendScout => new TilePoint(order.A, order.B),
             CommandType.PlaceBuilding or CommandType.MoveGroup => new TilePoint(order.B, order.C),
-            _ => group >= 0 && group < s.Groups.Count && !s.Groups[group].IsEmpty ? s.GroupCenter(s.Groups[group]) : null,
+            _ => group >= 0 && group < s.Groups.Count && s.Groups[group] is { IsEmpty: false } g && _hud.Eyes.Sees(g) ? s.GroupCenter(g) : null,
         };
         if (at is { } tile && s.Map.Inside(tile)) _orders[seat] = (tile, house?.Id ?? -1, 0);
         // Gärdsgårdar rivs i långa rader, och en rad om var bit skulle dränka det andra säger.
@@ -106,7 +106,7 @@ public sealed partial class MapMarks
         if (order.Type == CommandType.SendGoods && order.B >= 0 && order.B < _hud.Data.Goods.Count)
             NetGame.Talk.Tell($"{name} skickar {order.C} {NarratorLines.Small(_hud.Data.Goods[order.B].Name)} till {_hud.Called(order.A)}.");
 
-        Building? HouseAt(int id) => id >= 0 && id < s.Buildings.Count ? s.Buildings[id] : null;
+        Building? HouseAt(int id) => id >= 0 && id < s.Buildings.Count && _hud.Eyes.Of(s.Buildings[id]).IsKnown ? s.Buildings[id] : null;
     }
 
     private void AgeMates(double delta)
@@ -144,7 +144,7 @@ public sealed partial class MapMarks
         foreach (var (seat, (what, _)) in _picks.OrderBy(p => p.Key))
             switch (what.Kind)
             {
-                case PickKind.Building when what.Ids.Count > 0 && what.Ids[0] >= 0 && what.Ids[0] < s.Buildings.Count && s.Buildings[what.Ids[0]] is { Demolished: false } house:
+                case PickKind.Building when what.Ids.Count > 0 && what.Ids[0] >= 0 && what.Ids[0] < s.Buildings.Count && s.Buildings[what.Ids[0]] is var house && _hud.Eyes.Of(house).Stands:
                     if (house.Id != _hud.SelectedBuilding) Chalk.Around(this, Tiles(house), Chalk.White, 4, dashed: true);
                     Say(Below(house), seat);
                     break;
@@ -160,7 +160,7 @@ public sealed partial class MapMarks
             }
         foreach (var (seat, (tile, building, age)) in _orders.OrderBy(o => o.Key))
         {
-            // Har hen huset öppet står namnet redan där.
+            // Är huset öppet hos samma spelare står namnet redan där.
             if (_picks.TryGetValue(seat, out var pick) && pick.What.Kind == PickKind.Building && pick.What.Ids.Contains(building)) continue;
             Say(building >= 0 && building < s.Buildings.Count ? Below(s.Buildings[building]) : Lay.Point(WorldView.TileCenter(tile)) + new Vector2(0, Pen(40)), seat, (float)Math.Min(1, (OrderSeconds - age) * 2));
         }

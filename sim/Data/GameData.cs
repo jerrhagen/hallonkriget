@@ -418,6 +418,12 @@ public sealed class GameData
     /// <summary>Vad som krävs för att vinna vid hallonsnåret, eller null när datan inte har något om det.</summary>
     public ThicketRules? Thicket { get; }
 
+    /// <summary>
+    /// Hur långt man ser i en match där valet är Bara det man ser (sim/Sight). Står inte i Fingerprint, så att en match där allt
+    /// syns har samma kontrollsummor som före valet fanns. Se FingerprintFor.
+    /// </summary>
+    public SightRules? Sight { get; }
+
     /// <summary>När handlaren slutar köpa och vad han lämnar kvar.</summary>
     public TradeRules Trade { get; }
 
@@ -440,12 +446,13 @@ public sealed class GameData
         Array.Empty<FoodDef>(), MoodRules.Default, Array.Empty<ProfessionDef>(), Array.Empty<UnitDef>(), CombatRules.Default);
 
     private GameData(GoodDef[] goods, BuildingDef[] buildings, FoodDef[] foods, MoodRules mood, ProfessionDef[] professions,
-        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null, HumorRules? humor = null, TradeRules? trade = null)
+        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null, HumorRules? humor = null, TradeRules? trade = null, SightRules? sight = null)
     {
         Humor = humor;
         (_quickTorpet, _quickStorgarden) = (quick?.Torpet, quick?.Storgarden);
         (_startTorpet, _startStorgarden) = (start?.Torpet, start?.Storgarden);
         Thicket = thicket;
+        Sight = sight;
         Trade = trade ?? TradeRules.Default;
         Gravel = gravel;
         Outdoor = outdoor ?? OutdoorRules.Default;
@@ -494,7 +501,7 @@ public sealed class GameData
         var data = Parse(
             readFile("goods.json"), readFile("buildings.json"),
             readFile("food.json"), readFile("professions.json"), readFile("trade.json"), readFile("units.json"),
-            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"), readFile("humor.json"), everything);
+            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"), readFile("humor.json"), readFile("sikt.json"), everything);
         data.Campaign = Sim.Campaign.MissionReader.Read(data, readFile);
         return data;
     }
@@ -503,15 +510,17 @@ public sealed class GameData
     public Sim.Campaign.CampaignDef Campaign { get; private set; } = Sim.Campaign.CampaignDef.Empty;
 
     /// <summary>
-    /// Kontrollsumman för en match: speldatan, och uppdraget om det är ett. Uppdragen ingår inte i Fingerprint, så att
-    /// en ändring i ett av dem bara gör det uppdragets sparfiler och repriser ogiltiga.
+    /// Kontrollsumman för en match: speldatan, och uppdraget eller siktens tal om de gäller. De ingår inte i Fingerprint, så att
+    /// en ändring i ett uppdrag bara gör det uppdragets sparfiler och repriser ogiltiga, och en ändring i sikt.json bara dem
+    /// där man bara ser det man ser. I ett uppdrag syns alltid allt.
     /// </summary>
-    public ulong FingerprintFor(Sim.Campaign.Mission? mission)
+    public ulong FingerprintFor(Sim.Campaign.Mission? mission, SightRule sight = SightRule.All)
     {
-        if (mission is null) return Fingerprint;
+        if (mission is null && (sight == SightRule.All || Sight is null)) return Fingerprint;
         var h = new StateHasher();
         h.Add(Fingerprint);
-        h.Add(mission.Fingerprint);
+        if (mission is not null) h.Add(mission.Fingerprint);
+        else Sight!.AddToHash(ref h);
         return h.Value;
     }
 
@@ -554,7 +563,7 @@ public sealed class GameData
     public static GameData Parse(string goodsJson, string buildingsJson,
         string? foodJson = null, string? professionsJson = null, string? tradeJson = null, string? unitsJson = null,
         string? computerJson = null, string? quickStartJson = null, string? startJson = null, string? thicketJson = null, string? humorJson = null,
-        bool everything = false)
+        string? sightJson = null, bool everything = false)
     {
         // Det som är avstängt finns inte: ingen regel, ingen datorspelare och ingen kontrollsumma ser det.
         bool IsOff(JsonElement e) => !everything && e.TryGetProperty("off", out var off) && off.GetBoolean();
@@ -915,7 +924,7 @@ public sealed class GameData
         return new GameData(goods.ToArray(), buildings.ToArray(), foods.ToArray(), mood, professions.ToArray(),
             units.ToArray(), combat, computer, outdoor, gravel,
             Farms(quickStartJson, "snabbstart.json"), Farms(startJson, "start.json"), thicketJson is null ? null : ThicketRules.Parse(thicketJson),
-            humorJson is null ? null : HumorRules.Parse(humorJson, Good, units), tradeRules);
+            humorJson is null ? null : HumorRules.Parse(humorJson, Good, units), tradeRules, sightJson is null ? null : SightRules.Parse(sightJson, buildings));
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,

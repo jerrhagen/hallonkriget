@@ -67,7 +67,17 @@ public partial class LobbyTable : VBoxContainer
             + (lobby.Victory == VictoryRule.StoresOnly ? "Ta alla fiendernas förråd." : "Ta fiendernas förråd, eller håll snåret och koka sylt."));
         var rules = new VBoxContainer();
         rules.AddThemeConstantOverride("separation", 4);
-        this.With(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)), meaning));
+        if (_host is null)
+        {
+            // Gästen väljer inget, så allt får plats på en rad. På telefonen hade den nästa hamnat nedanför skärmen.
+            AddChild(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Sikt", Style.Text(Catalog.Name(lobby.Sight)), 38).Fill(), MenuParts.Line("Vinna", victory, 54)), meaning));
+            if (lobby.Sight == SightRule.Seen) rules.AddChild(Style.Small(Catalog.Describe(lobby.Sight)));
+            return;
+        }
+        var sight = new Choice<SightRule>(lobby.Sight, _host.SetSight, 134, (SightRule.All, Catalog.Name(SightRule.All)), (SightRule.Seen, Catalog.Name(SightRule.Seen)));
+        // Förklaringen har plats för den längsta, så att bladet ligger still när man väljer.
+        var seen = new ChoiceLine<SightRule>(270, new[] { SightRule.All, SightRule.Seen }.Select(s => (s, Catalog.Describe(s)))) { Chosen = lobby.Sight, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        this.With(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)), new HBoxContainer().With(MenuParts.Line("Sikt", sight, 50), seen), meaning));
     }
 
     private void BuildSeats()

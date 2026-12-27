@@ -167,11 +167,12 @@ public sealed class Table
     }
 
     /// <summary>
-    /// En startad match där alla klickar på måfå. farms är gårdens nummer för var och en: { 0, 1, 0 } är tre människor där den
-    /// tredje delar med värden. Utan den har alla var sin.
+    /// En startad match där alla klickar på måfå. Med ett udda frö ser var och en bara det den ser, så att hälften av matcherna
+    /// här provar det. choose ändrar värdens val i lobbyn. farms är gårdens nummer för var och en: { 0, 1, 0 } är tre människor
+    /// där den tredje delar med värden. Utan den har alla var sin.
     /// </summary>
     public static Table Playing(int players, ulong seed, MapDef? map = null, bool reorder = false, int minDelay = 10, int maxDelay = 40, int loss = 0,
-        int[]? farms = null, int computers = 0)
+        int[]? farms = null, int computers = 0, Action<HostSession>? choose = null)
     {
         var table = new Table(seed, map ?? TestData.FourFarms)
         {
@@ -193,6 +194,8 @@ public sealed class Table
         }
         for (int i = 0; i < computers; i++) Assert.True(table.Host.AddComputer(Faction.Storgarden));
         foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose((Faction)(table.Seats.IndexOf(seat) % 2), ready: true);
+        table.Host.SetSight(seed % 2 == 1 ? SightRule.Seen : SightRule.All);
+        choose?.Invoke(table.Host);
         table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
         Assert.True(table.Host.Start(seed));
         for (int i = 0; i < players; i++) table.Seats[i].Player = new RandomPlayer((byte)(farms?[i] ?? i), seed * 31 + (ulong)i);

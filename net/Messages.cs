@@ -120,7 +120,7 @@ public sealed record Goodbye(GoodbyeReason Reason) : NetMessage;
 /// mottagarens egna val som är med.
 /// </summary>
 public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal,
-    VictoryRule Victory = VictoryRule.ThicketOrStores, int Choice = 0) : NetMessage
+    VictoryRule Victory = VictoryRule.ThicketOrStores, int Choice = 0, SightRule Sight = SightRule.All) : NetMessage
 {
     /// <summary>Platsen som har gården där den här sitter.</summary>
     public static int FarmOf(IReadOnlyList<LobbySlot> slots, int slot) => slots[slot].Shares >= 0 ? slots[slot].Shares : slot;
@@ -160,8 +160,8 @@ public sealed record Sit(string Name) : NetMessage;
 /// Matchen börjar, eller fortsätter för den som återansluter. Setup är en tom reprisfil: frö, karta,
 /// spelare, regelversion och speldatans kontrollsumma. OwnFrom är första steget där värden saknar
 /// mottagarens egna kommandon. Host är värdens plats och Step första steget den inte har kört: är det en ny värd
-/// skickar mottagaren alla listor den har från det steget. Fresh: mottagarens plats har stått tom, så det hen har räknat fram
-/// själv kan vara fel, och hen börjar om från början. Farms är platsernas gårdar, eller null när alla har var sin.
+/// skickar mottagaren alla listor den har från det steget. Fresh: mottagarens plats har stått tom, så det som är framräknat
+/// där kan vara fel, och den spelaren börjar om från början. Farms är platsernas gårdar, eller null när alla har var sin.
 /// </summary>
 public sealed record StartMatch(byte You, ulong Token, int OwnFrom, IReadOnlyList<string> Names, byte[] Setup, byte Host, int Step, bool Fresh = false,
     byte[]? Farms = null) : NetMessage;
@@ -318,6 +318,7 @@ public static class NetCodec
                 s.WriteByte((byte)m.Start);
                 s.WriteByte((byte)m.Victory);
                 WriteInt(s, m.Choice);
+                s.WriteByte((byte)m.Sight);
                 break;
             case Choose m:
                 s.WriteByte((byte)Kind.Choose);
@@ -507,7 +508,7 @@ public static class NetCodec
                 if (you < 0 || you >= slots.Length) throw new InvalidDataException("Mottagaren finns inte i lobbyn");
                 if (slots.Any(slot => slot.Shares < -1 || slot.Shares >= slots.Length || (slot.Shares >= 0 && slots[slot.Shares].Shares >= 0)))
                     throw new InvalidDataException("Någon delar en gård som inte finns");
-                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s), ReadInt(s)) { Round = round };
+                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s), ReadInt(s), ReadEnum<SightRule>(s)) { Round = round };
             }
             case Kind.Choose:
                 return new Choose(ReadInt(s), ReadEnum<Faction>(s), ReadBool(s), ReadByte(s), ReadByte(s));

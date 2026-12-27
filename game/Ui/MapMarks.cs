@@ -66,7 +66,7 @@ public sealed partial class MapMarks : Node2D
     public MarkKind KindAt(TilePoint tile, Vector2 world)
     {
         var s = _hud.State;
-        int owner = _hud.World.PersonAt(world)?.Owner ?? (_hud.Tools.BuildingAt(tile)?.Owner ?? s.Map.OwnerAt(tile));
+        int owner = _hud.World.PersonAt(world)?.Owner ?? (_hud.Tools.BuildingAt(tile)?.Owner ?? _hud.Eyes.Map.OwnerAt(tile));
         if (owner == GameMap.NoOwner) return MarkKind.Look;
         // Den som bara har någon på samma gård att peka för står redan där, så det finns ingen att kalla på.
         if (owner == _hud.Me) return SharesFarm && !s.Players.Any(p => s.AreTeammates(p.Id, _hud.Me)) ? MarkKind.Look : MarkKind.Help;

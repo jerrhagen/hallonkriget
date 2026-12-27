@@ -74,19 +74,30 @@ public partial class ReplayBar : PanelContainer
         eyes.AddThemeConstantOverride("separation", 4);
         eyes.AddChild(Style.Text("Se som"));
         int several = match.State.Players.Count;
+        bool bySight = match.State.Sight == SightRule.Seen;
+        if (bySight)
+        {
+            var all = MenuParts.Button("Allt", 32);
+            all.CustomMinimumSize = new Vector2(60, 32);
+            MenuParts.SetChosen(all, match.SeesAll);
+            all.OnPress(() => { if (!match.SeesAll) _hud.EyesRequested?.Invoke(-1); });
+            _hud.Card.Explain(all, c => c.Title("Se allt").Line("Hela kartan, också det som ingen av spelarna såg."));
+            eyes.AddChild(all);
+        }
         foreach (var p in match.State.Players)
         {
             byte id = p.Id;
+            bool chosen = id == _hud.Me && !match.SeesAll;
             var b = MenuParts.Button("", 32);
-            b.CustomMinimumSize = new Vector2(Mathf.Min(150, (Wide - 60) / several - 4), 32);
+            b.CustomMinimumSize = new Vector2(Mathf.Min(150, (Wide - (bySight ? 124 : 60)) / several - 4), 32);
             var color = new ColorRect { Color = Minimap.ColorOf(id, _hud.Me, several), CustomMinimumSize = new Vector2(6, 18), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
             var name = Style.Text(_hud.NameOf(id) ?? Catalog.Name(p.Faction));
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             name.CustomMinimumSize = new Vector2(20, 0);
             b.Containing(new HBoxContainer().With(color, name.Fill()), 6);
-            MenuParts.SetChosen(b, id == _hud.Me);
-            b.OnPress(() => { if (id != _hud.Me) _hud.EyesRequested?.Invoke(id); });
-            _hud.Card.Explain(b, c => c.Title($"Se med {Farms.Genitive(_hud.NameOf(id) ?? Catalog.Name(p.Faction))} ögon").Line("Förrådet, folket och armén till vänster är då den gårdens."));
+            MenuParts.SetChosen(b, chosen);
+            b.OnPress(() => { if (!chosen) _hud.EyesRequested?.Invoke(id); });
+            _hud.Card.Explain(b, c => c.Title($"Se med {Farms.Genitive(_hud.NameOf(id) ?? Catalog.Name(p.Faction))} ögon").Line(bySight ? "Man ser det som den gården såg." : "Förrådet, folket och armén till vänster är då den gårdens."));
             eyes.AddChild(b);
         }
         rows.With(eyes, _under);

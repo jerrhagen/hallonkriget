@@ -56,6 +56,7 @@ public sealed partial class Mascots
 
     private readonly IMatch _match;
     private readonly GameMap _map;
+    private readonly Eyesight _eyes;
     private readonly Pathfinder _finder;
     private readonly List<Mascot> _all = new();
     private readonly List<Keeper> _keepers = new();
@@ -70,6 +71,8 @@ public sealed partial class Mascots
         public Keeper? Rival;
         public (Vector2 At, TilePoint Tile, int Look)? Thicket;
         public MascotPost? Life;
+        /// <summary>Så länge syns grannens fast ingen av de egna ser den just nu (Eyesight).</summary>
+        public int SeenUntil;
         public int LifeEnds, LifeRest, AlarmUntil, WaryUntil, ErrandUntil;
         public MascotPost? Alarm, Errand;
         public int AskedHouse = -1, AskedAt;
@@ -82,9 +85,9 @@ public sealed partial class Mascots
     public Func<(Building House, bool Warning)?>? Advice { get; set; }
 
     /// <summary>stands: hur ett hus står i backen, eller null när det inte finns i bild.</summary>
-    public Mascots(IMatch match, Node2D layer, Func<int, HouseStand?> stands)
+    public Mascots(IMatch match, Node2D layer, Eyesight eyes, Func<int, HouseStand?> stands)
     {
-        _stands = stands;
+        (_eyes, _stands) = (eyes, stands);
         _match = match;
         _map = match.State.Map;
         _layer = layer;
@@ -126,8 +129,16 @@ public sealed partial class Mascots
             LeadThem(snap: true);
         }
         _placed = true;
-        foreach (var k in _keepers) k.Pet.Show(alpha, seconds, near);
+        foreach (var k in _keepers) k.Pet.Show(alpha, seconds, near, IsSeen(k));
         ShowDogs(alpha, seconds, near);
+    }
+
+    /// <summary>Den egna och lagkamraternas syns alltid. Grannens syns när någon ser den, och en liten stund efteråt.</summary>
+    private bool IsSeen(Keeper k)
+    {
+        if (!_eyes.IsOn || !State.AreEnemies(k.Pet.Player, _match.LocalPlayer)) return true;
+        if (_eyes.Sees(k.Pet.At) || State.ScoutOf(k.Pet.Player) is { IsOut: true } s && _eyes.Sees(s)) k.SeenUntil = Now + _match.Data.Sight!.LingerTicks;
+        return k.SeenUntil > Now;
     }
 
     /// <summary>Sixten eller Major under musen, eller null. reach är hur nära man måste peka, i världspixlar.</summary>

@@ -95,7 +95,7 @@ public sealed class FarmLife
     public void Tick()
     {
         _crew.Forget(State.TickCount);
-        _ways.Tick(State);
+        _ways.Tick(State, _world.Eyes);
     }
 
     /// <summary>Krattas gruset på rutan ut just nu?</summary>
@@ -132,7 +132,7 @@ public sealed class FarmLife
     /// <summary>Någon gick in på (entered) eller ut ur rutan vid en dörr, eller lämnade något där.</summary>
     public void AtDoor(PersonView v, bool entered, bool left)
     {
-        if (HouseAt(v.Person.Tile) is not { } house) return;
+        if (HouseAt(v.Person.Tile) is not { } house || !_world.Eyes.Sees(house.Building)) return;
         if (left && house.BenchOf(v.Person.Id) is { } bench)
         {
             // Hen stod redan ute vid sitt arbete och går därifrån
@@ -181,7 +181,10 @@ public sealed class FarmLife
     // ---- Det som rasar ----
 
     /// <summary>name är "brada", "panna" eller "sten".</summary>
-    public void Drop(string name, Vector2 ground, float height, Vector2 velocity) => _debris.Drop(name, ground, height, velocity);
+    public void Drop(string name, Vector2 ground, float height, Vector2 velocity)
+    {
+        if (_world.Eyes.Sees(ground)) _debris.Drop(name, ground, height, velocity);
+    }
 
     /// <summary>En skur av bitar ur något som just gick sönder.</summary>
     public void Burst(string name, Vector2 ground, float height, int count)

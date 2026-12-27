@@ -126,7 +126,7 @@ public sealed class Lockstep
     /// </summary>
     public Lockstep(GameData data, Replay setup, byte localSeat, IReadOnlyList<byte>? farms = null)
     {
-        if (setup.DataFingerprint != data.Fingerprint) throw new ArgumentException("Matchen har annan speldata");
+        if (setup.DataFingerprint != data.FingerprintFor(null, setup.Sight)) throw new ArgumentException("Matchen har annan speldata");
         if (setup.Rules != Replay.RulesVersion) throw new ArgumentException("Matchen har andra regler");
         int players = setup.Players.Count;
         _farms = farms?.ToArray() ?? Enumerable.Range(0, players).Select(p => (byte)p).ToArray();
@@ -135,9 +135,9 @@ public sealed class Lockstep
         Data = data;
         LocalSeat = localSeat;
         State = GameState.NewMatch(setup.Setup(data));
-        Replay = new Replay(setup.Seed, setup.Map, setup.Players, data.Fingerprint)
+        Replay = new Replay(setup.Seed, setup.Map, setup.Players, setup.DataFingerprint)
         {
-            Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory, Names = setup.Names, Colors = setup.Colors,
+            Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory, Sight = setup.Sight, Names = setup.Names, Colors = setup.Colors,
         };
         _changes = new List<(int, bool)>[SeatCount];
         _spans = new List<(int, int)>[SeatCount];
@@ -179,10 +179,10 @@ public sealed class Lockstep
 
     public bool HasBatch(int player, int step) => step < _steps.Count && _steps[step][player] is not null;
 
-    /// <summary>Sitter en människa på platsen, eller ska hen göra det snart, så vitt vi vet?</summary>
+    /// <summary>Sitter en människa på platsen, eller är en på väg tillbaka dit, så vitt vi vet?</summary>
     public bool IsHuman(int player) => _spans[player].Count > 0 && _spans[player][^1].To == Forever;
 
-    /// <summary>Var det en människas plats när matchen började? Då kan hen få tillbaka den.</summary>
+    /// <summary>Var det en människas plats när matchen började? Då går den att få tillbaka.</summary>
     public bool StartedAsHuman(int player) => !Replay.Players[_farms[player]].IsComputer;
 
     /// <summary>Steget där platsen senast blev tom, eller -1.</summary>
