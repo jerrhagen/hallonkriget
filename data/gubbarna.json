@@ -5,7 +5,7 @@
   "leaves_radius": 6,
   "leaves_mood": 10,
   "abilities": [
-    { "id": "skolklockan", "name": "Skolklockan", "faction": "torpet", "kind": "line_up", "radius": 4, "seconds": 5, "cooldown_seconds": 90 },
+    { "id": "skolklockan", "name": "Skolklockan", "faction": "torpet", "kind": "line_up", "radius": 5, "seconds": 7, "cooldown_seconds": 90 },
     { "id": "vedslungan", "name": "Vedslungan", "faction": "torpet", "kind": "sling", "radius": 7, "seconds": 60, "attack": 18, "every_seconds": 3, "cost": { "ved": 4, "brador": 1 } },
     { "id": "visselpipan", "name": "Visselpipan", "faction": "storgarden", "kind": "charge", "radius": 6, "cooldown_seconds": 90, "hear": 40, "seconds": 15, "attack": 4 },
     { "id": "termosen", "name": "Termosen", "faction": "storgarden", "kind": "cheer", "radius": 4, "mood": 20, "cost": { "kaffe": 4 }, "fill_at_home": true }

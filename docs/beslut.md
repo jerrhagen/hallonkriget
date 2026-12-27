@@ -43,9 +43,18 @@ Fem saker bestämdes under bygget:
 | Termosen | 1,0 | För tidigt: 0,2 |
 | Visselpipan | 0,8 | Med en hund 1,0 och med tre 1,5 |
 | Vedslungan | 0,7 | 15 kast, varav 5 träffar |
-| Skolklockan | 0 | Med sju sekunder 0,3 |
+| Skolklockan | 0,7 | Mot en stormning 1,2 |
 
-Beslutet säger ungefär en man för varje. **Klockan når inte dit.** Den ställer upp fem i snitt och ger 0,3, men då måste Algot gå fram till de sina, och det kostar lika mycket som han förlorar på att inte stå bakom och skjuta. Fem sekunder är Arons tal och står kvar tills någon säger annat. Klockan stoppar också en stormning och låter Algot komma undan, och det är inte med i måttet.
+Beslutet säger ungefär en man för varje. **Skolklockan når fem rutor och de står på led i sju sekunder**, i stället för fyra och fem som i förslaget. Med de talen var den värd noll: Algot måste lämna sin plats bakom de sina för att ringa, och det kostade lika mycket som det gav. Den styrande sessionen bestämde det den 27 december 2026, medan Aron sov; de första talen stod i förslaget han godkände. Mätt med `platserna skolklockan` (200 strider per tal, ±0,1):
+
+| Rutor | Sekunder | Jämn strid, ringer där han står | Fienden stormar, ringer där han står | Fienden stormar, ringer bredvid främsta raden |
+| --- | --- | --- | --- | --- |
+| 4 | 5 | 0,1 | 0,4 | 1,0 |
+| 5 | 5 | 0,5 | 1,1 | 1,1 |
+| **5** | **7** | **0,7** | **1,2** | **1,1** |
+| 6 | 7 | 0,9 | 0,7 | 1,8 |
+
+Sex rutor når nio eller tio på en gång i en jämn strid och är värda nästan två man mot en stormning, och det är för mycket. Med fem är det ungefär fem av tolv till sjutton stormare som ställer upp, resten slår till, och klockan går att använda igen först efter 90 sekunder.
 
 Sju saker bestämdes under bygget:
 
@@ -59,7 +68,19 @@ Sju saker bestämdes under bygget:
 
 Trycker man när ingen har nytta av den händer inget, och knappen säger varför.
 
-**Ett gammalt fel rättades på vägen:** ett hus med stig på alla sidor om dörren gick inte att ta. Soldater ställer sig inte på stigar, så hela gruppen stannade två rutor bort, och det räcker en. Nu ställer sig en av dem intill dörren ändå.
+**Ett gammalt fel rättades på vägen:** ett hus med stig på alla sidor om dörren gick inte att ta. Soldater ställer sig inte på stigar, så hela gruppen stannade två rutor bort, och där tar ingen ett hus. Nu ställer sig en av dem intill dörren ändå.
+
+**Gubben tar inte grannens hus.** Han försvarar och återtar gårdens egna, som förut. Det är samma regel som i snåret: gubben tar platser, folket tar hus. Utan den gick matchen att vinna på två och en halv minut: skicka gubben rakt på datorns stuga, slå den andra gubben vid dörren och stå där i 20 sekunder. Så ofta lyckades det inom en kvart, i 120 matcher mot normal och svår på Slätten, Skogstjärnen och Grannarna:
+
+| | Vunna genom rusningen |
+| --- | --- |
+| Före F53, när gubben gick hem efter sex skott | 5 av 120 |
+| Med käppen (1a) | 74 av 120 |
+| Med regeln | 0 av 120 |
+
+Den styrande sessionen sade ja till regeln den 27 december 2026. **Aron har inte sett den än.**
+
+**Den som har skjutit slut följer inte med en fiende över kartan.** Gubben och slangbellepojkarna som stod på vakt utan skott följde efter så länge fienden var inom det skotthåll de inte hade. Nu släpper de den efter åtta rutor, som räfsorna.
 
 **Reglerna**
 

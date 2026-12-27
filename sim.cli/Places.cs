@@ -19,6 +19,7 @@ using Hallonkriget.Sim.People;
 ///   dotnet run --project sim.cli -c Release -- platserna klockan                        när bussen, dansen och burarna kommer, i matchens minuter
 ///   dotnet run --project sim.cli -c Release -- platserna gubben [matcher]               gubben mot räfsor och mot den andra gubben (--kapp=6: med ett hårdare slag)
 ///   dotnet run --project sim.cli -c Release -- platserna egenskaper [strider]            vad egenskaperna är värda i en strid, i rätt och i fel ögonblick (--gubbarna=vedslungan.attack=9: med ett annat tal)
+///   dotnet run --project sim.cli -c Release -- platserna skolklockan [strider]           hur långt den ska nå och hur länge de ska stå, i en jämn strid och mot en stormning
 ///   dotnet run --project sim.cli -c Release -- platserna tornet [strider]                vad gubben är värd uppe i jakttornet, med räfsor vid foten
 ///   dotnet run --project sim.cli -c Release -- platserna leta [28,36 66,10]              letar lägen för platserna på en karta, eller säger vägen till några rutor
 ///   dotnet run --project sim.cli -c Release -- platserna forsta [matcher] [svårighet]   när de första soldaterna finns, och vad gubben gör i dag
@@ -73,9 +74,9 @@ public static class Places
             return mood is null ? line : line.Replace("\"mood\": 120", "\"mood\": " + mood);
         }));
         // --gubbarna=vedslungan.attack=9,visselpipan.seconds=10: andra tal för egenskaperna.
-        string Tricks(string text)
+        string Tricks(string text, string? changes)
         {
-            if (Tournament.Option(args, "gubbarna") is not { } changes) return text;
+            if (changes is null) return text;
             var root = System.Text.Json.Nodes.JsonNode.Parse(text)!;
             foreach (var change in changes.Split(','))
             {
@@ -84,7 +85,8 @@ public static class Places
             }
             return root.ToJsonString();
         }
-        var data = GameData.FromFiles(name => name switch { "units.json" => Units(Read(name)), "gubbarna.json" => Tricks(Read(name)), _ => Read(name) });
+        GameData Load(string? changes) => GameData.FromFiles(name => name switch { "units.json" => Units(Read(name)), "gubbarna.json" => Tricks(Read(name), changes), _ => Read(name) });
+        var data = Load(Tournament.Option(args, "gubbarna"));
         MapDef Map(string id) => MapDef.Parse(Read(Path.Combine("maps", id + ".json")));
         string mapId = Tournament.Option(args, "karta") ?? "grannarna";
         foreach (var id in On.Keys.ToArray())
@@ -114,6 +116,9 @@ public static class Places
             case "egenskaper":
                 Abilities(data, Map("slatten"), Number(1, 200));
                 return 0;
+            case "skolklockan":
+                Bells(Load, Map("slatten"), Number(1, 200));
+                return 0;
             case "forsta":
                 First(data, Map(mapId), Number(1, 100), words.Length > 2 ? Tournament.ParseDifficulty(words[2]) : Difficulty.Normal, seed);
                 return 0;
@@ -124,7 +129,7 @@ public static class Places
                 Trial(data, Map(mapId), Number(1, 200), seed, !args.Contains("--utan"));
                 return 0;
             default:
-                Console.Error.WriteLine("platserna vagar | leta | klockan | gubben | egenskaper | tornet | forsta | fordel | prov");
+                Console.Error.WriteLine("platserna vagar | leta | klockan | gubben | egenskaper | skolklockan | tornet | forsta | fordel | prov");
                 return 1;
         }
     }
@@ -276,14 +281,14 @@ public static class Places
         Console.WriteLine(Healing(data, map));
     }
 
-    private enum Moment { Never, Early, Right, OnlyWalk }
+    private enum Moment { Never, Early, Right, OnlyWalk, Stays }
 
     /// <summary>
     /// Tio räfsor och gubben mot tio räfsor eller fler, och gubben får använda en egenskap en gång. Rätt ögonblick är skolklockan när de har
     /// slagits i tre sekunder, termosen när humöret i snitt är under hälften, visselpipan när fienden är sex rutor bort och vedslungan när den
     /// är nio. Fel är så fort det går. Med kennels har gården så många hundkojor tjugo rutor bort.
     /// </summary>
-    private static bool With(GameData data, MapDef map, int seed, string ability, Moment when, int against, int kennels, int[]? tally = null)
+    private static bool With(GameData data, MapDef map, int seed, string ability, Moment when, int against, int kennels, int[]? tally = null, bool theyStorm = false)
     {
         var s = Field(data, map, seed);
         var t = data.Heroes.Abilities.FirstOrDefault(a => a.Id == ability);
@@ -297,6 +302,8 @@ public static class Places
         var hero = s.HeroOf(me)!;
         var him = s.Groups[hero.Group];
         him.Anchor = hero.Tile = hero.From = swap ? new TilePoint(East.X + 2, East.Y) : new TilePoint(West.X - 2, West.Y);
+        // Mot en stormning står de på vakt och tar emot, och Algot bredvid främsta raden om han ska fram och ringa.
+        if (theyStorm && when is Moment.Right or Moment.OnlyWalk) him.Anchor = hero.Tile = hero.From = new TilePoint(swap ? East.X : West.X, West.Y - 3);
         var them = Line(s, foe, "rafsbrigaden", against, swap ? West : East, swap ? 2 : 6);
         for (int i = 0; i < kennels; i++) s.PlaceForTest(me, data.Building("hundkojan"), new TilePoint(swap ? 62 : 16, 26 + 4 * i)).CompleteAtOnce(Array.Empty<GoodAmount>());
         if (t?.Kind == TrickKind.Charge && s.ScoutOf(me) is { } major)
@@ -305,13 +312,21 @@ public static class Places
             var home = new TilePoint(swap ? 62 : 16, 30);
             (major.Tile, major.From, major.Goal, major.State, major.Timer) = (home, home, home, Hallonkriget.Sim.Scouts.ScoutState.Busy, 60 * Second);
         }
-        s.Tick(new[] { new Command(s.TickCount, foe, CommandType.AttackGroup, them.Id, ours.Id), new Command(s.TickCount, me, CommandType.AttackGroup, ours.Id, them.Id), new Command(s.TickCount, me, CommandType.AttackGroup, him.Id, them.Id) });
+        var attack = new List<Command> { new(s.TickCount, foe, CommandType.AttackGroup, them.Id, ours.Id) };
+        if (!theyStorm) attack.AddRange(new[] { new Command(s.TickCount, me, CommandType.AttackGroup, ours.Id, them.Id), new Command(s.TickCount, me, CommandType.AttackGroup, him.Id, them.Id) });
+        s.Tick(attack);
         int fighting = 0;
-        bool used = when == Moment.Never;
+        bool used = when == Moment.Never, stormed = !theyStorm;
         Person[] Of(Group g) => g.Members.Select(m => s.People.First(p => p.Id == m)).ToArray();
         while (s.TickCount < 3 * Minute && Standing(s, ours) + Standing(s, him) > 0 && Standing(s, them) > 0)
         {
             var orders = None;
+            if (!stormed && Standing(s, ours) > 0 && Of(ours).Min(a => Of(them).Min(b => Apart(a.Tile, b.Tile))) <= 7)
+            {
+                stormed = true;
+                s.Tick(new[] { new Command(s.TickCount, foe, CommandType.StormGroup, them.Id) });
+                continue;
+            }
             if (!used && Standing(s, ours) > 0)
             {
                 var mine = Of(ours);
@@ -320,6 +335,9 @@ public static class Places
                 if (gap <= 1) fighting++;
                 bool now = when == Moment.Early || (t is null ? gap <= 6 : t.Kind switch
                 {
+                    // Mot en stormning: när en tredjedel är inom hörhåll, eller när språnget tar slut. De kommer utspridda, och den
+                    // som ringer på den första får bara en. Annars när de har slagits en stund.
+                    TrickKind.LineUp when theyStorm => stormed && (3 * theirs.Count(p => Apart(p.Tile, hero.Tile) <= t.Radius) >= theirs.Length || gap <= 1 && 2 * theirs.Count(p => p.StormTicks > 0) < theirs.Length),
                     TrickKind.LineUp => fighting >= 3 * Second,
                     TrickKind.Cheer => mine.Average(p => p.Mood) < 30,
                     TrickKind.Sling => gap <= 9,
@@ -330,8 +348,8 @@ public static class Places
                 if (now && t is not null && s.CanUseAbility(me, t.Index) == TrickAnswer.Ready) orders = new[] { new Command(s.TickCount, me, CommandType.UseAbility, t.Index) };
                 used = orders.Length > 0;
             }
-            // Klockan och termosen når bara fyra rutor, så då går han fram till sina egna när de drabbar samman.
-            if (!used && t?.Kind is TrickKind.LineUp or TrickKind.Cheer && when is Moment.Right or Moment.OnlyWalk && fighting == 1)
+            // Klockan och termosen når bara några rutor, så då går han fram till sina egna när de drabbar samman.
+            if (!used && t?.Kind is TrickKind.LineUp or TrickKind.Cheer && when is Moment.Right or Moment.OnlyWalk && !theyStorm && fighting == 1)
             {
                 var front = Of(ours);
                 orders = new[] { new Command(s.TickCount, me, CommandType.MoveGroup, him.Id, (int)Math.Round(front.Average(p => p.Tile.X)), (int)Math.Round(front.Average(p => p.Tile.Y))) };
@@ -378,6 +396,44 @@ public static class Places
             // Summan av raden, i män: så många räfsor fler än elva klarar de i snitt.
             Console.WriteLine($"  {name,-43} {string.Join(" ", row.Select(n => $"{n,5:F0}"))}   {One(11 + row.Sum() / 100 - .5),4}{what}");
         }
+    }
+
+    /// <summary>
+    /// Hur långt ska skolklockan nå, och hur länge ska de stå på led? I en jämn strid går Algot fram och ringer, eller ringer där han står
+    /// och skjuter. Mot en stormning ringer han när en tredjedel är inom hörhåll. Talen är räfsor fler än elva som han och tio räfsor klarar.
+    /// </summary>
+    private static void Bells(Func<string?, GameData> load, MapDef map, int fights)
+    {
+        var foes = new[] { 11, 12, 13, 14, 15, 16, 17 };
+        (double Men, double Heard, double Rung) Worth(GameData data, string ability, Moment when, bool storm)
+        {
+            int won = 0;
+            var tally = new int[5];
+            foreach (int n in foes)
+                Parallel.For(0, fights, i =>
+                {
+                    var seen = new int[5];
+                    // Torpet i väster i allihop, också när ingen ringer.
+                    if (With(data, map, ability == "" ? 2 * i : i, ability, when, n, 0, seen, storm)) Interlocked.Increment(ref won);
+                    for (int k = 0; k < seen.Length; k++) Interlocked.Add(ref tally[k], seen[k]);
+                });
+            return (11 + won / (double)fights - .5, tally[1] / (double)Math.Max(1, tally[0]), tally[0] * 100.0 / (fights * foes.Length));
+        }
+        var plain = load(null);
+        double calm = Worth(plain, "", Moment.Never, false).Men, stormed = Worth(plain, "", Moment.Never, true).Men;
+        Console.WriteLine($"Gubben och tio räfsor klarar {One(calm)} räfsor i en jämn strid, och {One(stormed)} när de själva står på vakt och fienden stormar ({fights} strider per tal, ±{One(1.96 * Math.Sqrt(foes.Length * .12 / fights))}).");
+        Console.WriteLine("räckvidd  sekunder   jämn strid: ringer där han står   går fram och ringer        de stormar: ringer där han står   går fram och ringer");
+        foreach (int radius in new[] { 4, 5, 6 })
+            foreach (int seconds in new[] { 5, 7 })
+            {
+                var data = load($"skolklockan.radius={radius},skolklockan.seconds={seconds}");
+                string Cell(Moment when, bool storm)
+                {
+                    var (men, heard, rung) = Worth(data, "skolklockan", when, storm);
+                    return $"{(men - (storm ? stormed : calm)).ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture)} ({One(heard)} på led, {rung:F0} %)";
+                }
+                Console.WriteLine($"{radius,8} {seconds,9}   {Cell(Moment.Stays, false),-33} {Cell(Moment.Right, false),-26} {Cell(Moment.Stays, true),-33} {Cell(Moment.Right, true)}");
+            }
     }
 
     /// <summary>
