@@ -11,14 +11,16 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 - **Berättaren säger till när en vimpel byts och när fickan fylls.** Tar grannen en plats som ingen hade står det bara i loggen.
 - Gåvan heter gåva, och en plats ger. Den betalar inte.
 
-Så många av 100 matcher vinner den låtsade nybörjaren på normal (200 per ruta, ±7), med alla egenskaper och datorns gubbe som går till platserna (F54). I snitt är det 68 utan platser, 67 med platser och 73 med råden om dem. Med råden vinner den mer än en av tre överallt. Mätt innan skolklockan fick fem rutor och sju sekunder och gubben slutade ta grannens hus:
+Så många av 100 matcher vinner den låtsade nybörjaren på normal (200 per ruta, ±7), med reglerna på ca1b5a5, kartornas platser och datorns gubbe som går till dem (F54). I snitt är det 68 utan platser, 68 med platser och 74 med råden om dem. Med råden vinner den mer än en av tre överallt:
 
 | Karta | Utan platser | Med platser, utan råden om dem | Med platser och råden |
 | --- | --- | --- | --- |
-| Grannarna | 69 | 78 | 73 |
-| Slätten | 72 | 65 | 81 |
-| Skogstjärnen | 54 | 38 | 51 |
-| Myrbäcken | 78 | 86 | 86 |
+| Grannarna | 69 | 78 | 79 |
+| Slätten | 72 | 71 | 82 |
+| Skogstjärnen | 55 | 40 | 52 |
+| Myrbäcken | 78 | 84 | 82 |
+
+På Skogstjärnen kostar platserna mest för den som inte bryr sig om dem, 40 mot 55. Med regeln Bara det man ser är det 44 där utan platser och 52 med platser och råden.
 
 På telefonen säger rådgivaren lika mycket som förut de första femton minuterna: 18 gånger på Grannarna (18 utan råden), 20 på Slätten (19) och 20 på Hallonbacken (19).
 
