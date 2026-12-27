@@ -17,6 +17,9 @@ public partial class Hud
 {
     private const float RailKey = 62, RailEdge = 5, SheetEdge = 4;
 
+    /// <summary>Lådan är så mycket bredare än panelen att sidorna får plats bredvid strecket som visar var man är i listan.</summary>
+    private static readonly float DrawerWidth = PanelWidth + ControlExtensions.BarWidth + 3;
+
     /// <summary>
     /// Där kartan börjar, från skärmens vänstra kant: bredvid panelen, och på en telefon bredvid flikarna när lådan är inskjuten. Det som
     /// ligger över kartan och kameran räknar med den.
@@ -78,10 +81,14 @@ public partial class Hud
         SetDrawer(true);
     }
 
-    private void SetDrawer(bool open)
+    /// <summary>Rutan med varor till en lagkamrat är framme, och på en telefon räcker den ner till kanten där rådgivaren sitter.</summary>
+    public bool GiftCoversCorner => Phone.IsOn && _gift.Visible;
+
+    internal void SetDrawer(bool open)
     {
         if (!Phone.IsOn || open == DrawerOpen) return;
         DrawerOpen = open;
+        if (open) _gift.Close();
         MarkTabs();
         PlacePhone();
         RefreshSoon();
@@ -111,8 +118,8 @@ public partial class Hud
         float rail = Phone.Left + RailEdge;
         (_rail!.OffsetLeft, _rail.OffsetRight) = (rail, rail + RailKey);
         float drawer = rail + RailKey + RailEdge;
-        (_panel.OffsetLeft, _panel.OffsetRight) = (drawer, drawer + PanelWidth);
-        MapLeft = DrawerOpen ? drawer + PanelWidth : drawer;
+        (_panel.OffsetLeft, _panel.OffsetRight) = (drawer, drawer + DrawerWidth);
+        MapLeft = DrawerOpen ? drawer + DrawerWidth : drawer;
         _overMap.OffsetRight = -Phone.Right;
         _bar.Position = new Vector2(MapLeft, 0);
         _pause.Place();

@@ -54,7 +54,8 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Spela tillsammans** över nätet, två till fyra gårdar, var för sig eller i lag. Värden skickar en rad i chatten och de andra klistrar in den. Spelet försöker öppna vägen genom routern själv. Tappar någon kontakten väntar matchen, och den som kommer tillbaka får sin gård åter. Alla ska ha samma version av spelet.
 - **Repriser:** varje match går att titta på efteråt, med vems ögon man vill.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar. De säger till när något fattas på gården, och berättar vad de själva har sett.
-- **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först. Där står rakt ut vad var och en av husen, varorna och förbanden är bra för. Förbanden som båda gårdarna har visas med båda gårdarnas utseende. Det som bara den ena har står för sig, eller är märkt.
+- **På surfplatta och telefon med Android:** samma spel, med fingrarna. På telefonen har kartan hela skärmen, menyerna är delade i flikar med stora knappar, och Sixten och Major låter kartan vara i fred en stund mellan råden. Ett tryck på porträttet visar rådet, och med tassen intill skickar du iväg katten eller hunden.
+- **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först. Där står rakt ut vad var och en av husen, varorna och förbanden är bra för. Förbanden som båda gårdarna har visas med båda gårdarnas utseende. Det som bara den ena har står för sig, eller är märkt. Fyra sidor handlar om att spela med fingrarna, på en platta eller en telefon.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.
 - **Snåren och säden viker undan** för den som går där: hallonrevorna böjs åt sidorna och säden läggs i en fåra som sakta reser sig igen. Träden framför en dörr, och framför det hus du har valt, blir bara tusch, så att du ser vad som står där.
 - **Folket har namn.** Klicka på en person för att se namn, syssla och humör, och låt kameran följa med.
@@ -62,5 +63,5 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Den som väntar** har något för sig: två som står intill varandra pratar, någon rättar till mössan, och soldaten lutar sig mot räfsan.
 - **En del händer bara ibland.** Den som väntar, klickar och tittar efter får se. Var det är står inte här.
 - **Spelet sparar av sig självt** var femte minut. Stängs det oväntat går det att fortsätta därifrån med Fortsätt i menyn. En sparad match öppnas på någon sekund, hur lång den än är.
-- **Spelet har en egen sida,** jerrhagen.github.io/hallonkriget. Där finns filerna att hämta, handboken och hur man startar första gången.
+- **Spelet har en egen sida,** jerrhagen.github.io/hallonkriget. Där finns filmen om spelet, filerna att hämta, handboken och hur man startar första gången.
 - **Windows, Mac och Linux** (också Steam Deck). Spelet säger till i menyn när det finns en ny version. Det går att stänga av under Inställningar.

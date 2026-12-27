@@ -10,6 +10,8 @@ Tre tal. Det tredje höjs när något är rättat. Det andra höjs när det finn
 
 `CHANGELOG.md` har en rubrik per version, nyast överst, skriven för den som spelar. Den som gör något som märks i spelet lägger till en rad under den översta. `VersionTests` faller om den översta rubriken inte är versionen i `project.godot`.
 
+Android jämför inte namnet utan ett heltal, `version/code`. Det räknas ut ur numret när apk:n byggs (`tablet_preset` i `tools/exportera.py`): 0.9.1 blir 901 och 1.0.0 blir 10000. Därför går en äldre utgåva inte att lägga över en nyare. Två byggen av samma version får samma tal, och de går att byta fram och tillbaka.
+
 Vad numret avgör:
 
 | | Vad som krävs |
@@ -21,7 +23,7 @@ Vad numret avgör:
 ## Gången
 
 1. Höj versionen, skriv i `CHANGELOG.md`, slå ihop till main.
-2. Actions, **Utgåva**, Run workflow (`gh workflow run utgava.yml`). Att pusha taggen `v0.9.0` gör samma sak.
+2. Actions, **Utgåva**, Run workflow (`gh workflow run utgava.yml`). Låt Android stå på ja (se Surfplattan). Att pusha taggen `v0.9.0` gör samma sak.
 3. Läs utkastet under Releases och tryck på **Publish release**. Först då finns versionen för någon annan.
 
 Flödet (`.github/workflows/utgava.yml`) gör det här:
@@ -46,9 +48,22 @@ Android får en knapp när utgåvan har en fil som slutar på `-android.apk`, oc
 
 ## Surfplattan
 
-Apk:n till Android är ett prov och **hör inte till utgåvan**. Utgåva bygger den inte och frågar inte efter den.
+Apk:n till Android, för plattan och telefonen, följer med i utgåvan. Aron bestämde det den 27 december 2026 ([beslut.md](beslut.md)). Utgåva har ett val, Android, som står på ja. Med nej byggs apk:n inte och nämns inte.
 
-**Export** (Actions, Run workflow) gör den när någon ber om det. Under `vad` väljer man allt, bara datorerna eller bara plattan. Jobbet `surfplatta` bygger `Hallonkriget-0.9.0-android.apk`, och samma spel för en vanlig datorprocessor som det startar i en Android-emulator: menyn, en gård, fingrar, mus, hemknappen och en match mot en dator (`tools/surfplatta_prov.py`). Provet föll om jobbet är rött, men apk:n ligger ändå under Artifacts.
+Tre villkor ska vara uppfyllda för att apk:n ska läggas upp:
+
+- provet i emulatorn gick igenom
+- filen är byggd i samma körning som den som provades
+- den är signerad med den fasta nyckeln (fingeravtrycket nedan).
+
+Annars blir körningen röd. **Utkastet läggs upp ändå, men överst står "Ge inte ut det här utkastet: Android fattas", och varför.** Gör då så här:
+
+- **Provet föll:** se efter i loggen för `surfplatta` om det var spelet eller provet. Tryck på Re-run failed jobs. Går det igenom då får utkastet apk:n och en ny text. Faller det igen: rätta felet och kör hela flödet igen.
+- **Fel nyckel:** se Nyckeln till apk:n nedan, och kör sedan hela flödet igen.
+
+Flödet tar ungefär en halvtimme, för provet i emulatorn tar 20 till 25 minuter. En tagg gör som valet ja.
+
+**Export** (Actions, Run workflow) gör apk:n utan en utgåva, när någon ber om det. Under `vad` väljer man allt, bara datorerna eller bara plattan. Jobbet `surfplatta` bygger `Hallonkriget-0.9.0-android.apk`, och samma spel för en vanlig datorprocessor som det startar i en Android-emulator: menyn, en gård, fingrar, mus, hemknappen och en match mot en dator (`tools/surfplatta_prov.py`). Hur det gick skrivs i `prov-android.json`, som utgåvan går på. Provet föll om jobbet är rött, men apk:n ligger ändå under Artifacts.
 
 Plattan och datorerna måste ha samma version, regler och speldata för att spela mot varandra. Ta alla filerna ur samma körning.
 
@@ -63,7 +78,7 @@ Android byter bara ut ett program mot ett som är signerat med samma nyckel. Dä
 
 Nyckeln heter `hallonkriget` inne i filen (alias). Det är ingen hemlighet och står i `tools/exportera.py`.
 
-- **Hemligheterna finns:** Export signerar med den fasta nyckeln, och en ny apk går att lägga in ovanpå den förra. Sparade spel och inställningar är kvar.
+- **Hemligheterna finns:** Export signerar med den fasta nyckeln, och en ny apk går att lägga in ovanpå den förra. Sparade spel och inställningar är kvar. Provat i emulatorn den 27 december: 0.9.1 ovanpå 0.9.0, signerade med samma provnyckel, lät alla 65 filer ligga orörda, och menyn visade Fortsätt. En apk med en annan nyckel avvisades, och då är också allt kvar. Bägge var byggda ur samma kod, så provet säger inget om sparfiler från en äldre utgåva.
 - **De finns inte:** allt fungerar ändå. En nyckel görs vid bygget och kastas, och då måste den gamla appen tas bort först, med sina sparade spel.
 - **Bara den ena finns, eller nyckeln går inte att öppna:** jobbet `surfplatta` blir rött och säger vilket. Ingen apk görs.
 
@@ -87,6 +102,7 @@ Filerna får aldrig checkas in: repot är publikt, och den som har nyckeln kan g
 
 ## När körningen blir röd
 
+- **`surfplatta` eller steget "Är Android med?" är rött, och utkastet finns.** Ge inte ut det: apk:n dög inte och är inte med. Se Surfplattan ovan.
 - **Bara `apple-1`, `apple-2` eller `apple-3` är röda eller avbrutna, och utkastet finns.** GitHub hade ingen Mac med Apple-processor ledig. Ett sådant jobb avbryts efter en kvart, och då räknar GitHub hela körningen som misslyckad. Tre försök görs, på två olika etiketter. Allt annat är klart, och texten i utkastet säger att Apple-processor inte är provad. Tryck på Re-run failed jobs för att försöka igen: utkastet får den nya texten. Eller kör hela flödet en gång till, eller prova filen på en egen Mac.
 - **`apple-1` startade men provet föll.** Då duger programmet inte, och inget utkast läggs upp. Skälet står i loggen, med systemets egen felrapport.
 - **Något annat är rött.** Felet står i rött överst på körningens sida.
@@ -105,7 +121,7 @@ Mac-programmet heter `-mac-osignerad.zip` när det är byggt på något annat ä
 
 ## Om en version är dålig
 
-Publicera en rättad med högre nummer: spelen säger till om den. Ta inte tillbaka ett nummer, och byt inte filerna i en utgåva som är publicerad, för då finns det två olika spel med samma version, och de går isär när de spelar mot varandra. Är den farlig att ha kvar: ta bort utgåvan under Releases, så föreslår menyn den förra igen.
+Publicera en rättad med högre nummer: spelen säger till om den. Ta inte tillbaka ett nummer, och byt inte filerna i en utgåva som är publicerad, för då finns det två olika spel med samma version, och de går isär när de spelar mot varandra. Är den farlig att ha kvar: ta bort utgåvan under Releases, så föreslår menyn den förra igen. På Android måste den nyare appen avinstalleras innan den förra går att lägga in, och då försvinner det sparade.
 
 ## Varningarna
 
@@ -113,5 +129,10 @@ Windows och Mac varnar för att programmen inte är signerade av någon som de k
 
 - **Mac:** Apple Developer Program, 99 dollar om året. Då kan programmet signeras och notariseras, och startar med ett dubbelklick. Det är `tools/signera_mac.sh` som skulle ändras.
 - **Windows:** en signatur från till exempel Azure Trusted Signing, mot en månadsavgift. SignPath signerar gratis åt projekt med öppen källkod, efter ansökan. Varningen försvinner först när tillräckligt många har kört programmet.
+
+- **Android:** telefonen frågar om man får installera okända appar, och Play Protect kan varna. **Under 2027 räcker det inte längre att svara ja.** Google kräver sedan den 30 september 2026 att den som gör en app är registrerad, i Brasilien, Indonesien, Singapore och Thailand. Än så länge gäller det bara vissa appbutiker, inte appar som hämtas direkt, men under 2027 ska det gälla alla appar i hela världen. Datumet är inte sagt. Läst den 27 december 2026 på [developer.android.com](https://developer.android.com/developer-verification/guides/faq). Det finns tre vägar, och Aron väljer:
+  - ett konto för begränsad spridning. Det är gratis, kräver ingen legitimation och räcker till 50 telefoner, som godkänns var för sig med en länk eller en QR-kod
+  - ett fullt konto för 25 dollar, utan gräns för antalet
+  - inget konto. Då får var och en slå på utvecklarläget och Googles väg för oregistrerade appar, med ett dygns väntan, eller installera från en dator med `adb install`
 
 Det finns ingen installerare. Den hade gett samma varning, och bara lagt till en genväg och en avinstallation.

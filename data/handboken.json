@@ -29,7 +29,7 @@
       "ingress": "Reglerna är desamma för båda gårdarna.",
       "text": [
         "# Humöret",
-        "Varje slag sänker humöret. De som inte har något humör kvar ger upp och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar de igen. En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Djur som ger upp går hem till sitt hus och kommer inte ut igen.",
+        "Varje slag sänker humöret. De som inte har något humör kvar ger upp och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar de igen, och ingen behöver läras upp på nytt. En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Djur som ger upp går hem till sitt hus och kommer inte ut igen.",
         "# Allt görs på gården",
         "En räfsa börjar som en gran, och en mössa som ull på ett får. Det mesta måste du alltså göra själv. I Lanthandeln går det att köpa kaffe, verktyg, bensin och cyklar.",
         "# Kafferast och kyrktid",
@@ -75,7 +75,7 @@
       "titel": "Mat och humör",
       "ingress": "Humöret går från {food.mood.max} till noll. Den som når noll går hem och vilar.",
       "text": [
-        "Alla blir hungriga med tiden. Humöret sjunker ett steg var {ordning:food.mood.seconds_per_point} sekund. Vid {food.mood.eat_at} går man och äter på kafferepet, när man är klar med det man håller på med.",
+        "Alla blir hungriga med tiden. Humöret sjunker ett steg var {ordning:food.mood.seconds_per_point} sekund. Vid {food.mood.eat_at} går man och äter på kafferepet, när man är klar med det man håller på med. Den som ger upp har ändå kvar sitt yrke.",
         "Alla äter det bästa på bordet först, en portion av varje slag, tills de är mätta. Knäckebröd räcker för att hålla folk i arbete, men pannkakor mättar dubbelt så mycket.",
         "- Bordet rymmer {buildings.kafferepet.table} portioner, högst {buildings.kafferepet.per_food} av varje slag.",
         "- {Ord:buildings.kafferepet.seats} personer kan sitta samtidigt, och en portion tar {food.mood.portion_seconds} sekunder.",
@@ -117,14 +117,15 @@
         "Ett slag från sidan eller bakifrån tar dubbelt så mycket humör, och den som redan slåss med någon har ryggen bar. Håll därför kvar fienden med en grupp och gå runt med en annan. Skott tar lika mycket från alla håll.",
         "# Storma",
         "Räfsor, högafflar, ryttare och cyklister kan storma, med knappen bredvid Anfall i fliken Armé. De springer i {ord:units.rules.storm.seconds} sekunder, och första slaget tar mycket hårdare. Sedan är de andfådda i {ord:units.rules.storm.winded_seconds}. Vänta tills fienden är nära. Storma inte rakt på högafflar som står stilla, för de stoppar den som kommer springande.",
-        "# Kafferasten",
+        "# Medaljen",
+        "Den som har klarat {ord:units.rules.medal_after} sammanstötningar får medalj och slår hårdare.",
+        "# Mat och kafferast",
+        "En mätt räfsa tål {ord:slag.rafsbrigaden.rafsbrigaden} slag från en annan räfsa, men bara {ord:regel.slag_trott} när humöret har sjunkit till {units.rules.soldier_eat_percent} procent. Mata därför armén före ett anfall, och byt av den som är trött.",
         "Rasten kommer var {ordning:units.rules.coffee_break_minutes} minut och varar i {units.rules.coffee_break_seconds} sekunder. Den som blir utan kaffe tappar {units.rules.no_coffee_mood} i humör och sitter kvar en stund till. En kaffepyssling eller kaffepiga räcker till {ord:units.rules.tray_coffee} man. Anfall helst strax efter rasten.",
         "# Att ta ett hus",
         "Ställ en soldat vid dörren. Efter {units.rules.capture_seconds} sekunder är huset taget, om ingen försvarar det inom {ord:regel.forsvar} rutor. Varorna i huset går förlorade. Ägaren kan ta tillbaka huset på samma sätt. Gäss och höns kan inte ta hus, men de kan skrämma ut den som arbetar där.",
         "# Att vinna",
-        "Gå med hela armén när du ska ta grannens förråd. En grupp som jagar någon vänder efter {ord:units.rules.chase_radius} rutor. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Se till att vakten får mat och kaffe. Algot, Holger och djuren kan inte hålla snåret, men grannens klocka stannar så länge de står där.",
-        "# Medaljen",
-        "Den som har klarat {ord:units.rules.medal_after} sammanstötningar får medalj och slår hårdare."
+        "Gå med hela armén när du ska ta grannens förråd. En grupp som jagar någon vänder efter {ord:units.rules.chase_radius} rutor. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Se till att vakten får mat och kaffe. Algot, Holger och djuren kan inte hålla snåret, men grannens klocka stannar så länge de står där."
       ]
     },
     {
@@ -205,6 +206,47 @@
         "Spelet ber värdens router att släppa in de andra. Säger den nej kan någon annan vara värd, eller så går alla med i samma privata nät, till exempel Tailscale. Annars får port {=7958} för UDP öppnas i routern.",
         "# Efteråt",
         "Matchen sparas under Repriser i menyn."
+      ]
+    },
+    {
+      "id": "platta",
+      "titel": "På platta och telefon",
+      "ingress": "Spelet är detsamma som på en dator, men du styr det med fingrarna.",
+      "text": [
+        "# Titta omkring dig",
+        "Dra med ett finger för att flytta kartan. Nyp med {=två} för att komma närmare eller längre bort. Tryck på ett hus, en person eller en grupp för att välja. Ett tryck på tom mark släpper huset eller personen igen.",
+        "# Ta reda på mer",
+        "Håll kvar fingret på en knapp eller en vara, så kommer en ruta som säger vad det är. Där finns också knappar för det du kan göra, som att beställa {=fem} på en gång, spärra en vara eller läsa mer i Gårdsboken. Tryck bredvid för att lägga undan rutan.",
+        "# Bygga",
+        "Välj ett hus under Bygg, så ligger det mitt på kartan. Tryck där det ska stå, eller ta tag i det och dra det dit. Bocken intill ställer ut det, och krysset lägger undan det. Är bocken blek går det inte att bygga där, och ovanför huset står varför.",
+        "Stigar, grus, gärdsgårdar och staket drar du med ett finger. Så länge flyttar du kartan med {=två}. Blev det fel trycker du på Ångra, och när du är färdig på Klar.",
+        "# Ge order",
+        "Välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Vid högra tummen ligger Anfall, Storma, Halt och Släpp så länge gruppen är vald.",
+        "Håll kvar fingret på marken tills ringen är hel, och dra sedan, för att bestämma åt vilket håll gruppen ska stå. Är ingen grupp vald blir det i stället en ruta, och alla grupper i den blir valda. Under Armé kan du också kryssa i dem.",
+        "Tassen vid Sixtens eller Majors råd väljer katten eller hunden. Tryck sedan på ett hus eller en ruta. Ett tryck på porträttet lägger undan rådet eller tar fram det igen.",
+        "# Paus och tillbaka",
+        "Paus ligger överst på skärmen, och ett tryck på lappen Paus sätter igång spelet igen. Bakåtknappen är ett steg tillbaka. Är inget valt öppnar den menyn.",
+        "# Med en mus",
+        "Det går bra att koppla in en mus, med sladd eller Bluetooth. Då spelar du som på en dator. Rör du vid skärmen gäller fingrarna igen.",
+        "# När du lägger undan spelet",
+        "En match mot datorn sparas och står i paus när du kommer tillbaka. I en match mot andra väntar de en stund på dig."
+      ]
+    },
+    {
+      "id": "telefonen",
+      "titel": "Telefonen",
+      "ingress": "På en telefon har kartan hela skärmen. Det andra tar du fram när du behöver det.",
+      "text": [
+        "# Karta",
+        "Visar minikartan över hela skärmen. Tryck där du vill titta, eller håll kvar för att skicka dit den grupp som är vald. Är knappen inringad händer det något bråttom utanför bild.",
+        "# Flikarna",
+        "Bygg, Förråd, Folk och Armé. En flik drar ut lådan, och ett tryck till skjuter in den. Lådan kommer också fram när du trycker på ett hus eller en person, och går undan när du har valt vad du ska bygga.",
+        "# Raden överst",
+        "Klockan, paus, dubbel fart, folket, sängarna och menyn. Paus och farten trycker du av och på. Gårdsboken och Vad som har hänt ligger i menyn.",
+        "# Lapparna",
+        "Läget vid snåret, uppdragets mål och de andra spelarna är en rad var. Ett tryck fäller ut lappen en stund.",
+        "# Rådgivaren",
+        "Det Sixten eller Major säger går undan när du har hunnit läsa det. En liten bubbla vid örat betyder att rådet väntar. Tryck på porträttet för att läsa det igen, och en gång till för att lägga undan det."
       ]
     }
   ],
@@ -459,6 +501,40 @@
       ["1 och 2", "Vanlig och dubbel fart"],
       ["F5 och F9", "Sparar och laddar snabbsparet"],
       ["Escape", "Avbryter, och öppnar menyn"]
+    ] }
+  ],
+
+  "grepp": [
+    { "titel": "Kartan", "rader": [
+      ["Dra", "Flyttar kartan"],
+      ["Nyp med två", "Närmare eller längre bort"],
+      ["Tryck", "Väljer ett hus, en person eller en grupp"],
+      ["Minikartan", "Ett tryck tittar dit, och på gården kommer man hem"]
+    ] },
+    { "titel": "Armén", "rader": [
+      ["Tryck", "Med en grupp vald: gå dit, anfall gruppen eller ta huset"],
+      ["Håll kvar och dra", "Med en grupp vald: går dit och ställer sig åt det hållet. Utan någon vald: en ruta runt flera grupper"],
+      ["Rutan att kryssa i", "I arméfliken: lägger till en grupp"],
+      ["Knapparna vid tummen", "Anfall, Storma och Halt. Krysset släpper gruppen"],
+      ["Tassen vid rådet", "Väljer Sixten eller Major. Tryck sedan på ett hus eller en ruta"]
+    ] },
+    { "titel": "Bygget", "rader": [
+      ["Ett hus", "Tryck dit det ska stå eller dra det dit. Bocken ställer ut det"],
+      ["En stig", "Dra med ett finger. Då flyttar två fingrar kartan"],
+      ["Ångra", "Tar tillbaka det sista man drog"]
+    ] },
+    { "titel": "Panelen", "rader": [
+      ["Tryck", "Gör det, och säger i en ruta vad det var"],
+      ["Håll kvar", "Rutan stannar, med knappar: fem på en gång, spärra, Mer i boken"]
+    ] },
+    { "titel": "Tiden", "rader": [
+      ["Knapparna överst", "Paus och dubbel fart. På telefonen ger ett tryck till vanlig fart"],
+      ["Bakåtknappen", "Avbryter, och öppnar menyn"]
+    ] },
+    { "titel": "På telefonen", "rader": [
+      ["En flik", "Drar ut lådan, och skjuter in den igen"],
+      ["Karta", "Visar minikartan över hela skärmen"],
+      ["En lapp uppe till höger", "Ett tryck fäller ut den en stund"]
     ] }
   ]
 }

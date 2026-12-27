@@ -6,7 +6,8 @@ bilderna ligger incheckade i art/handbok/bilder/, så att häftet går att bygga
     python tools/handbok.py --bilder strid kaffe  # bara de som heter så
 
 Kräver $GODOT, och på en dator utan skärm xvfb-run. En bild är en scen, dess argument och en ruta att klippa ut, räknad i
-gränssnittets enheter (fönstret är 1280 × 720). Bilderna tas i dubbel storlek.
+gränssnittets enheter (fönstret är 1280 × 720). Bilderna tas i dubbel storlek. Plattans och telefonens bilder tas i ett eget
+fönster (FONSTER), och där är rutan räknad i fönstrets punkter.
 """
 from __future__ import annotations
 
@@ -27,6 +28,8 @@ SKALA = 2
 
 GARD = "--karta=grannarna --dator --utan-papper "
 PANELEN = (0, 176, 288, 720)
+PLATTA = "--karta=grannarna --dator --utan-gomt --surfplatta "
+TELEFON = "--karta=grannarna --dator --utan-gomt --telefon --kanter=173,0 "
 
 # namn: (scen, argument, (x0, y0, x1, y1))
 BILDER = {
@@ -44,15 +47,25 @@ BILDER = {
     "snaret": ("Vyprov", "--spola=0 --vyer=47.5,19.5,0.8", (140, 60, 1140, 660)),
     "strid": ("Stridsprov", "--visa=storma --tick=32 --zoom=1.6 --flytta=-0.5,-1.6", (140, 60, 1140, 660)),
     "kaffe": ("Stridsprov", "--visa=kaffe --tick=60 --zoom=2.2", (140, 60, 1140, 660)),
+    "plattan": ("Gard", PLATTA + "--spola=17 --zoom=0.8 --bygga=vedboden --mus=24,24 --klicka=v10;f500,190 --vanta=60", (0, 0, 2000, 1200)),
+    "plattan_armen": ("Gard", PLATTA + "--spola=45 --zoom=0.8 --flik=arme --grupp=2 --klicka=v10;f900,420-640,250 --vanta=60", (450, 340, 2000, 1200)),
+    "telefonen": ("Gard", TELEFON + "--spola=17 --zoom=0.55 --kamera=14,27 --vanta=60", (0, 0, 2424, 1080)),
+    "telefonen_ladan": ("Gard", TELEFON + "--spola=17 --zoom=0.55 --kamera=14,27 --flik=bygg --vanta=60", (0, 0, 2424, 1080)),
 }
+
+# Fönstret i punkter för dem som inte är tagna på en dator
+FONSTER = {"plattan": (2000, 1200), "plattan_armen": (2000, 1200), "telefonen": (2424, 1080), "telefonen_ladan": (2424, 1080)}
 
 
 def ta(namn: str) -> str:
     scen, argument, ruta = BILDER[namn]
     with tempfile.TemporaryDirectory() as mapp:
         fil = Path(mapp) / "bild.png"
-        bredd, hojd = 1280 * SKALA, 720 * SKALA
+        bredd, hojd = FONSTER.get(namn, (1280 * SKALA, 720 * SKALA))
         kommando = [os.environ["GODOT"], "--path", str(GAME), "--rendering-driver", "opengl3", "--audio-driver", "Dummy", "--resolution", f"{bredd}x{hojd}"]
+        if namn in FONSTER:
+            # Ett tryck räknas annars som kvarhållet på en dator som ritar långsamt.
+            kommando += ["--fixed-fps", "60"]
         if scen != "Gard":
             kommando.append(f"res://Scenes/{scen}.tscn")
         # Samma dagsljus i alla bilder, vad klockan än är i matchen
@@ -63,7 +76,7 @@ def ta(namn: str) -> str:
                               env=os.environ | {"XDG_DATA_HOME": mapp, "XDG_CONFIG_HOME": mapp})
         if not fil.exists():
             return f"{namn}: ingen bild. {svar.stdout[-400:]}{svar.stderr[-400:]}"
-        im = Image.open(fil).convert("RGB").crop([v * SKALA for v in ruta])
+        im = Image.open(fil).convert("RGB").crop([v * (1 if namn in FONSTER else SKALA) for v in ruta])
         UT.mkdir(exist_ok=True)
         im.save(UT / f"{namn}.jpg", quality=88, optimize=True)
         return f"{namn}: {im.width} × {im.height}"

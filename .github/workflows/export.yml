@@ -7,21 +7,26 @@ name: Export
 # Jobbet svar säger hur det gick. Körningen kan bli röd fast det är grönt: GitHub har inte alltid en Mac med
 # Apple-processor ledig, och avbryter då provet efter en kvart. Därför görs tre försök, och det räcker att ett får en maskin.
 #
-# Körs det för hand görs också apk:n till en surfplatta (docs/installera.md, På en surfplatta), och den provas i en Android-emulator.
-# Den ingår inte i en utgåva, och går något fel där märks det inte på programmen.
+# Apk:n till en surfplatta eller en telefon (docs/installera.md) görs i ett eget jobb och provas i en Android-emulator. Går något fel
+# där märks det inte på programmen. En utgåva väntar på den: duger den inte säger utkastet att det inte ska ges ut.
 on:
   workflow_dispatch:
     inputs:
       vad:
         description: Vad som ska byggas. Den som ska spela på en platta mot en dator behöver bägge ur samma körning
         type: choice
-        options: [allt, datorerna, surfplattan]
+        options: [allt, datorerna, surfplattan, minnet]
         default: allt
   workflow_call:
     inputs:
       vad:
         type: string
         default: datorerna
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
 
 permissions:
   contents: read
@@ -31,7 +36,7 @@ env:
 
 jobs:
   bygg:
-    if: ${{ inputs.vad != 'surfplattan' }}
+    if: ${{ inputs.vad == 'allt' || inputs.vad == 'datorerna' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -70,8 +75,33 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
+  # Räcker minnet på en platta med 4 GB till den längsta matchen? Körs för hand när bilderna har ändrats (docs/surfplatta.md, Bilderna och minnet).
+  minnet:
+    if: ${{ inputs.vad == 'minnet' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+      - name: Mät
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --break-system-packages pillow
+          python3 tools/exportera.py emulator
+          python3 tools/surfplatta_prov.py minnet bygge/Hallonkriget-*-emulator.apk prov
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: surfplatta-minnet
+          path: prov/
+          overwrite: true
+          if-no-files-found: warn
+
   surfplatta:
-    if: ${{ inputs.vad != 'datorerna' }}
+    if: ${{ inputs.vad == 'allt' || inputs.vad == 'surfplattan' }}
     runs-on: ubuntu-latest
     # Brukar ta 20 till 25. En långsam maskin får mer tid på sig (Game.views i tools/surfplatta_prov.py).
     timeout-minutes: 60
@@ -100,14 +130,25 @@ jobs:
           if-no-files-found: error
       # GitHubs maskiner kan köra en Android-emulator i full fart (/dev/kvm), och det kan inte en molnsession. Den har en vanlig
       # datorprocessor och ritar utan grafikkort, så provet svarar på om spelet startar och går att spela, inte på hur fort det går.
-      - name: Starta emulatorn
+      - name: Gör plats för emulatorn
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           pip install --break-system-packages pillow
-          python3 tools/surfplatta_prov.py emulator
+      # Just den fil som kompisen får, för en telefons processor. Faller den här blir det inget bevis, och apk:n följer inte med i utgåvan.
+      - name: Installera plattans egen apk
+        run: python3 tools/surfplatta_prov.py riktig bygge/Hallonkriget-*-android.apk prov
+      - name: Starta emulatorn
+        run: python3 tools/surfplatta_prov.py emulator
       - name: Prova spelet
-        run: python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-*-emulator.apk prov
+        run: python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-*-emulator.apk prov --bevis bygge/Hallonkriget-*-android.apk
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: prov-android
+          path: prov/prov-android.json
+          overwrite: true
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:

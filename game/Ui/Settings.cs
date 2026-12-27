@@ -30,7 +30,7 @@ public static class Settings
     public static bool Chatter { get; private set; } = true;
 
     /// <summary>[spel] nya_versioner: fråga GitHub om det finns en nyare version när spelet startar.</summary>
-    public static bool NewVersions { get; private set; } = !Tablet.IsOn;
+    public static bool NewVersions { get; private set; } = true;
 
     /// <summary>[spel] filmen och filmen_sedd: journalfilmen när spelet startar (JournalFilm.cs), och om den har visats. Finns inte på en platta.</summary>
     public static FilmAtStart Film { get; private set; } = FilmAtStart.Once;
@@ -58,10 +58,11 @@ public static class Settings
     public static int Scale { get; private set; } = Phone.IsOn ? 180 : Tablet.IsOn ? 115 : 100;
 
     /// <summary>
-    /// [platta] latta_bilder och matare finns bara på en surfplatta: bilderna i halva upplösningen (LightPictures) och raden som
-    /// säger hur fort det går (FrameMeter). På en dator är båda av.
+    /// [platta] kartans_bilder och matare finns bara på en surfplatta: figurerna och marken i halva upplösningen (LightPictures)
+    /// och raden som säger hur fort det går (FrameMeter). Båda är av från början. Bara den som har valt Lätta har det i filen, så att
+    /// ett nytt förval når alla andra.
     /// </summary>
-    public static bool LightPictures { get; private set; } = Tablet.IsOn;
+    public static bool LightPictures { get; private set; }
     public static bool Meter { get; private set; }
 
     /// <summary>[flera] namn och adress, som lobbyn fyller i nästa gång.</summary>
@@ -80,8 +81,11 @@ public static class Settings
     public static bool ReadLightPictures()
     {
         var file = new ConfigFile();
-        return Tablet.IsOn && (file.Load(Path) != Error.Ok || file.GetValue("platta", "latta_bilder", true).AsBool());
+        return Tablet.IsOn && file.Load(Path) == Error.Ok && ChoseLight(file);
     }
+
+    /// <summary>Det gamla namnet, latta_bilder, läses inte: där stod ja på varje platta utan att någon hade valt det.</summary>
+    private static bool ChoseLight(ConfigFile file) => file.GetValue("platta", "kartans_bilder", "").AsString() == "latta";
 
     public static void Load(Window? window)
     {
@@ -106,10 +110,12 @@ public static class Settings
             HostAddress = file.GetValue("flera", "adress", "").AsString();
             if (Tablet.IsOn)
             {
-                LightPictures = file.GetValue("platta", "latta_bilder", LightPictures).AsBool();
+                LightPictures = ChoseLight(file);
                 Meter = file.GetValue("platta", "matare", Meter).AsBool();
-                // En platta har inget fönster att gå ur, och ingen utgåva att fråga efter.
-                (Fullscreen, NewVersions) = (true, false);
+                // En platta har inget fönster att gå ur.
+                Fullscreen = true;
+                // Ett eget namn: innan apk:n låg bland utgåvorna skrevs nej i nya_versioner på varje platta, utan att någon hade valt det.
+                NewVersions = file.GetValue("platta", "nya_versioner", true).AsBool();
             }
         }
         Daylight.Still = !DayAndNight;
@@ -183,8 +189,9 @@ public static class Settings
         file.SetValue("flera", "adress", HostAddress);
         if (Tablet.IsOn)
         {
-            file.SetValue("platta", "latta_bilder", LightPictures);
+            if (LightPictures) file.SetValue("platta", "kartans_bilder", "latta");
             file.SetValue("platta", "matare", Meter);
+            file.SetValue("platta", "nya_versioner", NewVersions);
         }
         file.Save(Path);
         if (window) ApplyWindow();

@@ -463,7 +463,7 @@ class Hafte:
 
     def striden(self) -> str:
         return (self.kapitel("striden") + f'<div class="spalter">{self.stycken(self.kap["striden"]["lines"])}</div>'
-                f'<figure style="margin-top:5mm">{self.foto("strid", "height:29mm", ruta=(0, 28, 100, 67))}<figcaption>Fläskkavalleriet stormar. Krattkompaniet står kvar.</figcaption></figure>')
+                f'<figure style="margin-top:5mm">{self.foto("strid", "height:25mm", ruta=(0, 28, 100, 67))}<figcaption>Fläskkavalleriet stormar. Krattkompaniet står kvar.</figcaption></figure>')
 
     def lagren(self) -> str:
         """En spalt per gård: vad som skiljer den från den andra, en bild, och vilka som går ut i dess armé (berättelserna i units.json)."""
@@ -512,9 +512,44 @@ class Hafte:
         return self.rubrik("Tio råd från Sixten") + katt + '<div class="rad">' + "".join(
             f'<div><span class="nr">{i + 1}</span><div><h2>{self.text(r["title"])}</h2><p>{self.text(r["text"])}</p></div></div>' for i, r in enumerate(self.d["advice"])) + "</div>"
 
+    def fingrarna(self) -> tuple[list[str], list[str]]:
+        """Avsnittet om plattan i två delar, en för var sida: att titta och bygga, och att ge order."""
+        rader = self.kap["platta"]["lines"]
+        vid = rader.index("# Ge order")
+        return rader[:vid], rader[vid:]
+
+    def platta1(self) -> str:
+        return (self.kapitel("platta") + f'<figure>{self.foto("plattan", "height:74mm", 86)}<figcaption>En vedbod ställs ut på en platta.</figcaption></figure>'
+                f'<div style="margin-top:4mm">{self.stycken(self.fingrarna()[0])}</div>')
+
+    def platta2(self) -> str:
+        return (self.fortsatt(self.kap["platta"]["title"]) + f'<figure>{self.foto("plattan_armen", "height:68mm", 86)}<figcaption>Krattkompaniet är valt, och orderna ligger vid högra tummen.</figcaption></figure>'
+                f'<div style="margin-top:4mm">{self.stycken(self.fingrarna()[1])}</div>')
+
+    def telefonen(self) -> str:
+        # Var delarna sitter, i hundradelar av bilden, i samma ordning som avsnittets rubriker
+        var = [(14.6, 9), (14.6, 26), (44, 15.5), (84, 8), (91, 96)]
+        delar = []
+        for rad in self.kap["telefonen"]["lines"]:
+            if rad.startswith("# "):
+                delar.append((rad[2:], []))
+            else:
+                delar[-1][1].append(rad)
+        assert len(delar) == len(var), "Telefonens sida har fler eller färre delar än punkterna i bilden"
+        punkter = "".join(f'<span class="punkt" style="left:{x}%;top:{y}%">{i + 1}</span>' for i, (x, y) in enumerate(var))
+        text = "".join(f'<div><span class="punkt">{i + 1}</span><div><h2>{self.text(t)}</h2>{self.stycken(r)}</div></div>' for i, (t, r) in enumerate(delar))
+        return (self.kapitel("telefonen") + f'<div class="skarm">{self.foto("telefonen", "", 86)}{punkter}</div><div class="delar">{text}'
+                f'<figure style="display:block">{self.foto("telefonen_ladan", "", 86, 62)}<figcaption>Lådan med byggfliken, utdragen.</figcaption></figure></div>')
+
+    def tabellen(self, grupper: str) -> str:
+        return "".join(
+            f'<h2 style="color:var(--rott);font-size:12.1pt;margin:3.6mm 0 1mm">{g["title"]}</h2>' + "".join(f'<div class="tangent"><b>{html.escape(l["key"])}</b><span>{self.text(l["text"])}</span></div>' for l in g["lines"]) for g in self.d[grupper])
+
+    def greppen(self) -> str:
+        return self.rubrik("Med fingrarna", "Det viktigaste på en sida, för platta och telefon.") + f'<div class="greppen">{self.tabellen("gestures")}</div>'
+
     def tangenterna(self) -> str:
-        return self.rubrik("Tangenter och klick", "Lägg häftet med den här sidan uppåt bredvid tangentbordet.") + "".join(
-            f'<h2 style="color:var(--rott);font-size:12.1pt;margin:3.6mm 0 1mm">{g["title"]}</h2>' + "".join(f'<div class="tangent"><b>{html.escape(l["key"])}</b><span>{self.text(l["text"])}</span></div>' for l in g["lines"]) for g in self.d["keys"])
+        return self.rubrik("Tangenter och klick", "Lägg häftet med den här sidan uppåt bredvid tangentbordet.") + self.tabellen("keys")
 
     # --- ihopsättningen -------------------------------------------------------------------------
 
@@ -578,6 +613,11 @@ SIDOR = [
     Sida(Hafte.kartorna, _kap("kartorna"), 6),
     Sida(Hafte.kampanjen, "Kampanjen, och att spela tillsammans", 6),
     Sida(Hafte.raden, "Tio råd från Sixten", 7),
+    Sida(Hafte.platta1, _kap("platta"), 7),
+    Sida(Hafte.platta2, None, 7),
+    # Innehållet har plats för en rad till: de fyra sidorna står som en.
+    Sida(Hafte.telefonen, None, 7),
+    Sida(Hafte.greppen, None, 7),
     Sida(Hafte.tangenterna, "Tangenter och klick", 7, "baksida"),
 ]
 

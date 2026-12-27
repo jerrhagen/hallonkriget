@@ -68,7 +68,7 @@ public static class AdvisedPlace
         return kind switch
         {
             WarningKind.HouseFalls => Alarms.Threatened(hud).FirstOrDefault() ?? Home(),
-            WarningKind.ThicketFalls or WarningKind.ThicketJam or WarningKind.ArmyToThicket => mine.FirstOrDefault(b => b.Def.Recipes.Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) ?? Home(),
+            WarningKind.ThicketFalls or WarningKind.ThicketJam or WarningKind.ArmyToThicket or WarningKind.GuardTired => mine.FirstOrDefault(b => b.Def.Recipes.Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) ?? Home(),
             WarningKind.ArmyTakes => hud.Approaching.FirstOrDefault(a => a.House >= 0) is { } army ? hud.State.Buildings[army.House] : Home(),
             WarningKind.RecruitsReady or WarningKind.RecruitsWithoutGear or WarningKind.GearWithoutRecruits => mine.FirstOrDefault(b => b.Def.Barracks) ?? Home(),
             WarningKind.ShutInHouse => hud.State.ShutIn(hud.Me) is { Building: >= 0 } shut ? hud.State.Buildings[shut.Building] : Home(),
@@ -83,8 +83,8 @@ public static class AdvisedPlace
             WarningKind.LowCoffeeSaturday or WarningKind.NoTrader => Trade() ?? School(),
             // Bygget som väntar på det som görs för hand.
             WarningKind.HandWork => Mine(hud).FirstOrDefault(b => b.Stage == BuildingStage.Construction),
-            // Huset i kedjan som bygget, eller köket, hänger på.
-            WarningKind.SiteWaits or WarningKind.HouseWaits => hud.WarnedHouse,
+            // Huset i kedjan som bygget, eller köket, hänger på, och det som tar veden handlaren skulle ha betalat med.
+            WarningKind.SiteWaits or WarningKind.HouseWaits or WarningKind.TradeWaits => hud.WarnedHouse,
             _ => Home(),
         };
     }

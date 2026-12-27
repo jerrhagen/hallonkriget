@@ -70,14 +70,14 @@ public partial class ChatBox : VBoxContainer
         if (Tablet.IsOn)
         {
             // Escape finns inte, och fältet ska gå att träffa.
-            _whom.CustomMinimumSize = _field.CustomMinimumSize = new Vector2(84, 44);
-            _entry.AddChild(new IconButton(Icons.Symbol("stang"), 44) { IconSize = 24 }.OnPress(() => Close()));
+            _whom.CustomMinimumSize = _field.CustomMinimumSize = new Vector2(84, Phone.Tall(44));
+            _entry.AddChild(new IconButton(Icons.Symbol("stang"), Phone.Tall(44)) { IconSize = 24 }.OnPress(() => Close()));
         }
         _entry.Visible = false;
 
         var write = MenuParts.Button("Skriv", 30);
         _point = MenuParts.Button("Peka", 30);
-        foreach (var b in new[] { write, _point }) b.CustomMinimumSize = Tablet.IsOn ? new Vector2(84, 44) : new Vector2(76, 30);
+        foreach (var b in new[] { write, _point }) b.CustomMinimumSize = Tablet.IsOn ? new Vector2(84, Phone.Tall(44)) : new Vector2(76, 30);
         write.OnPress(Open);
         _point.OnPress(() => _hud.Tools.Toggle(MapTools.Tool.Point));
         _hud.Card.Explain(write, c => c.Title("Skriv till de andra (Enter)"));
@@ -113,8 +113,8 @@ public partial class ChatBox : VBoxContainer
         _ready.Clear();
         foreach (string line in team ? ToMates : ToAll)
         {
-            var key = MenuParts.Button(line, 44);
-            key.CustomMinimumSize = new Vector2(GetThemeDefaultFont().GetStringSize(line, HorizontalAlignment.Left, -1, Style.TextSize).X + 24, 44);
+            var key = MenuParts.Button(line, Phone.Tall(44));
+            key.CustomMinimumSize = new Vector2(GetThemeDefaultFont().GetStringSize(line, HorizontalAlignment.Left, -1, Style.TextSize).X + 24, Phone.Tall(44));
             _ready.AddChild(key.OnPress(() => Say(line)));
         }
     }
@@ -128,6 +128,9 @@ public partial class ChatBox : VBoxContainer
     public void Open()
     {
         if (_hud.Match is not NetMatch) return;
+        // Lådan och pratet får inte plats bredvid varandra på en telefon.
+        _hud.SetDrawer(false);
+        if (Phone.IsOn) PhoneSheet.Enlarge(_entry); // storleken kan ha ändrats sedan matchen började
         (_entry.Visible, _buttons.Visible, _whom.Visible) = (true, false, HasMates);
         Choose(HasMates && _team);
     }
@@ -192,7 +195,10 @@ public partial class ChatBox : VBoxContainer
         Visible = _hud.Match is NetMatch;
         if (!Visible) return;
         // Medan matchen avgörs syns bara kartan och det någon säger.
-        _buttons.Visible = !IsOpen && !_hud.IsDeciding;
+        // Bredvid lådan på en telefon ryms inte både knapparna och berättarens rad.
+        _buttons.Visible = !IsOpen && !_hud.IsDeciding && !(Phone.IsOn && _hud.DrawerOpen);
+        // En telefon är så låg att bara fältet och ett par rader syns ovanför tangentbordet. Då är det de andras rader man vill se.
+        if (Phone.IsOn && _ready is not null) _ready.Visible = IsOpen && Tablet.Fingers && !ScreenKeyboard.IsUp;
         MenuParts.SetChosen(_point, _hud.Tools.Current == MapTools.Tool.Point);
         Fade();
     }

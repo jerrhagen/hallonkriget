@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Data;
@@ -40,6 +41,8 @@ public partial class MainMenu : Node
 
     public override void _Ready()
     {
+        // Sidorna mäter hur mycket plats kameran lämnar redan när de läggs fram.
+        Phone.Measure(GetViewport());
         AddChild(new MenuPicture { Name = "Bild" });
         var layer = new CanvasLayer { Name = "Lager", Layer = 5 };
         AddChild(layer);
@@ -62,7 +65,8 @@ public partial class MainMenu : Node
             Texture = Pictures.Get(Icons.Symbol("skylt")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(Hud.InnerWidth, Phone.IsOn ? 52 : 78),
         };
-        rows.With(sign, new Control { CustomMinimumSize = new Vector2(0, 14), Visible = !Phone.IsOn });
+        var air = new Control { CustomMinimumSize = new Vector2(0, 14), Visible = !Phone.IsOn };
+        rows.With(sign, air);
 
         Add(rows, "kampanj", "Kampanj", () => CampaignRequested?.Invoke());
         Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
@@ -93,11 +97,12 @@ public partial class MainMenu : Node
         rows.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         rows.AddChild(_note);
         rows.AddChild(_news);
+        if (Phone.IsOn) Say("");
         Add(rows, "avsluta", "Avsluta", () => GetTree().Quit());
         var version = Style.Small($"Version {GameVersion.Current}");
         version.HorizontalAlignment = HorizontalAlignment.Center;
         rows.AddChild(version);
-        if (Phone.IsOn) Pair(rows, ("ladda", "repriser"), ("flera", "boken"), ("installningar", "avsluta"));
+        if (Phone.IsOn) Pair(rows, ("kampanj", "nytt"), ("ladda", "repriser"), ("flera", "boken"), ("installningar", "avsluta"));
         SetProcess(Phone.IsOn);
         ShowNews();
         NewVersion.Changed += ShowNews;
@@ -106,20 +111,32 @@ public partial class MainMenu : Node
         if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta" or "filmen")) Toggle(_first);
         GetTree().Root.SizeChanged += ForgetIcons;
 
-        // Med stort gränssnitt är fönstret lågt: då står raderna tätare, så att Avsluta alltid syns.
+        // Telefonens mått. På datorn och plattan står raderna så glest som fönstret räcker till.
         void Fit()
         {
-            bool low = root.Size.Y < 640;
-            rows.AddThemeConstantOverride("separation", low ? 3 : 8);
-            foreach (var button in _buttons.Values) button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, Phone.IsOn ? 39 : low ? 36 : ButtonHeight);
+            bool low = root.Size.Y < 390;
+            int gap = low ? 3 : 5;
+            rows.AddThemeConstantOverride("separation", gap);
+            foreach (var button in _buttons.Values) button.CustomMinimumSize = button.CustomMinimumSize with { Y = Phone.Finger };
+            // Raden om en ny version behöver platsen där den egna står, och knapparna går inte att göra lägre. Skylten tar det som blir över.
+            version.Visible = !_news.Visible;
+            float frame = _panel.GetCombinedMinimumSize().Y - _panel.GetChild<Control>(0).GetCombinedMinimumSize().Y;
+            float left = root.Size.Y - frame - rows.GetChildren().OfType<Control>().Where(c => c.Visible && c != sign).Sum(c => c.GetCombinedMinimumSize().Y + gap);
+            sign.Visible = left >= 26;
+            sign.CustomMinimumSize = sign.CustomMinimumSize with { Y = Mathf.Clamp(left, 26, low ? 40 : 52) };
         }
-        root.Resized += Fit;
-        Fit();
+        if (Phone.IsOn)
+        {
+            root.Resized += Fit;
+            rows.MinimumSizeChanged += Fit;
+            Fit();
+        }
+        else MenuFit.Keep(root, _panel, rows, sign, air, _buttons.Values);
     }
 
     private const float ButtonHeight = 44;
 
-    /// <summary>En telefon är för låg för alla knapparna under varandra. De som man trycker på mer sällan står två och två.</summary>
+    /// <summary>En telefon är för låg för alla knapparna under varandra, så de står två och två. Bara Fortsätt har en egen rad.</summary>
     private void Pair(VBoxContainer rows, params (string Left, string Right)[] pairs)
     {
         foreach (var (left, right) in pairs)
@@ -163,9 +180,11 @@ public partial class MainMenu : Node
     private void ShowNews()
     {
         _news.Clear();
+        if (Phone.IsOn) _news.Visible = NewVersion.Found is not null && Settings.NewVersions;
         if (NewVersion.Found is not { } version || !Settings.NewVersions) return;
         var fetch = MenuParts.Button("Hämta", 34);
         fetch.CustomMinimumSize = new Vector2(84, 34);
+        if (Phone.IsOn) PhoneSheet.Enlarge(fetch);
         _news.AddChild(new HBoxContainer().With(Style.Text($"Version {version} finns").Fill(), fetch.OnPress(NewVersion.OpenPage)));
     }
 
@@ -181,10 +200,10 @@ public partial class MainMenu : Node
     /// <summary>Öppnar en sida, eller stänger den om den redan är öppen.</summary>
     private void Toggle(string page)
     {
-        _note.Text = "";
+        Say("");
         _place.Clear();
         _open = _open == page ? "" : page;
-        FillWindow(BookFillsWindow);
+        FillWindow(PageFillsWindow);
         Control? sheet = _open switch
         {
             "nytt" => new NewGamePage(_data, choice => StartRequested?.Invoke(choice), Close),
@@ -201,13 +220,15 @@ public partial class MainMenu : Node
 
     private LobbyPage Lobby()
     {
-        var page = new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close);
+        var page = _lobby = new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close);
         page.Filled += FillWindow;
         return page;
     }
 
-    /// <summary>På en telefon får Gårdsboken inte plats bredvid menyn. Den stängs med krysset, som i en match.</summary>
-    private bool BookFillsWindow => Phone.IsOn && _open == "boken";
+    private LobbyPage? _lobby;
+
+    /// <summary>På en telefon får sidorna inte plats bredvid menyn. De stängs med krysset eller bakåtknappen, som i en match.</summary>
+    private bool PageFillsWindow => Phone.IsOn && _open != "";
 
     /// <summary>Lobbyn tar hela fönstret. Annars står menyn till vänster.</summary>
     private void FillWindow(bool full)
@@ -221,11 +242,18 @@ public partial class MainMenu : Node
         if (_open != "") Toggle(_open);
     }
 
-    public void LoadFailed(string? why) => _note.Text = why ?? "Det gick inte att ladda.";
+    public void LoadFailed(string? why) => Say(why ?? "Det gick inte att ladda.");
+
+    /// <summary>Raden ovanför Avsluta. På en telefon tar den ingen plats när den är tom, så att menyn slipper rulla.</summary>
+    private void Say(string what)
+    {
+        _note.Text = what;
+        if (Phone.IsOn) _note.Visible = what.Length > 0;
+    }
 
     public override void _UnhandledInput(InputEvent e)
     {
         // I lobbyn sitter fler och väntar, och därifrån går man med knappen.
-        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } && (_panel.Visible || BookFillsWindow)) Close();
+        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } && (_panel.Visible || PageFillsWindow) && !(_open == "flera" && _lobby is { InLobby: true })) Close();
     }
 }

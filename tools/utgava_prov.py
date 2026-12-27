@@ -43,8 +43,9 @@ class Release(unittest.TestCase):
         (self.proofs / f"prov-{name}.json").write_text(
             json.dumps({"godkant": not problem, "problem": problem, "sha256": utgava.checksum(package), "system": "prov"}), encoding="utf-8")
 
-    def gather(self) -> str:
-        return (utgava.gather(self.packages, self.proofs, self.out, self.root) / "text.md").read_text(encoding="utf-8")
+    def gather(self, android: bool = False) -> str:
+        """De flesta proven gäller datorerna, så här är Android bara med när provet säger det."""
+        return (utgava.gather(self.packages, self.proofs, self.out, self.root, android) / "text.md").read_text(encoding="utf-8")
 
     def refused(self, about: str):
         with self.assertRaises(utgava.Refused) as why:
@@ -63,6 +64,50 @@ class Release(unittest.TestCase):
         self.assertNotIn("Gammalt", text)
         self.assertNotIn("Handboken", text)
         self.assertNotIn("ingen sådan maskin", text)
+
+    def tablet(self, problem: str = "", content: bytes = b"apk", key: str = utgava.APK_KEY, proved: bytes = b"apk"):
+        """En apk bland paketen, och beviset från provet i emulatorn."""
+        (self.packages / "Hallonkriget-1.2.0-android.apk").write_bytes(content)
+        self.prove("android", utgava.APK, problem, proved)
+        file = self.proofs / "prov-android.json"
+        file.write_text(json.dumps(json.loads(file.read_text(encoding="utf-8")) | {"nyckel": key}), encoding="utf-8")
+
+    def test_the_tablet_comes_along_when_it_is_proved_and_has_the_fixed_key(self):
+        self.tablet()
+        text = self.gather(android=True)
+        self.assertIn("/releases/download/v1.2.0/Hallonkriget-1.2.0-android.apk", text)
+        self.assertIn("låtsad platta", text)
+        self.assertIn("Hallonkriget-1.2.0-android.apk", (self.out / "filer/kontrollsummor.txt").read_text(encoding="utf-8"))
+
+    def test_the_tablet_is_neither_there_nor_mentioned_when_someone_said_no(self):
+        without = self.gather()
+        self.tablet()
+        self.assertEqual(without, self.gather())
+        self.assertNotIn("Android", without)
+        self.assertEqual([], list((self.out / "filer").glob("*.apk")))
+
+    def test_a_tablet_that_is_not_good_enough_is_left_out_and_the_draft_says_so_first(self):
+        for why, given in [("två fingrar flyttade inte kartan", {"problem": "två fingrar flyttade inte kartan"}), ("fasta nyckeln", {"key": "AA:BB"}),
+                           ("fasta nyckeln", {"key": ""}), ("inte samma fil", {"proved": b"en annan"})]:
+            with self.subTest(why):
+                self.tablet(**given)
+                self.assertIn(why, utgava.tablet(self.packages, self.proofs, "1.2.0"))
+                text = self.gather(android=True)
+                self.assertTrue(text.startswith("**Ge inte ut det här utkastet: Android fattas.**"))
+                self.assertIn(why, text)
+                self.assertNotIn("android.apk", text)
+                self.assertNotIn("Android", text.split("\n", 1)[1])
+                self.assertEqual(["linux", "mac", "windows"], sorted(p.name.split("-")[2].split(".")[0] for p in (self.out / "filer").glob("Hallonkriget-*")))
+
+    def test_a_tablet_that_was_never_proved_or_built_is_left_out(self):
+        self.assertIn("ingen apk", utgava.tablet(self.packages, self.proofs, "1.2.0"))
+        self.tablet()
+        (self.proofs / "prov-android.json").unlink()
+        self.assertIn("inte provad", utgava.tablet(self.packages, self.proofs, "1.2.0"))
+        self.assertIn("inte provad", self.gather(android=True).split("\n", 1)[0])
+
+    def test_the_key_is_the_one_in_the_documents(self):
+        self.assertIn(utgava.APK_KEY, (utgava.ROOT / "docs/utgavor.md").read_text(encoding="utf-8"))
 
     def test_only_apple_may_be_missing(self):
         (self.proofs / "prov-mac-apple.json").unlink()
@@ -147,6 +192,26 @@ class Program(unittest.TestCase):
     def test_a_program_with_something_after_it_is_left_alone(self):
         with self.assertRaises(ValueError):
             exe.Exe(small_program() + b"pck").write_resources({})
+
+
+class TabletPreset(unittest.TestCase):
+    """Mallen i game/export_presets.cfg, som den skrivs om för varje apk."""
+
+    BEFORE = exportera.PRESETS.read_text(encoding="utf-8")
+
+    def code(self, version: str) -> int:
+        return int(re.search(r"^version/code=(\d+)$", exportera.tablet_preset(self.BEFORE, "arm64-v8a", version), re.M)[1])
+
+    def test_a_newer_version_always_has_a_higher_number(self):
+        """Annars går en äldre utgåva att lägga över en nyare, och matcherna sparade i den nya."""
+        codes = [self.code(v) for v in ("0.9.0", "0.9.1", "0.9.12", "0.10.0", "1.0.0", "1.2.3", "2.0.0")]
+        self.assertEqual(sorted(set(codes)), codes)
+        self.assertEqual(901, self.code("0.9.1"))
+
+    def test_only_one_processor_is_chosen(self):
+        for cpu in exportera.TABLETS.values():
+            made = exportera.tablet_preset(self.BEFORE, cpu, "0.9.0")
+            self.assertEqual([cpu], re.findall(r"^architectures/(\S+)=true$", made, re.M))
 
 
 @unittest.skipUnless(shutil.which("keytool"), "kräver Java")
@@ -242,8 +307,7 @@ class Workflows(unittest.TestCase):
 
     def test_a_package_is_uploaded_as_it_is_and_named_as_the_file(self):
         whole = [s for s in self.steps("upload-artifact") if "archive: false" in s]
-        # Surfplattans apk ligger likadant, men hör inte till utgåvan.
-        endings = sorted([ending for ending, _ in utgava.PACKAGES] + ["android.apk"])
+        endings = sorted([ending for ending, _ in utgava.PACKAGES] + [utgava.APK])
         self.assertEqual(len(whole), len(endings))
         for ending, step in zip(endings, sorted(whole, key=lambda s: re.search(r"-(\w+)\.[\w.]+$", s, re.M).group(1))):
             name, path = (re.search(rf"^ *{key}: (.+)$", step, re.M).group(1) for key in ("name", "path"))
@@ -251,6 +315,21 @@ class Workflows(unittest.TestCase):
             # overwrite tar bort den som heter name, men den nya heter som filen. Annars går det inte att köra om ett jobb.
             self.assertEqual(name, path.rsplit("/", 1)[-1])
             self.assertIn("overwrite: true", step)
+
+    def test_the_tablet_is_in_the_release_unless_someone_says_no(self):
+        """Det står på ja. En tagg väljer ingenting, så flödet frågar alltid efter nej."""
+        release = (utgava.ROOT / ".github/workflows/utgava.yml").read_text(encoding="utf-8")
+        self.assertRegex(release, r"(?s)android:\n.*?options: \[ja, nej\]\n +default: ja\n")
+        self.assertEqual(["nej"] * 3, re.findall(r"inputs\.android [=!]= '(\w+)'", release))
+        self.assertGreater(release.index("name: Är Android med?"), release.index("name: Lägg upp utkastet"))
+
+    def test_the_release_hands_over_the_key_of_the_tablet(self):
+        """Ett flöde som startar ett annat ger det inga hemligheter av sig självt. Då hade apk:n fått en tillfällig nyckel."""
+        release, export = ((utgava.ROOT / ".github/workflows" / f).read_text(encoding="utf-8") for f in ("utgava.yml", "export.yml"))
+        for name in (exportera.KEY_FILE, exportera.KEY_WORD):
+            self.assertIn(f"{name}: ${{{{ secrets.{name} }}}}", release)
+            self.assertRegex(export, rf"(?m)^ +{name}:\n +required: false$")
+        self.assertRegex(export, r"(?m)^ +name: prov-android$")
 
     def test_a_package_is_never_unpacked_on_the_way(self):
         steps = [s for s in self.steps("download-artifact") if "path: paket" in s]

@@ -2,6 +2,123 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Flera spelare på telefonen (F45, del fem)
+
+Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den krymptes, och då var knapparna 3 till 5 mm höga.
+
+- **En flik för varje sak, och hela skärmen.** Spelare, Karta, Regler, Bjud in och Prata. Ett steg i taget, som i en guide, hade gömt vem som sitter vid bordet medan man väljer karta. Det som startar matchen är inte en flik: Lämna och Starta, eller Klar, syns alltid.
+- **Fliken Prata räknar det man inte har sett,** för på telefonen syns inte raderna bredvid bordet.
+- **Ett val visas aldrig för den som inte får göra det.** Gästen har inga flikar för reglerna och inbjudan. Kartan får gästen titta på.
+- **Lådan går in när man skriver.** Bägge ryms inte, och det är det de andra säger man vill se just då. Rådgivaren går undan på samma sätt för rutan med varor till laget.
+- **Datorns lobby är orörd,** punkt för punkt. Samma bord ritas av samma kod: `LobbyTable` tar emot vilka delar som ska vara med, och på en dator är det alla.
+
+## 2026-12-27: Med fingrarna är porträttet rådet, och tassen är Sixten (F49)
+
+Aron ville läsa rådet på telefonen, men trycket på porträttet valde också Sixten, och skylten "Tryck dit Sixten ska gå" låg kvar tills den stängdes. Före och nu i bild: `docs/stilprov/f49-portrattet.jpg`.
+
+- **Ett tryck på porträttet visar rådet, och nästa lägger undan det.** Det väljer ingen. Är Sixten eller Major redan vald släpper trycket honom, och skylten försvinner.
+- **Tassen är en flik på bubblan**, sju millimeter på telefonen. Den väljer honom, flyttar kameran till honom och lägger undan rådet. Den syns inte medan han är bortjagad. Ett tryck på figuren på kartan väljer honom som förut.
+- **När ordern är given släpps han**, också från minikartan. Ett ärende i taget är det vanliga, och annars hade skylten fått stängas efter varje. En grupp är fortfarande vald tills man släpper den.
+- **Den som trycker innan något har sagts får en rad ändå**, för tassen sitter på bubblan. Raderna heter `tyst` i `data/radgivare.json`. Den som själv ber om rådet får det också under en strid.
+- **Datorn är som den var.** Där lägger valet ingen skylt över kartan, så ett klick kan göra båda sakerna, och vill man inte skicka honom märks det inte. Med en mus på plattan är han vald tills man släpper honom, som på datorn.
+- **Rådgivaren väntar som förut** tills kartan har varit fri i tio sekunder. En bubbla som man själv tar fram räknas som text över kartan.
+
+## 2026-12-27: Det gömda tränger sig inte på, och råden kommer glesare på telefonen (F49)
+
+(Avslöjar en sak ur `docs/gomt.md`.) Aron spelade på sin telefon och tyckte att radions rader mest var störande, för en ny spelare på en liten skärm med mycket annan text. Så här många texter kom av sig själva under de första femton minuterna, i snitt av tolv matcher med en låtsad nybörjare som ofta tittar på stugan:
+
+| | Texter | Text över kartan | Två på en gång | Som längst fritt |
+| --- | --- | --- | --- | --- |
+| Telefonen före | 52, varav 30 från radion | 40 % av tiden | 66 s | 42 s |
+| Telefonen efter | 20, ingen från radion | 25 % av tiden | 4 s | 2 min 47 s |
+
+- **Radion talar till den som lyssnar.** Man ska ha zoomat in på fönstret, inte ha något valt eller något att läsa, och vänta i tolv sekunder. Den säger två rader per speldag, tidigast efter tjugo minuter, och tystnar så fort ett råd eller en lapp kommer. Valsen hörs som förut och är ledtråden. Samma regler på datorn, plattan och telefonen.
+- **Flygplanet väntar tills det är fritt** och kommer efter de första tjugo minuterna. Annonserna börjar också då.
+- **Berättaren säger inget om det gömda.** Älgen som går genom en strid står bara i loggen, för raden låg över kartan mitt i striden.
+- **På telefonen kommer ett råd först när kartan har varit fri från text i tio sekunder.** Varningarna väntar aldrig. Förut kom tio av de tjugo råden mindre än tio sekunder efter det förra, och nu nästan inget. Råden är i stort sett lika många, men de sista kommer senare: den som spelar snabbt har hört 18 olika efter en kvart i stället för 20. De två första minuterna är fortfarande tätast, med text över kartan ungefär halva tiden. Nybörjaren vinner lika ofta i telefonens takt (`nyborjare --telefon`, 200 matcher på Grannarna och 200 på Slätten): 70 och 84,5 % på normal mot 71,5 och 73 på datorn, 98,5 och 98 % på lätt mot 97,5 och 97,5. Datorn och plattan är som förut.
+- **Ett råd som nyss sades hörs inte en gång till för att något annat kom emellan.** Rådet om brödet sades två gånger på 25 sekunder i nästan varje match. Upprepningen räknas fortfarande, men den är tyst, på alla skärmar. Först fick rådet vänta på sin tur i stället. Då kom nästa råd senare, och nybörjaren vann tre till fyra procentenheter färre på lätt. Nu är de 800 matcherna exakt desamma som före ändringen. Rådgivaren är inte en del av matchen: kontrollsummorna, reglerna (version 31) och sparfilen är också desamma.
+- **Med fingrarna är det första trycket på ett hus spelets, och nästa på samma sak når det gömda.** Förut nådde inget tryck fram på plattan och telefonen. Reglerna står i `docs/gomt.md`.
+- **Orden i råden är orörda.** Om de ska vara kortare på telefonen väljer Aron ur `docs/stilprov/f49-raden-korta.jpg`.
+
+## 2026-12-27: Skarpa hus på plattan och telefonen
+
+Aron om telefonen: "Tycker att byggnader ser rätt suddigs och oixlihs ut när man zoomar in, mr bärare och vedtravar som är tillfälliga skarpa? Ser inte så snyggt ut, går det att ordna?" Och om vad som ska gälla från början: "Fulla ska nog vara default iaf tycker jag." Före och efter i bild: `docs/granskning/skarpa_hus/ark.jpg`. Datorn är orörd.
+
+- **Alla bilder är hela från början**, på både plattan och telefonen. Lätta finns kvar som val. Den som hade Lätta sparat får Fulla nu, för det skrevs på varje platta utan att någon hade valt det.
+- **4 GB räcker.** I den längsta matchen, med alla bilder inräknade, var 1 092 av 3 624 MB lediga i en emulator med 4 GB, och spelet gick fortfarande när 1 800 MB till hade tagits (`docs/surfplatta.md`, Bilderna och minnet). Ingen har provat det på en riktig platta.
+- **Husen och träden är hela också med Lätta.** De är ritade med två punkter per enhet, och hälften räcker inte ens utan att zooma. Folket och djuren har nästan fem. Därför såg bärarna skarpa ut bredvid suddiga hus. Bara husen hade kostat 58 MB mindre, men då stod skarpa hus i en suddig skog.
+- **Spelet frågar inte hur mycket minne som finns.** Godot svarar inte på det på Android: emulatorn sade noll. Ett förval efter minne hade gett telefonen de suddiga husen igen, och det syntes först i emulatorn.
+
+## 2026-12-27: Låset säger varför, och huset väntar på sin elev
+
+Två frågor från Arons prov på telefonen: varför kaffet är spärrat på kafferepet, och om det går att se på en byggnad att den saknar arbetare. Reglerna och kartan är orörda. I bild: `docs/granskning/sparrat-kaffe/ark.jpg`.
+
+- **En vara som är spärrad från början säger varför** tills någon har rört låset. Raden är `blocked_why` i `data/buildings.json`. Efter det står det som förut att varan är spärrad, för då är det spelarens eget val. Katapultens ved förklarade sig redan och är orörd.
+- **Ingen skylt på taket.** En mössa på papper över de hus som står utan arbetare provades och ströks på Arons ord: "Vill inte förfula den vackra grafiken med en massa skyltar på byggnaderna". Det räcker att det syns när man klickar på huset. Raden "Ingen bagare" och knappen Utbilda syns på telefonen utan att rulla.
+- **Står en elev i kön till huset säger dess sida "Väntar på sin elev"** i grått i stället för rött. En elev räknas till ett hus, det närmaste, för det är dit den går (`Staffing`).
+- **Knappen Utbilda är grå bara när just det huset har en elev på väg.** Förut räckte det med en bagare i kön för att låsa den på alla bagarstugor. Går den som står i kön till ett närmare hus säger rutan vid knappen det.
+
+## 2026-12-27: Menyernas sidor är delade i flikar på telefonen
+
+Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds avstånd, med datorn och plattan som de är. Före och efter i bild: `docs/granskning/telefonens-menyer/ark.jpg`.
+
+- **Flikar i stället för ett steg i taget.** Den som bara vill spela trycker på Nytt spel och Starta, som förut. Med steg hade det blivit fyra tryck varje gång. Starta ligger därför på samma ställe i alla flikarna.
+- **Sidan tar hela skärmen, och menyn går undan.** Bredvid menyn blev det kvar drygt 500 enheter, och ett blad som ska vara 640 brett måste då krympas.
+- **Provet mäter i millimeter** (`smatt`), för det är fingret som är lika stort. Det går i `slumpklick.py sidor --telefon`, så en ny knapp som är för liten märks.
+- **Lika många millimeter med storleken Liten.** Där är en enhet mindre, och lådans rader var 6,4 mm. Nu räknar `Phone.Finger` med storleken, så menyerna och lådan har samma mått. Kvar i Liten: de tre knapparna i raden överst är 6,2 mm (del fem), och rutorna i Stugan och Lillstugan är höga nog men 6,1 till 6,5 mm breda, för fem i bredd får inte mer plats.
+- **Raden Nya versioner finns på plattan och telefonen också,** nu när apk:n läggs i utgåvan. Mätare är kvar. Plattans blad Inställningar är därför en rad längre och knappt fem procent mindre. I övrigt är plattan och datorn lika punkt för punkt.
+- **Huvudmenyn ryms utan att rulla, också med en match att fortsätta och en ny version.** Knapparna är redan så små de får vara, så skylten ger plats: den blir lägre, och med storleken Stor och en ny version är den borta. Den egna versionen står inte kvar när raden om den nya är framme. Bara raden om att spelet stängdes oväntat får menyn att rulla. `slumpklick.py sidor` provar det nu på telefonen också.
+- **Lobbyn görs om i del fem.** Den har fått de högre knapparna för kartan, starten och hur man vinner, för de byggdelarna delar den med Nytt spel. Bladet krymps därför lite mer tills dess.
+
+## 2026-12-27: Den som ger upp är inte borta
+
+Efter det första provet på telefonen frågade Aron vad det innebär att någon går hem och drar täcket över sig, och vem det är man förlorar. Reglerna är som förut: den som arbetar vilar i tre minuter och har yrket kvar, en soldat blir rekryt igen och ett djur kommer inte ut. Det nya är att spelet säger det. I bild: `docs/granskning/gav-upp/ark.jpg`.
+
+- **Rådet säger vilka och vad som händer sedan.** "Bagaren och två bärare gick hem med tom mage. Om tre minuter är det arbete igen, och ingen behöver läras upp på nytt." Högst fyra yrken eller förband nämns, och resten blir ett tal. Tiden läses ur `food.mood.rest_seconds`.
+- **En rad i minuten om samma sak.** Finns det ingen mat går det hem en var tjugofjärde sekund, och med ett namn i varje rad blev det fjorton i följd. Nu sägs den första direkt, och de som går den närmaste minuten samlas i nästa.
+- **Den som kastades ut ur ett hus nämns inte.** Det var inte hungern, och varningarna ska alltid vara sanna.
+- **Efter en strid nämns de två största förbanden,** och att det blir rekryter som ska rustas på nytt.
+- **Huset väntar på den som vilar.** Där står "Vedhuggaren vilar i 3 min" i grått i stället för "är ute". Tas huset tillbaka från grannen medan arbetaren vilar står det likadant, och knappen för att lära upp en ny är borta så länge.
+- **Personens sida säger när,** och raden om humöret och Gårdsboken säger att yrket finns kvar.
+
+## 2026-12-27: Den trötta vakten
+
+I det nionde speltestet stod vakten kvar i hallonsnåret tills den var trött, och grannen kom med utvilat folk. Reglerna är orörda, och kontrollsummorna är desamma.
+
+- **Sixten och Major säger till när vakten i snåret har 70 procent av humöret kvar** (`TiredGuard`). Finns det utvilade hemma ber de spelaren skicka dit dem och mata de andra. Annars säger de hur man matar vakten, och nästa gång att det går att bygga ett kafferep intill. De tiger när vakten redan äter, och när kafferepet står så nära att den går dit själv.
+- **70, och inte 60 som först var tänkt:** i matchen från speltestet kom rådet vid 60 en dryg halv minut före anfallet, och det tar nästan lika lång tid att gå mellan gården och snåret. Vid 70 kommer det två minuter före.
+- **Den låtsade nybörjaren följer rådet, och vinner lika ofta som förut.** Med 400 matcher per läger och karta mot datorn på normal: 81 procent före och 83 efter på Myrbäcken, 74 och 73 på Grannarna. Skillnaderna ryms i slumpen. Den skickar redan allt sitt folk till snåret, och dess vakt är under 60 procent bara en sjundedel av tiden, mest just efter en strid. Rådet är alltså till för den som ställer en vakt och glömmer den, och om det hjälper en människa har ingen mätt.
+- **Ett försök som såg ut att hjälpa gjorde det inte.** Med gränsen 70 och 10 sekunders väntan i stället för 20 vann nybörjaren 82 procent på Grannarna. Men väntan gällde alla råd, och utan det nya rådet blev det 83. Den vinner på att göra allt lite fortare, inte på att vakten äter.
+- **Gårdsboken säger nu vad humöret är värt i en strid.** Det stod inte förut. En mätt räfsa tål tjugo slag från en annan, och en med 60 procent kvar bara tolv. I 160 slumpade slag med tjugo räfsor på var sida vann de som hade 71 procent inget mot dem som hade 86.
+- **Två saker är uppskrivna och inte ändrade:** varslet som ibland kommer för sent, och att den som rustas sist vinner lite oftare (`docs/speltest.md`, Två mätningar efteråt).
+
+## 2026-12-27: Hela huvudmenyn ryms i fönstret
+
+Med både Fortsätt och Journalfilmen blev menyn för hög i vanlig storlek, och Avsluta och versionen hamnade utanför nederkanten. Före och efter i bild: `docs/granskning/huvudmenyn/ark.jpg`.
+
+- **Raderna står så glest som fönstret räcker till** (`MenuFit`). Först går mellanrummen ihop, sedan blir knapparna lägre och sist skylten. Det räknas ur de rader som är framme, så en knapp till eller raden om en ny version får plats av sig själv.
+- **Där allt redan rymdes är bilden lika punkt för punkt,** på datorn och plattan i alla tre storlekarna. Telefonen har sina egna mått och är orörd.
+- **`menyprov` mäter menyn i Liten, Vanlig och Stor** och säger om något hamnar utanför. `python tools/slumpklick.py sidor` kör det med allt framme: en match med långt namn, raden om att spelet stängdes oväntat, filmen och en ny version.
+
+## 2026-12-27: Handboken har fyra sidor om plattan och telefonen
+
+Aron bestämde att Android är med i den första utgåvan. Det ändrar beslutet den 26 december att häftet inte skulle ha någon sida om fingrar.
+
+- **Häftet är 36 sidor.** De fyra nya ligger mellan Sixtens råd och baksidan, så alla andra sidor har kvar sitt nummer. Fyra, för att ett häfte trycks med fyra sidor på arket; `BookletTests` säger till annars. I innehållet står de som en rad, för fler får inte plats.
+- **Gårdsboken på datorn får en rad till under Råd,** På platta och telefon, och är annars densamma. Avsnittet Telefonen finns bara på en telefon och i häftet: med det också hade listan på datorn fått en rullist. På plattan och telefonen ligger avsnitten överst i stället för sist.
+- **Greppen står i `data/handboken.json`** (`grepp`) och inte i koden, så att häftet och Gårdsboken har samma tabell.
+- **Bilderna tas i plattans och telefonens egna fönster** (`FONSTER` i `art/handbok/skarmbilder.py`), 2000x1200 och 2424x1080.
+
+## 2026-12-27: Fortsätt efter en seger, och eleverna som väntar på handeln
+
+De två sakerna som var kvar efter det nionde speltestet. Reglerna är orörda.
+
+- **Fortsätt erbjuder inte en match som är vunnen sedan den sparades.** Segrarna står i `vunna.txt` bland sparfilerna (`WonMatches`): uppdraget eller kartan, fröet, gårdarna och när. Ingen sparfil tas bort, de står kvar under Ladda. Den som börjar om uppdraget och går ut igen har en nyare fil, och den erbjuds.
+- **En förlorad match räknas inte dit.** Där är det förra sparet just det man vill ha.
+- **Rådgivaren säger till när eleverna väntar på en vara som handlaren inte kan betala** (`TradeWaits`). Förut räknades verktygen som på väg så fort bytet var valt. Handlaren lämnar den sista veden åt de andra husen, och har han väntat i 80 sekunder säger Sixten och Major vilket hus som tar den, och att den går att spärra där en stund.
+- **Därför spärren, och inte en Vedbod till:** i matchen där det hände väntade vedhuggaren till den nya Vedboden i samma kö. Uppspelad igen med veden spärrad i Bagarstugan kom det första verktyget efter 45 sekunder i stället för drygt fyra minuter.
+- **Den låtsade nybörjaren gör inte det här rådet,** för den kommer inte ihåg att låsa upp igen. Den vinner lika ofta som förut: 87 och 68 procent på normal (förut 88 och 68), 96 och 95 på lätt.
+
 ## 2026-12-27: Filmens femte tagning: skyltarna och tidningens bild (F8)
 
 Aron om den fjärde: "Nu ser trailern ännu bättre ut, men vi är inte helt framme!" Klippningen är densamma. Det som är ändrat är fem skyltar och en bild.
@@ -45,6 +162,13 @@ Aron spelade på telefonen och såg att hela Nytt spel ändrade storlek när sv�
 - **En vara som gården inte kan använda är inget att sakna.** Major sade att Ladugården stod stilla utan säd, till en häst som ingen kunde spänna för någonting: Maskinhallen fanns inte.
 - **En rad böjer aldrig ett ord efter ett hus namn.** "Köket är tom" och "Ängen är tomt på folk" är omskrivna, och `HouseWordsTests` faller om det händer igen.
 
+## Arons beslut 27 december 2026: zip-filen räcker för den första utgåvan
+
+Frågan gällde en riktig installation för Windows. Aron svarade: "Zip-filen räcker för första utgåvan, installation kan vänta"
+
+- **Spelet hämtas som en fil som man packar upp och startar.** Hur man gör, och hur man går förbi varningen första gången, står på webbsidan och i `docs/installera.md`.
+- **En installation för Windows görs efter den första utgåvan.**
+
 ## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet
 
 Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag godkänner att du fixar det!" Sidan ligger i `webb/` och läggs ut på jerrhagen.github.io/hallonkriget av flödet Webbsidan. Spelet är orört.
@@ -52,10 +176,12 @@ Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag god
 - **Länkarna skrivs in när sidan läggs ut,** inte av webbläsaren. Flödet frågar GitHub efter den senaste utgåvan, och går en gång till när en utgåva publiceras eller tas bort. Då fungerar knapparna utan JavaScript, besökaren frågar ingen annan server, och GitHubs gräns på 60 frågor i timmen från samma adress stoppar ingen. Priset är att sidan är ett par minuter efter.
 - **Hellre den förra sidan än en som är fel.** Svarar GitHub inte, eller fattas en fil i utgåvan, stannar bygget och det som ligger ute är kvar. Bara ett klart besked om att ingen utgåva finns ger texten om den första.
 - **En utgåva startar om flödet på main.** Utgåvan hör till en tagg, och Pages tar från början bara emot sidan från main.
-- **Android får en knapp först när apk:n ligger i utgåvan.** I dag gör den inte det (`docs/utgavor.md`).
+- **Android får en knapp när apk:n ligger i utgåvan.** Då står det också att det är ett prov, att det kan gå långsamt och att det behövs minst 4 GB minne. Ligger den inte där säger sidan att det inte finns något för telefoner än.
 - **Sidan hämtar inget från någon annan,** och webbläsaren vägrar om någon lägger dit det (Content-Security-Policy i `index.html`).
 - **Handboken, typsnitten och filmen kopieras vid bygget** från sina platser i repot, så att de bara finns på ett ställe och sidan alltid har den senaste.
-- **Filmen hämtas först när någon startar den.** Den är på över 20 MB, och många öppnar sidan på en telefon.
+- **Filmen är huvudfilmen,** `docs/trailer/utkast.mp4`, som Aron godkände den 27 december ("Huvudfilmen är klar, slå ihop den"). Den hämtas först när någon startar den: den är på 24 MB, och många öppnar sidan på en telefon.
+- **Bara det besökaren har nytta av står på sidan.** Aron om raden om filmens längd och storlek: "Behöver inte stå på hemsidan?" Den är borta, och med samma öga också utgåvans datum, handbokens storlek och en förklaring vid länken till koden. Spelets filer har kvar sin storlek på knapparna, för de är på runt 200 MB och hämtas ofta på en telefon.
+- **Bilden över filmen är en ruta ur den:** Algot och Holger vid snåret, med Sixten och Major. Den visar vad kriget gäller, den har ingen skylt, och tårtan som hör till det gömda är bortskuren.
 
 ## 2026-12-26: Trädet som faller har sin skugga med sig
 
@@ -142,12 +268,30 @@ Exporten föll en gång av två på samma version: två fingrar flyttade inte ka
 
 `python tools/slumpklick.py grepp` gör sexhundra tryck och drag och räknar dem som inte tog. Med den gamla koden 147 fel på plattan och 127 på telefonen, nu 0. Datorn är inte rörd: musens mittknapp rullar ut som förut.
 
+## Arons beslut 27 december 2026: Android är med i den första utgåvan
+
+Aron skrev: "Ta med Android, tycker det kan ha samma prio med avseende på release just nu, även om det är PC-first beträffande själva spelet."
+
+- **Apk:n till plattan och telefonen hör till den första utgåvan,** och utgåvan väntar tills Android håller. Det ändrar beslutet från den 26 december, att datorerna inte skulle vänta på dem.
+- **Datorn går först** gäller oförändrat för själva spelet (`CLAUDE.md`, Konventioner).
+- **Valet Android i flödet Utgåva står på ja.** Det går att välja nej, till exempel för en rättning som bara rör datorerna.
+- **Fattas Android säger utkastet överst att det inte ska ges ut,** och varför, och körningen blir röd. Då görs utgåvan om. Utkastet läggs upp ändå, så att det andra går att läsa och prova under tiden.
+- **Spelet frågar efter nya versioner också på Android,** nu när apk:n ligger bland utgåvorna. Bara en utgåva med en apk räknas. Hämta öppnar webbsidan, där Android har en stor knapp: på GitHub är filerna små rader längst ner.
+- **En tillfällig nyckel duger aldrig i en utgåva.** Då hade nästa version inte gått att lägga in utan att ta bort spelet och det som är sparat.
+
 ## 2026-12-27: Exportens prov på en långsam maskin
 
 - **Exporten föll en gång på "musens pil kom inte fram".** Kartan stod rätt, och spelet hade inget fel. Provet frågar Android var pilen är (`dumpsys input`), och sist i det svaret ligger en bild från när ett program inte svarade på fem sekunder. Åldrarna där är frusna. Provet tog händelsen med lägst ålder och läste därför samma gamla plats hur mycket det än knuffade på pilen. Med en sådan bild i emulatorn faller det gamla provet varje gång, och det nya aldrig.
 - **Pilen får komma till ro innan den rättas.** På en lastad maskin kommer knuffen fram sekunder senare, och den som frågar för tidigt rättar samma fel två gånger. Nu går den halva vägen i taget och det sista i ett steg.
-- **Provet räknar i bildrutor, inte bara i sekunder.** En körning föll på att trycket på Nytt spel "gjorde ingenting" efter 25 sekunder. I tre körningar efteråt tog svaren på ett tryck 8 till 27 sekunder, så gränsen låg mitt bland dem. Nu väntar provet minst lika länge som förut, och tills spelet har hunnit rita femton. Ett tryck som försvinner faller fortfarande.
+- **Provet räknar i bildrutor, inte bara i sekunder.** En körning föll på att trycket på Nytt spel "gjorde ingenting" efter 25 sekunder. I tre körningar efteråt tog svaren på ett tryck 8 till 27 sekunder, så gränsen låg bland de längsta. Nu väntar provet minst lika länge som förut, och tills spelet har hunnit rita femton. Ett tryck som försvinner faller fortfarande.
 - **Fick Android vänta fem sekunder på spelet står det i provets rapport.** Provet faller inte för det: emulatorn ritar utan grafikkort.
+
+## 2026-12-26: Sidorna i lådan på telefonen (F45, del tre)
+
+- **Allt man trycker på i lådan är drygt 7 mm högt,** och det mäts: steget `smatt` räknar det som är mindre. Listorna blir längre och rullar mer. Det är bättre än att träffa fel.
+- **Inget är uppdelat på flera sidor.** Raderna i logen, den längsta listan, är nio, och att rulla förbi fyra av dem går fortare än att välja sida.
+- **Rullisten är ett streck.** En list att dra i är för smal för ett finger, och den tog plats från det man trycker på.
+- **Varorna som bärs in i ett hus är rutor,** som hos Lanthandeln på en dator. Med en rad och ett lås var hade Smedjans sida blivit tre rader längre. Namnet och spärren kommer med ett tryck.
 
 ## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
 
@@ -646,7 +790,7 @@ Det gäller:
 - **F45, telefonen.** Ett eget, mindre gränssnitt för en liten skärm, byggt på greppen från F44. Det får vara långsammare och ha mindre kontroll än på en dator; det ska gå att spela, inte tävla.
 - **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
-- Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
+- Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem. *Ändrat av Aron den 27 december: de är med (Android är med i den första utgåvan, ovan).*
 
 ## 2026-12-26: Telefonen får ett eget läge (F45, del ett)
 
@@ -674,7 +818,7 @@ Det gäller:
 - **Texterna skrivs om när de visas,** i stället för att varje rad får en syster i `data/`. Den som skriver en ny rad skriver den för datorn och behöver inte tänka på plattan, och speldatan och handbokens häfte är orörda. Ett test säger till när en rad inte går att skriva om.
 - **Kopplas en mus till plattan säger texterna klicka igen.** De följer det man senast pekade med.
 - **Rutan säger att man kan hålla kvar,** tills man har gjort det tre gånger. Det syns ingen annanstans.
-- **Häftet får ingen sida om fingrar.** Det är till för den första utgåvan, som är för datorer.
+- **Häftet får ingen sida om fingrar.** Det är till för den första utgåvan, som är för datorer. (Ändrat den 27 december: Android är med i den, och häftet har fyra sidor.)
 
 ## 2026-12-26: Rutan med förklaringar får knappar (F44, del tre)
 

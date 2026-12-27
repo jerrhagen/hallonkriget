@@ -71,13 +71,13 @@ Om det inte går:
 Du behöver:
 
 - en surfplatta med Android, helst elva tum och med minst 4 GB minne. Det går inte på en iPad
-- eller en **telefon** med Android. Det är samma fil, och spelet ser själv att skärmen är liten: kartan tar hela skärmen, och panelen är en låda som man drar ut med knapparna till vänster. Det är nyare än plattans och inte färdigt än, så menyernas sidor har små knappar
-- filen som heter `Hallonkriget-` och ett nummer och slutar på **`-android.apk`**. Den ligger inte bland de andra filerna, utan du får den av Aron. Den är på drygt 200 MB
+- eller en **telefon** med Android. Det är samma fil, och spelet ser själv att skärmen är liten: kartan tar hela skärmen, och panelen är en låda som man drar ut med knapparna till vänster. Det är nyare än plattans och inte färdigt än: under Flera spelare och i Gårdsbokens lista är knapparna fortfarande små
+- filen som heter `Hallonkriget-` och ett nummer och slutar på **`-android.apk`**. Ligger den inte bland de andra filerna får du den av Aron. Den är på drygt 200 MB
 - gärna en **mus**, men det går att spela med bara fingrarna. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går fortfarande fortare med mus
 
 ### Lägg in spelet
 
-1. **Få över filen till plattan.** Enklast är att lägga den i Google Drive på datorn, öppna appen Drive på plattan, trycka på de tre punkterna vid filen och välja **Ladda ned**. En USB-sladd mellan datorn och plattan går också: dra ner överst på plattans skärm, tryck på raden om USB och välj **Filöverföring**. Då syns plattan på datorn, och filen ska ligga i mappen Download.
+1. **Hämta filen på plattan.** Enklast är att öppna [jerrhagen.github.io/hallonkriget](https://jerrhagen.github.io/hallonkriget/) i plattans webbläsare och trycka på **Android**. Har du filen på en dator: lägg den i Google Drive, öppna appen Drive på plattan, tryck på de tre punkterna vid filen och välj **Ladda ned**. En USB-sladd mellan datorn och plattan går också: dra ner överst på plattans skärm, tryck på raden om USB och välj **Filöverföring**. Då syns plattan på datorn, och filen ska ligga i mappen Download.
 2. **Öppna appen Filer** på plattan (den kan också heta Files), gå till **Nedladdningar** och tryck på filen.
 3. Plattan säger att du **inte får installera okända appar** därifrån. Det säger den om allt som inte kommer från Play Butik. Tryck på **Inställningar** i rutan, slå på **Tillåt från den här källan** och tryck på bakåtpilen.
 4. Tryck på **Installera**. Kommer en varning från Play Protect: tryck på **Mer information** och sedan **Installera ändå**.
@@ -121,9 +121,11 @@ Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjuda
 
 | Det händer | Gör så här |
 | --- | --- |
+| **Det finns ett problem med appfilen** | Filen blev skadad när den hämtades, oftast för att nätet hackade. Ta bort den ur Nedladdningar och hämta den en gång till på ett bra wifi. Blir det likadant: hämta den på en dator och för över den med sladd |
 | **Appen installerades inte** | Den som ligger på plattan är då oftast signerad med en annan nyckel, som filerna som gjordes innan den fasta nyckeln fanns. Den måste bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel, men det behövs bara en gång. Annars: är det minst 1 GB ledigt på plattan? |
+| Telefonen säger att appen inte passar för **16 kB**, eller spelet startar inte alls | Några nya telefoner delar in minnet i sidor på 16 kB i stället för 4, och det klarar spelet inte än. Med Android 16 eller senare varnar telefonen och försöker ändå, med Android 15 startar spelet inte. En Pixel 9 använder 4 kB. Har någon ändrat det: stäng av **Boot with 16KB page size** under Inställningar, System, Utvecklaralternativ. Säg gärna till vilken telefon det var |
 | Spelet hackar | Stäng andra appar, och starta om plattan. Se att **Kartans bilder** står på Lätta under Inställningar i spelet |
-| Spelet stänger sig självt | Oftast är minnet slut. Starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
+| Spelet stänger sig självt | Oftast är minnet slut. Se att **Kartans bilder** står på Lätta under Inställningar i spelet, starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
 | Texten är för liten | Inställningar, Textens storlek, Större |
 | Ingen svarade hos värden | Är bägge på samma wifi? Gästnätet räknas inte dit. Svarade datorn Tillåt när den frågade om nätverket? |
 | Musen rör sig men inget händer | Stäng av och slå på musen, eller parkoppla om den |
@@ -132,7 +134,7 @@ Vill du berätta hur det gick: slå på **Mätare** under Inställningar. Då st
 
 ## Handboken
 
-`Handboken.pdf` ligger i spelets mapp på Windows och Linux, och på [sidan där du hämtade spelet](https://github.com/jerrhagen/hallonkriget/releases/latest) för alla. Den är på 32 sidor och går att skriva ut som ett häfte i A5. Läs sidorna om de första tio minuterna innan du börjar. Resten går att slå upp i spelet: tryck **B**.
+`Handboken.pdf` ligger i spelets mapp på Windows och Linux, och på [sidan där du hämtade spelet](https://github.com/jerrhagen/hallonkriget/releases/latest) för alla. Den är på 36 sidor och går att skriva ut som ett häfte i A5. Hur man spelar med fingrarna står på sidorna 32 till 35. Läs sidorna om de första tio minuterna innan du börjar. Resten går att slå upp i spelet: tryck **B**.
 
 ## När det kommer en ny version
 
@@ -248,19 +250,19 @@ Vill du ta bort spelet: släng mappen, eller programmet i Program. Släng också
 ## För Aron: så gör du en ny utgåva
 
 1. Höj `config/version` i `game/project.godot` (i Godot: Projektinställningar, Application, Config, Version) och skriv under en ny rubrik i `CHANGELOG.md` vad som är nytt. Lägg in det i main.
-2. Gå till [Actions, Utgåva](https://github.com/jerrhagen/hallonkriget/actions/workflows/utgava.yml) och tryck på **Run workflow**. Programmen byggs, startas på Windows, Mac och Linux, och läggs som ett utkast som bara du ser. Det tar runt tio minuter, eller upp till en timme om GitHub inte har någon Mac med Apple-processor ledig.
-3. Gå till [Releases](https://github.com/jerrhagen/hallonkriget/releases), läs utkastet och tryck på **Publish release**. Då kan kompisarna hämta den, och deras spel säger till i menyn.
+2. Gå till [Actions, Utgåva](https://github.com/jerrhagen/hallonkriget/actions/workflows/utgava.yml) och tryck på **Run workflow**. Programmen byggs, startas på Windows, Mac och Linux, och läggs som ett utkast som bara du ser. Apk:n provas på en låtsad platta. Det tar runt en halvtimme, eller upp till en timme om GitHub inte har någon Mac med Apple-processor ledig.
+3. Gå till [Releases](https://github.com/jerrhagen/hallonkriget/releases), läs utkastet och tryck på **Publish release**. Står det överst att det inte ska ges ut fattas Android, och då ska det göras om först. Då kan kompisarna hämta den, och deras spel säger till i menyn.
 
 Blir körningen röd, vill du ångra något, eller vill du veta hur det hänger ihop: [utgavor.md](utgavor.md).
 
 ## För Aron: så får du filen till surfplattan
 
-Den ingår inte i utgåvan. Den görs när någon ber om den:
+Den följer med i utgåvan ([utgavor.md](utgavor.md), Surfplattan). Vill du ha en däremellan, för att prova något nytt:
 
-1. Gå till [Actions, Export](https://github.com/jerrhagen/hallonkriget/actions/workflows/export.yml), tryck på **Run workflow** och låt det stå **allt**. Det tar ungefär en kvart.
+1. Gå till [Actions, Export](https://github.com/jerrhagen/hallonkriget/actions/workflows/export.yml), tryck på **Run workflow** och låt det stå **allt**. Det tar ungefär en halvtimme.
 2. Öppna körningen när den är klar. Längst ner under **Artifacts** ligger `Hallonkriget-0.9.0-android.apk`. Tryck på den, så hämtas den. Du måste vara inloggad på GitHub, och filen ligger kvar i 90 dagar.
 3. Lägg den i Drive och öppna den på plattan, som ovan. Du kan också logga in på GitHub i plattans webbläsare och hämta den där direkt.
 
-**Plattan och datorerna måste ha samma version, samma regler och samma speldata.** Har du utgåvan 0.9.0 på datorerna: gör filen till plattan ur taggen `v0.9.0` (välj den i listan **Use workflow from**), om den innehåller plattan. Säkrast är att ta alla filerna ur samma körning.
+**Plattan och datorerna måste ha samma version, samma regler och samma speldata.** Ta alla filerna ur samma utgåva, eller ur samma körning.
 
 **En ny fil läggs in ovanpå den gamla**, och sparade spel är kvar, om bägge är signerade med den fasta nyckeln. Säger plattan att appen inte går att installera är den som ligger där signerad med en annan nyckel. Det gäller filerna som gjordes innan nyckeln fanns: ta bort appen en gång, och lägg in den nya. Vilken nyckel en fil har står i loggen från körningen, och hur nyckeln läggs in står i [utgavor.md](utgavor.md).

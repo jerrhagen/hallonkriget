@@ -26,21 +26,53 @@ public partial class NewGamePage : Sheet
     {
         Rows.AddThemeConstantOverride("separation", 10);
         _maps = new MapPicker("", _ => Mark());
-        Rows.AddChild(_maps);
-
-        var settings = new HBoxContainer();
-        settings.AddThemeConstantOverride("separation", 20);
-        var left = new ChoiceColumn<Difficulty>("Svårighet", _difficulty, d => _difficulty = d, 258, 84,
+        var difficulty = new ChoiceColumn<Difficulty>("Svårighet", _difficulty, d => _difficulty = d, 258, 84,
             (Difficulty.Easy, "Lätt", "Grannen bygger långsamt och anfaller inte först."),
             (Difficulty.Normal, "Normal", "Grannen anfaller när han har folk nog."),
             (Difficulty.Hard, "Svår", "Grannen bygger fort, samlar en större styrka och har en reserv hemma."));
+        _several.AddThemeConstantOverride("separation", 6);
+        _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
+        var seed = new VBoxContainer();
+        seed.AddThemeConstantOverride("separation", 6);
+        seed.With(Style.Heading("Frö"), SeedRow(), Style.Small("Samma frö ger samma match."));
+        // Den smalaste telefonen har plats för två spalter på 280.
+        float half = Phone.IsOn ? 280 : 298;
+        var begin = new ChoiceColumn<MatchStart>("Start", _start, s => _start = s, half, 116,
+            (MatchStart.Normal, "Vanlig", Catalog.Describe(MatchStart.Normal)), (MatchStart.Quick, "Snabbstart", Catalog.Describe(MatchStart.Quick)));
+        var victory = new ChoiceColumn<VictoryRule>("Så vinner man", _victory, v => _victory = v, half, 116,
+            (VictoryRule.ThicketOrStores, "Med hallonen", Catalog.Describe(data, VictoryRule.ThicketOrStores)), (VictoryRule.StoresOnly, "Bara bodarna", Catalog.Describe(data, VictoryRule.StoresOnly)));
+        var (torpet, storgarden) = (FactionButton(data, Faction.Torpet), FactionButton(data, Faction.Storgarden));
+        var go = MenuParts.Button("Starta", 44);
+        go.ThemeTypeVariation = Style.MenuButton;
+        go.CustomMinimumSize = new Vector2(180, 44);
+        go.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        go.Disabled = _maps.Chosen is null;
+        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours) { Start = _start, Victory = _victory }));
+
+        if (Phone.IsOn)
+        {
+            FillsPlace = true;
+            PhoneSheet.Divide(this, go,
+                ("Karta", _maps),
+                ("Gårdar", PhoneSheet.Beside(PhoneSheet.Under(6, torpet, storgarden), PhoneSheet.Under(10, difficulty, _several))),
+                ("Regler", PhoneSheet.Under(12, PhoneSheet.Beside(begin, victory), seed)));
+            PhoneSheet.Enlarge(this);
+        }
+        else LayOnOneSheet(difficulty, seed, begin, victory, torpet, storgarden, go);
+        Mark();
+    }
+
+    /// <summary>Allt på ett blad, på en dator och en platta.</summary>
+    private void LayOnOneSheet(Control difficulty, Control seed, Control begin, Control victory, Control torpet, Control storgarden, Control go)
+    {
+        Rows.AddChild(_maps);
+        var settings = new HBoxContainer();
+        settings.AddThemeConstantOverride("separation", 20);
         // Fröet är för den som vill spela om samma match, så det visas först när man ber om det. Grannarna står längst till höger, så att
         // de inte flyttar sig när det kommer fram.
         var right = new VBoxContainer().Fill();
         right.AddThemeConstantOverride("separation", 6);
-        var seed = new VBoxContainer { Visible = false };
-        seed.AddThemeConstantOverride("separation", 6);
-        seed.With(Style.Heading("Frö"), SeedRow(), Style.Small("Samma frö ger samma match."));
+        seed.Visible = false;
         var more = MenuParts.Button("Mer", 34);
         (more.CustomMinimumSize, more.SizeFlagsHorizontal, more.TooltipText) = (new Vector2(70, 34), SizeFlags.ShrinkBegin, "Fröet, för den som vill spela samma match igen.");
         more.AddToGroup(Valprov.Group);
@@ -48,34 +80,17 @@ public partial class NewGamePage : Sheet
         var closed = new VBoxContainer();
         closed.AddThemeConstantOverride("separation", 6);
         closed.With(Style.Heading(""), more.OnPress(() => (closed.Visible, seed.Visible) = (false, true)));
-        right.With(closed, seed);
-        _several.AddThemeConstantOverride("separation", 6);
-        _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
-        Rows.AddChild(settings.With(left, right, _several));
+        Rows.AddChild(settings.With(difficulty, right.With(closed, seed), _several));
 
         // Sida vid sida: sidan är redan så hög som fönstret.
         var rules = new HBoxContainer();
         rules.AddThemeConstantOverride("separation", 8);
-        rules.With(
-            new ChoiceColumn<MatchStart>("Start", _start, s => _start = s, 298, 116,
-                (MatchStart.Normal, "Vanlig", Catalog.Describe(MatchStart.Normal)), (MatchStart.Quick, "Snabbstart", Catalog.Describe(MatchStart.Quick))),
-            new ChoiceColumn<VictoryRule>("Så vinner man", _victory, v => _victory = v, 298, 116,
-                (VictoryRule.ThicketOrStores, "Med hallonen", Catalog.Describe(data, VictoryRule.ThicketOrStores)), (VictoryRule.StoresOnly, "Bara bodarna", Catalog.Describe(data, VictoryRule.StoresOnly))));
-        Rows.AddChild(rules);
+        Rows.AddChild(rules.With(begin, victory));
 
         var factions = new HBoxContainer();
         factions.AddThemeConstantOverride("separation", 8);
-        factions.With(FactionButton(data, Faction.Torpet), FactionButton(data, Faction.Storgarden));
-        Rows.AddChild(factions);
-
-        var go = MenuParts.Button("Starta", 44);
-        go.ThemeTypeVariation = Style.MenuButton;
-        go.CustomMinimumSize = new Vector2(180, 44);
-        go.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
-        go.Disabled = _maps.Chosen is null;
-        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours) { Start = _start, Victory = _victory }));
+        Rows.AddChild(factions.With(torpet, storgarden));
         Rows.AddChild(go);
-        Mark();
     }
 
     private HBoxContainer SeedRow()
@@ -154,7 +169,9 @@ public partial class LoadPage : Sheet
     {
         (_data, _load, _replays) = (data, load, replays);
         _list.AddThemeConstantOverride("separation", 3);
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 380), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        // På en telefon får listan det som blir över av skärmen.
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, Phone.IsOn ? 0 : 380), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        if (Phone.IsOn) (FillsPlace, scroll.SizeFlagsVertical) = (true, SizeFlags.ExpandFill);
         Rows.AddChild(scroll.Rolling(_list));
         var open = MenuParts.Button("Visa filerna", 34);
         open.CustomMinimumSize = new Vector2(120, 34);
@@ -170,6 +187,7 @@ public partial class LoadPage : Sheet
         var files = _replays ? ReplayFiles.All(_data) : SaveFiles.All(_data);
         if (files.Count == 0) _list.AddChild(Style.Small(_replays ? "Här finns inget att se än. Spela en match till slut, så ligger den här." : "Inget är sparat än."));
         foreach (var f in files) _list.AddChild(Row(f));
+        if (Phone.IsOn) PhoneSheet.Enlarge(this);
     }
 
     private Control Row(SaveFile file)
@@ -225,42 +243,55 @@ public partial class SettingsPage : Sheet
 {
     public SettingsPage(Action close) : base("Inställningar", 520, close)
     {
+        // Raderna, en för varje inställning. Allt som bara finns på en platta eller en dator väljs här.
+        var sound = MenuParts.Line("Ljud", new Volume(Settings.Sound, Settings.SetSound));
+        var music = MenuParts.Line("Musik", new Volume(Settings.Music, Settings.SetMusic));
+        var voices = MenuParts.Line("Röster", new Volume(Settings.Voices, Settings.SetVoices)
+            { TooltipText = Tablet.Words("Folket hummar och grymtar när man klickar på dem eller ger en order. Rösterna följer också ljudets volym.") });
+        var chatter = MenuParts.Line("Rådgivarens prat", new Choice<bool>(Settings.Chatter, Settings.SetChatter, (true, "På"), (false, "Av")));
+        var versions = MenuParts.Line("Nya versioner", new Choice<bool>(Settings.NewVersions, Settings.SetNewVersions, (true, "Säg till"), (false, "Av"))
+            { TooltipText = "När spelet startar frågar det GitHub vilken version som är den senaste. Inget om dig skickas med." });
+        var meter = !Tablet.IsOn ? null : MenuParts.Line("Mätare", new Choice<bool>(Settings.Meter, Settings.SetMeter, (true, "På"), (false, "Av"))
+            { TooltipText = "En rad längst ner som säger hur många bilder i sekunden plattan hinner med och hur mycket minne spelet tar." });
+        var screen = Tablet.IsOn ? MenuParts.Line("Kartans bilder", new Choice<bool>(Settings.LightPictures, Settings.SetLightPictures, (true, "Lätta"), (false, "Fulla"))
+                { TooltipText = "Lätta tar mindre minne. Folket, djuren och marken blir lite mjukare när man zoomar in. Gäller från nästa gång spelet startas." }) :
+            MenuParts.Line("Skärm", new Choice<bool>(Settings.Fullscreen, Settings.SetFullscreen, (false, "Fönster"), (true, "Helskärm")));
+        var scale = MenuParts.Line("Storlek", new Choice<int>(Settings.Scale, Settings.SetScale,
+            (Settings.Scales[0], "Liten"), (Settings.Scales[1], "Vanlig"), (Settings.Scales[2], "Stor")));
+        var text = MenuParts.Line("Textens storlek", new Choice<bool>(Settings.LargeText, Settings.SetLargeText, (false, "Vanlig"), (true, "Större"))
+            { TooltipText = Tablet.Words("Det berättaren och rådgivaren säger, och förklaringarna när man pekar.") });
+        var light = MenuParts.Line("Dygnets ljus", new Choice<bool>(Settings.DayAndNight, Settings.SetDayAndNight, (true, "På"), (false, "Alltid dag"))
+            { TooltipText = "Morgon, kväll och ljus sommarnatt, och en skur ibland. Alltid dag är samma klara ljus hela tiden." });
+        var trees = MenuParts.Line("Träden i vinden", new Choice<bool>(Settings.LivelyTrees, Settings.SetLivelyTrees, (true, "Löv för löv"), (false, "Enkelt"))
+            { TooltipText = "Löven vänder sig och grenarna gungar när det blåser. Enkelt är lättare för en långsam dator eller surfplatta: då gungar trädet i ett stycke." });
+        var speed = MenuParts.Line("Kartans fart", new Choice<int>(Settings.MapSpeed, Settings.SetMapSpeed,
+            (Settings.MapSpeeds[0], "Långsam"), (Settings.MapSpeeds[1], "Vanlig"), (Settings.MapSpeeds[2], "Snabb")));
+        var edge = MenuParts.Line("Musen mot kanten", new Choice<bool>(Settings.EdgeScroll, Settings.SetEdgeScroll, (true, "Rullar"), (false, "Av")));
+        // Licenserna kräver att de här nämns i spelet.
+        var credits = Style.Wrapped(Style.Small(GameAudio.Credits + "\n" + Style.FontCredits), 460);
+
+        if (Phone.IsOn)
+        {
+            FillsPlace = true;
+            Rows.AddThemeConstantOverride("separation", 10);
+            var thanks = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+            PhoneSheet.Divide(this, null,
+                ("Ljud", PhoneSheet.Under(6, sound, music, voices)),
+                ("Bild", PhoneSheet.Under(6, scale, text, screen, light, trees)),
+                ("Spelet", PhoneSheet.Under(6, chatter, versions, meter!, speed, edge)),
+                ("Tack till", thanks.Rolling(credits.Fill())));
+            PhoneSheet.Enlarge(this);
+            return;
+        }
         // Många rader: de står tätare än på de andra bladen, så att allt får plats även när gränssnittet är stort.
         Rows.AddThemeConstantOverride("separation", 6);
-        Rows.With(
-            MenuParts.Line("Ljud", new Volume(Settings.Sound, Settings.SetSound)),
-            MenuParts.Line("Musik", new Volume(Settings.Music, Settings.SetMusic)),
-            MenuParts.Line("Röster", new Volume(Settings.Voices, Settings.SetVoices)
-                { TooltipText = Tablet.Words("Folket hummar och grymtar när man klickar på dem eller ger en order. Rösterna följer också ljudets volym.") }),
-            Style.Divider(),
-            MenuParts.Line("Rådgivarens prat", new Choice<bool>(Settings.Chatter, Settings.SetChatter, (true, "På"), (false, "Av"))),
-            Tablet.IsOn ? MenuParts.Line("Mätare", new Choice<bool>(Settings.Meter, Settings.SetMeter, (true, "På"), (false, "Av"))
-                { TooltipText = "En rad längst ner som säger hur många bilder i sekunden plattan hinner med och hur mycket minne spelet tar." }) :
-            MenuParts.Line("Nya versioner", new Choice<bool>(Settings.NewVersions, Settings.SetNewVersions, (true, "Säg till"), (false, "Av"))
-                { TooltipText = "När spelet startar frågar det GitHub vilken version som är den senaste. Inget om dig skickas med." }));
+        Rows.With(sound, music, voices, Style.Divider(), chatter, versions);
+        if (meter is not null) Rows.AddChild(meter);
+        // Filmen finns bara på en dator.
         if (JournalFilm.Exists)
             Rows.With(MenuParts.Line("Filmen vid start", new Choice<FilmAtStart>(Settings.Film, Settings.SetFilm,
                 (FilmAtStart.Once, "En gång"), (FilmAtStart.Always, "Varje gång"), (FilmAtStart.Never, "Aldrig"))
                 { TooltipText = "Journalfilmen spelas av sig själv första gången spelet startas. Sedan finns den i huvudmenyn." }));
-        Rows.With(
-            Style.Divider(),
-            Tablet.IsOn ? MenuParts.Line("Kartans bilder", new Choice<bool>(Settings.LightPictures, Settings.SetLightPictures, (true, "Lätta"), (false, "Fulla"))
-                { TooltipText = "Lätta bilder tar en fjärdedel av minnet, och det syns bara när man zoomar in nära. Gäller från nästa gång spelet startas." }) :
-            MenuParts.Line("Skärm", new Choice<bool>(Settings.Fullscreen, Settings.SetFullscreen, (false, "Fönster"), (true, "Helskärm"))),
-            MenuParts.Line("Storlek", new Choice<int>(Settings.Scale, Settings.SetScale,
-                (Settings.Scales[0], "Liten"), (Settings.Scales[1], "Vanlig"), (Settings.Scales[2], "Stor"))),
-            MenuParts.Line("Textens storlek", new Choice<bool>(Settings.LargeText, Settings.SetLargeText, (false, "Vanlig"), (true, "Större"))
-                { TooltipText = Tablet.Words("Det berättaren och rådgivaren säger, och förklaringarna när man pekar.") }),
-            MenuParts.Line("Dygnets ljus", new Choice<bool>(Settings.DayAndNight, Settings.SetDayAndNight, (true, "På"), (false, "Alltid dag"))
-                { TooltipText = "Morgon, kväll och ljus sommarnatt, och en skur ibland. Alltid dag är samma klara ljus hela tiden." }),
-            MenuParts.Line("Träden i vinden", new Choice<bool>(Settings.LivelyTrees, Settings.SetLivelyTrees, (true, "Löv för löv"), (false, "Enkelt"))
-                { TooltipText = "Löven vänder sig och grenarna gungar när det blåser. Enkelt är lättare för en långsam dator eller surfplatta: då gungar trädet i ett stycke." }),
-            Style.Divider(),
-            MenuParts.Line("Kartans fart", new Choice<int>(Settings.MapSpeed, Settings.SetMapSpeed,
-                (Settings.MapSpeeds[0], "Långsam"), (Settings.MapSpeeds[1], "Vanlig"), (Settings.MapSpeeds[2], "Snabb"))),
-            MenuParts.Line("Musen mot kanten", new Choice<bool>(Settings.EdgeScroll, Settings.SetEdgeScroll, (true, "Rullar"), (false, "Av"))),
-            Style.Divider(),
-            // Licenserna kräver att de här nämns i spelet.
-            Style.Wrapped(Style.Small(GameAudio.Credits + "\n" + Style.FontCredits), 460));
+        Rows.With(Style.Divider(), screen, scale, text, light, trees, Style.Divider(), speed, edge, Style.Divider(), credits);
     }
 }

@@ -80,8 +80,8 @@ public partial class BookPage : Sheet
         tabs.AddThemeConstantOverride("separation", 3);
         foreach (var (tab, label) in new[] { (BookTab.Houses, "Hus"), (BookTab.Goods, "Varor"), (BookTab.Folk, "Folk"), (BookTab.Army, "Armé"), (BookTab.Advice, "Råd") })
         {
-            var b = MenuParts.Button(label, 32);
-            b.CustomMinimumSize = new Vector2(narrow ? 72 : 84, 32);
+            var b = MenuParts.Button(label, Phone.Tall(32));
+            b.CustomMinimumSize = new Vector2(narrow ? 72 : 84, Phone.Tall(32));
             b.OnPress(() => Open(First(tab)));
             tabs.AddChild(_tabs[tab] = b);
         }
@@ -92,7 +92,7 @@ public partial class BookPage : Sheet
         // Tillbaka tar sin plats också när det inte finns något att gå tillbaka till, så att inget flyttar sig.
         _back.OnPress(() => Show(_way.Pop()));
 
-        float index = _columns * (_cell + 3) - 3 + 17;
+        float index = _columns * (_cell + 3) - 3 + ControlExtensions.BarWidth + 3;
         _indexScroll.CustomMinimumSize = new Vector2(index, 0);
         _index.AddThemeConstantOverride("separation", 4);
         _article.AddThemeConstantOverride("separation", 12);
@@ -127,7 +127,7 @@ public partial class BookPage : Sheet
         foreach (var (tab, b) in _tabs) MenuParts.SetChosen(b, tab == topic.Tab);
         foreach (var (entry, b) in _entries) MenuParts.SetChosen(b, entry == topic);
         _article.Clear();
-        float width = CustomMinimumSize.X - 36 - _indexScroll.CustomMinimumSize.X - _gap - 17;
+        float width = CustomMinimumSize.X - 36 - _indexScroll.CustomMinimumSize.X - _gap - ControlExtensions.BarWidth - 3;
         new BookArticle(this, _data, Read(_data), _faction, _article, width).Write(topic);
         _articleScroll.ScrollVertical = 0;
     }

@@ -11,12 +11,18 @@ namespace Hallonkriget.Game;
 /// </summary>
 public sealed partial class ScreenKeyboard : Node
 {
-    /// <summary>Så mycket under fältet ska synas ovanför tangentbordet: där sitter knappen som hör till, Anslut.</summary>
-    private const float Below = 62;
+    /// <summary>
+    /// Så mycket under fältet ska synas ovanför tangentbordet: där sitter knappen som hör till, Anslut. På en telefon ligger den bredvid
+    /// fältet, och varje rad ovanför som får plats behövs: skärmen är låg.
+    /// </summary>
+    private static readonly float Below = Phone.IsOn ? 8 : 62;
 
     private readonly float _pretended = Arguments.Parse().TryGetValue("skarmtangentbord", out var part) ? float.Parse(part, System.Globalization.CultureInfo.InvariantCulture) : 0;
     private static readonly bool Exists = DisplayServer.HasFeature(DisplayServer.Feature.VirtualKeyboard);
     private float _lift;
+
+    /// <summary>Någon skriver i ett fält, och tangentbordet är uppe.</summary>
+    public static bool IsUp { get; private set; }
 
     public override void _Ready()
     {
@@ -28,7 +34,8 @@ public sealed partial class ScreenKeyboard : Node
     {
         var root = GetTree().Root;
         float covered = _pretended > 0 || !Exists ? _pretended : (float)DisplayServer.VirtualKeyboardGetHeight() / root.Size.Y, lift = 0;
-        if (covered > 0 && root.GuiGetFocusOwner() is Control field and (LineEdit or TextEdit))
+        IsUp = covered > 0 && root.GuiGetFocusOwner() is LineEdit or TextEdit;
+        if (IsUp && root.GuiGetFocusOwner() is { } field)
             lift = Mathf.Max(0, field.GetGlobalRect().End.Y + Below - root.GetVisibleRect().Size.Y * (1 - covered));
         if (Mathf.IsEqualApprox(lift, _lift)) return;
         _lift = lift;

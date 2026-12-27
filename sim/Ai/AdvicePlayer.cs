@@ -36,6 +36,17 @@ public sealed class AdvicePlayer
     private int _withoutPath = -1;
     private bool _toThicket, _armed;
 
+    /// <summary>Tick mellan två saker. Den som aldrig har spelat förr, på en liten skärm, behöver längre tid än HandTicks.</summary>
+    public int Hand { get; init; } = HandTicks;
+
+    /// <summary>
+    /// Så många tick ska det ha varit tyst innan nästa råd kommer, räknat från att bubblan gick undan. Telefonen väntar så
+    /// (game/Ui/AdvisorCorner.cs), och då får också den som följer råden veta saker senare. Noll är datorn.
+    /// </summary>
+    public int Breath { get; init; }
+
+    private int _quietUntil;
+
     public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true)
     {
         _data = data;
@@ -49,7 +60,12 @@ public sealed class AdvicePlayer
     public List<Command> Next(GameState s)
     {
         var commands = new List<Command>();
-        if (_advisor.Update(s) is { } remark) Heard.Add(remark);
+        _advisor.HoldsBack = s.TickCount < _quietUntil;
+        if (_advisor.Update(s) is { } remark)
+        {
+            Heard.Add(remark);
+            if (Breath > 0) _quietUntil = s.TickCount + Advisor.ReadingTicks(remark.Text) + Breath;
+        }
         if (_withoutPath >= 0 && _withoutPath < s.Buildings.Count)
         {
             foreach (var t in s.PathHome(s.Buildings[_withoutPath])) commands.Add(new Command(s.TickCount, _player, CommandType.PlanPath, t.X, t.Y));
@@ -58,7 +74,7 @@ public sealed class AdvicePlayer
         }
         if (s.Players[_player].Defeated) return commands;
         if (s.TickCount % LookTicks == 0) LeadArmy(s, commands);
-        if (s.TickCount % HandTicks != 0) return commands;
+        if (s.TickCount % Hand != 0) return commands;
         if (_advisor.Current is { } lesson && Follow(s, lesson, commands)) return commands;
         foreach (var kind in _advisor.Active)
             if (Help(s, kind, commands)) return commands;
@@ -125,6 +141,7 @@ public sealed class AdvicePlayer
             case WarningKind.SiteWaits when _advisor.Shortage is { } shortage:
                 return shortage.Kind == ShortageKind.NotFetched ? Train(s, Carrier, commands) : Place(s, (shortage.Source ?? shortage.House).Def, commands, MostAlike);
             case WarningKind.HouseWaits when _advisor.Standstill is { } why: return Unblock(s, why, commands);
+            case WarningKind.GuardTired when _advisor.Guard is { } guard: return FeedGuard(s, guard, commands);
             case WarningKind.RecruitsReady:
             case WarningKind.RecruitsWithoutGear: return Order(s, Rakes, 5, commands);
             case WarningKind.GearWithoutRecruits: return TrainRecruit(s, commands);
@@ -296,6 +313,26 @@ public sealed class AdvicePlayer
             else if (s.IsAtThicket(p.Tile) && s.AreEnemies(p.Owner, _player)) foes++;
         }
         return (ours, foes);
+    }
+
+    /// <summary>
+    /// "Skicka dit de utvilade och mata de andra": de som är hemma går dit av LeadArmy, så det som är kvar är att välja en trött grupp
+    /// och klicka på skålen. En i taget, och aldrig fler än hälften på en gång, så att någon står kvar.
+    /// </summary>
+    private bool FeedGuard(GameState s, TiredGuard guard, List<Command> commands)
+    {
+        int men = 0, away = 0;
+        foreach (var p in s.People)
+        {
+            if (p.Owner != _player || p.Role != PersonRole.Soldier || p.Group < 0 || _data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
+            var g = s.Groups[p.Group];
+            if (g.Order != GroupOrder.Idle || !s.IsAtThicket(g.Anchor)) continue;
+            men++;
+            if (p.MealDue || p.Job is PersonJob.ToEat or PersonJob.Eating) away++;
+        }
+        foreach (int id in guard.Tired)
+            if ((away + s.Groups[id].Members.Count) * 2 <= men && s.CanFeed(_player, id)) return Do(s, commands, CommandType.FeedGroup, id);
+        return false;
     }
 
     private int Recruits(GameState s)

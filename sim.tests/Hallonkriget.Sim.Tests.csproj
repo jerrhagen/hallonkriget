@@ -28,9 +28,9 @@
     <Compile Include="..\game\Ui\NarratorLines.cs;..\game\Ui\MatchMemory.cs;..\game\Ui\DiaryWriter.cs;..\game\Ui\NewspaperWriter.cs;..\game\Ui\BattleReport.cs" LinkBase="Diary\Ui" />
     <Compile Include="..\game\Net\SaveFile.cs" LinkBase="Replay\Net" />
     <!-- Personens namn och det som sägs om hen. -->
-    <Compile Include="..\game\Ui\PersonNames.cs;..\game\Ui\PersonTexts.cs;..\game\Ui\StandstillText.cs" LinkBase="Diary\Ui" />
+    <Compile Include="..\game\Ui\PersonNames.cs;..\game\Ui\PersonTexts.cs;..\game\Ui\Staffing.cs;..\game\Ui\StandstillText.cs" LinkBase="Diary\Ui" />
     <!-- Likadant med det spelet säger när två versioner möts, och det som sparas av sig självt, i Release/. -->
-    <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs" LinkBase="Release\Ui" />
+    <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs;..\game\Ui\WonMatches.cs" LinkBase="Release\Ui" />
     <!-- Texterna när man spelar med fingrarna, i Handbook/. -->
     <Compile Include="..\game\Ui\FingerWords.cs" LinkBase="Handbook\Ui" />
     <!-- Repriserna att titta på. -->
@@ -38,7 +38,7 @@
     <!-- Och almanackan och texterna till det gömda i vyn, i Gomt/. -->
     <!-- Vad som spelas och vem som svarar, i Audio/. -->
     <Compile Include="..\game\Audio\TuneOrder.cs;..\game\Audio\Voices.cs" LinkBase="Audio\Game" />
-    <Compile Include="..\game\View\Gomt\Almanac.cs;..\game\View\Gomt\SecretTexts.cs" LinkBase="Gomt\View" />
+    <Compile Include="..\game\View\Gomt\Almanac.cs;..\game\View\Gomt\Manners.cs;..\game\View\Gomt\SecretTexts.cs" LinkBase="Gomt\View" />
   </ItemGroup>
 
   <ItemGroup>

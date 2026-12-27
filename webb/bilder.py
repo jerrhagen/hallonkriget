@@ -4,13 +4,15 @@ webb/bilder/, så att sidan går att bygga utan Godot.
 
     python3 webb/bilder.py                 # alla
     python3 webb/bilder.py kvallen topp    # bara de som heter så
+    python3 webb/bilder.py filmen          # bilden som ligger över filmen, efter att filmen har gjorts om
 
-Kräver pillow, för skärmbilderna också $GODOT och på en dator utan skärm xvfb-run. En skärmbild är en scen, dess argument och
+Kräver pillow, för filmens bild också imageio_ffmpeg, och för skärmbilderna $GODOT och på en dator utan skärm xvfb-run. En skärmbild är en scen, dess argument och
 en ruta att klippa ut, räknad i gränssnittets enheter (fönstret är 1280 × 720). Alla tas med --utan-gomt: det gömda ska
 besökaren hitta själv (docs/gomt.md).
 """
 from __future__ import annotations
 
+import io
 import os
 import shutil
 import subprocess
@@ -21,6 +23,8 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageFilter
 
+from bygg import FILM
+
 HAR = Path(__file__).resolve().parent
 UT = HAR / "bilder"
 SPELET = HAR.parent / "game"
@@ -28,10 +32,12 @@ MATERIAL = SPELET / "art" / "ui"
 SKALA = 2
 BREDD = 1280
 PAPPER = "#fbf5e6"          # Style.PaperLight
+# Rutan ur filmen som ligger över den tills någon startar: sekunden, och vad av den som är med. Algot och Holger vid snåret,
+# utan skylt. Till vänster om dem står en tårta som hör till det gömda, så den är bortskuren.
+FILMRUTAN = (38.23, (58, 30, 1274, 714))
 
 # namn: (scen, argument, (x0, y0, x1, y1))
 SKARMBILDER = {
-    "filmen": ("Vyprov", "--spola=42 --vyer=13,27,0.6 --timme=dag", (0, 0, 1280, 720)),
     "bygga": ("Gard", "--karta=grannarna --dator --spola=28 --zoom=0.62 --flik=bygg --timme=dag", (0, 0, 1280, 720)),
     "kvallen": ("Vyprov", "--spola=42 --vyer=13,27,0.9 --timme=21.5 --regn=0", (158, 50, 1230, 653)),
     "storgarden": ("Vyprov", "--spola=42 --vyer=83,27,0.6 --timme=dag", (64, 0, 1280, 684)),
@@ -58,6 +64,16 @@ def skarmbild(namn: str) -> str:
     im = im.resize((BREDD, round(BREDD * im.height / im.width)), Image.Resampling.LANCZOS)
     im.save(UT / f"{namn}.jpg", quality=84, optimize=True, progressive=True)
     return f"{namn}: {im.width} × {im.height}"
+
+
+def filmen() -> str:
+    import imageio_ffmpeg
+    sekund, ruta = FILMRUTAN
+    png = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-ss", str(sekund), "-i", str(FILM), "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"],
+                         capture_output=True, check=True).stdout
+    im = Image.open(io.BytesIO(png)).convert("RGB").crop(ruta).resize((BREDD, BREDD * 9 // 16), Image.Resampling.LANCZOS)
+    im.save(UT / "filmen.jpg", quality=84, optimize=True, progressive=True)
+    return f"filmen: {im.width} × {im.height}"
 
 
 def topp() -> str:
@@ -103,7 +119,7 @@ def material() -> str:
     return "material: papper, knappar och ram"
 
 
-OVRIGA = {"topp": topp, "dela": dela, "ikon": ikon, "material": material}
+OVRIGA = {"filmen": filmen, "topp": topp, "dela": dela, "ikon": ikon, "material": material}
 
 
 def main() -> int:

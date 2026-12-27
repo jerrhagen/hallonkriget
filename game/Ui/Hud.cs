@@ -30,6 +30,7 @@ namespace Hallonkriget.Game.Ui;
 ///     MapTools.Fingers, HandBar                     samma sak med fingrarna på en surfplatta, och knapparna som hör till
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
+///     Staffing                                      de egna husen som står utan arbetare, och vilka som har en elev på väg
 ///     ReplayBar                                     i en repris: farten, tiden och vems ögon man ser med
 ///     NetSign, PlayersNote, GiftBox, ChatBox        mot andra: förbindelsen, vilka som är med, varor till en lagkamrat, pratet
 ///     MapMarks, Farms                               namnen vid arméerna och det någon pekar på, och vad gårdarna kallas
@@ -43,8 +44,8 @@ namespace Hallonkriget.Game.Ui;
 ///     RecipeRow, TradeButton                        ett recept på en rad, och ett byte i handeln
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
-/// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages, LobbyPage och MenuWidgets dess sidor
-/// (Inställningar och Ladda används också i GameMenu), Settings, SaveFiles och MatchChoice det de
+/// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuFit hur glest dess rader står, MenuPages, LobbyPage och MenuWidgets dess sidor
+/// (Inställningar och Ladda används också i GameMenu), PhoneSheet samma sidor på en telefon, Settings, SaveFiles och MatchChoice det de
 /// läser och ger ifrån sig. CampaignTable och TableArt är kampanjens kartbord. Storybook är berättelsen mellan uppdragen, med
 /// NewspaperPage och CreditsPage, Typeface som sätter dem, NewspaperWriter som skriver tidningen och CampaignLog som minns hur det gick.
 ///
@@ -169,8 +170,8 @@ public partial class Hud : CanvasLayer
     /// <summary>Huset som varningen gäller, eller -1.</summary>
     public Func<int>? WarnsAbout;
 
-    /// <summary>Huset i kedjan som ett bygge eller ett annat hus hänger på, medan rådgivaren talar om det.</summary>
-    public Building? WarnedHouse => Warns?.Invoke() is WarningKind.SiteWaits or WarningKind.HouseWaits && WarnsAbout?.Invoke() is >= 0 and var id ? State.Buildings[id] : null;
+    /// <summary>Huset i kedjan som ett bygge eller ett annat hus hänger på, eller det som tar handelns ved, medan rådgivaren talar om det.</summary>
+    public Building? WarnedHouse => Warns?.Invoke() is WarningKind.SiteWaits or WarningKind.HouseWaits or WarningKind.TradeWaits && WarnsAbout?.Invoke() is >= 0 and var id ? State.Buildings[id] : null;
 
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
@@ -272,7 +273,7 @@ public partial class Hud : CanvasLayer
 
         _scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         var stack = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill }.Fill();
-        _scroll.Rolling(stack).GetVScrollBar().CustomMinimumSize = new Vector2(14, 0);
+        _scroll.Rolling(stack);
         // Arméflikens lista fyller det som blir över på höjden.
         stack.GetParent<Control>().SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         column.AddChild(new Fitted(_scroll, stack) { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
@@ -561,8 +562,8 @@ public partial class Hud : CanvasLayer
         if (group >= 0) World.Answer(State.Groups[group], VoiceMood.Ordered);
     }
 
-    /// <summary>En rad som bara står i loggen. aloud: berättaren säger den också.</summary>
-    public void Report(string line, TilePoint? at, bool aloud = false) => _narrator.Report(line, at, aloud);
+    /// <summary>En rad som bara står i loggen.</summary>
+    public void Report(string line, TilePoint? at) => _narrator.Report(line, at);
 
     /// <summary>Klockan som berättaren säger den: "14.10".</summary>
     public string ClockNow() => Catalog.Clock(State.Clock).Split(' ')[1].Replace(':', '.');
@@ -926,6 +927,10 @@ public partial class Hud : CanvasLayer
     }
 
     public IEnumerable<Building> MyBuildings => State.Buildings.Where(b => b.Owner == Me && b.Stage != BuildingStage.Ruined);
+
+    /// <summary>De egna husen utan arbetare, och om någon är på väg dit.</summary>
+    public List<(Building House, bool IsComing)> Vacant() =>
+        Staffing.Vacant(State, Me, MyBuildings.Where(b => b.Def.School is not null).SelectMany(b => Waiting.Queue(b).Select(trade => (b, trade))));
 
     public IEnumerable<Group> MyGroups => State.Groups.Where(g => g.Owner == Me && !g.IsEmpty);
 

@@ -16,7 +16,8 @@ public static class FingerWords
     /// <summary>Hela meningar, eller början på en, där greppet är ett annat. Går före orden.</summary>
     private static readonly (Regex Mouse, string Fingers)[] Sentences =
     {
-        // Rådgivaren
+        // Rådgivaren. Med fingrarna väljs han med tassen på sin bubbla (AdvisorCorner)
+        (Rule(@"\bKlicka på mig och högerklicka på"), "Tryck på min tass och sedan på"),
         (Rule(@"Klicka på huset och sedan på låset\."), "Tryck på huset och sedan på varan, så går den att släppa."),
         (Rule(@"Välj (dem sedan|gruppen|den) med vänster musknapp och (?:peka ut platsen|ge order) med höger\."), "Välj $1 med ett tryck, och tryck där de ska stå."),
         (Rule(@"Dra en ruta runt dem med vänster musknapp och peka ut platsen med höger\."), "Håll kvar på marken och dra en ruta runt dem, och tryck där de ska stå."),
@@ -25,6 +26,7 @@ public static class FingerWords
         (Rule(@"\bdra en ruta runt"), "håll kvar på marken, dra en ruta runt"),
         (Rule(@"\bDra en ruta runt"), "Håll kvar på marken, dra en ruta runt"),
         // Handboken
+        (Rule(@"Klicka på figuren eller på porträttet och högerklicka på"), "Tryck på figuren, eller på tassen vid rådet, och sedan på"),
         (Rule(@"Håller du skift blir det fem\."), "Håll kvar på bilden, så går det att beställa fem."),
         (Rule(@"Drar du ut en ruta väljer du"), "Håller du kvar på marken och drar ut en ruta väljer du"),
         (Rule(@"Högerklicka och dra för att"), "Håll kvar på marken och dra för att"),
@@ -73,39 +75,4 @@ public static class FingerWords
         if (Known.Count > 500) Known.Clear();
         return Known[text] = said;
     }
-
-    /// <summary>Greppen, i stället för handbokens sida om tangenter.</summary>
-    public static readonly (string Title, (string Key, string Text)[] Lines)[] Gestures =
-    {
-        ("Kartan", new[]
-        {
-            ("Dra", "Flyttar kartan"),
-            ("Nyp med två", "Närmare eller längre bort"),
-            ("Tryck", "Väljer ett hus, en person eller en grupp"),
-            ("Minikartan", "Ett tryck tittar dit, och på gården kommer man hem"),
-        }),
-        ("Armén", new[]
-        {
-            ("Tryck", "Med en grupp vald: gå dit, anfall gruppen eller ta huset"),
-            ("Håll kvar och dra", "Med en grupp vald: går dit och ställer sig åt det hållet. Utan någon vald: en ruta runt flera grupper"),
-            ("Rutan att kryssa i", "I arméfliken: lägger till en grupp"),
-            ("Knapparna vid tummen", "Anfall, Storma och Halt. Krysset släpper gruppen"),
-        }),
-        ("Bygget", new[]
-        {
-            ("Ett hus", "Tryck dit det ska stå eller dra det dit. Bocken ställer ut det"),
-            ("En stig", "Dra med ett finger. Då flyttar två fingrar kartan"),
-            ("Ångra", "Tar tillbaka det sista man drog"),
-        }),
-        ("Panelen", new[]
-        {
-            ("Tryck", "Gör det, och säger i en ruta vad det var"),
-            ("Håll kvar", "Rutan stannar, med knappar: fem på en gång, spärra, Mer i boken"),
-        }),
-        ("Tiden", new[]
-        {
-            ("Knapparna överst", "Paus, vanlig och dubbel fart"),
-            ("Bakåtknappen", "Avbryter, och öppnar menyn"),
-        }),
-    };
 }

@@ -17,8 +17,9 @@ public partial class StockPage : Page
     /// <summary>Varan som spärras vid nästa klick på den, eller -1.</summary>
     private int _asked = -1;
 
-    private const int Columns = 5, SmallColumns = 8;
-    private const float CellHeight = 33;
+    private const int Columns = 5;
+    private static readonly int SmallColumns = Phone.IsOn ? 6 : 8;
+    private static float CellHeight => Phone.Tall(33);
 
     public StockPage(Hud hud) : base(hud)
     {

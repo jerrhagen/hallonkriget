@@ -25,8 +25,10 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from collections import Counter
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import processer
@@ -243,6 +245,20 @@ def pretend(opts, turn=0):
     return (["--surfplatta"] if opts.surfplatta else []) + (["--telefon"] + ([["--kanter=115,0"], [], ["--kanter=0,115"], []][turn % 4]) if opts.telefon else [])
 
 
+class NewRelease(BaseHTTPRequestHandler):
+    """Svarar som GitHub när det finns en nyare version, så att raden om den syns i menyn."""
+
+    def do_GET(self):
+        answer = b'{"tag_name": "v99.0.0", "assets": [{"name": "Hallonkriget-99.0.0-android.apk"}]}'  # plattan kräver att apk:n finns
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(answer)))  # utan den räknar Godot svaret som avbrutet
+        self.end_headers()
+        self.wfile.write(answer)
+
+    def log_message(self, *_):
+        pass
+
+
 def tour(opts, folder):
     """Varje sida en gång. Först en match som sparas och en som tar slut, så att listorna över sparade spel och repriser inte är tomma."""
     farm = ["--karta=grannarna", "--snabbstart", "--spola=5"]
@@ -250,9 +266,21 @@ def tour(opts, folder):
     stops += [([f"--meny={page}"], ["v5"]) for page in ("nytt", "ladda", "repriser", "flera", "installningar", "boken")]
     # Alla val på Nytt spel i alla kombinationer: bladet ska ligga still (game/Scenes/Valprov.cs).
     stops += [(["--meny=nytt"], ["v5", "valprov"])]
+    if opts.telefon:
+        # Allt man trycker på i menyerna ska gå att träffa med ett finger. Lobbyn är inte omgjord än (docs/surfplatta.md, Telefonen, del fem).
+        tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Tack till")}
+        stops += [([f"--meny={page}", *more], ["v5", "smatt"] + [s for tab in tabs.get(page, ()) for s in (f"knapp:{tab}", "smatt")])
+                  for size in ([], ["--storlek=160"], ["--storlek=200"]) for page, more in (("", size), ("nytt", size), ("ladda", size), ("repriser", size), ("installningar", size), ("kampanj", ["--klarade=4", *size]))]
+    # Hela huvudmenyn ska rymmas i alla storlekar (game/Scenes/Menyprov.cs), också med allt framme: en match med ett långt namn att fortsätta,
+    # raden om att spelet stängdes oväntat, filmen och en ny version. Matchen sparas av steget före.
+    server = HTTPServer(("127.0.0.1", 0), NewRelease)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    long_name = ["--karta=skogstjarnen", "--lager=storgarden", "--snabbstart", "--bara-bodarna"]
+    whole = (["--meny", f"--utgavor=http://127.0.0.1:{server.server_port}/"], ["v200", "menyprov"])
+    stops += [(long_name, ["F5", "v5"]), whole]
     stops += [(["--meny=kampanj", "--klarade=4"], ["v5"]), (["--lobby=vard", "--namn=Aron"], ["v5"])]
     stops += [(["--berattelse=gassen", f"--sida={page}"], ["v5"]) for page in ("fore", "efter", "tidning")] + [(["--berattelse=epilog"], ["v5"])]
-    stops += [(farm + [f"--flik={tab}"], ["v5"]) for tab in ("bygg", "forrad", "folk", "arme")]
+    stops += [(farm + [f"--flik={tab}"], ["v5"] + (["v20", "smatt"] if opts.telefon else [])) for tab in ("bygg", "forrad", "folk", "arme")]
     stops += [(farm + [f"--valj={house}"], ["v5"]) for house in ("lillstugan", "lanthandeln", "logen", "stugan", "!stugan", "folk:barare", "folk:!barare")]
     stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
     stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
@@ -262,6 +290,9 @@ def tour(opts, folder):
     kept = room / "anvandare/godot/app_userdata/Hallonkriget"
     bad = 0
     for args, steps in stops:
+        # På telefonen får raden om att det stängdes oväntat inte plats med de andra. Då går menyn att rulla.
+        if (args, steps) == whole and not opts.telefon:
+            (kept / "spara/pagar.txt").write_text("0")  # som när spelet har stängts oväntat (AutoSaves.Mark)
         game, trouble = Game(room, args + pretend(opts), opts.fonster), None
         try:
             if game.play(steps) is None:
@@ -274,8 +305,16 @@ def tour(opts, folder):
         found, text = game.errors()
         if found:
             trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
+        if "menyprov" in steps:
+            wanted = ["Fortsätt", "Hämta"] + ([] if opts.surfplatta or opts.telefon else ["Journalfilmen"])  # plattan och telefonen har ingen film
+            seen = re.search(r"^Menyprov: \d+ storlekar, (\d+) saker utanför fönstret. Knapparna är (.*)", text, re.M)
+            if not seen or seen[1] != "0" or not set(wanted) <= set(seen[2].strip().split(", ")):
+                trouble = (trouble or f"huvudmenyn ryms inte, eller {', '.join(wanted)} är inte med") + ":\n" + "\n".join(re.findall(r"^Menyprov: .*", text, re.M))
         if "valprov" in steps and not re.search(r"^Valprov: \d+ sätt att välja, 0 val flyttar något", text, re.M):
             trouble = (trouble or "något flyttar sig när man väljer") + ":\n" + "\n".join(re.findall(r"^Valprov: .*", text, re.M))
+        measured = re.findall(r"^Smått, summa: (\d+)", text, re.M)
+        if len(measured) < steps.count("smatt") or any(int(n) for n in measured):
+            trouble = (trouble or "något är för litet att trycka på") + ":\n" + "\n".join(re.findall(r"^Smått.*", text, re.M))
         if trouble:
             bad += 1
             processer.keep(folder)
