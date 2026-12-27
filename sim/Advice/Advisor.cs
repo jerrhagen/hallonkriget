@@ -21,6 +21,7 @@ public enum WarningKind : byte
     RecruitsWithoutGear,
     GearWithoutRecruits,
 
+    GuardTired,
     ShutInHouse,
     ShutInPeople,
     ShutInFarm,
@@ -51,13 +52,16 @@ public sealed class AdvisorLines
     public static readonly string[] WarningIds =
     {
         "hus_faller", "snaret_faller", "snaret_utan_sylt", "anfall_pa_vag", "anfall_mot_hus", "anfall_mot_snaret", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
-        "instangt_hus", "instangt_folk", "instangd_gard",
+        "vakten_trott", "instangt_hus", "instangt_folk", "instangd_gard",
         "inget_kafferep", "inget_pa_bordet", "svalt", "gav_upp", "lite_kaffe_lordag",
         "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "handeln_vantar", "for_hand", "ingen_handlare", "bygget_vantar", "huset_vantar",
     };
 
     /// <summary>Raderna om vad ett bygge hänger på, en per ShortageKind i den ordningen.</summary>
     public static readonly string[] ShortageIds = { "racker_inte", "delas", "slut_i_marken", "sparrat", "ligger_kvar", "ingen_hamtar", "hinner_inte" };
+
+    /// <summary>Raderna om den trötta vakten: när någon kan ta över, och när ingen kan det.</summary>
+    public static readonly string[] GuardIds = { "avlosning", "ingen_annan" };
 
     /// <summary>Varför ett hus står stilla, en per StandstillKind i den ordningen.</summary>
     public static readonly string[] StandstillIds = { "racker_inte", "delas", "slut_i_marken", "sparrat", "ligger_kvar", "ingen_hamtar", "inget_hus", "annat_valt", "ingen_dar" };
@@ -68,6 +72,9 @@ public sealed class AdvisorLines
 
     /// <summary>Vad bygget hänger på, per ShortageKind. Det är de raderna som sägs, och Warnings har alla i en följd.</summary>
     public IReadOnlyList<string[]> Shortages { get; }
+
+    /// <summary>Den trötta vakten i snåret, i samma ordning som GuardIds. Också de står i en följd i Warnings.</summary>
+    public IReadOnlyList<string[]> Guards { get; }
 
     /// <summary>Om huset som står stilla: början, orsaken per StandstillKind, ledet emellan när det är ett annat hus som i sin tur väntar, och staplarna.</summary>
     public IReadOnlyList<string> Stops { get; }
@@ -82,8 +89,9 @@ public sealed class AdvisorLines
     public string StopAnother { get; }
     public string StopAnotherForTrade { get; }
 
-    private AdvisorLines(string name, string[][] warnings, string[][] shortages, string[] chatter, JsonElement stops)
+    private AdvisorLines(string name, string[][] warnings, string[][] shortages, string[][] guards, string[] chatter, JsonElement stops)
     {
+        Guards = guards;
         Stops = Strings(stops.GetProperty("borjan"));
         StopCauses = Array.ConvertAll(StandstillIds, id => stops.GetProperty(id).GetString()!);
         StopLink = stops.GetProperty("led").GetString()!;
@@ -106,11 +114,17 @@ public sealed class AdvisorLines
         var w = root.GetProperty("varningar");
         var shortages = new string[ShortageIds.Length][];
         for (int i = 0; i < ShortageIds.Length; i++) shortages[i] = Strings(w.GetProperty(WarningIds[(int)WarningKind.SiteWaits]).GetProperty(ShortageIds[i]));
+        var guards = Array.ConvertAll(GuardIds, id => Strings(w.GetProperty(WarningIds[(int)WarningKind.GuardTired]).GetProperty(id)));
         for (int i = 0; i < WarningIds.Length; i++)
         {
             if (i == (int)WarningKind.SiteWaits)
             {
                 warnings[i] = Array.ConvertAll(shortages, l => l[0]);
+                continue;
+            }
+            if (i == (int)WarningKind.GuardTired)
+            {
+                warnings[i] = Array.ConvertAll(guards, l => l[0]);
                 continue;
             }
             if (i == (int)WarningKind.HouseWaits)
@@ -122,7 +136,7 @@ public sealed class AdvisorLines
                 throw new FormatException($"radgivare.json: {WarningIds[i]} saknas");
             warnings[i] = Strings(list);
         }
-        return new AdvisorLines(root.GetProperty("namn").GetString()!, warnings, shortages, Strings(root.GetProperty("prat")), w.GetProperty(WarningIds[(int)WarningKind.HouseWaits]));
+        return new AdvisorLines(root.GetProperty("namn").GetString()!, warnings, shortages, guards, Strings(root.GetProperty("prat")), w.GetProperty(WarningIds[(int)WarningKind.HouseWaits]));
     }
 
     private static string[] Strings(JsonElement list)
@@ -206,6 +220,7 @@ public sealed class Advisor
     private readonly StandstillWatch _still = new();
     private Standstill? _standstill; // huset som står stilla, när HouseWaits gäller
     private bool _tradeWaits;
+    private TiredGuard? _guard; // vakten i snåret, när GuardTired gäller
     private int _payment = -1; // det handlaren skulle betala med, när TradeWaits gäller
     private Warning? _news; // varslet som är på väg att sägas
     private int _newsTick, _newsSaid = -NewsPause;
@@ -267,6 +282,9 @@ public sealed class Advisor
 
     /// <summary>Det som ett bygge hänger på när varningen om det gäller, annars null.</summary>
     public Shortage? Shortage => Active.Contains(WarningKind.SiteWaits) ? _shortage : null;
+
+    /// <summary>Vakten i snåret och vem som kan ta över, när varningen om det gäller, annars null.</summary>
+    public TiredGuard? Guard => Active.Contains(WarningKind.GuardTired) ? _guard : null;
 
     /// <summary>Huset som står stilla och varför, när varningen om det gäller, annars null.</summary>
     public Standstill? Standstill => Active.Contains(WarningKind.HouseWaits) ? _standstill : null;
@@ -414,11 +432,17 @@ public sealed class Advisor
         (_spoken[(int)kind], _spokenOf[(int)kind]) = (s.TickCount, subject);
         _times[(int)kind]++;
         if (kind == WarningKind.HouseWaits) return SayStandstill(s, _standstill!);
-        var options = kind == WarningKind.SiteWaits ? _lines.Shortages[(int)_shortage!.Kind] : _lines.Warnings[(int)kind];
+        var options = kind switch
+        {
+            WarningKind.SiteWaits => _lines.Shortages[(int)_shortage!.Kind],
+            WarningKind.GuardTired => _lines.Guards[_guard!.Rested > 0 ? 0 : 1],
+            _ => _lines.Warnings[(int)kind],
+        };
         // Små tal skrivs ut: "7 gav upp" är en tabell och inget en katt säger.
         string many = count >= 0 && count < Words.Length ? Words[count] : count.ToString();
         var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", many)
             .Replace("{rekryter}", count == 1 ? "en rekryt" : $"{many} rekryter").Replace("{folk}", count == 1 ? "En av oss" : $"{many} av oss")
+            .Replace("{man}", $"{many} man")
             .Replace("{burkar}", count == 1 ? "en burk" : $"{many} burkar")
             .Replace("{minuter}", count == 1 ? "en minut" : $"{many} minuter")
             .Replace("{utrustning}", extra >= 0 && extra < Words.Length ? Words[extra] : extra.ToString());
@@ -732,6 +756,10 @@ public sealed class Advisor
         // Bytet är valt, men handlaren har inget att betala med.
         else if (s.Mission is not { TradeClosed: true } && WaitingSchool(s, (now, good) => Unpaid(now, good) is null) is { School: >= 0, Good: var bought } && Unpaid(s, bought) is { } unpaid)
             (found[(int)WarningKind.TradeWaits], _payment) = ((true, 1, unpaid.Taker.Id, bought), unpaid.Pay);
+
+        // Vakten i snåret håller på att bli trött. Datorn byter av sin, och här säger ingen annan det.
+        _guard = TiredGuard.Of(s, _player);
+        if (_guard is { } guard) found[(int)WarningKind.GuardTired] = (true, guard.Rested, -1, -1);
 
         // Det som är instängt av hus och murar. Det går att bygga så, och då ska det sägas.
         var shut = s.ShutIn(_player);
