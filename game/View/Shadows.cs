@@ -28,9 +28,12 @@ public sealed class Shadows
     private bool _fell = true;
     private int _light = -1, _built = -1, _standingBy = -1, _grown = -1;
 
-    /// <summary>Så många bildrutor går det mellan två gånger som näten byggs om medan hus som inte syns ställs dit, och så många har gått.</summary>
+    /// <summary>
+    /// Så många bildrutor går det mellan två gånger som näten byggs om medan hus som inte syns ställs dit, och så många har gått. Det
+    /// första nätet byggs direkt: en av platserna kan synas utan att något hus gör det.
+    /// </summary>
     private const int WhileFilling = 10;
-    private int _waited;
+    private int _waited = WhileFilling;
 
     public Shadows(WorldView world, Standing standing, LightMap map)
     {
