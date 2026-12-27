@@ -23,6 +23,32 @@ De två sakerna som var kvar efter det nionde speltestet. Reglerna är orörda.
 - **Därför spärren, och inte en Vedbod till:** i matchen där det hände väntade vedhuggaren till den nya Vedboden i samma kö. Uppspelad igen med veden spärrad i Bagarstugan kom det första verktyget efter 45 sekunder i stället för drygt fyra minuter.
 - **Den låtsade nybörjaren gör inte det här rådet,** för den kommer inte ihåg att låsa upp igen. Den vinner lika ofta som förut: 87 och 68 procent på normal (förut 88 och 68), 96 och 95 på lätt.
 
+## 2026-12-27: Filmens femte tagning: skyltarna och tidningens bild (F8)
+
+Aron om den fjärde: "Nu ser trailern ännu bättre ut, men vi är inte helt framme!" Klippningen är densamma. Det som är ändrat är fem skyltar och en bild.
+
+- **En skylt till i det lugna:** *På Torpet är allt lugnt och stilla, precis som det alltid har varit.* Den ligger över stugan, efter att hallonen har visats och före gränsen. Klippet av Torpet är ett taktslag längre, så att den hinner läsas, och kafferepet ett kortare.
+- **Efter kaffet:** *Efter påtåren fortsätter de som inte har tappat humöret att strida.*
+- **Det som pågår samtidigt** börjar med *Under tiden skall gården skötas.* i stället för korna, och regnet har ingen skylt.
+- **"Suggorna sadlas." är tillbaka,** som par till *Hönsen inkallas.* Aron: "det är lite roligt". Den går ut när suggorna har passerat. Hönsens anfall, Ångpiskan och traktorn har fortfarande ingen skylt.
+- **De korta är godkända** som de är. Bara tidningens bild är ny i dem.
+- **Tidningens bild under "Krig utbrutet vid hallonsnår" visar bara Storgården.** Aron: "är det torpets enheter, men dom står vid Storgården?" Fotot är en bit av bilderbokens bild. Där står vakten vid Torpets hönshus, men i utsnittet var hönshuset bortskuret, och då såg han ut att stå hos grannen. Nu är fotot ritat utan honom, och gässen, Holger, Major och hela mangårdsbyggnaden är med. Bilden i boken är orörd. Rättningen är gjord vid källan (`EGNA` i `art/berattelse/tidning.py`), så tidningen i kampanjen, journalfilmen och alla filmerna har samma bild.
+
+## 2026-12-27: Filmens fjärde tagning: skarvarna, färre skyltar och hallonen i början (F8)
+
+Aron om den tredje: "Trailern är bättre nu! Tycker fortfarande att det klippa lite plötsligt ibland dock och att övergångar mellan olika tempo/ljud är lite si sådär. Behöver heller inte ha skyltar för hönorna gör till anfall och ångpiskan sätts in, videon kan tala för sig själv. Gillade också förut att det var juli och hallonen vad mogna i introt eller vad man ska säga, som nu är borta." Bara filmen och verktyget: spelet är orört, utom att journalfilmen i det är den nya.
+
+- **Varje skarv är genomgången för sig,** i bild och i ljud. Listan står i pull requesten, och reglerna i `docs/trailer/README.md` under Skarvarna.
+- **Bilden och ljudet byter inte längre samtidigt.** Förut bytte låten i samma bildruta som bilden, och gårdens ljud kapades på en tjugondels sekund. Nu börjar nästa låt en till två sekunder före bilden eller klingar ut över den nya, och gården hörs en stund på båda sidor om sitt klipp. Verktyget säger till när ljudet hoppar mer än 3 dB vid en skarv.
+- **Striden har fått ett lugn före sig och ett längre efter.** Leden står stilla mitt emot varandra utan musik. Klockan slår tre medan de ännu slåss, och kaffet är arton sekunder.
+- **Kameran går långsammare,** och den står nästan stilla när bilden byts. Traktorn har inget eget klipp längre: den syns i uppmarschen.
+- **Skyltarna i striden är borta utom en.** Hönsens anfall, Ångpiskan, suggorna och traktorn har ingen. *Slaget om hallonsnåret.* är kvar, för den är filmens kapitelrubrik.
+- **Filmen börjar i hallonen:** *Småland i juli. Hallonen är mogna.* Sixten och Major sitter på var sin sida om snåret, och hallonen blir röda när färgen kommer. *Ingenting har hänt sedan midsommar.* är borta.
+- **Brunnen, vedtraven och smeden är borta** för att de klipp som är kvar ska få längre tid på sig.
+- **Slutskylten** har adressen till webbsidan, jerrhagen.github.io/hallonkriget.
+- **I den korta är kafferasten och regnet borta.** Aron: "Kafferasten och framförallt den korta snutten med 'därefter regn' kändes konstiga". De är för korta där för att gå att förstå. Striden tonar ut i bild och ljud, och sedan kommer en enda lång bild utan skylt: Torpet fullt utbyggt, ur en riktig match, från stugan i kvällssol tills hela gården syns med lamporna tända. Den bär över till slutskylten. I huvudfilmen är kaffet och regnet kvar.
+- **Huvudfilmen är 3 minuter och 9 sekunder** (förut 2.50) och den korta 57 sekunder (förut 51).
+
 ## 2026-12-27: Ett blad i menyn ligger still när man väljer
 
 Aron spelade på telefonen och såg att hela Nytt spel ändrade storlek när svårigheten byttes. Före och efter i bild: `docs/granskning/nytt-spel/ark.jpg`.
@@ -51,6 +77,62 @@ Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag god
 - **Sidan hämtar inget från någon annan,** och webbläsaren vägrar om någon lägger dit det (Content-Security-Policy i `index.html`).
 - **Handboken, typsnitten och filmen kopieras vid bygget** från sina platser i repot, så att de bara finns på ett ställe och sidan alltid har den senaste.
 - **Filmen hämtas först när någon startar den.** Den är på över 20 MB, och många öppnar sidan på en telefon.
+
+## 2026-12-26: Trädet som faller har sin skugga med sig
+
+När ett träd fälldes försvann dess slagskugga i samma ögonblick som sista hugget föll, en knapp halv sekund innan trädet syntes luta. Det upptäcktes i filmen om spelet, där den långa morgonskuggan bara var borta.
+
+- **Skuggan följer lutningen.** Den svänger in under trädet medan det faller, ligger längs det när det har landat och bleknar bort tillsammans med det (`FallingTree.AddCast`).
+- **Det gäller varje träd och varje ljus,** också på plattan och telefonen. Så länge inget träd faller ritas precis samma sak som förut.
+
+## 2026-12-26: Journalfilmen när spelet startas (F8)
+
+Den korta filmen går första gången spelet startas, och sedan när man vill med knappen Journalfilmen i huvudmenyn. Ett klick, en tangent eller en handkontroll går genast vidare. Under Inställningar väljer man en gång, varje gång eller aldrig (Filmen vid start).
+
+Fyra vägar vägdes mot varandra:
+
+| Väg | Större att hämta | Starttid | Minne | Plattan och telefonen |
+| --- | --- | --- | --- | --- |
+| **Den färdiga filmen i paketet (byggd)** | 19 MB | Samma. Första bilden kommer efter 3,4 sekunder med och utan film, på en dator utan grafikkort. | Omkring 9 MB medan den går | Ingen film, ingen knapp och inget större paket |
+| Spelet spelar upp scenerna själv | 0 | Varje klipp är en egen match som ska laddas, flera sekunder svart mellan klippen | Som en match, flera gånger om | Går inte |
+| Hämta filmen från nätet | 0 | Väntan på nätet första gången, och ingen film utan nät | Samma | Drar surf |
+| Ett bildspel av sex stillbilder med musik | 1–2 MB | Samma | Några MB | Går, men det är ingen film |
+
+- **Menyn laddas först, och filmen läggs ovanpå.** Därför väntar den som hoppar över inte på något, och menyn är framme i samma ögonblick.
+- **Att den är sedd sparas när den börjar,** inte när den är slut. Kan en dator inte visa filmen går nästa start rakt till menyn.
+- **Bara när spelet startas på vanligt sätt.** Med argument (skärmbilder, prov, filmer) visas den inte, utom med `--meny=filmen`.
+- **Den spelas inte på plattan och telefonen.** Paketet där är redan stort, och filmen är gjord för en bred skärm. Vill Aron ha den där är det den på höjden som ska med.
+- **Den låter som menyn.** Filmens ljud är sänkt 6 dB och följer spelets volym.
+- **Slutskylten i spelet har ingen adress.** Den som ser den har redan spelet.
+- Filen är Ogg Theora i 1280 × 720, för det är det enda Godot spelar utan tillägg.
+
+## 2026-12-26: Vad spelet heter när det beskrivs (Arons beslut)
+
+Aron föreslog "värdekedjebaserad stadsbyggarstrategi i klassisk svensk akvarellidyll". Ur det kom två rader:
+
+- **Med glimt:** Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Den står på slutskylten i alla tre filmerna.
+- **Sakligt:** Gårdsbyggarstrategi i realtid. Den står där repot beskriver spelet för någon som är ny: `README.md`, `docs/installera.md` och utgåvans text (`tools/utgava.py`).
+
+## 2026-12-26: Filmen om spelet är tagen om (F8)
+
+Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och verktyg: reglerna och kontrollsummorna är som förut. Hur den görs om står i `docs/trailer/README.md`, och klippen i manusen. Det här är den tredje tagningen, efter Arons synpunkter på den andra. Den är inspelad med den lugnare vinden (F48).
+
+- **En struntsak möts med fullt allvar.** Det är filmens bärande idé. Rösten är journalfilmens hela vägen. Ingen rad förklarar en regel och ingen blinkar åt den som tittar.
+- **Idyllen är stilla.** Inget byggs, ingen klickar på någon och det regnar inte: stugan, brunnen, hönsen och kaffet, i långa klipp som tonar i varandra. Det som visade upp spelet låg där förut och ligger nu efter kaffet.
+- **Gränsen visas innan den bryts.** Först en bild av snåret mellan de två gårdarna, medan musiken klingar ut, och sedan Algot som plockar och Holger som pekar. Skylten säger vem som är på fel sida, enligt vem.
+- **Tidningen är vändningen.** Den landar på marschens första slag och ligger stilla i fyra och en halv sekund.
+- **Omställningen är en enda scen** (`film_omstallning`): samma torp och samma kamera som i filmens början, och ett hus på varje taktslag. Därefter kedjorna led för led, ett ord i taget.
+- **Slaget är en uppställd scen** (`film_storslaget`) med över trehundra man. Simuleringen är den riktiga. Hönsens anfall och Ångpiskan har var sin egen scen, för mitt i trehundra man är en höna för liten för att synas.
+- **Klockan tre läggs striden ned för kaffe,** och efter påtåren fortsätter de som inte har tappat humöret och gått hem. Så är det i spelet, sagt som en journalfilm hade sagt det. Sedan syns striden igen.
+- **Efter kaffet kommer det som pågår samtidigt:** mjölkningen, Sixten på vedtraven, vinden i säden, smeden, namnen, regnet med regnbågen och natten. Klippen är fler och kortare men tonar i varandra, till polskan.
+- **Slutskylten:** Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Raden om Gratis, Windows, Mac och Linux är borta. Adressen är ett fält (`adress`), så den går att byta utan att klippa om.
+- **Huvudfilmen är 2 minuter och 50 sekunder** (förut 2.08) och den korta 51 sekunder (förut 43). Idyllen och delen efter kaffet är det som har tillkommit.
+- **Inget "hen" i skyltar och texter.** Skriv om meningen i stället.
+- **Personens sida är det enda av gränssnittet som syns** (`--film=person`, `game/Scenes/PersonCard.cs`). Den är större än i spelet, annars går namnet inte att läsa på en telefon.
+- **Kafferasten är tre korta närbilder, ett led i taget.** Leden måste stå sju rutor isär för att sätta sig, och en bild som rymmer båda visar mest gräs.
+- **Ingen topp i ljudet är över −1,5 dB**, mätt på den packade filen.
+- **Allt spelas in med `--utan-gomt`.** Verktyget lägger till det själv, mäter gårdens ljud i varje klipp och varnar när ett är nästan tyst.
+- **Ett fel i spelet hittades på vägen.** När den som rusade in gav upp i samma tick som slaget tog blev det ett fel i `PersonView.Shocked`. Spelet stängdes inte och simuleringen påverkades inte, men resten av det tickets bild och ljud föll bort. Det är rättat, och det hade kunnat hända i vilken match som helst.
 
 ## 2026-12-26: Smedjan som skulle byggas fast den stod där
 

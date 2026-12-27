@@ -528,10 +528,11 @@ def _biter(p, t):
     p.skala("skall", .01, .01)
 
 
-def gassen_efter(s):
+def gassen_efter(s, vakten=True):
     """
     Kvällen den 16 juli. Gässen går hem i oordning. Hönshuset står, hönorna tittar ut, och på taket sitter Sixten
     med förband om svansen. Algot serverar kaffe. Vid grinden bortom ängen väntar Holger med en filt.
+    Tidningens foto (tidning.py) är samma kväll utan vakten: där syns bara Storgården, och då såg han ut att höra dit.
     """
     with s.duk() as c:
         N.himmel(c, ["#7fa2b0", "#cfd0b6", "#f3cd92", "#f2b27a"], 350)
@@ -569,7 +570,8 @@ def gassen_efter(s):
     s.djur("hona", 96, 590, 1.3, "vila", 5)
     s.djur("hona_brun", 40, 604, 1.3, "vila", 9)
     # Vakten med räfsorna
-    s.folk("t_rafsbrigaden", 676, 598, 1.75, "vila_vapen", 3, humor="glad")
+    if vakten:
+        s.folk("t_rafsbrigaden", 676, 598, 1.75, "vila_vapen", 3, humor="glad")
     s.folk("t_gubben", 276, 612, 2.0, pose(kropp=-4, huvud=-4, F=(.44, -.14), B=(.12, .66), brett=9), verktyg="kopp")
     s.folk("t_kaffedrangen", 452, 596, 1.75, pose(kropp=6, huvud=2, F=(.90, .30), B=(.62, .50)), verktyg="kopp")
     s.folk("t_rafsbrigaden", 566, 604, 1.8, "sitta", 4, humor="glad", verktyg="")

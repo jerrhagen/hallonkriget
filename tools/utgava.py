@@ -122,7 +122,8 @@ def gather(packages: Path, proofs: Path, out: Path, root: Path = ROOT) -> Path:
     sums_file.write_text("".join(f"{checksum(p)}  {p.name}\n" for p in sorted(files.iterdir())), encoding="utf-8", newline="\n")
 
     link = lambda name: f"[{name}]({REPO}/releases/download/v{now}/{name})"
-    text = [f"- **{who}:** {link(names[ending])}" for ending, who in PACKAGES]
+    text = ["Gårdsbyggarstrategi i realtid, på en småländsk bondgård 1958. Gratis.", ""]
+    text += [f"- **{who}:** {link(names[ending])}" for ending, who in PACKAGES]
     text += [f"- **Handboken:** {link(p.name)}" for p in extra]
     text += ["", f"Första gången: läs [hur man installerar och startar]({REPO}/blob/main/docs/installera.md). Windows och Mac varnar för "
              "program som de inte känner till, och där står vad man klickar på.",
