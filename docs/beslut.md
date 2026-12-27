@@ -12,6 +12,17 @@ Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den k
 - **Lådan går in när man skriver.** Bägge ryms inte, och det är det de andra säger man vill se just då. Rådgivaren går undan på samma sätt för rutan med varor till laget.
 - **Datorns lobby är orörd,** punkt för punkt. Samma bord ritas av samma kod: `LobbyTable` tar emot vilka delar som ska vara med, och på en dator är det alla.
 
+## 2026-12-27: Med fingrarna är porträttet rådet, och tassen är Sixten (F49)
+
+Aron ville läsa rådet på telefonen, men trycket på porträttet valde också Sixten, och skylten "Tryck dit Sixten ska gå" låg kvar tills den stängdes. Före och nu i bild: `docs/stilprov/f49-portrattet.jpg`.
+
+- **Ett tryck på porträttet visar rådet, och nästa lägger undan det.** Det väljer ingen. Är Sixten eller Major redan vald släpper trycket honom, och skylten försvinner.
+- **Tassen är en flik på bubblan**, sju millimeter på telefonen. Den väljer honom, flyttar kameran till honom och lägger undan rådet. Den syns inte medan han är bortjagad. Ett tryck på figuren på kartan väljer honom som förut.
+- **När ordern är given släpps han**, också från minikartan. Ett ärende i taget är det vanliga, och annars hade skylten fått stängas efter varje. En grupp är fortfarande vald tills man släpper den.
+- **Den som trycker innan något har sagts får en rad ändå**, för tassen sitter på bubblan. Raderna heter `tyst` i `data/radgivare.json`. Den som själv ber om rådet får det också under en strid.
+- **Datorn är som den var.** Där lägger valet ingen skylt över kartan, så ett klick kan göra båda sakerna, och vill man inte skicka honom märks det inte. Med en mus på plattan är han vald tills man släpper honom, som på datorn.
+- **Rådgivaren väntar som förut** tills kartan har varit fri i tio sekunder. En bubbla som man själv tar fram räknas som text över kartan.
+
 ## 2026-12-27: Det gömda tränger sig inte på, och råden kommer glesare på telefonen (F49)
 
 (Avslöjar en sak ur `docs/gomt.md`.) Aron spelade på sin telefon och tyckte att radions rader mest var störande, för en ny spelare på en liten skärm med mycket annan text. Så här många texter kom av sig själva under de första femton minuterna, i snitt av tolv matcher med en låtsad nybörjare som ofta tittar på stugan:

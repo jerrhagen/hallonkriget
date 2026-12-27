@@ -18,6 +18,10 @@ namespace Hallonkriget.Game.Ui;
 /// På en telefon tar det för mycket av kartan. Porträttet är drygt hälften så stort, och bubblan går undan efter en stund också när rådet
 /// inte är följt. Då har han en liten bubbla vid örat, och ett tryck på honom tar fram rådet igen. Ett tryck på bubblan viker undan den.
 /// Nästa råd kommer först när det inte har legat någon text över kartan på en stund. Varningarna väntar aldrig.
+///
+/// Med en mus väljer klicket på porträttet också honom på kartan. Med fingrarna är det två saker, på en platta och en telefon: porträttet
+/// visar rådet eller lägger undan det, och tassen, en flik på bubblan, väljer honom och flyttar kameran dit. Förut kom raden om vart han
+/// ska gå (HandBar) varje gång någon bara ville läsa.
 /// </summary>
 public partial class AdvisorCorner : CanvasLayer
 {
@@ -55,6 +59,7 @@ public partial class AdvisorCorner : CanvasLayer
     private Label _text = null!;
     private IconView _warning = null!;
     private Portrait _portrait = null!;
+    private IconButton? _paw;
 
     /// <summary>Varje replik, för den som spelar genom Regi.cs.</summary>
     public event System.Action<string>? Spoken;
@@ -75,7 +80,15 @@ public partial class AdvisorCorner : CanvasLayer
     public System.Func<IEnumerable<Rect2>>? Pointed { get; set; }
 
     /// <summary>Det han tar upp av skärmen just nu: porträttet, och bubblan när den syns.</summary>
-    public IEnumerable<Rect2> Taken => _bubble.Visible ? new[] { _portrait.GetRect(), _bubble.GetRect() } : new[] { _portrait.GetRect() };
+    public IEnumerable<Rect2> Taken
+    {
+        get
+        {
+            yield return _portrait.GetRect();
+            if (_bubble.Visible) yield return _bubble.GetRect();
+            if (_paw is { Visible: true }) yield return _paw.GetRect();
+        }
+    }
 
     /// <summary>Bubblan, medan han säger något.</summary>
     public Rect2? Bubble => _bubble.Visible ? _bubble.GetGlobalRect() : null;
@@ -89,8 +102,17 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Huset som varningen gäller, eller -1.</summary>
     public int WarnedHouse => Warning is { } kind ? _advisor!.SubjectOf(kind) : -1;
 
-    /// <summary>Ett klick på porträttet väljer också honom på kartan.</summary>
+    /// <summary>Väljer honom på kartan. Det gör ett klick på porträttet, eller tassen när man spelar med fingrarna.</summary>
     public System.Action? Picked { get; set; }
+
+    /// <summary>Släpper honom igen.</summary>
+    public System.Action? Dropped { get; set; }
+
+    /// <summary>Flyttar kameran till honom.</summary>
+    public System.Action? Sought { get; set; }
+
+    /// <summary>Går det att skicka honom just nu? Tassen syns inte annars.</summary>
+    public System.Func<bool>? CanPick { get; set; }
 
     /// <summary>Är han vald? Då har porträttet samma kritring som han har på kartan.</summary>
     public System.Func<bool>? IsPicked { get; set; }
@@ -157,14 +179,28 @@ public partial class AdvisorCorner : CanvasLayer
         };
         _portrait.OnPress(() =>
         {
+            if (Tablet.IsOn)
+            {
+                Touch();
+                return;
+            }
             Press();
             Picked?.Invoke();
         });
         Card?.Explain(_portrait, c => c.Title(_advisor?.Name ?? "")
             .Line(_bubble.Visible ? "Klicka för att vika undan det han säger." : _last is not null ? "Klicka för att höra det igen." : "")
-            .Line(_match?.State.ScoutOf(_match.LocalPlayer) is not null ? Tablet.Point("Han är vald så länge. Högerklicka på kartan för att skicka honom.", "Han är vald så länge. Tryck på kartan, så går han dit.") : "")
-            .Line(_advisor?.Chatter == false ? "Säger bara till när något är fel. Pratet är avslaget i inställningarna." : ""), onlyHeld: true);
+            .Line(_match?.State.ScoutOf(_match.LocalPlayer) is null ? "" : Tablet.Say("Han är vald så länge. Högerklicka på kartan för att skicka honom.", "Tassen vid rådet väljer honom, så att du kan skicka honom någonstans."))
+            .Line(_advisor?.Chatter == false ? "Säger bara till när något är fel. Pratet är avslaget i inställningarna." : ""), onlyHeld: true, tabletToo: true);
         _root.AddChild(_portrait);
+
+        if (Tablet.IsOn)
+        {
+            // Under bubblan i ordningen, så att den ser ut som en flik på papperet.
+            _paw = new IconButton(Icons.Symbol("tass"), Phone.Tall(44), Style.BigButton) { IconSize = 28, Visible = false };
+            _paw.OnPress(Seek);
+            Card?.Explain(_paw, c => c.Title($"Skicka {_advisor?.Name}").Line("Väljer honom och visar var han är. " + Tablet.Point("Högerklicka sedan dit han ska gå.", "Tryck sedan dit han ska gå.")), onlyHeld: true, tabletToo: true);
+            _root.AddChild(_paw);
+        }
 
         _bubble = new PanelContainer
         {
@@ -188,6 +224,7 @@ public partial class AdvisorCorner : CanvasLayer
             AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, PivotOffset = new Vector2(14, 14),
         };
         Place();
+        _bubble.ItemRectChanged += SeatPaw;
         _root.AddChild(_tail);
         Settings.Changed += OnSettings;
         Refresh();
@@ -202,9 +239,43 @@ public partial class AdvisorCorner : CanvasLayer
         _asked = !_hushed;
         // Det senaste han sade kan vara prat. Den som klickar vill höra rådet som väntar.
         if (_asked && Advice is { } advice && _last?.Warning is null) _last = new Remark(_match!.State.TickCount, advice.Text, null);
+        // Tassen sitter på bubblan, så med fingrarna måste det finnas en också när han ännu inte har sagt något.
+        if (_asked && Tablet.IsOn) _last ??= new Remark(_match!.State.TickCount, _advisor!.Quiet, null);
         if (_asked) _shown = 0;
         Refresh();
     }
+
+    /// <summary>Ett tryck på porträttet: visar rådet, eller lägger undan det som ligger framme. Är han vald släpps han, och raden om vart han ska gå försvinner.</summary>
+    private void Touch()
+    {
+        bool picked = IsPicked?.Invoke() == true;
+        if (picked) Dropped?.Invoke();
+        if (!picked || _bubble.Visible) Press();
+    }
+
+    /// <summary>Ett tryck på tassen: rådet läggs undan, och raden om vart han ska gå tar dess plats.</summary>
+    private void Seek()
+    {
+        if (_bubble.Visible) Press();
+        Picked?.Invoke();
+        Sought?.Invoke();
+    }
+
+    private void ShowPaw()
+    {
+        if (_paw is not null) _paw.Visible = _bubble.Visible && IsPicked?.Invoke() != true && CanPick?.Invoke() == true;
+    }
+
+    /// <summary>Tassen sitter på bubblans överkant, till höger, var bubblan än står och hur hög den än är.</summary>
+    private void SeatPaw()
+    {
+        if (_paw is null) return;
+        _paw.Size = _paw.CustomMinimumSize = Vector2.One * Phone.Tall(44);
+        _paw.Position = new Vector2(_bubble.GetRect().End.X - _paw.Size.X - PawIn, _bubble.Position.Y - _paw.Size.Y + PawUnder);
+    }
+
+    /// <summary>Så långt från bubblans hörn sitter tassen, och så mycket av den ligger under papperets kant.</summary>
+    private const float PawIn = 12, PawUnder = 5;
 
     public override void _ExitTree()
     {
@@ -224,6 +295,7 @@ public partial class AdvisorCorner : CanvasLayer
         _root.Visible = Away?.Invoke() != true;
         if (Phone.IsOn) _root.OffsetRight = -Phone.Right;
         _portrait.Chosen = IsPicked?.Invoke() == true;
+        ShowPaw();
         _portrait.Waits = Phone.IsOn && !_bubble.Visible && Advice is not null;
         if (_match is not null && Phone.IsOn)
         {
@@ -270,7 +342,12 @@ public partial class AdvisorCorner : CanvasLayer
         var pointed = Pointed().Where(r => r.Intersects(new Rect2(Vector2.Zero, screen))).ToList();
         // På en telefon får ett hörn av det inringade försvinna en kort stund. Annars hamnade bubblan ofta långt ifrån honom.
         float spare = Phone.IsOn ? 0.2f : 0;
-        float Covers((Vector2 Corner, bool Beside) at, float air) => pointed.Sum(r => Mathf.Max(0, new Rect2(screen + at.Corner - size, size).Grow(air).Intersection(r).Area - r.Area * spare));
+        float Hides(Rect2 paper, float air) => pointed.Sum(r => Mathf.Max(0, paper.Grow(air).Intersection(r).Area - r.Area * spare));
+        float Covers((Vector2 Corner, bool Beside) at, float air)
+        {
+            var paper = new Rect2(screen + at.Corner - size, size);
+            return Hides(paper, air) + (_paw is { Visible: true } ? Hides(new Rect2(paper.End.X - PawIn - _paw.Size.X, paper.Position.Y - _paw.Size.Y + PawUnder, _paw.Size), air) : 0);
+        }
 
         // På en telefon når bubblan över porträttet in mot mitten av kartan. Bredvid ligger den längs nederkanten, om den inte hamnar på lådan.
         var first = !Phone.IsOn ? new[] { (Above, false), (Beside, true) }
@@ -312,7 +389,7 @@ public partial class AdvisorCorner : CanvasLayer
     }
 
     /// <summary>Det som ska stå i bubblan just nu, eller null.</summary>
-    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true) ? _last.Text : Busy?.Invoke() == true || Phone.IsOn ? null : _advisor is { IsWar: true } or { HasSaidEnough: true } && !_asked ? null : Advice?.Text;
+    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true || _asked && Tablet.IsOn) ? _last.Text : Busy?.Invoke() == true || Phone.IsOn ? null : _advisor is { IsWar: true } or { HasSaidEnough: true } && !_asked ? null : Advice?.Text;
 
     private void Refresh()
     {
@@ -320,6 +397,7 @@ public partial class AdvisorCorner : CanvasLayer
         _portrait.Show(_advisor.Name == "Sixten" ? "sixten@2x" : "major@2x", _advisor.Chatter);
         string? said = Said();
         _bubble.Visible = _tail.Visible = said is not null;
+        ShowPaw();
         if (said is null) return;
         _text.Text = Tablet.Words(said);
         _text.AddThemeFontSizeOverride("font_size", Style.Reading(LetterSize));
