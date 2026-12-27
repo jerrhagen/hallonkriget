@@ -463,7 +463,7 @@ class Hafte:
 
     def striden(self) -> str:
         return (self.kapitel("striden") + f'<div class="spalter">{self.stycken(self.kap["striden"]["lines"])}</div>'
-                f'<figure style="margin-top:5mm">{self.foto("strid", "height:29mm", ruta=(0, 28, 100, 67))}<figcaption>Fläskkavalleriet stormar. Krattkompaniet står kvar.</figcaption></figure>')
+                f'<figure style="margin-top:5mm">{self.foto("strid", "height:25mm", ruta=(0, 28, 100, 67))}<figcaption>Fläskkavalleriet stormar. Krattkompaniet står kvar.</figcaption></figure>')
 
     def lagren(self) -> str:
         """En spalt per gård: vad som skiljer den från den andra, en bild, och vilka som går ut i dess armé (berättelserna i units.json)."""
