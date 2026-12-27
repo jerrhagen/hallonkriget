@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Handbook;
 
@@ -20,13 +21,21 @@ public readonly record struct BookTopic(BookTab Tab, int Index)
     public static BookTopic Of(ProfessionDef profession) => new(BookTab.Folk, profession.Index);
     public static BookTopic Of(UnitDef unit) => new(BookTab.Army, unit.Index);
 
-    /// <summary>Sidorna under Råd, i ordning.</summary>
+    // Avsnitten om fingrarna. Det om telefonen har fått ett eget, för en platta ser ut som en dator.
+    private const string OnTablet = "platta", OnPhone = "telefonen";
+
+    /// <summary>
+    /// Sidorna under Råd, i ordning. Den som spelar på en platta eller en telefon har avsnitten om den överst. På en dator ligger det om
+    /// plattan sist, och telefonens läser man på telefonen eller i häftet: med ett till gick listan inte att se på en gång.
+    /// </summary>
     public static IEnumerable<(BookTopic Topic, string Title)> Pages(Book book)
     {
         yield return (new(BookTab.Advice, Steps), "De första tio minuterna");
         yield return (new(BookTab.Advice, Tips), "Tio råd från Sixten");
         yield return (new(BookTab.Advice, Keys), Tablet.Point("Tangenter och klick", "Med fingrarna"));
-        for (int i = 0; i < book.Chapters.Count; i++) yield return (new(BookTab.Advice, FirstChapter + i), book.Chapters[i].Title);
+        var chapters = Enumerable.Range(0, book.Chapters.Count).Where(i => Phone.IsOn || book.Chapters[i].Id != OnPhone);
+        if (Tablet.IsOn) chapters = chapters.OrderBy(i => book.Chapters[i].Id is OnTablet or OnPhone ? 0 : 1);
+        foreach (int i in chapters) yield return (new(BookTab.Advice, FirstChapter + i), book.Chapters[i].Title);
     }
 
     /// <summary>Sidan om det som har id:t i datan, för --bok=bagarstugan, eller null.</summary>

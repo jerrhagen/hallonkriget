@@ -6,7 +6,7 @@ Bygger webbsidan (jerrhagen.github.io/hallonkriget) ur webb/ till en mapp som g�
     python3 webb/bygg.py ut/ --svar svar.json    # en låtsad utgåva: en fil eller adress som svarar som GitHubs releases/latest
     python3 webb/bygg.py ut/ --film film.mp4     # med en annan film än FILM
 
-All text står i index.html. Här fylls det i som ändras: versionen, länkarna och storlekarna. En bit mellan <!--om x--> och
+All text står i index.html. Här fylls det i som ändras: versionen, länkarna och filernas storlek. En bit mellan <!--om x--> och
 <!--slut--> är med när x är sant: utgåva och android (utgåvan har en apk), eller motsatsen, som "ingen utgåva".
 
 Handboken, typsnitten och filmen kopieras från sina platser i repot, så att de bara finns på ett ställe. I GitHub Actions
@@ -25,7 +25,6 @@ import shutil
 import sys
 import urllib.error
 import urllib.request
-from datetime import date
 from pathlib import Path
 
 HAR = Path(__file__).resolve().parent
@@ -38,13 +37,11 @@ SENASTE = REPO.replace("https://github.com/", "https://api.github.com/repos/") +
 HANDBOKEN = ROOT / "docs/handbok/hallonkriget-handbok.pdf"
 TYPSNITT = ROOT / "art/handbok/typsnitt"
 
-# Filmen, och hur lång den är. prov.js säger till när längden inte stämmer.
-FILM = (ROOT / "docs/trailer/utkast.mp4", "3 minuter och 9 sekunder")
+FILM = ROOT / "docs/trailer/utkast.mp4"
 
 # Det som står i sidans text, och hur filens namn slutar.
 SYSTEM = {ending.split(".")[0]: "-" + ending for ending, _ in PACKAGES}
 APK = "-android.apk"
-MANADER = "januari februari mars april maj juni juli augusti september oktober november december".split()
 
 
 class Stopp(Exception):
@@ -75,9 +72,8 @@ def storlek(antal: int) -> str:
 
 
 def utgavan(svar: dict) -> dict[str, str]:
-    """Det som sidan säger om en utgåva: version, datum, länkar och storlekar."""
-    dag = date.fromisoformat(svar["published_at"][:10])
-    ut = {"version": svar["tag_name"].removeprefix("v"), "datum": f"{dag.day} {MANADER[dag.month - 1]} {dag.year}", "nytt": svar["html_url"]}
+    """Det som sidan säger om en utgåva: version, länkar och storlekar."""
+    ut = {"version": svar["tag_name"].removeprefix("v"), "nytt": svar["html_url"]}
     for system, slut in {**SYSTEM, "android": APK}.items():
         filer = [f for f in svar["assets"] if f["name"].endswith(slut)]
         if not filer and slut == APK:
@@ -106,9 +102,9 @@ def fyll(mall: str, sant: dict[str, bool], ord: dict[str, str]) -> str:
     return re.sub(r"\{([a-z.]+)\}", lambda m: html.escape(ord[m[1]]), "".join(ut))
 
 
-def bygg(ut: Path, svar: str, film: tuple[Path, str]) -> str:
+def bygg(ut: Path, svar: str, film: Path) -> str:
     utgava = senaste(svar)
-    ord = {"sidan": SIDAN, "repo": REPO, "handboken.storlek": storlek(HANDBOKEN.stat().st_size), "film.langd": film[1], "film.storlek": storlek(film[0].stat().st_size)}
+    ord = {"sidan": SIDAN, "repo": REPO}
     if utgava:
         ord |= utgavan(utgava)
     sida = fyll((HAR / "index.html").read_text(encoding="utf-8"), {"utgåva": bool(utgava), "android": "android.adress" in ord}, ord)
@@ -121,7 +117,7 @@ def bygg(ut: Path, svar: str, film: tuple[Path, str]) -> str:
     shutil.copytree(TYPSNITT, ut / "typsnitt", ignore=lambda _, filer: [f for f in filer if "alegreya" not in f.lower()])
     for fil in (HAR / "stil.css", HAR / "sida.js", HANDBOKEN):
         shutil.copy(fil, ut)
-    shutil.copy(film[0], ut / "filmen.mp4")
+    shutil.copy(film, ut / "filmen.mp4")
     (ut / "index.html").write_text(sida, encoding="utf-8", newline="\n")
     return f"Utgåvan {ord['version']}" + (" med" if "android.adress" in ord else " utan") + " Android" if utgava else "Ingen utgåva"
 
@@ -131,12 +127,11 @@ def main() -> int:
     val = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     val.add_argument("ut", type=Path)
     val.add_argument("--svar", default=SENASTE)
-    val.add_argument("--film", type=Path)
-    val.add_argument("--langd", default=FILM[1])
+    val.add_argument("--film", type=Path, default=FILM)
     val.add_argument("--visa", action="store_true")
     v = val.parse_args()
     try:
-        print(f"{bygg(v.ut, v.svar, (v.film, v.langd) if v.film else FILM)}: {v.ut}")
+        print(f"{bygg(v.ut, v.svar, v.film)}: {v.ut}")
     except Stopp as varfor:
         # Raden med ::error:: visas överst på körningens sida i GitHub Actions.
         print(f"::error::{varfor}")

@@ -51,7 +51,7 @@ figcaption { font: 400 7.2pt/9pt "Courier Prime", monospace; color: var(--gra); 
 .omslag .under { position: absolute; left: 7mm; right: 7mm; top: 196.5mm; font: 500 10.35pt/13pt "Alegreya Sans", sans-serif; }
 
 /* Innehållet */
-.innehall { margin-top: 5mm; }
+.innehall { margin-top: 3mm; }
 .innehall .del { display: grid; grid-template-columns: 26mm 1fr; border-top: .3mm solid var(--blck); padding: 1.5mm 0 1.8mm; }
 .innehall .del b { font: 700 9.45pt/13pt "Alegreya Sans", sans-serif; color: var(--rott); }
 .innehall a { display: flex; color: inherit; text-decoration: none; font: 500 9.9pt/13pt "Alegreya Sans", sans-serif; }
@@ -192,6 +192,8 @@ td .bild { width: 7mm; height: 7mm; }
 /* Baksidan */
 .tangent { display: grid; grid-template-columns: 34mm 1fr; border-bottom: .25mm solid var(--linje); padding: 1mm 0; font: 500 9.7pt/11.6pt "Alegreya Sans", sans-serif; }
 .tangent b { font-weight: 700; }
+.greppen .tangent { padding: .72mm 0; }
+.greppen h2 { margin-top: 2.9mm !important; }
 
 /* På skärmen ligger häftet uppslaget */
 @media screen {
