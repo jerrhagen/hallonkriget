@@ -1125,6 +1125,8 @@ public partial class PersonView : Node2D
             return;
         }
         if (Quitting) return;
+        // Dragspelet sitter i benen: en not då och då om den som går fortare
+        if (Person.HurryTicks > 0 && walking && (state.TickCount + Person.Id * 7) % 24 == 0) _world.Effects.Float("not", _to, Tall + 4);
         if (HeroMotion(state, walking)) return;
         // Räfsan är fälld tills hen har klivit av
         if (_couched)
@@ -1282,6 +1284,10 @@ public partial class PersonView : Node2D
             case PauseKind.Treat:
                 _doll.Play(_doll.Can("ata") ? "ata" : "vagra");
                 if (beat % 8 == 0) _world.Effects.Seeds(_to + Ahead(26), 6, Heading);
+                break;
+            case PauseKind.LinedUp:
+                if (_doll.Can("pa_led")) _doll.Play("pa_led");
+                else _doll.Rest();
                 break;
             case PauseKind.Nap:
                 _doll.Play("sova");

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hallonkriget.Game.View;
+using Hallonkriget.Game.Net;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Places;
@@ -17,6 +19,9 @@ namespace Hallonkriget.Game;
 ///     --visa=platser_tornet          Algot står uppe i jakttornet
 ///     --visa=platser_egenskap        Algot (--lager=storgarden: Holger) använder --egenskap=skolklockan (eller en annan ur data/gubbarna.json, också det i
 ///                                    fickan) efter en sekund, med några av de egna omkring sig
+///     --visa=platser_regler          detsamma i den riktiga simuleringen, med grannens folk intill: --egenskap=vedslungan (--vantar=120: tick innan de
+///                                    anfaller), skolklockan, eller visselpipan med --lager=storgarden
+///     --visa=platser_tappat          sakerna ur fickan, på marken
 ///     --visa=platser_kappen          skotten är slut, och Holger slår sig fram med käppen
 ///     --visa=platser_betalar         kartans egen plats (--plats=hallplatsen eller dansbanan) betalar om --om=12 sekunder: bussen, spelmannen
 ///
@@ -49,12 +54,23 @@ public partial class Stridsprov
 
     private HeroTrick? _trick;
     private int _usesAt;
+    private bool _byRules;
 
     /// <summary>Gubben gör det han ska visa. Vyn får det direkt, så att en egenskap går att titta på innan regeln är byggd.</summary>
     private void PlayPlaces()
     {
-        if (_trick is not { } trick || State.TickCount < _usesAt || State.People.LastOrDefault(p => p.Unit >= 0 && Data.Units[p.Unit].Hero) is not { } hero) return;
-        _world!.ViewOf(hero.Id)!.Use(trick);
+        if (_trick is not { } trick || State.TickCount < _usesAt || State.People.FirstOrDefault(p => p.Unit >= 0 && Data.Units[p.Unit].Hero && p.Owner == (Argument("lager") == "storgarden" ? 1 : 0) && Middle.X - 10 < p.Tile.X && p.Tile.X < Middle.X + 10) is not { } hero) return;
+        // Reglerna frågar den första gubben i listan, och den som kom ut ur stugan när provet började ska inte svara
+        foreach (var home in State.People.Where(p => p != hero && p.Owner == hero.Owner && p.Unit >= 0 && Data.Units[p.Unit].Hero)) Set(home, nameof(Sim.People.Person.Job), Sim.People.PersonJob.Resting);
+        // Slungan står kvar och kastar, ledet står på led: det gör bara reglerna.
+        if (_byRules)
+        {
+            // Han väntar tills den gör nytta
+            if (State.CanUseAbility(hero.Owner, trick.Index) != TrickAnswer.Ready) return;
+            // Submit ger bara den egna gårdens kommandon
+            ((List<Command>)typeof(LocalMatch).GetField("_pending", Any)!.GetValue(_match)!).Add(new Command(0, hero.Owner, CommandType.UseAbility, trick.Index));
+        }
+        else _world!.ViewOf(hero.Id)!.Use(trick);
         _trick = null;
     }
 
@@ -76,6 +92,23 @@ public partial class Stridsprov
                 Squad(who, "rafsbrigaden", 6, At(-1, 6), East, 2);
                 string wanted = Argument("egenskap") ?? "skolklockan";
                 (_trick, _usesAt) = (Data.Heroes.Abilities.Concat(Data.Heroes.Pocket).First(t => t.Id == wanted), State.TickCount + 10);
+                break;
+            case "platser_regler":
+                // Egenskapen i den riktiga simuleringen, med grannens folk på väg mot honom: slungan, ledet, signalen med Major.
+                byte uses = (byte)(Argument("lager") == "storgarden" ? 1 : 0), other = (byte)(1 - uses);
+                string does = Argument("egenskap") ?? "vedslungan";
+                Call(House(uses, "boden", At(-2, -7)), "CompleteAtOnce", (object)Data.Heroes.Abilities.First(t => t.Id == does).Cost);
+                var hero = Squad(uses, "gubben", 1, At(-3, 6), East, 1);
+                if (does == "visselpipan") Squad(uses, "rafsbrigaden", 6, At(-4, 4), East, 2);
+                var come = Squad(other, "rafsbrigaden", 6, At(does == "vedslungan" ? 3 : does == "visselpipan" ? 2 : 0, 5), West, 2);
+                if (does != "visselpipan") Attack(come, hero);
+                if (does == "vedslungan") Set(come, nameof(Sim.Military.Group.StillUntil), int.Parse(Argument("vantar") ?? "120"));
+                (_trick, _usesAt, _byRules) = (Data.Heroes.Abilities.First(t => t.Id == does), State.TickCount + 10, true);
+                break;
+            case "platser_tappat":
+                foreach (var thing in Data.Heroes.Pocket)
+                    ((System.Collections.IList)typeof(GameState).GetField("_lostThings", Any)!.GetValue(State)!).Add(Activator.CreateInstance(typeof(Sim.Military.LostThing), Any, null, new object[] { thing.Index, At(-2 + 2 * thing.Index, 5) }, null));
+                Squad(0, "gubben", 1, At(-6, 5), East, 1);
                 break;
             case "platser_kappen":
                 var stick = Squad(1, "gubben", 1, At(2, 2), West, 1);

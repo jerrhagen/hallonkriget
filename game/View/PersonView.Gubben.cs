@@ -4,6 +4,7 @@ using Hallonkriget.Game.Audio;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.People;
 using Hallonkriget.Sim.Places;
 
 namespace Hallonkriget.Game.View;
@@ -23,7 +24,10 @@ public partial class PersonView
 
     private Landmark? _hoists;
     private HeroTrick? _due;
-    private int _playsUntil = -1;
+    private int _playsUntil = -1, _buildsUntil = -1;
+
+    /// <summary>Så många tick hamrar han på vedslungan. Den står där redan, och han går vidare så fort han får en order.</summary>
+    private const int Builds = 18;
     private bool _canes;
 
     private bool IsHeroHere => State.PlaceRule == PlaceRule.Places && _world.IsHero(Person);
@@ -83,7 +87,6 @@ public partial class PersonView
     private static string MotionOf(TrickKind kind) => kind switch
     {
         TrickKind.LineUp => "ringa",
-        TrickKind.Sling => "hamra",
         TrickKind.Charge => "blasa",
         TrickKind.Cheer => "bjuder_termos",
         TrickKind.Eat => "ater_abborre",
@@ -98,6 +101,11 @@ public partial class PersonView
         if (what.Kind == TrickKind.Hurry)
         {
             _playsUntil = State.TickCount + what.Ticks;
+            return;
+        }
+        if (what.Kind == TrickKind.Sling)
+        {
+            _buildsUntil = State.TickCount + Builds;
             return;
         }
         _due = what;
@@ -157,6 +165,8 @@ public partial class PersonView
             case TrickKind.LineUp:
                 for (int side = -1; side <= 1; side += 2) _world.Effects.Call("klang", Position + new Vector2(Heading * 12 + side * 24, 0), Tall * 1.08f, side);
                 HearHero("skolklocka");
+                foreach (var p in _world.People)
+                    if (p.Visible && p.Person.Pause == PauseKind.LinedUp) _world.Effects.Float("skrack", p._to, p.Tall + 2, 0.8f, 0);
                 break;
             case TrickKind.Charge:
                 _world.Effects.Call("visselton", Position + Ahead(12), Tall * 0.84f, Heading, 1.2f, 0.75f);
@@ -193,7 +203,7 @@ public partial class PersonView
     {
         if (_playsUntil > state.TickCount && (state.TickCount + Person.Id * 5) % 8 == 0) _world.Effects.Float("not", _to + new Vector2(Heading * 16, 0), Tall + 4);
         if (walking) return false;
-        string? motion = _hoists is not null ? "hissa_vimpel" : _playsUntil > state.TickCount && Person.Foe < 0 ? "spelar_dragspel" : null;
+        string? motion = _hoists is not null ? "hissa_vimpel" : _buildsUntil > state.TickCount ? "hamra" : _playsUntil > state.TickCount && Person.Foe < 0 ? "spelar_dragspel" : null;
         if (motion is null || !_doll.Can(motion)) return false;
         _doll.Play(motion);
         return true;
@@ -203,6 +213,7 @@ public partial class PersonView
     private bool FaceAsHero(GameState state)
     {
         if (_hoists is { } place) _doll.Face(new Vector2(place.LineAt.X - _to.X, 0));
+        else if (_buildsUntil > state.TickCount) _doll.Face(Vector2.Right);
         else if (_playsUntil > state.TickCount && Person.Foe < 0) _doll.Face(new Vector2(Heading, 0));
         // Käppslaget är ritat från sidan: åt det håll fienden syns, också när hen står på rutan rakt ovanför
         else if (Canes && Person.Foe >= 0 && _world.ViewOf(Person.Foe) is { } foe) _doll.Face(new Vector2(foe.Position.X < Position.X ? -1 : 1, 0));

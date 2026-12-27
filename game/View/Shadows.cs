@@ -83,6 +83,7 @@ public sealed class Shadows
             if (h.Risen >= 1 && h.Building.Def.Id == "kafferepet") _people.Add(h.Position + new Vector2(84, -128), Vector2.One, new Color(150, 190, 4, 0));
         foreach (var h in _world.Houses) h.AddWareCasts(_people, near);
         foreach (var pile in GoodsPile.OnMap) pile.AddCast(_people, near);
+        _world.Gear.AddCasts(_people, near);
         foreach (var doll in Klippdocka.OnMap)
         {
             if (!doll.OnScreen || !doll.IsVisibleInTree()) continue;

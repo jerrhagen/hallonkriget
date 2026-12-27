@@ -131,6 +131,9 @@ public partial class WorldView : Node2D
     private readonly List<Landmark> _landmarks = new();
     private Payday? _payday;
 
+    /// <summary>Vedslungorna och det gubbarna har tappat.</summary>
+    public HeroGear Gear { get; private set; } = null!;
+
     /// <summary>Platserna som gårdarna slåss om. Tomt i en match utan valet Platser.</summary>
     public IReadOnlyList<Landmark> Landmarks => _landmarks;
 
@@ -252,6 +255,8 @@ public partial class WorldView : Node2D
         SyncMap(everything: true);
         _props.Survey();
         SyncAll(snap: true);
+        Gear = new HeroGear(this, _objects);
+        Gear.Sync();
         _payday = null;
         if (_landmarks.Count > 0) _payday = Ornaments.Lay("bussen", this, () => new Payday(this));
         // Djuren frågar det målade fältet var vattnet går, så marken måste vara läst.
@@ -273,6 +278,7 @@ public partial class WorldView : Node2D
         _unseen?.Tick();
         SyncAll(snap: false);
         Mascots.Tick();
+        Gear.Sync();
         Ornaments.Let("bussen", _payday, 0, static (it, _) => it!.Tick());
         Wild.Tick();
         Traces.Tick();
@@ -339,6 +345,7 @@ public partial class WorldView : Node2D
         _slopes.Show(zoom, near);
         foreach (var place in _landmarks) place.Advance(seconds, zoom, near);
         Ornaments.Let("bussen", _payday, (alpha, seconds, near), static (it, s) => it!.Show(s.alpha, s.seconds, s.near));
+        Gear.Advance(seconds, zoom);
         Mascots.Show(alpha, seconds, near);
         Wild.Show(alpha, seconds, near, zoom);
         for (int i = _runaways.Count - 1; i >= 0; i--)
@@ -563,6 +570,12 @@ public partial class WorldView : Node2D
                     break;
                 case GameEventKind.PocketUsed:
                     ViewOf(e.Person)?.Use(_match.Data.Heroes.Pocket[e.Trick]);
+                    break;
+                case GameEventKind.SlingThrew:
+                    Gear.Threw(e);
+                    break;
+                case GameEventKind.SlingDown:
+                    Gear.Down(e);
                     break;
                 case GameEventKind.PlacePaid:
                     _payday?.Paid(e);
