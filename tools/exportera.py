@@ -3,7 +3,7 @@ Exporterar spelet till Windows, Mac och Linux med Godot.
 
     python tools/exportera.py                # alla tre
     python tools/exportera.py windows        # bara Windows
-    python tools/exportera.py android        # till en surfplatta (docs/installera.md); aldrig med om man inte ber om den
+    python tools/exportera.py android        # till en surfplatta (docs/installera.md); görs bara när man ber om den
     python tools/exportera.py emulator       # samma, till en Android-emulator på en vanlig dator
 
 Paketen hamnar i bygge/ med versionen i namnet: Hallonkriget-0.9.0-windows.zip, -mac.zip och -linux.tar.gz. Mac-programmet
@@ -54,7 +54,7 @@ TARGETS = {
     "mac": ("macOS", OUT / "mac" / "Hallonkriget.zip"),
     "linux": ("Linux", OUT / "linux" / "Hallonkriget.x86_64"),
 }
-# Surfplattan är ett prov och ingår inte i en utgåva, så den görs bara när någon ber om den.
+# Apk:n kräver Java och Androids byggverktyg, så den görs bara när någon ber om den.
 PRESETS = ROOT / "game" / "export_presets.cfg"
 TABLETS = {"android": "arm64-v8a", "emulator": "x86_64"}
 KEY_FILE, KEY_WORD, KEY_ALIAS = "ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "hallonkriget"

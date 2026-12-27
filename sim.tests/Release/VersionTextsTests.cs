@@ -47,6 +47,23 @@ public class VersionTextsTests
         Assert.Null(VersionTexts.NewerIn("""{"tag_name":"v0.8.0"}""", "0.9.0"));
     }
 
+    /// <summary>En platta frågar efter apk:n. En utgåva kan vara utan den, och då finns det inget att hämta dit.</summary>
+    [Theory]
+    [InlineData("""[{"name":"Hallonkriget-0.10.0-windows.zip"},{"name":"Hallonkriget-0.10.0-android.apk"}]""", "0.10.0")]
+    [InlineData("""[{"name":"Hallonkriget-0.10.0-windows.zip"}]""", null)]
+    [InlineData("""[]""", null)]
+    [InlineData("""null""", null)]
+    [InlineData("""[7,{"name":null},{}]""", null)]
+    public void ATabletOnlyHearsOfAReleaseItCanInstall(string files, string? expected)
+    {
+        string answer = $$"""{"tag_name":"v0.10.0","assets":{{files}}}""";
+        Assert.Equal(expected, VersionTexts.NewerIn(answer, "0.9.0", "-android.apk"));
+        Assert.Equal("0.10.0", VersionTexts.NewerIn(answer, "0.9.0"));
+    }
+
+    [Fact]
+    public void AnAnswerWithoutFilesIsNoNewsForATablet() => Assert.Null(VersionTexts.NewerIn("""{"tag_name":"v0.10.0"}""", "0.9.0", "-android.apk"));
+
     /// <summary>Ett hotells inloggningssida, ett fel från GitHub eller skräp: ingenting att visa, och ingen krasch.</summary>
     [Theory]
     [InlineData("")]
