@@ -868,13 +868,14 @@ public sealed partial class GameState
     }
 
     /// <summary>
-    /// Den som står på sin plats stannar där: en fiende som är för långt från platsen får gå, om hen inte är inom räckhåll. Annars
+    /// Den som står på sin plats stannar där: en fiende som är för långt från platsen får gå, om hen inte är inom räckhåll. Den
+    /// som har skjutit slut når bara med armen. Annars
     /// drog tre grannar som sprang hem med sig hela vakten från hallonsnåret, som ingen då höll. Den som har fått order att anfalla
     /// följer efter en bit till (HasFled), och den som stormar gör det också.
     /// </summary>
     private bool LetsGo(Person p, UnitDef u, Person foe) =>
         p.Group >= 0 && p.StormTicks == 0 && _groups[p.Group] is { Order: GroupOrder.Idle } g
-        && Chebyshev(g.Anchor, foe.Tile) > Data.Combat.HoldRadius && Chebyshev(p.Tile, foe.Tile) > IntMath.Max(RangeOf(p, u), u.Reach);
+        && Chebyshev(g.Anchor, foe.Tile) > Data.Combat.HoldRadius && Chebyshev(p.Tile, foe.Tile) > IntMath.Max(p.Shots > 0 ? RangeOf(p, u) : 0, u.Reach);
 
     /// <summary>En fiende som går att slå: ute på kartan, inte på väg hem för att lägga sig, och inte för nära för den som skjuter i båge.</summary>
     private bool IsTarget(Person p, Person q) =>
