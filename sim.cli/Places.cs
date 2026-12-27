@@ -11,8 +11,9 @@ using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
 
 /// <summary>
-/// Siffrorna till förslaget om platserna och gubbarna (docs/forslag/platserna-och-gubbarna.md). Ingenting här finns i spelet: platserna
-/// står i den här filen, och reglerna som provas läggs utanpå matchen av mätningen. Simuleringen är orörd.
+/// Siffrorna till förslaget om platserna och gubbarna (docs/forslag/platserna-och-gubbarna.md). Reglerna som provas läggs utanpå matchen av
+/// mätningen, och datorernas gubbar går till platserna, vilket datorn i spelet inte kan än. Lägena är de i kartans fil, eller de i den här
+/// filen för en karta som inte har fått några.
 ///
 ///   dotnet run --project sim.cli -c Release -- platserna vagar                          hur långt gubben har till platserna på de fem kartorna
 ///   dotnet run --project sim.cli -c Release -- platserna klockan                        när bussen, dansen och burarna kommer, i matchens minuter
@@ -37,11 +38,11 @@ public static class Places
 
     /// <summary>
     /// Platserna som beslutet säger (docs/beslut.md): två som betalar och två jakttorn, en i var fjärdedel av kartan, så att vardera gården
-    /// har en av varje nära sig och en av varje snett emot. Rutorna är ett förslag tills kartorna får dem på riktigt.
+    /// har en av varje nära sig och en av varje snett emot. Rutorna är ett förslag som gäller tills kartans fil har egna (FromMap).
     /// </summary>
     private static readonly Dictionary<string, Place[]> On = new()
     {
-        ["grannarna"] = new Place[] { new(Dance, "dans", 36, 4), new(Bus, "buss", 62, 42), new(Tower + " i väster", "torn", 24, 36), new(Tower + " i öster", "torn", 70, 14) },
+        ["grannarna"] = new Place[] { new(Dance, "dans", 36, 4), new(Bus, "buss", 62, 42), new(Tower + " i väster", "torn", 24, 36), new(Tower + " i öster", "torn", 71, 14) },
         ["slatten"] = new Place[] { new(Dance, "dans", 36, 6), new(Pond, "damm", 60, 54), new(Tower + " i väster", "torn", 28, 44), new(Tower + " i öster", "torn", 66, 28) },
         ["skogstjarnen"] = new Place[] { new(Dance, "dans", 22, 10), new(Bus, "buss", 56, 64), new(Tower + " i väster", "torn", 12, 56), new(Tower + " i öster", "torn", 58, 14) },
         ["myrbacken"] = new Place[] { new(Pond, "damm", 36, 10), new(Bus, "buss", 62, 56), new(Tower + " i väster", "torn", 20, 48), new(Tower + " i öster", "torn", 68, 32) },
@@ -78,6 +79,8 @@ public static class Places
             line.Contains("\"id\": \"gubben\"") ? line.Replace("\"range\": 5", $"\"melee\": 4, \"range\": {tiles}") : line)));
         MapDef Map(string id) => MapDef.Parse(Read(Path.Combine("maps", id + ".json")));
         string mapId = Tournament.Option(args, "karta") ?? "grannarna";
+        foreach (var id in On.Keys.ToArray())
+            if (Map(id).Places is { Length: > 0 } real) On[id] = FromMap(real, data);
         if (Tournament.Option(args, "bara") is { } only) foreach (var id in On.Keys.ToArray()) On[id] = On[id].Where(p => only.Split(',').Contains(p.Kind)).ToArray();
         if (Tournament.Option(args, "platser") is { } tried) Tried = Parsed(tried);
         int seed = int.Parse(Tournament.Option(args, "fro") ?? "530000");
@@ -129,6 +132,14 @@ public static class Places
     {
         var words = part.Split(':', ',');
         return new Place(words[0], words[0], int.Parse(words[1]), int.Parse(words[2]));
+    }).ToArray();
+
+    /// <summary>Platserna i kartans fil.</summary>
+    private static Place[] FromMap(MapPlace[] places, GameData data) => places.Select(p =>
+    {
+        string kind = p.Kind switch { "dansbanan" => "dans", "hallplatsen" => "buss", "kvarndammen" => "damm", "jakttornet" => "torn", _ => throw new ArgumentException($"Okänt slags plats: {p.Kind}") };
+        string name = data.Places!.Find(p.Kind)!.Name;
+        return new Place(places.Count(o => o.Kind == p.Kind) > 1 ? $"{name} vid {p.At.X},{p.At.Y}" : name, kind, p.At.X, p.At.Y);
     }).ToArray();
 
     // ---- Vägarna ----
