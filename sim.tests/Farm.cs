@@ -11,13 +11,13 @@ public sealed class Farm
     public GameState State { get; }
     public GameData Data => State.Data;
 
-    public Farm(int width = 40, int height = 30, TilePoint? start = null, GameData? data = null)
+    public Farm(int width = 40, int height = 30, TilePoint? start = null, GameData? data = null, Faction faction = Faction.Torpet)
     {
         State = GameState.NewMatch(new MatchSetup(
             Seed: 7, MapWidth: width, MapHeight: height,
             Players: new[]
             {
-                new PlayerSetup(Faction.Torpet, IsComputer: false, start),
+                new PlayerSetup(faction, IsComputer: false, start),
                 new PlayerSetup(Faction.Storgarden, IsComputer: false),
             },
             Data: data ?? TestData.Game));
