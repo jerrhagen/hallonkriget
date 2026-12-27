@@ -6,7 +6,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 En genomgång som ny spelare, bara med fingrar: menyn, kampanjens första uppdrag till vinst, tidningen, en snabbstart, en sen strid och en match mot en dator i lobbyn. Allt gick att göra. Det som skavde är rättat, och datorn är lika punkt för punkt.
 
-- **Det man trycker på syns bredvid lådan.** Lådan täcker vänstra halvan av kartan, så den som tryckte på ett hus eller någon där fick lådan ovanpå just det. Nu glider kartan åt sidan tills det valda syns. Den som tar i kartan under tiden bestämmer själv, och ligger det redan fritt rör sig ingenting.
+- **Det man trycker på syns bredvid lådan.** Lådan täcker vänstra halvan av kartan, så den som tryckte på ett hus eller någon där fick lådan ovanpå just det. Nu glider kartan åt sidan tills det valda syns. Den som tar i kartan under tiden bestämmer själv, och ligger det redan fritt rör sig ingenting. Vid kartans kant glider den tillbaka när lådan stängs.
 - **Den röda ringen på fliken är borta medan man håller i ett hus.** Den sade att man skulle trycka på Bygg en gång till, när det var på kartan man skulle trycka.
 - **Berättarens rad får plats bredvid lådan** också när den dras ut medan raden är framme. Förut lade den sig över lappen uppe till höger.
 - **Rutorna i lådan är ett finger breda också med storleken Liten.** Då är det färre i rad.
