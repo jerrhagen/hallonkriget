@@ -18,7 +18,7 @@ public sealed record UnitText(string Text, string Strong, string Weak);
 /// <summary>En rubrik med text: en person, en del av skärmen, ett steg eller ett råd. Id kan vara tomt.</summary>
 public sealed record Entry(string Id, string Title, string Text, string Role = "");
 
-/// <summary>En rad om en tangent eller ett klick.</summary>
+/// <summary>En rad om en tangent, ett klick eller ett grepp.</summary>
 public sealed record KeyLine(string Key, string Text);
 
 public sealed record KeyGroup(string Title, KeyLine[] Lines);
@@ -54,6 +54,9 @@ public sealed class Book
     /// <summary>Sixtens råd.</summary>
     public IReadOnlyList<Entry> Advice { get; private init; } = Array.Empty<Entry>();
     public IReadOnlyList<KeyGroup> Keys { get; private init; } = Array.Empty<KeyGroup>();
+
+    /// <summary>Detsamma för den som spelar med fingrarna, på en platta eller en telefon.</summary>
+    public IReadOnlyList<KeyGroup> Gestures { get; private init; } = Array.Empty<KeyGroup>();
 
     /// <summary>Skirmishkartornas id, i ordning.</summary>
     public IReadOnlyList<string> Maps { get; private init; } = Array.Empty<string>();
@@ -133,12 +136,16 @@ public sealed class Book
             return list;
         }
 
-        var keys = new List<KeyGroup>();
-        foreach (var e in root.GetProperty("tangenter").EnumerateArray())
+        List<KeyGroup> Keys(string key)
         {
-            var lines = new List<KeyLine>();
-            foreach (var l in e.GetProperty("rader").EnumerateArray()) lines.Add(new KeyLine(l[0].GetString() ?? "", l[1].GetString() ?? ""));
-            keys.Add(new KeyGroup(Text(e, "titel"), lines.ToArray()));
+            var groups = new List<KeyGroup>();
+            foreach (var e in root.GetProperty(key).EnumerateArray())
+            {
+                var lines = new List<KeyLine>();
+                foreach (var l in e.GetProperty("rader").EnumerateArray()) lines.Add(new KeyLine(l[0].GetString() ?? "", l[1].GetString() ?? ""));
+                groups.Add(new KeyGroup(Text(e, "titel"), lines.ToArray()));
+            }
+            return groups;
         }
 
         int[] Pay(JsonElement e)
@@ -175,7 +182,8 @@ public sealed class Book
             Screen = Entries("skarmen", "id", "titel"),
             Steps = Entries("steg", "id", "titel"),
             Advice = Entries("rad", "id", "rubrik"),
-            Keys = keys,
+            Keys = Keys("tangenter"),
+            Gestures = Keys("grepp"),
             Maps = maps,
             Chains = chains,
             HouseGroups = Groups(root, "husgrupper", "hus", data.Buildings.Count, id => data.Building(id).Index),

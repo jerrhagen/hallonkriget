@@ -62,7 +62,8 @@ public partial class MainMenu : Node
             Texture = Pictures.Get(Icons.Symbol("skylt")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(Hud.InnerWidth, Phone.IsOn ? 52 : 78),
         };
-        rows.With(sign, new Control { CustomMinimumSize = new Vector2(0, 14), Visible = !Phone.IsOn });
+        var air = new Control { CustomMinimumSize = new Vector2(0, 14), Visible = !Phone.IsOn };
+        rows.With(sign, air);
 
         Add(rows, "kampanj", "Kampanj", () => CampaignRequested?.Invoke());
         Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
@@ -106,15 +107,18 @@ public partial class MainMenu : Node
         if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta" or "filmen")) Toggle(_first);
         GetTree().Root.SizeChanged += ForgetIcons;
 
-        // Med stort gränssnitt är fönstret lågt: då står raderna tätare, så att Avsluta alltid syns.
+        // Telefonens mått. På datorn och plattan står raderna så glest som fönstret räcker till.
         void Fit()
         {
-            bool low = root.Size.Y < 640;
-            rows.AddThemeConstantOverride("separation", low ? 3 : 8);
-            foreach (var button in _buttons.Values) button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, Phone.IsOn ? 39 : low ? 36 : ButtonHeight);
+            rows.AddThemeConstantOverride("separation", root.Size.Y < 640 ? 3 : 8);
+            foreach (var button in _buttons.Values) button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, 39);
         }
-        root.Resized += Fit;
-        Fit();
+        if (Phone.IsOn)
+        {
+            root.Resized += Fit;
+            Fit();
+        }
+        else MenuFit.Keep(root, _panel, rows, sign, air, _buttons.Values);
     }
 
     private const float ButtonHeight = 44;
