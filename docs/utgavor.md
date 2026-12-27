@@ -76,7 +76,7 @@ Android byter bara ut ett program mot ett som är signerat med samma nyckel. Dä
 
 Nyckeln heter `hallonkriget` inne i filen (alias). Det är ingen hemlighet och står i `tools/exportera.py`.
 
-- **Hemligheterna finns:** Export signerar med den fasta nyckeln, och en ny apk går att lägga in ovanpå den förra. Sparade spel och inställningar är kvar.
+- **Hemligheterna finns:** Export signerar med den fasta nyckeln, och en ny apk går att lägga in ovanpå den förra. Sparade spel och inställningar är kvar. Provat i emulatorn den 27 december: 0.9.1 ovanpå 0.9.0, signerade med samma provnyckel, lät alla 65 filer ligga orörda, och menyn visade Fortsätt. En apk med en annan nyckel avvisades, och då är också allt kvar. Bägge var byggda ur samma kod, så provet säger inget om sparfiler från en äldre utgåva.
 - **De finns inte:** allt fungerar ändå. En nyckel görs vid bygget och kastas, och då måste den gamla appen tas bort först, med sina sparade spel.
 - **Bara den ena finns, eller nyckeln går inte att öppna:** jobbet `surfplatta` blir rött och säger vilket. Ingen apk görs.
 
