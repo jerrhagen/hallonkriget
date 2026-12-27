@@ -73,11 +73,11 @@ public partial class Card : PanelContainer
 
     /// <summary>
     /// Kopplar rutan till en kontroll. Innehållet byggs varje gång den visas. På en telefon kommer onlyHeld bara när man håller kvar: där
-    /// har ett tryck redan gjort något, och rutan skulle täcka det.
+    /// har ett tryck redan gjort något, och rutan skulle täcka det. tabletToo: det gäller fingrarna på en platta också.
     /// </summary>
-    public void Explain(Control target, Action<Card> fill, bool onlyHeld = false)
+    public void Explain(Control target, Action<Card> fill, bool onlyHeld = false, bool tabletToo = false)
     {
-        if (!onlyHeld || !Phone.IsOn) target.MouseEntered += () => Open(target, fill);
+        if (!onlyHeld || !Phone.IsOn) target.MouseEntered += () => { if (!tabletToo || !Tablet.Fingers) Open(target, fill); };
         target.MouseExited += () => Close(target);
         target.TreeExiting += () => LetGo(target);
         if (Tablet.IsOn) _known[target] = fill;

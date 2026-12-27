@@ -572,12 +572,15 @@ public sealed partial class MapTools
         if (!State.CanSendScout(_hud.Me))
         {
             _hud.Notify($"{_hud.ScoutName} har dragit sig tillbaka och går inte att skicka just nu.");
+            if (Tablet.Fingers) _hud.DropScout();
             return;
         }
         var house = BuildingAt(tile) is { Def.IsWall: false } b ? b : null;
         _hud.Submit(CommandType.SendScout, tile.X, tile.Y, house?.Id ?? -1);
         _marks.Add(new OrderMark { Tile = house?.Entrance ?? tile, Attack = house is not null && State.AreEnemies(house.Owner, _hud.Me) });
         _hud.Answered(-1);
+        // Med fingrarna är det ett ärende i taget. Var han vald längre fick raden över kartan stängas efter varje.
+        if (Tablet.Fingers) _hud.DropScout();
     }
 
     /// <summary>Vad ett högerklick här skulle be Sixten eller Major om.</summary>
