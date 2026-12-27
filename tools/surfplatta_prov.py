@@ -6,6 +6,7 @@ Provar apk:n i en Android-emulator: startar spelet, går det att spela med finge
     python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/
     python3 tools/surfplatta_prov.py prova ...-emulator.apk prov/ --bevis ...-android.apk   # skriver också vad det betyder för plattans apk
     python3 tools/surfplatta_prov.py natet prov/                               # bara matchen mot en värd på den här datorn
+    python3 tools/surfplatta_prov.py minnet bygge/Hallonkriget-0.9.0-emulator.apk prov/   # räcker 4 GB till den längsta matchen?
     python3 tools/surfplatta_prov.py riktig bygge/Hallonkriget-0.9.0-android.apk prov/      # plattans egen apk, i en egen emulator
 
 Emulatorn står på svenska, som plattan hos den som ska spela. Först spelas det som en kompis gör: spelet startas utan argument, och
@@ -59,6 +60,9 @@ FILES = f"/data/data/{APP}/files"
 IMAGE = "system-images;android-31;default;x86_64"
 # Android 16, som en ny telefon har. Bilden utan google_apis kan inte köra kod för arm64.
 NEWEST = "system-images;android-36;google_apis;x86_64"
+# Till minnet: samma Android som plattan, med Googles tjänster, för de tar plats. En apparat med 4 GB har omkring 3,7 till Android.
+CROWDED, SMALL = "system-images;android-31;google_apis;x86_64", 3800
+LONGEST = ["--karta=hallonbacken", "--dator", "--fro=59", "--bara-bodarna", "--spola=120"]  # samma match som i matspelet.py
 NAME, WIDTH, HEIGHT, DPI, MEMORY = "hallonkriget", 2000, 1200, 240, 4096
 SCALE = 1.15  # gränssnittets storlek på en platta (Settings.cs)
 BAD = re.compile(r"SCRIPT ERROR|SHADER ERROR|shader failed|linking failed|Unhandled|FATAL EXCEPTION|Fatal signal|System\.[\w.]*Exception", re.I)
@@ -108,7 +112,7 @@ def swedish() -> None:
 
 # ---- Emulatorn ----
 
-def emulator(image: str = IMAGE, name: str = NAME) -> None:
+def emulator(image: str = IMAGE, name: str = NAME, memory: int = MEMORY) -> None:
     tools = next(p for p in sorted((SDK / "cmdline-tools").glob("*/bin"), reverse=True))
     if not (SDK / "emulator").is_dir() or not (SDK / image.replace(";", "/")).is_dir():
         subprocess.run([str(tools / "sdkmanager"), "--install", "emulator", "platform-tools", image], input=b"y\n" * 20, check=True, stdout=subprocess.DEVNULL)
@@ -118,7 +122,7 @@ def emulator(image: str = IMAGE, name: str = NAME) -> None:
     env = os.environ | {"ANDROID_AVD_HOME": str(home)}
     subprocess.run([str(tools / "avdmanager"), "create", "avd", "--force", "--name", name, "--package", image], input=b"no\n", check=True, env=env)
     config = home / f"{name}.avd" / "config.ini"
-    wanted = {"hw.lcd.width": WIDTH, "hw.lcd.height": HEIGHT, "hw.lcd.density": DPI, "hw.ramSize": MEMORY, "hw.initialOrientation": "landscape",
+    wanted = {"hw.lcd.width": WIDTH, "hw.lcd.height": HEIGHT, "hw.lcd.density": DPI, "hw.ramSize": memory, "hw.initialOrientation": "landscape",
               "hw.keyboard": "no", "disk.dataPartition.size": "6G"}
     kept = [line for line in config.read_text(encoding="utf-8").splitlines() if line.split("=")[0].strip() not in wanted]
     config.write_text("\n".join(kept + [f"{k}={v}" for k, v in wanted.items()]) + "\n", encoding="utf-8")
@@ -126,7 +130,7 @@ def emulator(image: str = IMAGE, name: str = NAME) -> None:
     print("Emulatorn startar" + ("." if fast else " utan /dev/kvm, så det här tar lång tid."), flush=True)
     log = open(home / f"{name}.log", "wb")
     subprocess.Popen([str(SDK / "emulator" / "emulator"), "-avd", name, "-no-window", "-no-audio", "-no-boot-anim", "-no-snapshot", "-gpu", "swangle",
-                      "-memory", str(MEMORY), "-accel", "on" if fast else "off"], stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True,
+                      "-memory", str(memory), "-accel", "on" if fast else "off"], stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True,
                      env=env | ({} if fast else {"ANDROID_I_WANT_MY_TCG": "yes"}))
     end = time.monotonic() + 600 * patience
     while "1" not in adb("shell", "getprop sys.boot_completed"):
@@ -560,6 +564,50 @@ def try_the_real_one(apk: Path, folder: Path) -> list[str]:
         stop()
 
 
+def free() -> tuple[int, int]:
+    """Så många MB Android kan ge bort just nu, och så många det finns."""
+    said = shell("cat /proc/meminfo")
+    return tuple(int(re.search(rf"{what}:\s+(\d+)", said)[1]) // 1024 for what in ("MemAvailable", "MemTotal"))
+
+
+def try_memory(apk: Path, folder: Path) -> list[str]:
+    """
+    Räcker minnet på en platta med 4 GB till den längsta matchen, och hur mycket är över? Emulatorn ritar på datorns sida, så bilderna
+    ligger inte i plattans minne som de gör på en riktig. I stället läggs lika många MB slump där, som inte går att packa ihop. Sedan läggs
+    mer dit tills Android stänger spelet: det är marginalen, till för andra appar och för det som tillverkaren har lagt till.
+    """
+    emulator(CROWDED, "minnet", SMALL)
+    try:
+        root()
+        install(apk)
+        game = Game(folder)
+        shell("settings put secure immersive_mode_confirmations confirmed; mkdir -p /mnt/barlast; mount -t tmpfs -o size=4G tmpfs /mnt/barlast")
+        game.tell(f"Android {shell('getprop ro.build.version.release').strip()} med Googles tjänster: {free()[0]} av {free()[1]} MB är lediga innan spelet startar")
+        for kind, light in ("Lätta", "ja"), ("Fulla", "nej"):
+            game.start(*LONGEST, f"--latta-bilder={light}")
+            game.until("att den långa matchen ska ha gått tre minuter", lambda: game.log().count("Mätare:") >= 3, 2400)
+            pictures = int(re.search(r"Bilder (\d+) MB", game.meter())[1])
+            used = int(re.search(r"TOTAL(?: PSS:)?\s+(\d+)", shell(f"dumpsys meminfo {APP}"))[1]) // 1024
+            game.tell(f"{kind}: spelet tar {used} MB och bilderna {pictures} till. {free()[0]} MB är lediga utan bilderna. {game.meter()}")
+        game.picture("minnet-fulla")
+        runs = shell(f"pidof {APP}").strip()
+        spare = -1
+        for extra in range(0, SMALL // 2, 100):
+            shell(f"dd if=/dev/urandom of=/mnt/barlast/{extra} bs=1048576 count={100 if extra else pictures}", seconds=300)
+            time.sleep(10 * patience)
+            lives = shell(f"pidof {APP}").strip() == runs
+            print(f"    bilderna och {extra} MB till: {free()[0]} MB lediga, spelet {'går' if lives else 'är stängt'}", flush=True)
+            if not lives:
+                break
+            spare = extra
+        if spare < 0:
+            raise Failure("4 GB räcker inte till den längsta matchen med hela bilder")
+        game.tell(f"Med hela bilder klarar spelet {spare} MB till")
+        return game.told
+    finally:
+        stop()
+
+
 def try_out(apk: Path, folder: Path) -> list[str]:
     """Menyn, en gård, fingret, musen, bakåtknappen och hemknappen. Svarar med raderna till rapporten."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -893,7 +941,7 @@ def prove(apk: Path, folder: Path, problem: str) -> None:
 def main() -> int:
     global patience, WIDTH
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    args.add_argument("vad", choices=["emulator", "prova", "natet", "riktig"])
+    args.add_argument("vad", choices=["emulator", "prova", "natet", "riktig", "minnet"])
     args.add_argument("rest", nargs="*")
     args.add_argument("--tid", type=float, default=1, help="så många gånger längre tid får allt ta")
     args.add_argument("--bevis", type=Path, help="plattans apk ur samma bygge. Hur det gick skrivs i prov-android.json")
@@ -907,8 +955,8 @@ def main() -> int:
         # Hela sökvägen: Godot byter mapp till game/ när det startar.
         folder = Path(given.rest[-1]).resolve()
         folder.mkdir(parents=True, exist_ok=True)
-        if given.vad == "riktig":
-            try_the_real_one(Path(given.rest[0]), folder)
+        if given.vad in ("riktig", "minnet"):
+            (try_the_real_one if given.vad == "riktig" else try_memory)(Path(given.rest[0]), folder)
             return 0
         WIDTH = int(shell("wm size").split()[-1].split("x")[0])
         told: list[str] = []
