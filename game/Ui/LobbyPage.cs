@@ -192,19 +192,20 @@ public partial class LobbyPage : CenterContainer
 
     private Sheet Entrance()
     {
-        var sheet = new Sheet("Flera spelare", Narrow, _close, $"Version {GameVersion.Current}");
         var name = Field(Settings.PlayerName, NetCodec.MaxNameLength, "");
         var invite = Field(Settings.HostAddress, 300, "Raden från värden, eller en adress").Fill();
         var host = Big("Bli värd");
         var join = Big("Anslut");
         var paste = MenuParts.Button("Klistra in");
         paste.CustomMinimumSize = new Vector2(100, Phone.Tall(34));
-        Label hostLine = Style.Small(""), joinLine = Style.Small("");
+        var hostLine = Style.Small("");
+        // På telefonen står inbjudan och knappen på samma rad, och då finns det ingen plats för den här.
+        var joinLine = Phone.IsOn ? null : Style.Small("");
         void Check()
         {
             bool nameless = name.Text.Trim() == "";
             hostLine.Text = nameless ? "Skriv ditt namn först." : "Du bestämmer kartan och bjuder in de andra.";
-            joinLine.Text = nameless ? "Skriv ditt namn först." : invite.Text.Trim() == "" ? "Inbjudan får du av den som är värd." : "";
+            if (joinLine is not null) joinLine.Text = nameless ? "Skriv ditt namn först." : invite.Text.Trim() == "" ? "Inbjudan får du av den som är värd." : "";
             host.Disabled = nameless || _maps.Count == 0;
             join.Disabled = nameless || invite.Text.Trim() == "";
         }
@@ -225,12 +226,13 @@ public partial class LobbyPage : CenterContainer
         if (name.Text == "") name.CallDeferred(Control.MethodName.GrabFocus);
         if (Phone.IsOn) return PhoneEntrance(name, hostLine, host, invite, paste, join);
 
+        var sheet = new Sheet("Flera spelare", Narrow, _close, $"Version {GameVersion.Current}");
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
         sheet.Rows.AddChild(MenuParts.Line("Ditt namn", name, 100));
         if (Tablet.IsOn) sheet.Rows.With(Style.Divider(), Matches(name));
         sheet.Rows.With(Style.Divider(), Beside(hostLine, host), Style.Divider(),
-            MenuParts.Line("Inbjudan", row.With(invite, paste).Fill(), 100), Beside(joinLine, join));
+            MenuParts.Line("Inbjudan", row.With(invite, paste).Fill(), 100), Beside(joinLine!, join));
         if (_error.What is { Length: > 0 })
         {
             var why = new VBoxContainer();
