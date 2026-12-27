@@ -1,8 +1,8 @@
 # Så får du igång Hallonkriget
 
-Hallonkriget är gårdsbyggarstrategi i realtid. Spelet är gratis, och det finns för Windows, Mac och Linux. Ingenting installeras: du hämtar en fil, packar upp den och startar.
+Hallonkriget är gårdsbyggarstrategi i realtid. Spelet är gratis, och det finns för Windows, Mac, Linux och Android. På en dator installeras ingenting: du hämtar en fil, packar upp den och startar.
 
-Har du en surfplatta med Android finns ett prov för den, [längre ner](#på-en-surfplatta-eller-en-telefon-med-android).
+Har du en surfplatta eller en telefon med Android står det [längre ner](#på-en-surfplatta-eller-en-telefon-med-android).
 
 **[Hämta den senaste versionen här](https://github.com/jerrhagen/hallonkriget/releases/latest)**, och välj filen som slutar på:
 
@@ -66,12 +66,12 @@ Om det inte går:
 
 ## På en surfplatta eller en telefon med Android
 
-**Det här är ett prov.** Spelet är gjort för datorer med mus, och styrningen med fingrar håller på att byggas. Det startar och går att spela på en låtsad platta, men när det här skrivs har ingen spelat det på en riktig. Det kan gå långsamt, och något kan vara galet. Säg gärna till hur det gick.
+Det är samma spel som på en dator, med samma matcher och samma kampanj, men du styr det med fingrarna. Det är gjort för datorn först, och få har provat det på en platta eller en telefon än. Det kan gå långsamt på en äldre. Säg gärna till hur det gick.
 
 Du behöver:
 
 - en surfplatta med Android, helst elva tum och med minst 4 GB minne. Det går inte på en iPad
-- eller en **telefon** med Android. Det är samma fil, och spelet ser själv att skärmen är liten: kartan tar hela skärmen, och panelen är en låda som man drar ut med knapparna till vänster. Det är nyare än plattans och inte färdigt än: under Flera spelare och i Gårdsbokens lista är knapparna fortfarande små
+- eller en **telefon** med Android. Det är samma fil, och spelet ser själv att skärmen är liten. Då har kartan hela skärmen, och resten ligger bakom flikar ([På telefonen](#på-telefonen))
 - filen som heter `Hallonkriget-` och ett nummer och slutar på **`-android.apk`**. Ligger den inte bland de andra filerna får du den av Aron. Den är på drygt 200 MB
 - gärna en **mus**, men det går att spela med bara fingrarna. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går fortfarande fortare med mus
 
@@ -98,7 +98,7 @@ En är värd, på en dator eller en platta, och de andra ansluter. Alla ska ha s
 3. De andra, på sina plattor: **Flera spelare**. Skriv ditt namn i den översta rutan. Efter ett par sekunder står det att det finns en match i samma hem. Tryck på **Gå med**.
 4. Välj läger och färg och tryck på **Klar**. Värden trycker på **Starta**.
 
-**Syns ingen match?** En del nät låter inte apparaterna se varandra, som gästnät och nät på hotell. Hos värden, till höger under **Bjud in**, står en adress efter **I samma hem**, till exempel `192.168.1.20`. Skriv den i rutan **Inbjudan** och tryck på **Anslut**. Går inte det heller: låt en telefon dela ut sitt nät och anslut alla till det.
+**Syns ingen match?** En del nät låter inte apparaterna se varandra, som gästnät och nät på hotell. Hos värden, under **Bjud in**, står en adress efter **I samma hem**, till exempel `192.168.1.20`. Skriv den i rutan **Inbjudan** och tryck på **Anslut**. Går inte det heller: låt en telefon dela ut sitt nät och anslut alla till det.
 
 Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjudan i ett meddelande på plattan, kopiera den, och tryck på **Klistra in**. Då ansluter plattan genast.
 
@@ -115,7 +115,20 @@ Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjuda
 - **Paus:** knappen överst. Tryck på lappen **Paus** för att fortsätta.
 - **Ett hus:** välj det i byggfliken, så ligger det på marken. Tryck där du vill ha det eller dra det dit, och tryck på bocken.
 - **En stig:** dra den med ett finger. Då flyttar du kartan med två. Blev det fel finns ångra nere till höger.
+- **Sixten eller Major:** tryck på tassen vid rådet, och sedan på huset eller platsen dit du vill skicka honom. Ett tryck på porträttet tar fram rådet eller lägger undan det.
 - **Bakåtknappen** är ett steg tillbaka, och öppnar menyn när inget är valt.
+
+### På telefonen
+
+Greppen är desamma. Det här är annorlunda, för att kartan ska få plats:
+
+- **Flikarna till vänster**, Bygg, Förråd, Folk och Armé, drar ut en låda. Ett tryck till på samma flik skjuter in den. Trycker du på ett hus eller en person kommer den fram av sig själv.
+- **Karta** visar minikartan över hela skärmen. Tryck där du vill titta. En ring runt knappen betyder att något bråttom händer utanför bild.
+- **Lapparna uppe till höger**, om snåret, uppdragets mål och de andra spelarna, är en rad var. Ett tryck fäller ut lappen en stund.
+- **Rådet går undan** när du har hunnit läsa det. En liten bubbla vid örat betyder att det väntar: tryck på porträttet.
+- **Menyn uppe till höger** har också Gårdsboken och Vad som har hänt.
+- **Flera spelare:** lobbyn har en flik för varje sak. Adressen och inbjudan ligger under Bjud in.
+- Är knapparna och texten för stora eller för små: **Storlek** under Inställningar, Bild.
 
 ### Om det inte går
 
@@ -124,9 +137,9 @@ Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjuda
 | **Det finns ett problem med appfilen** | Filen blev skadad när den hämtades, oftast för att nätet hackade. Ta bort den ur Nedladdningar och hämta den en gång till på ett bra wifi. Blir det likadant: hämta den på en dator och för över den med sladd |
 | **Appen installerades inte** | Den som ligger på plattan är då oftast signerad med en annan nyckel, som filerna som gjordes innan den fasta nyckeln fanns. Den måste bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel, men det behövs bara en gång. Annars: är det minst 1 GB ledigt på plattan? |
 | Telefonen säger att appen inte passar för **16 kB**, eller spelet startar inte alls | Några nya telefoner delar in minnet i sidor på 16 kB i stället för 4, och det klarar spelet inte än. Med Android 16 eller senare varnar telefonen och försöker ändå, med Android 15 startar spelet inte. En Pixel 9 använder 4 kB. Har någon ändrat det: stäng av **Boot with 16KB page size** under Inställningar, System, Utvecklaralternativ. Säg gärna till vilken telefon det var |
-| Spelet hackar | Stäng andra appar, och starta om plattan. Se att **Kartans bilder** står på Lätta under Inställningar i spelet |
-| Spelet stänger sig självt | Oftast är minnet slut. Se att **Kartans bilder** står på Lätta under Inställningar i spelet, starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
-| Texten är för liten | Inställningar, Textens storlek, Större |
+| Spelet hackar | Stäng andra appar, och starta om plattan. Välj **Lätta** vid **Kartans bilder** under Inställningar i spelet, och starta om spelet. Från början är de Fulla, och det kostar mer minne |
+| Spelet stänger sig självt | Oftast är minnet slut. Välj **Lätta** vid **Kartans bilder** under Inställningar i spelet, starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
+| Texten är för liten | Inställningar, Textens storlek, Större. Hjälper det inte: Storlek, Stor |
 | Ingen svarade hos värden | Är bägge på samma wifi? Gästnätet räknas inte dit. Svarade datorn Tillåt när den frågade om nätverket? |
 | Musen rör sig men inget händer | Stäng av och slå på musen, eller parkoppla om den |
 
@@ -142,7 +155,7 @@ Vill du berätta hur det gick: slå på **Mätare** under Inställningar. Då st
 
 Spelet frågar GitHub när det startar om det finns en nyare version, och säger det i menyn. **Hämta** öppnar sidan i webbläsaren. Ingenting hämtas av sig självt, och spelet skickar ingenting om dig: GitHub ser det GitHub ser när du öppnar sidan själv. Det går att stänga av under Inställningar, Nya versioner.
 
-Packa upp den nya versionen som första gången och släng den gamla mappen. På en Mac: dra den nya till Program och välj Ersätt.
+Packa upp den nya versionen som första gången och släng den gamla mappen. På en Mac: dra den nya till Program och välj Ersätt. På en platta eller en telefon öppnar **Hämta** [webbsidan](https://jerrhagen.github.io/hallonkriget/): tryck på Android där och lägg in filen som första gången, ovanpå den gamla. Ta inte bort den gamla först, för då försvinner dina sparade spel.
 
 **Dina sparade spel, kampanjen och inställningarna ligger kvar**, för de ligger inte i spelets mapp. Under Ladda finns knappen Visa filerna, som öppnar mappen de ligger i:
 
@@ -241,7 +254,7 @@ Säger spelet att matchen har gått isär har två datorer räknat olika. Det sk
 
 ## Om något går fel
 
-Skicka det här till Aron: vilken version du har (längst ner i menyn), vad du gjorde, och filen `logs/godot.log` i mappen med dina sparade spel (se tabellen ovan). Den säger vad spelet gjorde sista gången det var igång.
+Skicka det här till Aron: vilken version du har (längst ner i menyn), vad du gjorde, och filen `logs/godot.log` i mappen med dina sparade spel (se tabellen ovan). Den säger vad spelet gjorde sista gången det var igång. På en platta eller en telefon går den inte att komma åt: ta en bild av skärmen med **Mätare** påslagen i stället.
 
 Vill du ta bort spelet: släng mappen, eller programmet i Program. Släng också mappen i tabellen om de sparade spelen ska bort.
 

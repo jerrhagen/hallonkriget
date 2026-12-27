@@ -148,7 +148,7 @@ public sealed partial class MapTools
         float reach = Near * 0.7f;
         foreach (var b in State.Buildings)
         {
-            if (b.Stage == BuildingStage.Ruined || b.Demolished || b.Def.IsWall) continue;
+            if (_hud.Eyes.Of(b) is not { Stands: true, Stage: not BuildingStage.Ruined } || b.Def.IsWall) continue;
             var ground = new Rect2(b.Origin.X, b.Origin.Y, b.Def.Width, b.Def.Height);
             ground = new Rect2(ground.Position * WorldView.Tile, ground.Size * WorldView.Tile);
             float away = at.DistanceTo(at.Clamp(ground.Position, ground.End));

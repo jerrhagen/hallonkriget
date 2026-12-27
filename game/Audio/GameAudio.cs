@@ -390,8 +390,12 @@ public partial class GameAudio : Node
         _listener.RanOut += Mutter;
     }
 
+    /// <summary>Det som händer där ingen av de egna ser hörs inte (View/Eyesight). Det gömda har sin egen väg (PlayFrom).</summary>
+    private static bool IsInSight(Vector2 at) => World?.Eyes is not { IsOn: true } eyes || eyes.Sees(at);
+
     private void OnHappened(SoundSource source, bool own, float quieter = 0, float from = 0)
     {
+        if (!own && !IsInSight(source.Position)) return;
         double gap = Math.Max(LongerGap.GetValueOrDefault(source.Name, EventGap), source.Kind == SoundKind.Work ? WorkGap : 0);
         if (_lastEvent.TryGetValue(source.Name, out double last) && _clock - last < gap) return;
         if (!MayStrike(source.Name, out float crowded)) return;
@@ -418,7 +422,7 @@ public partial class GameAudio : Node
         foreach (var source in _sources)
         {
             float gain = GainAt(source.Position);
-            if (gain <= Inaudible) continue;
+            if (gain <= Inaudible || !IsInSight(source.Position)) continue;
             _audible.Add(source.Name);
             if (_next.TryGetValue(source.Name, out double next) && next > _clock || source.Person >= 0 && !MayRun(source)) continue;
             double weight = Mathf.DbToLinear(gain);

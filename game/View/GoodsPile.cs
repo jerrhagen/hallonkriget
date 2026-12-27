@@ -98,6 +98,9 @@ public partial class GoodsPile : Node2D
         to.Add(_ground, Vector2.One, new Color(2 * Half * Scale.X, up * Scale.Y, 3, 0));
     }
 
+    /// <summary>Så många som ligger framme.</summary>
+    public int Count => _count;
+
     public void SetCount(int count)
     {
         count = Mathf.Min(count, _machine ? Parked.Length : Most);

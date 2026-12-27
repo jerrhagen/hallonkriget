@@ -139,6 +139,7 @@ public partial class BuildPage : Page
         Hud.Card.Explain(b, c =>
         {
             c.Title(def.Name).About(BookTopic.Of(def)).Cost(def.Cost, toSpare: true).Line(Catalog.Describe(Hud.Data, def, Hud.IsUseful)).Line(Catalog.Needs(def));
+            if (Hud.Eyes.Lookout(def) is > 0 and var far) c.Line($"Ser {NarratorLines.Word(far)} rutor, längre än de andra husen.");
             if (def.MorningTrades > 0) c.Recipe(def.Recipes[0]).Line($"Högst {def.MorningTrades} om dagen.");
             if (Hud.Tools.IsOneTooMany(def)) c.Line(def.MaxFor(Hud.Faction) == 1 ? "Det finns redan ett. Fler får man inte ha." : $"Det finns redan {NarratorLines.Word(def.MaxFor(Hud.Faction))}. Fler får man inte ha.", Style.Red);
             else

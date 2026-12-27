@@ -1,6 +1,6 @@
 # Data
 
-Läser data/goods.json, buildings.json, food.json (humör och mat), professions.json (yrken och verktyg) och trade.json (lanthandelns priser), snabbstart.json och start.json (gården som en snabbstartad och en vanlig match börjar med, `QuickStart.cs`), snaret.json (vad som krävs vid hallonsnåret, `ThicketRules.cs`) till `GameData`, med `GameData.FromFiles`. Varornas och byggnadernas nummer är deras plats i filerna. Fel i filerna ger ett `GameDataException` med en förklaring.
+Läser data/goods.json, buildings.json, food.json (humör och mat), professions.json (yrken och verktyg) och trade.json (lanthandelns priser), snabbstart.json och start.json (gården som en snabbstartad och en vanlig match börjar med, `QuickStart.cs`), snaret.json (vad som krävs vid hallonsnåret, `ThicketRules.cs`) och sikt.json (hur långt man ser, `SightRules.cs`) till `GameData`, med `GameData.FromFiles`. Varornas och byggnadernas nummer är deras plats i filerna. Fel i filerna ger ett `GameDataException` med en förklaring.
 
 En enhet heter olika och ser olika ut på de två gårdarna: `camps` i units.json, läst till `UnitLook` (`unit.NameIn(faction)`, `unit.LookOf(faction)`). Det är inga regler och ingår inte i kontrollsumman.
 
