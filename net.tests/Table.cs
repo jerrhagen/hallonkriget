@@ -167,6 +167,7 @@ public sealed class Table
         }
         foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose((Faction)(table.Seats.IndexOf(seat) % 2), ready: true);
         table.Host.SetSight(seed % 2 == 1 ? SightRule.Seen : SightRule.All);
+        table.Host.SetPlaces(seed % 3 != 0 ? PlaceRule.Places : PlaceRule.None);
         choose?.Invoke(table.Host);
         table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
         Assert.True(table.Host.Start(seed));

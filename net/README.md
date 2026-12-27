@@ -41,7 +41,7 @@ Når ingen någon annan spelar datorn inte de andras gårdar utan att någon har
 
 ## Meddelandena
 
-Första byten är slaget. `Hello` har protokollversion (`NetCodec.ProtocolVersion`), spelets version (`GameVersion.Current`), regelversion (`Replay.RulesVersion`) och speldatans kontrollsumma, och värden svarar `Goodbye` med orsaken om något inte är lika. Är det versionen skickar värden först sin egen i `HostVersion`, så att gästen får veta vem som ska uppdatera, och värden kan läsa gästens i `HostSession.RefusedVersion`. `LobbyUpdate` har lägen, lag, färger, hur matchen börjar och hur den går att vinna. Höj `ProtocolVersion` när ett meddelande eller en regel ovan ändras. `Hello` ska alltid börja med "HKNET", protokollversionen och spelets version, och `HostVersion` och `Goodbye` ska aldrig ändras (`WhatEveryVersionCanReadNeverChanges`).
+Första byten är slaget. `Hello` har protokollversion (`NetCodec.ProtocolVersion`), spelets version (`GameVersion.Current`), regelversion (`Replay.RulesVersion`) och speldatans kontrollsumma, och värden svarar `Goodbye` med orsaken om något inte är lika. Är det versionen skickar värden först sin egen i `HostVersion`, så att gästen får veta vem som ska uppdatera, och värden kan läsa gästens i `HostSession.RefusedVersion`. `LobbyUpdate` har lägen, lag, färger, hur matchen börjar och hur den går att vinna, vad man ser och om det finns platser att slåss om. Höj `ProtocolVersion` när ett meddelande eller en regel ovan ändras. `Hello` ska alltid börja med "HKNET", protokollversionen och spelets version, och `HostVersion` och `Goodbye` ska aldrig ändras (`WhatEveryVersionCanReadNeverChanges`).
 
 Ett tomt steg är 4–6 byte, och ett kommando 5–10.
 

@@ -159,6 +159,7 @@ public class SuccessionTests
             host.SetStart(MatchStart.Quick);
             host.SetVictory(VictoryRule.StoresOnly);
             host.SetSight(SightRule.Seen);
+            host.SetPlaces(PlaceRule.Places);
         });
         table.Run(30_000);
         table.Host.Dispose();
@@ -173,7 +174,7 @@ public class SuccessionTests
         table.RunUntil(() => table.Seats.All(s => s.Ticks >= until), 60_000, "igång igen");
         Table.AssertSame(table.Seats, until);
         Assert.All(table.Seats, s => Assert.Equal(-1, s.Session.DesyncTick));
-        Assert.All(table.Seats, s => Assert.Equal((MatchStart.Quick, VictoryRule.StoresOnly, SightRule.Seen), (s.State.Start, s.State.Victory, s.State.Sight)));
+        Assert.All(table.Seats, s => Assert.Equal((MatchStart.Quick, VictoryRule.StoresOnly, SightRule.Seen, PlaceRule.Places), (s.State.Start, s.State.Victory, s.State.Sight, s.State.PlaceRule)));
     }
 
     /// <summary>Når ingen någon annan (alla sitter bakom sin egen router) spelar var och en vidare mot datorn.</summary>
