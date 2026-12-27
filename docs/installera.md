@@ -104,7 +104,7 @@ Vill ni sköta en gård ihop, till exempel en vuxen och ett barn, trycker den en
 
 Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjudan i ett meddelande på plattan, kopiera den, och tryck på **Klistra in**. Då ansluter plattan genast.
 
-**Byt inte app mitt i matchen.** Går skärmen ner i vila eller öppnar någon en annan app slutar spelet på plattan att lyssna. De andra väntar i 30 sekunder, och sedan tar datorn över gården så länge. Öppna Hallonkriget igen, så kommer man tillbaka in i matchen och får sin gård åter. Plattans skärm slocknar inte av sig själv medan spelet är igång.
+**Byt inte app mitt i matchen.** Går skärmen ner i vila eller öppnar någon en annan app slutar spelet på plattan att lyssna. De andra väntar i 30 sekunder, och sedan tar datorn över gården så länge, eller den man delar den med. Öppna Hallonkriget igen, så kommer man tillbaka in i matchen och får sin gård åter. Plattans skärm slocknar inte av sig själv medan spelet är igång.
 
 ### Med fingrarna
 
@@ -231,10 +231,10 @@ Börjar adressen utifrån på 10, 172.16–172.31, 192.168 eller 100.64–100.12
 ### Under matchen
 
 - **Enter** öppnar fältet att skriva i, och Enter igen skickar. Med lag väljer du om alla ska se det eller bara laget.
-- **E**, eller knappen Peka, pekar på kartan. Det blir "anfall här" hos en fiende, "hjälp här" på din egen mark och annars "titta här". I ett lag ser bara laget det.
+- **E**, eller knappen Peka, pekar på kartan. Det blir "anfall här" hos en fiende, "hjälp här" på din egen mark och annars "titta här". Är du i ett lag, eller delar gård med någon, är det bara de som ser det.
 - **Uppe till höger** står alla som är med. Klicka på ett namn för att se den gården. Bredvid en lagkamrat finns knappen som skickar varor.
 - **Mellanslag** pausar för alla. Det syns vem som gjorde det, och vem som helst kan sätta igång igen.
-- **Tappar någon kontakten** väntar spelet i 30 sekunder. Sedan tar datorn över gården. Den som ansluter igen senare, med samma inbjudan och samma namn, får tillbaka sin gård.
+- **Tappar någon kontakten** väntar spelet i 30 sekunder. Sedan tar datorn över gården, om ingen annan sitter kvar på den. Den som ansluter igen senare, med samma inbjudan och samma namn, får tillbaka sin gård.
 - **Försvinner värden** blir en av de andra värd och matchen går vidare. Det förutsätter att de andra kan nå varandra: i samma hem, i samma nät i ZeroTier, eller genom en router som släpper in dem. Kan de inte det får var och en frågan om datorn ska spela de andras gårdar.
 - **Efter matchen** öppnar värden lobbyn igen med Spela igen, och alla är kvar.
 

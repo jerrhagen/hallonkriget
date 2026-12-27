@@ -24,7 +24,7 @@ I bild: `docs/granskning/samma-gard/ark.jpg`. Så här är det provat:
 - **Nätet:** 960 slumpade matcher med avbrott och värdbyten, hälften med delade gårdar (`ChaosTests`), och alla tretton fall i `natprov.py`. Två är nya: `delad`, där två ger order på samma gård hela tiden, och `deladdod`, där den som är värd och delar gård dödas mitt i.
 - **Dator och telefon ihop:** en hel match i två fönster, med lobbyn, valen, pratet, ett avbrott, slutet, dagboken och tillbaka till lobbyn. Telefonen var låtsad.
 - **Ett barn på en platta till en förälders gård**, från huvudmenyn till första huset: sex tryck på plattan och sju på telefonen. Flera spelare, Gå med (plattan hittar själv matchen i samma hem), Dela gård, Klar, skogshuggarkojan och Bygg här. På telefonen öppnar man Bygg först. Första gången skriver man också sitt namn. Klistra in en inbjudan är lika många tryck som Gå med.
-- **Inte provat:** två riktiga apparater, en riktig telefon, och hur det känns att vara två på en gård. Det kan bara de som spelar svara på.
+- **Inte provat:** två riktiga apparater, en riktig telefon, och hur det känns att vara två på en gård. Det kan bara de som spelar svara på. Fem steg att göra med familjen: `docs/granskning/samma-gard/provlista.md`.
 
 ## 2026-12-27: Grållen, Vita divisionen och Chockhönsen
 
