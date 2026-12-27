@@ -68,7 +68,7 @@ I rätt ögonblick är klockan, visselpipan eller termosen värd ungefär en man
 - Matcherna blir lika långa, 59 minuter. Den som ledde vid minut 25 vann bara hälften, så en dålig början går att ta igen. Den som höll platserna längst under hela matchen vann 60 av 100, men det kan lika gärna bero på att den redan var starkast.
 - **Färre avgörs vid snåret**, 18 av 100 mot 36. Troligen för att gubbarna går genom det, och en gubbe där stoppar klockan. Det måste lösas i bygget, till exempel genom att han inte räknas där.
 
-**Hur stor gåvan får vara** (mätt, 400 matcher var, ±5). Den gård som får kaffet varje dag hela matchen vinner 52 av 100 i stället för 50, och lika många med abborrarna. Fem humör om dagen gav 60, vilket är för mycket, och därför står det tre. Tre är inte färdigmätt.
+**Hur stor gåvan får vara** (mätt, 400 matcher var, ±5). Den gård som får kaffet varje dag hela matchen vinner 52 av 100 i stället för 50, och lika många med abborrarna. Fem humör om dagen gav 60, vilket är för mycket, och därför står det tre. En gård som håller **alla tre platserna hela matchen** utan att grannen tar någon enda vinner 61 av 100. Mer än så ska de inte ge. I provmatcherna var gårdarna mycket jämnare än så.
 
 **Telefonen.** Lika många knappar som nu. När gubben är vald byts Anfall, Storma och Halt mot två egenskaper och fickan, och ett tryck på en fiende är redan anfall. Platserna behöver ett märke på kartan och en kort rad innan de betalar.
 
