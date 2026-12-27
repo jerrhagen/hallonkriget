@@ -21,6 +21,33 @@ public class CampNamesTests
         Assert.Equal("Holger", NarratorLines.UnitName(s, hero, 1));
     }
 
+    /// <summary>Arons namn den 27 december 2026. Id:na är de gamla, så sparfiler och repriser är desamma.</summary>
+    [Theory]
+    [InlineData("gasskvadronen", "Gåsskvadronen", "Vita divisionen")]
+    [InlineData("honschocktruppen", "Chockhönsen", null)]
+    [InlineData("traktorn", null, "Grållen")]
+    public void TheNamesAreTheOnesThatWereChosen(string id, string? torpet, string? storgarden)
+    {
+        var unit = TestData.Game.Unit(id);
+        if (torpet is not null) Assert.Equal(torpet, unit.NameIn(Faction.Torpet));
+        if (storgarden is not null) Assert.Equal(storgarden, unit.NameIn(Faction.Storgarden));
+        Assert.Equal(torpet is not null, unit.AllowedFor(Faction.Torpet));
+        Assert.Equal(storgarden is not null, unit.AllowedFor(Faction.Storgarden));
+    }
+
+    /// <summary>"Krattkompaniet mötte Grållen": ett egennamn har stor bokstav också mitt i en mening, de andra har liten.</summary>
+    [Fact]
+    public void AProperNameKeepsItsCapital()
+    {
+        var s = new Farm().State;
+        string Called(string id, byte owner) => NarratorLines.UnitName(s, s.Data.Unit(id).Index, owner);
+        Assert.Equal("Grållen", Called("traktorn", 1));
+        Assert.Equal("Vita divisionen", Called("gasskvadronen", 1));
+        Assert.Equal("Rosa", Called("rosa", 0));
+        Assert.Equal("gåsskvadronen", Called("gasskvadronen", 0));
+        Assert.Equal("chockhönsen", Called("honschocktruppen", 0));
+    }
+
     [Fact]
     public void ThePeopleAreCountedAsTheyAre()
     {
