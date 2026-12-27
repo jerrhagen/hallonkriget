@@ -5,7 +5,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 ## 2026-12-27: Gårdsboken, kampanjen och slutet på telefonen (F45, del sex)
 
 - **Gårdsboken har kvar listan och sidan bredvid varandra.** I förslaget skulle listan komma först och sidan sedan, för att två spalter skulle bli för smala. Bladet är 753 enheter brett på måltelefonen, och det räcker till fem bilder i rad och en sida som går att läsa. Då ser man vad man slog upp och kan trycka på nästa.
-- **Slutscenens text står bredvid bilden.** Under bilden krympte allt till två tredjedelar. Nu är texten lika stor som på en dator, och bilden är lika stor som den var.
+- **Slutscenens text står bredvid bilden.** Under bilden krympte allt till två tredjedelar. Nu är texten lika stor som på en dator, och bilden är nästan lika stor som den var.
 - **Dagboken rullar** i stället för att delas i två blad. Då syns det som hände och siffrorna samtidigt.
 - **Tidningens knapp ligger kvar ovanpå arket.** En rad under hade tagit en sjundedel av höjden.
 
