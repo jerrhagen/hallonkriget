@@ -2,6 +2,20 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Platserna i panelen (F54)
+
+Valet, märkena och knapparna till reglerna i F53. I bild: `docs/granskning/platserna/`.
+
+- **Valet heter Platser** och står bredvid Sikt under Regler, i Nytt spel och i lobbyn. En sparad match, en omstart och listan över vunna matcher minns det.
+- **Vimpeln på stången säger vems platsen är.** Skylten ovanför kommer bara fram när det finns något att veta: någon tar platsen (ett streck som fylls i gårdens färg), den betalar inom en minut (sekunderna), eller Algot eller Holger är vald och kan skickas dit. Då är också rutorna där gubben ska stå inringade.
+- **En rad innan den betalar,** i hörnet på datorn: "Hållplatsen betalar om en minut", och bara för våra egna vimplar. Samma rad säger i rött när någon håller på att ta en av dem. På telefonen finns den inte, för där är texten redan mycket: där räknar skylten, och Kartknappen ringas in.
+- **På minikartan är platserna stänger,** med gårdens vimpel eller tomma. Den som håller på att förloras, eller just är förlorad, har samma röda ring som ett hus.
+- **Knapparna läses ur reglerna.** En egenskap som inte är byggd har ingen knapp, och utan platser finns ingen ficka. Går den inte att använda står det på knappen vad som fattas: "42 s", "Fattas ved", "Fylls hemma", "Tom ficka". Tog den inte på någon kostar den inget, och då står det "Ingen nära" en stund.
+- **Så långt den når syns på kartan** medan man pekar på knappen, eller håller fingret på den.
+- **På telefonen ersätter de Anfall, Storma och Halt** när gubben är vald ensam: ett tryck på en fiende är redan anfall. På surfplattan ligger de bredvid, och på datorn i arméfliken.
+- **Z och X är egenskaperna och C fickan.** De gäller också när något annat är valt, för i en strid är det soldaterna man har valt. Går det inte just då står skälet ovanför gubben.
+- **Vad grannens gubbe har i fickan får man inte veta.** Tecknet som stiger när fickan eller termosen fylls syns bara för den egna.
+
 ## 2026-12-27: Platserna, jakttornet och gubbarna (F53)
 
 Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, till den första utgåvan: "håller jag med om att förslagen är bra, med förbehåll att jag också vill ha jakttornen för det låter väldigt intressant. Att styra striden till ett jakttorn där Algot ser längre OCH skjuter längre kan bli avgörande vid en jämn strid." Om gubben: "tycker jag han ska slåss själv, eller möjligtvis tillfälligt med en egenskap", inte "bara ha en passiv + x % bonus". Om var platserna låg i det första utkastet: "lite tråkigt symmetriskt".
