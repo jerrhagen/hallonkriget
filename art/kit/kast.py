@@ -96,9 +96,9 @@ def kropparna(c, bilden: list[dict], ark: Image.Image, delar: list[dict], delark
         sagda.add(k)
         ut.append([k, round(x0), round(x1), round(c.height - y), round(lag), round(t0), round(t1), round(hog), round(djup)])
     for k, q in enumerate(bilden):
-        if q["slag"] != "sak" or "ark" not in q or k in sagda or "mot" in q:
+        if q["slag"] != "sak" or "ark" not in q or k in sagda or "mot" in q or "vara" in q:          # varorna räknar spelet själv, för de är inte alltid där
             continue
-        egna = [d for d in delar if d["bit"] == k]
+        egna = [d for d in delar if d["bit"] == k and "vara" not in d]
         if any(d["namn"] == "krona" for d in egna):          # trädet har en skugga som träden
             continue
         x, y, w, h = q["ark"]

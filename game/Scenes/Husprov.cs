@@ -16,7 +16,7 @@ namespace Hallonkriget.Game;
 
 /// <summary>
 /// Alla hus i alla lägen, ritade av spelet självt, ett i taget: stängt, med dörren på glänt och öppen, medan någon går in, om
-/// natten, taget, under bygget och under rivningen. tools/husark.py startar scenen och lägger bilderna i ett ark.
+/// natten, taget, utan varor och med fulla lager, under bygget och under rivningen. tools/husark.py startar scenen och lägger bilderna i ett ark.
 ///
 ///     godot --path game res://Scenes/Husprov.tscn -- --till=mapp --lager=torpet --lagen=stangd,oppen
 ///
@@ -33,7 +33,7 @@ public partial class Husprov : Node2D
     private const int Air = 40, Above = 124;
     private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-    private static readonly string[] Lagen = { "stangd", "halv", "oppen", "in", "trosk", "natt", "tagen", "bygge55", "bygge80", "bygge97", "rivning60" };
+    private static readonly string[] Lagen = { "stangd", "halv", "oppen", "in", "trosk", "natt", "tagen", "tva", "fullt", "bygge55", "bygge80", "bygge97", "rivning60" };
 
     private readonly List<Building> _houses = new();
     private LocalMatch _match = null!;
@@ -164,8 +164,11 @@ public partial class Husprov : Node2D
         Set(b, nameof(Building.Stage), !builds ? BuildingStage.Done : state.StartsWith("bygge") ? BuildingStage.Construction : BuildingStage.Demolishing);
         Set(b, nameof(Building.WorkDone), builds ? b.Def.BuildTicks * int.Parse(state[^2..]) / 100 : b.Def.BuildTicks);
         Set(b, nameof(Building.TakenBy), state == "tagen" ? (byte)(1 - b.Owner) : GameMap.NoOwner);
+        Stock(b, view, state switch { "fullt" => 5, "tva" => 2, _ => 0 });
         Daylight.FixedHour = state == "natt" ? 22 : IsHour(state) ? int.Parse(state[2..]) : 12;
-        view.Sync();
+        // Högarna ses över var tredje gång, och det halvfärdiga ligger kvar en stund efter det förra läget
+        view.GetType().GetField("_busyUntil", Any)!.SetValue(view, -1);
+        for (int i = 0; i < 3; i++) view.Sync();
         view.Light?.Settle();
         if (state is "in" or "trosk" && view.DoorSill is { } sill)
         {
@@ -182,6 +185,19 @@ public partial class Husprov : Node2D
         if (Field(view, "_worker") is Klippdocka worker) worker.Visible = folk;
         foreach (var animal in view.Animals) animal.Visible = folk;
         return true;
+    }
+
+    /// <summary>Så många av varje vara huset tar emot och gör, och det som är halvfärdigt i det när det inte är tomt.</summary>
+    private void Stock(Building b, BuildingView view, int count)
+    {
+        var data = _match.Data;
+        var ins = b.Def.Recipes.SelectMany(r => r.In).Select(a => a.Good).ToHashSet();
+        var outs = b.Def.Recipes.SelectMany(r => r.Out).Select(a => a.Good).ToHashSet();
+        foreach (var w in view.Art!.Wares.Where(w => w.Side != "arbete")) (w.Side == "in" ? ins : outs).Add(data.GoodIndex(w.Good));
+        var (input, output) = ((int[])Field(b, "_input")!, (int[])Field(b, "_output")!);
+        for (int g = 0; g < data.Goods.Count; g++) (input[g], output[g]) = (ins.Contains(g) ? count : 0, outs.Contains(g) ? count : 0);
+        var half = view.Art.Wares.FirstOrDefault(w => w.Side == "arbete");
+        Set(b, nameof(Building.CurrentRecipe), count > 0 && half is not null ? Array.FindIndex(b.Def.Recipes, r => r.Out.Any(a => data.Goods[a.Good].Id == half.Good)) : -1);
     }
 
     /// <summary>Det som ska synas av ett hus: fotavtrycket med luft omkring och taket ovanför, och i en backe allt som hamnar högre och lägre.</summary>

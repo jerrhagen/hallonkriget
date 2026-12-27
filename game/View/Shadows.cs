@@ -77,6 +77,7 @@ public sealed class Shadows
         // Vårdträdet över kaffebordet
         foreach (var h in _world.Houses)
             if (h.Risen >= 1 && h.Building.Def.Id == "kafferepet") _people.Add(h.Position + new Vector2(84, -128), Vector2.One, new Color(150, 190, 4, 0));
+        foreach (var h in _world.Houses) h.AddWareCasts(_people, near);
         foreach (var pile in GoodsPile.OnMap) pile.AddCast(_people, near);
         foreach (var doll in Klippdocka.OnMap)
         {

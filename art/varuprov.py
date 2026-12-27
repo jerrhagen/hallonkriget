@@ -5,7 +5,7 @@ Varorna i husens bilder: varje hus tomt och fullt, ur ritkoden, och en lista öv
     python3 art/varuprov.py ut.png bagarstugan kvarnen     # husen tomma till vänster och fulla till höger, båda lägren
     python3 art/varuprov.py ut.png bagarstugan --utseenden --skala 1
 
-Inget skrivs till spelets bilder. Det spelet har läses ur husmatt.json av testerna (sim.tests/Data/PaintedGoodsTests.cs).
+Inget skrivs till spelets bilder. Det spelet har läses ur husmatt.json av testerna (sim.tests/Buildings/PaintedGoodsTests.cs).
 """
 from __future__ import annotations
 

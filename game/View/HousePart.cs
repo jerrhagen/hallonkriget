@@ -30,6 +30,9 @@ public sealed record PartSpec(string Name, string Motion, string When, Rect2 Reg
     /// <summary>Numren på de andra bitarna av huset som ligger framför delen, som en korvställning. Räknas ut av art/kit/framfor.py.</summary>
     public int[] InFront { get; private init; } = Array.Empty<int>();
 
+    /// <summary>Delen är en vara, som korven på sin krok. Null för det som alltid är där.</summary>
+    public Ware? Ware { get; private init; }
+
     public bool IsDoor => Motion == "dorr";
     public bool IsSoft => Motion is "hang" or "vaj" or "topp";
 
@@ -43,13 +46,13 @@ public sealed record PartSpec(string Name, string Motion, string When, Rect2 Reg
         if (e.TryGetProperty("lapp", out var l) && look is not null && bit >= 0 && bit < look.Bits.Length)
         {
             float L(int i) => l[i].GetSingle();
-            cover = look.Bits[bit] with { Sheet = new Rect2(L(0), L(1), L(2), L(3)), At = new Vector2(L(4), -L(5)) };
+            cover = look.Bits[bit] with { Ware = null, Goods = Array.Empty<HouseBit>(), Sheet = new Rect2(L(0), L(1), L(2), L(3)), At = new Vector2(L(4), -L(5)) };
         }
         return new PartSpec(e.GetProperty("namn").GetString()!, e.GetProperty("ror").GetString()!, e.GetProperty("nar").GetString()!,
             new Rect2(a[0].GetSingle() * 2, a[1].GetSingle() * 2, size * 2), new Rect2(HouseArt.Spot(e.GetProperty("vid")), size), HouseArt.Spot(e.GetProperty("faste")))
         {
             Degrees = N("grader", 0), Pace = N("takt", N("varv", 2)), Strength = N("styrka", 1), Width = N("bredd", 0),
-            Shift = new Vector2(N("dx", 0), N("dy", 0)), Way = (int)N("at_hall", 1), Bit = bit,
+            Shift = new Vector2(N("dx", 0), N("dy", 0)), Way = (int)N("at_hall", 1), Bit = bit, Ware = Ware.Read(e),
             Cover = cover, InFront = e.TryGetProperty("bakom", out var f) ? f.EnumerateArray().Select(n => n.GetInt32()).ToArray() : Array.Empty<int>(),
         };
     }

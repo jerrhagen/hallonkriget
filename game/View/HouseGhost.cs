@@ -4,7 +4,7 @@ using Godot;
 
 namespace Hallonkriget.Game.View;
 
-/// <summary>Ett hus som inte finns än, ritat i någon annans lager: det man håller i och ska ställa ut. Det står på marken som det färdiga huset gör.</summary>
+/// <summary>Ett hus som inte finns än, ritat i någon annans lager: det man håller i och ska ställa ut. Det står på marken som det färdiga huset gör, och där finns inga varor än.</summary>
 public sealed class HouseGhost
 {
     private readonly HouseArt _art;
@@ -22,7 +22,7 @@ public sealed class HouseGhost
         for (int i = 0; i < art.Look.Bits.Length; i++)
         {
             bits.Add(art.Look.Bits[i]);
-            var parts = art.Parts.Where(p => p.Bit == i).Select(p => (p, p.Cover is { } c ? (Mesh?)_stand.Picture(art.Look, new[] { c }, art.PartSheet.GetSize()) : null)).ToList();
+            var parts = art.Parts.Where(p => p.Bit == i && p.Ware is null).Select(p => (p, p.Cover is { } c ? (Mesh?)_stand.Picture(art.Look, new[] { c }, art.PartSheet.GetSize()) : null)).ToList();
             if (parts.Count == 0 && i < art.Look.Bits.Length - 1) continue;
             _layers.Add((_stand.Picture(art.Look, bits, art.Done.GetSize()), parts));
             bits.Clear();

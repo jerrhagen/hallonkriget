@@ -83,6 +83,17 @@ public partial class HouseLife : Node2D
         }
     }
 
+    /// <summary>Varorna i husets bild är inte längre desamma: det som hänger på krokar, det som sorteras för sig och väggen runt dörren.</summary>
+    public void ShowWares()
+    {
+        foreach (var p in _parts)
+            if (p.Spec.Ware is { } ware) p.Visible = _stand.IsShown(ware);
+        foreach (var (node, bit) in _before)
+            if (bit >= 0 && _art.Look.Bits[bit] is { } b && (b.Ware is not null || b.Goods.Length > 0))
+                HouseStand.Give(node, _stand.Picture(_art.Look, new[] { b }, _art.Done.GetSize(), node.Position.Y));
+        _doorway?.Redraw();
+    }
+
     /// <summary>Delen med namnet under punkten i bild, räknad från husets nedre vänstra hörn.</summary>
     public HousePart? PartAt(string name, Vector2 at, float reach) => _taken ? null : _parts.Find(p => p.Spec.Name == name && p.Spec.Place.Grow(reach).HasPoint(at + new Vector2(0, _stand.Up(p.Spec.Bit, p.Spec.Pivot))));
 

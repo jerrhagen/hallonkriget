@@ -1,9 +1,10 @@
-"""Arket över alla hus: varje hus i varje utseende, stängt, med dörren på glänt och öppen, medan någon går in, om natten, taget, och under
-bygget och rivningen. Spelet ritar själv (game/Scenes/Husprov.cs), så det som syns på arket är det som syns på gården.
+"""Arket över alla hus: varje hus i varje utseende, stängt, med dörren på glänt och öppen, medan någon går in, om natten, taget, med
+varor, och under bygget och rivningen. Spelet ritar själv (game/Scenes/Husprov.cs), så det som syns på arket är det som syns på gården.
 
     python tools/husark.py                             alla hus på plan mark och i backe -> bygge/husark/ (ett par minuter)
     python tools/husark.py stugan ladugarden           bara de husen
     python tools/husark.py --mark plan --lagen oppen   bara det läget (plan, sidled, framat, bakat)
+    python tools/husark.py --lagen stangd,fullt         varorna: tomt och fullt
     python tools/husark.py --skugga                    husens skuggor klockan 9, 12, 16 och 20, med marken runt om
     python tools/husark.py --mot ../main/game          samma sak i ett annat bygge av spelet också, före bredvid efter
     python tools/husark.py --ark-av mapp               lägger ihop bilder som redan är tagna
@@ -24,7 +25,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-LAGEN = {"stangd": "stängd", "halv": "på glänt", "oppen": "öppen", "in": "någon går in", "trosk": "på tröskeln", "natt": "natt", "tagen": "taget", "bygge55": "bygge 55 %",
+LAGEN = {"stangd": "stängd", "halv": "på glänt", "oppen": "öppen", "in": "någon går in", "trosk": "på tröskeln", "natt": "natt", "tagen": "taget", "tva": "två av varje", "fullt": "fulla lager", "bygge55": "bygge 55 %",
          "bygge80": "bygge 80 %", "bygge97": "bygge 97 %", "rivning60": "rivning"}
 # Var för sig: då syns marken runt huset också, så att hela skuggan får plats
 SKUGGA = {"kl09": "klockan 9", "kl12": "klockan 12", "kl16": "klockan 16", "kl20": "klockan 20"}

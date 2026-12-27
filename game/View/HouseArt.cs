@@ -52,6 +52,15 @@ public sealed class HouseArt
     /// <summary>Delarna som rör sig: dörren, flaggan, sågklingan ... De ingår inte i Done.</summary>
     public PartSpec[] Parts { get; private init; } = Array.Empty<PartSpec>();
 
+    /// <summary>Varorna som är målade i bilden, var och en av dem en gång.</summary>
+    public Ware[] Wares { get; private init; } = Array.Empty<Ware>();
+
+    /// <summary>Så många av varan får plats i husets bild. Resten ligger i en hög vid dörren (BuildingView).</summary>
+    public int Room(string good, string side) => Wares.Where(w => w.Good == good && w.Side == side).Select(w => w.Count).DefaultIfEmpty().Max();
+
+    /// <summary>Hör varan till huset som det visas på en bild, i menyn och boken: alla gör det, men bara en maskin i taget är halvfärdig.</summary>
+    public bool OnPicture(Ware ware) => ware.Side != "arbete" || ware.Good == Array.Find(Wares, w => w.Side == "arbete")!.Good;
+
     /// <summary>Där det sprutar spån, stiger ånga eller surrar flugor, och när: "alltid", "arbete", "eld" eller "bord".</summary>
     public (string Kind, Vector2 At, string When, int Bit)[] Sources { get; private init; } = Array.Empty<(string, Vector2, string, int)>();
 
@@ -198,11 +207,13 @@ public sealed class HouseArt
         // Bit för bit, och på varje bit det som rör sig där och sedan det som ligger framför det (art/kit/framfor.py)
         for (int i = 0; i < look.Bits.Length; i++)
         {
-            Put(from.Sheet, look.Bits[i]);
+            if (look.Bits[i].Ware is not { } own || from.Art.OnPicture(own)) Put(from.Sheet, look.Bits[i]);
+            foreach (var piece in look.Bits[i].Goods)
+                if (from.Art.OnPicture(piece.Ware!)) Put(from.Sheet, piece);
             if (from.Parts is null) continue;
             foreach (var p in from.Art.Parts)
             {
-                if (p.Bit != i) continue;
+                if (p.Bit != i || p.Ware is { } part && !from.Art.OnPicture(part)) continue;
                 whole.BlendRect(from.Parts, new Rect2I((Vector2I)p.Region.Position, (Vector2I)p.Region.Size), Spot(p.Place.Position));
                 if (p.Cover is { } cover) Put(from.Parts, cover);
             }
@@ -305,7 +316,7 @@ public sealed class HouseArt
         if (look is null) return null;
         return new HouseArt(name, plain, frame is not null && Exists(plain + "_stomme") && Exists(name + "_tid"), hub, look)
         {
-            FrameLook = frame, Foot = foot, Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, Bodies = bodies, StoneWalls = stone,
+            FrameLook = frame, Foot = foot, Wares = look.Bits.SelectMany(b => b.Goods.Prepend(b)).Select(b => b.Ware).Concat(parts.Select(p => p.Ware)).OfType<Ware>().Distinct().ToArray(), Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, Bodies = bodies, StoneWalls = stone,
         };
     }
 
