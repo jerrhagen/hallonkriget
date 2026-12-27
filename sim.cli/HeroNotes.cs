@@ -17,6 +17,9 @@ public sealed class HeroNotes
     public readonly int[] Doing = new int[Enum.GetValues<HeroErrand>().Length];
     public int Guarding, InTower, Held;
 
+    /// <summary>Hur ofta varje slags plats (data/platser.json) betalade gården, och hur ofta gubben var där då.</summary>
+    public readonly SortedDictionary<string, (int Paid, int There)> ByPlace = new(StringComparer.Ordinal);
+
     /// <summary>Hur ofta varje egenskap och varje sak i fickan användes, och hur många den tog på tillsammans.</summary>
     public int[] Used = Array.Empty<int>(), Reached = Array.Empty<int>(), Pocket = Array.Empty<int>(), PocketReached = Array.Empty<int>();
     /// <summary>Vedslungans kast, och hur många som träffade någon.</summary>
@@ -42,7 +45,11 @@ public sealed class HeroNotes
                 case GameEventKind.PlacePaid when e.Place != paidAt:
                     paidAt = e.Place;
                     n.Paid++;
-                    if (s.HeroOf(e.Player) is { } hero && Math.Max(Math.Abs(hero.Tile.X - e.At.X), Math.Abs(hero.Tile.Y - e.At.Y)) <= s.Data.Places!.TakeRadius) n.There++;
+                    bool there = s.HeroOf(e.Player) is { } hero && Math.Max(Math.Abs(hero.Tile.X - e.At.X), Math.Abs(hero.Tile.Y - e.At.Y)) <= s.Data.Places!.TakeRadius;
+                    if (there) n.There++;
+                    string kind = s.Places[e.Place].Def.Name;
+                    var (paid, was) = n.ByPlace.GetValueOrDefault(kind);
+                    n.ByPlace[kind] = (paid + 1, was + (there ? 1 : 0));
                     break;
                 case GameEventKind.GaveUp when e.Unit >= 0 && s.Data.Units[e.Unit].Hero:
                     n.GaveUp++;
@@ -94,6 +101,11 @@ public sealed class HeroNotes
         int paid = notes.Sum(n => n.Paid);
         Console.WriteLine($"  Gubben, {name}: tog {One(Mean(n => n.Taken))} platser per match, {One(Mean(n => n.FromEnemy))} av dem grannens, och höll {One(notes.Average(n => n.Held / 60.0 / Math.Max(1, n.Minutes)))} i snitt. " +
             $"Platserna betalade {One(Mean(n => n.Paid))} gånger, och han var där i {Tournament.Percent(notes.Sum(n => n.There), paid)}.");
+        foreach (string kind in notes.SelectMany(n => n.ByPlace.Keys).Distinct().Order(StringComparer.Ordinal))
+        {
+            int times = notes.Sum(n => n.ByPlace.GetValueOrDefault(kind).Paid);
+            Console.WriteLine($"    {kind} betalade {One((double)times / notes.Count)} gånger per match, och han var där i {Tournament.Percent(notes.Sum(n => n.ByPlace.GetValueOrDefault(kind).There), times)}");
+        }
         Console.WriteLine($"    Gav upp {One(Mean(n => n.GaveUp))} gånger, flydde {One(Mean(n => n.Fled))} och gick hem för att vila {One(Mean(n => n.Rested))}. " +
             $"Tiden: platserna {Share(HeroErrand.Visit):F0} %, med armén {Share(HeroErrand.Army):F0}, i tornet {Share(HeroErrand.Tower):F0}, försvaret {Share(HeroErrand.Defend):F0}, vila {Share(HeroErrand.Rest):F0}, flykt {Share(HeroErrand.Flee):F0}, mot en förföljare {Share(HeroErrand.Fight):F0}, annars hemma {Share(HeroErrand.None):F0}. " +
             $"Vakt vid en plats {One(Mean(n => n.Guarding) / 60)} minuter, uppe i tornet {One(Mean(n => n.InTower) / 60)}.");
