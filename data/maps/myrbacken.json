@@ -8,7 +8,7 @@
   "territories": [[0, 0, 47, 71]],
   "thicket": [38, 29, 57, 43],
   "places": [
-    { "place": "kvarndammen", "at": [24, 18] },
+    { "place": "dansbanan", "at": [22, 17] },
     { "place": "hallplatsen", "at": [62, 57] },
     { "place": "jakttornet", "at": [29, 64] },
     { "place": "jakttornet", "at": [64, 15] }
