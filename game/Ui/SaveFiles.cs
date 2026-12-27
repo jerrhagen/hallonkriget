@@ -74,7 +74,7 @@ public static class SaveFiles
     private static int ClockAt(SimReplay replay, GameData data) => (data.Campaign.Find(replay.MissionId)?.ClockStart ?? GameClock.At(0, GameClock.StartHour)) + replay.EndTick;
 
     private static string TitleOf(SimReplay replay, GameData data) =>
-        replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}{(replay.Victory == Hallonkriget.Sim.VictoryRule.StoresOnly && replay.Map.Thicket is not null ? ", bara bodarna" : "")}{(replay.Sight == Hallonkriget.Sim.SightRule.Seen ? ", bara det man ser" : "")}"
+        replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}{(replay.Victory == Hallonkriget.Sim.VictoryRule.StoresOnly && replay.Map.Thicket is not null ? ", bara bodarna" : "")}{(replay.Sight == Hallonkriget.Sim.SightRule.Seen ? ", bara det man ser" : "")}{(replay.Places == Hallonkriget.Sim.PlaceRule.Places ? ", platser" : "")}"
             : data.Campaign.Find(replay.MissionId) is { } m ? $"Uppdrag {m.Number}, {m.Name}" : "Ett uppdrag i kampanjen";
 
     /// <summary>Filerna i en mapp, nyast först. Repriserna (ReplayFiles) är samma slags filer i en annan mapp. at är tiden som listan ska visa.</summary>

@@ -17,7 +17,7 @@ namespace Hallonkriget.Game.Net;
 /// många innan värden startar), --minuter=3 (speltid), --takt=1 (klockans fart), --avvik=tick planterar ett fel,
 /// --frys=tick,sekunder låter processen stå helt still en stund, så att förbindelsen hinner brytas, --hack=2 låter den
 /// stå still upp till en sekund efter två procent av tickarna, och --lamna=tick
-/// lämnar matchen med flit. --sikt=ser låter värden välja Bara det man ser. --router=ja ber routern öppna porten och skriver svaret och inbjudan i loggen, --utifran=adress är
+/// lämnar matchen med flit. --sikt=ser låter värden välja Bara det man ser, och --platser platserna. --router=ja ber routern öppna porten och skriver svaret och inbjudan i loggen, --utifran=adress är
 /// adressen som värden själv har letat upp, och --inbjudan=rad är det gästen klistrar in i stället för en adress.
 /// </summary>
 public partial class Natprov : Node
@@ -56,6 +56,7 @@ public partial class Natprov : Node
             ? NetGame.Host(data, name, GameFiles.LoadMap(Arg("karta", "grannarna")), port: port, router: _args.ContainsKey("router"))
             : NetGame.Join(data, name, _places);
         if (_session is HostSession chooser && Arg("sikt", "") == "ser") chooser.SetSight(SightRule.Seen);
+        if (_session is HostSession places && _args.ContainsKey("platser")) places.SetPlaces(PlaceRule.Places);
         _session.LobbyChanged += OnLobby;
         _session.MatchStarted += OnStarted;
         Listen();
@@ -106,7 +107,7 @@ public partial class Natprov : Node
     private void OnStarted()
     {
         var game = _session.Game!;
-        Log($"START {game.LocalPlayer} {game.State.Sight}");
+        Log($"START {game.LocalPlayer} {game.State.Sight} {game.State.PlaceRule}");
         _match = new NetMatch(_session, Clock);
         var player = new RandomPlayer(game.LocalPlayer, (ulong)(1958 + game.LocalPlayer)) { Percent = 10 };
         int wrongAt = int.Parse(Arg("avvik", "-1"));
