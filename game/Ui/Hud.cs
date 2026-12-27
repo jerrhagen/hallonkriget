@@ -155,6 +155,9 @@ public partial class Hud : CanvasLayer
     public Action<int>? JumpRequested;
     public Action<byte>? EyesRequested;
 
+    /// <summary>I en repris: tillbaka till listan över dem.</summary>
+    public Action? ReplaysRequested;
+
     /// <summary>En repris: allt går att titta på och inget går att ändra.</summary>
     public bool IsReplay => Match is ReplayMatch;
 
@@ -732,6 +735,12 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Ligger boken uppe?</summary>
     public bool Reading => _menu.Reading;
+
+    /// <summary>Öppnar menyn, som Escape när inget är valt.</summary>
+    public void OpenMenu()
+    {
+        if (!Blocked) _menu.Open();
+    }
 
     /// <summary>Slår upp en sida i Gårdsboken. Spelet står still så länge.</summary>
     public void OpenBook(BookTopic? topic)

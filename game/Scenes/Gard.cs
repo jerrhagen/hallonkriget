@@ -151,7 +151,8 @@ public partial class Gard : Node2D
         _hud.ViewRequested = (factor, at, aside) => _glide.Move(factor, at - GetViewportRect().Size / 2, aside);
         _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.LocalPlayer);
         _hud.EyesRequested = player => JumpRequested?.Invoke(_match.State.TickCount, player);
-        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
+        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); MenuRequested?.Invoke(); };
+        _hud.ReplaysRequested = () => ReplaysRequested?.Invoke();
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
         _hud.LobbyRequested = () => LobbyRequested?.Invoke();
         _hud.TableRequested = () => { SaveOnLeaving(); LeaveNoMark(); TableRequested?.Invoke(_match.Replay.MissionId); };
