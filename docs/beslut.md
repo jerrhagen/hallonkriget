@@ -2,6 +2,31 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Platserna, jakttornet och gubbarna (F53)
+
+Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, till den första utgåvan: "håller jag med om att förslagen är bra, med förbehåll att jag också vill ha jakttornen för det låter väldigt intressant. Att styra striden till ett jakttorn där Algot ser längre OCH skjuter längre kan bli avgörande vid en jämn strid." Om gubben: "tycker jag han ska slåss själv, eller möjligtvis tillfälligt med en egenskap", inte "bara ha en passiv + x % bonus". Om var platserna låg i det första utkastet: "lite tråkigt symmetriskt". Ingenting av det finns i spelet än.
+
+**Reglerna**
+
+- **Algot och Holger tar platserna, ingen annan.** Gubben står där i 20 sekunder utan någon fiende inom sex rutor. Då hissar han gårdens vimpel, och den hänger kvar tills grannens gubbe byter den. Soldater kan vakta men inte ta.
+- **Tre slags platser betalar litet, en gång om dagen.** Kvarndammen klockan 5 (4 abborrar), Hållplatsen klockan 9 utom på söndagen (3 koppar kaffe) och Dansbanan klockan 19 (3 humör till alla). Är gubben där just då får han en sak i fickan: en rökt abborre, en påse smällare eller dragspelet.
+- **Jakttornet betalar inget, men gubben skjuter därifrån.** Det tas som de andra. Den gubbe vars vimpel hänger där kan klättra upp: 8 rutor i stället för 5, och ett nytt skott var femte sekund. Bara gubben får stå där, lika för båda. Med Bara det man ser är vimpelns synvidd 14 rutor, som vedtravens, och vid de andra platserna 6. När allt syns är det skotten som är nyttan. Åtta räfsor med gubben bredvid håller mot elva i 54 strider av 100, och i 88 med honom i tornet.
+- **Gubben är värd ungefär tre räfsor.** Ett salthagelskott kostar den andra gubben 30 humör i stället för allt, han går alltid när man säger till, han får tillbaka sitt humör på farstukvisten på en minut, och han har en käpp när skotten är slut. Går han hem sur är han borta som i dag.
+- **Fyra egenskaper som man trycker på.** Algot har skolklockan och vedslungan, Holger visselpipan och termosen. Inga påslag som bara finns där, inga poäng och inga nivåer.
+- **Ett val för matchen, på från början.** Kampanjens kartor har inga platser. Lagningarna och egenskaperna gäller alltid.
+
+**Var platserna ligger**
+
+- **En i var fjärdedel av kartan:** två som betalar och två jakttorn. Varje gård har en av varje nära sig och en av varje snett emot, på grannens sida. Ingen ligger på mittlinjen. Hallonbacken, för fyra, har fyra av varje.
+- **Aron valde par snett emot varandra och platser med lika lång marsch.** Det andra gick inte ihop med att komma bort från mittlinjen: våra kartor är speglade, så där lika långt är lika långt hamnar platsen alltid på den, också ute vid kanterna. Med två sådana platser låg 29 av 100 möten mellan gubbarna en bit från mittlinjen, och med en i var fjärdedel 65. Därför är alla platser par.
+- **Rättvisan mäts på två sätt.** `SkirmishMapTests` får kräva att gubbens väg till alla platser tillsammans är lika lång för alla gårdar, på tio procent när. Sedan ska `startplatser` ge 45–55 procent per startplats och 40–60 för Torpet, som i dag. I det grova provet vann gården i väster 51 av 100 på Grannarna, 50 på Slätten och 57 på Myrbäcken (±7), så Myrbäckens lägen ska mätas om. Skogstjärnen och Hallonbacken är inte mätta.
+
+**Snåret ska avgöra lika ofta som förut**
+
+- **Gubben räknas inte alls i snåret.** I dag kan han inte hålla det, men tiden stannar när han står där. Med det första utkastet avgjordes 18 matcher av 100 där i stället för 36. När gubben inte räknades blev det 29, och med de nya lägena 38 (200 matcher var på Grannarna, ±7). Djuren står i vägen som förut.
+
+Mätt med `dotnet run --project sim.cli -c Release -- platserna`, som inte ändrar något i spelet.
+
 ## 2026-12-27: Gårdsboken, kampanjen och slutet på telefonen (F45, del sex)
 
 - **Gårdsboken har kvar listan och sidan bredvid varandra.** I förslaget skulle listan komma först och sidan sedan, för att två spalter skulle bli för smala. Bladet är 753 enheter brett på måltelefonen, och det räcker till fem bilder i rad och en sida som går att läsa. Då ser man vad man slog upp och kan trycka på nästa.
