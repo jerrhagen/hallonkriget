@@ -61,7 +61,7 @@ public class ComputerTricksTests
     public void HolgerPoursCoffeeWhenTheMenAreTired(Difficulty level, int soldiers, bool pours)
     {
         var s = Match(Faction.Storgarden, level);
-        Rakes(s, soldiers, 60);
+        Rakes(s, soldiers, 45);
         var used = Run(s, 9 * Second, GameEventKind.AbilityUsed);
         Assert.Equal(pours, used.Count > 0);
         if (pours) Assert.True(used[0].Count >= HeroLevel.For(level).Tired);
@@ -71,7 +71,7 @@ public class ComputerTricksTests
     public void TheThermosIsNotWastedOnThoseWhoAreFine()
     {
         var s = Match(Faction.Storgarden, Difficulty.Hard);
-        Rakes(s, 10, 95);
+        Rakes(s, 10, 65);
         Assert.Empty(Run(s, 5 * Second, GameEventKind.AbilityUsed));
     }
 
@@ -79,7 +79,7 @@ public class ComputerTricksTests
     public void WithoutPlacesHeUsesNothing()
     {
         var s = Match(Faction.Storgarden, Difficulty.Hard, places: false);
-        Rakes(s, 10, 60);
+        Rakes(s, 10, 45);
         Assert.Empty(Run(s, 5 * Second, GameEventKind.AbilityUsed));
     }
 
@@ -110,15 +110,12 @@ public class ComputerTricksTests
 
     // ---- Rätt ögonblick, för allt i data/gubbarna.json ----
 
-    /// <summary>Speldatan med allt påslaget, också det som inte har någon regel i spelet än.</summary>
-    private static readonly GameData Everything = GameData.FromFiles(TestData.Read, everything: true);
-
     /// <summary>Algot eller Holger mitt på ett tomt fält på rutan (40, 20), långt från båda gårdarna.</summary>
     private static (GameState S, Person Hero) Field40(Faction faction)
     {
         var map = new MapDef("prov", 120, 40, new[] { new TilePoint(8, 14), new TilePoint(98, 14) }, Array.Empty<TerrainArea>());
         var players = new[] { new PlayerSetup(faction, false, map.Starts[0]), new PlayerSetup(faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, false, map.Starts[1]) };
-        var s = GameState.NewMatch(new MatchSetup(5, 120, 40, players, Everything, map));
+        var s = GameState.NewMatch(new MatchSetup(5, 120, 40, players, TestData.Game, map));
         s.Tick(Array.Empty<Command>());
         Field.Put(s, Hero(s), new TilePoint(40, 20));
         return (s, Hero(s));
@@ -143,19 +140,28 @@ public class ComputerTricksTests
         return g;
     }
 
+    /// <summary>I en jämn strid ger klockan ingenting. Den är till för att stoppa en stormning.</summary>
     [Fact]
-    public void AlgotRingsTheBellWhenManyGrownUpsAreClose()
+    public void AlgotRingsTheBellAtThoseWhoStorm()
     {
         var (s, algot) = Field40(Faction.Torpet);
-        Line(s, 1, "gasskvadronen", 5, 41);
-        Line(s, 1, "rafsbrigaden", 4, 43);
+        Line(s, 0, "rafsbrigaden", 8, 39);
+        var foes = Line(s, 1, "rafsbrigaden", 6, 43);
         Assert.False(Now(s, algot, TrickKind.LineUp));
-        Assert.True(Now(s, algot, TrickKind.LineUp, Difficulty.Hard));
-        Line(s, 1, "rafsbrigaden", 5, 48);
-        Assert.False(Now(s, algot, TrickKind.LineUp));
-        Line(s, 1, "rafsbrigaden", 2, 42);
+        foreach (int m in foes.Members.Take(3)) s.People.First(p => p.Id == m).StormTicks = 20;
         Assert.True(Now(s, algot, TrickKind.LineUp));
         Assert.False(Now(s, algot, TrickKind.LineUp, Difficulty.Easy));
+    }
+
+    /// <summary>Är de för många ringer han och går hem medan de står på led. Gässen bryr sig inte om klockan.</summary>
+    [Theory]
+    [InlineData("rafsbrigaden", true)]
+    [InlineData("gasskvadronen", false)]
+    public void AlgotRingsTheBellToGetAway(string foes, bool rings)
+    {
+        var (s, algot) = Field40(Faction.Torpet);
+        Line(s, 1, foes, 12, 43, y: 14);
+        Assert.Equal(rings, Now(s, algot, TrickKind.LineUp));
     }
 
     /// <summary>Ett språng bort, varken intill eller utom räckhåll, och inte rakt på högafflar som väntar.</summary>
@@ -200,13 +206,92 @@ public class ComputerTricksTests
 
     /// <summary>De ska vara på väg, men inte så nära att de hinner välta den.</summary>
     [Theory]
-    [InlineData(46, true)]
-    [InlineData(42, false)]
-    [InlineData(52, false)]
+    [InlineData(48, true)]
+    [InlineData(43, false)]
+    [InlineData(54, false)]
     public void AlgotBuildsTheSlingBeforeTheyAreThere(int x, bool builds)
     {
         var (s, algot) = Field40(Faction.Torpet);
+        Line(s, 0, "rafsbrigaden", 6, 39);
         Line(s, 1, "rafsbrigaden", 6, x);
         Assert.Equal(builds, Now(s, algot, TrickKind.Sling));
+    }
+
+    /// <summary>Den som är ensam mot en hel grupp går hem i stället för att bygga.</summary>
+    [Fact]
+    public void AlgotDoesNotBuildTheSlingWhenHeMustGo()
+    {
+        var (s, algot) = Field40(Faction.Torpet);
+        Line(s, 1, "rafsbrigaden", 10, 48, y: 15);
+        Assert.False(Now(s, algot, TrickKind.Sling));
+    }
+
+    // ---- Han trycker själv ----
+
+    private static HeroTrick Trick(GameState s, TrickKind kind) => s.Data.Heroes.Abilities.Concat(s.Data.Heroes.Pocket).Single(t => t.Kind == kind);
+
+    private static bool Used(GameState s, TrickKind kind, int ticks)
+    {
+        var t = Trick(s, kind);
+        return Run(s, ticks, t.Faction is null ? GameEventKind.PocketUsed : GameEventKind.AbilityUsed).Any(e => e.Trick == t.Index && e.Count > 0);
+    }
+
+    /// <summary>Tolv räfsor går på Algot ute på fältet: han ringer, och är längre bort från dem när de har stått klart än när han ringde.</summary>
+    [Fact]
+    public void TheComputerRingsAndGetsAway()
+    {
+        var s = Match(Faction.Torpet, Difficulty.Hard);
+        var algot = Hero(s);
+        Field.Put(s, algot, new TilePoint(40, 20));
+        var foes = Line(s, 1, "rafsbrigaden", 12, 46, y: 14);
+        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.AttackGroup, foes.Id, algot.Group) });
+        Assert.True(Used(s, TrickKind.LineUp, 15 * Second));
+        Run(s, 60 * Second, GameEventKind.AbilityUsed);
+        Assert.True(algot.Mood > 0 && s.IsAtHome(algot), $"humör {algot.Mood} vid {algot.Tile}");
+    }
+
+    [Fact]
+    public void TheComputerBuildsASlingWhenTheFarmIsAttacked()
+    {
+        var s = Match(Faction.Torpet, Difficulty.Normal);
+        var home = s.Buildings.First(b => b.Owner == 0);
+        foreach (string id in new[] { "ved", "ved", "ved", "ved", "brador" }) home.PutOnTop(s.Data.GoodIndex(id));
+        Rakes(s, 8, 100);
+        var foes = Line(s, 1, "rafsbrigaden", 7, home.Entrance.X + 25, home.Entrance.Y - 2);
+        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.AttackBuilding, foes.Id, home.Id) });
+        Assert.True(Used(s, TrickKind.Sling, 60 * Second));
+    }
+
+    [Fact]
+    public void TheComputerBlowsTheWhistleWhenTheFarmIsAttacked()
+    {
+        var s = Match(Faction.Storgarden, Difficulty.Normal);
+        var home = s.Buildings.First(b => b.Owner == 0);
+        Rakes(s, 8, 100);
+        var foes = Line(s, 1, "rafsbrigaden", 7, home.Entrance.X + 25, home.Entrance.Y - 2);
+        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.AttackBuilding, foes.Id, home.Id) });
+        Assert.True(Used(s, TrickKind.Charge, 60 * Second));
+    }
+
+    [Fact]
+    public void TheComputerThrowsTheCrackersAtTheGeese()
+    {
+        var s = Match(Faction.Torpet, Difficulty.Normal);
+        s.Players[0].Pocket = Trick(s, TrickKind.Scare).Index;
+        Line(s, 1, "gasskvadronen", 3, Hero(s).Tile.X + 2, Hero(s).Tile.Y - 1);
+        Assert.True(Used(s, TrickKind.Scare, 5 * Second));
+        Assert.Equal(-1, s.Players[0].Pocket);
+    }
+
+    [Fact]
+    public void TheComputerPlaysWhenTheArmyMarches()
+    {
+        var s = Match(Faction.Torpet, Difficulty.Hard);
+        s.Players[0].Pocket = Trick(s, TrickKind.Hurry).Index;
+        Rakes(s, 8, 100);
+        var men = s.Groups.Last(g => g.Owner == 0);
+        // Datorn själv har skickat dem: en order utifrån lyder den inte.
+        (men.Order, men.Target) = (GroupOrder.AttackBuilding, s.Buildings.First(b => b.Owner == 1).Id);
+        Assert.True(Used(s, TrickKind.Hurry, 5 * Second));
     }
 }

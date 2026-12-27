@@ -9,16 +9,19 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Sim;
 
 /// <summary>
-/// När datorns gubbe trycker på en egenskap eller använder det han har i fickan. En regel per TrickKind, i samma takt som han
-/// tänker om i övrigt (HeroLevel.ThinkTicks): en lätt dator kommer på det för sent, och kräver att fler har nytta av det.
+/// När datorns gubbe trycker på en egenskap eller använder det han har i fickan. En regel per TrickKind, så ofta som
+/// HeroLevel.LookTicks säger: en lätt dator kommer på det för sent, och kräver att fler har nytta av det.
 /// </summary>
 public sealed partial class GameState
 {
     /// <summary>Så långt ska det vara kvar för att det ska löna sig att spela upp till marsch.</summary>
     private const int LongMarch = 15;
 
-    /// <summary>Slungan når ungefär så långt, och en fiende närmare än så hinner fram och välter den.</summary>
-    private const int SlingReach = 8, SlingTooNear = 3;
+    /// <summary>Slungan byggs när de är på väg och strax är inom räckhåll. En fiende närmare än så hinner fram och välter den för fort.</summary>
+    private const int SlingReach = 10, SlingTooNear = 4;
+
+    /// <summary>Termosen är värd mest när humöret i snitt är under hälften, men så länge håller de sällan ut. Bjuder han mycket tidigare har de flesta inte plats för den.</summary>
+    private const int TiredPercent = 60;
 
     private void PlayTricks(byte player, HeroLevel level, Person hero)
     {
@@ -30,17 +33,19 @@ public sealed partial class GameState
     /// <summary>Är det nu det lönar sig? Om det går över huvud taget svarar CanUseAbility och CanUsePocket på.</summary>
     internal bool IsTheMoment(HeroLevel level, Person hero, HeroTrick t) => t.Kind switch
     {
-        // Folket är slitet: så många soldater står här som får nytta av allt.
-        TrickKind.Cheer => Around(hero, t.Radius, p => p.Owner == hero.Owner && p.Mood > 0 && MaxMood(p) - p.Mood >= t.Mood) >= level.Tired,
+        // Folket är slitet, och så många soldater står här som får nytta av allt.
+        TrickKind.Cheer => Around(hero, t.Radius, p => p.Owner == hero.Owner && p.Mood > 0 && MaxMood(p) - p.Mood >= t.Mood) >= level.Tired && AverageAround(hero, t.Radius) <= TiredPercent,
 
         // Han är låg, och äter i stället för att gå hem. Hemma får han humöret tillbaka ändå.
         TrickKind.Eat => !IsAtHome(hero) && hero.Mood * 100 < MaxMood(hero) * level.HomePercent,
 
-        // Många vuxna fiender på en gång. Djuren bryr sig inte om klockan.
-        TrickKind.LineUp => Around(hero, t.Radius, p => AreEnemies(p.Owner, hero.Owner) && Data.Units[p.Unit].TakesHouses) >= level.Crowd,
+        // Någon stormar, eller så är de för många och han ska hem: på led hinner de inte efter. I en jämn strid ger klockan ingenting,
+        // för han måste gå fram till de sina för att nå. Djuren bryr sig inte om den.
+        TrickKind.LineUp => Around(hero, t.Radius, p => IsGrownFoe(hero, p) && p.StormTicks > 0) >= level.Crowd / 2
+            || (Around(hero, t.Radius, p => IsGrownFoe(hero, p)) >= IntMath.Max(1, level.Crowd / 4) && !Dares(hero.Owner, hero.Tile, WorthOf(hero), level)),
 
-        // Fienden är ett språng bort, och så många av de egna kan springa.
-        TrickKind.Charge => Around(hero, t.Radius, p => p.Owner == hero.Owner && CanRunAt(p)) >= level.Crowd,
+        // Fienden är ett språng bort, och så många av de egna kan springa. En färre räcker: de kommer på led, och de sista är inte framme.
+        TrickKind.Charge => Around(hero, t.Radius, p => p.Owner == hero.Owner && CanRunAt(p)) >= level.Crowd - 1,
 
         // Djuren blir skrämda, och den som stormar stannar.
         TrickKind.Scare => Around(hero, t.Radius, p => AreEnemies(p.Owner, hero.Owner) && (p.StormTicks > 0 || !Data.Units[p.Unit].TakesHouses)) >= IntMath.Max(1, level.Crowd / 2),
@@ -48,10 +53,27 @@ public sealed partial class GameState
         // Armén har långt kvar, och ingen slåss än.
         TrickKind.Hurry => Around(hero, t.Radius, p => p.Owner == hero.Owner && !IsHero(p) && p.CombatTicks == 0 && IsOnLongMarch(p)) >= level.Crowd,
 
-        // De kommer, men är inte framme.
-        TrickKind.Sling => Around(hero, SlingTooNear, p => AreEnemies(p.Owner, hero.Owner)) == 0 && Around(hero, SlingReach, p => AreEnemies(p.Owner, hero.Owner)) >= level.Crowd,
+        // De kommer, men är inte framme, och han tänker stå kvar.
+        TrickKind.Sling => Around(hero, SlingTooNear, p => AreEnemies(p.Owner, hero.Owner)) == 0 && Around(hero, SlingReach, p => AreEnemies(p.Owner, hero.Owner)) >= level.Crowd
+            && Dares(hero.Owner, hero.Tile, WorthOf(hero), level),
         _ => false,
     };
+
+    private bool IsGrownFoe(Person hero, Person p) => AreEnemies(p.Owner, hero.Owner) && Data.Units[p.Unit].TakesHouses;
+
+    /// <summary>De egna soldaternas humör omkring honom, i procent av fullt. Hundra när ingen är där.</summary>
+    private int AverageAround(Person hero, int radius)
+    {
+        int mood = 0, max = 0;
+        Around(hero, radius, p =>
+        {
+            if (p.Owner != hero.Owner || p == hero) return false;
+            mood += p.Mood;
+            max += MaxMood(p);
+            return true;
+        });
+        return max == 0 ? 100 : mood * 100 / max;
+    }
 
     /// <summary>Soldater ute i fält inom så många rutor från gubben, av det slaget. Kaffedrängen räknas inte.</summary>
     private int Around(Person hero, int radius, Func<Person, bool> which)
@@ -62,18 +84,15 @@ public sealed partial class GameState
         return n;
     }
 
-    /// <summary>
-    /// Kan soldaten storma, och är närmaste fiende precis så långt bort att det lönar sig? Inte på väg till samlingsplatsen, och
-    /// inte rakt på ett garde som står och väntar, som i StormWhenItPays.
-    /// </summary>
+    /// <summary>Kan soldaten storma på signalen, och lönar det sig? Inte på väg till samlingsplatsen, och inte rakt på ett garde som står och väntar.
+    /// Den som redan stormar räknas: på signalen blir ingen andfådd, och Major och hundarna kommer.</summary>
     private bool CanRunAt(Person p)
     {
-        if (Data.Units[p.Unit].Storm <= 0 || p.StormTicks > 0 || p.Group < 0 || _groups[p.Group].Order == GroupOrder.Move) return false;
+        if (!CanCharge(p) || _groups[p.Group].Order == GroupOrder.Move) return false;
         Person? nearest = null;
         foreach (var q in _people)
             if (AreEnemies(q.Owner, p.Owner) && TakesRoom(q) && (nearest is null || Chebyshev(p.Tile, q.Tile) < Chebyshev(p.Tile, nearest.Tile))) nearest = q;
-        if (nearest is null || Chebyshev(p.Tile, nearest.Tile) < 2 || Chebyshev(p.Tile, nearest.Tile) > Storming.Reach) return false;
-        return !(nearest.Unit >= 0 && nearest.Group >= 0 && Data.Units[nearest.Unit].Braces && _groups[nearest.Group] is { Order: GroupOrder.Idle, InBattle: false });
+        return nearest is not { Unit: >= 0, Group: >= 0 } || !Data.Units[nearest.Unit].Braces || _groups[nearest.Group] is not { Order: GroupOrder.Idle, InBattle: false };
     }
 
     private bool IsOnLongMarch(Person p)

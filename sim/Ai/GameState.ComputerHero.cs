@@ -65,9 +65,12 @@ public sealed partial class GameState
             (state.Errand, state.Place, state.Resting, state.WornAt) = (HeroErrand.None, -1, false, int.MaxValue);
             return;
         }
-        if (TickCount < state.ThinkAt) return;
-        state.ThinkAt = TickCount + level.ThinkTicks;
+        if (TickCount < state.LookAt) return;
+        state.LookAt = TickCount + level.LookTicks;
         PlayTricks(player.Id, level, hero);
+        // Där det slåss följer han med de andra och måste tänka om oftare.
+        if (TickCount < state.ThinkAt && state.Errand is not (HeroErrand.Defend or HeroErrand.Army or HeroErrand.Fight)) return;
+        state.ThinkAt = TickCount + level.ThinkTicks;
 
         var g = _groups[hero.Group];
         bool strayed = g.Order == GroupOrder.Idle && Chebyshev(hero.Tile, g.Anchor) > LeashTiles;
@@ -86,8 +89,13 @@ public sealed partial class GameState
         var (errand, to, place) = mustRetake ? (HeroErrand.Defend, Doorstep(home), null) : Decide(player, ai, state, level, home, hero);
         int at = place?.Id ?? -1;
         if (errand != state.Errand || at != state.Place) (state.Errand, state.Place, state.Until) = (errand, at, TickCount + WalkTicks(hero, to) + StuckTicks);
-        // Efter armén går han i stora steg, så att han inte får en ny order för varje ruta de rör sig.
-        int slack = errand is HeroErrand.Army or HeroErrand.Defend ? 3 : 0;
+        // Efter armén går han i stora steg, så att han inte får en ny order för varje ruta de rör sig. Den som går skjuter inte.
+        int slack = errand switch
+        {
+            HeroErrand.Army => 3,
+            HeroErrand.Defend => hero.CombatTicks > 0 ? 3 : 1,
+            _ => 0,
+        };
         if (!strayed && g.Order is GroupOrder.Idle or GroupOrder.Move && Chebyshev(g.Anchor, to) <= slack) return;
         MoveGroup(player.Id, g.Id, to);
     }
@@ -228,8 +236,8 @@ public sealed partial class GameState
     }
 
     /// <summary>
-    /// Gården är anfallen: han klättrar upp i tornet om det är nära, ställer sig med de andra vid logen om de är för få, eller strax
-    /// bakom dem som möter fienden.
+    /// Gården är anfallen: han klättrar upp i tornet om det är nära, ställer sig med de andra vid logen om de är för få, eller hos
+    /// dem som möter fienden.
     /// </summary>
     private (HeroErrand, TilePoint, Place?) StandBy(byte player, ComputerState ai, HeroLevel level, Building home, Person hero, Person threat)
     {
@@ -239,9 +247,13 @@ public sealed partial class GameState
         if (LastStand(player, ai, home) is { } stand) return (HeroErrand.Defend, stand, null);
         Group? nearest = null;
         foreach (var g in _groups)
-            if (g.Owner == player && !g.IsEmpty && IsFightingGroup(g) && Chebyshev(GroupCenter(g), threat.Tile) <= ThreatRadius
+            if (g.Owner == player && !g.IsEmpty && IsFightingGroup(g) && Chebyshev(GroupCenter(g), threat.Tile) <= 2 * ThreatRadius
                 && (nearest is null || Distance(GroupCenter(g), threat.Tile) < Distance(GroupCenter(nearest), threat.Tile))) nearest = g;
-        return (HeroErrand.Defend, nearest is null ? Doorstep(home) : Towards(GroupCenter(nearest), home.Entrance, 2), null);
+        if (nearest is null) return (HeroErrand.Defend, Doorstep(home), null);
+        // Han är långsammare än räfsorna. Innan de har mött fienden går han lite före, så att de springer förbi honom, och sedan står
+        // han strax bakom dem.
+        var middle = GroupMiddle(nearest);
+        return (HeroErrand.Defend, nearest.InBattle ? Towards(middle, home.Entrance, 2) : Towards(middle, threat.Tile, 4), null);
     }
 
     /// <summary>
@@ -282,7 +294,8 @@ public sealed partial class GameState
         Group? biggest = null;
         foreach (var g in _groups)
             if (g.Owner == player && !g.IsEmpty && IsFightingGroup(g) && !HasOtherWork(ai, g) && !WaitsAtHome(g, home) && (biggest is null || g.Members.Count > biggest.Members.Count)) biggest = g;
-        return biggest is null ? null : GroupCenter(biggest);
+        // Mitten och inte ledaren, som kan vara den som går sist.
+        return biggest is null ? null : GroupMiddle(biggest);
     }
 
     /// <summary>Hinner han till samlingsplatsen innan vågen går därifrån, eller är armén så nära att det lönar sig att gå efter?</summary>
@@ -487,7 +500,9 @@ public sealed class ComputerHero
     public int Place { get; internal set; } = -1;
     internal int Until { get; set; }
 
+    /// <summary>När han tänker om nästa gång, och när han ser efter om det är läge för en egenskap.</summary>
     internal int ThinkAt { get; set; }
+    internal int LookAt { get; set; }
 
     /// <summary>Han vilar, som längst till RestUntil. WornAt: humöret han gick ut med när han inte fick vila klart.</summary>
     public bool Resting { get; internal set; }
@@ -513,6 +528,7 @@ public sealed class ComputerHero
         h.Add(Place);
         h.Add(Until);
         h.Add(ThinkAt);
+        h.Add(LookAt);
         h.Add(Resting);
         h.Add(RestUntil);
         h.Add(WornAt);

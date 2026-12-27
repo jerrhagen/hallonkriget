@@ -19,6 +19,8 @@ public sealed class HeroNotes
 
     /// <summary>Hur ofta varje egenskap och varje sak i fickan användes, och hur många den tog på tillsammans.</summary>
     public int[] Used = Array.Empty<int>(), Reached = Array.Empty<int>(), Pocket = Array.Empty<int>(), PocketReached = Array.Empty<int>();
+    /// <summary>Vedslungans kast, och hur många som träffade någon.</summary>
+    public int Throws, Hits;
     private HeroErrand _last;
 
     /// <summary>Efter varje tick, för gårdarna i matchen.</summary>
@@ -47,6 +49,10 @@ public sealed class HeroNotes
                     break;
                 case GameEventKind.AbilityUsed:
                     Count(ref n.Used, ref n.Reached, s.Data.Heroes.Abilities.Length, e);
+                    break;
+                case GameEventKind.SlingThrew:
+                    n.Throws++;
+                    if (e.Target >= 0) n.Hits++;
                     break;
                 case GameEventKind.PocketUsed:
                     Count(ref n.Pocket, ref n.PocketReached, s.Data.Heroes.Pocket.Length, e);
@@ -89,7 +95,7 @@ public sealed class HeroNotes
         Console.WriteLine($"  Gubben, {name}: tog {One(Mean(n => n.Taken))} platser per match, {One(Mean(n => n.FromEnemy))} av dem grannens, och höll {One(notes.Average(n => n.Held / 60.0 / Math.Max(1, n.Minutes)))} i snitt. " +
             $"Platserna betalade {One(Mean(n => n.Paid))} gånger, och han var där i {Tournament.Percent(notes.Sum(n => n.There), paid)}.");
         Console.WriteLine($"    Gav upp {One(Mean(n => n.GaveUp))} gånger, flydde {One(Mean(n => n.Fled))} och gick hem för att vila {One(Mean(n => n.Rested))}. " +
-            $"Tiden: platserna {Share(HeroErrand.Visit):F0} %, med armén {Share(HeroErrand.Army):F0}, i tornet {Share(HeroErrand.Tower):F0}, försvaret {Share(HeroErrand.Defend):F0}, vila {Share(HeroErrand.Rest):F0}, flykt {Share(HeroErrand.Flee):F0}, annars hemma {Share(HeroErrand.None):F0}. " +
+            $"Tiden: platserna {Share(HeroErrand.Visit):F0} %, med armén {Share(HeroErrand.Army):F0}, i tornet {Share(HeroErrand.Tower):F0}, försvaret {Share(HeroErrand.Defend):F0}, vila {Share(HeroErrand.Rest):F0}, flykt {Share(HeroErrand.Flee):F0}, mot en förföljare {Share(HeroErrand.Fight):F0}, annars hemma {Share(HeroErrand.None):F0}. " +
             $"Vakt vid en plats {One(Mean(n => n.Guarding) / 60)} minuter, uppe i tornet {One(Mean(n => n.InTower) / 60)}.");
         void Tricks(HeroTrick[] tricks, Func<HeroNotes, int[]> used, Func<HeroNotes, int[]> reached)
         {
@@ -100,6 +106,7 @@ public sealed class HeroNotes
             }
         }
         Tricks(data.Heroes.Abilities, n => n.Used, n => n.Reached);
+        if (notes.Sum(n => n.Throws) is > 0 and var throws) Console.WriteLine($"    Slungan kastade {One(Mean(n => n.Throws))} gånger per match och träffade i {Tournament.Percent(notes.Sum(n => n.Hits), throws)}");
         Tricks(data.Heroes.Pocket, n => n.Pocket, n => n.PocketReached);
     }
 }
