@@ -94,10 +94,17 @@ public class ComputerTricksTests
         var s = Match(Faction.Torpet, level);
         var hero = Hero(s);
         s.Players[0].Pocket = s.Data.Heroes.Pocket.Single(t => t.Kind == TrickKind.Eat).Index;
+        // Hemma får han humöret tillbaka ändå, och ute behöver han inte äta förrän han är låg.
+        int low = s.MaxMood(hero) * HeroLevel.For(level).HomePercent / 100 - 2;
+        hero.Mood = low;
         Assert.Empty(Run(s, 9 * Second, GameEventKind.PocketUsed));
-        hero.Mood = s.MaxMood(hero) * HeroLevel.For(level).HomePercent / 100 - 2;
+        Field.Put(s, hero, new TilePoint(40, 20));
+        Assert.Empty(Run(s, 9 * Second, GameEventKind.PocketUsed));
+        Field.Put(s, hero, new TilePoint(40, 20));
+        hero.Mood = low;
         Assert.Single(Run(s, 9 * Second, GameEventKind.PocketUsed));
         Assert.False(s.Computer(0)!.Hero!.Resting);
+        Assert.True(hero.Mood > low + 40);
         Assert.Equal(-1, s.Players[0].Pocket);
     }
 }

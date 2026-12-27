@@ -26,8 +26,8 @@ public sealed partial class GameState
     /// <summary>Så långt bort ser datorn efter vilka som är emot gubben, och vilka av det egna folket som är med honom.</summary>
     private const int DangerRadius = 10;
 
-    /// <summary>Så många räfsor räknar datorn en pigg gubbe som.</summary>
-    private const int HeroRakes = 3;
+    /// <summary>Så många räfsor räknar datorn en pigg gubbe som, uppe i sitt torn, och med bara käppen när skotten är slut.</summary>
+    private const int HeroRakes = 3, TowerRakes = 6, CaneRakes = 1;
 
     /// <summary>Så länge vilar han högst hemma. Kan han inte vila, som när stugan är tagen, går han ut ändå.</summary>
     private const int RestTicks = 75 * TicksPerSecond;
@@ -90,14 +90,14 @@ public sealed partial class GameState
             return TowerNear(player.Id, level, hero, army) is { } post ? (HeroErrand.Tower, post.Tile, post) : (HeroErrand.Army, Towards(army, home.Entrance, 3), null);
         if (ChooseVisit(player.Id, state, level, hero, own) is { } visit) return (HeroErrand.Visit, visit.Tile, visit);
 
-        // Allt är taget, och inget betalar än. Då står han i tornet närmast gården, om det finns ett.
-        if (level.Tower && OwnTower(player.Id, home) is { } tower) return (HeroErrand.Tower, tower.Tile, tower);
+        // Allt är taget, och inget betalar än. Då vilar han hemma, och står sedan i tornet närmast gården, om det finns ett.
+        if (level.Tower && hero.Mood * 100 >= MaxMood(hero) * level.FitPercent && OwnTower(player.Id, home) is { } tower) return (HeroErrand.Tower, tower.Tile, tower);
         return (HeroErrand.None, door, null);
     }
 
     /// <summary>
     /// Är han slut, eller vilar han redan? Han vilar tills han är pigg nog, eller tills tiden är ute. Fick han inget humör av det går
-    /// han hem igen först när han har blivit sämre än då.
+    /// han hem igen först när han har blivit sämre än då. I tornet får han nya skott, så därifrån går han inte för deras skull.
     /// </summary>
     private bool NeedsRest(ComputerHero state, HeroLevel level, Person hero)
     {
@@ -107,10 +107,10 @@ public sealed partial class GameState
             bool fit = hero.Mood * 100 >= max * level.FitPercent && hero.Shots > 0;
             if (!fit && TickCount < state.RestUntil) return true;
             state.Resting = false;
-            state.WornAt = fit ? int.MaxValue : hero.Mood;
+            state.WornAt = fit ? int.MaxValue : hero.Mood * 9 / 10;
             return false;
         }
-        if (hero.Shots > 0 && (hero.Mood * 100 >= max * level.HomePercent || hero.Mood >= state.WornAt)) return false;
+        if ((hero.Shots > 0 || TowerOf(hero) is not null) && (hero.Mood * 100 >= max * level.HomePercent || hero.Mood >= state.WornAt)) return false;
         state.Resting = true;
         state.RestUntil = TickCount + WalkTicks(hero, HomeOf(hero.Owner)!.Entrance) + RestTicks;
         return true;
@@ -189,7 +189,7 @@ public sealed partial class GameState
     private int WorthOf(Person p)
     {
         var u = Data.Units[p.Unit];
-        if (u.Hero) return HeroRakes * Rake * p.Mood / MaxMood(p);
+        if (u.Hero) return (TowerOf(p) is not null ? TowerRakes : p.Shots > 0 ? HeroRakes : CaneRakes) * Rake * p.Mood / MaxMood(p);
         return p.Mood * IntMath.Max(u.Attack + u.Defence, u.Scare is { TimidOnly: false } ? 5 : 1) * Rake / 300;
     }
 

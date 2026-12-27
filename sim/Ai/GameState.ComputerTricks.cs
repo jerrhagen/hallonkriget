@@ -23,8 +23,8 @@ public sealed partial class GameState
     {
         // Folket är slitet: så många soldater står här som får nytta av allt.
         TrickKind.Cheer => TiredAround(player, hero, t) >= level.Tired,
-        // Han är låg, och äter i stället för att gå hem.
-        TrickKind.Eat => hero.Mood * 100 < MaxMood(hero) * level.HomePercent,
+        // Han är låg, och äter i stället för att gå hem. Hemma får han humöret tillbaka ändå.
+        TrickKind.Eat => !IsAtHome(hero) && hero.Mood * 100 < MaxMood(hero) * level.HomePercent,
         _ => false,
     };
 

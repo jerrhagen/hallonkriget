@@ -192,6 +192,33 @@ public class ComputerHeroTests
         Assert.Equal((byte)0, s.Places[0].Flag);
     }
 
+    /// <summary>I tornet får han nya skott, så där stannar han fast de är slut.</summary>
+    [Fact]
+    public void HeStaysInTheTowerWhenHisShotsAreGone()
+    {
+        var s = Match(Difficulty.Normal, ("jakttornet", 26, 24));
+        Run(s, 5 * Minute, () => s.TowerOf(Hero(s, 0)) is not null);
+        Hero(s, 0).Shots = 0;
+        Run(s, 20 * Second);
+        Assert.NotNull(s.TowerOf(Hero(s, 0)));
+        Assert.InRange(Hero(s, 0).Shots, 3, 5);
+    }
+
+    /// <summary>Den som inte har något att göra vilar färdigt hemma innan han ställer sig i tornet.</summary>
+    [Fact]
+    public void HeRestsBeforeHeStandsInTheTower()
+    {
+        var s = Match(Difficulty.Normal, ("jakttornet", 26, 24));
+        Run(s, 5 * Minute, () => s.TowerOf(Hero(s, 0)) is not null);
+        var hero = Hero(s, 0);
+        hero.Mood = s.MaxMood(hero) * 60 / 100;
+        bool home = false;
+        Run(s, 2 * Minute, () => (home |= s.IsAtHome(hero)) && s.TowerOf(hero) is not null);
+        Assert.True(home);
+        Assert.NotNull(s.TowerOf(hero));
+        Assert.True(hero.Mood * 100 >= s.MaxMood(hero) * HeroLevel.Normal.FitPercent);
+    }
+
     [Theory]
     [InlineData(Difficulty.Easy, 6)]
     [InlineData(Difficulty.Normal, 6)]
