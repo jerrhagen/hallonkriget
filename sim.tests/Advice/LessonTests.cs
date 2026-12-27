@@ -95,6 +95,23 @@ public class LessonTests
         Assert.True(again.Tick - said[0].Tick >= Advisor.LessonRepeat);
     }
 
+    [Fact]
+    public void AnAdviceThatIsHeldBackComesWhenTheMapIsFree()
+    {
+        // På telefonen väntar råden tills det förra har varit borta en stund. Det som väntar är inte sagt och inte borta.
+        var s = Empty();
+        var advisor = Teacher(Two);
+        advisor.HoldsBack = true;
+        Assert.Empty(Listen(s, advisor, 300));
+        advisor.HoldsBack = false;
+        Assert.Equal("Bygg brunnen.", Assert.Single(Listen(s, advisor, 20)).Text);
+        // Följs det medan nästa hålls inne är det följt ändå.
+        advisor.HoldsBack = true;
+        s.Give(CommandType.PlaceBuilding, TestData.Game.Building("brunnen").Index, 12, 12);
+        Assert.Empty(Listen(s, advisor, Advisor.LessonRepeat + 50));
+        Assert.Null(advisor.Current);
+    }
+
     /// <summary>
     /// Speltestet: efter en laddning sades råden en gång till. Den som laddar spelar upp reprisen, och en rådgivare som
     /// lyssnar under tiden minns allt: den säger samma saker härefter som den som var med från början.

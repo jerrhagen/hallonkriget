@@ -263,6 +263,9 @@ public sealed class Advisor
     /// <summary>Pratet kan slås av. Varningarna kommer ändå.</summary>
     public bool Chatter { get; set; } = true;
 
+    /// <summary>Råden och pratet väntar så länge det här är satt. Det gör telefonen, där det förra ska ha varit borta en stund. Varningarna kommer ändå.</summary>
+    public bool HoldsBack { get; set; }
+
     public string Name => _lines.Name;
 
     public Advisor(AdvisorLines lines, byte player)
@@ -360,7 +363,7 @@ public sealed class Advisor
         }
         if (_war) return null;
 
-        if (Chatter && (_lastBubble == 0 || tick - _lastBubble >= LessonPause) && Firsts?.Next() is { } first)
+        if (Chatter && !HoldsBack && (_lastBubble == 0 || tick - _lastBubble >= LessonPause) && Firsts?.Next() is { } first)
         {
             _lastBubble = tick;
             return new Remark(tick, first, null);
@@ -368,14 +371,16 @@ public sealed class Advisor
         if (Chatter && Teach(s) is { } advice) return advice;
 
         if (tick - _lastBubble < BubbleInterval) return null;
-        _lastBubble = tick;
         // Var tredje minut: det viktigaste som fortfarande gäller, annars prat om det är på.
         foreach (var kind in Active)
         {
             if (kind == WarningKind.GaveUp || !IsWorthSaying(kind)) continue;
             int k = (int)kind;
+            _lastBubble = tick;
             return Say(s, kind, found[k].Count, found[k].Subject, found[k].Extra);
         }
+        if (HoldsBack) return null;
+        _lastBubble = tick;
         if (!Chatter || _lines.Chatter.Count == 0) return null;
         var text = _lines.Chatter[_chatterIndex++ % _lines.Chatter.Count];
         return new Remark(tick, text, null);
@@ -417,6 +422,7 @@ public sealed class Advisor
         // Också ett råd som sägs om väntar på det som nyss sades: en varning ska hinna läsas.
         bool fresh = next != _lesson;
         if (fresh ? _lastBubble > 0 && tick - _lastBubble < (_lesson >= 0 && Lessons[_lesson].Once && _lastBubble == _lessonSaid ? OncePause : LessonPause) : tick - _lessonSaid < LessonRepeat || tick - _lastBubble < LessonPause) return null;
+        if (HoldsBack) return null;
         (_lesson, _lessonSaid, _lastBubble) = (next, tick, tick);
         while (_told.Count <= next)
         {
