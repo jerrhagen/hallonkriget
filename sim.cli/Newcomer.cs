@@ -3,6 +3,7 @@ using Hallonkriget.Sim;
 using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Ai;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
@@ -12,7 +13,8 @@ using Hallonkriget.Sim.People;
 ///
 ///   dotnet run --project sim.cli -c Release -- nyborjare [matcher] [svårighet] [--karta=grannarna] [--snabb] [--fro=0] [--visa] [--telefon]
 ///
-/// Med --telefon kommer råden i telefonens takt: först när det förra har varit borta i tio sekunder.
+/// Med --telefon kommer råden i telefonens takt: först när det förra har varit borta i tio sekunder. --regel=60f120d3 provar en annan regel
+/// för hur hus tas (Taking.cs), och --utan-arme låter nybörjaren bygga vidare utan att någonsin rusta en soldat.
 /// </summary>
 public static class Newcomer
 {
@@ -21,6 +23,8 @@ public static class Newcomer
     {
         public Faction Faction;
         public int Winner = -1, Minutes, Rake = -1, MenAt31, FoesThere = -1, FoesHeld = -1, OursHeld = -1, ClockThen, FoesFirstJar = -1, OursJar = -1, OursTen = -1;
+        /// <summary>Då utkiken varslade första gången, grannen ställde sig vid första dörren, tog det första huset och det första förrådet, och matchens slut.</summary>
+        public int Warned = -1, FirstTry = -1, FirstLost = -1, FirstStore = -1, End;
         public bool AtThicket;
         /// <summary>Soldaterna var femte minut från minut 25, våra och grannens.</summary>
         public readonly List<(int Ours, int Foes, int Houses)> Curve = new();
@@ -36,14 +40,16 @@ public static class Newcomer
         var start = args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal;
         bool show = args.Contains("--visa");
         int breath = args.Contains("--telefon") ? Advisor.PhoneBreath : 0;
+        var rule = Tournament.Option(args, "regel") is { } text ? TakingRule.Parse(text) : null;
+        bool unarmed = args.Contains("--utan-arme");
 
         var data = GameData.FromFiles(name => File.ReadAllText(Path.Combine(dataDir, name)));
         string advice = File.ReadAllText(Path.Combine(dataDir, "radgivare.json"));
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}");
+        Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}{(rule is null ? "" : $", hus tas med regeln {rule.Text}")}{(unarmed ? ", utan en enda soldat" : "")}");
         var sw = Stopwatch.StartNew();
         var all = new Notes[matches];
-        Parallel.For(0, matches, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1));
+        Parallel.For(0, matches, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, rule, unarmed));
 
         foreach (var group in all.GroupBy(_ => "Båda lägren").Concat(all.GroupBy(n => n.Faction.ToString()).OrderByDescending(g => g.Key)))
         {
@@ -55,6 +61,9 @@ public static class Newcomer
                 $"med förråden {Share(n => n.Winner == 1 && !n.AtThicket)}. Snitt {those.Average(n => n.Minutes):F0} minuter.");
             Console.WriteLine($"  Hälften har första räfsan {When(n => n.Rake)}, och i snitt {those.Average(n => n.MenAt31):F1} man minut 31. Eget folk håller snåret från {When(n => n.OursHeld)} (i {Share(n => n.OursHeld >= 0)}), första burken {When(n => n.OursJar)}, den tionde {When(n => n.OursTen)}.");
             Console.WriteLine($"  Grannen står i snåret från {When(n => n.FoesThere)}, håller det från {When(n => n.FoesHeld)} och har sin första burk {When(n => n.FoesFirstJar)}. Hans klocka när vi först håller snåret: {When(n => n.OursHeld >= 0 ? n.ClockThen : -1)}.");
+            string Between(Func<Notes, int> from, Func<Notes, int> to) => those.Where(n => from(n) >= 0 && to(n) >= from(n)).Select(n => to(n) - from(n)).Order().ToList() is { Count: > 0 } gaps ? $"{gaps[gaps.Count / 2] / 60}:{gaps[gaps.Count / 2] % 60:00}" : "-";
+            Console.WriteLine($"  Matcher där vi blev av med ett förråd: {Share(n => n.FirstStore >= 0)}. Utkiken varslar {When(n => n.Warned)}. Från varslet till det första förlorade huset {Between(n => n.Warned, n => n.FirstLost)}, från första foten vid en dörr till det {Between(n => n.FirstTry, n => n.FirstLost)}, " +
+                $"och från det till slutet, i dem vi förlorade med förråden, {Between(n => n.Winner == 1 && !n.AtThicket ? n.FirstLost : -1, n => n.End)}. Från varslet till slutet i dem {Between(n => n.Winner == 1 && !n.AtThicket ? n.Warned : -1, n => n.End)}.");
             var curve = Enumerable.Range(0, 8).Select(k => (Minute: 25 + 5 * k, Now: those.Where(n => n.Curve.Count > k).Select(n => n.Curve[k]).ToList())).Where(x => x.Now.Count >= those.Count / 4 && x.Now.Count > 0);
             Console.WriteLine("  Soldater, vi mot grannen (och våra hus): " + string.Join(", ", curve.Select(x => $"{x.Minute}: {x.Now.Average(c => c.Ours):F0} mot {x.Now.Average(c => c.Foes):F0} ({x.Now.Average(c => c.Houses):F0})")) + ".");
         }
@@ -63,7 +72,7 @@ public static class Newcomer
         return 0;
     }
 
-    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show)
+    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show, TakingRule? rule, bool unarmed)
     {
         var ours = index % 2 == 0 ? Faction.Torpet : Faction.Storgarden;
         // Nybörjaren är alltid spelare noll, och kartans platser byts varannan omgång om två.
@@ -75,6 +84,8 @@ public static class Newcomer
         var s = GameState.NewMatch(setup);
         var newcomer = new AdvicePlayer(data, advice, ours, me, start) { Breath = breath };
         var notes = new Notes { Faction = ours };
+        var pace = rule is null ? null : new TakingPace(rule, s);
+        var lookout = new Lookout(me);
         int heard = 0;
         for (int minute = 0; minute < 120 && s.Winner < 0; minute++)
         {
@@ -86,9 +97,20 @@ public static class Newcomer
                     for (; heard < newcomer.Heard.Count; heard++) Console.WriteLine($"{Time(newcomer.Heard[heard].Tick)} \"{newcomer.Heard[heard].Text}\"");
                     foreach (var c in commands.Where(c => c.Type != Hallonkriget.Sim.Commands.CommandType.PlanPath)) Console.WriteLine($"{Time(c.Tick)}    {c.Type} {Name(data, s, c)}");
                 }
-                s.Tick(commands);
+                if (unarmed) commands.RemoveAll(c => c.Type is Hallonkriget.Sim.Commands.CommandType.OrderUnits or Hallonkriget.Sim.Commands.CommandType.Equip);
+                if (pace is null) s.Tick(commands);
+                else pace.Tick(commands);
                 if (t % GameState.TicksPerSecond != 0) continue;
                 int second = s.TickCount / GameState.TicksPerSecond;
+                foreach (var e in s.Events)
+                {
+                    if (e.Building < 0 || s.Buildings[e.Building].Owner != me) continue;
+                    if (e.Kind == GameEventKind.CaptureStarted && notes.FirstTry < 0) notes.FirstTry = second;
+                    if (e.Kind != GameEventKind.Taken) continue;
+                    if (notes.FirstLost < 0) notes.FirstLost = second;
+                    if (notes.FirstStore < 0 && s.Buildings[e.Building].Def.IsStorage) notes.FirstStore = second;
+                }
+                if (notes.Warned < 0 && lookout.Update(s, Lookout.Approaching(s, me)) is { Army.ToThicket: false }) notes.Warned = second;
                 if (notes.Rake < 0 && s.Players[me].Equipped[data.Unit("rafsbrigaden").Index] > 0) notes.Rake = second;
                 if (notes.FoesThere < 0 && s.People.Any(p => p.Owner == other && p.Role == PersonRole.Soldier && p.Unit >= 0 && data.Units[p.Unit].TakesHouses && s.IsAtThicket(p.Tile))) notes.FoesThere = second;
                 if (notes.FoesHeld < 0 && s.ThicketHolder == other) notes.FoesHeld = second;
@@ -106,6 +128,7 @@ public static class Newcomer
             notes.Minutes = minute + 1;
             if (minute >= 24 && (minute + 1) % 5 == 0) notes.Curve.Add((s.ArmySize(me), s.ArmySize(other), s.Buildings.Count(b => b.Owner == me && b.Stage == Hallonkriget.Sim.Buildings.BuildingStage.Done)));
         }
+        notes.End = s.TickCount / GameState.TicksPerSecond;
         notes.Winner = s.Winner < 0 ? -1 : s.Winner == me ? 0 : 1;
         notes.AtThicket = s.WonAtThicket;
         return notes;

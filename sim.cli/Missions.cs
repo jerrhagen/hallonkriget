@@ -14,7 +14,7 @@ using Hallonkriget.Sim.People;
 ///   dotnet run --project sim.cli -c Release -- uppdrag midsommar --karta     kartan som text när det börjar (--minut=20: efter så lång tid)
 ///
 /// --byggnader och --folk skriver ut dem när körningen är slut. --passiv gör ingenting i stället för att följa spelplanen, --fro=7 ger ett annat frö,
-/// --plan=gassen_ny en annan spelplan ur data/ai/uppdrag.
+/// --plan=gassen_ny en annan spelplan ur data/ai/uppdrag, --regel=60f120d3 en annan regel för hur hus tas (Taking.cs).
 /// </summary>
 public static class Missions
 {
@@ -24,6 +24,7 @@ public static class Missions
         var data = GameData.FromFiles(Read);
         string? Option(string name) => args.FirstOrDefault(a => a.StartsWith($"--{name}="))?[(name.Length + 3)..];
         bool passive = args.Contains("--passiv");
+        var rule = Option("regel") is { } text ? TakingRule.Parse(text) : null;
         ulong? seed = Option("fro") is { } s ? ulong.Parse(s) : null;
 
         MissionPlanPlayer? Plan(Mission m) => passive || !File.Exists(Path.Combine(dataDir, "ai", "uppdrag", m.Id + ".json"))
@@ -36,7 +37,7 @@ public static class Missions
             foreach (var m in data.Campaign.Missions)
             {
                 foreach (ulong k in new[] { m.Seed, 7UL, 23UL })
-                    Console.WriteLine($"{m.Number,2} {m.Id,-16} frö {k,5}: {Result(Play(m, data, Plan(m), k))}   utan att göra något: {Result(Play(m, data, null, k))}");
+                    Console.WriteLine($"{m.Number,2} {m.Id,-16} frö {k,5}: {Result(Play(m, data, Plan(m), k, rule))}   utan att göra något: {Result(Play(m, data, null, k, rule))}");
             }
             return 0;
         }
@@ -44,11 +45,12 @@ public static class Missions
         var mission = data.Campaign.Find(id) ?? throw new ArgumentException($"Inget uppdrag heter {id}");
         var state = GameState.NewMatch(MatchSetup.ForMission(mission, data, seed));
         var plan = other is null || passive ? Plan(mission) : new MissionPlanPlayer(other);
+        var pace = rule is null ? null : new TakingPace(rule, state);
         int until = Option("minut") is { } minute ? int.Parse(minute) : args.Contains("--karta") ? 0 : 90;
         for (int m = 1; m <= until && state.Mission!.Outcome == MissionOutcome.Ongoing; m++)
         {
             for (int t = 0; t < 60 * GameState.TicksPerSecond && state.Mission.Outcome == MissionOutcome.Ongoing; t++)
-                state.Tick(plan?.Next(state) ?? new List<Command>());
+                Tick(state, pace, plan);
             Console.WriteLine($"{m,3} {Line(state)}");
         }
         foreach (var p in plan?.Problems ?? new List<string>()) Console.WriteLine($"Problem: {p}");
@@ -61,12 +63,20 @@ public static class Missions
         return 0;
     }
 
-    private static GameState Play(Mission mission, GameData data, MissionPlanPlayer? plan, ulong seed)
+    private static GameState Play(Mission mission, GameData data, MissionPlanPlayer? plan, ulong seed, TakingRule? rule)
     {
         var state = GameState.NewMatch(MatchSetup.ForMission(mission, data, seed));
+        var pace = rule is null ? null : new TakingPace(rule, state);
         while (state.Mission!.Outcome == MissionOutcome.Ongoing && state.TickCount < 120 * 600)
-            state.Tick(plan?.Next(state) ?? new List<Command>());
+            Tick(state, pace, plan);
         return state;
+    }
+
+    private static void Tick(GameState state, TakingPace? pace, MissionPlanPlayer? plan)
+    {
+        var commands = plan?.Next(state) ?? new List<Command>();
+        if (pace is null) state.Tick(commands);
+        else pace.Tick(commands);
     }
 
     private static string Result(GameState s)
