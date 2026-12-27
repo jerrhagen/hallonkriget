@@ -26,6 +26,7 @@ namespace Hallonkriget.Game;
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish, och --gor=varv går runt huset), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
+/// --textmatt=15 låter en låtsad nybörjare spela så många minuter och räknar texten som kommer av sig själv (TextPressure.cs).
 /// --autospar=10 sparar av sig självt var tionde sekund, också när Regi spelar.
 /// </summary>
 public partial class Gard : Node2D

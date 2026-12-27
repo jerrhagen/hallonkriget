@@ -2,6 +2,20 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Det gömda tränger sig inte på
+
+(Avslöjar en sak ur `docs/gomt.md`.) Aron spelade på sin telefon och tyckte att radions rader mest var störande, för en ny spelare på en liten skärm med mycket annan text. Så här många texter kom av sig själva under de första femton minuterna, i snitt av tolv matcher med en låtsad nybörjare som ofta tittar på stugan:
+
+| | Texter | Text över kartan | Två på en gång | Som längst fritt |
+| --- | --- | --- | --- | --- |
+| Telefonen före | 52, varav 30 från radion | 40 % av tiden | 66 s | 42 s |
+| Telefonen efter | 22, ingen från radion | 27 % av tiden | 8 s | 2 min 44 s |
+
+- **Radion talar till den som lyssnar.** Man ska ha zoomat in på fönstret, inte ha något valt eller något att läsa, och vänta i tolv sekunder. Den säger två rader per speldag, tidigast efter tjugo minuter, och tystnar så fort ett råd eller en lapp kommer. Valsen hörs som förut och är ledtråden. Samma regler på datorn, plattan och telefonen.
+- **Flygplanet väntar tills det är fritt** och kommer efter de första tjugo minuterna. Annonserna börjar också då.
+- **Berättaren säger inget om det gömda.** Älgen som går genom en strid står bara i loggen, för raden låg över kartan mitt i striden.
+- **Rådgivarens råd är orörda.** Det är han som står för texten nu, mest under den första minuten. Hur tätt råden ska komma på en telefon är en egen fråga.
+
 ## 2026-12-27: Menyernas sidor är delade i flikar på telefonen
 
 Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds avstånd, med datorn och plattan som de är. Före och efter i bild: `docs/granskning/telefonens-menyer/ark.jpg`.
