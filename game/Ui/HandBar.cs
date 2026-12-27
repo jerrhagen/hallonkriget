@@ -17,13 +17,19 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public sealed partial class HandBar : Control
 {
-    private const float Key = 58, TextWidth = 158, Edge = 8;
+    private const float Key = 58, TextWidth = 158;
+
+    /// <summary>Så långt från kanten håller sig knapparna.</summary>
+    public const float Edge = 8;
 
     /// <summary>Till höger om raden står rådgivarens porträtt.</summary>
     private static readonly float Corner = AdvisorCorner.PortraitSize + 8;
 
     /// <summary>Så långt är det mellan krysset och bocken. Där emellan går det att ta tag i huset.</summary>
     private const float Handle = 44;
+
+    /// <summary>Krysset och bocken med det som är emellan. Under ett litet hus sticker de ut på båda sidor.</summary>
+    public const float KeysWide = Key * 2 + Handle;
 
     private readonly Hud _hud;
     private readonly PanelContainer _row = new() { MouseFilter = MouseFilterEnum.Stop };
@@ -53,7 +59,11 @@ public sealed partial class HandBar : Control
         _drop = Button("stang", "Släpp", () => _hud.Cancel());
         _done = Button("klart", "Klar", () => _hud.Cancel());
         _no = Button("stang", "Avbryt", () => _hud.Cancel());
-        _yes = Button("klart", "Bygg här", () => _hud.Tools.SetDown());
+        _yes = Button("klart", "Bygg här", () =>
+        {
+            _hud.Tools.SetDown();
+            if (!_hud.Tools.HasHouse) _hud.TouchMap();
+        });
         hud.Card.Explain(_attack, c => c.Title("Anfall").Line(Orders.AttackText()));
         hud.Card.Explain(_storm, c =>
         {
@@ -94,6 +104,13 @@ public sealed partial class HandBar : Control
             yield return new Rect2(from, to - from);
         }
     }
+
+    /// <summary>Den närmaste zoom där huset, med dörrens ruta och knapparna under, ryms i room.</summary>
+    public static float FitsIn(BuildingDef def, Vector2 room) =>
+        Mathf.Min((room.X - Edge * 2) / (def.Width * WorldView.Tile), (room.Y - Key - Edge * 2) / ((def.Height + 1) * WorldView.Tile));
+
+    /// <summary>Så långt under husets mitt slutar knapparna i den zoomen.</summary>
+    public static float Below(BuildingDef def, float zoom) => (def.Height / 2f + 1) * WorldView.Tile * zoom + 4 + Key;
 
     /// <summary>Krysset och bocken till huset man håller i, eller null när de inte syns.</summary>
     public Rect2? Keys => Visible && _no.Visible ? _no.GetRect().Merge(_yes.GetRect()) : null;
@@ -177,14 +194,26 @@ public sealed partial class HandBar : Control
         var middle = _hud.Tools.Middle;
         float half = def.Height * WorldView.Tile / 2f;
         var below = _hud.OnScreen(middle + new Vector2(0, half + WorldView.Tile));
-        var size = new Vector2(Key * 2 + Handle, Key);
+        var size = new Vector2(KeysWide, Key);
         var at = new Vector2(below.X - size.X / 2, below.Y + 4);
-        if (at.Y + size.Y > Size.Y - Edge) at.Y = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;
         var least = new Vector2(Hud.MapLeft + Edge, 72);
+        if (at.Y + size.Y > Size.Y - Edge)
+        {
+            float above = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;
+            // På en telefon kan lappen uppe till höger ligga där. Då står de längst ner, på huset.
+            bool taken = Phone.IsOn && _hud.CornerNote?.Intersects(new Rect2(at.X, Mathf.Max(above, least.Y), size)) == true;
+            at.Y = taken ? Size.Y - size.Y - Edge : above;
+        }
         at = at.Clamp(least, Size - size - Vector2.One * Edge);
         // Porträttet är det första av det rådgivaren tar, om rådgivaren är där. Bubblan flyttar sig själv.
         foreach (var portrait in _hud.Taken?.Invoke().Take(1) ?? Enumerable.Empty<Rect2>())
-            if (portrait.Intersects(new Rect2(at, size))) at.X = Mathf.Max(least.X, portrait.Position.X - size.X - 6);
+        {
+            if (!portrait.Intersects(new Rect2(at, size))) continue;
+            float aside = Mathf.Max(least.X, portrait.Position.X - size.X - 6);
+            // Står rutan om huset där är det ovanför porträttet de ska stå, om än en bit upp på huset.
+            if (_hud.Card is { IsKept: true } card && card.GetRect().Intersects(new Rect2(new Vector2(aside, at.Y), size))) at.Y = portrait.Position.Y - size.Y - 4;
+            else at.X = aside;
+        }
         (_no.Position, _yes.Position) = (at, at + new Vector2(Key + Handle, 0));
         _no.Size = _yes.Size = Vector2.One * Key;
         _no.Visible = _yes.Visible = true;

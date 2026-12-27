@@ -169,6 +169,8 @@ public partial class ThicketNote : PanelContainer
         AcceptEvent();
         if (_fold.Press())
         {
+            // Rutan om ett hus ligger ovanpå det som nu fälls ut.
+            _hud.Card.PutAway();
             Refresh();
             return;
         }

@@ -65,8 +65,10 @@ public partial class Hud : CanvasLayer
     /// Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns. På en telefon slutar den oftast ovanför
     /// berättarens rad, och då tar den ingenting från den.
     /// </summary>
-    public float CornerWidth => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null) is { } note
-        && !(Phone.IsOn && note.Position.Y + note.Size.Y <= Narrator.Top) ? note.Size.X + 12 : 0;
+    public float CornerWidth => CornerNote is { } note && !(Phone.IsOn && note.End.Y <= Narrator.Top) ? note.Size.X + 12 : 0;
+
+    /// <summary>Lappen uppe till höger, om hallonsnåret eller om alla gårdarna, eller null när ingen av dem syns.</summary>
+    public Rect2? CornerNote => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null)?.GetRect();
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
     public float CornerTop(float width) =>
@@ -74,7 +76,7 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Var en lapp till i hörnet börjar: under den om snåret eller spelarna, när den finns.</summary>
     public float UnderCornerNote(float width) =>
-        (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null) is { } note ? note.Position.Y + note.Size.Y + 4 : CornerTop(width);
+        CornerNote is { } note ? note.End.Y + 4 : CornerTop(width);
 
     /// <summary>Hur långt ner raden överst når vid x på skärmen, eller noll bredvid den.</summary>
     public float BarBottom(float x) => x > _bar.Position.X - 30 && x < _bar.Position.X + _bar.Size.X + 30 ? _bar.Position.Y + _bar.Size.Y : 0;
@@ -181,9 +183,17 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Spara till och ladda från en fil; sätts av scenen, liksom det som lämnar matchen.</summary>
     public Action<string>? SaveRequested, LoadRequested;
+    /// <summary>
+    /// Kartan ska gå så många gånger närmare, kring en punkt på skärmen, och flytta sig så långt på marken. Scenen har kameran och låter
+    /// den glida dit.
+    /// </summary>
+    public Action<float, Vector2, Vector2>? ViewRequested;
     /// <summary>I en repris: hoppa till ett tick, och se med någon annans ögon. Scenen byter då gården mot en ny.</summary>
     public Action<int>? JumpRequested;
     public Action<int>? EyesRequested;
+
+    /// <summary>I en repris: tillbaka till listan över dem.</summary>
+    public Action? ReplaysRequested;
 
     /// <summary>En repris: allt går att titta på och inget går att ändra.</summary>
     public bool IsReplay => Match is ReplayMatch;
@@ -775,6 +785,12 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Ligger boken uppe?</summary>
     public bool Reading => _menu.Reading;
+
+    /// <summary>Öppnar menyn, som Escape när inget är valt.</summary>
+    public void OpenMenu()
+    {
+        if (!Blocked) _menu.Open();
+    }
 
     /// <summary>Slår upp en sida i Gårdsboken. Spelet står still så länge.</summary>
     public void OpenBook(BookTopic? topic)
