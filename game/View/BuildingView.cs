@@ -245,7 +245,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             Site?.Sync();
             if (Building.WorkDone != _work || Building.GroundWork != _groundWork) SetProgress();
         }
-        // Högarna och djuren ses över var tredje gång, husen i tur och ordning: det är mycket att räkna och ändras sällan.
+        // Högarna, varorna i husets bild och djuren ses över var tredje gång, husen i tur och ordning: det är mycket att räkna och
+        // ändras sällan. Högarna och varorna följs åt, så att det tillsammans alltid är rätt antal.
         bool turn = _firstSync || newStage || ++_turn % 3 == 0;
         if (turn) SyncPiles();
         if (Building.Stage == BuildingStage.Done)
@@ -253,7 +254,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             if (Building.TakenBy != _takenBy) SetTaken();
             SyncCapture();
             SyncWork();
-            SyncWares();
+            if (turn) SyncWares();
             if (turn) SyncAnimals();
             SyncDog();
             // Någon håller på att bryta sig in: bilderna av hur huset rasar ska vara lästa när det gör det
