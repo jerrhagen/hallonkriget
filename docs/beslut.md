@@ -21,8 +21,9 @@ Aron vill spela med familjen, där inte alla klarar en hel gård. Två eller fle
 
 I bild: `docs/granskning/samma-gard/ark.jpg`. Så här är det provat:
 
-- **Utan en delad gård är allt som förut.** Kontrollsummorna ur 20 matcher är lika main. Tio bilder av datorn, plattan och telefonen är lika main punkt för punkt: gården, armén, lobbyn, menyn, slutet och dagboken.
-- **Nätet:** 960 slumpade matcher med avbrott och värdbyten, hälften med delade gårdar (`ChaosTests`), och alla tretton fall i `natprov.py`. Två är nya: `delad`, där två ger order på samma gård hela tiden, och `deladdod`, där den som är värd och delar gård dödas mitt i.
+- **Utan en delad gård är allt som förut.** Kontrollsummorna ur 20 matcher är lika main. Elva bilder av datorn, plattan och telefonen är lika main punkt för punkt: gården, armén, sikten, lobbyn, menyn, slutet och dagboken.
+- **Nätet:** 960 slumpade matcher med avbrott och värdbyten, hälften med delade gårdar (`ChaosTests`), och alla tretton fall i `natprov.py`, med Allt syns och med Bara det man ser. Två är nya: `delad`, där två ger order på samma gård hela tiden, och `deladdod`, där den som är värd och delar gård dödas mitt i.
+- **Lobbyn:** en värd och två gäster klickade på måfå i samma lobby och sedan i matchen, tio omgångar var på datorn, plattan och telefonen. På vägen visade det sig att `slumpklick.py sidor --telefon` aldrig hade öppnat flikarna i telefonens lobby, bara mätt den första fem gånger. Nu öppnar det dem, och ett steg som inte hittar sin knapp är ett fel.
 - **Dator och telefon ihop:** en hel match i två fönster, med lobbyn, valen, pratet, ett avbrott, slutet, dagboken och tillbaka till lobbyn. Telefonen var låtsad.
 - **Ett barn på en platta till en förälders gård**, från huvudmenyn till första huset: sex tryck på plattan och sju på telefonen. Flera spelare, Gå med (plattan hittar själv matchen i samma hem), Dela gård, Klar, skogshuggarkojan och Bygg här. På telefonen öppnar man Bygg först. Första gången skriver man också sitt namn. Klistra in en inbjudan är lika många tryck som Gå med.
 - **Inte provat:** två riktiga apparater, en riktig telefon, och hur det känns att vara två på en gård. Det kan bara de som spelar svara på. Fem steg att göra med familjen: `docs/granskning/samma-gard/provlista.md`.

@@ -30,6 +30,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -211,6 +212,18 @@ def run_four(opts, folder, line=None, cut=0):
             p.close()
 
 
+def wrong_about_farms(text):
+    """
+    Beskedet i deladdod, om det säger fel om vad som händer när tiden är ute. Datorn tar över bara när alla på en gård är borta, och
+    annars går matchen vidare. Den nya värden nämner inte den gamla, som är borta för gott.
+    """
+    if not (said := re.search(r"Väntar på (.*?)\. (Datorn tar över|Matchen går vidare)", text)):
+        return None
+    away = set(said[1].split(" och ")) | ({"vard"} if "Du är värd nu" in text else set())
+    empty = any(farm <= away for farm in ({"vard", "gast2"}, {"gast", "gast3"}))
+    return None if empty == (said[2] == "Datorn tar över") else text
+
+
 def run_shared(case, opts, folder):
     """Två på samma gård, mot en dator eller mot två andra. I deladdod försvinner värden, och den andra på gården ska sköta den."""
     last = opts.minuter * 600
@@ -245,9 +258,9 @@ def run_shared(case, opts, folder):
         if dies:
             if [len(p.lines("VARD")) for p in peers].count(1) != 1:
                 raise Failure("en gäst och ingen annan ska bli värd")
-            left = [l for p in peers for l in p.lines("BESKED") if "Datorn tar över" in " ".join(l)]
-            if left:
-                raise Failure(f"spelet sa att datorn tar över fast någon sitter kvar: {' '.join(left[0])}")
+            for text in (" ".join(l) for p in peers for l in p.lines("BESKED")):
+                if (fault := wrong_about_farms(text)):
+                    raise Failure(f"spelet sa fel om vad som händer med gården: {fault}")
             keeper = next(p for p in peers if p.label == "gast2")
             told += f". Värden försvann vid tick {keeper.lines('OVERTAG')[0][2]} och gast2 skötte gården"
             told += "\n    " + "\n    ".join(" ".join(l) for l in keeper.lines("BESKED"))

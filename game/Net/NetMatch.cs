@@ -294,7 +294,9 @@ public sealed class NetMatch : IMatch, IDisposable
         get
         {
             var missing = Session is HostSession { GatheringFor: { Count: > 0 } coming } ? coming : Session.WaitingFor;
-            return missing.Count > 0 && missing.All(seat => StillOn(seat).Except(missing).Any());
+            // En ny värd väntar bara på dem som kan komma. Den förra värden är också borta, och sköter ingen gård.
+            var away = missing.Union(Session.WaitingFor).ToList();
+            return missing.Count > 0 && missing.All(seat => StillOn(seat).Except(away).Any());
         }
     }
 
