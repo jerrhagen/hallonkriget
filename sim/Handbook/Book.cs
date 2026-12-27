@@ -111,7 +111,12 @@ public sealed class Book
         var maps = Strings(root, "kartor");
         var numbers = new Numbers(data, readFile, maps.Length);
         string Text(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.GetString() is { } s ? numbers.Fill(s, mark) : "";
-        string[] Lines(JsonElement e, string key) => Array.ConvertAll(Strings(e, key), s => numbers.Fill(s, mark));
+        string[] Lines(JsonElement e, string key)
+        {
+            var lines = new List<string>();
+            foreach (string s in Strings(e, key)) if (numbers.InPlay(s) is { } line) lines.Add(numbers.Fill(line, mark));
+            return lines.ToArray();
+        }
 
         var houses = new HouseText[data.Buildings.Count];
         foreach (var b in data.Buildings)

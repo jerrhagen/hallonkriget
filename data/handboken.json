@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Texterna i handboken (docs/handbok, byggs av tools/handbok.py) och i Gårdsboken i spelet (tangenten B). Läses av sim/Handbook, formatet står i sim/Handbook/README.md. Skriv aldrig en siffra ur spelet för hand: {units.rafsbrigaden.attack} hämtas ur data/units.json, {ord:...} skriver talet med bokstäver, {minuter:...} gör sekunder till minuter och {regel....} är sådant som står i koden. Ett tal som inte finns i spelet skrivs {=1889}. I avsnittens text är en rad som börjar med # en rubrik och - en punkt.",
+  "_kommentar": "Texterna i handboken (docs/handbok, byggs av tools/handbok.py) och i Gårdsboken i spelet (tangenten B). Läses av sim/Handbook, formatet står i sim/Handbook/README.md. Skriv aldrig en siffra ur spelet för hand: {units.rafsbrigaden.attack} hämtas ur data/units.json, {ord:...} skriver talet med bokstäver, {minuter:...} gör sekunder till minuter och {regel....} är sådant som står i koden. Ett tal som inte finns i spelet skrivs {=1889}. I avsnittens text är en rad som börjar med # en rubrik och - en punkt. {finns:gubbarna.skolklockan} först på en rad i ett avsnitt tar bort raden så länge det är avstängt i datan.",
 
   "haftet": {
     "titel": "Hallonkriget",
@@ -155,6 +155,46 @@
         "Skrämmer bärare, så att de tappar det de bär och springer. Varan ligger kvar, och vem som helst kan ta den. Höns tappar humör när han är nära, och den som arbetar ute kan bli biten en gång. Går han via en egen hundkoja följer hundarna med.",
         "# När de möts",
         "Den som är på sin egen gård jagar bort den andra. På mark som ingen äger jagar hunden katten."
+      ]
+    },
+    {
+      "id": "platserna",
+      "titel": "Platserna",
+      "ingress": "Några ställen på kartan ger gården något, och det är bara Algot och Holger som kan ta dem.",
+      "text": [
+        "Platserna finns i matcher där valet Platser är Med platser. I kampanjen finns inga.",
+        "# Så tar du en plats",
+        "Klicka på Algot eller Holger och högerklicka på platsen. När han har stått där i {ord:platser.take_seconds} sekunder, utan någon fiende inom {ord:platser.clear_radius} rutor, hissar han gårdens vimpel. Den hänger kvar när han går.",
+        "Vill du ha en plats som är grannens gör du likadant. Då byts vimpeln. Soldater kan inte ta en plats, men så länge de står där kommer grannens gubbe inte åt den.",
+        "# Det platserna ger",
+        "Gården vars vimpel hänger där får en gåva om dagen, alltid vid samma klockslag:",
+        "- Kvarndammen klockan {platser.kvarndammen.hour}: {ord:platser.kvarndammen.gift.abborre} abborrar till förrådet.",
+        "- Hållplatsen klockan {platser.hallplatsen.hour}, utom på söndagen: {ord:platser.hallplatsen.gift.kaffe} koppar kaffe med bussen.",
+        "- Dansbanan klockan {platser.dansbanan.hour}: {ord:platser.dansbanan.mood} i humör till alla på gården.",
+        "Står gubben där själv just då får han också en sak i fickan.",
+        "# Jakttornet",
+        "Från jakttornet skjuter gubben längre och oftare. När gårdens vimpel hänger där och han står vid tornet når han {ord:platser.jakttornet.tower.range} rutor i stället för {ord:units.gubben.range}, och får ett nytt skott var {ordning:platser.jakttornet.tower.reload_seconds} sekund. Bara gubben får plats där uppe. Ställ soldater vid foten, för slangbellor och vedkatapulter når honom.",
+        "Med Bara det man ser är vimpeln också en utkik. Från jakttornet syns allt inom {ord:platser.jakttornet.sight} rutor och från de andra platserna inom {ord:platser.kvarndammen.sight}."
+      ]
+    },
+    {
+      "id": "gubbarna",
+      "titel": "Algot och Holger",
+      "ingress": "Gubbarna slåss själva, med salthagelbössa. De kan också hjälpa sitt folk när det behövs.",
+      "text": [
+        "Gubben finns från början och kostar ingenting. Han har {ord:units.gubben.max_shots} skott och laddar om hemma vid stugan. Var {ordning:units.gubben.hit_one_in} skott träffar.",
+        "När du väljer gubben syns knapparna för det han kan göra. Det verkar där han står, så gå dit först. Tar det inte på någon händer ingenting, och då kan du trycka igen.",
+        "{finns:gubbarna.skolklockan,gubbarna.vedslungan}# Det Algot kan",
+        "{finns:gubbarna.skolklockan}- Skolklockan: alla fiender inom {ord:gubbarna.skolklockan.radius} rutor ställer upp på led i {ord:gubbarna.skolklockan.seconds} sekunder och slår ingen. Det gäller också Holger, men inte djuren. Den går att ringa i igen efter {gubbarna.skolklockan.cooldown_seconds} sekunder.",
+        "{finns:gubbarna.vedslungan}- Vedslungan: han bygger en slunga där han står. Den kastar ved i {gubbarna.vedslungan.seconds} sekunder, eller tills någon hinner fram och välter den. Den kostar {ord:gubbarna.vedslungan.cost.ved} ved och {en:gubbarna.vedslungan.cost.brador} bräda.",
+        "{finns:gubbarna.visselpipan,gubbarna.termosen}# Det Holger kan",
+        "{finns:gubbarna.visselpipan}- Visselpipan: allt hans folk inom {ord:gubbarna.visselpipan.radius} rutor stormar på en gång, och ingen blir andfådd efteråt. Major och hundarna i gårdens kojor springer med. Den går att blåsa i igen efter {gubbarna.visselpipan.cooldown_seconds} sekunder.",
+        "{finns:gubbarna.termosen}- Termosen: allt hans folk inom {ord:gubbarna.termosen.radius} rutor får {gubbarna.termosen.mood} i humör. Den är full från början. Sedan fylls den på hemma vid mangårdsbyggnaden, med {ord:gubbarna.termosen.cost.kaffe} koppar kaffe ur förrådet.",
+        "# Det gubben har i fickan",
+        "På en plats som ger något får gubben en sak i fickan, om han står där just när gåvan kommer. Han har en sak i taget och kan använda den en gång.",
+        "{finns:gubbarna.rokt_abborre}- En rökt abborre från Kvarndammen: han äter upp den och får {gubbarna.rokt_abborre.mood} i humör.",
+        "{finns:gubbarna.smallare}- En påse smällare från Hållplatsen: djuren inom {ord:gubbarna.smallare.radius} rutor blir skrämda, och den som stormar stannar.",
+        "{finns:gubbarna.dragspelet}- Dragspelet från Dansbanan: allt hans folk inom {ord:gubbarna.dragspelet.radius} rutor går {regel.dragspelet_fortare} procent fortare i {ord:gubbarna.dragspelet.seconds} sekunder."
       ]
     },
     {
