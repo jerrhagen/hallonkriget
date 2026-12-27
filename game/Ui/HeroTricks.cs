@@ -103,12 +103,12 @@ public sealed class HeroTricks
         string key = Tablet.IsOn ? "" : $" ({Keys[KeyOf(slot)]})", hero = Catalog.HeroName(_hud.Data, _hud.Faction);
         if (TrickOf(slot) is not { } trick)
         {
-            c.Title("Fickan" + key).Line($"Tom. När en plats betalar får {hero} något, om vimpeln är vår och {hero} står där.");
+            c.Title("Fickan" + key).Line($"Tom. {hero} får något i fickan om han står vid en av våra platser när den ger sin gåva.");
             return;
         }
         c.Title(trick.Name + key).Line(Describe(trick, hero));
         if (slot.IsPocket) c.Line("Räcker en gång.");
-        else if (trick.FillAtHome) c.Line($"Räcker en gång. Fylls på hemma vid stugan och kostar {CostOf(trick)}.");
+        else if (trick.FillAtHome) c.Line($"Räcker en gång. Fylls på hemma och kostar {CostOf(trick)}.");
         else if (trick.Cost.Length > 0) c.Line($"Kostar {CostOf(trick)}.");
         else if (trick.CooldownTicks > 0) c.Line($"Går att använda var {trick.CooldownTicks / GameState.TicksPerSecond}:e sekund.");
         switch (AnswerOf(slot))
@@ -125,11 +125,11 @@ public sealed class HeroTricks
         string near = $"inom {NarratorLines.Word(t.Radius)} rutor", time = $"{t.Ticks / GameState.TicksPerSecond} sekunder";
         return t.Kind switch
         {
-            TrickKind.LineUp => $"Alla vuxna fiender {near} ställer upp på led i {time}. Djuren bryr sig inte.",
+            TrickKind.LineUp => $"Alla fiender {near} ställer upp på led i {time}. Djuren bryr sig inte.",
             TrickKind.Sling => $"{hero} bygger en slunga på stället. Den kastar ved i {time}, eller tills någon välter den.",
-            TrickKind.Charge => $"Vårt folk {near} stormar, och ingen blir andfådd efteråt.",
-            TrickKind.Cheer => $"Vårt folk {near} får {t.Mood} humör.",
-            TrickKind.Eat => $"Ger {hero} {t.Mood} humör.",
+            TrickKind.Charge => $"Vårt folk {near} stormar, och ingen blir andfådd efteråt. Major och hundarna springer med.",
+            TrickKind.Cheer => $"Vårt folk {near} får {t.Mood} i humör.",
+            TrickKind.Eat => $"{hero} får {t.Mood} i humör.",
             TrickKind.Scare => $"Djuren {near} blir skrämda, och den som stormar stannar.",
             _ => $"Vårt folk {near} går fortare i {time}.",
         };

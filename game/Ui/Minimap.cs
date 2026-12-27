@@ -205,13 +205,21 @@ public partial class Minimap : Control
         }
         foreach (var p in State.Places)
         {
-            // En stång på sin fot, med gårdens vimpel. Större än gruppernas, och den står still.
+            // En stång på sin fot, med gårdens vimpel. Större än gruppernas, och den står still. Duken har samma form som på kartan:
+            // Torpets har en spets och Storgårdens två.
             var foot = OnPaper(p.Tile.X + 0.5f, p.Tile.Y + 0.5f);
             _ink.Disc(foot, 3.4f, Style.Ink);
             _ink.Disc(foot, 2.5f, p.Flag == GameMap.NoOwner ? Style.PaperLight : ColorOf(p.Flag, _hud.Me, players));
             var top = foot - new Vector2(0, 12);
             _ink.Line(foot, top, Style.Ink, 0.9f);
             if (p.Flag == GameMap.NoOwner) continue;
+            if (State.Players[p.Flag].Faction == Faction.Torpet)
+            {
+                var pointed = new[] { top, top + new Vector2(11, 3.2f), top + new Vector2(0, 6.4f) };
+                _ink.Shape(pointed, ColorOf(p.Flag, _hud.Me, players));
+                _ink.Line(pointed, Style.Ink, 0.4f);
+                continue;
+            }
             var cloth = new[] { top, top + new Vector2(10, 0.6f), top + new Vector2(7.5f, 3.2f), top + new Vector2(10, 5.8f), top + new Vector2(0, 6.4f) };
             _ink.Shape(new[] { cloth[0], cloth[1], cloth[2], cloth[4] }, ColorOf(p.Flag, _hud.Me, players));
             _ink.Shape(new[] { cloth[2], cloth[3], cloth[4] }, ColorOf(p.Flag, _hud.Me, players));

@@ -7,7 +7,7 @@ using Hallonkriget.Sim.Places;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// En rad i hörnet uppe till höger, under lappen om snåret: en plats betalar oss om en stund, eller någon håller på att ta den.
+/// En rad i hörnet uppe till höger, under lappen om snåret: en plats ger oss sin gåva om en stund, eller någon håller på att ta den.
 /// Ett klick flyttar kameran dit. På en telefon finns den inte: där säger skylten på kartan och Kartknappens ring samma sak.
 /// </summary>
 public sealed partial class PlaceNote : PanelContainer
@@ -48,7 +48,7 @@ public sealed partial class PlaceNote : PanelContainer
         if (_place is not { } place) return;
         bool danger = watch.IsBeingTaken(place);
         _icon.Path = PlaceArt.Icon(_hud.Data, place.Def);
-        _text.Text = danger ? $"{_hud.Called(place.Taker)} håller på att ta {place.Def.Name}" : $"{place.Def.Name} betalar {When(watch.PaysIn(place) ?? 0)}";
+        _text.Text = danger ? $"{_hud.Called(place.Taker)} håller på att ta {place.Def.Name}" : $"Gåva från {place.Def.Name} {When(watch.PaysIn(place) ?? 0)}";
         _text.AddThemeColorOverride("font_color", danger ? Style.Red : Style.Ink);
         var size = GetCombinedMinimumSize();
         float top = _hud.UnderCornerNote(size.X);
