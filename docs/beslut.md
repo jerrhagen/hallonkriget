@@ -11,14 +11,14 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 - **Berättaren säger till när en vimpel byts och när fickan fylls.** Tar grannen en plats som ingen hade står det bara i loggen.
 - Gåvan heter gåva, och en plats ger. Den betalar inte.
 
-Så många av 100 matcher vinner den låtsade nybörjaren på normal (200 per ruta, ±7), med datorns gubbe som går till platserna (F54). Råden hjälper, och den vinner mer än en av tre överallt:
+Så många av 100 matcher vinner den låtsade nybörjaren på normal (200 per ruta, ±7), med alla egenskaper och datorns gubbe som går till platserna (F54). I snitt är det 68 utan platser, 67 med platser och 73 med råden om dem. Med råden vinner den mer än en av tre överallt:
 
 | Karta | Utan platser | Med platser, utan råden om dem | Med platser och råden |
 | --- | --- | --- | --- |
-| Grannarna | 66 | 79 | 77 |
-| Slätten | 75 | 72 | 88 |
-| Skogstjärnen | 50 | 42 | 52 |
-| Myrbäcken | 71 | 86 | 90 |
+| Grannarna | 69 | 78 | 73 |
+| Slätten | 72 | 65 | 81 |
+| Skogstjärnen | 54 | 38 | 51 |
+| Myrbäcken | 78 | 86 | 86 |
 
 På telefonen säger rådgivaren lika mycket som förut de första femton minuterna: 18 gånger på Grannarna (18 utan råden), 20 på Slätten (19) och 20 på Hallonbacken (19).
 ## 2026-12-27: Dagboken säger en sak en gång
