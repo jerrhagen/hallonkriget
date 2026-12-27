@@ -31,7 +31,7 @@ public sealed class CameraGlide
     // I skärmens enheter per sekund, så att farten är lika på alla avstånd.
     private Vector2 _speed, _dragged;
     private float? _zoomTo;
-    private Vector2 _around;
+    private Vector2 _around, _shift;
     private float _zoomed;
     private bool _held, _rolls;
     private float _rollFor = Rolls;
@@ -68,6 +68,13 @@ public sealed class CameraGlide
             _speed = want + (_speed - want) * keep;
             if (want == Vector2.Zero && _speed.LengthSquared() < 9) _speed = Vector2.Zero;
             _camera.Position += way / _camera.Zoom.X;
+        }
+        if (_held || want != Vector2.Zero) _shift = Vector2.Zero;
+        if (_shift != Vector2.Zero)
+        {
+            var step = _shift.Length() < 1 ? _shift : _shift * (1 - Mathf.Exp(-seconds / Zooms));
+            _camera.Position += step;
+            _shift -= step;
         }
         if (_zoomTo is not { } to) return;
         // Någon annan har ställt om zoomen under tiden: då gäller den.
@@ -112,10 +119,22 @@ public sealed class CameraGlide
         _zoomTo = null;
     }
 
+    /// <summary>
+    /// Zoomar som ZoomBy och glider samtidigt så här långt på marken. Räknas från där kameran är nu, också om den redan var på väg
+    /// någonstans. Den som själv tar i kartan avbryter det.
+    /// </summary>
+    public void Move(float factor, Vector2 around, Vector2 aside)
+    {
+        _zoomTo = null;
+        ZoomBy(factor, around);
+        if (AtOnce) _camera.Position += aside;
+        else _shift = aside;
+    }
+
     /// <summary>Nyper kartan med två fingrar: den följer dem exakt, kring punkten mellan dem (räknat från skärmens mitt).</summary>
     public void Pinch(float factor, Vector2 around)
     {
-        (_zoomTo, _around) = (null, around);
+        (_zoomTo, _around, _shift) = (null, around, Vector2.Zero);
         SetZoom(Mathf.Clamp(_camera.Zoom.X * factor, Farthest, Nearest));
         _left = _camera.Position;
     }

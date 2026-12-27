@@ -85,7 +85,9 @@ public partial class GameMenu : Control
             rows.With(
                 MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),
                 Style.Divider(),
-                MenuParts.Button("Till repriserna").OnPress(() => _hud.LeaveRequested?.Invoke()));
+                MenuParts.Button("Till repriserna").OnPress(() => _hud.ReplaysRequested?.Invoke()),
+                MenuParts.Button("Till huvudmenyn").OnPress(() => _hud.LeaveRequested?.Invoke()),
+                MenuParts.Button("Avsluta").OnPress(() => _hud.QuitRequested?.Invoke()));
             return;
         }
         if (_hud.Match.IsNetwork)
