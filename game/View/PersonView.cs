@@ -623,6 +623,7 @@ public partial class PersonView : Node2D
         _from = snap ? sim + _offset : _to;
         _to = sim + _offset;
         if (snap) Position = _drawn = _to;
+        if (snap && _world.Landmarks.Count > 0 && _world.IsHero(Person)) _climbed = _world.TowerFloor(Person);
         if (snap || (!quitting && _offset.DistanceTo(wanted) < 12)) Late = false;
         // Den som gav upp går hela vägen hem i bild, fast simuleringen redan har låtit hen gå in.
         Visible = (!Person.Inside || Late) && _world.Eyes.Sees(Person);
@@ -1308,6 +1309,18 @@ public partial class PersonView : Node2D
         return way.Normalized() * Mathf.Clamp(way.Length() - WeaponReach, 0, Birds ? 10 : 30) * swing;
     }
 
+    private float _climbed;
+
+    /// <summary>Gubben i jakttornet står på golvet där uppe (Landmark). Han är uppe på en halv sekund, och nere lika fort när han ska gå.</summary>
+    private void ClimbTower(float seconds)
+    {
+        if (_world.Landmarks.Count == 0 || !_world.IsHero(Person)) return;
+        float floor = _world.TowerFloor(Person);
+        if (floor <= 0 && _climbed <= 0) return;
+        _climbed = Mathf.MoveToward(_climbed, floor, seconds * 260);
+        _lift += _climbed;
+    }
+
     /// <summary>zoom är kamerans: flaggan ritas större i världen när kartan ses på långt håll.</summary>
     public void Interpolate(float alpha, float seconds, float zoom, Rect2 view)
     {
@@ -1330,6 +1343,7 @@ public partial class PersonView : Node2D
         _drawn = Position;
         // Uppe på ställningen: fötterna sorteras på marken men ritas högre upp
         _lift = _world.Life.LiftOf(Person.Id, alpha);
+        ClimbTower(seconds);
         if (_sill is { } sill)
         {
             float down = Position.DistanceTo(sill.At) / Stairs;

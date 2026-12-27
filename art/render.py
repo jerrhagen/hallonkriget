@@ -63,6 +63,7 @@ ASSETS = [
     ("gomt", "gomt.figurer"),
     ("gomt", "gomt.bilder"),
     ("gomt", "gomt.mejeribil"),
+    ("platser", "platser.platserna"),
     ("ui", "ui.symboler"),
     ("ui", "ui.pekare"),
     ("ui", "ui.material"),

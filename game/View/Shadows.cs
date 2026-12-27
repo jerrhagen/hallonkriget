@@ -105,6 +105,9 @@ public sealed class Shadows
         if (Daylight.Darkness > 0)
             foreach (var h in _world.Houses)
                 if (near.Intersects(new Rect2(h.Position - new Vector2(256, 512), new Vector2(896, 768)))) h.Light?.AddPools(_lamps);
+        if (Daylight.Darkness > 0)
+            foreach (var place in _world.Landmarks)
+                if (near.HasPoint(place.Position + new Vector2(192, -192))) place.AddPools(_lamps);
         _lamps.End();
     }
 
@@ -154,6 +157,20 @@ public sealed class Shadows
                     AddBody(body, h.Position, risen);
                 }
         }
+        foreach (var place in _world.Landmarks)
+        {
+            foreach (var shape in place.Art.Shapes)
+            {
+                (_stand, _corner, _on) = (place.Stand, place.Position, place.Art.Look.HouseOf(shape.Bit));
+                AddShape(shape, place.Position, 1);
+            }
+            foreach (var body in place.Art.Bodies)
+            {
+                if (!place.Art.Look.Bits[body.Bit].IsHouse) continue;
+                (_stand, _corner, _on) = (place.Stand, place.Position, place.Art.Look.HouseOf(body.Bit));
+                AddBody(body, place.Position, 1);
+            }
+        }
         _stand = null;
         foreach (var w in _world.Walls)
             foreach (var (from, to) in w.Runs) AddFence(from, to, w.Height);
@@ -179,6 +196,9 @@ public sealed class Shadows
             if (h.IsReady && h.Art is { } art)
                 foreach (var body in art.Bodies)
                     if (!art.Look.Bits[body.Bit].IsHouse) AddBody(body, h.Position, 1);
+        foreach (var place in _world.Landmarks)
+            foreach (var body in place.Art.Bodies)
+                if (!place.Art.Look.Bits[body.Bit].IsHouse) AddBody(body, place.Position, 1);
         LightMap.Reshape((ArrayMesh)_things.Mesh, _corners.ToArray(), _heights.ToArray(), _indices.ToArray());
     }
 

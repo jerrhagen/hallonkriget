@@ -128,6 +128,18 @@ public partial class WorldView : Node2D
 
     public IEnumerable<PersonView> People => _people.Values;
 
+    private readonly List<Landmark> _landmarks = new();
+
+    /// <summary>Platserna som gårdarna slåss om. Tomt i en match utan valet Platser.</summary>
+    public IReadOnlyList<Landmark> Landmarks => _landmarks;
+
+    /// <summary>Är det Algot eller Holger ute i fält?</summary>
+    public bool IsHero(Person p) => p.Unit >= 0 && Match.Data.Units[p.Unit].Hero;
+
+    /// <summary>Så högt över marken gubben står när han är uppe i jakttornet, annars noll.</summary>
+    public float TowerFloor(Person hero) =>
+        Match.State.TowerOf(hero) is { } tower && _landmarks.Find(l => l.Place == tower) is { } place ? place.FloorAt : 0;
+
     public void Attach(IMatch match)
     {
         _match = match;
@@ -181,6 +193,7 @@ public partial class WorldView : Node2D
         _props = new TerrainProps(map, _field, match.Replay.Map)
         {
             GravelSite = p => _gravelling.GetValueOrDefault(p), StonesPerTile = PerTile(Terrain.Stony), ScrapPerTile = PerTile(Terrain.ScrapHeap),
+            IsPlace = p => Landmark.Covers(match.State, p),
         };
         int PerTile(Terrain terrain) => match.Data.Buildings.FirstOrDefault(b => b.GathersFrom == terrain && b.Gather!.PerTile > 0)?.Gather!.PerTile ?? 0;
         AddChild(_relief = new Relief(map));
@@ -209,6 +222,12 @@ public partial class WorldView : Node2D
             _props.AddStanding(p, sprites);
         }));
         _ = new Shadows(this, _standing, _light);
+        _landmarks.Clear();
+        foreach (var place in Landmark.All(match, this, _flat))
+        {
+            _landmarks.Add(place);
+            _objects.AddChild(place);
+        }
         // Allt som läggs i lagren följer marken upp och ner för kullarna (Relief). Det som står still (Standing) ställer
         // sina bilder själv, en gång.
         _props.Surround(_objects);
@@ -314,6 +333,7 @@ public partial class WorldView : Node2D
             if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
         _underfoot.Show(zoom);
         _slopes.Show(zoom, near);
+        foreach (var place in _landmarks) place.Advance(seconds, zoom, near);
         Mascots.Show(alpha, seconds, near);
         Wild.Show(alpha, seconds, near, zoom);
         for (int i = _runaways.Count - 1; i >= 0; i--)

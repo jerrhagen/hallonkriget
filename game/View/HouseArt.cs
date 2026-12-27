@@ -14,6 +14,10 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public sealed class HouseArt
 {
+    private const string Houses = "buildings", PlacesFolder = "platser";
+
+    /// <summary>Mappen under art/ där bilderna och måtten ligger: husens, eller platsernas.</summary>
+    private readonly string _folder;
     private readonly string _name;
 
     /// <summary>Grundutförandets namn: stommen och kvarnens vingar är desamma i alla varianter.</summary>
@@ -24,15 +28,15 @@ public sealed class HouseArt
     /// <summary>En punkt i bilden, och biten den sitter på (HouseStand.Up). -1 är marken.</summary>
     public readonly record struct OnBit(Vector2 At, int Bit);
 
-    private HouseArt(string name, string plain, bool hasFrame, OnBit? hub, HouseLook look)
+    private HouseArt(string folder, string name, string plain, bool hasFrame, OnBit? hub, HouseLook look)
     {
-        (_name, _base, _hasFrame, _isMill, _hub, Look) = (name, plain, hasFrame, hub is not null && Exists(plain + "_vingar"), hub ?? default, look);
+        (_folder, _name, _base, _hasFrame, _isMill, _hub, Look) = (folder, name, plain, hasFrame, hub is not null && Exists(plain + "_vingar"), hub ?? default, look);
     }
 
     /// <summary>Husets namn med läger och utseende, som filen och raden i husmatt.json heter.</summary>
     public string Name => _name;
 
-    private string FileOf(string part) => PathOf((part is "_stomme" or "_vingar" or "_mark" ? _base : _name) + part);
+    private string FileOf(string part) => PathOf((part is "_stomme" or "_vingar" or "_mark" ? _base : _name) + part, _folder);
 
     /// <summary>Bitarna i det färdiga huset, och i stommen.</summary>
     public HouseLook Look { get; }
@@ -246,7 +250,7 @@ public sealed class HouseArt
     }
 
     private static readonly Dictionary<string, HouseArt?> Cache = new();
-    private static JsonDocument? _measures;
+    private static JsonDocument? _measures, _placeMeasures;
 
     /// <summary>Var framväggens fot brukar stå, när huset saknar mått: se art/STIL.md.</summary>
     public static float UsualFoot(int tiles) => tiles switch { 1 => 42, 2 => 60, _ => 90 };
@@ -285,12 +289,24 @@ public sealed class HouseArt
 
     public static Texture2D? Site(int tiles) => Exists($"byggplats_{tiles}x{tiles}") ? View.Pictures.Get(PathOf($"byggplats_{tiles}x{tiles}")) : null;
 
-    private static string PathOf(string name) => $"res://art/buildings/{name}.png";
-    private static bool Exists(string name) => ResourceLoader.Exists(PathOf(name));
-
-    private static HouseArt? Load(string name, string plain, int tiles)
+    /// <summary>En av platserna som Algot och Holger slåss om (art/platser, id:t i data/platser.json). Den är byggd av samma bitar som ett hus.</summary>
+    public static HouseArt? OfPlace(string id)
     {
-        if (!Exists(name)) return null;
+        if (Cache.TryGetValue("plats " + id, out var known)) return known;
+        _placeMeasures ??= Measures($"res://art/{PlacesFolder}/platser.json");
+        return Cache["plats " + id] = Load(id, id, 3, PlacesFolder, _placeMeasures);
+    }
+
+    private static JsonDocument Measures(string file) => JsonDocument.Parse(FileAccess.FileExists(file) ? FileAccess.GetFileAsString(file) : "{}");
+
+    private static string PathOf(string name, string folder = Houses) => $"res://art/{folder}/{name}.png";
+    private static bool Exists(string name, string folder = Houses) => ResourceLoader.Exists(PathOf(name, folder));
+
+    private static HouseArt? Load(string name, string plain, int tiles) => Load(name, plain, tiles, Houses, _measures ??= Measures("res://art/buildings/husmatt.json"));
+
+    private static HouseArt? Load(string name, string plain, int tiles, string folder, JsonDocument measures)
+    {
+        if (!Exists(name, folder)) return null;
         float foot = UsualFoot(tiles);
         var smoke = Array.Empty<OnBit>();
         Rect2? pen = null;
@@ -301,11 +317,9 @@ public sealed class HouseArt
         var shapes = Array.Empty<HouseShape>();
         var bodies = Array.Empty<ShadowBody>();
         bool stone = false;
-        _measures ??= JsonDocument.Parse(FileAccess.FileExists("res://art/buildings/husmatt.json")
-            ? FileAccess.GetFileAsString("res://art/buildings/husmatt.json") : "{}");
         HouseLook? look = null, frame = null;
-        if (_measures.RootElement.TryGetProperty(plain + "_stomme", out var s)) frame = HouseLook.Read(s);
-        if (_measures.RootElement.TryGetProperty(name, out var m))
+        if (measures.RootElement.TryGetProperty(plain + "_stomme", out var s)) frame = HouseLook.Read(s);
+        if (measures.RootElement.TryGetProperty(name, out var m))
         {
             look = HouseLook.Read(m);
             foot = m.TryGetProperty("fot", out var f) ? f.GetSingle() : UsualFoot(look is null ? tiles : Mathf.RoundToInt(look.Size.X / WorldView.Tile));
@@ -314,14 +328,14 @@ public sealed class HouseArt
             if (m.TryGetProperty("arbete", out var w)) work = Spot(w);
             if (m.TryGetProperty("krok", out var h)) hook = Spot(h);
             if (m.TryGetProperty("nav", out var n)) hub = Bit(n);
-            if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar")) parts = d.EnumerateArray().Select(p => PartSpec.Read(p, look)).ToArray();
+            if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar", folder)) parts = d.EnumerateArray().Select(p => PartSpec.Read(p, look)).ToArray();
             if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32(), e.GetArrayLength() > 5 ? Ware.Of(e[5]) : null)).ToArray();
             if (m.TryGetProperty("bygge", out var b)) shapes = b.EnumerateArray().Select(HouseShape.Read).OrderByDescending(s => s.Right.X - s.Left.X).ToArray();
             if (m.TryGetProperty("kast", out var c)) bodies = c.EnumerateArray().Select(ShadowBody.Read).ToArray();
             stone = m.TryGetProperty("vagg", out var v) && v.GetString() == "sten";
         }
         if (look is null) return null;
-        return new HouseArt(name, plain, frame is not null && Exists(plain + "_stomme") && Exists(name + "_tid"), hub, look)
+        return new HouseArt(folder, name, plain, frame is not null && Exists(plain + "_stomme") && Exists(name + "_tid"), hub, look)
         {
             FrameLook = frame, Foot = foot, Wares = look.Bits.SelectMany(b => b.Goods.Prepend(b)).Select(b => b.Ware).Concat(parts.Select(p => p.Ware)).OfType<Ware>().Distinct().ToArray(), Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, Bodies = bodies, StoneWalls = stone,
         };

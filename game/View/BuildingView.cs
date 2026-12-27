@@ -402,7 +402,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     }
 
     /// <summary>Något som ligger på marken på tomten: det tar samma skuggor och lampsken som gräset intill.</summary>
-    private static MeshInstance2D Ground(Vector2 corner, Texture2D texture, Rect2 place, bool fades)
+    internal static MeshInstance2D Ground(Vector2 corner, Texture2D texture, Rect2 place, bool fades)
     {
         var laid = new Laid { Texture = texture, Material = Daylight.OnGround, Position = corner };
         HouseStand.Give(laid, HouseStand.Laid(corner, place, fades));
