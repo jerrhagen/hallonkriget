@@ -175,7 +175,7 @@ public partial class BuildingPage : Page
             bool school = b.Stage == BuildingStage.Done && b.Def.School is not null;
             Control first = school ? InputGrid(b, InputsOf(b)) : meter = new Meter("gul");
             row.With(Row(0).Fill().With(first), new Control { CustomMinimumSize = new Vector2(4, 0) });
-            if (b.Stage == BuildingStage.Done && b.WorkerId < 0 && Awaited(b) is null && Worker(b) is { } missing) row.AddChild(TrainButton(missing));
+            if (b.Stage == BuildingStage.Done && b.WorkerId < 0 && Awaited(b) is null && Worker(b) is { } missing) row.AddChild(TrainButton(b, missing));
             if (b.Stage != BuildingStage.Demolishing)
             {
                 // Ett hus som inget bärs till har ingen nytta av prioriteten.
@@ -270,19 +270,25 @@ public partial class BuildingPage : Page
         label.AddThemeFontSizeOverride("font_size", size);
     }
 
-    /// <summary>Saknas arbetaren går det att ställa en i kön direkt härifrån.</summary>
-    private IconButton TrainButton(ProfessionDef missing)
+    /// <summary>Saknas arbetaren går det att ställa en i kön direkt härifrån, tills huset har en elev på väg. Står två bagarstugor tomma behövs två.</summary>
+    private IconButton TrainButton(Building b, ProfessionDef missing)
     {
         var train = HeadButton("utbilda", "Utbilda", Hud.Faction);
         train.OnPress(() =>
         {
             if (FreeSchool() is { } school) Hud.Submit(CommandType.Train, school.Id, missing.Index);
         });
-        Live(() => train.Disabled = FreeSchool() is null || Hud.MyBuildings.Any(s => Hud.Waiting.Queue(s).Contains(missing)));
+        Live(() => train.Disabled = FreeSchool() is null || HasPupil(b));
         Hud.Card.Explain(train, c => c.Title($"Utbilda en {missing.Name.ToLowerInvariant()}")
-            .Line(FreeSchool() is null ? "Det finns ingen ledig plats i en Lillstuga." : "Ställer yrket i Lillstugans kö."));
+            .Line(HasPupil(b) ? "Eleven är redan på väg."
+                : FreeSchool() is null ? "Det finns ingen ledig plats i en Lillstuga."
+                // Eleven går till det närmaste huset, och det är inte alltid det man tittar på.
+                : Hud.MyBuildings.Any(s => Hud.Waiting.Queue(s).Contains(missing)) ? "Den som redan står i kön går till ett närmare hus. Det här behöver en till."
+                : "Ställer yrket i Lillstugans kö."));
         return train;
     }
+
+    private bool HasPupil(Building b) => Hud.Vacant().Any(v => v.House == b && v.IsComing);
 
     private Building? FreeSchool() => SchoolView.WithRoom(Hud, Hud.MyBuildings.Where(s => s.Def.School is not null && s.Stage == BuildingStage.Done && !s.IsTaken));
 
@@ -344,7 +350,7 @@ public partial class BuildingPage : Page
         string who = Catalog.Definite(worker.Name);
         // Den som har gett upp kommer tillbaka. Huset saknar ingen, och då ska det inte heller stå så.
         if (Awaited(b) is { } tired) return (tired.Job == PersonJob.Resting ? $"{(Phone.IsOn ? "Vilar hemma" : $"{who} vilar")} i {InShort(tired.Timer)}" : $"{who} går hem", Style.Faded);
-        if (b.WorkerId < 0) return ($"Ingen {worker.Name.ToLowerInvariant()}", Style.Red);
+        if (b.WorkerId < 0) return HasPupil(b) ? ("Väntar på sin elev", Style.Faded) : ($"Ingen {worker.Name.ToLowerInvariant()}", Style.Red);
         if (!b.HasWorker) return ($"{who} är ute", Style.Faded);
         if (b.CurrentRecipe >= 0)
         {
@@ -723,7 +729,8 @@ public partial class BuildingPage : Page
     private void ToggleBlock(Building b, int good) => Hud.Submit(CommandType.BlockGood, b.Id, good, Hud.Waiting.IsBlocked(b, good) ? 0 : 1);
 
     private string BlockText(Building b, int good) =>
-        Hud.Card.IsHeld ? Hud.Waiting.IsBlocked(b, good) ? "Spärrad: bärs inte hit." : "En spärrad vara bärs inte hit."
+        Hud.Waiting.IsLockedFromStart(b, good) && b.Def.BlockedWhy is { Length: > 0 } why ? why + (Hud.Card.IsHeld ? "" : " Ett klick öppnar låset.")
+        : Hud.Card.IsHeld ? Hud.Waiting.IsBlocked(b, good) ? "Spärrad: bärs inte hit." : "En spärrad vara bärs inte hit."
         : Hud.Waiting.IsBlocked(b, good) ? "Spärrad: bärs inte hit. Klicka för att släppa in den." : "Klicka för att spärra: då bärs den inte hit.";
 
     /// <summary>Varan behövs för det som ska göras och är slut här.</summary>

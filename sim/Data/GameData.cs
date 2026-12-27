@@ -354,6 +354,9 @@ public sealed class BuildingDef
     /// <summary>Varor som är spärrade från början (kaffet på kafferepet). Spelaren kan ändra det.</summary>
     public int[] Blocked { get; init; } = Array.Empty<int>();
 
+    /// <summary>Varför de är det, till spelaren: rutan om varan säger det tills någon har rört låset.</summary>
+    public string BlockedWhy { get; init; } = "";
+
     /// <summary>Terräng som ska ligga intill byggnaden, som landsvägen vid lanthandeln.</summary>
     public Terrain? NextTo { get; init; }
 
@@ -884,6 +887,7 @@ public sealed class GameData
                     MaxTorpet = maxTorpet,
                     MaxStorgarden = maxStorgarden,
                     Blocked = blocked.ToArray(),
+                    BlockedWhy = b.TryGetProperty("blocked_why", out var why) ? why.GetString()! : "",
                     NextTo = b.TryGetProperty("next_to", out var nt) ? ParseTerrain(nt.GetString()!, id) : null,
                     IsTrade = isTrade,
                     ClosedSundays = b.TryGetProperty("closed_sundays", out var cs) && cs.GetBoolean(),
