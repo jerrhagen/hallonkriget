@@ -54,6 +54,8 @@ public partial class WorldView : Node2D
     private Rain? _rain;
     private Rainbow? _rainbow;
     private Moths? _moths;
+    /// <summary>Ringarna och glimtarna på vattnet, sorterade med det som står i det.</summary>
+    public Afloat Afloat { get; private set; } = null!;
     private Fish? _fish;
     private LightMap _light = null!;
 
@@ -100,6 +102,9 @@ public partial class WorldView : Node2D
 
     /// <summary>Var fiskaren står på en strandruta, uträknat en gång: vattnet flyttar sig aldrig.</summary>
     public Dictionary<(TilePoint Tile, bool Big), (Vector2 At, int Side, Vector2 Bob)> Shores { get; } = new();
+
+    /// <summary>Träden, buskarna och vassen på en ruta.</summary>
+    public IReadOnlyList<Sprite2D> StandingOn(TilePoint tile) => _standing.On(tile);
 
     /// <summary>Markens fält, för den som ska veta var stranden går.</summary>
     public MarkField Field => _field;
@@ -207,8 +212,9 @@ public partial class WorldView : Node2D
         _relief.FollowChildrenOf(_objects);
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
+        _objects.AddChild(Afloat = new Afloat());
         AddChild(Effects = new Effects(marks));
-        _fish = Ornaments.Lay("fisken", this, () => new Fish(this));
+        _fish = Ornaments.Lay("fisken", _objects, () => new Fish(this));
         _moths = Ornaments.Lay("nattfjarilarna", this, () => new Moths(this));
         _rain = Ornaments.Lay("regnet", this, () => new Rain());
         _rainbow = Ornaments.Lay("regnbagen", this, () => new Rainbow());
@@ -329,6 +335,7 @@ public partial class WorldView : Node2D
         AdvanceTrees(seconds);
         Effects.SetClouds(_clouds);
         Effects.Advance(seconds);
+        Afloat.Advance(seconds);
         Effects.Marks.Advance(seconds);
     }
 
