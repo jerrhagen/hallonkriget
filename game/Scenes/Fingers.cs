@@ -83,6 +83,14 @@ public sealed partial class Fingers : CanvasLayer
     {
         if (e is InputEventMouse mouse && e.Device != Made)
         {
+            if (MouseIsFinger)
+            {
+                // Hjulet zoomar som vanligt: två fingrar går inte att låtsas med en mus.
+                if (mouse is InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown }) return;
+                if (AsFinger(mouse) is { } touch) _events.Enqueue(touch);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             if (Ignores(mouse))
             {
                 GetViewport().SetInputAsHandled();
@@ -95,6 +103,16 @@ public sealed partial class Fingers : CanvasLayer
         _events.Enqueue(e);
         GetViewport().SetInputAsHandled();
     }
+
+    /// <summary>--mus-som-finger: på en dator, med --telefon eller --surfplatta, är musens vänsterknapp ett finger (docs/surfplatta.md).</summary>
+    private static readonly bool MouseIsFinger = Arguments.Parse().ContainsKey("mus-som-finger");
+
+    private static InputEvent? AsFinger(InputEventMouse mouse) => mouse switch
+    {
+        InputEventMouseButton { ButtonIndex: MouseButton.Left } button => new InputEventScreenTouch { Position = button.Position, Pressed = button.Pressed },
+        InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Left) != 0 => new InputEventScreenDrag { Position = motion.Position, Relative = motion.Relative },
+        _ => null,
+    };
 
     /// <summary>
     /// Musen tas i bruk när den klickar, rullar eller flyttas en bit. En mus som ligger på bordet och darrar när någon trycker på plattan

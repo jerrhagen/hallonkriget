@@ -2,6 +2,14 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Råden väntar medan man ger order på telefonen (F45)
+
+- **Med en grupp vald kommer inga råd av sig själva.** Orderna ligger vid tummen, där bubblan annars är, och tillsammans täckte de nästan hela nedre högra fjärdedelen av kartan. Råden kommer när gruppen är släppt. Porträttet har sina prickar så länge, och ett tryck tar fram rådet ändå.
+- **Varningarna väntar fortfarande aldrig,** och inte hur striden gick. De kommer utan tassen och utan raden om vad ett tryck gör, och tar ungefär en femtedel mindre plats än förut.
+- **Varje order räknas** när raden om vad ett tryck gör ska försvinna, också den som ges genom att hålla kvar eller på minikartan. Det gäller plattan också.
+- **Den man har valt hålls fri från lådan** också när den går, tills man själv flyttar kartan.
+- **`--mus-som-finger`** gör musen till ett finger på en dator. Med guiden Rätta ett litet fel själv i `docs/surfplatta.md` går det att ändra i telefonens gränssnitt utan en session.
+
 ## 2026-12-27: Telefonen provad från början till slut (F45)
 
 En genomgång som ny spelare, bara med fingrar: menyn, kampanjens första uppdrag till vinst, tidningen, en snabbstart, en sen strid och en match mot en dator i lobbyn. Allt gick att göra. Det som skavde är rättat, och datorn är lika punkt för punkt.
