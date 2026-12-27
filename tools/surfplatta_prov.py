@@ -182,7 +182,10 @@ class Game:
         """Väntar tills spelet har läst in sig och ritar, och svarar med hur lång tid det tog."""
         took = self.until("att spelet ska börja rita", lambda: "OnGodotMainLoopStarted" in self.log(), seconds)
         # Bilden med hallonsnåret ligger kvar medan gården läses in. Ett tryck som görs då försvinner, och bilden som jämförs är fel.
-        took += self.until("att startbilden ska försvinna", lambda: not self.is_splash(self.look()), seconds)
+        def gone() -> bool:
+            self.sound()  # Faller gården när den byggs ligger bilden kvar för alltid, och det som gick fel står först i loggen.
+            return not self.is_splash(self.look())
+        took += self.until("att startbilden ska försvinna", gone, seconds)
         time.sleep(4 * patience)
         self.sound()
         return took
