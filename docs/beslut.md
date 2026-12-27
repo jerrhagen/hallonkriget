@@ -96,6 +96,7 @@ Aron spelade på sin telefon och såg tre saker: bagarstugans skugga var bara en
 Brunnen har tomma hinkar. Hundkojan, vedtraven och mangårdsbyggnaden hade inget sådant.
 
 - **Ett hus som är taget, byggs eller rivs visar inga varor i bilden.** Det tagna är tömt, och vid en rivning ligger allt på gården. I menyerna, bilderna i byggfliken och Gårdsboken är huset fullt, så att man ser vad det gör.
+- **Bilderboken och kartbordet har samma hus.** Tretton bilder i boken, tidningens bild om mobiliseringen och kartan ritar spelets egna hus och är omritade med samma kod (`husmatt.hel`), med fulla lager. Hallonlådan, äggen och mjölkkannan vid köket, lådan vid svinstian och säcken vid hönshuset är borta där också. Kvarnens vingar hör nu till husets rörliga delar, så kvarnen har dem på kartan och i häftet.
 - **Reglerna är orörda.** Bara vyn läser lagren. `PaintedGoodsTests` vaktar att varje målad vara är något som huset verkligen har, och `python3 art/varuprov.py` listar dem och ritar alla hus tomma och fulla.
 
 ## 2026-12-27: Låset säger varför, och huset väntar på sin elev
