@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
@@ -480,14 +481,162 @@ public class DiaryTests
         Assert.True(barracks.Def.Barracks);
     }
 
+    /// <summary>
+    /// Arons första hela match på telefonen: Algot stod ensam mot åtta, och det hette "Det stora slaget. Vi var en och de var åtta. Av våra
+    /// gick en hem, och av deras en. De stod kvar, och vi gick hem." Den som står ensam nämns vid namn, och samma sak sägs en gång.
+    /// </summary>
+    [Fact]
+    public void OneAgainstManyIsToldByNameAndIsNotTheBigBattle()
+    {
+        var farm = new Farm();
+        House(farm, 0, "boden", 2, 2);
+        House(farm, 1, "boden", 34, 2);
+        Soldiers(farm, 0, "gubben", 1, 10, 15);
+        Soldiers(farm, 1, "rafsbrigaden", 8, 10, 17);
+        MatchMemory ours = new(farm.State, 0), theirs = new(farm.State, 1);
+        for (int i = 0; i < 3000 && (ours.Battles.Count == 0 || ours.Battles[0].EndedAt < 0); i++) Run(farm, 1, ours, theirs);
+        var battle = Assert.Single(ours.Battles);
+        Assert.Equal((1, 1, BattleEnd.Theirs), (battle.Ours, battle.OursHome, battle.End));
+
+        string sixten = Assert.Single(Write(farm.State, ours, -1).Everything(), l => l.Text.Contains("ensam mot")).Text;
+        Assert.Contains("Algot", sixten);
+        Assert.Contains($"ensam mot {NarratorLines.Word(battle.Theirs)} av dem", sixten);
+        Assert.Contains("Sedan gick vi hem tillsammans", sixten);
+        // Den som är ensam och har gått hem har inte kvar platsen, och det behöver inte sägas.
+        Assert.DoesNotContain("De stod kvar", sixten);
+        Assert.DoesNotMatch("stora slaget|Vi var en|av våra", All(Write(farm.State, ours, -1)));
+
+        // Från andra sidan: en som kom ensam.
+        string major = All(Write(farm.State, theirs, -1));
+        Assert.Contains("Algot kom ensam mot", major);
+        Assert.DoesNotMatch("[Ss]lagsmål|Deras: en", major);
+    }
+
+    /// <summary>Tre mot fyra är ett bråk. Det stora slaget är det när många är med på båda sidor.</summary>
     [Theory]
-    [InlineData(0, "tolv")]
-    [InlineData(2 * 60 + 30, "halv tre")]
-    [InlineData(14 * 60 + 12, "kvart över två")]
-    [InlineData(12 * 60 + 45, "kvart i ett")]
-    [InlineData(13 * 60 + 5, "ett")]
-    [InlineData(23 * 60 + 59, "tolv")]
-    public void TheClockIsReadAsOneSaysIt(int minutes, string words) => Assert.Equal(words, DiaryWriter.InWords(minutes));
+    [InlineData(3, 4, false)]
+    [InlineData(9, 9, true)]
+    public void ASmallFightIsNotTheBigBattle(int ours, int theirs, bool big)
+    {
+        var farm = new Farm();
+        House(farm, 0, "boden", 2, 2);
+        House(farm, 1, "boden", 34, 2);
+        Soldiers(farm, 0, "rafsbrigaden", ours, 10, 15);
+        Soldiers(farm, 1, "rafsbrigaden", theirs, 10, 17);
+        MatchMemory mine = new(farm.State, 0), yours = new(farm.State, 1);
+        for (int i = 0; i < 6000 && (mine.Battles.Count == 0 || mine.Battles[0].EndedAt < 0); i++) Run(farm, 1, mine, yours);
+        Assert.Equal((ours, theirs), (mine.Battles[0].Ours, mine.Battles[0].Theirs));
+        string sixten = All(Write(farm.State, mine, -1)), major = All(Write(farm.State, yours, -1));
+        Assert.Equal((big, big), (sixten.Contains("stora slaget"), Regex.IsMatch(major, "Stort slagsmål|största slagsmålet")));
+        Assert.Equal((!big, !big), (sixten.Contains("bråk"), major.Contains("Mindre slagsmål")));
+    }
+
+    /// <summary>Vad raden före har sagt behöver inte sägas igen: dagen (den står överst på sidan), vilka det var och var det hände.</summary>
+    [Fact]
+    public void WhatThePageHasSaidIsNotSaidAgain()
+    {
+        var farm = new Farm();
+        var barn = House(farm, 0, "vedboden", 20, 10);
+        var shed = House(farm, 0, "boden", 20, 18);
+        House(farm, 1, "boden", 2, 2);
+        var men = Soldiers(farm, 1, "rafsbrigaden", 5, barn.Entrance.X - 2, barn.Entrance.Y + 1);
+        MatchMemory ours = new(farm.State, 0), theirs = new(farm.State, 1);
+        Take(farm, men, barn, ours, theirs);
+        Take(farm, men, shed, ours, theirs);
+
+        var lines = Write(farm.State, ours, 1).Choose(_ => 1, 14);
+        string first = lines.Single(l => l.Contains("vedboden")), last = lines.Single(l => l.Contains(" boden"));
+        Assert.Contains("fem man med räfsa", first, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("på morgonen", first, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("man med räfsa", last);
+        Assert.Matches(@"kom de (en stund|två timmar) senare|^(En stund|Två timmar) senare gick de ", last);
+        Assert.DoesNotContain("måndag", string.Join(" ", lines), StringComparison.OrdinalIgnoreCase);
+
+        // Major tog dem, och säger vi. Klockslagen är hans, men dagen står redan överst.
+        lines = Write(farm.State, theirs, 1).Choose(_ => 1, 14);
+        Assert.Matches(@"^\d\d\.\d\d\. Fem man med räfsa tog vedboden", lines.Single(l => l.Contains("vedboden")));
+        Assert.Matches(@"^\d\d\.\d\d\. Vi (tog|stod i dörren till) boden", lines.Single(l => l.Contains(" boden")));
+    }
+
+    /// <summary>En katt går efter ljuset. Med klockslag kom "kvart över fem" efter "kvart över sex", för det ena var på morgonen.</summary>
+    [Theory]
+    [InlineData(0, 0, "natten till onsdagen", "mitt i natten")]
+    [InlineData(6, 15, "på onsdagsmorgonen", "på morgonen")]
+    [InlineData(10, 15, "på onsdagsförmiddagen", "på förmiddagen")]
+    [InlineData(12, 45, "mitt på onsdagen", "mitt på dagen")]
+    [InlineData(17, 15, "på onsdagseftermiddagen", "på eftermiddagen")]
+    [InlineData(19, 0, "på onsdagskvällen", "på kvällen")]
+    [InlineData(23, 30, "sent på onsdagskvällen", "sent på kvällen")]
+    public void SixtenTellsTheTimeByTheLight(int hour, int minute, string withDay, string sameDay)
+    {
+        int At(int day, int h, int m) => GameClock.At(day, h) + (int)((long)m * GameClock.WeekTicks / (7 * 24 * 60)) + 1;
+        string Said(string voice, int page, params int[] clocks)
+        {
+            var p = new DiaryWriter.Page(NarratorLines.Parse(Voices, voice), page, GameClock.At(0, GameClock.StartHour));
+            return string.Join(" | ", clocks.Select(p.When));
+        }
+        int now = At(2, hour, minute);
+        Assert.Equal(withDay, Said("sixten", At(4, 12, 0), now));
+        Assert.Equal(sameDay, Said("sixten", At(2, 23, 59), now));
+        Assert.Equal($"onsdag {hour:00}.{minute:00}", Said("major", At(4, 12, 0), now));
+        Assert.Equal($"{hour:00}.{minute:00}", Said("major", At(2, 23, 59), now));
+        // En vecka senare är det en annan onsdag.
+        Assert.Equal($"{withDay} veckan före", Said("sixten", At(9, 12, 0), now));
+        Assert.Equal("andra onsdagen 08.00", Said("major", At(12, 12, 0), At(9, 8, 0)));
+        // Två saker samma eftermiddag, och sedan en annan dag.
+        Assert.Equal("på onsdagseftermiddagen | en stund senare | två timmar senare | natten till torsdagen | på morgonen",
+            Said("sixten", At(4, 12, 0), At(2, 14, 30), At(2, 15, 15), At(2, 17, 15), At(3, 1, 0), At(3, 7, 0)));
+    }
+
+    private static IEnumerable<string> Texts(JsonElement e) => (e.ValueKind switch
+    {
+        JsonValueKind.Array => e.EnumerateArray().SelectMany(Texts), JsonValueKind.Object => e.EnumerateObject().SelectMany(p => Texts(p.Value)), _ => new[] { e.GetString()! },
+    }).Where(t => t != "");
+
+    /// <summary>
+    /// Varje rad har sina egna ord. Upp till sex av dem står på samma sida, och förut kunde tre sluta med att någon gick hem och tre med
+    /// att Sixten såg det från taket. Fyra ord i följd, eller de två sista, får bara återkomma mellan rader som aldrig står tillsammans.
+    /// </summary>
+    [Theory]
+    [InlineData("sixten")]
+    [InlineData("major")]
+    public void NoLineBorrowsAnotherLinesWords(string voice)
+    {
+        string[] won = { "vinst", "vinst_manniska", "vinst_flera", "snaret_vi", "sista_vi", "sista_man_vi", "moral_de_vinst" };
+        string[] lost = { "forlust", "forlust_manniska", "forlust_flera", "ute", "snaret_de", "sista_de", "sista_man_de", "ensam_hem" };
+        // Bara en ur varje grupp kan stå på en sida.
+        string[][] either =
+        {
+            won.Take(3).Concat(lost.Take(4)).ToArray(), new[] { "langd", "langd_ute" }, new[] { "moral_vi", "moral_de", "moral_de_vinst", "moral_lika" },
+            new[] { "snaret_vi", "sista_vi", "sista_man_vi" }, new[] { "snaret_de", "sista_de", "sista_man_de" }, new[] { "storsta", "mindre", "ensam_vi", "ensam_de" },
+            new[] { "storsta_platsen", "ensam_platsen", "ensam_hem" }, new[] { "forsta", "forsta_samma", "jagade" }, new[] { "ingen_strid", "inget_motstand" },
+            new[] { "oanvand_enhet", "oanvant_hus" }, new[] { "manga_vi", "manga_de" }, new[] { "forsta_huset", "inget_byggt" },
+        };
+        bool Together(string a, string b) => a != b && !either.Any(g => g.Contains(a) && g.Contains(b)) && !(won.Contains(a) && lost.Contains(b)) && !(lost.Contains(a) && won.Contains(b));
+
+        using var doc = JsonDocument.Parse(Voices);
+        var lines = doc.RootElement.GetProperty(voice).EnumerateObject().Where(p => !p.Name.StartsWith("nar") && p.Name is not ("titel" or "plats_samma")).ToList();
+        var said = new Dictionary<string, List<string>>();
+        void Said(string words, string key)
+        {
+            if (words.Contains('{')) return;
+            if (!said.TryGetValue(words, out var keys)) said[words] = keys = new();
+            if (!keys.Contains(key)) keys.Add(key);
+        }
+        foreach (var line in lines)
+            foreach (string text in Texts(line.Value))
+            {
+                static string[] Words(string t) => Regex.Matches(t.ToLowerInvariant(), @"[\p{L}{}_]+").Select(m => m.Value).ToArray();
+                Said("… " + string.Join(" ", Words(text)[^2..]), line.Name);
+                foreach (var words in text.Split('.', ':').Select(Words))
+                    for (int i = 0; i + 4 <= words.Length; i++) Said(string.Join(" ", words[i..(i + 4)]), line.Name);
+            }
+        string borrowed = string.Join("\n", from s in said from a in s.Value from b in s.Value where string.CompareOrdinal(a, b) < 0 && Together(a, b) select $"\"{s.Key}\" i {a} och {b}");
+        Assert.True(borrowed == "", borrowed);
+
+        // Att gå hem är det som händer den som förlorar en strid, och det sägs där.
+        Assert.Subset(new HashSet<string> { "storsta_hem", "ensam_hem" }, lines.Where(l => Texts(l.Value).Any(t => Regex.IsMatch(t, @"\bhem\b"))).Select(l => l.Name).ToHashSet());
+    }
 
     /// <summary>Varje rad finns i båda rösterna, och de säger inte samma sak.</summary>
     [Fact]
@@ -496,9 +645,6 @@ public class DiaryTests
         using var doc = JsonDocument.Parse(Voices);
         JsonElement sixten = doc.RootElement.GetProperty("sixten"), major = doc.RootElement.GetProperty("major");
         Assert.Equal(sixten.EnumerateObject().Select(p => p.Name), major.EnumerateObject().Select(p => p.Name));
-        static IEnumerable<string> One(JsonElement e) => e.ValueKind == JsonValueKind.Array ? e.EnumerateArray().Select(v => v.GetString()!) : new[] { e.GetString()! };
-        static IEnumerable<string> Texts(JsonElement e) => e.EnumerateObject().SelectMany(p => p.Value.ValueKind == JsonValueKind.Array
-            ? One(p.Value) : p.Value.EnumerateObject().SelectMany(v => One(v.Value))).Where(t => t != "");
         Assert.Empty(Texts(sixten).Intersect(Texts(major)));
     }
 
@@ -548,6 +694,10 @@ public class DiaryTests
             Console.WriteLine($"--- frö {seed}, {diary.Title}, {state.TickCount / 600} minuter\n{string.Join("\n", lines)}\n{diary.Verdict}\n{diary.Length()} {diary.Moral()}\n  ({string.Join(" | ", diary.Everything().Select(l => l.Weight + " " + l.Text))})");
             Assert.InRange(lines.Count, 3, DiaryWriter.MostLines);
             Assert.All(diary.Everything(), l => Assert.DoesNotMatch(@"[{}]|  |\.\.|^\p{Ll}", l.Text));
+            // Inget kommer tillbaka på samma sida: vem som gick hem, platsen, dagen eller vilka det var.
+            string page = string.Join("\n", lines);
+            Assert.All(new[] { @"\bhem\b", "hallonsnåret", "(mån|tis|ons|tors|fre|lör|sön)dag" }, word => Assert.True(Regex.Matches(page, word).Select(m => m.Value).GroupBy(w => w).All(g => g.Count() == 1), page));
+            Assert.True(Regex.Matches(page, @"(man|pysslingar?) med (kratta|räfsa|högaffel)").GroupBy(m => m.Value).All(g => g.Count() == 1), page);
             Assert.Equal(lines, Write(again, loaded![i], again.Winner).Choose(t => 1 + t.Length / 54, 12));
         }
     }

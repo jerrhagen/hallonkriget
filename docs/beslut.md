@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Dagboken säger en sak en gång
+
+Aron efter sin första hela match på telefonen: "lite väl upprepande med vilka som gick hem osv". Algot hade gått ensam mot åtta, och det hette "Det stora slaget. Vi var en och de var åtta. Av våra gick en hem, och av deras en. De stod kvar, och vi gick hem." Fyra dagböcker före och efter: `docs/stilprov/dagboken.jpg`.
+
+- **Den som står ensam nämns vid namn.** "På förmiddagen stod Algot ensam mot åtta av dem." Det stora slaget är när minst sexton är med och minst fem på varje sida. Däremellan är det ett bråk.
+- **Varje rad har sina egna ord.** Upp till sex står på samma sida, och sju av dem kunde säga att någon gick hem. Nu sägs det bara om den största striden. Testet `NoLineBorrowsAnotherLinesWords` stoppar en ny rad som lånar fyra ord i följd, eller sina två sista, av en annan som kan stå på samma sida.
+- **Sidan minns vad den har sagt** (`DiaryWriter.Page`). Dagen står överst och nämns bara när det gäller en annan dag. Samma plats blir "på samma ställe", och de som just har nämnts blir "de" eller "vi".
+- **Sixten går efter ljuset och inte efter klockan:** "på förmiddagen", "natten till söndagen", "en stund senare". Det ändrar beslutet från den 23 december. Med tolv timmar på klockan kom "kvart över fem" efter "kvart över sex", för det ena var på morgonen. Major skriver klockslag och siffror som förut.
+- **"Vår sista soldat" är den det var.** Hade gården aldrig haft några soldater var det Algot eller Holger, och då står det så.
+
 ## 2026-12-27: Grållen, Vita divisionen och Chockhönsen
 
 Arons namn på tre förband. Id:na (`traktorn`, `gasskvadronen`, `honschocktruppen`) och reglerna är desamma, och namnen ingår inte i speldatans summa, så sparfiler, repriser och matcher över nätet påverkas inte. I bild: `docs/stilprov/namnen.jpg`.
