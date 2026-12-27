@@ -20,6 +20,18 @@ node webb/prov.js                         # alla kontroller, omkring tjugo sekun
 
 Flödet `.github/workflows/webbsidan.yml` bygger och lägger ut sidan när något den byggs av ändras i main, och när en utgåva publiceras, ändras eller tas bort. I repots inställningar, under Pages, ska källan vara GitHub Actions.
 
+### Gick det?
+
+Titta på den senaste körningen under [Actions, Webbsidan](https://github.com/jerrhagen/hallonkriget/actions/workflows/webbsidan.yml), eller `gh api "repos/jerrhagen/hallonkriget/actions/workflows/webbsidan.yml/runs?per_page=1"`. Den har tre jobb i följd:
+
+| Jobb | Grönt betyder | Rött betyder |
+| --- | --- | --- |
+| `bygg` | Sidan är byggd. På körningens sida står vilken utgåva den fick, och om filmen är med | Skälet står i rött överst. Den förra sidan ligger kvar |
+| `lagg-ut` | GitHub har tagit emot den | Pages är avslaget, eller så krånglar GitHub. Den förra sidan ligger kvar. Tryck på Re-run failed jobs |
+| `kontroll` | Varje fil är hämtad från den riktiga adressen och är densamma som den byggda | Något annat ligger ute än det som byggdes. Loggen säger vilka filer |
+
+När en utgåva publiceras kommer två körningar: en som bara startar den andra (jobbet `utgava`), och en på main med de tre jobben. En webbläsare kan visa den gamla sidan i upp till tio minuter. Ladda om om den gör det.
+
 ## Byta filmen
 
 Sidan har en enda film. Vilken det är står i `FILM` överst i `bygg.py`: filen i repot, och hur lång den är. Så länge där står `None` visar sidan en bild ur spelet i stället. När filmen är klar:
