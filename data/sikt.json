@@ -1,0 +1,7 @@
+{
+  "_kommentar": "Valet Sikt: Bara det man ser (sim/Sight). Hur många rutor bort var och en ser: people är folk, soldater och djur, houses är ett färdigt hus, räknat från väggen, och scouts är Sixten och Major. linger_seconds: så länge syns den som just har gått ur sikte. Filen ingår i speldatans kontrollsumma bara i en match där valet är gjort.",
+  "people": 6,
+  "houses": 8,
+  "scouts": 12,
+  "linger_seconds": 4
+}

@@ -13,9 +13,10 @@ using Hallonkriget.Sim.People;
 /// vinstandel per läger och svårighetsgrad, matchlängd, arméerna när de anfaller och vad i
 /// produktionsträdet som används.
 ///
-///   dotnet run --project sim.cli -c Release -- dator [matcher] [svårighet] [svårighet 2] [--karta=grannarna] [--minuter=120] [--snabb] [--bara-bodarna] [--visa] [--fro=0]
+///   dotnet run --project sim.cli -c Release -- dator [matcher] [svårighet] [svårighet 2] [--karta=grannarna] [--minuter=120] [--snabb] [--bara-bodarna] [--sikt=ser] [--visa] [--fro=0]
 ///   dotnet run --project sim.cli -c Release -- dator 1000 normal
 ///   dotnet run --project sim.cli -c Release -- dator 400 svar normal      (svår mot normal, lägren byts varannan match)
+///   dotnet run --project sim.cli -c Release -- dator 200 normal --sikt=6,10,12   (Bara det man ser, med folk, hus och spejare som ser så långt: när kommer varslet?)
 /// </summary>
 public static class Tournament
 {
@@ -57,16 +58,17 @@ public static class Tournament
         var victory = args.Contains("--bara-bodarna") ? VictoryRule.StoresOnly : VictoryRule.ThicketOrStores;
         int dumpAt = int.Parse(Option(args, "dumpa") ?? "-1");
 
-        var data = GameData.FromFiles(name => File.ReadAllText(Path.Combine(dataDir, name)));
+        var sight = Sight(args);
+        var data = DataWith(args, dataDir);
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}{(start == MatchStart.Quick ? ", snabbstart" : "")}{(victory == VictoryRule.StoresOnly ? ", bara bodarna" : "")}, högst {maxMinutes} minuter");
+        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}{(start == MatchStart.Quick ? ", snabbstart" : "")}{(victory == VictoryRule.StoresOnly ? ", bara bodarna" : "")}{SightName(sight, data)}, högst {maxMinutes} minuter");
 
         var sw = Stopwatch.StartNew();
         var results = new Result[matches];
         int done = 0;
         Parallel.For(0, matches, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
         {
-            results[i] = Play(data, map, seedFrom + i, first, second, maxMinutes, show && matches == 1, dumpAt, int.Parse(Option(args, "var") ?? "5"), start, victory);
+            results[i] = Play(data, map, seedFrom + i, first, second, maxMinutes, show && matches == 1, dumpAt, int.Parse(Option(args, "var") ?? "5"), start, victory, sight);
             int n = Interlocked.Increment(ref done);
             if (!show && n % 100 == 0) Console.Error.WriteLine($"  {n} klara");
         });
@@ -175,13 +177,13 @@ public static class Tournament
     private static int Kinds(GameData data, Side s) => data.Units.Count(u => !u.Server && s.Equipped[u.Index] > 0);
 
     /// <summary>En match. Lägren byter sida varannan match, så att kartan inte avgör, och svårigheterna byter läger varannan omgång om två.</summary>
-    public static Result Play(GameData data, MapDef map, int index, Difficulty first, Difficulty second, int maxMinutes, bool show = false, int dumpAt = -1, int showEvery = 5, MatchStart start = MatchStart.Normal, VictoryRule victory = VictoryRule.ThicketOrStores)
+    public static Result Play(GameData data, MapDef map, int index, Difficulty first, Difficulty second, int maxMinutes, bool show = false, int dumpAt = -1, int showEvery = 5, MatchStart start = MatchStart.Normal, VictoryRule victory = VictoryRule.ThicketOrStores, SightRule sight = SightRule.All)
     {
         bool swap = index % 2 == 1, swapLevels = index / 2 % 2 == 1;
         var west = swap ? Faction.Storgarden : Faction.Torpet;
         var east = swap ? Faction.Torpet : Faction.Storgarden;
         var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data,
-            new PlayerSetup(west, true, null, swapLevels ? second : first), new PlayerSetup(east, true, null, swapLevels ? first : second)) with { Start = start, Victory = victory };
+            new PlayerSetup(west, true, null, swapLevels ? second : first), new PlayerSetup(east, true, null, swapLevels ? first : second)) with { Start = start, Victory = victory, Sight = sight };
         var state = GameState.NewMatch(setup);
         var sides = state.Players.Select(p => new Side { Faction = p.Faction, Difficulty = p.Difficulty }).ToArray();
         var none = Array.Empty<Command>();
@@ -263,7 +265,7 @@ public static class Tournament
     /// Är grannens armé ute på anfall, och slåss någon på gården eller håller på att ta ett hus där? Kriget om hallonen räknas inte: vakterna
     /// och kaffedrängarna på väg till och från snåret slåss gärna utanför bärplockarstugan, och det är inget anfall mot gården.
     /// </summary>
-    private static bool IsHit(GameState state, byte player)
+    internal static bool IsHit(GameState state, byte player)
     {
         if (!state.Players.Any(o => o.Id != player && state.Computer(o.Id) is { Attacking: true })) return false;
         bool AtTheBerries(TilePoint t) => state.HasThicketVictory && state.IsNearThicket(t);
@@ -326,6 +328,19 @@ public static class Tournament
         "normal" => Difficulty.Normal,
         _ => throw new ArgumentException($"Okänd svårighet {s}: latt, normal eller svar"),
     };
+
+    /// <summary>--sikt=ser ger valet Bara det man ser. Datorn spelar likadant, men varslen kommer när någon ser armén.</summary>
+    internal static SightRule Sight(string[] args) => Option(args, "sikt") is null or "allt" ? SightRule.All : SightRule.Seen;
+
+    /// <summary>Speldatan, med andra tal i sikt.json för den som provar --sikt=folk,hus,spejare.</summary>
+    internal static GameData DataWith(string[] args, string dataDir)
+    {
+        string? tried = Option(args, "sikt")?.Split(',') is { Length: 3 } n ? $$"""{ "people": {{n[0]}}, "houses": {{n[1]}}, "scouts": {{n[2]}}, "linger_seconds": 4 }""" : null;
+        return GameData.FromFiles(name => tried is not null && name == "sikt.json" ? tried : File.ReadAllText(Path.Combine(dataDir, name)));
+    }
+
+    internal static string SightName(SightRule sight, GameData data) =>
+        sight == SightRule.All ? "" : $", bara det man ser (folk {data.Sight!.People}, hus {data.Sight.Houses}, spejare {data.Sight.Scouts} rutor)";
 
     internal static string? Option(string[] args, string name) =>
         args.FirstOrDefault(a => a.StartsWith($"--{name}="))?[(name.Length + 3)..];

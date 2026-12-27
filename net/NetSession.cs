@@ -46,6 +46,9 @@ public abstract class NetSession : IDisposable
 
     protected ITransport Transport { get; private set; }
     protected readonly GameData Data;
+
+    /// <summary>Speldatans kontrollsumma som två spel jämför innan de spelar ihop: allt som kan gälla i en match, också siktens tal.</summary>
+    protected static ulong DataSum(GameData data) => data.FingerprintFor(null, SightRule.Seen);
     private readonly NeedMeter _need = new();
     private bool _started, _recentDue, _desyncTold;
     private double _accumulator;

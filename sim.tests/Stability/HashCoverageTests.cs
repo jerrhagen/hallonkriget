@@ -48,6 +48,9 @@ public class HashCoverageTests(ITestOutputHelper output)
         ["GameState._standing"] = "vem som står på varje ruta: räknas om i början av varje tick (NoteStandingSoldiers, ScratchTests)",
         ["GameState._leaving"] = "de som tas bort i slutet av ticket; tom mellan två tick (Inspector kontrollerar det)",
         ["GameState._meter"] = "den som mäter tiden åt prestandaproven: tittar bara på, och sparas inte ([NotSaved])",
+        ["GameState.Sight"] = "valet Sikt: ändras inte under matchen, och står i reprisfilen. Det valet ger, ögonen, står i summan",
+        ["Eyes.WordsPerRow"] = "följer av kartans bredd",
+        ["GameState._lit"] = "arbetsminne när ett lags sikt räknas ut: nollställs före varje användning, och sparas inte ([NotSaved])",
         ["GameState._ownBuildings"] = "husen per ägare: följer av husen, som aldrig byter ägare och aldrig försvinner",
         ["GameState._limited"] = "varorna som har en gräns: följer av speldatan",
         ["GameState._sending"] = "arbetsminne när överskottet bärs undan: töms före varje användning (MoveSurplusToStorage)",
@@ -113,7 +116,7 @@ public class HashCoverageTests(ITestOutputHelper output)
         for (int i = 0; i < 2; i++)
         {
             var players = new[] { new PlayerSetup(i == 0 ? Faction.Torpet : Faction.Storgarden, true), new PlayerSetup(i == 0 ? Faction.Storgarden : Faction.Torpet, true, null, Difficulty.Hard) };
-            var state = GameState.NewMatch(MatchSetup.OnMap((ulong)(41 + i), map, TestData.Game, players) with { Start = i == 0 ? MatchStart.Quick : MatchStart.Normal });
+            var state = GameState.NewMatch(MatchSetup.OnMap((ulong)(41 + i), map, TestData.Game, players) with { Start = i == 0 ? MatchStart.Quick : MatchStart.Normal, Sight = i == 0 ? SightRule.Seen : SightRule.All });
             var random = new RandomCommands((ulong)(77 + i), percent: 8);
             for (int t = 0; t < 50 * 600 && state.Winner < 0; t++)
             {

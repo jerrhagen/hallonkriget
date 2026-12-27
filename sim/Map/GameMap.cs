@@ -221,6 +221,31 @@ public sealed class GameMap
     /// <summary>Granarna och grödan på rutan som ett tal, så att vyn ser när något har vuxit.</summary>
     public int GrowthLook(TilePoint p) => _trees[Index(p)] | _crop[Index(p)] << 8;
 
+    // ---- Hur en ruta ser ut ----
+
+    /// <summary>Allt om en ruta utom höjden, i ett tal: det den som har sett rutan minns (sim/Sight).</summary>
+    public ulong LookAt(int index) =>
+        (ulong)_terrain[index] | (ulong)_path[index] << 8 | (ulong)_owner[index] << 16 | (ulong)_taken[index] << 24
+        | (ulong)_trees[index] << 32 | (ulong)_crop[index] << 40 | (ulong)_occupant[index] << 48;
+
+    /// <summary>
+    /// Ger rutan utseendet från en annan karta (LookAt). För vyns egen karta, som visar det spelaren har sett. Simuleringens
+    /// karta ändras aldrig så.
+    /// </summary>
+    public void SetLook(int index, ulong look)
+    {
+        if (LookAt(index) == look) return;
+        _terrain[index] = (Terrain)(byte)look;
+        _path[index] = (PathState)(byte)(look >> 8);
+        _owner[index] = (byte)(look >> 16);
+        _taken[index] = (byte)(look >> 24);
+        _trees[index] = (byte)(look >> 32);
+        _crop[index] = (byte)(look >> 40);
+        _occupant[index] = (int)(look >> 48);
+        NoteWalkable(true);
+        NoteStep(index);
+    }
+
     // ---- Det som växer ----
 
     /// <summary>

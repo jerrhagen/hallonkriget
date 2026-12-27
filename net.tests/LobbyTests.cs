@@ -19,7 +19,7 @@ public class LobbyTests
                 if (e.Kind == TransportEventKind.Connected) client.Send(0, NetCodec.Encode(hello));
                 if (e.Kind != TransportEventKind.Message) continue;
                 Assert.Equal(hello.Protocol == NetCodec.ProtocolVersion && hello.Version == GameVersion.Current && hello.Rules == Replay.RulesVersion
-                    && hello.DataFingerprint == TestData.Game.Fingerprint ? 2 : 1, table.Host.Lobby.Slots.Count);
+                    && hello.DataFingerprint == Good.DataFingerprint ? 2 : 1, table.Host.Lobby.Slots.Count);
                 var answer = NetCodec.Decode(e.Data);
                 if (answer is HostVersion v)
                 {
@@ -32,7 +32,7 @@ public class LobbyTests
         throw new InvalidOperationException("Inget svar");
     }
 
-    private static readonly Hello Good = new(NetCodec.ProtocolVersion, Replay.RulesVersion, TestData.Game.Fingerprint, "Kalle", 0, 0);
+    private static readonly Hello Good = new(NetCodec.ProtocolVersion, Replay.RulesVersion, TestData.Game.FingerprintFor(null, SightRule.Seen), "Kalle", 0, 0);
 
     [Fact]
     public void OtherVersionsAndOtherDataAreRefused()
@@ -42,7 +42,7 @@ public class LobbyTests
         Assert.Equal(GoodbyeReason.OtherVersion, AnswerTo(Good with { Version = "0.0.1" }));
         Assert.Equal(GoodbyeReason.OtherVersion, AnswerTo(Good with { Version = "" }));
         Assert.Equal(GoodbyeReason.OtherRules, AnswerTo(Good with { Rules = Replay.RulesVersion + 1 }));
-        Assert.Equal(GoodbyeReason.OtherData, AnswerTo(Good with { DataFingerprint = TestData.Game.Fingerprint + 1 }));
+        Assert.Equal(GoodbyeReason.OtherData, AnswerTo(Good with { DataFingerprint = Good.DataFingerprint + 1 }));
     }
 
     /// <summary>Båda får veta vilken version den andra har, så att de vet vem som ska uppdatera.</summary>
@@ -192,11 +192,14 @@ public class LobbyTests
         table.Run(500);
         Assert.Equal(MatchStart.Normal, kalle.Session.Lobby.Start);
         Assert.Equal(VictoryRule.ThicketOrStores, kalle.Session.Lobby.Victory);
+        Assert.Equal(SightRule.All, kalle.Session.Lobby.Sight);
         table.Host.SetStart(MatchStart.Quick);
         table.Host.SetVictory(VictoryRule.StoresOnly);
+        table.Host.SetSight(SightRule.Seen);
         table.Run(500);
         Assert.Equal(MatchStart.Quick, kalle.Session.Lobby.Start);
         Assert.Equal(VictoryRule.StoresOnly, kalle.Session.Lobby.Victory);
+        Assert.Equal(SightRule.Seen, kalle.Session.Lobby.Sight);
         ((ClientSession)kalle.Session).Choose(Faction.Storgarden, true);
         table.Run(500);
         Assert.True(table.Host.Start(7));
@@ -207,6 +210,9 @@ public class LobbyTests
             Assert.Equal(MatchStart.Quick, game.Replay.Start);
             Assert.Equal(VictoryRule.StoresOnly, game.Replay.Victory);
             Assert.False(game.State.HasThicketVictory);
+            Assert.Equal(SightRule.Seen, game.Replay.Sight);
+            Assert.Equal(SightRule.Seen, game.State.Sight);
+            Assert.True(game.Replay.Fits(TestData.Game));
             Assert.All(game.State.Players, p => Assert.True(game.State.Buildings.Count(b => b.Owner == p.Id) > 15));
         }
         Assert.True(table.Host.Game!.State.TickCount > 10);
