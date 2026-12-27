@@ -25,8 +25,10 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from collections import Counter
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import processer
@@ -243,6 +245,20 @@ def pretend(opts, turn=0):
     return (["--surfplatta"] if opts.surfplatta else []) + (["--telefon"] + ([["--kanter=115,0"], [], ["--kanter=0,115"], []][turn % 4]) if opts.telefon else [])
 
 
+class NewRelease(BaseHTTPRequestHandler):
+    """Svarar som GitHub när det finns en nyare version, så att raden om den syns i menyn."""
+
+    def do_GET(self):
+        answer = b'{"tag_name": "v99.0.0"}'
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(answer)))  # utan den räknar Godot svaret som avbrutet
+        self.end_headers()
+        self.wfile.write(answer)
+
+    def log_message(self, *_):
+        pass
+
+
 def tour(opts, folder):
     """Varje sida en gång. Först en match som sparas och en som tar slut, så att listorna över sparade spel och repriser inte är tomma."""
     farm = ["--karta=grannarna", "--snabbstart", "--spola=5"]
@@ -255,6 +271,14 @@ def tour(opts, folder):
         tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Tack till")}
         stops += [([f"--meny={page}", *more], ["v5", "knappmatt"] + [s for tab in tabs.get(page, ()) for s in (f"knapp:{tab}", "knappmatt")])
                   for size in ([], ["--storlek=200"]) for page, more in (("", size), ("nytt", size), ("ladda", size), ("repriser", size), ("installningar", size), ("kampanj", ["--klarade=4", *size]))]
+    # Hela huvudmenyn ska rymmas i alla storlekar (game/Scenes/Menyprov.cs), också med allt framme: en match med ett långt namn att fortsätta,
+    # raden om att spelet stängdes oväntat, filmen och en ny version. Matchen sparas av steget före.
+    server = HTTPServer(("127.0.0.1", 0), NewRelease)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    long_name = ["--karta=skogstjarnen", "--lager=storgarden", "--snabbstart", "--bara-bodarna"]
+    whole = (["--meny", f"--utgavor=http://127.0.0.1:{server.server_port}/"], ["v200", "menyprov"])
+    # På telefonen går menyn att rulla, så där får den vara högre än fönstret.
+    stops += [] if opts.telefon else [(long_name, ["F5", "v5"]), whole]
     stops += [(["--meny=kampanj", "--klarade=4"], ["v5"]), (["--lobby=vard", "--namn=Aron"], ["v5"])]
     stops += [(["--berattelse=gassen", f"--sida={page}"], ["v5"]) for page in ("fore", "efter", "tidning")] + [(["--berattelse=epilog"], ["v5"])]
     stops += [(farm + [f"--flik={tab}"], ["v5"]) for tab in ("bygg", "forrad", "folk", "arme")]
@@ -267,6 +291,8 @@ def tour(opts, folder):
     kept = room / "anvandare/godot/app_userdata/Hallonkriget"
     bad = 0
     for args, steps in stops:
+        if (args, steps) == whole:
+            (kept / "spara/pagar.txt").write_text("0")  # som när spelet har stängts oväntat (AutoSaves.Mark)
         game, trouble = Game(room, args + pretend(opts), opts.fonster), None
         try:
             if game.play(steps) is None:
@@ -279,6 +305,11 @@ def tour(opts, folder):
         found, text = game.errors()
         if found:
             trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
+        if "menyprov" in steps:
+            wanted = ["Fortsätt"] + ([] if opts.surfplatta else ["Journalfilmen", "Hämta"])  # plattan har ingen film och frågar inte efter nya versioner
+            seen = re.search(r"^Menyprov: \d+ storlekar, (\d+) saker utanför fönstret. Knapparna är (.*)", text, re.M)
+            if not seen or seen[1] != "0" or not set(wanted) <= set(seen[2].strip().split(", ")):
+                trouble = (trouble or f"huvudmenyn ryms inte, eller {', '.join(wanted)} är inte med") + ":\n" + "\n".join(re.findall(r"^Menyprov: .*", text, re.M))
         if "valprov" in steps and not re.search(r"^Valprov: \d+ sätt att välja, 0 val flyttar något", text, re.M):
             trouble = (trouble or "något flyttar sig när man väljer") + ":\n" + "\n".join(re.findall(r"^Valprov: .*", text, re.M))
         measured = re.findall(r"^Knappmått: \d+ att trycka på, (\d+) mindre", text, re.M)

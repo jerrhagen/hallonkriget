@@ -253,6 +253,8 @@ $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,
 
 Tar kartan varje grepp? `python tools/slumpklick.py grepp` svarar på det på två minuter utan emulator: tryck och drag med ett och två fingrar i allt från 60 bilder i sekunden till en på sex sekunder (`Scenes/GripTrial.cs`). Kör det när något i `Fingers.cs` eller något som ligger över kartan ändras, också med `--telefon`.
 
+**Huvudmenyn ska rymmas på datorn och plattan.** `menyprov` mäter den i alla tre storlekarna och säger om någon knapp eller rad hamnar utanför fönstret. På telefonen går menyn att rulla, så där säger det inget. Det går också med `slumpklick.py sidor`, med allt som kan vara framme på en gång.
+
 **Gårdsbokens sidor på telefonen.** `bokprov` bläddrar igenom alla sidor och säger vilka som är för breda, och hur brett bladet var. Det ritar ingenting medan det bläddrar, så det tar tjugo sekunder:
 
 ```

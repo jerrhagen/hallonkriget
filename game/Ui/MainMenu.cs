@@ -64,7 +64,8 @@ public partial class MainMenu : Node
             Texture = Pictures.Get(Icons.Symbol("skylt")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(Hud.InnerWidth, Phone.IsOn ? 52 : 78),
         };
-        rows.With(sign, new Control { CustomMinimumSize = new Vector2(0, 14), Visible = !Phone.IsOn });
+        var air = new Control { CustomMinimumSize = new Vector2(0, 14), Visible = !Phone.IsOn };
+        rows.With(sign, air);
 
         Add(rows, "kampanj", "Kampanj", () => CampaignRequested?.Invoke());
         Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
@@ -109,17 +110,21 @@ public partial class MainMenu : Node
         if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta" or "filmen")) Toggle(_first);
         GetTree().Root.SizeChanged += ForgetIcons;
 
-        // Med stort gränssnitt är fönstret lågt: då står raderna tätare, så att Avsluta alltid syns.
+        // Telefonens mått. På datorn och plattan står raderna så glest som fönstret räcker till.
         void Fit()
         {
-            bool low = root.Size.Y < 640;
-            // Med storleken Stor på en telefon får menyn precis plats utan att rulla om skylten är lite lägre.
-            if (Phone.IsOn) sign.CustomMinimumSize = new Vector2(sign.CustomMinimumSize.X, root.Size.Y > 390 ? 52 : 40);
-            rows.AddThemeConstantOverride("separation", Phone.IsOn && root.Size.Y > 390 ? 5 : low ? 3 : 8);
-            foreach (var button in _buttons.Values) button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, Phone.IsOn ? PhoneSheet.Key : low ? 36 : ButtonHeight);
+            // Med storleken Stor får menyn precis plats utan att rulla om skylten är lite lägre och raderna står tätare.
+            bool low = root.Size.Y < 390;
+            sign.CustomMinimumSize = sign.CustomMinimumSize with { Y = low ? 40 : 52 };
+            rows.AddThemeConstantOverride("separation", low ? 3 : 5);
+            foreach (var button in _buttons.Values) button.CustomMinimumSize = button.CustomMinimumSize with { Y = PhoneSheet.Key };
         }
-        root.Resized += Fit;
-        Fit();
+        if (Phone.IsOn)
+        {
+            root.Resized += Fit;
+            Fit();
+        }
+        else MenuFit.Keep(root, _panel, rows, sign, air, _buttons.Values);
     }
 
     private const float ButtonHeight = 44;

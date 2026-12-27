@@ -43,7 +43,7 @@ namespace Hallonkriget.Game.Ui;
 ///     RecipeRow, TradeButton                        ett recept på en rad, och ett byte i handeln
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
-/// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages, LobbyPage och MenuWidgets dess sidor
+/// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuFit hur glest dess rader står, MenuPages, LobbyPage och MenuWidgets dess sidor
 /// (Inställningar och Ladda används också i GameMenu), PhoneSheet samma sidor på en telefon, Settings, SaveFiles och MatchChoice det de
 /// läser och ger ifrån sig. CampaignTable och TableArt är kampanjens kartbord. Storybook är berättelsen mellan uppdragen, med
 /// NewspaperPage och CreditsPage, Typeface som sätter dem, NewspaperWriter som skriver tidningen och CampaignLog som minns hur det gick.
