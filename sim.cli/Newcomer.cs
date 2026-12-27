@@ -11,10 +11,11 @@ using Hallonkriget.Sim.People;
 /// En låtsad nybörjare (sim/Ai/AdvicePlayer.cs) mot datorn: den som gör vad rådgivaren säger, i den ordning han säger det. Svarar på
 /// om det räcker för att vinna ibland, och om det kommer folk till hallonsnåret innan grannens klocka har gått länge.
 ///
-///   dotnet run --project sim.cli -c Release -- nyborjare [matcher] [svårighet] [--karta=grannarna] [--snabb] [--sikt=ser] [--utkik=rutor] [--fro=0] [--visa] [--telefon]
+///   dotnet run --project sim.cli -c Release -- nyborjare [matcher] [svårighet] [--karta=grannarna] [--snabb] [--sikt=ser] [--utkik=rutor] [--fro=0] [--visa] [--telefon] [--med-platser]
 ///
 /// Med --sikt=ser säger råden att en vedtrave ska stå vid landsvägen, halvvägs till grannen, och där byggs den. --utkik ställer den så många rutor hemifrån (0: ingen).
 /// Med --telefon kommer råden i telefonens takt: först när det förra har varit borta i tio sekunder.
+/// Med --med-platser står det också vad datorns gubbe gör (HeroNotes).
 /// </summary>
 public static class Newcomer
 {
@@ -29,6 +30,8 @@ public static class Newcomer
         public bool AtThicket;
         /// <summary>Soldaterna var femte minut från minut 25, våra och grannens.</summary>
         public readonly List<(int Ours, int Foes, int Houses)> Curve = new();
+        /// <summary>Datorns gubbe, och nybörjarens egen, som bara gör det råden säger.</summary>
+        public HeroNotes Foe = new(), Own = new();
     }
 
     public static int Run(string[] args, string dataDir)
@@ -66,6 +69,8 @@ public static class Newcomer
             var curve = Enumerable.Range(0, 8).Select(k => (Minute: 25 + 5 * k, Now: those.Where(n => n.Curve.Count > k).Select(n => n.Curve[k]).ToList())).Where(x => x.Now.Count >= those.Count / 4 && x.Now.Count > 0);
             Console.WriteLine("  Soldater, vi mot grannen (och våra hus): " + string.Join(", ", curve.Select(x => $"{x.Minute}: {x.Now.Average(c => c.Ours):F0} mot {x.Now.Average(c => c.Foes):F0} ({x.Now.Average(c => c.Houses):F0})")) + ".");
             Console.WriteLine($"  Varslet om första anfallet mot gården: {Notice(those, n => n.Warned)}.");
+            HeroNotes.Report(data, "datorns", those.Select(n => n.Foe).ToList());
+            HeroNotes.Report(data, "nybörjarens", those.Select(n => n.Own).ToList());
             if (those.Any(n => n.Lookout >= 0))
                 Console.WriteLine($"  Vedtraven vid landsvägen, {(utkik is { } tiles ? $"{tiles} rutor hemifrån" : "halvvägs till grannen")}, är klar {When(n => n.Lookout)} (i {Share(n => n.Lookout >= 0)}) och har en vedkastare {When(n => n.Worker)} (i {Share(n => n.Worker >= 0)}). Klar före första anfallet: {Tournament.Percent(those.Count(n => n.Hit >= 0 && n.Lookout >= 0), those.Count(n => n.Hit >= 0))}. Tagen före det: {Share(n => n.LookoutLost)}. Utan den hade varslet i samma matcher kommit {Notice(those, n => n.Without)}.");
         }
@@ -86,6 +91,8 @@ public static class Newcomer
         var s = GameState.NewMatch(setup);
         var newcomer = new AdvicePlayer(data, advice, ours, me, start, sight: sight) { Breath = breath, LookoutTiles = utkik };
         var notes = new Notes { Faction = ours };
+        var heroes = new HeroNotes[2];
+        (heroes[me], heroes[other]) = (notes.Own, notes.Foe);
         int heard = 0;
         var lookout = new Lookout(me);
         for (int minute = 0; minute < 120 && s.Winner < 0; minute++)
@@ -99,6 +106,7 @@ public static class Newcomer
                     foreach (var c in commands.Where(c => c.Type != Hallonkriget.Sim.Commands.CommandType.PlanPath)) Console.WriteLine($"{Time(c.Tick)}    {c.Type} {Name(data, s, c)}");
                 }
                 s.Tick(commands);
+                HeroNotes.Listen(s, heroes);
                 if (t % GameState.TicksPerSecond != 0) continue;
                 int second = s.TickCount / GameState.TicksPerSecond;
                 if (notes.Hit < 0)

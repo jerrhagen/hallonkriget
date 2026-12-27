@@ -58,6 +58,7 @@ public sealed partial class GameState
         }
         if (TickCount < state.ThinkAt) return;
         state.ThinkAt = TickCount + level.ThinkTicks;
+        PlayTricks(player.Id, level, hero);
 
         // Ett taget hus och inga soldater: gubben går hem, och där säger TakeBack vilken dörr han ska stå vid.
         var g = _groups[hero.Group];

@@ -13,16 +13,17 @@ namespace Hallonkriget.Sim.Ai;
 /// Guard: så många räfsor vaktar en plats som gården håller, och GuardFrom så många ska vara kvar hemma ändå; noll är ingen vakt.
 /// Hunt: så många räfsor går ut mot grannens gubbe när han kommer ensam till gården. WithArmy: han går med när armén anfaller,
 /// strax bakom de främsta. Tower: han klättrar upp i det egna jakttornet när det slåss i närheten.
+/// Tired: så många slitna soldater ska stå omkring honom innan han bjuder ur termosen.
 /// </summary>
-public sealed record HeroLevel(int From, int ThinkTicks, int HomePercent, int FitPercent, int DarePercent, int EarlyTicks, int Guard, int GuardFrom, int Hunt, bool WithArmy, bool Tower)
+public sealed record HeroLevel(int From, int ThinkTicks, int HomePercent, int FitPercent, int DarePercent, int EarlyTicks, int Guard, int GuardFrom, int Hunt, bool WithArmy, bool Tower, int Tired)
 {
     private const int Second = GameState.TicksPerSecond, Minute = 60 * Second;
 
     // Talen står här och inte i data/ai/dator.json, för den filens kontrollsumma gäller också de matcher som inte har några platser.
     public static readonly HeroLevel
-        Easy = new(8 * Minute, 8 * Second, HomePercent: 25, FitPercent: 60, DarePercent: 170, EarlyTicks: 0, Guard: 0, GuardFrom: 0, Hunt: 0, WithArmy: false, Tower: false),
-        Normal = new(2 * Minute, 4 * Second, HomePercent: 40, FitPercent: 80, DarePercent: 125, EarlyTicks: 15 * Second, Guard: 2, GuardFrom: 8, Hunt: 5, WithArmy: true, Tower: true),
-        Hard = new(0, Second, HomePercent: 45, FitPercent: 95, DarePercent: 105, EarlyTicks: 25 * Second, Guard: 3, GuardFrom: 8, Hunt: 6, WithArmy: true, Tower: true);
+        Easy = new(8 * Minute, 8 * Second, HomePercent: 25, FitPercent: 60, DarePercent: 170, EarlyTicks: 0, Guard: 0, GuardFrom: 0, Hunt: 0, WithArmy: false, Tower: false, Tired: 10),
+        Normal = new(2 * Minute, 4 * Second, HomePercent: 40, FitPercent: 80, DarePercent: 125, EarlyTicks: 15 * Second, Guard: 2, GuardFrom: 8, Hunt: 5, WithArmy: true, Tower: true, Tired: 6),
+        Hard = new(0, Second, HomePercent: 45, FitPercent: 95, DarePercent: 105, EarlyTicks: 25 * Second, Guard: 3, GuardFrom: 8, Hunt: 6, WithArmy: true, Tower: true, Tired: 4);
 
     public static HeroLevel For(Difficulty d) => d switch
     {
