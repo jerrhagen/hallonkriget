@@ -184,28 +184,48 @@ class Game:
         raw = subprocess.run([str(SDK / "platform-tools" / "adb"), "exec-out", "screencap", "-p"], capture_output=True, timeout=60 * patience).stdout
         return Image.open(io.BytesIO(raw)).convert("RGB")
 
-    def answers(self, name: str, before: Image.Image, box: tuple[float, float, float, float], least: float, wrong: str) -> Image.Image:
-        """Väntar tills det som gjordes syns i rutan. Utan grafikkort kan en bildruta ta någon sekund."""
-        end = time.monotonic() + 25 * patience
+    def views(self, seconds: float, frames: int = 15, most: float = 180):
+        """
+        Skärmen, om och om igen, så länge det är värt att vänta: minst så många sekunder, och tills spelet har hunnit rita så många
+        bildrutor. Emulatorn ritar utan grafikkort, och på en långsam maskin tar en bildruta flera sekunder. Då är 25 sekunder nästan
+        ingenting: ett tryck tar två bildrutor, och sidan som ska komma några till. En bild som står still går inte att räkna, därav most.
+        """
+        began, last, self.drawn, self.took = time.monotonic(), None, 0, 0.0
         while True:
             now = self.look()
-            how = differs(before, now, box)
-            if how >= least or time.monotonic() > end:
+            self.drawn += last is not None and ImageChops.difference(last, now).getbbox() is not None
+            self.took, last = time.monotonic() - began, now
+            yield now
+            if self.took > most * patience or self.took > seconds * patience and self.drawn >= frames:
+                return
+            time.sleep(0.5)
+
+    def pause(self, seconds: float) -> None:
+        """Så länge, och tills det som just gjordes säkert har kommit in i spelet."""
+        for _ in self.views(seconds, frames=5, most=60):
+            pass
+
+    def waited(self) -> str:
+        return f"efter {self.took:.0f} s och minst {self.drawn} bildrutor"
+
+    def answers(self, name: str, before: Image.Image, box: tuple[float, float, float, float], least: float, wrong: str) -> Image.Image:
+        """Väntar tills det som gjordes syns i rutan."""
+        for now in self.views(25):
+            if (how := differs(before, now, box)) >= least:
                 break
-            time.sleep(1)
         self.keep(name, now)
-        print(f"    {name}: skillnad {how:.1f}, ska vara minst {least}", flush=True)
+        print(f"    {name}: skillnad {how:.1f}, ska vara minst {least}, {self.waited()}", flush=True)
         if how < least:
             raise Failure(f"{wrong}\n{self.log()[-1500:]}")
         return now
 
     def returns(self, name: str, was: Image.Image, box: tuple[float, float, float, float], most: float, wrong: str) -> Image.Image:
         """Väntar tills rutan ser ut som förut igen. Den första bilden som skiljer sig räcker inte: då kan något vara halvvägs."""
-        end = time.monotonic() + 40 * patience
-        while (how := differs(was, now := self.look(), box)) > most and time.monotonic() < end:
-            time.sleep(1)
+        for now in self.views(40):
+            if (how := differs(was, now, box)) <= most:
+                break
         self.keep(name, now)
-        print(f"    {name}: skillnad {how:.1f} mot förut, får vara högst {most}", flush=True)
+        print(f"    {name}: skillnad {how:.1f} mot förut, får vara högst {most}, {self.waited()}", flush=True)
         if how > most:
             raise Failure(f"{wrong}\n{self.log()[-1500:]}")
         return now
@@ -231,9 +251,9 @@ class Game:
         Väntar tills kartan har börjat följa fingrarna. Spelet läser ett finger som kommer ner per bildruta, så med två fingrar går kartan
         först i den tredje. När en bildruta tar flera sekunder hinner still() annars se tre bilder av en karta som inte har rört sig än.
         """
-        end = time.monotonic() + 40 * patience
-        while moved(before, self.look())[:2] == (0, 0) and time.monotonic() < end:
-            time.sleep(0.5)
+        for now in self.views(40):
+            if moved(before, now)[:2] != (0, 0):
+                return
 
     def stands(self, when: str, start: Image.Image, now: Image.Image) -> tuple[int, int]:
         """Säger var kartan står, och skriver det för den som bara har loggen."""
@@ -248,9 +268,9 @@ class Game:
         """
         self.stands("efter fingrarna", start, self.still())
         shell("input keyevent KEYCODE_H")
-        end = time.monotonic() + 40 * patience
-        while max(map(abs, moved(start, now := self.look())[:2])) > 8 and time.monotonic() < end:
-            time.sleep(1)
+        for now in self.views(40):
+            if max(map(abs, moved(start, now)[:2])) <= 8:
+                break
         if max(map(abs, self.stands("efter H", start, now))) > 8:
             self.keep("inte-hemma", now)
             raise Failure(f"tangenten H ställde inte kartan på gården\n{self.log()[-1500:]}")
@@ -394,6 +414,7 @@ class Mouse:
     LEFT, RIGHT = 1, 2
     SPEED = -7             # pekarens fart i Androids inställningar, -7 till 7. Så långsam tar den inga skutt
     GAIN = 2 ** (SPEED / 4)  # så många punkter flyttas pilen för varje steg musen säger (VelocityControl i Android)
+    HUNG = "Input Dispatcher State at time of last ANR"
     SHAPE = [0x05, 1, 0x09, 2, 0xA1, 1, 0x09, 1, 0xA1, 0, 0x05, 9, 0x19, 1, 0x29, 3, 0x15, 0, 0x25, 1, 0x95, 3, 0x75, 1, 0x81, 2, 0x95, 1, 0x75, 5, 0x81, 3,
              0x05, 1, 0x09, 0x30, 0x09, 0x31, 0x09, 0x38, 0x15, 0x81, 0x25, 0x7F, 0x75, 8, 0x95, 3, 0x81, 6, 0xC0, 0xC0]
 
@@ -415,25 +436,55 @@ class Mouse:
 
     @staticmethod
     def place() -> tuple[float, float] | None:
-        """Var pilen är, enligt den senaste händelsen som Android skickade till spelet."""
-        seen = [(float(m[3]), float(m[1]), float(m[2]))
-                for m in re.finditer(r"xCursorPosition=([\d.]+), yCursorPosition=([\d.]+),.*age=([\d.]+)ms", shell("dumpsys input"))]
-        return min(seen)[1:] if seen else None
+        """
+        Var pilen är, enligt den senaste händelsen som Android skickade till spelet. Sist i svaret ligger en bild från när ett program inte
+        svarade på fem sekunder. Åldrarna där är desamma för alltid, så den som går på dem kan få en plats som pilen lämnade för länge sedan.
+        """
+        now = shell("dumpsys input").split(Mouse.HUNG)[0]
+        seen = [(int(m[1]), n, float(m[2]), float(m[3])) for n, m in
+                enumerate(re.finditer(r"eventTime=(\d+),.*xCursorPosition=([\d.]+), yCursorPosition=([\d.]+)", now))]
+        return max(seen)[2:] if seen else None
+
+    @staticmethod
+    def hung() -> str:
+        """Vad Android skrev om ett program svarade för sent, annars tomt."""
+        _, there, then = shell("dumpsys input").partition(Mouse.HUNG)
+        why = re.search(r"Reason: (?:\w+ )?(\S+).*?Waited (\d+)ms", then) if there else None
+        return f"Android fick vänta {int(why[2]) / 1000:.0f} s på {why[1]}" if why else ""
+
+    def rests(self, before: tuple[float, float] | None) -> tuple[float, float] | None:
+        """
+        Var pilen stannar efter en knuff från before. På en lastad maskin kommer knuffen fram först efter en stund, och den som frågar för
+        tidigt får veta var pilen var. Rättar man det en gång till far pilen förbi, och förbi igen på vägen tillbaka.
+        """
+        end, last = time.monotonic() + 15 * patience, None
+        while True:
+            time.sleep(0.3 * patience)
+            here = self.place()
+            late = time.monotonic() > end
+            if here and here == last and (here != before or late) or late and here is None:
+                return here
+            last = here
 
     def go(self, x: int, y: int) -> None:
         """Flyttar pilen dit. Den som rör en mus fort får pilen att gå längre, så hur långt ett steg räcker vet man först efteråt."""
-        self.push(8, 8)
-        for _ in range(12):
-            time.sleep(0.6 * patience)
-            here = self.place()
+        end, way, here = time.monotonic() + 60 * patience, [], self.place()
+        while True:
             if here and abs(here[0] - x) <= 5 and abs(here[1] - y) <= 5:
                 return
-            if here:
-                self.push((x - here[0]) / self.GAIN * 0.9, (y - here[1]) / self.GAIN * 0.9)
-        raise Failure(f"musens pil kom inte fram till {x}, {y}: den är vid {here}")
+            if time.monotonic() > end:
+                raise Failure(f"musens pil kom inte fram till {x}, {y}. Den gick " + ", ".join(f"{a:.0f},{b:.0f}" if a else "?" for a, b in way) + f". {self.hung()}")
+            self.push(*((x - here[0]) / self.GAIN, (y - here[1]) / self.GAIN) if here else (8, 8))
+            here = self.rests(here)
+            way.append(here or (None, None))
 
     def push(self, x: float, y: float) -> None:
-        count = max(1, round(max(abs(x), abs(y)) / 8))
+        # Kommer stegen i klump lägger Android på fart, och pilen går upp till tre gånger så långt. Halva vägen i taget kommer man ändå
+        # alltid närmare. Det sista går i ett enda steg: en mus som har legat still får ingen fart, så då stämmer det på punkten.
+        near = max(abs(x), abs(y)) <= 120
+        count = 1 if near else round(max(abs(x), abs(y)) / 16)
+        if not near:
+            x, y = x / 2, y / 2
         for i in range(1, count + 1):
             self.report(round(x * i / count) - round(x * (i - 1) / count), round(y * i / count) - round(y * (i - 1) / count), rest=0.012)
 
@@ -509,13 +560,13 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     tap(*BUILD_TAB)
     game.answers("finger-byggfliken", page, PANEL, 5, "ett tryck på byggfliken öppnade den inte")
     tap(*FIRST_HOUSE)
-    time.sleep(3 * patience)
+    game.pause(3)
     game.picture("finger-valjer-ett-hus")
     tap(*PLOT)
-    time.sleep(3 * patience)
+    game.pause(3)
     game.picture("finger-flyttar-huset")
     tap(*TICK)
-    time.sleep(3 * patience)
+    game.pause(3)
     placed = game.picture("finger-staller-ett-hus")
     # Står huset där är verktyget borta, och då öppnar bakåtknappen menyn. Annars hade den bara lagt undan verktyget.
     shell("input keyevent BACK")
@@ -565,12 +616,12 @@ def try_fingers(game: Game) -> None:
         fingers.tap(*BUILD_TAB)
         game.answers("kompis-byggfliken", chosen, PANEL, 5, "ett finger på byggfliken öppnade den inte")
         fingers.tap(*FIRST_HOUSE)
-        time.sleep(3 * patience)
+        game.pause(3)
         fingers.tap(*PLOT)
-        time.sleep(3 * patience)
+        game.pause(3)
         game.picture("kompis-flyttar-huset")
         fingers.tap(*NEW_TICK)
-        time.sleep(3 * patience)
+        game.pause(3)
         placed = game.picture("kompis-staller-huset")
         # Står huset där är verktyget borta, och då öppnar bakåtknappen menyn. Annars hade den bara lagt undan verktyget.
         shell("input keyevent BACK")
@@ -628,6 +679,8 @@ def try_mouse(game: Game, start: Image.Image) -> None:
         game.picture("mus-drag")
         game.sound()
         game.tell("En mus väljer med vänster knapp, avbryter med höger, zoomar med hjulet och drar")
+        if late := mouse.hung():
+            game.tell(late)
     finally:
         mouse.close()
 
