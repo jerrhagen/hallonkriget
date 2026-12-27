@@ -32,7 +32,7 @@ namespace Hallonkriget.Game;
 /// valprov trycker på alla val på menyns blad, när det är framme, och skriver vilka som gör att något flyttar sig (Valprov.cs).
 /// menyprov mäter huvudmenyn i alla storlekar och skriver om något hamnar utanför fönstret (Menyprov.cs).
 /// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
-/// smatt skriver vilka knappar som syns och är mindre än ett finger på en telefon (TooSmall.cs).
+/// smatt mäter det som syns och går att trycka på, i millimeter på en telefon, och skriver vad som är mindre än ett finger (TooSmall.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -353,6 +353,8 @@ public partial class Regi : Node
         }
         if (step == "smatt")
         {
+            // En bildruta till: en flik som just har trycks fram har inte ställt upp sig än.
+            _steps.Enqueue(() => { });
             _steps.Enqueue(() => TooSmall.Print(GetTree().Root));
             return;
         }

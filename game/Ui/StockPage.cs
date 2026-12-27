@@ -19,7 +19,7 @@ public partial class StockPage : Page
 
     private const int Columns = 5;
     private static readonly int SmallColumns = Phone.IsOn ? 6 : 8;
-    private static readonly float CellHeight = Phone.Tall(33);
+    private static float CellHeight => Phone.Tall(33);
 
     public StockPage(Hud hud) : base(hud)
     {
