@@ -55,7 +55,7 @@ Exporten föll en gång av två på samma version: två fingrar flyttade inte ka
 
 - **Exporten föll en gång på "musens pil kom inte fram".** Kartan stod rätt, och spelet hade inget fel. Provet frågar Android var pilen är (`dumpsys input`), och sist i det svaret ligger en bild från när ett program inte svarade på fem sekunder. Åldrarna där är frusna. Provet tog händelsen med lägst ålder och läste därför samma gamla plats hur mycket det än knuffade på pilen. Med en sådan bild i emulatorn faller det gamla provet varje gång, och det nya aldrig.
 - **Pilen får komma till ro innan den rättas.** På en lastad maskin kommer knuffen fram sekunder senare, och den som frågar för tidigt rättar samma fel två gånger. Nu går den halva vägen i taget och det sista i ett steg.
-- **Provet räknar i bildrutor, inte bara i sekunder.** En körning föll på att trycket på Nytt spel "gjorde ingenting" efter 25 sekunder. Spelet ritade 0,3 bilder i sekunden i snitt den första minuten, så det var troligen bara åtta bildrutor eller så. Nu väntar provet minst lika länge som förut, och tills spelet har hunnit rita femton. Ett tryck som försvinner faller fortfarande.
+- **Provet räknar i bildrutor, inte bara i sekunder.** En körning föll på att trycket på Nytt spel "gjorde ingenting" efter 25 sekunder. I tre körningar efteråt tog svaren på ett tryck 8 till 27 sekunder, så gränsen låg mitt bland dem. Nu väntar provet minst lika länge som förut, och tills spelet har hunnit rita femton. Ett tryck som försvinner faller fortfarande.
 - **Fick Android vänta fem sekunder på spelet står det i provets rapport.** Provet faller inte för det: emulatorn ritar utan grafikkort.
 
 ## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
