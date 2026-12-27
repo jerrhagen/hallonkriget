@@ -50,6 +50,23 @@ public class AllBuildingsTests
             s.Map.SetTerrain(new TilePoint(x, y), t);
     }
 
+    /// <summary>
+    /// Aron om kafferepet: "Vad innebär det att kaffe är spärrat? Och varför?" En spärr som spelaren inte har satt säger varför den finns. Logens ved
+    /// släpps av sig själv när katapulten är framme, och där säger rutan det (Waiting.OpensByItself).
+    /// </summary>
+    [Fact]
+    public void ALockFromTheStartSaysWhy()
+    {
+        Assert.Contains(Data.Buildings, b => b.Blocked.Length > 0 && !b.Barracks);
+        foreach (var b in Data.Buildings.Where(b => b.Blocked.Length > 0 && !b.Barracks))
+        {
+            Assert.StartsWith("Spärrad från början: ", b.BlockedWhy);
+            Assert.EndsWith(".", b.BlockedWhy);
+            Assert.All(b.Blocked, g => Assert.Contains(Data.Goods[g].Name.ToLowerInvariant(), b.BlockedWhy));
+        }
+        Assert.All(Data.Buildings.Where(b => b.Blocked.Length == 0), b => Assert.Equal("", b.BlockedWhy));
+    }
+
     [Fact]
     public void EveryBuildingInTheTableIsInTheData()
     {
