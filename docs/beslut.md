@@ -2,6 +2,14 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Hela huvudmenyn ryms i fönstret
+
+Med både Fortsätt och Journalfilmen blev menyn för hög i vanlig storlek, och Avsluta och versionen hamnade utanför nederkanten. Före och efter i bild: `docs/granskning/huvudmenyn/ark.jpg`.
+
+- **Raderna står så glest som fönstret räcker till** (`MenuFit`). Först går mellanrummen ihop, sedan blir knapparna lägre och sist skylten. Det räknas ur de rader som är framme, så en knapp till eller raden om en ny version får plats av sig själv.
+- **Där allt redan rymdes är bilden lika punkt för punkt,** på datorn och plattan i alla tre storlekarna. Telefonen har sina egna mått och är orörd.
+- **`menyprov` mäter menyn i Liten, Vanlig och Stor** och säger om något hamnar utanför. `python tools/slumpklick.py sidor` kör det med allt framme: en match med långt namn, raden om att spelet stängdes oväntat, filmen och en ny version.
+
 ## 2026-12-27: Handboken har fyra sidor om plattan och telefonen
 
 Aron bestämde att Android är med i den första utgåvan. Det ändrar beslutet den 26 december att häftet inte skulle ha någon sida om fingrar.
