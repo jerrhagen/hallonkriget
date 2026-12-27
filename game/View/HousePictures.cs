@@ -15,8 +15,6 @@ namespace Hallonkriget.Game.View;
 /// kvar ger GD.Load tillbaka samma avslutade objekt. Därför får ingen annan spara en husbild i ett fält: fråga HouseArt igen.
 /// Och avslutas den medan skräpsamlarens städare är mitt i att lämna den ifrån sig dör spelet: därför stegen i Sweep.
 ///
-/// Med lätta bilder (LightPictures) är det inte Godot som läser husens filer, men de ligger här och släpps på samma sätt.
-///
 /// Slutscenen, dagboken, kartbordet och berättelsens sidor är lika stora och visas bara en stund. De går samma väg, med For.
 /// </summary>
 public static class HousePictures
@@ -35,28 +33,23 @@ public static class HousePictures
     private static readonly HashSet<string> Leaving = new();
     private static Task? _cleaning;
 
-    /// <summary>De lätta bilderna som är på väg in, och de hela som någon ska titta på.</summary>
-    private static readonly Dictionary<string, Task<LightPictures.Half?>> Light = new(), Whole = new();
-
     /// <summary>Börjar läsa filen i bakgrunden.</summary>
     public static void Ask(string path)
     {
         Want(path);
         if (Loaded.ContainsKey(path) || !Asked.Add(path)) return;
-        if (LightPictures.Covers(path)) Light[path] = LightPictures.Begin(path);
-        else ResourceLoader.LoadThreadedRequest(path);
+        ResourceLoader.LoadThreadedRequest(path);
     }
 
     public static bool IsReading(string path) => Asked.Contains(path) && !Loaded.ContainsKey(path)
-        && (Light.TryGetValue(path, out var light) ? !light.IsCompleted : ResourceLoader.LoadThreadedGetStatus(path) == ResourceLoader.ThreadLoadStatus.InProgress);
+        && ResourceLoader.LoadThreadedGetStatus(path) == ResourceLoader.ThreadLoadStatus.InProgress;
 
     /// <summary>Bilden. Är den inte läst än väntar spelet på den.</summary>
     public static Texture2D Get(string path)
     {
         Want(path);
         if (Loaded.TryGetValue(path, out var known)) return known;
-        if (LightPictures.Covers(path)) Ask(path);
-        return Loaded[path] = Asked.Contains(path) ? Fetch(path) : GD.Load<Texture2D>(path);
+        return Loaded[path] = Asked.Contains(path) ? (Texture2D)ResourceLoader.LoadThreadedGet(path) : GD.Load<Texture2D>(path);
     }
 
     /// <summary>Finns bilden här, eller är den på väg in?</summary>
@@ -69,18 +62,9 @@ public static class HousePictures
         OnlyToLook.Remove(path);
     }
 
-    /// <summary>Det som någon har bett om, färdigläst. En fil som inte går att läsa lätt läses som vanligt.</summary>
-    private static Texture2D Fetch(string path) =>
-        !Light.Remove(path, out var light) ? (Texture2D)ResourceLoader.LoadThreadedGet(path) : LightPictures.Finish(light) ?? GD.Load<Texture2D>(path);
-
     /// <summary>Börjar läsa filen i bakgrunden, för Look.</summary>
     public static void AskToLook(string path)
     {
-        if (LightPictures.Covers(path))
-        {
-            if (!Whole.ContainsKey(path)) Whole[path] = LightPictures.BeginWhole(path);
-            return;
-        }
         if (Loaded.ContainsKey(path) || Asked.Contains(path)) return;
         Ask(path);
         OnlyToLook.Add(path);
@@ -92,8 +76,6 @@ public static class HousePictures
     /// </summary>
     public static Image? Look(string path)
     {
-        // Den lätta bilden duger inte: den som tittar räknar i filens mått, och ikonen ska vara lika skarp.
-        if (LightPictures.Covers(path) && (Whole.Remove(path, out var whole) ? whole : LightPictures.BeginWhole(path)).GetAwaiter().GetResult() is { } read) return read.Image;
         bool wanted = (Loaded.ContainsKey(path) || Asked.Contains(path)) && !Unwanted.Contains(path) && !OnlyToLook.Contains(path);
         var image = Get(path).GetImage();
         if (!wanted) Unwanted.Add(path);
@@ -163,7 +145,7 @@ public static class HousePictures
         }
         if (!Asked.Contains(path)) return true;
         // Det som är bett om måste hämtas, annars behåller motorn det.
-        if (!IsReading(path)) Loaded[path] = Fetch(path);
+        if (!IsReading(path)) Loaded[path] = (Texture2D)ResourceLoader.LoadThreadedGet(path);
         return false;
     }
 
