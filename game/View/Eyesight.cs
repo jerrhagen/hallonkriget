@@ -78,7 +78,7 @@ public sealed class Eyesight
     /// <summary>Kom rutan i sikte alldeles nyss? Då har det som är nytt där hänt för länge sedan, och ska inte spelas upp.</summary>
     public bool IsNews(TilePoint p) => IsOn && _since[Map.Index(p)] >= State.TickCount - 1;
 
-    /// <summary>Syns personen, eller syntes hen för en liten stund sedan?</summary>
+    /// <summary>Syns personen, eller gjorde det för en liten stund sedan?</summary>
     public bool Sees(Person p) => !IsOn || State.Sees(_match.Viewer, p);
 
     /// <summary>Syns Sixten eller Major som är ute på ett ärende?</summary>

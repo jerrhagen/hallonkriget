@@ -12,6 +12,7 @@
                                                               från 60 bilder i sekunden till en på sex sekunder (två minuter; --telefon)
     python tools/slumpklick.py match --surfplatta             som på en surfplatta, med fingrar i hälften av stegen
     python tools/slumpklick.py match --telefon                likadant i en telefons storlek, med kameran i ena kanten i vartannat spel
+    python tools/slumpklick.py match --sikt                   med regeln Bara det man ser (sim/Sight/README.md)
 
 Spelet körs utan fönster och går så fort datorn hinner (--fonster visar det). Klicken går genom Regi (tools/spela.py),
 så riktiga sparfiler rörs inte. Efter varje omgång provas att spelet går att få igång igen med Escape. Svarar med 0 om
@@ -397,7 +398,7 @@ def click(opts, folder):
         args = start_args(opts.lage, rng, turn + opts.fro - 1)
         if opts.lag:
             args = ["--karta=hallonbacken", f"--lag={rng.choice(['1,1,2,2', '1,2,1,2', '1,2,2,1'])}"] + [a for a in args if not a.startswith("--karta")]
-        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else []) + pretend(opts, turn)
+        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else []) + (["--sikt=ser"] if opts.sikt else []) + pretend(opts, turn)
         game = Game(room, args, opts.fonster)
         history, trouble, here = [], None, 0
         try:
@@ -450,6 +451,7 @@ def main():
     parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
     parser.add_argument("--fonster", action="store_true")
     parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
+    parser.add_argument("--sikt", action="store_true", help="regeln Bara det man ser, i match")
     parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
     parser.add_argument("--surfplatta", action="store_true", help="fingrar, större gränssnitt och lätta bilder")
     parser.add_argument("--telefon", action="store_true", help="fingrar i alla steg, i en telefons storlek")
