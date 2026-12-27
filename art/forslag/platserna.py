@@ -84,14 +84,6 @@ def termos(c: Ikon) -> None:
         c.streck(f"M{x},66 Q{x - 7},58 {x},50 Q{x + 6},42 {x},34", 3.4, "gratt_tra")
 
 
-def kikare(c: Ikon) -> None:
-    for x in (36, 92):
-        c.form([(x - 12, 26), (x + 12, 26), (x + 24, 100), (x - 24, 100)], "#4c4640", skugga=(-8, -4))
-        c.form(oval(x, 101, 24, 10), "bla_farg", 3.4, skugga=None)
-        c.form([(x - 15, 16), (x + 15, 16), (x + 13, 30), (x - 13, 30)], "#cfa246", 3.2, skugga=(-4, 0))
-    c.form("M46,48 L82,48 L82,64 L46,64 Z", "#6b5330", 3.2, skugga=(0, -4))
-
-
 def hallplats(c: Ikon) -> None:
     # Stolpen vid vägen, med mjölkpallens krukor under.
     c.form(stav((34, 122), (34, 14), 9), "gratt_tra", skugga=(-3, 0))
@@ -125,7 +117,7 @@ def jakttorn(c: Ikon) -> None:
     c.form("M16,40 L64,8 L112,40 Z", "takpapp", skugga=(-6, -5))
 
 
-SYMBOLER = [skolklocka, vedslunga, visselpipa, termos, kikare, hallplats, dansbana, jakttorn]
+SYMBOLER = [skolklocka, vedslunga, visselpipa, termos, hallplats, dansbana, jakttorn]
 
 
 def _uri(png: bytes, slag: str = "png") -> str:
@@ -182,11 +174,11 @@ class Blad:
 
 # --- kartan -------------------------------------------------------------------------------------
 
-# (namn, symbol, rutan, vad den ger, när). Rutorna är desamma som i sim.cli/Places.cs.
+# (namn, symbol, rutan, när, vad gården får, vad gubben får). Rutorna är desamma som i sim.cli/Places.cs.
 PLATSER = [
-    ("Dansbanan", dansbana, (47, 6), "humör till alla", "varje kväll klockan 19"),
-    ("Jakttornet", jakttorn, (47, 31), "salthagel och lång sikt", "så länge man har det"),
-    ("Hållplatsen", hallplats, (47, 41), "3 koppar kaffe", "när bussen kommer klockan 9"),
+    ("Dansbanan", dansbana, (47, 6), "klockan 19", "5 humör till alla på gården", "Gubben, om han är där: dragspelet"),
+    ("Jakttornet", jakttorn, (47, 31), "när som helst", "Gubben klättrar upp, laddar om och ser långt", "så länge han sitter där"),
+    ("Hållplatsen", hallplats, (47, 41), "klockan 9", "3 koppar kaffe", "Gubben, om han är där: en påse smällare"),
 ]
 
 
@@ -201,7 +193,7 @@ def grannarna() -> None:
     per = (bredd - 2 * marginal) / karta["width"]
     hojd = round(karta["height"] * per)
     topp = 86
-    b = Blad(bredd, topp + hojd + 300)
+    b = Blad(bredd, topp + hojd + 430)
     b.text(marginal, 60, "Platserna på Grannarna", 48, "700", serif=True)
     b.bild(_bild(kartor.rita(karta["rows"], karta["starts"], 2 * (bredd - 2 * marginal), karta["thicket"], karta["heights"])), marginal, topp, bredd - 2 * marginal, hojd)
     def px(x, y):
@@ -212,16 +204,17 @@ def grannarna() -> None:
     s = karta["thicket"]
     cx, cy = px((s["x0"] + s["x1"]) / 2, (s["y0"] + s["y1"]) / 2)
     b.lagg(f'<text x="{cx}" y="{cy + 10}" font-family="Alegreya Sans" font-weight="700" font-size="32" text-anchor="middle" fill="{BLACK}" stroke="{PAPPER}" stroke-width="7" paint-order="stroke">Snåret</text>')
-    for i, (namn, rita, (x, y), _, _) in enumerate(PLATSER):
+    for namn, rita, (x, y), *_ in PLATSER:
         cx, cy = px(x, y)
         b.lagg(f'<circle cx="{cx}" cy="{cy}" r="38" fill="{PAPPER}" stroke="{ROTT}" stroke-width="6"/>')
         b.bild(symbol(rita), cx - 27, cy - 27, 54)
         b.lagg(f'<text x="{cx + 50}" y="{cy + 11}" font-family="Alegreya Sans" font-weight="700" font-size="34" fill="{BLACK}" stroke="{PAPPER}" stroke-width="7" paint-order="stroke">{namn}</text>')
-    for i, (namn, rita, _, ger, nar) in enumerate(PLATSER):
-        y = topp + hojd + 26 + i * 88
-        b.bild(symbol(rita), marginal, y, 76)
-        b.text(marginal + 96, y + 34, f"{namn}: {ger}", 36, "700")
-        b.text(marginal + 96, y + 70, nar, 32)
+    for i, (namn, rita, _, nar, garden, gubben) in enumerate(PLATSER):
+        y = topp + hojd + 26 + i * 134
+        b.bild(symbol(rita), marginal, y + 10, 96)
+        b.text(marginal + 122, y + 34, f"{namn}, {nar}", 36, "700")
+        b.text(marginal + 122, y + 74, garden, 34)
+        b.text(marginal + 122, y + 112, gubben, 34)
     b.spara("grannarna.png")
 
 
@@ -241,37 +234,26 @@ def gubbarna() -> None:
     b = Blad(w, h)
     b.text(24, 60, "Gubben vald, så som det kan se ut", 48, "700", serif=True)
     lagg = [
-        ("Algot", "t_gubben", (skolklocka, "Klockan", "kostar inget"), (vedslunga, "Slungan", "4 ved, 1 bräda"),
-         "de vuxna i närheten ställer upp på led.", "bygger en slunga där han står."),
-        ("Holger", "s_gubben", (visselpipa, "Visslan", "kostar inget"), (termos, "Termosen", "4 koppar kaffe"),
-         "Major och gårdens hundar rusar dit.", "bjuder folket i närheten på kaffe."),
+        ("Algot", "t_gubben", (symbol(skolklocka), "Klockan", "gratis"), (symbol(vedslunga), "Slungan", "4 ved, 1 bräda"), (symbol(dansbana), "Dragspelet", "i fickan"),
+         ("Klockan: fienderna ställer upp på led i 5 sekunder.", "Slungan: han bygger en där han står. Den kastar i en minut.", "Dragspelet: folket omkring går fort i 20 sekunder.")),
+        ("Holger", "s_gubben", (symbol(visselpipa), "Visslan", "gratis"), (symbol(termos), "Termosen", "4 koppar kaffe"), (spelets("goods/abborre.png"), "Abborren", "i fickan"),
+         ("Visslan: folket omkring stormar, och hundarna kommer.", "Termosen: folket omkring får 20 humör.", "Abborren: han äter den och får själv 60 humör.")),
     ]
-    for i, (namn, figur, forsta, andra, text1, text2) in enumerate(lagg):
+    for i, (namn, figur, forsta, andra, ficka, rader) in enumerate(lagg):
         y = 92 + i * 452
         b.ruta(16, y, w - 32, 436)
         doll = klipp(figur, "skjut_bossa", 0)
         hojd = 250
         bredd = doll.width * hojd / doll.height
-        b.bild(_bild(doll.resize((round(bredd * 2), hojd * 2), Image.LANCZOS)), 150 - bredd / 2, y + 28, bredd, hojd)
-        b.text(150, y + 318, namn, 40, "700", "middle")
-        b.text(150, y + 356, "humör 90 av 120", 28, "500", "middle", "#5a4a3b")
-        s = 172
-        x0 = 306
-        knapp(b, x0, y + 24, s, spelets("ui/anfall.png"), "Anfall")
-        knapp(b, x0 + 196, y + 24, s, symbol(forsta[0]), forsta[1], forsta[2])
-        knapp(b, x0 + 392, y + 24, s, symbol(andra[0]), andra[1], andra[2])
-        knapp(b, x0 + 588, y + 24, s, spelets("ui/stang.png"), "Släpp")
-        b.lagg(f'<rect x="{x0 + 188}" y="{y + 16}" width="384" height="224" rx="16" fill="none" stroke="{ROTT}" stroke-width="5"/>')
-        b.text(x0 + 4, y + 284, f"{forsta[1]}: {text1}", 32)
-        b.text(x0 + 4, y + 324, f"{andra[1]}: {text2}", 32)
-        # Det han bär med sig, och de tomma platserna
-        b.text(x0 + 4, y + 394, "Bär med sig:", 32, "700")
-        saker = [symbol(kikare), spelets("goods/stickad_mossa.png")] if i == 0 else [spelets("goods/stickad_mossa.png")]
-        for k in range(3):
-            x = x0 + 196 + k * 92
-            b.ruta(x, y + 344, 78, 78, "#efe5cb", 2.5, 10, streckad=k >= len(saker))
-            if k < len(saker):
-                b.bild(saker[k], x + 8, y + 352, 62)
+        b.bild(_bild(doll.resize((round(bredd * 2), hojd * 2), Image.LANCZOS)), 150 - bredd / 2, y + 34, bredd, hojd)
+        b.text(150, y + 332, namn, 40, "700", "middle")
+        b.text(150, y + 372, "humör 90 av 120", 28, "500", "middle", "#5a4a3b")
+        s, x0 = 176, 306
+        for k, (uri, ord_, under) in enumerate((forsta, andra, ficka)):
+            knapp(b, x0 + k * 214, y + 24, s, uri, ord_, under)
+        knapp(b, x0 + 3 * 214, y + 24, s, spelets("ui/stang.png"), "Släpp")
+        for k, rad in enumerate(rader):
+            b.text(x0 + 4, y + 306 + k * 46, rad, 33)
     b.spara("gubbarna.png")
 
 
