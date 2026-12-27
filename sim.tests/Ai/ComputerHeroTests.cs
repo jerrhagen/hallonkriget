@@ -284,6 +284,93 @@ public class ComputerHeroTests
         Assert.True(Hero(s, 0).Tile.X < 38, $"han står vid {Hero(s, 0).Tile}");
     }
 
+    /// <summary>
+    /// Hans order säger att han står still, men den som slåss följer efter den som går. Då kallas han tillbaka: annars gick han efter
+    /// grannens gubbe tvärs över Skogstjärnen, och en match var slut på åtta minuter.
+    /// </summary>
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Normal)]
+    [InlineData(Difficulty.Hard)]
+    public void HeDoesNotFollowTheNeighbourAcrossTheMap(Difficulty level)
+    {
+        var s = Match(level, ("kvarndammen", 70, 20));
+        s.Places[0].Flag = 0;
+        Run(s, 20 * Second);
+        var (hero, foe) = (Hero(s, 0), Hero(s, 1));
+        Assert.Equal(GroupOrder.Idle, s.Groups[hero.Group].Order);
+        hero.Shots = foe.Shots = 0;
+        Field.Put(s, foe, new TilePoint(hero.Tile.X + 1, hero.Tile.Y));
+        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.MoveGroup, foe.Group, 90, 20) });
+        int farthest = 0;
+        Run(s, 90 * Second, () => (farthest = Math.Max(farthest, Apart(hero.Tile, Home(s, 0).Entrance))) < 0);
+        Assert.True(farthest <= 25, $"han gick {farthest} rutor bort");
+        Assert.True(s.IsAtHome(hero), $"han är vid {hero.Tile}");
+    }
+
+    /// <summary>Den som går vänder sig inte om av sig själv. Datorn säger till, när han rår på den som slår honom i ryggen.</summary>
+    [Fact]
+    public void HeTurnsOnTheOneWhoFollowsHim()
+    {
+        var s = Match(Difficulty.Normal, ("kvarndammen", 90, 20));
+        while (s.TickCount < HeroLevel.Normal.From + 20 * Second) s.Tick(None);
+        var (hero, foe) = (Hero(s, 0), Hero(s, 1));
+        Assert.Equal(GroupOrder.Move, s.Groups[hero.Group].Order);
+        foe.Shots = 0;
+        Field.Put(s, foe, new TilePoint(hero.Tile.X - 1, hero.Tile.Y));
+        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.AttackGroup, foe.Group, hero.Group) });
+        Run(s, 60 * Second);
+        Assert.True(foe.Mood < hero.Mood, $"han {hero.Mood}, den som följde efter {foe.Mood}");
+    }
+
+    /// <summary>Är de för många vänder han sig inte om, utan går hem.</summary>
+    [Fact]
+    public void HeDoesNotTurnOnAnArmy()
+    {
+        var s = Match(Difficulty.Normal, ("kvarndammen", 90, 20));
+        while (s.TickCount < HeroLevel.Normal.From + 20 * Second) s.Tick(None);
+        var hero = Hero(s, 0);
+        var rakes = Rakes(s, 1, 8, hero.Tile.X + 3, hero.Tile.Y);
+        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.AttackGroup, rakes.Id, hero.Group) });
+        bool turned = false;
+        Run(s, 20 * Second, () => (turned |= hero.Group >= 0 && s.Groups[hero.Group].Order == GroupOrder.AttackGroup) && false);
+        Assert.False(turned);
+    }
+
+    /// <summary>
+    /// Grannens gubbe går fram till stugan medan den egna är ute, och gården har inga soldater. Den som är ute går hem: en match ska
+    /// inte gå att vinna genom att gå fram till dörren.
+    /// </summary>
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Normal)]
+    [InlineData(Difficulty.Hard)]
+    public void HeDefendsTheCottageWhenThereAreNoSoldiers(Difficulty level)
+    {
+        var s = Match(level, ("kvarndammen", 60, 20));
+        while (s.TickCount < HeroLevel.For(level).From) s.Tick(None);
+        var (hero, thief) = (Hero(s, 0), Hero(s, 1));
+        var door = Home(s, 0).Entrance;
+        Field.Put(s, hero, new TilePoint(door.X + 14, door.Y + 1));
+        Field.Put(s, thief, new TilePoint(door.X + 12, door.Y + 6));
+        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.AttackBuilding, thief.Group, Home(s, 0).Id) });
+        Run(s, 60 * Second);
+        Assert.False(Home(s, 0).IsTaken);
+        Assert.True(thief.Mood < s.MaxMood(thief), "ingen slog tillbaka");
+    }
+
+    /// <summary>Kom han för sent går han hem och tar tillbaka den, i stället för att gå till nästa plats.</summary>
+    [Fact]
+    public void HeTakesBackTheCottage()
+    {
+        var s = Match(Difficulty.Normal, ("kvarndammen", 60, 20), ("jakttornet", 40, 30));
+        while (s.TickCount < HeroLevel.Normal.From) s.Tick(None);
+        Home(s, 0).TakenBy = 1;
+        Field.Put(s, Hero(s, 0), new TilePoint(40, 20));
+        Run(s, 2 * Minute, () => !Home(s, 0).IsTaken);
+        Assert.False(Home(s, 0).IsTaken);
+    }
+
     // ---- Vakten ----
 
     [Theory]

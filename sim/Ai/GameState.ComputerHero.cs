@@ -41,6 +41,15 @@ public sealed partial class GameState
     /// <summary>Det som gör en plats lite sämre eller bättre, i tick: en fiende som är på väg dit, och en ägare som ligger hemma.</summary>
     private const int ContestedTicks = 15 * TicksPerSecond, AbandonedTicks = 10 * TicksPerSecond, KeepTicks = 8 * TicksPerSecond;
 
+    /// <summary>
+    /// Så långt från sin plats får han vara utan att kallas tillbaka. Den som står still och slåss följer efter den som går, och en
+    /// gubbe som går vänder sig inte om: utan det här gick den ena efter den andra tvärs över kartan.
+    /// </summary>
+    private const int LeashTiles = 5;
+
+    /// <summary>Så nära är den som förföljer honom.</summary>
+    private const int HeelTiles = 2;
+
     /// <summary>Så långt bort får armén vara för att han ska gå efter den: han är långsammare än räfsorna.</summary>
     private const int ArmyReach = 45;
 
@@ -60,17 +69,38 @@ public sealed partial class GameState
         state.ThinkAt = TickCount + level.ThinkTicks;
         PlayTricks(player.Id, level, hero);
 
-        // Ett taget hus och inga soldater: gubben går hem, och där säger TakeBack vilken dörr han ska stå vid.
         var g = _groups[hero.Group];
-        if (ArmySize(player.Id) == 0 && _buildings.Exists(b => b.Owner == player.Id && b.IsTaken) && WaitsAtHome(g, home)) return;
+        bool strayed = g.Order == GroupOrder.Idle && Chebyshev(hero.Tile, g.Anchor) > LeashTiles;
+        // Ett taget hus och inga soldater: gubben går hem, och där säger TakeBack vilken dörr han ska stå vid.
+        bool mustRetake = ArmySize(player.Id) == 0 && _buildings.Exists(b => b.Owner == player.Id && b.IsTaken);
+        if (mustRetake && WaitsAtHome(g, home) && !strayed) return;
 
-        var (errand, to, place) = Decide(player, ai, state, level, home, hero);
+        // Förföljs han av någon han rår på vänder han sig om. Går han vidare blir han slagen i ryggen hela vägen.
+        if (AtHisHeels(hero) is { } foe && Dares(player.Id, hero.Tile, WorthOf(hero), level))
+        {
+            (state.Errand, state.Place) = (HeroErrand.Fight, -1);
+            if (g.Order != GroupOrder.AttackGroup || g.Target != foe.Group) AttackGroup(player.Id, g.Id, foe.Group);
+            return;
+        }
+
+        var (errand, to, place) = mustRetake ? (HeroErrand.Defend, Doorstep(home), null) : Decide(player, ai, state, level, home, hero);
         int at = place?.Id ?? -1;
         if (errand != state.Errand || at != state.Place) (state.Errand, state.Place, state.Until) = (errand, at, TickCount + WalkTicks(hero, to) + StuckTicks);
         // Efter armén går han i stora steg, så att han inte får en ny order för varje ruta de rör sig.
         int slack = errand is HeroErrand.Army or HeroErrand.Defend ? 3 : 0;
-        if (g.Order is GroupOrder.Idle or GroupOrder.Move && Chebyshev(g.Anchor, to) <= slack) return;
+        if (!strayed && g.Order is GroupOrder.Idle or GroupOrder.Move && Chebyshev(g.Anchor, to) <= slack) return;
         MoveGroup(player.Id, g.Id, to);
+    }
+
+    /// <summary>Fiendesoldaten som går alldeles bakom honom och slår, medan han själv är på väg någonstans.</summary>
+    private Person? AtHisHeels(Person hero)
+    {
+        if (_groups[hero.Group].Order == GroupOrder.Idle || hero.CombatTicks == 0) return null;
+        Person? best = null;
+        foreach (var p in _people)
+            if (AreEnemies(p.Owner, hero.Owner) && TakesRoom(p) && p.Group >= 0 && Chebyshev(p.Tile, hero.Tile) <= HeelTiles
+                && (best is null || Distance(p.Tile, hero.Tile) < Distance(best.Tile, hero.Tile))) best = p;
+        return best;
     }
 
     /// <summary>Vad gubben ska göra nu, var han ska stå, och vilken plats det gäller.</summary>
@@ -443,6 +473,9 @@ public enum HeroErrand : byte
 
     /// <summary>Uppe i det egna jakttornet.</summary>
     Tower,
+
+    /// <summary>Har vänt sig om mot den som förföljde honom.</summary>
+    Fight,
 }
 
 /// <summary>Det datorn kommer ihåg om sin gubbe och vakten vid platserna. Finns bara i en match med platser.</summary>
