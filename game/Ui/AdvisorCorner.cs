@@ -52,6 +52,7 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Hur många strider han har sagt något om. Raderna om dem går i tur och ordning.</summary>
     private int _battles;
     private bool _asked; // spelaren har klickat för att höra rådet igen
+    private bool _report; // det senaste han sade var hur en strid gick
     private string? _hushedText;
     private Control _root = null!;
     private PanelContainer _bubble = null!;
@@ -75,6 +76,14 @@ public partial class AdvisorCorner : CanvasLayer
 
     /// <summary>Syns en strid på skärmen? Då viker råden och pratet undan, så att det går att se vem som slår vem.</summary>
     public System.Func<bool>? Busy { get; set; }
+
+    /// <summary>
+    /// Ger spelaren order till en grupp på en telefon? Då ligger orderna vid tummen där bubblan annars är, och råden väntar tills gruppen är
+    /// släppt. Varningarna och hur striden gick kommer ändå, utan tassen.
+    /// </summary>
+    public System.Func<bool>? Commands { get; set; }
+
+    private bool IsCommanding => Commands?.Invoke() == true;
 
     /// <summary>Husen på skärmen som det han säger handlar om. Bubblan lägger sig inte över dem.</summary>
     public System.Func<IEnumerable<Rect2>>? Pointed { get; set; }
@@ -150,16 +159,18 @@ public partial class AdvisorCorner : CanvasLayer
         // Den som är ute och tittar på har inget att göra åt saken.
         if (_match!.State.Players[_match.LocalPlayer].Defeated) return;
         var said = _advisor!.Update(_match!.State);
+        bool report = false;
         // En varning går före, men hur striden gick går före prat och råd.
         if (said?.Warning is null && _advisor.Chatter && _match.Memory.JustEnded.LastOrDefault(BattleReport.IsWorthTelling) is { } battle)
         {
             said = new Remark(_match.State.TickCount, BattleReport.Explain(_voice ??= VoiceOf(_match), _match.State, battle, _match.LocalPlayer, _battles++), null);
             _advisor.Interrupt(_match.State.TickCount);
+            report = true;
         }
         if (said is not { } remark) return;
         // Ett råd som spelaren har vikt undan kommer inte tillbaka av sig självt. Ett nytt gör det, och varningarna.
         if (_hushed && remark.Warning is null && remark.Text == _hushedText) return;
-        _last = remark;
+        (_last, _report) = (remark, report);
         _shown = 0;
         _hushed = _asked = false;
         Spoken?.Invoke($"{Catalog.ShortClock(_match.State.ClockAt(remark.Tick))} {_advisor.Name}{(remark.Warning is { } kind ? $" ({kind})" : "")}: {remark.Text}");
@@ -263,7 +274,7 @@ public partial class AdvisorCorner : CanvasLayer
 
     private void ShowPaw()
     {
-        if (_paw is not null) _paw.Visible = _bubble.Visible && IsPicked?.Invoke() != true && CanPick?.Invoke() == true;
+        if (_paw is not null) _paw.Visible = _bubble.Visible && (_asked || !IsCommanding) && IsPicked?.Invoke() != true && CanPick?.Invoke() == true;
     }
 
     /// <summary>Tassen sitter på bubblans överkant, till höger, var bubblan än står och hur hög den än är.</summary>
@@ -299,7 +310,7 @@ public partial class AdvisorCorner : CanvasLayer
         _portrait.Waits = Phone.IsOn && !_bubble.Visible && Advice is not null;
         if (_match is not null && Phone.IsOn)
         {
-            if (Crowded?.Invoke() == true) _free = 0;
+            if (Crowded?.Invoke() == true || IsCommanding) _free = 0;
             else if (_match.Speed > 0) _free += delta;
             _advisor!.HoldsBack = _free < Breath;
         }
@@ -389,7 +400,7 @@ public partial class AdvisorCorner : CanvasLayer
     }
 
     /// <summary>Det som ska stå i bubblan just nu, eller null.</summary>
-    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true || _asked && Tablet.IsOn) ? _last.Text : Busy?.Invoke() == true || Phone.IsOn ? null : _advisor is { IsWar: true } or { HasSaidEnough: true } && !_asked ? null : Advice?.Text;
+    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true && (_report || !IsCommanding) || _asked && Tablet.IsOn) ? _last.Text : Busy?.Invoke() == true || Phone.IsOn ? null : _advisor is { IsWar: true } or { HasSaidEnough: true } && !_asked ? null : Advice?.Text;
 
     private void Refresh()
     {
