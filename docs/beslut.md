@@ -45,6 +45,7 @@ Aron spelade på sin telefon och såg tre saker: bagarstugans skugga var bara en
 
 - **Konturen var kullen.** På den sida av en kulle som solen inte når är marken redan mörkare, och en slagskugga som föll där lade inget till, utom i kanten. Det var likadant på datorn, och för alla hus och träd. Nu syns skuggan också där, tunnare än på solsidan.
 - **Sakerna på gårdarna kastar skugga.** Allt som står på marken i ett hus bild mäts en gång, när bilden ritas (`art/kit/kast.py`), och blir några enkla skivor som spelet räknar skuggan ur, på samma sätt som för husen. Den vrider sig med dagen. Inget är målat, och den mjuka fläcken under sakerna är kvar: den är där de möter marken. Detsamma gäller det som sticker upp ur husen, som bakugnen, silon och klockstapeln, och varuhögarna.
+- **Runda saker har skuggan runt foten.** Ett kar eller en hög står med foten mitt under sig, och skuggan räknades först som om hela saken stod bakom den. Barkhögen vid garveriet såg då ut att ha en buske bakom sig. Nu är skuggan så djup som saken är ritad. I bild: `docs/granskning/skuggor/runda-saker.jpg`.
 - **Boden och kvarnen kastar sin skugga från marken.** De står på stenar och på en bock, och skuggan räknades som om loftet och kvarnhuset stod på marken bakom.
 - **Kvarnens vingar har ingen skugga.** De snurrar, och en skugga som snurrar över gården drar blicken till sig mer än den säger.
 
