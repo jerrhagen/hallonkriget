@@ -60,7 +60,10 @@ def draw(faction: str, frame: bool):
                   chimneys=[Chimney(0.90, w=11, h=20, d=12, lean={"torpet": 3, "storgarden": 0}, drop=0.25)])
     house.render(c)
     with c.pa(house.front()):
-        _stol(c, *house.ridge(0.30), s=1.0)
+        x, y0 = house.ridge(0.30)
+        _stol(c, x, y0, s=1.0)
+        for x0, x1, upp, ner in ((-17, -11, 28, 0), (11, 17, 28, 0), (-17, 20, 34, 22), (-10, 18, 76, 34)):     # benen, sitsen och ryggen
+            c.kast_pa_taket(house, x + x0, x + x1, y0 - upp, y0 - ner if ner else None, djup=12)
     if frame:
         site_clutter(c)
         return c

@@ -24,7 +24,10 @@ def draw(faction: str = "torpet", frame: bool = False):
     shed.render(c)
     if not frame:
         with c.skede(liv.SKORSTEN, 0.8):
-            g.bent_pipe(c, *shed.slopes()[0][1].at(26, 22), s=0.82)
+            x, y0 = shed.slopes()[0][1].at(26, 22)
+            g.bent_pipe(c, x, y0, s=0.82)
+            with c.pa(shed.front()):
+                c.kast_pa_taket(shed, x - 12, x - 3, y0 - 80, djup=8)
     house = House(x=70, y=y, w=138, d=72, wall=76, rise=42, form="pulpet", walls="panel", roof="brader", overhang=8,
                   openings=[Gate(82, 80, 57, leaves=2, color="bla_farg", inside=_build), Window(20, 32, 19, 25, panes=(2, 2)),
                             Window(40, 40, 36, 30, panes=(2, 2), wall="side")])
@@ -37,6 +40,10 @@ def draw(faction: str = "torpet", frame: bool = False):
     with c.own_rng("glastak"):
         x0, x1, v0 = g.glass_roof(c, roof, 5, 3, hole=(1, 2))
     g.catapult_arm(c, *roof.at(50, v0 + 1), ln=104, tilt=0.30)
+    x, y0 = roof.at(50, v0 + 1)
+    with c.pa(house.front()):
+        c.kast_pa_taket(house, x - 5, x + 5, y0 - 88, topp=(x - 34, x - 24), djup=8)
+        c.kast_pa_taket(house, x - 44, x - 18, y0 - 112, y0 - 90, djup=14)
     # Karmen i hålets framkant: armen går ner innanför den
     with c.own_rng("karm"):
         ribbon(c, roof.line((x0 - 2, v0), (x1 + 2, v0)), 6, "gratt_tra", ink=1.1)

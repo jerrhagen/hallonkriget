@@ -5,7 +5,8 @@ namespace Hallonkriget.Game.View;
 
 /// <summary>
 /// En hög av en vara på marken. Varje sak är en varuikon, högst fem: två och tre i botten och resten
-/// ovanpå, så att en full hög syns på håll. Nodens läge är högens fot.
+/// ovanpå, så att en full hög syns på håll. Nodens läge är högens fot. Slagskuggan läggs på ljuskartan som folkets (Shadows), och
+/// fläcken som ritas här är bara där högen möter marken.
 /// </summary>
 public partial class GoodsPile : Node2D
 {
@@ -31,10 +32,19 @@ public partial class GoodsPile : Node2D
         new Vector2[] { new(0.62f, -0.32f), new(0.26f, -0.16f), new(-0.10f, 0) },
     };
 
+    private static readonly List<GoodsPile> Everyone = new();
+
+    /// <summary>Alla högar som ligger framme just nu.</summary>
+    public static IReadOnlyList<GoodsPile> OnMap => Everyone;
+
     private readonly bool _machine;
     private readonly Texture2D? _texture;
     private readonly float _size;
     private int _count;
+    private Vector2 _ground;
+
+    /// <summary>Hur långt noden är lyft ur marken av den som lade dit den (Lay). Noll i ett lager som lyfter allt själv.</summary>
+    public float Lifted { private get; init; }
 
     public GoodsPile(string good, Vector2 foot)
     {
@@ -69,6 +79,25 @@ public partial class GoodsPile : Node2D
         return Textures[good] = ResourceLoader.Exists(path) ? Pictures.Get(path) : null;
     }
 
+    public override void _EnterTree()
+    {
+        _ground = GlobalPosition + new Vector2(0, Lifted);
+        Everyone.Add(this);
+    }
+
+    public override void _ExitTree() => Everyone.Remove(this);
+
+    /// <summary>Hur bred högen är från mitten, i världspixlar.</summary>
+    private float Half => _size * (_machine ? 0.55f : _count >= 4 ? 1.05f : _count >= 2 ? 0.8f : 0.5f);
+
+    /// <summary>Lägger högens slagskugga på ljuskartan. near är det av marken som kan synas.</summary>
+    public void AddCast(Stamps to, Rect2 near)
+    {
+        if (_count == 0 || !near.HasPoint(_ground) || !IsVisibleInTree()) return;
+        float up = _size * (_machine ? 0.62f : _count >= 3 ? 1.0f : 0.72f);
+        to.Add(_ground, Vector2.One, new Color(2 * Half * Scale.X, up * Scale.Y, 3, 0));
+    }
+
     public void SetCount(int count)
     {
         count = Mathf.Min(count, _machine ? Parked.Length : Most);
@@ -81,9 +110,8 @@ public partial class GoodsPile : Node2D
     {
         if (_count == 0 || _texture is null) return;
         var stack = (_machine ? Parked : Stacks)[_count - 1];
-        float half = _size * (_machine ? 0.55f : _count >= 4 ? 1.05f : _count >= 2 ? 0.8f : 0.5f);
         DrawSetTransform(new Vector2(3, -1), 0, new Vector2(1, 0.24f));
-        DrawCircle(Vector2.Zero, half, new Color(0.17f, 0.13f, 0.10f, 0.26f));
+        DrawCircle(Vector2.Zero, Half, new Color(0.17f, 0.13f, 0.10f, 0.26f));
         DrawSetTransform(Vector2.Zero);
         // Ikonen är 128 px med sakens underkant på 122.
         foreach (var at in stack)

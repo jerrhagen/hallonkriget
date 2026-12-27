@@ -40,6 +40,8 @@ def draw(faction: str, frame: bool):
     with c.pa(house.front()), c.skede(liv.SKORSTEN, 0.6):
         huv(c, house.ridge(0.28), s=1.0)
         huv(c, house.ridge(0.70), s=1.0)
+        for x, y1 in (house.ridge(0.28), house.ridge(0.70)):
+            c.kast_pa_taket(house, x - 9, x + 9, y1 - 26, djup=18)
     if c.torpet:
         fall = house.slopes()[1][1]
         props.patch(c, fall, 70, 40, 30, 24, "gratt_tra", 0.08)

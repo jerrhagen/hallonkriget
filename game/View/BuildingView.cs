@@ -607,7 +607,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         slots[slot] = good;
         if (slot >= places.Length) return;
-        pile = new GoodsPile(_data.Goods[good].Id, OnGround(places[slot]));
+        pile = new GoodsPile(_data.Goods[good].Id, OnGround(places[slot])) { Lifted = Lay.Height(Position + places[slot]) };
         pile.SetCount(count);
         piles[good] = pile;
         AddChild(pile);

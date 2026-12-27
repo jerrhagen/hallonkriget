@@ -322,6 +322,8 @@ def jattetunna(p: Pen, r=42, d=62):
     if c.frame:
         wood, dark = "nytt_tra", "nytt_tra_mork"
     p.shadow(r * 1.25, 9, cx=12, cy=-3, opacity=0.5)
+    for lag, k0, hog, k1 in ((0, 0.8, 26, 0.86), (26, 0.86, 48, 1.0), (48, 1.0, 66, 1.0), (66, 1.0, 92, 0.66)):
+        c.kast(p.x - r * k0, p.x + r * k0, p.y, hog, lag, (p.x - r * k1, p.x + r * k1), djup=d)
     # Bocken
     for dd in (d * 0.72, 4):
         ox, oy = KX * dd, KY * dd
@@ -647,6 +649,8 @@ def murstock(c: Sheet, x: float, y: float, w: float, h: float, mouth: bool = Tru
     d1 = 8 if c.frame else 22
     dx1, dy1 = KX * d1, KY * d1
     u0 = (w - w1) * 0.62
+    c.kast(x, x + w, y, hs + 10, djup=d)
+    c.kast(x + u0, x + u0 + w1, y, h, topp=(x + u0 + lean, x + u0 + w1 + lean), djup=d1)
     with c.own_rng("murstock", x, y):
         full = 1.0 if not c.frame else 0.62
         top = h * full
@@ -1014,6 +1018,8 @@ def silo(c: Sheet, x: float, y: float, w: float = 58, h: float = 150) -> None:
     lean = 5 if t else 0
     P = lambda u, v: c.warp(x + u + lean * v / h, y - v)  # noqa: E731
     bage = lambda v, k=1.0, n=12: [(P(-r_ * k * math.cos(math.pi * i / n), v)[0], P(-r_ * k * math.cos(math.pi * i / n), v)[1] + ry * k * math.sin(math.pi * i / n)) for i in range(n + 1)]  # noqa: E731
+    c.kast(x - r_, x + r_, y + ry, h, topp=(x - r_ + lean, x + r_ + lean), djup=w * 0.7)
+    c.kast(x - r_ + lean, x + r_ + lean, y, h + 36, h, (x + lean - 3, x + lean + 3), djup=w * 0.4)
     with c.own_rng("silo", x, y):
         r = c.rng
         c.glaze([(x - r_, y), (x + r_ + 24, y - 12), (x + r_ + 26, y + 2), (x + r_ * 0.5, y + ry + 6), (x - r_ * 0.6, y + ry + 5)], "skugga", opacity=0.42, blur=3.5)

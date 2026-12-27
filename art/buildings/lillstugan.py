@@ -75,7 +75,10 @@ def draw(faction: str, frame: bool):
         site_clutter(c)
         return c
     with c.pa(house.front()), c.skede(liv.SKORSTEN, 0.9):
-        bell_turret(c, *house.ridge(0.3), w=27, h=31, roof="tegel" if c.torpet else "skiffer")
+        x, y0 = house.ridge(0.3)
+        bell_turret(c, x, y0, w=27, h=31, roof="tegel" if c.torpet else "skiffer")
+        c.kast_pa_taket(house, x - 13, x + 13, y0 - 31, djup=20)
+        c.kast_pa_taket(house, x - 17, x + 17, y0 - 50, y0 - 31, (x - 2, x + 2), djup=14)
     front = house.front()
     _pegs(c, front, 53, 130, 55)
     if c.torpet:

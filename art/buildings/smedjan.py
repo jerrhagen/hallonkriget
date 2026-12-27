@@ -34,6 +34,9 @@ def draw(faction: str, frame: bool):
     x, fy = house.slopes()[1][1].at(104, 62)
     with c.mura(liv.SKORSTEN, fy, fy - 90):
         g.forge_chimney(c, x, fy, lean=5 if c.torpet else 0)
+    with c.pa(house.front()):
+        c.kast_pa_taket(house, x - 22, x + 22, fy - 34, djup=22)
+        c.kast_pa_taket(house, x - 14, x + 16, fy - 89, djup=20)
     front = house.front()
     for u, v, r in ((104, 68, 15), (124, 70, 17), (142, 67, 12)):       # sot över porten
         c.glaze(ellipse_points(*front.at(u, v), r, 7, n=12), "#2e2621", opacity=0.38, blur=4)

@@ -55,7 +55,7 @@ def _modul(stem: str) -> dict[str, dict]:
 
 
 def _hus(name: str, draw, factions) -> dict[str, dict]:
-    from kit import bitar, building, house, liv
+    from kit import bitar, building, house, kast, liv
 
     ut: dict[str, dict] = {}
     for f in factions:
@@ -82,6 +82,10 @@ def _hus(name: str, draw, factions) -> dict[str, dict]:
                 m["bygge"] = [d | {"bit": nr(h)} for h, d in zip(c.houses, liv.bygghus(c))]
                 walls = house.pick(c, max(c.houses, key=lambda h: h.w * h.wall).walls)
                 m["vagg"] = "sten" if walls in ("sten", "g3b_sten_och_panel") else "tra"
+            fil = HUS / f"{name}_{f}{look}.png"
+            if fil.exists():                # skuggans kroppar mäts ur bilden, som render.py har ritat strax innan
+                dark = HUS / f"{name}_{f}{look}_delar.png"
+                m["kast"] = kast.kropparna(c, bilden, Image.open(fil).convert("RGBA"), m.get("delar", []), Image.open(dark).convert("RGBA") if dark.exists() else None)
             m |= EGNA.get(name, {})
             m["rok"] = [p if len(p) > 2 else [*p, bitar.vems(c, (p[0], c.height - p[1]), False)] for p in m.get("rok", [])]
             ut[f"{name}_{f}{look}"] = m

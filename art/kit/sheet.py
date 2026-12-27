@@ -96,6 +96,7 @@ class Sheet(Canvas):
         self.door_x = (tiles_w // 2 + 0.5) * TILE
         self.parts: list[liv.Del] = []
         self.kallor: list[tuple] = []     # (sort, var, när, biten den ritades i)
+        self.kastar: list[tuple] = []     # det på ett hus som kastar egen skugga (kit/kast.py)
         self.houses: list = []            # husen som ritats, i ordning (House.draw)
         self.blad: list = []              # de öppna portbladen, som ytor i bilden (house.draw_gate)
         self.fonster: dict[int, int] = {} # när varje fönster (id) målades: det som kommer efter kan ligga framför det
@@ -262,6 +263,19 @@ class Sheet(Canvas):
         """Här kommer det spån, gnistor, ånga, flugor ... när huset är i gång. Spelet ritar dem (HouseLife.cs)."""
         if not self.frame and not self.karta:
             self.kallor.append((kind, at, when, self._bit))
+
+    def kast(self, x0: float, x1: float, y: float, hog: float, lag: float = 0, topp: tuple[float, float] | None = None, djup: float = 16) -> None:
+        """
+        Det här kastar en skugga som varken husets väggar och tak eller sakens egen bild säger: från x0 till x1 på marken där y är
+        framkanten, från höjden lag till höjden hog, med överkanten från topp[0] till topp[1] och så djupt bakåt. Se kit/kast.py.
+        """
+        if not self.frame and not self.karta:
+            self.kastar.append((self._bit or self.los(), (x0, x1, y, lag, *(topp or (x0, x1)), hog, djup)))
+
+    def kast_pa_taket(self, hus, x0: float, x1: float, upp: float, ner: float | None = None, topp: tuple[float, float] | None = None, djup: float = 14) -> None:
+        """Som kast, för det som sitter på nocken: upp och ner är var över- och underkanten är i bilden."""
+        y = hus.P(0, hus.d / 2, 0)[1]
+        self.kast(x0, x1, y + djup / 2, y - upp, 0 if ner is None else y - ner, topp, djup)
 
     def fast(self, part: "liv.Del") -> None:
         """Delen ska inte röra sig: lägg tillbaka den där den ritades."""

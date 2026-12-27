@@ -58,6 +58,9 @@ public sealed class HouseArt
     /// <summary>Husets väggar och tak i bilden, det största huset först. Tomt för det som inte är ett hus, som brunnen.</summary>
     public HouseShape[] Shapes { get; private init; } = Array.Empty<HouseShape>();
 
+    /// <summary>Det på tomten som kastar skugga utöver husens väggar och tak: sakerna på gården, och det som sticker upp ur husen.</summary>
+    public ShadowBody[] Bodies { get; private init; } = Array.Empty<ShadowBody>();
+
     /// <summary>Är väggarna av sten? Då syns stenens färg och inte virkets bakom det som ställs dit sist.</summary>
     public bool StoneWalls { get; private init; }
 
@@ -278,6 +281,7 @@ public sealed class HouseArt
         var parts = Array.Empty<PartSpec>();
         var sources = Array.Empty<(string, Vector2, string, int)>();
         var shapes = Array.Empty<HouseShape>();
+        var bodies = Array.Empty<ShadowBody>();
         bool stone = false;
         _measures ??= JsonDocument.Parse(FileAccess.FileExists("res://art/buildings/husmatt.json")
             ? FileAccess.GetFileAsString("res://art/buildings/husmatt.json") : "{}");
@@ -295,12 +299,13 @@ public sealed class HouseArt
             if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar")) parts = d.EnumerateArray().Select(p => PartSpec.Read(p, look)).ToArray();
             if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32())).ToArray();
             if (m.TryGetProperty("bygge", out var b)) shapes = b.EnumerateArray().Select(HouseShape.Read).OrderByDescending(s => s.Right.X - s.Left.X).ToArray();
+            if (m.TryGetProperty("kast", out var c)) bodies = c.EnumerateArray().Select(ShadowBody.Read).ToArray();
             stone = m.TryGetProperty("vagg", out var v) && v.GetString() == "sten";
         }
         if (look is null) return null;
         return new HouseArt(name, plain, frame is not null && Exists(plain + "_stomme") && Exists(name + "_tid"), hub, look)
         {
-            FrameLook = frame, Foot = foot, Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, StoneWalls = stone,
+            FrameLook = frame, Foot = foot, Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, Bodies = bodies, StoneWalls = stone,
         };
     }
 
@@ -314,11 +319,31 @@ public sealed class HouseArt
 }
 
 /// <summary>
+/// En skiva med ett djup bakåt som kastar skugga, mätt av art/kit/kast.py: fyra hörn på marken, framifrån från vänster till höger,
+/// vart och ett under skivans underkant (Low) och under dess överkant (High), och hur högt över dem kanterna är.
+/// </summary>
+public readonly record struct ShadowBody(int Bit, Vector2 LowLeft, Vector2 LowRight, Vector2 HighLeft, Vector2 HighRight, Vector2 Back, float Low, float High)
+{
+    internal static ShadowBody Read(JsonElement e)
+    {
+        float V(int i) => e[i].GetSingle();
+        if (e.GetArrayLength() == 6)
+        {
+            // Ett staket som går bakåt: så tjockt att det syns också när solen lyser längs det
+            Vector2 a = new(V(1) - 2, -V(2)), b = new(V(3) - 2, -V(4));
+            return new ShadowBody(e[0].GetInt32(), a, b, a, b, new Vector2(4, 0), 0, V(5));
+        }
+        float y = -V(3);
+        return new ShadowBody(e[0].GetInt32(), new Vector2(V(1), y), new Vector2(V(2), y), new Vector2(V(5), y), new Vector2(V(6), y), new Vector2(0, -V(8)), V(4), V(7));
+    }
+}
+
+/// <summary>
 /// Ett hus i bilden, mätt av art/kit/liv.py: framväggens fot och takfot (vänster och höger), takfallet som syns
 /// (takfoten från vänster till höger och sedan nocken från höger till vänster), mitten av nocken, som hänger lite, skorstenen och fönstren. Back är vägen från framväggen
-/// till bakväggen, på marken.
+/// till bakväggen, på marken. Perched är en huv på ett annat hus tak, som inte står på marken.
 /// </summary>
-public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, Vector2 EaveRight, Vector2[] Roof, Vector2 Ridge, Vector2? Chimney, Rect2[] Windows, string Form, Vector2 Back, int Bit)
+public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, Vector2 EaveRight, Vector2[] Roof, Vector2 Ridge, Vector2? Chimney, Rect2[] Windows, string Form, Vector2 Back, int Bit, bool Perched)
 {
     /// <summary>När i takskedet det synliga fallet börjar läggas: baksidan kommer först (_tid_tak i art/kit/house.py).</summary>
     public float RoofFrom => Form switch { "langsida" => 0.35f, "gavel" => 0.45f, _ => 0 };
@@ -333,6 +358,6 @@ public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, V
             ? f.EnumerateArray().Select(w => (A: HouseArt.Spot(w[0]), B: HouseArt.Spot(w[1]))).Select(w => new Rect2(w.A.X, w.B.Y, w.B.X - w.A.X, w.A.Y - w.B.Y)).ToArray()
             : Array.Empty<Rect2>();
         return new HouseShape(At("fot", 0), At("fot", 1), At("takfot", 0), At("takfot", 1), Enumerable.Range(0, 4).Select(i => At("tak", i)).ToArray(), HouseArt.Spot(e.GetProperty("nock")),
-            e.TryGetProperty("skorsten", out var c) ? HouseArt.Spot(c) : null, windows, e.GetProperty("form").GetString()!, HouseArt.Spot(e.GetProperty("bak")) - At("fot", 1), e.GetProperty("bit").GetInt32());
+            e.TryGetProperty("skorsten", out var c) ? HouseArt.Spot(c) : null, windows, e.GetProperty("form").GetString()!, HouseArt.Spot(e.GetProperty("bak")) - At("fot", 1), e.GetProperty("bit").GetInt32(), e.TryGetProperty("pa_taket", out _));
     }
 }
