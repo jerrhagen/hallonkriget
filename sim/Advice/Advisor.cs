@@ -199,6 +199,12 @@ public sealed class Advisor
     /// <summary>Så länge står ett råd kvar i bubblan när det har sagts för sista gången.</summary>
     public const int LastWord = 30 * GameState.TicksPerSecond;
 
+    /// <summary>Så länge ligger en text framme på telefonen: så lång tid som det tar att läsa den, mellan 6 och 14 sekunder.</summary>
+    public static int ReadingTicks(string text) => IntMath.Clamp(4 * GameState.TicksPerSecond + text.Length * 7 * GameState.TicksPerSecond / 100, 6 * GameState.TicksPerSecond, 14 * GameState.TicksPerSecond);
+
+    /// <summary>Så länge ska kartan ha varit fri från text på telefonen innan nästa råd kommer (HoldsBack).</summary>
+    public const int PhoneBreath = 10 * GameState.TicksPerSecond;
+
     /// <summary>Så länge efter det sista slaget handlar allt fortfarande om striden.</summary>
     public const int WarMemory = 15 * GameState.TicksPerSecond;
 
@@ -257,7 +263,7 @@ public sealed class Advisor
     /// <summary>Uppdragets råd. De hör till pratet och tystnar med det.</summary>
     public IReadOnlyList<Lesson> Lessons { get; init; } = Array.Empty<Lesson>();
     private readonly List<int> _taught = new(); // råd som är sagda, och följda om det gick att följa dem
-    private readonly List<int> _told = new(); // hur många gånger ett råd är sagt
+    private readonly List<int> _told = new(), _saidAt = new(); // hur många gånger ett råd har gällt, och när det senast sades
     private int _lesson = -1, _lessonSaid, _currentIndex = -1, _now;
 
     /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
@@ -281,6 +287,9 @@ public sealed class Advisor
 
     /// <summary>Pratet kan slås av. Varningarna kommer ändå.</summary>
     public bool Chatter { get; set; } = true;
+
+    /// <summary>Råden och pratet väntar så länge det här är satt. Det gör telefonen, där det förra ska ha varit borta en stund. Varningarna kommer ändå.</summary>
+    public bool HoldsBack { get; set; }
 
     public string Name => _lines.Name;
 
@@ -381,7 +390,7 @@ public sealed class Advisor
         }
         if (_war) return null;
 
-        if (Chatter && (_lastBubble == 0 || tick - _lastBubble >= LessonPause) && Firsts?.Next() is { } first)
+        if (Chatter && !HoldsBack && (_lastBubble == 0 || tick - _lastBubble >= LessonPause) && Firsts?.Next() is { } first)
         {
             _lastBubble = tick;
             return new Remark(tick, first, null);
@@ -389,14 +398,16 @@ public sealed class Advisor
         if (Chatter && Teach(s) is { } advice) return advice;
 
         if (tick - _lastBubble < BubbleInterval) return null;
-        _lastBubble = tick;
         // Var tredje minut: det viktigaste som fortfarande gäller, annars prat om det är på.
         foreach (var kind in Active)
         {
             if (kind == WarningKind.GaveUp || !IsWorthSaying(kind)) continue;
             int k = (int)kind;
+            _lastBubble = tick;
             return Say(s, kind, found[k].Count, found[k].Subject, found[k].Extra);
         }
+        if (HoldsBack) return null;
+        _lastBubble = tick;
         if (!Chatter || _lines.Chatter.Count == 0) return null;
         var text = _lines.Chatter[_chatterIndex++ % _lines.Chatter.Count];
         return new Remark(tick, text, null);
@@ -432,14 +443,24 @@ public sealed class Advisor
         // Också ett råd som sägs om väntar på det som nyss sades: en varning ska hinna läsas.
         bool fresh = next != _lesson;
         if (fresh ? _lastBubble > 0 && tick - _lastBubble < (_lesson >= 0 && Lessons[_lesson].Once && _lastBubble == _lessonSaid ? OncePause : LessonPause) : tick - _lessonSaid < LessonRepeat || tick - _lastBubble < LessonPause) return null;
+        // Något annat som sägs emellan gör inte rådet nytt. Det gäller igen och räknas, men han säger det inte en gång till. Väntade det på
+        // sin tur i stället kom nästa råd senare, och den låtsade nybörjaren förlorade oftare (docs/beslut.md, F49).
+        bool heard = next < _saidAt.Count && tick - _saidAt[next] < LessonRepeat;
+        if (HoldsBack && !heard) return null;
         (_lesson, _lessonSaid, _lastBubble) = (next, tick, tick);
-        while (_told.Count <= next) _told.Add(0);
+        while (_told.Count <= next)
+        {
+            _told.Add(0);
+            _saidAt.Add(-LessonRepeat);
+        }
         _told[next]++;
         if (Lessons[next].Once) _taught.Add(next);
         else (Current, _currentIndex) = (Lessons[next], next);
         // Det som är beställt behöver ingen höra om. Han tiger då i stället för att gå vidare: när nästa råd kom tidigare i stället gick
         // virket till annat än räfsor, och den låtsade nybörjaren förlorade oftare (docs/beslut.md, Sjunde speltestet).
-        if (_onItsWay = Lessons[next].IsOnItsWay(s, _player)) return null;
+        _onItsWay = Lessons[next].IsOnItsWay(s, _player);
+        if (_onItsWay || heard) return null;
+        _saidAt[next] = tick;
         return new Remark(tick, Lessons[next].Text, null);
     }
 

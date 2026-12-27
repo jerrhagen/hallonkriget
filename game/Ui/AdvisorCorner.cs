@@ -17,11 +17,21 @@ namespace Hallonkriget.Game.Ui;
 ///
 /// På en telefon tar det för mycket av kartan. Porträttet är drygt hälften så stort, och bubblan går undan efter en stund också när rådet
 /// inte är följt. Då har han en liten bubbla vid örat, och ett tryck på honom tar fram rådet igen. Ett tryck på bubblan viker undan den.
+/// Nästa råd kommer först när det inte har legat någon text över kartan på en stund. Varningarna väntar aldrig.
 /// </summary>
 public partial class AdvisorCorner : CanvasLayer
 {
     /// <summary>Hur länge bubblan syns, i sekunder. På en telefon bara så länge som det tar att läsa.</summary>
-    private double BubbleSeconds => Phone.IsOn && _last is not null ? Mathf.Clamp(4 + _last.Text.Length * 0.07, 6, 14) : 14;
+    private double BubbleSeconds => Phone.IsOn && _last is not null ? Advisor.ReadingTicks(_last.Text) / (double)GameState.TicksPerSecond : 14;
+
+    /// <summary>Så länge ska kartan ha varit fri på en telefon innan han säger något nytt, i sekunder.</summary>
+    private const double Breath = Advisor.PhoneBreath / (double)GameState.TicksPerSecond;
+
+    /// <summary>Hur länge ingen text har legat över kartan. Det första rådet har ingenting att vänta på.</summary>
+    private double _free = Breath;
+
+    /// <summary>Ligger det någon text över kartan, från honom eller från berättaren?</summary>
+    public System.Func<bool>? Crowded { get; set; }
 
     internal static readonly float PortraitSize = Phone.IsOn ? 70 : 120;
 
@@ -66,6 +76,9 @@ public partial class AdvisorCorner : CanvasLayer
 
     /// <summary>Det han tar upp av skärmen just nu: porträttet, och bubblan när den syns.</summary>
     public IEnumerable<Rect2> Taken => _bubble.Visible ? new[] { _portrait.GetRect(), _bubble.GetRect() } : new[] { _portrait.GetRect() };
+
+    /// <summary>Bubblan, medan han säger något.</summary>
+    public Rect2? Bubble => _bubble.Visible ? _bubble.GetGlobalRect() : null;
 
     /// <summary>Rådet som väntar på att bli följt, eller null. Det som redan är beställt sägs bara till den som frågar.</summary>
     public Lesson? Advice => _advisor is { Chatter: true } a ? _asked ? a.Current : a.Pointed : null;
@@ -212,6 +225,12 @@ public partial class AdvisorCorner : CanvasLayer
         if (Phone.IsOn) _root.OffsetRight = -Phone.Right;
         _portrait.Chosen = IsPicked?.Invoke() == true;
         _portrait.Waits = Phone.IsOn && !_bubble.Visible && Advice is not null;
+        if (_match is not null && Phone.IsOn)
+        {
+            if (Crowded?.Invoke() == true) _free = 0;
+            else if (_match.Speed > 0) _free += delta;
+            _advisor!.HoldsBack = _free < Breath;
+        }
         if (_last is null || _match is null) return;
         if (_match.Speed > 0) _shown += delta;
         if (_asked && _shown > BubbleSeconds) _asked = false;

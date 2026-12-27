@@ -44,6 +44,9 @@ public sealed class LocalMatch : IMatch
     /// <summary>En datorspelare som spelar en byggordning åt någon, till exempel i en visning.</summary>
     public BuildOrderPlayer? Autopilot { get; set; }
 
+    /// <summary>En låtsad nybörjare som gör det Sixten säger, för den som mäter hur en första match blir (TextPressure).</summary>
+    public AdvicePlayer? Newcomer { get; set; }
+
     /// <summary>Likadant i ett uppdrag, med dess spelplan.</summary>
     public MissionPlanPlayer? MissionPilot { get; set; }
 
@@ -128,6 +131,7 @@ public sealed class LocalMatch : IMatch
         foreach (var c in _pending) _tickCommands.Add(c with { Tick = State.TickCount });
         _pending.Clear();
         if (Autopilot is not null) _tickCommands.AddRange(Autopilot.Next(State));
+        if (Newcomer is not null) _tickCommands.AddRange(Newcomer.Next(State));
         if (MissionPilot is not null) _tickCommands.AddRange(MissionPilot.Next(State));
         Replay.Record(State.TickCount, _tickCommands);
         State.Tick(_tickCommands);
