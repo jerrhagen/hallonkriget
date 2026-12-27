@@ -7,6 +7,12 @@
   "starts": [[15, 26]],
   "territories": [[0, 0, 39, 79]],
   "thicket": [32, 3, 47, 17],
+  "places": [
+    { "place": "dansbanan", "at": [22, 10] },
+    { "place": "hallplatsen", "at": [68, 54] },
+    { "place": "jakttornet", "at": [19, 46] },
+    { "place": "jakttornet", "at": [56, 11] }
+  ],
   "heights": {
     "base": 30,
     "rolling": 9,

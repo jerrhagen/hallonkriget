@@ -15,9 +15,9 @@
   "thicket": [40, 12, 55, 26],
   "places": [
     { "place": "dansbanan", "at": [36, 4] },
-    { "place": "hallplatsen", "at": [62, 42] },
-    { "place": "jakttornet", "at": [24, 36] },
-    { "place": "jakttornet", "at": [71, 14] }
+    { "place": "hallplatsen", "at": [61, 38] },
+    { "place": "jakttornet", "at": [22, 43] },
+    { "place": "jakttornet", "at": [65, 18] }
   ],
   "heights": {
     "symmetry": "mirror",
