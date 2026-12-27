@@ -169,24 +169,24 @@
       ],
       "gav_upp": {
         "borjan": [
-          "{Vilka} gav upp och gick hem, för magen var tom.",
-          "Där gick {vilka} hem med tom mage och drog täcket över huvudet."
+          "{Vilka} gick hem med tom mage.",
+          "{Vilka} ligger hemma och sover."
         ],
         "arbetare": [
-          "Efter {vila} i sängen är allt som vanligt igen, och ingen behöver läras upp på nytt.",
-          "Efter {vila} kommer det av igen, och ingen behöver läras upp på nytt. Men det behövs mer mat."
+          "Om {vila} är det arbete igen, och ingen behöver läras upp på nytt.",
+          "Om {vila} är det arbete igen, men det behövs mer mat."
         ],
         "soldater": [
-          "Efter {vila} i sängen är det {rekryter} som ska rustas på nytt i Logen.",
-          "Efter {vila} kommer det av igen. Då är det {rekryter} som ska rustas på nytt i Logen."
+          "Efter {vila} i sängen är det {rekryter} att rusta i Logen.",
+          "Om {vila} är det {rekryter} att rusta i Logen, och det behövs mer mat."
         ],
         "bada": [
-          "Efter {vila} i sängen är allt som vanligt igen, men den som var soldat är rekryt och ska rustas på nytt i Logen.",
-          "Efter {vila} kommer det av igen. Den som var soldat är då rekryt och ska rustas på nytt i Logen."
+          "Om {vila} är det arbete igen, men den som var soldat ska rustas på nytt.",
+          "Den som var soldat ska rustas på nytt om {vila}, och det behövs mer mat."
         ],
         "djur": [
-          "Djuren kommer inte ut igen. Skaffa nya.",
-          "Djuren stannar där inne, så det behövs nya."
+          "Djuren kommer inte ut igen, så skaffa nya.",
+          "Djuren stannar där, så det behövs nya."
         ]
       },
       "lite_kaffe_lordag": [
@@ -458,24 +458,24 @@
       ],
       "gav_upp": {
         "borjan": [
-          "{Vilka} gav upp och gick hem med tom mage. Jag följde med till dörren.",
-          "{Vilka} har lämnat sin post och gått hem för att vila. Det var hungern."
+          "{Vilka} lämnade sin post av hunger.",
+          "{Vilka} gick hem för att vila."
         ],
         "arbetare": [
-          "Efter {vila} är allt som vanligt igen, och ingen behöver läras upp på nytt.",
-          "Vilan är {vila} lång, och ingen behöver läras upp på nytt."
+          "Vilan är {vila}, och ingen behöver läras upp på nytt.",
+          "Om {vila} är det arbete igen, men det behövs mer mat."
         ],
         "soldater": [
-          "Efter {vila} är det {rekryter} som ska rustas på nytt i Logen.",
-          "Vilan är {vila} lång. Sedan är det {rekryter} som ska rustas på nytt i Logen."
+          "Vilan är {vila}, och sedan är det {rekryter} att rusta i Logen.",
+          "Om {vila} är det {rekryter} att rusta i Logen, och det behövs mer mat."
         ],
         "bada": [
-          "Efter {vila} är allt som vanligt igen, men den som var soldat är rekryt och ska rustas på nytt i Logen.",
-          "Vilan är {vila} lång. Den som var soldat är sedan rekryt och ska rustas på nytt i Logen."
+          "Vilan är {vila}, och den som var soldat ska rustas på nytt.",
+          "Den som var soldat ska rustas på nytt om {vila}, och det behövs mer mat."
         ],
         "djur": [
-          "Djuren kommer inte ut igen. Skaffa nya.",
-          "Djuren gick in och stannar där. Skaffa nya."
+          "Djuren kommer inte ut igen, så skaffa nya.",
+          "Djuren stannar där, så skaffa nya."
         ]
       },
       "lite_kaffe_lordag": [

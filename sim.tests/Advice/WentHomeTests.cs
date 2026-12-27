@@ -54,7 +54,7 @@ public class WentHomeTests
         var advisor = New();
         Tire(Carriers(s, 2).Append(Worker(farm, "bagare")).ToArray());
         string text = Assert.Single(Listen(farm, advisor, 20)).Text;
-        Assert.StartsWith("Bagaren och två bärare gav upp", text);
+        Assert.StartsWith("Bagaren och två bärare gick hem", text);
         Assert.Contains("tre minuter", text);
         Assert.Contains("läras upp på nytt", text);
         Assert.DoesNotContain("Logen", text);
@@ -64,7 +64,7 @@ public class WentHomeTests
         Listen(farm, advisor, Advisor.GaveUpPause);
         Tire(Worker(farm, "bagare"));
         text = Assert.Single(Listen(farm, advisor, 20)).Text;
-        Assert.Contains("en bagare", text);
+        Assert.StartsWith("En bagare", text);
         Assert.Contains("tre minuter", text);
     }
 
@@ -91,9 +91,9 @@ public class WentHomeTests
         var farm = Fed(out var s);
         Tire(Soldiers(s, "rafsbrigaden", 1).Concat(Carriers(s, 1)).Append(Worker(farm, "smed")).ToArray());
         string text = Assert.Single(Listen(farm, New(), 20)).Text;
-        Assert.StartsWith("Smeden, en bärare och en ur Krattkompaniet gav upp", text);
-        Assert.Contains("rekryt", text);
-        Assert.Contains("Logen", text);
+        Assert.StartsWith("Smeden, en bärare och en ur Krattkompaniet gick hem", text);
+        Assert.Contains("den som var soldat", text);
+        Assert.Contains("rustas på nytt", text);
     }
 
     /// <summary>Ett djur kommer aldrig ut igen, vad de andra än gör.</summary>
@@ -104,7 +104,7 @@ public class WentHomeTests
         var advisor = New();
         Tire(Soldiers(s, "gasskvadronen", 2));
         string text = Assert.Single(Listen(farm, advisor, 20)).Text;
-        Assert.StartsWith("Två gäss gav upp", text);
+        Assert.StartsWith("Två gäss gick hem", text);
         Assert.Contains("nya", text);
         Assert.DoesNotContain("rekryt", text);
         Assert.DoesNotContain("minuter", text);
@@ -117,7 +117,7 @@ public class WentHomeTests
         var farm = Fed(out var s);
         Tire(new[] { "bagare", "smed", "mjolnare", "kokerska", "bonde", "snickare" }.Select(j => Worker(farm, j)).Concat(Carriers(s, 3)).ToArray());
         string text = Assert.Single(Listen(farm, New(), 20)).Text;
-        Assert.StartsWith("Bagaren, smeden, mjölnaren och sex till gav upp", text);
+        Assert.StartsWith("Bagaren, smeden, mjölnaren och sex till gick hem", text);
     }
 
     /// <summary>Den första sägs genast. De som går den närmaste minuten kommer i en rad, och ingen glöms bort.</summary>
@@ -135,7 +135,7 @@ public class WentHomeTests
         said.AddRange(Listen(farm, advisor, Advisor.GaveUpPause));
         Assert.Equal(2, said.Count);
         Assert.Contains("en bärare", said[0].Text, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("tre bärare", said[1].Text);
+        Assert.Contains("tre bärare", said[1].Text, StringComparison.OrdinalIgnoreCase);
         Assert.InRange(said[1].Tick - said[0].Tick, Advisor.GaveUpPause, Advisor.GaveUpPause + 20);
     }
 
@@ -154,6 +154,26 @@ public class WentHomeTests
         Assert.True(bakery.IsTaken, "Huset togs aldrig");
         Assert.True(baker.Job is PersonJob.ToHome or PersonJob.Resting);
         Assert.Empty(said);
+    }
+
+    /// <summary>På telefonen är det en liten ruta: två meningar, vilka och vad som händer sedan. Varannan gång sägs det att det behövs mat.</summary>
+    [Theory]
+    [InlineData(Faction.Torpet)]
+    [InlineData(Faction.Storgarden)]
+    public void ItIsToldInTwoShortSentences(Faction faction)
+    {
+        var lines = AdvisorLines.Parse(TestData.Read("radgivare.json"), faction).GaveUp;
+        for (int then = 1; then < lines.Count; then++)
+            for (int i = 0; i < lines[then].Length; i++)
+            {
+                string text = $"{lines[0][i]} {lines[then][i]}";
+                Assert.Equal(2, text.Count(c => c == '.'));
+                string read = text.Replace("{vilka}", "stenröjaren, vedhuggaren och sågaren").Replace("{Vilka}", "Stenröjaren, vedhuggaren och sågaren")
+                    .Replace("{vila}", "tre minuter").Replace("{rekryter}", "tre rekryter");
+                Assert.True(read.Length <= 140, $"{read.Length}: {read}");
+                if (then < 4) Assert.Equal(i == 1, text.Contains("mer mat"));
+                if (then < 4) Assert.Contains("{vila}", text);
+            }
     }
 
     /// <summary>Vartenda yrke och förband har sina ord, i en och i flera.</summary>

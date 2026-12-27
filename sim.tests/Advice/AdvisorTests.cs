@@ -89,7 +89,7 @@ public class AdvisorTests
         p.MoodTimer = 1;
         var said = Run(farm, advisor, 20);
         var r = Assert.Single(said, r => r.Warning == WarningKind.GaveUp);
-        Assert.Contains("gav upp", r.Text);
+        Assert.Contains("gick hem", r.Text);
         Assert.Equal(1, farm.State.Players[0].GaveUp);
     }
 
