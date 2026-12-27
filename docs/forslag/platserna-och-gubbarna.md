@@ -73,15 +73,20 @@ Han blir värd ungefär tre räfsor och förlorar mot en full grupp. Där tycker
 
 ## 4. Vad det för med sig
 
-**Matchen och snåret.** «PROV»
+**Matchen och snåret.** Jag har låtit datorn spela 200 matcher på Grannarna där båda gubbarna går till platserna, slåss och går hem i tid, och 200 utan (mätt, i enkel form och utan egenskaper och ficka).
+
+- Gubbarna möts ungefär **sju gånger före minut 25**, och fem gånger byter en vimpel ägare. I dag är det noll.
+- Matcherna blir lika långa, 59 minuter, och lägren lika jämna som förut inom felmarginalen.
+- Den som hade fått mest av platserna vid minut 25 vann hälften av matcherna. En dålig början går alltså att ta igen.
+- **Färre avgörs vid snåret**, 18 av 100 mot 36. Troligen för att gubbarna går genom det på väg mellan platserna, och en gubbe i snåret stoppar klockan där. Det måste lösas i bygget, till exempel genom att gubben inte räknas där.
 
 **Telefonen.** Lika många knappar som nu. När gubben är vald byts Anfall, Storma och Halt mot två egenskaper och fickan. Han kan ändå inte storma, och ett tryck på en fiende är redan anfall. Platserna behöver ett märke på kartan och en kort rad innan de betalar.
 
 **Sikten (F50).** En plats med vår vimpel ser sex rutor runt sig. **Två på samma gård (F52)** får en naturlig delning: en sköter gården och en går med gubben.
 
-**Spelet som det är, eller ett val?** Ett val för matchen, som Sikt, med platserna **på från början**. De som börjar spela ska möta spelet med platserna. Men kampanjens kartor har inga, så regeln måste ändå gå att stänga av, och den som vill ha det gamla ska få det. Gubbens lagningar och egenskaper gäller alltid.
+**Spelet som det är, eller ett val?** Ett val för matchen, som Sikt, med platserna **på från början**. Då möter alla nya spelare spelet som det är tänkt. Kampanjens kartor har inga platser, så regeln måste ändå gå att stänga av, och den som vill ha det närmare Knights and Merchants får det. Gubbens lagningar och egenskaper gäller alltid.
 
-**Det du räknade upp.** Balansen är det stora arbetet, och striderna det näst största. Handboken får ett uppslag och en text per plats och egenskap. Filmen visar inte hur gubbarna slåss, så inget i den blir fel. En ny tagning vore bra men kan vänta. Inga nya hus byggs på gården. Kartorna får var sina platser och är annars som i dag.
+**Det du räknade upp.** Balansen kostar mest, och striderna näst mest. Handboken får ett uppslag. Filmen visar inte hur gubbarna slåss, så inget i den blir fel, och en ny tagning kan vänta. Inga nya hus behövs. Kartorna får platserna och är annars som i dag.
 
 ## 5. Så byggs det
 
@@ -99,7 +104,7 @@ Han blir värd ungefär tre räfsor och förlorar mot en full grupp. Där tycker
 
 **Kan vänta:** ett jakttorn där gubben laddar om och ser långt, fler saker till fickan, platser i kampanjen, två slungor när Uppfinnarverkstan står, och filmen. I kampanjen är gubben med bara i det sista uppdraget. Det måste provspelas med de nya egenskaperna före utgåvan.
 
-**Risken** är datorn och balansen. Hinner de inte bli bra är reservplanen det försiktigare förslaget, som är samma arbete fast tidigare stoppat.
+**Risken** är datorn och balansen. Blir de inte bra i tid går det att stanna vid det försiktigare förslaget, för det är samma arbete fram till dess.
 
 ## 6. Siffrorna
 
@@ -111,16 +116,12 @@ Han blir värd ungefär tre räfsor och förlorar mot en full grupp. Där tycker
 | 6 koppar kaffe | 55 % (±4,6) |
 | 4 abborrar | 52,3 % (±4,6) |
 | 5 humör till alla | 60,1 % (±4,6) |
-«HUMOR3»
 
-**De första soldaterna** (mätt). Mellan två datorer på normal finns den första soldaten i minut 36 i hälften av matcherna, tidigast i minut 32, och det första slaget kommer i minut 39. En människa hade sin första räfsa i minut 23 till 28 i speltesten.
+Tre humör, och alla tre gåvorna tillsammans, mäts just nu.
 
-**Vägen till platserna** för gubben, i sekunder från den egna dörren (mätt):
+**De första soldaterna** (mätt). Mellan två datorer på normal finns den första soldaten i minut 36 i hälften av matcherna, tidigast i minut 32, och det första slaget kommer i minut 39. En människa hade sin första räfsa i minut 22 till 28 i speltesten.
 
-- Grannarna: Hållplatsen 35 och 36, Kvarndammen 47 och 47, Dansbanan 60 och 62.
-- Slätten: Hållplatsen 32 och 33, Kvarndammen 45 och 42, Dansbanan 59 och 61.
-- Skogstjärnen: Kvarndammen 30 och 38, Hållplatsen 37 och 41. Myrbäcken: 62 och 66, 36 och 36. Där finns inget jämnt läge för en tredje plats utanför snåret, så de får en dansbana på var sida.
-- Hallonbacken: två hållplatser och två dammar, 34 till 47 till den närmaste av varje slag.
+**Vägen till platserna** (mätt). På Grannarna har gubbarna 35 och 36 sekunder till Hållplatsen, 47 och 47 till Kvarndammen och 60 och 62 till Dansbanan. På de andra kartorna ligger de mellan 30 och 66 sekunder bort, och skillnaden mellan gårdarna är som mest åtta. Skogstjärnen och Myrbäcken har inget jämnt läge för en tredje plats utanför snåret, så de får en dansbana på var sida. Hallonbacken får två hållplatser och två dammar.
 
 **Så säkert är det.** Talen gäller datorn, på en karta, och datorn vet inte att den får något. En människa kan ha större nytta av gåvan. Fickan är inte mätt alls. Allt går att räkna om med `dotnet run --project sim.cli -c Release -- platserna`.
 
