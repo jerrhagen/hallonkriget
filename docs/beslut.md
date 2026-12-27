@@ -10,6 +10,18 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 - **En vara som gården inte kan använda är inget att sakna.** Major sade att Ladugården stod stilla utan säd, till en häst som ingen kunde spänna för någonting: Maskinhallen fanns inte.
 - **En rad böjer aldrig ett ord efter ett hus namn.** "Köket är tom" och "Ängen är tomt på folk" är omskrivna, och `HouseWordsTests` faller om det händer igen.
 
+## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet
+
+Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag godkänner att du fixar det!" Sidan ligger i `webb/` och läggs ut på jerrhagen.github.io/hallonkriget av flödet Webbsidan. Spelet är orört.
+
+- **Länkarna skrivs in när sidan läggs ut,** inte av webbläsaren. Flödet frågar GitHub efter den senaste utgåvan, och går en gång till när en utgåva publiceras eller tas bort. Då fungerar knapparna utan JavaScript, besökaren frågar ingen annan server, och GitHubs gräns på 60 frågor i timmen från samma adress stoppar ingen. Priset är att sidan är ett par minuter efter.
+- **Hellre den förra sidan än en som är fel.** Svarar GitHub inte, eller fattas en fil i utgåvan, stannar bygget och det som ligger ute är kvar. Bara ett klart besked om att ingen utgåva finns ger texten om den första.
+- **En utgåva startar om flödet på main.** Utgåvan hör till en tagg, och Pages tar från början bara emot sidan från main.
+- **Android får en knapp först när apk:n ligger i utgåvan.** I dag gör den inte det (`docs/utgavor.md`).
+- **Sidan hämtar inget från någon annan,** och webbläsaren vägrar om någon lägger dit det (Content-Security-Policy i `index.html`).
+- **Handboken, typsnitten och filmen kopieras vid bygget** från sina platser i repot, så att de bara finns på ett ställe och sidan alltid har den senaste.
+- **Filmen hämtas först när någon startar den.** Den är på över 20 MB, och många öppnar sidan på en telefon.
+
 ## 2026-12-26: Smedjan som skulle byggas fast den stod där
 
 - **Rådgivaren sade "Ingen här gör järn. Bygg Smedjan" om Smedjan själv.** Den stod ställd på syfingerborgar och väntade på järn, som den gör själv när den får turas om. Nu säger Sixten och Major just det, och sidan om huset likaså (`Standstill.IsItsOwn`, raden `gor_det_sjalv` i `data/radgivare.json`).
@@ -195,6 +207,8 @@ Det som var fel oavsett stil rättades först, och listan står i `docs/granskni
 **Det heter kart, och vi undviker hen** (Arons svar 26 december). Frukten under plommonträden hette kårt i designdokumentet och Produktionskedjor; de är rättade, och spelet säger kart överallt. Varans id var redan `kart` och ligger ensamt i fingeravtrycket, så sparfiler och repriser är som förut. *Hen* skrivs om så att ordet inte behövs: yrket, namnet, "den som" eller flera. Inte "han eller hon". Det gäller allt som spelaren eller Aron läser, och nya kommentarer.
 
 **På telefon tar Gårdsboken hela skärmen**, också från huvudmenyn. Där var bladet för smalt redan förut, och sidorna krymptes för att få plats. Datorns och plattans blad är lika stora som förut.
+
+**Alla sidor ryms på varje telefon.** Bokprovet gjordes först i ett fönster utan kamera, och då syntes det inte att några sidor var för breda och sköt ut bladet i sidled. Det som inte får plats delas nu: tabellen över slagen blir två rader med figurer, husen som ska ha en vara får en egen rad, raden om skolan bryts, och bilderna intill ett långt namn blir mindre. Varje sida mäts när den läggs ut, så en sida som ryms är som förut. Undantaget är en skärm i 16:9 med både kamera och det största gränssnittet, och någon sådan telefon känner vi inte till. Hur telefonen provas står i `docs/surfplatta.md` (Prova utan platta).
 
 ## 2026-12-26: De stora bilderna ritas om (F46)
 
