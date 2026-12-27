@@ -40,11 +40,13 @@ public partial class LobbyTable : VBoxContainer
             : Style.Text(lobby.Start == MatchStart.Quick ? "Snabbstart" : "Vanlig");
         Control victory = _host is not null ? new Choice<VictoryRule>(lobby.Victory, _host.SetVictory, 108, (VictoryRule.ThicketOrStores, "Med hallonen"), (VictoryRule.StoresOnly, "Bara bodarna"))
             : Style.Text(lobby.Victory == VictoryRule.StoresOnly ? "Bara bodarna" : "Med hallonen");
+        Control sight = _host is not null ? new Choice<SightRule>(lobby.Sight, _host.SetSight, 122, (SightRule.All, Catalog.Name(SightRule.All)), (SightRule.Seen, Catalog.Name(SightRule.Seen)))
+            : Style.Text(Catalog.Name(lobby.Sight));
         var meaning = Style.Small((lobby.Start == MatchStart.Quick ? "Alla får en färdig gård. En dryg halvtimme. " : "Från en stuga och två hus. Ungefär en timme. ")
             + (lobby.Victory == VictoryRule.StoresOnly ? "Ta alla fiendernas förråd." : "Ta fiendernas förråd, eller håll snåret och koka sylt."));
         var rules = new VBoxContainer();
         rules.AddThemeConstantOverride("separation", 4);
-        this.With(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)), meaning), Style.Divider());
+        this.With(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)), new HBoxContainer().With(MenuParts.Line("Sikt", sight, 50), Style.Small(Catalog.Describe(lobby.Sight))), meaning), Style.Divider());
 
         var seats = new VBoxContainer();
         seats.AddThemeConstantOverride("separation", 4);

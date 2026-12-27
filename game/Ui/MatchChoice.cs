@@ -26,6 +26,9 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
     /// <summary>Räknas hallonsnåret, eller bara förråden?</summary>
     public VictoryRule Victory { get; init; }
 
+    /// <summary>Syns allt på kartan, eller bara det som någon av de egna ser?</summary>
+    public SightRule Sight { get; init; }
+
     /// <summary>Uppdraget i kampanjen. Då kommer resten ur uppdragets fil.</summary>
     public string? Mission { get; init; }
 
@@ -33,7 +36,7 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
 
     public LocalMatch Begin(GameData data) => Mission is not null
         ? new(data, data.Campaign.Find(Mission) ?? throw new KeyNotFoundException($"Inget uppdrag heter {Mission}"))
-        : new(data, GameFiles.LoadMap(Map), Seed, Faction, Difficulty, Neighbours, Start, Victory);
+        : new(data, GameFiles.LoadMap(Map), Seed, Faction, Difficulty, Neighbours, Start, Victory, Sight);
 
     /// <summary>
     /// Datorn spelar alla gårdarna, för skärmbilder och för att titta på. En sparfil utan ett enda tick är en
@@ -45,7 +48,7 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
         var map = GameFiles.LoadMap(Map);
         var players = LocalMatch.Players(map, Faction, Difficulty, Neighbours, computer);
         for (int i = 0; i < players.Length && i < teams.Count; i++) players[i] = players[i] with { Team = teams[i] };
-        var setup = MatchSetup.OnMap(Seed, map, data, players) with { Start = Start, Victory = Victory };
+        var setup = MatchSetup.OnMap(Seed, map, data, players) with { Start = Start, Victory = Victory, Sight = Sight };
         string file = Path.GetTempFileName();
         try
         {
@@ -60,7 +63,7 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
 
     /// <summary>Samma karta, läger, grannar och svårighetsgrad som i en match, med ett nytt frö.</summary>
     public static MatchChoice Again(SimReplay replay) => replay.MissionId.Length > 0 ? ForMission(replay.MissionId) : new(replay.Map.Id, replay.Players[0].Faction,
-        replay.Players.Count > 1 ? replay.Players[1].Difficulty : Difficulty.Normal, RandomSeed(), replay.Players.Count - 1) { Start = replay.Start, Victory = replay.Victory };
+        replay.Players.Count > 1 ? replay.Players[1].Difficulty : Difficulty.Normal, RandomSeed(), replay.Players.Count - 1) { Start = replay.Start, Victory = replay.Victory, Sight = replay.Sight };
 
     public static ulong RandomSeed() => (ulong)Random.Shared.Next(1, 10000);
 }

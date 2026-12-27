@@ -21,6 +21,7 @@ public partial class NewGamePage : Sheet
     private Difficulty _difficulty = Difficulty.Normal;
     private MatchStart _start = MatchStart.Normal;
     private VictoryRule _victory = VictoryRule.ThicketOrStores;
+    private SightRule _sight = SightRule.All;
 
     public NewGamePage(GameData data, Action<MatchChoice> start, Action close) : base("Nytt spel", 640, close)
     {
@@ -36,18 +37,20 @@ public partial class NewGamePage : Sheet
         seed.AddThemeConstantOverride("separation", 6);
         seed.With(Style.Heading("Frö"), SeedRow(), Style.Small("Samma frö ger samma match."));
         // Den smalaste telefonen har plats för två spalter på 280.
-        float half = Phone.IsOn ? 280 : 298;
-        var begin = new ChoiceColumn<MatchStart>("Start", _start, s => _start = s, half, 116,
+        const float half = 280, button = 116;
+        var begin = new ChoiceColumn<MatchStart>("Start", _start, s => _start = s, Phone.IsOn ? half : 187, Phone.IsOn ? button : 92,
             (MatchStart.Normal, "Vanlig", Catalog.Describe(MatchStart.Normal)), (MatchStart.Quick, "Snabbstart", Catalog.Describe(MatchStart.Quick)));
-        var victory = new ChoiceColumn<VictoryRule>("Så vinner man", _victory, v => _victory = v, half, 116,
+        var victory = new ChoiceColumn<VictoryRule>("Så vinner man", _victory, v => _victory = v, Phone.IsOn ? half : 215, Phone.IsOn ? button : 106,
             (VictoryRule.ThicketOrStores, "Med hallonen", Catalog.Describe(data, VictoryRule.ThicketOrStores)), (VictoryRule.StoresOnly, "Bara bodarna", Catalog.Describe(data, VictoryRule.StoresOnly)));
+        var sight = new ChoiceColumn<SightRule>("Sikt", _sight, s => _sight = s, Phone.IsOn ? half : 247, Phone.IsOn ? 132 : 122,
+            (SightRule.All, Catalog.Name(SightRule.All), Catalog.Describe(SightRule.All)), (SightRule.Seen, Catalog.Name(SightRule.Seen), Catalog.Describe(SightRule.Seen)));
         var (torpet, storgarden) = (FactionButton(data, Faction.Torpet), FactionButton(data, Faction.Storgarden));
         var go = MenuParts.Button("Starta", 44);
         go.ThemeTypeVariation = Style.MenuButton;
         go.CustomMinimumSize = new Vector2(180, 44);
         go.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         go.Disabled = _maps.Chosen is null;
-        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours) { Start = _start, Victory = _victory }));
+        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours) { Start = _start, Victory = _victory, Sight = _sight }));
 
         if (Phone.IsOn)
         {
@@ -55,15 +58,15 @@ public partial class NewGamePage : Sheet
             PhoneSheet.Divide(this, go,
                 ("Karta", _maps),
                 ("Gårdar", PhoneSheet.Beside(PhoneSheet.Under(6, torpet, storgarden), PhoneSheet.Under(10, difficulty, _several))),
-                ("Regler", PhoneSheet.Under(12, PhoneSheet.Beside(begin, victory), seed)));
+                ("Regler", PhoneSheet.Under(12, PhoneSheet.Beside(begin, victory), PhoneSheet.Beside(sight, seed))));
             PhoneSheet.Enlarge(this);
         }
-        else LayOnOneSheet(difficulty, seed, begin, victory, torpet, storgarden, go);
+        else LayOnOneSheet(difficulty, seed, begin, victory, sight, torpet, storgarden, go);
         Mark();
     }
 
     /// <summary>Allt på ett blad, på en dator och en platta.</summary>
-    private void LayOnOneSheet(Control difficulty, Control seed, Control begin, Control victory, Control torpet, Control storgarden, Control go)
+    private void LayOnOneSheet(Control difficulty, Control seed, Control begin, Control victory, Control sight, Control torpet, Control storgarden, Control go)
     {
         Rows.AddChild(_maps);
         var settings = new HBoxContainer();
@@ -84,12 +87,12 @@ public partial class NewGamePage : Sheet
 
         // Sida vid sida: sidan är redan så hög som fönstret.
         var rules = new HBoxContainer();
-        rules.AddThemeConstantOverride("separation", 8);
-        Rows.AddChild(rules.With(begin, victory));
+        rules.AddThemeConstantOverride("separation", 16);
+        Rows.AddChild(rules.With(begin, victory, sight));
 
         var factions = new HBoxContainer();
         factions.AddThemeConstantOverride("separation", 8);
-        Rows.AddChild(factions.With(torpet, storgarden));
+        Rows.AddChild(factions.With(torpet.Fill(), storgarden.Fill()));
         Rows.AddChild(go);
     }
 
