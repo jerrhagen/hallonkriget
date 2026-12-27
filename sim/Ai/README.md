@@ -23,19 +23,31 @@ Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en g�
 - **Gubben och platserna** (`GameState.ComputerHero.cs`, `ComputerHeroPlan.cs`), bara i en match där kartan har platser (`sim/Places`). Utan dem finns inget `ComputerState.Hero`, och datorn gör exakt som förut. Han gör det första i listan som gäller:
   1. Går hem när de som är emot honom inom tio rutor är för starka (`DarePercent`), och håller sig undan i tolv sekunder.
   2. Går hem och vilar när humöret är lågt (`HomePercent`) eller skotten är slut, tills han är pigg (`FitPercent`) eller i högst 75 sekunder.
-  3. När gården anfalls: upp i det egna jakttornet om det når dit och han hinner, annars strax bakom dem som försvarar.
+  3. När gården anfalls: upp i det egna jakttornet om det når dit och han hinner, annars till gruppen som försvarar. Tills den har mött fienden går han lite före, för han är långsammare än räfsorna, och sedan står han strax bakom.
   4. När armén anfaller: till samlingsplatsen om han hinner dit innan vågen går, och sedan strax bakom de främsta.
   5. Till platsen som snabbast ger något: vägen dit, tiden att hissa vimpeln och en åttondel av väntan tills den betalar. En egen plats som strax betalar går före. En plats på grannens sida tar han bara när den betalar inom ett kvarts dygn, och grannens torn bara när grannens gubbe inte är ute: annars hissade de två om varandras vimplar en gång i minuten. Är grannens gubbe närmare är den sämre, och är han borta och vilar är hans platser bättre. Två i samma lag går till var sin.
   6. Annars vilar han färdigt på farstukvisten och ställer sig sedan i det egna tornet närmast gården, om det finns ett.
 
   Två saker gör reglerna inte åt honom, så datorn vakar över dem. Den som står still och slåss följer efter den som går, hur långt som helst: är han mer än fem rutor från sin plats kallas han tillbaka. Och den som går slår inte tillbaka: har han någon alldeles bakom sig som han rår på vänder han sig om (`AtHisHeels`).
 
-  Några räfsor som gården har över vaktar en plats på den egna sidan (`GuardPlaces`), byts av när de är hungriga och går hem när gården anfalls. Står någon annan där går fler än de är dit och röjer. Grannens gubbe ensam vid gården drar inte ut hela armén: några stycken går ut mot honom (`HuntHero`). Graderna skiljer sig bara i `HeroLevel`: hur tidigt han börjar, hur ofta han tänker om, hur nära klockslaget han ställer sig, hur mycket han vågar, och om det finns vakt. Talen står i koden och inte i `dator.json`, för den filens kontrollsumma gäller också matcher utan platser.
+  Egenskaperna och det han har i fickan använder han när `IsTheMoment` säger det (`GameState.ComputerTricks.cs`), en regel per `TrickKind`. Han ser efter så ofta som `LookTicks` säger, för rätt ögonblick för slungan och pipan varar i ungefär två sekunder, och där det slåss tänker han om i samma takt.
+
+  | | När |
+  | --- | --- |
+  | Skolklockan | några vuxna stormar mot honom, eller de är för många och han ska hem |
+  | Vedslungan | fienden är inom tio rutor men ingen inom fyra, och han tänker stå kvar |
+  | Visselpipan | de egna är ett språng från fienden, också när de redan stormar, men inte rakt på ett garde som väntar |
+  | Termosen | många slitna står omkring honom, och humöret är högst 60 procent i snitt |
+  | Rökt abborre | han är låg och ute, i stället för att gå hem |
+  | Smällarna | djur eller stormande är intill |
+  | Dragspelet | armén har minst femton rutor kvar och ingen slåss |
+
+  Några räfsor som gården har över vaktar en plats på den egna sidan (`GuardPlaces`), byts av när de är hungriga och går hem när gården anfalls. Står någon annan där går fler än de är dit och röjer. Grannens gubbe ensam vid gården drar inte ut hela armén: några stycken går ut mot honom (`HuntHero`). Graderna skiljer sig bara i `HeroLevel`: hur tidigt han börjar, hur ofta han tänker om, hur många som ska ha nytta av en egenskap, hur nära klockslaget han ställer sig, hur mycket han vågar, och om det finns vakt. Talen står i koden och inte i `dator.json`, för den filens kontrollsumma gäller också matcher utan platser.
 - **Grusvägen** (`GameState.ComputerGravel.cs`): med stenar över (`gravel` i planen) grusas vägen från stugan till den stigruta där flest går, en gata i taget.
 - **Stormningen** (`StormWhenItPays`, `sim/Military/GameState.Storm.cs`): gruppen stormar när fienden är tre till fem rutor bort och minst halva gruppen är med, men inte mot ett garde som står och väntar. En lätt dator stormar inte.
 - **En lätt dator** anfaller inte först, förrän efter `attacks_after_minute`. Annars tog lätt mot lätt aldrig slut.
 
-Efter en ändring av gubben: kör `sim.cli -- dator 400 normal --med-platser` och `400 svar normal --med-platser` på alla fem kartorna. Raderna om gubben (`sim.cli/HeroNotes.cs`) säger hur många platser han tar, hur ofta han är där när den betalar, hur ofta han ger upp och vad han gör av tiden. `prestanda summor` ska vara densamma före och efter.
+Efter en ändring av gubben: kör `sim.cli -- dator 400 normal --med-platser` och `400 svar normal --med-platser` på alla fem kartorna. Raderna om gubben (`sim.cli/HeroNotes.cs`) säger hur många platser han tar, hur ofta han är där när den betalar, hur ofta han ger upp, vad han gör av tiden, och hur ofta varje egenskap används och på hur många den tar. `prestanda summor` ska vara densamma före och efter.
 
 Efter en ändring av siffrorna: kör `sim.cli -- dator 1000 normal` (också med `--bara-bodarna` och `--snabb`), `dator 400 svar normal`, `startplatser hallonbacken 400 --minuter=180 --forlopp` och `uppdrag`. Titta också på vad som händer sent: med fyra gårdar avgörs matchen efter minut 60, och ett läger som är jämnt vid minut 50 behöver inte vara det då.
 
