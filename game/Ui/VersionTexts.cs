@@ -41,20 +41,29 @@ public static class VersionTexts
 
     /// <summary>
     /// Den senaste utgåvans version ur GitHubs svar (releases/latest), om den är nyare än den egna. Null annars, och null när
-    /// svaret är något annat än väntat: då är det ingenting att visa.
+    /// svaret är något annat än väntat: då är det ingenting att visa. Med file räknas bara en utgåva där en fil slutar så.
     /// </summary>
-    public static string? NewerIn(string answer, string own)
+    public static string? NewerIn(string answer, string own, string file = "")
     {
         try
         {
             using var json = JsonDocument.Parse(answer);
             if (json.RootElement.ValueKind != JsonValueKind.Object || !json.RootElement.TryGetProperty("tag_name", out var tag) || tag.ValueKind != JsonValueKind.String) return null;
             string? version = GameVersion.Clean(tag.GetString()!);
-            return version is not null && GameVersion.IsNewer(version, own) ? version : null;
+            return version is not null && GameVersion.IsNewer(version, own) && (file.Length == 0 || Has(json.RootElement, file)) ? version : null;
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
             return null;
         }
+    }
+
+    private static bool Has(JsonElement release, string file)
+    {
+        if (!release.TryGetProperty("assets", out var files) || files.ValueKind != JsonValueKind.Array) return false;
+        foreach (var one in files.EnumerateArray())
+            if (one.ValueKind == JsonValueKind.Object && one.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String
+                && name.GetString()!.EndsWith(file, StringComparison.Ordinal)) return true;
+        return false;
     }
 }
