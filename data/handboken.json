@@ -40,7 +40,7 @@
         "- Koka {ord:snaret.jars} burkar sylt och håll hallonsnåret i {ord:snaret.hold_minutes} minuter. Tiden börjar räknas när du har kokat den första burken. Den går framåt när bara dina soldater står i snåret, och bakåt när bara grannens gör det.",
         "Vill du spela utan hallonsnåret väljer du Bara bodarna innan matchen börjar.",
         "# Bara det man ser",
-        "Regeln väljs innan matchen börjar. Med den syns grannens folk bara när någon av dina är nära: en person ser {ord:sikt.people} rutor, ett hus {ord:sikt.houses}, och Sixten och Major {ord:sikt.scouts}. Nya hus och stigar står kvar i bilden som de såg ut när du såg dem sist. Varslet om ett anfall kommer också senare, så ställ en vakt vid landsvägen. Datorn ser hela kartan."
+        "Med den regeln syns grannens folk bara när någon av dina är nära. Folk ser {ord:sikt.people} rutor, hus {ord:sikt.houses} och Sixten och Major {ord:sikt.scouts}. Nya hus och stigar står kvar som du såg dem sist. Ställ en vakt vid landsvägen, för varslen kommer sent. Datorn ser allt."
       ]
     },
     {
