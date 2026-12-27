@@ -4,6 +4,7 @@ Provar apk:n i en Android-emulator: startar spelet, går det att spela med finge
     python3 tools/exportera.py emulator                                        # apk:n till emulatorns processor
     python3 tools/surfplatta_prov.py emulator                                  # skapar och startar emulatorn (första gången hämtas den)
     python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/
+    python3 tools/surfplatta_prov.py prova ...-emulator.apk prov/ --bevis ...-android.apk   # skriver också vad det betyder för plattans apk
     python3 tools/surfplatta_prov.py natet prov/                               # bara matchen mot en värd på den här datorn
 
 Emulatorn står på svenska, som plattan hos den som ska spela. Först spelas det som en kompis gör: spelet startas utan argument, och
@@ -17,6 +18,9 @@ läggs spelet i bakgrunden en stund, som när någon trycker på hemknappen. Kr�
 
 Emulatorn har en vanlig datorprocessor och ritar utan grafikkort: hur fort spelet går på en platta säger den inget om. Utan
 /dev/kvm är den ungefär trettio gånger långsammare än annars. --tid=6 ger allt sex gånger så lång tid på sig då.
+
+Emulatorns apk är samma spel som plattans, ur samma bygge men för en annan processor. Med --bevis skrivs prov/prov-android.json: hur
+det gick, plattans apk och nyckeln den är signerad med. Det är det tools/utgava.py går på när apk:n ska följa med i en utgåva.
 
 Kräver Android SDK i ANDROID_HOME, och: pip install pillow
 """
@@ -751,15 +755,23 @@ def try_net(folder: Path, minutes: int) -> list[str]:
             p.close()
 
 
+def prove(apk: Path, folder: Path, problem: str) -> None:
+    import exportera
+    import utgava
+    (folder / "prov-android.json").write_text(json.dumps({"godkant": not problem, "problem": problem, "sha256": utgava.checksum(apk),
+                                                         "nyckel": exportera.certificate(apk, SDK), "system": "Android 12 i emulatorn"}, ensure_ascii=False), encoding="utf-8")
+
+
 def main() -> int:
     global patience, WIDTH
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("vad", choices=["emulator", "prova", "natet"])
     args.add_argument("rest", nargs="*")
     args.add_argument("--tid", type=float, default=1, help="så många gånger längre tid får allt ta")
+    args.add_argument("--bevis", type=Path, help="plattans apk ur samma bygge. Hur det gick skrivs i prov-android.json")
     args.add_argument("--minuter", type=int, default=3, help="hur lång matchen mot datorn är")
     given = args.parse_args()
-    patience = given.tid
+    patience, proof = given.tid, given.bevis and given.bevis.resolve()
     try:
         if given.vad == "emulator":
             emulator()
@@ -780,7 +792,11 @@ def main() -> int:
             (folder / "logg.txt").write_text(adb("logcat", "-d"), encoding="utf-8")
     except Failure as why:
         print(f"::error::{why}")
+        if proof:
+            prove(proof, folder, str(why).splitlines()[0])
         return 1
+    if proof:
+        prove(proof, folder, "")
     return 0
 
 

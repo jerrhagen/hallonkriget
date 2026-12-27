@@ -51,6 +51,16 @@ Exporten föll en gång av två på samma version: två fingrar flyttade inte ka
 
 `python tools/slumpklick.py grepp` gör sexhundra tryck och drag och räknar dem som inte tog. Med den gamla koden 147 fel på plattan och 127 på telefonen, nu 0. Datorn är inte rörd: musens mittknapp rullar ut som förut.
 
+## Arons beslut 27 december 2026: Android är med i den första utgåvan
+
+Aron skrev: "Ta med Android, tycker det kan ha samma prio med avseende på release just nu, även om det är PC-first beträffande själva spelet."
+
+- **Apk:n till plattan och telefonen hör till den första utgåvan,** och utgåvan väntar tills Android håller. Det ändrar beslutet från den 26 december, att datorerna inte skulle vänta på dem.
+- **Datorn går först** gäller oförändrat för själva spelet (`CLAUDE.md`, Konventioner).
+- **Valet Android i flödet Utgåva står på ja.** Det går att välja nej, till exempel för en rättning som bara rör datorerna.
+- **Fattas Android säger utkastet överst att det inte ska ges ut,** och varför, och körningen blir röd. Då görs utgåvan om. Utkastet läggs upp ändå, så att det andra går att läsa och prova under tiden.
+- **En tillfällig nyckel duger aldrig i en utgåva.** Då hade nästa version inte gått att lägga in utan att ta bort spelet och det som är sparat.
+
 ## 2026-12-27: Exportens prov på en långsam maskin
 
 - **Exporten föll en gång på "musens pil kom inte fram".** Kartan stod rätt, och spelet hade inget fel. Provet frågar Android var pilen är (`dumpsys input`), och sist i det svaret ligger en bild från när ett program inte svarade på fem sekunder. Åldrarna där är frusna. Provet tog händelsen med lägst ålder och läste därför samma gamla plats hur mycket det än knuffade på pilen. Med en sådan bild i emulatorn faller det gamla provet varje gång, och det nya aldrig.
@@ -555,7 +565,7 @@ Det gäller:
 - **F45, telefonen.** Ett eget, mindre gränssnitt för en liten skärm, byggt på greppen från F44. Det får vara långsammare och ha mindre kontroll än på en dator; det ska gå att spela, inte tävla.
 - **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
-- Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
+- Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem. *Ändrat av Aron den 27 december: de är med (Android är med i den första utgåvan, ovan).*
 
 ## 2026-12-26: Telefonen får ett eget läge (F45, del ett)
 
@@ -583,7 +593,7 @@ Det gäller:
 - **Texterna skrivs om när de visas,** i stället för att varje rad får en syster i `data/`. Den som skriver en ny rad skriver den för datorn och behöver inte tänka på plattan, och speldatan och handbokens häfte är orörda. Ett test säger till när en rad inte går att skriva om.
 - **Kopplas en mus till plattan säger texterna klicka igen.** De följer det man senast pekade med.
 - **Rutan säger att man kan hålla kvar,** tills man har gjort det tre gånger. Det syns ingen annanstans.
-- **Häftet får ingen sida om fingrar.** Det är till för den första utgåvan, som är för datorer.
+- **Häftet får ingen sida om fingrar.** Det är till för den första utgåvan, som är för datorer. *Gäller inte sedan den 27 december: Android är med i den, och då behöver häftet ett avsnitt.*
 
 ## 2026-12-26: Rutan med förklaringar får knappar (F44, del tre)
 

@@ -21,7 +21,7 @@ Vad numret avgör:
 ## Gången
 
 1. Höj versionen, skriv i `CHANGELOG.md`, slå ihop till main.
-2. Actions, **Utgåva**, Run workflow (`gh workflow run utgava.yml`). Att pusha taggen `v0.9.0` gör samma sak.
+2. Actions, **Utgåva**, Run workflow (`gh workflow run utgava.yml`). Låt Android stå på ja (se Surfplattan). Att pusha taggen `v0.9.0` gör samma sak.
 3. Läs utkastet under Releases och tryck på **Publish release**. Först då finns versionen för någon annan.
 
 Flödet (`.github/workflows/utgava.yml`) gör det här:
@@ -46,9 +46,22 @@ Android får en knapp när utgåvan har en fil som slutar på `-android.apk`, oc
 
 ## Surfplattan
 
-Apk:n till Android är ett prov och **hör inte till utgåvan**. Utgåva bygger den inte och frågar inte efter den.
+Apk:n till Android, för plattan och telefonen, följer med i utgåvan. Aron bestämde det den 27 december 2026 ([beslut.md](beslut.md)). Utgåva har ett val, Android, som står på ja. Med nej byggs apk:n inte och nämns inte.
 
-**Export** (Actions, Run workflow) gör den när någon ber om det. Under `vad` väljer man allt, bara datorerna eller bara plattan. Jobbet `surfplatta` bygger `Hallonkriget-0.9.0-android.apk`, och samma spel för en vanlig datorprocessor som det startar i en Android-emulator: menyn, en gård, fingrar, mus, hemknappen och en match mot en dator (`tools/surfplatta_prov.py`). Provet föll om jobbet är rött, men apk:n ligger ändå under Artifacts.
+Tre villkor ska vara uppfyllda för att apk:n ska läggas upp:
+
+- provet i emulatorn gick igenom
+- filen är byggd i samma körning som den som provades
+- den är signerad med den fasta nyckeln (fingeravtrycket nedan).
+
+Annars blir körningen röd. **Utkastet läggs upp ändå, men överst står "Ge inte ut det här utkastet: Android fattas", och varför.** Gör då så här:
+
+- **Provet föll:** se efter i loggen för `surfplatta` om det var spelet eller provet. Tryck på Re-run failed jobs. Går det igenom då får utkastet apk:n och en ny text. Faller det igen: rätta felet och kör hela flödet igen.
+- **Fel nyckel:** se Nyckeln till apk:n nedan, och kör sedan hela flödet igen.
+
+Flödet tar ungefär en halvtimme, för provet i emulatorn tar 20 till 25 minuter. En tagg gör som valet ja.
+
+**Export** (Actions, Run workflow) gör apk:n utan en utgåva, när någon ber om det. Under `vad` väljer man allt, bara datorerna eller bara plattan. Jobbet `surfplatta` bygger `Hallonkriget-0.9.0-android.apk`, och samma spel för en vanlig datorprocessor som det startar i en Android-emulator: menyn, en gård, fingrar, mus, hemknappen och en match mot en dator (`tools/surfplatta_prov.py`). Hur det gick skrivs i `prov-android.json`, som utgåvan går på. Provet föll om jobbet är rött, men apk:n ligger ändå under Artifacts.
 
 Plattan och datorerna måste ha samma version, regler och speldata för att spela mot varandra. Ta alla filerna ur samma körning.
 
@@ -87,6 +100,7 @@ Filerna får aldrig checkas in: repot är publikt, och den som har nyckeln kan g
 
 ## När körningen blir röd
 
+- **`surfplatta` eller steget "Är Android med?" är rött, och utkastet finns.** Ge inte ut det: apk:n dög inte och är inte med. Se Surfplattan ovan.
 - **Bara `apple-1`, `apple-2` eller `apple-3` är röda eller avbrutna, och utkastet finns.** GitHub hade ingen Mac med Apple-processor ledig. Ett sådant jobb avbryts efter en kvart, och då räknar GitHub hela körningen som misslyckad. Tre försök görs, på två olika etiketter. Allt annat är klart, och texten i utkastet säger att Apple-processor inte är provad. Tryck på Re-run failed jobs för att försöka igen: utkastet får den nya texten. Eller kör hela flödet en gång till, eller prova filen på en egen Mac.
 - **`apple-1` startade men provet föll.** Då duger programmet inte, och inget utkast läggs upp. Skälet står i loggen, med systemets egen felrapport.
 - **Något annat är rött.** Felet står i rött överst på körningens sida.
