@@ -24,7 +24,7 @@ using Hallonkriget.Sim.People;
 ///
 /// Gåvan i fordel är en eller flera av vara:antal, humor:antal (åt alla på gården), bord:antal (portioner bröd på kafferepet) och barare:antal
 /// (en gång, vid minut 9), till exempel kaffe:3,humor:5. Med prov: --tal=30 är humöret ett salthagelskott kostar den andra gubben (0: han
-/// går hem direkt, som nu), --utan spelar samma matcher utan platser.
+/// går hem direkt, som nu), --utan spelar samma matcher utan platser, och --bara=buss,damm bara med de slagen.
 /// </summary>
 public static class Places
 {
@@ -68,6 +68,7 @@ public static class Places
         var data = GameData.FromFiles(name => name == "units.json" ? Units(Read(name)) : Read(name));
         MapDef Map(string id) => MapDef.Parse(Read(Path.Combine("maps", id + ".json")));
         string mapId = Tournament.Option(args, "karta") ?? "grannarna";
+        if (Tournament.Option(args, "bara") is { } only) foreach (var id in On.Keys.ToArray()) On[id] = On[id].Where(p => only.Split(',').Contains(p.Kind)).ToArray();
         int seed = int.Parse(Tournament.Option(args, "fro") ?? "530000");
         int Number(int at, int otherwise) => words.Length > at ? int.Parse(words[at]) : otherwise;
         switch (what)

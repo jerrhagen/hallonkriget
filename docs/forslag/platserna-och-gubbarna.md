@@ -62,13 +62,14 @@ I rätt ögonblick är klockan, visselpipan eller termosen värd ungefär en man
 
 ## 4. Vad det för med sig
 
-**Matchen.** Datorn har spelat 200 matcher på Grannarna där gubbarna går till platserna, slåss och går hem i tid, och 200 utan (mätt, utan egenskaper och ficka).
+**Matchen.** Datorn har spelat 200 matcher på Grannarna och 200 på Slätten där gubbarna går till platserna, slåss och går hem i tid, och lika många utan (mätt, utan egenskaper och ficka). Kartorna gav samma svar, och talen är från Grannarna.
 
 - Gubbarna möts ungefär **sju gånger före minut 25**, och fem gånger byter en vimpel ägare.
+- Torpet vann 54 av 100 med platserna och 50 utan. Det är inom felmarginalen (±7), men Slätten pekade åt samma håll, så det ska mätas om i bygget.
 - Matcherna blir lika långa, 59 minuter. Den som ledde vid minut 25 vann bara hälften, så en dålig början går att ta igen. Den som höll platserna längst under hela matchen vann 60 av 100, men det kan lika gärna bero på att den redan var starkast.
-- **Färre avgörs vid snåret**, 18 av 100 mot 36. Troligen för att gubbarna går genom det, och en gubbe där stoppar klockan. Det måste lösas i bygget, till exempel genom att han inte räknas där.
+- **Färre avgörs vid snåret**, 18 av 100 mot 36. Gubbarna går genom det på väg till Dansbanan, och en gubbe där stoppar klockan. Utan Dansbanan blev det 37, som förut. Lösningen är att gubben inte räknas i snåret, eller att ingen plats ligger bakom det.
 
-**Hur stor gåvan får vara** (mätt, 400 matcher var, ±5). Den gård som får kaffet varje dag hela matchen vinner 52 av 100 i stället för 50, och lika många med abborrarna. Fem humör om dagen gav 60, vilket är för mycket, och därför står det tre. En gård som håller **alla tre platserna hela matchen** utan att grannen tar någon enda vinner 61 av 100. Mer än så ska de inte ge. I provmatcherna var gårdarna mycket jämnare än så.
+**Hur stor gåvan får vara** (mätt, 400 matcher var, ±5). Den gård som får kaffet varje dag hela matchen vinner 52 av 100 i stället för 50, och lika många med abborrarna. Fem humör om dagen gav 60, vilket är för mycket, och därför står det tre, som gav 54. En gård som håller **alla tre platserna hela matchen** utan att grannen tar någon enda vinner 61 av 100. Mer än så ska de inte ge. I provmatcherna delade gårdarna på gåvorna: nio var i snitt, och fem i skillnad.
 
 **Telefonen.** Lika många knappar som nu. När gubben är vald byts Anfall, Storma och Halt mot två egenskaper och fickan, och ett tryck på en fiende är redan anfall. Platserna behöver ett märke på kartan och en kort rad innan de betalar.
 
