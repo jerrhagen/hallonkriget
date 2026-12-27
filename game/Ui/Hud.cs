@@ -72,6 +72,13 @@ public partial class Hud : CanvasLayer
     public float CornerTop(float width) =>
         _bar.GetViewportRect().Size.X - Phone.Right - width - 16 < _bar.Position.X + _bar.Size.X ? _bar.Size.Y + 4 : 8;
 
+    /// <summary>Var en lapp till i hörnet börjar: under den om snåret eller spelarna, när den finns.</summary>
+    public float UnderCornerNote(float width) =>
+        (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null) is { } note ? note.Position.Y + note.Size.Y + 4 : CornerTop(width);
+
+    /// <summary>Är Algot eller Holger bland de valda?</summary>
+    public bool HeroSelected => _selectedGroups.Any(id => State.Groups[id] is { IsEmpty: false } g && Data.Units[g.Unit].Hero);
+
     /// <summary>Bredden inuti panelens ram.</summary>
     public const float InnerWidth = 252;
 
@@ -99,6 +106,7 @@ public partial class Hud : CanvasLayer
     private ChatBox _chat = null!;
     private GoalNote _goals = null!;
     private ThicketNote _thicket = null!;
+    private PlaceNote _placeNote = null!;
     private MapOverlay? _overlay;
 
     /// <summary>Knapparna till det man har i handen, när man spelar med fingrarna. Null på en dator.</summary>
@@ -116,6 +124,8 @@ public partial class Hud : CanvasLayer
     public MapTools Tools { get; }
     public Card Card { get; }
     public Waiting Waiting { get; } = new();
+    public PlaceWatch PlaceWatch { get; }
+    public HeroTricks Tricks { get; }
 
     /// <summary>Namnen och pekningarna på kartan, när flera spelar.</summary>
     public MapMarks? Marks { get; private set; }
@@ -229,6 +239,8 @@ public partial class Hud : CanvasLayer
         Tools = new MapTools(this);
         Tools.Changed += RefreshSoon;
         Card = new Card(this);
+        PlaceWatch = new PlaceWatch(this);
+        Tricks = new HeroTricks(this);
     }
 
     /// <summary>Kopplar gränssnittet till en match. Görs om när ett sparat spel laddas.</summary>
@@ -242,6 +254,8 @@ public partial class Hud : CanvasLayer
         Follow(null);
         _selectedGroups.Clear();
         Waiting.Attach(match);
+        PlaceWatch.Attach(match);
+        Tricks.Attach(match);
         Tools.Reset();
         CloseEnd();
         _watching = false;
@@ -313,9 +327,10 @@ public partial class Hud : CanvasLayer
         _chat = new ChatBox(this) { Name = "Prat" };
         _goals = new GoalNote(this) { Name = "Mal" };
         _thicket = new ThicketNote(this) { Name = "Snaret" };
+        _placeNote = new PlaceNote(this) { Name = "Platsen" };
         _overMap.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _pause = new PauseSign(this) { Name = "Paus" };
-        _overMap.With(_pause, _goals, _thicket, _players, _gift, _chat);
+        _overMap.With(_pause, _goals, _thicket, _players, _placeNote, _gift, _chat);
         // Bara i en repris: annars blir delarna som den aldrig lägger ut kvar i minnet efter varje match.
         if (Match is ReplayMatch) _overMap.AddChild(new ReplayBar(this) { Name = "Repris" });
         if (Tablet.IsOn) _overMap.AddChild(Hand = new HandBar(this) { Name = "Handen" });
@@ -407,6 +422,7 @@ public partial class Hud : CanvasLayer
         _goals.Refresh();
         _thicket.Refresh();
         _players.Refresh();
+        _placeNote.Refresh();
         _gift.Refresh();
         Approaching = Lookout.Approaching(State, Me);
         if (_mapSheet is null || MapOpen) _minimap.Refresh();
@@ -894,6 +910,8 @@ public partial class Hud : CanvasLayer
             return (who, person.Owner == Me ? PersonTexts.Doing(State, person) : PersonTexts.Odd(State, person) is { } odd ? $"{this.Whose(person.Owner)}. {odd}" : this.Whose(person.Owner), Style.Faded);
         }
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
+        if (Tools.HoveredHouse is null && State.Places.FirstOrDefault(p => Alarms.Apart(p.Tile, Tools.Hover) <= 1) is { } place)
+            return (place.Def.Name, $"{(place.Flag == Sim.Map.GameMap.NoOwner ? "Ingen har tagit den." : place.Flag == Me ? "Vår vimpel." : $"{this.Whose(place.Flag)} vimpel.")} {Catalog.Describe(Data, place.Def, Faction)}", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
         string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), _buildingPage.Stakes(b) }.Where(line => line.Length > 0));

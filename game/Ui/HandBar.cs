@@ -10,7 +10,8 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Det man har i handen när man spelar med fingrarna: vad ett tryck på kartan gör just nu, och knapparna som annars är höger
 /// musknapp. Raden ligger bredvid rådgivaren, där högra tummen är. Är grupper valda ligger också de order där som är bråttom: Anfall,
-/// Storma och Halt. För ett hus som ska ställas ut är det i stället en bock och ett kryss under huset, och de följer det.
+/// Storma och Halt. Är Algot eller Holger vald ligger egenskaperna och fickan där också (HeroTricks), och på en telefon, där det är
+/// trångt, i stället: ett tryck på en fiende är redan anfall. För ett hus som ska ställas ut är det i stället en bock och ett kryss under huset, och de följer det.
 ///
 /// Finns bara på en surfplatta, och syns inte så länge man spelar med en mus. Vad fingrarna gör står i MapTools.Fingers.cs.
 /// </summary>
@@ -28,6 +29,9 @@ public sealed partial class HandBar : Control
     private readonly PanelContainer _row = new() { MouseFilter = MouseFilterEnum.Stop };
     private readonly Label _text = Style.Text("", Style.SmallSize), _over = Style.Text("", Style.SmallSize);
     private readonly IconButton _attack, _storm, _halt, _undo, _drop, _done, _no, _yes;
+    private readonly List<(HeroTricks.Slot Slot, IconButton Button)> _tricks = new();
+    private readonly HBoxContainer _hero = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private List<HeroTricks.Slot>? _slots;
 
     /// <summary>Vad ett tryck gör står kvar tills man har gett så här många order. Sedan tar raden mindre av kartan. På en telefon räcker en.</summary>
     private static readonly int Learned = Phone.IsOn ? 1 : 5;
@@ -66,11 +70,12 @@ public sealed partial class HandBar : Control
         _row.AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 7);
+        _hero.AddThemeConstantOverride("separation", 7);
         var rows = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         rows.AddThemeConstantOverride("separation", 4);
         Style.Wrapped(_text, TextWidth);
         Style.Wrapped(_over, Key * 4 + 21);
-        this.With(_row.With(rows.With(_over, row.With(_text, _attack, _storm, _halt, _undo, _drop, _done))), _no, _yes);
+        this.With(_row.With(rows.With(_over, row.With(_text, _hero, _attack, _storm, _halt, _undo, _drop, _done))), _no, _yes);
         _no.Visible = _yes.Visible = false;
     }
 
@@ -126,7 +131,9 @@ public sealed partial class HandBar : Control
             _text.Text = _over.Text = says;
             _text.Visible = !groups;
             _over.Visible = groups && (tools.Current != MapTools.Tool.None || tools.OrdersGiven < Learned);
-            _attack.Visible = _storm.Visible = _halt.Visible = groups;
+            bool hero = groups && _hud.HeroSelected && _hud.Tricks.Slots.Count > 0 && (!Phone.IsOn || _hud.SelectedGroups.Count == 1);
+            ShowTricks(hero);
+            _attack.Visible = _storm.Visible = _halt.Visible = groups && !(hero && Phone.IsOn);
             if (groups)
             {
                 var orders = Orders;
@@ -141,6 +148,26 @@ public sealed partial class HandBar : Control
             _row.Position = Size - _row.Size - new Vector2(Corner, Edge);
         }
         if (holds) PlaceKeys(tools.Placing!);
+    }
+
+    /// <summary>Knapparna byggs om när matchen är en annan: ett laddat spel kan ha andra regler.</summary>
+    private void ShowTricks(bool show)
+    {
+        _hero.Visible = show;
+        if (!show) return;
+        if (_slots != _hud.Tricks.Slots)
+        {
+            _slots = _hud.Tricks.Slots;
+            _tricks.Clear();
+            _hero.Clear();
+            foreach (var slot in _slots)
+            {
+                var button = _hud.Tricks.Button(slot, Vector2.One * Key, 34);
+                _tricks.Add((slot, button));
+                _hero.AddChild(button);
+            }
+        }
+        foreach (var (slot, button) in _tricks) _hud.Tricks.Refresh(button, slot);
     }
 
     /// <summary>Under huset, eller ovanför när det inte får plats där. Är huset utanför bild står knapparna vid kanten åt det hållet.</summary>

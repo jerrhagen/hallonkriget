@@ -110,6 +110,19 @@ public static class Catalog
     /// <summary>Samma sak i lobbyn, där den ska få plats bredvid raden om sikten.</summary>
     public static string Short(PlaceRule places) => places == PlaceRule.Places ? "Algot och Holger tar platser på kartan." : "";
 
+    /// <summary>Algot eller Holger.</summary>
+    public static string HeroName(GameData data, Faction faction) => data.Units.First(u => u.Hero).NameIn(faction);
+
+    /// <summary>Vad en plats ger, och när: "Ger 3 kaffe klockan 9, men inte på söndagen."</summary>
+    public static string Describe(GameData data, PlaceDef place, Faction faction)
+    {
+        string hero = HeroName(data, faction);
+        if (place.IsTower) return $"Den som håller det ser långt. Uppe i tornet skjuter {hero} längre.";
+        string gives = place.Gift.Length > 0 ? string.Join(" och ", place.Gift.Select(g => $"{g.Count} {data.Goods[g.Good].Name.ToLowerInvariant()}")) : "alla på gården bättre humör";
+        string line = $"Ger {gives} klockan {place.Hour}{(place.ClosedSundays ? ", men inte på söndagen" : "")}.";
+        return place.Pocket < 0 ? line : $"{line} Står {hero} där då blir det något i fickan också.";
+    }
+
     /// <summary>"koka tio burkar sylt och håll snåret i tio minuter".</summary>
     private static string Hold(GameData data) => data.Thicket is { } r ? $"koka {NarratorLines.Word(r.Jars)} burkar sylt och håll snåret i {NarratorLines.Word(r.HoldTicks / (60 * GameState.TicksPerSecond))} minuter" : "";
 

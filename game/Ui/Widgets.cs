@@ -53,6 +53,9 @@ public partial class IconButton : Button
     /// <summary>Så långt från mitten ikonen står, när något annat ska få plats bredvid.</summary>
     public Vector2 Shift { get; init; }
 
+    /// <summary>Hur blekt namnet är på en avstängd knapp. Säger det vad som fattas ska det gå att läsa.</summary>
+    public float CaptionDim { get; init; } = Style.Dim;
+
     /// <summary>Hur blek. En avstängd knapp är alltid lika blek.</summary>
     public float DimTo { get; init; } = Style.Dim;
 
@@ -99,7 +102,7 @@ public partial class IconButton : Button
             var font = GetThemeDefaultFont();
             int size = CaptionSize;
             while (size > 9 && font.GetStringSize(Caption, HorizontalAlignment.Left, -1, size).X > Size.X - 8) size--;
-            DrawString(font, new Vector2(0, inner.End.Y - 1), Caption, HorizontalAlignment.Center, Size.X, size, new Color(Style.Ink, Disabled ? Style.Dim : 1));
+            DrawString(font, new Vector2(0, inner.End.Y - 1), Caption, HorizontalAlignment.Center, Size.X, size, new Color(Style.Ink, Disabled ? CaptionDim : 1));
             inner.Size -= new Vector2(0, CaptionSize - 1);
         }
         float alpha = Disabled && !_bright ? Style.Dim : _dim ? DimTo : 1;

@@ -40,6 +40,7 @@ public sealed partial class MapOverlay : Node2D
     public override void _Process(double delta)
     {
         _hud.Tools.Fade(delta);
+        _hud.PlaceWatch.Age(delta);
         QueueRedraw();
     }
 
@@ -47,6 +48,7 @@ public sealed partial class MapOverlay : Node2D
     {
         if (_hud.LookoutRing is { } sight) Chalk.Circle(this, sight.Middle * T, sight.Far * T, new Color(Chalk.White, 0.7f));
         if (_hud.ShowsPlacesToHold) foreach (var (tiles, holder) in _hud.PlacesToHold()) DrawPlace(tiles, holder);
+        DrawPlaceSigns();
         DrawWaiting();
         foreach (var b in _hud.AdvisedHouses().Concat(_hud.Targets())) Circle(b);
         foreach (var army in _hud.Approaching)
