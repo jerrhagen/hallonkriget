@@ -122,7 +122,18 @@ def kvarndamm(c: Ikon) -> None:
     c.streck("M74,108 Q88,100 102,108", 4, "bjorkvitt")
 
 
-SYMBOLER = [skolklocka, vedslunga, visselpipa, termos, hallplats, dansbana, kvarndamm]
+def jakttorn(c: Ikon) -> None:
+    # Fyra ben, en låda med glugg och papp på taket.
+    for a, b in (((36, 60), (20, 122)), ((92, 60), (108, 122))):
+        c.form(stav(a, b, 9), "#8a5230", skugga=(-3, 0))
+    c.streck([(30, 86), (102, 112)], 5)
+    c.streck([(98, 86), (26, 112)], 5)
+    c.form("M28,38 L100,38 L98,68 L30,68 Z", "gratt_tra", skugga=(-6, -4))
+    c.form("M46,44 L82,44 L82,56 L46,56 Z", "morker", 2.6, skugga=None)
+    c.form("M16,40 L64,8 L112,40 Z", "takpapp", skugga=(-6, -5))
+
+
+SYMBOLER = [skolklocka, vedslunga, visselpipa, termos, hallplats, dansbana, kvarndamm, jakttorn]
 
 
 def _uri(png: bytes, slag: str = "png") -> str:
@@ -179,11 +190,11 @@ class Blad:
 
 # --- kartan -------------------------------------------------------------------------------------
 
-# (namn, symbol, rutan, när, vad gården får, vad gubben får). Rutorna är desamma som i sim.cli/Places.cs.
+# (namn, symbol, rutorna, rubriken, vad gården får, vad gubben får). Rutorna är desamma som i sim.cli/Places.cs.
 PLATSER = [
-    ("Dansbanan", dansbana, (47, 6), "klockan 19", "3 humör till alla på gården", "Gubben, om han är där: dragspelet"),
-    ("Kvarndammen", kvarndamm, (47, 31), "klockan 5", "4 abborrar", "Gubben, om han är där: en rökt abborre"),
-    ("Hållplatsen", hallplats, (47, 41), "klockan 9", "3 koppar kaffe", "Gubben, om han är där: en påse smällare"),
+    ("Dansbanan", dansbana, [(36, 4)], "Dansbanan, klockan 19", "3 humör till alla på gården", "Gubben, om han är där: dragspelet"),
+    ("Hållplatsen", hallplats, [(62, 42)], "Hållplatsen, klockan 9", "3 koppar kaffe", "Gubben, om han är där: en påse smällare"),
+    ("Jakttornet", jakttorn, [(24, 36), (70, 14)], "Jakttornen, hela dygnet", "Vimpeln där uppe ser 14 rutor", "Gubben skjuter 8 rutor och laddar om där"),
 ]
 
 
@@ -209,15 +220,16 @@ def grannarna() -> None:
     s = karta["thicket"]
     cx, cy = px((s["x0"] + s["x1"]) / 2, (s["y0"] + s["y1"]) / 2)
     b.lagg(f'<text x="{cx}" y="{cy + 10}" font-family="Alegreya Sans" font-weight="700" font-size="32" text-anchor="middle" fill="{BLACK}" stroke="{PAPPER}" stroke-width="7" paint-order="stroke">Snåret</text>')
-    for namn, rita, (x, y), *_ in PLATSER:
-        cx, cy = px(x, y)
-        b.lagg(f'<circle cx="{cx}" cy="{cy}" r="38" fill="{PAPPER}" stroke="{ROTT}" stroke-width="6"/>')
-        b.bild(symbol(rita), cx - 27, cy - 27, 54)
-        b.lagg(f'<text x="{cx + 50}" y="{cy + 11}" font-family="Alegreya Sans" font-weight="700" font-size="34" fill="{BLACK}" stroke="{PAPPER}" stroke-width="7" paint-order="stroke">{namn}</text>')
-    for i, (namn, rita, _, nar, garden, gubben) in enumerate(PLATSER):
+    for namn, rita, rutor, *_ in PLATSER:
+        for x, y in rutor:
+            cx, cy = px(x, y)
+            b.lagg(f'<circle cx="{cx}" cy="{cy}" r="36" fill="{PAPPER}" stroke="{ROTT}" stroke-width="6"/>')
+            b.bild(symbol(rita), cx - 26, cy - 26, 52)
+            b.lagg(f'<text x="{cx + 48}" y="{cy + 11}" font-family="Alegreya Sans" font-weight="700" font-size="34" fill="{BLACK}" stroke="{PAPPER}" stroke-width="7" paint-order="stroke">{namn}</text>')
+    for i, (_, rita, _, rubrik, garden, gubben) in enumerate(PLATSER):
         y = topp + hojd + 26 + i * 134
         b.bild(symbol(rita), marginal, y + 10, 96)
-        b.text(marginal + 122, y + 34, f"{namn}, {nar}", 36, "700")
+        b.text(marginal + 122, y + 34, rubrik, 36, "700")
         b.text(marginal + 122, y + 74, garden, 34)
         b.text(marginal + 122, y + 112, gubben, 34)
     b.spara("grannarna.png")
