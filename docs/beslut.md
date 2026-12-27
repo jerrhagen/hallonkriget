@@ -7,28 +7,32 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 Aron den 27 december: "terrängen och ursprungs gårdarna syns från början, men att nu byggnader och väg syns först när dom setts [...] Enheter syns bara när man ser dom och några sekunder efteråt. Det man inte ser ska då alltså inte vara svart, utan bara lite skuggat". Så här fungerar det. Talen står i `data/sikt.json`. Med och utan i bild: `docs/granskning/sikten/ark.jpg`.
 
 - **Valet heter Sikt:** *Allt syns* (som i dag, förvalt) eller *Bara det man ser*. Det står under Nytt spel och Regler, och i lobbyn väljer värden för alla. Kampanjen har alltid Allt syns.
-- **Vem som ser:** folk, soldater och djur sex rutor, färdiga hus åtta, Sixten och Major tolv. Lagkamrater delar sikt. Den som är inomhus ser inget själv, det gör huset. Skog och höjder skymmer inte.
+- **Vem som ser:** folk, soldater och djur sex rutor, färdiga hus åtta, Sixten och Major tolv och vedtraven fjorton. Lagkamrater delar sikt. Den som är inomhus ser inget själv, det gör huset. Skog och höjder skymmer inte.
 - **Marken minns man:** allt som stod på kartan när matchen började syns från början. Det som någon annan bygger, trampar, odlar eller river syns när någon av mina ser rutan, och står sedan kvar i bilden som det såg ut då.
 - **Folk minns man inte:** den som går ur sikte syns i fyra sekunder till. Den som slåss med någon av mina syns alltid.
 - **Det man inte ser är skuggat,** inte svart: en tunn, blek lavering över kartan. **Kanten är skarp,** med ett smalt mörkare streck som där akvarell har torkat. Först var den mjuk, och då gick det inte att säga vad som var osett och vad som var ett moln: båda var mörkare fläckar med luddig kant, och marken har egna. Kanten ligger stilla när molnen driver, och glider undan när någon kommer gående. Skuggan är grå och inte blå, för då såg den ut som en sjö. `docs/granskning/sikten/gransen.jpg` visar den i fyra ljus, och `tools/siktkant.py` mäter den. Hur mörk skuggan är står i `shade_percent` i `data/sikt.json`. Det går att sänka utan att gränsen försvinner: vid 38 är kanten nästan lika tydlig, och vid 25, hälften så mörkt, syns den på dagen fortfarande sju gånger bättre än ett molns. Ur skorstenarna hos någon annan ryker det bara medan man ser huset, och ljud därifrån hörs inte.
 - **Order:** man kan inte anfalla den man inte ser, och inte ett hus man aldrig har sett. Är huset man minns borta går de dit och tittar. Försvinner gruppen de följer efter går de dit den sågs sist.
 - **Hallonsnåret är för alla:** vem som håller det och hur lång tid som är kvar syns alltid, för det kan man förlora på. Vilka som står där syns först när man ser dit.
-- **Varslet om anfall kommer när någon av mina ser armén,** och det är ofta sent, för arméerna går på landsvägen i dubbla farten. Så lång tid är det från varslet till det första slaget, i 200 matcher på varje karta där en låtsad nybörjare möter datorn på normal. Med regeln på kom grannen till gården i 71 av dem på Grannarna och 52 på Myrbäcken, och det är de som räknas. Vakten är tänkt: mätningen räknar ut när den hade sett armén.
+- **Valet är kvar.** Aron den 27 december: "Behåll valet för sikten med, med Allt syns som förval".
+- **Vedtraven är utkiken.** Aron samma dag: "Ja, låt vedtraven vara utkik". Den ser fjorton rutor (`per_house` i `data/sikt.json`), längre än alla andra, och kostar tre brädor och en sten. Båda gårdarna får ha hur många de vill. Hundkojan hade passat sämre, för Torpet får ha en och Storgården tre. I bild: `docs/granskning/sikten/utkiken.jpg`.
+- **Den ser lika långt utan vedkastare,** och därför säger rådgivaren inte att det fattas en. En vedkastare kostar ett verktyg, en kopp kaffe och en som kunde ha blivit rekryt. Den låtsade nybörjaren som skaffade en vann 63 procent av 200 matcher på Grannarna, och 72 utan. Vill man att den ska kasta också utbildar man en från vedtravens egen sida.
+- **Rådet säger att den ska stå vid landsvägen, halvvägs till grannen.** Det kommer efter rådet om rekryterna. Kom det före vann den som struntade i vedtraven 44 procent av matcherna på Grannarna, och nu 65: medan ett råd väntar på att bli gjort säger rådgivaren inte nästa.
+- **Man ser hur långt den ser** när man ställer ut den eller väljer den: en streckad ring på marken och på minikartan, och en rad vid huset. På telefonen är det raden som syns, för där är ringen större än skärmen.
+- **Varslet om anfall kommer när någon av mina ser armén,** och det är sent, för arméerna springer på landsvägen: ungefär tjugofem sekunder från gård till gård på Grannarna. Så lång tid är det från varslet till det första slaget, i 400 matcher på varje karta där en låtsad nybörjare möter datorn på normal och bygger vedtraven när rådet säger det. Grannen kom till gården i ungefär var tredje match på Grannarna och var fjärde på Myrbäcken, och det är de som räknas. De två högra spalterna är samma matcher: där räknas ut när varslet hade kommit om vedtraven inte hade stått där.
 
-| | Allt syns | Bara husen | Sixten eller Major hemma | Vakt vid landsvägen, 35 rutor bort |
-| --- | --- | --- | --- | --- |
-| Grannarna, hälften av gångerna | 56 s | 12 s | 12 s | 35 s |
-| Grannarna, minst en kvart minut | 100 % | 45 % | 45 % | 94 % |
-| Grannarna, minst en halv minut | 97 % | 44 % | 44 % | 52 % |
-| Myrbäcken, hälften av gångerna | 93 s | 84 s | 84 s | 84 s |
-| Myrbäcken, minst en kvart minut | 100 % | 75 % | 75 % | 81 % |
-| Myrbäcken, minst en halv minut | 100 % | 73 % | 73 % | 75 % |
+| | Allt syns | Med vedtraven | Samma matcher utan den |
+| --- | --- | --- | --- |
+| Grannarna, hälften av gångerna | 67 s | 26 s | 11 s |
+| Grannarna, minst en kvart minut | 100 % | 85 % | 37 % |
+| Grannarna, minst en halv minut | 98 % | 38 % | 35 % |
+| Myrbäcken, hälften av gångerna | 95 s | 84 s | 83 s |
+| Myrbäcken, minst en kvart minut | 100 % | 80 % | 70 % |
+| Myrbäcken, minst en halv minut | 100 % | 71 % | 66 % |
 
-- **Storgården får kortast tid.** På Grannarna får den en halv minut i 29 procent av gångerna och Torpet i 74.
-- **Sixten eller Major hemma ändrar inte varslet i en enda match.** Husen runt omkring ser redan lika långt, så varslet kommer inte senare när de är ute och går.
-- **En vakt vid landsvägen halvvägs till grannen hjälper på Grannarna.** Därför säger Sixten och Major det, en gång, efter råden om snåret, och det står i Gårdsboken. På Myrbäcken gör den nästan ingen skillnad.
-- **Varje hustyp kan ha en egen synvidd** (`per_house` i `data/sikt.json`). Ingen har det nu. Ska något hus bli utkik är vedtraven rätt: båda gårdarna får ha hur många de vill, och den står redan där man väntar anfall. Med fjorton rutor, femton rutor ut längs landsvägen, ger den ungefär lika mycket som en vakt på 25 rutor. Hundkojan passar sämre, för Torpet får ha en och Storgården tre.
-- **En ny spelare har en rimlig chans med regeln på, men mindre tid att försvara gården.** Den låtsade nybörjaren vinner lika ofta med båda valen: 70,5 procent mot 71,5 på Grannarna och 85 mot 85,5 på Myrbäcken. Den bryr sig inte om varslen, så det säger inget om hur bråttom det känns. Därför är Allt syns kvar som förval.
+- **Vedtraven tar bort de riktigt korta varslen, men ger sällan en halv minut.** En fjärdedel av varslen på Grannarna kom mindre än fyra sekunder före det första slaget utan den, och mindre än arton med. Längre än så går det inte att komma med synvidden: grannen har inte långt att springa. Tio rutor närmare hemmet ger den ungefär lika mycket (22 sekunder), så det är inte noga var den står. Den togs av grannen före anfallet i sju matcher av hundra.
+- **Storgården får kortast tid.** På Grannarna får den en halv minut i 23 procent av gångerna och Torpet i 67. En kvarts minut får den i 93 procent, mot 24 utan vedtraven.
+- **Sixten eller Major hemma ändrar inte varslet.** Husen runt omkring ser redan lika långt, så varslet kommer inte senare när de är ute och går.
+- **En ny spelare har en rimlig chans med regeln på.** Den låtsade nybörjaren vinner 70 procent mot 73 med Allt syns på Grannarna, och 81 mot 83 på Myrbäcken. Det är inom slumpen. Den bryr sig inte om varslen, så det säger inget om hur bråttom det känns.
 - **Den som tar ett förråd får veta hur många grannen har kvar,** också de som ingen har sett. Annars vet man inte att det finns något att leta efter.
 - **Datorn ser allt** i den här versionen, och det står i Gårdsboken. Den spelar precis som förut.
 - **Vilda djur, det gömda och vädret** är som vanligt. Lyfter kråkorna i skogen kan det vara någon där.

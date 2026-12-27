@@ -4,14 +4,16 @@ using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Ai;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
 
 /// <summary>
 /// En låtsad nybörjare (sim/Ai/AdvicePlayer.cs) mot datorn: den som gör vad rådgivaren säger, i den ordning han säger det. Svarar på
 /// om det räcker för att vinna ibland, och om det kommer folk till hallonsnåret innan grannens klocka har gått länge.
 ///
-///   dotnet run --project sim.cli -c Release -- nyborjare [matcher] [svårighet] [--karta=grannarna] [--snabb] [--sikt=ser] [--fro=0] [--visa] [--telefon]
+///   dotnet run --project sim.cli -c Release -- nyborjare [matcher] [svårighet] [--karta=grannarna] [--snabb] [--sikt=ser] [--utkik=rutor] [--fro=0] [--visa] [--telefon]
 ///
+/// Med --sikt=ser säger råden att en vedtrave ska stå vid landsvägen, halvvägs till grannen, och där byggs den. --utkik ställer den så många rutor hemifrån (0: ingen).
 /// Med --telefon kommer råden i telefonens takt: först när det förra har varit borta i tio sekunder.
 /// </summary>
 public static class Newcomer
@@ -20,19 +22,14 @@ public static class Newcomer
     private sealed class Notes
     {
         public Faction Faction;
-        public int Winner = -1, Minutes, Rake = -1, MenAt31, FoesThere = -1, FoesHeld = -1, OursHeld = -1, ClockThen, FoesFirstJar = -1, OursJar = -1, OursTen = -1, Warned = -1, Hit = -1;
-        /// <summary>När en vakt vid landsvägen hade sett den första armén, med vakten så många rutor bort som i Posts.</summary>
-        public readonly int[] Guard = Posts.Select(_ => -1).ToArray();
+        public int Winner = -1, Minutes, Rake = -1, MenAt31, FoesThere = -1, FoesHeld = -1, OursHeld = -1, ClockThen, FoesFirstJar = -1, OursJar = -1, OursTen = -1, Warned = -1, Hit = -1, Lookout = -1, Worker = -1;
+        public bool LookoutLost;
+        /// <summary>När varslet hade kommit i samma match om vedtraven vid landsvägen inte hade stått där.</summary>
+        public int Without = -1;
         public bool AtThicket;
         /// <summary>Soldaterna var femte minut från minut 25, våra och grannens.</summary>
         public readonly List<(int Ours, int Foes, int Houses)> Curve = new();
     }
-
-    /// <summary>
-    /// De tänkta utkikerna vid landsvägen: så många rutor åt grannens håll, och hur långt de ser. En vakt ser som folk (0), och
-    /// ett hus kan se olika långt (per_house i data/sikt.json). Det är på landsvägen arméerna kommer, för där går alla dubbelt så fort.
-    /// </summary>
-    private static readonly (string What, int Tiles, int Sight)[] Posts = { ("en vakt", 15, 0), ("en vakt", 25, 0), ("en vakt", 35, 0), ("ett hus som ser 8", 15, 8), ("ett hus som ser 14", 15, 14), ("ett hus som ser 20", 15, 20) };
 
     public static int Run(string[] args, string dataDir)
     {
@@ -43,6 +40,7 @@ public static class Newcomer
         int seedFrom = int.Parse(Tournament.Option(args, "fro") ?? "0");
         var start = args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal;
         bool show = args.Contains("--visa");
+        int? utkik = Tournament.Option(args, "utkik") is { } wanted ? int.Parse(wanted) : null;
         int breath = args.Contains("--telefon") ? Advisor.PhoneBreath : 0;
 
         var data = Tournament.DataWith(args, dataDir);
@@ -52,7 +50,7 @@ public static class Newcomer
         Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}{Tournament.SightName(sight, data)}");
         var sw = Stopwatch.StartNew();
         var all = new Notes[matches];
-        Parallel.For(0, matches, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, sight));
+        Parallel.For(0, matches, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, sight, utkik));
 
         foreach (var group in all.GroupBy(_ => "Båda lägren").Concat(all.GroupBy(n => n.Faction.ToString()).OrderByDescending(g => g.Key)))
         {
@@ -66,22 +64,16 @@ public static class Newcomer
             Console.WriteLine($"  Grannen står i snåret från {When(n => n.FoesThere)}, håller det från {When(n => n.FoesHeld)} och har sin första burk {When(n => n.FoesFirstJar)}. Hans klocka när vi först håller snåret: {When(n => n.OursHeld >= 0 ? n.ClockThen : -1)}.");
             var curve = Enumerable.Range(0, 8).Select(k => (Minute: 25 + 5 * k, Now: those.Where(n => n.Curve.Count > k).Select(n => n.Curve[k]).ToList())).Where(x => x.Now.Count >= those.Count / 4 && x.Now.Count > 0);
             Console.WriteLine("  Soldater, vi mot grannen (och våra hus): " + string.Join(", ", curve.Select(x => $"{x.Minute}: {x.Now.Average(c => c.Ours):F0} mot {x.Now.Average(c => c.Foes):F0} ({x.Now.Average(c => c.Houses):F0})")) + ".");
-            var notice = those.Where(n => n.Hit >= 0 && n.Warned >= 0).Select(n => n.Hit - n.Warned).Order().ToList();
-            if (notice.Count > 0) Console.WriteLine($"  Varslet om första anfallet mot gården kom {notice[notice.Count / 2]} sekunder före det första slaget i hälften av de {notice.Count} matcher där grannen kom (en tiondel under {notice[notice.Count / 10]}, en fjärdedel under {notice[notice.Count / 4]}), och minst en halv minut före i {HalfAMinute(notice)}. Inget varsel: {Share(n => n.Hit >= 0 && n.Warned < 0)}.");
-            if (sight == SightRule.Seen)
-                Console.WriteLine("  Med en utkik vid landsvägen hade det kommit " + string.Join(", ", Posts.Select((post, k) =>
-                {
-                    // Det som husen och folket ser räknas också: vakten kan bara göra varslet tidigare.
-                    var seen = those.Where(n => n.Hit >= 0 && (n.Warned >= 0 || n.Guard[k] >= 0)).Select(n => n.Hit - Math.Min(n.Warned < 0 ? int.MaxValue : n.Warned, n.Guard[k] < 0 ? int.MaxValue : n.Guard[k])).Order().ToList();
-                    return seen.Count == 0 ? "" : $"{seen[seen.Count / 2]} sekunder före ({post.What}, {post.Tiles} rutor bort, en fjärdedel under {seen[seen.Count / 4]}, minst en halv minut i {HalfAMinute(seen)})";
-                })) + ".");
+            Console.WriteLine($"  Varslet om första anfallet mot gården: {Notice(those, n => n.Warned)}.");
+            if (those.Any(n => n.Lookout >= 0))
+                Console.WriteLine($"  Vedtraven vid landsvägen, {(utkik is { } tiles ? $"{tiles} rutor hemifrån" : "halvvägs till grannen")}, är klar {When(n => n.Lookout)} (i {Share(n => n.Lookout >= 0)}) och har en vedkastare {When(n => n.Worker)} (i {Share(n => n.Worker >= 0)}). Klar före första anfallet: {Tournament.Percent(those.Count(n => n.Hit >= 0 && n.Lookout >= 0), those.Count(n => n.Hit >= 0))}. Tagen före det: {Share(n => n.LookoutLost)}. Utan den hade varslet i samma matcher kommit {Notice(those, n => n.Without)}.");
         }
         Console.WriteLine();
         Console.WriteLine($"{matches} matcher på {sw.Elapsed.TotalSeconds:F0} s");
         return 0;
     }
 
-    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show, SightRule sight)
+    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show, SightRule sight, int? utkik)
     {
         var ours = index % 2 == 0 ? Faction.Torpet : Faction.Storgarden;
         // Nybörjaren är alltid spelare noll, och kartans platser byts varannan omgång om två.
@@ -91,11 +83,10 @@ public static class Newcomer
         byte me = (byte)(east ? 1 : 0), other = (byte)(1 - me);
         var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data, east ? foe : player, east ? player : foe) with { Start = start, Sight = sight };
         var s = GameState.NewMatch(setup);
-        var newcomer = new AdvicePlayer(data, advice, ours, me, start, sight: sight) { Breath = breath };
+        var newcomer = new AdvicePlayer(data, advice, ours, me, start, sight: sight) { Breath = breath, LookoutTiles = utkik };
         var notes = new Notes { Faction = ours };
         int heard = 0;
         var lookout = new Lookout(me);
-        var posts = Posts.Select(p => Post(s, s.Buildings.First(b => b.Owner == me).Entrance, s.Buildings.First(b => b.Owner == other).Entrance, p.Tiles)).ToArray();
         for (int minute = 0; minute < 120 && s.Winner < 0; minute++)
         {
             for (int t = 0; t < 60 * GameState.TicksPerSecond && s.Winner < 0; t++)
@@ -112,9 +103,15 @@ public static class Newcomer
                 if (notes.Hit < 0)
                 {
                     if (lookout.Update(s, Lookout.Approaching(s, me)) is not null && notes.Warned < 0) notes.Warned = second;
-                    for (int k = 0; sight == SightRule.Seen && k < Posts.Length; k++)
-                        if (notes.Guard[k] < 0 && s.Groups.Any(g => s.IsApproaching(g, me) && g.Members.Count > 0 && IsNear(s.GroupCenter(g), posts[k], Posts[k].Sight == 0 ? data.Sight!.People : Posts[k].Sight))) notes.Guard[k] = second;
-                    if (Tournament.IsHit(s, me)) notes.Hit = second;
+                    int post = s.Buildings.FirstOrDefault(b => b.Owner == me && s.IsLookout(b.Def))?.Id ?? -1;
+                    if (post >= 0)
+                    {
+                        if (notes.Lookout < 0 && s.Buildings[post].Stage == Hallonkriget.Sim.Buildings.BuildingStage.Done) notes.Lookout = second;
+                        if (notes.Worker < 0 && s.Buildings[post].HasWorker) notes.Worker = second;
+                        notes.LookoutLost |= s.Buildings[post].IsTaken || s.Buildings[post].Stage == Hallonkriget.Sim.Buildings.BuildingStage.Ruined;
+                    }
+                    if (notes.Without < 0 && s.Groups.Any(g => s.IsApproaching(g, me) && IsSeen(s, me, g, post))) notes.Without = second;
+                    if (Tournament.IsHit(s, me, post)) notes.Hit = second;
                 }
                 if (notes.Rake < 0 && s.Players[me].Equipped[data.Unit("rafsbrigaden").Index] > 0) notes.Rake = second;
                 if (notes.FoesThere < 0 && s.People.Any(p => p.Owner == other && p.Role == PersonRole.Soldier && p.Unit >= 0 && data.Units[p.Unit].TakesHouses && s.IsAtThicket(p.Tile))) notes.FoesThere = second;
@@ -139,25 +136,38 @@ public static class Newcomer
     }
 
     /// <summary>
-    /// Så ofta fick man minst en halv minut på sig. Säger mer än medianen: Torpet får ofta över en minut och Storgården ofta tolv
+    /// Hur långt före det första slaget varslet kom. Andelarna säger mer än mitten: Torpet får ofta över en minut och Storgården ofta tolv
     /// sekunder, och då hoppar mitten efter vilka matcher som råkar vara med.
     /// </summary>
-    private static string HalfAMinute(List<int> seconds) => Tournament.Percent(seconds.Count(n => n >= 30), seconds.Count);
-
-    /// <summary>Rutan på landsvägen som är närmast en punkt så många rutor från vår dörr mot grannens. På en karta utan väg är det själva punkten.</summary>
-    private static TilePoint Post(GameState s, TilePoint ours, TilePoint theirs, int tiles)
+    private static string Notice(List<Notes> those, Func<Notes, int> warned)
     {
-        int far = Math.Max(1, Math.Max(Math.Abs(theirs.X - ours.X), Math.Abs(theirs.Y - ours.Y)));
-        var there = new TilePoint(ours.X + (theirs.X - ours.X) * tiles / far, ours.Y + (theirs.Y - ours.Y) * tiles / far);
-        var post = there;
-        int best = int.MaxValue;
-        for (int y = 0; y < s.Map.Height; y++)
-        for (int x = 0; x < s.Map.Width; x++)
-            if (s.Map.TerrainAt(new TilePoint(x, y)) == Terrain.Road && (x - there.X) * (x - there.X) + (y - there.Y) * (y - there.Y) is var d && d < best) (best, post) = (d, new TilePoint(x, y));
-        return post;
+        var hit = those.Where(n => n.Hit >= 0).ToList();
+        var seconds = hit.Where(n => warned(n) >= 0).Select(n => n.Hit - warned(n)).Order().ToList();
+        if (seconds.Count == 0) return "inget anfall";
+        string AtLeast(int least) => Tournament.Percent(seconds.Count(n => n >= least), hit.Count);
+        return $"{seconds[seconds.Count / 2]} sekunder före det första slaget i hälften av de {hit.Count} matcher där grannen kom (en fjärdedel under {seconds[seconds.Count / 4]}), minst 15 sekunder i {AtLeast(15)}, 20 i {AtLeast(20)} och 30 i {AtLeast(30)}";
     }
 
-    private static bool IsNear(TilePoint a, TilePoint b, int tiles) => (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) <= tiles * tiles;
+    /// <summary>Syns gruppen för folket, Sixten eller Major och husen, utom det ena? Som sim/Sight, men så att en utkik kan tas bort i tanken.</summary>
+    private static bool IsSeen(GameState s, byte me, Group g, int except)
+    {
+        if (s.Sight == SightRule.All) return true;
+        var rules = s.Data.Sight!;
+        foreach (var p in s.People)
+        {
+            if (p.Group != g.Id || p.Owner != g.Owner) continue;
+            var at = p.Tile;
+            bool Near(TilePoint from, int width, int height, int tiles)
+            {
+                int x = Math.Max(0, Math.Max(from.X - at.X, at.X - (from.X + width - 1))), y = Math.Max(0, Math.Max(from.Y - at.Y, at.Y - (from.Y + height - 1)));
+                return x * x + y * y <= tiles * tiles + tiles;
+            }
+            if (s.People.Any(o => o.Owner == me && !o.Inside && Near(o.Tile, 1, 1, rules.People))) return true;
+            if (s.Buildings.Any(b => b.Owner == me && b.Id != except && b.Stage == Hallonkriget.Sim.Buildings.BuildingStage.Done && !b.IsTaken && !b.Def.IsWall && Near(b.Origin, b.Def.Width, b.Def.Height, rules.Of(b.Def)))) return true;
+            if (s.ScoutOf(me) is { } scout && Near(scout.Tile, 1, 1, rules.Scouts)) return true;
+        }
+        return false;
+    }
 
     private static string Time(int tick) => $"{tick / 600,3}:{tick / 10 % 60:00}";
 

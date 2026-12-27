@@ -224,17 +224,21 @@ public class ThicketWatchTests
         Assert.DoesNotContain(without, l => l.Text.Contains("snåret"));
     }
 
-    /// <summary>Rådet om en vakt vid landsvägen sägs en gång, och bara när man inte ser hela kartan. Det får vänta på råden om snåret, för dit är det bråttom.</summary>
+    /// <summary>
+    /// Rådet om vedtraven vid landsvägen sägs bara när man inte ser hela kartan, tills någon har ställt ut en. Det får vänta på råden om
+    /// snåret, för dit är det bråttom.
+    /// </summary>
     [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
-    public void TheGuardByTheRoadIsForThoseWhoDoNotSeeEverything(Faction me)
+    public void TheLookoutByTheRoadIsForThoseWhoDoNotSeeEverything(Faction me)
     {
         string file = TestData.Read("radgivare.json");
         var all = Lesson.ParseMatch(file, me, TestData.Game);
         var seen = Lesson.ParseMatch(file, me, TestData.Game, sight: SightRule.Seen);
-        var guard = Assert.Single(seen, l => all.All(a => a.Text != l.Text));
+        var lookout = Assert.Single(seen, l => all.All(a => a.Text != l.Text));
         Assert.Equal(all.Length + 1, seen.Length);
-        Assert.True(guard.Once);
-        Assert.Contains(guard.After, c => c.Kind == ConditionKind.Equipped);
-        Assert.True(System.Array.IndexOf(seen, guard) > System.Array.FindLastIndex(seen, l => l.NeighbourInThicket is not null));
+        var until = Assert.Single(lookout.Until);
+        Assert.Equal((ConditionKind.Placed, TestData.Game.Building("vedtraven").Index), (until.Kind, until.Index));
+        Assert.Contains(lookout.After, c => c.Kind == ConditionKind.Equipped);
+        Assert.True(System.Array.IndexOf(seen, lookout) > System.Array.FindLastIndex(seen, l => l.NeighbourInThicket is not null));
     }
 }

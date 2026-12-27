@@ -263,13 +263,14 @@ public static class Tournament
 
     /// <summary>
     /// Är grannens armé ute på anfall, och slåss någon på gården eller håller på att ta ett hus där? Kriget om hallonen räknas inte: vakterna
-    /// och kaffedrängarna på väg till och från snåret slåss gärna utanför bärplockarstugan, och det är inget anfall mot gården.
+    /// och kaffedrängarna på väg till och från snåret slåss gärna utanför bärplockarstugan, och det är inget anfall mot gården. Inte heller
+    /// räknas en utkik vid landsvägen: den ska ju se dem först, och en vedkastare där kastar på dem när de går förbi.
     /// </summary>
-    internal static bool IsHit(GameState state, byte player)
+    internal static bool IsHit(GameState state, byte player, int lookout = -1)
     {
         if (!state.Players.Any(o => o.Id != player && state.Computer(o.Id) is { Attacking: true })) return false;
         bool AtTheBerries(TilePoint t) => state.HasThicketVictory && state.IsNearThicket(t);
-        var houses = state.Buildings.Where(b => b.Owner == player && !b.Def.IsWall && b.Stage != BuildingStage.Ruined && !AtTheBerries(b.Entrance)).ToList();
+        var houses = state.Buildings.Where(b => b.Owner == player && b.Id != lookout && !b.Def.IsWall && b.Stage != BuildingStage.Ruined && !AtTheBerries(b.Entrance)).ToList();
         return houses.Any(b => b.CaptureTicks > 0 || b.SiegeTicks > 0) || state.People.Any(p => p.Owner == player && p.CombatTicks > 0 && !AtTheBerries(p.Tile) &&
             houses.Any(b => Math.Max(Math.Abs(b.Entrance.X - p.Tile.X), Math.Abs(b.Entrance.Y - p.Tile.Y)) <= 12));
     }

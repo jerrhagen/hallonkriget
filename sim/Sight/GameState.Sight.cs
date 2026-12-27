@@ -27,6 +27,9 @@ public sealed partial class GameState
     /// <summary>Vad spelarna ser i den här matchen.</summary>
     public SightRule Sight { get; private init; }
 
+    /// <summary>Ser huset längre än de andra i en match där man bara ser det man ser? Då är det en utkik, och gör nytta också utan arbetare.</summary>
+    public bool IsLookout(BuildingDef house) => Sight == SightRule.Seen && Data.Sight!.Of(house) > Data.Sight.Houses;
+
     /// <summary>Ögonen per spelare, eller null där allt syns. Lagkamrater har samma.</summary>
     private Eyes[]? _eyes;
 

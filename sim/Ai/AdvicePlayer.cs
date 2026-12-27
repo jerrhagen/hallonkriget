@@ -45,6 +45,12 @@ public sealed class AdvicePlayer
     /// </summary>
     public int Breath { get; init; }
 
+    /// <summary>
+    /// Så många rutor från stugan, åt grannens håll, ställs utkiken vid landsvägen när rådgivaren ber om en. Utan tal är det halvvägs, som
+    /// han säger. Noll är ingen utkik.
+    /// </summary>
+    public int? LookoutTiles { get; init; }
+
     private int _quietUntil;
 
     public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All)
@@ -229,10 +235,50 @@ public sealed class AdvicePlayer
             // Ett till, sade råden. Det som redan är på väg räknas.
             if (most != int.MaxValue && b.Stage == BuildingStage.Construction) return false;
         }
+        if (s.IsLookout(def)) return n == 0 && LookoutTiles != 0 && LookoutSpot(s, def) is { } post && Do(s, commands, CommandType.PlaceBuilding, def.Index, post.X, post.Y);
         if (n >= most || s.FindSpot(_player, def, AtThicket(def)) is not { } spot || !s.CanPlace(_player, def, spot)) return false;
         _withoutPath = s.Buildings.Count;
         return Do(s, commands, CommandType.PlaceBuilding, def.Index, spot.X, spot.Y);
     }
+
+    /// <summary>
+    /// "Bygg en vedtrave vid vägen, halvvägs till grannen": platsen som är närmast vägen, så långt hemifrån mot närmaste granne. Går det inte
+    /// att bygga där blir det lite närmare. Ingen stig behövs, för vägen går dit.
+    /// </summary>
+    private TilePoint? LookoutSpot(GameState s, BuildingDef def)
+    {
+        if (s.HomeOf(_player) is not { } home) return null;
+        Building? theirs = null;
+        foreach (var p in s.Players)
+            if (s.AreEnemies(_player, p.Id) && !p.Defeated && s.HomeOf(p.Id) is { } farm && (theirs is null || Away(farm.Entrance, home.Entrance) < Away(theirs.Entrance, home.Entrance))) theirs = farm;
+        if (theirs is null) return null;
+        int far = IntMath.Max(IntMath.Abs(theirs.Entrance.X - home.Entrance.X), IntMath.Abs(theirs.Entrance.Y - home.Entrance.Y));
+        TilePoint? best = null;
+        for (int tiles = LookoutTiles ?? far / 2; tiles > 0 && best is null; tiles -= 5)
+        {
+            var post = OnTheRoad(s, home.Entrance, theirs.Entrance, tiles);
+            for (int y = 0; y < s.Map.Height; y++)
+            for (int x = 0; x < s.Map.Width; x++)
+                if (new TilePoint(x, y) is var t && Away(t, post) <= 64 && (best is not { } b || Away(t, post) < Away(b, post)) && s.CanPlace(_player, def, t)) best = t;
+        }
+        return best;
+    }
+
+    /// <summary>Rutan på landsvägen som är närmast en punkt så många rutor från den ena dörren mot den andra. På en karta utan väg är det själva punkten.</summary>
+    private static TilePoint OnTheRoad(GameState s, TilePoint from, TilePoint to, int tiles)
+    {
+        int far = IntMath.Max(1, IntMath.Max(IntMath.Abs(to.X - from.X), IntMath.Abs(to.Y - from.Y)));
+        var there = new TilePoint(from.X + (to.X - from.X) * tiles / far, from.Y + (to.Y - from.Y) * tiles / far);
+        var post = there;
+        int best = int.MaxValue;
+        for (int y = 0; y < s.Map.Height; y++)
+        for (int x = 0; x < s.Map.Width; x++)
+            if (s.Map.TerrainAt(new TilePoint(x, y)) == Terrain.Road && Away(new TilePoint(x, y), there) is var d && d < best) (best, post) = (d, new TilePoint(x, y));
+        return post;
+    }
+
+    /// <summary>Avståndet i kvadrat.</summary>
+    private static int Away(TilePoint a, TilePoint b) => (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y);
 
     /// <summary>Receptet som plockar i hallonsnåret, eller -1. Rådet säger "vid snåret", och utan det hamnade stugan vid mossen där karten växer.</summary>
     private static int AtThicket(BuildingDef def)

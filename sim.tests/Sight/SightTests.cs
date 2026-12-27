@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
@@ -175,13 +176,56 @@ public class SightTests
         Assert.False(s.Sees(1, new TilePoint(50 - Rules.Houses - 1, 32)));
     }
 
+    /// <summary>
+    /// Arons beslut: vedtraven är utkiken. Den ser längre än alla andra hus, och längre än Sixten och Major, så att den gör nytta vid
+    /// landsvägen. Den ser också innan den har fått en vedkastare, men inte medan den byggs.
+    /// </summary>
+    [Fact]
+    public void TheWoodpileIsTheLookout()
+    {
+        var data = TestData.Game;
+        int far = Rules.Of(data.Building("vedtraven"));
+        Assert.True(far > Rules.Scouts);
+        foreach (var other in data.Buildings)
+            if (other.Id != "vedtraven" && !other.IsWall) Assert.Equal(Rules.Houses, Rules.Of(other));
+        var s = Neighbours();
+        Place(s, 0, "vedtraven", 60, 20);
+        Run(s, 10);
+        Assert.False(s.Sees(0, new TilePoint(60 + far, 20)));
+        s = Neighbours();
+        var pile = Place(s, 0, "vedtraven", 60, 20, done: true);
+        Run(s, 10);
+        Assert.False(pile.HasWorker);
+        Assert.True(s.Sees(0, new TilePoint(60 + far, 20)));
+        Assert.False(s.Sees(0, new TilePoint(60 + far + 1, 20)));
+    }
+
+    /// <summary>
+    /// En vedkastare kostar ett verktyg, en kopp kaffe och en som kunde ha blivit rekryt. Den låtsade nybörjaren som fick höra att det
+    /// fattades en i utkiken vann 63 matcher av hundra, mot 72 utan påminnelsen (docs/beslut.md, F50).
+    /// </summary>
+    [Theory, InlineData(SightRule.All), InlineData(SightRule.Seen)]
+    public void NobodyAsksForAThrowerInTheLookout(SightRule sight)
+    {
+        var s = Neighbours(sight);
+        Place(s, 0, "lillstugan", 20, 20, done: true);
+        Place(s, 0, "vedtraven", 60, 20, done: true);
+        var advisor = new Advisor(AdvisorLines.Parse(TestData.Read("radgivare.json"), Faction.Torpet), 0);
+        for (int i = 0; i < Advisor.Grace + 100; i++)
+        {
+            s.Tick(None);
+            advisor.Update(s);
+        }
+        Assert.Equal(sight == SightRule.All, advisor.Active.Contains(WarningKind.NoWorker));
+    }
+
     /// <summary>Synvidden för en hustyp styr matchen och ska in i summan, och ett fel i filen ska märkas när den läses.</summary>
     [Fact]
     public void TheSightOfAKindOfHouseIsCheckedAndCounted()
     {
-        var data = WithHouse("vedtraven", Rules.Houses + 5);
-        Assert.Equal(TestData.Game.FingerprintFor(null), data.FingerprintFor(null));
-        Assert.NotEqual(TestData.Game.FingerprintFor(null, SightRule.Seen), data.FingerprintFor(null, SightRule.Seen));
+        GameData data = WithHouse("vedtraven", Rules.Houses + 5), alike = WithHouse("vedtraven", Rules.Houses);
+        Assert.Equal(alike.FingerprintFor(null), data.FingerprintFor(null));
+        Assert.NotEqual(alike.FingerprintFor(null, SightRule.Seen), data.FingerprintFor(null, SightRule.Seen));
         Assert.NotEqual(WithHouse("hundkojan", Rules.Houses + 5).FingerprintFor(null, SightRule.Seen), data.FingerprintFor(null, SightRule.Seen));
         Assert.Throws<GameDataException>(() => WithHouse("slottet", 12));
         Assert.Throws<GameDataException>(() => WithHouse("gardsgard", 12));

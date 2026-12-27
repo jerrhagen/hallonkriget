@@ -168,8 +168,9 @@ public partial class Minimap : Control
             _alarms.QueueRedraw();
         }
         var view = View();
-        if (view == _drawnView) return;
-        _drawnView = view;
+        var ring = _hud.LookoutRing;
+        if (view == _drawnView && ring == _drawnRing) return;
+        (_drawnView, _drawnRing) = (view, ring);
         _view.QueueRedraw();
     }
 
@@ -300,10 +301,24 @@ public partial class Minimap : Control
 
     private void DrawView(Control on)
     {
+        // Utkiken ser längre än det som ryms på skärmen, så här syns hela ringen.
+        if (_drawnRing is { } sight)
+        {
+            const int dashes = 40;
+            Vector2 At(float turn) => OnPaper(sight.Middle.X, sight.Middle.Y) + Vector2.FromAngle(Mathf.Tau * turn / dashes) * sight.Far * _tile;
+            for (int i = 0; i < dashes; i++)
+            {
+                if (!_paper.HasPoint(At(i)) || !_paper.HasPoint(At(i + 0.6f))) continue;
+                on.DrawLine(At(i), At(i + 0.6f), new Color(Style.PaperLight, 0.8f), 3, true);
+                on.DrawLine(At(i), At(i + 0.6f), Style.Ink, 1.3f, true);
+            }
+        }
         if (!_drawnView.HasArea()) return;
         on.DrawRect(_drawnView.Grow(-0.5f), new Color(Style.PaperLight, 0.7f), false, 2.6f);
         on.DrawRect(_drawnView.Grow(-0.5f), Style.Ink, false, 1.1f);
     }
+
+    private (Vector2 Middle, float Far)? _drawnRing;
 
     private Vector2 ToMap(Vector2 world) => _paper.Position + world / WorldView.Tile * _tile;
 

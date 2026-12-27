@@ -4,7 +4,9 @@ Vad var och en ser, i en match där valet Sikt är *Bara det man ser* (`MatchSet
 
 ## Vem som ser
 
-Folk, soldater och djur som är utomhus, färdiga hus som ingen har tagit (räknat från väggen; en hustyp kan ha en egen synvidd i `per_house`), och Sixten och Major när de inte ligger under huset. Gärdsgårdar och staket ser inget. Skog och höjder skymmer inte. Lagkamrater har samma ögon (`Eyes`).
+Folk, soldater och djur som är utomhus, färdiga hus som ingen har tagit (räknat från väggen), och Sixten och Major när de inte ligger under huset. Gärdsgårdar och staket ser inget. Skog och höjder skymmer inte. Lagkamrater har samma ögon (`Eyes`).
+
+En hustyp kan ha en egen synvidd i `per_house`. Vedtraven är utkiken: den ser längst av alla, också utan vedkastare. Den som ser längre än de andra husen är en utkik (`IsLookout`). Rådgivaren säger då inte att det fattas någon i den, och vyn ritar en ring runt den när man ställer ut eller väljer den (`Hud.LookoutRing`).
 
 Varje lag tittar efter två gånger i sekunden, och lagen turas om (`UpdateSight`).
 
@@ -30,4 +32,4 @@ En lucka är kvar med flit: går det inte att bygga på ett ställe där ingen h
 
 Ögonen och `SeenUntil` på folket står i `Hash()` när valet är gjort. Talen i `sikt.json` står inte i `GameData.Fingerprint`, för då hade alla gamla summor ändrats, utan i `FingerprintFor(uppdrag, sikt)`. `shade_percent`, hur mörk skuggan är, står inte i någon summa: den syns bara i bild.
 
-Hur tidigt varslet om ett anfall kommer mäts med `sim.cli -- nyborjare 200 normal --sikt=ser` och `dator`. `nyborjare` säger också vad en vakt eller ett hus vid landsvägen hade gett. Andra tal provas med `--sikt=folk,hus,spejare`, till exempel `--sikt=6,8,12,vedtraven:14`. Grannen kommer till gården i ungefär var tredje match, så fyrtio matcher räcker inte: medianen hoppade mellan 12 och 48 sekunder. Titta hellre på hur ofta man får minst en halv minut. Vad det kostar mäts med `prestanda tick hallonbacken 60 --sikt=ser`.
+Hur tidigt varslet om ett anfall kommer mäts med `sim.cli -- nyborjare 200 normal --sikt=ser` och `dator`. Den låtsade nybörjaren bygger vedtraven vid landsvägen när rådet säger det, halvvägs till grannen eller så många rutor hemifrån som `--utkik=25` säger (0: ingen). Den räknar också ut när varslet hade kommit i samma matcher om vedtraven inte hade stått där. Jämför de två, för mellan två omgångar matcher skiljer slumpen mer än utkiken. Andra tal provas med `--sikt=folk,hus,spejare`, till exempel `--sikt=6,8,12,vedtraven:20`. Grannen kommer till gården i ungefär var tredje match, så fyrtio matcher räcker inte: medianen hoppade mellan 12 och 48 sekunder. Titta hellre på hur ofta man får minst en kvarts minut. Vad det kostar mäts med `prestanda tick hallonbacken 60 --sikt=ser`.

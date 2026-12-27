@@ -3,6 +3,7 @@ using Godot;
 using Hallonkriget.Game.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
@@ -63,6 +64,12 @@ public sealed class Eyesight
 
     /// <summary>Hur mörk skuggan är över det man inte ser, 0 till 1 (shade_percent i data/sikt.json).</summary>
     public float Shade => _match.Data.Sight!.ShadePercent / 100f;
+
+    /// <summary>
+    /// Så många rutor ser ett hus som är en utkik, alltså ser längre än de andra (per_house i data/sikt.json). Noll för alla andra hus, och
+    /// för alla när allt syns.
+    /// </summary>
+    public int Lookout(BuildingDef def) => IsOn && State.IsLookout(def) ? _match.Data.Sight!.Of(def) : 0;
 
     /// <summary>Rutorna som någon ser just nu, rad för rad.</summary>
     public ReadOnlySpan<bool> Lit => _lit;

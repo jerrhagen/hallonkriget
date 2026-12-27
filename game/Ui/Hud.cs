@@ -129,6 +129,23 @@ public partial class Hud : CanvasLayer
     public Tab Current { get; private set; }
     public int SelectedBuilding { get; private set; } = -1;
 
+    /// <summary>
+    /// Så långt ser utkiken man håller i eller har valt, i en match där man bara ser det man ser: mitten och radien i rutor. Den räknas från
+    /// väggen, som i sim/Sight. Null för alla andra hus.
+    /// </summary>
+    public (Vector2 Middle, float Far)? LookoutRing
+    {
+        get
+        {
+            if (!Eyes.IsOn) return null;
+            if (Tools.Current == MapTools.Tool.Build && Tools.Placing is { } def) return Tools.Shows ? Ring(def, MapTools.OriginFor(def, Tools.Hover)) : null;
+            return SelectedBuilding >= 0 && State.Buildings[SelectedBuilding] is { Stage: not BuildingStage.Ruined, IsTaken: false } b && !State.AreEnemies(b.Owner, Me) ? Ring(b.Def, b.Origin) : null;
+
+            (Vector2, float)? Ring(BuildingDef d, TilePoint at) =>
+                Eyes.Lookout(d) is > 0 and var far ? (new Vector2(at.X + d.Width / 2f, at.Y + d.Height / 2f), far + Mathf.Max(d.Width, d.Height) / 2f) : null;
+        }
+    }
+
     /// <summary>Den som visas på personens sida, eller null.</summary>
     public Sim.People.Person? SelectedPerson { get; private set; }
 
