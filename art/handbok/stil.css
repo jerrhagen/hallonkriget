@@ -146,7 +146,7 @@ td .bild { width: 7mm; height: 7mm; }
 .tatt .trupp { height: auto; padding-bottom: 1.2mm; }
 .tatt .trupp p { line-height: 9.2pt; }
 .trupp > .bild { width: 58mm; height: 21mm; background-position: center bottom; }
-.tatt .trupp > .bild { height: 18.4mm; }
+.tatt .trupp > .bild { height: 17.6mm; }
 .tatt.lagre .trupp > .bild { height: 14.6mm; }
 .ensam { font-size: 13.2pt; line-height: 14pt; margin: 1mm 0 .6mm; color: var(--rott); }
 .ensam.s { color: var(--blck); margin-top: 0; }
