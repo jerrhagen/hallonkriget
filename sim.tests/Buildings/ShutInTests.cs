@@ -63,13 +63,18 @@ public class ShutInTests
     }
 
     /// <summary>
-    /// Datorn lägger sin gärdsgård ruta för ruta och hoppar över den där någon står. En traktor som stod i gluggen mellan ladugården och
-    /// logen fick en mur på var sida och kom aldrig därifrån (grannarna, svår, frö 9005: en kvart med order om anfall).
+    /// Datorn lägger sin gärdsgård ruta för ruta. En traktor som stod i gluggen mellan ladugården och logen fick en mur mitt på, som aldrig
+    /// blev byggd, och en på var sida, och kom aldrig därifrån (grannarna, svår, frö 9005: en kvart med order om anfall). Datorn hoppar över
+    /// var fjärde rad, så vilken ruta den börjar på beror på var gården ligger.
     /// </summary>
-    [Fact]
-    public void TheComputerDoesNotWallInItsOwnTractor()
+    [Theory]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void TheComputerDoesNotWallInItsOwnTractor(int row)
     {
-        var farm = new Farm(start: new TilePoint(5, 5));
+        var farm = new Farm(start: new TilePoint(5, row));
         var s = farm.State;
         var home = s.Buildings[0];
         int x = home.Entrance.X + 10, y = home.Entrance.Y;

@@ -241,11 +241,18 @@ public sealed partial class GameState
         {
             var p = new TilePoint(x, home.Entrance.Y + (k % 2 == 0 ? k / 2 : -(k + 1) / 2));
             if (p.Y % 4 == 0 || !Map.Inside(p) || Map.PathAt(p) != PathState.None || !CanPlace(player, def, p)) continue;
-            // Där någon står får ingen mur plats. Står den i en smal glugg blir det annars en mur på var sida, och ingen väg ut.
-            if (WouldShutIn(player, def, p, soldiers: true).Kind is EnclosureKind.House or EnclosureKind.People) continue;
+            // Ingen mur där en egen soldat står, och ingen som stänger in den. I en smal glugg blev det annars en mur mitt på och en på
+            // var sida: den i mitten blir aldrig byggd så länge någon står där, och de andra stänger vägen ut.
+            if (HasSoldierAt(player, p) || WouldShutIn(player, def, p, soldiers: true).Kind is EnclosureKind.House or EnclosureKind.People) continue;
             AddBuilding(player, def, p);
             placed++;
         }
+    }
+
+    private bool HasSoldierAt(byte player, TilePoint t)
+    {
+        foreach (var p in _people) if (p.Owner == player && p.Role == PersonRole.Soldier && !p.Inside && p.Tile == t) return true;
+        return false;
     }
 
     /// <summary>En ruta fritt runt byggnaden (och åkerns odlingsrutor), och ingen stig under den. Kartans kant räknas som fri.</summary>
