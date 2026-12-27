@@ -120,8 +120,21 @@ public partial class Card : PanelContainer
         if (Topic is { } topic) Do("Mer i boken", () => _hud.OpenBook(topic));
         // Att det går att hålla kvar syns ingenstans, så det sägs tills man har gjort det några gånger.
         if (_hidesKeys && !_saysHold && Tablet.Fingers && TimesHeld < TimesToLearn) Line("Håll kvar, så stannar rutan och får knappar.");
+        if (Tablet.IsOn) LetFingersThrough(_rows);
         Size = Vector2.Zero;
         Place();
+    }
+
+    /// <summary>
+    /// Rutan ligger över kartan ett par sekunder efter ett tryck, och ett finger som landar på den ska ta i kartan. Raderna inuti fångar
+    /// det annars, fast rutan själv inte gör det. Står rutan kvar är det den som tar emot, och knapparna i den tar sina egna tryck.
+    /// </summary>
+    private static void LetFingersThrough(Control box)
+    {
+        if (box is BaseButton) return;
+        box.MouseFilter = MouseFilterEnum.Ignore;
+        foreach (var inside in box.GetChildren())
+            if (inside is Control c) LetFingersThrough(c);
     }
 
     public override void _Process(double delta)

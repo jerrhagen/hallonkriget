@@ -224,6 +224,8 @@ En bild med `--skarmbild` tas efter `--vanta` bildrutor, hur långt följden än
 
 För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och stannar, och `slapp` lyfter det. `ner:h300,200` och `upp:h300,200` håller och släpper musens högerknapp medan annat händer (utan `h` den vänstra). Med `python3 tools/spela.py start --godot=--fixed-fps --godot=60 --stilla --surfplatta ...` går det att prova grepp för grepp.
 
+Tar kartan varje grepp? `python tools/slumpklick.py grepp` svarar på det på två minuter utan emulator: tryck och drag med ett och två fingrar i allt från 60 bilder i sekunden till en på sex sekunder (`Scenes/GripTrial.cs`). Kör det när något i `Fingers.cs` eller något som ligger över kartan ändras, också med `--telefon`.
+
 **Gårdsbokens sidor på telefonen.** `bokprov` bläddrar igenom alla sidor och säger vilka som är för breda, och hur brett bladet var. Det ritar ingenting medan det bläddrar, så det tar tjugo sekunder:
 
 ```

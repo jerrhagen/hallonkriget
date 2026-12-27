@@ -273,6 +273,13 @@ public sealed partial class Fingers : CanvasLayer
             StartOnMap(farm);
             return;
         }
+        // Lapparna och rådgivaren över kartan har inget att dra i: ett tryck är deras, men ett drag är kartans.
+        if (Gard.Open is { TakesFingers: true } open && IsOnNote(Hovered))
+        {
+            Point(Away);
+            StartOnMap(open);
+            return;
+        }
         // En lista rullar. Ett reglage och rullisten själv drar man i.
         if (Hovered is not Range)
             for (Node? n = Hovered; n is not null; n = n.GetParent())
@@ -284,6 +291,13 @@ public sealed partial class Fingers : CanvasLayer
         _doing = Doing.Dragging;
         Click(MouseButton.Left, true, _from);
         Point(_at, MouseButtonMask.Left);
+    }
+
+    private static bool IsOnNote(Node? at)
+    {
+        for (; at is not null; at = at.GetParent())
+            if (at is ThicketNote or GoalNote or PlayersNote or Narrator or AdvisorCorner) return true;
+        return false;
     }
 
     private void StartOnMap(Gard farm)

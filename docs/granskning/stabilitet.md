@@ -46,7 +46,7 @@ Alla ställen är genomlästa. Ingen av dem rör en nod, och ingen läser med `G
 
 | Var | Vad det gör där | Svaret |
 |---|---|---|
-| `Spel.Prepare` | spelar upp en sparad match eller en repris, i ren C#. Ett hopp i en repris räknas alltid på en kopia (`ReplayMatch.At`), för den som visas läses av ljudet under tiden | hämtas av huvudtråden, som själv gör gården |
+| `Spel.Prepare` | spelar upp en sparad match eller en repris, i ren C#. Ett hopp i en repris räknas alltid på en kopia (`ReplayMatch.At`), för den som visas läses varje bildruta | hämtas av huvudtråden, som själv gör gården. Gården står still så länge, och ljudet är tyst (`Spel.Loading`) |
 | `TerrainProps.Survey` | eken, dikena och skogen utanför kartan: tal i egna listor, ur ark som redan är lästa | `Finish` väntar in det innan något ställs ut |
 | `GroundView.BuildNow`, `Icons.Prepare` | räknar hörn och ikoner på alla kärnor medan huvudtråden väntar | noder och texturer görs efteråt på huvudtråden |
 | `DollLibrary.Begin` | läser riggen (JSON) | arken hämtas på huvudtråden |
