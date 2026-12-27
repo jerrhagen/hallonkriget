@@ -72,12 +72,13 @@ public sealed record HeroTrick(int Index, string Id, string Name, Faction? Facti
 }
 
 /// <summary>
-/// Det Algot och Holger kan göra, från data/gubbarna.json. HomeRadius: så nära stugans dörr är de hemma. Reglerna används i
+/// Det Algot och Holger kan göra, från data/gubbarna.json. HomeRadius: så nära stugans dörr är de hemma, och
+/// HomeTicks: så länge tar det från inget till fullt humör där. Reglerna används i
 /// sim/Military/GameState.Tricks.cs.
 /// </summary>
-public sealed record HeroRules(HeroTrick[] Abilities, HeroTrick[] Pocket, int HomeRadius)
+public sealed record HeroRules(HeroTrick[] Abilities, HeroTrick[] Pocket, int HomeRadius, int HomeTicks)
 {
-    public static readonly HeroRules None = new(Array.Empty<HeroTrick>(), Array.Empty<HeroTrick>(), 0);
+    public static readonly HeroRules None = new(Array.Empty<HeroTrick>(), Array.Empty<HeroTrick>(), 0, 0);
 
     /// <summary>Id på det som är avstängt i filen, så att en plats får nämna det innan regeln är byggd.</summary>
     private string[] _off = Array.Empty<string>();
@@ -120,7 +121,9 @@ public sealed record HeroRules(HeroTrick[] Abilities, HeroTrick[] Pocket, int Ho
         }
         int home = doc.RootElement.GetProperty("home_radius").GetInt32();
         if (home is < 0 or > 20) throw new GameDataException($"{where}: home_radius ska vara 0 till 20");
-        return new HeroRules(Read("abilities", true), Read("pocket", false), home) { _off = off.ToArray() };
+        int rest = doc.RootElement.GetProperty("home_seconds").GetInt32();
+        if (rest is < 1 or > 600) throw new GameDataException($"{where}: home_seconds ska vara 1 till 600");
+        return new HeroRules(Read("abilities", true), Read("pocket", false), home, rest * GameState.TicksPerSecond) { _off = off.ToArray() };
     }
 
     private static Faction Side(string? name, string at) => name switch
@@ -145,6 +148,7 @@ public sealed record HeroRules(HeroTrick[] Abilities, HeroTrick[] Pocket, int Ho
     internal void AddToHash(ref StateHasher h)
     {
         h.Add(HomeRadius);
+        h.Add(HomeTicks);
         h.Add(Abilities.Length);
         foreach (var t in Abilities) t.AddToHash(ref h);
         h.Add(Pocket.Length);

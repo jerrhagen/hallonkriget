@@ -33,10 +33,6 @@ public enum TrickAnswer : byte
 /// </summary>
 public sealed partial class GameState
 {
-    /// <summary>Står gubben ute i fält, men hemma framför sin egen stuga? Där fylls det som är tomt på.</summary>
-    public bool IsAtHome(Person hero) =>
-        IsHero(hero) && hero.Job == PersonJob.Soldiering && HomeOf(hero.Owner) is { IsTaken: false } home && Chebyshev(hero.Tile, home.Entrance) <= Data.Heroes.HomeRadius;
-
     /// <summary>Går egenskapen att använda? ability är platsen i HeroRules.Abilities.</summary>
     public TrickAnswer CanUseAbility(int player, int ability)
     {

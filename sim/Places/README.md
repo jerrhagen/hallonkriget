@@ -15,7 +15,7 @@ En gång om dagen, vid platsens klockslag, betalar den gården vars vimpel häng
 | `Places` | platserna i kartfilens ordning: `Def` (slaget och talen), `Tile`, `Flag` (vems vimpel), `Taker` och `TakeTicks` (vem som håller på, och hur länge) |
 | `TicksToPayment(plats)` | tick till nästa gång den betalar, eller -1 för tornet |
 | `HeroOf(spelare)` | gubben när han är ute i fält, annars null |
-| `TowerOf(gubbe)` | jakttornet som han står uppe i, eller null. Han är uppe när han står på tornets ruta och den egna vimpeln hänger där |
+| `TowerOf(gubbe)` | jakttornet som han står uppe i, eller null. Han är uppe när han står på tornets ruta och den egna vimpeln hänger där. Då når han `tower.range` rutor och får ett skott var `tower.reload_seconds`. Bara en gubbe får plats på rutan |
 | `BelongsToPlace(ruta)` | går det inte att bygga här för en plats skull? |
 
 Händelserna är `PlaceTaking`, `PlaceTaken`, `PlacePaid` och `PocketFilled`, alla med platsens nummer i `Place`. Alla ser vems vimpel som hänger var, också med valet *Bara det man ser*. Vad som ligger i en annan gårds ficka vet ingen.
