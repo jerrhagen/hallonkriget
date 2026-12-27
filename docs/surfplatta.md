@@ -185,6 +185,7 @@ Före och efter i bild: [granskning/telefonens-menyer/ark.jpg](granskning/telefo
 | | På telefonen | Var |
 | --- | --- | --- |
 | Sidorna | Nytt spel, Ladda, Repriser och Inställningar tar hela skärmen i stället för att krympas bredvid menyn, också i menyn under en match. De stängs med krysset eller bakåtknappen | `FillsPlace` i `Ui/MenuWidgets.cs`, `PageFillsWindow` i `Ui/MainMenu.cs` |
+| Huvudmenyn | Kampanj och Nytt spel står bredvid varandra. Skylten tar det som blir över, så att raden om en ny version ryms utan att rulla | `Fit` i `Ui/MainMenu.cs` |
 | Flikarna | Nytt spel är Karta, Gårdar och Regler, och Starta ligger på samma ställe i alla tre. Inställningar är Ljud, Bild, Spelet och Tack till | `PhoneSheet.Divide` i `Ui/PhoneSheet.cs` |
 | Knapparna | Allt man trycker på är minst 44 enheter, drygt 7 mm. Med storleken Liten är det fler enheter, så att det blir lika många millimeter | `Phone.Tall`, `PhoneSheet.Enlarge` |
 | Ljudets mätare | Ett finger får ta i den en bit ovanför och under | `Volume` i `Ui/MenuWidgets.cs` |
@@ -253,7 +254,7 @@ $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,
 
 Tar kartan varje grepp? `python tools/slumpklick.py grepp` svarar på det på två minuter utan emulator: tryck och drag med ett och två fingrar i allt från 60 bilder i sekunden till en på sex sekunder (`Scenes/GripTrial.cs`). Kör det när något i `Fingers.cs` eller något som ligger över kartan ändras, också med `--telefon`.
 
-**Huvudmenyn ska rymmas på datorn och plattan.** `menyprov` mäter den i alla tre storlekarna och säger om någon knapp eller rad hamnar utanför fönstret. På telefonen går menyn att rulla, så där säger det inget. Det går också med `slumpklick.py sidor`, med allt som kan vara framme på en gång.
+**Huvudmenyn ska rymmas på datorn, plattan och telefonen.** `menyprov` mäter den i alla tre storlekarna och säger om någon knapp eller rad hamnar utanför fönstret. Det går också med `slumpklick.py sidor`, med allt som kan vara framme på en gång. På telefonen är det en match med ett långt namn och en ny version; kommer raden om att spelet stängdes oväntat dessutom, går menyn att rulla.
 
 **Gårdsbokens sidor på telefonen.** `bokprov` bläddrar igenom alla sidor och säger vilka som är för breda, och hur brett bladet var. Det ritar ingenting medan det bläddrar, så det tar tjugo sekunder:
 

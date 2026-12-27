@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Data;
@@ -113,15 +114,21 @@ public partial class MainMenu : Node
         // Telefonens mått. På datorn och plattan står raderna så glest som fönstret räcker till.
         void Fit()
         {
-            // Med storleken Stor får menyn precis plats utan att rulla om skylten är lite lägre och raderna står tätare.
             bool low = root.Size.Y < 390;
-            sign.CustomMinimumSize = sign.CustomMinimumSize with { Y = low ? 40 : 52 };
-            rows.AddThemeConstantOverride("separation", low ? 3 : 5);
+            int gap = low ? 3 : 5;
+            rows.AddThemeConstantOverride("separation", gap);
             foreach (var button in _buttons.Values) button.CustomMinimumSize = button.CustomMinimumSize with { Y = PhoneSheet.Key };
+            // Raden om en ny version behöver platsen där den egna står, och knapparna går inte att göra lägre. Skylten tar det som blir över.
+            version.Visible = !_news.Visible;
+            float frame = _panel.GetCombinedMinimumSize().Y - _panel.GetChild<Control>(0).GetCombinedMinimumSize().Y;
+            float left = root.Size.Y - frame - rows.GetChildren().OfType<Control>().Where(c => c.Visible && c != sign).Sum(c => c.GetCombinedMinimumSize().Y + gap);
+            sign.Visible = left >= 26;
+            sign.CustomMinimumSize = sign.CustomMinimumSize with { Y = Mathf.Clamp(left, 26, low ? 40 : 52) };
         }
         if (Phone.IsOn)
         {
             root.Resized += Fit;
+            rows.MinimumSizeChanged += Fit;
             Fit();
         }
         else MenuFit.Keep(root, _panel, rows, sign, air, _buttons.Values);

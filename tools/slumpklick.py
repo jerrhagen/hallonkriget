@@ -249,7 +249,7 @@ class NewRelease(BaseHTTPRequestHandler):
     """Svarar som GitHub när det finns en nyare version, så att raden om den syns i menyn."""
 
     def do_GET(self):
-        answer = b'{"tag_name": "v99.0.0"}'
+        answer = b'{"tag_name": "v99.0.0", "assets": [{"name": "Hallonkriget-99.0.0-android.apk"}]}'  # plattan kräver att apk:n finns
         self.send_response(200)
         self.send_header("Content-Length", str(len(answer)))  # utan den räknar Godot svaret som avbrutet
         self.end_headers()
@@ -277,8 +277,7 @@ def tour(opts, folder):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     long_name = ["--karta=skogstjarnen", "--lager=storgarden", "--snabbstart", "--bara-bodarna"]
     whole = (["--meny", f"--utgavor=http://127.0.0.1:{server.server_port}/"], ["v200", "menyprov"])
-    # På telefonen går menyn att rulla, så där får den vara högre än fönstret.
-    stops += [] if opts.telefon else [(long_name, ["F5", "v5"]), whole]
+    stops += [(long_name, ["F5", "v5"]), whole]
     stops += [(["--meny=kampanj", "--klarade=4"], ["v5"]), (["--lobby=vard", "--namn=Aron"], ["v5"])]
     stops += [(["--berattelse=gassen", f"--sida={page}"], ["v5"]) for page in ("fore", "efter", "tidning")] + [(["--berattelse=epilog"], ["v5"])]
     stops += [(farm + [f"--flik={tab}"], ["v5"]) for tab in ("bygg", "forrad", "folk", "arme")]
@@ -291,7 +290,8 @@ def tour(opts, folder):
     kept = room / "anvandare/godot/app_userdata/Hallonkriget"
     bad = 0
     for args, steps in stops:
-        if (args, steps) == whole:
+        # På telefonen får raden om att det stängdes oväntat inte plats med de andra. Då går menyn att rulla.
+        if (args, steps) == whole and not opts.telefon:
             (kept / "spara/pagar.txt").write_text("0")  # som när spelet har stängts oväntat (AutoSaves.Mark)
         game, trouble = Game(room, args + pretend(opts), opts.fonster), None
         try:
@@ -306,7 +306,7 @@ def tour(opts, folder):
         if found:
             trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
         if "menyprov" in steps:
-            wanted = ["Fortsätt"] + ([] if opts.surfplatta else ["Journalfilmen", "Hämta"])  # plattan har ingen film och frågar inte efter nya versioner
+            wanted = ["Fortsätt", "Hämta"] + ([] if opts.surfplatta or opts.telefon else ["Journalfilmen"])  # plattan och telefonen har ingen film
             seen = re.search(r"^Menyprov: \d+ storlekar, (\d+) saker utanför fönstret. Knapparna är (.*)", text, re.M)
             if not seen or seen[1] != "0" or not set(wanted) <= set(seen[2].strip().split(", ")):
                 trouble = (trouble or f"huvudmenyn ryms inte, eller {', '.join(wanted)} är inte med") + ":\n" + "\n".join(re.findall(r"^Menyprov: .*", text, re.M))
