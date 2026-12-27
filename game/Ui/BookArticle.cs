@@ -15,7 +15,7 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public sealed class BookArticle
 {
-    private const float Cell = 38;
+    private static float Cell => Phone.Tall(38);
 
     /// <summary>Luften mellan två bilder överst, och mellan dem och rubriken.</summary>
     private const int Between = 4, BesideTitle = 16;

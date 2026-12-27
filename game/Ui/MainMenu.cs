@@ -220,13 +220,15 @@ public partial class MainMenu : Node
 
     private LobbyPage Lobby()
     {
-        var page = new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close);
+        var page = _lobby = new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close);
         page.Filled += FillWindow;
         return page;
     }
 
-    /// <summary>På en telefon får sidorna inte plats bredvid menyn. De stängs med krysset, som i en match. Lobbyn säger till själv.</summary>
-    private bool PageFillsWindow => Phone.IsOn && _open is not ("" or "flera");
+    private LobbyPage? _lobby;
+
+    /// <summary>På en telefon får sidorna inte plats bredvid menyn. De stängs med krysset eller bakåtknappen, som i en match.</summary>
+    private bool PageFillsWindow => Phone.IsOn && _open != "";
 
     /// <summary>Lobbyn tar hela fönstret. Annars står menyn till vänster.</summary>
     private void FillWindow(bool full)
@@ -252,6 +254,6 @@ public partial class MainMenu : Node
     public override void _UnhandledInput(InputEvent e)
     {
         // I lobbyn sitter fler och väntar, och därifrån går man med knappen.
-        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } && (_panel.Visible || PageFillsWindow)) Close();
+        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } && (_panel.Visible || PageFillsWindow) && !(_open == "flera" && _lobby is { InLobby: true })) Close();
     }
 }
