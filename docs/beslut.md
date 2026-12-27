@@ -9,7 +9,7 @@ Aron spelade på telefonen och såg att hela Nytt spel ändrade storlek när sv�
 - **Raden om det som är valt har alltid den plats som den längsta behöver.** Raderna för alla valen ligger på samma plats och bara den valdas syns (`ChoiceLine` i `game/Ui/MenuWidgets.cs`). Ingen har skrivit höjden för hand, så en ny text eller ett annat gränssnitt får rätt plats av sig själv.
 - **Grannar står längst till höger,** i linje med bladets kant. Förut hoppade de undan när fröet kom fram.
 - **`valprov` trycker på alla val i alla kombinationer** och säger om något på bladet flyttar sig. `python tools/slumpklick.py sidor` kör det på Nytt spel och faller om något gör det.
-- **Lobbyn är som förut:** där växer bladet när kartan rymmer fyra i stället för två, för då kommer två platser till vid bordet.
+- **Lobbyn lämnas som den är** (Arons beslut 27 december 2026: "Det med lobbyn lät bra enligt era förslag"). Där får bladet växa när värden väljer kartan för fyra, för då kommer två platser till vid bordet. Med plats för fyra jämt vore det onödigt högt för två.
 
 ## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet
 
