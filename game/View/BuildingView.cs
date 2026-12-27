@@ -94,6 +94,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         _foot = _art?.Foot ?? HouseArt.UsualFoot(def.Width);
         _stand = _art is null ? null : new HouseStand(_art, Position) { Shows = Shows };
         _wareGoods = Array.ConvertAll(_art?.Wares ?? Array.Empty<Ware>(), w => data.GoodIndex(w.Good));
+        _wareCasts = _art?.Look.Bits.Where(b => b.Feet.Length > 0 && (b.Ware is not null || b.IsGround && b.Goods.Length > 0)).ToArray() ?? Array.Empty<HouseBit>();
+        _at = Position;
         _front = _stand?.Front ?? OnGround(new Vector2(def.Width * T / 2, -_foot)).Y;
         _ring = new ChalkRing(new Vector2(def.Width, def.Height) * T, _seed, OnGround) { Position = Position, Visible = false };
         _flat.AddChild(_ring);
@@ -550,6 +552,10 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// <summary>Vilka av HouseArt.Wares som syns nu, en bit för var och en, vilka varor det är, och receptet som arbetaren har på gång.</summary>
     private ulong _wares;
     private readonly int[] _wareGoods;
+
+    /// <summary>Det på tomten som har egen skugga så länge varan finns: en enda vara, eller en hög där bara det som finns ligger framme.</summary>
+    private readonly HouseBit[] _wareCasts;
+    private readonly Vector2 _at;
     private int _making = -1;
 
     /// <summary>Finns varan, så att den ska synas där den är målad? Bara i ett färdigt hus: rivs det är allt utburet på gården.</summary>
@@ -596,11 +602,10 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// <summary>Lägger skuggan av de varor som står på marken för sig på ljuskartan. Det som ligger i eller på huset har husets.</summary>
     public void AddWareCasts(Stamps to, Rect2 near)
     {
-        if (_wares == 0 || _stage != BuildingStage.Done || !near.HasPoint(Position)) return;
-        foreach (var b in _art!.Look.Bits)
+        // Frågas för varje hus i varje bildruta, och de flesta har inget sådant
+        if (_wareCasts.Length == 0 || _wares == 0 || _stage != BuildingStage.Done || !near.HasPoint(_at)) return;
+        foreach (var b in _wareCasts)
         {
-            // En enda vara, eller en hög där bara det som finns ligger framme
-            if (b.Feet.Length == 0 || !(b.Ware is not null || b.IsGround && b.Goods.Length > 0)) continue;
             Rect2? all = b.Ware is { } own && Shows(own) ? b.Place : null;
             foreach (var g in b.Goods)
                 if (Shows(g.Ware!)) all = all?.Merge(g.Place) ?? g.Place;
@@ -611,7 +616,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             int row = Mathf.Clamp(Mathf.RoundToInt(seen.Size.X / Mathf.Max(24, 2 * up)), 1, 5);
             float each = seen.Size.X / row;
             for (int i = 0; i < row; i++)
-                to.Add(Position + new Vector2(seen.Position.X + (i + 0.5f) * each, foot), Vector2.One, new Color(row == 1 ? each : each * 1.5f, up, 3, 0));
+                to.Add(_at + new Vector2(seen.Position.X + (i + 0.5f) * each, foot), Vector2.One, new Color(row == 1 ? each : each * 1.5f, up, 3, 0));
         }
     }
 

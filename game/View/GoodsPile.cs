@@ -35,7 +35,7 @@ public partial class GoodsPile : Node2D
     private static readonly List<GoodsPile> Everyone = new();
 
     /// <summary>Alla högar som ligger framme just nu.</summary>
-    public static IReadOnlyList<GoodsPile> OnMap => Everyone;
+    public static List<GoodsPile> OnMap => Everyone;
 
     private readonly bool _machine;
     private readonly Texture2D? _texture;
