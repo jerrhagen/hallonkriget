@@ -22,6 +22,9 @@ public partial class Effects : Node2D
     private struct Bit
     {
         public EffectSprite Sprite;
+
+        /// <summary>Arket när bilden inte är en av effekternas (PlaceArt).</summary>
+        public Texture2D? Sheet;
         public Vector2 At, Velocity;
         public float Height, Rise, Gravity, Rotation, Spin, From, To, Age, Life, Alpha;
         public bool Flip;
@@ -31,6 +34,7 @@ public partial class Effects : Node2D
     private sealed class Shot
     {
         public EffectSprite Sprite = null!;
+        public Texture2D? Sheet;
         public Vector2 From, To;
         public float StartHeight, EndHeight, Arc, Age, Time, Scale, Spin;
         public Action? Landed;
@@ -163,6 +167,46 @@ public partial class Effects : Node2D
 
     public void Steam(Vector2 at, float height) => Add("anga", at, height, new Vector2(16 * Wind.Push(at), 0), 9, 0, 0.6f, 0.95f, 1.6f, 0.9f);
 
+    // ---- Gubbarnas egenskaper (PersonView.Gubben.cs), ur platsernas ark ----
+
+    private void AddLoose(string name, Vector2 at, float height, Vector2 velocity, float rise, float gravity, float from, float to, float life, float wait = 0, float spin = 0, float rotation = 0, bool flip = false)
+    {
+        if (_bits.Count >= MaxBits || Eyes is { IsOn: true } eyes && !eyes.Sees(at)) return;
+        _bits.Add(new Bit
+        {
+            Sprite = PlaceArt.Get(name), Sheet = PlaceArt.Texture, At = at, Height = height, Velocity = velocity, Rise = rise, Gravity = gravity, From = from, To = to,
+            Age = -wait, Life = life, Alpha = 1, Spin = spin, Rotation = rotation, Flip = flip, Tone = Colors.White,
+        });
+    }
+
+    /// <summary>Det som hörs syns: bågarna ur skolklockan och kilarna ur visselpipan, åt det håll den pekar (1 höger, -1 vänster).</summary>
+    public void Call(string name, Vector2 at, float height, float direction, float size = 1, float life = 0.4f) =>
+        AddLoose(name, at, height, new Vector2(46 * direction, 0), 0, 0, 0.7f * size, 1.25f * size, life, flip: direction < 0);
+
+    /// <summary>En påse smällare som landar: stjärnor som går av en efter en, rött papper och rök. bang sägs till för varje.</summary>
+    public void Crackers(Vector2 at, int count, Action<Vector2, float> bang)
+    {
+        float wait = 0;
+        for (int i = 0; i < count; i++)
+        {
+            var spot = at + new Vector2(R(-34, 34), R(-16, 16));
+            float height = R(3, 22);
+            AddLoose($"small_{_random.RandiRange(0, 2)}", spot, height, Vector2.Zero, 0, 0, 0.55f, R(0.95f, 1.35f), 0.17f, wait, 0, R(-1, 1));
+            for (int k = 0; k < 2; k++)
+                AddLoose($"papper_{_random.RandiRange(0, 1)}", spot, height, new Vector2(R(-60, 60), R(-14, 14)), R(50, 120), 260, 1, 1, R(0.9f, 1.7f), wait, R(-9, 9), R(0, 6));
+            bang(spot, wait);
+            wait += R(0.05f, 0.17f);
+        }
+    }
+
+    /// <summary>Något ur gubbens hand flyger dit och landar. Svarar hur länge det är i luften.</summary>
+    public float Toss(string name, Vector2 from, float height, Vector2 to, Action landed)
+    {
+        float distance = from.DistanceTo(to), time = 0.25f + distance / 420;
+        _shots.Add(new Shot { Sprite = PlaceArt.Get(name), Sheet = PlaceArt.Texture, From = from, To = to, StartHeight = height, Arc = 14 + distance * 0.14f, Time = time, Scale = 1, Spin = 9, Landed = landed });
+        return time;
+    }
+
     private void Add(string name, Vector2 at, float height, Vector2 velocity, float rise, float gravity, float from, float to, float life, float alpha, float spin = 0, float rotation = 0, bool flip = false, float soot = 0)
     {
         if (_bits.Count >= MaxBits || Eyes is { IsOn: true } eyes && !eyes.Sees(at)) return;
@@ -197,6 +241,11 @@ public partial class Effects : Node2D
         {
             var b = _bits[i];
             b.Age += seconds;
+            if (b.Age < 0)
+            {
+                _bits[i] = b;
+                continue;
+            }
             if (b.Age >= b.Life)
             {
                 _bits.RemoveAt(i);
@@ -228,9 +277,10 @@ public partial class Effects : Node2D
 
         foreach (var b in _bits)
         {
+            if (b.Age < 0) continue;
             float t = b.Age / b.Life, size = Mathf.Lerp(b.From, b.To, Mathf.Sqrt(t));
             float alpha = b.Alpha * (1 - Mathf.SmoothStep(0.55f, 1, t));
-            Put(b.Sprite, Lay.Point(b.At, b.Height), b.Rotation, new Vector2(b.Flip ? -size : size, size), b.Tone with { A = alpha });
+            Put(b.Sprite, Lay.Point(b.At, b.Height), b.Rotation, new Vector2(b.Flip ? -size : size, size), b.Tone with { A = alpha }, b.Sheet);
         }
 
         foreach (var s in _shots)
@@ -240,7 +290,7 @@ public partial class Effects : Node2D
             float height = Mathf.Lerp(s.StartHeight, s.EndHeight, t) + 4 * s.Arc * t * (1 - t);
             // Skuggan på marken säger hur högt det är.
             Put(EffectArt.Get("dutt"), Lay.Point(ground), 0, new Vector2(0.24f, 0.2f) * s.Scale, new Color(0.2f, 0.17f, 0.12f, 0.3f));
-            Put(s.Sprite, Lay.Point(ground, height), s.Spin * s.Age, new Vector2(s.Scale, s.Scale), Colors.White);
+            Put(s.Sprite, Lay.Point(ground, height), s.Spin * s.Age, new Vector2(s.Scale, s.Scale), Colors.White, s.Sheet);
         }
 
         DrawSetTransformMatrix(Transform2D.Identity);
@@ -257,10 +307,11 @@ public partial class Effects : Node2D
         }
     }
 
-    private void Put(EffectSprite sprite, Vector2 at, float rotation, Vector2 scale, Color color)
+    private void Put(EffectSprite sprite, Vector2 at, float rotation, Vector2 scale, Color color, Texture2D? sheet = null)
     {
         DrawSetTransform(at, rotation, scale);
-        EffectArt.Draw(this, sprite, color);
+        if (sheet is null) EffectArt.Draw(this, sprite, color);
+        else DrawTextureRectRegion(sheet, sprite.Target, sprite.Region, color);
     }
 }
 

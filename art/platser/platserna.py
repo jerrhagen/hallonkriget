@@ -67,5 +67,6 @@ def bygg(mapp: Path) -> None:
         rader.append(f"  {json.dumps(namn)}: {json.dumps(_matt(c, atlas, delar, bilden))}")
         print(f"  {mapp.name}/{namn}: {atlas.width}×{atlas.height}")
     (mapp / "platser.json").write_text("{\n" + ",\n".join(rader) + "\n}\n", encoding="utf-8", newline="\n")
-    from platser import vimpel
+    from platser import saker, vimpel
     vimpel.bygg(mapp)
+    saker.bygg(mapp)

@@ -27,6 +27,9 @@ public sealed record HouseBit(int House, Rect2 Sheet, Vector2 At, (Vector2 From,
     /// <summary>Varorna som är målade på biten, i den ordning de ligger: bröden på stången, burkarna på hyllan.</summary>
     public HouseBit[] Goods { get; init; } = Array.Empty<HouseBit>();
 
+    /// <summary>Vad biten heter i ritningen (c.hus i art/platser), eller null.</summary>
+    public string? Name { get; init; }
+
     /// <summary>Framkanten där biten sorteras bland folket, när den har en egen: golvet på dansbanan ligger bakom alla som står på det.</summary>
     public float? Front { get; init; }
 
@@ -101,6 +104,6 @@ public sealed class HouseLook
         return new HouseBit(house, e.TryGetProperty("ark", out var a) ? Box(a) : default, e.TryGetProperty("vid", out var v) ? HouseArt.Spot(v) : default, walls, feet,
             e.TryGetProperty("tid", out var t) ? t.GetSingle() : 0, e.TryGetProperty("lutar", out _), e.TryGetProperty("sockel", out var p) ? p.GetSingle() : 0, e.TryGetProperty("steg", out var s) ? (HouseArt.Spot(s), s[2].GetSingle()) : null,
             e.TryGetProperty("oppen", out var o) ? (o[0].GetSingle(), o[1].GetSingle()) : null,
-            e.TryGetProperty("tidark", out var ta) ? Box(ta) : default, e.TryGetProperty("tidvid", out var tv) ? HouseArt.Spot(tv) : default, e.TryGetProperty("mot", out _)) { Ware = Ware.Read(e), Front = e.TryGetProperty("fram", out var fr) ? -fr.GetSingle() : null };
+            e.TryGetProperty("tidark", out var ta) ? Box(ta) : default, e.TryGetProperty("tidvid", out var tv) ? HouseArt.Spot(tv) : default, e.TryGetProperty("mot", out _)) { Ware = Ware.Read(e), Name = e.TryGetProperty("namn", out var called) ? called.GetString() : null, Front = e.TryGetProperty("fram", out var fr) ? -fr.GetSingle() : null };
     }
 }

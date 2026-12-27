@@ -183,6 +183,17 @@ public sealed partial class Landmark : Node2D, Lay.ILiftsItself
         Flag.Raised = raised;
     }
 
+    private bool _held;
+
+    /// <summary>Gubben håller i linan där, två punkter i bild. Sägs till varje bildruta så länge han gör det.</summary>
+    public void Hold(Vector2 a, Vector2 b)
+    {
+        var to = new Transform2D(0, Flag.Scale, 0, Position + (Flag.GetParent() == this ? Vector2.Zero : ((Node2D)Flag.GetParent()).Position) + Flag.Position).AffineInverse();
+        (a, b) = (to * a, to * b);
+        Flag.Held = a.Y < b.Y ? (a, b) : (b, a);
+        _held = true;
+    }
+
     private byte _taker = GameMap.NoOwner, _hung = GameMap.NoOwner;
 
     private void HoistFlag(float seconds)
@@ -204,6 +215,8 @@ public sealed partial class Landmark : Node2D, Lay.ILiftsItself
     public void Advance(float seconds, float zoom, Rect2 view)
     {
         HoistFlag(seconds);
+        if (!_held) Flag.Held = null;
+        _held = false;
         bool shown = view.Intersects(_reach);
         if (Visible != shown) Visible = _ground.Visible = shown;
         if (!shown) return;

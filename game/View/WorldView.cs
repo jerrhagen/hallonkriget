@@ -129,6 +129,7 @@ public partial class WorldView : Node2D
     public IEnumerable<PersonView> People => _people.Values;
 
     private readonly List<Landmark> _landmarks = new();
+    private Payday? _payday;
 
     /// <summary>Platserna som gårdarna slåss om. Tomt i en match utan valet Platser.</summary>
     public IReadOnlyList<Landmark> Landmarks => _landmarks;
@@ -251,6 +252,8 @@ public partial class WorldView : Node2D
         SyncMap(everything: true);
         _props.Survey();
         SyncAll(snap: true);
+        _payday = null;
+        if (_landmarks.Count > 0) _payday = Ornaments.Lay("bussen", this, () => new Payday(this));
         // Djuren frågar det målade fältet var vattnet går, så marken måste vara läst.
         Wild = new Vilt.Wildlife(match, this, _field, _objects);
     }
@@ -270,6 +273,7 @@ public partial class WorldView : Node2D
         _unseen?.Tick();
         SyncAll(snap: false);
         Mascots.Tick();
+        Ornaments.Let("bussen", _payday, 0, static (it, _) => it!.Tick());
         Wild.Tick();
         Traces.Tick();
         _placeWaits = true;
@@ -334,6 +338,7 @@ public partial class WorldView : Node2D
         _underfoot.Show(zoom);
         _slopes.Show(zoom, near);
         foreach (var place in _landmarks) place.Advance(seconds, zoom, near);
+        Ornaments.Let("bussen", _payday, (alpha, seconds, near), static (it, s) => it!.Show(s.alpha, s.seconds, s.near));
         Mascots.Show(alpha, seconds, near);
         Wild.Show(alpha, seconds, near, zoom);
         for (int i = _runaways.Count - 1; i >= 0; i--)
@@ -548,6 +553,18 @@ public partial class WorldView : Node2D
                     break;
                 case GameEventKind.Crash:
                     ViewOf(e.Person)?.Crashed();
+                    break;
+                case GameEventKind.PlaceTaken:
+                    ViewOf(e.Person)?.Hoisted();
+                    break;
+                case GameEventKind.AbilityUsed:
+                    ViewOf(e.Person)?.Use(_match.Data.Heroes.Abilities[e.Trick]);
+                    break;
+                case GameEventKind.PocketUsed:
+                    ViewOf(e.Person)?.Use(_match.Data.Heroes.Pocket[e.Trick]);
+                    break;
+                case GameEventKind.PlacePaid:
+                    _payday?.Paid(e);
                     break;
                 case GameEventKind.NoCoffee:
                     ViewOf(e.Person)?.WentWithout();

@@ -350,6 +350,11 @@ public partial class PersonView : Node2D
     {
         // Den som klev i en råttfälla gjorde det mitt på rutan.
         if (_caught || _hopUntil > state.TickCount) return Vector2.Zero;
+        if (_hoists is { } place)
+        {
+            _world.Places.Reserve(Person.Id, AtLine(place), Half, Height);
+            return AtLine(place) - sim;
+        }
         if (_work is not null)
         {
             if (Person.Job == PersonJob.Gathering) return _work.At - sim;
@@ -595,6 +600,7 @@ public partial class PersonView : Node2D
             if (once == "napp") Audio.GameAudio.Hear("plask", Position, Audio.SoundKind.Work);
         }
         Cycle(state, snap);
+        SyncHero();
         var wanted = WantedOffset(state, sim);
         bool quitting = Quitting && !snap;
         if (snap)
@@ -679,6 +685,7 @@ public partial class PersonView : Node2D
         if (!snap)
         {
             CutShort(stepping || walking && !fighting);
+            if (_due is not null && !_doll.Striking) TakesHold();
             SwingInTime();
             Celebrate(state, group, walking);
         }
@@ -793,6 +800,7 @@ public partial class PersonView : Node2D
         if (PerformNow()) return;
         _art = null;
         if (Hen && Person.Shots == 0 && _doll.Can("nyps")) _doll.PlayOnce("nyps");
+        else if (Canes) _doll.PlayOnce("kappslag");
         else _doll.Strike(Variant);
         // Slaget som började i tid har redan fått sin plats (Reserve)
         if (!_swung) Busy(_doll.Motion);
@@ -803,7 +811,7 @@ public partial class PersonView : Node2D
         var hit = _onHit;
         _onHit = null;
         TimeTheHit(hit is not null);
-        if (hit is not null && LaunchSound(_data.Units[Person.Unit].Id) is { } launch) Audio.GameAudio.Hear(launch, Position, Audio.SoundKind.Combat);
+        if (hit is not null && !Canes && LaunchSound(_data.Units[Person.Unit].Id) is { } launch) Audio.GameAudio.Hear(launch, Position, Audio.SoundKind.Combat);
         hit?.Invoke();
     }
 
@@ -1056,6 +1064,7 @@ public partial class PersonView : Node2D
     /// <summary>En soldat är vänd dit reglerna säger: mot sin fiende, annars dit gruppen är vänd.</summary>
     private void FaceStanding(GameState state, Group? group)
     {
+        if (FaceAsHero(state)) return;
         if (_work is not null) Face(new Vector2(_work.Side, 0));
         if (Person.Job == PersonJob.Eating)
         {
@@ -1116,6 +1125,7 @@ public partial class PersonView : Node2D
             return;
         }
         if (Quitting) return;
+        if (HeroMotion(state, walking)) return;
         // Räfsan är fälld tills hen har klivit av
         if (_couched)
         {
@@ -1360,6 +1370,7 @@ public partial class PersonView : Node2D
         }
         else if (at != _dollAt) _doll.Position = _dollAt = at;
         if (_exhaust is not null || _wagon is { IsBike: false }) Fume(seconds);
+        if (_hoists is not null) HoldLine();
         if (_flag is not null && _near) PlaceFlag(_flag, seconds, zoom);
     }
 

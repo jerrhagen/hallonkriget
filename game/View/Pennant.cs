@@ -50,6 +50,9 @@ public sealed partial class Pennant : Node2D
     /// <summary>Var dukens nedre hörn sitter på linan, i nodens mått.</summary>
     public Vector2 Hem => new(3, Top + ClothOf(Cloth?.Faction ?? Faction.Torpet).Region.Size.Y - 8);
 
+    /// <summary>Händerna som håller i linan, i nodens mått, den översta först. Null när ingen hissar.</summary>
+    public (Vector2 Upper, Vector2 Lower)? Held { get; set; }
+
     private float Tall => _onRoof ? 58 : 150;
 
     /// <summary>Dukens överkant: som lägst går den fri från marken, på taket från taket.</summary>
@@ -72,6 +75,7 @@ public sealed partial class Pennant : Node2D
     {
         var (pole, hold) = _onRoof ? _top : _pole;
         DrawTextureRectRegion(_texture!, new Rect2(-hold, pole.Size), new Rect2(pole.Position * 2, pole.Size * 2));
+        DrawHeld();
         if (Cloth is not { } cloth) return;
         var (region, corner) = ClothOf(cloth.Faction);
         float wind = Wind.At(GlobalPosition), time = Wind.Time * 5.2f + _phase * 6, sag = Mathf.Lerp(15, 1, Mathf.Clamp(wind * 1.8f, 0, 1)), wave = 2.2f + 4.2f * wind;
@@ -94,6 +98,24 @@ public sealed partial class Pennant : Node2D
         RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), _indices, _points, _tones, _uvs, null, null, _texture.GetRid());
         // Linan från duken upp till toppen
         DrawLine(new Vector2(3, Top), Pulley, new Color(0.17f, 0.13f, 0.10f, 0.75f), 0.9f, true);
+    }
+
+    /// <summary>Linan från toppen genom händerna, och resten i en slak båge till foten av stången.</summary>
+    private void DrawHeld()
+    {
+        if (Held is not { } hands) return;
+        var ink = new Color(0.17f, 0.13f, 0.10f, 0.9f);
+        var foot = new Vector2(0, _onRoof ? hands.Lower.Y + 26 : -3);
+        DrawLine(Pulley, hands.Upper, ink, 1.2f, true);
+        DrawLine(hands.Upper, hands.Lower, ink, 1.2f, true);
+        var last = hands.Lower;
+        for (int i = 1; i <= 8; i++)
+        {
+            float t = i / 8f;
+            var next = hands.Lower.Lerp(_onRoof ? new Vector2(hands.Lower.X, foot.Y) : foot, t) + new Vector2(0, Mathf.Sin(t * Mathf.Pi) * 9);
+            DrawLine(last, next, ink, 1.2f, true);
+            last = next;
+        }
     }
 
     private static (Rect2 Region, Vector2 Hold) ClothOf(Faction f) => f == Faction.Storgarden ? _storgarden : _torpet;
