@@ -2,6 +2,26 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Texterna om platserna och gubbarna (F53)
+
+- **Boken har två nya avsnitt,** Platserna och Algot och Holger, och häftet fyra nya sidor. Kartorna fick ett uppslag i stället för en sida, med en bokstav där varje plats ligger.
+- **En rad om något som är avstängt syns inte.** Den börjar med `{finns:gubbarna.skolklockan}` och kommer med av sig själv när `"off"` tas bort ur datan (`sim/Handbook/README.md`). Då behöver bara häftet byggas om.
+- **Rådet om en plats sägs en gång och håller inte upp bygget.** Det går att klara sig utan platserna. Sades det två gånger, som de andra, kom Kafferepet, Fiskeboden och Lillstugan tre minuter senare för den som inte brydde sig. Det gäller den närmaste platsen som ger något, och är följt när gubben är på väg.
+- **Rådet om att vara där** kommer högst en och en halv minut innan platsen ger något, bara om gubben hinner dit och fickan är tom.
+- **Berättaren säger till när en vimpel byts och när fickan fylls.** Tar grannen en plats som ingen hade står det bara i loggen.
+- Gåvan heter gåva, och en plats ger. Den betalar inte.
+
+Den låtsade nybörjaren på normal, av 100 matcher (200 per ruta, ±7). Med platser vinner den lite mindre, för datorn tar emot gåvor också. Råden gör den inte sämre, och den vinner mer än en av tre överallt:
+
+| Karta | Utan platser | Med platser, utan råden om dem | Med platser och råden |
+| --- | --- | --- | --- |
+| Grannarna | 72 | 75 | 74 |
+| Slätten | 73 | 55 | 64 |
+| Skogstjärnen | 52 | 47 | 49 |
+| Myrbäcken | 86 | 78 | 76 |
+
+På telefonen säger rådgivaren lika mycket som förut de första femton minuterna: 18 gånger på Grannarna (18 utan råden), 20 på Slätten (19) och 20 på Hallonbacken (19).
+
 ## 2026-12-27: Platserna, jakttornet och gubbarna (F53)
 
 Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, till den första utgåvan: "håller jag med om att förslagen är bra, med förbehåll att jag också vill ha jakttornen för det låter väldigt intressant. Att styra striden till ett jakttorn där Algot ser längre OCH skjuter längre kan bli avgörande vid en jämn strid." Om gubben: "tycker jag han ska slåss själv, eller möjligtvis tillfälligt med en egenskap", inte "bara ha en passiv + x % bonus". Om var platserna låg i det första utkastet: "lite tråkigt symmetriskt".
