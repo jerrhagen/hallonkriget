@@ -2,6 +2,17 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Den som ger upp är inte borta
+
+Efter det första provet på telefonen frågade Aron vad det innebär att någon går hem och drar täcket över sig, och vem det är man förlorar. Reglerna är som förut: den som arbetar vilar i tre minuter och har yrket kvar, en soldat blir rekryt igen och ett djur kommer inte ut. Det nya är att spelet säger det.
+
+- **Rådet säger vilka och vad som händer sedan.** "Bagaren och två bärare gav upp och gick hem, för magen var tom. Efter tre minuter i sängen är allt som vanligt igen, och ingen behöver läras upp på nytt." Högst fyra yrken eller förband nämns, och resten blir ett tal. Tiden läses ur `food.mood.rest_seconds`.
+- **En rad i minuten om samma sak.** Finns det ingen mat går det hem en var tjugofjärde sekund, och med ett namn i varje rad blev det fjorton i följd. Nu sägs den första direkt, och de som går den närmaste minuten samlas i nästa.
+- **Den som kastades ut ur ett hus nämns inte.** Det var inte hungern, och varningarna ska alltid vara sanna.
+- **Efter en strid nämns de två största förbanden,** och att det blir rekryter som ska rustas på nytt.
+- **Huset väntar på den som vilar.** Där står "Vedhuggaren vilar i 3 min" i grått i stället för "är ute". Tas huset tillbaka från grannen medan arbetaren vilar står det likadant, och knappen för att lära upp en ny är borta så länge.
+- **Personens sida säger när,** och raden om humöret och Gårdsboken säger att yrket finns kvar.
+
 ## 2026-12-27: Den trötta vakten
 
 I det nionde speltestet stod vakten kvar i hallonsnåret tills den var trött, och grannen kom med utvilat folk. Reglerna är orörda, och kontrollsummorna är desamma.
