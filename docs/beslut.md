@@ -17,6 +17,14 @@ Aron om den tredje: "Trailern är bättre nu! Tycker fortfarande att det klippa 
 - **I den korta är kafferasten och regnet borta.** Aron: "Kafferasten och framförallt den korta snutten med 'därefter regn' kändes konstiga". De är för korta där för att gå att förstå. Striden tonar ut i bild och ljud, och sedan kommer en enda lång bild utan skylt: Torpet fullt utbyggt, ur en riktig match, från stugan i kvällssol tills hela gården syns med lamporna tända. Den bär över till slutskylten. I huvudfilmen är kaffet och regnet kvar.
 - **Huvudfilmen är 3 minuter och 9 sekunder** (förut 2.50) och den korta 57 sekunder (förut 51).
 
+## 2026-12-27: Nionde speltestet, före en utgåva. Regelversion 31
+
+- **Datorn bygger ingen gärdsgård som stänger in dess eget folk eller en egen soldat.** På Grannarna stängde den in sin traktor i den lediga rutan mellan Ladugården och Logen, och den stod där från minut 31 till matchens slut: en mur mitt på traktorn, som aldrig blev byggd, och en på var sida. Nu ställs ingen mur där en egen soldat står, och `WouldShutIn` räknar också soldater när datorn frågar. För spelaren är frågan densamma som förut: den som ställer sin egen traktor innanför muren kan köra ut den först. I alla matcher i `prestanda summor` är kontrollsummorna desamma som förut, men en sällsynt match blir en annan, så regelversionen är 31 och Brödgårdens repris är inspelad igen.
+- **Ett hopp framåt i en repris räknas på en kopia,** som hoppen bakåt. Förut räknades den visade matchen vidare på en annan tråd, medan ljudet läste den varje bildruta. Det gav åtta fel i loggen i ett enda spel, och i de bildrutorna följde ljudet inte med. PR 185 rättade samma fel från ljudets håll, och den raden är kvar i `GameAudio`: medan hoppet räknas står gården still, och då ska den vara tyst. Den döljer inget, för `ReplayMatchTests` faller om den visade matchen rörs, vad ljudet än gör.
+- **Rådgivaren ber om rekryter bara när de hjälper:** det finns en säng, och utrustningen räcker till någon som kan slåss. En slangbella utan kart räknas inte.
+- **En vara som gården inte kan använda är inget att sakna.** Major sade att Ladugården stod stilla utan säd, till en häst som ingen kunde spänna för någonting: Maskinhallen fanns inte.
+- **En rad böjer aldrig ett ord efter ett hus namn.** "Köket är tom" och "Ängen är tomt på folk" är omskrivna, och `HouseWordsTests` faller om det händer igen.
+
 ## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet
 
 Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag godkänner att du fixar det!" Sidan ligger i `webb/` och läggs ut på jerrhagen.github.io/hallonkriget av flödet Webbsidan. Spelet är orört.

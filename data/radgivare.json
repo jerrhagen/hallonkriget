@@ -124,7 +124,7 @@
       ],
       "instangt_hus": [
         "Ingen kommer fram till {byggnad}. Det står hus i vägen på alla håll. Riv något.",
-        "{byggnad} är inbyggd. Jag kommer dit över taket, men det gör inte bärarna. Riv något intill."
+        "Ingen kommer fram till {byggnad}. Jag går dit över taket, men det gör inte bärarna. Riv något intill."
       ],
       "instangt_folk": [
         "{folk} är inbyggda och kommer inte hem. Riv något innan de blir hungriga.",
@@ -156,7 +156,7 @@
       ],
       "ingen_arbetare": [
         "{byggnad} står där, men vi har ingen {yrke}. Utbilda en i Lillstugan.",
-        "{byggnad} är tom. Jag har legat därinne hela morgonen, och ingen kom. Det behövs en {yrke}."
+        "Ingen arbetar i {byggnad}. Jag har legat där hela morgonen, och ingen kom. Det behövs en {yrke}."
       ],
       "inga_barare": [
         "Vi har inga bärare. Varorna ligger kvar där de ligger. Utbilda bärare i Lillstugan.",
@@ -222,8 +222,8 @@
         "staplarna": "Bråttom? Klicka på staplarna i {byggnad}, så bärs det dit först.",
         "slut_i_marken": "{kalla} hittar inget mer där den står. Bygg en ny där det finns.",
         "sparrat": "Det är spärrat i {byggnad}. Klicka på huset och sedan på låset.",
-        "ligger_kvar": "Det ligger i {plats}, som inte lämnar ut det. Klicka på {plats}, välj Lämna inte ut och klicka på varan.",
-        "ingen_hamtar": "Det ligger vid {plats}, men ingen hinner bära det. Utbilda fler bärare.",
+        "ligger_kvar": "{plats} håller kvar {ravara}. Klicka på {plats}, välj Lämna inte ut och klicka på varan.",
+        "ingen_hamtar": "Det finns {ravara} vid {plats}, men ingen hinner dit. Utbilda fler bärare.",
         "inget_hus": "Ingen här gör {ravara}. Bygg {kalla}.",
         "annat_valt": "{kalla} gör något annat. Klicka på {kalla} och välj {ravara}, eller låt det turas om.",
         "gor_det_sjalv": "Där gör de bara det som är valt. Klicka på {kalla} och sedan på det valda, så gör de {ravara} också.",
@@ -402,7 +402,7 @@
       ],
       "ingen_arbetare": [
         "{byggnad} saknar {yrke}. Utbilda en i Lillstugan.",
-        "{byggnad} är tom. Jag skällde vid dörren, och ingen kom ut. Det behövs en {yrke}."
+        "Det är tomt vid {byggnad}. Jag skällde vid dörren, och ingen kom ut. Det behövs en {yrke}."
       ],
       "inga_barare": [
         "Det finns inga bärare, och varorna blir liggande. Utbilda bärare i Lillstugan.",
@@ -468,8 +468,8 @@
         "staplarna": "Klicka på staplarna i {byggnad}, så går det först.",
         "slut_i_marken": "{kalla} har inget kvar inom räckhåll. Bygg en ny där det finns.",
         "sparrat": "Det är spärrat i {byggnad}. Klicka på huset och sedan på låset.",
-        "ligger_kvar": "Det finns i {plats}, som inte lämnar ut det. Klicka på {plats}, välj Lämna inte ut och klicka på varan.",
-        "ingen_hamtar": "Det ligger vid {plats}, och samtliga bärare är upptagna. Utbilda fler.",
+        "ligger_kvar": "{plats} håller kvar {ravara}. Klicka på {plats}, välj Lämna inte ut och klicka på varan.",
+        "ingen_hamtar": "Det finns {ravara} vid {plats}, och samtliga bärare är upptagna. Utbilda fler.",
         "inget_hus": "Ingen här gör {ravara}. Bygg {kalla}.",
         "annat_valt": "{kalla} gör något annat. Klicka på {kalla} och välj {ravara}.",
         "gor_det_sjalv": "{kalla} gör bara det som är valt. Klicka på {kalla} och sedan på det valda, så blir det {ravara} också.",
@@ -531,15 +531,15 @@
       { "under_vapen": 12, "var_klocka_gar": false, "text": "Den som varken har förråd eller soldater kvar har förlorat. Vill du ta grannens förråd: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
     ],
     "major": [
-      { "start": "snabb", "text": "Gården är i gång: trä, sten, ved, fisk, bröd och en ko. Klockan åtta byter mejeribilen mjölken mot kaffe, och Lanthandeln byter veden. På söndagen vilar båda. Jag har skrivit upp tiderna." },
-      { "start": "vanlig", "tills": { "placed": "skogshuggarkojan" }, "text": "En ko, en mjölkpall och sexton brädor. Jag har räknat dem. Börja med Skogshuggarkojan, intill skogen." },
+      { "start": "snabb", "text": "Gården är i gång: trä, sten, ved, fisk, bröd och tre kor. Klockan åtta byter mejeribilen mjölken mot kaffe, och Lanthandeln byter veden. På söndagen vilar båda. Jag har skrivit upp tiderna." },
+      { "start": "vanlig", "tills": { "placed": "skogshuggarkojan" }, "text": "Tre kor, en mjölkpall och sexton brädor. Jag har räknat dem. Börja med Skogshuggarkojan, intill skogen." },
       { "start": "vanlig", "tills": { "placed": "sagboden" }, "text": "Sågboden gör brädor av timret. Bygg den nu, innan brädorna är slut." },
       { "start": "vanlig", "efter": { "placed": "sagboden" }, "stig_till": "sagboden", "text": "Dra en stig mellan Sågboden och mangårdsbyggnaden. Jag har gått sträckan, och gräset är högt. På en stig går alla dubbelt så fort." },
       { "start": "vanlig", "tills": { "placed": { "vedboden": 1, "stenrojarboden": 1} }, "text": "Vedboden klyver ved, och Stenröjarboden tar sten ur den grå marken. Bygg båda. Stenen vi har räcker bara till de första husen." },
       { "start": "vanlig", "tills": { "placed": "kafferepet" }, "text": "Bygg Kafferepet. Folket ska ha mat innan det blir hungrigt. Jag har redan valt plats, vid bordets kortsida." },
       { "start": "vanlig", "tills": { "placed": "fiskeboden" }, "text": "Vi har en fiskare utan fiskebod. Ställ Fiskeboden vid vattnet, så finns det mat på bordet." },
       { "start": "vanlig", "tills": { "placed": "lillstugan" }, "text": "Bygg Lillstugan. Där lär vi upp folket. Varje elev kostar en kopp kaffe, och de flesta ett verktyg." },
-      { "start": "vanlig", "tills": { "placed": { "angen": 1, "brunnen": 1 } }, "text": "Kon ger mjölk så länge hon har hö och vatten. Bygg Ängen och Brunnen. Varje morgon klockan åtta byter mejeribilen mjölken på Mjölkpallen mot kaffe. Jag brukar möta den vid vägen." },
+      { "start": "vanlig", "tills": { "placed": { "angen": 1, "brunnen": 1 } }, "text": "Korna ger mjölk så länge de har hö och vatten. Bygg Ängen och Brunnen. Varje morgon klockan åtta byter mejeribilen mjölken på Mjölkpallen mot kaffe. Jag brukar möta den vid vägen." },
       { "efter": { "built": "angen" }, "tills": { "profession": "slatterkarl" }, "text": "Ängen saknar slåtterkarl. Utbilda en i Lillstugan. Utan hö får vi ingen mjölk, och då får vi inget kaffe av mejeribilen." },
       { "start": "vanlig", "tills": { "placed": "lanthandeln" }, "text": "Kaffet från mejeribilen räcker inte till alla. Bygg Lanthandeln, intill landsvägen. Där finns verktyg, och mer kaffe." },
       { "start": "vanlig", "efter": { "built": "lillstugan" }, "tills": { "profession": "handlare" }, "text": "En av de fyra första eleverna ska bli handlare. Sedan är verktygen slut, och det är handlaren som köper fler." },
@@ -552,7 +552,7 @@
       { "start": "vanlig", "efter": { "placed": "bagarstugan" }, "tills": { "profession": { "mjolnare": 1, "bagare": 1} }, "text": "Utbilda en mjölnare och en bagare. Ett rött tal under Folk betyder att ett hus står utan arbetare." },
       { "start": "vanlig", "efter": { "made": { "knackebrod": 3} }, "tills": { "placed": "logen" }, "text": "Nu ligger det bröd på bordet. Bygg Logen. Där får folket sin utrustning." },
       { "start": "snabb", "tills": { "placed": "logen" }, "text": "Allt är i gång på gården. Jag har gått två ronder och inte hittat något fel. Bygg Logen. Där får folket sin utrustning." },
-      { "start": "snabb", "tills": { "placed": "angen" }, "text": "Kon har hö för en dag. Bygg Ängen, annars blir Mjölkpallen tom och mejeribilen kör förbi." },
+      { "start": "snabb", "tills": { "placed": "angen" }, "text": "Korna har hö för en dag. Bygg Ängen, annars blir Mjölkpallen tom och mejeribilen kör förbi." },
       { "efter": { "crowded": 100, "have": { "sten": 10 }, "minute": 8 }, "tills": { "gravel": 1 }, "text": "Jag har suttit vid stigen sedan i morse. De står i rad och tittar varandra i nacken. Grusa där det är trängst, en sten per ruta. Då kommer tre förbi varandra, och alla går fortare." },
       { "efter": { "built": "logen" }, "rekryter": 4, "text": "Utbilda rekryter i Lillstugan. De går till Logen och väntar på sin utrustning." },
       { "efter": { "built": "logen" }, "tills": { "placed": "snickarboden" }, "text": "Bygg Snickarboden. Den gör räfsor av brädor, och det är räfsor rekryterna behöver först." },
@@ -652,7 +652,7 @@
       { "tills": { "placed": "vedtraven" }, "text": "Bygg Vedtraven åt öster, där de kommer. Den kastar ved fem rutor och behöver en vedkastare." },
       { "efter": { "placed": "vedtraven" }, "tills": { "profession": "vedkastare" }, "text": "Vedtraven står utan vedkastare. Utbilda en i Lillstugan." },
       { "tills": { "placed": "hundkojan" }, "text": "Bygg Hundkojan. Hunden biter den som kommer nära. Jag flyttar upp på taket så länge." },
-      { "tills": { "traps": 3 }, "text": "Råttfällor finns under Armé. Lägg ut dem i gräset österut, där suggorna springer. De tittar inte ner." },
+      { "tills": { "traps": 3 }, "text": "Råttfällor finns under Armé. Lägg ut tre i gräset österut, där suggorna springer. De tittar inte ner." },
       { "rekryter": 6, "text": "Utbilda sex rekryter i Lillstugan till att börja med. Det mesta de behöver ligger redan i Boden." },
       { "tills": { "equipped": { "hogaffelgardet": 4 } }, "text": "Suggorna kommer inte förbi högafflar. Beställ fyra till ur Dörrvakten i Logen." },
       { "tills": { "equipped": { "slangbellepojkarna": 2 } }, "text": "Beställ Gummibandet i Logen. Det finns slangbellor där. Ställ dem bakom Dörrvakten, så skjuter de kart över huvudet på den." },

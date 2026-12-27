@@ -353,7 +353,7 @@ public partial class GameAudio : Node
         if (_listener is not null)
         {
             _music.SetMode(_listener.Mode);
-            // Spolar man framåt i en repris räknar en annan tråd vidare på samma match. Gården står still så länge, och då är den tyst.
+            // Medan ett hopp i en repris räknas fram på en annan tråd står gården still, och då är den tyst.
             bool running = _listener.Match.Speed > 0 && !Spel.Loading;
             UpdateEngines(running, delta);
             UpdateTimeOfDay(running, delta);

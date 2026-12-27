@@ -99,12 +99,16 @@ public sealed class ReplayMatch : IMatch
         if (player < State.Players.Count) LocalPlayer = player;
     }
 
-    /// <summary>Den här matchen vid ett annat tick. Framåt räknas den vidare, och bakåt blir det en ny från närmaste bild.</summary>
+    /// <summary>
+    /// Den här matchen vid ett annat tick. Framåt räknas en kopia vidare, och bakåt blir det en ny från närmaste bild. Den här rörs inte:
+    /// hoppet räknas på en annan tråd (Spel.Prepare), och så länge ligger den kvar på skärmen och ljudet läser den varje bildruta.
+    /// </summary>
     /// <param name="reached">Får veta hur långt räkningen har kommit, 0–1. Kommer från samma tråd som räknar.</param>
     public ReplayMatch At(int tick, Action<float>? reached = null)
     {
         tick = Math.Clamp(tick, 0, Length);
-        var match = tick >= State.TickCount ? this : Earlier(tick);
+        if (tick == State.TickCount) return this;
+        var match = tick > State.TickCount ? Copy() : Earlier(tick);
         int from = match.CountedFrom = match.State.TickCount;
         while (match.State.TickCount < tick)
         {
@@ -121,6 +125,9 @@ public sealed class ReplayMatch : IMatch
         var state = GameState.NewMatch(Replay.Setup(Data));
         return new ReplayMatch(this, new Moment(state, Follow(state)));
     }
+
+    /// <summary>Samma match vid samma tick, med ett eget tillstånd.</summary>
+    private ReplayMatch Copy() => new(this, Snapshot.Read<Moment>(Snapshot.Write(new Moment(State, _memories), Data), Data));
 
     private static MatchMemory[] Follow(GameState state) => state.Players.Select(p => new MatchMemory(state, p.Id)).ToArray();
 
