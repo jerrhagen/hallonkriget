@@ -338,8 +338,8 @@ public class ComputerHeroTests
     }
 
     /// <summary>
-    /// Grannens gubbe går fram till stugan medan den egna är ute, och gården har inga soldater. Den som är ute går hem: en match ska
-    /// inte gå att vinna genom att gå fram till dörren.
+    /// Några få räfsor går fram till stugan medan gubben är ute, och gården har inga soldater. Då går han hem och försvarar den: en
+    /// match ska inte gå att vinna genom att gå fram till dörren.
     /// </summary>
     [Theory]
     [InlineData(Difficulty.Easy)]
@@ -349,14 +349,14 @@ public class ComputerHeroTests
     {
         var s = Match(level, ("kvarndammen", 60, 20));
         while (s.TickCount < HeroLevel.For(level).From) s.Tick(None);
-        var (hero, thief) = (Hero(s, 0), Hero(s, 1));
+        var hero = Hero(s, 0);
         var door = Home(s, 0).Entrance;
         Field.Put(s, hero, new TilePoint(door.X + 14, door.Y + 1));
-        Field.Put(s, thief, new TilePoint(door.X + 12, door.Y + 6));
-        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.AttackBuilding, thief.Group, Home(s, 0).Id) });
+        var thieves = Rakes(s, 1, 2, door.X + 12, door.Y + 6);
+        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.AttackBuilding, thieves.Id, Home(s, 0).Id) });
         Run(s, 60 * Second);
         Assert.False(Home(s, 0).IsTaken);
-        Assert.True(thief.Mood < s.MaxMood(thief), "ingen slog tillbaka");
+        Assert.True(thieves.IsEmpty || thieves.Members.Any(m => s.People.First(p => p.Id == m) is var p && p.Mood < s.MaxMood(p)), "ingen slog tillbaka");
     }
 
     /// <summary>Kom han för sent går han hem och tar tillbaka den, i stället för att gå till nästa plats.</summary>

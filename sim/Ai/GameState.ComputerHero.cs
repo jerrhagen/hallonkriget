@@ -258,21 +258,20 @@ public sealed partial class GameState
 
     /// <summary>
     /// Fienden som gården ska försvaras mot: den första soldaten inom ThreatRadius från ett eget hus. Den som är på väg till eller från
-    /// hallonen räknas bara nära stugan, bodarna eller logen, eller när den har fått order att ta ett hus. heroes: räkna också en gubbe
-    /// som bara går förbi. Annars är han ett hot först när han står vid en dörr, för han kan ta ett hus som de andra.
+    /// hallonen räknas bara nära stugan, bodarna eller logen, eller när den har fått order att ta ett hus. heroes: räkna också en gubbe.
+    /// Ensam är han annars inget hot, för han tar inga hus.
     /// </summary>
     private Person? Threat(byte player, bool heroes, int radius = ThreatRadius)
     {
         foreach (var q in _people)
         {
-            if (!AreEnemies(player, q.Owner) || q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering || q.Group < 0) continue;
+            if (!AreEnemies(player, q.Owner) || q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering || q.Group < 0 || (!heroes && IsHero(q))) continue;
             // Den som är på väg till eller från hallonen går förbi samlarnas hus och är inget hot mot gården. Dem tar vakten vid
             // snåret hand om. Den räknas först när den kommer nära stugan, bodarna eller logen, eller har fått order att ta ett hus.
             bool passing = HasThicketVictory && _groups[q.Group].Order != GroupOrder.AttackBuilding;
             if (passing && IsNearThicket(q.Tile)) continue;
-            int near = !heroes && IsHero(q) && _groups[q.Group].Order != GroupOrder.AttackBuilding ? CaptureRadius + 1 : radius;
             foreach (var b in _buildings)
-                if (b.Owner == player && !b.Def.IsWall && Chebyshev(b.Entrance, q.Tile) <= near && (!passing || b.Def.IsStorage || b.Def.Barracks)) return q;
+                if (b.Owner == player && !b.Def.IsWall && Chebyshev(b.Entrance, q.Tile) <= radius && (!passing || b.Def.IsStorage || b.Def.Barracks)) return q;
         }
         return null;
     }
