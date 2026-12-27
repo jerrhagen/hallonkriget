@@ -50,8 +50,7 @@ def draw(faction: str, frame: bool):
             t = i / 6
             ribbon(c, [(a[0] + (f[0] - a[0]) * t, a[1] + (f[1] - a[1]) * t), (d[0] + (e[0] - d[0]) * t, d[1] + (e[1] - d[1]) * t)], 2.4, c.f.raw_dark, ink=0.7)
     props.barrel(c, 208, y + 4, s=0.95)
-    props.basket(c, 112, y + 18, fill_color="agg", s=0.95)
-    props.sack(c, 38, y + 6, s=0.9)
+    props.basket(c, 112, y + 18, fill_color="agg", vara="agg", s=1.1)
     # Säd på marken. Hönsen är spelets egna djur och går dit själva: en målad höna står still för alltid
     with c.bit("mark"), c.own_rng("sad"):
         for _ in range(26):

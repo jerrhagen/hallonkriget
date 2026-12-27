@@ -33,8 +33,7 @@ def draw(faction: str, frame: bool):
         tuvor(c, [mark(x0, y, 12), mark(x1 - 50, y, 12), mark(x1 - 20, y, d - 8), mark(x0, y, 60)], 24, "g")
         balja(c, 88, y - 32, r=40, h=13, plank=False)
         c.kalla("ringar", (88, y - 44), "alltid")
-        props.basket(c, 166, y - 74, fill_color="agg", s=0.85)
-        props.sack(c, 148, y - 80, s=0.85)
+        props.basket(c, 166, y - 74, s=0.85)
         props.pan(c, 150, y - 40, r=6)
         fjadrar(c, ((140, y - 28), (38, y - 60), (158, y - 14), (196, y - 60), (132, y - 60)))
         with c.bit("mark"), c.own_rng("sad"):

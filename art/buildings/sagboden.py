@@ -1,4 +1,4 @@
-"""Sågboden, 2×2: ett öppet sågskjul med den stora klingan, en stock halvvägs igenom och sågspån i drivor."""
+"""Sågboden, 2×2: ett öppet sågskjul med den stora klingan, sågspån i drivor och en stock halvvägs igenom när någon sågar."""
 import math
 
 from kit import *
@@ -40,7 +40,7 @@ def sawdust(p, w=54, h=17):
 
 @props.prop
 def stickered(p, w=60, rows=5):
-    """Nysågade bräder på tork: varv för varv med ströläkt emellan, ändarna utåt."""
+    """Nysågade bräder på tork: varv för varv med ströläkt emellan, ändarna utåt. Varje varv är en vara i utlagret."""
     p.shadow(w * 0.56, 6)
     q = p.r
     d = 13
@@ -49,19 +49,20 @@ def stickered(p, w=60, rows=5):
     v = -4.0
     for i in range(rows):
         a, b = -w / 2 + q.uniform(-2, 2), w / 2 + q.uniform(-2, 2)
-        p.fill([(b, v), (b + d * 0.8, v - d), (b + d * 0.8, v - d - 4.4), (b, v - 4.4)], "nytt_tra_mork", width=0.8)
-        p.fill([(a, v), (b, v), (b, v - 4.4), (a, v - 4.4)], q.choice(["nytt_tra", "#e8c994", "#d3a968"]), width=1.0)
-        p.ink([(a + 6, v - 2), (a + q.uniform(18, 40), v - 2.4)], width=0.45, opacity=0.5)
-        v -= 4.4
-        if i < rows - 1:
-            p.flat([(a + 2, v), (b - 1, v), (b - 1, v - 2.6), (a + 2, v - 2.6)], "morker", 0.85)
-            for u in (-w * 0.36, 0, w * 0.36):
-                p.fill([(u - 2, v), (u + 2.4, v), (u + 2.4, v - 2.8), (u - 2, v - 2.8)], "#c79a63", width=0.7)
-            v -= 2.8
-    n = 4
-    for i in range(n):
-        e, f = i / n, (i + 1) / n - 0.03
-        p.fill([(a + d * 0.8 * e, v - d * e), (b + d * 0.8 * e, v - d * e), (b + d * 0.8 * f, v - d * f), (a + d * 0.8 * f, v - d * f)], q.choice(["nytt_tra", "#eed3a2", "#dcb67a"]), width=0.9)
+        with p.c.vara("brador", "ut", i + 1):
+            if i:
+                p.flat([(a + 2, v), (b - 1, v), (b - 1, v - 2.6), (a + 2, v - 2.6)], "morker", 0.85)
+                for u in (-w * 0.36, 0, w * 0.36):
+                    p.fill([(u - 2, v), (u + 2.4, v), (u + 2.4, v - 2.8), (u - 2, v - 2.8)], "#c79a63", width=0.7)
+                v -= 2.8
+            p.fill([(b, v), (b + d * 0.8, v - d), (b + d * 0.8, v - d - 4.4), (b, v - 4.4)], "nytt_tra_mork", width=0.8)
+            p.fill([(a, v), (b, v), (b, v - 4.4), (a, v - 4.4)], q.choice(["nytt_tra", "#e8c994", "#d3a968"]), width=1.0)
+            p.ink([(a + 6, v - 2), (a + q.uniform(18, 40), v - 2.4)], width=0.45, opacity=0.5)
+            v -= 4.4
+            n = 4
+            for k in range(n):
+                e, f = k / n, (k + 1) / n - 0.03
+                p.fill([(a + d * 0.8 * e, v - d * e), (b + d * 0.8 * e, v - d * e), (b + d * 0.8 * f, v - d * f), (a + d * 0.8 * f, v - d * f)], q.choice(["nytt_tra", "#eed3a2", "#dcb67a"]), width=0.9)
 
 
 def _mill(c, s, u0, u1, v0, v1):
@@ -113,8 +114,8 @@ def draw(faction: str, frame: bool):
         # Stocken: rund med bark till vänster om klingan, två skivor till höger
         ly, r = ty - 13, 11.5
         log = [(16, ly - r), (bx - 4, ly - r - 1), (bx - 4, ly + r - 1), (16, ly + r)]
-        # Stocken skjuts sakta mot klingan och tas om
-        with c.part("stock", (16, ly), "skjut", "arbete", dx=9, takt=6.0):
+        # Stocken skjuts sakta mot klingan och tas om. Den ligger där medan någon sågar
+        with c.vara("brador", "arbete"), c.part("stock", (16, ly), "skjut", "arbete", dx=9, takt=6.0):
             c.fill(log, "bark", width=1.4)
             with c.own_rng("bark"):
                 for _ in range(16):
@@ -126,13 +127,14 @@ def draw(faction: str, frame: bool):
                 c.ink(ellipse_points(16, ly, r * 0.62 * k, r * k, n=11), width=0.5, closed=True, opacity=0.6)
         for i, cc in enumerate(("#d3a968", "nytt_tra", "#e8c994")):
             v = ly + 8 - i * 7
-            c.fill([(bx + 6, v + 3), (164 - i * 5, v + 3), (164 - i * 5, v - 3), (bx + 6, v - 3)], cc, width=1.0)
+            with c.vara("brador", "arbete"):
+                c.fill([(bx + 6, v + 3), (164 - i * 5, v + 3), (164 - i * 5, v - 3), (bx + 6, v - 3)], cc, width=1.0)
     # Spånet sprutar ner under klingan
     sawdust(c, 118, y + 17, w=62, h=21)
     props.tool(c, 82, y + 20, kind="spade_ner", h=42, lean=-5, s=0.9)
-    # Timret och bräderna
-    props.logs(c, 56, b - 14, w=84, rows=2, r=7.6)
-    stickered(c, 223, b - 22, w=37, rows=6)
+    # Timret som har kommit och bräderna som är sågade
+    props.logs(c, 54, b - 12, w=76, rows=3, r=6.6, lager="in")
+    stickered(c, 223, b - 22, w=37, rows=5)
     if c.torpet:
         props.patch(c, shed.slopes()[1][1], 112, 36, 27, 19, "rost", 0.12)
         props.patch(c, shed.slopes()[1][1], 44, 24, 24, 16, "gratt_tra", -0.08)

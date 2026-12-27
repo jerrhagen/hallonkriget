@@ -1,22 +1,20 @@
 """Bagarstugan, 2×2: den stora murade bakugnen utanpå gaveln och knäckebröden som hänger på sin stång."""
-from husdelar_g3b import bakpall, brodstang, grissla, murstock, uppradda
+from husdelar_g3b import bakpall, brodstang, grissla, murstock
 from kit import *
 
 ONLY_2X = True
 
 
 def _bak(c, s, u0, u1, v0, v1):
-    """Bakbordet i dörren, med bröd på stång ovanför."""
+    """Bakbordet i dörren: degen är utkavlad och kaveln ligger framme. Färdiga bröd hänger bara på stången på gården."""
     x, y = s.at(u0, v0 + 3)
     w = u1 - u0
     p = props.Pen(c, x, y)
-    with c.own_rng("brod"):
-        p.stick((-2, -38), (w + 2, -38), 2.2, "#c79a5c")
-        uppradda(p, [(7 + i * (w - 10) / 3, 6.2) for i in range(4)], -38, -2, 2.2)
     p.fill([(2, -14), (6, -21), (w + 4, -21), (w - 1, -14)], "#dcb67a", width=1.0)
     p.fill([(2, -14), (w - 1, -14), (w - 1, 0), (2, 0)], "#a57c48", width=1.0)
-    for a in (12, 24, 35):
-        p.ell(a, -20.5, 5.6, 3.8, "#d9b07a", width=0.8, n=10)
+    p.ell(15, -18.2, 9.5, 2.6, "#f3e8cf", width=0.8, n=14)
+    p.stick((25, -17), (39, -19.5), 3.4, "#b98d55")
+    p.ell(w - 5, -21.5, 4.6, 3.4, "#f3e8cf", width=0.8, n=10)
 
 
 def draw(faction: str, frame: bool):
@@ -37,9 +35,6 @@ def draw(faction: str, frame: bool):
         return c
     # Brödspaden åker in i ugnen och ut igen när någon bakar
     grissla(c, 131, y + 7, h=54, lean=2, s=0.8)       # den som inte används: bagaren gräddar med sin egen
-    props.sack(c, 218, y + 8, color="#ece3cd")
-    props.sack(c, 232, y + 13, s=0.88, flip=-1, color="#ece3cd")
-    props.woodpile(c, 27, b - 22, w=36, h=18)
     bakpall(c, 57, b - 43)
     brodstang(c, 142, b - 14, w=56, h=40, n=4, r=13.5)
     if c.torpet:

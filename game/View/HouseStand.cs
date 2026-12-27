@@ -78,6 +78,9 @@ public sealed class HouseStand
         Front = -art.Foot - (houses.Length > 0 ? highest : Ground(new Vector2(art.Look.Size.X / 2, -art.Foot)));
     }
 
+    /// <summary>Syns en vara i bilden just nu? Null när ingen gör det: under bygget, och för huset man håller i.</summary>
+    public Func<Ware, bool>? Shows { private get; set; }
+
     /// <summary>Var huset sorteras bland det som står på marken: framväggens fot, lyft så att den som går framför den alltid är framför.</summary>
     public float Front { get; }
 
@@ -193,9 +196,16 @@ public sealed class HouseStand
     {
         var net = new Net();
         foreach (var b in bits)
+        {
+            if (b.Ware is { } own && !IsShown(own)) continue;
             if (!b.IsGround) Add(net, look, b, size);
+            foreach (var piece in b.Goods)
+                if (IsShown(piece.Ware!)) Add(net, look, piece, size);
+        }
         return net.Mesh(down ?? Front);
     }
+
+    public bool IsShown(Ware ware) => Shows?.Invoke(ware) == true;
 
     /// <summary>En yta av tomtens bild som hör till ett hus, utan bild: bygget lägger stommen och det färdiga huset på den.</summary>
     public ArrayMesh Blank(HouseLook look, int house, Rect2 place)

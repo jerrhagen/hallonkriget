@@ -20,14 +20,16 @@ public sealed partial class Doorway : Node2D
 
     private readonly Node2D _inside = new();
     private readonly MeshInstance2D _wall;
+    private readonly HouseArt _art;
     private readonly HouseStand _stand;
+    private readonly HouseBit[] _pieces;
     private readonly PartSpec _door;
     private readonly Vector2 _corner, _holder;
 
     /// <summary>corner är husets nedre vänstra hörn i världen, och holder var nodens förälder sitter, räknat från hörnet.</summary>
     public Doorway(HouseArt art, HouseStand stand, PartSpec door, Vector2 corner, Vector2 holder)
     {
-        (_stand, _door, _corner, _holder) = (stand, door, corner, holder);
+        (_art, _stand, _door, _corner, _holder) = (art, stand, door, corner, holder);
         AddChild(_inside);
         var bit = art.Look.Bits[door.Bit];
         float left = door.Pivot.X, right = left + door.Width, top = door.Place.Position.Y + Air, sill = door.Pivot.Y;
@@ -39,11 +41,17 @@ public sealed partial class Doorway : Node2D
             new Rect2(left - Beside, top, Beside, sill - top),
             new Rect2(right, top, Beside, sill - top),
         };
-        var pieces = around.Select(r => r.Intersection(bit.Place)).Where(r => r.HasArea()).Select(r => bit with { Sheet = new Rect2(bit.Sheet.Position + r.Position - bit.At, r.Size), At = r.Position });
+        _pieces = around.SelectMany(r => Cut(bit with { Goods = bit.Goods.SelectMany(p => Cut(p, r)).ToArray() }, r)).ToArray();
         AddChild(_wall = new MeshInstance2D { Texture = art.Done, Position = new Vector2(0, stand.Front) - holder });
-        HouseStand.Give(_wall, stand.Picture(art.Look, pieces, art.Done.GetSize()));
+        Redraw();
         Visible = false;
+
+        static HouseBit[] Cut(HouseBit b, Rect2 to) => b.Place.Intersection(to) is var r && r.HasArea()
+            ? new[] { b with { Sheet = new Rect2(b.Sheet.Position + r.Position - b.At, r.Size), At = r.Position } } : Array.Empty<HouseBit>();
     }
+
+    /// <summary>Väggen runt dörren, med de varor som hänger där nu.</summary>
+    public void Redraw() => HouseStand.Give(_wall, _stand.Picture(_art.Look, _pieces, _art.Done.GetSize()));
 
     /// <summary>Samma material som huset, så att fönstren intill är lika tända.</summary>
     public Material? Wall { set => _wall.Material = value; }
