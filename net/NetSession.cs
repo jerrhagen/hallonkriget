@@ -69,7 +69,10 @@ public abstract class NetSession : IDisposable
     /// <summary>Matchen, från det att den har börjat.</summary>
     public Lockstep? Game { get; private set; }
 
-    /// <summary>Spelarnas namn i matchen.</summary>
+    /// <summary>
+    /// Namnen på dem som sitter på platserna i matchen. En spelare är här, och i allt annat i sessionen, en människas plats vid
+    /// bordet. Vilken gård platsen styr säger Game.FarmOf: flera kan dela en.
+    /// </summary>
     public IReadOnlyList<string> Names { get; private set; } = Array.Empty<string>();
 
     /// <summary>Lobbyn som den ser ut nu.</summary>
@@ -80,11 +83,14 @@ public abstract class NetSession : IDisposable
 
     public abstract bool IsHost { get; }
 
-    /// <summary>Spelaren som är värd. Det är den första tills hen lämnar matchen.</summary>
-    public int HostPlayer { get; protected set; }
+    /// <summary>Platsen som är värd. Det är den första tills hen lämnar matchen.</summary>
+    public int HostSeat { get; protected set; }
 
-    /// <summary>Vårt nummer: i matchen, eller i lobbyn.</summary>
-    public int You => Game?.LocalPlayer ?? Lobby.You;
+    /// <summary>Vår plats: i matchen, eller i lobbyn.</summary>
+    public int You => Game?.LocalSeat ?? Lobby.You;
+
+    /// <summary>De andra som delar gård med oss i matchen.</summary>
+    public IReadOnlyList<int> Mates { get; private set; } = Array.Empty<int>();
 
     /// <summary>Står förbindelsen med värden? För värden själv alltid sant.</summary>
     public virtual bool Connected => true;
@@ -144,7 +150,7 @@ public abstract class NetSession : IDisposable
     /// <summary>Spelen har gått isär vid det här ticket. Kommer en gång. Spara reprisen.</summary>
     public event Action<int>? Desynced;
 
-    /// <summary>Datorn har tagit över spelarens gård.</summary>
+    /// <summary>Spelaren är borta. Är ingen annan kvar på gården sköter datorn den.</summary>
     public event Action<int>? TakenOver;
 
     /// <summary>Spelaren sköter sin gård igen.</summary>
@@ -155,6 +161,12 @@ public abstract class NetSession : IDisposable
 
     /// <summary>Någon pekade på kartan, också vi själva.</summary>
     public event Action<Mark>? Marked;
+
+    /// <summary>Någon som delar gård med oss har valt något annat, eller fortfarande detsamma.</summary>
+    public event Action<Picked>? Picked;
+
+    /// <summary>Någon som delar gård med oss gav en order, och den har just utförts.</summary>
+    public event Action<int, Command>? MateOrdered;
 
     public event Action<GoodbyeReason>? Ended;
 
@@ -295,7 +307,7 @@ public abstract class NetSession : IDisposable
         Said?.Invoke(said);
     }
 
-    /// <summary>Pekar på en ruta. Med lag är det bara laget som ser det, annars alla.</summary>
+    /// <summary>Pekar på en ruta. Den som har lagkamrater, eller delar gård med någon, visar bara dem. Annars ser alla.</summary>
     public void Point(MarkKind kind, int x, int y)
     {
         if (Phase != SessionPhase.Playing) return;
@@ -304,6 +316,18 @@ public abstract class NetSession : IDisposable
         Marked?.Invoke(mark);
     }
 
+    /// <summary>
+    /// Visar vad vi har valt för dem som delar gård med oss. Sägs när det ändras, och igen då och då: den som har räknat ikapp har
+    /// inte hört det förra.
+    /// </summary>
+    public void Pick(PickKind kind, IReadOnlyList<int> ids)
+    {
+        if (Phase == SessionPhase.Playing && Mates.Count > 0) SendTalk(new Picked((byte)You, kind, ids.Take(NetCodec.MaxPicked).ToArray()));
+    }
+
+    /// <summary>Sätter sig på gården hos den som heter så i lobbyn, eller på en egen när namnet är tomt. Värden avgör om det går.</summary>
+    public abstract void Sit(string name);
+
     /// <summary>Ber om paus, att fortsätta, att vänta längre eller att datorn tar över. Värden utför det.</summary>
     public abstract void Request(Wish wish);
 
@@ -311,6 +335,7 @@ public abstract class NetSession : IDisposable
 
     protected void RaiseSaid(Say said) => Said?.Invoke(said);
     protected void RaiseMarked(Mark mark) => Marked?.Invoke(mark);
+    protected void RaisePicked(Picked picked) => Picked?.Invoke(picked);
 
     /// <summary>Text från någon annan: inga styrtecken, och inte hur lång som helst.</summary>
     protected static string Clean(string text, int most)
@@ -365,7 +390,7 @@ public abstract class NetSession : IDisposable
 
     /// <summary>Hör meddelandet till en match, så att Round gäller?</summary>
     protected static bool BelongsToMatch(NetMessage message) =>
-        message is StepBatch or Recent or History or Checksum or DesyncFound or Ping or Pong or Hallonkriget.Net.Status or Mark;
+        message is StepBatch or Recent or History or Checksum or DesyncFound or Ping or Pong or Hallonkriget.Net.Status or Mark or Hallonkriget.Net.Picked;
 
     protected void SetStatus(Status status)
     {
@@ -395,11 +420,13 @@ public abstract class NetSession : IDisposable
     {
         Game = game;
         Names = names;
+        Mates = game.MatesOf(game.LocalSeat);
         game.BatchReady += OnBatchReady;
         game.ChecksumReady += SendToOthersInMatch;
         game.Ticked += OnTicked;
         game.TakenOver += OnTakenOver;
         game.Returned += OnReturned;
+        game.MateOrdered += OnMateOrdered;
         _need.Clear();
         (OnHold, _desyncTold, DesyncTick) = (false, false, -1);
         Phase = SessionPhase.Playing;
@@ -414,6 +441,7 @@ public abstract class NetSession : IDisposable
         game.Ticked -= OnTicked;
         game.TakenOver -= OnTakenOver;
         game.Returned -= OnReturned;
+        game.MateOrdered -= OnMateOrdered;
         Game = null;
         StalledSince = -1;
         _accumulator = 0;
@@ -441,6 +469,7 @@ public abstract class NetSession : IDisposable
     private void OnTicked() => Ticked?.Invoke();
     private void OnTakenOver(int player) => TakenOver?.Invoke(player);
     private void OnReturned(int player) => Returned?.Invoke(player);
+    private void OnMateOrdered(int player, Command order) => MateOrdered?.Invoke(player, order);
 
     protected bool CanMove => MovedTo is not null;
 

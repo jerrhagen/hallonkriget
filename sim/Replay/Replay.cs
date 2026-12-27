@@ -64,6 +64,9 @@ public sealed class Replay
     /// <summary>Vad spelarna heter, eller tomt när bara en människa var med. Till den som tittar; reglerna läser dem aldrig.</summary>
     public IReadOnlyList<string> Names { get; init; } = Array.Empty<string>();
 
+    /// <summary>Står mellan namnen när flera delade gården. Det kan inte finnas i ett namn.</summary>
+    public const char NameBreak = '\n';
+
     /// <summary>Spelarnas färger, som nummer i vyns färgkarta, eller tomt för de vanliga.</summary>
     public IReadOnlyList<byte> Colors { get; init; } = Array.Empty<byte>();
 

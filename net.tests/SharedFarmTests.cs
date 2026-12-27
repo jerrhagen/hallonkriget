@@ -1,0 +1,498 @@
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Replay;
+
+namespace Hallonkriget.Net.Tests;
+
+/// <summary>
+/// Flera på samma gård: en plats är en människa och en gård är en spelare i simuleringen. Simuleringen ska aldrig märka att de är
+/// flera, och gården ska aldrig lämnas åt datorn så länge någon är kvar på den.
+/// </summary>
+public class SharedFarmTests
+{
+    private const int Minute = 600;
+
+    // ---- Lobbyn ----
+
+    /// <summary>Värden, Kalle, Lisa och så vidare, var och en på sin gård.</summary>
+    private static Table Lobby(ulong seed, params string[] names)
+    {
+        var table = new Table(seed, TestData.FourFarms);
+        foreach (string name in names)
+        {
+            table.Join(name);
+            table.Run(300);
+        }
+        return table;
+    }
+
+    private static ClientSession Guest(Table table, int seat) => (ClientSession)table.Seats[seat].Session;
+
+    private static void Sit(Table table, int seat, string name)
+    {
+        table.Seats[seat].Session.Sit(name);
+        table.Run(300);
+    }
+
+    private static int[] Shares(Table table) => table.Host.Lobby.Slots.Select(s => s.Shares).ToArray();
+
+    [Fact]
+    public void WhoSharesAFarmFollowsTheOneWhoHadIt()
+    {
+        var table = Lobby(1, "Kalle", "Lisa");
+        Guest(table, 1).Choose(Faction.Storgarden, true, 1, 4);
+        table.Run(300);
+        Sit(table, 2, "Kalle");
+        Assert.Equal(new[] { -1, -1, 1 }, Shares(table));
+        Assert.All(table.Seats, s => Assert.Equal(table.Host.Lobby.Slots, s.Session.Lobby.Slots));
+
+        void Same(Faction faction, byte team, byte color) =>
+            Assert.All(new[] { 1, 2 }, i => Assert.Equal((faction, team, color), table.Host.Lobby.Slots[i] is var s ? (s.Faction, s.Team, s.Color) : default));
+        Same(Faction.Storgarden, 1, 4);
+        Guest(table, 1).Choose(Faction.Torpet, true, 2, 3);
+        table.Run(300);
+        Same(Faction.Torpet, 2, 3);
+
+        // Lisa väljer inget åt gården, men matchen väntar på att hon är klar.
+        Assert.False(table.Host.CanStart);
+        Guest(table, 2).Choose(Faction.Storgarden, true, 1, 5);
+        Assert.Equal((Faction.Torpet, true), (table.Seats[2].Session.Lobby.Slots[2].Faction, table.Seats[2].Session.Lobby.Slots[2].Ready));
+        table.Run(300);
+        Same(Faction.Torpet, 2, 3);
+        Assert.True(table.Host.CanStart);
+    }
+
+    [Fact]
+    public void TakingAFarmOfYourOwnAgain()
+    {
+        var table = Lobby(2, "Kalle", "Lisa");
+        Sit(table, 2, "Värden");
+        Guest(table, 2).Choose(Faction.Torpet, true);
+        table.Run(300);
+        Assert.Equal(new[] { -1, -1, 0 }, Shares(table));
+        Sit(table, 2, "");
+        Assert.Equal(new[] { -1, -1, -1 }, Shares(table));
+        Assert.Equal(3, table.Host.Lobby.Slots.Select(s => s.Color).Distinct().Count());
+        Assert.False(table.Host.Lobby.Slots[2].Ready);
+        // En gång till ändrar inget.
+        int revision = table.Host.Lobby.Revision;
+        Sit(table, 2, "");
+        Assert.Equal(revision, table.Host.Lobby.Revision);
+    }
+
+    /// <summary>Går den som hade gården, eller sätter den sig hos någon annan, blir gården nästas och ser ut som förut.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheNextOneInheritsTheFarm(bool leaves)
+    {
+        var table = Lobby(3, "Kalle", "Lisa", "Olle");
+        Guest(table, 1).Choose(Faction.Storgarden, true, 2, 5);
+        table.Run(300);
+        Sit(table, 2, "Kalle");
+        Sit(table, 3, "Lisa");
+        Assert.Equal(new[] { -1, -1, 1, 1 }, Shares(table));
+        if (leaves) table.Seats[1].Session.Leave();
+        else table.Seats[1].Session.Sit("Värden");
+        table.Run(300);
+        Assert.Equal(leaves ? new[] { -1, -1, 1 } : new[] { -1, 0, -1, 2 }, Shares(table));
+        var lisa = table.Host.Lobby.Slots.Single(s => s.Name == "Lisa");
+        Assert.Equal((Faction.Storgarden, (byte)2, (byte)5), (lisa.Faction, lisa.Team, lisa.Color));
+    }
+
+    [Fact]
+    public void OneFarmIsNotAMatchButOneFarmAndAComputerIs()
+    {
+        var table = Lobby(4, "Kalle");
+        Sit(table, 1, "Värden");
+        Guest(table, 1).Choose(Faction.Torpet, true);
+        table.Run(300);
+        Assert.False(table.Host.CanStart);
+        Assert.True(table.Host.AddComputer(Faction.Storgarden));
+        Assert.True(table.Host.CanStart);
+        // Laget är gårdens, så ett lag med bara den räcker inte.
+        table.Host.SetOwn(Faction.Torpet, 1, 0);
+        table.Host.SetComputer(2, Faction.Storgarden, Difficulty.Normal, 1, 3);
+        Assert.False(table.Host.CanStart);
+    }
+
+    [Fact]
+    public void NobodySharesWithAComputerOrWithSomeoneWhoIsNotThere()
+    {
+        var table = Lobby(5, "Kalle");
+        Assert.True(table.Host.AddComputer(Faction.Storgarden));
+        table.Run(300);
+        foreach (string name in new[] { "Datorn", "Kalle", "Någon annan" })
+        {
+            Sit(table, 1, name);
+            Assert.Equal(new[] { -1, -1, -1 }, Shares(table));
+        }
+    }
+
+    /// <summary>Värden kan också sätta sig hos någon, och då väljer den.</summary>
+    [Fact]
+    public void TheHostCanShareTheFarmOfAGuest()
+    {
+        var table = Lobby(6, "Kalle");
+        table.Host.Sit("Kalle");
+        Assert.Equal(new[] { 1, -1 }, Shares(table));
+        table.Host.SetOwn(Faction.Storgarden, 2, 5);
+        Assert.Equal((byte)0, table.Host.Lobby.Slots[0].Team);
+        Guest(table, 1).Choose(Faction.Storgarden, true, 1, 4);
+        table.Run(300);
+        Assert.Equal((Faction.Storgarden, (byte)1, (byte)4), table.Host.Lobby.Slots[0] is var s ? (s.Faction, s.Team, s.Color) : default);
+        Assert.True(table.Host.AddComputer(Faction.Torpet, team: 2));
+        Assert.True(table.Host.CanStart);
+        Assert.True(table.Host.Start(6));
+        table.Run(3000);
+        Assert.Equal(new[] { 0, 2 }, table.Seats.Select(t => t.Session.You));
+        Assert.All(table.Seats, t => Assert.Equal(0, t.Session.Game!.LocalPlayer));
+        Assert.Equal(new[] { "Värden\nKalle", "Datorn" }, table.Host.Game!.Replay.Names);
+    }
+
+    /// <summary>Kartan bestämmer hur många gårdarna är, inte hur många människorna är. Den som kommer när allt är taget delar med värden.</summary>
+    [Fact]
+    public void WhenTheFarmsAreTakenTheNextOneSharesWithTheHost()
+    {
+        var table = Lobby(7, "Kalle", "Lisa", "Olle", "Pelle", "Stina", "Maja", "Nils");
+        Assert.Equal(new[] { -1, -1, -1, -1, 0, 0, 0, 0 }, Shares(table));
+        Assert.All(table.Seats, s => Assert.Equal(SessionPhase.Lobby, s.Session.Phase));
+        Sit(table, 4, "Olle");
+        Assert.Equal(3, Shares(table)[4]);
+        // Ingen gård är ledig att ta.
+        Sit(table, 4, "");
+        Assert.Equal(3, Shares(table)[4]);
+        var ninth = table.Join("Eva");
+        table.Run(500);
+        Assert.Equal(GoodbyeReason.LobbyFull, ninth.Session.EndReason);
+        table.Seats.Remove(ninth);
+
+        Assert.False(table.Host.SetMap(TestData.Neighbours));
+        // Olle går från sin gård, och då blir den Pelles tills hen också sätter sig hos Kalle.
+        Sit(table, 2, "Kalle");
+        Sit(table, 3, "Kalle");
+        Assert.Equal(new[] { -1, -1, 1, 1, -1, 0, 0, 0 }, Shares(table));
+        Sit(table, 4, "Lisa");
+        Assert.Equal(new[] { -1, -1, 1, 1, 1, 0, 0, 0 }, Shares(table));
+        Assert.True(table.Host.SetMap(TestData.Neighbours));
+        foreach (int i in Enumerable.Range(1, 7)) Guest(table, i).Choose(Faction.Torpet, true);
+        table.Run(500);
+        Assert.True(table.Host.Start(7));
+        table.Run(10_000);
+        Assert.All(table.Seats, s => Assert.Equal(2, s.State.Players.Count));
+        Table.AssertSame(table.Seats, 80);
+    }
+
+    // ---- Matchen ----
+
+    [Fact]
+    public void TwoOnAFarmAgainstAComputer()
+    {
+        var table = Table.Playing(2, seed: 21, reorder: true, minDelay: 10, maxDelay: 120, farms: new[] { 0, 0 }, computers: 1);
+        table.Run(5 * 60_000);
+        int until = table.Seats.Min(s => s.Ticks) / 10 * 10;
+        Assert.True(until > 4 * Minute);
+        Table.AssertSame(table.Seats, until);
+        Assert.Equal(new[] { 0, 2 }, table.Seats.Select(s => s.Session.You));
+        foreach (var seat in table.Seats)
+        {
+            Assert.Equal(new[] { false, true }, seat.State.Players.Select(p => p.IsComputer));
+            Assert.Equal(0, seat.Session.Game!.LocalPlayer);
+            Assert.Empty(seat.TakenOverAt);
+        }
+        // Båda har styrt samma gård, och reprisen vet inte att de var två.
+        var replay = Replay.FromBytes(table.Seats[1].Session.Game!.Replay.ToBytes());
+        Assert.All(replay.Commands, c => Assert.Equal(0, c.Player));
+        Assert.Equal(new[] { "Värden\nSpelare 1", "Datorn" }, replay.Names);
+        Assert.All(table.Seats, s => Assert.True(s.Orders > 20, $"bara {s.Orders} order"));
+        Assert.Equal(table.Seats[0].Orders + table.Seats[1].Orders, replay.Commands.Count(c => c.Tick < until) + table.Seats.Sum(s => s.OrdersFrom(until)));
+        Assert.Equal(table.Seats[0].Hashes[until], replay.Play(TestData.Game, until).Hash());
+    }
+
+    /// <summary>Två mot två där ena laget delar gård. Pratet och pekandet stannar på gården, som i ett lag.</summary>
+    [Fact]
+    public void TwoAgainstTwoWhereOneTeamShares()
+    {
+        var table = Lobby(22, "Kalle", "Lisa", "Olle");
+        Guest(table, 1).Choose(Faction.Storgarden, true, 2, 1);
+        Guest(table, 3).Choose(Faction.Torpet, true, 2, 3);
+        table.Host.SetOwn(Faction.Torpet, 1, 0);
+        Sit(table, 2, "Värden");
+        Guest(table, 2).Choose(Faction.Torpet, true);
+        table.Run(300);
+        Assert.True(table.Host.Start(22));
+        table.Run(2000);
+        var (aron, kalle, lisa, olle) = (table.Seats[0], table.Seats[1], table.Seats[2], table.Seats[3]);
+        Assert.Equal(new[] { 0, 1, 3, 2 }, table.Seats.Select(s => s.Session.You));
+        Assert.Equal(new[] { 0, 1, 0, 2 }, table.Seats.Select(s => (int)s.Session.Game!.LocalPlayer));
+        Assert.All(table.Seats, s => Assert.True(s.State.AreTeammates(1, 2) && s.State.AreEnemies(0, 1)));
+
+        lisa.Session.Say("Jag tar djuren", team: true);
+        aron.Session.Point(MarkKind.Look, 12, 13);
+        olle.Session.Say("Nu går vi", team: true);
+        table.Run(1000);
+        Assert.Equal(new[] { "Jag tar djuren" }, aron.Heard.Select(h => h.Text));
+        Assert.Equal(new[] { "Jag tar djuren" }, lisa.Heard.Select(h => h.Text));
+        Assert.Equal(new[] { "Nu går vi" }, kalle.Heard.Select(h => h.Text));
+        Assert.Equal(0, Assert.Single(lisa.Marks).Player);
+        Assert.Empty(kalle.Marks);
+        foreach (var seat in table.Seats) seat.Player = new RandomPlayer(seat.Session.Game!.LocalPlayer, (ulong)seat.Session.You + 5) { Percent = 10 };
+        table.Run(120_000);
+        Table.AssertSame(table.Seats, table.Seats.Min(s => s.Ticks) / 10 * 10);
+    }
+
+    /// <summary>Utan lag är den man delar gård med ändå den enda som ser vart man pekar.</summary>
+    [Fact]
+    public void PointingReachesTheOneYouShareWithAlsoWithoutTeams()
+    {
+        var table = Table.Playing(3, seed: 23, farms: new[] { 0, 1, 0 });
+        table.Run(2000);
+        table.Seats[2].Session.Point(MarkKind.Help, 5, 6);
+        table.Seats[2].Session.Say("Hjälp", team: true);
+        table.Run(1000);
+        Assert.Single(table.Seats[0].Marks);
+        Assert.Single(table.Seats[0].Heard);
+        Assert.Empty(table.Seats[1].Marks);
+        Assert.Empty(table.Seats[1].Heard);
+        // Den som inte har någon att peka för pekar för alla, som förut.
+        table.Seats[1].Session.Point(MarkKind.Look, 7, 8);
+        table.Run(1000);
+        Assert.All(new[] { 0, 2 }, i => Assert.Equal(7, table.Seats[i].Marks[^1].X));
+    }
+
+    /// <summary>Vad den andra har valt, och vilka order den har gett, når bara den man delar gård med.</summary>
+    [Fact]
+    public void YouSeeWhatTheOtherHasPickedAndOrdered()
+    {
+        var table = Table.Playing(4, seed: 24, farms: new[] { 0, 1, 1, 0 });
+        table.Run(2000);
+        var (aron, kalle, lisa, olle) = (table.Seats[0], table.Seats[1], table.Seats[2], table.Seats[3]);
+        foreach (var seat in table.Seats) seat.Player = null;
+        table.Run(2000);
+        foreach (var seat in table.Seats) seat.MateOrders.Clear();
+        olle.Session.Pick(PickKind.Groups, new[] { 4, 7 });
+        lisa.Session.Pick(PickKind.Building, new[] { 9 });
+        table.Run(500);
+        var picked = Assert.Single(aron.Picks);
+        Assert.Equal((olle.Session.You, PickKind.Groups), (picked.Player, picked.Kind));
+        Assert.Equal(new[] { 4, 7 }, picked.Ids);
+        Assert.Equal((lisa.Session.You, PickKind.Building), Assert.Single(kalle.Picks) is var p ? (p.Player, p.Kind) : default);
+        Assert.Empty(lisa.Picks);
+        Assert.Empty(olle.Picks);
+
+        var at = kalle.State.Buildings.First(b => b.Owner == 1).Entrance;
+        kalle.Session.Submit(CommandType.PlanPath, at.X + 1, at.Y + 2);
+        table.Run(2000);
+        var (who, order) = Assert.Single(lisa.MateOrders);
+        Assert.Equal((kalle.Session.You, CommandType.PlanPath, 1), (who, order.Type, order.Player));
+        Assert.All(new[] { aron, kalle, olle }, s => Assert.Empty(s.MateOrders));
+    }
+
+    /// <summary>Alla order om samma sak i samma tick: den högre platsen gäller, lika hos alla.</summary>
+    [Fact]
+    public void TheLastOrderCounts()
+    {
+        var table = Table.Playing(2, seed: 25, minDelay: 10, maxDelay: 10, farms: new[] { 0, 0 }, computers: 1);
+        table.Run(3000);
+        foreach (var seat in table.Seats) seat.Player = null;
+        var house = table.Host.Game!.State.Buildings.First(b => b.Owner == 0);
+        table.Seats[1].Session.Submit(CommandType.SetPriority, house.Id, 2);
+        table.Run(2000);
+        table.Seats[0].Session.Submit(CommandType.SetPriority, house.Id, 0);
+        table.Run(2000);
+        Assert.Equal(new[] { 2, 0 }, table.Host.Game!.Replay.Commands.Where(c => c.Type == CommandType.SetPriority && c.A == house.Id).TakeLast(2).Select(c => c.B));
+        Table.AssertSame(table.Seats, table.Seats.Min(s => s.Ticks) / 10 * 10);
+    }
+
+    // ---- När någon försvinner ----
+
+    [Fact]
+    public void AnInterruptionStopsTheMatchAndNobodyLosesTheFarm()
+    {
+        var table = Table.Playing(3, seed: 31, reorder: true, minDelay: 10, maxDelay: 80, farms: new[] { 0, 1, 1 });
+        table.Run(60_000);
+        var lost = table.Seats[2];
+        table.Network.Cut(lost.Transport, 2_000, blocked: true);
+        table.Run(15_000);
+        int stopped = table.Seats[0].Ticks;
+        Assert.Equal(new[] { 2 }, table.Host.WaitingFor);
+        table.Network.Unblock(lost.Transport);
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= stopped + Minute), 90_000, "igång igen");
+        Table.AssertSame(table.Seats, stopped + Minute);
+        Assert.All(table.Seats, s => Assert.Empty(s.TakenOverAt));
+    }
+
+    /// <summary>
+    /// Den ena går: den andra spelar vidare och datorn rör inte gården. Den andra går också: då tar datorn över. Den som kommer
+    /// tillbaka får sin plats på samma gård, och datorn släpper den.
+    /// </summary>
+    [Fact]
+    public void TheComputerWaitsUntilNobodyIsLeft()
+    {
+        var table = Table.Playing(4, seed: 32, reorder: true, minDelay: 10, maxDelay: 80, farms: new[] { 0, 1, 1, 0 });
+        table.Run(60_000);
+        var (kalle, lisa) = (table.Seats[1], table.Seats[2]);
+        int farm = kalle.Session.Game!.LocalPlayer, first = kalle.Session.You, second = lisa.Session.You;
+        Assert.Equal(farm, lisa.Session.Game!.LocalPlayer);
+
+        kalle.Session.Leave();
+        table.Seats.Remove(kalle);
+        table.RunUntil(() => table.Seats.All(s => s.TakenOverAt.ContainsKey(first)), 5_000, "den första borta");
+        int ordersBefore = lisa.Orders, at = lisa.Ticks;
+        table.Run(60_000);
+        Assert.All(table.Seats, s => Assert.False(s.State.Players[farm].IsComputer));
+        Assert.True(lisa.Orders > ordersBefore + 10);
+        Assert.Contains(table.Host.Game!.Replay.Commands, c => c.Player == farm && c.Tick > at + 100);
+
+        // Den första kommer tillbaka medan den andra spelar: ingen gård byter ägare, bara platsen.
+        var back = table.Join("Spelare 1");
+        table.RunUntil(() => table.Seats.All(s => s.ReturnedAt.ContainsKey(first)), 60_000, "den första tillbaka");
+        back.Player = new RandomPlayer((byte)farm, 71);
+        Assert.Equal((first, farm), (back.Session.You, back.Session.Game!.LocalPlayer));
+        table.Run(30_000);
+        Assert.True(back.Orders > 0);
+        Assert.DoesNotContain(table.Host.Game!.Replay.Commands, c => c.Type is CommandType.ComputerTakeover or CommandType.HumanReturns);
+
+        // Nu går båda, en i taget.
+        foreach (var seat in new[] { lisa, back })
+        {
+            Assert.All(table.Seats, s => Assert.False(s.State.Players[farm].IsComputer));
+            seat.Session.Leave();
+            table.Seats.Remove(seat);
+            table.Run(5_000);
+        }
+        Assert.All(table.Seats, s => Assert.True(s.State.Players[farm].IsComputer));
+        Assert.Single(table.Host.Game!.Replay.Commands, c => c.Type == CommandType.ComputerTakeover);
+
+        var again = table.Join("Spelare 2");
+        table.RunUntil(() => table.Seats.All(s => s.ReturnedAt.ContainsKey(second)), 90_000, "den andra tillbaka");
+        again.Player = new RandomPlayer((byte)farm, 72);
+        Assert.All(table.Seats, s => Assert.False(s.State.Players[farm].IsComputer));
+        int until = table.Seats.Min(s => s.Ticks) + Minute;
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= until), 90_000, "en minut till");
+        Table.AssertSame(table.Seats, until);
+        var replay = Replay.FromBytes(again.Session.Game!.Replay.ToBytes());
+        Assert.Equal(again.Hashes[until / 10 * 10], replay.Play(TestData.Game, until / 10 * 10).Hash());
+    }
+
+    /// <summary>Båda försvinner på en gång. Datorn tar över en gång, på samma tick hos alla, och lämnar gården till den första som kommer.</summary>
+    [Fact]
+    public void BothVanishAtOnce()
+    {
+        var table = Table.Playing(3, seed: 33, minDelay: 10, maxDelay: 60, farms: new[] { 0, 1, 1 });
+        table.Run(30_000);
+        var gone = table.Seats.Skip(1).ToList();
+        foreach (var seat in gone)
+        {
+            table.Network.Cut(seat.Transport, 1_000, blocked: true);
+            table.Seats.Remove(seat);
+        }
+        table.Run(28_000);
+        Assert.False(table.Host.Game!.State.Players[1].IsComputer);
+        // Den enas sista lista kan ha kommit ett steg längre än den andras, och då väntar matchen en gång till, som med var sin gård.
+        table.RunUntil(() => table.Host.Game!.State.Players[1].IsComputer, 40_000, "datorn har gården");
+        Assert.Equal(new[] { 1, 2 }, table.Seats[0].TakenOverAt.Keys.OrderBy(p => p));
+        Assert.Single(table.Host.Game!.Replay.Commands, c => c.Type == CommandType.ComputerTakeover);
+
+        var back = table.Join("Spelare 2");
+        table.RunUntil(() => table.Seats.All(s => s.ReturnedAt.ContainsKey(2)), 60_000, "den ena tillbaka");
+        Assert.All(table.Seats, s => Assert.False(s.State.Players[1].IsComputer));
+        var other = table.Join("Spelare 1");
+        table.RunUntil(() => table.Seats.All(s => s.ReturnedAt.ContainsKey(1)), 60_000, "den andra tillbaka");
+        Assert.Single(table.Host.Game!.Replay.Commands, c => c.Type == CommandType.HumanReturns);
+        (back.Player, other.Player) = (new RandomPlayer(1, 5), new RandomPlayer(1, 6));
+        int until = table.Seats.Min(s => s.Ticks) + Minute;
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= until), 90_000, "en minut till");
+        Table.AssertSame(table.Seats, until);
+        Assert.True(back.Orders > 0 && other.Orders > 0);
+    }
+
+    /// <summary>Värden delar gård och går, eller dör. Den andra sköter gården, och den som står på tur blir värd.</summary>
+    [Theory]
+    [InlineData(41, false)]
+    [InlineData(42, true)]
+    [InlineData(43, true)]
+    public void TheHostSharesAndDisappears(ulong seed, bool dies)
+    {
+        var table = Table.Playing(4, seed, reorder: true, minDelay: 10, maxDelay: 120, farms: new[] { 0, 1, 0, 2 });
+        table.Run(45_000);
+        int stopped = table.Seats[0].Ticks;
+        var mate = table.Seats[2];
+        if (dies) table.Network.Kill(table.Seats[0].Transport);
+        else table.Host.Dispose();
+        table.Seats.RemoveAt(0);
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= stopped + 3 * Minute), 400_000, "igång igen");
+        Table.AssertSame(table.Seats, stopped + 3 * Minute);
+        foreach (var seat in table.Seats)
+        {
+            Assert.Equal(1, seat.Session.HostSeat);
+            Assert.Equal(new[] { 0 }, seat.TakenOverAt.Keys);
+            Assert.All(seat.State.Players, p => Assert.False(p.IsComputer));
+        }
+        Assert.Equal(0, mate.Session.Game!.LocalPlayer);
+        Assert.Contains(table.Seats[0].Session.Game!.Replay.Commands, c => c.Player == 0 && c.Tick > stopped + 100);
+        if (dies) return;
+
+        // Den som är borta tar ingen med sig till nästa match: den som delade med den har gården för sig själv.
+        var host = (HostSession)table.Seats[0].Session;
+        Assert.True(host.BackToLobby());
+        table.RunUntil(() => table.Seats.All(s => s.Session.Phase == SessionPhase.Lobby), 10_000, "i lobbyn");
+        Assert.All(host.Lobby.Slots, s => Assert.Equal(-1, s.Shares));
+        Assert.Equal(3, host.Lobby.Slots.Count);
+    }
+
+    /// <summary>Två på en gård, och ingen annan människa: värden går, och kompisen spelar vidare mot datorn.</summary>
+    [Fact]
+    public void TheMateBecomesTheHost()
+    {
+        var table = Table.Playing(2, seed: 44, farms: new[] { 0, 0 }, computers: 1);
+        table.Run(20_000);
+        table.Host.Dispose();
+        table.Seats.RemoveAt(0);
+        int stopped = table.Seats[0].Ticks;
+        table.Run(60_000);
+        var left = table.Seats[0];
+        Assert.True(left.Session.IsHost);
+        Assert.Equal((2, 2), (left.Session.You, left.Session.HostSeat));
+        Assert.True(left.Ticks > stopped + 400);
+        Assert.False(left.State.Players[0].IsComputer);
+        Assert.True(left.Session.InControl);
+    }
+
+    [Fact]
+    public void TheSameGroupSharesInTheNextMatchToo()
+    {
+        var table = Table.Playing(4, seed: 45, farms: new[] { 0, 1, 1, 0 });
+        table.Run(10_000);
+        Assert.True(table.Host.BackToLobby());
+        table.RunUntil(() => table.Seats.All(s => s.Session.Phase == SessionPhase.Lobby), 10_000, "i lobbyn");
+        var slots = table.Host.Lobby.Slots;
+        Assert.Equal(new[] { "Värden", "Spelare 1", "Spelare 2", "Spelare 3" }, slots.Select(s => s.Name));
+        Assert.Equal(new[] { -1, -1, 1, 0 }, Shares(table));
+        foreach (var seat in table.Seats) seat.Hashes.Clear();
+        foreach (int i in new[] { 1, 2, 3 }) Guest(table, i).Choose(Faction.Torpet, true);
+        table.Run(500);
+        Assert.True(table.Host.Start(46));
+        table.Run(20_000);
+        Assert.Equal(new[] { 0, 1, 1, 0 }, table.Seats.Select(s => (int)s.Session.Game!.LocalPlayer));
+        Table.AssertSame(table.Seats, table.Seats.Min(s => s.Ticks) / 10 * 10);
+    }
+
+    // ---- Låsteget ----
+
+    private static Replay Setup() => new(1, TestData.Neighbours,
+        new[] { new PlayerSetup(Faction.Torpet, IsComputer: false), new PlayerSetup(Faction.Storgarden, IsComputer: true) }, TestData.Game.Fingerprint);
+
+    /// <summary>Fel om vem som sitter var ska upptäckas när matchen börjar, inte mitt i den.</summary>
+    [Fact]
+    public void SeatsThatDoNotFitTheMatchAreRefused()
+    {
+        Assert.Equal(2, new Lockstep(TestData.Game, Setup(), 0).SeatCount);
+        Assert.Equal(3, new Lockstep(TestData.Game, Setup(), 2, new byte[] { 0, 1, 0 }).SeatCount);
+        foreach (var farms in new[] { new byte[] { 0 }, new byte[] { 1, 0 }, new byte[] { 0, 1, 2 }, new byte[] { 0, 1, 1 } })
+            Assert.Throws<ArgumentException>(() => new Lockstep(TestData.Game, Setup(), 0, farms));
+        Assert.Throws<ArgumentException>(() => new Lockstep(TestData.Game, Setup(), 3, new byte[] { 0, 1, 0 }));
+        // En datorspelare har ingen människa som ser matchen därifrån.
+        Assert.Throws<ArgumentException>(() => new Lockstep(TestData.Game, Setup(), 0, new byte[] { 0, 1, 0, 0, 0, 0, 0, 0, 0 }));
+    }
+}

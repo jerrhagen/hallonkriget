@@ -20,9 +20,13 @@ public class NetCodecTests
         {
             new LobbySlot("Aron", SlotKind.Human, Faction.Torpet, Difficulty.Normal, true, 1, 5),
             new LobbySlot("Datorn", SlotKind.Computer, Faction.Storgarden, Difficulty.Hard, true),
+            new LobbySlot("Lina", SlotKind.Human, Faction.Torpet, Difficulty.Normal, false, 1, 5, Shares: 0),
         }, MatchStart.Quick, VictoryRule.StoresOnly, 7),
         new Choose(3, Faction.Storgarden, true, 2, 4),
+        new Sit("Åsa"),
+        new Sit(""),
         new StartMatch(1, 99, 40, new[] { "Aron", "Åsa" }, new byte[] { 1, 2, 3 }, 1, 38, true) { Round = 3 },
+        new StartMatch(2, 99, 40, new[] { "Aron", "Åsa", "Lina" }, new byte[] { 1, 2, 3 }, 1, 38, false, new byte[] { 0, 1, 0 }) { Round = 3 },
         new Heirs(new[] { "", "192.168.1.10" }),
         new StepBatch(1, 84, Two) { Round = 200 },
         new Recent(new[] { new RecentLists(1, 83, new[] { null, Two, Array.Empty<Command>() }), new RecentLists(0, 5, Array.Empty<Command[]?>()) }) { Round = 2 },
@@ -36,6 +40,8 @@ public class NetCodecTests
         new Ask(Wish.WaitLonger),
         new Say(1, true, "Åsa", "Nu går vi på Storgården! 🐈"),
         new Mark(2, MarkKind.Help, 40, 70),
+        new Picked(2, PickKind.Groups, new[] { 4, 1 << 20 }) { Round = 4 },
+        new Picked(0, PickKind.Nothing, Array.Empty<int>()),
         new Leave(),
     };
 

@@ -155,10 +155,14 @@ public class LobbyTests
         table.Join("Kalle");
         table.Run(500);
         Assert.False(table.Host.AddComputer(Faction.Torpet));
-        var third = table.Join("Lisa");
+        // Den tredje får dela gård med värden tills det finns en ledig.
+        table.Join("Lisa");
         table.Run(500);
-        Assert.Equal(GoodbyeReason.LobbyFull, third.Session.EndReason);
+        Assert.Equal(new[] { -1, -1, 0 }, table.Host.Lobby.Slots.Select(s => s.Shares));
         Assert.True(table.Host.SetMap(TestData.FourFarms));
+        table.Seats[2].Session.Sit("");
+        table.Run(500);
+        Assert.Equal(new[] { -1, -1, -1 }, table.Host.Lobby.Slots.Select(s => s.Shares));
         Assert.True(table.Host.AddComputer(Faction.Torpet));
         Assert.False(table.Host.SetMap(TestData.Neighbours));
     }
@@ -178,9 +182,11 @@ public class LobbyTests
         Assert.All(friends, f => Assert.Equal(SessionPhase.Lobby, f.Session.Phase));
         Assert.Equal("fyra", friends[0].Session.Lobby.MapId);
         Assert.Equal(4, table.Host.Lobby.Slots.Count);
-        var fifth = table.Join("Pelle");
+        Assert.All(table.Host.Lobby.Slots, s => Assert.Equal(-1, s.Shares));
+        // För den femte finns ingen större karta. Då delar den med värden.
+        table.Join("Pelle");
         table.Run(500);
-        Assert.Equal(GoodbyeReason.LobbyFull, fifth.Session.EndReason);
+        Assert.Equal(0, table.Host.Lobby.Slots[4].Shares);
     }
 
     /// <summary>Värden väljer snabbstart, alla ser det i lobbyn, och alla får samma gårdar när matchen börjar.</summary>

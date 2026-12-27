@@ -43,13 +43,32 @@ public class SuccessionTests
         Assert.True(left.All(s => s.Ticks > stopped + 20), "de som är kvar ska inte behöva vänta");
         AssertGoesOn(table, left, stopped + ThreeMinutes, 0);
         Assert.True(left[0].Session.IsHost);
-        Assert.All(left, s => Assert.Equal(1, s.Session.HostPlayer));
+        Assert.All(left, s => Assert.Equal(1, s.Session.HostSeat));
         // Kommandona når fram genom den nya värden.
         Assert.All(new[] { 1, 2, 3 }, p => Assert.Contains(left[2].Session.Game!.Replay.Commands, c => c.Player == p && c.Tick > stopped + 600));
         // Reprisen hos en av dem spelar upp samma match.
         var replay = Replay.FromBytes(left[1].Session.Game!.Replay.ToBytes());
         int last = (stopped + ThreeMinutes) / 10 * 10;
         Assert.Equal(left[0].Hashes[last], replay.Play(TestData.Game, last).Hash());
+    }
+
+    /// <summary>Också med en ny värd kan gruppen spela igen: lobbyn kommer fram fast den nya värden har börjat om på sin numrering.</summary>
+    [Fact]
+    public void TheNewHostTakesTheGroupBackToTheLobby()
+    {
+        var table = Table.Playing(4, seed: 5, minDelay: 10, maxDelay: 60);
+        table.Run(20_000);
+        table.Host.Dispose();
+        table.Seats.RemoveAt(0);
+        table.Run(20_000);
+        Assert.True(((HostSession)table.Seats[0].Session).BackToLobby());
+        table.RunUntil(() => table.Seats.All(s => s.Session.Phase == SessionPhase.Lobby), 5_000, "i lobbyn");
+        foreach (var seat in table.Seats) seat.Hashes.Clear();
+        foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose(Faction.Torpet, ready: true);
+        table.RunUntil(() => table.Host.CanStart, 5_000, "alla klara");
+        Assert.True(table.Host.Start(6));
+        table.Run(20_000);
+        Table.AssertSame(table.Seats, table.Seats.Min(s => s.Ticks) / 10 * 10);
     }
 
     /// <summary>Värdens dator dör: ingen hinner säga något, och det värden just skickade har bara nått några av de andra.</summary>
