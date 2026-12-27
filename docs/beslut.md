@@ -8,6 +8,7 @@ Aron spelade på sin telefon och såg tre saker: bagarstugans skugga var bara en
 
 - **Konturen var kullen.** På den sida av en kulle som solen inte når är marken redan mörkare, och en slagskugga som föll där lade inget till, utom i kanten. Det var likadant på datorn, och för alla hus och träd. Nu syns skuggan också där, tunnare än på solsidan.
 - **Sakerna på gårdarna kastar skugga.** Allt som står på marken i ett hus bild mäts en gång, när bilden ritas (`art/kit/kast.py`), och blir några enkla skivor som spelet räknar skuggan ur, på samma sätt som för husen. Den vrider sig med dagen. Inget är målat, och den mjuka fläcken under sakerna är kvar: den är där de möter marken. Detsamma gäller det som sticker upp ur husen, som bakugnen, silon och klockstapeln, och varuhögarna.
+- **Boden och kvarnen kastar sin skugga från marken.** De står på stenar och på en bock, och skuggan räknades som om loftet och kvarnhuset stod på marken bakom.
 - **Kvarnens vingar har ingen skugga.** De snurrar, och en skugga som snurrar över gården drar blicken till sig mer än den säger.
 
 **Det som ser ut som en vara är en vara.** Alla hus är genomgångna. Regeln är nu:

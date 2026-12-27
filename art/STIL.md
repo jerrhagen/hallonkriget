@@ -140,7 +140,7 @@ Lagren är `in` och `ut`, `forrad` för stugan och boden, och `arbete` för det 
 
 ### Skuggan
 
-Slagskuggan målas aldrig i bilden: spelet räknar den ur solen (`game/View/Shadows.cs`). En sak mäts ur sin egen bild av `art/kit/kast.py` när huset renderas, och blir några skivor (`kast` i `husmatt.json`). Husens väggar och tak känner spelet redan. Det som sticker upp ur ett hus eller står utanför dess väggar, som bakugnen och silon, säger ritkoden själv med `c.kast(x0, x1, y, hog)` eller `c.kast_pa_taket`. Den lilla mjuka fläcken under en sak (`Pen.shadow`) är där den möter marken och ska vara kvar.
+Slagskuggan målas aldrig i bilden: spelet räknar den ur solen (`game/View/Shadows.cs`). En sak mäts ur sin egen bild av `art/kit/kast.py` när huset renderas, och blir några skivor (`kast` i `husmatt.json`). Husens väggar och tak känner spelet redan, men ett hus som står på stenar, på en bock eller på ett annat tak måste säga hur högt: `House(..., shadow=False, upp=lift)`. Det som sticker upp ur ett hus eller står utanför dess väggar, som bakugnen och silon, säger ritkoden själv med `c.kast(x0, x1, y, hog)` eller `c.kast_pa_taket`. Den lilla mjuka fläcken under en sak (`Pen.shadow`) är där den möter marken och ska vara kvar.
 
 ### Vad som ligger framför vad
 
