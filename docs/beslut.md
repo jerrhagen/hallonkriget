@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Fortsätt efter en seger, och eleverna som väntar på handeln
+
+De två sakerna som var kvar efter det nionde speltestet. Reglerna är orörda.
+
+- **Fortsätt erbjuder inte en match som är vunnen sedan den sparades.** Segrarna står i `vunna.txt` bland sparfilerna (`WonMatches`): uppdraget eller kartan, fröet, gårdarna och när. Ingen sparfil tas bort, de står kvar under Ladda. Den som börjar om uppdraget och går ut igen har en nyare fil, och den erbjuds.
+- **En förlorad match räknas inte dit.** Där är det förra sparet just det man vill ha.
+- **Rådgivaren säger till när eleverna väntar på en vara som handlaren inte kan betala** (`TradeWaits`). Förut räknades verktygen som på väg så fort bytet var valt. Handlaren lämnar den sista veden åt de andra husen, och har han väntat i 80 sekunder säger Sixten och Major vilket hus som tar den, och att den går att spärra där en stund.
+- **Därför spärren, och inte en Vedbod till:** i matchen där det hände väntade vedhuggaren till den nya Vedboden i samma kö. Uppspelad igen med veden spärrad i Bagarstugan kom det första verktyget efter 45 sekunder i stället för drygt fyra minuter.
+- **Den låtsade nybörjaren gör inte det här rådet,** för den kommer inte ihåg att låsa upp igen. Den vinner lika ofta som förut: 87 och 68 procent på normal (förut 88 och 68), 96 och 95 på lätt.
+
 ## 2026-12-27: Filmens femte tagning: skyltarna och tidningens bild (F8)
 
 Aron om den fjärde: "Nu ser trailern ännu bättre ut, men vi är inte helt framme!" Klippningen är densamma. Det som är ändrat är fem skyltar och en bild.

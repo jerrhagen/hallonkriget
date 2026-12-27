@@ -35,6 +35,7 @@ public enum WarningKind : byte
     StorageFull,
     NoBeds,
     SchoolWaits,
+    TradeWaits,
     HandWork,
     NoTrader,
     SiteWaits,
@@ -52,7 +53,7 @@ public sealed class AdvisorLines
         "hus_faller", "snaret_faller", "snaret_utan_sylt", "anfall_pa_vag", "anfall_mot_hus", "anfall_mot_snaret", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
         "instangt_hus", "instangt_folk", "instangd_gard",
         "inget_kafferep", "inget_pa_bordet", "svalt", "gav_upp", "lite_kaffe_lordag",
-        "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "for_hand", "ingen_handlare", "bygget_vantar", "huset_vantar",
+        "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "handeln_vantar", "for_hand", "ingen_handlare", "bygget_vantar", "huset_vantar",
     };
 
     /// <summary>Raderna om vad ett bygge hänger på, en per ShortageKind i den ordningen.</summary>
@@ -152,6 +153,9 @@ public sealed class Advisor
     /// <summary>Hur länge ett läge ska ha hållit i sig innan det är värt en varning.</summary>
     public const int Grace = 20 * GameState.TicksPerSecond;
 
+    /// <summary>Så länge ska handlaren ha väntat på betalningen. Kortare än så är det vanlig väntan mellan två lass, som för ett hus som står stilla.</summary>
+    public const int TradePatience = StandstillWatch.Patience;
+
     /// <summary>Så länge har ett bygge hängt på samma hus innan rådgivaren säger det. Kortare än så är det vanlig väntan.</summary>
     public const int SitePatience = 45 * GameState.TicksPerSecond;
 
@@ -201,6 +205,8 @@ public sealed class Advisor
     private Shortage? _shortage; // det som bygget hänger på, när SiteWaits gäller
     private readonly StandstillWatch _still = new();
     private Standstill? _standstill; // huset som står stilla, när HouseWaits gäller
+    private bool _tradeWaits;
+    private int _payment = -1; // det handlaren skulle betala med, när TradeWaits gäller
     private Warning? _news; // varslet som är på väg att sägas
     private int _newsTick, _newsSaid = -NewsPause;
     private bool _war;
@@ -314,7 +320,7 @@ public sealed class Advisor
             }
             bool instant = kind is WarningKind.GaveUp or <= WarningKind.GearWithoutRecruits;
             // Huset som står stilla har redan stått en stund (StandstillWatch).
-            if (!instant && kind != WarningKind.HouseWaits && tick - _since[k] < Grace) continue;
+            if (!instant && kind != WarningKind.HouseWaits && tick - _since[k] < (kind == WarningKind.TradeWaits ? TradePatience : Grace)) continue;
             Active.Add(kind);
             // Ett läge som kommer och går är inte nytt varje gång.
             bool again = kind > WarningKind.GearWithoutRecruits && !instant && _spoken[k] > 0 && _spokenOf[k] == found[k].Subject && tick - _spoken[k] < BubbleInterval;
@@ -322,7 +328,7 @@ public sealed class Advisor
             if (kind <= WarningKind.GearWithoutRecruits && !IsNews(kind)) _said[k] = _spoken[k] > 0 && tick - _spoken[k] < (_spokenOf[k] == found[k].Subject ? WarRepeat : HousePause);
             bool waits = kind is WarningKind.RecruitsReady or WarningKind.RecruitsWithoutGear or WarningKind.GearWithoutRecruits && tick - _newsSaid < NewsPause;
             // Att ett hus står brådskar inte: det som nyss sades får läsas först.
-            waits |= kind == WarningKind.HouseWaits && ((_lastBubble > 0 && tick - _lastBubble < LessonPause) || (_spoken[k] > 0 && tick - _spoken[k] < LessonRepeat));
+            waits |= kind is WarningKind.HouseWaits or WarningKind.TradeWaits && ((_lastBubble > 0 && tick - _lastBubble < LessonPause) || (_spoken[k] > 0 && tick - _spoken[k] < LessonRepeat));
             if (!_said[k] && fresh is null && !again && !waits && IsWorthSaying(kind))
             {
                 _said[k] = true;
@@ -425,8 +431,9 @@ public sealed class Advisor
         if (subject >= 0) text = text.Replace("{byggnad}", s.Buildings[subject].Def.Name);
         if (extra >= 0 && kind == WarningKind.NoWorker)
             text = text.Replace("{yrke}", s.Data.Professions[extra].Name.ToLowerInvariant());
-        if (extra >= 0 && kind is WarningKind.SchoolWaits or WarningKind.NoTrader)
+        if (extra >= 0 && kind is WarningKind.SchoolWaits or WarningKind.TradeWaits or WarningKind.NoTrader)
             text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant());
+        if (kind == WarningKind.TradeWaits) text = text.Replace("{ravara}", s.Data.Goods[_payment].Name.ToLowerInvariant());
         if (extra >= 0 && kind == WarningKind.HandWork)
             text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant()).Replace("{hus}", MissingMaker(s, extra)!.Name);
         if (kind == WarningKind.SiteWaits)
@@ -462,6 +469,8 @@ public sealed class Advisor
         // Medan ett råd i ett uppdrag väntar vet det bättre vad som ska göras härnäst.
         if (s.Mission is not null && Current is not null) return false;
         if (_shortage is { } shortage && shortage.Good == why.Lacks) return false;
+        // Väntar eleverna på handeln säger TradeWaits det, och vad som hjälper.
+        if (_tradeWaits && why.House.Def.IsTrade) return false;
         return why.Kind switch
         {
             StandstillKind.NotFetched => school && !busy && (_spoken[(int)WarningKind.CarriersBusy] == 0 || _now - _spoken[(int)WarningKind.CarriersBusy] >= BubbleInterval),
@@ -719,7 +728,10 @@ public sealed class Advisor
             if (b.Owner == _player && b.TrainingQueue.Count > 0) queued = true;
         if (queued && s.Population(_player) >= s.Beds(_player)) found[(int)WarningKind.NoBeds] = (true, 0, -1, -1);
         // Är Lanthandeln stängd i uppdraget hjälper ingen handlare. Då finns ett råd om vad som gäller i stället.
-        else if (s.Mission is not { TradeClosed: true } && WaitingSchool(s) is { School: >= 0 } waits) found[(int)(s.HasTrader(_player) ? WarningKind.SchoolWaits : WarningKind.NoTrader)] = (true, 1, waits.School, waits.Good);
+        else if (s.Mission is not { TradeClosed: true } && WaitingSchool(s, IsComing) is { School: >= 0 } waits) found[(int)(s.HasTrader(_player) ? WarningKind.SchoolWaits : WarningKind.NoTrader)] = (true, 1, waits.School, waits.Good);
+        // Bytet är valt, men handlaren har inget att betala med.
+        else if (s.Mission is not { TradeClosed: true } && WaitingSchool(s, (now, good) => Unpaid(now, good) is null) is { School: >= 0, Good: var bought } && Unpaid(s, bought) is { } unpaid)
+            (found[(int)WarningKind.TradeWaits], _payment) = ((true, 1, unpaid.Taker.Id, bought), unpaid.Pay);
 
         // Det som är instängt av hus och murar. Det går att bygga så, och då ska det sägas.
         var shut = s.ShutIn(_player);
@@ -741,6 +753,7 @@ public sealed class Advisor
 
         // Ett hus som står stilla för att en vara är slut. Det räknas per vara: två kök utan ved är samma fel.
         bool busy = found[(int)WarningKind.CarriersBusy].On;
+        _tradeWaits = found[(int)WarningKind.TradeWaits].On;
         _standstill = _still.Update(s, _player, why => IsWorthSaying(s, why, more && school, busy));
         if (_standstill is { } still) found[(int)WarningKind.HouseWaits] = (true, 1, still.Lacks, -1);
     }
@@ -771,20 +784,20 @@ public sealed class Advisor
     /// Lillstugan har någon i kön men saknar kaffe eller verktyg, förråden är tomma på det, och ingen handlar med det.
     /// Den som köper det ena och glömmer det andra står annars still utan att förstå varför.
     /// </summary>
-    private (int School, int Good) WaitingSchool(GameState s)
+    private (int School, int Good) WaitingSchool(GameState s, Func<GameState, int, bool> isComing)
     {
         foreach (var b in s.Buildings)
         {
             if (b.Owner != _player || b.Stage != BuildingStage.Done || b.Def.School is not { } school) continue;
             // De som inget saknar går före den som väntar på ett verktyg. Hen behöver det ändå.
             for (int i = b.Training >= 0 ? 1 : 0; i < b.TrainingQueue.Count; i++)
-                if (b.TrainingQueue[i].Tool is >= 0 and var tool && b.InputCount(tool) == 0 && !IsComing(s, tool)) return (b.Id, tool);
+                if (b.TrainingQueue[i].Tool is >= 0 and var tool && b.InputCount(tool) == 0 && !isComing(s, tool)) return (b.Id, tool);
             if (b.Training >= 0 || b.TrainingQueue.Count == 0) continue;
             bool paid = false;
             foreach (var pay in school.Pay)
             {
                 bool all = true;
-                foreach (var a in pay) if (b.InputCount(a.Good) < a.Count && !IsComing(s, a.Good)) all = false;
+                foreach (var a in pay) if (b.InputCount(a.Good) < a.Count && !isComing(s, a.Good)) all = false;
                 if (all) paid = true;
             }
             if (!paid) return (b.Id, school.Pay[0][0].Good);
@@ -801,6 +814,39 @@ public sealed class Advisor
             if (b.OutputCount(good) > 0) return true;
             if (b.Def.IsTrade && b.WorkerId >= 0 && s.Buys(b, good)) return true;
         }
+        return false;
+    }
+
+    /// <summary>
+    /// Varan ska köpas, men det handlaren betalar med är slut så när som på det han lämnar åt de andra husen. Taker är ett av dem: spärras
+    /// det där en stund räcker det till handeln. Hellre ett som inte lagar mat. Null när varan finns eller när bytet går.
+    /// </summary>
+    private (int Pay, Building Taker)? Unpaid(GameState s, int good)
+    {
+        (int Pay, Building Taker)? found = null;
+        foreach (var shop in s.Buildings)
+        {
+            if (shop.Owner != _player || shop.Stage != BuildingStage.Done || shop.IsTaken) continue;
+            if (shop.OutputCount(good) > 0) return null;
+            if (!shop.Def.IsTrade || shop.WorkerId < 0 || !s.Buys(shop, good)) continue;
+            if (shop.Def.ClosedSundays && GameClock.IsSunday(s.Clock)) return null;
+            for (int i = 0; i < shop.Def.Recipes.Length; i++)
+            {
+                var r = shop.Def.Recipes[i];
+                if (r.Out[0].Good != good || !r.AllowedFor(s.Players[_player].Faction) || !s.IsSold(_player, r) || (!shop.TradesInTurn && i != shop.SelectedRecipe)) continue;
+                if (shop.CurrentRecipe == i || s.TimesPaid(shop, i) > 0) return null;
+                foreach (var b in s.Buildings)
+                    if (!shop.IsBlocked(r.In[0].Good) && s.LeavesFor(shop, b, r.In[0].Good) && (found is null || (MakesFood(s, found.Value.Taker) && !MakesFood(s, b)))) found = (r.In[0].Good, b);
+            }
+        }
+        return found;
+    }
+
+    private static bool MakesFood(GameState s, Building b)
+    {
+        foreach (var r in b.Def.Recipes)
+            foreach (var f in s.Data.Foods)
+                if (f.IsMeal && r.Out[0].Good == f.Good) return true;
         return false;
     }
 
