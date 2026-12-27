@@ -164,6 +164,8 @@ public partial class PlayersNote : PanelContainer
     private bool Unfolds()
     {
         if (!_fold.Press()) return false;
+        // Rutan om ett hus ligger ovanpå det som nu fälls ut, och där finns knappen för lasset.
+        _hud.Card.PutAway();
         Refresh();
         return true;
     }

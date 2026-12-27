@@ -345,7 +345,8 @@ def tour(opts, folder):
             replays = list(kept.glob("repriser/*.hkr"))
             # Musen vilar lite varstans över gården. I sjunde speltestet kom det ett fel i varje bildruta när den låg still på ett hus i en repris.
             rest = [step for x in range(340, 1200, 140) for y in range(120, 700, 140) for step in (f"p{x},{y}", "v30")]
-            stops += [([f"--titta={file}"], ["v5"] + rest + ["Escape", "v5"]) for file in replays[:1]]
+            big = ["smatt"] if opts.telefon else []
+            stops += [([f"--titta={file}"], ["v5"] + rest + big + ["Escape", "v5"] + big) for file in replays[:1]]
             if not replays or not list(kept.glob("spara/*")):
                 bad += 1
                 processer.keep(folder)
