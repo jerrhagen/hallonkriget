@@ -43,7 +43,7 @@ public partial class HomeMatches : VBoxContainer
             // Vad värden heter vet man först i lobbyn. Adressen behövs bara när det finns flera att välja på.
             string name = _shown.Count == 1 ? "Det finns en match i samma hem." : $"En match i samma hem, på {place}.";
             var go = MenuParts.Button("Gå med");
-            (go.CustomMinimumSize, go.SizeFlagsHorizontal, go.Disabled) = (new Vector2(170, 44), SizeFlags.ShrinkEnd, !_named);
+            (go.CustomMinimumSize, go.SizeFlagsHorizontal, go.Disabled) = (new Vector2(170, Phone.Tall(44)), SizeFlags.ShrinkEnd, !_named);
             var line = Style.Text(_named ? name : $"{name} Skriv ditt namn först.");
             line.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             AddChild(new HBoxContainer().With(line.Fill(), go.OnPress(() => _join(place))));

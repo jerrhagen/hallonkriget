@@ -37,8 +37,8 @@ public sealed class Battle
 
     public BattleEnd End { get; internal set; }
 
-    /// <summary>De av våra som gick hem och kan rustas igen. Djuren är borta.</summary>
-    public int OurMenHome { get; internal set; }
+    /// <summary>De av våra som gick hem och kan rustas igen: var och ens enhet, i den ordning de gick. Djuren är borta.</summary>
+    public List<int> MenHome { get; } = new();
 
     /// <summary>Var den blossade upp igen efter att utgången hade berättats. Dagboken minns var den började.</summary>
     internal string? Again;
@@ -61,7 +61,7 @@ public sealed class Battle
             foreach (var (id, unit) in b.TheirPeople) one.TheirPeople[id] = unit;
             one.OursHome += b.OursHome - b.Told.Ours;
             one.TheirsHome += b.TheirsHome - b.Told.Theirs;
-            one.OurMenHome += b.OurMenHome - b.Told.OurMen;
+            one.MenHome.AddRange(b.MenHome.Skip(b.Told.OurMen));
         }
         return one;
     }
@@ -322,7 +322,7 @@ public sealed class MatchMemory
             // Bärare som blir jagade efteråt gör ingen ny strid. I sjunde speltestet hette det "det har tystnat vid hallonsnåret, ingen gick
             // hem" tre gånger om, och Major sade "oavgjort", medan grannen gick från hus till hus.
             if (!all.TrueForAll(b => b.Again is not null) || one.OursHome + one.TheirsHome > 0) _justEnded.Add(one);
-            foreach (var b in all) (b.IsTold, b.Told) = (true, (b.OursHome, b.TheirsHome, b.OurMenHome));
+            foreach (var b in all) (b.IsTold, b.Told) = (true, (b.OursHome, b.TheirsHome, b.MenHome.Count));
         }
     }
 
@@ -340,7 +340,7 @@ public sealed class MatchMemory
             if (e.Player == _me)
             {
                 battle.OursHome++;
-                if (s.Data.Units[e.Unit].Recruits > 0) battle.OurMenHome++;
+                if (s.Data.Units[e.Unit].Recruits > 0) battle.MenHome.Add(e.Unit);
             }
             else battle.TheirsHome++;
         }

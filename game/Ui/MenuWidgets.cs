@@ -11,6 +11,9 @@ public partial class Sheet : PanelContainer
 {
     public VBoxContainer Rows { get; } = new();
 
+    /// <summary>Bladet är så stort som platsen tillåter, vad som än ligger på det. Bara på en telefon (PhoneSheet.cs).</summary>
+    public bool FillsPlace { get; protected set; }
+
     public Sheet(string title, float width, Action? close, string note = "")
     {
         CustomMinimumSize = new Vector2(width, 0);
@@ -22,7 +25,7 @@ public partial class Sheet : PanelContainer
         if (note.Length > 0) top.AddChild(Style.Small(note));
         if (close is not null)
         {
-            var b = new IconButton(Icons.Symbol("stang"), 32) { IconSize = 20 };
+            var b = new IconButton(Icons.Symbol("stang"), Phone.Tall(32)) { IconSize = 20 };
             b.OnPress(close);
             top.AddChild(b);
         }
@@ -62,6 +65,7 @@ public partial class SheetPlace : Control
         foreach (var node in GetChildren())
         {
             if (node is not Control sheet) continue;
+            if (sheet is Sheet { FillsPlace: true }) sheet.CustomMinimumSize = new Vector2(Mathf.Min(PhoneSheet.Widest, Size.X - 2 * Margin), Size.Y - 2 * Margin);
             var needed = sheet.GetCombinedMinimumSize();
             if (needed.X <= 0 || needed.Y <= 0) continue;
             float scale = Mathf.Min(1, Mathf.Min((Size.X - 2 * Margin) / needed.X, (Size.Y - 2 * Margin) / needed.Y));
@@ -87,8 +91,8 @@ public partial class Choice<T> : HBoxContainer where T : notnull
         AddThemeConstantOverride("separation", 3);
         foreach (var (option, text) in options)
         {
-            var b = MenuParts.Button(text, 34);
-            b.CustomMinimumSize = new Vector2(width, 34);
+            var b = MenuParts.Button(text, Phone.Tall(34));
+            b.CustomMinimumSize = new Vector2(Phone.Tall(width), Phone.Tall(34));
             b.OnPress(() =>
             {
                 Value = option;
@@ -154,8 +158,18 @@ public partial class Volume : HBoxContainer
         AddThemeConstantOverride("separation", 8);
         _text.CustomMinimumSize = new Vector2(30, 0);
         _text.HorizontalAlignment = HorizontalAlignment.Right;
-        _meter.GuiInput += OnMeter;
-        this.With(Nudge("−", -Step), _meter, Nudge("+", Step), _text);
+        Control meter = _meter;
+        if (Phone.IsOn)
+        {
+            // Mätaren är två millimeter hög. Ett finger får ta i den en bit ovanför och under.
+            meter = new Control { CustomMinimumSize = new Vector2(200, Phone.Finger), MouseFilter = MouseFilterEnum.Stop };
+            _meter.MouseFilter = MouseFilterEnum.Ignore;
+            float half = _meter.CustomMinimumSize.Y / 2;
+            (_meter.AnchorRight, _meter.AnchorTop, _meter.AnchorBottom, _meter.OffsetTop, _meter.OffsetBottom) = (1, 0.5f, 0.5f, -half, half);
+            meter.AddChild(_meter);
+        }
+        meter.GuiInput += OnMeter;
+        this.With(Nudge("−", -Step), meter, Nudge("+", Step), _text);
         Show(value);
     }
 
@@ -219,7 +233,7 @@ public partial class MapPicker : HBoxContainer
         {
             foreach (var info in maps)
             {
-                var b = MenuParts.Button("", 34);
+                var b = MenuParts.Button("", Phone.Tall(34));
                 b.Disabled = info.Map.Starts.Length < needs;
                 var ink = b.Disabled ? Style.Faded : Style.Ink;
                 b.Containing(new HBoxContainer().With(Style.Text(info.Name, color: ink).Fill(), Style.Text($"{info.Map.Starts.Length} gårdar", Style.SmallSize, Style.Faded)), 8);

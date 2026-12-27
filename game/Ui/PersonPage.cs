@@ -65,7 +65,7 @@ public partial class PersonPage : Page
         percent.CustomMinimumSize = new Vector2(30, 0);
         percent.HorizontalAlignment = HorizontalAlignment.Right;
         var moodLine = Line("Humör", Row(6).Fill().With(mood, percent));
-        Hud.Card.Explain(moodLine, c => c.Title("Humör").Line("Sjunker hela tiden. Mat höjer det. Den som når noll ger upp och går hem."));
+        Hud.Card.Explain(moodLine, c => c.Title("Humör").Line("Sjunker hela tiden. Mat höjer det. " + PersonTexts.AtZero(p.Unit < 0 ? null : Hud.Data.Units[p.Unit])));
         rows.AddChild(moodLine);
         Live(() =>
         {
@@ -119,7 +119,7 @@ public partial class PersonPage : Page
     /// <summary>Kikaren: kameran följer personen tills man flyttar kartan själv.</summary>
     public static IconButton FollowButton(Hud hud, Person p)
     {
-        var b = new IconButton(Icons.Symbol("folj"), 44, Style.BigButton) { IconSize = Tablet.IsOn ? 22 : 32, Caption = Tablet.IsOn ? "Följ" : "", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var b = new IconButton(Icons.Symbol("folj"), Phone.Tall(44), Style.BigButton) { IconSize = Tablet.IsOn ? 22 : 32, Caption = Tablet.IsOn ? "Följ" : "", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         b.OnPress(() => hud.Follow(hud.Followed == p ? null : p));
         hud.Card.Explain(b, c => c.Title("Följ med kameran").Line("Tills du flyttar kartan själv."));
         b.TreeEntered += () => b.SetChosen(hud.Followed == p);

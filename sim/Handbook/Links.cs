@@ -203,13 +203,13 @@ public static class Links
         return null;
     }
 
-    /// <summary>Slagen som behövs för att den andra ska ge upp, framifrån och utan medalj. Noll när den aldrig slår.</summary>
-    public static int StrikesToBeat(UnitDef attacker, UnitDef defender)
+    /// <summary>Slagen som behövs för att den andra ska ge upp, framifrån och utan medalj. Noll när den aldrig slår. moodPercent är humöret som är kvar.</summary>
+    public static int StrikesToBeat(UnitDef attacker, UnitDef defender, int moodPercent = 100)
     {
         if (attacker.HitOneIn > 0) return 1;
         if (attacker.Attack <= 0) return 0;
         int damage = attacker.Attack > defender.Defence ? attacker.Attack - defender.Defence : 1;
-        return (defender.Mood + damage - 1) / damage;
+        return (defender.Mood * moodPercent / 100 + damage - 1) / damage;
     }
 
     private static BuildingDef? Fixed(GameData data, UnitDef unit) => unit.Fixed is { } id ? data.Building(id) : null;

@@ -21,7 +21,7 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class BuildingPage : Page
 {
-    private static readonly float LineHeight = Phone.Tall(34);
+    private static float LineHeight => Phone.Tall(34);
 
     /// <summary>Ikonerna i logens tabell, där en rad kan ha fem.</summary>
     private const float UnitIcon = 26;
@@ -52,7 +52,7 @@ public partial class BuildingPage : Page
         var b = Selected;
         string stock = b.Stage == BuildingStage.Demolishing ? string.Join(",", Stored(b)) : b.Def.IsStorage && b.Owner == Hud.Me
             ? string.Join(",", Enumerable.Range(0, Data.Goods.Count).Where(g => Hud.IsAround(g) || b.OutputCount(g) > 0 || Hud.Waiting.IsBlocked(b, g) || Hud.Waiting.IsHeld(b, g))) : "";
-        return $"{b.Id}/{b.Stage}/{b.IsTaken}/{b.WorkerId >= 0}/{stock}/{Tablet.Fingers}";
+        return $"{b.Id}/{b.Stage}/{b.IsTaken}/{b.WorkerId >= 0}/{Awaited(b)?.Id}/{stock}/{Tablet.Fingers}";
     }
 
     private IEnumerable<int> Stored(Building b)
@@ -126,18 +126,18 @@ public partial class BuildingPage : Page
             var figure = new DollIcon(Icons.Figure(profession, Hud.Faction), 42) { MouseFilter = MouseFilterEnum.Stop };
             figure.GuiInput += e =>
             {
-                if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } && b.WorkerId >= 0) Hud.SelectPerson(b.WorkerId);
+                if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } && (Awaited(b)?.Id ?? b.WorkerId) is >= 0 and var id) Hud.SelectPerson(id);
             };
             Hud.Card.Explain(figure, c =>
             {
-                if (Hud.State.People.FirstOrDefault(p => p.Id == b.WorkerId) is { } who) c.Title(Hud.NameOf(who)).Line($"{profession.Name}. {PersonTexts.Doing(Hud.State, who)}");
+                if ((Awaited(b) ?? Hud.State.People.FirstOrDefault(p => p.Id == b.WorkerId)) is { } who) c.Title(Hud.NameOf(who)).Line($"{profession.Name}. {PersonTexts.Doing(Hud.State, who)}");
                 else c.Title(profession.Name).Line("Ingen arbetar här än.");
             });
             header.AddChild(figure);
             Live(() =>
             {
                 figure.Modulate = new Color(1, 1, 1, b.HasWorker ? 1 : Style.Dim);
-                figure.MouseDefaultCursorShape = b.WorkerId >= 0 ? CursorShape.PointingHand : CursorShape.Arrow;
+                figure.MouseDefaultCursorShape = b.WorkerId >= 0 || Awaited(b) is not null ? CursorShape.PointingHand : CursorShape.Arrow;
             });
         }
         header.With(texts.With(name, status));
@@ -175,7 +175,7 @@ public partial class BuildingPage : Page
             bool school = b.Stage == BuildingStage.Done && b.Def.School is not null;
             Control first = school ? InputGrid(b, InputsOf(b)) : meter = new Meter("gul");
             row.With(Row(0).Fill().With(first), new Control { CustomMinimumSize = new Vector2(4, 0) });
-            if (b.Stage == BuildingStage.Done && b.WorkerId < 0 && Worker(b) is { } missing) row.AddChild(TrainButton(missing));
+            if (b.Stage == BuildingStage.Done && b.WorkerId < 0 && Awaited(b) is null && Worker(b) is { } missing) row.AddChild(TrainButton(missing));
             if (b.Stage != BuildingStage.Demolishing)
             {
                 // Ett hus som inget bärs till har ingen nytta av prioriteten.
@@ -286,6 +286,11 @@ public partial class BuildingPage : Page
 
     private Building? FreeSchool() => SchoolView.WithRoom(Hud, Hud.MyBuildings.Where(s => s.Def.School is not null && s.Stage == BuildingStage.Done && !s.IsTaken));
 
+    /// <summary>"3 min", och den sista minuten "40 s". Raden under husets namn rymmer inte mer.</summary>
+    private static string InShort(int ticks) => RecipeRow.Time(ticks <= 60 * GameState.TicksPerSecond ? ticks : (ticks + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond) * 60 * GameState.TicksPerSecond);
+
+    private Person? Awaited(Building b) => PersonTexts.Awaited(Hud.State, b);
+
     private ProfessionDef? Worker(Building b) => b.Def.Worker is { } id ? Data.Professions[Data.ProfessionIndex(id)] : null;
 
     /// <summary>Det som avgör en vanlig match, sagt där man pekar på grannens förråd. Annars en tom rad.</summary>
@@ -337,6 +342,8 @@ public partial class BuildingPage : Page
         }
         if (Worker(b) is not { } worker) return (b.AwayUntil > 0 ? "Hunden har sprungit hem" : b.CurrentRecipe >= 0 ? "Arbetar" : "", Style.Faded);
         string who = Catalog.Definite(worker.Name);
+        // Den som har gett upp kommer tillbaka. Huset saknar ingen, och då ska det inte heller stå så.
+        if (Awaited(b) is { } tired) return (tired.Job == PersonJob.Resting ? $"{(Phone.IsOn ? "Vilar hemma" : $"{who} vilar")} i {InShort(tired.Timer)}" : $"{who} går hem", Style.Faded);
         if (b.WorkerId < 0) return ($"Ingen {worker.Name.ToLowerInvariant()}", Style.Red);
         if (!b.HasWorker) return ($"{who} är ute", Style.Faded);
         if (b.CurrentRecipe >= 0)

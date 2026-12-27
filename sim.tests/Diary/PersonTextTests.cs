@@ -107,6 +107,66 @@ public class PersonTextTests
         Assert.Contains("Bär brädor från stugan till bygget av boden.", said);
     }
 
+    /// <summary>
+    /// Den som har gett upp är tillbaka om en stund, och sidan säger när. "Är de då helt borta och måste utbildas på nytt?" frågade Aron när
+    /// spelet först låg på telefonen.
+    /// </summary>
+    [Fact]
+    public void TheOneWhoGaveUpSaysWhenTheyAreBack()
+    {
+        var farm = new Farm(start: new TilePoint(8, 8));
+        var s = farm.State;
+        foreach (var q in s.People) q.Mood = s.MaxMood(q);
+        var baker = s.SpawnPerson(0, PersonRole.Worker, new TilePoint(12, 12), "bagare");
+        var soldier = s.SpawnSoldier(0, s.Data.Unit("rafsbrigaden"), new TilePoint(13, 12));
+        foreach (var p in new[] { baker, soldier }) p.Mood = p.MoodTimer = 1;
+        farm.Run(1);
+        Assert.Equal("Har gett upp. Går hem och vilar i tre minuter, och sedan är det arbete igen.", PersonTexts.Doing(s, baker));
+        Assert.Equal("Har gett upp. Går hem och vilar i tre minuter, och kan sedan rustas i Logen.", PersonTexts.Doing(s, soldier));
+        farm.RunUntil(() => baker.Job == PersonJob.Resting && soldier.Job == PersonJob.Resting, 600, "hemma");
+        baker.Timer = soldier.Timer = 1100;
+        Assert.Equal("Vilar hemma. Arbetar igen om två minuter.", PersonTexts.Doing(s, baker));
+        Assert.Equal("Vilar hemma. Kan rustas i Logen om två minuter.", PersonTexts.Doing(s, soldier));
+        baker.Timer = 600;
+        Assert.Equal("Vilar hemma. Arbetar igen om en minut.", PersonTexts.Doing(s, baker));
+    }
+
+    /// <summary>Raden om humöret säger vad man förlorar: ingenting hos den som arbetar, utrustningen hos en soldat och hela djuret i hagen.</summary>
+    [Fact]
+    public void WhatHappensAtZeroDependsOnWhoItIs()
+    {
+        var data = TestData.Game;
+        Assert.Contains("Yrket finns kvar", PersonTexts.AtZero(null));
+        Assert.Contains("rekryt igen", PersonTexts.AtZero(data.Unit("rafsbrigaden")));
+        Assert.Contains("kommer inte ut igen", PersonTexts.AtZero(data.Unit("gasskvadronen")));
+        Assert.All(data.Units.Where(u => u.Hero), u => Assert.Contains("vilar", PersonTexts.AtZero(u)));
+    }
+
+    /// <summary>Huset saknar ingen när den som arbetar där vilar, inte ens om huset var taget en stund och platsen är ledig.</summary>
+    [Fact]
+    public void AHouseWaitsForTheOneWhoRests()
+    {
+        var farm = new Farm(start: new TilePoint(8, 8));
+        var s = farm.State;
+        foreach (var q in s.People) q.Mood = s.MaxMood(q);
+        var bakery = farm.PlaceDone("bagarstugan", 20, 20);
+        Assert.Null(PersonTexts.Awaited(s, bakery));
+        var baker = s.SpawnPerson(0, PersonRole.Worker, new TilePoint(12, 12), "bagare");
+        farm.RunUntil(() => bakery.HasWorker, 600, "bagaren på plats");
+        Assert.Null(PersonTexts.Awaited(s, bakery));
+        baker.Mood = baker.MoodTimer = 1;
+        farm.Run(1);
+        Assert.Equal(baker, PersonTexts.Awaited(s, bakery));
+        // En bagare räcker till ett hus, och det är det som väntar.
+        var second = farm.PlaceDone("bagarstugan", 26, 20);
+        Assert.Null(PersonTexts.Awaited(s, second));
+        bakery.WorkerId = -1;
+        Assert.Equal(baker, PersonTexts.Awaited(s, bakery));
+        Assert.Null(PersonTexts.Awaited(s, second));
+        farm.RunUntil(() => baker.Job is not (PersonJob.ToHome or PersonJob.Resting), 3000, "utvilad");
+        Assert.Null(PersonTexts.Awaited(s, bakery));
+    }
+
     [Fact]
     public void HungerIsToldInMinutes()
     {
