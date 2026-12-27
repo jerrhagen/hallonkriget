@@ -25,7 +25,7 @@ public partial class Sheet : PanelContainer
         if (note.Length > 0) top.AddChild(Style.Small(note));
         if (close is not null)
         {
-            var b = new IconButton(Icons.Symbol("stang"), 32) { IconSize = 20 };
+            var b = new IconButton(Icons.Symbol("stang"), Phone.Tall(32)) { IconSize = 20 };
             b.OnPress(close);
             top.AddChild(b);
         }
@@ -91,8 +91,8 @@ public partial class Choice<T> : HBoxContainer where T : notnull
         AddThemeConstantOverride("separation", 3);
         foreach (var (option, text) in options)
         {
-            var b = MenuParts.Button(text, 34);
-            b.CustomMinimumSize = new Vector2(width, 34);
+            var b = MenuParts.Button(text, Phone.Tall(34));
+            b.CustomMinimumSize = new Vector2(Phone.Tall(width), Phone.Tall(34));
             b.OnPress(() =>
             {
                 Value = option;
@@ -233,7 +233,7 @@ public partial class MapPicker : HBoxContainer
         {
             foreach (var info in maps)
             {
-                var b = MenuParts.Button("", 34);
+                var b = MenuParts.Button("", Phone.Tall(34));
                 b.Disabled = info.Map.Starts.Length < needs;
                 var ink = b.Disabled ? Style.Faded : Style.Ink;
                 b.Containing(new HBoxContainer().With(Style.Text(info.Name, color: ink).Fill(), Style.Text($"{info.Map.Starts.Length} gårdar", Style.SmallSize, Style.Faded)), 8);

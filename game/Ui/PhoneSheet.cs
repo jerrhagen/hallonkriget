@@ -14,10 +14,9 @@ namespace Hallonkriget.Game.Ui;
 public static class PhoneSheet
 {
     /// <summary>
-    /// Det minsta man trycker på, i gränssnittets enheter: drygt 7 mm på en Pixel 9 med storleken Vanlig (180). Med Liten är en enhet
-    /// mindre, och då är det fler av dem. Fingret är lika stort.
+    /// Det minsta man trycker på: ett finger (Phone.Finger). Med storleken Liten är en enhet mindre, och då är det fler av dem.
     /// </summary>
-    public static float Key => 44 * Mathf.Max(1, 1.8f / ((SceneTree)Engine.GetMainLoop()).Root.ContentScaleFactor);
+    public static float Key => Phone.Finger * Mathf.Max(1, 1.8f / ((SceneTree)Engine.GetMainLoop()).Root.ContentScaleFactor);
 
     /// <summary>Bredare än så blir inget blad: då hamnar det som hör ihop för långt ifrån varandra.</summary>
     public const float Widest = 700;

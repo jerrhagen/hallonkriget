@@ -10,7 +10,7 @@ Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds 
 - **Sidan tar hela skärmen, och menyn går undan.** Bredvid menyn blev det kvar drygt 500 enheter, och ett blad som ska vara 640 brett måste då krympas.
 - **Provet mäter i millimeter** (`knappmatt`), för det är fingret som är lika stort. Det går i `slumpklick.py sidor --telefon`, så en ny knapp som är för liten märks.
 - **Raden Nya versioner finns på plattan och telefonen också,** nu när apk:n läggs i utgåvan. Mätare är kvar. Plattans blad Inställningar är därför en rad längre och knappt fem procent mindre. I övrigt är plattan och datorn lika punkt för punkt.
-- **Lobbyn är inte rörd.** Den görs om i del fem.
+- **Lobbyn görs om i del fem.** Den har fått de högre knapparna för kartan, starten och hur man vinner, för de byggdelarna delar den med Nytt spel. Bladet krymps därför lite mer tills dess.
 
 ## 2026-12-27: Handboken har fyra sidor om plattan och telefonen
 

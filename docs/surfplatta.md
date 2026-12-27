@@ -186,12 +186,12 @@ Före och efter i bild: [granskning/telefonens-menyer/ark.jpg](granskning/telefo
 | --- | --- | --- |
 | Sidorna | Nytt spel, Ladda, Repriser och Inställningar tar hela skärmen i stället för att krympas bredvid menyn, också i menyn under en match. De stängs med krysset eller bakåtknappen | `FillsPlace` i `Ui/MenuWidgets.cs`, `PageFillsWindow` i `Ui/MainMenu.cs` |
 | Flikarna | Nytt spel är Karta, Gårdar och Regler, och Starta ligger på samma ställe i alla tre. Inställningar är Ljud, Bild, Spelet och Tack till | `PhoneSheet.Divide` i `Ui/PhoneSheet.cs` |
-| Knapparna | Allt man trycker på är minst 44 enheter, drygt 7 mm. Med storleken Liten är det fler enheter, så att det blir lika många millimeter | `PhoneSheet.Key`, `PhoneSheet.Enlarge` |
+| Knapparna | Allt man trycker på är minst 44 enheter, drygt 7 mm. Med storleken Liten är det fler enheter, så att det blir lika många millimeter | `Phone.Tall`, `PhoneSheet.Enlarge` |
 | Ljudets mätare | Ett finger får ta i den en bit ovanför och under | `Volume` i `Ui/MenuWidgets.cs` |
 | Fröet | Syns direkt under Regler, utan knappen Mer | `Ui/MenuPages.cs` |
 | Kartbordet | Bladet håller sig undan för kameran när den är till höger | `Ui/CampaignTable.cs` |
 
-Lobbyn använder samma byggdelar men är som förut: den är del fem.
+Det som sidorna delar med lobbyn (`Choice`, `MapPicker` och bladets kryss) frågar `Phone.Tall`. Lobbyn är annars som förut, och tills del fem är klar krymper dess blad lite mer än förut.
 
 **Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
 
