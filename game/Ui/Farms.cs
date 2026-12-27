@@ -19,8 +19,8 @@ public static class Farms
     /// <summary>Gårdens namn, eller null i en match mot datorn.</summary>
     public static string? NameOf(this Hud hud, int player) => PeopleOn(hud.Match.Replay, player) is { Count: > 0 } people ? Together(people) : null;
 
-    /// <summary>Namnet på en gård: "Aron och Lina". Är de fler än tre står bara de två första, för namnet ska rymmas där det annars står ett.</summary>
-    public static string Together(IReadOnlyList<string> people) => people.Count <= 3 ? Listed(people) : $"{people[0]}, {people[1]} med flera";
+    /// <summary>Namnet på en gård: "Aron och Lina". Är de fler än tre står bara den första, för namnet ska rymmas där det annars står ett, och gå att böja: "Aron och de andras".</summary>
+    public static string Together(IReadOnlyList<string> people) => people.Count <= 3 ? Listed(people) : $"{people[0]} och de andra";
 
     /// <summary>"Kalle", eller "Grannen" när ingen har något namn.</summary>
     public static string Called(this Hud hud, int player) => hud.NameOf(player) ?? "Grannen";

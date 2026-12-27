@@ -14,7 +14,14 @@ Aron vill spela med familjen, där inte alla klarar en hel gård. Två eller fle
 - **Faller den ena ifrån spelar den andra vidare med gården.** Matchen väntar 30 sekunder som förut, för den som kommer tillbaka inom den tiden slipper räkna om matchen från början. Datorn tar över först när ingen är kvar på gården. Den som kommer tillbaka får sin plats på samma gård, också om datorn har hunnit ta den.
 - **Blir den som delar gård värd** händer ingenting med gården. Ordningen är platsernas, som förut.
 - **Paus, fart, spara och ladda** är som mellan spelare i dag: alla får pausa, och det finns varken fart, spara eller ladda.
-- **Gården heter Aron och Lina** överallt där det förut stod ett namn: listan, slutet, dagboken, tidningen och repriserna.
+- **Gården heter Aron och Lina** överallt där det förut stod ett namn: listan, slutet, dagboken och repriserna. Är de fler än tre heter den Aron och de andra. Tidningen kommer bara i kampanjen, och där delar ingen gård.
+
+I bild: `docs/granskning/samma-gard/ark.jpg`. Så här är det provat:
+
+- **Utan en delad gård är allt som förut.** Kontrollsummorna ur 20 matcher är lika main. Bilder av datorn, plattan och telefonen är lika main punkt för punkt: gården, armén, lobbyn, menyn, slutet och dagboken.
+- **Nätet:** 960 slumpade matcher med avbrott och värdbyten, hälften med delade gårdar (`ChaosTests`), och alla tretton fall i `natprov.py`. Två är nya: `delad`, där två ger order på samma gård hela tiden, och `deladdod`, där den som är värd och delar gård dödas mitt i.
+- **Dator och telefon ihop:** en hel match i två fönster, med lobbyn, valen, pratet, ett avbrott, slutet, dagboken och tillbaka till lobbyn. Telefonen var låtsad.
+- **Inte provat:** två riktiga apparater, en riktig telefon, och hur det känns att vara två på en gård. Det kan bara de som spelar svara på.
 
 ## 2026-12-27: Gårdsboken, kampanjen och slutet på telefonen (F45, del sex)
 
