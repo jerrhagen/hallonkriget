@@ -598,7 +598,12 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
                 if (Shows(g.Ware!)) all = all?.Merge(g.Place) ?? g.Place;
             if (all is not { } seen) continue;
             float foot = (b.Feet[0].Y + b.Feet[^1].Y) / 2;
-            to.Add(Position + new Vector2(seen.GetCenter().X, foot), Vector2.One, new Color(seen.Size.X, (foot - seen.Position.Y) * 0.8f, 3, 0));
+            float up = (foot - seen.Position.Y) * 0.8f;
+            // Skuggaren räknar med att en hög är hälften så djup som bred. En stock är lång och smal, så den blir flera i rad
+            int row = Mathf.Clamp(Mathf.RoundToInt(seen.Size.X / Mathf.Max(24, 2 * up)), 1, 5);
+            float each = seen.Size.X / row;
+            for (int i = 0; i < row; i++)
+                to.Add(Position + new Vector2(seen.Position.X + (i + 0.5f) * each, foot), Vector2.One, new Color(row == 1 ? each : each * 1.5f, up, 3, 0));
         }
     }
 
