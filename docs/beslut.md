@@ -11,7 +11,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 - **Berättaren säger till när en vimpel byts och när fickan fylls.** Tar grannen en plats som ingen hade står det bara i loggen.
 - Gåvan heter gåva, och en plats ger. Den betalar inte.
 
-Så många av 100 matcher vinner den låtsade nybörjaren på normal (200 per ruta, ±7), med alla egenskaper och datorns gubbe som går till platserna (F54). I snitt är det 68 utan platser, 67 med platser och 73 med råden om dem. Med råden vinner den mer än en av tre överallt:
+Så många av 100 matcher vinner den låtsade nybörjaren på normal (200 per ruta, ±7), med alla egenskaper och datorns gubbe som går till platserna (F54). I snitt är det 68 utan platser, 67 med platser och 73 med råden om dem. Med råden vinner den mer än en av tre överallt. Mätt innan skolklockan fick fem rutor och sju sekunder och gubben slutade ta grannens hus:
 
 | Karta | Utan platser | Med platser, utan råden om dem | Med platser och råden |
 | --- | --- | --- | --- |
