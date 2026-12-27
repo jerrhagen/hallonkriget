@@ -226,6 +226,15 @@ class Game:
                 return frames[-1]
         raise Failure("kartan slutade aldrig rulla")
 
+    def sets_off(self, before: Image.Image) -> None:
+        """
+        Väntar tills kartan har börjat följa fingrarna. Spelet läser ett finger som kommer ner per bildruta, så med två fingrar går kartan
+        först i den tredje. När en bildruta tar flera sekunder hinner still() annars se tre bilder av en karta som inte har rört sig än.
+        """
+        end = time.monotonic() + 40 * patience
+        while moved(before, self.look())[:2] == (0, 0) and time.monotonic() < end:
+            time.sleep(0.5)
+
     def stands(self, when: str, start: Image.Image, now: Image.Image) -> tuple[int, int]:
         """Säger var kartan står, och skriver det för den som bara har loggen."""
         x, y, how = moved(start, now)
@@ -583,6 +592,7 @@ def slides(game: Game, name: str, way: tuple[int, int], slide) -> None:
     """Följer kartan med fingrarna? Den rullar vidare en bit när de släpper, så den får gå längre men inte kortare än två tredjedelar av vägen."""
     before = game.still()
     slide()
+    game.sets_off(before)
     now = game.keep(name, game.still())
     x, y = game.stands(name, before, now)
     if x * way[0] < way[0] ** 2 * 2 / 3 or y * way[1] < way[1] ** 2 * 2 / 3:
