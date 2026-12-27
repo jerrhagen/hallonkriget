@@ -207,7 +207,7 @@ public sealed partial class MapOverlay : Node2D
     }
 
     /// <summary>Så blekt är strecket där det redan finns en stig, grus eller en gärdsgård.</summary>
-    private const float Faint = 0.55f;
+    private const float Faint = 0.7f;
 
     private readonly HashSet<TilePoint> _old = new();
     private readonly HashSet<(TilePoint, TilePoint)> _drawn = new();
