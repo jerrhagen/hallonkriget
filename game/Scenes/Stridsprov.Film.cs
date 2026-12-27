@@ -223,8 +223,8 @@ public partial class Stridsprov
     }
 
     /// <summary>
-    /// Stilla led på gårdsplanen, alldeles framför husen de kom ifrån: krattorna framför logen och hönsen framför hönshuset.
-    /// Kameran åker längs ledet så nära att bara väggen syns bakom.
+    /// Stilla led på gårdsplanen, framför husen de kom ifrån: krattorna framför logen och hönsen framför hönshuset.
+    /// Hönshuset står så långt bak att kameran kan gå nära hönsen utan att husets nederkant sticker in i bilden.
     /// </summary>
     private void Muster()
     {
@@ -232,7 +232,7 @@ public partial class Stridsprov
         Grove((-13, -5), (-9, -3), (-8, -4), (-7, -3), (-6, -4), (-6, -3), (-5, -4), (-4, -3), (-3, -4), (0, -4), (3, -4), (4, -3), (5, -4), (6, -3), (7, -3), (7, -4), (8, -4), (9, -3), (12, -4));
         House(0, "logen", At(-12, -3));
         House(0, "smedjan", At(-2, -2), staffed: true);
-        House(0, "honshuset", At(1, -2), staffed: true);
+        House(0, "honshuset", At(1, -3), staffed: true);
         House(0, "vedboden", At(9, -1), staffed: true);
         Trail((-13, 1), (13, 1));
         Fence(0, "gardsgard", -9, 9, 3, 2, 3);

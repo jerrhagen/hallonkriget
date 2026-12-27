@@ -2,7 +2,7 @@
   "om": "Snickaren arbetar och bärarna hämtar",
   "match": {
     "karta": "grannarna",
-    "fro": 1958,
+    "fro": 7,
     "dator": true,
     "spola": 20
   },
@@ -10,8 +10,8 @@
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -0.98, -0.3, 2.4],
-      [4, -0.85, -0.3, 2.7]
+      [0, 0.45, 0, 1.9],
+      [4, 0.42, 0, 2.04]
     ]
   },
   "staende": {

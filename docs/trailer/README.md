@@ -65,6 +65,7 @@ Allt räknas i **taktslag**, så att varje klipp sitter på ett slag. Klipp hels
 - `match.hastighet`: så många gånger fortare än i spelet. Sätt då `"ljud": 0`.
 - `bild` i stället för `match`: kameran åker över en stillbild, antingen en fil i repot eller en sida ur spelet (`{ "berattelse": "gassen", "sida": "tidning" }` är spelets egna argument). Platsen i banan är då hundradelar av bilden från mitten, och vid zoom 1 fyller bilden rutan.
 - Skylten täcker den nedersta fjärdedelen av bilden. Lägg motivet ovanför den: ett större `y` i banan flyttar kameran nedåt och motivet uppåt.
+- Är huset motivet ska hela huset synas, med tak och skorsten. Är folket motivet ska inget hus sticka in i kanten. Den som gör något ska vara minst 50 punkter hög i 1280×720 (`docs/granskning/filmens-utsnitt.md`).
 - `staende`: egen `zoom` eller `kamera` för den stående filmen, när det automatiska (1,5 gånger närmare) inte räcker.
 
 Motivet måste finnas. Annars stannar verktyget och säger vilken tagning det gäller.

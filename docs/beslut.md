@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Hela huset i filmen, eller inget av det (F8)
+
+Aron tyckte att filmen ibland var för inzoomad, så att byggnader klipptes, "men det är ju en avvägning mot att man ska se gubbar osv utan att de blir för små". Kameran är ändrad i 17 tagningar, före och efter i `docs/granskning/filmens-utsnitt.md`. Klippningen, skyltarna och musiken är desamma.
+
+- **Är huset motivet syns hela huset,** med tak och skorsten. Är folket motivet sticker inget hus in i överkanten.
+- **Figurerna får bli mindre, men den som gör något är minst 50 punkter hög i 1280×720.** Då ser man fortfarande vad händerna gör.
+- **Kameran står nästan still i de korta klippen.** Att börja vitt och gå nära på två sekunder blev oroligt, och då hade huset klippts på slutet ändå.
+- **Hönsens anfall och Ångpiskan är närmare,** för där är det figurerna man ska se.
+- **Stickstugan och snickarboden är filmade med ett annat frö.** Den ena låg i skogsbrynet och den andra bakom träd.
+
 ## 2026-12-27: Flera spelare på telefonen (F45, del fem)
 
 Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den krymptes, och då var knapparna 3 till 5 mm höga.
