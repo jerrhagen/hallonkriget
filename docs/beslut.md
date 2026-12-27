@@ -23,6 +23,15 @@ De två sakerna som var kvar efter det nionde speltestet. Reglerna är orörda.
 - **Därför spärren, och inte en Vedbod till:** i matchen där det hände väntade vedhuggaren till den nya Vedboden i samma kö. Uppspelad igen med veden spärrad i Bagarstugan kom det första verktyget efter 45 sekunder i stället för drygt fyra minuter.
 - **Den låtsade nybörjaren gör inte det här rådet,** för den kommer inte ihåg att låsa upp igen. Den vinner lika ofta som förut: 87 och 68 procent på normal (förut 88 och 68), 96 och 95 på lätt.
 
+## 2026-12-27: Ett blad i menyn ligger still när man väljer
+
+Aron spelade på telefonen och såg att hela Nytt spel ändrade storlek när svårigheten byttes. Före och efter i bild: `docs/granskning/nytt-spel/ark.jpg`.
+
+- **Raden om det som är valt har alltid den plats som den längsta behöver.** Raderna för alla valen ligger på samma plats och bara den valdas syns (`ChoiceLine` i `game/Ui/MenuWidgets.cs`). Ingen har skrivit höjden för hand, så en ny text eller ett annat gränssnitt får rätt plats av sig själv.
+- **Grannar står längst till höger,** i linje med bladets kant. Förut hoppade de undan när fröet kom fram.
+- **`valprov` trycker på alla val i alla kombinationer** och säger om något på bladet flyttar sig. `python tools/slumpklick.py sidor` kör det på Nytt spel och faller om något gör det.
+- **Lobbyn lämnas som den är** (Arons beslut 27 december 2026: "Det med lobbyn lät bra enligt era förslag"). Där får bladet växa när värden väljer kartan för fyra, för då kommer två platser till vid bordet. Med plats för fyra jämt vore det onödigt högt för två.
+
 ## 2026-12-27: Nionde speltestet, före en utgåva. Regelversion 31
 
 - **Datorn bygger ingen gärdsgård som stänger in dess eget folk eller en egen soldat.** På Grannarna stängde den in sin traktor i den lediga rutan mellan Ladugården och Logen, och den stod där från minut 31 till matchens slut: en mur mitt på traktorn, som aldrig blev byggd, och en på var sida. Nu ställs ingen mur där en egen soldat står, och `WouldShutIn` räknar också soldater när datorn frågar. För spelaren är frågan densamma som förut: den som ställer sin egen traktor innanför muren kan köra ut den först. I alla matcher i `prestanda summor` är kontrollsummorna desamma som förut, men en sällsynt match blir en annan, så regelversionen är 31 och Brödgårdens repris är inspelad igen.
@@ -71,6 +80,13 @@ Exporten föll en gång av två på samma version: två fingrar flyttade inte ka
 - **Ett drag som börjar på en lapp flyttar kartan.** Lapparna och rådgivaren har inget att dra i. Förut hände ingenting, eller så hoppade kartan till hallonsnåret.
 
 `python tools/slumpklick.py grepp` gör sexhundra tryck och drag och räknar dem som inte tog. Med den gamla koden 147 fel på plattan och 127 på telefonen, nu 0. Datorn är inte rörd: musens mittknapp rullar ut som förut.
+
+## 2026-12-27: Exportens prov på en långsam maskin
+
+- **Exporten föll en gång på "musens pil kom inte fram".** Kartan stod rätt, och spelet hade inget fel. Provet frågar Android var pilen är (`dumpsys input`), och sist i det svaret ligger en bild från när ett program inte svarade på fem sekunder. Åldrarna där är frusna. Provet tog händelsen med lägst ålder och läste därför samma gamla plats hur mycket det än knuffade på pilen. Med en sådan bild i emulatorn faller det gamla provet varje gång, och det nya aldrig.
+- **Pilen får komma till ro innan den rättas.** På en lastad maskin kommer knuffen fram sekunder senare, och den som frågar för tidigt rättar samma fel två gånger. Nu går den halva vägen i taget och det sista i ett steg.
+- **Provet räknar i bildrutor, inte bara i sekunder.** En körning föll på att trycket på Nytt spel "gjorde ingenting" efter 25 sekunder. I tre körningar efteråt tog svaren på ett tryck 8 till 27 sekunder, så gränsen låg mitt bland dem. Nu väntar provet minst lika länge som förut, och tills spelet har hunnit rita femton. Ett tryck som försvinner faller fortfarande.
+- **Fick Android vänta fem sekunder på spelet står det i provets rapport.** Provet faller inte för det: emulatorn ritar utan grafikkort.
 
 ## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
 

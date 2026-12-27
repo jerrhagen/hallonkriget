@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.Audio;
 using Hallonkriget.Game.View;
@@ -11,13 +12,9 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>Nytt spel: karta, läger, svårighetsgrad, frö och på de större kartorna hur många grannar.</summary>
 public partial class NewGamePage : Sheet
 {
-    private const float Left = 258;
-
-    private readonly GameData _data;
     private readonly MapPicker _maps;
     private readonly VBoxContainer _several = new();
     private readonly Dictionary<Faction, Button> _factions = new();
-    private readonly Label _about = Style.Small(""), _aboutStart = Style.Small(""), _aboutVictory = Style.Small("");
     private readonly LineEdit _seed = new() { MaxLength = 18, CustomMinimumSize = new Vector2(110, 34) };
     private int _neighbours = 3;
     private Faction _faction = Faction.Torpet;
@@ -27,27 +24,26 @@ public partial class NewGamePage : Sheet
 
     public NewGamePage(GameData data, Action<MatchChoice> start, Action close) : base("Nytt spel", 640, close)
     {
-        _data = data;
         Rows.AddThemeConstantOverride("separation", 10);
         _maps = new MapPicker("", _ => Mark());
         Rows.AddChild(_maps);
 
         var settings = new HBoxContainer();
         settings.AddThemeConstantOverride("separation", 20);
-        var left = new VBoxContainer { CustomMinimumSize = new Vector2(Left, 0) };
-        left.AddThemeConstantOverride("separation", 6);
-        left.With(
-            Style.Heading("Svårighet"),
-            new Choice<Difficulty>(_difficulty, d => { _difficulty = d; Mark(); }, 84, (Difficulty.Easy, "Lätt"), (Difficulty.Normal, "Normal"), (Difficulty.Hard, "Svår")),
-            Style.Wrapped(_about, Left));
-        // Fröet är för den som vill spela om samma match, så det visas först när man ber om det.
-        var right = new VBoxContainer();
+        var left = new ChoiceColumn<Difficulty>("Svårighet", _difficulty, d => _difficulty = d, 258, 84,
+            (Difficulty.Easy, "Lätt", "Grannen bygger långsamt och anfaller inte först."),
+            (Difficulty.Normal, "Normal", "Grannen anfaller när han har folk nog."),
+            (Difficulty.Hard, "Svår", "Grannen bygger fort, samlar en större styrka och har en reserv hemma."));
+        // Fröet är för den som vill spela om samma match, så det visas först när man ber om det. Grannarna står längst till höger, så att
+        // de inte flyttar sig när det kommer fram.
+        var right = new VBoxContainer().Fill();
         right.AddThemeConstantOverride("separation", 6);
         var seed = new VBoxContainer { Visible = false };
         seed.AddThemeConstantOverride("separation", 6);
         seed.With(Style.Heading("Frö"), SeedRow(), Style.Small("Samma frö ger samma match."));
         var more = MenuParts.Button("Mer", 34);
         (more.CustomMinimumSize, more.SizeFlagsHorizontal, more.TooltipText) = (new Vector2(70, 34), SizeFlags.ShrinkBegin, "Fröet, för den som vill spela samma match igen.");
+        more.AddToGroup(Valprov.Group);
         // Knappen står i höjd med de andra valen.
         var closed = new VBoxContainer();
         closed.AddThemeConstantOverride("separation", 6);
@@ -60,8 +56,11 @@ public partial class NewGamePage : Sheet
         // Sida vid sida: sidan är redan så hög som fönstret.
         var rules = new HBoxContainer();
         rules.AddThemeConstantOverride("separation", 8);
-        rules.With(new ChoiceColumn<MatchStart>("Start", _start, s => { _start = s; Mark(); }, _aboutStart, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart")),
-            new ChoiceColumn<VictoryRule>("Så vinner man", _victory, v => { _victory = v; Mark(); }, _aboutVictory, (VictoryRule.ThicketOrStores, "Med hallonen"), (VictoryRule.StoresOnly, "Bara bodarna")));
+        rules.With(
+            new ChoiceColumn<MatchStart>("Start", _start, s => _start = s, 298, 116,
+                (MatchStart.Normal, "Vanlig", Catalog.Describe(MatchStart.Normal)), (MatchStart.Quick, "Snabbstart", Catalog.Describe(MatchStart.Quick))),
+            new ChoiceColumn<VictoryRule>("Så vinner man", _victory, v => _victory = v, 298, 116,
+                (VictoryRule.ThicketOrStores, "Med hallonen", Catalog.Describe(data, VictoryRule.ThicketOrStores)), (VictoryRule.StoresOnly, "Bara bodarna", Catalog.Describe(data, VictoryRule.StoresOnly))));
         Rows.AddChild(rules);
 
         var factions = new HBoxContainer();
@@ -117,6 +116,7 @@ public partial class NewGamePage : Sheet
         words.With(Style.Heading(Catalog.Name(faction)), Style.Wrapped(Style.Small(Catalog.Describe(faction)), room - house - 26 - 28));
         b.Containing(new HBoxContainer().With(picture, words), 8);
         b.OnPress(() => { _faction = faction; Mark(); });
+        b.AddToGroup(Valprov.Group);
         _factions[faction] = b;
         return b;
     }
@@ -126,28 +126,18 @@ public partial class NewGamePage : Sheet
         // På en karta för två finns bara en granne.
         _several.Visible = _maps.Chosen?.Map.Starts.Length > 2;
         foreach (var (faction, b) in _factions) MenuParts.SetChosen(b, faction == _faction);
-        _aboutStart.Text = Catalog.Describe(_start);
-        _aboutVictory.Text = Catalog.Describe(_data, _victory);
-        _about.Text = _difficulty switch
-        {
-            Difficulty.Easy => "Grannen bygger långsamt och anfaller inte först.",
-            Difficulty.Hard => "Grannen bygger fort, samlar en större styrka och har en reserv hemma.",
-            _ => "Grannen anfaller när han har folk nog.",
-        };
     }
 }
 
-/// <summary>Ett val mellan två saker och raden om vad det betyder: hur matchen börjar, och hur man vinner den.</summary>
+/// <summary>Ett val och raden om vad det betyder: hur bra grannen är, hur matchen börjar och hur man vinner den.</summary>
 public partial class ChoiceColumn<[MustBeVariant] T> : VBoxContainer where T : notnull
 {
-    private const float Wide = 298;
-
-    public ChoiceColumn(string heading, T chosen, Action<T> choose, Label about, params (T Value, string Text)[] options)
+    public ChoiceColumn(string heading, T chosen, Action<T> choose, float width, float button, params (T Value, string Text, string Meaning)[] options)
     {
-        CustomMinimumSize = new Vector2(Wide, 0);
+        CustomMinimumSize = new Vector2(width, 0);
         AddThemeConstantOverride("separation", 6);
-        about.VerticalAlignment = VerticalAlignment.Top;
-        this.With(Style.Heading(heading), new Choice<T>(chosen, choose, 116, options), Style.Wrapped(about, Wide));
+        var meaning = new ChoiceLine<T>(width, options.Select(o => (o.Value, o.Meaning))) { Chosen = chosen };
+        this.With(Style.Heading(heading), new Choice<T>(chosen, value => { meaning.Chosen = value; choose(value); }, button, options.Select(o => (o.Value, o.Text)).ToArray()), meaning);
     }
 }
 
