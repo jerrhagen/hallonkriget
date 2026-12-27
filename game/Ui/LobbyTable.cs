@@ -97,7 +97,7 @@ public partial class LobbyTable : VBoxContainer
         row.AddChild(Middle(swatch));
         row.AddChild(new DollIcon(slot.Faction == Faction.Torpet ? "t_gubben" : "s_gubben", 38));
         var name = Style.Text(slot.Name).Fill();
-        name.ClipText = true;
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         row.AddChild(name);
 
         // Ett klick går till nästa: lägret, laget, och hur bra datorn är.
