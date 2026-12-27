@@ -190,6 +190,7 @@ public sealed class Numbers
         "regel.start_klockan" => GameClock.StartHour,
         "regel.granar" => GameMap.TreesPerTile,
         "regel.vecka_minuter" => GameClock.WeekTicks / (60 * GameState.TicksPerSecond),
+        "regel.slag_trott" => Links.StrikesToBeat(_data.Unit("rafsbrigaden"), _data.Unit("rafsbrigaden"), _data.Combat.SoldierEatAt),
         "regel.forsta_hungriga" => FirstHungryMinute(),
         "antal.hus" => CountHouses(),
         "antal.varor" => _data.Goods.Count,

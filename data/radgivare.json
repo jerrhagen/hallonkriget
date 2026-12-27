@@ -122,6 +122,16 @@
         "Det ligger utrustning till {utrustning} i logen, och ingen att ge den till. Utbilda rekryter i Lillstugan.",
         "Jag har varit i logen. Där finns utrustning till {utrustning}, men inte en enda rekryt. Utbilda några i Lillstugan. De behöver bara en kopp kaffe."
       ],
+      "vakten_trott": {
+        "avlosning": [
+          "Vakten vid snåret gäspar och hänger på räfsorna. Hemma står {man} som är utvilade. Skicka dit dem. Välj sedan de trötta och klicka på skålen, så får de äta.",
+          "Jag satt en stund hos vakten vid snåret. Ingen orkade klia mig. Skicka dit {man} som är utvilade, och mata sedan de andra."
+        ],
+        "ingen_annan": [
+          "Vakten vid snåret gäspar och hänger på räfsorna, och det finns ingen att byta med. Välj dem och klicka på skålen, så får de äta. Är de flera grupper, ta en i taget.",
+          "De som vaktar snåret har långt till maten. Bygg ett kafferep intill, så turas de om vid bordet."
+        ]
+      },
       "instangt_hus": [
         "Ingen kommer fram till {byggnad}. Det står hus i vägen på alla håll. Riv något.",
         "Ingen kommer fram till {byggnad}. Jag går dit över taket, men det gör inte bärarna. Riv något intill."
@@ -372,6 +382,16 @@
         "I logen ligger utrustning till {utrustning}, men det finns inga rekryter. Utbilda fler i Lillstugan.",
         "Jag har vaktat logen i natt. Där ligger utrustning till {utrustning}, och ingen har hämtat den. Utbilda rekryter i Lillstugan."
       ],
+      "vakten_trott": {
+        "avlosning": [
+          "Jag har inspekterat vakten vid snåret. De gäspar och hänger på räfsorna. Skicka dit {man} som är utvilade. Välj sedan de trötta och klicka på skålen, så får de äta.",
+          "Vakten vid snåret är trött. Jag gick förbi två gånger, och ingen rätade på ryggen. Byt av dem med {man} som är utvilade, och mata sedan de andra."
+        ],
+        "ingen_annan": [
+          "Vakten vid snåret gäspar, och det finns ingen att byta med. Välj dem och klicka på skålen, så får de äta. Är de flera grupper, ta en i taget.",
+          "Jag har gått vägen mellan snåret och kafferepet. Den är lång för den som är trött. Bygg ett kafferep intill snåret, så turas vakten om vid bordet."
+        ]
+      },
       "instangt_hus": [
         "Det går inte att komma fram till {byggnad}. Husen står för tätt. Riv något.",
         "Jag har gått runt {byggnad} två varv och inte hittat någon väg in. Riv något, och lämna en lucka mellan husen."

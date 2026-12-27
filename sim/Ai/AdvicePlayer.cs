@@ -125,6 +125,7 @@ public sealed class AdvicePlayer
             case WarningKind.SiteWaits when _advisor.Shortage is { } shortage:
                 return shortage.Kind == ShortageKind.NotFetched ? Train(s, Carrier, commands) : Place(s, (shortage.Source ?? shortage.House).Def, commands, MostAlike);
             case WarningKind.HouseWaits when _advisor.Standstill is { } why: return Unblock(s, why, commands);
+            case WarningKind.GuardTired when _advisor.Guard is { } guard: return FeedGuard(s, guard, commands);
             case WarningKind.RecruitsReady:
             case WarningKind.RecruitsWithoutGear: return Order(s, Rakes, 5, commands);
             case WarningKind.GearWithoutRecruits: return TrainRecruit(s, commands);
@@ -296,6 +297,26 @@ public sealed class AdvicePlayer
             else if (s.IsAtThicket(p.Tile) && s.AreEnemies(p.Owner, _player)) foes++;
         }
         return (ours, foes);
+    }
+
+    /// <summary>
+    /// "Skicka dit de utvilade och mata de andra": de som är hemma går dit av LeadArmy, så det som är kvar är att välja en trött grupp
+    /// och klicka på skålen. En i taget, och aldrig fler än hälften på en gång, så att någon står kvar.
+    /// </summary>
+    private bool FeedGuard(GameState s, TiredGuard guard, List<Command> commands)
+    {
+        int men = 0, away = 0;
+        foreach (var p in s.People)
+        {
+            if (p.Owner != _player || p.Role != PersonRole.Soldier || p.Group < 0 || _data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
+            var g = s.Groups[p.Group];
+            if (g.Order != GroupOrder.Idle || !s.IsAtThicket(g.Anchor)) continue;
+            men++;
+            if (p.MealDue || p.Job is PersonJob.ToEat or PersonJob.Eating) away++;
+        }
+        foreach (int id in guard.Tired)
+            if ((away + s.Groups[id].Members.Count) * 2 <= men && s.CanFeed(_player, id)) return Do(s, commands, CommandType.FeedGroup, id);
+        return false;
     }
 
     private int Recruits(GameState s)

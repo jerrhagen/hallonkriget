@@ -117,14 +117,15 @@
         "Ett slag från sidan eller bakifrån tar dubbelt så mycket humör, och den som redan slåss med någon har ryggen bar. Håll därför kvar fienden med en grupp och gå runt med en annan. Skott tar lika mycket från alla håll.",
         "# Storma",
         "Räfsor, högafflar, ryttare och cyklister kan storma, med knappen bredvid Anfall i fliken Armé. De springer i {ord:units.rules.storm.seconds} sekunder, och första slaget tar mycket hårdare. Sedan är de andfådda i {ord:units.rules.storm.winded_seconds}. Vänta tills fienden är nära. Storma inte rakt på högafflar som står stilla, för de stoppar den som kommer springande.",
-        "# Kafferasten",
+        "# Medaljen",
+        "Den som har klarat {ord:units.rules.medal_after} sammanstötningar får medalj och slår hårdare.",
+        "# Mat och kafferast",
+        "En mätt räfsa tål {ord:slag.rafsbrigaden.rafsbrigaden} slag från en annan räfsa, men bara {ord:regel.slag_trott} när humöret har sjunkit till {units.rules.soldier_eat_percent} procent. Mata därför armén före ett anfall, och byt av den som är trött.",
         "Rasten kommer var {ordning:units.rules.coffee_break_minutes} minut och varar i {units.rules.coffee_break_seconds} sekunder. Den som blir utan kaffe tappar {units.rules.no_coffee_mood} i humör och sitter kvar en stund till. En kaffepyssling eller kaffepiga räcker till {ord:units.rules.tray_coffee} man. Anfall helst strax efter rasten.",
         "# Att ta ett hus",
         "Ställ en soldat vid dörren. Efter {units.rules.capture_seconds} sekunder är huset taget, om ingen försvarar det inom {ord:regel.forsvar} rutor. Varorna i huset går förlorade. Ägaren kan ta tillbaka huset på samma sätt. Gäss och höns kan inte ta hus, men de kan skrämma ut den som arbetar där.",
         "# Att vinna",
-        "Gå med hela armén när du ska ta grannens förråd. En grupp som jagar någon vänder efter {ord:units.rules.chase_radius} rutor. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Se till att vakten får mat och kaffe. Algot, Holger och djuren kan inte hålla snåret, men grannens klocka stannar så länge de står där.",
-        "# Medaljen",
-        "Den som har klarat {ord:units.rules.medal_after} sammanstötningar får medalj och slår hårdare."
+        "Gå med hela armén när du ska ta grannens förråd. En grupp som jagar någon vänder efter {ord:units.rules.chase_radius} rutor. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Se till att vakten får mat och kaffe. Algot, Holger och djuren kan inte hålla snåret, men grannens klocka stannar så länge de står där."
       ]
     },
     {
