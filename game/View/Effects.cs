@@ -141,7 +141,7 @@ public partial class Effects : Node2D
     /// <summary>En kart som ramlar ur trädet.</summary>
     public void Drop(Vector2 at, float height) => Add("kart", at, height, new Vector2(R(-6, 6), 0), 0, 300, 0.7f, 0.7f, R(1.6f, 2.4f), 1, R(-4, 4));
 
-    /// <summary>Ringen på vattnet runt flötet.</summary>
+    /// <summary>En ring i ett kar vid ett hus, ovanpå husets bild. Det som ligger på en tjärn är Afloat.</summary>
     public void Ripple(Vector2 at, float size = 1) => Add("ring", at, 0, Vector2.Zero, 0, 0, 0.3f * size, 1 * size, 1.3f, 0.9f);
 
     /// <summary>En liten puff: röken (exhaust) ur ett övergivet ekipage, dammet när någon hoppar undan.</summary>
