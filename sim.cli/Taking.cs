@@ -16,7 +16,7 @@ using Hallonkriget.Sim.Replay;
 
 /// <summary>
 /// En regel för hur ett hus tas, skriven som i 60f120d3t20: 60 sekunder för vanliga hus, 120 för förråden (utan f: lika), tiden delas av dem
-/// vid dörren (d, och d3 räknar högst tre), och ägaren tar tillbaka det på 20 (utan t: lika lång tid som det tog att ta det, delad på samma
+/// vid dörren (d, och d3 räknar högst tre), och ägaren tar tillbaka det på 20 hur många som än hjälps åt (utan t: lika lång tid som det tog att ta det, delad på samma
 /// sätt). r: vanliga hus, logen inräknad, slås sönder i stället för att tas, och datorn bygger upp dem igen (r50 för halva materialet). R är
 /// samma sak, och anfallarens mindre grupper tar sig dessutom an husen de går förbi. v10: den som tar ett hus får högst tio av varorna i det.
 /// </summary>
@@ -115,7 +115,8 @@ public sealed class TakingPace
             if (_before[i] == 0 || (!b.IsTaken && _by[i] != b.CaptureBy)) _progress[i] = 0;
             // Under kyrktiden står klockan.
             else if (b.CaptureTicks == _before[i]) continue;
-            int hands = Math.Clamp(AtTheDoor(b), 1, Rule.Hands), need = b.IsTaken && Rule.Back > 0 ? Rule.Back : Rule.For(b);
+            bool fixedBack = b.IsTaken && Rule.Back > 0;
+            int hands = fixedBack ? 1 : Math.Clamp(AtTheDoor(b), 1, Rule.Hands), need = fixedBack ? Rule.Back : Rule.For(b);
             _progress[i] += hands;
             if (Rule.Smashes && !b.IsTaken && !b.Def.IsStorage && b.Def.Buildable)
             {
