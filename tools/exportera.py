@@ -104,6 +104,18 @@ def export(target: str) -> bool:
     return True
 
 
+def tablet_preset(before: str, cpu: str, version: str) -> str:
+    """
+    Mallen (export_presets.cfg) för en processor och en version. Android går efter version/code och inte efter namnet: 0.9.1 blir 901 och
+    1.0.0 blir 10000, så att en äldre utgåva inte går att lägga över en nyare. Två byggen av samma version kan byta plats som man vill.
+    """
+    big, middle, small = (int(n) for n in version.split("."))
+    assert middle < 100 and small < 100
+    made, codes = re.subn(r"^version/code=\d+$", f"version/code={big * 10000 + middle * 100 + small}", before, flags=re.M)
+    assert codes == 1 and all(f"architectures/{known}=" in before for known in TABLETS.values())
+    return re.sub(r"architectures/(\S+?)=\w+", lambda m: f"architectures/{m[1]}={'true' if m[1] == cpu else 'false'}", made)
+
+
 def export_tablet(target: str) -> bool:
     """En apk för processorn i TABLETS. Den ligger färdig i bygge/, en enda fil."""
     cpu = TABLETS[target]
@@ -116,10 +128,7 @@ def export_tablet(target: str) -> bool:
     out.unlink(missing_ok=True)
     print(f"Exporterar Android ({cpu}) ...", flush=True)
     before = PRESETS.read_text(encoding="utf-8")
-    # Mallen är plattans. Emulatorn har en annan processor.
-    for known in TABLETS.values():
-        assert f"architectures/{known}=" in before
-    presets = re.sub(r"architectures/(\S+?)=\w+", lambda m: f"architectures/{m[1]}={'true' if m[1] == cpu else 'false'}", before)
+    presets = tablet_preset(before, cpu, version())
     with tempfile.TemporaryDirectory() as room:
         try:
             called, key = signing_key(Path(room))
