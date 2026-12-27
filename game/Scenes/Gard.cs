@@ -553,12 +553,14 @@ public partial class Gard : Node2D
     /// <summary>Punkten på marken under fingret.</summary>
     public Vector2 GroundAt(Vector2 screen) => _hud.GroundAt(screen);
 
-    /// <summary>Ett tryck på kartan. Väljer det inget och ger ingen order kan det ha träffat något gömt.</summary>
+    /// <summary>Ett tryck på kartan. Väljer det inget nytt och ger ingen order kan det ha träffat något gömt.</summary>
     public void Tap(Vector2 screen)
     {
         var at = GroundAt(screen);
         bool free = !_hud.Tools.HasSomeoneToOrder && _hud.Tools.Current == MapTools.Tool.None;
-        if (!_hud.Tools.Tap(at) && free) _world.Secrets?.Click(at);
+        var before = _hud.Opened;
+        bool took = _hud.Tools.Tap(at);
+        if (free && Manners.Reaches(took, before, _hud.Opened)) _world.Secrets?.Click(at);
         // Det som drogs syns ändå, och en ruta till runt det säger inget.
         if (_hud.Tools.Draws) _hud.Tools.IsPointing = false;
     }

@@ -10,6 +10,13 @@ public static class Manners
 {
     /// <summary>Så länge har en ny spelare nog att läsa. Ingen gömd text kommer av sig själv innan dess, inte heller i loggen.</summary>
     public const int QuietTicks = 20 * 60 * GameState.TicksPerSecond;
+
+    /// <summary>
+    /// Når ett tryck med fingret det gömda? took: trycket valde något. before och after: huset eller personen vars sida låg uppe före och
+    /// efter trycket, eller null. Trycket som öppnar en sida är spelets, och den som bara ville läsa om brunnen får inget rop på köpet.
+    /// Nästa tryck på samma sak har spelet inget för, och då svarar det gömda.
+    /// </summary>
+    public static bool Reaches(bool took, object? before, object? after) => !took || before is not null && before.Equals(after);
 }
 
 /// <summary>

@@ -87,4 +87,19 @@ public class MannersTests
         for (; radio.Speaks; radio.Update(Frame, Late, 3, true)) shown += Frame;
         Assert.InRange(shown, 6, 9);
     }
+
+    [Fact]
+    public void ATapReachesTheHiddenWhenTheGameHasNoUseForIt()
+    {
+        // Tom mark, och grannens katt: där väljer trycket inget.
+        Assert.True(Manners.Reaches(false, null, null));
+        Assert.True(Manners.Reaches(false, 4, null));
+        // Det första trycket på brunnen öppnar dess sida, det andra gör inget i spelet.
+        Assert.False(Manners.Reaches(true, null, 4));
+        Assert.True(Manners.Reaches(true, 4, 4));
+        // Från ett hus till ett annat, och till Sixten, som väljs utan någon sida.
+        Assert.False(Manners.Reaches(true, 4, 5));
+        Assert.False(Manners.Reaches(true, 4, null));
+        Assert.False(Manners.Reaches(true, null, null));
+    }
 }

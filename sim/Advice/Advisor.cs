@@ -238,7 +238,7 @@ public sealed class Advisor
     /// <summary>Uppdragets råd. De hör till pratet och tystnar med det.</summary>
     public IReadOnlyList<Lesson> Lessons { get; init; } = Array.Empty<Lesson>();
     private readonly List<int> _taught = new(); // råd som är sagda, och följda om det gick att följa dem
-    private readonly List<int> _told = new(); // hur många gånger ett råd är sagt
+    private readonly List<int> _told = new(), _saidAt = new(); // hur många gånger ett råd är sagt, och när senast
     private int _lesson = -1, _lessonSaid, _currentIndex = -1, _now;
 
     /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
@@ -400,7 +400,7 @@ public sealed class Advisor
             if (done || !l.IsDue(s, _player)) continue;
             if (waiting < 0) waiting = i;
             // Det som nyss sades får stå färdigt innan nästa tar vid.
-            if (Told(i) < MostTimes || (i == _lesson && tick - _lessonSaid < LessonRepeat)) next = i;
+            if (Told(i) < MostTimes || IsFresh(i)) next = i;
         }
         if (next < 0)
         {
@@ -408,12 +408,23 @@ public sealed class Advisor
             if (waiting >= 0 && tick - _lessonSaid >= LastWord) (Current, _currentIndex) = (Lessons[waiting], waiting);
             return null;
         }
+        // Något annat som sägs emellan gör inte rådet nytt. Det som spelaren ska göra är ändå det som gäller igen.
+        if (next != _lesson && IsFresh(next))
+        {
+            if (Current != Lessons[next]) (Current, _currentIndex, _onItsWay) = (Lessons[next], next, Lessons[next].IsOnItsWay(s, _player));
+            return null;
+        }
         // Också ett råd som sägs om väntar på det som nyss sades: en varning ska hinna läsas.
         bool fresh = next != _lesson;
         if (fresh ? _lastBubble > 0 && tick - _lastBubble < (_lesson >= 0 && Lessons[_lesson].Once && _lastBubble == _lessonSaid ? OncePause : LessonPause) : tick - _lessonSaid < LessonRepeat || tick - _lastBubble < LessonPause) return null;
         (_lesson, _lessonSaid, _lastBubble) = (next, tick, tick);
-        while (_told.Count <= next) _told.Add(0);
+        while (_told.Count <= next)
+        {
+            _told.Add(0);
+            _saidAt.Add(0);
+        }
         _told[next]++;
+        _saidAt[next] = tick;
         if (Lessons[next].Once) _taught.Add(next);
         else (Current, _currentIndex) = (Lessons[next], next);
         // Det som är beställt behöver ingen höra om. Han tiger då i stället för att gå vidare: när nästa råd kom tidigare i stället gick
@@ -423,6 +434,9 @@ public sealed class Advisor
     }
 
     private int Told(int lesson) => lesson >= 0 && lesson < _told.Count ? _told[lesson] : 0;
+
+    /// <summary>Sades rådet för så kort tid sedan att det inte är dags att säga det igen?</summary>
+    private bool IsFresh(int lesson) => Told(lesson) > 0 && _now - _saidAt[lesson] < LessonRepeat;
 
     private static readonly string[] Words =
         { "inget", "en", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "elva", "tolv", "tretton", "fjorton", "femton", "sexton", "sjutton", "arton", "nitton", "tjugo" };
