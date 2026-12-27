@@ -20,7 +20,7 @@ namespace Hallonkriget.Game;
 ///     --visa=platser_egenskap        Algot (--lager=storgarden: Holger) använder --egenskap=skolklockan (eller en annan ur data/gubbarna.json, också det i
 ///                                    fickan) efter en sekund, med några av de egna omkring sig
 ///     --visa=platser_regler          detsamma i den riktiga simuleringen, med grannens folk intill: --egenskap=vedslungan (--vantar=120: tick innan de
-///                                    anfaller), skolklockan, eller visselpipan med --lager=storgarden
+///                                    anfaller), skolklockan, visselpipan med --lager=storgarden, eller en sak ur fickan
 ///     --visa=platser_tappat          sakerna ur fickan, på marken
 ///     --visa=platser_kappen          skotten är slut, och Holger slår sig fram med käppen
 ///     --visa=platser_betalar         kartans egen plats (--plats=hallplatsen eller dansbanan) betalar om --om=12 sekunder: bussen, spelmannen
@@ -66,9 +66,11 @@ public partial class Stridsprov
         if (_byRules)
         {
             // Han väntar tills den gör nytta
-            if (State.CanUseAbility(hero.Owner, trick.Index) != TrickAnswer.Ready) return;
+            bool pocket = trick.Kind is TrickKind.Hurry or TrickKind.Scare or TrickKind.Eat;
+            if (pocket) Set(State.Players[hero.Owner], "Pocket", trick.Index);
+            if ((pocket ? State.CanUsePocket(hero.Owner) : State.CanUseAbility(hero.Owner, trick.Index)) != TrickAnswer.Ready) return;
             // Submit ger bara den egna gårdens kommandon
-            ((List<Command>)typeof(LocalMatch).GetField("_pending", Any)!.GetValue(_match)!).Add(new Command(0, hero.Owner, CommandType.UseAbility, trick.Index));
+            ((List<Command>)typeof(LocalMatch).GetField("_pending", Any)!.GetValue(_match)!).Add(new Command(0, hero.Owner, pocket ? CommandType.UsePocket : CommandType.UseAbility, trick.Index));
         }
         else _world!.ViewOf(hero.Id)!.Use(trick);
         _trick = null;
@@ -97,13 +99,21 @@ public partial class Stridsprov
                 // Egenskapen i den riktiga simuleringen, med grannens folk på väg mot honom: slungan, ledet, signalen med Major.
                 byte uses = (byte)(Argument("lager") == "storgarden" ? 1 : 0), other = (byte)(1 - uses);
                 string does = Argument("egenskap") ?? "vedslungan";
-                Call(House(uses, "boden", At(-2, -7)), "CompleteAtOnce", (object)Data.Heroes.Abilities.First(t => t.Id == does).Cost);
+                Call(House(uses, "boden", At(-2, -7)), "CompleteAtOnce", (object)(Data.Heroes.Abilities.FirstOrDefault(t => t.Id == does)?.Cost ?? Array.Empty<GoodAmount>()));
                 var hero = Squad(uses, "gubben", 1, At(-3, 6), East, 1);
                 if (does == "visselpipan") Squad(uses, "rafsbrigaden", 6, At(-4, 4), East, 2);
                 var come = Squad(other, "rafsbrigaden", 6, At(does == "vedslungan" ? 3 : does == "visselpipan" ? 2 : 0, 5), West, 2);
                 if (does != "visselpipan") Attack(come, hero);
+                // Major bor för långt bort för att höra pipan här, så han är redan ute
+                if (does == "visselpipan" && State.ScoutOf(uses) is { } major)
+                {
+                    Set(major, nameof(Sim.Scouts.Scout.State), Sim.Scouts.ScoutState.Busy);
+                    Set(major, "Timer", 600);
+                    Set(major, nameof(Sim.Scouts.Scout.Tile), At(-4, 7));
+                }
+                if (does == "dragspelet") Attack(Squad(uses, "rafsbrigaden", 6, At(-7, 5), East, 2), come);
                 if (does == "vedslungan") Set(come, nameof(Sim.Military.Group.StillUntil), int.Parse(Argument("vantar") ?? "120"));
-                (_trick, _usesAt, _byRules) = (Data.Heroes.Abilities.First(t => t.Id == does), State.TickCount + 10, true);
+                (_trick, _usesAt, _byRules) = (Data.Heroes.Abilities.Concat(Data.Heroes.Pocket).First(t => t.Id == does), State.TickCount + 10, true);
                 break;
             case "platser_tappat":
                 foreach (var thing in Data.Heroes.Pocket)
