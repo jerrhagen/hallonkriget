@@ -154,9 +154,10 @@ public partial class EndScene : CanvasLayer
         }.Rolling(spread);
     }
 
-    private static Vector2 ButtonSize => Phone.IsOn ? new Vector2(150, Phone.Finger) : new Vector2(168, 40);
-
-    /// <summary>Knapparna längst ner. Dagboken har inget papper bakom dem, och raden under måste vara ljus.</summary>
+    /// <summary>
+    /// Knapparna längst ner. Dagboken har inget papper bakom dem, och raden under måste vara ljus. På telefonen delar de på bredden
+    /// under bilden, för där behöver texten bredvid all plats som blir över.
+    /// </summary>
     private Control Buttons((string Text, Action Press) first, bool onDark = false)
     {
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
@@ -168,17 +169,19 @@ public partial class EndScene : CanvasLayer
         if (!Decided) all.Add(watch);
         else if (!_hud.Match.IsNetwork) all.Add(again);
         all.Add(leave);
-        foreach (var (text, press) in all)
+        bool shared = Phone.IsOn && !onDark;
+        if (shared) row.Fill();
+        Button Sized(string text)
         {
             var b = MenuParts.Button(text);
-            b.CustomMinimumSize = ButtonSize;
-            row.AddChild(b.OnPress(press));
+            b.CustomMinimumSize = new Vector2(shared ? 104 : Phone.IsOn ? 150 : 168, Phone.Tall(40));
+            return shared ? b.Fill() : b;
         }
+        foreach (var (text, press) in all) row.AddChild(Sized(text).OnPress(press));
         if (!Decided || _hud.Match is not NetMatch) return row;
 
         // Mot andra börjar en ny match i lobbyn, med samma grupp. Värden öppnar den, och de andra ser när det är gjort.
-        _lobby = MenuParts.Button("Spela igen");
-        _lobby.CustomMinimumSize = ButtonSize;
+        _lobby = Sized("Spela igen");
         row.AddChild(_lobby.OnPress(_hud.ToLobby));
         row.MoveChild(_lobby, 1);
         _lobbyLine = Style.Text("", Style.SmallSize, onDark ? Style.PaperLight : Style.Faded);
