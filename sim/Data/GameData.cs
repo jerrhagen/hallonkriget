@@ -79,6 +79,9 @@ public readonly record struct CarrierDef(int Speed, int Load)
 /// <summary>Ett yrke. Tool är verktyget Lillstugan förbrukar, eller -1. Bäraren har en egen fart och last per läger.</summary>
 public sealed record ProfessionDef(int Index, string Id, string Name, PersonRole Role, int Tool)
 {
+    /// <summary>Yrket när de är flera: "Kokerskor", "Bönder". Det mesta slutar på -are och heter likadant.</summary>
+    public string Many { get; init; } = Name;
+
     public CarrierDef Torpet { get; init; } = CarrierDef.Default;
     public CarrierDef Storgarden { get; init; } = CarrierDef.Default;
 
@@ -646,6 +649,7 @@ public sealed class GameData
                 }
                 professions.Add(new ProfessionDef(professions.Count, id, RequireString(p, "name", id), role, tool)
                 {
+                    Many = p.TryGetProperty("many", out var many) ? many.GetString()! : RequireString(p, "name", id),
                     Torpet = Carrier("torpet"),
                     Storgarden = Carrier("storgarden"),
                     OffPath = p.TryGetProperty("off_path", out var off) ? off.GetInt32() : 0,

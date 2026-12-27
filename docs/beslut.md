@@ -14,6 +14,17 @@ Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds 
 - **Huvudmenyn ryms utan att rulla, också med en match att fortsätta och en ny version.** Knapparna är redan så små de får vara, så skylten ger plats: den blir lägre, och med storleken Stor och en ny version är den borta. Den egna versionen står inte kvar när raden om den nya är framme. Bara raden om att spelet stängdes oväntat får menyn att rulla. `slumpklick.py sidor` provar det nu på telefonen också.
 - **Lobbyn görs om i del fem.** Den har fått de högre knapparna för kartan, starten och hur man vinner, för de byggdelarna delar den med Nytt spel. Bladet krymps därför lite mer tills dess.
 
+## 2026-12-27: Den som ger upp är inte borta
+
+Efter det första provet på telefonen frågade Aron vad det innebär att någon går hem och drar täcket över sig, och vem det är man förlorar. Reglerna är som förut: den som arbetar vilar i tre minuter och har yrket kvar, en soldat blir rekryt igen och ett djur kommer inte ut. Det nya är att spelet säger det. I bild: `docs/granskning/gav-upp/ark.jpg`.
+
+- **Rådet säger vilka och vad som händer sedan.** "Bagaren och två bärare gav upp och gick hem, för magen var tom. Efter tre minuter i sängen är allt som vanligt igen, och ingen behöver läras upp på nytt." Högst fyra yrken eller förband nämns, och resten blir ett tal. Tiden läses ur `food.mood.rest_seconds`.
+- **En rad i minuten om samma sak.** Finns det ingen mat går det hem en var tjugofjärde sekund, och med ett namn i varje rad blev det fjorton i följd. Nu sägs den första direkt, och de som går den närmaste minuten samlas i nästa.
+- **Den som kastades ut ur ett hus nämns inte.** Det var inte hungern, och varningarna ska alltid vara sanna.
+- **Efter en strid nämns de två största förbanden,** och att det blir rekryter som ska rustas på nytt.
+- **Huset väntar på den som vilar.** Där står "Vedhuggaren vilar i 3 min" i grått i stället för "är ute". Tas huset tillbaka från grannen medan arbetaren vilar står det likadant, och knappen för att lära upp en ny är borta så länge.
+- **Personens sida säger när,** och raden om humöret och Gårdsboken säger att yrket finns kvar.
+
 ## 2026-12-27: Den trötta vakten
 
 I det nionde speltestet stod vakten kvar i hallonsnåret tills den var trött, och grannen kom med utvilat folk. Reglerna är orörda, och kontrollsummorna är desamma.
