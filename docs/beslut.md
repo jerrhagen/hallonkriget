@@ -45,6 +45,13 @@ Aron spelade på telefonen och såg att hela Nytt spel ändrade storlek när sv�
 - **En vara som gården inte kan använda är inget att sakna.** Major sade att Ladugården stod stilla utan säd, till en häst som ingen kunde spänna för någonting: Maskinhallen fanns inte.
 - **En rad böjer aldrig ett ord efter ett hus namn.** "Köket är tom" och "Ängen är tomt på folk" är omskrivna, och `HouseWordsTests` faller om det händer igen.
 
+## Arons beslut 27 december 2026: zip-filen räcker för den första utgåvan
+
+Frågan gällde en riktig installation för Windows. Aron svarade: "Zip-filen räcker för första utgåvan, installation kan vänta"
+
+- **Spelet hämtas som en fil som man packar upp och startar.** Hur man gör, och hur man går förbi varningen första gången, står på webbsidan och i `docs/installera.md`.
+- **En installation för Windows görs efter den första utgåvan.**
+
 ## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet
 
 Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag godkänner att du fixar det!" Sidan ligger i `webb/` och läggs ut på jerrhagen.github.io/hallonkriget av flödet Webbsidan. Spelet är orört.
@@ -52,10 +59,11 @@ Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag god
 - **Länkarna skrivs in när sidan läggs ut,** inte av webbläsaren. Flödet frågar GitHub efter den senaste utgåvan, och går en gång till när en utgåva publiceras eller tas bort. Då fungerar knapparna utan JavaScript, besökaren frågar ingen annan server, och GitHubs gräns på 60 frågor i timmen från samma adress stoppar ingen. Priset är att sidan är ett par minuter efter.
 - **Hellre den förra sidan än en som är fel.** Svarar GitHub inte, eller fattas en fil i utgåvan, stannar bygget och det som ligger ute är kvar. Bara ett klart besked om att ingen utgåva finns ger texten om den första.
 - **En utgåva startar om flödet på main.** Utgåvan hör till en tagg, och Pages tar från början bara emot sidan från main.
-- **Android får en knapp först när apk:n ligger i utgåvan.** I dag gör den inte det (`docs/utgavor.md`).
+- **Android får en knapp när apk:n ligger i utgåvan.** Då står det också att det är ett prov, att det kan gå långsamt och att det behövs minst 4 GB minne. Ligger den inte där säger sidan att det inte finns något för telefoner än.
 - **Sidan hämtar inget från någon annan,** och webbläsaren vägrar om någon lägger dit det (Content-Security-Policy i `index.html`).
 - **Handboken, typsnitten och filmen kopieras vid bygget** från sina platser i repot, så att de bara finns på ett ställe och sidan alltid har den senaste.
-- **Filmen hämtas först när någon startar den.** Den är på över 20 MB, och många öppnar sidan på en telefon.
+- **Filmen är huvudfilmen,** `docs/trailer/utkast.mp4`, som Aron godkände den 27 december ("Huvudfilmen är klar, slå ihop den"). Den hämtas först när någon startar den: den är på 24 MB, och många öppnar sidan på en telefon.
+- **Bilden över filmen är en ruta ur den:** Algot och Holger vid snåret, med Sixten och Major. Den visar vad kriget gäller, den har ingen skylt, och tårtan som hör till det gömda är bortskuren.
 
 ## 2026-12-26: Trädet som faller har sin skugga med sig
 
