@@ -44,7 +44,7 @@
 | 16 | 71,5–73,8 s | `stickstugan` | Stickerskan bland de randiga mössorna | Mössor. | |
 | 17 | 73,8–76 s | `logen_grannen` | Drängarna kommer ut med högaffel och stickad mössa | Soldater. | |
 | 18 | 76–80,5 s | `honorna` | Hönsen framför hönshuset, i fingerborgar | Hönsen inkallas. | Höns |
-| 19 | 80,5–85,1 s | `grannen` | Suggorna med ryttare på vägen förbi ladugården, och gässen efter | | Grisar och gäss |
+| 19 | 80,5–85,1 s | `grannen` | Suggorna med ryttare på vägen förbi ladugården, och gässen efter | Suggorna sadlas. | Grisar och gäss |
 | | | | **Uppmarschen** | | |
 | 20 | 85,1–89,6 s | `uppmarsch` | Torpets kolonn genom skogen i gryningen: Dörrvakten, Ångpiskan med rökplym, hönsen | Hela snåret ska tas. | Steg |
 | 21 | 89,6–94,1 s | `uppmarsch_grannen` | Storgårdens kolonn från andra hållet: suggorna, traktorn, cyklarna, höskrindan | Eller hela granngården. | Steg och motor. Marschen slutar på sitt sista slag |
@@ -72,6 +72,6 @@
 | | | | **Slutet** | | |
 | 40 | 176,2–189,1 s | `slutet` | Algot och Holger på var sin sida om snåret, Sixten och Major kvar vid det. Det är natt, och lamporna lyser i båda husen | Namnet. Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. *Sedan:* Kampanj. Mot datorn. Upp till fyra över nätet. jerrhagen.github.io/hallonkriget | Gånglåtens sista takter med hela kapellet |
 
-**Skyltarnas regler:** korta rader, verb i presens, aldrig en förklaring av en spelregel och aldrig en blinkning åt den som tittar. Hellre ingen skylt än en som säger det bilden redan visar: därför har hönsens anfall, Ångpiskan, suggorna, traktorn och regnet ingen.
+**Skyltarnas regler:** korta rader, verb i presens, aldrig en förklaring av en spelregel och aldrig en blinkning åt den som tittar. Hellre ingen skylt än en som säger det bilden redan visar: därför har hönsens anfall, Ångpiskan, traktorn och regnet ingen. *Hönsen inkallas.* och *Suggorna sadlas.* är kvar som ett par, för de säger något som bilden inte gör.
 
 **Det som medvetet är utelämnat:** gränssnittet, utom personens sida i `klicket`, för där är namnet själva poängen. Och slutscenen: den ska man få själv.

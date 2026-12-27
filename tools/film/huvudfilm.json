@@ -64,7 +64,7 @@
     {"tagning": "stickstugan", "slag": 4, "in": 0.25, "texter": [{"text": "Mössor.", "fran": 0.4, "till": 3.8}]},
     {"tagning": "logen_grannen", "slag": 4, "in": 0.25, "texter": [{"text": "Soldater.", "fran": 0.4, "till": 3.8}]},
     {"tagning": "honorna", "slag": 8, "in": 0.4, "texter": [{"text": "Hönsen inkallas.", "fran": 0.75, "till": 6}]},
-    {"tagning": "grannen", "slag": 8, "in": 0.3},
+    {"tagning": "grannen", "slag": 8, "in": 0.3, "texter": [{"text": "Suggorna sadlas.", "fran": 0.6, "till": 4.9}]},
     {"tagning": "uppmarsch", "slag": 8, "ur": 0.5, "in": 0.4, "texter": [{"text": "Hela snåret ska tas.", "fran": 0.75, "till": 6.5}]},
     {"tagning": "uppmarsch_grannen", "slag": 8, "ur": 2.0, "in": 0.3, "ljud_efter": 1.5, "texter": [{"text": "Eller hela granngården.", "fran": 0.75, "till": 6.5}]},
     {"tagning": "uppstallda", "slag": 2, "in": 0.5},
