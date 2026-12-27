@@ -129,7 +129,8 @@ public sealed partial class HandBar : Control
     public override void _Process(double delta)
     {
         _hud.Tools.TakeBack();
-        Visible = Tablet.Fingers && !_hud.Blocked && !_hud.IsReplay && !_hud.IsOpening;
+        // Rutan med varor till en lagkamrat tar halva kartan på en telefon. Huset man höll i ligger kvar tills den stängs.
+        Visible = Tablet.Fingers && !_hud.Blocked && !_hud.IsReplay && !_hud.IsOpening && !_hud.GiftCoversCorner;
         if (!Visible) return;
         var tools = _hud.Tools;
         string says = Says();
