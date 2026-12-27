@@ -58,7 +58,13 @@ public sealed partial class MapOverlay
         // Talet byter bredd varje sekund, men inte skylten.
         float more = taken ? 46 : text != "" ? font.GetStringSize("60 s", HorizontalAlignment.Left, -1, size).X + 7 : 0;
         float wide = SignTall + more;
-        var foot = Lay.Point(WorldView.TileCenter(place.Tile)) - new Vector2(0, SignFoot(place) * T);
+        var ground = Lay.Point(WorldView.TileCenter(place.Tile));
+        var foot = ground - new Vector2(0, SignFoot(place) * T);
+        // Ligger platsen vid kartans överkant hade skylten hamnat bakom raden överst. Då står den strax under den.
+        var view = GetViewport().GetCanvasTransform();
+        var (screen, front) = (view * foot, view * (ground + new Vector2(0, 1.5f * T)));
+        float least = _hud.BarBottom(screen.X) + SignTall + 6;
+        if (screen.Y < least && front.Y > least) foot.Y += Pen(least - screen.Y);
         DrawSetTransform(foot, 0, Vector2.One * Pen(1));
         var box = new Rect2(-wide / 2, -SignTall, wide, SignTall);
         bool danger = taken && _hud.IsOurSide(place.Flag);

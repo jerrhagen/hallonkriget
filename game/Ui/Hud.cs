@@ -76,6 +76,9 @@ public partial class Hud : CanvasLayer
     public float UnderCornerNote(float width) =>
         (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null) is { } note ? note.Position.Y + note.Size.Y + 4 : CornerTop(width);
 
+    /// <summary>Hur långt ner raden överst når vid x på skärmen, eller noll bredvid den.</summary>
+    public float BarBottom(float x) => x > _bar.Position.X - 30 && x < _bar.Position.X + _bar.Size.X + 30 ? _bar.Position.Y + _bar.Size.Y : 0;
+
     /// <summary>Är Algot eller Holger bland de valda?</summary>
     public bool HeroSelected => _selectedGroups.Any(id => State.Groups[id] is { IsEmpty: false } g && Data.Units[g.Unit].Hero);
 
