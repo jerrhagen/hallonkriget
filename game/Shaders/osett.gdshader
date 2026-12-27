@@ -11,6 +11,7 @@ uniform sampler2D brus : repeat_enable, filter_linear_mipmap;
 uniform vec2 karta = vec2(64.0); // kartans bredd och höjd i rutor
 uniform float malat = 2.0;       // så långt utanför kartan är marken målad, i rutor
 
+uniform float styrka = 0.5;      // hur mycket laveringen täcker (shade_percent i data/sikt.json). Strecket i kanten är detsamma
 uniform float punkter = 1.0;     // skärmens punkter per enhet i gränssnittet: kanten är lika bred på en telefon
 
 varying vec2 ruta;
@@ -49,6 +50,6 @@ void fragment() {
 	// strand, och kanten är nästan jämn av samma skäl: det är bågen runt den som ser.
 	vec3 ton = mix(vec3(0.47, 0.47, 0.49), vec3(0.15, 0.18, 0.23), dag_mark.a);
 	vec3 pigment = mix(vec3(0.20, 0.20, 0.24), vec3(0.05, 0.07, 0.11), dag_mark.a);
-	float tackt = mix(0.51 + 0.06 * grovt.y, 0.62, kant) * over;
+	float tackt = mix(max(0.0, styrka + 0.06 * grovt.y), 0.62, kant) * over;
 	COLOR = vec4(mix(ton, pigment, 0.7 * kant), 1.0) * tackt * inne;
 }

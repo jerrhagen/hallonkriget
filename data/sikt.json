@@ -1,8 +1,9 @@
 {
-  "_kommentar": "Valet Sikt: Bara det man ser (sim/Sight). Hur många rutor bort var och en ser: people är folk, soldater och djur, houses är ett färdigt hus, räknat från väggen, och scouts är Sixten och Major. per_house: en hustyp som ser längre eller kortare än houses, till exempel \"vedtraven\": 14. linger_seconds: så länge syns den som just har gått ur sikte. Filen ingår i speldatans kontrollsumma bara i en match där valet är gjort.",
+  "_kommentar": "Valet Sikt: Bara det man ser (sim/Sight). Hur många rutor bort var och en ser: people är folk, soldater och djur, houses är ett färdigt hus, räknat från väggen, och scouts är Sixten och Major. per_house: en hustyp som ser längre eller kortare än houses, till exempel \"vedtraven\": 14. linger_seconds: så länge syns den som just har gått ur sikte. shade_percent: hur mörk skuggan är över det man inte ser, 0 till 90. Det syns bara i bild. Resten av filen ingår i speldatans kontrollsumma bara i en match där valet är gjort.",
   "people": 6,
   "houses": 8,
   "per_house": {},
   "scouts": 12,
-  "linger_seconds": 4
+  "linger_seconds": 4,
+  "shade_percent": 51
 }

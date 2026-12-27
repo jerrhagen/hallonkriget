@@ -61,6 +61,9 @@ public sealed class Eyesight
             else if (_since[i] == -1) _since[i] = State.TickCount;
     }
 
+    /// <summary>Hur mörk skuggan är över det man inte ser, 0 till 1 (shade_percent i data/sikt.json).</summary>
+    public float Shade => _match.Data.Sight!.ShadePercent / 100f;
+
     /// <summary>Rutorna som någon ser just nu, rad för rad.</summary>
     public ReadOnlySpan<bool> Lit => _lit;
 

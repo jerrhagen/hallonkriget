@@ -574,7 +574,7 @@ public class SightTests
     public void EveryNumberInTheFileChangesTheSumOfAMatchWithTheRule()
     {
         var root = JsonNode.Parse(TestData.Read("sikt.json"))!.AsObject();
-        var numbers = root.Where(n => !n.Key.StartsWith('_') && n.Value is JsonValue).Select(n => n.Key).ToList();
+        var numbers = root.Where(n => !n.Key.StartsWith('_') && n.Key != "shade_percent" && n.Value is JsonValue).Select(n => n.Key).ToList();
         Assert.Equal(4, numbers.Count);
         foreach (string number in numbers)
         {
@@ -588,5 +588,22 @@ public class SightTests
             changed[number] = -1;
             Assert.Throws<GameDataException>(() => With(changed.ToJsonString()));
         }
+    }
+
+    /// <summary>Hur mörk skuggan är syns bara i bild. Den som ändrar den kan spela med de andra och öppna sina gamla matcher.</summary>
+    [Fact]
+    public void HowDarkTheShadeIsChangesNoSum()
+    {
+        static GameData Shaded(int percent)
+        {
+            var root = JsonNode.Parse(TestData.Read("sikt.json"))!;
+            root["shade_percent"] = percent;
+            return With(root.ToJsonString());
+        }
+        Assert.InRange(Rules.ShadePercent, 20, 60);
+        var lighter = Shaded(20);
+        Assert.Equal(20, lighter.Sight!.ShadePercent);
+        Assert.Equal(TestData.Game.FingerprintFor(null, SightRule.Seen), lighter.FingerprintFor(null, SightRule.Seen));
+        foreach (int percent in new[] { -1, 91 }) Assert.Throws<GameDataException>(() => Shaded(percent));
     }
 }

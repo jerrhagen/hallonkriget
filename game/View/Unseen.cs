@@ -39,6 +39,7 @@ public sealed partial class Unseen : MeshInstance2D, Lay.IDrawsWholeMap
         material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
         material.SetShaderParameter("karta", new Vector2(width, height));
         material.SetShaderParameter("malat", ForestWall.Painted);
+        material.SetShaderParameter("styrka", eyes.Shade);
         Material = material;
         Mesh = relief.Surface(Mathf.CeilToInt(ForestWall.Painted + 1));
     }

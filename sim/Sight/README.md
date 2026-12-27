@@ -28,6 +28,6 @@ En lucka är kvar med flit: går det inte att bygga på ett ställe där ingen h
 
 ## Kontrollsumman
 
-Ögonen och `SeenUntil` på folket står i `Hash()` när valet är gjort. Talen i `sikt.json` står inte i `GameData.Fingerprint`, för då hade alla gamla summor ändrats, utan i `FingerprintFor(uppdrag, sikt)`.
+Ögonen och `SeenUntil` på folket står i `Hash()` när valet är gjort. Talen i `sikt.json` står inte i `GameData.Fingerprint`, för då hade alla gamla summor ändrats, utan i `FingerprintFor(uppdrag, sikt)`. `shade_percent`, hur mörk skuggan är, står inte i någon summa: den syns bara i bild.
 
 Hur tidigt varslet om ett anfall kommer mäts med `sim.cli -- nyborjare 200 normal --sikt=ser` och `dator`. `nyborjare` säger också vad en vakt eller ett hus vid landsvägen hade gett. Andra tal provas med `--sikt=folk,hus,spejare`, till exempel `--sikt=6,8,12,vedtraven:14`. Grannen kommer till gården i ungefär var tredje match, så fyrtio matcher räcker inte: medianen hoppade mellan 12 och 48 sekunder. Titta hellre på hur ofta man får minst en halv minut. Vad det kostar mäts med `prestanda tick hallonbacken 60 --sikt=ser`.
