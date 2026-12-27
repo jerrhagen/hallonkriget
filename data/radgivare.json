@@ -178,6 +178,10 @@
         "Det står folk i kö till Lillstugan, men vi har inget mer av det de behöver: {vara}. Klicka på Lanthandeln och byt till det.",
         "Lillstugan väntar på {vara}, och kön står still. Klicka på Lanthandeln och välj det."
       ],
+      "handeln_vantar": [
+        "I Lillstugan väntar de på {vara}. Lanthandeln betalar med {ravara}, men lämnar det sista åt {byggnad}. Spärra {ravara} i {byggnad} en stund, så räcker det.",
+        "Handlaren står vid disken och väntar på {ravara}, och eleverna väntar på {vara}. {byggnad} tar det som finns. Klicka på {byggnad} och sedan på låset, och lås upp igen om en stund."
+      ],
       "for_hand": [
         "Det är slut på {vara}, och inget hus gör mer. Hantlangarna klarar det för hand, men det tar en minut styck. Bygg {hus}.",
         "Hantlangarna sitter på marken och gör {vara} för hand, en i minuten. Bygg {hus}, så går det fortare."
@@ -423,6 +427,10 @@
       "skolan_vantar": [
         "Eleverna står i kö till Lillstugan. Det som fattas är {vara}. Välj det i Lanthandeln.",
         "Lillstugan väntar på {vara}. Klicka på Lanthandeln och välj det."
+      ],
+      "handeln_vantar": [
+        "Eleverna väntar på {vara}. Lanthandeln behöver {ravara} till det, och lämnar det sista åt {byggnad}. Spärra {ravara} i {byggnad} en stund.",
+        "Jag har legat utanför Lanthandeln en lång stund. Det som finns av {ravara} går till {byggnad}, och det räcker inte till {vara}. Klicka på {byggnad} och sedan på låset."
       ],
       "for_hand": [
         "Slut på {vara}. Hantlangarna gör det för hand, en minut styck. Bygg {hus}.",
