@@ -218,7 +218,7 @@
         "Håll kvar fingret på en knapp eller en vara, så kommer en ruta som säger vad det är. Där finns också knappar för det du kan göra, som att beställa {=fem} på en gång, spärra en vara eller läsa mer i Gårdsboken. Tryck bredvid för att lägga undan rutan.",
         "# Bygga",
         "Välj ett hus under Bygg, så ligger det mitt på kartan. Tryck där det ska stå, eller ta tag i det och dra det dit. Bocken intill ställer ut det, och krysset lägger undan det. Är bocken blek går det inte att bygga där, och ovanför huset står varför.",
-        "Stigar, grus och gärdsgårdar drar du med ett finger. Så länge flyttar du kartan med {=två}. Blev det fel trycker du på Ångra, och när du är färdig på Klar.",
+        "Stigar, grus, gärdsgårdar och staket drar du med ett finger. Så länge flyttar du kartan med {=två}. Blev det fel trycker du på Ångra, och när du är färdig på Klar.",
         "# Ge order",
         "Välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Vid högra tummen ligger Anfall, Storma, Halt och Släpp så länge gruppen är vald.",
         "Håll kvar fingret på marken tills ringen är hel, och dra sedan, för att bestämma åt vilket håll gruppen ska stå. Är ingen grupp vald blir det i stället en ruta, och alla grupper i den blir valda. Under Armé kan du också kryssa i dem.",
@@ -227,7 +227,7 @@
         "# Med en mus",
         "Det går bra att koppla in en mus, med sladd eller Bluetooth. Då spelar du som på en dator. Rör du vid skärmen gäller fingrarna igen.",
         "# När du lägger undan spelet",
-        "En match mot datorn sparas och står i paus när du kommer tillbaka."
+        "En match mot datorn sparas och står i paus när du kommer tillbaka. I en match mot andra väntar de en stund på dig."
       ]
     },
     {
@@ -240,7 +240,7 @@
         "# Flikarna",
         "Bygg, Förråd, Folk och Armé. En flik drar ut lådan, och ett tryck till skjuter in den. Lådan kommer också fram när du trycker på ett hus eller en person, och går undan när du har valt vad du ska bygga.",
         "# Raden överst",
-        "Klockan, paus, dubbel fart, folket och sängarna. Paus och farten trycker du av och på. Gårdsboken ligger i menyn.",
+        "Klockan, paus, dubbel fart, folket, sängarna och menyn. Paus och farten trycker du av och på. Gårdsboken och Vad som har hänt ligger i menyn.",
         "# Lapparna",
         "Läget vid snåret, uppdragets mål och de andra spelarna är en rad var. Ett tryck fäller ut lappen en stund.",
         "# Rådgivaren",
@@ -525,7 +525,7 @@
       ["Håll kvar", "Rutan stannar, med knappar: fem på en gång, spärra, Mer i boken"]
     ] },
     { "titel": "Tiden", "rader": [
-      ["Knapparna överst", "Paus, vanlig och dubbel fart"],
+      ["Knapparna överst", "Paus och dubbel fart. På telefonen ger ett tryck till vanlig fart"],
       ["Bakåtknappen", "Avbryter, och öppnar menyn"]
     ] },
     { "titel": "På telefonen", "rader": [
