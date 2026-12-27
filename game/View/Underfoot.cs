@@ -74,10 +74,11 @@ public partial class Underfoot : Node2D
             ChalkRing.Stroke(this, line, _thick * 0.75f);
         }
         foreach (var (at, width) in Mates)
-            for (int i = 0; i + 3 < Ring.Length; i += 5)
+            for (int d = 0; d < 5; d++)
             {
+                // Ringen är ett varv på 27 punkter, och sedan går ändarna om varandra. Strecken håller sig till varvet.
                 var dash = new Vector2[4];
-                for (int j = 0; j < dash.Length; j++) dash[j] = at + Ring[i + j] * width * (1 + (_thick - 1) * 0.4f);
+                for (int j = 0; j < dash.Length; j++) dash[j] = at + Ring[d * 27 / 5 + j] * width * (1 + (_thick - 1) * 0.4f);
                 ChalkRing.Stroke(this, dash, _thick * 0.75f);
             }
     }
