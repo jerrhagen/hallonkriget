@@ -89,7 +89,8 @@ public partial class Hud
     /// </summary>
     public void TouchMap()
     {
-        if (!Card.IsKept) return;
+        // Porträttet och lappen uppe till höger kan ha lagt undan rutan redan, och lådan är kvar.
+        if (!Card.IsKept && !Tools.HasHouse) return;
         Card.PutAway();
         SetDrawer(false);
     }

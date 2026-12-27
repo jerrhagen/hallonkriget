@@ -60,8 +60,15 @@ public static class HouseCardTrial
             var house = hand.Taken.Last();
             if (house.Position.X < card.GetGlobalRect().End.X - Slack || house.End.X > root.GetVisibleRect().End.X + Slack) hit.Add($"huset, som inte får plats bredvid den {house}");
         }
+        // Lappen uppe till höger: rutan, raden och knapparna ska alla hålla sig undan den.
+        if (farm.CornerNote is { } note)
+        {
+            if (note.Intersects(read)) hit.Add($"lappen {note}");
+            if (farm.Hand?.Keys?.Intersects(note.Grow(-Slack)) == true) hit.Add($"lappen, med krysset och bocken {farm.Hand.Keys} mot {note}");
+            if (Below(root).OfType<MapHint>().Any(h => h.Visible && h.GetGlobalRect().Intersects(note.Grow(-Slack)))) hit.Add($"lappen, med raden om platsen mot {note}");
+        }
         foreach (var hint in Below(root).OfType<MapHint>())
-            if (hint.Visible && (hint.GetGlobalRect().Intersects(read) || farm.Hand?.Keys?.Intersects(hint.GetGlobalRect().Grow(-Slack)) == true)) hit.Add("raden om platsen");
+            if (hint.Visible && (hint.GetGlobalRect().Intersects(read) || farm.Hand?.Keys?.Intersects(hint.GetGlobalRect().Grow(-Slack)) == true)) hit.Add($"raden om platsen {hint.GetGlobalRect()}, knapparna {farm.Hand?.Keys}");
         if (hit.Count > 0) GD.Print($"Rutprov: {def.Name}, rutan {card.GetGlobalRect()}, zoom {farm.Camera.Zoom.X:0.00}, skymmer {string.Join(" och ", hit)}");
         return hit.Count > 0;
     }

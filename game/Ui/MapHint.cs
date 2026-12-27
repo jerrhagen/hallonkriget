@@ -56,6 +56,8 @@ public partial class MapHint : PanelContainer
         // I nedre högra hörnet står rådgivaren med sin bubbla. Där flyttar raden sig åt vänster.
         foreach (var box in _hud.Taken?.Invoke() ?? System.Array.Empty<Rect2>())
             if (box.Intersects(new Rect2(at, Size))) at.X = Mathf.Max(least.X, box.Position.X - Size.X - 6);
+        // På en telefon är lappen uppe till höger nära huset. Vad den säger ska gå att läsa medan man letar en plats.
+        if (Phone.IsOn && _hud.CornerNote is { } note && note.Intersects(new Rect2(at, Size))) at.X = Mathf.Max(least.X, note.Position.X - Size.X - 6);
         // På en telefon är det så lågt att bocken och krysset ofta står ovanför huset, där raden också vill vara.
         if (Phone.IsOn && _hud.Hand?.Keys is { } keys && keys.Intersects(new Rect2(at, Size)))
         {
@@ -77,16 +79,16 @@ public partial class MapHint : PanelContainer
     /// <summary>
     /// Rutan om huset man just valde i byggfliken ligger ovanpå, och bredvid den finns sällan plats på en telefon. Då fortsätter raden
     /// under rutan, eller längst ner om knapparna till huset är där. Är rutan så hög att inget av det går skjuts raden åt höger, och i
-    /// sista hand under knapparna.
+    /// sista hand under lappen uppe till höger eller under knapparna.
     /// </summary>
     private Vector2 BesideCard(Rect2 card, Vector2 at, Vector2 screen)
     {
         var under = new Vector2(card.Position.X, card.End.Y + 6);
-        float below = _hud.Hand?.Keys?.End.Y ?? at.Y;
-        foreach (var place in new[] { at, under, new Vector2(card.Position.X, screen.Y - Size.Y - 4), new Vector2(card.End.X + 6, at.Y), new Vector2(card.End.X + 6, below + 6) })
+        float right = card.End.X + 6, note = _hud.CornerNote?.End.Y ?? at.Y, keys = _hud.Hand?.Keys?.End.Y ?? at.Y;
+        foreach (var place in new[] { at, under, new(card.Position.X, screen.Y - Size.Y - 4), new(right, at.Y), new(right, note + 6), new(right, keys + 6) })
         {
             var box = new Rect2(place, Size);
-            if (box.End.Y <= screen.Y && !box.Intersects(card) && _hud.Hand?.Keys?.Intersects(box) != true) return place;
+            if (box.End.Y <= screen.Y && !box.Intersects(card) && _hud.Hand?.Keys?.Intersects(box) != true && _hud.CornerNote?.Intersects(box) != true) return place;
         }
         return at;
     }

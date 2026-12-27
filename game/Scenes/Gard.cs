@@ -554,6 +554,7 @@ public partial class Gard : Node2D
     public MapTools Tools => _hud.Tools;
     public HandBar? Hand => _hud.Hand;
     public Card Card => _hud.Card;
+    public Rect2? CornerNote => _hud.CornerNote;
 
     /// <summary>Ett finger tar i kartan: rutan om huset som ska byggas går undan.</summary>
     public void TouchMap() => _hud.TouchMap();

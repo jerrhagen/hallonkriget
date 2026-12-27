@@ -307,7 +307,9 @@ public sealed partial class MapTools
         var screen = _hud.ScreenSize;
         bool beside = _hud.Card.IsKept;
         float left = beside ? _hud.Card.GetRect().End.X : Hud.MapLeft;
-        var room = new Rect2(left, 60, screen.X - Phone.Right - left, screen.Y - 60);
+        // På en telefon ligger lappen om snåret eller spelarna ofta precis där krysset och bocken hamnar när huset inte ryms under den.
+        float top = beside && Phone.IsOn && _hud.CornerNote is { } note ? Mathf.Max(60, note.End.Y) : 60;
+        var room = new Rect2(left, top, screen.X - Phone.Right - left, screen.Y - top - (beside && Phone.IsOn ? HandBar.Edge : 0));
         // Är det så smalt att knapparna inte ryms bredvid rådgivarens porträtt ska de stå ovanför det. Annars hamnade de under rutan.
         bool narrow = beside && room.Size.X < HandBar.KeysWide + AdvisorCorner.PortraitSize + HandBar.Edge * 2;
         if (narrow) room.Size -= new Vector2(0, AdvisorCorner.PortraitSize + 4);
@@ -339,8 +341,8 @@ public sealed partial class MapTools
         float half = Mathf.Min(Mathf.Max(SizeOf(def).X * zoom * closer, HandBar.KeysWide) / 2 + 4, room.Size.X / 2);
         var at = Seen(Middle);
         var aside = new Vector2(at.X - Mathf.Max(room.Position.X + half, Mathf.Min(at.X, room.End.X - half)), 0);
-        // Knapparna ovanför porträttet, men hellre lite av dem på huset än taket under raden överst.
-        if (narrow) aside.Y = Mathf.Min(Mathf.Max(0, at.Y + HandBar.Below(def, zoom * closer) - room.End.Y), at.Y - SizeOf(def).Y / 2 * zoom * closer - room.Position.Y);
+        // Knapparna ska få plats under huset, men hellre lite av dem på huset än taket under raden överst.
+        if (Phone.IsOn) aside.Y = Mathf.Min(Mathf.Max(0, at.Y + HandBar.Below(def, zoom * closer) - room.End.Y), at.Y - SizeOf(def).Y / 2 * zoom * closer - room.Position.Y);
         if (closer < 1 || aside != Vector2.Zero) _hud.ViewRequested?.Invoke(closer, center, aside / (zoom * closer));
     }
 }

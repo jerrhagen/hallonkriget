@@ -169,8 +169,14 @@ public sealed partial class HandBar : Control
         var below = _hud.OnScreen(middle + new Vector2(0, half + WorldView.Tile));
         var size = new Vector2(KeysWide, Key);
         var at = new Vector2(below.X - size.X / 2, below.Y + 4);
-        if (at.Y + size.Y > Size.Y - Edge) at.Y = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;
         var least = new Vector2(Hud.MapLeft + Edge, 72);
+        if (at.Y + size.Y > Size.Y - Edge)
+        {
+            float above = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;
+            // På en telefon kan lappen uppe till höger ligga där. Då står de längst ner, på huset.
+            bool taken = Phone.IsOn && _hud.CornerNote?.Intersects(new Rect2(at.X, Mathf.Max(above, least.Y), size)) == true;
+            at.Y = taken ? Size.Y - size.Y - Edge : above;
+        }
         at = at.Clamp(least, Size - size - Vector2.One * Edge);
         // Porträttet är det första av det rådgivaren tar, om rådgivaren är där. Bubblan flyttar sig själv.
         foreach (var portrait in _hud.Taken?.Invoke().Take(1) ?? Enumerable.Empty<Rect2>())

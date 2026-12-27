@@ -65,8 +65,10 @@ public partial class Hud : CanvasLayer
     /// Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns. På en telefon slutar den oftast ovanför
     /// berättarens rad, och då tar den ingenting från den.
     /// </summary>
-    public float CornerWidth => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null) is { } note
-        && !(Phone.IsOn && note.Position.Y + note.Size.Y <= Narrator.Top) ? note.Size.X + 12 : 0;
+    public float CornerWidth => CornerNote is { } note && !(Phone.IsOn && note.End.Y <= Narrator.Top) ? note.Size.X + 12 : 0;
+
+    /// <summary>Lappen uppe till höger, om hallonsnåret eller om alla gårdarna, eller null när ingen av dem syns.</summary>
+    public Rect2? CornerNote => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null)?.GetRect();
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
     public float CornerTop(float width) =>
