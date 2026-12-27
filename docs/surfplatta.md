@@ -165,7 +165,7 @@ Samma apk. Är skärmens kortsida under 600 dp, Androids egen gräns för en sur
 5. **Flera spelare.** *Klart.* Se nedan.
 6. **Gårdsboken, kampanjen och slutet.** *Klart.* Se nedan.
 
-Ordningen är den man möter det i: en match mot datorn går att starta redan, så kartan går först. Det Aron säger när han har provat går före.
+Alla sex blev klara den 27 december 2026. Det Aron säger när han har provat går före det som står här.
 
 **Del ett: kartan får skärmen**
 
@@ -196,7 +196,7 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 
 **Del tre: sidorna i lådan**
 
-Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Finger`, `Phone.Tall`). Med storleken Liten är en enhet mindre, och då är det 49,5 av dem. Byter man storlek mitt i en match byggs lådan om (`Page`). Innan var 31 till 38 vanligt, ungefär 5 till 6 mm. Steget `smatt` i `--klicka` skriver vilka knappar som syns och är mindre än så (`Scenes/TooSmall.cs`): på lådans sidor är det noll. På menyernas sidor också (del fyra). Del fem och sex har kvar sina.
+Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Finger`, `Phone.Tall`). Med storleken Liten är en enhet mindre, och då är det 49,5 av dem. Byter man storlek mitt i en match byggs lådan om (`Page`). Innan var 31 till 38 vanligt, ungefär 5 till 6 mm. Steget `smatt` i `--klicka` skriver vilka knappar som syns och är mindre än så (`Scenes/TooSmall.cs`): det är noll på alla sidor, också på menyernas och lobbyns och i Gårdsboken.
 
 | | På telefonen | Var |
 | --- | --- | --- |
@@ -277,7 +277,7 @@ Kartbordet blev klart i del fyra.
 - **Tangentbordet** täcker nästan hela skärmen när en telefon ligger ner. De färdiga raderna i pratet är då det enda rimliga sättet att skriva i en match.
 - **Datorn och plattan** ska vara orörda: det behövs ett tredje läge bredvid `Tablet.IsOn`, valt av skärmens storlek i millimeter (`DisplayServer.ScreenGetDpi`), och panelens bredd (`Hud.PanelWidth`), som i dag är ett fast tal på ett trettiotal ställen, måste bli noll när lådan är stängd.
 
-**Startar apk:n på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Det var före del ett, så allt var i halva storleken mot på plattan. Ingen riktig telefon är provad. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB startar dem inte med Android 15. [Från Android 16](https://developer.android.com/about/versions/16/behavior-changes-all) varnar den och försöker ändå; det har vi inte provat. Pixel 8 och 9 har 16 kB som ett val bland utvecklarinställningarna, och är annars på 4 kB. Vilka modeller som har 16 kB från början har vi inte hittat någon lista över. `readelf -lW` på apk:ns bibliotek säger vad de är gjorda för (0x1000 är 4 kB). Det är rättat i senare versioner av Godot än 4.4, och ett byte av Godot får vänta till efter den första utgåvan. Det som en spelare behöver veta står i `docs/installera.md`.
+**Startar apk:n på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Det var före del ett, så allt var i halva storleken mot på plattan. Sedan dess har en riktig telefon startat den, måltelefonen. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB startar dem inte med Android 15. [Från Android 16](https://developer.android.com/about/versions/16/behavior-changes-all) varnar den och försöker ändå; det har vi inte provat. Pixel 8 och 9 har 16 kB som ett val bland utvecklarinställningarna, och är annars på 4 kB. Vilka modeller som har 16 kB från början har vi inte hittat någon lista över. `readelf -lW` på apk:ns bibliotek säger vad de är gjorda för (0x1000 är 4 kB). Det är rättat i senare versioner av Godot än 4.4, och ett byte av Godot får vänta till efter den första utgåvan. Det som en spelare behöver veta står i `docs/installera.md`.
 
 ## Prova utan platta
 
