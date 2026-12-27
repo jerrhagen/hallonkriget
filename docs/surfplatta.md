@@ -247,7 +247,7 @@ Rättat för både plattan och telefonen: raden under Bjud in säger nu att ocks
 | Gårdsboken | Bilderna i listan och länkarna på sidorna är ett finger höga. Listan är lika bred som förut, med fem bilder i rad i stället för sex | `Ui/BookPage.cs`, `Ui/BookArticle.cs` |
 | Berättelsen och tidningen | Knapparna är ett finger höga | `Ui/Storybook.cs` |
 
-Kartbordet behövde inget. Knappen på tidningen ligger ovanpå arket medan man läser. Arket rullar längre än det är, så att den sista annonsen går att läsa.
+Kartbordet blev klart i del fyra. Knappen på tidningen ligger ovanpå arket medan man läser. Arket rullar längre än det är, så att den sista annonsen går att läsa.
 
 **Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
 
