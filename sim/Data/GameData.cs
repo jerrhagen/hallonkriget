@@ -924,7 +924,7 @@ public sealed class GameData
         return new GameData(goods.ToArray(), buildings.ToArray(), foods.ToArray(), mood, professions.ToArray(),
             units.ToArray(), combat, computer, outdoor, gravel,
             Farms(quickStartJson, "snabbstart.json"), Farms(startJson, "start.json"), thicketJson is null ? null : ThicketRules.Parse(thicketJson),
-            humorJson is null ? null : HumorRules.Parse(humorJson, Good, units), tradeRules, sightJson is null ? null : SightRules.Parse(sightJson));
+            humorJson is null ? null : HumorRules.Parse(humorJson, Good, units), tradeRules, sightJson is null ? null : SightRules.Parse(sightJson, buildings));
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,

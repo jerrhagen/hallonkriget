@@ -167,7 +167,7 @@ public sealed partial class GameState
         foreach (var p in _people)
             if (!p.Inside && !AreEnemies(p.Owner, eyes.Side)) Light(lit, eyes, p.Tile, 1, 1, rules.People);
         foreach (var b in _buildings)
-            if (b.Stage == BuildingStage.Done && !b.IsTaken && !b.Def.IsWall && !AreEnemies(b.Owner, eyes.Side)) Light(lit, eyes, b.Origin, b.Def.Width, b.Def.Height, rules.Houses);
+            if (b.Stage == BuildingStage.Done && !b.IsTaken && !b.Def.IsWall && !AreEnemies(b.Owner, eyes.Side)) Light(lit, eyes, b.Origin, b.Def.Width, b.Def.Height, rules.Of(b.Def));
         foreach (var s in _scouts)
             if (s is not null && s.State != ScoutState.Hiding && !AreEnemies(s.Owner, eyes.Side)) Light(lit, eyes, s.Tile, 1, 1, rules.Scouts);
 

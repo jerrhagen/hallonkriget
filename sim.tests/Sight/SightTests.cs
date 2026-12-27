@@ -18,11 +18,22 @@ public class SightTests
     private static readonly SightRules Rules = TestData.Game.Sight!;
 
     /// <summary>Två gårdar långt ifrån varandra, 0 i väster och 1 i öster.</summary>
-    private static GameState Neighbours(SightRule sight = SightRule.Seen, byte teamOfThird = 0) => GameState.NewMatch(new MatchSetup(5, 120, 40,
+    private static GameState Neighbours(SightRule sight = SightRule.Seen, byte teamOfThird = 0, GameData? data = null) => GameState.NewMatch(new MatchSetup(5, 120, 40,
         teamOfThird == 0
             ? new[] { Player(Faction.Torpet, 5), Player(Faction.Storgarden, 95) }
             : new[] { Player(Faction.Torpet, 5) with { Team = 1 }, Player(Faction.Storgarden, 95) with { Team = 2 }, Player(Faction.Storgarden, 50) with { Team = teamOfThird } },
-        TestData.Game) { Sight = sight });
+        data ?? TestData.Game) { Sight = sight });
+
+    /// <summary>Speldatan med en annan sikt.json.</summary>
+    private static GameData With(string sight) => GameData.FromFiles(f => f == "sikt.json" ? sight : TestData.Read(f));
+
+    /// <summary>Speldatan där en hustyp har sin egen synvidd.</summary>
+    private static GameData WithHouse(string house, int radius)
+    {
+        var root = JsonNode.Parse(TestData.Read("sikt.json"))!;
+        root["per_house"] = new JsonObject { [house] = radius };
+        return With(root.ToJsonString());
+    }
 
     private static PlayerSetup Player(Faction faction, int x) => new(faction, false, new TilePoint(x, 12));
 
@@ -148,6 +159,33 @@ public class SightTests
         Run(s, 10);
         Assert.False(s.Sees(0, new TilePoint(60, 20)));
         Assert.False(s.Sees(1, new TilePoint(60, 20)));
+    }
+
+    [Fact]
+    public void AKindOfHouseCanSeeFartherThanTheOthers()
+    {
+        int far = Rules.Houses + 5;
+        var s = Neighbours(data: WithHouse("vedtraven", far));
+        Place(s, 0, "vedtraven", 60, 20, done: true);
+        Place(s, 1, "honshuset", 50, 32, done: true);
+        Run(s, 10);
+        Assert.True(s.Sees(0, new TilePoint(60 - far, 20)));
+        Assert.False(s.Sees(0, new TilePoint(60 - far - 1, 20)));
+        Assert.True(s.Sees(1, new TilePoint(50 - Rules.Houses, 32)));
+        Assert.False(s.Sees(1, new TilePoint(50 - Rules.Houses - 1, 32)));
+    }
+
+    /// <summary>Synvidden för en hustyp styr matchen och ska in i summan, och ett fel i filen ska märkas när den läses.</summary>
+    [Fact]
+    public void TheSightOfAKindOfHouseIsCheckedAndCounted()
+    {
+        var data = WithHouse("vedtraven", Rules.Houses + 5);
+        Assert.Equal(TestData.Game.FingerprintFor(null), data.FingerprintFor(null));
+        Assert.NotEqual(TestData.Game.FingerprintFor(null, SightRule.Seen), data.FingerprintFor(null, SightRule.Seen));
+        Assert.NotEqual(WithHouse("hundkojan", Rules.Houses + 5).FingerprintFor(null, SightRule.Seen), data.FingerprintFor(null, SightRule.Seen));
+        Assert.Throws<GameDataException>(() => WithHouse("slottet", 12));
+        Assert.Throws<GameDataException>(() => WithHouse("gardsgard", 12));
+        Assert.Throws<GameDataException>(() => WithHouse("vedtraven", 0));
     }
 
     [Fact]
@@ -535,9 +573,8 @@ public class SightTests
     [Fact]
     public void EveryNumberInTheFileChangesTheSumOfAMatchWithTheRule()
     {
-        GameData With(string sight) => GameData.FromFiles(f => f == "sikt.json" ? sight : TestData.Read(f));
         var root = JsonNode.Parse(TestData.Read("sikt.json"))!.AsObject();
-        var numbers = root.Where(n => !n.Key.StartsWith('_')).Select(n => n.Key).ToList();
+        var numbers = root.Where(n => !n.Key.StartsWith('_') && n.Value is JsonValue).Select(n => n.Key).ToList();
         Assert.Equal(4, numbers.Count);
         foreach (string number in numbers)
         {

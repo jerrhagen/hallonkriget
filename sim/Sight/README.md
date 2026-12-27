@@ -4,7 +4,7 @@ Vad var och en ser, i en match där valet Sikt är *Bara det man ser* (`MatchSet
 
 ## Vem som ser
 
-Folk, soldater och djur som är utomhus, färdiga hus som ingen har tagit (räknat från väggen), och Sixten och Major när de inte ligger under huset. Gärdsgårdar och staket ser inget. Skog och höjder skymmer inte. Lagkamrater har samma ögon (`Eyes`).
+Folk, soldater och djur som är utomhus, färdiga hus som ingen har tagit (räknat från väggen; en hustyp kan ha en egen synvidd i `per_house`), och Sixten och Major när de inte ligger under huset. Gärdsgårdar och staket ser inget. Skog och höjder skymmer inte. Lagkamrater har samma ögon (`Eyes`).
 
 Varje lag tittar efter två gånger i sekunden, och lagen turas om (`UpdateSight`).
 
@@ -30,4 +30,4 @@ En lucka är kvar med flit: går det inte att bygga på ett ställe där ingen h
 
 Ögonen och `SeenUntil` på folket står i `Hash()` när valet är gjort. Talen i `sikt.json` står inte i `GameData.Fingerprint`, för då hade alla gamla summor ändrats, utan i `FingerprintFor(uppdrag, sikt)`.
 
-Hur tidigt varslet om ett anfall kommer mäts med `sim.cli -- nyborjare 200 normal --sikt=ser` och `dator`. `nyborjare` säger också vad en vakt vid landsvägen hade gett. Fyrtio matcher räcker inte: medianen hoppade mellan 12 och 48 sekunder. Vad det kostar mäts med `prestanda tick hallonbacken 60 --sikt=ser`.
+Hur tidigt varslet om ett anfall kommer mäts med `sim.cli -- nyborjare 200 normal --sikt=ser` och `dator`. `nyborjare` säger också vad en vakt eller ett hus vid landsvägen hade gett. Andra tal provas med `--sikt=folk,hus,spejare`, till exempel `--sikt=6,8,12,vedtraven:14`. Grannen kommer till gården i ungefär var tredje match, så fyrtio matcher räcker inte: medianen hoppade mellan 12 och 48 sekunder. Titta hellre på hur ofta man får minst en halv minut. Vad det kostar mäts med `prestanda tick hallonbacken 60 --sikt=ser`.

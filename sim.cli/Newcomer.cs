@@ -28,8 +28,11 @@ public static class Newcomer
         public readonly List<(int Ours, int Foes, int Houses)> Curve = new();
     }
 
-    /// <summary>Så många rutor åt grannens håll står den tänkta vakten, vid landsvägen. Det är på den arméerna kommer, för där går alla dubbelt så fort.</summary>
-    private static readonly int[] Posts = { 15, 25, 35 };
+    /// <summary>
+    /// De tänkta utkikerna vid landsvägen: så många rutor åt grannens håll, och hur långt de ser. En vakt ser som folk (0), och
+    /// ett hus kan se olika långt (per_house i data/sikt.json). Det är på landsvägen arméerna kommer, för där går alla dubbelt så fort.
+    /// </summary>
+    private static readonly (string What, int Tiles, int Sight)[] Posts = { ("en vakt", 15, 0), ("en vakt", 25, 0), ("en vakt", 35, 0), ("ett hus som ser 8", 15, 8), ("ett hus som ser 14", 15, 14), ("ett hus som ser 20", 15, 20) };
 
     public static int Run(string[] args, string dataDir)
     {
@@ -64,13 +67,13 @@ public static class Newcomer
             var curve = Enumerable.Range(0, 8).Select(k => (Minute: 25 + 5 * k, Now: those.Where(n => n.Curve.Count > k).Select(n => n.Curve[k]).ToList())).Where(x => x.Now.Count >= those.Count / 4 && x.Now.Count > 0);
             Console.WriteLine("  Soldater, vi mot grannen (och våra hus): " + string.Join(", ", curve.Select(x => $"{x.Minute}: {x.Now.Average(c => c.Ours):F0} mot {x.Now.Average(c => c.Foes):F0} ({x.Now.Average(c => c.Houses):F0})")) + ".");
             var notice = those.Where(n => n.Hit >= 0 && n.Warned >= 0).Select(n => n.Hit - n.Warned).Order().ToList();
-            if (notice.Count > 0) Console.WriteLine($"  Varslet om första anfallet mot gården kom {notice[notice.Count / 2]} sekunder före det första slaget i hälften av matcherna (en tiondel under {notice[notice.Count / 10]}, en fjärdedel under {notice[notice.Count / 4]}). Inget varsel: {Share(n => n.Hit >= 0 && n.Warned < 0)}.");
+            if (notice.Count > 0) Console.WriteLine($"  Varslet om första anfallet mot gården kom {notice[notice.Count / 2]} sekunder före det första slaget i hälften av de {notice.Count} matcher där grannen kom (en tiondel under {notice[notice.Count / 10]}, en fjärdedel under {notice[notice.Count / 4]}), och minst en halv minut före i {HalfAMinute(notice)}. Inget varsel: {Share(n => n.Hit >= 0 && n.Warned < 0)}.");
             if (sight == SightRule.Seen)
-                Console.WriteLine("  Med en vakt vid landsvägen hade det kommit " + string.Join(", ", Posts.Select((post, k) =>
+                Console.WriteLine("  Med en utkik vid landsvägen hade det kommit " + string.Join(", ", Posts.Select((post, k) =>
                 {
                     // Det som husen och folket ser räknas också: vakten kan bara göra varslet tidigare.
                     var seen = those.Where(n => n.Hit >= 0 && (n.Warned >= 0 || n.Guard[k] >= 0)).Select(n => n.Hit - Math.Min(n.Warned < 0 ? int.MaxValue : n.Warned, n.Guard[k] < 0 ? int.MaxValue : n.Guard[k])).Order().ToList();
-                    return seen.Count == 0 ? "" : $"{seen[seen.Count / 2]} sekunder före ({post} rutor bort, en fjärdedel under {seen[seen.Count / 4]})";
+                    return seen.Count == 0 ? "" : $"{seen[seen.Count / 2]} sekunder före ({post.What}, {post.Tiles} rutor bort, en fjärdedel under {seen[seen.Count / 4]}, minst en halv minut i {HalfAMinute(seen)})";
                 })) + ".");
         }
         Console.WriteLine();
@@ -92,7 +95,7 @@ public static class Newcomer
         var notes = new Notes { Faction = ours };
         int heard = 0;
         var lookout = new Lookout(me);
-        var posts = Posts.Select(tiles => Post(s, s.Buildings.First(b => b.Owner == me).Entrance, s.Buildings.First(b => b.Owner == other).Entrance, tiles)).ToArray();
+        var posts = Posts.Select(p => Post(s, s.Buildings.First(b => b.Owner == me).Entrance, s.Buildings.First(b => b.Owner == other).Entrance, p.Tiles)).ToArray();
         for (int minute = 0; minute < 120 && s.Winner < 0; minute++)
         {
             for (int t = 0; t < 60 * GameState.TicksPerSecond && s.Winner < 0; t++)
@@ -110,7 +113,7 @@ public static class Newcomer
                 {
                     if (lookout.Update(s, Lookout.Approaching(s, me)) is not null && notes.Warned < 0) notes.Warned = second;
                     for (int k = 0; sight == SightRule.Seen && k < Posts.Length; k++)
-                        if (notes.Guard[k] < 0 && s.Groups.Any(g => s.IsApproaching(g, me) && g.Members.Count > 0 && IsNear(s.GroupCenter(g), posts[k], data.Sight!.People))) notes.Guard[k] = second;
+                        if (notes.Guard[k] < 0 && s.Groups.Any(g => s.IsApproaching(g, me) && g.Members.Count > 0 && IsNear(s.GroupCenter(g), posts[k], Posts[k].Sight == 0 ? data.Sight!.People : Posts[k].Sight))) notes.Guard[k] = second;
                     if (Tournament.IsHit(s, me)) notes.Hit = second;
                 }
                 if (notes.Rake < 0 && s.Players[me].Equipped[data.Unit("rafsbrigaden").Index] > 0) notes.Rake = second;
@@ -134,6 +137,12 @@ public static class Newcomer
         notes.AtThicket = s.WonAtThicket;
         return notes;
     }
+
+    /// <summary>
+    /// Så ofta fick man minst en halv minut på sig. Säger mer än medianen: Torpet får ofta över en minut och Storgården ofta tolv
+    /// sekunder, och då hoppar mitten efter vilka matcher som råkar vara med.
+    /// </summary>
+    private static string HalfAMinute(List<int> seconds) => Tournament.Percent(seconds.Count(n => n >= 30), seconds.Count);
 
     /// <summary>Rutan på landsvägen som är närmast en punkt så många rutor från vår dörr mot grannens. På en karta utan väg är det själva punkten.</summary>
     private static TilePoint Post(GameState s, TilePoint ours, TilePoint theirs, int tiles)

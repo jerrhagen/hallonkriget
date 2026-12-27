@@ -335,7 +335,7 @@ public static class Tournament
     /// <summary>Speldatan, med andra tal i sikt.json för den som provar --sikt=folk,hus,spejare.</summary>
     internal static GameData DataWith(string[] args, string dataDir)
     {
-        string? tried = Option(args, "sikt")?.Split(',') is { Length: 3 } n ? $$"""{ "people": {{n[0]}}, "houses": {{n[1]}}, "scouts": {{n[2]}}, "linger_seconds": 4 }""" : null;
+        string? tried = Option(args, "sikt")?.Split(',') is { Length: >= 3 } n ? $$"""{ "people": {{n[0]}}, "houses": {{n[1]}}, "per_house": { {{string.Join(", ", n.Skip(3).Select(h => $"\"{h.Replace(":", "\": ")}"))}} }, "scouts": {{n[2]}}, "linger_seconds": 4 }""" : null;
         return GameData.FromFiles(name => tried is not null && name == "sikt.json" ? tried : File.ReadAllText(Path.Combine(dataDir, name)));
     }
 
