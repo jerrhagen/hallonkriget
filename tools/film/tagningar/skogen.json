@@ -1,12 +1,7 @@
 {
   "om": "Torpets skogshuggare fäller sin gran i skogsbrynet",
   "scen": "strid",
-  "match": {
-    "visa": "film_skogen",
-    "timme": 8,
-    "tick": 144,
-    "regn": 0
-  },
+  "match": { "visa": "film_skogen", "timme": 8, "tick": 120, "regn": 0 },
   "motiv": "rutan:20.5,26",
   "kamera": {
     "jamn": true,
