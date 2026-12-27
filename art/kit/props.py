@@ -75,7 +75,7 @@ def prop(fn):
         do = fn
         pa_marken = not c.frame and c._skede is None and y > max((h.y + 2 for h in c.houses), default=c.height - 34)
         if pa_marken:
-            if name in KRYDDOR and (r := c.annan(name, round(x), round(y))):
+            if name in KRYDDOR and not c._vara and (r := c.annan(name, round(x), round(y))):
                 if r.random() < 0.16:
                     return None
                 if r.random() < 0.40 and name in BYTEN and not kw.get("contents"):

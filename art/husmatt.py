@@ -63,12 +63,14 @@ def _hus(name: str, draw, factions) -> dict[str, dict]:
         for i, look in enumerate(building.looks(name)):
             c = building.finished(building.dressed(draw, f, i))         # dörrarna som inte används är fasta
             marken = marken or bitar.marken(c)[1]
-            bilden = bitar.atlas(c)[1]
+            _, bilden, varor = bitar.atlas(c)
             up = lambda p: [round(p[0]), round(c.height - p[1])]  # noqa: E731
             nr = lambda h: next((k for k, b in enumerate(c.bitar) if any(q is h for q in b.hus)), -1)  # noqa: E731
             for k, tid in building.timemap(c, draw, f, i)[1].items():
                 bilden[k] |= tid
             m: dict = {"ark": [c.width, c.height], "mark": marken, "bitar": bilden}
+            if varor:
+                m["varor"] = varor
             if c.houses:
                 m["fot"] = round(c.height - max(h.y for h in c.houses))
                 m["rok"] = [[*up(h.smoke), nr(h)] for h in c.houses if getattr(h, "smoke", None)]
@@ -115,10 +117,11 @@ def hel_tid(namn: str) -> Image.Image:
     return ut
 
 
-def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus", "sak")) -> Image.Image:
+def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus", "sak"), varor: bool = True) -> Image.Image:
     """
     Husets bild med alla bitar på plats, som på plan mark. Läses ur spelets bilder. delar: också det som rör sig (dörren,
     kronan, hinken), med det som är målat framför. mark: den trampade jorden runt om. slag: vilka bitar som ska med.
+    varor: också det som bara syns när varorna finns, som om huset hade fullt.
     """
     m = json.loads(OUT.read_text(encoding="utf-8"))[namn]
     ark = Image.open(HUS / f"{namn}.png").convert("RGBA")
@@ -137,10 +140,15 @@ def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus",
     for i, q in enumerate(m["bitar"]):
         if q["slag"] not in slag:
             continue
+        if "vara" in q and not varor:
+            continue
         if "ark" in q:
             lagg(ark, q["ark"], q["vid"])
+        for v in m.get("varor", []) if varor else []:
+            if v["bit"] == i:
+                lagg(ark, v["ark"], v["vid"])
         for d in rorligt:
-            if d["bit"] == i:
+            if d["bit"] == i and (varor or "vara" not in d):
                 lagg(dark, d["ark"], d["vid"])
                 if "lapp" in d:
                     lagg(dark, d["lapp"][:4], d["lapp"][4:])

@@ -629,8 +629,12 @@ def brodstang(p: Pen, w=84, h=42, n=7, r=10.5):
         p.ink([(u, -h + 2), (u - 3, -h - 6)], width=2.4, color="#8f897b", opacity=1)
         p.ink([(u, -h + 2), (u + 4, -h - 6)], width=2.4, color="#8f897b", opacity=1)
     p.stick((-a - 8, -h), (a + 9, -h - 1), 3.2, "#c79a5c")
-    with p.part("brod", (0, -h), "hang", styrka=0.5):
-        uppradda(p, [(-a + w * (i + 0.9) / (n + 0.8) + p.r.uniform(-1, 1), r * p.r.uniform(0.92, 1.06)) for i in range(n)], -h, -a - 8)
+    platser = [(-a + w * (i + 0.9) / (n + 0.8) + p.r.uniform(-1, 1), r * p.r.uniform(0.92, 1.06)) for i in range(n)]
+    # Från höger till vänster, som uppradda: varje kaka ligger lite över den till höger. Den första hänger längst till vänster
+    for i in reversed(range(n)):
+        u = platser[i][0]
+        with p.c.vara("knackebrod", "ut", i + 1), p.part(f"brod_{i}", (u, -h), "hang", styrka=0.5):
+            uppradda(p, [platser[i]], -h, u - platser[i][1] * 0.56 - 3)
 
 
 def murstock(c: Sheet, x: float, y: float, w: float, h: float, mouth: bool = True, w_top: float | None = None, d: float = 44, shoulder: float = 0.42) -> None:
@@ -732,7 +736,7 @@ def grissla(p: Pen, h=70, lean=8, bread=True):
 
 @prop
 def bakpall(p: Pen, w=25, h=9):
-    """Pallen vid ugnen: ett tråg med degen till vänster och en korg med det som är gräddat till höger."""
+    """Pallen vid ugnen: ett tråg med degen till vänster och en tom korg för det gräddade till höger."""
     a = w / 2
     p.shadow(a + 3, 2.6)
     for u in (-a + 2.5, a - 2.5):
@@ -742,9 +746,8 @@ def bakpall(p: Pen, w=25, h=9):
     for u, v in ((-9.2, -13.6), (-5.4, -14.0)):
         p.ell(u, v, 2.6, 2.0, "#f0e3c4", width=0.7, n=10)
     p.fill([(-a - 0.6, -h - 4), (-1.4, -h - 4), (-2.8, -h + 0.4), (-a + 1, -h + 0.4)], "#c08d4c", width=0.9)
-    # Korgen
-    for u, v in ((4.2, -14.4), (8.8, -14.0), (6.6, -16.2)):
-        p.ell(u, v, 3.0, 2.2, "#b9793c", width=0.7, n=10)
+    # Korgen är tom: det gräddade hänger på stången, så många som det finns
+    p.fill([(1.2, -h - 4), (2.6, -h - 6), (a - 0.8, -h - 6), (a + 0.4, -h - 4)], "#8a6538", width=0.7)
     p.fill([(1.2, -h - 4), (a + 0.4, -h - 4), (a - 1, -h + 0.4), (2.4, -h + 0.4)], "#cfa463", width=0.9)
     p.ink([(1.8, -h - 1.8), (a - 0.4, -h - 1.8)], width=0.6, opacity=0.6)
 
