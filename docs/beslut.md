@@ -45,6 +45,8 @@ Sju saker bestämdes under bygget:
 
 Trycker man när ingen har nytta av den händer inget, och knappen säger varför.
 
+**Ett gammalt fel rättades på vägen:** ett hus med stig på alla sidor om dörren gick inte att ta. Soldater ställer sig inte på stigar, så hela gruppen stannade två rutor bort, och det räcker en. Nu ställer sig en av dem intill dörren ändå.
+
 **Reglerna**
 
 - **Algot och Holger tar platserna, ingen annan.** Gubben står där i 20 sekunder utan någon fiende inom sex rutor. Då hissar han gårdens vimpel, och den hänger kvar tills grannens gubbe byter den. Soldater kan vakta men inte ta.
