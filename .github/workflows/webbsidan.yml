@@ -7,7 +7,7 @@ name: Webbsidan
 # Startas för hand med `gh workflow run webbsidan.yml`. På en annan gren än main byggs sidan men läggs inte ut.
 on:
   push:
-    branches: [main, claude/webbsidan]
+    branches: [main]
     paths:
       - 'webb/**'
       - 'docs/handbok/*.pdf'
