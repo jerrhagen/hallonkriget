@@ -71,28 +71,38 @@ public class LessonTests
     public void AnAdviceIsNotNewBecauseSomethingElseWasSaidInBetween()
     {
         // På telefonen kom rådet om brödet två gånger på 25 sekunder i nästan varje match: en rad emellan gjorde det nytt.
-        var said = Listen(Empty(), Teacher(new[] { AfterAMinute, Two[0] }), Advisor.LessonRepeat + 50);
-        Assert.Equal(new[] { "Bygg brunnen.", "En minut.", "Bygg brunnen." }, said.Select(r => r.Text));
-        Assert.True(said[2].Tick - said[0].Tick >= Advisor.LessonRepeat, $"sades om efter {(said[2].Tick - said[0].Tick) / 10} s");
+        var advisor = Teacher(new[] { AfterAMinute, Two[0] });
+        var s = Empty();
+        var said = Listen(s, advisor, Advisor.LessonRepeat + 50);
+        Assert.Equal(new[] { "Bygg brunnen.", "En minut." }, said.Select(r => r.Text));
+        // Det gäller ändå igen, och syns i ringen.
+        Assert.Equal("Bygg brunnen.", advisor.Current?.Text);
+    }
+
+    [Fact]
+    public void AnAdviceThatWasNotSaidAloudMakesTheNextOneComeAsSoonAsBefore()
+    {
+        // Upprepningen räknas också när den inte hörs. När den väntade på sin tur kom nästa råd senare, och den låtsade nybörjaren
+        // förlorade oftare.
+        var last = new Lesson(Array.Empty<MissionCondition>(), Two[1].Until, "Sedan det sista.");
+        var said = Listen(Empty(), Teacher(new[] { AfterAMinute, Two[0], last }), 3 * Advisor.LessonRepeat);
+        Assert.Equal(new[] { "Bygg brunnen.", "En minut.", "Sedan det sista." }, said.Take(3).Select(r => r.Text));
+        Assert.InRange(said[2].Tick - said[1].Tick, Advisor.LessonRepeat, Advisor.LessonRepeat + Advisor.OncePause + 20);
     }
 
     [Fact]
     public void AnAdviceThatHadToWaitIsPointedOutAgainWithoutBeingSaid()
     {
-        // Ett råd som går före blev följt med en gång. Då gäller det förra igen, och syns i ringen, men det sägs inte förrän det har gått en stund.
+        // Ett råd som går före blev följt med en gång. Då gäller det förra igen, och syns i ringen, men det sägs inte.
         var s = Empty();
         var well = TestData.Game.Building("brunnen").Index;
         var urgent = new Lesson(AfterAMinute.After, new[] { new MissionCondition(ConditionKind.Placed, well, 1) }, "Bråttom.");
         var later = new Lesson(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Placed, well, 2) }, "Bygg två.");
         var advisor = Teacher(new[] { urgent, later });
-        var said = Listen(s, advisor, 620);
-        Assert.Equal(new[] { "Bygg två.", "Bråttom." }, said.Select(r => r.Text));
+        Assert.Equal(new[] { "Bygg två.", "Bråttom." }, Listen(s, advisor, 620).Select(r => r.Text));
         s.Give(CommandType.PlaceBuilding, well, 12, 12);
         Assert.Empty(Listen(s, advisor, 150));
         Assert.Equal(later, advisor.Current);
-        var again = Listen(s, advisor, Advisor.LessonRepeat).First();
-        Assert.Equal("Bygg två.", again.Text);
-        Assert.True(again.Tick - said[0].Tick >= Advisor.LessonRepeat);
     }
 
     [Fact]
