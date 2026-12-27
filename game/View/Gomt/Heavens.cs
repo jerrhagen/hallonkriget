@@ -89,7 +89,7 @@ public sealed partial class SatelliteSecret : Secret
 
 /// <summary>
 /// Flygplanet med släp. Gubbarna har upptäckt att det går att hyra. Först kommer den ena, några minuter senare svaret, och sedan
-/// svaret på svaret. Vilket samtal det blir bestäms av matchens frö.
+/// svaret på svaret. Vilket samtal det blir bestäms av matchens frö. Det kommer aldrig medan det finns något annat att läsa.
 /// </summary>
 public sealed partial class AeroplaneSecret : Secret
 {
@@ -107,7 +107,7 @@ public sealed partial class AeroplaneSecret : Secret
     {
         var random = all.Dice(11);
         _talk = (int)(random.Next() * Talks);
-        _first = (int)(random.Range(13, 24) * Minute);
+        _first = Manners.QuietTicks + (int)(random.Range(1, 12) * Minute);
         int apart = (int)(random.Range(3.2f, 4.6f) * Minute);
         _next = Now <= _first ? 0 : Mathf.Min(Lines, (Now - _first) / apart + 1);
         _at = _first + _next * apart;
@@ -121,10 +121,10 @@ public sealed partial class AeroplaneSecret : Secret
 
     public override void Tick()
     {
-        if (_next >= Lines || Now < _at) return;
-        _at += _apart;
-        // I strid flyger ingen. Raden kommer nästa gång i stället.
-        if (!All.IsCalm || _flying) return;
+        if (_next >= Lines || Now < _at || _flying) return;
+        // I strid flyger ingen, och inte över något som någon läser. Den väntar tills det är fritt.
+        if (!All.IsCalm || All.HasWords) return;
+        _at = Now + _apart;
         Start();
     }
 
@@ -157,10 +157,16 @@ public sealed partial class AeroplaneSecret : Secret
     public override Sight? SightFrom(Vector2 from, bool fights) =>
         _flying && !fights && Mathf.Abs(At.X - from.X) < 2.6f * T && At.Y < from.Y && from.Y - At.Y < 6 * T ? new Sight(At, true) : null;
 
+    /// <summary>Vimpeln, som släpar efter planet.</summary>
+    public override Rect2? Words => _flying && SecretArt.Get(_node.Banner).Target is var cloth ? new Rect2(At + new Vector2(Plane.Tow - cloth.Size.X, cloth.Position.Y), cloth.Size) : null;
+
     public override void Force() => Start();
 
     private sealed partial class Plane : Node2D
     {
+        /// <summary>Var linan slutar och tyget börjar, räknat från planet.</summary>
+        public const float Line = -96, Tow = Line - 62;
+
         public string Banner = "vimpel_0";
         public float Age;
 
@@ -170,12 +176,11 @@ public sealed partial class AeroplaneSecret : Secret
             DrawSetTransform(new Vector2(70, Height).Rotated(-Rotation), -Rotation, new Vector2(1.2f, 1));
             SecretArt.Draw(this, "planskugga", new Color(1, 1, 1, 0.55f));
             var cloth = SecretArt.Get(Banner).Target;
-            float line = -96, back = line - 62;
             DrawSetTransformMatrix(Transform2D.Identity);
             var ink = new Color(0.17f, 0.13f, 0.1f, 0.85f);
-            DrawLine(new Vector2(line + 20, 0), new Vector2(back, -cloth.Size.Y * 0.42f), ink, 1.6f, true);
-            DrawLine(new Vector2(line + 20, 0), new Vector2(back, cloth.Size.Y * 0.42f), ink, 1.6f, true);
-            SecretArt.DrawCloth(this, Banner, new Transform2D(0, new Vector2(back - cloth.End.X, 0)), Age, 9, home: 1);
+            DrawLine(new Vector2(Line + 20, 0), new Vector2(Tow, -cloth.Size.Y * 0.42f), ink, 1.6f, true);
+            DrawLine(new Vector2(Line + 20, 0), new Vector2(Tow, cloth.Size.Y * 0.42f), ink, 1.6f, true);
+            SecretArt.DrawCloth(this, Banner, new Transform2D(0, new Vector2(Tow - cloth.End.X, 0)), Age, 9, home: 1);
             DrawSetTransform(Vector2.Zero, 0, Vector2.One * 1.25f);
             SecretArt.Draw(this, $"plan_{(int)(Age * 14) & 1}");
         }

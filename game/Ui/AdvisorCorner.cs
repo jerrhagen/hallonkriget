@@ -67,6 +67,9 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Det han tar upp av skärmen just nu: porträttet, och bubblan när den syns.</summary>
     public IEnumerable<Rect2> Taken => _bubble.Visible ? new[] { _portrait.GetRect(), _bubble.GetRect() } : new[] { _portrait.GetRect() };
 
+    /// <summary>Bubblan, medan han säger något.</summary>
+    public Rect2? Bubble => _bubble.Visible ? _bubble.GetGlobalRect() : null;
+
     /// <summary>Rådet som väntar på att bli följt, eller null. Det som redan är beställt sägs bara till den som frågar.</summary>
     public Lesson? Advice => _advisor is { Chatter: true } a ? _asked ? a.Current : a.Pointed : null;
 

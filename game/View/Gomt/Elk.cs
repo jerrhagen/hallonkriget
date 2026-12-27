@@ -113,7 +113,7 @@ public sealed class ElkSecret : Secret
         {
             _told = true;
             (_stands, _looks) = (6.5f, 3.6f);
-            if (_inFight) All.Report(All.Texts.Say("alg_i_strid").Replace("{tid}", All.ClockNow).Replace("{plats}", Ui.NarratorLines.PlaceOf(State, WorldView.TileAt(elk.Position), All.Match.LocalPlayer)), WorldView.TileAt(elk.Position), aloud: true);
+            if (_inFight) All.Report(All.Texts.Say("alg_i_strid").Replace("{tid}", All.ClockNow).Replace("{plats}", Ui.NarratorLines.PlaceOf(State, WorldView.TileAt(elk.Position), All.Match.LocalPlayer)), WorldView.TileAt(elk.Position));
             else All.Report(All.Texts.Say("loggen.alg"), WorldView.TileAt(elk.Position));
         }
         _looks -= seconds;

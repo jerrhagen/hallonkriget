@@ -36,6 +36,9 @@ public sealed class AdvicePlayer
     private int _withoutPath = -1;
     private bool _toThicket, _armed;
 
+    /// <summary>Tick mellan två saker. Den som aldrig har spelat förr, på en liten skärm, behöver längre tid än HandTicks.</summary>
+    public int Hand { get; init; } = HandTicks;
+
     public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true)
     {
         _data = data;
@@ -58,7 +61,7 @@ public sealed class AdvicePlayer
         }
         if (s.Players[_player].Defeated) return commands;
         if (s.TickCount % LookTicks == 0) LeadArmy(s, commands);
-        if (s.TickCount % HandTicks != 0) return commands;
+        if (s.TickCount % Hand != 0) return commands;
         if (_advisor.Current is { } lesson && Follow(s, lesson, commands)) return commands;
         foreach (var kind in _advisor.Active)
             if (Help(s, kind, commands)) return commands;
