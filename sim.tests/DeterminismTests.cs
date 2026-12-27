@@ -50,7 +50,7 @@ public class DeterminismTests
     // och när stigar gick att grusa (F0), och när soldaterna blev hungriga i andel av sitt humör och marscherna fick en gemensam väg (O8),
     // och när kartorna fick höjder och marken jämnas före ett bygge (F16), och när gubbarna fick egenskaper och en ficka, och sedan käppen, vilan hemma och jakttornet, och
     // sist skolklockan, vedslungan, visselpipan, smällarna och dragspelet (F53).
-    private const ulong GoldenHash = 7384919681327942556UL;
+    private const ulong GoldenHash = 7966381094300808098UL;
 
     [Fact]
     public void ReplayThroughByteFormatGivesSameHash()

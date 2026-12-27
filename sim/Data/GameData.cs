@@ -260,7 +260,7 @@ public sealed class UnitDef
 
     /// <summary>
     /// Kan enheten ta ett hus? Det krävs en människa vid dörren: gäss och höns jagar ut folket och står i vägen, men
-    /// ett förråd tar de inte.
+    /// ett förråd tar de inte. Gubben tar bara tillbaka gårdens egna (GameState.Defence.cs).
     /// </summary>
     public bool TakesHouses => Recruits > 0 || Hero;
 

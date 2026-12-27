@@ -64,7 +64,7 @@ public class SignalTests
     {
         var (s, algot, holger) = Match();
         Field.Put(s, holger, new TilePoint(54, 20));
-        Person near = Put(s, 1, "rafsbrigaden", 53, 23), goose = Put(s, 1, "gasskvadronen", 48, 20), far = Put(s, 1, "rafsbrigaden", 55, 20), mine = Put(s, 0, "rafsbrigaden", 49, 21);
+        Person near = Put(s, 1, "rafsbrigaden", 53, 23), goose = Put(s, 1, "gasskvadronen", 48, 20), far = Put(s, 1, "rafsbrigaden", 50 + Bell.Radius + 1, 20), mine = Put(s, 0, "rafsbrigaden", 49, 21);
         near.Facing = 1;
         Use(s, 0, Bell);
         var used = Assert.Single(s.Events, e => e.Kind == GameEventKind.AbilityUsed);
@@ -75,19 +75,19 @@ public class SignalTests
         Assert.Equal(TrickAnswer.Cooling, s.CanUseAbility(0, Bell.Index));
     }
 
-    /// <summary>I fem sekunder går de inte och slår inte, och ett slag väcker dem inte. Sedan är allt som vanligt.</summary>
+    /// <summary>Så länge de står på led går de inte och slår inte, och ett slag väcker dem inte. Sedan är allt som vanligt.</summary>
     [Fact]
-    public void ThoseInLineStandStillForFiveSecondsAlsoWhenTheyAreHit()
+    public void ThoseInLineStandStillAlsoWhenTheyAreHit()
     {
-        var (s, _, holger) = Match();
-        holger.Shots = 0;
+        var (s, algot, holger) = Match();
+        algot.Shots = holger.Shots = 0;
         var rake = Put(s, 1, "rafsbrigaden", 51, 20);
         var foe = Put(s, 0, "rafsbrigaden", 52, 20);
         rake.Mood = foe.Mood = 60;
         Use(s, 0, Bell);
         var at = rake.Tile;
         int mood = rake.Mood;
-        var heard = Run(s, 5 * Second - 2);
+        var heard = Run(s, Bell.Ticks - 2);
         Assert.DoesNotContain(heard, e => e.Kind == GameEventKind.Strike && e.Person == rake.Id);
         Assert.Contains(heard, e => e.Kind is GameEventKind.Strike or GameEventKind.Shot && e.Target == rake.Id);
         Assert.True(rake.Mood < mood);
@@ -109,10 +109,12 @@ public class SignalTests
         Assert.InRange(Apart(tile, algot.Tile), 3, 4);
         Use(s, 0, Bell);
         Assert.Equal(PauseKind.LinedUp, rake.Pause);
+        // Algot ska inte vara i vägen när den går vidare.
+        Field.Put(s, algot, new TilePoint(20, 30));
         Run(s, 3 * Second);
         Assert.Equal(tile, rake.Tile);
         Assert.True(rake.StepProgress >= rake.StepTotal, "steget är klart");
-        Run(s, 4 * Second);
+        Run(s, Bell.Ticks - Second);
         Assert.NotEqual(tile, rake.Tile);
     }
 
@@ -126,12 +128,12 @@ public class SignalTests
         s.Tick(new[] { new Command(s.TickCount, 1, CommandType.StormGroup, rakes.Id) });
         var men = s.People.Where(p => p.Group == rakes.Id).ToArray();
         Assert.All(men, p => Assert.True(p.StormTicks > 0));
-        for (int i = 0; i < 2 * Second && !men.Any(p => Apart(p.Tile, s.HeroOf(0)!.Tile) <= 4); i++) s.Tick(None);
+        for (int i = 0; i < 2 * Second && !men.Any(p => Apart(p.Tile, s.HeroOf(0)!.Tile) <= Bell.Radius); i++) s.Tick(None);
         Use(s, 0, Bell);
         Assert.All(men.Where(p => p.Pause == PauseKind.LinedUp), p => Assert.Equal(0, p.StormTicks));
         Assert.Contains(men, p => p.Pause == PauseKind.LinedUp);
         Assert.Equal(TrickAnswer.InLine, s.CanUseAbility(1, Whistle.Index));
-        Run(s, 5 * Second);
+        Run(s, Bell.Ticks);
         Assert.NotEqual(TrickAnswer.InLine, s.CanUseAbility(1, Whistle.Index));
     }
 
@@ -461,7 +463,7 @@ public class SignalTests
         Field.Put(s, algot, new TilePoint(74, 20));
         Kennel(s, 1, 100, 20);
         // Två är så nära att de hör klockan, och två så långt bort att de fortfarande springer.
-        foreach (var (x, y) in new[] { (78, 19), (78, 21), (80, 25), (80, 26) }) Put(s, 1, "rafsbrigaden", x, y).Mood = 300;
+        foreach (var (x, y) in new[] { (78, 19), (78, 21), (83, 25), (83, 26) }) Put(s, 1, "rafsbrigaden", x, y).Mood = 300;
         for (int i = 0; i < 3; i++) Put(s, 0, "hogaffelgardet", 75, 19 + i).Mood = 300;
         Stock(s, 0, "ved", 4);
         Stock(s, 0, "brador", 1);
