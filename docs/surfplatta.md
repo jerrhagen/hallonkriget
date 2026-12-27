@@ -2,7 +2,7 @@
 
 Samma spel på en surfplatta med Android, tänkt för en Lenovo Tab P11 Plus och för en familj med fler spelare än datorer. Det började som ett prov med mus (F42), och nu görs styrningen om för fingrar del för del (F44). Sedan den 27 december hör plattan och telefonen till den första utgåvan (Arons beslut). Hur man installerar det står i [installera.md](installera.md), och varför det är gjort så här i [beslut.md](beslut.md) under F42.
 
-**Ingen har kört det på en riktig platta än.** Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
+**Ingen har kört det på en riktig platta än.** På en riktig telefon, en Pixel 9, går det sedan den 27 december 2026. Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
 
 ## Vad som skiljer sig
 
@@ -10,7 +10,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 
 | | På plattan | Var |
 | --- | --- | --- |
-| Kartans bilder | Halva upplösningen. Fulla går att välja under Inställningar, Kartans bilder | `View/LightPictures.cs` |
+| Kartans bilder | Med minst 6 GB minne är alla hela. Med mindre är figurerna och markens mönster i halva upplösningen, och husen och träden hela. Går att välja under Inställningar, Kartans bilder. Vad det kostar: [Bilderna och minnet](#bilderna-och-minnet) | `View/LightPictures.cs` |
 | Träden i vinden | Enkelt från början: trädet gungar i ett stycke. Löv för löv går att välja under Inställningar, och är valt från början på en dator och en telefon | `Shaders/trad.gdshaderinc`, `Ui/Settings.cs` |
 | Markens mönster | Nio lager i en bild i stället för nio bilder: en skuggare får bara läsa sexton | `View/GroundPatterns.cs`, `STAPEL` i `mark.gdshader` |
 | Gränssnittet | Storleken Stor från början | `Ui/Settings.cs` |
@@ -23,6 +23,21 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | Hemknappen, eller skärmen släcks | En match mot datorn sparas och står i paus när man kommer tillbaka | `Gard.PutAside` |
 | Frågan om ny version | Bara en utgåva som har en apk räknas, och Hämta öppnar [webbsidan](https://jerrhagen.github.io/hallonkriget/) i stället för GitHub | `Ui/NewVersion.cs` |
 | Mätaren | Några rader längst ner: bilder i sekunden och minne, och under dem om spelet är i läget dator, platta eller telefon och varför, vad som styr, språket och bygget. Slås på under Inställningar | `Ui/FrameMeter.cs` |
+
+## Bilderna och minnet
+
+Bildminnet i MB med telefonens skärm, 2424 gånger 1080. På en platta är det lika till på några få MB när.
+
+| | Lätta förut | Lätta | Fulla |
+| --- | --- | --- | --- |
+| Huvudmenyn | 109 | 185 | 359 |
+| Två gårdar, 40 minuter | 163 | 318 | 493 |
+| Fyra gårdar, en timme | 173 | 354 | 529 |
+| Fyra gårdar, två timmar | 177 | 376 | 551 |
+
+Förut halverades allt på kartan. Husen och träden är ritade med två punkter per enhet, och med en syntes det redan utan att zooma att de var suddiga. Folket och djuren har nästan fem, så hälften av dem är skarpare än huset de står vid. Därför såg bärarna och vedtravarna skarpa ut bredvid suddiga hus.
+
+Android säger lite mindre minne än det står på kartongen (11,4 för 12 och 3,7 för 4), så spelet räknar uppåt till hela GB (`Tablet.Memory`). Vad det blev står i mätaren och först i loggen. På en dator låtsas `--telefon` ha 12 GB och `--surfplatta` 4, och `--minne=6` ändrar det.
 
 ## Med mus
 

@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Skarpa hus på plattan och telefonen
+
+Aron om telefonen: "Tycker att byggnader ser rätt suddigs och oixlihs ut när man zoomar in, mr bärare och vedtravar som är tillfälliga skarpa? Ser inte så snyggt ut, går det att ordna?" Datorn är orörd.
+
+- **Med minst 6 GB minne är alla bilder hela från början.** En Pixel 9 har 12 och en Lenovo Tab P11 Plus 4. Den som själv har valt Fulla eller Lätta behåller det. Att det gamla valet stod på Lätta räknas inte, för det skrevs på varje platta utan att någon hade valt det.
+- **Husen och träden är hela också med Lätta.** De är ritade med två punkter per enhet, och hälften räcker inte ens utan att zooma. Folket och djuren har nästan fem och ser likadana ut som förut.
+- **Det kostar minne.** Lätta tar 376 MB bilder i den längsta matchen, mot 177 förut, och Fulla 551. Hela spelet tog omkring 700 MB i emulatorn förut, så det blir omkring 900 på en platta med 4 GB. Det bör räcka, men ingen har provat det på en riktig platta.
+- **Bara husen hade kostat 318 MB**, men då stod skarpa hus i en suddig skog.
+
 ## 2026-12-27: Den trötta vakten
 
 I det nionde speltestet stod vakten kvar i hallonsnåret tills den var trött, och grannen kom med utvilat folk. Reglerna är orörda, och kontrollsummorna är desamma.
