@@ -24,6 +24,28 @@ På Skogstjärnen kostar platserna mest för den som inte bryr sig om dem, 40 mo
 
 På telefonen säger rådgivaren lika mycket som förut de första femton minuterna: 18 gånger på Grannarna (18 utan råden), 20 på Slätten (19) och 20 på Hallonbacken (19).
 
+## 2026-12-27: Vägen ut ur en repris
+
+Aron på telefonen: "Sen kollade jag en repris, lite konstigt att det inte finns alternativ tillbaka till huvudmenyn mm där, hittade knappt ut." Före och efter i bild: `docs/granskning/repris/ark.jpg`.
+
+- **Menyn i en repris har Till huvudmenyn och Avsluta**, under Till repriserna. Förut gick det bara till listan. Lika på dator, platta och telefon.
+- **Reprisens rad har en knapp Meny.** De tre strecken sitter kvar överst, mellan klockan och kartan, men där tittar ingen som ser på en repris: farten, tiden och ögonen är i raden nere. När reprisen är slut är det också där det står.
+- **Raden går att träffa på telefonen.** Knapparna var 5 mm och är nu minst 7. Med lådan framme låg raden över den, och nu håller den sig bredvid. Den går undan medan menyn är öppen.
+- Med fyra gårdar är namnen i raden en aning smalare än förut på datorn, för att knappen ska få plats.
+
+## 2026-12-27: Ett tryck säger vad huset är, och strecket får börja på en stig
+
+Två saker som Aron saknade på telefonen. Reglerna är orörda. Före och efter i bild: `docs/granskning/bygga-med-fingrar/ark.jpg`.
+
+- **Ett vanligt tryck på ett hus i byggfliken visar rutan om det.** Aron: "Nu måste man veta exakt vad byggnaden är när man trycker på den med enkelklick och det vet man kanske efter ett tag, men inte som nybörjare." Rutan ligger kvar tills man trycker på samma hus igen, som då väljs bort, eller rör vid kartan. Ett annat hus byter den. Huset ställs bredvid rutan, och `rutprov` trycker på alla 33 och kontrollerar att varken platsen, krysset eller bocken skyms.
+- **Kartan gör plats för huset.** Bredvid lådan och rutan är det smalt på en telefon, och åt andra hållet ligger lådan, så rutan kan inte flytta sig. Har man tittat nära backar kartan i stället så mycket att huset, Avbryt och Bygg här får plats, nästan aldrig längre bort än den vanliga zoomen, och glider åt sidan när det behövs. Den går inte närmare igen av sig själv. I den största storleken på gränssnittet, med kameran i telefonens kant, är också rutan lite smalare.
+- **Lappen uppe till höger går före.** Ett tryck på den på en telefon lägger undan rutan, som ett tryck på porträttet gör. Krysset, bocken och den röda raden håller sig undan den.
+- **På telefonen ligger lådan kvar lika länge.** Förut sköts den in vid första trycket, och då gick det inte att titta på nästa hus utan att öppna den igen. Första fingret på kartan skjuter in den. Bubblan får inte plats samtidigt: ett tryck på porträttet lägger undan rutan och visar rådet, och en varning som kommer under tiden väntar tills rutan är borta.
+- **Verktygen gör som förut** (stig, grus, gärde, staket, riv). De har namnet på knappen, raden vid tummen säger vad man ska göra, och man drar med dem direkt. En ruta där hade tagit plats från kartan varje gång man lägger en stig.
+- **Strecket får börja och gå var som helst, med fingrar och mus.** Aron: "jag hade velat börja dra ett streck från en befintlig väg". Det gick redan att börja där, men strecket syntes först på rutan bredvid. Nu syns det hela vägen, blekare där det redan finns något, och bara det som saknas byggs och kostar. Det bleknar en dryg sekund efter släppet, för fingret skymmer rutan det slutar på.
+- **Gärdsgård och staket likadant.** Där stod ett rött kryss och "Det står redan något här." på varje ruta man just hade lagt. Landsvägen räknas som en stig att börja på, och där visade stigen också ett kryss.
+- **Ångra tar med den första rutan av en gärdsgård.** Den blev kvar förut.
+
 ## 2026-12-27: Det som ligger på vattnet ligger på sin plats
 
 Aron på telefonen: "En liten detalj, men borde inte ringarna på vattnet hos fiskaren vara bakom vassen?" Bilden före och efter är `docs/granskning/vatten/flotet-och-vassen.jpg`.
