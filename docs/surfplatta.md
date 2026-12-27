@@ -120,7 +120,7 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 
 **Texterna**
 
-- Häftet (`docs/handbok`) är skrivet för en dator. Gårdsboken i spelet säger samma sak för fingrar.
+- Häftet (`docs/handbok`) är skrivet för en dator, och sidorna 32 till 35 handlar om plattan och telefonen. Gårdsboken i spelet säger överallt samma sak för fingrar. Ändras ett grepp eller en knapp på telefonen: ändra avsnitten `platta` och `telefonen` och tabellen `grepp` i `data/handboken.json`, och ta om bilderna med `python tools/handbok.py --bilder plattan plattan_armen telefonen telefonen_ladan`.
 
 **Menyerna, lobbyn och pratet**
 
