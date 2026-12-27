@@ -10,8 +10,8 @@ namespace Hallonkriget.Sim;
 /// snåret länge nog har vunnit, också om grannen har alla sina förråd kvar.
 ///
 /// En gård håller snåret medan den har en människa under vapen där och ingen annan har någon soldat där. Djuren kan stå i
-/// vägen men inte hålla det, som med husen, och inte gubben heller: han finns från första sekunden och blir aldrig hungrig, så
-/// annars vore det bara att ställa honom där. Då går gårdens klocka framåt, sedan den har kokat sin första
+/// vägen men inte hålla det, som med husen. Gubben räknas inte alls: han finns från första sekunden och blir aldrig hungrig, så
+/// annars vore det bara att ställa honom där. Han kan slåss där, men klockan går ändå. Då går gårdens klocka framåt, sedan den har kokat sin första
 /// burk, och alla andras bakåt. Är flera där, eller ingen, står klockorna still. Den som håller snåret bestämmer också vem som plockar: de andras bärplockare får vänta.
 ///
 /// Ett lag håller det tillsammans: lagkamrater stör inte varandra där, deras klockor går lika, och allas burkar räknas ihop.
@@ -74,9 +74,9 @@ public sealed partial class GameState
     /// <summary>Tick kvar för gården att hålla snåret, eller för laget.</summary>
     public int ThicketTicksLeft(int player) => Data.Thicket is { } rules ? IntMath.Max(0, rules.HoldTicks - _players[player].ThicketTicks) : 0;
 
-    /// <summary>Soldater ute i fält vid snåret. Kaffedrängen räknas inte: han är där för att servera.</summary>
+    /// <summary>Soldater ute i fält vid snåret. Kaffedrängen räknas inte: han är där för att servera. Inte gubben heller.</summary>
     private bool GuardsThicket(Person p) =>
-        p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && !Data.Units[p.Unit].Server && IsAtThicket(p.Tile);
+        p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && Data.Units[p.Unit] is { Server: false, Hero: false } && IsAtThicket(p.Tile);
 
     /// <summary>Får gårdens bärplockare plocka i snåret, eller står någon annans soldater där?</summary>
     public bool MayPickInThicket(byte player) => !HasThicketVictory || ThicketHolder == GameMap.NoOwner || !AreEnemies(ThicketHolder, player);
@@ -91,7 +91,7 @@ public sealed partial class GameState
             if (!GuardsThicket(p)) continue;
             several |= there != GameMap.NoOwner && AreEnemies(there, p.Owner);
             there = p.Owner;
-            if (Data.Units[p.Unit] is { TakesHouses: true, Hero: false } && (holder == GameMap.NoOwner || p.Owner < holder)) holder = p.Owner;
+            if (Data.Units[p.Unit].TakesHouses && (holder == GameMap.NoOwner || p.Owner < holder)) holder = p.Owner;
         }
         ThicketHolder = several ? GameMap.NoOwner : holder;
         if (ThicketHolder == GameMap.NoOwner) return;

@@ -8,6 +8,20 @@ Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, til
 
 **Grunden är inne** (`sim/Places/README.md`): vimplarna, gåvorna, fickan och valet för matchen, med platser på Grannarna. Av egenskaperna finns termosen, och av det i fickan den rökta abborren. Det övriga står i `data/gubbarna.json` med `"off": true` tills regeln är byggd. Valet är av och syns inte i menyn förrän reglerna, bilden och panelen finns. Man klättrar inte upp i jakttornet med en egen knapp: gubben är uppe när han står på dess ruta och gårdens vimpel hänger där.
 
+**Lagningarna, tornet och snåret är också inne** (`sim/Military/GameState.Hero.cs`). De gäller alla matcher, utom tornet som kräver valet. Mätt med spelets egna regler:
+
+- Gubben står sig mot två räfsor i 92 strider av 100, mot tre i 67, mot fyra i 33 och mot fem i 12 (1 000 strider var). Målet var 91, 66, 35 och 13.
+- Åtta räfsor håller platsen mot elva i 52 av 100 med gubben bredvid sig och i 80 med honom i tornet (400 strider, ±5). I det grova provet var det 54 och 88.
+- Snåret avgör 32 matcher av 100 på Grannarna med platser och 34 utan. På Slätten är det 27 mot 34 (200 matcher, ±7), så den mäts om när platserna där är färdiga och datorn själv går till dem.
+
+Fem saker bestämdes under bygget:
+
+- *Käppen håller honom kvar.* Förut gick han hem av sig själv så fort skotten var slut, också mitt i en order. Nu gör han det bara när han inte har något att göra, ingen fiende syns, han inte står vid en plats och stugan är högst 25 rutor bort, som slangbellorna med sin loge. Sedan går han tillbaka.
+- *Hemma laddar han om också när det finns skott kvar,* och varken laddar eller vilar medan han slåss där.
+- *I tornet stannar han* tills någon säger till, också när en fiende går förbi eller skotten är slut. Där uppe slår han med käppen på den som kommer intill.
+- *Kyrktiden gäller honom som alla andra.* Då står han still, också med en order.
+- *Varslet tiger om gubben i en match med platser,* så länge han inte ska ta ett hus. Annars sa det till varje gång grannens gubbe gick förbi på väg till en plats.
+
 **Reglerna**
 
 - **Algot och Holger tar platserna, ingen annan.** Gubben står där i 20 sekunder utan någon fiende inom sex rutor. Då hissar han gårdens vimpel, och den hänger kvar tills grannens gubbe byter den. Soldater kan vakta men inte ta.
