@@ -67,7 +67,7 @@ public partial class HouseLife : Node2D
             : art.Parts.FirstOrDefault(p => _inHands.Contains(p.Name) && p.Place.Grow(12).HasPoint(s.At))?.Name).ToArray();
         _next = new float[art.Sources.Length];
         for (int i = 0; i < _next.Length; i++) _next[i] = _random.Randf();
-        foreach (var (kind, at, _, bit) in art.Sources)
+        foreach (var (kind, at, _, bit, _) in art.Sources)
         {
             if (kind is not ("flugor" or "bin" or "fjaril")) continue;
             var swarm = new Swarm(kind, seed) { Position = stand.Seen(bit, at) - Position };
@@ -81,6 +81,17 @@ public partial class HouseLife : Node2D
             AddChild(_spider = LifeArt.Node(LifeArt.Get("spindel")));
             _spider.Position = stand.Seen(art.Shapes[0].Bit, new Vector2(w.Position.X + w.Size.X * 0.74f, w.Position.Y)) - Position;
         }
+    }
+
+    /// <summary>Varorna i husets bild är inte längre desamma: det som hänger på krokar, det som sorteras för sig och väggen runt dörren.</summary>
+    public void ShowWares()
+    {
+        foreach (var p in _parts)
+            if (p.Spec.Ware is { } ware) p.Visible = _stand.IsShown(ware);
+        foreach (var (node, bit) in _before)
+            if (bit >= 0 && _art.Look.Bits[bit] is { } b && (b.Ware is not null || b.Goods.Length > 0))
+                HouseStand.Give(node, _stand.Picture(_art.Look, new[] { b }, _art.Done.GetSize(), node.Position.Y));
+        _doorway?.Redraw();
     }
 
     /// <summary>Delen med namnet under punkten i bild, räknad från husets nedre vänstra hörn.</summary>
@@ -293,9 +304,9 @@ public partial class HouseLife : Node2D
         SwingShutters(seconds);
         for (int i = 0; i < _next.Length; i++)
         {
-            var (kind, at, when, bit) = _art.Sources[i];
+            var (kind, at, when, bit, ware) = _art.Sources[i];
             if ((_next[i] -= seconds) > 0) continue;
-            bool on = (_sourcePart[i] is not { } name || name == _holding && name != "") && when switch { "arbete" => working, "eld" => fire, "bord" => table, _ => !_taken };
+            bool on = (_sourcePart[i] is not { } name || name == _holding && name != "") && when switch { "arbete" => working, "eld" => fire, "bord" => table, _ => !_taken } && (ware is null || _stand.IsShown(ware));
             _next[i] = on ? Emit(kind, at, bit) : 0.4f;
         }
     }

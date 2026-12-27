@@ -11,6 +11,47 @@ En genomgång som ny spelare, bara med fingrar: menyn, kampanjens första uppdra
 - **Berättarens rad får plats bredvid lådan** också när den dras ut medan raden är framme. Förut lade den sig över lappen uppe till höger.
 - **Rutorna i lådan är ett finger breda också med storleken Liten.** Då är det färre i rad.
 
+## 2026-12-27: Grållen, Vita divisionen och Chockhönsen
+
+Arons namn på tre förband. Id:na (`traktorn`, `gasskvadronen`, `honschocktruppen`) och reglerna är desamma, och namnen ingår inte i speldatans summa, så sparfiler, repriser och matcher över nätet påverkas inte. I bild: `docs/stilprov/namnen.jpg`.
+
+| Förut | Nu |
+| --- | --- |
+| Traktorn (Storgården) | **Grållen** |
+| Gåsskvadronen (Storgårdens gäss) | **Vita divisionen** |
+| Mårtensgässen (Torpets gäss) | **Gåsskvadronen** |
+| Höns-chocktruppen (Torpet) | **Chockhönsen** |
+
+- **Traktor är fortfarande ett vanligt ord.** Varan heter Traktor, den byggs i Maskinhallen, hönsen är rädda för den, och berättaren räknar "två traktorer". Rutan om Grållen börjar med att det är en grå traktor, för namnet säger det inte.
+- **Där båda gårdarnas gäss menas står det gässen,** och fem gäss är en grupp. "Skvadron" är Torpets nu.
+- **Ett egennamn behåller sin stora bokstav mitt i en mening:** "Krattkompaniet mötte Grållen". Det gäller Grållen, Vita divisionen och Rosa, som förut blev "rosa" hos berättaren (`proper` under `camps` i `data/units.json`).
+- **Designdokumentet och Produktionskedjor har kvar de gamla namnen.**
+
+## 2026-12-27: Platserna, jakttornet och gubbarna (F53)
+
+Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, till den första utgåvan: "håller jag med om att förslagen är bra, med förbehåll att jag också vill ha jakttornen för det låter väldigt intressant. Att styra striden till ett jakttorn där Algot ser längre OCH skjuter längre kan bli avgörande vid en jämn strid." Om gubben: "tycker jag han ska slåss själv, eller möjligtvis tillfälligt med en egenskap", inte "bara ha en passiv + x % bonus". Om var platserna låg i det första utkastet: "lite tråkigt symmetriskt". Ingenting av det finns i spelet än.
+
+**Reglerna**
+
+- **Algot och Holger tar platserna, ingen annan.** Gubben står där i 20 sekunder utan någon fiende inom sex rutor. Då hissar han gårdens vimpel, och den hänger kvar tills grannens gubbe byter den. Soldater kan vakta men inte ta.
+- **Tre slags platser betalar litet, en gång om dagen.** Kvarndammen klockan 5 (4 abborrar), Hållplatsen klockan 9 utom på söndagen (3 koppar kaffe) och Dansbanan klockan 19 (3 humör till alla). Är gubben där just då får han en sak i fickan: en rökt abborre, en påse smällare eller dragspelet.
+- **Jakttornet betalar inget, men gubben skjuter därifrån.** Det tas som de andra. Den gubbe vars vimpel hänger där kan klättra upp: 8 rutor i stället för 5, och ett nytt skott var femte sekund. Bara gubben får stå där, lika för båda. Med Bara det man ser är vimpelns synvidd 14 rutor, som vedtravens, och vid de andra platserna 6. När allt syns är det skotten som är nyttan. Åtta räfsor med gubben bredvid håller mot elva i 54 strider av 100, och i 88 med honom i tornet.
+- **Gubben är värd ungefär tre räfsor.** Ett salthagelskott kostar den andra gubben 30 humör i stället för allt, han går alltid när man säger till, han får tillbaka sitt humör på farstukvisten på en minut, och han har en käpp när skotten är slut. Går han hem sur är han borta som i dag.
+- **Fyra egenskaper som man trycker på.** Algot har skolklockan och vedslungan, Holger visselpipan och termosen. Inga påslag som bara finns där, inga poäng och inga nivåer.
+- **Ett val för matchen, på från början.** Kampanjens kartor har inga platser. Lagningarna och egenskaperna gäller alltid.
+
+**Var platserna ligger**
+
+- **En i var fjärdedel av kartan:** två som betalar och två jakttorn. Varje gård har en av varje nära sig och en av varje snett emot, på grannens sida. Ingen ligger på mittlinjen. Hallonbacken, för fyra, har fyra av varje.
+- **Aron valde par snett emot varandra och platser med lika lång marsch.** Det andra gick inte ihop med att komma bort från mittlinjen: våra kartor är speglade, så där lika långt är lika långt hamnar platsen alltid på den, också ute vid kanterna. Med två sådana platser låg 29 av 100 möten mellan gubbarna en bit från mittlinjen, och med en i var fjärdedel 65. Därför är alla platser par.
+- **Rättvisan mäts på två sätt.** `SkirmishMapTests` får kräva att gubbens väg till alla platser tillsammans är lika lång för alla gårdar, på tio procent när. Sedan ska `startplatser` ge 45–55 procent per startplats och 40–60 för Torpet, som i dag. I det grova provet vann gården i väster 51 av 100 på Grannarna, 50 på Slätten och 57 på Myrbäcken (±7), så Myrbäckens lägen ska mätas om. Skogstjärnen och Hallonbacken är inte mätta.
+
+**Snåret ska avgöra lika ofta som förut**
+
+- **Gubben räknas inte alls i snåret.** I dag kan han inte hålla det, men tiden stannar när han står där. Med det första utkastet avgjordes 18 matcher av 100 där i stället för 36. När gubben inte räknades blev det 29, och med de nya lägena 38 (200 matcher var på Grannarna, ±7). Djuren står i vägen som förut.
+
+Mätt med `dotnet run --project sim.cli -c Release -- platserna`, som inte ändrar något i spelet.
+
 ## 2026-12-27: Gårdsboken, kampanjen och slutet på telefonen (F45, del sex)
 
 - **Gårdsboken har kvar listan och sidan bredvid varandra.** I förslaget skulle listan komma först och sidan sedan, för att två spalter skulle bli för smala. Bladet är 753 enheter brett på måltelefonen, och det räcker till fem bilder i rad och en sida som går att läsa. Då ser man vad man slog upp och kan trycka på nästa.
@@ -64,6 +105,66 @@ Aron om telefonen: "Tycker att byggnader ser rätt suddigs och oixlihs ut när m
 - **4 GB räcker.** I den längsta matchen, med alla bilder inräknade, var 1 092 av 3 624 MB lediga i en emulator med 4 GB, och spelet gick fortfarande när 1 800 MB till hade tagits (`docs/surfplatta.md`, Bilderna och minnet). Ingen har provat det på en riktig platta.
 - **Husen och träden är hela också med Lätta.** De är ritade med två punkter per enhet, och hälften räcker inte ens utan att zooma. Folket och djuren har nästan fem. Därför såg bärarna skarpa ut bredvid suddiga hus. Bara husen hade kostat 58 MB mindre, men då stod skarpa hus i en suddig skog.
 - **Spelet frågar inte hur mycket minne som finns.** Godot svarar inte på det på Android: emulatorn sade noll. Ett förval efter minne hade gett telefonen de suddiga husen igen, och det syntes först i emulatorn.
+
+## 2026-12-27: Skuggorna vid husen, och varor som bara var målade
+
+Aron spelade på sin telefon och såg tre saker: bagarstugans skugga var bara en kontur, stolar och skottkärror hade ingen skugga alls, och bröden hängde kvar hos bagaren när det inte fanns något bröd. I bild: `docs/granskning/skuggor/` och `docs/granskning/varor-i-bilden/`.
+
+- **Konturen var kullen.** På den sida av en kulle som solen inte når är marken redan mörkare, och en slagskugga som föll där lade inget till, utom i kanten. Det var likadant på datorn, och för alla hus och träd. Nu syns skuggan också där, tunnare än på solsidan.
+- **Sakerna på gårdarna kastar skugga.** Allt som står på marken i ett hus bild mäts en gång, när bilden ritas (`art/kit/kast.py`), och blir några enkla skivor som spelet räknar skuggan ur, på samma sätt som för husen. Den vrider sig med dagen. Inget är målat, och den mjuka fläcken under sakerna är kvar: den är där de möter marken. Detsamma gäller det som sticker upp ur husen, som bakugnen, silon och klockstapeln, och varuhögarna.
+- **Boden och kvarnen kastar sin skugga från marken.** De står på stenar och på en bock, och skuggan räknades som om loftet och kvarnhuset stod på marken bakom.
+- **Kvarnens vingar har ingen skugga.** De snurrar, och en skugga som snurrar över gården drar blicken till sig mer än den säger.
+
+**Det som ser ut som en vara är en vara.** Alla hus är genomgångna. Regeln är nu:
+
+1. Det som ligger på en hylla, hänger på en krok eller står i en port följer lagret, en sak för varje. Högen vid dörren får det som inte ryms, så tar man ihop bilden och högen är det alltid rätt antal.
+2. Säckar, bräder och annat som bara låg på gården är borta ur bilden. Där visar spelets egna högar redan vad som finns.
+3. Det som såg ut som en vara huset inte har är utbytt eller borta.
+4. Hinkar är tomma, och en mjölkkanna står bara där det finns mjölk. Regntunnor, krukor, verktyg och det som sitter på taket som skylt är inredning.
+5. Den halva traktorn, den halva ångpiskan och stocken i sågen syns medan någon arbetar med dem.
+6. Byggplatsen har inget målat virke. Det som har burits dit ritas av spelet.
+
+| Hus | Följer lagret | Borttaget eller utbytt |
+| --- | --- | --- |
+| Bagarstugan | fyra knäckebröd på stången | säckarna, veden och brödet på pallen |
+| Köket | fem pannkakor på fatet, fyra burkar sylt | hallonlådan, äggen och mjölkkannan på gården |
+| Slakteriet | fem korvar på ställningen | veden |
+| Bryggstugan | | flaskbackarna |
+| Rosteriet | | säckarna och bönorna |
+| Kvarnen | tre säckar mjöl i porten | säckarna på gården |
+| Vedboden | fem lager ved i skjulet | den huggna veden på gården |
+| Skogshuggarkojan | fem stockar | |
+| Sågboden | fem stockar timmer, fem varv bräder, stocken i sågen | |
+| Stenröjarboden | fem stenar, tre på släden | |
+| Skrotboden | tre högar i skjulet, kugghjulet och kitteln (Storgården: sänggaveln) | |
+| Smedjan | två högafflar mot väggen | skrothögen och järntackorna |
+| Snickarboden | fem bräder i halvtaket, två räfsor i porten | bräderna på gården |
+| Stickstugan | fem mössor på trädet | ullen (garnkorgen är inredning) |
+| Garveriet | två skinn i ramarna, fem läder under taket | |
+| Uppfinnarverkstan | vedkatapulten eller ångpiskan som byggs | bräderna, högaffeln |
+| Maskinhallen | traktorn eller höskrindan som byggs | järnet, bräderna |
+| Åkern | fem kärvar i skylen, fem säckar potatis i porten | kärvarna och säckarna inne i boden |
+| Ängen | tre lager hö i boden, två på hässjan | hötappen utanför |
+| Bärplockarstugan | fem hallon och tre kart i korgarna | |
+| Fiskeboden | fem abborrar i lådan | |
+| Hönshuset | fem ägg i korgen | säcken |
+| Gåshagen | | äggen och säcken |
+| Svinstian | potatisen i tråget | lådan |
+| Fårhagen | hö i häcken och skjulet, fem ulltappar i korgen | |
+| Ladugården | hö i krubban och luckan, fem kannor på pallen | |
+| Mjölkpallen | fem kannor mjölk, två burkar kaffe | |
+| Kafferepet | en portion av varje mat på bordet, dricka i tunnan | tårtan och bullarna, som inte är varor |
+| Lillstugan | kannan, när det finns kaffe att betala skolan med | bullarna |
+| Logen | räfsor och högafflar i halvtaket, fem lock på väggen | säckarna, veden, lösa redskap |
+| Boden | hyllorna, säckarna och det på gården, en av varje sort | |
+| Stugan | vedtraven och mjölkkannan | |
+| Lanthandeln | | säckarna, kannorna och cykeln. Lådorna har blommor, och skyltfönstret är inredning |
+
+Brunnen har tomma hinkar. Hundkojan, vedtraven och mangårdsbyggnaden hade inget sådant.
+
+- **Ett hus som är taget, byggs eller rivs visar inga varor i bilden.** Det tagna är tömt, och vid en rivning ligger allt på gården. I menyerna, bilderna i byggfliken och Gårdsboken är huset fullt, så att man ser vad det gör.
+- **Bilderboken och kartbordet har samma hus.** Tretton bilder i boken, tidningens bild om mobiliseringen och kartan ritar spelets egna hus och är omritade med samma kod (`husmatt.hel`), med fulla lager. Hallonlådan, äggen och mjölkkannan vid köket, lådan vid svinstian och säcken vid hönshuset är borta där också. Kvarnens vingar hör nu till husets rörliga delar, så kvarnen har dem på kartan och i häftet.
+- **Reglerna är orörda.** Bara vyn läser lagren. `PaintedGoodsTests` vaktar att varje målad vara är något som huset verkligen har, och `python3 art/varuprov.py` listar dem och ritar alla hus tomma och fulla.
 
 ## 2026-12-27: Låset säger varför, och huset väntar på sin elev
 

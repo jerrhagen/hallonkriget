@@ -41,20 +41,20 @@ def tube(p: Pen, pts: list[Point], w: float, color: str, ink: float = 1.0) -> No
 
 
 @prop
-def pancakes(p: Pen, n=7, r=15):
-    """Pannkakor i en hög på ett fat, med en klick sylt."""
+def pancakes(p: Pen, n=5, r=15, h=4.0):
+    """Pannkakor i en hög på ett fat, med en klick sylt på den översta. Var och en är en vara i utlagret, och fatet står kvar tomt."""
     p.shadow(r * 1.1, 3)
     p.ell(0, -1.5, r * 1.25, r * 0.34, "#e6ecec", width=1.1)
     b = -3.0
     for i in range(n):
         a = p.r.uniform(-1.8, 1.8)
         rr = r * p.r.uniform(0.9, 1.04)
-        p.ell(a, b - 1.2, rr, r * 0.30, "#a8692f", width=1.0)
-        p.flat(ellipse_points(a, b - 2.6, rr * 0.97, r * 0.27, n=16), p.r.choice(["#e0ac55", "#dba04a", "#e8bb68"]), 1.0)
-        b -= 2.9
-    p.ink(ellipse_points(a, b + 0.3, rr * 0.97, r * 0.27, n=16), width=0.8, closed=True)
-    p.flat(ellipse_points(a - 3, b + 0.3, rr * 0.5, r * 0.13, n=10), "#c98a3a", 0.7)
-    p.ell(a + 1, b - 0.8, r * 0.42, r * 0.17, "hallon", width=0.8)
+        with p.c.vara("pannkakor", "ut", i + 1):
+            p.fill([(a - rr, b - h + 2), (a - rr * 0.94, b), (a - rr * 0.5, b + r * 0.2), (a, b + r * 0.26), (a + rr * 0.5, b + r * 0.2), (a + rr * 0.94, b), (a + rr, b - h + 2)], "#a8692f", width=1.0)
+            p.ell(a, b - h + 1.4, rr, r * 0.28, p.r.choice(["#e0ac55", "#dba04a", "#e8bb68"]), width=0.9)
+            p.flat(ellipse_points(a - 3, b - h + 1.4, rr * 0.5, r * 0.13, n=10), "#c98a3a", 0.7)
+            p.ell(a + 1, b - h + 0.8, r * 0.42, r * 0.17, "hallon", width=0.8)
+        b -= h
 
 
 @prop
@@ -143,16 +143,16 @@ def ring_sausage(p: Pen, a: float, b: float, r: float = 7, t: float = 4.6) -> No
 
 @prop
 def sausage_rack(p: Pen, w=74, h=58):
-    """Ställningen där korven hänger på tork: två bockar och två slanor."""
+    """Ställningen där korven hänger på tork: två bockar och en slana. Varje krok är en vara i utlagret."""
     for u in (-w / 2, w / 2):
         p.shadow(8, 2.5, cx=u)
         p.stick((u - 6, 0), (u + 1.5, -h - 5), 3.4)
         p.stick((u + 7, -1), (u - 1.5, -h - 5), 3.4)
     p.stick((-w / 2 - 6, -h), (w / 2 + 6, -h - 1), 3.4)
-    with p.part("korv", (0, -h), "hang", styrka=0.6):
-        n = max(3, round(w / 17)) | 1
-        for i in range(n):
-            a = -w / 2 + 11 + (w - 22) * i / (n - 1)
+    n = max(3, round(w / 17)) | 1
+    for i in range(n):
+        a = -w / 2 + 11 + (w - 22) * i / (n - 1)
+        with p.c.vara("korv", "ut", i + 1), p.part(f"korv_{i}", (a, -h), "hang", styrka=0.6):
             if i % 2 == 0:
                 ring_sausage(p, a, -h + 2, 10.5 if i % 4 else 9.5, 5.4)
             else:
@@ -394,7 +394,7 @@ def old_kettle(p: Pen, color="emalj_bla"):
 
 @prop
 def scrap_pile(p: Pen, w=50, h=30, n=20):
-    """Skrothögen: plåtbitar, rör, burkar och hjul om vartannat."""
+    """En skrothög: plåtbitar, rör, burkar och hjul om vartannat."""
     p.shadow(w * 0.55, 6)
     r = p.r
     base = [(-w / 2, 1), (-w * 0.42, -h * 0.35), (-w * 0.2, -h * 0.75), (w * 0.05, -h * 0.9), (w * 0.28, -h * 0.6), (w * 0.44, -h * 0.3), (w / 2, 1)]
@@ -449,7 +449,7 @@ def knit_cap(p: Pen, a: float, b: float, r: float, colors, tilt: float = 0.0) ->
 
 @prop
 def cap_tree(p: Pen, h=100, r=9.5):
-    """Mösstorken: en kvistad gran (Torpet) eller en svarvad stolpe med pinnar, med en mössa på varje kvist."""
+    """Mösstorken: en kvistad gran (Torpet) eller en svarvad stolpe med pinnar, med en mössa på varje kvist: de fem som finns i utlagret."""
     p.shadow(12, 3.5)
     if p.torpet:
         p.fill([(-3.6, 1), (-2, -h * 0.5), (-1, -h), (1, -h), (2.4, -h * 0.5), (3.8, 1)], "gratt_tra", width=1.2)
@@ -464,9 +464,9 @@ def cap_tree(p: Pen, h=100, r=9.5):
         dy = p.r.uniform(-2.5, 2.5) if p.torpet else 0
         a, b = sgn * ln, -h * t - 7 + dy
         p.stick((0, -h * t + 3), (a, b), 2.6)
-        with p.part(f"mossa_{i}", (a, b - r), "pendel", grader=7):
+        with p.c.vara("stickad_mossa", "ut", i + 1), p.part(f"mossa_{i}", (a, b - r), "pendel", grader=7):
             knit_cap(p, a, b - 1, r * p.r.uniform(0.92, 1.05), cc[i], sgn * (0.13 if p.torpet else 0.05))
-    knit_cap(p, 0, -h, r, cc[5], -0.08 if p.torpet else 0)
+    p.ell(0, -h - 1, 2.6, 2.6, "gratt_tra" if p.torpet else "vitt_tra", width=0.9, n=10)
 
 
 def yarn(p: Pen, a: float, b: float, r: float, color: str) -> None:
@@ -520,19 +520,20 @@ def hide(p: Pen, a: float, b: float, w: float, h: float, color: str) -> list[Poi
 
 
 @prop
-def hide_frame(p: Pen, w=48, h=60, color=None):
-    """Spännramen: fyra störar med en hud uppsnörd i mitten."""
+def hide_frame(p: Pen, w=48, h=60, color=None, antal=0):
+    """Spännramen: fyra störar med en hud uppsnörd i mitten. antal: huden är det skinnet i inlagret, och ramen står kvar tom."""
     p.shadow(w * 0.6, 4)
     p.stick((w / 2 - 2, 0), (w / 2 + 11, -5), 2.6)
     a = w / 2
     corners = [(-a, -5), (a, -5), (a, -h), (-a, -h)]
-    q = hide(p, 0, -h * 0.14, w * 0.86, h * 0.76, color or p.r.choice(LADER))
-    for i in (1, 3, 4, 6, 7, 8, 11, 13, 14, 15, 17, 18, 19):
-        x, y = q[i]
-        tx = -a if x < 0 else a
-        ty = -5 if y > -h * 0.3 else -h
-        near_side = abs(tx - x) < abs(ty - y)
-        p.ink([(x, y), (tx, y + (y + h / 2) * 0.12) if near_side else (x * 1.12, ty)], width=0.8)
+    with p.c.vara(antal and "skinn", "in", antal):
+        q = hide(p, 0, -h * 0.14, w * 0.86, h * 0.76, color or p.r.choice(LADER))
+        for i in (1, 3, 4, 6, 7, 8, 11, 13, 14, 15, 17, 18, 19):
+            x, y = q[i]
+            tx = -a if x < 0 else a
+            ty = -5 if y > -h * 0.3 else -h
+            near_side = abs(tx - x) < abs(ty - y)
+            p.ink([(x, y), (tx, y + (y + h / 2) * 0.12) if near_side else (x * 1.12, ty)], width=0.8)
     k = 5 if p.torpet else 3
     p.stick((-a, 2), (-a + p.r.uniform(-1, 1), -h - k), 3.6)
     p.stick((a, 2), (a + p.r.uniform(-1, 1), -h - k), 3.6)
@@ -655,6 +656,48 @@ def catapult_body(p: Pen):
         for t in (0.2, 1.25, 2.3):
             p.ink([(a + 8 * math.cos(t), -9 + 8 * math.sin(t)), (a - 8 * math.cos(t), -9 - 8 * math.sin(t))], width=2.0, color="#c49a62", opacity=1)
         p.ell(a, -9, 2.6, 2.6, JARN_MORK, width=0.8, n=8)
+
+
+def _wheel(p: Pen, a: float, r: float) -> None:
+    """Ett ekerhjul av trä, med foten på marken i a."""
+    p.ell(a, -r, r, r, "#8a6844", width=1.3, n=20)
+    p.ell(a, -r, r * 0.80, r * 0.80, "#5b4a3a", width=0.8, n=18)
+    for k in range(4):
+        t = 0.2 + k * math.pi / 4
+        p.ink([(a + r * 0.86 * math.cos(t), -r + r * 0.86 * math.sin(t)), (a - r * 0.86 * math.cos(t), -r - r * 0.86 * math.sin(t))], width=2.2, color="#c49a62", opacity=1)
+    p.ell(a, -r, r * 0.24, r * 0.24, JARN_MORK, width=0.8, n=9)
+
+
+@prop
+def steam_body(p: Pen):
+    """Ångpiskan halvfärdig: pannan ligger på sin vagn, och skorstenen lutar mot den i väntan på nitarna."""
+    p.stick((-30, -16), (30, -17), 7, "#c49a62", ink=1.1)
+    p.fill([(-20, -20), (-24, -32), (-20, -44), (14, -44), (18, -32), (14, -20)], KOPPAR, width=1.3)
+    p.flat([(-17, -39), (10, -39), (10, -36), (-17, -36)], KOPPAR_LJUS, 0.9)
+    p.ell(15, -32, 5, 12, KOPPAR_LJUS, width=1.1, n=16)
+    for a in (-13, 0):
+        p.ink([(a, -44), (a - 2, -32), (a, -20)], width=1.6, color="#6b4430", opacity=1)
+    p.fill([(-12, -20), (-12, -27), (-3, -27), (-3, -20)], "morker", width=0.9)
+    tube(p, [(27, -1), (33, -44)], 6.0, JARN, ink=1.0)
+    for a in (-19, 20):
+        _wheel(p, a, 9.4)
+
+
+@prop
+def wagon_body(p: Pen):
+    """Hökärran halvfärdig: flaket på sina hjul, och häckarna uppsatta på halva långsidan."""
+    tra, mork = "#d3a968", "#a57c48"
+    for a in (-52, -34, -16, 2):
+        p.stick((a, -30), (a - 3, -62), 3.4, tra)
+    p.stick((-60, -46), (6, -45), 3.0, tra)
+    p.stick((-61, -60), (4, -59), 3.0, tra)
+    p.fill([(-60, -25), (58, -25), (64, -34), (-54, -34)], "#e8c994", width=1.1)
+    p.fill([(-60, -19), (58, -19), (58, -26), (-60, -26)], tra, width=1.2)
+    p.ink([(-56, -22.5), (54, -22.5)], width=0.6, opacity=0.6)
+    for a in (-38, 36):
+        p.stick((a, -15), (a, -20), 6, mork)
+        _wheel(p, a, 17)
+    p.stick((58, -20), (78, -4), 3.6, mork)
 
 
 @prop

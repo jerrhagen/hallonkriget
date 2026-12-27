@@ -96,7 +96,7 @@ def cup(p: Pen, color="#fbf6ea", band=None, coffee=True):
 
 @prop
 def plate(p: Pen, kind="bullar"):
-    """Ett fat med bullar, kaka, sockerkaka eller tårta."""
+    """Ett fat med bullar, kaka eller tårta, eller tomt."""
     p.ell(0, 0, 11, 4, "#f4eede", width=0.9)
     q = p.r
     if kind == "bullar":
@@ -115,8 +115,44 @@ def plate(p: Pen, kind="bullar"):
         p.ell(0, -7, 7, 2.6, "#dba765", width=0.8)
         p.ell(0, -7, 2, 0.9, "#7d5c30", width=0.6, n=8)
     else:
-        for i in range(5):
-            p.fill([(-8 + i * 0.6, -1 - i * 1.7), (7 + i * 0.4, -1.4 - i * 1.7), (8, -2.6 - i * 1.7), (-7, -2.4 - i * 1.7)], "#d2ab6b", width=0.6)
+        p.ink(ellipse_points(0, -0.2, 7, 2.3, n=14), width=0.5, closed=True, opacity=0.6)
+
+
+@prop
+def dish(p: Pen, kind="knackebrod"):
+    """Maten på kafferepets bord, på sitt fat: samma sak som varans ikon, så att man ser vad det är."""
+    q = p.r
+    if kind == "pannkakor":
+        for i in range(4):
+            b = -1 - i * 2.4
+            p.fill([(-8.6, b - 1.6), (-8, b), (0, b + 1.6), (8, b), (8.6, b - 1.6)], "#a8692f", width=0.7)
+            p.ell(q.uniform(-0.6, 0.6), b - 1.8, 8.6, 2.6, ("#e0ac55", "#dba04a")[i % 2], width=0.7)
+        p.ell(0.6, -11, 3.4, 1.5, "hallon", width=0.6, n=9)
+    elif kind == "knackebrod":
+        for i in range(4):
+            a, b = q.uniform(-0.8, 0.8), -1.4 - i * 2.1
+            p.ell(a, b, 9, 3.0, ("#c98f4c", "#b97c3c", "#d39c5a")[i % 3], width=0.75)
+        p.ell(a, b, 2.2, 0.9, "#6b4a2a", width=0.6, n=9)
+        for u, v in ((-5, -0.3), (5, 0.2), (-2.6, 1.6), (3, -1.6), (-3.4, -1.5)):
+            p.dot(a + u, b + v, 0.5, opacity=0.7)
+    elif kind == "korv":
+        for i, (a, b) in enumerate(((0, -1.6), (-1, -4.4), (1.4, -7))):
+            pts = [(a - 8, b + 0.4), (a - 4, b - 2.0), (a + 4, b - 2.0), (a + 8.6, b + 0.2), (a + 7, b + 2.2), (a, b + 1.6), (a - 7, b + 2.4)]
+            p.fill(pts, ("#a44a33", "#b4563c", "#9c4530")[i], width=0.8)
+            p.ink([(a - 4, b - 0.6), (a + 3, b - 0.8)], width=0.8, color="#dd9478", opacity=0.9)
+    elif kind == "abborre":
+        p.fill([(-9, -2), (-3, -6), (5, -3), (10, -6.4), (9.4, 0.4), (4, -0.8), (-3, 1.2)], "#8a9a55", width=0.85)
+        p.fill([(-3, 0.8), (0, 3.0), (2.4, 0.2)], "#d0553a", width=0.55)
+        p.dot(-6, -2.4, 0.8)
+        for u in (-2.4, 0.6, 3.4):
+            p.ink([(u, -4.6), (u, -0.6)], width=0.7, opacity=0.75)
+    elif kind == "sylt":
+        p.fill([(-4.4, 0), (-5, -8), (-3.6, -10), (3.6, -10), (5, -8), (4.4, 0)], "hallon", width=0.9)
+        p.fill([(-5, -8.6), (-4, -12.4), (4, -12.4), (5, -8.6), (0, -9.4)], "#f1e9d6", width=0.75)
+    else:                                      # saften i sin tillbringare av glas
+        p.ink([(4.3, -11), (8, -10), (7, -4), (4.6, -4)], width=1.4, color="#8fa9ad", opacity=1)
+        p.fill([(-4.4, 0), (-5.6, -6), (-4, -14), (4.6, -14), (5.4, -6), (4.4, 0)], "#dfe9e6", width=0.9)
+        p.fill([(-4.2, -0.6), (-5.2, -6), (-4.6, -9.6), (4.8, -9.6), (5.0, -6), (4.2, -0.6)], "#c5324c", width=0.6)
 
 
 @prop
@@ -177,18 +213,22 @@ def stump(p: Pen, r=9, h=11):
 # --- trä och sten -------------------------------------------------------------------------
 
 
-def deep_logs(c: Sheet, x: float, y: float, rows: tuple[int, ...], r: float, length: float, seed: str = "stockar") -> None:
+def deep_logs(c: Sheet, x: float, y: float, rows: tuple[int, ...], r: float, length: float, seed: str = "stockar", lager: str | None = None) -> None:
     """
     Grova stockar som ligger inåt bilden med sågsnittet mot betraktaren. rows är antalet per varv,
-    nerifrån; (x, y) är marken under den vänstra stocken.
+    nerifrån; (x, y) är marken under den vänstra stocken. lager: varje stock är en vara i det lagret, underst först.
     """
     with c.own_rng(seed, x, y):
         q = c.rng
         w = rows[0] * r * 2
-        c.glaze([(x - r, y - 2), (x + w - r + 8, y - 2), (x + w + 12 + KX * length, y - 0.6 * length), (x + w + 14, y + 4), (x - r, y + 4)],
-                "skugga", opacity=0.42, blur=3)
-        for row, n in enumerate(rows):
-            for i in range(n):
+        if not lager:
+            c.glaze([(x - r, y - 2), (x + w - r + 8, y - 2), (x + w + 12 + KX * length, y - 0.6 * length), (x + w + 14, y + 4), (x - r, y + 4)],
+                    "skugga", opacity=0.42, blur=3)
+        for row, n, i in [(row, n, i) for row, n in enumerate(rows) for i in range(n)]:
+            with c.vara(lager and "timmer", lager, sum(rows[:row]) + i + 1):
+                if lager and row == 0:
+                    u = x + i * r * 2.02
+                    c.glaze([(u - r, y - 2), (u + r + 6, y - 2), (u + r + 10 + KX * length, y - 0.6 * length), (u + r + 10, y + 3), (u - r, y + 3)], "skugga", opacity=0.42, blur=3)
                 cx = x + i * r * 2.02 + (rows[0] - n) * r + q.uniform(-1, 1)
                 cy = y - r - row * r * 1.72
                 rr, ln = r * q.uniform(0.9, 1.06), length * q.uniform(0.86, 1.08)

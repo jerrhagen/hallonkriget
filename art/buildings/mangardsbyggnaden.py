@@ -143,6 +143,13 @@ def _fasad(c, house, front, m):
     for u0, u1 in ((5, m - 44), (m + 44, house.w - 5)):
         ribbon(c, front.line((u0, 80), (u1, 80)), 4.6, "skiffer_ljus", ink=0.8)
     _portico(c, house, m)
+    # Balkongen på sina pelare, frontespisen har spelet redan, och skorstenen som inte ryker
+    a, b = house.P(m - 42, -36, 0), house.P(m + 42, -36, 0)
+    for x in (a[0] + 4, b[0] - 12):
+        c.kast(x, x + 8, a[1], 70, djup=8)
+    c.kast(a[0], b[0], a[1], 95, 66, djup=34)
+    x, y0 = house.ridge(0.22)
+    c.kast_pa_taket(house, x - 12, x + 12, y0 - 34)
 
 
 def draw(faction: str = "storgarden", frame: bool = False):

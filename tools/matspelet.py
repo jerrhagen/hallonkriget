@@ -3,6 +3,7 @@
     python tools/matspelet.py                          alla vyer, en tabell (några minuter)
     python tools/matspelet.py meny ny                  bara de här vyerna
     python tools/matspelet.py --mot ../main/game       samma vyer i ett annat bygge också, varannan gång, och förhållandet
+    python tools/matspelet.py ny --telefon             som på telefonen (ny och timme; de andra går också)
 
 Bygg med "dotnet build --no-incremental -p:Optimize=true" i båda, som i det färdiga spelet (utan --no-incremental byggs det som
 redan är byggt inte om), importera (se CLAUDE.md), och kör ingenting annat samtidigt. Kräver $GODOT. Varje vy körs --varv gånger och den
@@ -46,9 +47,13 @@ def run(project, view, opts):
         args += ["--timme=23", "--regn=1"]
     if opts.kamera:
         args.append(f"--kamera={opts.kamera}")
-    screen = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"]
+    size = "1280x720"
+    if opts.telefon:
+        args += ["--telefon", "--kanter=173,0"]
+        size = "2424x1080"
+    screen = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", f"-screen 0 {size}x24"]
     line = [*screen, os.environ.get("GODOT", "godot"), "--path", str(project), "--audio-driver", "Dummy", "--rendering-driver", "opengl3",
-            "--fixed-fps", "60", "--resolution", "1280x720", "--", *args]
+            "--fixed-fps", "60", "--resolution", size, "--", *args]
     said = processer.run(line, seconds=900)
     if slow := re.search("OOPTIMERAT.*", said.stdout):
         sys.exit(f"{project}: {slow[0]}")
@@ -70,6 +75,7 @@ def main():
     parser.add_argument("--sekunder", type=float, default=4)
     parser.add_argument("--uppvarmning", type=int, default=120)
     parser.add_argument("--natt", action="store_true", help="klockan elva på kvällen i hällande regn, med alla lyktor tända")
+    parser.add_argument("--telefon", action="store_true", help="i måltelefonens storlek och med dess gränssnitt")
     parser.add_argument("--kamera", help="rutan i mitten, 24,12")
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")

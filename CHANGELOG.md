@@ -12,6 +12,8 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Gårdarna börjar olika.** Torpet har höns och eget rosteri, Storgården kor och mjölkpall.
 - **Kullar.** Landskapet är kuperat: stigar, åkrar och gärdsgårdar går över kullarna, tjärnen ligger i sin sänka och berg i dagen stänger vägen. Ett hus vill stå plant, så på ojämn mark lägger hantlangarna grunden först, och där det är för brant går det inte att bygga. Huset står på en stenfot som är hög där backen faller undan.
 - **Dygnet syns.** Morgonen kommer med dis över ängarna, skuggorna vrider sig och blir långa på kvällen, och när det skymmer tänds fönstren och lyktorna. Sommarnatten är blå och ljus, så att det går att spela också då. Ibland kommer en skur. Den som hellre har samma dagsljus hela tiden väljer det under Inställningar.
+- **Allt på gården kastar skugga,** också stolarna vid kafferepet, skottkärran, tunnorna och högarna med varor. Skuggorna vrider sig med dagen, och de syns lika hela på en kulle som på plan mark.
+- **Det du ser är det som finns.** Bröden på bagarens stång, veden i vedboden, korvarna på ställningen, burkarna i köket och det andra som hänger och ligger vid husen är husets lager. Är det slut är det tomt.
 - **Skuggan faller med trädet.** När skogshuggaren fäller en gran svänger den långa slagskuggan in under den, och där ligger den kvar tills stammen är borta.
 - **Vädret har sina stunder.** I den hårdaste skuren kan det åska: landskapet ljusnar till, och mullret kommer senare ju längre bort det är. När regnet drar bort droppar det från taken, marken är mörk och blank och torkar sakta, pölarna på stigarna krymper, och ibland står det en regnbåge.
 - **Natten är inte tom.** Nattfjärilar kretsar kring lyktorna, fönstren fladdrar som fotogenlampor, och ett efter ett skruvas de ner när folk går och lägger sig.
@@ -51,6 +53,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Bärarna går på stigen** när det finns en, även om det är en omväg.
 - **Matchen börjar en måndag klockan sex på morgonen**, och varje uppdrag i kampanjen på sin egen veckodag. Mejeribilen kommer klockan åtta.
 - **Två arméer.** Torpet kommer med Krattkompaniet, Dörrvakten och Gummibandet, i det som fanns i köket. Storgården har kallat ut folket från granngårdarna, med armbindel. Torpet har dessutom kon Rosa och Ångpiskan, Storgården Höskrindan och Cykelkåren. Rosa går inte förbi hö.
+- **Tre förband har fått nya namn.** Storgårdens traktor heter Grållen. Torpets gäss heter Gåsskvadronen och Storgårdens Vita divisionen. Hönsen med syfingerborgar heter Chockhönsen.
 - **Spela tillsammans** över nätet, två till fyra gårdar, var för sig eller i lag. Värden skickar en rad i chatten och de andra klistrar in den. Spelet försöker öppna vägen genom routern själv. Tappar någon kontakten väntar matchen, och den som kommer tillbaka får sin gård åter. Alla ska ha samma version av spelet.
 - **Repriser:** varje match går att titta på efteråt, med vems ögon man vill.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar. De säger till när något fattas på gården, och berättar vad de själva har sett.

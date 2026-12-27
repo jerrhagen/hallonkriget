@@ -247,6 +247,8 @@ def bygghus(c) -> list[dict]:
         m["nock"] = up(s.at(s.w / 2, s.h))
         if getattr(h, "smoke", None):
             m["skorsten"] = up(h.smoke)
+        if getattr(h, "upp", 0):
+            m["upp"] = round(h.upp)
         f = h.front()
         fon = [[up(q[0]), up(q[1])] for o in h.openings if type(o).__name__ == "Window" and o.wall == "front"
                and (q := _fritt(f.at(o.u - o.w / 2, o.v), f.at(o.u + o.w / 2, o.v + o.h), c.blad)) and (q := framfor.fri_ruta(c, h, o, *q))]

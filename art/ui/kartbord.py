@@ -242,7 +242,7 @@ def _karta() -> Image.Image:
     for namn, x, y, bredd in (("stugan_torpet", 195, 600, 74), ("honshuset_torpet", 118, 592, 40), ("vedboden_torpet", 268, 590, 26), ("kvarnen_torpet", 300, 505, 38),
                               ("mangardsbyggnaden_storgarden", 850, 425, 92), ("ladugarden_storgarden", 945, 400, 66), ("boden_storgarden", 772, 398, 44),
                               ("mjolkpallen_storgarden", 822, 628, 24), ("lanthandeln_storgarden", 455, 748, 44)):
-        hus = hel(namn)
+        hus = hel(namn, delar=True)
         hus = hus.crop(hus.getbbox())
         hus = hus.resize((bredd * ZOOM, round(hus.height * bredd * ZOOM / hus.width)), Image.Resampling.LANCZOS)
         papper = Image.new("RGBA", hus.size, PAPP)
