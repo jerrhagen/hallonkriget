@@ -42,6 +42,7 @@ public class AdvisorTests
         {
             Assert.Equal(kinds, l.Warnings.Count);
             Assert.True(l.Chatter.Count >= 10);
+            Assert.InRange(l.Quiet.Length, 20, 90);
         });
     }
 
