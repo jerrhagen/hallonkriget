@@ -230,17 +230,20 @@ public sealed class GameMap
 
     /// <summary>
     /// Ger rutan utseendet från en annan karta (LookAt). För vyns egen karta, som visar det spelaren har sett. Simuleringens
-    /// karta ändras aldrig så.
+    /// karta ändras aldrig så. Det som växer, fälls eller tas ur en ruta ökar inte Version, och så är det i simuleringens karta också.
     /// </summary>
     public void SetLook(int index, ulong look)
     {
-        if (LookAt(index) == look) return;
-        _terrain[index] = (Terrain)(byte)look;
-        _path[index] = (PathState)(byte)(look >> 8);
-        _owner[index] = (byte)(look >> 16);
+        ulong before = LookAt(index);
+        if (before == look) return;
+        const ulong growing = 0xffffffUL << 24;
         _taken[index] = (byte)(look >> 24);
         _trees[index] = (byte)(look >> 32);
         _crop[index] = (byte)(look >> 40);
+        if ((before | growing) == (look | growing)) return;
+        _terrain[index] = (Terrain)(byte)look;
+        _path[index] = (PathState)(byte)(look >> 8);
+        _owner[index] = (byte)(look >> 16);
         _occupant[index] = (int)(look >> 48);
         NoteWalkable(true);
         NoteStep(index);

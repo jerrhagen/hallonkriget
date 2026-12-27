@@ -69,7 +69,7 @@ public class SightTests
     {
         var shown = new GameMap(s.MapWidth, s.MapHeight);
         int i = s.Map.Index(new TilePoint(x, y));
-        shown.SetLook(i, s.GroundAsSeen(player, i));
+        shown.SetLook(i, s.GroundAsSeen(player, new TilePoint(x, y)));
         return shown.PathAt(new TilePoint(x, y));
     }
 
@@ -92,7 +92,7 @@ public class SightTests
         Assert.True(s.Knows(0, HomeOf(s, 1)));
         Assert.False(s.Sees(0, HomeOf(s, 1)));
         Assert.Equal(BuildingStage.Done, s.MemoryOf(0, HomeOf(s, 1)).Stage);
-        Assert.All(Enumerable.Range(0, s.Map.TileCount), i => Assert.Equal(s.Map.LookAt(i), s.GroundAsSeen(0, i)));
+        Assert.All(Enumerable.Range(0, s.Map.TileCount), i => Assert.Equal(s.Map.LookAt(i), s.GroundAsSeen(0, s.Map.PointOf(i))));
         Assert.All(s.People, p => Assert.Equal(p.Owner == 0, s.Sees(0, p)));
         Assert.True(s.Sees(0, s.ScoutOf(0)!));
         Assert.False(s.Sees(0, s.ScoutOf(1)!));
@@ -104,7 +104,7 @@ public class SightTests
         var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, false)) with { Sight = SightRule.Seen, Start = MatchStart.Quick });
         Assert.True(s.Buildings.Count(b => b.Owner == 1) > 3);
         Assert.All(s.Buildings, b => Assert.True(s.Knows(0, b)));
-        Assert.All(Enumerable.Range(0, s.Map.TileCount), i => Assert.Equal(s.Map.LookAt(i), s.GroundAsSeen(0, i)));
+        Assert.All(Enumerable.Range(0, s.Map.TileCount), i => Assert.Equal(s.Map.LookAt(i), s.GroundAsSeen(0, s.Map.PointOf(i))));
     }
 
     /// <summary>Lika långt åt alla håll: rakt åt sidan precis så långt som det står i datan, och diagonalt inte längre.</summary>
@@ -199,15 +199,39 @@ public class SightTests
         Give(s, 1, CommandType.Demolish, b.Id);
         for (int i = 0; i < 6000 && b.Stage != BuildingStage.Ruined; i++) s.Tick(None);
         Assert.Equal(BuildingStage.Ruined, b.Stage);
-        Assert.NotEqual(s.Map.LookAt(tile), s.GroundAsSeen(0, tile));
+        Assert.NotEqual(s.Map.LookAt(tile), s.GroundAsSeen(0, b.Origin));
         Assert.Equal(BuildingStage.Done, s.MemoryOf(0, b).Stage);
-        Assert.Equal(s.Map.LookAt(tile), s.GroundAsSeen(1, tile));
+        Assert.Equal(s.Map.LookAt(tile), s.GroundAsSeen(1, b.Origin));
 
         Put(s, g, 66, 20);
-        Assert.Equal(s.Map.LookAt(tile), s.GroundAsSeen(0, tile));
-        Assert.Equal(BuildingStage.Ruined, s.MemoryOf(0, b).Stage);
+        Assert.Equal(s.Map.LookAt(tile), s.GroundAsSeen(0, b.Origin));
+        Assert.False(s.MemoryOf(0, b).Stands);
         Put(s, g, 50, 30);
-        Assert.Equal(BuildingStage.Ruined, s.MemoryOf(0, b).Stage);
+        Assert.False(s.MemoryOf(0, b).Stands);
+    }
+
+    /// <summary>Vyns karta är simuleringens där någon ser, och minnet där ingen gör det (Eyesight i game/View).</summary>
+    [Fact]
+    public void TheWholeMapCanBeCopiedAsItIsKnown()
+    {
+        var s = Neighbours();
+        var b = Place(s, 1, "vedboden", 70, 20, done: true);
+        var shown = new GameMap(s.MapWidth, s.MapHeight);
+        var lit = new bool[s.Map.TileCount];
+        s.CopyGroundAsSeen(0, shown, lit);
+        Assert.Equal(0, shown.OccupantAt(b.Origin));
+        Assert.All(s.Map.AllTiles(), p => Assert.Equal(s.GroundAsSeen(0, p), shown.LookAt(s.Map.Index(p))));
+        Assert.All(s.Map.AllTiles(), p => Assert.Equal(s.Sees(0, p), lit[s.Map.Index(p)]));
+
+        Squad(s, 0, 1, 66, 20);
+        Run(s, 10);
+        int version = shown.Version;
+        s.CopyGroundAsSeen(0, shown, lit);
+        Assert.Equal(b.Id + 1, shown.OccupantAt(b.Origin));
+        Assert.NotEqual(version, shown.Version);
+        version = shown.Version;
+        s.CopyGroundAsSeen(0, shown, lit);
+        Assert.Equal(version, shown.Version);
     }
 
     [Fact]

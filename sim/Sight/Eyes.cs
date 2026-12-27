@@ -7,20 +7,27 @@ namespace Hallonkriget.Sim.Sight;
 /// <summary>
 /// Ett hus som det såg ut när någon av de egna såg det sist. SeenAt är ticket, eller -1 för ett hus som ingen har sett.
 /// Resten är det som syns utifrån: hur långt bygget eller rivningen har kommit, vem som har tagit huset och hur illa det är däran.
+/// Gone: någon har sett att huset är borta.
 /// </summary>
-public readonly record struct HouseMemory(int SeenAt, BuildingStage Stage, int WorkDone, int GroundWork, byte TakenBy, int Damage)
+public readonly record struct HouseMemory(int SeenAt, BuildingStage Stage, int WorkDone, int GroundWork, byte TakenBy, int Damage, bool Gone)
 {
-    public static readonly HouseMemory Unknown = new(-1, BuildingStage.Construction, 0, 0, Map.GameMap.NoOwner, 0);
+    public static readonly HouseMemory Unknown = new(-1, BuildingStage.Construction, 0, 0, Map.GameMap.NoOwner, 0, false);
 
     /// <summary>Har någon sett huset?</summary>
     public bool IsKnown => SeenAt >= 0;
 
-    internal static HouseMemory Of(Building b, int tick) => new(tick, b.Stage, b.WorkDone, b.GroundWork, b.TakenBy, b.Damage);
+    /// <summary>Står det något där, vad den som minns det vet?</summary>
+    public bool Stands => IsKnown && !Gone;
+
+    /// <summary>Hade någon annan tagit huset?</summary>
+    public bool IsTaken => TakenBy != Map.GameMap.NoOwner;
+
+    internal static HouseMemory Of(Building b, int tick) => new(tick, b.Stage, b.WorkDone, b.GroundWork, b.TakenBy, b.Damage, b.Demolished);
 
     internal void AddToHash(ref StateHasher h)
     {
         h.Add(SeenAt);
-        h.Add((uint)Stage | (uint)TakenBy << 8);
+        h.Add((uint)Stage | (uint)TakenBy << 8 | (Gone ? 1u << 16 : 0));
         h.Add(WorkDone);
         h.Add(GroundWork);
         h.Add(Damage);

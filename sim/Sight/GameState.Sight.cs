@@ -79,13 +79,28 @@ public sealed partial class GameState
     /// Rutan som spelaren känner den, för GameMap.SetLook: som den är om någon ser den eller om marken är gårdens egen, och
     /// annars som den såg ut sist.
     /// </summary>
-    public ulong GroundAsSeen(int player, int index)
+    public ulong GroundAsSeen(int player, TilePoint p)
     {
-        if (SeesEverything(player)) return Map.LookAt(index);
-        var p = Map.PointOf(index);
-        byte owner = Map.OwnerAt(p);
-        return _eyes![player].IsLit(p.X, p.Y) || (owner != GameMap.NoOwner && !AreEnemies(player, owner)) ? Map.LookAt(index) : _eyes[player].Ground[index];
+        if (!Map.Inside(p)) return 0;
+        int i = Map.Index(p);
+        return SeesEverything(player) || IsUpToDate(player, p) ? Map.LookAt(i) : _eyes![player].Ground[i];
     }
+
+    /// <summary>Hela kartan som spelaren känner den: shown får varje ruta (GroundAsSeen), och lit vilka rutor någon ser just nu, rad för rad.</summary>
+    public void CopyGroundAsSeen(int player, GameMap shown, bool[] lit)
+    {
+        bool all = SeesEverything(player);
+        for (int y = 0, i = 0; y < MapHeight; y++)
+        for (int x = 0; x < MapWidth; x++, i++)
+        {
+            lit[i] = all || _eyes![player].IsLit(x, y);
+            shown.SetLook(i, lit[i] || IsUpToDate(player, new TilePoint(x, y)) ? Map.LookAt(i) : _eyes![player].Ground[i]);
+        }
+    }
+
+    /// <summary>Vet spelaren hur rutan är just nu? Det gör den som ser den, och marken som är gårdens egen vet man alltid allt om.</summary>
+    private bool IsUpToDate(int player, TilePoint p) =>
+        _eyes![player].IsLit(p.X, p.Y) || (Map.OwnerAt(p) is not GameMap.NoOwner and var owner && !AreEnemies(player, owner));
 
     private bool IsInView(int[]? until, int player) => until is not null && until[_eyes![player].Side] > TickCount;
 
