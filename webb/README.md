@@ -34,9 +34,6 @@ När en utgåva publiceras kommer två körningar: en som bara startar den andra
 
 ## Byta filmen
 
-Sidan har en enda film. Vilken det är står i `FILM` överst i `bygg.py`: filen i repot, och hur lång den är. Filmen ligger kvar i `docs/trailer/` och kopieras vid bygget. När den har gjorts om:
+Sidan har en enda film. Vilken det är står i `FILM` överst i `bygg.py`. Den ligger kvar i `docs/trailer/` och kopieras vid bygget, så sidan följer med av sig själv när filmen har gjorts om. Gör då också om bilden som ligger över filmen tills någon startar den: `python3 webb/bilder.py filmen`. Vilken ruta det är står i `FILMRUTAN` i `bilder.py`. Titta på den: ingen skylt mitt i, och inget av det som står i `docs/gomt.md`.
 
-1. Skriv om längden i `FILM`. `node webb/prov.js` säger till om den inte stämmer.
-2. Gör om bilden som ligger över filmen tills någon startar den: `python3 webb/bilder.py filmen`. Vilken ruta det är står i `FILMRUTAN` i `bilder.py`. Titta på den: ingen skylt mitt i, och inget av det som står i `docs/gomt.md`.
-
-Filmen ska vara mp4 med H.264 och AAC, så att den går på alla telefoner, och ha registret först i filen (`-movflags +faststart`), så att den börjar innan allt är hämtat.
+Filmen ska vara mp4 med H.264 och AAC, så att den går på alla telefoner, och ha registret först i filen (`-movflags +faststart`), så att den börjar innan allt är hämtat. `node webb/prov.js` säger till om den inte har det.

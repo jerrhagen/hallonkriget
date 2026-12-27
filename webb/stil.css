@@ -31,7 +31,6 @@ figure { margin: 0; }
 /* Filmen sitter i samma ram som minikartan */
 .film { border: 16px solid transparent; border-image: url(bilder/ram_karta.webp) 72 / 24px round; background: var(--black); background-clip: padding-box; }
 .film > * { width: 100%; }
-.under { margin: .5rem 0 0; color: var(--blekt); font-family: "Alegreya Sans", sans-serif; font-weight: 500; font-size: 1.1rem; }
 
 .bilder { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem 1.5rem; margin-top: 1.75rem; }
 .bilder img { width: 100%; border: 2px solid var(--black); }

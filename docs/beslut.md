@@ -73,6 +73,7 @@ Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag god
 - **Sidan hämtar inget från någon annan,** och webbläsaren vägrar om någon lägger dit det (Content-Security-Policy i `index.html`).
 - **Handboken, typsnitten och filmen kopieras vid bygget** från sina platser i repot, så att de bara finns på ett ställe och sidan alltid har den senaste.
 - **Filmen är huvudfilmen,** `docs/trailer/utkast.mp4`, som Aron godkände den 27 december ("Huvudfilmen är klar, slå ihop den"). Den hämtas först när någon startar den: den är på 24 MB, och många öppnar sidan på en telefon.
+- **Bara det besökaren har nytta av står på sidan.** Aron om raden om filmens längd och storlek: "Behöver inte stå på hemsidan?" Den är borta, och med samma öga också utgåvans datum, handbokens storlek och en förklaring vid länken till koden. Spelets filer har kvar sin storlek på knapparna, för de är på runt 200 MB och hämtas ofta på en telefon.
 - **Bilden över filmen är en ruta ur den:** Algot och Holger vid snåret, med Sixten och Major. Den visar vad kriget gäller, den har ingen skylt, och tårtan som hör till det gömda är bortskuren.
 
 ## 2026-12-26: Trädet som faller har sin skugga med sig
