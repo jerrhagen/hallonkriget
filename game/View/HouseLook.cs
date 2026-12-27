@@ -42,7 +42,9 @@ public sealed record HouseBit(int House, Rect2 Sheet, Vector2 At, (Vector2 From,
 /// </summary>
 public sealed record Ware(string Good, string Side, int Count)
 {
-    internal static Ware? Read(JsonElement e) => e.TryGetProperty("vara", out var w) ? new Ware(w[0].GetString()!, w[1].GetString()!, w[2].GetInt32()) : null;
+    internal static Ware? Read(JsonElement e) => e.TryGetProperty("vara", out var w) ? Of(w) : null;
+
+    internal static Ware Of(JsonElement e) => new(e[0].GetString()!, e[1].GetString()!, e[2].GetInt32());
 }
 
 /// <summary>Bitarna i en bild av ett hus: det färdiga huset i ett av sina utseenden, eller stommen.</summary>

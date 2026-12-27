@@ -61,8 +61,8 @@ public sealed class HouseArt
     /// <summary>Hör varan till huset som det visas på en bild, i menyn och boken: alla gör det, men bara en maskin i taget är halvfärdig.</summary>
     public bool OnPicture(Ware ware) => ware.Side != "arbete" || ware.Good == Array.Find(Wares, w => w.Side == "arbete")!.Good;
 
-    /// <summary>Där det sprutar spån, stiger ånga eller surrar flugor, och när: "alltid", "arbete", "eld" eller "bord".</summary>
-    public (string Kind, Vector2 At, string When, int Bit)[] Sources { get; private init; } = Array.Empty<(string, Vector2, string, int)>();
+    /// <summary>Där det sprutar spån, stiger ånga eller surrar flugor, och när: "alltid", "arbete", "eld" eller "bord". Ångan ur en kanna hör till varan.</summary>
+    public (string Kind, Vector2 At, string When, int Bit, Ware? Ware)[] Sources { get; private init; } = Array.Empty<(string, Vector2, string, int, Ware?)>();
 
     /// <summary>Husets väggar och tak i bilden, det största huset först. Tomt för det som inte är ett hus, som brunnen.</summary>
     public HouseShape[] Shapes { get; private init; } = Array.Empty<HouseShape>();
@@ -290,7 +290,7 @@ public sealed class HouseArt
         Vector2? work = null, hook = null;
         OnBit? hub = null;
         var parts = Array.Empty<PartSpec>();
-        var sources = Array.Empty<(string, Vector2, string, int)>();
+        var sources = Array.Empty<(string, Vector2, string, int, Ware?)>();
         var shapes = Array.Empty<HouseShape>();
         var bodies = Array.Empty<ShadowBody>();
         bool stone = false;
@@ -308,7 +308,7 @@ public sealed class HouseArt
             if (m.TryGetProperty("krok", out var h)) hook = Spot(h);
             if (m.TryGetProperty("nav", out var n)) hub = Bit(n);
             if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar")) parts = d.EnumerateArray().Select(p => PartSpec.Read(p, look)).ToArray();
-            if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32())).ToArray();
+            if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32(), e.GetArrayLength() > 5 ? Ware.Of(e[5]) : null)).ToArray();
             if (m.TryGetProperty("bygge", out var b)) shapes = b.EnumerateArray().Select(HouseShape.Read).OrderByDescending(s => s.Right.X - s.Left.X).ToArray();
             if (m.TryGetProperty("kast", out var c)) bodies = c.EnumerateArray().Select(ShadowBody.Read).ToArray();
             stone = m.TryGetProperty("vagg", out var v) && v.GetString() == "sten";

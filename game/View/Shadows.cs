@@ -157,12 +157,12 @@ public sealed class Shadows
         LightMap.Reshape((ArrayMesh)_houses.Mesh, _corners.ToArray(), _heights.ToArray(), _indices.ToArray());
     }
 
-    /// <summary>Sakerna på gårdarna. De ställs dit när huset är färdigt och är borta när det börjar rivas, så nätet byggs sällan om.</summary>
+    /// <summary>Sakerna på gårdarna. Deras skuggor kommer när huset är färdigt och är borta när det börjar rivas, så nätet byggs sällan om.</summary>
     private void DrawThings()
     {
         var hash = new HashCode();
         foreach (var h in _world.Houses)
-            if (h.Risen >= 1) hash.Add(h.Building.Id);
+            if (h.IsReady) hash.Add(h.Building.Id);
         int now = hash.ToHashCode();
         if (now == _standingBy) return;
         _standingBy = now;
@@ -171,7 +171,7 @@ public sealed class Shadows
         _indices.Clear();
         _stand = null;
         foreach (var h in _world.Houses)
-            if (h.Risen >= 1 && h.Art is { } art)
+            if (h.IsReady && h.Art is { } art)
                 foreach (var body in art.Bodies)
                     if (!art.Look.Bits[body.Bit].IsHouse) AddBody(body, h.Position, 1);
         LightMap.Reshape((ArrayMesh)_things.Mesh, _corners.ToArray(), _heights.ToArray(), _indices.ToArray());

@@ -79,7 +79,7 @@ def _hus(name: str, draw, factions) -> dict[str, dict]:
             if c.parts:
                 m["delar"] = [d | {"bit": c.bitar.index(p.bit)} for p, d in zip(c.parts, liv.delmatt(c))]
             if c.kallor:
-                m["kallor"] = [[kind, *up(at), when, c.bitar.index(b) if b in c.bitar else bitar.vems(c, at)] for kind, at, when, b in c.kallor]
+                m["kallor"] = [[kind, *up(at), when, c.bitar.index(b) if b in c.bitar else bitar.vems(c, at), *([list(vara)] if vara else [])] for kind, at, when, b, vara in c.kallor]
             if c.houses:
                 m["bygge"] = [d | {"bit": nr(h)} for h, d in zip(c.houses, liv.bygghus(c))]
                 walls = house.pick(c, max(c.houses, key=lambda h: h.w * h.wall).walls)
@@ -117,6 +117,13 @@ def hel_tid(namn: str) -> Image.Image:
     return ut
 
 
+def framme(*listor: list[dict]) -> list:
+    """Varorna i ett hus med fulla lager, ur listorna bitar, varor och delar. Det som är halvfärdigt är en sak i taget: traktorn eller kärran."""
+    alla = [m["vara"] for lista in listor for m in lista if "vara" in m]
+    gors = next((v[0] for v in alla if v[1] == "arbete"), None)
+    return [v for v in alla if v[1] != "arbete" or v[0] == gors]
+
+
 def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus", "sak"), varor: bool = True) -> Image.Image:
     """
     Husets bild med alla bitar på plats, som på plan mark. Läses ur spelets bilder. delar: också det som rör sig (dörren,
@@ -135,20 +142,21 @@ def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus",
         x, y, w, hojd = (2 * v for v in ruta)
         ut.alpha_composite(bild.crop((x, y, x + w, y + hojd)), (2 * vid[0], h - 2 * vid[1]))
 
-    rorligt = m.get("delar", []) if delar else []
+    finns = framme(m["bitar"], m.get("varor", []), m.get("delar", [])) if varor else []
+    rorligt = [d for d in m.get("delar", []) if "vara" not in d or d["vara"] in finns] if delar else []
     dark = Image.open(HUS / f"{namn}_delar.png").convert("RGBA") if rorligt else None
     for i, q in enumerate(m["bitar"]):
         if q["slag"] not in slag:
             continue
-        if "vara" in q and not varor:
+        if "vara" in q and q["vara"] not in finns:
             continue
         if "ark" in q:
             lagg(ark, q["ark"], q["vid"])
-        for v in m.get("varor", []) if varor else []:
-            if v["bit"] == i:
+        for v in m.get("varor", []):
+            if v["bit"] == i and v["vara"] in finns:
                 lagg(ark, v["ark"], v["vid"])
         for d in rorligt:
-            if d["bit"] == i and (varor or "vara" not in d):
+            if d["bit"] == i:
                 lagg(dark, d["ark"], d["vid"])
                 if "lapp" in d:
                     lagg(dark, d["lapp"][:4], d["lapp"][4:])

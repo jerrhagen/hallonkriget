@@ -95,7 +95,7 @@ class Sheet(Canvas):
         # Dörrutan är rutan under byggnaden, kolumn bredd/2 avrundat nedåt (se Building.EntranceFor).
         self.door_x = (tiles_w // 2 + 0.5) * TILE
         self.parts: list[liv.Del] = []
-        self.kallor: list[tuple] = []     # (sort, var, när, biten den ritades i)
+        self.kallor: list[tuple] = []     # (sort, var, när, biten den ritades i, varan den hör till)
         self.varor: list[bitar.Vara] = []  # varorna som är målade på en bit av huset (vara)
         self._vara: tuple | None = None   # varan som ritas just nu
         self.kastar: list[tuple] = []     # det på ett hus som kastar egen skugga (kit/kast.py)
@@ -305,9 +305,9 @@ class Sheet(Canvas):
                 self.varor.append(bitar.Vara(*self._vara, body, b.body[-1].nr, b))
 
     def kalla(self, kind: str, at: Point, when: str = "arbete") -> None:
-        """Här kommer det spån, gnistor, ånga, flugor ... när huset är i gång. Spelet ritar dem (HouseLife.cs)."""
+        """Här kommer det spån, gnistor, ånga, flugor ... när huset är i gång, och på en vara bara när den finns. Spelet ritar dem (HouseLife.cs)."""
         if not self.frame and not self.karta:
-            self.kallor.append((kind, at, when, self._bit))
+            self.kallor.append((kind, at, when, self._bit, self._vara))
 
     def kast(self, x0: float, x1: float, y: float, hog: float, lag: float = 0, topp: tuple[float, float] | None = None, djup: float = 16) -> None:
         """

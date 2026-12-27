@@ -67,7 +67,7 @@ public partial class HouseLife : Node2D
             : art.Parts.FirstOrDefault(p => _inHands.Contains(p.Name) && p.Place.Grow(12).HasPoint(s.At))?.Name).ToArray();
         _next = new float[art.Sources.Length];
         for (int i = 0; i < _next.Length; i++) _next[i] = _random.Randf();
-        foreach (var (kind, at, _, bit) in art.Sources)
+        foreach (var (kind, at, _, bit, _) in art.Sources)
         {
             if (kind is not ("flugor" or "bin" or "fjaril")) continue;
             var swarm = new Swarm(kind, seed) { Position = stand.Seen(bit, at) - Position };
@@ -304,9 +304,9 @@ public partial class HouseLife : Node2D
         SwingShutters(seconds);
         for (int i = 0; i < _next.Length; i++)
         {
-            var (kind, at, when, bit) = _art.Sources[i];
+            var (kind, at, when, bit, ware) = _art.Sources[i];
             if ((_next[i] -= seconds) > 0) continue;
-            bool on = (_sourcePart[i] is not { } name || name == _holding && name != "") && when switch { "arbete" => working, "eld" => fire, "bord" => table, _ => !_taken };
+            bool on = (_sourcePart[i] is not { } name || name == _holding && name != "") && when switch { "arbete" => working, "eld" => fire, "bord" => table, _ => !_taken } && (ware is null || _stand.IsShown(ware));
             _next[i] = on ? Emit(kind, at, bit) : 0.4f;
         }
     }

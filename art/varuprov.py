@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 ART = Path(__file__).resolve().parent
 sys.path.insert(0, str(ART))
 
-from husmatt import SKIP  # noqa: E402
+import husmatt  # noqa: E402
 from kit import bitar, building, liv  # noqa: E402
 
 DATA = ART.parent / "data"
@@ -53,9 +53,7 @@ def _satt_ihop(c, varor: bool, z: int = 2) -> Image.Image:
     ut = Image.new("RGBA", (c.width * z, c.height * z), "#a9b06a")
     ut.alpha_composite(bitar._rit(bitar.svg_av(c, [d for b in c.bitar if b.slag == bitar.MARK for d in b.body]), z))
 
-    # Det som görs just nu är en sak i taget: den halva traktorn eller den halva kärran
-    gors = next((m["vara"][0] for m in (*matt, *lappar, *delar) if "vara" in m and m["vara"][1] == "arbete"), None)
-    varor = [m["vara"] for m in (*matt, *lappar, *delar) if varor and "vara" in m and (m["vara"][1] != "arbete" or m["vara"][0] == gors)]
+    varor = husmatt.framme(matt, lappar, delar) if varor else []
 
     def lagg(bild, ruta, vid):
         x, y, w, h = (v * z for v in ruta)
@@ -142,7 +140,7 @@ def main() -> None:
     ap.add_argument("--skala", type=float, default=1.0)
     ap.add_argument("--kolumner", type=int, default=2)
     a = ap.parse_args()
-    alla = [p.stem for p in sorted((ART / "buildings").glob("*.py")) if p.stem not in SKIP]
+    alla = [p.stem for p in sorted((ART / "buildings").glob("*.py")) if p.stem not in husmatt.SKIP]
     with ProcessPoolExecutor(os.cpu_count()) as pool:
         if not a.ut:
             svar = list(pool.map(_rader, alla))
