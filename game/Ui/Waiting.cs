@@ -43,6 +43,9 @@ public sealed class Waiting
         _given.Add(new Given(type, a, b, c, runs + 1));
     }
 
+    /// <summary>Hur många som väntar. Mellan två tick blir de bara fler, så är talet detsamma har inget sagts.</summary>
+    public int Count => _given.Count;
+
     private GameState State => _match!.State;
 
     private IEnumerable<Given> Of(CommandType type) => _given.Where(g => g.Type == type);

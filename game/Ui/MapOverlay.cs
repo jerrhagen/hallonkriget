@@ -51,6 +51,7 @@ public sealed partial class MapOverlay : Node2D
         foreach (var army in _hud.Approaching)
             if (army.House >= 0) Circle(_hud.State.Buildings[army.House]);
         foreach (var b in Alarms.Threatened(_hud)) DrawThreat(b);
+        DrawVacant();
         DrawSigns();
         DrawBox();
         DrawOrders();
@@ -277,14 +278,34 @@ public sealed partial class MapOverlay : Node2D
         {
             if (_hud.Data.Units[g.Unit].Hero || GroupStatus.Of(_hud, g) is not { HasSign: true } status) continue;
             if (_hud.State.People.FirstOrDefault(p => p.Id == g.Members[0]) is not { } leader || _hud.World.PositionOf(leader) is not { } ground) continue;
-            var feet = Lay.Point(ground);
-            float side = Pen(28);
-            var box = new Rect2(feet + new Vector2(-side / 2, -FlagTop - side), side, side);
-            var paper = new[] { box.Position + new Vector2(0, side * 0.05f), new Vector2(box.End.X, box.Position.Y), box.End - new Vector2(side * 0.04f, 0), new Vector2(box.Position.X + side * 0.03f, box.End.Y - side * 0.03f) };
-            DrawColoredPolygon(paper, Style.PaperLight);
-            DrawPolyline(paper.Append(paper[0]).ToArray(), status.What <= GroupStatus.Kind.Hungry ? Bad : Style.Ink, Pen(1.8f), true);
-            DrawTextureRect(Pictures.Get(status.Icon), box.Grow(-Pen(3.5f)), false);
+            Sign(Lay.Point(ground) - new Vector2(0, FlagTop + Pen(14)), 28, status.Icon, status.What <= GroupStatus.Kind.Hungry ? Bad : Style.Ink);
         }
+    }
+
+    /// <summary>
+    /// En skylt mitt på taket på de egna husen som inte har någon arbetare: en mössa utan någon under. Står det en elev i kön till huset är
+    /// det eleven som är på skylten, och den är inte röd. Den som är ute eller vilar hemma har kvar sitt hus, och där är det ingen skylt.
+    /// </summary>
+    private void DrawVacant()
+    {
+        foreach (var (house, coming) in _hud.Vacant())
+        {
+            var roof = _hud.World.HouseOf(house.Id)?.RoofMiddle ?? RingAround(house).Middle;
+            // Långt ut är huset litet, och skylten får inte bli större än taket.
+            float side = Mathf.Min(34, house.Def.Width * T * 0.3f / Pen(1));
+            Sign(roof, side, Icons.Symbol(coming ? "utbilda" : "ledig", _hud.Faction), coming ? Style.Ink : Bad);
+        }
+    }
+
+    /// <summary>En papperslapp med en bild, side enheter bred på skärmen hur man än har zoomat.</summary>
+    private void Sign(Vector2 middle, float units, string icon, Color edge)
+    {
+        float side = Pen(units);
+        var box = new Rect2(middle - new Vector2(side, side) / 2, side, side);
+        var paper = new[] { box.Position + new Vector2(0, side * 0.05f), new Vector2(box.End.X, box.Position.Y), box.End - new Vector2(side * 0.04f, 0), new Vector2(box.Position.X + side * 0.03f, box.End.Y - side * 0.03f) };
+        DrawColoredPolygon(paper, Style.PaperLight);
+        DrawPolyline(paper.Append(paper[0]).ToArray(), edge, Pen(1.8f), true);
+        DrawTextureRect(Pictures.Get(icon), box.Grow(-Pen(3.5f)), false);
     }
 
     /// <summary>Röd krita runt huset: det som ska anfallas eller rivas.</summary>

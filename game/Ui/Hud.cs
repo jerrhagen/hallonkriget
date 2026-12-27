@@ -30,6 +30,7 @@ namespace Hallonkriget.Game.Ui;
 ///     MapTools.Fingers, HandBar                     samma sak med fingrarna på en surfplatta, och knapparna som hör till
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
+///     Staffing                                      de egna husen som står utan arbetare, och vilka som har en elev på väg
 ///     ReplayBar                                     i en repris: farten, tiden och vems ögon man ser med
 ///     NetSign, PlayersNote, GiftBox, ChatBox        mot andra: förbindelsen, vilka som är med, varor till en lagkamrat, pratet
 ///     MapMarks, Farms                               namnen vid arméerna och det någon pekar på, och vad gårdarna kallas
@@ -926,6 +927,18 @@ public partial class Hud : CanvasLayer
     }
 
     public IEnumerable<Building> MyBuildings => State.Buildings.Where(b => b.Owner == Me && b.Stage != BuildingStage.Ruined);
+
+    private List<(Building House, bool IsComing)> _vacant = new();
+    private (GameState?, int, int, byte) _vacantAt;
+
+    /// <summary>De egna husen utan arbetare, och om någon är på väg dit. Kartan frågar i varje bildruta, och det räknas om bara när något har hänt.</summary>
+    public List<(Building House, bool IsComing)> Vacant()
+    {
+        var now = (State, State.TickCount, Waiting.Count, Me);
+        if (_vacantAt == now) return _vacant;
+        _vacantAt = now;
+        return _vacant = Staffing.Vacant(State, Me, MyBuildings.Where(b => b.Def.School is not null).SelectMany(b => Waiting.Queue(b).Select(trade => (b, trade))));
+    }
 
     public IEnumerable<Group> MyGroups => State.Groups.Where(g => g.Owner == Me && !g.IsEmpty);
 

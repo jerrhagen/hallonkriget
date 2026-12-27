@@ -151,6 +151,9 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
     }
 
+    /// <summary>Mitt på taket som det syns, eller null för det som inte är ett hus med tak.</summary>
+    public Vector2? RoofMiddle => _art is { Shapes: { Length: > 0 } shapes } && _stand is not null ? _stand.Seen(shapes[0].Bit, shapes[0].OnRoof(0.5f, 0.5f)) + Position : null;
+
     /// <summary>Väggens nedre vänstra hörn, i världen, eller null för det som inte är ett hus.</summary>
     public Vector2? LeftCorner
     {
