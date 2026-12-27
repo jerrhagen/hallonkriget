@@ -102,7 +102,7 @@ const bygg = (ut, ...mer) => new Promise(klar => execFile("python3", [path.join(
       if (bilder && namn !== "smal") {
         fs.mkdirSync(bilder, { recursive: true });
         await sida.waitForTimeout(2500);    // ringen över filmen försvinner
-        await sida.screenshot({ path: path.join(bilder, `${fall === "alla" ? "med" : "utan"}-utgava-${namn}.jpg`), fullPage: true, quality: 80, type: "jpeg" });
+        await sida.screenshot({ path: path.join(bilder, `${fall === "alla" ? "med" : "utan"}-utgava-${namn}.jpg`), fullPage: true, quality: 62, type: "jpeg" });
       }
       await plats.close();
     }
@@ -184,7 +184,7 @@ const bygg = (ut, ...mer) => new Promise(klar => execFile("python3", [path.join(
       const lage = await sida.locator("video").evaluate(v => ({ tid: v.currentTime, langd: v.duration, bredd: v.videoWidth, ljud: v.webkitAudioDecodedByteCount, fel: v.error && v.error.message }));
       ska(lage.tid > 1 && lage.bredd > 0 && lage.ljud > 0, `filmen går, med bild och ljud: ${JSON.stringify(lage)}`);
       ska(Math.abs(ruta.width / ruta.height - 16 / 9) < 0.01, "filmen har rätt form");
-      if (bilder) await sida.screenshot({ path: path.join(bilder, "filmen-spelas.jpg"), quality: 80, type: "jpeg" });
+      if (bilder) await sida.screenshot({ path: path.join(bilder, "filmen-spelas.jpg"), quality: 62, type: "jpeg" });
       await sida.locator("video").evaluate(v => { v.currentTime = v.duration - 5; });
       await sida.waitForFunction(() => { const v = document.querySelector("video"); return !v.seeking && v.currentTime > v.duration - 5; }, null, { timeout: 15000 }).then(() => ska(true), () => ska(false, "det går att spola i filmen"));
       await plats.close();
