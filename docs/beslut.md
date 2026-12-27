@@ -30,6 +30,15 @@ Aron ville läsa rådet på telefonen, men trycket på porträttet valde också 
 - **Med fingrarna är det första trycket på ett hus spelets, och nästa på samma sak når det gömda.** Förut nådde inget tryck fram på plattan och telefonen. Reglerna står i `docs/gomt.md`.
 - **Orden i råden är orörda.** Om de ska vara kortare på telefonen väljer Aron ur `docs/stilprov/f49-raden-korta.jpg`.
 
+## 2026-12-27: Skarpa hus på plattan och telefonen
+
+Aron om telefonen: "Tycker att byggnader ser rätt suddigs och oixlihs ut när man zoomar in, mr bärare och vedtravar som är tillfälliga skarpa? Ser inte så snyggt ut, går det att ordna?" Och om vad som ska gälla från början: "Fulla ska nog vara default iaf tycker jag." Före och efter i bild: `docs/granskning/skarpa_hus/ark.jpg`. Datorn är orörd.
+
+- **Alla bilder är hela från början**, på både plattan och telefonen. Lätta finns kvar som val. Den som hade Lätta sparat får Fulla nu, för det skrevs på varje platta utan att någon hade valt det.
+- **4 GB räcker.** I den längsta matchen, med alla bilder inräknade, var 1 092 av 3 624 MB lediga i en emulator med 4 GB, och spelet gick fortfarande när 1 800 MB till hade tagits (`docs/surfplatta.md`, Bilderna och minnet). Ingen har provat det på en riktig platta.
+- **Husen och träden är hela också med Lätta.** De är ritade med två punkter per enhet, och hälften räcker inte ens utan att zooma. Folket och djuren har nästan fem. Därför såg bärarna skarpa ut bredvid suddiga hus. Bara husen hade kostat 58 MB mindre, men då stod skarpa hus i en suddig skog.
+- **Spelet frågar inte hur mycket minne som finns.** Godot svarar inte på det på Android: emulatorn sade noll. Ett förval efter minne hade gett telefonen de suddiga husen igen, och det syntes först i emulatorn.
+
 ## 2026-12-27: Låset säger varför, och huset väntar på sin elev
 
 Två frågor från Arons prov på telefonen: varför kaffet är spärrat på kafferepet, och om det går att se på en byggnad att den saknar arbetare. Reglerna och kartan är orörda. I bild: `docs/granskning/sparrat-kaffe/ark.jpg`.
