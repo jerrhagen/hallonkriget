@@ -34,6 +34,8 @@ import json
 import os
 import random
 import re
+import socket
+import socketserver
 import struct
 import subprocess
 import sys
@@ -610,6 +612,52 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     return game.told
 
 
+GITHUB = ("api.github.com", 443)
+
+
+@contextlib.contextmanager
+def way_to_github():
+    """
+    På Actions kommer emulatorn inte ut på nätet, varken spelet eller Androids egna verktyg: Connection refused. Men den når den här datorn,
+    så det som ska till GitHub får gå den vägen. Bara vägen är en annan: spelet talar krypterat med GitHub själv och prövar GitHubs riktiga
+    certifikat, som på en platta. Ger False när den här datorn inte heller når GitHub. Då säger svaret inget om spelet.
+    """
+    try:
+        socket.create_connection(GITHUB, 10).close()
+    except OSError as e:
+        print(f"    Den här datorn når inte GitHub: {e}", flush=True)
+        yield False
+        return
+
+    class Passes(socketserver.BaseRequestHandler):
+        def handle(self) -> None:
+            with socket.create_connection(GITHUB, 10) as out:
+                back = threading.Thread(target=self.pump, args=(out, self.request), daemon=True)
+                back.start()
+                self.pump(self.request, out)
+                back.join(30)
+
+        @staticmethod
+        def pump(source: socket.socket, target: socket.socket) -> None:
+            with contextlib.suppress(OSError):
+                while said := source.recv(65536):
+                    target.sendall(said)
+                target.shutdown(socket.SHUT_WR)
+
+    server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Passes)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    rule = f"OUTPUT -p tcp --dport 443 -j DNAT --to-destination 10.0.2.2:{server.server_address[1]}"
+    try:
+        if said := shell(f"iptables -t nat -A {rule}").strip():
+            raise Failure("det gick inte att visa vägen till GitHub: " + said)
+        yield True
+    finally:
+        shell(f"iptables -t nat -D {rule}")
+        server.shutdown()
+        server.server_close()
+
+
 @contextlib.contextmanager
 def release(version: str):
     """Svarar som GitHub om den senaste utgåvan, på en ledig port som bara den här datorn når."""
@@ -636,14 +684,18 @@ def release(version: str):
 
 def try_fingers(game: Game) -> None:
     """Som när någon har fått spelet: hallonet, Nytt spel, Starta, och sedan kartan med fingrarna."""
-    game.start()
-    game.shown()
-    print("    " + next(iter(re.findall(r"Hallonkriget \d.*", game.log())), "spelet säger inte vad det är"), flush=True)
+    with way_to_github() as open_way:
+        game.start()
+        game.shown()
+        print("    " + next(iter(re.findall(r"Hallonkriget \d.*", game.log())), "spelet säger inte vad det är"), flush=True)
+        # Spelet ger upp efter tio sekunder. 404 är också ett svar: då finns ingen utgåva än.
+        game.until("att spelet ska få svar på om det finns en ny version", lambda: game.news() != "", 60)
+        game.tell(f"Den riktiga frågan till GitHub om en ny version gav: {game.news()}")
+        if open_way and "Success" not in game.news():
+            raise Failure("den här datorn når GitHub, men spelet på Android gör det inte: då säger det aldrig till om en ny version")
     fingers = Fingers()
     try:
         menu = game.picture("kompis-menyn")
-        # Den riktiga frågan till GitHub. Nätet kan vara nere eller GitHub ha fått för många frågor, så provet faller inte på svaret.
-        game.tell(f"Frågan till GitHub om en ny version gav: {game.news() or 'inget svar än'}")
         fingers.tap(*NEW_GAME)
         page = game.answers("kompis-nytt-spel", menu, MAP, 15, "ett finger på Nytt spel gjorde ingenting")
         fingers.tap(*START)

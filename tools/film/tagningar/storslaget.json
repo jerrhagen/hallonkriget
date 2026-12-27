@@ -1,0 +1,18 @@
+{
+  "om": "Slaget om hallonsnåret: båda gårdarnas hela uppbåd drabbar samman i gryningen. Filmerna har en egen kamera för varje klipp",
+  "scen": "strid",
+  "match": {
+    "visa": "film_storslaget",
+    "timme": 5,
+    "tick": 1,
+    "regn": 0
+  },
+  "motiv": "rutan:35.5,21",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, -4, 0.6, 1.0],
+      [7, -5, -0.1, 1.3]
+    ]
+  }
+}
