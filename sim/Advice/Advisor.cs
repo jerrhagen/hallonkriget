@@ -199,6 +199,12 @@ public sealed class Advisor
     /// <summary>Så länge står ett råd kvar i bubblan när det har sagts för sista gången.</summary>
     public const int LastWord = 30 * GameState.TicksPerSecond;
 
+    /// <summary>Så länge ligger en text framme på telefonen: så lång tid som det tar att läsa den, mellan 6 och 14 sekunder.</summary>
+    public static int ReadingTicks(string text) => Math.Clamp(4 * GameState.TicksPerSecond + text.Length * 7 * GameState.TicksPerSecond / 100, 6 * GameState.TicksPerSecond, 14 * GameState.TicksPerSecond);
+
+    /// <summary>Så länge ska kartan ha varit fri från text på telefonen innan nästa råd kommer (HoldsBack).</summary>
+    public const int PhoneBreath = 10 * GameState.TicksPerSecond;
+
     /// <summary>Så länge efter det sista slaget handlar allt fortfarande om striden.</summary>
     public const int WarMemory = 15 * GameState.TicksPerSecond;
 

@@ -2,19 +2,22 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
-## 2026-12-27: Det gömda tränger sig inte på
+## 2026-12-27: Det gömda tränger sig inte på, och råden kommer glesare på telefonen (F49)
 
 (Avslöjar en sak ur `docs/gomt.md`.) Aron spelade på sin telefon och tyckte att radions rader mest var störande, för en ny spelare på en liten skärm med mycket annan text. Så här många texter kom av sig själva under de första femton minuterna, i snitt av tolv matcher med en låtsad nybörjare som ofta tittar på stugan:
 
 | | Texter | Text över kartan | Två på en gång | Som längst fritt |
 | --- | --- | --- | --- | --- |
 | Telefonen före | 52, varav 30 från radion | 40 % av tiden | 66 s | 42 s |
-| Telefonen efter | 22, ingen från radion | 27 % av tiden | 8 s | 2 min 44 s |
+| Telefonen efter | 19, ingen från radion | 23 % av tiden | 5 s | 2 min 45 s |
 
 - **Radion talar till den som lyssnar.** Man ska ha zoomat in på fönstret, inte ha något valt eller något att läsa, och vänta i tolv sekunder. Den säger två rader per speldag, tidigast efter tjugo minuter, och tystnar så fort ett råd eller en lapp kommer. Valsen hörs som förut och är ledtråden. Samma regler på datorn, plattan och telefonen.
 - **Flygplanet väntar tills det är fritt** och kommer efter de första tjugo minuterna. Annonserna börjar också då.
 - **Berättaren säger inget om det gömda.** Älgen som går genom en strid står bara i loggen, för raden låg över kartan mitt i striden.
-- **Rådgivarens råd är orörda.** Det är han som står för texten nu, mest under den första minuten. Hur tätt råden ska komma på en telefon är en egen fråga.
+- **På telefonen kommer ett råd först när kartan har varit fri från text i tio sekunder.** Varningarna väntar aldrig. Förut kom tio av råden mindre än tio sekunder efter det förra, i snitt per match, och nu är det ett halvt. Den som spelar snabbt får 14 råd i stället för 20, för det som redan är gjort när det blir ledigt behöver ingen säga. Den som spelar långsamt får alla, men senare. Datorn och plattan är som förut.
+- **Ett råd som nyss sades är inte nytt för att något annat kom emellan.** Rådet om brödet sades två gånger på 25 sekunder i nästan varje match. Det gäller överallt. Rådgivaren är inte en del av matchen: kontrollsummorna, reglerna (version 31) och sparfilen är desamma.
+- **Med fingrarna är det första trycket på ett hus spelets, och nästa på samma sak når det gömda.** Förut nådde inget tryck fram på plattan och telefonen. Reglerna står i `docs/gomt.md`.
+- **Orden i råden är orörda.** Om de ska vara kortare på telefonen väljer Aron ur `docs/stilprov/f49-raden-korta.jpg`.
 
 ## 2026-12-27: Menyernas sidor är delade i flikar på telefonen
 

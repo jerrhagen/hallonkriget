@@ -22,10 +22,10 @@ namespace Hallonkriget.Game.Ui;
 public partial class AdvisorCorner : CanvasLayer
 {
     /// <summary>Hur länge bubblan syns, i sekunder. På en telefon bara så länge som det tar att läsa.</summary>
-    private double BubbleSeconds => Phone.IsOn && _last is not null ? Mathf.Clamp(4 + _last.Text.Length * 0.07, 6, 14) : 14;
+    private double BubbleSeconds => Phone.IsOn && _last is not null ? Advisor.ReadingTicks(_last.Text) / (double)GameState.TicksPerSecond : 14;
 
     /// <summary>Så länge ska kartan ha varit fri på en telefon innan han säger något nytt, i sekunder.</summary>
-    private const double Breath = 10;
+    private const double Breath = Advisor.PhoneBreath / (double)GameState.TicksPerSecond;
 
     /// <summary>Hur länge ingen text har legat över kartan. Det första rådet har ingenting att vänta på.</summary>
     private double _free = Breath;

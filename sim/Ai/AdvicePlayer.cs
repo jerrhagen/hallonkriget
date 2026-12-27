@@ -39,6 +39,14 @@ public sealed class AdvicePlayer
     /// <summary>Tick mellan två saker. Den som aldrig har spelat förr, på en liten skärm, behöver längre tid än HandTicks.</summary>
     public int Hand { get; init; } = HandTicks;
 
+    /// <summary>
+    /// Så många tick ska det ha varit tyst innan nästa råd kommer, räknat från att bubblan gick undan. Telefonen väntar så
+    /// (game/Ui/AdvisorCorner.cs), och då får också den som följer råden veta saker senare. Noll är datorn.
+    /// </summary>
+    public int Breath { get; init; }
+
+    private int _quietUntil;
+
     public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true)
     {
         _data = data;
@@ -52,7 +60,12 @@ public sealed class AdvicePlayer
     public List<Command> Next(GameState s)
     {
         var commands = new List<Command>();
-        if (_advisor.Update(s) is { } remark) Heard.Add(remark);
+        _advisor.HoldsBack = s.TickCount < _quietUntil;
+        if (_advisor.Update(s) is { } remark)
+        {
+            Heard.Add(remark);
+            if (Breath > 0) _quietUntil = s.TickCount + Advisor.ReadingTicks(remark.Text) + Breath;
+        }
         if (_withoutPath >= 0 && _withoutPath < s.Buildings.Count)
         {
             foreach (var t in s.PathHome(s.Buildings[_withoutPath])) commands.Add(new Command(s.TickCount, _player, CommandType.PlanPath, t.X, t.Y));

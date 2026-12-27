@@ -111,7 +111,7 @@ public partial class Gard : Node2D
         }
         if (local is not null && Args.ContainsKey("textmatt"))
             local.Newcomer = new Hallonkriget.Sim.Ai.AdvicePlayer(data, GameFiles.ReadText("radgivare.json"), local.State.Players[0].Faction, 0, local.State.Start, local.State.HasThicketVictory)
-                { Hand = int.Parse(Args.GetValueOrDefault("hand", "6")) * GameState.TicksPerSecond };
+                { Hand = int.Parse(Args.GetValueOrDefault("hand", "6")) * GameState.TicksPerSecond, Breath = Phone.IsOn ? Hallonkriget.Sim.Advice.Advisor.PhoneBreath : 0 };
         // Råd om vad man borde bygga hör inte hemma i en repris.
         if (Watched is null) _advisor.Attach(_match);
         if (local is not null && Args.TryGetValue("spola", out var minutes))

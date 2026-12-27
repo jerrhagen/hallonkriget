@@ -14,6 +14,8 @@ Det gömda ska hittas av den som letar, och aldrig tränga sig på. Aron spelade
 - **Finns det något annat att läsa** väntar det gömda: ett råd, en rad från berättaren, loggen, en ruta, Gårdsboken eller menyn. Kommer det något medan radion talar är raden borta med en gång.
 - **Det berättaren säger högt är på riktigt.** Det gömda skriver bara i loggen (`Secrets.Report`), också när älgen har gått genom en strid.
 - **Det man klickar på svarar genast,** för då har man bett om det.
+- **Med fingrarna är det första trycket spelets.** Ett tryck på ett hus eller en person öppnar sidan, och inget annat händer. Nästa tryck på samma sak har spelet inget för, och då svarar det gömda: tuppen, brunnen, tvätten, kvarnen, skrämman och djuren på tomten (`Manners.Reaches`). På tom mark svarar det genast. Den egna Sixten eller Major väljs bara: annars kom det en rad varje gång man skickade honom.
+- **Brunnens rop syns bara när de får plats** på plattan och telefonen. Ligger husets sida eller rådgivarens bubbla där hörs de ändå.
 
 Texten är liten och ligger på en plats där inget annat ligger (`Secrets.IsFree`). Finns det ingen sådan plats sägs den inte. `--textmatt=15` räknar hur mycket text som kommer av sig själv (`game/Scenes/TextPressure.cs`). Var radions rad hamnar på telefonen, före och efter, syns i `docs/stilprov/gomt-radion.jpg`.
 
