@@ -21,7 +21,7 @@ Rutnät, terräng, ägare per ruta, stigar och sökvägar. Se docs/designdokumen
 | `starts` | övre vänstra rutan för stugan, en per gård |
 | `territories` | tomterna som `[x0, y0, x1, y1]`, i samma ordning |
 | `thicket` | platsen runt hallonsnåret som går att vinna matchen på, `[x0, y0, x1, y1]`, sin egen spegelbild så att den är lika långt bort för alla. Alla hallon på en skirmishkarta ska stå i den |
-| `places` | platserna som Algot och Holger slåss om när valet Platser är på: `[{ "place": "jakttornet", "at": [24, 36] }]`, med slaget ur `data/platser.json` och rutan. De speglas aldrig, så varje plats står i filen, och de tre gånger tre rutorna runt den ska vara glänta (`PlaceMapTests`). Lägg en i varje fjärdedel av kartan och ingen på gränsen, så att det finns flera ställen att slåss om än hallonsnåret. Högst sexton |
+| `places` | platserna som Algot och Holger slåss om när valet Platser är på: `[{ "place": "jakttornet", "at": [22, 43] }]`, med slaget ur `data/platser.json` och rutan. De speglas aldrig, så varje plats står i filen. Högst sexton. Se Platserna nedan |
 | `heights` | kartans höjder, se Höjderna nedan. Utan fältet är kartan platt |
 | `terrain` | formerna, i ordning: en senare täcker en tidigare. Allt annat är glänta |
 
@@ -50,6 +50,18 @@ och, om man vill, `"rough"`: hur många rutor kanten högst flyttas in eller ut,
 Formerna räknas i heltal av `MapPainter` när filen läses, och resultatet är rektanglar (`MapDef.Areas`). Därför är reprisfilerna, nätmatcherna och menyns kartbild oförändrade: de känner bara till rektanglar. En karta med bara rektanglar går igenom som den står i filen.
 
 Vad en ny skirmishkarta ska klara står i `sim.tests/Map/SkirmishMapTests.cs`: lägg till den i listan `Maps`. Mät den sedan med `dotnet run --project sim.cli -c Release -- startplatser <karta> 400`: 45–55 procent per startplats och 40–60 för Torpet.
+
+## Platserna
+
+Varje karta för en vanlig match har platser: en i varje fjärdedel, två som betalar snett emot varandra och två jakttorn. Hallonbacken, som är för fyra gårdar, har fyra av varje, två i varje fjärdedel. De ligger så att gubbarna möts på fler ställen än i hallonsnåret. En ny karta gör likadant:
+
+- De nio rutorna runt platsen är glänta, och marken är någorlunda jämn: högst 10 stegs lutning, och högst 5 under dansbanan.
+- Den ligger där en sådan sak hör hemma: hållplatsen högst två rutor från landsvägen, kvarndammen lika nära vatten, jakttornet i ett skogsbryn, vid en strand eller på en höjd.
+- Den ligger minst fyra rutor in på någons sida av gränsen, minst tolv rutor från en stuga, minst fjorton från nästa plats och minst åtta från hallonsnåret. Jakttornet ligger längre bort än så, för annars når den som står i tornet in i snåret.
+- **Lika långt för alla.** Vägen till alla platser tillsammans skiljer högst tio procent mellan gårdarna, och vägen till den närmaste högst en fjärdedel. Prova med lägren på båda hållen: Torpets och Storgårdens hus står olika runt gårdsplanen, så vägen ut är några procent kortare för den ena. Det räcker för att fälla en karta som är jämn när båda har samma läger.
+- **Inte genom snåret.** Ligger två platser rakt norr och söder om varandra på var sin sida av snåret går gubbarna genom det hela tiden. På Slätten möttes de där var femte gång. När platserna flyttades ut mot sidorna blev det var hundrade.
+
+`sim.tests/Places/PlaceMapTests.cs` och `SkirmishMapTests.TheWayToThePlacesIsEquallyLong` kräver det mesta av det här, och `TheComputerBuildsAWorkingFarmAroundThePlaces` att datorn får plats med sin gård ändå. `dotnet run --project sim.cli -c Release -- platserna vagar` skriver hur långt det är, `platserna leta --karta=slatten` föreslår lägen och `platserna prov 200 --karta=slatten` låter gubbarna slåss om dem och säger var de möts (bara för två gårdar). Så här ligger de: `docs/granskning/platserna/`.
 
 ## Höjderna
 
