@@ -245,7 +245,7 @@ def _gashuvud(farg, topp=None):
 
 
 def sassnipa(c: Duk):
-    """Mårtensgåsens hjälm: såssnipan som var dukad åt henne."""
+    """Hjälmen på en av Torpets gäss: såssnipan som var dukad åt den."""
     c.band([(8, -72), (0, -76), (-3, -84), (5, -88), (10, -82)], 2.5, "#f4efe2", 1.0)
     c.form([(15, -68.4), (13, -71, 1), (28, -71, 1), (27, -68), (21, -66.6)], "#f4efe2", 1.2, skugga=0.2)
     c.form([(5.4, -82, 1), (20, -79.6), (34, -81), (43, -86.6, 1), (41, -78), (33, -71), (24, -69), (12, -70.4), (6.4, -75)], "#f4efe2", 1.5, skugga=0.24)

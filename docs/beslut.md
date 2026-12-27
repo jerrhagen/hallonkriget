@@ -2,6 +2,22 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-27: Grållen, Vita divisionen och Chockhönsen
+
+Arons namn på tre förband. Id:na (`traktorn`, `gasskvadronen`, `honschocktruppen`) och reglerna är desamma, och namnen ingår inte i speldatans summa, så sparfiler, repriser och matcher över nätet påverkas inte. I bild: `docs/stilprov/namnen.jpg`.
+
+| Förut | Nu |
+| --- | --- |
+| Traktorn (Storgården) | **Grållen** |
+| Gåsskvadronen (Storgårdens gäss) | **Vita divisionen** |
+| Mårtensgässen (Torpets gäss) | **Gåsskvadronen** |
+| Höns-chocktruppen (Torpet) | **Chockhönsen** |
+
+- **Traktor är fortfarande ett vanligt ord.** Varan heter Traktor, den byggs i Maskinhallen, hönsen är rädda för den, och berättaren räknar "två traktorer". Rutan om Grållen börjar med att det är en grå traktor, för namnet säger det inte.
+- **Där båda gårdarnas gäss menas står det gässen,** och fem gäss är en grupp. "Skvadron" är Torpets nu.
+- **Ett egennamn behåller sin stora bokstav mitt i en mening:** "Krattkompaniet mötte Grållen". Det gäller Grållen, Vita divisionen och Rosa, som förut blev "rosa" hos berättaren (`proper` under `camps` i `data/units.json`).
+- **Designdokumentet och Produktionskedjor har kvar de gamla namnen.**
+
 ## 2026-12-27: Flera spelare på telefonen (F45, del fem)
 
 Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den krymptes, och då var knapparna 3 till 5 mm höga.
