@@ -4,6 +4,7 @@ bygget och rivningen. Spelet ritar själv (game/Scenes/Husprov.cs), så det som 
     python tools/husark.py                             alla hus på plan mark och i backe -> bygge/husark/ (ett par minuter)
     python tools/husark.py stugan ladugarden           bara de husen
     python tools/husark.py --mark plan --lagen oppen   bara det läget (plan, sidled, framat, bakat)
+    python tools/husark.py --skugga                    husens skuggor klockan 9, 12, 16 och 20, med marken runt om
     python tools/husark.py --mot ../main/game          samma sak i ett annat bygge av spelet också, före bredvid efter
     python tools/husark.py --ark-av mapp               lägger ihop bilder som redan är tagna
 
@@ -25,6 +26,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 LAGEN = {"stangd": "stängd", "halv": "på glänt", "oppen": "öppen", "in": "någon går in", "trosk": "på tröskeln", "natt": "natt", "tagen": "taget", "bygge55": "bygge 55 %",
          "bygge80": "bygge 80 %", "bygge97": "bygge 97 %", "rivning60": "rivning"}
+# Var för sig: då syns marken runt huset också, så att hela skuggan får plats
+SKUGGA = {"kl09": "klockan 9", "kl12": "klockan 12", "kl16": "klockan 16", "kl20": "klockan 20"}
+ALLA = LAGEN | SKUGGA
 MARK = {"plan": "plan mark", "sidled": "backe i sidled", "framat": "backe framåt", "bakat": "backe bakåt"}
 I_BACKE = ["stangd", "oppen", "in", "trosk"]
 
@@ -47,8 +51,8 @@ def fota(projekt, till, only, marken, lagen, samtidigt):
         for lager, hus in husen(only).items():
             if not hus:
                 continue
-            valda = [q for q in lagen if mark == "plan" or q in I_BACKE]
-            antal = min(len(hus), max(1, round(sum(hus.values()) * len(valda) / 180)))
+            valda = [q for q in lagen if mark == "plan" or q in I_BACKE or q in SKUGGA]
+            antal = min(len(hus), max(1, round(sum(hus.values()) * len(valda) / (40 if valda and valda[0] in SKUGGA else 180))))
             hogar = [[] for _ in range(antal)]
             for namn in sorted(hus, key=lambda h: -hus[h]):
                 min(hogar, key=lambda q: sum(hus[h] for h in q)).append(namn)
@@ -58,7 +62,7 @@ def fota(projekt, till, only, marken, lagen, samtidigt):
         mark, lager, hus, valda = j
         mapp = till / mark
         mapp.mkdir(exist_ok=True)
-        skarm = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", "-screen 0 960x960x24"]
+        skarm = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", "-screen 0 1600x1200x24"]
         rad = [*skarm, os.environ.get("GODOT", "godot"), "--audio-driver", "Dummy", "--path", str(projekt), "--rendering-driver", "opengl3", "--resolution",
                "960x960", "res://Scenes/Husprov.tscn", "--", f"--till={mapp.resolve()}", f"--lager={lager}", f"--hus={','.join(hus)}", f"--mark={mark}", f"--lagen={','.join(valda)}"]
         sa = subprocess.run(rad, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600, env=os.environ | {"LP_NUM_THREADS": "1"})
@@ -98,7 +102,7 @@ def ark(mappar, ut, skala, rader):
                     bilder[namn, lage, i] = p
             if not bilder:
                 continue
-            kolumner = [(q, i) for q in LAGEN for i in range(len(mappar)) if any(k[1:] == (q, i) for k in bilder)]
+            kolumner = [(q, i) for q in ALLA for i in range(len(mappar)) if any(k[1:] == (q, i) for k in bilder)]
             husen_ = sorted({k[0] for k in bilder}, key=lambda n: (matt[n]["ark"][0], n))
             for sida in range(0, len(husen_), rader):
                 del_ = husen_[sida:sida + rader]
@@ -106,7 +110,8 @@ def ark(mappar, ut, skala, rader):
                 for n in del_:
                     for kol in kolumner:
                         if (n, *kol) in bilder:
-                            im = beskuren(Image.open(bilder[(n, *kol)]).convert("RGB"), n, matt)
+                            im = Image.open(bilder[(n, *kol)]).convert("RGB")
+                            im = im if kol[0] in SKUGGA else beskuren(im, n, matt)
                             rutor[n, kol] = im.resize((round(im.width * skala), round(im.height * skala)), Image.LANCZOS)
                 bredd = {kol: max((r.width for (n, k), r in rutor.items() if k == kol), default=60) for kol in kolumner}
                 hojd = {n: max(r.height for (m, _), r in rutor.items() if m == n) for n in del_}
@@ -114,7 +119,7 @@ def ark(mappar, ut, skala, rader):
                 rita = ImageDraw.Draw(blad)
                 x = 0
                 for kol in kolumner:
-                    rita.text((x + 4, 3), LAGEN[kol[0]] + (f", {mappar[kol[1]][0]}" if len(mappar) > 1 else ""), fill="#3a2d22", font=text)
+                    rita.text((x + 4, 3), ALLA[kol[0]] + (f", {mappar[kol[1]][0]}" if len(mappar) > 1 else ""), fill="#3a2d22", font=text)
                     x += bredd[kol] + 4
                 y = 26
                 for n in del_:
@@ -150,6 +155,7 @@ def main():
     p.add_argument("--till", type=Path, default=ROOT / "bygge" / "husark")
     p.add_argument("--mark", default="plan,sidled,framat")
     p.add_argument("--lagen", default=",".join(LAGEN))
+    p.add_argument("--skugga", action="store_true", help="i stället för lägena: skuggan klockan 9, 12, 16 och 20")
     p.add_argument("--mot", type=Path, help="spelets mapp i ett annat bygge, eller en mapp med bilder som redan är tagna där")
     p.add_argument("--ark-av", type=Path)
     p.add_argument("--skala", type=float, default=0.42)
@@ -158,8 +164,8 @@ def main():
     o = p.parse_args()
     if o.ark_av:
         return ark([("", o.ark_av)], o.till, o.skala, o.rader)
-    (marken, lagen) = (o.mark.split(","), o.lagen.split(","))
-    if fel := [q for q in marken if q not in MARK] + [q for q in lagen if q not in LAGEN]:
+    (marken, lagen) = (o.mark.split(","), list(SKUGGA) if o.skugga else o.lagen.split(","))
+    if fel := [q for q in marken if q not in MARK] + [q for q in lagen if q not in ALLA]:
         sys.exit(f"Finns inte: {', '.join(fel)}")
     fota(ROOT / "game", o.till / "bilder", o.hus, marken, lagen, o.samtidigt)
     mappar = [("", o.till / "bilder")]
