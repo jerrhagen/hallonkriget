@@ -132,7 +132,6 @@ public sealed class Shadows
             if (h.Art is { Shapes.Length: > 0 } art)
                 foreach (var shape in art.Shapes)
                 {
-                    if (shape.Perched) continue;
                     (_stand, _corner, _on) = (h.Stand, h.Position, art.Look.HouseOf(shape.Bit));
                     AddShape(shape, h.Position, risen);
                 }
@@ -194,9 +193,11 @@ public sealed class Shadows
     /// </summary>
     private void AddShape(HouseShape s, Vector2 at, float risen)
     {
-        Vector2 a = at + s.Left, b = at + s.Right, c = b + s.Back, d = a + s.Back;
-        float left = (s.Left.Y - s.EaveLeft.Y) * risen, right = (s.Right.Y - s.EaveRight.Y) * risen;
-        float foot = (s.Left.Y + s.Right.Y) / 2;
+        // Skuggan börjar på marken under huset, också när det står högre upp
+        var ground = new Vector2(0, s.Lift);
+        Vector2 a = at + s.Left + ground, b = at + s.Right + ground, c = b + s.Back, d = a + s.Back;
+        float left = (s.Lift + s.Left.Y - s.EaveLeft.Y) * risen, right = (s.Lift + s.Right.Y - s.EaveRight.Y) * risen;
+        float foot = s.Lift + (s.Left.Y + s.Right.Y) / 2;
         switch (s.Form)
         {
             case "langsida":

@@ -83,13 +83,13 @@ def draw(faction: str, frame: bool):
         c.shade([(x - 2, y - lift), (x + w, y - lift), (x + w + 30, y - lift - 78), (x + w + 34, y - 62), (x + w + 10, y + 5), (x - 4, y + 5)], opacity=0.62, blur=3)
         for a, q in pelare:
             pillar(c, a, q)
-    low = House(x=x, y=y - lift, w=w, d=d, wall=58, rise=20, form="gavel", walls={"torpet": "timmer", "storgarden": "panel"}, base=0, shadow=False, seed="nere",
+    low = House(x=x, y=y - lift, w=w, d=d, wall=58, rise=20, form="gavel", walls={"torpet": "timmer", "storgarden": "panel"}, base=0, shadow=False, upp=lift, seed="nere",
                 corners=False if c.torpet else None, lean=0.02,
                 openings=[Gate(90, 46, 47, leaves=2, inside=_stock), Window(26, 20, 18, 18, panes=(2, 2))])
     # Loftet skjuter ut åt alla håll
     o = 9
     up = House(x=x - o - 0.342 * o + 1, y=y - lift - 57 + 0.94 * o, w=w + 2 * o, d=d + 2 * o, wall=38, rise=66, form="gavel", walls="panel",
-               roof={"torpet": "torv", "storgarden": "tegel"}, base=0, overhang=9, shadow=False, seed="loft", lean=0.02,
+               roof={"torpet": "torv", "storgarden": "tegel"}, base=0, overhang=9, shadow=False, upp=lift + 57, seed="loft", lean=0.02,
                openings=[Hatch(w / 2 + o, 26, 34, 34)])
     if frame:
         with c.hus("bod"):

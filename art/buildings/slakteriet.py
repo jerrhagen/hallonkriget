@@ -34,10 +34,8 @@ def draw(faction: str, frame: bool):
             c.fill(f.path([(u - 2.4, 88), (u + 2.4, 88), (u + 2.4, 103), (u - 2.4, 103)]), "morker", width=1.0)
         rx, ry = tower.ridge(0.5)
         cowl = House(x=rx - 14, y=ry + 13, w=22, d=20, wall=20, rise=13, form="gavel", walls="gles", wall_color="#6d5a4c", roof={"torpet": "plat", "storgarden": "plat"},
-                     base=0, overhang=5, shadow=False, seed="huv")
+                     base=0, overhang=5, shadow=False, upp=tower.wall + tower.rise - 13, seed="huv")
         cowl.render(c)
-        with c.pa(tower.front()):
-            c.kast_pa_taket(tower, rx - 14, rx + 10, ry - 14, topp=(rx - 7, rx + 6), djup=18)
     shop = House(x=98, y=y, w=108, d=78, wall=66, rise=44, form="gavel", walls="panel", roof={"torpet": "papp", "storgarden": "tegel"}, overhang=8,
                  openings=[Gate(66, 54, 54, leaves=2, inside=_shop), Window(48, 28, 34, 20, panes=(2, 2), wall="side")])
     shop.render(c)

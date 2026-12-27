@@ -17,6 +17,7 @@ from PIL import Image
 RUTA = 3          # så stora rutor mäts bilden i, i 1×-pixlar
 LAGST = 7         # det som är lägre än så här har ingen skugga som syns
 SMALAST = 6       # en smalare stolpe än så går av i skuggan när ljuskartan är som grövst på nära håll
+GLIPA = 5         # så många rutor får det vara mellan två skivor som hör ihop
 FLEST = 6         # så många skivor får en sak ha
 
 
@@ -76,6 +77,12 @@ def skivor(bild: Image.Image, foten: float) -> list[list[float]]:
     ut = [s for kedja in klara + oppna for s in _delad(kedja)]
     yta = lambda s: (s[1] - s[0] + s[4] - s[3]) / 2 * (s[5] - s[2])  # noqa: E731
     ut = sorted((s for s in ut if yta(s) >= 3), key=yta, reverse=True)[:FLEST]
+    # Där en gren går ut ur stammen blir det en liten bit som inte får vara med. Skivan ovanför når ner till den under i stället,
+    # annars går skuggan av där
+    for s in ut:
+        under = [q[5] for q in ut if q is not s and q[5] <= s[2] and q[3] < s[1] and s[0] < q[4]]
+        if under and s[2] - max(under) <= GLIPA:
+            s[2] = max(under)
     return [[v * RUTA for v in s] for s in ut]
 
 

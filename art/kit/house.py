@@ -127,6 +127,7 @@ class House:
     gable_boards: bool = True     # vindskivor
     open_front: bool = False      # bara stolpar fram (farstukvist, vagnslider)
     shadow: bool = True
+    upp: float = 0                # så högt över marken väggens fot är: ett loft, en kvarn på sin bock, en huv på ett tak. Slagskuggan räknas därifrån
     seed: str = "hus"
     lean: float | None = None     # egen lutning; None = lägrets
 
