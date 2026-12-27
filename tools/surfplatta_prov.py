@@ -296,6 +296,21 @@ class Game:
         return found[-1] if found else ""
 
 
+def online() -> str:
+    """
+    Väntar tills emulatorn själv når GitHub, och säger hur det gick. Android har just startat om (swedish), och nätet kommer efter
+    skärmen. Annars går det inte att veta om det är spelet som frågar fel.
+    """
+    began = time.monotonic()
+    while True:
+        said = shell("toybox nc -w 10 api.github.com 443 </dev/null 2>&1 >/dev/null; echo svar $?").strip()
+        if said.endswith("svar 0"):
+            return f"Emulatorn når GitHub, efter {time.monotonic() - began:.0f} s"
+        if time.monotonic() - began > 60 * patience:
+            return "Emulatorn når inte GitHub: " + " / ".join(said.split("\n"))
+        time.sleep(2)
+
+
 def spot(x: float, y: float) -> tuple[int, int]:
     """En punkt i gränssnittets enheter, som i Regi.cs, i skärmens punkter."""
     one = WIDTH / 1280 * SCALE
@@ -636,6 +651,7 @@ def release(version: str):
 
 def try_fingers(game: Game) -> None:
     """Som när någon har fått spelet: hallonet, Nytt spel, Starta, och sedan kartan med fingrarna."""
+    game.tell(online())
     game.start()
     game.shown()
     print("    " + next(iter(re.findall(r"Hallonkriget \d.*", game.log())), "spelet säger inte vad det är"), flush=True)
