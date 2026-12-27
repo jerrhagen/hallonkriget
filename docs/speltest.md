@@ -657,6 +657,7 @@ Det sista före en utgåva: en genomgång av main efter nattens tolv sammanslagn
 |---|---|
 | **Fortsätt i huvudmenyn erbjöd ett uppdrag som redan var vunnet** (`s9-fortsatt_ett_vunnet.jpg`) | Det som är vunnet sedan det sparades erbjuds inte. Filen står kvar under Ladda |
 | **Tre i Lillstugan väntade på verktyg i fyra minuter, och ingen sade varför.** Lanthandeln var ställd på verktyg mot ved, men lämnade den sista veden åt Bagarstugan | Sixten och Major säger vad handlaren saknar, vilket hus som tar det, och att det går att spärra där en stund |
+| **Vakten i snåret stod kvar tills den var trött, och ingen sade något.** Grannen kom med utvilat folk | Sixten och Major säger till när vakten har 70 procent av humöret kvar, och Gårdsboken säger vad det är värt i en strid |
 
 ## Kvar
 
@@ -669,6 +670,15 @@ Inget av det här hindrar en utgåva.
 | "Det är slut på järn", med ett eller två järn liggande i Smedjan som gjorde dem (Grannarna, frö 13, minut 42) | Rådgivaren ser förrådet men inte det som ligger kvar i huset självt |
 | En ensam planerad stigruta intill en färdig stig syns bara som en pinne | Snöret går bara mellan planerade rutor |
 | Råttfällan läggs undan efter varje, fast det behövs tre | Den kunde ligga kvar i handen, som stigen |
+| Varslet om ett anfall kommer ibland för sent för den som har sin armé i snåret | Se Två mätningar nedan |
+| Den grupp som är rustad sist vinner lite oftare | Se Två mätningar nedan |
+
+## Två mätningar efteråt
+
+Gjorda när förlusten på Myrbäcken räknades igenom. Inget är ändrat för deras skull.
+
+- **Varslet.** 200 matcher dator mot dator på Myrbäcken, normal mot normal (`sim.cli -- dator 200 normal --karta=myrbacken`). Varslet om matchens första anfall kom i snitt 71 sekunder före det första slaget på gården. I en tiondel av matcherna kom det mindre än 32 sekunder före, och i 1,6 procent kom inget. Från snåret till gården tar det 33 sekunder att gå (`startplatser myrbacken --marscher`), så i ungefär en tiondel hinner en armé i snåret inte hem i tid. I min match var det inte så: varslet kom över en minut före, och jag väntade i 70 sekunder.
+- **Vem som rustas först.** Räfsor mot räfsor och högafflar mot högafflar, en, två eller tre lika stora grupper på var sida, fullt humör, 60 slumpade uppställningar av varje. Varje uppställning spelades fyra gånger, så att båda sidorna fick vara spelare ett och båda fick vara rustade först: 1 440 slag. Den sida som rustades sist (högst id) vann 57 procent. Spelare ett vann 52 procent, vilket ryms i slumpen, så striden är inte sned mot den som spelar. Med slangbellor vann den som rustades sist 50 procent av 720 slag. Orsaken är inte undersökt. En ledtråd är att den som har lägst id får rutan när två vill stå på samma (`NoteStandingSoldiers`), men om det är den vet jag inte.
 
 ## De långa proven
 

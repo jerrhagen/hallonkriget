@@ -121,10 +121,11 @@ Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjuda
 
 | Det händer | Gör så här |
 | --- | --- |
+| **Det finns ett problem med appfilen** | Filen blev skadad när den hämtades, oftast för att nätet hackade. Ta bort den ur Nedladdningar och hämta den en gång till på ett bra wifi. Blir det likadant: hämta den på en dator och för över den med sladd |
 | **Appen installerades inte** | Den som ligger på plattan är då oftast signerad med en annan nyckel, som filerna som gjordes innan den fasta nyckeln fanns. Den måste bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel, men det behövs bara en gång. Annars: är det minst 1 GB ledigt på plattan? |
 | Telefonen säger att appen inte passar för **16 kB**, eller spelet startar inte alls | Några nya telefoner delar in minnet i sidor på 16 kB i stället för 4, och det klarar spelet inte än. Med Android 16 eller senare varnar telefonen och försöker ändå, med Android 15 startar spelet inte. En Pixel 9 använder 4 kB. Har någon ändrat det: stäng av **Boot with 16KB page size** under Inställningar, System, Utvecklaralternativ. Säg gärna till vilken telefon det var |
 | Spelet hackar | Stäng andra appar, och starta om plattan. Se att **Kartans bilder** står på Lätta under Inställningar i spelet |
-| Spelet stänger sig självt | Oftast är minnet slut. Starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
+| Spelet stänger sig självt | Oftast är minnet slut. Se att **Kartans bilder** står på Lätta under Inställningar i spelet, starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
 | Texten är för liten | Inställningar, Textens storlek, Större |
 | Ingen svarade hos värden | Är bägge på samma wifi? Gästnätet räknas inte dit. Svarade datorn Tillåt när den frågade om nätverket? |
 | Musen rör sig men inget händer | Stäng av och slå på musen, eller parkoppla om den |

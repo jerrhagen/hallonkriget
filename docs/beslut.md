@@ -12,6 +12,37 @@ Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den k
 - **Lådan går in när man skriver.** Bägge ryms inte, och det är det de andra säger man vill se just då. Rådgivaren går undan på samma sätt för rutan med varor till laget.
 - **Datorns lobby är orörd,** punkt för punkt. Samma bord ritas av samma kod: `LobbyTable` tar emot vilka delar som ska vara med, och på en dator är det alla.
 
+## 2026-12-27: Skarpa hus på plattan och telefonen
+
+Aron om telefonen: "Tycker att byggnader ser rätt suddigs och oixlihs ut när man zoomar in, mr bärare och vedtravar som är tillfälliga skarpa? Ser inte så snyggt ut, går det att ordna?" Och om vad som ska gälla från början: "Fulla ska nog vara default iaf tycker jag." Före och efter i bild: `docs/granskning/skarpa_hus/ark.jpg`. Datorn är orörd.
+
+- **Alla bilder är hela från början**, på både plattan och telefonen. Lätta finns kvar som val. Den som hade Lätta sparat får Fulla nu, för det skrevs på varje platta utan att någon hade valt det.
+- **4 GB räcker.** I den längsta matchen, med alla bilder inräknade, var 1 092 av 3 624 MB lediga i en emulator med 4 GB, och spelet gick fortfarande när 1 800 MB till hade tagits (`docs/surfplatta.md`, Bilderna och minnet). Ingen har provat det på en riktig platta.
+- **Husen och träden är hela också med Lätta.** De är ritade med två punkter per enhet, och hälften räcker inte ens utan att zooma. Folket och djuren har nästan fem. Därför såg bärarna skarpa ut bredvid suddiga hus. Bara husen hade kostat 58 MB mindre, men då stod skarpa hus i en suddig skog.
+- **Spelet frågar inte hur mycket minne som finns.** Godot svarar inte på det på Android: emulatorn sade noll. Ett förval efter minne hade gett telefonen de suddiga husen igen, och det syntes först i emulatorn.
+
+## 2026-12-27: Den som ger upp är inte borta
+
+Efter det första provet på telefonen frågade Aron vad det innebär att någon går hem och drar täcket över sig, och vem det är man förlorar. Reglerna är som förut: den som arbetar vilar i tre minuter och har yrket kvar, en soldat blir rekryt igen och ett djur kommer inte ut. Det nya är att spelet säger det. I bild: `docs/granskning/gav-upp/ark.jpg`.
+
+- **Rådet säger vilka och vad som händer sedan.** "Bagaren och två bärare gav upp och gick hem, för magen var tom. Efter tre minuter i sängen är allt som vanligt igen, och ingen behöver läras upp på nytt." Högst fyra yrken eller förband nämns, och resten blir ett tal. Tiden läses ur `food.mood.rest_seconds`.
+- **En rad i minuten om samma sak.** Finns det ingen mat går det hem en var tjugofjärde sekund, och med ett namn i varje rad blev det fjorton i följd. Nu sägs den första direkt, och de som går den närmaste minuten samlas i nästa.
+- **Den som kastades ut ur ett hus nämns inte.** Det var inte hungern, och varningarna ska alltid vara sanna.
+- **Efter en strid nämns de två största förbanden,** och att det blir rekryter som ska rustas på nytt.
+- **Huset väntar på den som vilar.** Där står "Vedhuggaren vilar i 3 min" i grått i stället för "är ute". Tas huset tillbaka från grannen medan arbetaren vilar står det likadant, och knappen för att lära upp en ny är borta så länge.
+- **Personens sida säger när,** och raden om humöret och Gårdsboken säger att yrket finns kvar.
+
+## 2026-12-27: Den trötta vakten
+
+I det nionde speltestet stod vakten kvar i hallonsnåret tills den var trött, och grannen kom med utvilat folk. Reglerna är orörda, och kontrollsummorna är desamma.
+
+- **Sixten och Major säger till när vakten i snåret har 70 procent av humöret kvar** (`TiredGuard`). Finns det utvilade hemma ber de spelaren skicka dit dem och mata de andra. Annars säger de hur man matar vakten, och nästa gång att det går att bygga ett kafferep intill. De tiger när vakten redan äter, och när kafferepet står så nära att den går dit själv.
+- **70, och inte 60 som först var tänkt:** i matchen från speltestet kom rådet vid 60 en dryg halv minut före anfallet, och det tar nästan lika lång tid att gå mellan gården och snåret. Vid 70 kommer det två minuter före.
+- **Den låtsade nybörjaren följer rådet, och vinner lika ofta som förut.** Med 400 matcher per läger och karta mot datorn på normal: 81 procent före och 83 efter på Myrbäcken, 74 och 73 på Grannarna. Skillnaderna ryms i slumpen. Den skickar redan allt sitt folk till snåret, och dess vakt är under 60 procent bara en sjundedel av tiden, mest just efter en strid. Rådet är alltså till för den som ställer en vakt och glömmer den, och om det hjälper en människa har ingen mätt.
+- **Ett försök som såg ut att hjälpa gjorde det inte.** Med gränsen 70 och 10 sekunders väntan i stället för 20 vann nybörjaren 82 procent på Grannarna. Men väntan gällde alla råd, och utan det nya rådet blev det 83. Den vinner på att göra allt lite fortare, inte på att vakten äter.
+- **Gårdsboken säger nu vad humöret är värt i en strid.** Det stod inte förut. En mätt räfsa tål tjugo slag från en annan, och en med 60 procent kvar bara tolv. I 160 slumpade slag med tjugo räfsor på var sida vann de som hade 71 procent inget mot dem som hade 86.
+- **Två saker är uppskrivna och inte ändrade:** varslet som ibland kommer för sent, och att den som rustas sist vinner lite oftare (`docs/speltest.md`, Två mätningar efteråt).
+
 ## 2026-12-27: Hela huvudmenyn ryms i fönstret
 
 Med både Fortsätt och Journalfilmen blev menyn för hög i vanlig storlek, och Avsluta och versionen hamnade utanför nederkanten. Före och efter i bild: `docs/granskning/huvudmenyn/ark.jpg`.
