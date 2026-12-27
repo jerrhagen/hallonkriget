@@ -180,7 +180,13 @@ public sealed class GoodsLedger
         foreach (var p in s.People)
             if (p.Job == PersonJob.Resting && was.Hands.TryGetValue(p.Id, out var held) && held.Job != PersonJob.Resting) Allow(held.Good, held.Count, "någon gav upp och stugan var full eller tagen");
         foreach (var e in s.Events)
+        {
             if (e.Kind == GameEventKind.AteTreat) Allow(e.Good, 1, "suggan eller Rosa åt");
+            // Platserna betalar med varor som inte fanns, och gubbarnas egenskaper kostar.
+            if (e.Kind == GameEventKind.PlacePaid && e.Good >= 0) spent[e.Good] -= e.Count;
+            bool paid = e.Kind == GameEventKind.AbilityFilled || (e.Kind == GameEventKind.AbilityUsed && !s.Data.Heroes.Abilities[e.Trick].FillAtHome);
+            if (paid) foreach (var c in s.Data.Heroes.Abilities[e.Trick].Cost) spent[c.Good] += c.Count;
+        }
         foreach (var (id, tray) in was.Trays)
             if (!now.Hands.ContainsKey(id))
                 foreach (var (good, count) in tray) Allow(good, count, "en rekryt med en gammal bricka gick upp i en katapult");

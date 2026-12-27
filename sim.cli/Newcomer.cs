@@ -45,12 +45,13 @@ public static class Newcomer
 
         var data = Tournament.DataWith(args, dataDir);
         var sight = Tournament.Sight(args);
+        var places = Tournament.Places(args);
         string advice = File.ReadAllText(Path.Combine(dataDir, "radgivare.json"));
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}{Tournament.SightName(sight, data)}");
+        Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}{Tournament.SightName(sight, data)}{Tournament.PlacesName(places)}");
         var sw = Stopwatch.StartNew();
         var all = new Notes[matches];
-        Parallel.For(0, matches, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, sight, utkik));
+        Parallel.For(0, matches, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, sight, places, utkik));
 
         foreach (var group in all.GroupBy(_ => "Båda lägren").Concat(all.GroupBy(n => n.Faction.ToString()).OrderByDescending(g => g.Key)))
         {
@@ -73,7 +74,7 @@ public static class Newcomer
         return 0;
     }
 
-    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show, SightRule sight, int? utkik)
+    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show, SightRule sight, PlaceRule places, int? utkik)
     {
         var ours = index % 2 == 0 ? Faction.Torpet : Faction.Storgarden;
         // Nybörjaren är alltid spelare noll, och kartans platser byts varannan omgång om två.
@@ -81,7 +82,7 @@ public static class Newcomer
         var player = new PlayerSetup(ours, false);
         var foe = new PlayerSetup(ours == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, true, null, level);
         byte me = (byte)(east ? 1 : 0), other = (byte)(1 - me);
-        var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data, east ? foe : player, east ? player : foe) with { Start = start, Sight = sight };
+        var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data, east ? foe : player, east ? player : foe) with { Start = start, Sight = sight, Places = places };
         var s = GameState.NewMatch(setup);
         var newcomer = new AdvicePlayer(data, advice, ours, me, start, sight: sight) { Breath = breath, LookoutTiles = utkik };
         var notes = new Notes { Faction = ours };

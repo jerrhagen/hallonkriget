@@ -59,16 +59,17 @@ public static class Tournament
         int dumpAt = int.Parse(Option(args, "dumpa") ?? "-1");
 
         var sight = Sight(args);
+        var places = Places(args);
         var data = DataWith(args, dataDir);
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}{(start == MatchStart.Quick ? ", snabbstart" : "")}{(victory == VictoryRule.StoresOnly ? ", bara bodarna" : "")}{SightName(sight, data)}, högst {maxMinutes} minuter");
+        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}{(start == MatchStart.Quick ? ", snabbstart" : "")}{(victory == VictoryRule.StoresOnly ? ", bara bodarna" : "")}{SightName(sight, data)}{PlacesName(places)}, högst {maxMinutes} minuter");
 
         var sw = Stopwatch.StartNew();
         var results = new Result[matches];
         int done = 0;
         Parallel.For(0, matches, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
         {
-            results[i] = Play(data, map, seedFrom + i, first, second, maxMinutes, show && matches == 1, dumpAt, int.Parse(Option(args, "var") ?? "5"), start, victory, sight);
+            results[i] = Play(data, map, seedFrom + i, first, second, maxMinutes, show && matches == 1, dumpAt, int.Parse(Option(args, "var") ?? "5"), start, victory, sight, places);
             int n = Interlocked.Increment(ref done);
             if (!show && n % 100 == 0) Console.Error.WriteLine($"  {n} klara");
         });
@@ -177,13 +178,13 @@ public static class Tournament
     private static int Kinds(GameData data, Side s) => data.Units.Count(u => !u.Server && s.Equipped[u.Index] > 0);
 
     /// <summary>En match. Lägren byter sida varannan match, så att kartan inte avgör, och svårigheterna byter läger varannan omgång om två.</summary>
-    public static Result Play(GameData data, MapDef map, int index, Difficulty first, Difficulty second, int maxMinutes, bool show = false, int dumpAt = -1, int showEvery = 5, MatchStart start = MatchStart.Normal, VictoryRule victory = VictoryRule.ThicketOrStores, SightRule sight = SightRule.All)
+    public static Result Play(GameData data, MapDef map, int index, Difficulty first, Difficulty second, int maxMinutes, bool show = false, int dumpAt = -1, int showEvery = 5, MatchStart start = MatchStart.Normal, VictoryRule victory = VictoryRule.ThicketOrStores, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
     {
         bool swap = index % 2 == 1, swapLevels = index / 2 % 2 == 1;
         var west = swap ? Faction.Storgarden : Faction.Torpet;
         var east = swap ? Faction.Torpet : Faction.Storgarden;
         var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data,
-            new PlayerSetup(west, true, null, swapLevels ? second : first), new PlayerSetup(east, true, null, swapLevels ? first : second)) with { Start = start, Victory = victory, Sight = sight };
+            new PlayerSetup(west, true, null, swapLevels ? second : first), new PlayerSetup(east, true, null, swapLevels ? first : second)) with { Start = start, Victory = victory, Sight = sight, Places = places };
         var state = GameState.NewMatch(setup);
         var sides = state.Players.Select(p => new Side { Faction = p.Faction, Difficulty = p.Difficulty }).ToArray();
         var none = Array.Empty<Command>();
@@ -332,6 +333,11 @@ public static class Tournament
 
     /// <summary>--sikt=ser ger valet Bara det man ser. Datorn spelar likadant, men varslen kommer när någon ser armén.</summary>
     internal static SightRule Sight(string[] args) => Option(args, "sikt") is null or "allt" ? SightRule.All : SightRule.Seen;
+
+    /// <summary>--med-platser: gårdarna slåss om platserna på kartan (sim/Places).</summary>
+    internal static PlaceRule Places(string[] args) => args.Contains("--med-platser") ? PlaceRule.Places : PlaceRule.None;
+
+    internal static string PlacesName(PlaceRule places) => places == PlaceRule.None ? "" : ", med platserna";
 
     /// <summary>Speldatan, med andra tal i sikt.json för den som provar --sikt=folk,hus,spejare.</summary>
     internal static GameData DataWith(string[] args, string dataDir)

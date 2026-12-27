@@ -21,7 +21,7 @@ public class NetCodecTests
             new LobbySlot("Aron", SlotKind.Human, Faction.Torpet, Difficulty.Normal, true, 1, 5),
             new LobbySlot("Datorn", SlotKind.Computer, Faction.Storgarden, Difficulty.Hard, true),
             new LobbySlot("Lina", SlotKind.Human, Faction.Torpet, Difficulty.Normal, false, 1, 5, Shares: 0),
-        }, MatchStart.Quick, VictoryRule.StoresOnly, 7, SightRule.Seen),
+        }, MatchStart.Quick, VictoryRule.StoresOnly, 7, SightRule.Seen, PlaceRule.Places),
         new Choose(3, Faction.Storgarden, true, 2, 4),
         new Sit("Åsa"),
         new Sit(""),

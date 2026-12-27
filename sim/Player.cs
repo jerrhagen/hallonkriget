@@ -50,6 +50,15 @@ public sealed class Player
     /// <summary>Burkar sylt som katten har burit hem från grannar, minus dem som grannarnas katter har tagit härifrån.</summary>
     public int JarsStolen { get; internal set; }
 
+    /// <summary>Saken som gubben har i fickan, platsen i HeroRules.Pocket, eller -1.</summary>
+    public int Pocket { get; internal set; } = -1;
+
+    /// <summary>
+    /// När gubbens egenskaper går att använda igen: ticket, ett per egenskap i HeroRules.Abilities. HeroTrick.Empty betyder att den
+    /// ska fyllas på hemma först.
+    /// </summary>
+    public int[] AbilityReadyAt { get; }
+
     /// <summary>Alla förråd är tagna och inga soldater finns kvar.</summary>
     public bool Defeated { get; internal set; }
     public int DefeatedAt { get; internal set; }
@@ -57,12 +66,13 @@ public sealed class Player
     /// <summary>Hur många figurer av varje enhet logen har gjort.</summary>
     public int[] Equipped { get; }
 
-    public Player(byte id, Faction faction, bool isComputer, int goodCount, int unitCount = 0, Difficulty difficulty = Difficulty.Normal, byte team = 0)
+    public Player(byte id, Faction faction, bool isComputer, int goodCount, int unitCount = 0, Difficulty difficulty = Difficulty.Normal, byte team = 0, int abilityCount = 0)
     {
         Team = team;
         StartedAsHuman = !isComputer;
         Difficulty = difficulty;
         Equipped = new int[unitCount];
+        AbilityReadyAt = new int[abilityCount];
         Id = id;
         Faction = faction;
         IsComputer = isComputer;
@@ -87,6 +97,8 @@ public sealed class Player
         h.Add(ThicketTicks);
         h.Add(JarsStolen);
         h.AddSparse(Equipped);
+        h.Add(Pocket);
+        h.AddSparse(AbilityReadyAt);
         if (Team != 0) h.Add(Team);
     }
 }

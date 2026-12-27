@@ -120,7 +120,7 @@ public sealed record Goodbye(GoodbyeReason Reason) : NetMessage;
 /// mottagarens egna val som är med.
 /// </summary>
 public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal,
-    VictoryRule Victory = VictoryRule.ThicketOrStores, int Choice = 0, SightRule Sight = SightRule.All) : NetMessage
+    VictoryRule Victory = VictoryRule.ThicketOrStores, int Choice = 0, SightRule Sight = SightRule.All, PlaceRule Places = PlaceRule.None) : NetMessage
 {
     /// <summary>Platsen som har gården där den här sitter.</summary>
     public static int FarmOf(IReadOnlyList<LobbySlot> slots, int slot) => slots[slot].Shares >= 0 ? slots[slot].Shares : slot;
@@ -233,7 +233,7 @@ public sealed record Picked(byte Player, PickKind Kind, IReadOnlyList<int> Ids) 
 public static class NetCodec
 {
     /// <summary>Höjs när meddelandena eller låstegsreglerna ändras.</summary>
-    public const int ProtocolVersion = 8;
+    public const int ProtocolVersion = 10;
 
     /// <summary>Från och med det här protokollet står spelets version i Hello, och klienten förstår HostVersion.</summary>
     public const int FirstWithVersion = 4;
@@ -319,6 +319,7 @@ public static class NetCodec
                 s.WriteByte((byte)m.Victory);
                 WriteInt(s, m.Choice);
                 s.WriteByte((byte)m.Sight);
+                s.WriteByte((byte)m.Places);
                 break;
             case Choose m:
                 s.WriteByte((byte)Kind.Choose);
@@ -508,7 +509,7 @@ public static class NetCodec
                 if (you < 0 || you >= slots.Length) throw new InvalidDataException("Mottagaren finns inte i lobbyn");
                 if (slots.Any(slot => slot.Shares < -1 || slot.Shares >= slots.Length || (slot.Shares >= 0 && slots[slot.Shares].Shares >= 0)))
                     throw new InvalidDataException("Någon delar en gård som inte finns");
-                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s), ReadInt(s), ReadEnum<SightRule>(s)) { Round = round };
+                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s), ReadInt(s), ReadEnum<SightRule>(s), ReadEnum<PlaceRule>(s)) { Round = round };
             }
             case Kind.Choose:
                 return new Choose(ReadInt(s), ReadEnum<Faction>(s), ReadBool(s), ReadByte(s), ReadByte(s));

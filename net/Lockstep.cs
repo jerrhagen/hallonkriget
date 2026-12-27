@@ -126,7 +126,7 @@ public sealed class Lockstep
     /// </summary>
     public Lockstep(GameData data, Replay setup, byte localSeat, IReadOnlyList<byte>? farms = null)
     {
-        if (setup.DataFingerprint != data.FingerprintFor(null, setup.Sight)) throw new ArgumentException("Matchen har annan speldata");
+        if (setup.DataFingerprint != data.FingerprintFor(null, setup.Sight, setup.Places)) throw new ArgumentException("Matchen har annan speldata");
         if (setup.Rules != Replay.RulesVersion) throw new ArgumentException("Matchen har andra regler");
         int players = setup.Players.Count;
         _farms = farms?.ToArray() ?? Enumerable.Range(0, players).Select(p => (byte)p).ToArray();
@@ -137,7 +137,7 @@ public sealed class Lockstep
         State = GameState.NewMatch(setup.Setup(data));
         Replay = new Replay(setup.Seed, setup.Map, setup.Players, setup.DataFingerprint)
         {
-            Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory, Sight = setup.Sight, Names = setup.Names, Colors = setup.Colors,
+            Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory, Sight = setup.Sight, Places = setup.Places, Names = setup.Names, Colors = setup.Colors,
         };
         _changes = new List<(int, bool)>[SeatCount];
         _spans = new List<(int, int)>[SeatCount];
