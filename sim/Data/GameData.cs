@@ -224,6 +224,9 @@ public sealed class UnitDef
     /// <summary>Tar emot den som stormar med vapnet framför sig, när den står still och är vänd dit (högafflarna).</summary>
     public bool Braces { get; init; }
 
+    /// <summary>Ett djur, eller någon som rider eller kör ett. Smällare skrämmer det.</summary>
+    public bool Animal { get; init; }
+
     /// <summary>Höns: tappar dubbelt av skräms.</summary>
     public bool Timid { get; init; }
     public bool BreaksWalls { get; init; }
@@ -1036,6 +1039,7 @@ public sealed class GameData
                 ReloadAtHomeTicks = Int("reload_at_home_seconds") * GameState.TicksPerSecond,
                 HitOneIn = Int("hit_one_in"),
                 HeroHit = Int("hero_hit"),
+                Animal = Flag("animal"),
                 Fixed = u.TryGetProperty("fixed", out var fx) ? fx.GetString() : null,
                 Eats = u.TryGetProperty("eats", out var ea) ? good(ea.GetString()!, id) : -1,
             };
@@ -1256,6 +1260,7 @@ public sealed class GameData
             h.Add(u.ReloadAtHomeTicks);
             h.Add(u.HitOneIn);
             h.Add(u.HeroHit);
+            h.Add(u.Animal);
             AddString(ref h, u.Fixed ?? "");
             h.Add(u.Eats);
         }

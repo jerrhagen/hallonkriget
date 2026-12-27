@@ -15,27 +15,30 @@ Logen, rekryterna, grupperna och striden. Designdokumentet: Enheter och Strid. E
 - `GameState.March.cs`: grupper i samma marsch följer en gemensam väg (`Route`, glest utsatta rutor) så att ingen tar åkern medan de andra tar landsvägen. Skickas de till samma plats får de tunga mitten och djuren flanken, tre steg bakom. Till ett anfall går de i bredd med de som skjuter och djuren bakom, och väntar in varandra vid varje ruta på vägen, högst en kvart minut.
 - **En grupp på sin plats stannar där** (`IsGuarding`, `LetsGo` i `GameState.Military.cs`): utan order att anfalla släpper hon en fiende som är mer än `hold_radius` rutor (units.json) från platsen och går tillbaka. Den som har fått ett anfall följer efter tills hela den anfallna gruppen är mer än `chase_radius` rutor längre bort än när ordern gavs (`HasFled`), och ställer sig sedan där fienden stod (`LetFlee`). Ett anfall mot ett hus och mot en grupp som står kvar och slåss är som det var. Står gruppen i hallonsnåret går högst hälften och äter åt gången (`TooFewWouldStay`).
 - `GameState.Feeding.cs`: att mata en grupp (`FeedGroup`): kaffedrängen kommer, eller så går de själva till kafferepet.
-- `GameState.Tricks.cs`: det Algot och Holger gör när spelaren trycker (`data/gubbarna.json`): två egenskaper var (`UseAbility`) och en sak i fickan (`UsePocket`). `CanUseAbility` och `CanUsePocket` svarar om det går och annars varför. `Perform` är stället där en regel utförs: en ny får sin rad där och tappar sin `off` i filen.
+- `GameState.Tricks.cs`: det Algot och Holger gör när spelaren trycker (`data/gubbarna.json`): två egenskaper var (`UseAbility`) och en sak i fickan (`UsePocket`). `CanUseAbility` och `CanUsePocket` svarar om det går och annars varför. `Takes` säger vem den tar på och `Perform` vad som händer: en ny regel får en rad i båda och tappar sin `off` i filen. Major och hundarna på visselpipan står i `sim/Scouts`.
 - `GameState.Hero.cs`: hur gubben skiljer sig från de andra i fält. Han lyder alltid en order att gå, också med en fiende framför sig (`WalksAway`). Hemma vid stugan får han tillbaka sitt humör på `home_seconds` och laddar om, om ingen slåss med honom (`LookAfterHero`). Uppe i ett jakttorn med gårdens vimpel når han längre (`RangeOf`) och får ett skott i taget, och ingen annan får plats på tornets ruta (`IsClosedTower`). Ett salthagelskott kostar honom `hero_hit` i stället för allt. Utan skott slår han med käppen (`melee`), och han går hem och laddar av sig själv bara när han inte har något annat för sig och stugan är nära (`GoesHomeToReload`).
+- `GameState.Slings.cs` och `Sling.cs`: det gubbarna lämnar på marken. Vedslungan kastar av sig själv i en minut eller tills en fiende står intill (`UpdateSlings`), och det gubben tappade tas upp av den gubbe, Sixten eller Major som kommer intill med tom ficka (`FindLostThings`). `HeroLeaves` är allt som händer när gubben går hem sur.
 - `Group.cs`: en grupp med formation (kolumner), riktning (0–7) och främsta ruta.
 
 Soldaterna är personer (`Person.Role == Soldier`) med en enhet. Djuren (höns, gäss) räknas inte i befolkningen, och inte gubben heller.
 
 ## Det vyn läser om Algot och Holger
 
-Namnen är bestämda i förväg, så att bilden och panelen kan byggas samtidigt som reglerna. *Finns* betyder att regeln är inne, *kommer* att bara namnet är bestämt. Rita och skriv ur listorna i `GameData.Heroes`, aldrig efter fasta nummer: det som är `off` finns inte i dem.
+Rita och skriv ur listorna i `GameData.Heroes`, aldrig efter fasta nummer: det som är `off` i filen finns inte i dem.
 
 | Vad | Läs | |
 |---|---|---|
 | Han är uppe i jakttornet | `TowerOf(gubbe)` är inte null. Han skjuter längre och får ett skott i taget där uppe (`Person.Shots`) | finns |
 | Käppen | `Person.Shots` är 0 och han är inte i ett torn. Ett slag med käppen är `Strike`, ett skott är `Shot` | finns |
 | Han tål ett skott | `Shot` med `Target` den andra gubben kostar 30 humör, och han går inte hem förrän humöret är slut (`GaveUp`) | finns |
-| På led (skolklockan) | `Person.Pause == PauseKind.LinedUp`, så många tick till som `PauseTicks` säger. Han är vänd som förut (`Facing`) och går klart steget han är mitt i. Ett slag väcker honom inte | kommer |
-| Stormar på signalen (visselpipan) | `Person.StormTicks > 0` som vanligt, och `Person.OnSignal` är sann. Han blir inte andfådd efteråt (`WindedTicks` är 0) | kommer |
-| Major och hundarna på signalen | `Scout.State == ScoutState.Charging`, och hundarna från kojorna är `Scout.Pack` som när han hämtar dem själv. Betten är `Bit` | kommer |
-| Går fortare (dragspelet) | `Person.HurryTicks > 0` | kommer |
-| Vedslungan | `GameState.Slings`: `Owner`, `Tile`, `BuiltAt` och `Until` (tick), `LastThrowAt` (tick, eller -1). En åt gången per gård. Händelserna `SlingThrew` (`Player`, `Target` som träffades eller -1, `At` där veden slog ner) och `SlingDown` (`Player` ägaren, `At` slungan, `Person` den som välte den, eller -1 när tiden var ute). Att den byggs är `AbilityUsed` | kommer |
-| Det han tappade | `GameState.LostThings`: `Thing` (platsen i `Heroes.Pocket`) och `Tile`. Händelserna `PocketDropped` (`Player` och `Person` den som tappade, `Trick` saken) och `PocketFound` (`Player` den som fick den, `Person` gubben, eller -1 när det var Sixten eller Major). Saken är då i fickan | kommer |
-| Knappen | `CanUseAbility` och `CanUsePocket` får ett svar till, `TrickAnswer.NobodyNear`: ingen är så nära att den gör någon nytta | kommer |
+| På led (skolklockan) | `Person.Pause == PauseKind.LinedUp`, så många tick till som `PauseTicks` säger. Han är vänd som förut (`Facing`) och går klart steget han är mitt i. Ett slag väcker honom inte | finns |
+| Stormar på signalen (visselpipan) | `Person.StormTicks > 0` som vanligt, och `Person.OnSignal` är sann. Han blir inte andfådd efteråt (`WindedTicks` är 0) | finns |
+| Major och hundarna på signalen | `Scout.State == ScoutState.Charging`: han springer till fienden som är närmast Holger och är med i femton sekunder. Hundarna ur kojorna är `Scout.Pack`, som när han hämtar dem själv, och de är med från att det blåser (`DogJoined`). Betten är `Bit`. Den som är mer än fyrtio rutor från Holger hör inte, och då kommer ingen | finns |
+| Går fortare (dragspelet) | `Person.HurryTicks > 0` | finns |
+| Vedslungan | `GameState.Slings`: `Owner`, `Tile`, `BuiltAt` och `Until` (tick), `LastThrowAt` (tick, eller -1). En åt gången per gård. Händelserna `SlingThrew` (`Player`, `Target` som träffades eller -1, `At` där veden slog ner) och `SlingDown` (`Player` ägaren, `At` slungan, `Person` den som välte den, eller -1 när tiden var ute). Att den byggs är `AbilityUsed` | finns |
+| Det han tappade | `GameState.LostThings`: `Thing` (platsen i `Heroes.Pocket`) och `Tile`. Händelserna `PocketDropped` (`Player` och `Person` den som tappade, `Trick` saken) och `PocketFound` (`Player` den som fick den, `Person` gubben, eller -1 när det var Sixten eller Major). Saken är då i fickan | finns |
+| Knappen | `CanUseAbility` och `CanUsePocket` svarar `Ready` bara när den tar på någon just nu. Annars `NobodyNear` (ingen har nytta av den), `FoeTooNear` (en fiende står intill och skulle välta slungan direkt), `InLine` (gubben står själv på led) eller det som fanns förut | finns |
+| Smällarna | `PocketUsed`. Djuren tappar humör, den som stormar blir andfådd direkt, pysslingar tappar det de bär (`Frightened`) och den andras katt eller hund springer hem (`ChasedOff` med `Person` gubben) | finns |
+| Han går hem sur | `GaveUp` med gubbens `Unit`. De egna inom sex rutor tappar tio humör, och fiendens soldater där får tio | finns |
 
 Med *Bara det man ser* frågar vyn `Eyesight` om allt detta hos en annan gård. En slunga och en sak på marken syns när rutan syns.
