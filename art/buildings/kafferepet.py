@@ -1,5 +1,5 @@
-"""Kafferepet, 2×2: långbordet dukat under trädet, med pannan, koppar åt alla och stolar från hela gården."""
-from husdelar_g3a import APEL, LIND, chair, coffee_pot, crown, cup, ground_plane, jug, plane, plate, stool, stump
+"""Kafferepet, 2×2: långbordet dukat under trädet, med koppar åt alla och stolar från hela gården. På faten ligger den mat som finns."""
+from husdelar_g3a import APEL, LIND, chair, coffee_pot, crown, cup, dish, ground_plane, jug, plane, plate, stool, stump
 from kit import *
 
 ONLY_2X = True
@@ -117,21 +117,24 @@ def _table(c, P, frame=False):
 
 
 def _spread(c, P):
-    """Det som är framdukat, bakifrån och fram."""
+    """Det som är framdukat, bakifrån och fram: tomma koppar och fat, och maten på faten när den har kommit."""
     band = "mossa_rod" if c.torpet else "emalj_bla"
     pot = "#b9703f" if c.torpet else "emalj_bla"
     at = lambda u, d: P(u, d, H)  # noqa: E731
     mixed = ("#fbf6ea", "#e8c98c", "#cfdccf", "#fbf6ea", "#e3b7a0") if c.torpet else ("#fbf6ea",) * 5
     for i, u in enumerate((14, 46, 78, 112, 142)):
-        cup(c, *at(u, 38), s=0.95, color=mixed[i], band=band)
-    jug(c, *at(62, 26), s=1.1, color="emalj_bla" if c.torpet else "#fbf6ea")
-    plate(c, *at(30, 22), s=1.2, kind="tarta")
-    plate(c, *at(91, 21), s=1.25, kind="bullar")
-    coffee_pot(c, *at(126, 18), s=1.55, color=pot)
-    c.kalla("anga", (at(126, 18)[0] - 21, at(126, 18)[1] - 28), "bord")       # ur pipen
-    plate(c, *at(60, 12), s=1.0, kind="brod")
+        cup(c, *at(u, 38), s=0.95, color=mixed[i], band=band, coffee=False)
+    jug(c, *at(62, 28), s=1.0, color="emalj_bla" if c.torpet else "#fbf6ea")
+    for u, d, vara in ((22, 22, "pannkakor"), (88, 24, "knackebrod"), (110, 21, "sylt"), (46, 14, "korv"), (73, 13, "abborre"), (98, 12, "saft")):
+        if vara not in ("sylt", "saft"):
+            plate(c, *at(u, d), s=1.25, kind="tomt")
+        with c.vara(vara, "in"):
+            dish(c, *at(u, d), s=1.25, kind=vara)
+    with c.vara("kaffe", "in"):
+        coffee_pot(c, *at(128, 18), s=1.55, color=pot)
+        c.kalla("anga", (at(128, 18)[0] - 21, at(128, 18)[1] - 28), "bord")       # ur pipen
     for i, u in enumerate((14, 42, 78, 104, 146)):
-        cup(c, *at(u, 5), s=1.0, color=mixed[(i + 2) % 5], band=band)
+        cup(c, *at(u, 5), s=1.0, color=mixed[(i + 2) % 5], band=band, coffee=False)
 
 
 def draw(faction: str, frame: bool):
@@ -172,7 +175,8 @@ def draw(faction: str, frame: bool):
     for u in (40, 124):
         chair(c, *P(u, D + 10), back=False, color="gron_farg" if c.torpet and u == 40 else None)
     stool(c, *P(80, D + 13)) if c.torpet else chair(c, *P(82, D + 10), back=False)
-    keg(c, 230, b - 92, s=0.98)
+    with c.vara("svagdricka", "in"):
+        keg(c, 230, b - 92, s=0.98)
     with c.hus("bord", fot=ben, lutar=True):
         with c.own_rng("bord"):
             _table(c, P)

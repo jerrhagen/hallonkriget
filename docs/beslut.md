@@ -56,6 +56,66 @@ Aron om telefonen: "Tycker att byggnader ser rätt suddigs och oixlihs ut när m
 - **Husen och träden är hela också med Lätta.** De är ritade med två punkter per enhet, och hälften räcker inte ens utan att zooma. Folket och djuren har nästan fem. Därför såg bärarna skarpa ut bredvid suddiga hus. Bara husen hade kostat 58 MB mindre, men då stod skarpa hus i en suddig skog.
 - **Spelet frågar inte hur mycket minne som finns.** Godot svarar inte på det på Android: emulatorn sade noll. Ett förval efter minne hade gett telefonen de suddiga husen igen, och det syntes först i emulatorn.
 
+## 2026-12-27: Skuggorna vid husen, och varor som bara var målade
+
+Aron spelade på sin telefon och såg tre saker: bagarstugans skugga var bara en kontur, stolar och skottkärror hade ingen skugga alls, och bröden hängde kvar hos bagaren när det inte fanns något bröd. I bild: `docs/granskning/skuggor/` och `docs/granskning/varor-i-bilden/`.
+
+- **Konturen var kullen.** På den sida av en kulle som solen inte når är marken redan mörkare, och en slagskugga som föll där lade inget till, utom i kanten. Det var likadant på datorn, och för alla hus och träd. Nu syns skuggan också där, tunnare än på solsidan.
+- **Sakerna på gårdarna kastar skugga.** Allt som står på marken i ett hus bild mäts en gång, när bilden ritas (`art/kit/kast.py`), och blir några enkla skivor som spelet räknar skuggan ur, på samma sätt som för husen. Den vrider sig med dagen. Inget är målat, och den mjuka fläcken under sakerna är kvar: den är där de möter marken. Detsamma gäller det som sticker upp ur husen, som bakugnen, silon och klockstapeln, och varuhögarna.
+- **Boden och kvarnen kastar sin skugga från marken.** De står på stenar och på en bock, och skuggan räknades som om loftet och kvarnhuset stod på marken bakom.
+- **Kvarnens vingar har ingen skugga.** De snurrar, och en skugga som snurrar över gården drar blicken till sig mer än den säger.
+
+**Det som ser ut som en vara är en vara.** Alla hus är genomgångna. Regeln är nu:
+
+1. Det som ligger på en hylla, hänger på en krok eller står i en port följer lagret, en sak för varje. Högen vid dörren får det som inte ryms, så tar man ihop bilden och högen är det alltid rätt antal.
+2. Säckar, bräder och annat som bara låg på gården är borta ur bilden. Där visar spelets egna högar redan vad som finns.
+3. Det som såg ut som en vara huset inte har är utbytt eller borta.
+4. Hinkar är tomma, och en mjölkkanna står bara där det finns mjölk. Regntunnor, krukor, verktyg och det som sitter på taket som skylt är inredning.
+5. Den halva traktorn, den halva ångpiskan och stocken i sågen syns medan någon arbetar med dem.
+6. Byggplatsen har inget målat virke. Det som har burits dit ritas av spelet.
+
+| Hus | Följer lagret | Borttaget eller utbytt |
+| --- | --- | --- |
+| Bagarstugan | fyra knäckebröd på stången | säckarna, veden och brödet på pallen |
+| Köket | fem pannkakor på fatet, fyra burkar sylt | hallonlådan, äggen och mjölkkannan på gården |
+| Slakteriet | fem korvar på ställningen | veden |
+| Bryggstugan | | flaskbackarna |
+| Rosteriet | | säckarna och bönorna |
+| Kvarnen | tre säckar mjöl i porten | säckarna på gården |
+| Vedboden | fem lager ved i skjulet | den huggna veden på gården |
+| Skogshuggarkojan | fem stockar | |
+| Sågboden | fem stockar timmer, fem varv bräder, stocken i sågen | |
+| Stenröjarboden | fem stenar, tre på släden | |
+| Skrotboden | tre högar i skjulet, kugghjulet och kitteln (Storgården: sänggaveln) | |
+| Smedjan | två högafflar mot väggen | skrothögen och järntackorna |
+| Snickarboden | fem bräder i halvtaket, två räfsor i porten | bräderna på gården |
+| Stickstugan | fem mössor på trädet | ullen (garnkorgen är inredning) |
+| Garveriet | två skinn i ramarna, fem läder under taket | |
+| Uppfinnarverkstan | vedkatapulten eller ångpiskan som byggs | bräderna, högaffeln |
+| Maskinhallen | traktorn eller höskrindan som byggs | järnet, bräderna |
+| Åkern | fem kärvar i skylen, fem säckar potatis i porten | kärvarna och säckarna inne i boden |
+| Ängen | tre lager hö i boden, två på hässjan | hötappen utanför |
+| Bärplockarstugan | fem hallon och tre kart i korgarna | |
+| Fiskeboden | fem abborrar i lådan | |
+| Hönshuset | fem ägg i korgen | säcken |
+| Gåshagen | | äggen och säcken |
+| Svinstian | potatisen i tråget | lådan |
+| Fårhagen | hö i häcken och skjulet, fem ulltappar i korgen | |
+| Ladugården | hö i krubban och luckan, fem kannor på pallen | |
+| Mjölkpallen | fem kannor mjölk, två burkar kaffe | |
+| Kafferepet | en portion av varje mat på bordet, dricka i tunnan | tårtan och bullarna, som inte är varor |
+| Lillstugan | kannan, när det finns kaffe att betala skolan med | bullarna |
+| Logen | räfsor och högafflar i halvtaket, fem lock på väggen | säckarna, veden, lösa redskap |
+| Boden | hyllorna, säckarna och det på gården, en av varje sort | |
+| Stugan | vedtraven och mjölkkannan | |
+| Lanthandeln | | säckarna, kannorna och cykeln. Lådorna har blommor, och skyltfönstret är inredning |
+
+Brunnen har tomma hinkar. Hundkojan, vedtraven och mangårdsbyggnaden hade inget sådant.
+
+- **Ett hus som är taget, byggs eller rivs visar inga varor i bilden.** Det tagna är tömt, och vid en rivning ligger allt på gården. I menyerna, bilderna i byggfliken och Gårdsboken är huset fullt, så att man ser vad det gör.
+- **Bilderboken och kartbordet har samma hus.** Tretton bilder i boken, tidningens bild om mobiliseringen och kartan ritar spelets egna hus och är omritade med samma kod (`husmatt.hel`), med fulla lager. Hallonlådan, äggen och mjölkkannan vid köket, lådan vid svinstian och säcken vid hönshuset är borta där också. Kvarnens vingar hör nu till husets rörliga delar, så kvarnen har dem på kartan och i häftet.
+- **Reglerna är orörda.** Bara vyn läser lagren. `PaintedGoodsTests` vaktar att varje målad vara är något som huset verkligen har, och `python3 art/varuprov.py` listar dem och ritar alla hus tomma och fulla.
+
 ## 2026-12-27: Låset säger varför, och huset väntar på sin elev
 
 Två frågor från Arons prov på telefonen: varför kaffet är spärrat på kafferepet, och om det går att se på en byggnad att den saknar arbetare. Reglerna och kartan är orörda. I bild: `docs/granskning/sparrat-kaffe/ark.jpg`.

@@ -6,9 +6,10 @@ ONLY_2X = True
 
 def _workshop(c, s, u0, u1, v0, v1):
     x, y = s.at((u0 + u1) / 2, v0 + 5)
-    # Verktyg på bakväggen
-    for i, kind in enumerate(("spade", "rafsa")):
-        props.tool(c, s.at(u0 + 7 + i * 34, 0)[0], y - 16, s=0.62, kind=kind, h=44, lean=3)
+    # Räfsorna som är klara står mot bakväggen
+    for i, u in enumerate((6, 46)):
+        with c.vara("rafsa", "ut", i + 1):
+            props.tool(c, s.at(u0 + u, 0)[0], y - 14, s=0.66, kind="rafsa", h=46, lean=2)
     props.workbench(c, x + 1, y, s=0.92, w=46, h=20)
     # Hyveln går fram och tillbaka på bänken
     hx, hy = x - 8, y - 27.4
@@ -22,7 +23,7 @@ def _workshop(c, s, u0, u1, v0, v1):
 
 def _boards(c, s, u0, u1, v0, v1):
     x, y = s.at(u0 + 1, v0)
-    props.leaning_boards(c, x, y - 1, n=6, h=(v1 - v0) * 0.92, lean=7)
+    props.leaning_boards(c, x + 6, y - 1, n=5, h=(v1 - v0) * 0.92, lean=7, lager="in")
 
 
 def _stol(c, x, y, s=1.0):
@@ -60,7 +61,10 @@ def draw(faction: str, frame: bool):
                   chimneys=[Chimney(0.90, w=11, h=20, d=12, lean={"torpet": 3, "storgarden": 0}, drop=0.25)])
     house.render(c)
     with c.pa(house.front()):
-        _stol(c, *house.ridge(0.30), s=1.0)
+        x, y0 = house.ridge(0.30)
+        _stol(c, x, y0, s=1.0)
+        for x0, x1, upp, ner in ((-17, -11, 28, 0), (11, 17, 28, 0), (-17, 20, 34, 22), (-10, 18, 76, 34)):     # benen, sitsen och ryggen
+            c.kast_pa_taket(house, x + x0, x + x1, y0 - upp, y0 - ner if ner else None, djup=12)
     if frame:
         site_clutter(c)
         return c
@@ -69,7 +73,6 @@ def draw(faction: str, frame: bool):
         props.patch(c, right, 40, 34, 24, 20, "rost", -0.12)
         props.weeds(c, 92, y + 5, n=5)
         props.grass_edge(c, 22, y + 1, w=40)
-    props.lumber(c, 54, b - 20, w=78, n=5)
     props.shavings(c, 150, b - 34, n=26, spread=26)
     props.sawhorse(c, 214, b - 17, s=0.86, sagar=True)
     props.bucket(c, 214, y + 2, s=0.8, water=False)

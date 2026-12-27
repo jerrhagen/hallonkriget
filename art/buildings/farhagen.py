@@ -7,8 +7,9 @@ ONLY_2X = True
 
 def _inne(c, s, u0, u1, v0, v1):
     x, y = s.at(u0, v0)
-    hotapp(c, x + 26, y - 1, w=44, h=16)
-    hotapp(c, x + 68, y - 2, w=40, h=11)
+    for i, (dx, dy, w, h) in enumerate(((20, -1, 34, 15), (48, -2, 34, 13), (74, -1, 32, 14))):
+        with c.vara("ho", "in", i + 3):
+            hotapp(c, x + dx, y + dy, w=w, h=h)
 
 
 def draw(faction: str, frame: bool):
@@ -41,7 +42,7 @@ def draw(faction: str, frame: bool):
     if frame:
         props.bucket(c, 214, b - 10, s=0.8)
         return c
-    # Ullen: en korg vid grinden och tappar som fastnat i gärdsgården
+    # Ullen: korgen vid grinden, och tappar som fastnat i gärdsgården
     ullkorg(c, 226, y + 16, s=1.05)
     for i, (x, dy) in enumerate(((36, 25), (96, 21))):
         with c.part(f"ulltapp_{i}", (x, y - dy), "pendel", grader=14):

@@ -1,4 +1,4 @@
-"""Rosteriet, 1×1, bara Torpets: kulrosten över elden, säckar med säd, och en kaffepanna till skorstenshatt."""
+"""Rosteriet, 1×1, bara Torpets: kulrosten över elden och en kaffepanna till skorstenshatt."""
 import husdelar_g3c as g
 from kit import *
 
@@ -21,9 +21,6 @@ def draw(faction: str = "torpet", frame: bool = False):
     with c.pa(house.front()), c.part("panna", (house.smoke[0], house.smoke[1] + 3), "pendel", "arbete", grader=3, takt=0.45):
         g.coffee_pot(c, house.smoke[0], house.smoke[1] + 3, s=0.98)
     g.roaster(c, 30, b - 14, s=0.95, w=36, r=11)
-    props.sack(c, 104, y + 9, s=0.95)
-    props.sack(c, 116, y + 15, s=0.85, flip=-1)
-    g.beans(c, 102, b - 9, s=0.95)
     return c
 
 
