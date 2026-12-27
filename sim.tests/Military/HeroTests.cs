@@ -297,6 +297,62 @@ public class HeroTests
         Assert.Equal((0, 100), (s.ThicketHolder, s.Players[0].ThicketTicks));
     }
 
+    // ---- Husen ----
+
+    /// <summary>
+    /// Rusningen: gubben går rakt på datorns stuga från start, slår den andra gubben vid dörren och ställer sig där. I de här tre matcherna
+    /// var stugan tagen och matchen slut efter två och en halv minut, innan någon hade hunnit bygga något. Gubben tar platser, folket tar hus.
+    /// </summary>
+    [Theory]
+    [InlineData(702, 0)]
+    [InlineData(704, 0)]
+    [InlineData(705, 1)]
+    public void NobodyWinsByRushingTheCottageWithTheHero(int seed, int me)
+    {
+        var players = new[] { new PlayerSetup(Faction.Torpet, me != 0, null, Difficulty.Normal), new PlayerSetup(Faction.Storgarden, me != 1, null, Difficulty.Normal) };
+        var s = GameState.NewMatch(MatchSetup.OnMap((ulong)seed, TestData.Map("slatten"), TestData.Game, players));
+        var home = s.Buildings.First(b => b.Owner == 1 - me);
+        bool beaten = false;
+        while (s.Winner < 0 && s.TickCount < 10 * 60 * Second)
+        {
+            var orders = None;
+            if (s.TickCount % 20 == 0 && s.HeroOf(me) is { } hero)
+            {
+                var g = s.Groups[hero.Group];
+                bool near = s.HeroOf(1 - me) is { } o && Math.Max(Math.Abs(o.Tile.X - hero.Tile.X), Math.Abs(o.Tile.Y - hero.Tile.Y)) <= 10;
+                if (near && g.Order != GroupOrder.AttackGroup) orders = new[] { new Command(s.TickCount, (byte)me, CommandType.AttackGroup, g.Id, s.HeroOf(1 - me)!.Group) };
+                else if (!near && g.Order != GroupOrder.AttackBuilding) orders = new[] { new Command(s.TickCount, (byte)me, CommandType.AttackBuilding, g.Id, home.Id) };
+            }
+            s.Tick(orders);
+            beaten |= s.Events.Any(e => e.Kind == GameEventKind.GaveUp && e.Player == 1 - me && e.Unit == Old.Index);
+            Assert.False(home.IsTaken, $"gubben tog stugan efter {s.TickCount / Second} sekunder");
+        }
+        Assert.True(beaten, "den andra gubben gick aldrig hem, så provet prövade inget");
+        Assert.Equal(-1, s.Winner);
+    }
+
+    /// <summary>Sina egna hus håller och återtar han, som förut.</summary>
+    [Fact]
+    public void TheHeroTakesBackHisOwnHouseAndGuardsIt()
+    {
+        var (s, algot, _) = Match();
+        var store = s.PlaceForTest(0, s.Data.Building("boden"), new TilePoint(30, 20));
+        store.CompleteAtOnce(Array.Empty<GoodAmount>());
+        store.TakenBy = 1;
+        Field.Put(s, algot, new TilePoint(store.Entrance.X, store.Entrance.Y + 1));
+        Assert.Contains(Listen(s, 60 * Second, () => !store.IsTaken), e => e.Kind == GameEventKind.Retaken);
+        // En räfsa tar den inte medan han står där.
+        var rake = Put(s, 1, "rafsbrigaden", new TilePoint(store.Entrance.X - 1, store.Entrance.Y));
+        rake.Mood = algot.Mood = 900;
+        for (int i = 0; i < 40 * Second; i++)
+        {
+            rake.Mood = algot.Mood = 900;
+            algot.Shots = 0;
+            s.Tick(None);
+        }
+        Assert.False(store.IsTaken);
+    }
+
     // ---- Den som står på vakt ----
 
     /// <summary>

@@ -56,6 +56,16 @@ Trycker man när ingen har nytta av den händer inget, och knappen säger varfö
 
 **Ett gammalt fel rättades på vägen:** ett hus med stig på alla sidor om dörren gick inte att ta. Soldater ställer sig inte på stigar, så hela gruppen stannade två rutor bort, och där tar ingen ett hus. Nu ställer sig en av dem intill dörren ändå.
 
+**Gubben tar inte grannens hus.** Han försvarar och återtar gårdens egna, som förut. Det är samma regel som i snåret: gubben tar platser, folket tar hus. Utan den gick matchen att vinna på två och en halv minut: skicka gubben rakt på datorns stuga, slå den andra gubben vid dörren och stå där i 20 sekunder. Så ofta lyckades det inom en kvart, i 120 matcher mot normal och svår på Slätten, Skogstjärnen och Grannarna:
+
+| | Vunna genom rusningen |
+| --- | --- |
+| Före F53, när gubben gick hem efter sex skott | 5 av 120 |
+| Med käppen (1a) | 74 av 120 |
+| Med regeln | 0 av 120 |
+
+Den styrande sessionen sade ja till regeln den 27 december 2026. **Aron har inte sett den än.**
+
 **Den som har skjutit slut följer inte med en fiende över kartan.** Gubben och slangbellepojkarna som stod på vakt utan skott följde efter så länge fienden var inom det skotthåll de inte hade. Nu släpper de den efter åtta rutor, som räfsorna.
 
 **Reglerna**
