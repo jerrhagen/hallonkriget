@@ -73,39 +73,4 @@ public static class FingerWords
         if (Known.Count > 500) Known.Clear();
         return Known[text] = said;
     }
-
-    /// <summary>Greppen, i stället för handbokens sida om tangenter.</summary>
-    public static readonly (string Title, (string Key, string Text)[] Lines)[] Gestures =
-    {
-        ("Kartan", new[]
-        {
-            ("Dra", "Flyttar kartan"),
-            ("Nyp med två", "Närmare eller längre bort"),
-            ("Tryck", "Väljer ett hus, en person eller en grupp"),
-            ("Minikartan", "Ett tryck tittar dit, och på gården kommer man hem"),
-        }),
-        ("Armén", new[]
-        {
-            ("Tryck", "Med en grupp vald: gå dit, anfall gruppen eller ta huset"),
-            ("Håll kvar och dra", "Med en grupp vald: går dit och ställer sig åt det hållet. Utan någon vald: en ruta runt flera grupper"),
-            ("Rutan att kryssa i", "I arméfliken: lägger till en grupp"),
-            ("Knapparna vid tummen", "Anfall, Storma och Halt. Krysset släpper gruppen"),
-        }),
-        ("Bygget", new[]
-        {
-            ("Ett hus", "Tryck dit det ska stå eller dra det dit. Bocken ställer ut det"),
-            ("En stig", "Dra med ett finger. Då flyttar två fingrar kartan"),
-            ("Ångra", "Tar tillbaka det sista man drog"),
-        }),
-        ("Panelen", new[]
-        {
-            ("Tryck", "Gör det, och säger i en ruta vad det var"),
-            ("Håll kvar", "Rutan stannar, med knappar: fem på en gång, spärra, Mer i boken"),
-        }),
-        ("Tiden", new[]
-        {
-            ("Knapparna överst", "Paus, vanlig och dubbel fart"),
-            ("Bakåtknappen", "Avbryter, och öppnar menyn"),
-        }),
-    };
 }

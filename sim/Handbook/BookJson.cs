@@ -55,11 +55,12 @@ public static class BookJson
             Entries(w, "screen", book.Screen);
             Entries(w, "steps", book.Steps);
             Entries(w, "advice", book.Advice);
-            List(w, "keys", book.Keys, g =>
-            {
-                w.WriteString("title", g.Title);
-                List(w, "lines", g.Lines, l => { w.WriteString("key", l.Key); w.WriteString("text", l.Text); });
-            });
+            foreach (var (name, groups) in new[] { ("keys", book.Keys), ("gestures", book.Gestures) })
+                List(w, name, groups, g =>
+                {
+                    w.WriteString("title", g.Title);
+                    List(w, "lines", g.Lines, l => { w.WriteString("key", l.Key); w.WriteString("text", l.Text); });
+                });
             List(w, "house_groups", book.HouseGroups, g =>
             {
                 w.WriteString("title", g.Title);
