@@ -55,6 +55,7 @@ uniform vec3 skugg_farg = vec3(0.62, 0.68, 0.82);   // där den vetter bort
 uniform float ljus_styrka = 1.0;
 uniform float ljus_relief = 0.07;                   // lutning per steg höjd och ruta, som ljuset ser den
 
+const float SKUGGA_I_SKUGGA = 0.62; // så mycket av husets skugga som syns där kullen redan skuggar
 const float WARP = 1.25;
 const vec3 BLACK = vec3(0.17, 0.13, 0.10);
 
@@ -364,7 +365,7 @@ void fragment() {
 	}
 
 	// Slagskuggorna och molnens, ur ljuskartan. Kanten vandrar lite med bruset, som när penseln drar, och pigmentet
-	// samlas i den. Skuggan av ett hus och kullens egen skuggsida är samma lavering: den mörkaste gäller.
+	// samlas i den. Hur de läggs på kullens egen skuggsida står vid ljuset, längre ner.
 	vec2 darr = ruta + (texture(brus, har / 3.1 + 0.27).rg - 0.5) * 0.10;
 	vec2 steg = 1.0 / (vec2(textureSize(kast, 0)) * kastkarta.zw); // en bildpunkt på ljuskartan, i rutor
 	vec4 k0 = kast_i(darr);
@@ -448,11 +449,15 @@ void fragment() {
 	float skugga = smoothstep(0.09, 0.24, -form.x + e * 0.05) * (0.55 + 0.45 * clamp(-form.x / 0.60, 0.0, 1.0));
 
 	sol *= (1.0 - slag * skarpt) * (1.0 - 0.6 * moln * dag_sol.w);
-	float morkt = max(skugga, max(slag * skarpt * 0.92, moln * dag_sol.w * MOLNSKUGGA));
-	morkt *= 1.0 - 0.42 * vatten_har; // en skugga på vatten är tunn: mest av ljuset kommer från himlen i ytan
+	float kastad = slag * skarpt * 0.92;
+	float vatt = 1.0 - 0.42 * vatten_har; // en skugga på vatten är tunn: mest av ljuset kommer från himlen i ytan
+	float morkt = max(skugga, max(kastad, moln * dag_sol.w * MOLNSKUGGA)) * vatt;
+	// På kullens skuggsida når solen ändå fram, fast snett, och det är det sista av den som huset tar: en tunnare lavering ovanpå
+	// kullens. Gällde bara den mörkaste av de två försvann husets skugga där, och kvar blev kanten som en kontur.
+	float dubbelt = min(skugga, kastad) * SKUGGA_I_SKUGGA * vatt;
 	// Sten tar ljuset blekare än gräs: annars blir berget sandgult i solen.
 	col *= mix(vec3(1.0), mix(ljus_farg, vec3(1.13, 1.11, 1.03), bergm), sol);
-	col *= mix(vec3(1.0), skugg_farg, morkt);
+	col *= mix(vec3(1.0), skugg_farg, morkt) * mix(vec3(1.0), skugg_farg, dubbelt);
 	// Pigmentet samlas i skuggans kant, där laveringen torkade.
 	col *= 1.0 - 0.07 * rim(-form.x - 0.09 + e * 0.05, 0.16);
 	col *= 1.0 - 0.13 * slag * skarpt * smoothstep(0.02, 0.45, 1.0 - vid);

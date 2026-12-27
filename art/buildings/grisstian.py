@@ -48,7 +48,6 @@ def draw(faction: str, frame: bool):
         props.lumber(c, 92, y - 34, w=72, n=4)
         props.bucket(c, 218, b - 12, s=0.85)
         return c
-    props.crate(c, 226, y + 8, contents="#c9a35e")
     if c.torpet:
         props.weeds(c, 26, y + 7, n=5)
     return c

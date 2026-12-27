@@ -1,4 +1,4 @@
-"""Ängen, 1×1: slåtterkarlens bod, så full att höet väller ut, med hässja bredvid och lien mot väggen."""
+"""Ängen, 1×1: slåtterkarlens bod, där höet ligger i lager, med hässja bredvid och lien mot väggen."""
 from husdelar_g3b import hassja, hotapp, lie
 from kit import *
 
@@ -6,8 +6,12 @@ ONLY_2X = True
 
 
 def _ho(c, s, u0, u1, v0, v1):
+    """Höet i boden, i tre lager: de tre första i utlagret. Resten hänger på hässjan."""
     x, y = s.at((u0 + u1) / 2, v0)
-    hotapp(c, x + 3, y, w=u1 - u0 + 8, h=(v1 - v0) * 0.80)
+    w = u1 - u0
+    for i, (dx, bred, h) in enumerate(((7, 0.80, 0.30), (-2, 1.00, 0.55), (3, 1.25, 0.80))):
+        with c.vara("ho", "ut", i + 1):
+            hotapp(c, x + dx, y, w=w * bred, h=(v1 - v0) * h)
 
 
 def draw(faction: str, frame: bool):
@@ -24,8 +28,6 @@ def draw(faction: str, frame: bool):
         lie(c, 103, y + 7, s=1.0, h=60)
         return c
     c.kalla("fjaril", (30, b - 60), "alltid")
-    x, fy = bod.front().at(25, 0)
-    hotapp(c, x + 3, fy + 4, w=30, h=10)
     lie(c, 103, y + 7, s=1.0, h=60)
     hassja(c, 33, b - 13, s=0.95, w=41, h=50, rows=4)
     return c
