@@ -144,7 +144,7 @@ Samma apk. Är skärmens kortsida under 600 dp, Androids egen gräns för en sur
 
 1. **Kartan får skärmen.** *Klart.* Se nedan.
 2. **Det som ligger över kartan.** *Klart.* Se nedan.
-3. **Sidorna i lådan.** Raderna i logen, förrådet, folket och arméfliken blir så stora att de går att träffa, och det som inte ryms delas upp.
+3. **Sidorna i lådan.** *Klart.* Se nedan.
 4. **Menyerna.** *Klart.* Se nedan.
 5. **Flera spelare.** Lobbyn, inbjudan och pratet, med tangentbordet framme.
 6. **Gårdsboken, kampanjen och slutet.** Listan först och sidan sedan, och det som visar sig vara för litet.
@@ -177,6 +177,19 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 | Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte | `Ui/HandBar.cs` |
 | Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
 | Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där | `Card.Explain` |
+
+**Del tre: sidorna i lådan**
+
+Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Finger`, `Phone.Tall`). Innan var 31 till 38 vanligt, ungefär 5 till 6 mm. Steget `smatt` i `--klicka` skriver vilka knappar som syns och är mindre än så (`Scenes/TooSmall.cs`): på lådans sidor är det noll. På menyernas sidor också (del fyra). Del fem och sex har kvar sina.
+
+| | På telefonen | Var |
+| --- | --- | --- |
+| Raderna i logen, varorna i förrådet och bodarna, yrkena, bytena och krysset | 44 höga. Bredden är densamma, så lika många får plats i en rad | `Ui/BuildingPage.cs`, `Ui/StockPage.cs`, `Ui/SchoolView.cs`, `Ui/TradeButton.cs`, `Ui/PersonPage.cs` |
+| Rullisten | Ett smalt streck som visar var man är. Man rullar med fingret. Förut ritades sidan mindre för att listen skulle få plats | `Ui/Widgets.cs`, `Ui/Style.cs` |
+| Lådan | 8 enheter bredare än panelen, för strecket | `Ui/Hud.Phone.cs` |
+| Det som bärs in i ett hus | Rutor i en rad i stället för en rad var, när varorna är fler än en. Ett tryck visar namnet och spärren | `Ui/BuildingPage.cs` |
+
+Rättat för både plattan och telefonen: Lillstugans sida var bredare än panelen, så att rullisten hamnade utanför, och när man rullade en lista kom rutan om det som råkade ligga under fingret upp över kartan.
 
 **Del fyra: menyerna**
 
@@ -229,6 +242,7 @@ $GODOT --path game --resolution 2000x1200 -- --surfplatta                       
 ... --surfplatta --klicka="f700,320;v20;f600,300~40-700,300;nyp:640,360*2"         # fingrar: tryck, håll och dra, nyp (Regi.cs)
 ... --surfplatta --meny=flera --skarmtangentbord=0.5                               # som om ett tangentbord täckte halva skärmen
 $GODOT --path game --resolution 2424x1080 -- --telefon --kanter=173,0                # en Pixel 9 med kameran till vänster (0,173 när den är vänd)
+... --telefon --flik=folk --klicka="v20;smatt"                                     # skriver vilka knappar som är för små för ett finger
 ... --latta-bilder                                                                 # de lätta bilderna, men allt annat som på en dator
 python3 tools/exportera.py android                                                 # apk:n till plattan (ANDROID_HOME, Java)
 python3 tools/exportera.py emulator                                                # samma till en emulator på en vanlig dator
@@ -246,10 +260,10 @@ För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och st
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;valprov;slut"
 ```
 
-**Går knapparna att träffa?** `knappmatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9. `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna, flikarna och kartbordet, med storlekarna Vanlig och Stor, och faller om något är för litet:
+**Går knapparna att träffa?** `smatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9 (`Scenes/TooSmall.cs`). `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna, flikarna och kartbordet, med storlekarna Vanlig och Stor, och faller om något är för litet:
 
 ```
-$GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;knapp:Gårdar;knappmatt;slut"
+$GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;knapp:Gårdar;smatt;slut"
 ```
 
 Tar kartan varje grepp? `python tools/slumpklick.py grepp` svarar på det på två minuter utan emulator: tryck och drag med ett och två fingrar i allt från 60 bilder i sekunden till en på sex sekunder (`Scenes/GripTrial.cs`). Kör det när något i `Fingers.cs` eller något som ligger över kartan ändras, också med `--telefon`.

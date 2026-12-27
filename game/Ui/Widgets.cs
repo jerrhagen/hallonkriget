@@ -171,6 +171,7 @@ public partial class Meter : TextureProgressBar
 /// <summary>
 /// Rutan för panelens sidor. Får sidan inte plats på höjden, som när gränssnittet är stort, rullar den. Den ritas då så
 /// mycket mindre som rullisten är bred, så att raderna får plats bredvid den. Annars har allt samma mått på alla sidor.
+/// På en telefon är listen bara ett streck i lådans kant, och då behöver inget krympa.
 /// </summary>
 public partial class Fitted : Control
 {
@@ -191,7 +192,7 @@ public partial class Fitted : Control
     {
         float needed = _content.GetCombinedMinimumSize().Y;
         // Lite för hög får krympa in: då behövs ingen rullist.
-        float scale = needed <= Size.Y ? 1 : Mathf.Max(Size.Y / needed, Beside);
+        float scale = needed <= Size.Y || Phone.IsOn ? 1 : Mathf.Max(Size.Y / needed, Beside);
         if (Mathf.IsEqualApprox(_scroll.Scale.X, scale) && _scroll.Size.IsEqualApprox(Size / scale)) return;
         _scroll.Scale = Vector2.One * scale;
         _scroll.Size = Size / scale;
@@ -266,13 +267,16 @@ public static class ControlExtensions
         return button;
     }
 
+    /// <summary>Rullistens bredd. På en telefon rullar man med fingret, och listen visar bara var man är.</summary>
+    public static readonly int BarWidth = Phone.IsOn ? 5 : 14;
+
     /// <summary>Lägger listan i rutan. När den rullar får den luft till höger: rullisten ligger annars ovanpå raderna.</summary>
     public static ScrollContainer Rolling(this ScrollContainer scroll, Control list)
     {
         var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Pass }.Fill();
         var bar = scroll.GetVScrollBar();
-        bar.CustomMinimumSize = new Vector2(14, 0);
-        void Fit() => margin.AddThemeConstantOverride("margin_right", bar.Visible ? 17 : 0);
+        bar.CustomMinimumSize = new Vector2(BarWidth, 0);
+        void Fit() => margin.AddThemeConstantOverride("margin_right", bar.Visible ? BarWidth + 3 : 0);
         bar.VisibilityChanged += Fit;
         Fit();
         return scroll.With(margin.With(list));
@@ -288,13 +292,17 @@ public static class ControlExtensions
 /// <summary>En vara i ett rutnät: ikonen, antalet och ett lås om varan är spärrad. I ett förråd har den en pil per spärr.</summary>
 public partial class GoodCell : Button
 {
-    public const float Width = 60, Height = 36;
+    public const float Width = 60;
+    public static readonly float Height = Phone.Tall(36);
 
     public float IconSize { get; init; } = 28;
     public int FontSize { get; init; } = Style.TextSize;
 
     private readonly string? _path;
     private readonly bool _pressable;
+
+    /// <summary>Händer det något när man trycker på den, mer än att rutan med förklaringen kommer?</summary>
+    public bool IsPressable => _pressable;
     private string _count = "";
     private bool _locked, _short, _empty, _notIn, _notOut, _circled;
 

@@ -132,7 +132,7 @@ public partial class PersonPage : Page
 
     private IconButton CloseButton()
     {
-        var close = new IconButton(Icons.Symbol("stang"), 32) { IconSize = 20, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        var close = new IconButton(Icons.Symbol("stang"), Phone.Tall(32)) { IconSize = 20, SizeFlagsVertical = SizeFlags.ShrinkBegin };
         close.OnPress(Hud.CloseBuilding);
         Hud.Card.Explain(close, c => c.Title("Stäng (Esc)"));
         return close;
@@ -171,7 +171,7 @@ public partial class PersonPage : Page
 
     private static Button Named(Control? picture, string name, Action press)
     {
-        var b = new Button { CustomMinimumSize = new Vector2(0, 38), FocusMode = FocusModeEnum.None };
+        var b = new Button { CustomMinimumSize = new Vector2(0, Phone.Tall(38)), FocusMode = FocusModeEnum.None };
         b.OnPress(press);
         var row = Row(6);
         row.MouseFilter = MouseFilterEnum.Ignore;

@@ -286,6 +286,8 @@ public sealed partial class Fingers : CanvasLayer
                 if (n is ScrollContainer list && list.GetVScrollBar().Visible)
                 {
                     (_doing, _list) = (Doing.Scrolling, list);
+                    // Det som rullar in under fingret är inget man pekar på, så rutan om det ska inte upp.
+                    Point(Away);
                     return;
                 }
         _doing = Doing.Dragging;
