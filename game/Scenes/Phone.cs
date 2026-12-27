@@ -18,6 +18,12 @@ public static class Phone
 
     public static bool IsOn { get; } = Arguments.Parse().ContainsKey("telefon") || OS.HasFeature("android") && ShortSide() is > 0 and < SmallestTablet;
 
+    /// <summary>Så stort är ett finger, i gränssnittets enheter: drygt 7 mm. Det man trycker på ska vara minst så högt.</summary>
+    public const float Finger = 44;
+
+    /// <summary>Höjden på något man trycker på: other på en dator och en platta, och minst ett finger på en telefon.</summary>
+    public static float Tall(float other) => IsOn ? Math.Max(other, Finger) : other;
+
     /// <summary>Så mycket av skärmen, i gränssnittets enheter, tar kameran och hörnen till vänster och till höger. Noll på allt utom en telefon.</summary>
     public static float Left { get; private set; }
     public static float Right { get; private set; }

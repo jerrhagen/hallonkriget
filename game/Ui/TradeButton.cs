@@ -7,7 +7,7 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>Ett byte i Lanthandeln, som det står på en prislista: "2 ved → 1 kaffe". Eller "Turas om" med varorna handlaren turas om att köpa.</summary>
 public partial class TradeButton : Button
 {
-    public const float Height = 40;
+    public static readonly float Height = Phone.Tall(40);
     private const float IconSize = 28;
 
     private readonly GameData _data;

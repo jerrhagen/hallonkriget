@@ -272,7 +272,7 @@ public partial class Hud : CanvasLayer
 
         _scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         var stack = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill }.Fill();
-        _scroll.Rolling(stack).GetVScrollBar().CustomMinimumSize = new Vector2(14, 0);
+        _scroll.Rolling(stack);
         // Arméflikens lista fyller det som blir över på höjden.
         stack.GetParent<Control>().SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         column.AddChild(new Fitted(_scroll, stack) { SizeFlagsVertical = Control.SizeFlags.ExpandFill });

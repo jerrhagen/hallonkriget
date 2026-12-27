@@ -207,6 +207,13 @@ Aron skrev: "Ta med Android, tycker det kan ha samma prio med avseende på relea
 - **Provet räknar i bildrutor, inte bara i sekunder.** En körning föll på att trycket på Nytt spel "gjorde ingenting" efter 25 sekunder. I tre körningar efteråt tog svaren på ett tryck 8 till 27 sekunder, så gränsen låg bland de längsta. Nu väntar provet minst lika länge som förut, och tills spelet har hunnit rita femton. Ett tryck som försvinner faller fortfarande.
 - **Fick Android vänta fem sekunder på spelet står det i provets rapport.** Provet faller inte för det: emulatorn ritar utan grafikkort.
 
+## 2026-12-26: Sidorna i lådan på telefonen (F45, del tre)
+
+- **Allt man trycker på i lådan är drygt 7 mm högt,** och det mäts: steget `smatt` räknar det som är mindre. Listorna blir längre och rullar mer. Det är bättre än att träffa fel.
+- **Inget är uppdelat på flera sidor.** Raderna i logen, den längsta listan, är nio, och att rulla förbi fyra av dem går fortare än att välja sida.
+- **Rullisten är ett streck.** En list att dra i är för smal för ett finger, och den tog plats från det man trycker på.
+- **Varorna som bärs in i ett hus är rutor,** som hos Lanthandeln på en dator. Med en rad och ett lås var hade Smedjans sida blivit tre rader längre. Namnet och spärren kommer med ett tryck.
+
 ## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
 
 - **Lapparna uppe till höger är en rad var,** och ett tryck fäller ut dem en stund. Att bara göra dem mindre hade gjort dem oläsliga: raden säger det som gäller just nu, och resten är ett tryck bort.

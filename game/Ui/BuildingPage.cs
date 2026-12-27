@@ -21,13 +21,13 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class BuildingPage : Page
 {
-    private const float LineHeight = 34;
+    private static readonly float LineHeight = Phone.Tall(34);
 
     /// <summary>Ikonerna i logens tabell, där en rad kan ha fem.</summary>
     private const float UnitIcon = 26;
 
     /// <summary>Fler varor än så här visas som ett rutnät utan namn.</summary>
-    private const int MostLines = 4;
+    private static readonly int MostLines = Phone.IsOn ? 1 : 4;
 
     /// <summary>Huset som rivs vid nästa klick på rivknappen, eller -1.</summary>
     private int _asked = -1;
@@ -108,12 +108,12 @@ public partial class BuildingPage : Page
     private void AddHeader(Building b)
     {
         bool hasFigure = b.Owner == Hud.Me && b.Stage == BuildingStage.Done && Worker(b) is not null;
-        var close = new IconButton(Icons.Symbol("stang"), 32) { IconSize = 20, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        var close = new IconButton(Icons.Symbol("stang"), Phone.Tall(32)) { IconSize = 20, SizeFlagsVertical = SizeFlags.ShrinkBegin };
         close.OnPress(Hud.CloseBuilding);
         Hud.Card.Explain(close, c => c.Title("Stäng (Esc)"));
         var name = Style.Title(b.Def.Name).Fill();
         name.ClipText = true;
-        FitName(name, b.Def.Name, Hud.InnerWidth - 38 - (hasFigure ? 48 : 0));
+        FitName(name, b.Def.Name, Hud.InnerWidth - Phone.Tall(32) - 6 - (hasFigure ? 48 : 0));
         var status = Style.Small("");
         // En text får aldrig göra panelen bredare.
         status.ClipText = true;
@@ -150,7 +150,7 @@ public partial class BuildingPage : Page
             {
                 // Knapparna är bredare där, så raden bredvid dem får brytas i två i stället för att klippas.
                 status.ClipText = false;
-                Style.Wrapped(status, Hud.InnerWidth - 32 - 2 * 48 - 3 - 2 * 6);
+                Style.Wrapped(status, Hud.InnerWidth - Phone.Tall(32) - 2 * 48 - 3 - 2 * 6);
             }
             AddChild(header.With(buttons, close));
             Live(() => status.Text = Status(b).Text);
@@ -555,7 +555,7 @@ public partial class BuildingPage : Page
         var rest = useful.Except(shown).ToList();
         if (rest.Count == 0) return;
         AddChild(new SectionTitle("Inte på gården än"));
-        const int columns = 7;
+        int columns = Phone.IsOn ? 6 : 7;
         var small = Grid(columns);
         small.AddThemeConstantOverride("h_separation", 0);
         foreach (int good in rest) small.AddChild(StorageCell(b, good, 26, Hud.InnerWidth / columns, counted: false));
@@ -590,7 +590,7 @@ public partial class BuildingPage : Page
 
     private GoodCell StorageCell(Building b, int good, float icon, float width, bool counted = true)
     {
-        var cell = new GoodCell(Icons.Good(Data, good), pressable: true) { IconSize = icon, FontSize = Style.SmallSize, CustomMinimumSize = new Vector2(width, icon + 8) };
+        var cell = new GoodCell(Icons.Good(Data, good), pressable: true) { IconSize = icon, FontSize = Style.SmallSize, CustomMinimumSize = new Vector2(width, Phone.Tall(icon + 8)) };
         void Hold() => Hud.Submit(CommandType.HoldGood, b.Id, good, Hud.Waiting.IsHeld(b, good) ? 0 : 1);
         cell.OnPress(() => Lock(cell, () =>
         {
@@ -677,8 +677,10 @@ public partial class BuildingPage : Page
         var grid = Grid(4);
         foreach (int good in inputs)
         {
-            var cell = new GoodCell(Icons.Good(Data, good), pressable: true);
-            if (b.Def.School is not null) cell.CustomMinimumSize = new Vector2(52, 32);
+            // I Lillstugan står rutorna bredvid knapparna. Med namn på knapparna är de bredare, och då får rutorna vara smalare.
+            bool narrow = b.Def.School is not null && Tablet.IsOn;
+            var cell = narrow ? new GoodCell(Icons.Good(Data, good), pressable: true) { IconSize = 26, FontSize = Style.SmallSize } : new GoodCell(Icons.Good(Data, good), pressable: true);
+            if (b.Def.School is not null) cell.CustomMinimumSize = new Vector2(narrow ? 45 : 52, Phone.Tall(32));
             cell.OnPress(() => Lock(cell, () => ToggleBlock(b, good)));
             Live(() => cell.Set(b.InputCount(good), Hud.Waiting.IsBlocked(b, good)));
             Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).About(BookTopic.Of(Data.Goods[good])).Line(BlockText(b, good)).Do(BlockName(b, good), () => ToggleBlock(b, good)));
@@ -689,7 +691,7 @@ public partial class BuildingPage : Page
 
     private IconButton LockButton(Building b, int good)
     {
-        var button = new IconButton(Icons.Symbol("oppna"), 32) { IconSize = 22, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var button = new IconButton(Icons.Symbol("oppna"), Phone.Tall(32)) { IconSize = 22, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         button.OnPress(() => ToggleBlock(b, good));
         Live(() =>
         {
@@ -847,7 +849,7 @@ public partial class BuildingPage : Page
         foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Hero && u.Fixed is null && Hud.State.IsUnlocked(Hud.Me, u)))
         {
             // Nio enheter ska få plats utan att rulla.
-            var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 32), 37);
+            var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 32), Phone.Tall(37));
             button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, unit.Index, Input.IsKeyPressed(Key.Shift) ? ManyAtOnce : 1));
             Live(() =>
             {
@@ -892,7 +894,7 @@ public partial class BuildingPage : Page
     private void AddOrders(Building b)
     {
         var row = Row(3);
-        row.CustomMinimumSize = new Vector2(0, 42);
+        row.CustomMinimumSize = new Vector2(0, Phone.Tall(42));
         AddChild(row);
         string shape = "-";
         Live(() =>
@@ -913,7 +915,7 @@ public partial class BuildingPage : Page
             foreach (var (index, count) in orders)
             {
                 var unit = Data.Units[index];
-                var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 40);
+                var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), Phone.Tall(40));
                 (button.Mark, button.Bright) = (count.ToString(), true);
                 button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, index, Input.IsKeyPressed(Key.Shift) ? -ManyAtOnce : -1));
                 Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line(NoShots(b, unit), Style.Red).Line(Saved(b, unit)).Line(Resting(b, unit)).Line(c.IsHeld ? "" : "Klicka för att ta bort en ur kön. Skift tar fem.")
