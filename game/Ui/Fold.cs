@@ -35,12 +35,9 @@ internal sealed partial class Fold
     public bool Press()
     {
         bool opens = !IsOpen;
-        KeepOpen();
+        _left = OpenSeconds;
         return opens;
     }
-
-    /// <summary>Håller lappen utfälld en stund till, medan något som hör till den är framme.</summary>
-    public void KeepOpen() => _left = OpenSeconds;
 
     public void Close() => _left = 0;
 

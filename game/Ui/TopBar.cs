@@ -108,6 +108,8 @@ public partial class TopBar : PanelContainer
         }
         if (Phone.IsOn)
         {
+            // Storleken går att byta mitt i en match, och med Liten behövs det fler enheter till ett finger.
+            PhoneSheet.Enlarge(this);
             _folk.Visible = GetViewportRect().Size.X - Phone.Right - Position.X >= WideOnPhone;
             // En rad som har blivit smalare krymper inte av sig själv, och på en telefon ligger lappen om snåret bredvid.
             if (Size.X > GetCombinedMinimumSize().X) Size = Vector2.Zero;
