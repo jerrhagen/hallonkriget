@@ -371,11 +371,17 @@ public partial class Narrator : PanelContainer
             _waiting.Clear();
             _left = 0;
         }
+        if (IsCrowded)
+        {
+            Visible = false;
+            return;
+        }
         _left -= delta;
         // På telefonen kan lådan dras ut medan raden är framme, och då är det mindre plats.
-        if (_left > 0 && Phone.IsOn && Visible && _shown is not null && _room != Room)
+        if (_left > 0 && Phone.IsOn && _shown is not null && (!Visible || _room != Room))
         {
             _text.Text = _shown.Text;
+            Visible = true;
             Fit();
         }
         if (_left > 0) return;
@@ -396,6 +402,12 @@ public partial class Narrator : PanelContainer
     private float Room => IsAlone ? GetViewportRect().Size.X - 60 : GetViewportRect().Size.X - Hud.MapLeft - _hud.CornerWidth - 40;
 
     private float _room;
+
+    /// <summary>
+    /// På telefonen med lådan ute och lappen i hörnet utfälld finns det ingen plats kvar, ibland mindre än ingen. Raden väntar då de tio
+    /// sekunder som lappen är utfälld.
+    /// </summary>
+    private bool IsCrowded => Phone.IsOn && Room < 180;
 
     /// <summary>En lång rad delas i två eller tre lika långa, så att den inte går ut över kartans kanter.</summary>
     private void Fit()
@@ -421,7 +433,7 @@ public partial class Narrator : PanelContainer
             float least = Mathf.Ceil(whole / room), line = whole / least * 1.06f;
             string split = Split(line);
             // Bredvid lådan på telefonen är raderna korta, och ett långt ord kan ge en rad för mycket. Då får de bli lite bredare.
-            while (Phone.IsOn && line < room && split.Count(c => c == '\n') >= least) split = Split(line *= 1.06f);
+            while (Phone.IsOn && line > 0 && line < room && split.Count(c => c == '\n') >= least) split = Split(line *= 1.06f);
             _text.Text = split;
         }
         // Rutan krymper runt mitten av kartan, inte runt sitt vänstra hörn.
