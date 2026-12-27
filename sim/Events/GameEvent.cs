@@ -148,6 +148,18 @@ public enum GameEventKind : byte
 
     /// <summary>Egenskapen Trick är fylld igen, hemma vid stugan.</summary>
     AbilityFilled,
+
+    /// <summary>Players vedslunga kastade. At är rutan där veden slog ner, och Target den som träffades, eller -1.</summary>
+    SlingThrew,
+
+    /// <summary>Players vedslunga på At är borta. Person är fienden som välte den, eller -1 när tiden var ute.</summary>
+    SlingDown,
+
+    /// <summary>Players gubbe Person gick hem sur och tappade Trick (platsen i HeroRules.Pocket) på At.</summary>
+    PocketDropped,
+
+    /// <summary>Player fick Trick, som låg på At. Person är gubben som tog upp det, eller -1 när det var Sixten eller Major.</summary>
+    PocketFound,
 }
 
 /// <summary>
