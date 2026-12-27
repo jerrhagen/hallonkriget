@@ -174,6 +174,9 @@ public sealed partial class GameState
         foreach (var s in _scouts)
             if (s is not null && s.State != ScoutState.Hiding && !AreEnemies(s.Owner, eyes.Side)) Light(lit, eyes, s.Tile, 1, 1, rules.Scouts);
 
+        foreach (var place in _places)
+            if (place.Flag != GameMap.NoOwner && !AreEnemies(place.Flag, eyes.Side)) Light(lit, eyes, place.Tile, 1, 1, place.Def.Sight);
+
         // Det som just gick ur sikte minns man som det är nu.
         for (int w = 0; w < lit.Length; w++)
         {
