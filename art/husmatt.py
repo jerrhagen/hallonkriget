@@ -127,7 +127,7 @@ def framme(*listor: list[dict]) -> list:
 def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus", "sak"), varor: bool = True) -> Image.Image:
     """
     Husets bild med alla bitar på plats, som på plan mark. Läses ur spelets bilder. delar: också det som rör sig (dörren,
-    kronan, hinken), med det som är målat framför. mark: den trampade jorden runt om. slag: vilka bitar som ska med.
+    kronan, hinken, kvarnens vingar), med det som är målat framför. mark: den trampade jorden runt om. slag: vilka bitar som ska med.
     varor: också det som bara syns när varorna finns, som om huset hade fullt.
     """
     m = json.loads(OUT.read_text(encoding="utf-8"))[namn]
@@ -160,6 +160,10 @@ def hel(namn: str, delar: bool = False, mark: bool = True, slag: tuple = ("hus",
                 lagg(dark, d["ark"], d["vid"])
                 if "lapp" in d:
                     lagg(dark, d["lapp"][:4], d["lapp"][4:])
+    if delar and "nav" in m and "hus" in slag:          # kvarnens vingar snurrar i spelet och har en egen bild, med axeln i mitten
+        vingar = Image.open(HUS / f"{'_'.join(namn.split('_')[:2])}_vingar.png").convert("RGBA")
+        x0, y0, _, _ = ruta = vingar.getbbox()
+        ut.alpha_composite(vingar.crop(ruta), (2 * m["nav"][0] - vingar.width // 2 + x0, h - 2 * m["nav"][1] - vingar.height // 2 + y0))
     return ut
 
 
