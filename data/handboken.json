@@ -292,8 +292,8 @@
         "Välj ett hus under Bygg, så ligger det mitt på kartan. Tryck där det ska stå, eller ta tag i det och dra det dit. Bocken intill ställer ut det, och krysset lägger undan det. Är bocken blek går det inte att bygga där, och ovanför huset står varför.",
         "Stigar, grus, gärdsgårdar och staket drar du med ett finger. Så länge flyttar du kartan med {=två}. Blev det fel trycker du på Ångra, och när du är färdig på Klar.",
         "# Ge order",
-        "Välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Vid högra tummen ligger Anfall, Storma, Halt och Släpp så länge gruppen är vald.",
-        "Håll kvar fingret på marken tills ringen är hel, och dra sedan, för att bestämma åt vilket håll gruppen ska stå. Är ingen grupp vald blir det i stället en ruta, och alla grupper i den blir valda. Under Armé kan du också kryssa i dem.",
+        "Välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Vid högra tummen ligger Anfall, Storma, Halt och Släpp så länge gruppen är vald. På telefonen ligger gruppens porträtt först i raden. Det öppnar Armé med gruppen vald, och det gör också ett dubbeltryck på gruppen.",
+        "Håll kvar fingret på marken tills ringen är hel, och dra sedan, för att bestämma åt vilket håll gruppen ska stå. Är ingen grupp vald blir det i stället en ruta, och alla grupper i den blir valda. Under Armé kan du också kryssa i dem. Ett tryck på ett porträtt där visar var gruppen är på kartan.",
         "Tassen vid Sixtens eller Majors råd väljer katten eller hunden. Tryck sedan på ett hus eller en ruta. Ett tryck på porträttet lägger undan rådet eller tar fram det igen.",
         "# Paus och tillbaka",
         "Paus ligger överst på skärmen, och ett tryck på lappen Paus sätter igång spelet igen. Bakåtknappen är ett steg tillbaka. Är inget valt öppnar den menyn.",
@@ -588,7 +588,9 @@
     { "titel": "Armén", "rader": [
       ["Tryck", "Med en grupp vald: gå dit, anfall gruppen eller ta huset"],
       ["Håll kvar och dra", "Med en grupp vald: går dit och ställer sig åt det hållet. Utan någon vald: en ruta runt flera grupper"],
+      ["Dubbeltryck", "På en egen grupp, på telefonen: öppnar arméfliken med gruppen vald"],
       ["Rutan att kryssa i", "I arméfliken: lägger till en grupp"],
+      ["Porträttet", "I arméfliken: visar var gruppen är på kartan. Vid tummen på telefonen: öppnar arméfliken"],
       ["Knapparna vid tummen", "Anfall, Storma och Halt. Är Algot eller Holger vald: det han kan göra, och Hem. Krysset släpper gruppen"],
       ["Tassen vid rådet", "Väljer Sixten eller Major. Tryck sedan på ett hus eller en ruta"]
     ] },
