@@ -222,8 +222,8 @@ public sealed class HeroTricks
         b.Caption = CaptionOf(slot);
         b.Disabled = AnswerOf(slot) != TrickAnswer.Ready;
         b.SetChosen(_hud.Waiting.IsUsing(slot));
-        // Ett finger har ingen mus som ligger kvar: där visas ringen medan man håller på knappen.
-        bool on = b.IsVisibleInTree() && b.IsHovered() && (!Tablet.Fingers || Input.IsMouseButtonPressed(MouseButton.Left));
+        // Ett finger som håller på knappen räknas också som att peka, och ringen ligger kvar lika länge som rutan när det lyfts (Fingers).
+        bool on = b.IsVisibleInTree() && b.IsHovered();
         if (on) Pointed = slot;
         else if (Pointed == slot) Pointed = null;
     }
