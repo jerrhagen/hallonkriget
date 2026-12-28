@@ -7,6 +7,7 @@ using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
+using Hallonkriget.Sim.Sight;
 
 namespace Hallonkriget.Game.View;
 
@@ -91,6 +92,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         YSortEnabled = true;
         Position = building.Origin.CornerOf(def.Height);
         _art = ArtOf(building, state);
+        if (world.Eyes.IsOn) LookAgain();
         _foot = _art?.Foot ?? HouseArt.UsualFoot(def.Width);
         _stand = _art is null ? null : new HouseStand(_art, Position) { Shows = Shows };
         _wareGoods = Array.ConvertAll(_art?.Wares ?? Array.Empty<Ware>(), w => data.GoodIndex(w.Good));
@@ -212,7 +214,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// En tomt som just är utstakad behöver inga bilder (_waitsForArt).
     /// </summary>
     public bool Waits => _firstSync && !Building.Demolished && _art is not null && Building.Def.StartPeople.Length == 0
-        && (Building.Stage != BuildingStage.Construction || Building.WorkDone > 0);
+        && (Stage != BuildingStage.Construction || WorkDone > 0);
 
     /// <summary>Ska ett hus som väntar ställas dit nu? near är det som syns och lite till.</summary>
     public bool IsNear(Rect2 near) => near.Intersects(Bounds);
@@ -222,53 +224,107 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     {
         get
         {
-            if (Building.Stage != BuildingStage.Done) Borrow(true);
+            if (Stage != BuildingStage.Done) Borrow(true);
             return _art!.Ready;
         }
     }
 
     // ---- Varje tick ----
 
+    /// <summary>
+    /// Syns huset just nu för den som tittar (Eyesight)? När det går ur sikte står det kvar som det såg ut, utan folk, djur, rök och
+    /// ljus, tills någon ser det igen. _look är huset som det såg ut sist, för det som ställs dit när en match laddas.
+    /// </summary>
+    private bool _seen = true;
+    private HouseMemory _look;
+
+    private void LookAgain()
+    {
+        _seen = _world.Eyes.Sees(Building);
+        if (!_seen) _look = _world.Eyes.Of(Building);
+        else _seenAt = _world.Match.State.TickCount;
+    }
+
+    private int _seenAt = -1;
+
+    /// <summary>
+    /// Det man kan läsa ut av huset som det är ritat nu, för provet som letar efter det man inte borde veta (Scenes/Siktprov.cs): när det
+    /// syntes sist (-1: inte sedan det ställdes dit), varorna i bilden, högarna på gården, skedet och vem som har tagit det.
+    /// </summary>
+    internal (int SeenAt, ulong Wares, int Heaps, BuildingStage? Stage, int TakenBy) Shown =>
+        (_seenAt, _wares, _in.Concat(_out).Sum(p => (p.Key + 1) * 1000 + p.Value.Count), _stage, _takenBy);
+
+    /// <summary>Huset kom i sikte alldeles nyss. Det som är nytt med det hände för länge sedan, och ska inte spelas upp.</summary>
+    public bool WasOutOfSight { get; private set; }
+
+    private BuildingStage Stage => _seen ? Building.Stage : _look.Stage;
+    private int WorkDone => _seen ? Building.WorkDone : _look.WorkDone;
+    private int GroundWork => _seen ? Building.GroundWork : _look.GroundWork;
+    private byte TakenBy => _seen ? Building.TakenBy : _look.TakenBy;
+    /// <summary>Huset som det såg ut sist, eller null när det syns nu.</summary>
+    private HouseMemory? Memory => _seen ? null : _look;
+    private bool IsTaken => _seen ? Building.IsTaken : _look.TakenBy != GameMap.NoOwner;
+
+    private void LoseSight()
+    {
+        if (_stage != BuildingStage.Done) return;
+        SyncWork();
+        SyncAnimals();
+        SyncDog();
+    }
+
     public void Sync()
     {
+        if (_world.Eyes.IsOn)
+        {
+            bool saw = _seen && !_firstSync;
+            LookAgain();
+            WasOutOfSight = _seen && !saw;
+            if (!_seen && !_firstSync)
+            {
+                if (saw) LoseSight();
+                return;
+            }
+        }
         // Huset finns inte längre. Skedet det hade säger om det redan är nerrivet eller ska rasa (BeginCollapse).
-        if (Building.Demolished) return;
-        bool newStage = Building.Stage != _stage;
+        if (_seen && Building.Demolished) return;
+        bool newStage = Stage != _stage;
         if (newStage) SetStage();
-        if (_waitsForArt && (_stage == BuildingStage.Construction && Building.WorkDone > 0 || _art!.Ready))
+        if (_waitsForArt && (_stage == BuildingStage.Construction && WorkDone > 0 || _art!.Ready))
         {
             _waitsForArt = false;
             _house.QueueFree();
             AddChild(_house = Frame());
             _work = -1;
         }
-        if (Building.Stage is BuildingStage.Construction or BuildingStage.Demolishing)
+        if (Stage is BuildingStage.Construction or BuildingStage.Demolishing)
         {
+            if (_world.Eyes.IsOn && Site is not null) Site.Remembered = Memory;
             Site?.Sync();
-            if (Building.WorkDone != _work || Building.GroundWork != _groundWork) SetProgress();
+            if (WorkDone != _work || GroundWork != _groundWork) SetProgress();
         }
         // Högarna, varorna i husets bild och djuren ses över var tredje gång, husen i tur och ordning: det är mycket att räkna och
         // ändras sällan. Högarna och varorna följs åt, så att det tillsammans alltid är rätt antal.
         bool turn = _firstSync || newStage || ++_turn % 3 == 0;
-        if (turn) SyncPiles();
-        if (Building.Stage == BuildingStage.Done)
+        if (turn && _seen) SyncPiles();
+        if (Stage == BuildingStage.Done)
         {
-            if (Building.TakenBy != _takenBy) SetTaken();
+            if (TakenBy != _takenBy) SetTaken();
             SyncCapture();
             SyncWork();
             if (turn) SyncWares();
             if (turn) SyncAnimals();
             SyncDog();
             // Någon håller på att bryta sig in: bilderna av hur huset rasar ska vara lästa när det gör det
-            if (Building.Damage > 0) Borrow(true);
+            if (_seen && Building.Damage > 0) Borrow(true);
         }
         _firstSync = false;
     }
 
     private void SetStage()
     {
-        bool justBuilt = _stage == BuildingStage.Construction && Building.Stage == BuildingStage.Done;
-        _stage = Building.Stage;
+        bool justBuilt = _stage == BuildingStage.Construction && Stage == BuildingStage.Done;
+        _stage = Stage;
         Dismiss();
         Borrow(_stage is BuildingStage.Construction or BuildingStage.Demolishing);
         _life?.QueueFree();
@@ -297,11 +353,11 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
                 // Innan någon har börjat bygga syns bara tomten, så bilderna hinner läsas i bakgrunden. Ett hus som ska rivas
                 // står kvar som det är så länge.
                 bool falls = _stage == BuildingStage.Demolishing;
-                _waitsForArt = _art is not null && (falls || Building.WorkDone == 0) && !_art.Ready;
+                _waitsForArt = _art is not null && (falls || WorkDone == 0) && !_art.Ready;
                 _house = !_waitsForArt ? Frame() : falls ? Whole(_art!, _stand!) : new Node2D { Position = new Vector2(0, _front) };
                 break;
             case BuildingStage.Done when _art is not null:
-                _wares = CountWares();
+                _drawnWares = _wares = CountWares();
                 _apart = Doorway.Apart(_art).Union(WorkPlaces.Before(Building.Def.Id, _art)).ToArray();
                 _house = Whole(_art, _stand!, _apart);
                 if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, _stand!.Seen(mill.Hub.Bit, mill.Hub.At), _front) { At = Position });
@@ -312,7 +368,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
                 _house.Material = Light.Material;
                 _life.Stand(this, Light.Material);
                 _life.ShowWares();
-                if (justBuilt && !_firstSync) Celebrate();
+                if (justBuilt && !_firstSync && !WasOutOfSight) Celebrate();
                 break;
             case BuildingStage.Done:
                 _house = new UnpaintedHouse(Building.Def.Width, -_front);
@@ -368,7 +424,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     }
 
     /// <summary>Huset medan det byggs eller rivs.</summary>
-    private Node2D Frame() => _art?.HasFrame != true ? new UnpaintedHouse(Building.Def.Width, -_front) : Site = new BuildSite(Building, _data, _world, _art, _stand!, _flat);
+    private Node2D Frame() => _art?.HasFrame != true ? new UnpaintedHouse(Building.Def.Width, -_front) : Site = new BuildSite(Building, _data, _world, _art, _stand!, _flat, remembered: Memory);
 
     private bool _borrows;
 
@@ -416,10 +472,10 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// <summary>Tomten är utstakad tills någon börjar bygga. Pinnarna och snöret tas bort när grunden ligger.</summary>
     private void SetProgress()
     {
-        (_work, _groundWork) = (Building.WorkDone, Building.GroundWork);
+        (_work, _groundWork) = (WorkDone, GroundWork);
         float done = Building.Def.BuildTicks == 0 ? 1 : _work / (float)Building.Def.BuildTicks;
         // Jorden syns så fort första spadtaget är taget: antingen jämnas marken först, eller så börjar bygget direkt.
-        _house.Visible = _work > 0 || Building.GroundWork < Building.GroundWorkTotal;
+        _house.Visible = _work > 0 || GroundWork < Building.GroundWorkTotal;
         if (_site is not null && Site is not null) _site.Modulate = new Color(1, 1, 1, Mathf.Clamp(1.3f - done * 14, 0, 1));
         if (_yard is not null) _yard.Modulate = new Color(1, 1, 1, Site is null ? 1 : _house.Visible ? Mathf.SmoothStep(0, 0.35f, Site.Begun) : 0);
         if (_house is UnpaintedHouse plain) plain.SetProgress(done);
@@ -497,10 +553,10 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
 
     private void SetTaken()
     {
-        _takenBy = Building.TakenBy;
+        _takenBy = TakenBy;
         // Tomt och släckt: färgen har gått ur huset, luckorna slår igen och det hänger ett lakan i fönstret.
-        var tone = Building.IsTaken ? TakenTone : Colors.White;
-        if (_life is not null) _life.Taken = Building.IsTaken;
+        var tone = IsTaken ? TakenTone : Colors.White;
+        if (_life is not null) _life.Taken = IsTaken;
         _house.SelfModulate = tone;
         if (_vanes is not null) _vanes.Tone = tone;
     }
@@ -511,10 +567,10 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// </summary>
     private void SyncCapture()
     {
-        float share = Building.CaptureTicks / (float)Mathf.Max(1, _data.Combat.CaptureTicks);
-        _raise = Building.IsTaken ? 1 - share : share;
+        float share = _seen ? Building.CaptureTicks / (float)Mathf.Max(1, _world.Match.State.TicksToTake(Building)) : 0;
+        _raise = IsTaken ? 1 - share : share;
         if (_raise <= 0 || _flag is not null) return;
-        int by = Building.IsTaken ? Building.TakenBy : Building.CaptureBy;
+        int by = IsTaken ? TakenBy : Building.CaptureBy;
         if (by >= _world.Match.State.Players.Count) return;
         _flag = new GroupFlag(_world.Match.State.Players[by].Faction, PersonView.PlayerColors[by % PersonView.PlayerColors.Length], Building.Id * 0.3f)
         {
@@ -549,8 +605,11 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
 
     private int[] _apart = Array.Empty<int>();
 
-    /// <summary>Vilka av HouseArt.Wares som syns nu, en bit för var och en, vilka varor det är, och receptet som arbetaren har på gång.</summary>
-    private ulong _wares;
+    /// <summary>
+    /// Vilka av HouseArt.Wares som finns framme nu, en bit för var och en, och vilka som är ritade. Sedan vilka varor det är, och receptet som
+    /// arbetaren har på gång.
+    /// </summary>
+    private ulong _wares, _drawnWares;
     private readonly int[] _wareGoods;
 
     /// <summary>Det på tomten som har egen skugga så länge varan finns: en enda vara, eller en hög där bara det som finns ligger framme.</summary>
@@ -561,7 +620,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// <summary>Finns varan, så att den ska synas där den är målad? Bara i ett färdigt hus: rivs det är allt utburet på gården.</summary>
     private bool IsHere(Ware ware, int good)
     {
-        if (Building.Stage != BuildingStage.Done) return false;
+        // Den som ser huset för första gången på håll vet inte vad som finns i det (Eyesight). Går det ur sikte blir bilden kvar som den var
+        if (!_seen || Building.Stage != BuildingStage.Done) return false;
         return ware.Side switch
         {
             "arbete" => _making >= 0 && !Building.IsTaken && IsMaking(good),
@@ -588,22 +648,43 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// <summary>Syns varan i bilden just nu? Allt som ritar huset frågar samma sak, så att väggen runt dörren och huset är överens.</summary>
     private bool Shows(Ware ware) => _stage == BuildingStage.Done && (_wares >> Array.IndexOf(_art!.Wares, ware) & 1) != 0;
 
-    /// <summary>Bilden av huset görs om när något har kommit eller gått, och bara då.</summary>
+    /// <summary>Ser efter vad som har kommit och gått.</summary>
     private void SyncWares()
     {
         // Mellan två omgångar är receptet slut i ett tick, och det halvfärdiga ska inte blinka för det
         _making = Building.CurrentRecipe >= 0 ? Building.CurrentRecipe : _world.Match.State.TickCount < _busyUntil ? _making : -1;
-        if (_art is not { Wares.Length: > 0 } || CountWares() is var here && here == _wares) return;
-        _wares = here;
-        HouseStand.Give((MeshInstance2D)_house, Standing(_art, _stand!, _apart));
-        _life!.ShowWares();
+        if (_art is { Wares.Length: > 0 }) _wares = CountWares();
+    }
+
+    /// <summary>
+    /// Bilden av huset görs om när något har kommit eller gått, och bara medan huset syns: i en stor match flyttas varor i hundratals hus,
+    /// och de flesta är utanför bilden.
+    /// </summary>
+    private void DrawWares()
+    {
+        if (_drawnWares == _wares || !IsReady || _life is null) return;
+        _drawnWares = _wares;
+        HouseStand.Give((MeshInstance2D)_house, Standing(_art!, _stand!, _apart));
+        _life.ShowWares();
     }
 
     /// <summary>Lägger skuggan av de varor som står på marken för sig på ljuskartan. Det som ligger i eller på huset har husets.</summary>
     public void AddWareCasts(Stamps to, Rect2 near)
     {
-        // Frågas för varje hus i varje bildruta, och de flesta har inget sådant
+        // Frågas för varje hus i varje bildruta, och de flesta har inget sådant. Skuggorna räknas ut när varorna har ändrats
         if (_wareCasts.Length == 0 || _wares == 0 || _stage != BuildingStage.Done || !near.HasPoint(_at)) return;
+        if (_castWares != _wares) MeasureWareCasts();
+        foreach (var (at, own) in _casts) to.Add(at, Vector2.One, own);
+    }
+
+    /// <summary>Skuggorna av det som ligger framme nu, och vilka varor de räknades ur.</summary>
+    private readonly List<(Vector2 At, Color Own)> _casts = new();
+    private ulong _castWares;
+
+    private void MeasureWareCasts()
+    {
+        _castWares = _wares;
+        _casts.Clear();
         foreach (var b in _wareCasts)
         {
             Rect2? all = b.Ware is { } own && Shows(own) ? b.Place : null;
@@ -616,7 +697,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             int row = Mathf.Clamp(Mathf.RoundToInt(seen.Size.X / Mathf.Max(24, 2 * up)), 1, 5);
             float each = seen.Size.X / row;
             for (int i = 0; i < row; i++)
-                to.Add(_at + new Vector2(seen.Position.X + (i + 0.5f) * each, foot), Vector2.One, new Color(row == 1 ? each : each * 1.5f, up, 3, 0));
+                _casts.Add((_at + new Vector2(seen.Position.X + (i + 0.5f) * each, foot), new Color(row == 1 ? each : each * 1.5f, up, 3, 0)));
         }
     }
 
@@ -640,9 +721,9 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     private void SyncPiles()
     {
         var def = Building.Def;
-        bool site = Building.Stage == BuildingStage.Construction;
+        bool site = Stage == BuildingStage.Construction;
         // Bodens och stugans förråd ligger inne, utom när huset rivs och allt är utburet på gården.
-        bool shows = site || (Building.Stage == BuildingStage.Done && !def.IsStorage) || Building.Stage == BuildingStage.Demolishing;
+        bool shows = site || (Stage == BuildingStage.Done && !def.IsStorage) || Stage == BuildingStage.Demolishing;
         // Ett hus som inte lämnar ut något har hela gården till det som kommer in.
         bool onlyIn = site || def.Recipes.Length == 0;
         for (int g = 0; g < _data.Goods.Count; g++)
@@ -671,7 +752,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         foreach (var c in Building.Def.Cost)
         {
             if (c.Good != good) continue;
-            int used = Building.Def.BuildTicks == 0 ? c.Count : (int)((long)c.Count * Building.WorkDone / Building.Def.BuildTicks);
+            int used = Building.Def.BuildTicks == 0 ? c.Count : (int)((long)c.Count * WorkDone / Building.Def.BuildTicks);
             return Mathf.Max(0, c.Count - Building.MaterialNeeded(good) - used);
         }
         return 0;
@@ -691,7 +772,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         if (count <= 0) return;
         int tiles = Building.Def.Width;
-        var places = Building.Stage == BuildingStage.Done && WorkPlaces.Heap(Building.Def.Id, output) is { } own ? own : output ? OutPlaces(tiles) : InPlaces(tiles);
+        var places = Stage == BuildingStage.Done && WorkPlaces.Heap(Building.Def.Id, output) is { } own ? own : output ? OutPlaces(tiles) : InPlaces(tiles);
         if (wholeYard) places = Interleave(places, OutPlaces(tiles));
         int slot = slots.IndexOf(-1);
         if (slot < 0)
@@ -727,12 +808,12 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     private void SyncWork()
     {
         // Mellan två omgångar är receptet slut i ett tick. Hen lägger inte ifrån sig verktyget för det
-        bool going = Building.CurrentRecipe >= 0 || Building.Training >= 0;
+        bool going = _seen && (Building.CurrentRecipe >= 0 || Building.Training >= 0);
         int now = _world.Match.State.TickCount;
         if (going) _busyUntil = now + BetweenRounds;
-        bool busy = going || now < _busyUntil && !_firstSync;
+        bool busy = going || _seen && now < _busyUntil && !_firstSync;
         var person = Building.WorkerId >= 0 ? _world.PersonById(Building.WorkerId) : null;
-        bool here = person is { Inside: true, Job: PersonJob.AtWork } && !Building.IsTaken && _world.ViewOf(person.Id) is not { Late: true };
+        bool here = _seen && person is { Inside: true, Job: PersonJob.AtWork } && !IsTaken && _world.ViewOf(person.Id) is not { Late: true };
         // Den som just gick in syns vid arbetet först när hen har hunnit in genom dörren, och den som vänder i den syns inte alls
         if (!here) _cameIn = now;
         bool shown = here && now - _cameIn > ThroughDoor;
@@ -773,12 +854,12 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
 
         // Hemma eldas det alltid, i de andra husen när någon arbetar eller sitter vid bordet.
         // Samlarna har receptet i gång medan de är ute, så deras skorstenar ryker också då.
-        bool fire = !Building.IsTaken && (Smoke.Everywhere || Building.Def.StartPeople.Length > 0 || (busy && (Building.HasWorker || Building.Def.Worker is null))
+        bool fire = _seen && !IsTaken && (Smoke.Everywhere || Building.Def.StartPeople.Length > 0 || (busy && (Building.HasWorker || Building.Def.Worker is null))
             || (Building.Def.Table > 0 && Building.InputTotal > 0));
         foreach (var s in _smoke)
             if (s.Burning != fire) s.Set(fire, already: _firstSync);
         // Samlarna är ute och arbetar. Då står det stilla hemma, utom elden.
-        (_working, _fire, _table) = (busy && (here || Building.Def.Worker is null) && !Building.IsTaken, fire, Building.Def.Table > 0 && Building.InputTotal > 0 && !Building.IsTaken);
+        (_working, _fire, _table) = (busy && (here || Building.Def.Worker is null) && !IsTaken, fire, Building.Def.Table > 0 && Building.InputTotal > 0 && _seen && !IsTaken);
         if (_firstSync) _life?.StartAtOnce(_working, _fire);
     }
 
@@ -825,7 +906,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     private void SyncAnimals()
     {
         _wanted.Clear();
-        if (!Building.IsTaken)
+        if (_seen && !IsTaken)
         {
             if (Herds.TryGetValue(Building.Def.Id, out var herd))
             {
@@ -860,7 +941,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
 
     private void SyncDog()
     {
-        bool home = Building.Def.FixedUnit >= 0 && Building.Def.Worker is null && Building.AwayUntil == 0 && !Building.IsTaken;
+        bool home = Building.Def.FixedUnit >= 0 && Building.Def.Worker is null && Building.AwayUntil == 0 && _seen && !IsTaken;
         if (home && _dog is null)
         {
             // På den nötta fläcken vid sidan om korven. Bildens kedja (art/buildings/hundkojan.py) ligger från stolpen och hit, och slutar i en ring.
@@ -980,8 +1061,9 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         if (!_onScreen) return;
         Site?.Advance(seconds);
         if (_stage is not (BuildingStage.Done or BuildingStage.Demolishing)) return;
+        DrawWares();
         _life?.Advance(seconds, _working, _fire, _table);
-        Light?.Advance(seconds, Building.IsTaken);
+        Light?.Advance(seconds, !_seen || Building.IsTaken);
         if (_wreath is not null && (_feast -= seconds) < 1)
         {
             _wreath.Modulate = new Color(1, 1, 1, Mathf.Max(0, _feast));

@@ -1,6 +1,7 @@
 using System;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Sight;
 
 namespace Hallonkriget.Game.View;
 
@@ -20,6 +21,9 @@ public sealed class BuildProgress
     private static readonly float[] Weight = { 0.62f, 0.17f, 0.15f, 0.22f, 0.20f, 0.38f, 0.08f, 0.23f };
 
     private readonly Building _building;
+
+    /// <summary>Bygget som det såg ut när någon såg det sist, eller null när det syns nu (Eyesight).</summary>
+    public HouseMemory? Remembered { get; set; }
     private readonly int _stone, _wood, _units;
     private readonly bool[] _ofStone = new bool[Steps];
     private readonly float[] _size = new float[Steps];
@@ -67,8 +71,8 @@ public sealed class BuildProgress
     /// <summary>Läser av bygget och lägger det nya arbetet på det första skedet som har material.</summary>
     public void Update()
     {
-        float done = _building.Def.BuildTicks == 0 ? 1 : _building.WorkDone / (float)_building.Def.BuildTicks;
-        if (_building.Stage == BuildingStage.Demolishing || done < _seen)
+        float done = _building.Def.BuildTicks == 0 ? 1 : (Remembered?.WorkDone ?? _building.WorkDone) / (float)_building.Def.BuildTicks;
+        if ((Remembered?.Stage ?? _building.Stage) == BuildingStage.Demolishing || done < _seen)
         {
             Backwards(done);
             return;

@@ -22,6 +22,7 @@ public partial class WorldView
                 _objects.AddChild(pile);
             }
             pile.SetCount(d.Count);
+            if (Eyes.IsOn) pile.Visible = Eyes.Sees(d.Tile);
         }
         foreach (int id in _dropped.Keys.Where(id => !dropped.Any(d => d.Id == id)).ToList())
         {
@@ -31,5 +32,5 @@ public partial class WorldView
     }
 
     /// <summary>Det som ligger på marken under musen, eller null.</summary>
-    public DroppedGood? DroppedAt(Vector2 world) => _match.State.Dropped.FirstOrDefault(d => (TileCenter(d.Tile) + new Vector2(16, 4)).DistanceTo(world) < 34);
+    public DroppedGood? DroppedAt(Vector2 world) => _match.State.Dropped.FirstOrDefault(d => Eyes.Sees(d.Tile) && (TileCenter(d.Tile) + new Vector2(16, 4)).DistanceTo(world) < 34);
 }

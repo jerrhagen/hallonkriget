@@ -300,15 +300,29 @@ public partial class BuildingPage : Page
     private ProfessionDef? Worker(Building b) => b.Def.Worker is { } id ? Data.Professions[Data.ProfessionIndex(id)] : null;
 
     /// <summary>Det som avgör en vanlig match, sagt där man pekar på grannens förråd. Annars en tom rad.</summary>
-    public string Stakes(Building b) => !Hud.IsOurSide(b.Owner) && !b.IsTaken && b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Den som inte har något förråd kvar, och inga soldater, har förlorat." : "";
+    public string Stakes(Building b) => !Hud.IsOurSide(b.Owner) && Hud.Eyes.Of(b) is { IsTaken: false, Stage: BuildingStage.Done } && b.Def.IsStorage && Hud.Mission is null ? "Den som inte har något förråd kvar, och inga soldater, har förlorat." : "";
+
+    /// <summary>När någon av oss såg huset senast, om ingen ser det nu. Annars en tom rad.</summary>
+    public string LastSeen(Building b) =>
+        Hud.Eyes.Sees(b) ? "" : Hud.Eyes.Of(b).SeenAt is > 0 and var tick ? $"Vi såg det senast {SeenAt(tick)}." : "Ingen av oss har sett det sedan kriget började.";
+
+    /// <summary>"klockan 14.10", och en annan dag "i tisdags klockan 14.10".</summary>
+    private string SeenAt(int tick)
+    {
+        int then = Hud.State.ClockAt(tick);
+        var parts = Catalog.Clock(then).Split(' ');
+        string at = $"klockan {parts[1].Replace(':', '.')}";
+        return GameClock.Weekday(then) == GameClock.Weekday(Hud.State.Clock) ? at : $"i {parts[0].ToLowerInvariant()}s {at}";
+    }
 
     /// <summary>Hur det är med huset, i några ord. Rött när spelaren behöver göra något.</summary>
     public (string Text, Color Color) Status(Building b)
     {
         if (b.Owner != Hud.Me)
         {
-            if (b.IsTaken) return (b.TakenBy == Hud.Me ? "Taget av oss" : Hud.NameOf(b.TakenBy) is { } taker ? $"Taget av {taker}" : "Taget av en annan granne", Style.Faded);
-            if (GroupStatus.SecondsLeft(Hud, b) is { } left) return ($"Tas, {GroupStatus.Seconds(left)} kvar", Style.Faded);
+            var seen = Hud.Eyes.Of(b);
+            if (seen.IsTaken) return (seen.TakenBy == Hud.Me ? "Taget av oss" : Hud.NameOf(seen.TakenBy) is { } taker ? $"Taget av {taker}" : "Taget av en annan granne", Style.Faded);
+            if (Hud.Eyes.Sees(b) && GroupStatus.SecondsLeft(Hud, b) is { } left) return ($"Tas, {GroupStatus.Seconds(left)} kvar", Style.Faded);
             string whose = Hud.Whose(b.Owner);
             if (Hud.State.AreTeammates(b.Owner, Hud.Me) && b.Def.IsStorage && b.Stage == BuildingStage.Done) return ($"{whose} förråd, {b.StoredTotal} av {b.Def.Storage}", Style.Faded);
             return (b.Def.IsStorage ? $"{whose} förråd" : whose, Style.Faded);
@@ -350,6 +364,8 @@ public partial class BuildingPage : Page
         string who = Catalog.Definite(worker.Name);
         // Den som har gett upp kommer tillbaka. Huset saknar ingen, och då ska det inte heller stå så.
         if (Awaited(b) is { } tired) return (tired.Job == PersonJob.Resting ? $"{(Phone.IsOn ? "Vilar hemma" : $"{who} vilar")} i {InShort(tired.Timer)}" : $"{who} går hem", Style.Faded);
+        // Utkiken gör nytta ändå, så där är det inget fel.
+        if (b.WorkerId < 0 && !HasPupil(b) && Hud.Eyes.Lookout(b.Def) > 0) return ($"Utkik, utan {worker.Name.ToLowerInvariant()}", Style.Faded);
         if (b.WorkerId < 0) return HasPupil(b) ? ("Väntar på sin elev", Style.Faded) : ($"Ingen {worker.Name.ToLowerInvariant()}", Style.Red);
         if (!b.HasWorker) return ($"{who} är ute", Style.Faded);
         if (b.CurrentRecipe >= 0)
@@ -480,6 +496,12 @@ public partial class BuildingPage : Page
     {
         if (Icons.House(b.Def, Hud.State.Players[b.Owner].Faction) is { } picture)
             AddChild(new IconView(picture, 168) { SizeFlagsHorizontal = SizeFlags.ShrinkCenter, SizeFlagsVertical = SizeFlags.ShrinkBegin });
+        if (Hud.Eyes.IsOn)
+        {
+            var seen = Style.Wrapped(Style.Small(LastSeen(b)), Hud.InnerWidth);
+            AddChild(seen);
+            Live(() => seen.Text = LastSeen(b));
+        }
         // Raderna är skrivna om en motståndare. En lagkamrats hus får tala för sig självt.
         if (Hud.IsOurSide(b.Owner)) return;
         AddChild(Style.Divider());
@@ -568,7 +590,7 @@ public partial class BuildingPage : Page
         var rest = useful.Except(shown).ToList();
         if (rest.Count == 0) return;
         AddChild(new SectionTitle("Inte på gården än"));
-        int columns = Phone.IsOn ? 6 : 7;
+        int columns = Phone.Abreast(Hud.InnerWidth, Phone.IsOn ? 6 : 7);
         var small = Grid(columns);
         small.AddThemeConstantOverride("h_separation", 0);
         foreach (int good in rest) small.AddChild(StorageCell(b, good, 26, Hud.InnerWidth / columns, counted: false));
@@ -688,12 +710,19 @@ public partial class BuildingPage : Page
     private GridContainer InputGrid(Building b, List<int> inputs)
     {
         var grid = Grid(4);
+        // I Lillstugan står rutorna bredvid knapparna. Med namn på knapparna är de bredare, och då får rutorna vara smalare.
+        bool narrow = b.Def.School is not null && Tablet.IsOn;
+        float width = 45;
+        if (narrow && Phone.IsOn)
+        {
+            // Där delar de på allt som är kvar bredvid två knappar och luften mellan dem, kant i kant.
+            grid.AddThemeConstantOverride("h_separation", 0);
+            width = (Hud.InnerWidth - 2 * 48 - 13) / Mathf.Max(3, inputs.Count);
+        }
         foreach (int good in inputs)
         {
-            // I Lillstugan står rutorna bredvid knapparna. Med namn på knapparna är de bredare, och då får rutorna vara smalare.
-            bool narrow = b.Def.School is not null && Tablet.IsOn;
             var cell = narrow ? new GoodCell(Icons.Good(Data, good), pressable: true) { IconSize = 26, FontSize = Style.SmallSize } : new GoodCell(Icons.Good(Data, good), pressable: true);
-            if (b.Def.School is not null) cell.CustomMinimumSize = new Vector2(narrow ? 45 : 52, Phone.Tall(32));
+            if (b.Def.School is not null) cell.CustomMinimumSize = new Vector2(narrow ? width : 52, Phone.Tall(32));
             cell.OnPress(() => Lock(cell, () => ToggleBlock(b, good)));
             Live(() => cell.Set(b.InputCount(good), Hud.Waiting.IsBlocked(b, good)));
             Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).About(BookTopic.Of(Data.Goods[good])).Line(BlockText(b, good)).Do(BlockName(b, good), () => ToggleBlock(b, good)));
@@ -880,8 +909,18 @@ public partial class BuildingPage : Page
                 .Line(Ordered(b, unit.Index) is > 0 and var ordered && c.IsHeld ? $"{ordered} i kö." : "", Style.Ink)
                 .Count(by => Hud.Submit(CommandType.OrderUnits, b.Id, unit.Index, Math.Max(by, -Ordered(b, unit.Index))), Ordered(b, unit.Index) > 0, Ordered(b, unit.Index) < Building.MostOrdered, ManyAtOnce));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
-            bool narrow = unit.Gear.Length + unit.Recruits >= 5;
-            var row = Row(0).With(button, new Control { CustomMinimumSize = new Vector2(3, 0) });
+            bool narrow = !Phone.IsOn && unit.Gear.Length + unit.Recruits >= 5;
+            var row = Row(0).With(button, new Control { CustomMinimumSize = new Vector2(Phone.IsOn ? 2 : 3, 0) });
+            Container cells = row;
+            if (Phone.IsOn)
+            {
+                // Där ska varje cell vara ett finger bred. Det som inte ryms får en rad till.
+                button.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                var lines = new HFlowContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter }.Fill();
+                foreach (string gap in new[] { "h_separation", "v_separation" }) lines.AddThemeConstantOverride(gap, 0);
+                row.AddChild(lines);
+                cells = lines;
+            }
 
             if (unit.Recruits > 0)
             {
@@ -889,11 +928,11 @@ public partial class BuildingPage : Page
                 cell.AddChild(new DollIcon(Icons.Figure(recruit, Hud.Faction), UnitIcon) { Position = new Vector2(1, (GoodCell.Height - UnitIcon) / 2 - 1) });
                 Hud.Card.Explain(cell, c => c.Title(unit.Recruits > 1 ? $"{unit.Recruits} rekryter" : "Rekryt").Line("Utbildas i Lillstugan och väntar här."));
                 Live(() => cell.SetNeed(Hud.Waiting.Recruits(b), unit.Recruits));
-                row.AddChild(cell);
+                cells.AddChild(cell);
             }
-            foreach (var gear in unit.Gear) row.AddChild(Gear(b, gear.Good, gear.Count * unit.Squad, narrow));
+            foreach (var gear in unit.Gear) cells.AddChild(Gear(b, gear.Good, gear.Count * unit.Squad, narrow));
             // Ammunitionen ligger för sig: den behövs inte för att ställa upp men för att kunna skjuta.
-            if (unit.Ammo is { } ammo) row.AddChild(Gear(b, ammo.Good, 0, narrow));
+            if (unit.Ammo is { } ammo) cells.AddChild(Gear(b, ammo.Good, 0, narrow));
             list.AddChild(row);
         }
         AddChild(list);

@@ -28,9 +28,9 @@ public sealed class Shadows
     private bool _fell = true;
     private int _light = -1, _built = -1, _standingBy = -1, _grown = -1;
 
-    /// <summary>Så många bildrutor går det minst mellan två gånger som sakernas nät byggs om, och så många har gått. Det första byggs direkt.</summary>
-    private const int ThingsEvery = 20;
-    private int _sinceThings = ThingsEvery;
+    /// <summary>Så många bildrutor går det mellan två gånger som näten byggs om medan hus som inte syns ställs dit, och så många har gått.</summary>
+    private const int WhileFilling = 10;
+    private int _waited;
 
     public Shadows(WorldView world, Standing standing, LightMap map)
     {
@@ -57,8 +57,13 @@ public sealed class Shadows
         }
         // Det som står utanför bilden kan kasta sin skugga in i den.
         var near = area.Grow(2 * WorldView.Tile);
-        DrawHouses();
-        DrawThings();
+        // När en stor match öppnas ställs husen utanför bilden dit ett i varje bildruta, i flera sekunder. Näten är stora och byggs om
+        // hela, så de väntar in några åt gången. Allt som syns, och allt som händer sedan, får sin skugga direkt.
+        if (!_world.FillsInFarAway || ++_waited >= WhileFilling)
+        {
+            _waited = 0;
+            if (DrawHouses()) DrawThings();
+        }
         int grown = _standing.CastVersion(near);
         if (grown != _grown)
         {
@@ -118,13 +123,14 @@ public sealed class Shadows
     private Vector2 _corner;
     private int _on;
 
-    private void DrawHouses()
+    /// <summary>Husen och murarna. Svarar om något av dem har ändrats sedan sist.</summary>
+    private bool DrawHouses()
     {
         var hash = new HashCode();
-        foreach (var h in _world.Houses) hash.Add((h.Building.Id, (int)h.Building.Stage, (int)(h.Risen * 24)));
+        foreach (var h in _world.Houses) hash.Add((h.Building.Id, (int)h.Building.Stage, (int)(h.Risen * 24), h.IsReady));
         foreach (var w in _world.Walls) hash.Add((w.Building.Id, w.Height));
         int built = hash.ToHashCode();
-        if (built == _built) return;
+        if (built == _built) return false;
         _built = built;
         _corners.Clear();
         _heights.Clear();
@@ -158,6 +164,7 @@ public sealed class Shadows
         foreach (var w in _world.Walls)
             foreach (var (from, to) in w.Runs) AddFence(from, to, w.Height);
         LightMap.Reshape((ArrayMesh)_houses.Mesh, _corners.ToArray(), _heights.ToArray(), _indices.ToArray());
+        return true;
     }
 
     /// <summary>Sakerna på gårdarna. Deras skuggor kommer när huset är färdigt och är borta när det börjar rivas, så nätet byggs sällan om.</summary>
@@ -167,10 +174,8 @@ public sealed class Shadows
         foreach (var h in _world.Houses)
             if (h.IsReady) hash.Add(h.Building.Id);
         int now = hash.ToHashCode();
-        // I början av en stor match ställs husen dit ett efter ett, och nätet är stort: då byggs det om tre gånger i sekunden, inte varje bildruta
-        if (++_sinceThings < ThingsEvery || now == _standingBy) return;
+        if (now == _standingBy) return;
         _standingBy = now;
-        _sinceThings = 0;
         _corners.Clear();
         _heights.Clear();
         _indices.Clear();

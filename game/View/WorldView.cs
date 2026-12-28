@@ -54,8 +54,13 @@ public partial class WorldView : Node2D
     private Rain? _rain;
     private Rainbow? _rainbow;
     private Moths? _moths;
+    /// <summary>Ringarna och glimtarna på vattnet, sorterade med det som står i det.</summary>
+    public Afloat Afloat { get; private set; } = null!;
     private Fish? _fish;
     private LightMap _light = null!;
+
+    /// <summary>Skuggan över det som ingen av de egna ser. Null när allt syns.</summary>
+    private Unseen? _unseen;
 
     /// <summary>Vinden, dörrarna, byggarna på taket, stigen under fötterna och småkrypen.</summary>
     public FarmLife Life { get; private set; } = null!;
@@ -67,6 +72,9 @@ public partial class WorldView : Node2D
     public int HouseCount => _seenBuildings * 1000 + _buildings.Count;
 
     public IMatch Match => _match;
+
+    /// <summary>Det som syns för den som tittar: kartan som den ska ritas, och vilka hus och vilket folk som får synas.</summary>
+    public Eyesight Eyes { get; private set; } = null!;
 
     /// <summary>Var soldaterna står i sina led.</summary>
     public BattleOrder Order { get; private set; } = null!;
@@ -100,6 +108,9 @@ public partial class WorldView : Node2D
 
     /// <summary>Var fiskaren står på en strandruta, uträknat en gång: vattnet flyttar sig aldrig.</summary>
     public Dictionary<(TilePoint Tile, bool Big), (Vector2 At, int Side, Vector2 Bob)> Shores { get; } = new();
+
+    /// <summary>Träden, buskarna och vassen på en ruta.</summary>
+    public IReadOnlyList<Sprite2D> StandingOn(TilePoint tile) => _standing.On(tile);
 
     /// <summary>Markens fält, för den som ska veta var stranden går.</summary>
     public MarkField Field => _field;
@@ -146,6 +157,8 @@ public partial class WorldView : Node2D
         _lookAt.Clear();
         (_scanned, _placeWaits, _tickedNow) = (-1, false, false);
         _seenBuildings = 0;
+        _unknown.Clear();
+        Eyes = new Eyesight(match);
         Order = new BattleOrder(match.Data);
         Crowd = new FidgetCrowd();
         Flourishes = new Flourishes(match.Replay.Seed);
@@ -165,7 +178,7 @@ public partial class WorldView : Node2D
         _ = EffectArt.Texture;
         HouseArt.PrepareSites();
 
-        var map = match.State.Map;
+        var map = Eyes.Map;
         _drawn = new ulong[map.TileCount];
         _isStale = new bool[map.TileCount];
         TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
@@ -185,12 +198,12 @@ public partial class WorldView : Node2D
         _ground.Attach(map, _field, _props, _relief);
         // Tuschstrecken som ger backarna form: ovanpå gräset, under tomterna och allt som står.
         AddChild(_slopes = new SlopeMarks(map) { Material = Daylight.OnSlopes });
-        AddChild(Traces = new Traces(match, _field));
+        AddChild(Traces = new Traces(match, _field, Eyes));
         _flat = new Node2D { Name = "Tomter" };
         AddChild(_flat);
         _trapLayer = new Node2D { Name = "Rattfallor" };
         AddChild(_trapLayer);
-        var marks = new GroundMarks();
+        var marks = new GroundMarks { Eyes = Eyes };
         AddChild(marks);
         AddChild(_underfoot = new Underfoot());
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
@@ -207,8 +220,11 @@ public partial class WorldView : Node2D
         _relief.FollowChildrenOf(_objects);
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
-        AddChild(Effects = new Effects(marks));
-        _fish = Ornaments.Lay("fisken", this, () => new Fish(this));
+        _objects.AddChild(Afloat = new Afloat(Eyes));
+        AddChild(Effects = new Effects(marks) { Eyes = Eyes });
+        _unseen = null;
+        if (Eyes.IsOn) AddChild(_unseen = new Unseen(Eyes, _relief));
+        _fish = Ornaments.Lay("fisken", _objects, () => new Fish(this));
         _moths = Ornaments.Lay("nattfjarilarna", this, () => new Moths(this));
         _rain = Ornaments.Lay("regnet", this, () => new Rain());
         _rainbow = Ornaments.Lay("regnbagen", this, () => new Rainbow());
@@ -216,7 +232,7 @@ public partial class WorldView : Node2D
         _undergrowth = new Undergrowth(map, StandingAt);
         marks.AddSibling(_undergrowth.Laid);
         Life = new FarmLife(this, _objects, _flat);
-        Mascots = new Mascots(match, _objects, id => HouseOf(id)?.Stand);
+        Mascots = new Mascots(match, _objects, Eyes, id => HouseOf(id)?.Stand);
 
         _match.Ticked += OnTicked;
         SyncMap(everything: true);
@@ -237,6 +253,9 @@ public partial class WorldView : Node2D
         _props.Finish();
         // Hann inte platsen med i en egen bildruta efter förra ticket får den göra det nu.
         if (_placeWaits) SyncPlace(snap: false);
+        Eyes.Tick();
+        _unseen?.Tick();
+        Afloat.Tick();
         SyncAll(snap: false);
         Mascots.Tick();
         Wild.Tick();
@@ -310,25 +329,32 @@ public partial class WorldView : Node2D
             _runaways[i].QueueFree();
             _runaways.RemoveAt(i);
         }
-        bool placed = false;
+        bool placed = false, seen = false;
         foreach (var b in _buildings)
         {
             // De som syns ställs dit på en gång när matchen öppnas, och sedan ett i varje bildruta när bilderna är lästa.
             if (b.Waits && (b.IsNear(near) || !placed && b.HasArt))
             {
                 placed = true;
+                seen |= b.IsNear(near);
                 b.Sync();
             }
             b.Animate(seconds, view);
         }
+        FillsInFarAway = placed && !seen;
         Ornaments.Let("fisken", _fish, (seconds, view, zoom), static (it, s) => it!.Advance(s.seconds, s.view, s.zoom));
         Ornaments.Let("nattfjarilarna", _moths, (seconds, view, zoom), static (it, s) => it!.Advance(s.seconds, s.view, s.zoom));
         foreach (var w in _walls) w.Advance(seconds);
         AdvanceTrees(seconds);
+        _unseen?.Advance((float)delta);
         Effects.SetClouds(_clouds);
         Effects.Advance(seconds);
+        Afloat.Advance(seconds);
         Effects.Marks.Advance(seconds);
     }
+
+    /// <summary>Matchen öppnas, och i den här bildrutan ställdes det bara dit ett hus som inte syns. Då har skuggorna inte bråttom (Shadows).</summary>
+    public bool FillsInFarAway { get; private set; }
 
     /// <summary>Markerar den valda byggnaden, eller ingen med -1.</summary>
     public void SetSelected(int buildingId)
@@ -401,19 +427,18 @@ public partial class WorldView : Node2D
     {
         var state = _match.State;
         if (!snap) SyncMap(everything: false);
+        // Husen som ingen av de egna har sett får vänta tills någon gör det
+        for (int i = _unknown.Count - 1; i >= 0; i--)
+            if (Eyes.Of(_unknown[i]).IsKnown)
+            {
+                PutUp(_unknown[i]);
+                _unknown.RemoveAt(i);
+            }
         while (_seenBuildings < state.Buildings.Count)
         {
             var building = state.Buildings[_seenBuildings++];
-            if (building.Def.IsWall)
-            {
-                var wall = new WallView(building, state, this);
-                _walls.Add(wall);
-                _objects.AddChild(wall);
-                continue;
-            }
-            var view = new BuildingView(building, state, _match.Data, _flat, this);
-            _buildings.Add(view);
-            _objects.AddChild(view);
+            if (Eyes.IsOn && !Eyes.Of(building).IsKnown) _unknown.Add(building);
+            else PutUp(building);
         }
         StandUpAgain();
         foreach (var b in _buildings)
@@ -422,20 +447,42 @@ public partial class WorldView : Node2D
         ClearDemolished(snap);
     }
 
-    /// <summary>Det rivna är borta. Dammet ligger kvar en stund.</summary>
+    /// <summary>Husen som finns men inte är kända för den som tittar (Eyesight).</summary>
+    private readonly List<Building> _unknown = new();
+
+    /// <summary>Ställer upp ett hus eller en mur i bild.</summary>
+    private void PutUp(Building building)
+    {
+        // Det som hann rivas innan någon såg det, eller som är sett och borta, har inget att visa
+        if (Eyes.IsOn && Eyes.Of(building).Gone) return;
+        if (building.Def.IsWall)
+        {
+            var wall = new WallView(building, _match.State, this);
+            _walls.Add(wall);
+            _objects.AddChild(wall);
+            return;
+        }
+        var view = new BuildingView(building, _match.State, _match.Data, _flat, this);
+        _buildings.Add(view);
+        _objects.AddChild(view);
+    }
+
+    /// <summary>
+    /// Det rivna är borta. Dammet ligger kvar en stund. Det som är rivet utan att någon har sett det står kvar i bild, och försvinner
+    /// utan damm när någon kommer dit.
+    /// </summary>
     private void ClearDemolished(bool snap)
     {
         void Dust(Building b)
         {
-            if (snap) return;
             for (int x = 0; x < b.Def.Width; x++) Effects.Thud(TileCenter(new TilePoint(b.Origin.X + x, b.Origin.Y + b.Def.Height - 1)), 1.3f, splinters: x == 0);
         }
         for (int i = _buildings.Count - 1; i >= 0; i--)
         {
-            if (!_buildings[i].Building.Demolished) continue;
+            if (!_buildings[i].Building.Demolished || !Eyes.Sees(_buildings[i].Building)) continue;
             var gone = _buildings[i];
             _buildings.RemoveAt(i);
-            if (snap) gone.Remove();
+            if (snap || gone.WasOutOfSight) gone.Remove();
             else
             {
                 Dust(gone.Building);
@@ -444,9 +491,13 @@ public partial class WorldView : Node2D
         }
         for (int i = _walls.Count - 1; i >= 0; i--)
         {
-            if (!_walls[i].Building.Demolished) continue;
-            Dust(_walls[i].Building);
-            if (!snap) _walls[i].Tumble(this);
+            if (!_walls[i].Building.Demolished || !Eyes.Sees(_walls[i].Building)) continue;
+            bool saw = !snap && !Eyes.IsNews(_walls[i].Building.Origin);
+            if (saw)
+            {
+                Dust(_walls[i].Building);
+                _walls[i].Tumble(this);
+            }
             _walls[i].QueueFree();
             _walls.RemoveAt(i);
         }
@@ -650,7 +701,7 @@ public partial class WorldView : Node2D
     /// </summary>
     private void SyncMap(bool everything)
     {
-        var map = _match.State.Map;
+        var map = Eyes.Map;
         _changed.Clear();
         everything |= map.Version != _scanned;
         _scanned = map.Version;
@@ -662,7 +713,8 @@ public partial class WorldView : Node2D
         // Rutorna som väntar på grus, och de som nyss gjorde det. Beställningen ändrar inte kartans Version.
         (_gravelled, _gravelling) = (_gravelling, _gravelled);
         _gravelling.Clear();
-        foreach (var s in _match.State.GravelSites) _gravelling[s.Tile] = Life.IsSpreading(s.Tile) ? 3 : s.Stone > 0 ? 2 : 1;
+        foreach (var s in _match.State.GravelSites)
+            if (Eyes.Sees(s.Tile) || !_match.State.AreEnemies(s.Owner, _match.LocalPlayer)) _gravelling[s.Tile] = Life.IsSpreading(s.Tile) ? 3 : s.Stone > 0 ? 2 : 1;
         foreach (var p in _gravelled.Keys) Look(p);
         foreach (var p in _gravelling.Keys) Look(p);
 
@@ -673,7 +725,7 @@ public partial class WorldView : Node2D
                 + ((ulong)map.TakenAt(p) << 24) + ((ulong)map.OccupantAt(p) << 32) + ((ulong)map.GrowthLook(p) << 48);
             int i = map.Index(p);
             if (_drawn[i] == look) return;
-            if (_drawn[i] != 0) FellTrees(p, _drawn[i] - 1);
+            if (_drawn[i] != 0 && !Eyes.IsNews(p)) FellTrees(p, _drawn[i] - 1);
             _drawn[i] = look;
             _changed.Add(p);
         }
@@ -767,7 +819,7 @@ public partial class WorldView : Node2D
     private void FellTrees(TilePoint p, ulong before)
     {
         if ((Terrain)(before & 0xff) != Terrain.Forest) return;
-        var map = _match.State.Map;
+        var map = Eyes.Map;
         bool forest = map.TerrainAt(p) == Terrain.Forest;
         for (int slot = 0; slot < GameMap.TreesPerTile; slot++)
         {
@@ -796,7 +848,7 @@ public partial class WorldView : Node2D
 
         void Cut(TilePoint p, int row, float cut)
         {
-            if (_match.State.Map.TerrainAt(p) != Terrain.Field) return;
+            if (Eyes.Map.TerrainAt(p) != Terrain.Field) return;
             for (int i = 0; i < 3; i++)
             {
                 if (StandingAt(p, i) is not { } sprite) return;
@@ -820,12 +872,12 @@ public partial class WorldView : Node2D
     private int _scanned = -1, _turn;
 
     private bool HasHouse(TilePoint p) =>
-        _match.State.Map.OccupantAt(p) is > 0 and var id && !_match.State.Buildings[id - 1].Def.IsWall;
+        Eyes.Map.OccupantAt(p) is > 0 and var id && !_match.State.Buildings[id - 1].Def.IsWall;
 
     /// <summary>Är rutan den nedre husrutan ovanför en stig till dörren? Då går stigen ända fram till väggen.</summary>
     private bool IsUnderDoor(TilePoint p)
     {
-        var map = _match.State.Map;
+        var map = Eyes.Map;
         if (!HasHouse(p)) return false;
         var below = new TilePoint(p.X, p.Y + 1);
         return map.Inside(below) && map.IsTrodden(below)

@@ -25,6 +25,8 @@ public sealed partial class GameState
     internal bool IsApproaching(Group g, byte player)
     {
         if (g.IsEmpty || !AreEnemies(g.Owner, player) || Data.Units[g.Unit].Server) return false;
+        // Med platser på kartan är gubben ute och går jämt, ofta förbi någons gård. Det är inget anfall förrän han ska ta ett hus.
+        if (PlaceRule == PlaceRule.Places && Data.Units[g.Unit].Hero && g.Order != GroupOrder.AttackBuilding) return false;
         // Den som ska till hallonsnåret är inte på väg till gården, fast bärplockarens stuga står alldeles intill.
         if (HasThicketVictory && g.Order is GroupOrder.Move or GroupOrder.AttackGroup && IsNearThicket(g.Anchor)) return false;
         // Datorns våg syns när den bryter upp: hela kolonnen är på väg då, fast de sista inte har hunnit ut från gården.

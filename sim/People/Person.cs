@@ -103,6 +103,9 @@ public enum PauseKind : byte
 
     /// <summary>Det är fullt vid kafferepet, och hen väntar på en plats.</summary>
     FullTable,
+
+    /// <summary>Står på led för Algots skolklocka, och slår inte. Ett slag väcker ingen ur det.</summary>
+    LinedUp,
 }
 
 /// <summary>
@@ -163,6 +166,12 @@ public sealed class Person
 
     /// <summary>Tick tills soldaten har hämtat andan efter en stormning: så länge går hen långsammare och har sämre försvar.</summary>
     public int WindedTicks { get; internal set; }
+
+    /// <summary>Språnget är på Holgers visselpipa. Då blir ingen andfådd efteråt.</summary>
+    public bool OnSignal { get; internal set; }
+
+    /// <summary>Tick kvar av dragspelet: så länge går personen fortare.</summary>
+    public int HurryTicks { get; internal set; }
 
     /// <summary>Hur många som slåss med eller är på väg mot soldaten. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
     internal int Pursuers { get; set; }
@@ -255,6 +264,9 @@ public sealed class Person
     /// <summary>Till det här ticket är suggan mätt på potatis, eller hönan utsövd.</summary>
     public int SatedUntil { get; internal set; }
 
+    /// <summary>Till vilket tick varje lag ser personen (Eyes.Side), eller null när ingen har gjort det. Se sim/Sight.</summary>
+    internal int[]? SeenUntil { get; set; }
+
     internal readonly List<TilePoint> Path = new();
     internal int PathIndex;
 
@@ -329,6 +341,8 @@ public sealed class Person
         h.Add(LastStepAt);
         h.Add(StormTicks);
         h.Add(WindedTicks);
+        h.Add(OnSignal);
+        h.Add(HurryTicks);
         h.Add(Breach);
         h.Add(BreachTo.X);
         h.Add(BreachTo.Y);

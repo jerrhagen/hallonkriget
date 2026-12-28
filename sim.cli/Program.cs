@@ -20,7 +20,7 @@ using Hallonkriget.Sim.People;
 //   dotnet run --project sim.cli -- hojder myrbacken      (kartans höjder i siffror och som bild, se Heights.cs)
 //   dotnet run --project sim.cli -- prestanda             (vad ett tick, ett spar och en laddning kostar, se Performance.cs)
 //   dotnet run --project sim.cli -- platserna vagar       (siffrorna till förslaget om platserna och gubbarna, se Places.cs)
-//   dotnet run --project sim.cli -- tahus tva 200        (siffrorna till förslaget om att ta hus, se Taking.cs)
+//   dotnet run --project sim.cli -- tahus tva 200        (hur lång tid det ska ta att ta ett hus, se Taking.cs)
 //   dotnet run --project sim.cli -- handbok               (handbokens innehåll som JSON, för tools/handbok.py)
 
 // Annars blir å, ä och ö fel när utskriften hamnar i en fil.

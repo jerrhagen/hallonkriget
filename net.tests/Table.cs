@@ -148,8 +148,11 @@ public sealed class Table
         return seat;
     }
 
-    /// <summary>En startad match där alla klickar på måfå.</summary>
-    public static Table Playing(int players, ulong seed, MapDef? map = null, bool reorder = false, int minDelay = 10, int maxDelay = 40, int loss = 0)
+    /// <summary>
+    /// En startad match där alla klickar på måfå. Med ett udda frö ser var och en bara det den ser, så att hälften av matcherna
+    /// här provar det. choose ändrar värdens val i lobbyn.
+    /// </summary>
+    public static Table Playing(int players, ulong seed, MapDef? map = null, bool reorder = false, int minDelay = 10, int maxDelay = 40, int loss = 0, Action<HostSession>? choose = null)
     {
         var table = new Table(seed, map ?? TestData.FourFarms)
         {
@@ -163,6 +166,9 @@ public sealed class Table
             table.Run(1000 + 4 * maxDelay);
         }
         foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose((Faction)(table.Seats.IndexOf(seat) % 2), ready: true);
+        table.Host.SetSight(seed % 2 == 1 ? SightRule.Seen : SightRule.All);
+        table.Host.SetPlaces(seed % 3 != 0 ? PlaceRule.Places : PlaceRule.None);
+        choose?.Invoke(table.Host);
         table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
         Assert.True(table.Host.Start(seed));
         for (int i = 0; i < players; i++) table.Seats[i].Player = new RandomPlayer((byte)i, seed * 31 + (ulong)i);

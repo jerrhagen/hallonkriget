@@ -64,6 +64,7 @@ Två Godot-processer utan fönster spelar mot varandra över localhost och klick
 ```
 python game/Net/natprov.py                        # 3 minuter i normal fart
 python game/Net/natprov.py --fall alla --takt 4   # alla fallen, klockan fyra gånger så fort
+python game/Net/natprov.py --fall fyra --sikt     # värden väljer Bara det man ser, och alla ska få det
 ```
 
 Fallen står överst i `natprov.py`. Med `--mot mapp` möts två versioner av spelet i stället: mappen är en byggd kopia av repot från en annan tid. `storning` och `avbrott` är de som liknar en riktig kväll: fyra spelare där var gäst har sin egen dåliga ledning genom `storning.py`, 100–300 ms åt vart håll, i oordning och med 3 procent förluster. Skriptet jämför kontrollsumman var tionde tick och sedan repriserna med `jamfor`, och svarar med 0 om allt gick bra. Projektet ska vara importerat och byggt (se `CLAUDE.md`), och `--godot` eller `GODOT` pekar ut Godot om det inte ligger på standardplatsen. Testerna i `net.tests/` prövar samma saker i minnet, med fyra spelare, fördröjning och omkastning.

@@ -17,7 +17,7 @@ public class FingerprintCoverageTests(ITestOutputHelper output)
 {
     private static readonly string[] Files =
     {
-        "goods.json", "buildings.json", "food.json", "professions.json", "trade.json", "units.json", "ai/dator.json", "snabbstart.json", "start.json", "snaret.json", "humor.json",
+        "goods.json", "buildings.json", "food.json", "professions.json", "trade.json", "units.json", "ai/dator.json", "snabbstart.json", "start.json", "snaret.json", "humor.json", "gubbarna.json",
     };
 
     /// <summary>Det som inte styr spelet, och varför. Nyckeln är filen och vägen i den, med [] för platsen i en lista.</summary>
@@ -27,7 +27,7 @@ public class FingerprintCoverageTests(ITestOutputHelper output)
     };
 
     private static GameData Parse(Func<string, string> read) => GameData.Parse(read(Files[0]), read(Files[1]), read(Files[2]), read(Files[3]), read(Files[4]), read(Files[5]),
-        read(Files[6]), read(Files[7]), read(Files[8]), read(Files[9]), read(Files[10]));
+        read(Files[6]), read(Files[7]), read(Files[8]), read(Files[9]), read(Files[10]), heroesJson: read(Files[11]));
 
     [Fact]
     public void EveryNumberInTheDataChangesTheFingerprint()
@@ -35,6 +35,20 @@ public class FingerprintCoverageTests(ITestOutputHelper output)
         var texts = Files.ToDictionary(f => f, f => TestData.Read(f));
         Assert.Equal(TestData.Game.Fingerprint, Parse(f => texts[f]).Fingerprint);
         Check(Files, texts, read => Parse(read).Fingerprint, NotRules);
+    }
+
+    /// <summary>
+    /// Platsernas tal står i summan för en match med platser. Allt läses, också det som är avstängt, så att en plats som nämner en
+    /// avstängd sak i fickan prövas mot de andra. Gubbarnas egna tal prövas i EveryNumberInTheData.
+    /// </summary>
+    [Fact]
+    public void EveryNumberAboutThePlacesChangesTheirFingerprint()
+    {
+        var files = new[] { "platser.json" };
+        var texts = files.ToDictionary(f => f, f => TestData.Read(f));
+        ulong Print(Func<string, string> read) => GameData.Parse(TestData.Read("goods.json"), TestData.Read("buildings.json"), null, TestData.Read("professions.json"), heroesJson: TestData.Read("gubbarna.json"), placesJson: read("platser.json"), everything: true)
+            .FingerprintFor(null, SightRule.All, PlaceRule.Places);
+        Check(files, texts, Print, new Dictionary<string, string>());
     }
 
     /// <summary>Det i ett uppdrag som inte styr matchen: det som står på kartbordet och i breven.</summary>

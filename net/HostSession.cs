@@ -31,6 +31,8 @@ public sealed partial class HostSession : NetSession
     private MapDef _map;
     private MatchStart _start;
     private VictoryRule _victory;
+    private SightRule _sight;
+    private PlaceRule _places;
     private int _revision;
     private readonly List<Seat> _seats = new();
     private byte[] _setup = Array.Empty<byte>();
@@ -102,6 +104,9 @@ public sealed partial class HostSession : NetSession
     {
         _map = game.Replay.Map;
         _start = game.Replay.Start;
+        _victory = game.Replay.Victory;
+        _sight = game.Replay.Sight;
+        _places = game.Replay.Places;
         _setup = EmptySetup(game.Replay).ToBytes();
         for (int p = 0; p < game.PlayerCount; p++)
         {
@@ -124,7 +129,7 @@ public sealed partial class HostSession : NetSession
     }
 
     private static Replay EmptySetup(Replay r) =>
-        new(r.Seed, r.Map, r.Players, r.DataFingerprint) { Start = r.Start, Names = r.Names, Colors = r.Colors, MissionId = r.MissionId };
+        new(r.Seed, r.Map, r.Players, r.DataFingerprint) { Start = r.Start, Victory = r.Victory, Sight = r.Sight, Places = r.Places, Names = r.Names, Colors = r.Colors, MissionId = r.MissionId };
 
     private static ulong NewToken() => BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8)) | 1;
 
@@ -155,6 +160,22 @@ public sealed partial class HostSession : NetSession
     {
         if (Phase != SessionPhase.Lobby || victory == _victory) return;
         _victory = victory;
+        PublishLobby();
+    }
+
+    /// <summary>Syns allt, eller bara det man ser? För alla i matchen.</summary>
+    public void SetSight(SightRule sight)
+    {
+        if (Phase != SessionPhase.Lobby || sight == _sight) return;
+        _sight = sight;
+        PublishLobby();
+    }
+
+    /// <summary>Slåss gårdarna om platserna på kartan? För alla i matchen.</summary>
+    public void SetPlaces(PlaceRule places)
+    {
+        if (Phase != SessionPhase.Lobby || places == _places) return;
+        _places = places;
         PublishLobby();
     }
 
@@ -211,11 +232,11 @@ public sealed partial class HostSession : NetSession
         if (!CanStart) return false;
         SeatTeamsTogether();
         var players = _seats.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty, s.Slot.Team)).ToArray();
-        var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory };
+        var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory, Sight = _sight, Places = _places };
         var names = _seats.Select(s => s.Slot.Name).ToArray();
-        var replay = new Replay(seed, _map, setup.Players, Data.Fingerprint)
+        var replay = new Replay(seed, _map, setup.Players, Data.FingerprintFor(null, _sight, _places))
         {
-            Start = _start, Victory = _victory, Names = names, Colors = _seats.Select(s => s.Slot.Color).ToArray(),
+            Start = _start, Victory = _victory, Sight = _sight, Places = _places, Names = names, Colors = _seats.Select(s => s.Slot.Color).ToArray(),
         };
         _setup = replay.ToBytes();
         foreach (var seat in _seats) (seat.Token, seat.Position, seat.Need, seat.Gathered) = (NewToken(), 0, 0, false);
@@ -266,7 +287,7 @@ public sealed partial class HostSession : NetSession
         var slots = _seats.Select(s => s.Slot).ToArray();
         for (int i = 0; i < _seats.Count; i++)
         {
-            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start, _victory, _seats[i].LastChoice) { Round = Round };
+            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start, _victory, _seats[i].LastChoice, _sight, _places) { Round = Round };
             if (i == 0) Lobby = update;
             else if (_seats[i].Peer >= 0) Send(_seats[i].Peer, update);
         }
@@ -406,7 +427,7 @@ public sealed partial class HostSession : NetSession
             if (Phase == SessionPhase.Lobby) RaiseLobbyChanged();
         }
         else if (hello.Rules != Replay.RulesVersion) Refuse(peer, GoodbyeReason.OtherRules);
-        else if (hello.DataFingerprint != Data.Fingerprint) Refuse(peer, GoodbyeReason.OtherData);
+        else if (hello.DataFingerprint != DataSum(Data)) Refuse(peer, GoodbyeReason.OtherData);
         else if (Phase == SessionPhase.Lobby)
         {
             // Är kartan för liten byter vi till en där alla får plats, om det finns någon.

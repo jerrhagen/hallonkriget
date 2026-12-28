@@ -37,7 +37,7 @@ public static class Alarms
     public static (int Ticks, int Limit)? Danger(Hud hud, Building b)
     {
         if (b.IsTaken) return null;
-        if (b.CaptureTicks > 0 && b.CaptureBy != GameMap.NoOwner) return (b.CaptureTicks, hud.Data.Combat.CaptureTicks);
+        if (b.CaptureTicks > 0 && b.CaptureBy != GameMap.NoOwner) return (b.CaptureTicks, hud.State.TicksToTake(b));
         return b.SiegeTicks > 0 && hud.State.TicksToLoseToAnimals(b) is > 0 and var limit ? (b.SiegeTicks, limit) : null;
     }
 

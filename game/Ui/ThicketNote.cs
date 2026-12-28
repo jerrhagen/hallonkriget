@@ -77,7 +77,7 @@ public partial class ThicketNote : PanelContainer
         bool ours = false, theirs = false;
         foreach (var p in state.People)
         {
-            if (p.Role != Sim.People.PersonRole.Soldier || p.Inside || !state.IsAtThicket(p.Tile)) continue;
+            if (p.Role != Sim.People.PersonRole.Soldier || p.Inside || !state.IsAtThicket(p.Tile) || !hud.Eyes.Sees(p)) continue;
             if (hud.IsOurSide(p.Owner)) ours = true;
             else theirs = true;
         }
@@ -169,6 +169,8 @@ public partial class ThicketNote : PanelContainer
         AcceptEvent();
         if (_fold.Press())
         {
+            // Rutan om ett hus ligger ovanpå det som nu fälls ut.
+            _hud.Card.PutAway();
             Refresh();
             return;
         }

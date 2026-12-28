@@ -56,6 +56,9 @@ public partial class Effects : Node2D
 
     private float R(float a, float b) => _random.RandfRange(a, b);
 
+    /// <summary>Det som händer där ingen av de egna ser får ingen bild.</summary>
+    public Eyesight? Eyes { get; init; }
+
     // ---- Det vyn ber om ----
 
     /// <summary>
@@ -138,7 +141,7 @@ public partial class Effects : Node2D
     /// <summary>En kart som ramlar ur trädet.</summary>
     public void Drop(Vector2 at, float height) => Add("kart", at, height, new Vector2(R(-6, 6), 0), 0, 300, 0.7f, 0.7f, R(1.6f, 2.4f), 1, R(-4, 4));
 
-    /// <summary>Ringen på vattnet runt flötet.</summary>
+    /// <summary>En ring i ett kar vid ett hus, ovanpå husets bild. Det som ligger på en tjärn är Afloat.</summary>
     public void Ripple(Vector2 at, float size = 1) => Add("ring", at, 0, Vector2.Zero, 0, 0, 0.3f * size, 1 * size, 1.3f, 0.9f);
 
     /// <summary>En liten puff: röken (exhaust) ur ett övergivet ekipage, dammet när någon hoppar undan.</summary>
@@ -162,7 +165,7 @@ public partial class Effects : Node2D
 
     private void Add(string name, Vector2 at, float height, Vector2 velocity, float rise, float gravity, float from, float to, float life, float alpha, float spin = 0, float rotation = 0, bool flip = false, float soot = 0)
     {
-        if (_bits.Count >= MaxBits) return;
+        if (_bits.Count >= MaxBits || Eyes is { IsOn: true } eyes && !eyes.Sees(at)) return;
         bool smoke = name == Smoky;
         _bits.Add(new Bit
         {
@@ -294,8 +297,12 @@ public partial class GroundMarks : Node2D
         Add(part.Texture, part.Target, part.Region, lying, seconds);
     }
 
+    /// <summary>Det som hamnar på marken där ingen av de egna ser får ingen bild.</summary>
+    public Eyesight? Eyes { get; init; }
+
     private void Add(Texture2D texture, Rect2 target, Rect2 region, Transform2D at, float seconds)
     {
+        if (Eyes is { IsOn: true } eyes && !eyes.Sees(at.Origin)) return;
         if (_marks.Count >= Most) _marks.RemoveAt(0);
         // Det ligger på marken, där den är: läget räknas på den platta kartan och lyfts efter höjden.
         at.Origin = Lay.Point(at.Origin);

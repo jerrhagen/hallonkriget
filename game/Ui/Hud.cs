@@ -65,8 +65,10 @@ public partial class Hud : CanvasLayer
     /// Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns. På en telefon slutar den oftast ovanför
     /// berättarens rad, och då tar den ingenting från den.
     /// </summary>
-    public float CornerWidth => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null) is { } note
-        && !(Phone.IsOn && note.Position.Y + note.Size.Y <= Narrator.Top) ? note.Size.X + 12 : 0;
+    public float CornerWidth => CornerNote is { } note && !(Phone.IsOn && note.End.Y <= Narrator.Top) ? note.Size.X + 12 : 0;
+
+    /// <summary>Lappen uppe till höger, om hallonsnåret eller om alla gårdarna, eller null när ingen av dem syns.</summary>
+    public Rect2? CornerNote => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null)?.GetRect();
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
     public float CornerTop(float width) =>
@@ -129,6 +131,23 @@ public partial class Hud : CanvasLayer
     public Tab Current { get; private set; }
     public int SelectedBuilding { get; private set; } = -1;
 
+    /// <summary>
+    /// Så långt ser utkiken man håller i eller har valt, i en match där man bara ser det man ser: mitten och radien i rutor. Den räknas från
+    /// väggen, som i sim/Sight. Null för alla andra hus.
+    /// </summary>
+    public (Vector2 Middle, float Far)? LookoutRing
+    {
+        get
+        {
+            if (!Eyes.IsOn) return null;
+            if (Tools.Current == MapTools.Tool.Build && Tools.Placing is { } def) return Tools.Shows ? Ring(def, MapTools.OriginFor(def, Tools.Hover)) : null;
+            return SelectedBuilding >= 0 && State.Buildings[SelectedBuilding] is { Stage: not BuildingStage.Ruined, IsTaken: false } b && !State.AreEnemies(b.Owner, Me) ? Ring(b.Def, b.Origin) : null;
+
+            (Vector2, float)? Ring(BuildingDef d, TilePoint at) =>
+                Eyes.Lookout(d) is > 0 and var far ? (new Vector2(at.X + d.Width / 2f, at.Y + d.Height / 2f), far + Mathf.Max(d.Width, d.Height) / 2f) : null;
+        }
+    }
+
     /// <summary>Den som visas på personens sida, eller null.</summary>
     public Sim.People.Person? SelectedPerson { get; private set; }
 
@@ -146,9 +165,17 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Spara till och ladda från en fil; sätts av scenen, liksom det som lämnar matchen.</summary>
     public Action<string>? SaveRequested, LoadRequested;
+    /// <summary>
+    /// Kartan ska gå så många gånger närmare, kring en punkt på skärmen, och flytta sig så långt på marken. Scenen har kameran och låter
+    /// den glida dit.
+    /// </summary>
+    public Action<float, Vector2, Vector2>? ViewRequested;
     /// <summary>I en repris: hoppa till ett tick, och se med någon annans ögon. Scenen byter då gården mot en ny.</summary>
     public Action<int>? JumpRequested;
-    public Action<byte>? EyesRequested;
+    public Action<int>? EyesRequested;
+
+    /// <summary>I en repris: tillbaka till listan över dem.</summary>
+    public Action? ReplaysRequested;
 
     /// <summary>En repris: allt går att titta på och inget går att ändra.</summary>
     public bool IsReplay => Match is ReplayMatch;
@@ -157,6 +184,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Det berättaren säger, för den som spelar genom Regi.cs.</summary>
     public event Action<string>? Spoken;
+
+    /// <summary>Det som syns för den som spelar. Allt om någon annans gård ska frågas här.</summary>
+    public Eyesight Eyes => World.Eyes;
 
     /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
     public Func<Lesson?>? Advice;
@@ -393,11 +423,11 @@ public partial class Hud : CanvasLayer
         CircleMap();
         SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
         CircleTab();
-        if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
+        if (SelectedBuilding >= 0 && !Eyes.Of(State.Buildings[SelectedBuilding]).Stands) CloseBuilding();
         // Den som har gått hem för gott finns inte att titta på.
         if (Followed is { } followed && !State.People.Contains(followed)) Follow(null);
         if (SelectedSoldier is { } soldier && (!_selectedGroups.Contains(soldier.Group) || !State.People.Contains(soldier))) SelectedSoldier = null;
-        if (SelectedPerson is { } person && !State.People.Contains(person)) CloseBuilding();
+        if (SelectedPerson is { } person && (!State.People.Contains(person) || !Eyes.Sees(person))) CloseBuilding();
         if (SelectedPerson is not null) _personPage.Refresh();
         else if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
@@ -597,6 +627,8 @@ public partial class Hud : CanvasLayer
         World.SetSelected(id);
         ShowPages();
         SetDrawer(true);
+        var (corner, def) = (State.Buildings[id].Origin, State.Buildings[id].Def);
+        Uncover(new Vector2(corner.X + def.Width / 2f, corner.Y + def.Height / 2f) * WorldView.Tile, def.Width * WorldView.Tile / 2f);
     }
 
     /// <summary>Öppnar huset med rivknappen redan tryckt en gång.</summary>
@@ -634,6 +666,7 @@ public partial class Hud : CanvasLayer
         World.Answer(p, VoiceMood.Picked);
         ShowPages();
         SetDrawer(true);
+        if (World.PositionOf(p) is { } at) Uncover(at, WorldView.Tile / 2f);
     }
 
     private void ForgetPerson()
@@ -656,6 +689,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Flyttar kameran mjukt efter den som följs. Är hen inomhus står den över huset.</summary>
     public void KeepUp(double delta)
     {
+        SlideAside((float)delta);
         if (Followed is not { } p) return;
         var at = World.PositionOf(p) ?? WorldView.TileCenter(p.Tile);
         Camera.Position = Camera.Position.Lerp(Beside(at), 1 - Mathf.Exp(-6 * (float)delta));
@@ -727,6 +761,12 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Ligger boken uppe?</summary>
     public bool Reading => _menu.Reading;
+
+    /// <summary>Öppnar menyn, som Escape när inget är valt.</summary>
+    public void OpenMenu()
+    {
+        if (!Blocked) _menu.Open();
+    }
 
     /// <summary>Slår upp en sida i Gårdsboken. Spelet står still så länge.</summary>
     public void OpenBook(BookTopic? topic)
@@ -876,7 +916,7 @@ public partial class Hud : CanvasLayer
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
-        string more = b.Owner == Me ? _buildingPage.Why(b) : _buildingPage.Stakes(b);
+        string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), _buildingPage.Stakes(b) }.Where(line => line.Length > 0));
         return (b.Def.Name, more.Length > 0 ? $"{status}. {more}" : status, color);
     }
 
@@ -897,11 +937,14 @@ public partial class Hud : CanvasLayer
     /// <summary>Handlar rådet om att grusa en stig?</summary>
     public bool IsGravelAdvised => Advice?.Invoke() is { } advice && advice.Until.Any(c => c.Kind == ConditionKind.Gravel && !State.Meets(Me, c));
 
-    /// <summary>Ligger det rådet handlar om på en annan flik är fliken inringad.</summary>
+    /// <summary>
+    /// Ligger det rådet handlar om på en annan flik är fliken inringad. På en telefon går lådan in när man har valt ett hus eller ett
+    /// verktyg. Då är det på kartan man ska trycka, inte på fliken en gång till.
+    /// </summary>
     private void CircleTab()
     {
         Tab? wanted = null;
-        if (Advice?.Invoke() is { } advice)
+        if (!(Phone.IsOn && Tools.Current != MapTools.Tool.None) && Advice?.Invoke() is { } advice)
         {
             if (advice.PathTo >= 0) wanted = Tab.Build;
             else if (advice.Recruits > 0) wanted = Tab.People;
@@ -1012,6 +1055,7 @@ public partial class Hud : CanvasLayer
     public void LookAt(Vector2 world)
     {
         Follow(null);
+        LetMapBe();
         Camera.Position = Beside(world);
     }
 

@@ -148,6 +148,18 @@ public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int M
     /// </summary>
     public int[] GearEnough { get; init; } = System.Array.Empty<int>();
 
+    /// <summary>
+    /// Så länge ska någon ha stått vid dörren för att ta ett förråd. Ett vanligt hus tar CaptureTicks, och hur många som står där
+    /// spelar ingen roll.
+    /// </summary>
+    public int StoreCaptureTicks { get; init; }
+
+    /// <summary>Så länge tar det för ägaren att ta tillbaka sitt hus, också ett förråd.</summary>
+    public int RetakeTicks { get; init; }
+
+    /// <summary>Så länge står djuren vid en dörr innan den som arbetar där går hem.</summary>
+    public int ChaseOutTicks { get; init; }
+
     /// <summary>Per vara: det en ensam rekryt bär, till skillnad från maskinerna och djurens saker.</summary>
     public bool[] GearPerRecruit { get; init; } = System.Array.Empty<bool>();
 
@@ -224,6 +236,9 @@ public sealed class UnitDef
     /// <summary>Tar emot den som stormar med vapnet framför sig, när den står still och är vänd dit (högafflarna).</summary>
     public bool Braces { get; init; }
 
+    /// <summary>Ett djur, eller någon som rider eller kör ett. Smällare skrämmer det.</summary>
+    public bool Animal { get; init; }
+
     /// <summary>Höns: tappar dubbelt av skräms.</summary>
     public bool Timid { get; init; }
     public bool BreaksWalls { get; init; }
@@ -237,12 +252,15 @@ public sealed class UnitDef
     /// <summary>Gubben: finns från start, en per sida.</summary>
     public bool Hero { get; init; }
 
-    /// <summary>Gubben: så många tick tar det att ladda om vid stugans dörr, utan att det kostar någon vara. Noll för andra.</summary>
+    /// <summary>Gubben: så många tick tar det att ladda om hemma vid stugan, utan att det kostar någon vara. Noll för andra.</summary>
     public int ReloadAtHomeTicks { get; init; }
     public bool ReloadsAtHome => ReloadAtHomeTicks > 0;
 
     /// <summary>Träffar en gång av så många, och den som träffas ger upp direkt. Noll: vanlig träff.</summary>
     public int HitOneIn { get; init; }
+
+    /// <summary>Så mycket humör kostar en sådan träff den andra gubben, i stället för allt.</summary>
+    public int HeroHit { get; init; }
 
     /// <summary>Byggnaden enheten sitter i (vedtraven, hundkojan), annars null.</summary>
     public string? Fixed { get; init; }
@@ -254,7 +272,7 @@ public sealed class UnitDef
 
     /// <summary>
     /// Kan enheten ta ett hus? Det krävs en människa vid dörren: gäss och höns jagar ut folket och står i vägen, men
-    /// ett förråd tar de inte.
+    /// ett förråd tar de inte. Gubben tar bara tillbaka gårdens egna (GameState.Defence.cs).
     /// </summary>
     public bool TakesHouses => Recruits > 0 || Hero;
 
@@ -418,6 +436,20 @@ public sealed class GameData
     /// <summary>Vad som krävs för att vinna vid hallonsnåret, eller null när datan inte har något om det.</summary>
     public ThicketRules? Thicket { get; }
 
+    /// <summary>
+    /// Hur långt man ser i en match där valet är Bara det man ser (sim/Sight). Står inte i Fingerprint, så att en match där allt
+    /// syns har samma kontrollsummor som före valet fanns. Se FingerprintFor.
+    /// </summary>
+    public SightRules? Sight { get; }
+
+    /// <summary>
+    /// Reglerna för platserna i en match där valet Platser är på (sim/Places). Står inte i Fingerprint, av samma skäl som Sight.
+    /// </summary>
+    public PlaceRules? Places { get; }
+
+    /// <summary>Det Algot och Holger kan göra. Gäller i alla matcher.</summary>
+    public HeroRules Heroes { get; }
+
     /// <summary>När handlaren slutar köpa och vad han lämnar kvar.</summary>
     public TradeRules Trade { get; }
 
@@ -440,12 +472,15 @@ public sealed class GameData
         Array.Empty<FoodDef>(), MoodRules.Default, Array.Empty<ProfessionDef>(), Array.Empty<UnitDef>(), CombatRules.Default);
 
     private GameData(GoodDef[] goods, BuildingDef[] buildings, FoodDef[] foods, MoodRules mood, ProfessionDef[] professions,
-        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null, HumorRules? humor = null, TradeRules? trade = null)
+        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null, HumorRules? humor = null, TradeRules? trade = null, SightRules? sight = null, HeroRules? heroes = null, PlaceRules? places = null)
     {
         Humor = humor;
         (_quickTorpet, _quickStorgarden) = (quick?.Torpet, quick?.Storgarden);
         (_startTorpet, _startStorgarden) = (start?.Torpet, start?.Storgarden);
         Thicket = thicket;
+        Sight = sight;
+        Heroes = heroes ?? HeroRules.None;
+        Places = places;
         Trade = trade ?? TradeRules.Default;
         Gravel = gravel;
         Outdoor = outdoor ?? OutdoorRules.Default;
@@ -494,7 +529,7 @@ public sealed class GameData
         var data = Parse(
             readFile("goods.json"), readFile("buildings.json"),
             readFile("food.json"), readFile("professions.json"), readFile("trade.json"), readFile("units.json"),
-            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"), readFile("humor.json"), everything);
+            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"), readFile("humor.json"), readFile("sikt.json"), readFile("gubbarna.json"), readFile("platser.json"), everything);
         data.Campaign = Sim.Campaign.MissionReader.Read(data, readFile);
         return data;
     }
@@ -503,15 +538,24 @@ public sealed class GameData
     public Sim.Campaign.CampaignDef Campaign { get; private set; } = Sim.Campaign.CampaignDef.Empty;
 
     /// <summary>
-    /// Kontrollsumman för en match: speldatan, och uppdraget om det är ett. Uppdragen ingår inte i Fingerprint, så att
-    /// en ändring i ett av dem bara gör det uppdragets sparfiler och repriser ogiltiga.
+    /// Kontrollsumman för en match: speldatan, och uppdraget, siktens tal eller platsernas om de gäller. De ingår inte i
+    /// Fingerprint, så att en ändring i ett uppdrag bara gör det uppdragets sparfiler och repriser ogiltiga, en ändring i sikt.json
+    /// bara dem där man bara ser det man ser, och en i platser.json bara dem med platser. I ett uppdrag syns alltid allt, och där
+    /// finns inga platser.
     /// </summary>
-    public ulong FingerprintFor(Sim.Campaign.Mission? mission)
+    public ulong FingerprintFor(Sim.Campaign.Mission? mission, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
     {
-        if (mission is null) return Fingerprint;
+        var seen = sight == SightRule.All ? null : Sight;
+        var held = places == PlaceRule.None ? null : Places;
+        if (mission is null && seen is null && held is null) return Fingerprint;
         var h = new StateHasher();
         h.Add(Fingerprint);
-        h.Add(mission.Fingerprint);
+        if (mission is not null) h.Add(mission.Fingerprint);
+        else
+        {
+            seen?.AddToHash(ref h);
+            held?.AddToHash(ref h);
+        }
         return h.Value;
     }
 
@@ -554,7 +598,7 @@ public sealed class GameData
     public static GameData Parse(string goodsJson, string buildingsJson,
         string? foodJson = null, string? professionsJson = null, string? tradeJson = null, string? unitsJson = null,
         string? computerJson = null, string? quickStartJson = null, string? startJson = null, string? thicketJson = null, string? humorJson = null,
-        bool everything = false)
+        string? sightJson = null, string? heroesJson = null, string? placesJson = null, bool everything = false)
     {
         // Det som är avstängt finns inte: ingen regel, ingen datorspelare och ingen kontrollsumma ser det.
         bool IsOff(JsonElement e) => !everything && e.TryGetProperty("off", out var off) && off.GetBoolean();
@@ -912,10 +956,12 @@ public sealed class GameData
             QuickStartDef Farm(string name, Faction side) => QuickStartDef.Parse(doc.RootElement.GetProperty(name), $"{file}, {name}", side, buildings, professions, Good, Amounts);
             return (Farm("torpet", Sim.Faction.Torpet), Farm("storgarden", Sim.Faction.Storgarden));
         }
+        var heroes = heroesJson is null ? HeroRules.None : HeroRules.Parse(heroesJson, Amounts, everything);
         return new GameData(goods.ToArray(), buildings.ToArray(), foods.ToArray(), mood, professions.ToArray(),
             units.ToArray(), combat, computer, outdoor, gravel,
             Farms(quickStartJson, "snabbstart.json"), Farms(startJson, "start.json"), thicketJson is null ? null : ThicketRules.Parse(thicketJson),
-            humorJson is null ? null : HumorRules.Parse(humorJson, Good, units), tradeRules);
+            humorJson is null ? null : HumorRules.Parse(humorJson, Good, units), tradeRules, sightJson is null ? null : SightRules.Parse(sightJson, buildings),
+            heroes, placesJson is null ? null : PlaceRules.Parse(placesJson, Amounts, heroes));
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,
@@ -929,7 +975,12 @@ public sealed class GameData
             Rule("soldier_hunger_percent"), Rule("combat_hunger_percent"), Rule("medal_after"),
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
-            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"), Rule("hold_radius"), Rule("chase_radius"));
+            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"), Rule("hold_radius"), Rule("chase_radius"))
+        {
+            StoreCaptureTicks = Rule("capture_store_seconds") * GameState.TicksPerSecond,
+            RetakeTicks = Rule("retake_seconds") * GameState.TicksPerSecond,
+            ChaseOutTicks = Rule("chase_out_seconds") * GameState.TicksPerSecond,
+        };
         if (r.TryGetProperty("storm", out var st))
         {
             int Of(string name) => st.GetProperty(name).GetInt32();
@@ -941,9 +992,10 @@ public sealed class GameData
             if (combat.Storm.Ticks <= 0 || combat.Storm.SpeedPercent < 100 || combat.Storm.WindedSpeedPercent is < 1 or > 100 || combat.Storm.RestTicks < combat.Storm.Ticks)
                 throw new GameDataException("units.json: stormningens siffror går inte ihop");
         }
-        // CaptureTicks: hönsen vid en dörr räknas i jämna sådana tider, så noll vore en division med noll.
+        // ChaseOutTicks: hönsen vid en dörr räknas i jämna sådana tider, så noll vore en division med noll.
         if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0
-            || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1 || combat.HouseStrength < 1 || combat.CaptureTicks < 1)
+            || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1 || combat.HouseStrength < 1 || combat.CaptureTicks < 1
+            || combat.StoreCaptureTicks < 1 || combat.RetakeTicks < 1 || combat.ChaseOutTicks < 1)
             throw new GameDataException("units.json: reglerna går inte ihop");
 
         var units = new List<UnitDef>();
@@ -1004,6 +1056,8 @@ public sealed class GameData
                 Hero = Flag("hero"),
                 ReloadAtHomeTicks = Int("reload_at_home_seconds") * GameState.TicksPerSecond,
                 HitOneIn = Int("hit_one_in"),
+                HeroHit = Int("hero_hit"),
+                Animal = Flag("animal"),
                 Fixed = u.TryGetProperty("fixed", out var fx) ? fx.GetString() : null,
                 Eats = u.TryGetProperty("eats", out var ea) ? good(ea.GetString()!, id) : -1,
             };
@@ -1168,6 +1222,9 @@ public sealed class GameData
         h.Add(Combat.CombatHungerPercent);
         h.Add(Combat.MedalAfter);
         h.Add(Combat.CaptureTicks);
+        h.Add(Combat.StoreCaptureTicks);
+        h.Add(Combat.RetakeTicks);
+        h.Add(Combat.ChaseOutTicks);
         h.Add(Combat.BarracksStock);
         h.Add(Combat.BreakEveryTicks);
         h.Add(Combat.BreakTicks);
@@ -1223,6 +1280,8 @@ public sealed class GameData
             h.Add(u.Hero);
             h.Add(u.ReloadAtHomeTicks);
             h.Add(u.HitOneIn);
+            h.Add(u.HeroHit);
+            h.Add(u.Animal);
             AddString(ref h, u.Fixed ?? "");
             h.Add(u.Eats);
         }
@@ -1245,6 +1304,7 @@ public sealed class GameData
         h.Add(Thicket is not null);
         Thicket?.AddToHash(ref h);
         Humor?.AddToHash(ref h);
+        Heroes.AddToHash(ref h);
         h.Add(Mood.Max);
         h.Add(Mood.TicksPerPoint);
         h.Add(Mood.EatAt);

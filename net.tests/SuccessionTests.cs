@@ -147,6 +147,36 @@ public class SuccessionTests
         AssertGoesOn(table, table.Seats, table.Seats[0].Ticks + 600, 0);
     }
 
+    /// <summary>
+    /// Den nya värden har samma match som den gamla. Den som då kommer tillbaka från början får kartan, starten, hur man vinner och
+    /// vad man ser av den nya värden, och ska räkna fram samma sak.
+    /// </summary>
+    [Fact]
+    public void TheNewHostKnowsWhatTheOldOneChose()
+    {
+        var table = Table.Playing(3, seed: 24, minDelay: 10, maxDelay: 60, choose: host =>
+        {
+            host.SetStart(MatchStart.Quick);
+            host.SetVictory(VictoryRule.StoresOnly);
+            host.SetSight(SightRule.Seen);
+            host.SetPlaces(PlaceRule.Places);
+        });
+        table.Run(30_000);
+        table.Host.Dispose();
+        table.Seats.RemoveAt(0);
+        table.Run(20_000);
+        var lost = table.Seats[1];
+        table.Network.Cut(lost.Transport, blocked: true);
+        table.Run(60_000);
+        table.Network.Unblock(lost.Transport);
+        table.RunUntil(() => table.Seats.All(s => s.ReturnedAt.ContainsKey(2)), 200_000, "tillbaka");
+        int until = table.Seats[0].Ticks + 300;
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= until), 60_000, "igång igen");
+        Table.AssertSame(table.Seats, until);
+        Assert.All(table.Seats, s => Assert.Equal(-1, s.Session.DesyncTick));
+        Assert.All(table.Seats, s => Assert.Equal((MatchStart.Quick, VictoryRule.StoresOnly, SightRule.Seen, PlaceRule.Places), (s.State.Start, s.State.Victory, s.State.Sight, s.State.PlaceRule)));
+    }
+
     /// <summary>Når ingen någon annan (alla sitter bakom sin egen router) spelar var och en vidare mot datorn.</summary>
     [Fact]
     public void WithoutAWayToTheOthersEachPlaysOnAlone()
