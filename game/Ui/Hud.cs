@@ -119,7 +119,13 @@ public partial class Hud : CanvasLayer
     /// <summary>Är bara Algot eller Holger vald, och inga andra?</summary>
     public bool HeroAlone => HeroSelected && _selectedGroups.All(id => State.Groups[id] is var g && (g.IsEmpty || Data.Units[g.Unit].Hero));
 
-    public string HeroTakesNoHouses => $"{Catalog.HeroName(Data, Faction)} tar inga hus. Det gör folket.";
+    /// <summary>Kan någon av de valda ta ett hus? Algot, Holger och kaffedrängen gör det inte.</summary>
+    public bool TakesHouses => _selectedGroups.Any(id => State.Groups[id] is { IsEmpty: false } g && Data.Units[g.Unit] is { Hero: false, Server: false });
+
+    /// <summary>Slåss någon av de valda? Kaffedrängen gör det inte.</summary>
+    public bool CanFight => new GroupOrders(this, GroupOrders.Chosen(this)).CanFight;
+
+    public string TakesNoHouses => $"{(HeroSelected ? Catalog.HeroName(Data, Faction) : Catalog.UnitName(Data.Units[State.Groups[_selectedGroups[0]].Unit], Faction))} tar inga hus. Det gör folket.";
 
     private PlaceNote _placeNote = null!;
     private MapOverlay? _overlay;
@@ -751,9 +757,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>
     /// Väljer grupperna och öppnar arméfliken, eller släpper alla när det inte är någon. Den man klickade på svarar, annars
-    /// ledaren för den grupp som kom till sist.
+    /// ledaren för den grupp som kom till sist. Med ticking samlar man ihop dem i arméflikens lista, och den ligger kvar som den är.
     /// </summary>
-    public void SelectGroups(IEnumerable<int> ids, Sim.People.Person? clicked = null)
+    public void SelectGroups(IEnumerable<int> ids, Sim.People.Person? clicked = null, bool ticking = false)
     {
         var wanted = ids.Where(id => id >= 0 && id < State.Groups.Count && !State.Groups[id].IsEmpty).Distinct().ToList();
         ShowTab(Tab.Army);
@@ -763,6 +769,17 @@ public partial class Hud : CanvasLayer
         else if (wanted.Except(_selectedGroups).Any()) World.Answer(State.Groups[wanted[^1]], VoiceMood.Picked);
         _selectedGroups.Clear();
         _selectedGroups.AddRange(wanted);
+        Ticking = ticking && wanted.Count > 0;
+        RefreshSoon();
+    }
+
+    /// <summary>Grupperna samlas ihop i arméflikens lista, en i taget. Deras sida väntar så länge, annars flyttar den listan under fingret.</summary>
+    public bool Ticking { get; private set; }
+
+    /// <summary>De är hopsamlade: arméfliken visar sidan om dem.</summary>
+    public void DoneTicking()
+    {
+        Ticking = false;
         RefreshSoon();
     }
 
@@ -977,7 +994,7 @@ public partial class Hud : CanvasLayer
             return (place.Def.Name, $"{(place.Flag == Sim.Map.GameMap.NoOwner ? "Ingen har tagit den." : place.Flag == Me ? "Vår vimpel." : $"{this.Whose(place.Flag)} vimpel.")} {Catalog.Describe(Data, place.Def, Faction, shortly: true)}", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
-        string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), HeroAlone && Tools.EnemyHouseAt(Tools.Hover) is not null ? HeroTakesNoHouses : _buildingPage.Stakes(b) }.Where(line => line.Length > 0));
+        string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), _selectedGroups.Count > 0 && !TakesHouses && Tools.EnemyHouseAt(Tools.Hover) is not null ? TakesNoHouses : _buildingPage.Stakes(b) }.Where(line => line.Length > 0));
         return (b.Def.Name, more.Length > 0 ? $"{status}. {more}" : status, color);
     }
 
