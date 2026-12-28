@@ -1,6 +1,6 @@
 # Manus 2: Idyllen (huvudfilmen)
 
-3 minuter och 9 sekunder. En journalfilm om en stilla sommar i Småland. En bonde plockar hallon på fel sida om en gräns, tidningen skriver att det är krig, och två bondgårdar ställer om till det. Klipplistan står i `tools/film/huvudfilm.json`.
+3 minuter och 19 sekunder. En journalfilm om en stilla sommar i Småland. En bonde plockar hallon på fel sida om en gräns, tidningen skriver att det är krig, och två bondgårdar ställer om till det. Klipplistan står i `tools/film/huvudfilm.json`.
 
 **Tanken:** en struntsak möts med fullt allvar. Filmen skämtar aldrig. Rösten är journalfilmens, bilden är en bilderbok, och det är avståndet mellan dem som är roligt. Den som älskade Knights and Merchants ska känna igen sig: folk som bär en vara i taget längs upptrampade stigar, och en gård som växer hus för hus.
 
@@ -12,7 +12,9 @@
 
 **Omställningen är en enda bild.** Samma torp som i filmens början, samma kamera, och ett nytt hus på varje taktslag medan bilden vidgas. Sedan kommer kedjorna, led för led, ett ord och ett klipp i taget: timmer, brädor, räfsor, soldater. Ull, mössor, soldater. De slutar i logen, där folk går in med mössa och kommer ut med hjälm.
 
-**Striden har ett lugn före sig och ett efter.** När båda kolonnerna har tågat står leden stilla mitt emot varandra. Musiken har slutat, det blåser och en kråka hörs. Trumman börjar innan någon rör sig. När klockan sedan slår tre slåss de ännu, och hela slaget hinner tona bort innan Torpets led har satt sig. Slaget går över en hel dag: gryning när leden möts, förmiddag med hönsen och Ångpiskan, eftermiddag när klockan slår.
+**Striden har ett lugn före sig och ett efter.** När båda kolonnerna har tågat blir det kväll vid dansbanan, och det enda som hörs är spelmannens dragspel. Sedan står leden stilla mitt emot varandra, det blåser och en kråka hörs. Trumman börjar innan någon rör sig. När klockan sedan slår tre slåss de ännu, och hela slaget hinner tona bort innan Torpets led har satt sig. Slaget går över en hel dag: gryning när leden möts, förmiddag med hönsen och Ångpiskan, eftermiddag när klockan slår.
+
+**Gubbarna gör det de kan i spelet, utan att filmen förklarar det.** Algot ställer upp vedmangeln vid smedjan och använder den i slaget, han byter vimpeln vid dansbanan, och Holger blåser i visselpipan. Skylten vid smedjan är Arons.
 
 **Efter kaffet visar filmen spelet.** Striden tas upp igen, kort, och sedan går den över i det som pågår samtidigt: mjölkningen, namnen, regnet, vinden i säden och natten. Polskan börjar redan vid kaffet och bär hela den delen, och klippen tonar i varandra.
 
@@ -45,32 +47,34 @@
 | 17 | 73,8–76 s | `logen_grannen` | Drängarna kommer ut med högaffel och stickad mössa | Soldater. | |
 | 18 | 76–80,5 s | `honorna` | Hönsen framför hönshuset, i fingerborgar | Hönsen inkallas. | Höns |
 | 19 | 80,5–85,1 s | `grannen` | Suggorna med ryttare i en lång rad förbi stian och vedboden, och gässen efter | Suggorna sadlas. | Grisar och gäss |
+| 20 | 85,1–89,6 s | `mangeln` | Algot ställer upp vedmangeln utanför smedjan på Torpet | En vedmangel kan komma väl till pass. | Marschens två sista takter en gång till |
 | | | | **Uppmarschen** | | |
-| 20 | 85,1–89,6 s | `uppmarsch` | Torpets kolonn genom skogen i gryningen: Dörrvakten, Ångpiskan med rökplym, hönsen | Hela snåret ska tas. | Steg |
-| 21 | 89,6–94,1 s | `uppmarsch_grannen` | Storgårdens kolonn från andra hållet: suggorna, traktorn, cyklarna, höskrindan | Eller hela granngården. | Steg och motor. Marschen slutar på sitt sista slag |
-| 22 | 94,1–97,4 s | `uppstallda` | Längs Torpets led. Ingen rör sig | | Ingen musik. Vinden, och en kråka |
-| 23 | 97,4–100,7 s | `uppstallda_grannen` | Längs Storgårdens led, åt andra hållet | | Slagets trumma börjar, långt borta |
+| 21 | 89,6–94,1 s | `uppmarsch` | Torpets kolonn genom skogen i gryningen: Dörrvakten, Ångpiskan med rökplym, hönsen | Hela snåret ska tas. | Steg |
+| 22 | 94,1–98,7 s | `uppmarsch_grannen` | Storgårdens kolonn från andra hållet: suggorna, traktorn, cyklarna, höskrindan | Eller hela granngården. | Steg och motor. Marschen slutar på sitt sista slag |
+| 23 | 98,7–103,7 s | `dansbanan` | Kvällen före. Några räfsor från var sin gård nedanför dansbanan, Storgårdens går hem, och Algot byter den blå vimpeln mot den röda | | Bara gården: spelmannens dragspel |
+| 24 | 103,7–107 s | `uppstallda` | Längs Torpets led. Ingen rör sig | | Ingen musik. Vinden, och en kråka |
+| 25 | 107–110,3 s | `uppstallda_grannen` | Längs Storgårdens led, åt andra hållet | | Slagets trumma börjar, långt borta |
 | | | | **Slaget** | | |
-| 24 | 100,7–104,2 s | `storslaget` | Vid bild i gryningen: suggorna rusar, och alla led går ihop | Slaget om hallonsnåret. | Stridslåtens första takt på klippet |
-| 25 | 104,2–107,7 s | `storslaget` | Suggorna slår in i Dörrvakten, med damm och lansar | | Räfsor, grisar, skott |
-| 26 | 107,7–111,2 s | `storslaget` | Man mot man, räfsa mot räfsa | | |
-| 27 | 111,2–116,4 s | `honsen` | Tre flockar höns i fingerborgar kastar ägg mot ett led räfsor. Räfsorna rusar, och det blir handgemäng | | Höns |
-| 28 | 116,4–121,6 s | `piskan` | Ångpiskan, mattpiskan på hjul, kör in i ledet med skorstenen rykande | | Ångan |
-| 29 | 121,6–128,6 s | `storslaget` | Nära, och sedan utåt tills hela slaget syns. Det är eftermiddag | | Låten klingar ut, och kyrkklockan slår medan de ännu slåss |
+| 26 | 110,3–113,7 s | `storslaget` | Vid bild i gryningen: suggorna rusar, och alla led går ihop | Slaget om hallonsnåret. | Stridslåtens första takt på klippet |
+| 27 | 113,7–117,2 s | `storslaget` | Suggorna slår in i Dörrvakten, med damm och lansar | | Räfsor, grisar, skott |
+| 28 | 117,2–120,7 s | `slaget_mangeln` | Leden möts från sidan. Algot står bakom Torpets med mangeln, och vedträna far in i grannens led | | Räfsor, och mangelns vev |
+| 29 | 120,7–125,9 s | `honsen` | Tre flockar höns i fingerborgar kastar ägg mot ett led räfsor. Räfsorna rusar, och det blir handgemäng | | Höns |
+| 30 | 125,9–131,1 s | `piskan` | Ångpiskan, mattpiskan på hjul, kör in i ledet med skorstenen rykande | | Ångan |
+| 31 | 131,1–138,1 s | `slaget_pipan` | Holger står still mitt i slaget och blåser i visselpipan. Sedan utåt tills hela slaget syns. Det är eftermiddag | | Visselpipan. Låten klingar ut, och kyrkklockan slår medan de ännu slåss |
 | | | | **Kaffet** | | |
-| 30 | 128,6–133,6 s | `rasten` | Torpets led lägger ifrån sig räfsorna och sätter sig | Klockan tre läggs striden ned för kaffe. | Kyrkklockan, och inget mer |
-| 31 | 133,6–136,8 s | `rasten` | Kaffepigan kommer med pannan till Storgårdens led | | Kaffepannan. Visan på ensam nyckelharpa |
-| 32 | 136,8–140,1 s | `rasten_vid` | Båda leden på en gång, med snåret emellan | | Visan |
-| 33 | 140,1–146,5 s | `rasten` | Torpet dricker, med kaffepysslingen mitt ibland sig | Efter påtåren fortsätter de som inte har tappat humöret att strida. | Polskan börjar, stilla, medan de ännu sitter |
-| 34 | 146,5–151,4 s | `storslaget` | Striden igen på sen eftermiddag, med de som är kvar | | Räfsorna under polskan |
+| 32 | 138,1–143,1 s | `rasten` | Torpets led lägger ifrån sig räfsorna och sätter sig | Klockan tre läggs striden ned för kaffe. | Kyrkklockan, och inget mer |
+| 33 | 143,1–146,3 s | `rasten` | Kaffepigan kommer med pannan till Storgårdens led | | Kaffepannan. Visan på ensam nyckelharpa |
+| 34 | 146,3–149,6 s | `rasten_vid` | Båda leden på en gång, med snåret emellan | | Visan |
+| 35 | 149,6–156,1 s | `rasten` | Torpet dricker, med kaffepysslingen mitt ibland sig | Efter påtåren fortsätter de som inte har tappat humöret att strida. | Polskan börjar, stilla, medan de ännu sitter |
+| 36 | 156,1–160,9 s | `storslaget` | Striden igen på sen eftermiddag, med de som är kvar | | Räfsorna under polskan |
 | | | | **Samtidigt på gården** | | |
-| 35 | 151,4–156,2 s | `mjolkningen` | Pigan mjölkar | Under tiden skall gården skötas. | Mjölken i hinken |
-| 36 | 156,2–161 s | `klicket` | Någon klickar på två av dem som bor på gården. Personens sida säger namnet, yrket och humöret | Alla på gården har ett namn. | Klicken och två röster |
-| 37 | 161–165,8 s | `regnet` | Skuren över gården, och regnbågen när den drar bort | | Regnet |
-| 38 | 165,8–169 s | `vinden` | Kvarnen, och vinden som går i vågor genom säden | | Vinden |
-| 39 | 169–176,2 s | `natten` | Kvällssolen går över i blå natt, och fönstren tänds ett efter ett | | |
+| 37 | 160,9–165,7 s | `mjolkningen` | Pigan mjölkar | Under tiden skall gården skötas. | Mjölken i hinken |
+| 38 | 165,7–170,5 s | `klicket` | Någon klickar på två av dem som bor på gården. Personens sida säger namnet, yrket och humöret | Alla på gården har ett namn. | Klicken och två röster |
+| 39 | 170,5–175,3 s | `regnet` | Skuren över gården, och regnbågen när den drar bort | | Regnet |
+| 40 | 175,3–178,6 s | `vinden` | Kvarnen, och vinden som går i vågor genom säden | | Vinden |
+| 41 | 178,6–185,8 s | `natten` | Kvällssolen går över i blå natt, och fönstren tänds ett efter ett | | |
 | | | | **Slutet** | | |
-| 40 | 176,2–189,1 s | `slutet` | Algot och Holger på var sin sida om snåret, Sixten och Major kvar vid det. Det är natt, och lamporna lyser i båda husen | Namnet. Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. *Sedan:* Kampanj. Mot datorn. Upp till fyra över nätet. jerrhagen.github.io/hallonkriget | Gånglåtens sista takter med hela kapellet |
+| 42 | 185,8–198,6 s | `slutet` | Algot och Holger på var sin sida om snåret, Sixten och Major kvar vid det. Det är natt, och lamporna lyser i båda husen | Namnet. Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. *Sedan:* Kampanj. Mot datorn. Upp till fyra över nätet. jerrhagen.github.io/hallonkriget | Gånglåtens sista takter med hela kapellet |
 
 **Skyltarnas regler:** korta rader, verb i presens, aldrig en förklaring av en spelregel och aldrig en blinkning åt den som tittar. Hellre ingen skylt än en som säger det bilden redan visar: därför har hönsens anfall, Ångpiskan, traktorn och regnet ingen. *Hönsen inkallas.* och *Suggorna sadlas.* är kvar som ett par, för de säger något som bilden inte gör.
 
