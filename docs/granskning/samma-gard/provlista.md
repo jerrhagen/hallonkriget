@@ -2,7 +2,7 @@
 
 Fem steg att göra med familjen. Det sista tar längst: en match med Snabbstart är ungefär fyrtio minuter. Allt är provat med låtsad telefon och låtsad platta på en dator. Det som aldrig är provat är riktiga apparater, ett riktigt internet, och hur det känns.
 
-Alla ska ha samma version. Numret står längst ner i menyn.
+Hämta spelet på nytt till alla apparater, ur samma körning av Export. Den ska vara gjord efter att det här kom in i main (natten till den 28 december 2026, 82ec8d29). Numret i menyn räcker inte: det är 0.9.0 också i de äldre filerna, och de har ingen **Dela gård**. Säger spelet att ni har samma version men att "spelen är gjorda vid olika tillfällen" är det någon som har en äldre fil.
 
 | | Gör så här | Så ska det bli |
 | --- | --- | --- |
