@@ -331,8 +331,8 @@ def tour(opts, folder):
         looks = re.findall(r"^Siktprov: .*", text, re.M)
         if len(looks) < steps.count("siktprov") or any("varor i 0 av" in line or tells(line) for line in looks):
             trouble = (trouble or "grannens hus visar det man inte har sett, eller hade ingenting att visa") + ":\n" + "\n".join(looks)
-        if looks and visit and not any(re.search(r"[1-9]\d* syns men väntar", line) for line in looks):
-            trouble = (trouble or "siktprovet kom aldrig åt husen som syns men väntar på att ställas dit") + ":\n" + "\n".join(looks)
+        if looks and visit and not any(re.search(r"[1-9]\d* av grannens syns men väntar", line) for line in looks):
+            trouble = (trouble or "siktprovet kom aldrig åt grannens hus medan de väntar på att ställas dit") + ":\n" + "\n".join(looks)
         # En flik som provet inte hittar är en flik som ingen har mätt.
         if absent := re.findall(r"^Knappen .* finns inte på bladet", text, re.M):
             trouble = (trouble or "provet hittade inte det som skulle tryckas på") + ":\n" + "\n".join(absent)

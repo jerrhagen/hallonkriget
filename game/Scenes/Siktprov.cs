@@ -37,12 +37,12 @@ public static class Siktprov
                 if (now.SeenAt >= 0) known++;
                 if (now.SeenAt < 0 ? now.Wares != 0 || now.Heaps != 0 : Before.TryGetValue(b.Id, out var then) && then.SeenAt == now.SeenAt && then != now) telling.Add(b.Def.Name);
             }
-            else if (world.Eyes.IsOn && house.Waits) queued++;
+            else if (world.Eyes.IsOn && house.Waits && world.Match.State.AreEnemies(world.Match.Viewer, b.Owner)) queued++;
             if (house.Waits && now.SeenAt >= 0) telling.Add($"{b.Def.Name} (väntar på att ställas dit, men räknas som sedd)");
             Before[b.Id] = now;
         }
         // Fiskaren vid grannens tjärn: ringarna runt flötet får inte ligga kvar när ingen ser den som fiskar
         if (world.Afloat.Telling is > 0 and var rings) telling.Add($"{rings} ringar på vattnet");
-        GD.Print($"Siktprov: {hidden} hus man inte ser, varor i {stocked} av dem, {known} har synts förut, {queued} syns men väntar på att ställas dit, {telling.Count} visar det man inte vet{(telling.Count > 0 ? ": " + string.Join(", ", telling) : "")}");
+        GD.Print($"Siktprov: {hidden} hus man inte ser, varor i {stocked} av dem, {known} har synts förut, {queued} av grannens syns men väntar på att ställas dit, {telling.Count} visar det man inte vet{(telling.Count > 0 ? ": " + string.Join(", ", telling) : "")}");
     }
 }
