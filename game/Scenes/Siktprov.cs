@@ -9,8 +9,11 @@ namespace Hallonkriget.Game;
 /// Letar efter det man inte borde veta, med regeln Bara det man ser: ett hus som ingen av mina ser får inte visa vad som finns i det.
 /// Har det inte synts sedan det ställdes dit ska det vara tomt på varor, både i bilden och på gården. Har det synts ska det se ut
 /// som då, hur mycket som än har hänt. Det andra jämförs med förra gången provet gjordes. På vattnet får det inte finnas ringar där
-/// ingen ser vattnet eller den som fiskar. Steget heter siktprov (Regi.cs), och
-/// tools/slumpklick.py sidor gör det i en ny match, efter en stund, när Sixten har varit där och när matchen har laddats.
+/// ingen ser vattnet eller den som fiskar. Steget heter siktprov (Regi.cs), och tools/slumpklick.py sidor gör det i en ny match, efter
+/// en stund, när Sixten har varit där, när matchen har laddats medan han är där, och när den har laddats efteråt.
+///
+/// Husen långt bort ställs dit ett i varje bildruta när en match öppnas. Den som väntar på sin tur har inget i bild och får inte räknas
+/// som sedd: hinner huset gå ur sikte innan dess ser det annars ut som att det ändrade sig medan ingen såg det.
 /// </summary>
 public static class Siktprov
 {
@@ -21,7 +24,7 @@ public static class Siktprov
     {
         if (_world != world) Before.Clear();
         _world = world;
-        int hidden = 0, stocked = 0, known = 0;
+        int hidden = 0, stocked = 0, known = 0, queued = 0;
         var telling = new List<string>();
         foreach (var house in world.Houses)
         {
@@ -34,10 +37,12 @@ public static class Siktprov
                 if (now.SeenAt >= 0) known++;
                 if (now.SeenAt < 0 ? now.Wares != 0 || now.Heaps != 0 : Before.TryGetValue(b.Id, out var then) && then.SeenAt == now.SeenAt && then != now) telling.Add(b.Def.Name);
             }
+            else if (world.Eyes.IsOn && house.Waits) queued++;
+            if (house.Waits && now.SeenAt >= 0) telling.Add($"{b.Def.Name} (väntar på att ställas dit, men räknas som sedd)");
             Before[b.Id] = now;
         }
         // Fiskaren vid grannens tjärn: ringarna runt flötet får inte ligga kvar när ingen ser den som fiskar
         if (world.Afloat.Telling is > 0 and var rings) telling.Add($"{rings} ringar på vattnet");
-        GD.Print($"Siktprov: {hidden} hus man inte ser, varor i {stocked} av dem, {known} har synts förut, {telling.Count} visar det man inte vet{(telling.Count > 0 ? ": " + string.Join(", ", telling) : "")}");
+        GD.Print($"Siktprov: {hidden} hus man inte ser, varor i {stocked} av dem, {known} har synts förut, {queued} syns men väntar på att ställas dit, {telling.Count} visar det man inte vet{(telling.Count > 0 ? ": " + string.Join(", ", telling) : "")}");
     }
 }

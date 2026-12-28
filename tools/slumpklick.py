@@ -294,8 +294,9 @@ def tour(opts, folder):
     stops += [(farm + [f"--valj={house}"], ["v5"]) for house in ("lillstugan", "lanthandeln", "logen", "stugan", "!stugan", "folk:barare", "folk:!barare")]
     stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
     # Med Bara det man ser får grannens hus inte visa vad som finns i dem (game/Scenes/Siktprov.cs): i en ny match, efter en stund, när
-    # Sixten har varit där och när matchen har laddats. På telefonen sitter porträttet någon annanstans, så där går han inte.
-    visit = [] if opts.surfplatta or opts.telefon else ["p1220,655", "v5", "1220,655", "v5", "h@74,28", "t40", "siktprov", "t60", "siktprov"]
+    # Sixten har varit där och när matchen har laddats. Den laddas också medan han är där: då väntar husen han ser på att ställas dit, ett i
+    # varje bildruta, och får inte räknas som sedda än. På telefonen sitter porträttet någon annanstans, så där går han inte.
+    visit = [] if opts.surfplatta or opts.telefon else ["p1220,655", "v5", "1220,655", "v5", "h@74,28", "t40", "siktprov", "F5", "v5", "F9"] + ["siktprov"] * 12 + ["1", "t60", "siktprov"]
     stops += [(farm + ["--sikt=ser"], ["v5", "siktprov", "t60", "siktprov", *visit, "F5", "v5", "F9", "v60", "siktprov"])]
     stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
     room = folder / "sidor"
@@ -330,6 +331,8 @@ def tour(opts, folder):
         looks = re.findall(r"^Siktprov: .*", text, re.M)
         if len(looks) < steps.count("siktprov") or any("varor i 0 av" in line or tells(line) for line in looks):
             trouble = (trouble or "grannens hus visar det man inte har sett, eller hade ingenting att visa") + ":\n" + "\n".join(looks)
+        if looks and visit and not any(re.search(r"[1-9]\d* syns men väntar", line) for line in looks):
+            trouble = (trouble or "siktprovet kom aldrig åt husen som syns men väntar på att ställas dit") + ":\n" + "\n".join(looks)
         # En flik som provet inte hittar är en flik som ingen har mätt.
         if absent := re.findall(r"^Knappen .* finns inte på bladet", text, re.M):
             trouble = (trouble or "provet hittade inte det som skulle tryckas på") + ":\n" + "\n".join(absent)
