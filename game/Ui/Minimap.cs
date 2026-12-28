@@ -151,6 +151,7 @@ public partial class Minimap : Control
         ulong look = (ulong)State.Buildings.Count + 1 + ((ulong)_hud.PlacesToHold().Count() << 32) + ((ulong)State.ThicketHolder << 40);
         foreach (var b in State.Buildings) look = (look ^ (_hud.Eyes.Of(b) is var seen && seen.Stands ? (ulong)seen.Stage + (seen.IsTaken ? 16ul + seen.TakenBy : 0) : 8)) * 1099511628211;
         foreach (var p in State.Places) look = (look ^ (p.Flag + 32ul)) * 1099511628211;
+        look = (look ^ (ulong)((_hud.PlaceInAdvice?.Id ?? -1) + 1)) * 1099511628211;
         if (look == _houseLook) return;
         _houseLook = look;
         _houses.QueueRedraw();
@@ -225,6 +226,8 @@ public partial class Minimap : Control
             _ink.Shape(new[] { cloth[2], cloth[3], cloth[4] }, ColorOf(p.Flag, _hud.Me, players));
             _ink.Line(cloth, Style.Ink, 0.4f);
         }
+        // Samma ring som runt platsen på kartan, medan rådet väntar.
+        if (_hud.PlaceInAdvice is { } wanted) _ink.Line(Style.PencilRing(OnPaper(wanted.Tile.X + 0.5f, wanted.Tile.Y + 0.5f) - new Vector2(0, 5), new Vector2(12, 11)), Style.Pencil, 1.6f);
         foreach (var b in _hud.Targets())
             _ink.Ring(OnPaper(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f), 5.5f, 24, Style.Pencil, 1.4f);
         foreach (var (tiles, holder) in _hud.PlacesToHold())
