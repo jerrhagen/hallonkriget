@@ -7,7 +7,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 De långa proven av datorns gubbe gav två fel i varuräkningen (`sim.tests/Stability/GoodsLedger.cs`): varor försvann när ett hus togs, fler än det låg i huset ticket före. Det var kontrollen som var för snäv, inte spelet som tappade varor.
 
 - **De två fallen.** På Grannarna (match 5, tick 42151) fick brunnen upp en hink i samma tick som den togs: 4 vatten borta, och kontrollen godtog 3. I en lagmatch på Hallonbacken (lag 3, tick 29701) kom ett lass på 10 från en lagkamrat fram till boden i samma tick som den togs: 35 borta, och kontrollen godtog 25. Produktionen och lassen går före striden i ett tick, så varorna stod i huset när det plundrades.
-- **Det händer också utan datorns gubbe.** Main (`50a24872`) gav samma sorts larm tre gånger i 100 matcher och 20 lagmatcher: en gris på Skogstjärnen (match 47, tick 36211), 4 vatten mot 3 (lag 13, tick 45941) och på pricken samma lass som ovan (lag 3). Samma matcher på grenen med rättningen gav inget.
+- **Det händer också utan datorns gubbe.** Main (`50a24872`) gav samma sorts larm tre gånger i 100 matcher och 20 lagmatcher: en gris på Skogstjärnen (match 47, tick 36211), 4 vatten mot 3 (lag 13, tick 45941) och på pricken samma lass som ovan (lag 3). Lika många matcher med samma frön på grenen, med datorns gubbe och rättningen, gav inget.
 - **Bara det som bevisligen hände i just det huset i just det ticket godtas.** Husets egen klocka för arbetet är nere på noll, eller så säger händelsen att lasset ställdes in där. En vara som försvinner utan orsak i samma tick hittas fortfarande, också när en annan brunn fick upp en hink då. Det provar `LedgerScenarioTests`.
 
 ## 2026-12-27: Datorns gubbe och platserna (F54)
