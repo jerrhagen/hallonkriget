@@ -34,6 +34,7 @@ namespace Hallonkriget.Game;
 /// menyprov mäter huvudmenyn i alla storlekar och skriver om något hamnar utanför fönstret (Menyprov.cs).
 /// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
 /// smatt mäter det som syns och går att trycka på, i millimeter på en telefon, och skriver vad som är mindre än ett finger (TooSmall.cs).
+/// stigprov lägger ut stig, grus och gärdsgård, trycker bort en ruta och drar över den igen, i gång och i paus (TakeBackTrial.cs).
 /// rutprov trycker på varje hus i byggfliken och skriver var rutan om huset skymmer platsen eller knapparna (HouseCardTrial.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
@@ -358,6 +359,11 @@ public partial class Regi : Node
             // En bildruta till: en flik som just har trycks fram har inte ställt upp sig än.
             _steps.Enqueue(() => { });
             _steps.Enqueue(() => TooSmall.Print(GetTree().Root));
+            return;
+        }
+        if (step == "stigprov")
+        {
+            TakeBackTrial.Queue(_steps);
             return;
         }
         if (step == "rutprov")
