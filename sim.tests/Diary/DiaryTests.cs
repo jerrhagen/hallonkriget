@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 using Hallonkriget.Sim.Replay;
@@ -589,7 +590,9 @@ public class DiaryTests
     [Fact]
     public void WhatThePageHasSaidIsNotSaidAgain()
     {
-        var farm = new Farm();
+        // Provet gäller orden när två hus tas strax efter varandra, så här tas de på tjugo sekunder.
+        var quick = GameData.FromFiles(name => name == "units.json" ? Regex.Replace(TestData.Read(name), "\"(capture_seconds|capture_store_seconds)\": \\d+", "\"$1\": 20") : TestData.Read(name));
+        var farm = new Farm(data: quick);
         var barn = House(farm, 0, "vedboden", 20, 10);
         var shed = House(farm, 0, "boden", 20, 18);
         House(farm, 1, "boden", 2, 2);

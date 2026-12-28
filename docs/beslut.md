@@ -2,7 +2,7 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
-## 2026-12-28: Datorerna lottar vem som tänker först (F53), regelversion 35
+## 2026-12-28: Datorerna lottar vem som tänker först (F53), regelversion 36
 
 **Vad som var fel.** I dator mot dator vann den första spelaren i listan 46,6 matcher av 100, och på alla kartor för två står den i väster. Därför såg det ut som en fördel för öster. Kartornas session visade att det inte var sidan: på en helt spegelvänd karta vann spelare 0 46,8 av 100 (3 200 matcher), lika ofta i väster som i öster.
 
@@ -25,6 +25,39 @@ Alla rader är utan platser. Varje tal är 3 200 matcher, utom 49,4, som är 12 
 **Hittat på vägen, inte ändrat:** på Skogstjärnen vinner gården i väster 60 av 100 när två svåra datorer möts (800 matcher utan platser), men bara 52 på normal. Det är marken: 656 rutpar skiljer sig mellan kartans halvor. Speglas marken vinner öster i stället (54 av 100), och med exakt samma mark på båda sidor är det 52 mot 48, inom slumpen. På samma karta vinner Storgården 62 av 100 på svår, också med spegelvänd mark.
 
 **Bra att veta, inte ändrat:** en grupp som står utan order slåss sämre än en som anfaller. På öppen mark slår nio anfallande räfsor så gott som alltid tio som står kvar (400 strider), och åtta slår dem i 29 fall av 100. Går de tio själva till anfall när fienden är åtta rutor bort förlorar nio alltid, och tio mot tio är jämnt. Med högafflar är det tvärtom bra att stå kvar: där krävs tio för att det ska bli jämnt.
+
+## 2026-12-28: Det tar en minut att ta ett hus (F55)
+
+Aron tyckte att husen togs för fort, och att man inte hann hem från snåret. Det stämde: en räfsa behöver 30 till 38 sekunder för att gå hem, och ett hus togs på 20. Mätningen och förslaget står i `docs/forslag/att-ta-hus.md`. Aron svarade: "Gällande att ta hus, så håller jag med om din förslag i stort. Gillar dock inte att det blir olika tid för 2 och 4 spelare. Kan vi inte bara ta konsekvensen att matcherna (simulerat) blir lite längre med fyra spelare? Alternativt hitta något av en medelväg då, men viktigaste läget är ändå 2 spelare."
+
+- **60 sekunder vid dörren för alla hus, på alla kartor.** Förut 20. Det går inte fortare när fler står där, och en enda av ägarens egna inom fyra rutor stoppar det, som förut.
+- **Sitt eget hus tar man tillbaka på 20 sekunder.** Gäss och höns skrämmer ut den som arbetar i ett hus lika fort som förut, också 20.
+- **Förråden fick inte 120 sekunder, som förslaget var.** För två gick det bra, men på Hallonbacken blev var sjätte match inte avgjord på två och en halv timme. Den styrande sessionen satte gränsen vid ungefär var tionde, och bara 60 klarade den. Tiderna för vanliga hus och förråd är ändå två tal i `data/units.json`, så det går att ändra.
+- **Rådet kommer i tid.** Rådgivaren säger till efter sex sekunder, och då är det nästan en minut kvar. Nedräkningen vid huset och flaggan som hissas följer den nya tiden.
+
+**Hallonbacken, fyra gårdar** (200 matcher per rad, ±7):
+
+| Vanligt hus / förråd | Avgörs vid snåret | Längd | Över 90 min | Inte avgjord efter 150 min |
+| --- | --- | --- | --- | --- |
+| 20 / 20 s (förut) | 48 % | 92 min | 47 % | 1 % |
+| **60 / 60 s** | **66 %** | **102 min** | **68 %** | **8 %** |
+| 60 / 90 s | 60 % | 102 min | 70 % | 15 % |
+| 60 / 120 s | 62 % | 105 min | 76 % | 16 % |
+
+**De fyra kartorna för två,** dator mot dator på normal med #226 inne (400 matcher per rad, ±5):
+
+| | Avgörs vid snåret | Längd | Över 90 min | Torpet vinner |
+| --- | --- | --- | --- | --- |
+| 20 s | 34 % | 60 min | 4 % | 51 % |
+| **60 s** | **42 %** | **63 min** | **6 %** | **47 %** |
+
+- **Med platserna** (#223) blir det detsamma: 40 av 100 avgörs vid snåret mot 32 med de gamla tiderna, längden är 64 minuter mot 60, och Torpet vinner 48 mot 51 (400 matcher).
+- **Torpet vinner lite mer sällan,** 47 av 100 mot 51. Lägst är Skogstjärnen: 41,3 av 100 med 60 sekunder mot 47,1 med 20 (800 matcher med samma frön, ±3,5, utan #226). Tappet sitter mest i matcherna som avgörs med förråden, där Torpet vinner 37 av 100 mot 45. Målet är 40 till 60, så det är i nederkanten.
+- **Svår mot normal** är oförändrat: den svåra vinner 80 av 100 med båda tiderna (240 matcher, ±6).
+- **Nybörjaren** som gör som rådgivaren säger vinner 78 av 100 mot normal, mot 70 med de gamla tiderna, och 97 av 100 mot lätt (400 matcher på Grannarna och Slätten, ±5). Den som ändå förlorar sina förråd får 7 minuter från varningen till slutet i stället för 4.
+- **Kampanjen:** spelplanerna vinner alla tio uppdragen med tre frön var. Den som inte gör något förlorar Kalla nätter efter 28 minuter i stället för 15 och Kaffebrist efter 23 i stället för 15. I Mobilisering går det åt andra hållet, 17 till 20 minuter i stället för 27: den första vågen slår de sex soldaterna i båda fallen, men nu går den till stugan medan Algot är borta i stället för att ta husen runt omkring.
+
+**Inte gjort, tänkt så här: hus som slås sönder.** Aron: "En annan idé är också att det ska vara en inställning, om byggnader förstörs eller bara tas?" Det hann inte bli granskat före utgåvan och är inte byggt i spelet. Tanken är ett val Hus bredvid Sikt och Platser när en match startar, Tas (från början) eller Slås sönder. Med det andra rasar ett vanligt hus när minuten vid dörren är ute, och ägaren får bygga det igen. Förråden tas alltid, så matchen vinns på samma sätt, och kampanjen använder alltid Tas. Det svåra är datorn: den behöver gå ut för att slå sönder hus och bygga upp sina egna. Rådgivaren, handboken, berättaren och dagboken behöver nya rader. Valet ska in i reprisen och i nätets protokoll. Raset finns redan i bild (`Vyprov --scen=ras`). I mätningen inför förslaget blev matcherna mellan två datorer ungefär tio minuter längre när datorn gick ut för att slå sönder hus.
 
 ## 2026-12-28: Varuräkningen var för snäv (F54)
 
