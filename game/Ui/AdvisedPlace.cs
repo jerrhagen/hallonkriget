@@ -20,7 +20,7 @@ public static class AdvisedPlace
         return advisor.Advice is { } lesson && OfLesson(hud, lesson) is { } house ? (house, false) : null;
     }
 
-    /// <summary>Husen som det han säger handlar om, som de ligger på skärmen, med ringen som MapOverlay.Circle ritar runt dem.</summary>
+    /// <summary>Husen och platsen som det han säger handlar om, som de ligger på skärmen, med ringen som MapOverlay.Circle ritar runt dem.</summary>
     public static IEnumerable<Rect2> OnScreen(Hud hud, AdvisorCorner advisor)
     {
         var toScreen = hud.GetViewport().GetCanvasTransform();
@@ -29,6 +29,11 @@ public static class AdvisedPlace
         foreach (var b in houses.Distinct())
         {
             var (middle, reach) = MapOverlay.RingAround(b);
+            yield return toScreen * new Rect2(middle - reach, reach * 2);
+        }
+        if (hud.PlaceInAdvice is { } wanted)
+        {
+            var (middle, reach) = MapOverlay.RingAround(wanted);
             yield return toScreen * new Rect2(middle - reach, reach * 2);
         }
     }
