@@ -66,10 +66,13 @@ public sealed class Eyesight
     public float Shade => _match.Data.Sight!.ShadePercent / 100f;
 
     /// <summary>
-    /// Så många rutor ser ett hus som är en utkik, alltså ser längre än de andra (per_house i data/sikt.json). Noll för alla andra hus, och
-    /// för alla när allt syns.
+    /// Så många rutor ser en utkik som är bemannad, alltså ett hus som då ser längre än de andra (per_house i data/sikt.json). Noll för alla
+    /// andra hus, och för alla när allt syns. Hur långt ett hus ser just nu svarar IsLookingOut på.
     /// </summary>
     public int Lookout(BuildingDef def) => IsOn && State.IsLookout(def) ? _match.Data.Sight!.Of(def) : 0;
+
+    /// <summary>Är huset en utkik som ser långt just nu? Då är vedkastaren på plats.</summary>
+    public bool IsLookingOut(Building b) => b.Stage == BuildingStage.Done && Lookout(b.Def) is > 0 and var far && State.SightOf(b) == far;
 
     /// <summary>Rutorna som någon ser just nu, rad för rad.</summary>
     public ReadOnlySpan<bool> Lit => _lit;

@@ -20,6 +20,7 @@ namespace Hallonkriget.Game;
 ///     --visa=film_uppbad      Algot framför stugan och hela Torpet på planen (film_uppbad_grannen: Holger och Storgården)
 ///     --visa=film_skogen      första ledet i kedjan: skogshuggarna fäller var sin gran
 ///     --visa=film_logen       sista ledet: rekryterna går in i logen och kommer ut som soldater (film_logen_grannen)
+///     --visa=film_stickstugan stickerskan på Storgården med mösstången full: i en match hämtas varje mössa så fort den är klar
 ///     --visa=film_monstring   krattorna och hönsen på led framför logen och hönshuset
 ///     --visa=film_grannen     Storgårdens suggor och gäss på vägen förbi sina egna hus
 ///     --visa=film_traktorn    traktorn och cykelkåren i en kurva, med spåren kvar i gräset
@@ -29,6 +30,10 @@ namespace Hallonkriget.Game;
 ///     --visa=film_honsen      hönsen går till anfall på krönet
 ///     --visa=film_piskan      Ångpiskan kommer in i slaget
 ///     --visa=film_rasten      två led på var sin sida om snåret när klockan slår för kaffe
+///     --visa=film_mangeln     Algot ställer upp vedmangeln framför smedjan
+///     --visa=film_dansbanan   dansbanan i skymningen: en skärmytsling, och Algot byter Storgårdens vimpel mot Torpets
+///     --visa=film_slaget_mangeln  leden möts från sidan, med vedmangeln bakom Torpets
+///     --visa=film_slaget_pipan  slaget om hallonsnåret, med Holger som blåser i visselpipan
 ///     --visa=film_slutet      kvällen efter: Algot och Holger, Sixten och Major, och lamporna i båda husen
 ///
 /// Slagen spelas av simuleringen, så de blir annorlunda när reglerna ändras. Det är meningen: filmen ska visa spelet.
@@ -51,6 +56,7 @@ public partial class Stridsprov
             case "film_skogen": Woodland(); return true;
             case "film_logen": Barn(0, "rafsbrigaden"); return true;
             case "film_logen_grannen": Barn(1, "hogaffelgardet"); return true;
+            case "film_stickstugan": Knitting(); return true;
             case "film_grannen": Neighbour(); return true;
             case "film_traktorn": Wheels(); return true;
             case "film_uppmarsch": Column(0); return true;
@@ -59,6 +65,10 @@ public partial class Stridsprov
             case "film_storslaget": GreatBattle(); return true;
             case "film_rasten": Truce(); return true;
             case "film_slutet": Evening(); return true;
+            case "film_mangeln": Smithy(); return true;
+            case "film_dansbanan": Dance(); return true;
+            case "film_slaget_mangeln": MangleInBattle(); return true;
+            case "film_slaget_pipan": GreatBattle(); WhistleInBattle(); return true;
             default: return false;
         }
     }
@@ -223,8 +233,8 @@ public partial class Stridsprov
     }
 
     /// <summary>
-    /// Stilla led på gårdsplanen, alldeles framför husen de kom ifrån: krattorna framför logen och hönsen framför hönshuset.
-    /// Kameran åker längs ledet så nära att bara väggen syns bakom.
+    /// Stilla led på gårdsplanen, framför husen de kom ifrån: krattorna framför logen och hönsen framför hönshuset.
+    /// Hönshuset står så långt bak att kameran kan gå nära hönsen utan att husets nederkant sticker in i bilden.
     /// </summary>
     private void Muster()
     {
@@ -232,7 +242,7 @@ public partial class Stridsprov
         Grove((-13, -5), (-9, -3), (-8, -4), (-7, -3), (-6, -4), (-6, -3), (-5, -4), (-4, -3), (-3, -4), (0, -4), (3, -4), (4, -3), (5, -4), (6, -3), (7, -3), (7, -4), (8, -4), (9, -3), (12, -4));
         House(0, "logen", At(-12, -3));
         House(0, "smedjan", At(-2, -2), staffed: true);
-        House(0, "honshuset", At(1, -2), staffed: true);
+        House(0, "honshuset", At(1, -3), staffed: true);
         House(0, "vedboden", At(9, -1), staffed: true);
         Trail((-13, 1), (13, 1));
         Fence(0, "gardsgard", -9, 9, 3, 2, 3);
@@ -291,27 +301,39 @@ public partial class Stridsprov
         Decorate(Squad(owner, unit, 12, At(4, 1), South, 4), 1);
     }
 
-    /// <summary>Allt kommer på vägen förbi grannens uthus, i en lång rad mellan husväggarna och gärdsgården.</summary>
+    /// <summary>Stickerskan mitt i dagens arbete, mellan skogen och vägen, med det hon redan har gjort på tork utanför.</summary>
+    private void Knitting()
+    {
+        Stage(74, 26, 9, 6);
+        Grove((2, -1), (3, -2), (2, -3), (3, 0), (4, -1), (1, -4), (-1, -4), (-5, -3), (-6, -2), (4, 2));
+        var house = House(1, "stickstugan", At(0, -1), staffed: true);
+        Trail((-9, 1), (0, 1));
+        Trail((0, 0), (0, 1));
+        var done = (int[])typeof(Building).GetField("_output", Any)!.GetValue(house)!;
+        done[Enumerable.Range(0, Data.Goods.Count).First(g => Data.Goods[g].Id == "stickad_mossa")] = Building.StockLimit - 1;
+    }
+
+    /// <summary>
+    /// Suggorna i en lång rad på vägen förbi grannens små uthus, och gässen efter. De går på en rad och husen är låga, så att kameran kan gå
+    /// nära och ändå få med taken. Ladugården och maskinhallen är för höga för det och står utanför bilden.
+    /// </summary>
     private void Neighbour()
     {
         Stage(70, 24, 16, 7);
-        Grove((-15, -5), (-14, -5), (-13, -6), (-10, -5), (-9, -6), (-3, -6), (-2, -6), (3, -6), (4, -6), (8, -6), (-15, 4), (-14, 5), (-6, 4), (-5, 4), (4, 4), (5, 5));
-        House(1, "boden", At(-12, -4));
-        House(1, "vedboden", At(-9, -3), staffed: true);
-        House(1, "grisstian", At(-7, -4), staffed: true);
-        House(1, "ladugarden", At(-4, -5), staffed: true);
-        House(1, "maskinhallen", At(0, -5), staffed: true);
-        House(1, "smedjan", At(4, -4), staffed: true);
-        House(1, "gashagen", At(7, -4), staffed: true);
-        Trail((-16, -2), (12, -2));
-        Trail((-16, -1), (12, -1));
+        Grove((-15, -5), (-14, -5), (-13, -6), (-7, -6), (-6, -6), (-2, -6), (-1, -6), (3, -6), (4, -6), (8, -6), (-15, 4), (-14, 5), (-6, 4), (-5, 4), (4, 4), (5, 5));
+        House(1, "ladugarden", At(-12, -5), staffed: true);
+        House(1, "brunnen", At(-7, -3), staffed: true);
+        House(1, "vedboden", At(-4, -3), staffed: true);
+        House(1, "grisstian", At(0, -4), staffed: true);
+        House(1, "gashagen", At(5, -4), staffed: true);
+        House(1, "maskinhallen", At(9, -5), staffed: true);
+        Trail((-16, -2), (15, -2));
+        Trail((-16, -1), (15, -1));
         Fence(1, "gardsgard", -14, 9, 1, -6, -5);
-        var pigs = Squad(1, "flaskkavalleriet", 5, At(1, -2), West, 2);
-        var geese = Squad(1, "gasskvadronen", 8, At(5, -2), West, 2);
-        var rakes = Squad(1, "rafsbrigaden", 10, At(10, -2), West, 2);
+        var pigs = Squad(1, "flaskkavalleriet", 8, At(4, -2), West, 1);
+        var geese = Squad(1, "gasskvadronen", 8, At(12, -2), West, 2);
         March(pigs, -15, -2);
         March(geese, -11, -2);
-        March(rakes, -6, -2);
     }
 
     /// <summary>Traktorn först och cyklarna efter, förbi maskinhallen och runt hörnet ner på ängen.</summary>

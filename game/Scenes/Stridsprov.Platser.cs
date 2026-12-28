@@ -37,7 +37,7 @@ public partial class Stridsprov
     private static void StagePlaces(string scene)
     {
         _staged = null;
-        if (!scene.StartsWith("platser")) return;
+        if (StageFilmPlace(scene) || !scene.StartsWith("platser")) return;
         if (scene == "platser_betalar")
         {
             string pays = Argument("plats") ?? "hallplatsen";
