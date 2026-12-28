@@ -11,6 +11,7 @@ namespace Hallonkriget.Game.Ui;
 /// Förrådsfliken: allt som ligger i stugan och bodarna. Två klick spärrar varan i alla hus som använder
 /// den, så att den blir kvar i förrådet: det första frågar, för den som trodde att byggfliken var öppen kunde annars stoppa
 /// hela gården utan att märka det. Ett klick släpper den. Byggplatser får den ändå. Spärren per hus finns när man valt huset.
+/// Överst ligger knappen till bladet om husen som har stått still (IdleSheet).
 /// </summary>
 public partial class StockPage : Page
 {
@@ -21,12 +22,22 @@ public partial class StockPage : Page
     private static readonly int SmallColumns = Phone.IsOn ? 6 : 8;
     private static float CellHeight => Phone.Tall(33);
 
-    public StockPage(Hud hud) : base(hud)
+    /// <summary>Bladet med husen som har stått still, som ligger här i stället för varorna när det är framme.</summary>
+    private readonly IdleSheet _idle;
+
+    public StockPage(Hud hud) : base(hud) => _idle = new IdleSheet(hud);
+
+    /// <summary>Lägger undan bladet om husen som står still. Svarar false när det inte var framme.</summary>
+    public bool CloseSheet()
     {
+        if (!_idle.IsOpen) return false;
+        _idle.IsOpen = false;
+        Hud.RefreshSoon();
+        return true;
     }
 
     /// <summary>Sidan byggs om när en ny vara kommer till gården: då får den en stor ruta i sin grupp.</summary>
-    protected override string Shape() => Hud.Faction + "/" + string.Join(",", Around().Concat(Blocked()));
+    protected override string Shape() => _idle.IsOpen ? "still" : Hud.Faction + "/" + string.Join(",", Around().Concat(Blocked()));
 
     /// <summary>Det som finns eller görs här, och det som rådgivaren just nu ber om en spärr på: det måste gå att klicka på innan det finns.</summary>
     private IEnumerable<int> Around() => Enumerable.Range(0, Hud.Data.Goods.Count).Where(g => Hud.IsAround(g) || Hud.IsAdvised(ConditionKind.Blocked, g));
@@ -34,7 +45,16 @@ public partial class StockPage : Page
 
     protected override void Build()
     {
+        if (_idle.IsOpen)
+        {
+            AddThemeConstantOverride("separation", 4);
+            Live(_idle.Build(this, () => CloseSheet()));
+            return;
+        }
         AddThemeConstantOverride("separation", 2);
+        var (still, count) = _idle.Opener();
+        AddChild(still);
+        Live(count);
         // En spärrad vara ska gå att hitta även när den inte finns.
         var shown = Around().Concat(Blocked()).ToHashSet();
         var rest = new List<int>();
