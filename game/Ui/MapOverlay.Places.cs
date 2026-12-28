@@ -34,6 +34,10 @@ public sealed partial class MapOverlay
         foreach (var sign in watch.Signs) DrawRising(sign);
     }
 
+    /// <summary>Rödpennans ring runt platsen som rådet handlar om, i bild. Tornet är högre än de andra.</summary>
+    public static (Vector2 Middle, Vector2 Reach) RingAround(Place place) =>
+        (Lay.Point(WorldView.TileCenter(place.Tile)) - new Vector2(0, (place.Def.IsTower ? 0.9f : 0.4f) * T), new Vector2(1.9f, place.Def.IsTower ? 2.1f : 1.6f) * T);
+
     /// <summary>Var gubben ska stå för att ta platsen.</summary>
     private void RingPlace(Place place)
     {
