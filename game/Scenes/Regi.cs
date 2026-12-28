@@ -35,6 +35,8 @@ namespace Hallonkriget.Game;
 /// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
 /// smatt mäter det som syns och går att trycka på, i millimeter på en telefon, och skriver vad som är mindre än ett finger (TooSmall.cs).
 /// stigprov lägger ut stig, grus och gärdsgård, trycker bort en ruta och drar över den igen, i gång och i paus (TakeBackTrial.cs).
+/// gubben:tom tar skotten från Algot eller Holger, gubben:hem trycker på Hem, gubben:slut låter honom ge upp, och gubben skriver vad
+/// knappen och raden om honom säger (HomeTrial.cs).
 /// rutprov trycker på varje hus i byggfliken och skriver var rutan om huset skymmer platsen eller knapparna (HouseCardTrial.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
@@ -359,6 +361,11 @@ public partial class Regi : Node
             // En bildruta till: en flik som just har trycks fram har inte ställt upp sig än.
             _steps.Enqueue(() => { });
             _steps.Enqueue(() => TooSmall.Print(GetTree().Root));
+            return;
+        }
+        if (step.StartsWith("gubben"))
+        {
+            _steps.Enqueue(() => HomeTrial.Do(step));
             return;
         }
         if (step == "stigprov")

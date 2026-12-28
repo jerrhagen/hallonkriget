@@ -167,6 +167,19 @@ public sealed class Waiting
     /// <summary>Så mycket av varan är på väg att lastas till en lagkamrat.</summary>
     public int Sending(int good) => Of(CommandType.SendGoods).Where(g => g.B == good).Sum(g => g.C);
 
+    /// <summary>Rutan gruppen har fått order att gå till, också i paus, eller null när den gör något annat.</summary>
+    public TilePoint? GoesTo(Group g)
+    {
+        TilePoint? to = g.Order == GroupOrder.Move ? g.Anchor : null;
+        foreach (var c in _given)
+        {
+            if (c.A != g.Id) continue;
+            if (c.Type == CommandType.MoveGroup) to = new TilePoint(c.B, c.C);
+            else if (c.Type is CommandType.HaltGroup or CommandType.AttackGroup or CommandType.AttackBuilding) to = null;
+        }
+        return to;
+    }
+
     public bool IsFeeding(Group g) => Of(CommandType.FeedGroup).Any(c => c.A == g.Id);
 
     public bool IsStorming(Group g) => Of(CommandType.StormGroup).Any(c => c.A == g.Id);
