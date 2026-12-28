@@ -4,23 +4,25 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-28: Datorerna lottar vem som tänker först (F53), regelversion 35
 
-**Vad som var fel.** I dator mot dator vann den första spelaren i listan 46,6 matcher av 100, och på alla kartor för två står den i väster. Därför såg det ut som en fördel för öster. Kartornas session visade att det inte var sidan: på en helt spegelvänd karta vann spelare 0 46,8 av 100 (3 200 matcher, ±1,7), lika ofta i väster som i öster.
+**Vad som var fel.** I dator mot dator vann den första spelaren i listan 46,6 matcher av 100, och på alla kartor för två står den i väster. Därför såg det ut som en fördel för öster. Kartornas session visade att det inte var sidan: på en helt spegelvänd karta vann spelare 0 46,8 av 100 (3 200 matcher), lika ofta i väster som i öster.
 
 **Orsaken.** Datorerna tänker en gång i sekunden, var och en på sitt tick, och spelare 0 alltid på samma tick som logens kö betas av. Den första truppen är "en räfsa mer än grannen har" (`SquadWanted`), och den som hade det ticket fick sin sjätte soldat tolv sekunder före den andra. Då gick dess vakt först till hallonsnåret, i 64 matcher av 100, och den som kommer först dit förlorar den första striden 59 gånger av 100 (720 matcher). När turerna byttes med varandra bytte fördelen också plats.
 
 **Rättningen.** Turerna är desamma som förut, men vem som får vilken följer datorns smak (`Taste`), som lottas när matchen börjar. En ensam dator behåller sin tur, så en match med en människa mot en dator, nybörjaren och kampanjen spelas precis som förut. Med två datorer spelas ungefär hälften av matcherna precis som förut (1 632 av 3 200), och resten med turerna bytta.
 
-| 3 200 matcher på fyra kartor, normal | Före | Efter |
+| Spelare 0 vinner, av 100 | Före | Efter |
 | --- | --- | --- |
-| Spelare 0 vinner | 46,6 (±2,2) | 50,0 (±2,6) |
-| Gården i väster vinner (±1,7) | 51,6 | 51,1 |
-| Utbildade soldater minut 45, spelare 0 minus spelare 1 (±0,2) | −1,2 | 0,0 |
+| Normal, fyra kartor | 46,6 (±2,2) | 49,4 (±1,1) |
+| Normal, Grannarna med exakt spegelvänd mark (kartornas session) | 46,8 (±2,4) | 49,3 (±2,4) |
+| Svår mot svår, fyra kartor | 48,4 (±2,0) | 51,4 (±1,7) |
 
-Lägren, startplatserna och numren är lika ofta kombinerade på alla sätt. Marginalen för spelare 0 är räknad per frö: de 32 matcherna med samma frö delar lottningen och hänger ihop, så den är större än 3 200 matcher låter. En andra omgång med andra frön gav 52,2, och 9 600 matcher till mäts nu. När de möts på de fyra kartorna vinner Torpet 50,0 av 100 både före och efter (±2,4).
+Alla rader är utan platser. Varje tal är 3 200 matcher, utom 49,4, som är 12 800. Lägren, startplatserna och numren är lika ofta kombinerade på alla sätt. Marginalen är räknad per frö: matcher med samma frö delar lottningen och hänger ihop, så den är större än antalet matcher låter. Vid minut 45 hade spelare 0 på normal utbildat 1,2 soldater färre än spelare 1, och nu är det lika. Torpet mot Storgården är jämnt på normal också efteråt, 50,8 (±1,3).
 
 **Gäller det människor?** Inget tyder på det. Skevheten satt i datorns tänkande: när turen lottas är spelarna lika, trots att listornas ordning (folket, grupperna, vems kommando som räknas först) finns kvar i reglerna. Den ordningen märks bara när två precis lika grupper av samma slag går till anfall samtidigt. Tio räfsor mot tio vinner då 32 eller 68 av 100, beroende på vilken grupp som blev till först, inte på vem som är spelare 0. Matcher med två människor är inte mätta, bara striden för sig.
 
 **Provat och uteslutet:** kafferasten, varannan sekund i försvaret (`Defend`), och själva striden (två lika blandade arméer: 49,3 och 50,3 av 100, tusen strider var). Med jämna avstånd mellan turerna, fem tick i stället för tre, var fördelen kvar, så avståndet är inte ändrat.
+
+**Hittat på vägen, inte ändrat:** på Skogstjärnen vinner gården i väster 60 av 100 när två svåra datorer möts (800 matcher utan platser), men bara 52 på normal. Det är marken: 656 rutpar skiljer sig mellan kartans halvor. Speglas marken vinner öster i stället (54 av 100), och med exakt samma mark på båda sidor är det 52 mot 48, inom slumpen. På samma karta vinner Storgården 62 av 100 på svår, också med spegelvänd mark.
 
 **Bra att veta, inte ändrat:** en grupp som står utan order slåss sämre än en som anfaller. På öppen mark slår nio anfallande räfsor så gott som alltid tio som står kvar (400 strider), och åtta slår dem i 29 fall av 100. Går de tio själva till anfall när fienden är åtta rutor bort förlorar nio alltid, och tio mot tio är jämnt. Med högafflar är det tvärtom bra att stå kvar: där krävs tio för att det ska bli jämnt.
 
