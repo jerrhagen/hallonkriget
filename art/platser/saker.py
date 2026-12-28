@@ -172,7 +172,7 @@ def _skriv(mapp: Path, namn: str, delar: dict, skalor: dict, bredd: int) -> None
 
 
 def bygg(mapp: Path) -> None:
-    _skriv(mapp, "saker", {n: (f, 100) for n, (f, _) in BILDER.items()}, {n: s for n, (_, s) in BILDER.items()}, 512)
+    _skriv(mapp, "saker", {n: (f, 100) for n, (f, _) in BILDER.items()}, {n: s for n, (_, s) in BILDER.items()}, 1024)
     (mapp / "mangeln.json").write_text(json.dumps(mangeln.fasten()) + "\n", encoding="utf-8", newline="\n")
     _skriv(mapp, "buss", _buss(), {}, 2048)
 
