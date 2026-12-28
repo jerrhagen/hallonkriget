@@ -101,7 +101,7 @@ public sealed partial class HostSession
     {
         var seat = _seats[player];
         if (seat.IsComputer) return new PlayerLink(LinkState.Computer);
-        if (player == (Phase == SessionPhase.Lobby ? 0 : HostPlayer)) return new PlayerLink(LinkState.Here);
+        if (player == (Phase == SessionPhase.Lobby ? 0 : HostSeat)) return new PlayerLink(LinkState.Here);
         bool here = seat.Peer >= 0 && Now - seat.LastHeard < QuietMs;
         int done = Position <= 0 ? 1000 : (int)Math.Clamp(seat.Position * 1000L / Position, 0, 1000);
         if (Game?.IsHuman(player) == false) return here ? new PlayerLink(LinkState.CatchingUp, seat.Rtt, done) : new PlayerLink(LinkState.Computer);
@@ -119,7 +119,7 @@ public sealed partial class HostSession
         if (Phase != SessionPhase.Playing) return -1;
         if (_gathering) return GatheringFor.Count == 0 || Alone ? -1 : (int)Math.Max(0, PatienceMs + _extraPatience - (Now - _gatheringSince));
         if (StalledSince < 0) return -1;
-        var missing = Game!.Missing().Where(p => p != HostPlayer).ToList();
+        var missing = Game!.Missing().Where(p => p != HostSeat).ToList();
         return missing.Count == 0 ? -1 : (int)Math.Max(0, missing.Min(p => PatienceFor(_seats[p])) - StalledMs);
     }
 
@@ -135,7 +135,7 @@ public sealed partial class HostSession
             return;
         }
         foreach (int player in Game!.Missing())
-            if (player != HostPlayer && StalledMs >= PatienceFor(_seats[player])) TakeOver(player);
+            if (player != HostSeat && StalledMs >= PatienceFor(_seats[player])) TakeOver(player);
     }
 
     /// <summary>
@@ -148,7 +148,7 @@ public sealed partial class HostSession
         for (int p = 0; p < _seats.Count; p++)
         {
             var seat = _seats[p];
-            if (seat.IsComputer || p == HostPlayer || seat.Peer < 0 || seat.ReturnGiven || game.IsHuman(p)) continue;
+            if (seat.IsComputer || p == HostSeat || seat.Peer < 0 || seat.ReturnGiven || game.IsHuman(p)) continue;
             // Listor från innan datorn tog över får inte råka gälla igen.
             if (!seat.Verified || seat.Position < Position - CaughtUpMs || game.NextStep <= game.LastTakeover(p) + Lockstep.MaxStepsAhead) continue;
             seat.ReturnGiven = true;
@@ -174,7 +174,7 @@ public sealed partial class HostSession
 
     // ---- Pausen, och det gästerna ber om ----
 
-    public override void Request(Wish wish) => Carry(HostPlayer, wish);
+    public override void Request(Wish wish) => Carry(HostSeat, wish);
 
     private void Carry(int player, Wish wish)
     {
@@ -202,7 +202,7 @@ public sealed partial class HostSession
                 break;
             case Wish.LetComputer when StalledSince >= 0:
                 foreach (int p in Game!.Missing())
-                    if (p != HostPlayer) TakeOver(p);
+                    if (p != HostSeat) TakeOver(p);
                 break;
             default:
                 return;
@@ -214,8 +214,9 @@ public sealed partial class HostSession
 
     protected override void SendTalk(NetMessage message)
     {
-        if (message is Say say) Relay(HostPlayer, say, say.Team);
-        else Relay(HostPlayer, message with { Round = Round }, toTeam: HasTeammates(HostPlayer));
+        if (message is Say say) Relay(HostSeat, say, say.Team);
+        else if (message is Picked) RelayToFarm(HostSeat, message with { Round = Round });
+        else Relay(HostSeat, message with { Round = Round }, toTeam: HasTeammates(HostSeat));
     }
 
     private void OnSay(int player, Say m)
@@ -224,7 +225,7 @@ public sealed partial class HostSession
         if (text.Length == 0) return;
         var say = new Say((byte)player, m.Team, _seats[player].Slot.Name, text);
         Relay(player, say, say.Team);
-        if (Hears(HostPlayer, player, say.Team)) RaiseSaid(say);
+        if (Hears(HostSeat, player, say.Team)) RaiseSaid(say);
     }
 
     private void OnMark(int player, Mark m)
@@ -233,16 +234,36 @@ public sealed partial class HostSession
         var mark = m with { Player = (byte)player, Round = Round };
         bool team = HasTeammates(player);
         Relay(player, mark, team);
-        if (Hears(HostPlayer, player, team)) RaiseMarked(mark);
+        if (Hears(HostSeat, player, team)) RaiseMarked(mark);
     }
 
-    private bool HasTeammates(int player) => _seats[player].Slot.Team != 0 && _seats.Where((_, i) => i != player).Any(s => s.Slot.Team == _seats[player].Slot.Team);
+    /// <summary>Bara för dem som delar gård med den som valde.</summary>
+    private void OnPicked(int player, Picked m)
+    {
+        if (Phase != SessionPhase.Playing) return;
+        var picked = m with { Player = (byte)player, Round = Round };
+        RelayToFarm(player, picked);
+        if (ShareFarm(HostSeat, player)) RaisePicked(picked);
+    }
 
-    private bool Hears(int listener, int from, bool team) => !team || (_seats[from].Slot.Team != 0 && _seats[from].Slot.Team == _seats[listener].Slot.Team);
+    private bool ShareFarm(int a, int b) => _seats[a].Farm == _seats[b].Farm;
+
+    /// <summary>Hör de ihop, för att de delar gård eller är i samma lag?</summary>
+    private bool OnTheSameSide(int a, int b) => ShareFarm(a, b) || (_seats[a].Slot.Team != 0 && _seats[a].Slot.Team == _seats[b].Slot.Team);
+
+    private bool HasTeammates(int player) => Enumerable.Range(0, _seats.Count).Any(i => i != player && OnTheSameSide(i, player));
+
+    private bool Hears(int listener, int from, bool team) => !team || OnTheSameSide(listener, from);
 
     private void Relay(int from, NetMessage message, bool toTeam)
     {
         for (int i = 0; i < _seats.Count; i++)
             if (i != from && _seats[i].Peer >= 0 && Hears(i, from, toTeam)) Send(_seats[i].Peer, message);
+    }
+
+    private void RelayToFarm(int from, NetMessage message)
+    {
+        for (int i = 0; i < _seats.Count; i++)
+            if (i != from && _seats[i].Peer >= 0 && ShareFarm(i, from)) Send(_seats[i].Peer, message);
     }
 }

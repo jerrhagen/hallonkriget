@@ -203,8 +203,15 @@ public partial class EndScene : CanvasLayer
         if (_lobby is null || !IsInstanceValid(_lobby) || _hud.Match is not NetMatch net) return;
         bool open = net.InLobby || net.CanOpenLobby, over = net.Session.Phase == SessionPhase.Ended;
         _lobby.Disabled = !open;
-        string host = net.NameOf(net.Session.HostPlayer);
+        string host = net.NameOf(net.Session.HostSeat);
         _lobbyLine!.Text = over ? $"{NetGame.Explain(net.Session).What}" : net.InLobby && !net.Session.IsHost ? $"{host} har öppnat lobbyn igen." : open ? "Samma grupp, i din lobby." : $"Vill ni spela igen öppnar {host} lobbyn.";
+    }
+
+    /// <summary>Alla som var emot oss. Delar några gård räknas de upp med komma, så att det inte står "och" två gånger.</summary>
+    private string EnemyNames(IEnumerable<int> farms)
+    {
+        var who = farms.Select(f => Farms.PeopleOn(_hud.Match.Replay, f)).ToList();
+        return who.All(w => w.Count == 1) ? string.Join(" och ", who.Select(w => w[0]).Distinct()) : Farms.Listed(who.SelectMany(w => w).Distinct().ToList());
     }
 
     /// <summary>Förlusterna i journalfilmston: hur länge det varade, vilka som gick hem och vilka som stod kvar, fåglarna också.</summary>
@@ -215,7 +222,7 @@ public partial class EndScene : CanvasLayer
         bool won = Won;
         // Med flera grannar räcker inte lägret som namn: två av dem kan ha samma som vi. Mot andra har de riktiga namn.
         string other = state.Players.Count == 2 ? _hud.NameOf(1 - _hud.Me) ?? Catalog.Name(state.Players[1 - _hud.Me].Faction)
-            : _hud.NameOf(0) is null ? "" : string.Join(" och ", state.Players.Where(p => state.AreEnemies(p.Id, _hud.Me) && (won || !state.AreEnemies(p.Id, _winner))).Select(p => _hud.NameOf(p.Id)).Distinct());
+            : _hud.NameOf(0) is null ? "" : EnemyNames(state.Players.Where(p => state.AreEnemies(p.Id, _hud.Me) && (won || !state.AreEnemies(p.Id, _winner))).Select(p => (int)p.Id));
         int animals = state.Players.Sum(p => p.AnimalsLost), men = state.Players.Sum(p => p.SoldiersLost) - animals;
         string side = won ? "_vinst" : "_forlust";
         int berries = _hud.Data.GoodIndex("hallon");
