@@ -103,7 +103,8 @@ public sealed partial class GameState
             ai.Guard.Clear();
             return;
         }
-        if (desperate && atHome == 0 && guards < wanted) SendHero(player.Id, ai, middle);
+        // Där det finns platser har gubben sitt eget att göra (PlayHero).
+        if (desperate && atHome == 0 && guards < wanted && ai.Hero is null) SendHero(player.Id, ai, middle);
 
         foreach (int id in ai.Guard)
         {
@@ -122,13 +123,16 @@ public sealed partial class GameState
         }
     }
 
-    /// <summary>Soldaterna i vakten, av en enhet eller alla. De hör inte till armén så länge de står vid snåret.</summary>
+    /// <summary>Soldaterna i vakten vid snåret och vid platserna, av en enhet eller alla. De hör inte till armén så länge de står där.</summary>
     private int Guards(byte player, int unit = -1)
     {
         int n = 0;
-        if (_computers[player] is { } ai)
-            foreach (int id in ai.Guard)
-                if (_groups[id].Unit is var u && (unit < 0 ? IsFightingGroup(_groups[id]) : u == unit)) n += _groups[id].Members.Count;
+        if (_computers[player] is not { } ai) return n;
+        foreach (int id in ai.Guard)
+            if (_groups[id].Unit is var u && (unit < 0 ? IsFightingGroup(_groups[id]) : u == unit)) n += _groups[id].Members.Count;
+        if (ai.Hero is { } hero)
+            foreach (int id in hero.Post)
+                if (unit < 0 || _groups[id].Unit == unit) n += _groups[id].Members.Count;
         return n;
     }
 
@@ -142,6 +146,7 @@ public sealed partial class GameState
     private void CallGuardsHome(byte player, ComputerState ai)
     {
         ai.AttackedAt = TickCount;
+        if (ai.Hero is { Post.Count: > 0 } hero && HomeOf(player) is { } farm) CallPostHome(player, hero, farm);
         if (ai.Guard.Count == 0 || IsNearlyOurs(player) || HomeOf(player) is not { } home) return;
         foreach (int id in ai.Guard) if (!_groups[id].IsEmpty) MoveGroup(player, id, Gathering(home));
         ai.Guard.Clear();

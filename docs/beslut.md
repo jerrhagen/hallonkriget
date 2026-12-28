@@ -35,6 +35,28 @@ Aron tyckte att husen togs för fort, och att man inte hann hem från snåret. D
 
 **Inte gjort, tänkt så här: hus som slås sönder.** Aron: "En annan idé är också att det ska vara en inställning, om byggnader förstörs eller bara tas?" Det hann inte bli granskat före utgåvan och är inte byggt i spelet. Tanken är ett val Hus bredvid Sikt och Platser när en match startar, Tas (från början) eller Slås sönder. Med det andra rasar ett vanligt hus när minuten vid dörren är ute, och ägaren får bygga det igen. Förråden tas alltid, så matchen vinns på samma sätt, och kampanjen använder alltid Tas. Det svåra är datorn: den behöver gå ut för att slå sönder hus och bygga upp sina egna. Rådgivaren, handboken, berättaren och dagboken behöver nya rader. Valet ska in i reprisen och i nätets protokoll. Raset finns redan i bild (`Vyprov --scen=ras`). I mätningen inför förslaget blev matcherna mellan två datorer ungefär tio minuter längre när datorn gick ut för att slå sönder hus.
 
+## 2026-12-28: Varuräkningen var för snäv (F54)
+
+De långa proven av datorns gubbe gav två fel i varuräkningen (`sim.tests/Stability/GoodsLedger.cs`): varor försvann när ett hus togs, fler än det låg i huset ticket före. Det var kontrollen som var för snäv, inte spelet som tappade varor.
+
+- **De två fallen.** På Grannarna (match 5, tick 42151) fick brunnen upp en hink i samma tick som den togs: 4 vatten borta, och kontrollen godtog 3. I en lagmatch på Hallonbacken (lag 3, tick 29701) kom ett lass på 10 från en lagkamrat fram till boden i samma tick som den togs: 35 borta, och kontrollen godtog 25. Produktionen och lassen går före striden i ett tick, så varorna stod i huset när det plundrades.
+- **Det händer också utan datorns gubbe.** Main (`50a24872`) gav samma sorts larm tre gånger i 100 matcher och 20 lagmatcher: en gris på Skogstjärnen (match 47, tick 36211), 4 vatten mot 3 (lag 13, tick 45941) och på pricken samma lass som ovan (lag 3). Lika många matcher med samma frön på grenen, med datorns gubbe och rättningen, gav inget.
+- **Bara det som bevisligen hände i just det huset i just det ticket godtas.** Husets egen klocka för arbetet är nere på noll, eller så säger händelsen att lasset ställdes in där. En vara som försvinner utan orsak i samma tick hittas fortfarande, också när en annan brunn fick upp en hink då. Det provar `LedgerScenarioTests`.
+
+## 2026-12-27: Datorns gubbe och platserna (F54)
+
+Datorn spelar om platserna med Algot eller Holger (`sim/Ai/GameState.ComputerHero.cs`, ordningen han går efter står i `sim/Ai/README.md`). Utan platser spelar den exakt som förut.
+
+- **Svårighetsgraderna skiljer sig i hur väl han gör det, inte i vad han får.** En lätt dator väntar åtta minuter, tänker om var åttonde sekund, bryr sig inte om klockslagen, ställer ingen vakt och klättrar inte upp i tornet. En svår tänker om varje sekund, ställer sig vid platsen 25 sekunder före klockslaget och går hem så fort de är fler än han klarar. Talen står i `ComputerHeroPlan.cs` och inte i `data/ai/dator.json`, för den filens kontrollsumma gäller också matcher utan platser.
+- **Grannens gubbe är ingen armé.** I en match med platser kommer han ofta ensam förbi. Då går några räfsor ut mot honom, och resten av gården arbetar vidare. Husen kan han inte ta.
+- **Han låter grannens platser vara tills de snart betalar.** Först tog han allt han kom åt, och då bytte platserna ägare nästan en gång i minuten på Grannarna utan att någon fick ut något av det.
+- **Egenskaperna använder han där de är värda något** (mätningen i F53 nedan). Klockan ringer han i när många vuxna är nära, mot en stormning eller för att komma undan. Mangeln bygger han när de är på väg, och pipan blåser han i när de egna är ett språng från fienden.
+- **Han springer inte efter grannens gubbe.** Den som står still och slåss följer efter den som går, och en gubbe som går slår inte tillbaka. På Skogstjärnen gick Algot efter Holger ända hem till Storgården. Datorn kallar tillbaka den som är mer än fem rutor från sin plats, och låter den som blir slagen i ryggen vända sig om.
+- **Gubben går inte längre till snåret i nödfall.** Där räknas han inte, och i en match med platser har han annat att göra.
+- **Vakten vid en plats är bara de som gården har över:** åtta räfsor ska finnas kvar hemma, och vakten går hem när gården anfalls.
+- **Lägren är ungefär lika jämna som utan platser.** Med kartornas platser vinner Torpet 47–57 av 100 på normal och 53–59 i svår mot normal, på de fem kartorna. Utan platser är det 48–58 och 49–57. Snåret avgör ungefär fem matcher av hundra fler än förut.
+- **Provat och bortvalt, för det flyttade inte lägren:** att aldrig skicka några mot grannens gubbe, att inte ställa någon vakt, att bjuda ur termosen dubbelt så ofta, att Algot inte ringer för att komma undan och att Holger går hem tidigare.
+
 ## 2026-12-28: Vedslungan heter Vedmangeln (F53)
 
 Aron valde namnet: "Ta vedmangeln". En stor slangbella var för vanlig: "Algot ska väl vara en lite tokig uppfinnare". Det är en stor tvättmangel som skjuter ut vedträn mellan valsarna, driven av ett stenlod som sjunker i en minut.
@@ -143,6 +165,15 @@ Aron på telefonen: "En liten detalj, men borde inte ringarna på vattnet hos fi
 - **Varje order räknas** när raden om vad ett tryck gör ska försvinna, också den som ges genom att hålla kvar eller på minikartan. Det gäller plattan också.
 - **Den man har valt hålls fri från lådan** också när den går, tills man själv flyttar kartan.
 - **`--mus-som-finger`** gör musen till ett finger på en dator. Med guiden Rätta ett litet fel själv i `docs/surfplatta.md` går det att ändra i telefonens gränssnitt utan en session.
+
+## 2026-12-28: Allt är på från början också på plattan
+
+Aron: "vore kul om all grafik var på som default och bara det inte kraschar kan man då ställa ner den".
+
+- **Träden i vinden är Löv för löv från början på plattan**, som på datorn och telefonen. Det var det enda som var nedställt där: bilderna är Fulla sedan den 27 december.
+- **Den som har valt Enkelt får behålla det**, men valet sparas under ett nytt namn på plattan (`[platta] traden`). Det gamla läses inte där: det skrevs som nej så fort någon ändrade vilken inställning som helst, så det säger inget om vad någon har valt. Datorn och telefonen läser det som förut.
+- **Kartans bilder och Träden i vinden står bredvid varandra** under Inställningar på plattan, med raden "Hackar spelet? Välj Lätta och Enkelt."
+- **Ingen har mätt det på en riktig platta.** Utan grafikkort kostade löven ungefär tre procent mer ritning i plattans läge när halva skärmen var skog. De tar inget extra minne.
 
 ## 2026-12-28: Lappen om hallonsnåret säger vad som gäller (F45)
 
@@ -772,7 +803,7 @@ Mätt på samma ställe på Slätten i två minuter (blåsigt i en och en halv),
 
 **Folket syns lika bra** (`tools/lasbarhet.py`): den svagaste tiondelen ligger på 90 procent av dagens värde som lägst (klockan 21), för att dagen själv har blivit klarare. I sig är talet detsamma som förut, 21,7 mot 21,8.
 
-**Inställningen Träden i vinden:** Löv för löv eller Enkelt, där trädet gungar i ett stycke. Löv för löv är valt från början på en dator och på en telefon, Enkelt på en surfplatta. Utan grafikkort mätt kostar löven inget som märks på datorn, och ungefär tre procent mer ritning på plattans och telefonens läge när halva skärmen är skog. Ingen har mätt det på en riktig platta: Aron kan slå på det och titta på Mätaren.
+**Inställningen Träden i vinden:** Löv för löv eller Enkelt, där trädet gungar i ett stycke. Löv för löv är valt från början på en dator och på en telefon, Enkelt på en surfplatta (ändrat den 28 december: löv för löv överallt). Utan grafikkort mätt kostar löven inget som märks på datorn, och ungefär tre procent mer ritning på plattans och telefonens läge när halva skärmen är skog. Ingen har mätt det på en riktig platta: Aron kan slå på det och titta på Mätaren.
 
 ## 2026-12-26: Hus som står stilla: rådgivaren och husets sida säger varför
 
