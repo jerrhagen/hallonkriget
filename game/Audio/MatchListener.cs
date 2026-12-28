@@ -44,6 +44,9 @@ public sealed class MatchListener
     private readonly IMatch _match;
     private readonly Advisor _advisor;
     private readonly List<BuildingStage> _stages = new();
+
+    /// <summary>Husen där någon har börjat arbeta. En tomt där inget är gjort städas undan utan ett ljud.</summary>
+    private readonly List<bool> _begun = new();
     private readonly Queue<int> _strikes = new();
     private readonly HashSet<int> _inside = new();
     private bool _church, _break, _fighting;
@@ -119,15 +122,20 @@ public sealed class MatchListener
             if (i >= _stages.Count)
             {
                 _stages.Add(b.Stage);
+                _begun.Add(IsBegun(b));
                 if (!silent && own) Announced?.Invoke("placera");
                 continue;
             }
+            // Det som är rivet minns inte hur långt det hade kommit, så då gäller det som var i förra ticket
+            if (!b.Demolished) _begun[i] = IsBegun(b);
             if (_stages[i] == b.Stage) continue;
             _stages[i] = b.Stage;
             // Raset hörs när det syns (BuildingView.BeginCollapse). Muren som slås i bitar har bara sina bitar.
             if (b.Stage == BuildingStage.Ruined && !b.Demolished) Emit(silent, b.Def.IsWall ? "vedtra" : "brak", Center(b), SoundKind.Combat, own);
         }
     }
+
+    private static bool IsBegun(Building b) => b.Stage != BuildingStage.Construction || b.WorkDone > 0 || b.GroundWork < b.GroundWorkTotal;
 
     /// <summary>Så länge efter att snårets klocka stannade räknas den som avbruten, och börjar den igen slår den ett nytt slag.</summary>
     private const int ClockForgets = 4 * GameState.TicksPerSecond;
@@ -206,7 +214,7 @@ public sealed class MatchListener
                     Hear(s.Buildings[e.Building].Def.IsWall ? "hammare" : "klart", Center(s.Buildings[e.Building]), SoundKind.Event, own);
                     break;
                 // De sista bitarna läggs på högen.
-                case GameEventKind.Demolished:
+                case GameEventKind.Demolished when e.Building < _begun.Count && _begun[e.Building]:
                     Hear("vedtra", Center(s.Buildings[e.Building]), SoundKind.Event, own);
                     break;
                 // Någon står vid dörren till ett hus som är vårt: det enda ljudet som betyder skynda dig.
