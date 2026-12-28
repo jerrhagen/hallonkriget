@@ -2,6 +2,14 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-28: Så vinner man och Bara det man ser är egna delar i boken
+
+Aron: "Borde inte gårdsboken innehålla en specifik del om hur spelet vinns, som beskriver de två sätten?" Det gäller både Gårdsboken och häftet. I bild: `docs/granskning/gardsboken/`.
+
+- **Så vinner man** (id `vinna`) står direkt efter råden, före tangenterna. Där står allt om snåret: minuterna och burkarna räknas var för sig, klockan börjar vid den första burken, varje gård har sin egen, och den går bakåt i halv fart när grannen är ensam där. Krigets regler har humöret, arbetet och kafferasten kvar. I häftet står de på samma sida som berättelsen. `--bok=snaret` slår upp Så vinner man.
+- **Bara det man ser** (id `sikten`) står bredvid Platserna, för båda är val man gör när matchen startas. I häftet ligger den efter kartorna, där den fick plats.
+- **Hur många matcher datorn har spelat står inte i boken längre.** Mätningen med platser på regelversion 36, 100 matcher per karta och svårighet: nybörjaren vann på normal och lätt 94 och 97 på Grannarna, 72 och 94 på Slätten, 63 och 88 på Skogstjärnen och 86 och 95 på Myrbäcken. En svår dator vann 82 procent mot en normal, och en normal 80 procent mot en lätt (200 matcher på Grannarna).
+
 ## 2026-12-28: Hem-knappen, och gubben som vilar syns
 
 Aron på telefonen: "Borde det inte finnas en 'gå hem och ladda om' knapp då? Och sen tappade jag bort honom, dog han permanent? Eller var han bara o vilade?"
