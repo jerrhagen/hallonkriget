@@ -39,7 +39,7 @@ public partial class PersonView
     private bool _winds;
     private TilePoint _builtOn;
 
-    /// <summary>Åt vilket håll mangeln ställdes upp, 1 eller -1. Han står bakom den.</summary>
+    /// <summary>På vilken sida om honom veven är, höger (1) eller vänster (-1).</summary>
     private float _mangleSide = 1;
 
     /// <summary>Vevar upp stenen när han står still. Var han mitt i ett steg när mangeln kom upp hakar han i där veven är då.</summary>
@@ -134,7 +134,7 @@ public partial class PersonView
         }
         if (what.Kind == TrickKind.Sling)
         {
-            (_builtAt, _winds, _builtOn, _mangleSide) = (State.TickCount, false, Person.Tile, Mangle.SideFor(_world, Person.Owner, Person.Tile));
+            (_builtAt, _winds, _builtOn, _mangleSide) = (State.TickCount, false, Person.Tile, Mangle.HandFor(_world, Person.Owner, Person.Tile));
             return;
         }
         _due = what;
