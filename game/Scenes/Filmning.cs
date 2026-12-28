@@ -24,6 +24,7 @@ namespace Hallonkriget.Game;
 /// från det i stället för från kartans hörn. Då håller tagningen också när reglerna ändras och matchen går annorlunda:
 ///     hus:kvarnen          det färdiga huset (hus::12 är när gården har tolv, och då är stugan motivet)
 ///     arbete:smedjan       huset medan någon arbetar där, med minst sex sekunder kvar
+///     arbete:stickstugan:4:stickad_mossa   och de har minst fyra färdiga framme, så att de syns i husets bild
 ///     bygge:kvarnen        huset medan det byggs
 ///     tomt:kvarnen         huset så fort tomten är utstakad
 ///     bord:kafferepet:5    huset medan så många sitter till bords där
@@ -252,7 +253,7 @@ public partial class Filmning : Node
 }
 
 /// <summary>Det en tagning handlar om. Se Filmning.</summary>
-public sealed record Motiv(string Kind, string Id, int Least, int Side, int Dwell)
+public sealed record Motiv(string Kind, string Id, int Least, int Side, int Dwell, string Good = "")
 {
     /// <summary>Så länge letar matchen, i tick: två timmar.</summary>
     public const int LongestWait = 2 * 60 * 600;
@@ -267,13 +268,13 @@ public sealed record Motiv(string Kind, string Id, int Least, int Side, int Dwel
         if (!args.TryGetValue("motiv", out var text)) return null;
         var parts = text.Split(':');
         return new Motiv(parts[0], parts.Length > 1 ? parts[1] : "", parts.Length > 2 ? int.Parse(parts[2]) : 1,
-            int.Parse(args.GetValueOrDefault("sida", "0")), (int)(float.Parse(args.GetValueOrDefault("drojsmal", "0"), CultureInfo.InvariantCulture) * GameState.TicksPerSecond));
+            int.Parse(args.GetValueOrDefault("sida", "0")), (int)(float.Parse(args.GetValueOrDefault("drojsmal", "0"), CultureInfo.InvariantCulture) * GameState.TicksPerSecond), parts.Length > 3 ? parts[3] : "");
     }
 
     /// <summary>Spolar matchen tills motivet finns, och drojsmal sekunder till. Görs innan gården ritas.</summary>
     public void Await(LocalMatch match)
     {
-        for (int i = 0; i < LongestWait && Pet is null && Find(match.State, match.Data).Count < Math.Max(1, Kind is "hus" or "bord" ? 1 : Least); i++) match.Step();
+        for (int i = 0; i < LongestWait && Pet is null && Find(match.State, match.Data).Count < Math.Max(1, Kind is "hus" or "bord" or "arbete" ? 1 : Least); i++) match.Step();
         for (int i = 0; i < Dwell; i++) match.Step();
     }
 
@@ -285,12 +286,13 @@ public sealed record Motiv(string Kind, string Id, int Least, int Side, int Dwel
         IEnumerable<(Vector2, int)> People(Func<Person, bool> which) => s.People.Where(p => !p.Inside && which(p)).Select(p => (Middle(p.Tile), p.Id));
         IEnumerable<(Vector2, int)> Houses(Func<Building, bool> which) => s.Buildings.Where(b => b.Owner == Side && !b.Demolished && which(b))
             .Select(b => (new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f), -1));
+        int Ready(Building b) => Enumerable.Range(0, data.Goods.Count).Where(g => data.Goods[g].Id == Good).Sum(b.OutputCount);
         var home = Houses(_ => true).Take(1);
         return (Kind switch
         {
             "hus" when Id == "" => Filmning.Houses(s, Side) >= Least ? home : Array.Empty<(Vector2, int)>(),
             "hus" => Houses(b => b.Def.Id == Id && b.Stage == BuildingStage.Done).Skip(Least - 1).Take(1),
-            "arbete" => Houses(b => b.Def.Id == Id && b.CurrentRecipe >= 0 && b.CycleTicksLeft > LongEnough).Take(1),
+            "arbete" => Houses(b => b.Def.Id == Id && b.CurrentRecipe >= 0 && b.CycleTicksLeft > LongEnough && (Good == "" || Ready(b) >= Least)).Take(1),
             "bygge" => Houses(b => (Id == "" || b.Def.Id == Id) && b.Stage != BuildingStage.Done && b.WorkDone > 0).Take(1),
             "tomt" => Houses(b => b.Def.Id == Id && b.Stage == BuildingStage.Construction).Take(1),
             "bord" => Houses(b => b.Def.Id == Id && s.SeatsTaken(b) >= Least).Take(1),

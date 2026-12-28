@@ -21,6 +21,6 @@
 | 24,3–27,8 s | `storslaget` | Vid bild: leden går ihop | Slaget om hallonsnåret. | Stridslåtens första takt på klippet |
 | 27,8–31,3 s | `honsen` | Räfsorna rusar mot hönsen mitt i äggkastningen | | Höns |
 | 31,3–34,8 s | `piskan` | Ångpiskan i ledet | | Ångan |
-| 34,8–38,3 s | `storslaget` | Nära, och sedan utåt tills hela slaget syns | | Låten och striden klingar ut tillsammans med bilden |
+| 34,8–38,3 s | `slaget_mangeln` | Leden möts från sidan, och Algot vevar vedträn ur mangeln in i grannens led | | Låten och striden klingar ut tillsammans med bilden |
 | 38,3–47,6 s | `hela_garden` | Torpet när allt är byggt, ur en riktig match: kameran lyfter från stugan tills hela gården syns, kvällen kommer och lamporna tänds | | Gården, och sedan smyger schottisen in |
 | 47,6–57,3 s | `slutet` | Natten: båda husen med snåret emellan, och ljus i fönstren | Namnet. Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. *Sedan:* Kampanj. Mot datorn. Upp till fyra över nätet. jerrhagen.github.io/hallonkriget (inte i spelet) | Schottisens sista takter |

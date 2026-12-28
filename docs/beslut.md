@@ -2,6 +2,28 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-28: Algots mangel, dansbanan och visselpipan i filmen (F8)
+
+Aron: "Borde vi få in något om platser och gubbarnas nya hjälte funktioner i trailern ändå?" Huvudfilmen blir 9,5 sekunder längre, 198,6 i stället för 189,1, och den korta är lika lång som förut. Ingen regel förklaras. Alla filmerna är omspelade samma dag, med utsnitten nedan.
+
+- **Algot ställer upp mangeln vid Torpets smedja, efter suggorna.** Aron ville ha den vid en mer "högteknologisk" byggnad än vedboden, och skylten är Arons: "En vedmangel kan komma väl till pass." Marschens två sista takter spelas en gång till, så att bilden får plats.
+- **Dansbanan ligger i skymningen före slaget,** utan skylt och utan filmens musik: man hör spelmannens dragspel medan vimpeln byts. Den är ett eget stycke och går att lyfta ut.
+- **I slaget byts två tagningar mot samma slag med gubbarna i,** så att musiken där är orörd: mangeln kastar in i grannens led, och Holger blåser innan kameran backar.
+- **Där mangeln syns i slaget möts leden från sidan.** Då syns både rännan och var vedträna landar.
+- **Den korta filmens sista tagning av slaget är mangelns.** Klippningen är densamma.
+- **Där skylten säger Mössor ska det finnas mössor.** Varorna vid husen följer numera lagret, och i en match bärs de iväg direkt. Fårhagen, ladugården och snickarboden filmas därför först när det finns något framme (`arbete:farhagen:4:ull`), och stickstugan är uppställd med en full stång.
+
+## 2026-12-27: Hela huset i filmen, eller inget av det (F8)
+
+Aron tyckte att filmen ibland var för inzoomad, så att byggnader klipptes, "men det är ju en avvägning mot att man ska se gubbar osv utan att de blir för små". Kameran är ändrad i 17 tagningar, före och efter i `docs/granskning/filmens-utsnitt.md`. Klippningen, skyltarna och musiken är desamma.
+
+- **Är huset motivet syns hela huset,** med tak och skorsten. Är folket motivet sticker inget hus in i överkanten.
+- **Figurerna får bli mindre, men den som gör något är minst 50 punkter hög i 1280×720.** Då ser man fortfarande vad händerna gör.
+- **Kameran står nästan still i de korta klippen.** Att börja vitt och gå nära på två sekunder blev oroligt, och då hade huset klippts på slutet ändå.
+- **Hönsens anfall och Ångpiskan är närmare,** för där är det figurerna man ska se.
+- **Suggorna och sågaren är också närmare.** Aron om första förslaget: "Gå närmare på suggorna och sågaren, resten är bra." Suggorna rider på en rad förbi låga hus i stället för i två led förbi ladugården, så att taken ryms ändå.
+- **Stickstugan och snickarboden är filmade med ett annat frö.** Den ena låg i skogsbrynet och den andra bakom träd.
+
 ## 2026-12-28: Ett tryck tar bort det som är utlagt
 
 Aron på telefonen: "Hade velat kunna klicka på utlagd väg för att ta bort den, kanske bara med samma verktyg som markerar för byggande?" Med stigen i handen tar ett tryck på en ruta som bara är utlagd bort den, och likadant med gruset (stigen ligger kvar), gärdet och staketet. Ett drag som börjar där lägger ut som förut. Mus och finger gör lika. Det upptrampade, det grusade och det färdigbyggda rör bara kofoten. Kommandona är de som kofoten redan använder, så reglerna är orörda, och Ångra lägger ut rutan igen. I paus går en borttagen stigruta att lägga ut på nytt. `stigprov` i `--klicka` provar det (`TakeBackTrial.cs`).
