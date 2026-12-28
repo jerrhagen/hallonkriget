@@ -59,7 +59,7 @@ public partial class NetSign : PanelContainer
         _detail.Text = calm ? "" : now.Detail;
         _detail.Visible = _detail.Text != "";
         // Knapparna byggs bara om när de ska vara andra, annars försvinner de under musen.
-        string shape = $"{now.Kind}/{calm}/{net.Session.PatienceLeftMs >= 0}/{net.Session.ResumeInMs >= 0}/{net.CanOpenLobby}";
+        string shape = $"{now.Kind}/{calm}/{net.Session.PatienceLeftMs >= 0}/{net.Session.ResumeInMs >= 0}/{net.CanOpenLobby}/{net.FarmsGoOn}";
         if (shape != _shown)
         {
             _shown = shape;
@@ -97,7 +97,7 @@ public partial class NetSign : PanelContainer
         {
             case Trouble.Waiting when net.Session.PatienceLeftMs >= 0:
                 Ask("Vänta längre", Wish.WaitLonger);
-                Ask("Låt datorn ta över", Wish.LetComputer);
+                Ask(net.FarmsGoOn ? "Spela vidare" : "Låt datorn ta över", Wish.LetComputer);
                 break;
             case Trouble.Paused:
                 Button(net.Session.ResumeInMs >= 0 ? "Vänta" : "Fortsätt", net.TogglePause);

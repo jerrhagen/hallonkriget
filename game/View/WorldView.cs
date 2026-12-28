@@ -54,6 +54,8 @@ public partial class WorldView : Node2D
     private Rain? _rain;
     private Rainbow? _rainbow;
     private Moths? _moths;
+    /// <summary>Ringarna och glimtarna på vattnet, sorterade med det som står i det.</summary>
+    public Afloat Afloat { get; private set; } = null!;
     private Fish? _fish;
     private LightMap _light = null!;
 
@@ -101,11 +103,17 @@ public partial class WorldView : Node2D
     /// <summary>Den egna Sixten eller Major är vald och får också en kritring.</summary>
     public bool ScoutSelected { get; set; }
 
+    /// <summary>Grupperna som någon annan på samma gård har valt.</summary>
+    public IReadOnlyList<int> MatesPick { get; set; } = System.Array.Empty<int>();
+
     /// <summary>En enda vald grupp, eller -1 för ingen.</summary>
     public int SelectedGroup { set => SelectedGroups = value < 0 ? System.Array.Empty<int>() : new[] { value }; }
 
     /// <summary>Var fiskaren står på en strandruta, uträknat en gång: vattnet flyttar sig aldrig.</summary>
     public Dictionary<(TilePoint Tile, bool Big), (Vector2 At, int Side, Vector2 Bob)> Shores { get; } = new();
+
+    /// <summary>Träden, buskarna och vassen på en ruta.</summary>
+    public IReadOnlyList<Sprite2D> StandingOn(TilePoint tile) => _standing.On(tile);
 
     /// <summary>Markens fält, för den som ska veta var stranden går.</summary>
     public MarkField Field => _field;
@@ -215,10 +223,11 @@ public partial class WorldView : Node2D
         _relief.FollowChildrenOf(_objects);
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
+        _objects.AddChild(Afloat = new Afloat(Eyes));
         AddChild(Effects = new Effects(marks) { Eyes = Eyes });
         _unseen = null;
         if (Eyes.IsOn) AddChild(_unseen = new Unseen(Eyes, _relief));
-        _fish = Ornaments.Lay("fisken", this, () => new Fish(this));
+        _fish = Ornaments.Lay("fisken", _objects, () => new Fish(this));
         _moths = Ornaments.Lay("nattfjarilarna", this, () => new Moths(this));
         _rain = Ornaments.Lay("regnet", this, () => new Rain());
         _rainbow = Ornaments.Lay("regnbagen", this, () => new Rainbow());
@@ -249,6 +258,7 @@ public partial class WorldView : Node2D
         if (_placeWaits) SyncPlace(snap: false);
         Eyes.Tick();
         _unseen?.Tick();
+        Afloat.Tick();
         SyncAll(snap: false);
         Mascots.Tick();
         Wild.Tick();
@@ -301,6 +311,7 @@ public partial class WorldView : Node2D
         _undergrowth.Advance(seconds);
         _clouds.Clear();
         _underfoot.Feet.Clear();
+        _underfoot.Mates.Clear();
         foreach (var p in _people.Values)
         {
             p.Interpolate(alpha, seconds, zoom, near);
@@ -309,6 +320,7 @@ public partial class WorldView : Node2D
             bool selected = p.Person == SelectedPerson || p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
                 _underfoot.Feet.Add((Lay.Point(p.Position), p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
+            if (MatesPick.Count > 0 && !selected && p.Person.Group >= 0 && MatesPick.Contains(p.Person.Group)) _underfoot.Mates.Add((Lay.Point(p.Position), p.FootWidth));
         }
         foreach (var m in Mascots.All)
             if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
@@ -322,17 +334,19 @@ public partial class WorldView : Node2D
             _runaways[i].QueueFree();
             _runaways.RemoveAt(i);
         }
-        bool placed = false;
+        bool placed = false, seen = false;
         foreach (var b in _buildings)
         {
             // De som syns ställs dit på en gång när matchen öppnas, och sedan ett i varje bildruta när bilderna är lästa.
             if (b.Waits && (b.IsNear(near) || !placed && b.HasArt))
             {
                 placed = true;
+                seen |= b.IsNear(near);
                 b.Sync();
             }
             b.Animate(seconds, view);
         }
+        FillsInFarAway = placed && !seen;
         Ornaments.Let("fisken", _fish, (seconds, view, zoom), static (it, s) => it!.Advance(s.seconds, s.view, s.zoom));
         Ornaments.Let("nattfjarilarna", _moths, (seconds, view, zoom), static (it, s) => it!.Advance(s.seconds, s.view, s.zoom));
         foreach (var w in _walls) w.Advance(seconds);
@@ -340,8 +354,12 @@ public partial class WorldView : Node2D
         _unseen?.Advance((float)delta);
         Effects.SetClouds(_clouds);
         Effects.Advance(seconds);
+        Afloat.Advance(seconds);
         Effects.Marks.Advance(seconds);
     }
+
+    /// <summary>Matchen öppnas, och i den här bildrutan ställdes det bara dit ett hus som inte syns. Då har skuggorna inte bråttom (Shadows).</summary>
+    public bool FillsInFarAway { get; private set; }
 
     /// <summary>Markerar den valda byggnaden, eller ingen med -1.</summary>
     public void SetSelected(int buildingId)

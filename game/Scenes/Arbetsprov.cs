@@ -25,7 +25,8 @@ namespace Hallonkriget.Game;
 /// --zoom=2.2 och --timme=22 som i spelet. --utseenden tar också varianterna. --sekunder=12 --vy=0.3,0.2 filmar i stället för att ta bilder:
 /// kameran står på det första huset, flyttad så många rutor, och nästa hus kommer efter lika lång tid. Med --headless --ljudlista står
 /// det i loggen vad som hörs vid vart och ett. --hagar=300 ritar ingenting utan låter så många sekunder gå och räknar djur som är på fel
-/// sida om gärdsgården eller står på något.
+/// sida om gärdsgården eller står på något. --tjarn=6 ställer så många fiskebodar runt en tjärn med vass, och kameran står på var och en av
+/// fiskarna när linan ligger i.
 /// Tillståndet ändras med reflektion, så matchen är inget värd efteråt.
 /// </summary>
 public partial class Arbetsprov : Node2D
@@ -44,6 +45,9 @@ public partial class Arbetsprov : Node2D
     private readonly Dictionary<int, (int Seen, int Out, float Far, int On)> _astray = new();
     private Vector2 _aside;
     private float _zoom;
+    private const int MostWait = 2400;
+    private bool _pond;
+    private int _waited;
 
     public override void _Ready()
     {
@@ -67,14 +71,18 @@ public partial class Arbetsprov : Node2D
         _aside = new Vector2(aside[0], aside[1]) * WorldView.Tile;
 
         var data = GameFiles.LoadData();
-        var map = MapDef.Parse($$"""{ "id": "arbetsprov", "size": [128, 84], "starts": [[122, 70], [122, 76]], "terrain": [] }""");
+        int anglers = int.Parse(args.GetValueOrDefault("tjarn", "0"));
+        _pond = anglers > 0;
+        string water = _pond ? """{ "terrain": "water", "ellipse": [30, 30, 6, 4], "rough": 2 }""" : "";
+        var map = MapDef.Parse($$"""{ "id": "arbetsprov", "size": [128, 84], "starts": [[122, 70], [122, 76]], "terrain": [{{water}}] }""");
         _match = new LocalMatch(data, map, 1958, args.GetValueOrDefault("lager") == "storgarden" ? Faction.Storgarden : Faction.Torpet);
         var state = _match.State;
         byte owner = _match.LocalPlayer;
         Slope(state.Map, args.GetValueOrDefault("mark", "plan"));
         var only = args.GetValueOrDefault("hus", "").Split(',', StringSplitOptions.RemoveEmptyEntries);
         string camp = state.Players[owner].Faction == Faction.Storgarden ? "storgarden" : "torpet";
-        foreach (var def in only.Length > 0 ? only.Select(id => data.Buildings.First(d => d.Id == id)) : data.Buildings)
+        for (int i = 0; i < anglers; i++) AddAngler(i / (double)anglers);
+        foreach (var def in _pond ? Enumerable.Empty<BuildingDef>() : only.Length > 0 ? only.Select(id => data.Buildings.First(d => d.Id == id)) : data.Buildings)
         {
             if (def.IsWall || !def.AllowedFor(state.Players[owner].Faction)) continue;
             int looks = args.ContainsKey("utseenden") ? HouseArt.LooksOf($"{def.Id}_{camp}") : 1;
@@ -101,6 +109,21 @@ public partial class Arbetsprov : Node2D
             foreach (var b in _houses) Stock(b);
         };
         LookAtNext();
+    }
+
+    /// <summary>En fiskebod vid tjärnen, så många varv runt den, med en fiskare som ska ut. around är 0 rakt till höger och 0,25 nedanför.</summary>
+    private void AddAngler(double around)
+    {
+        var (state, data) = (_match.State, _match.State.Data);
+        var way = new Vector2((float)Math.Cos(around * Math.Tau), (float)Math.Sin(around * Math.Tau));
+        var spot = new Vector2(30, 30);
+        while (state.Map.TerrainAt(new TilePoint((int)spot.X, (int)spot.Y)) == Terrain.Water) spot += way * 0.25f;
+        spot += way;
+        Call(state, "AddBuilding", _match.LocalPlayer, data.Buildings.First(d => d.Id == "fiskeboden"), new TilePoint((int)spot.X, (int)spot.Y));
+        var b = state.Buildings[^1];
+        Uppvisning.Finish(state, b, 0, data, taken: false);
+        Set(b, nameof(Building.CurrentRecipe), -1);
+        _houses.Add(b);
     }
 
     private static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
@@ -164,7 +187,17 @@ public partial class Arbetsprov : Node2D
             var size = (Vector2I)(seen.Size * _zoom).Round();
             if (GetWindow().Size != size) GetWindow().Size = size;
         }
-        (_wait, _taken, _left) = (_next == 0 ? 30 : 14, 0, _seconds);
+        (_wait, _taken, _left, _waited) = (_next == 0 ? 30 : 14, 0, _seconds, 0);
+        if (_pond) GetWindow().Size = new Vector2I(420, 300);
+    }
+
+    /// <summary>Metar fiskaren från den boden just nu? Då ställs kameran på platsen, och det gör den en gång.</summary>
+    private bool Fishes(Building b)
+    {
+        var p = _match.State.People[b.WorkerId];
+        if (p.Job != Sim.People.PersonJob.Gathering || p.Timer < 40 || !_world.Shores.TryGetValue((p.TargetTile, _match.State.Players[b.Owner].Faction == Faction.Storgarden), out var spot)) return false;
+        _camera.Position = Lay.Point((spot.At + spot.Bob) / 2) + new Vector2(0, -22) + _aside;
+        return true;
     }
 
     public override void _Process(double delta)
@@ -181,11 +214,18 @@ public partial class Arbetsprov : Node2D
             if ((_left -= delta) <= 0) LookAtNext();
             return;
         }
+        if (_pond && _taken == 0 && _wait > 3 && !Fishes(_houses[_next]))
+        {
+            RenderingServer.RenderLoopEnabled = false;
+            // Får någon ingen plats vid vattnet går provet vidare
+            if (++_waited > MostWait) LookAtNext();
+            return;
+        }
         // Bara bilderna som sparas ritas, och de två innan. Det går för att klockan är låst med --fixed-fps.
         RenderingServer.RenderLoopEnabled = _wait <= 3;
         if (--_wait > 0) return;
         var image = GetViewport().GetTexture().GetImage();
-        string file = $"{_to}/{_world.HouseOf(_houses[_next].Id)!.Art!.Name}_{_state}_{_taken:00}.jpg";
+        string file = $"{_to}/{_world.HouseOf(_houses[_next].Id)!.Art!.Name}_{(_pond ? $"{_next}" : _state)}_{_taken:00}.jpg";
         _saving.Add(Task.Run(() => image.SaveJpg(file, 0.95f)));
         _wait = _every;
         if (++_taken >= _pictures) LookAtNext();

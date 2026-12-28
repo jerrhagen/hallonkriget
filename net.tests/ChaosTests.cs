@@ -24,6 +24,16 @@ public class ChaosTests
             Assert.True(happened.Contains(what), $"aldrig: {what}");
     }
 
+    /// <summary>Samma sak när några delar gård, två eller tre på samma, ibland mot en dator.</summary>
+    [Fact]
+    public void WhateverHappensAlsoWithSharedFarms()
+    {
+        var happened = new System.Collections.Concurrent.ConcurrentBag<string>();
+        Parallel.For(0, 12 * Rounds, i => Play((ulong)(i + 1), happened, shared: true));
+        foreach (var what in new[] { "avbrott", "gick", "värden dog", "ny värd", "datorn tog över", "två tillsammans", "gården gick vidare", "gården blev datorns" })
+            Assert.True(happened.Contains(what), $"aldrig: {what}");
+    }
+
     /// <summary>
     /// Matcher som har gått fel förut. 61: en lista hann före beskedet att börja om. 559: klockan började om vid en överlämning.
     /// 605: gården hade lämnats tillbaka en gång tidigare. 1092: en summa från en spelare som datorn just hade ersatt. 2684: ensam kvar.
@@ -37,11 +47,22 @@ public class ChaosTests
     [InlineData(2684)]
     public void MatchesThatOnceWentWrong(ulong seed) => Play(seed, new System.Collections.Concurrent.ConcurrentBag<string>());
 
-    private static void Play(ulong seed, System.Collections.Concurrent.ConcurrentBag<string> happened)
+    /// <summary>Vilken gård var och en sitter på: minst två delar, och är det bara en gård spelar en dator mot den.</summary>
+    private static int[] SomeShare(int players, Rng rng)
+    {
+        var farms = new int[players];
+        int count = 1;
+        for (int i = 1; i < players; i++) farms[i] = rng.Next(Math.Min(count + 1, Math.Min(4, players - 1))) is var farm && farm == count ? count++ : farm;
+        return farms;
+    }
+
+    private static void Play(ulong seed, System.Collections.Concurrent.ConcurrentBag<string> happened, bool shared = false)
     {
         var rng = new Rng(seed * 0x9E3779B97F4A7C15UL);
-        int players = rng.Range(2, 4);
-        var table = Table.Playing(players, seed, reorder: rng.Chance(70), minDelay: 10, maxDelay: rng.Range(30, 200));
+        int players = shared ? rng.Range(3, 6) : rng.Range(2, 4);
+        var farms = shared ? SomeShare(players, new Rng(seed + 77)) : null;
+        var table = Table.Playing(players, seed, reorder: rng.Chance(70), minDelay: 10, maxDelay: rng.Range(30, 200),
+            farms: farms, computers: farms?.Max() == 0 ? 1 : 0);
         var network = table.Network;
         var story = new List<string>();
         var cut = new List<(Seat Seat, long Until)>();
@@ -75,7 +96,7 @@ public class ChaosTests
                 still.Add((seat, network.Now + rng.Range(200, 9000)));
             }
             // Bara den som fortfarande är ansluten med sin första förbindelse har en att klippa.
-            else if (kind < 88 && !seat.Session.IsHost && seat.Session.HostPlayer == 0)
+            else if (kind < 88 && !seat.Session.IsHost && seat.Session.HostSeat == 0)
             {
                 network.Cut(seat.Transport, rng.Range(0, 8000), blocked: true);
                 cut.Add((seat, network.Now + rng.Range(500, 20_000)));
@@ -87,7 +108,7 @@ public class ChaosTests
                 table.Seats.Remove(seat);
                 happened.Add("gick");
             }
-            else if (kind < 95 && seat.Session.IsHost && seat.Session.HostPlayer == 0 && table.Seats.Count > 2)
+            else if (kind < 95 && seat.Session.IsHost && seat.Session.HostSeat == 0 && table.Seats.Count > 2)
             {
                 network.Kill(seat.Transport);
                 table.Seats.Remove(seat);
@@ -98,7 +119,7 @@ public class ChaosTests
         foreach (var (seat, _) in cut) network.Unblock(seat.Transport);
         foreach (var (seat, _) in still) seat.Frozen = false;
         (network.MinDelayMs, network.MaxDelayMs) = (10, 60);
-        string Where() => $"frö {seed}, {players} spelare: {string.Join("; ", table.Seats.Select(s => $"{s.Session.Game!.LocalPlayer} tick {s.Ticks} {s.Session.Phase} {s.Session.EndReason} värd {s.Session.HostPlayer}"))}\n{string.Join("\n", story)}";
+        string Where() => $"frö {seed}, {players} spelare: {string.Join("; ", table.Seats.Select(s => $"{s.Session.Game!.LocalPlayer} tick {s.Ticks} {s.Session.Phase} {s.Session.EndReason} värd {s.Session.HostSeat}"))}\n{string.Join("\n", story)}";
         table.Run(120_000);
         // Den som blev ensam kvar får välja själv: spelet står still tills hen låter datorn ta över de andra. Finns det någon
         // annan som spelar ska de två ha hittat varandra.
@@ -117,13 +138,21 @@ public class ChaosTests
             Assert.True(seat.Session.Phase == SessionPhase.Ended || seat.Ticks > before[seat] + 150, "står still. " + Where());
         }
         // De som spelar med samma värd spelar samma match, från början till slut.
-        foreach (var group in table.Seats.Where(s => s.Session.Phase == SessionPhase.Playing).GroupBy(s => s.Session.HostPlayer))
+        foreach (var group in table.Seats.Where(s => s.Session.Phase == SessionPhase.Playing).GroupBy(s => s.Session.HostSeat))
         {
             Assert.True(group.Count(s => s.Session.IsHost) == 1, "fel antal värdar. " + Where());
             Table.AssertSame(group, group.Min(s => s.Ticks) / 10 * 10);
             if (group.Key != 0) happened.Add("ny värd");
             if (group.First().TakenOverAt.Count > 0) happened.Add("datorn tog över");
             if (group.Count() > 1) happened.Add("två tillsammans");
+            // Datorn har en gård bara när ingen som sitter på den är kvar i matchen.
+            var game = group.First().Session.Game!;
+            foreach (int farm in game.Farms.Distinct().Where(f => !game.Replay.Players[f].IsComputer))
+            {
+                var seats = Enumerable.Range(0, game.SeatCount).Where(s => game.FarmOf(s) == farm).ToList();
+                Assert.True(game.State.Players[farm].IsComputer == seats.All(s => !game.IsHuman(s)), $"fel sköter gård {farm}. " + Where());
+                if (seats.Count > 1) happened.Add(game.State.Players[farm].IsComputer ? "gården blev datorns" : "gården gick vidare");
+            }
         }
     }
 

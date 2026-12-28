@@ -51,6 +51,14 @@ public sealed partial class MapTools
     /// <summary>Rutorna som det pågående draget har gett en stig, eller där det redan gick en, i den ordning musen kom till dem. Och var det började.</summary>
     private readonly List<TilePoint> _stroke = new();
     private TilePoint _strokeFrom;
+
+    /// <summary>
+    /// Strecket som det syns: rutorna i draget där något lades, och där det redan fanns något, i den ordning musen kom till dem. Det
+    /// ligger kvar en stund efter släppet, för fingret skymmer rutan det slutar på.
+    /// </summary>
+    private readonly List<(TilePoint Tile, bool Old)> _trail = new();
+    private double _trailLeft;
+    private const double TrailStays = 1.2;
     private readonly List<OrderMark> _marks = new();
 
     public MapTools(Hud hud) => _hud = hud;
@@ -72,6 +80,12 @@ public sealed partial class MapTools
 
     public IReadOnlyList<OrderMark> Marks => _marks;
 
+    /// <summary>Strecket som dras just nu, eller nyss drogs. Old är en ruta där det redan fanns: där byggs inget och där kostar det inget.</summary>
+    public IReadOnlyList<(TilePoint Tile, bool Old)> Trail => _trail;
+
+    /// <summary>Hur starkt strecket syns: helt medan man drar, och sedan bleknar det.</summary>
+    public float TrailAlpha => _working ? 1 : Mathf.Min(1, (float)(_trailLeft / TrailStays) * 1.5f);
+
     public event Action? Changed;
 
     private GameState State => _hud.State;
@@ -84,9 +98,10 @@ public sealed partial class MapTools
         Use(Tool.None);
     }
 
-    /// <summary>Markeringarna bleknar när spelet går. I paus ligger de kvar, för då väntar ordern.</summary>
+    /// <summary>Markeringarna bleknar när spelet går. I paus ligger de kvar, för då väntar ordern. Strecket bleknar också i paus.</summary>
     public void Fade(double delta)
     {
+        if (!_working && _trail.Count > 0 && (_trailLeft -= delta) <= 0) _trail.Clear();
         if (_hud.Waiting.Any) return;
         foreach (var m in _marks) m.Left -= delta;
         _marks.RemoveAll(m => m.Left <= 0);
@@ -100,6 +115,7 @@ public sealed partial class MapTools
         _leftFrom = null;
         _working = false;
         _strokes.Clear();
+        _trail.Clear();
         Changed?.Invoke();
     }
 
@@ -138,6 +154,19 @@ public sealed partial class MapTools
         return State.Buildings.Any(b => b.Entrance == p && !b.Def.IsWall && _hud.Eyes.Of(b) is { Stands: true, Stage: not BuildingStage.Ruined }) ? "Här går folk in och ut." : null;
     }
 
+    /// <summary>
+    /// Finns det redan på rutan, det som verktyget drar? Då får strecket börja där och gå över den, men inget byggs och inget kostar.
+    /// Landsvägen räknas: dit går stigarna.
+    /// </summary>
+    public bool IsThere(TilePoint p) => State.Map.Inside(p) && Current switch
+    {
+        // Bara det man har sett, som i Obstacle
+        Tool.Path => Roads.IsPath(_hud.Eyes.Map, p) || _hud.Waiting.Paths.Contains(p),
+        Tool.Gravel => _hud.Eyes.Map.PathAt(p) == PathState.Gravel || State.Map.TerrainAt(p) == Terrain.Road || State.GravelSiteAt(p) is not null || _hud.Waiting.Gravel.Contains(p),
+        Tool.Build => Placing is { IsWall: true } && (BuildingAt(p) is { Def.IsWall: true } wall && wall.Owner == _hud.Me || _hud.Waiting.Houses.Any(h => h.Def.IsWall && h.Origin == p)),
+        _ => false,
+    };
+
     /// <summary>Lutar rutan för mycket för att ett hus ska kunna stå på den? Murar och åkerns odlingsrutor följer marken.</summary>
     public bool IsTooSteep(BuildingDef def, TilePoint p) =>
         !def.IsWall && State.Map.Inside(p) && State.Map.NaturalSlopeAt(p) > TerrainRules.MaxBuildSlope;
@@ -154,7 +183,7 @@ public sealed partial class MapTools
     {
         if (Current == Tool.Gravel && State.Map.Inside(Hover) && State.Map.PathAt(Hover) == PathState.None && !_hud.Waiting.Paths.Contains(Hover))
             return State.Map.TerrainAt(Hover) == Terrain.Road ? "Landsvägen är redan grusad." : "Bara en stig går att grusa.";
-        if (Current != Tool.Build || Placing is not { } def) return "";
+        if (Current != Tool.Build || Placing is not { } def || IsThere(Hover)) return "";
         var origin = OriginFor(def, Hover);
         if (!CanPlace(def, origin))
         {
@@ -319,6 +348,7 @@ public sealed partial class MapTools
 
     private void Drag(TilePoint tile)
     {
+        Follow(tile);
         if (Current == Tool.Path)
         {
             if (CanLayPath(tile)) LayPath(tile);
@@ -333,6 +363,16 @@ public sealed partial class MapTools
         if (Current != Tool.Demolish) return;
         if (CanRemovePath(tile)) Draw(CommandType.RemovePath, tile);
         else if (DemolishAt(tile) is { Def.IsWall: true } old) _hud.Submit(CommandType.Demolish, old.Id);
+    }
+
+    /// <summary>Strecket går hit, om det finns något på rutan eller blir något. En ruta som draget redan har varit på är som den var då.</summary>
+    private void Follow(TilePoint tile)
+    {
+        bool there = IsThere(tile);
+        bool lays = !there && (Current == Tool.Path ? CanLayPath(tile) : Current == Tool.Gravel ? CanLayGravel(tile) : Placing is { IsWall: true } wall && CanPlace(wall, tile));
+        if (!there && !lays) return;
+        _trailLeft = TrailStays;
+        _trail.Add((tile, there && !_trail.Contains((tile, false))));
     }
 
     private void LayPath(TilePoint tile)
@@ -369,6 +409,7 @@ public sealed partial class MapTools
         {
             _strokeFrom = Hover;
             _stroke.Clear();
+            _trail.Clear();
         }
         _working = pressed && Current != Tool.None;
         if (Current != Tool.None)
@@ -440,6 +481,7 @@ public sealed partial class MapTools
                 if (!shift) Use(Tool.None);
                 return;
             case Tool.Build when Placing is not null:
+                if (Placing.IsWall) Follow(tile);
                 var origin = OriginFor(Placing, tile);
                 if (!CanPlace(Placing, origin))
                 {
@@ -451,6 +493,7 @@ public sealed partial class MapTools
                 }
                 if (ShutsIn(Placing, origin) is { Length: > 0 } shut) _hud.Notify($"{Placing.Name}: {NarratorLines.Small(shut)}");
                 _hud.Submit(CommandType.PlaceBuilding, Placing.Index, origin.X, origin.Y);
+                if (Placing.IsWall) Remember(CommandType.PlaceBuilding, origin);
                 if (!shift && !Placing.IsWall) Place(null);
                 return;
             case Tool.March when State.Map.Inside(tile):
@@ -569,6 +612,7 @@ public sealed partial class MapTools
         var groups = _hud.SelectedGroups.Select(id => State.Groups[id]).ToList();
         if (groups.Count == 0) return;
         LineUp(groups, to, facing);
+        OrdersGiven++;
         _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
         foreach (var g in groups) _hud.Answered(g.Id);
     }
@@ -616,6 +660,7 @@ public sealed partial class MapTools
         if (stays.Count > 0) LineUp(stays, State.IsAtThicket(tile) ? tile : State.GroupCenter(State.Groups[target.Group]), -1);
         _marks.Add(new OrderMark { Tile = target.Group >= 0 ? State.GroupCenter(State.Groups[target.Group]) : State.Buildings[target.Building].Entrance, Attack = true });
         foreach (int id in _hud.SelectedGroups) _hud.Answered(id);
+        OrdersGiven++;
         return true;
     }
 

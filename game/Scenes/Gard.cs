@@ -148,9 +148,11 @@ public partial class Gard : Node2D
         _hud.Spoken += line => Spoken?.Invoke(line);
         _hud.SaveRequested = path => Save(path);
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
+        _hud.ViewRequested = (factor, at, aside) => _glide.Move(factor, at - GetViewportRect().Size / 2, aside);
         _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.Viewer);
         _hud.EyesRequested = player => JumpRequested?.Invoke(_match.State.TickCount, player);
-        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
+        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); MenuRequested?.Invoke(); };
+        _hud.ReplaysRequested = () => ReplaysRequested?.Invoke();
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
         _hud.LobbyRequested = () => LobbyRequested?.Invoke();
         _hud.TableRequested = () => { SaveOnLeaving(); LeaveNoMark(); TableRequested?.Invoke(_match.Replay.MissionId); };
@@ -162,6 +164,7 @@ public partial class Gard : Node2D
         _advisor.Away = () => _hud.Reading || _hud.MapOpen || _hud.GiftCoversCorner;
         _advisor.Busy = () => _hud.SeesFight;
         _advisor.Crowded = () => _hud.Papers.Any();
+        _advisor.Commands = () => Phone.IsOn && _hud.SelectedGroups.Count > 0;
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
         // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.
@@ -408,10 +411,16 @@ public partial class Gard : Node2D
         pan += FingerPush;
         FollowMascot();
         // Den som flyttar kartan själv har slutat följa.
-        if (pan != Vector2.Zero || _dragging) _hud.Follow(null);
+        if (pan != Vector2.Zero || _dragging)
+        {
+            _hud.Follow(null);
+            _hud.LetMapBe();
+        }
         _hud.KeepUp(delta);
         _glide.Advance((float)delta, pan, 7 * Settings.MapSpeed);
         var free = _camera.Position;
+        // Stängs lådan på telefonen glider kartans kant tillbaka i stället för att hoppa.
+        _left = Phone.IsOn && _left > Hud.MapLeft + 1 ? Mathf.Lerp(Hud.MapLeft, _left, Mathf.Exp(-9 * (float)delta)) : Hud.MapLeft;
         ClampCamera();
         _glide.Settle(_camera.Position - free);
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
@@ -547,6 +556,10 @@ public partial class Gard : Node2D
     public MapTools Tools => _hud.Tools;
     public HandBar? Hand => _hud.Hand;
     public Card Card => _hud.Card;
+    public Rect2? CornerNote => _hud.CornerNote;
+
+    /// <summary>Ett finger tar i kartan: rutan om huset som ska byggas går undan.</summary>
+    public void TouchMap() => _hud.TouchMap();
 
     /// <summary>Huset som är valt, eller -1. Provet av greppen (GripTrial.cs) ser där om ett tryck tog.</summary>
     public int ChosenHouse
@@ -628,6 +641,9 @@ public partial class Gard : Node2D
 
     private void ZoomBy(float factor, Vector2? mouse = null) => _glide.ZoomBy(factor, mouse is { } at ? at - GetViewportRect().Size / 2 : Vector2.Zero);
 
+    /// <summary>Där kartan börjar just nu, för dess kant.</summary>
+    private float _left;
+
     /// <summary>
     /// Kartan fyller det som syns bredvid panelen, med skogen utanför kanten och lite tomt papper bortom den. Är
     /// kartan mindre än så står den mitt i.
@@ -643,7 +659,7 @@ public partial class Gard : Node2D
             return;
         }
         var half = GetViewportRect().Size / 2 / _camera.Zoom.X;
-        float panel = Hud.MapLeft / _camera.Zoom.X;
+        float panel = _left / _camera.Zoom.X;
         // Kartans övre kant ligger högre upp på skärmen där marken är hög.
         const float outside = ForestWall.Seen * WorldView.Tile;
         var min = half - new Vector2(panel + outside, outside + Lay.Height(new Vector2(_camera.Position.X, 0)));

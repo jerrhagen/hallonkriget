@@ -273,10 +273,14 @@ def tour(opts, folder):
     # Alla val på Nytt spel i alla kombinationer: bladet ska ligga still (game/Scenes/Valprov.cs).
     stops += [(["--meny=nytt"], ["v5", "valprov"])]
     if opts.telefon:
-        # Allt man trycker på i menyerna ska gå att träffa med ett finger. Lobbyn är inte omgjord än (docs/surfplatta.md, Telefonen, del fem).
+        # Allt man trycker på ska gå att träffa med ett finger, och ingen sida får vara bredare än lådan (docs/surfplatta.md, Telefonen).
         tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Tack till")}
         stops += [([f"--meny={page}", *more], ["v5", "smatt"] + [s for tab in tabs.get(page, ()) for s in (f"knapp:{tab}", "smatt")])
                   for size in ([], ["--storlek=160"], ["--storlek=200"]) for page, more in (("", size), ("nytt", size), ("ladda", size), ("repriser", size), ("installningar", size), ("kampanj", ["--klarade=4", *size]))]
+        # Storgårdens loge har enheten som behöver mest. Med storleken Liten är rutorna minst.
+        stops += [(["--lobby=vard", "--namn=Aron", "--storlek=160"], ["v5", "smatt"] + [s for tab in ("Karta", "Regler", "Bjud in", "Prata") for s in (f"knapp:{tab}", "smatt")])]
+        stops += [(farm + [f"--valj={house}", "--storlek=160"] + more, ["v20", "smatt"]) for house, more in (("lillstugan", []), ("stugan", []), ("lanthandeln", []), ("logen", ["--lager=storgarden"]))]
+        stops += [(farm + [f"--flik={tab}", "--storlek=160"], ["v20", "smatt"]) for tab in ("bygg", "forrad", "folk", "arme")]
     # Hela huvudmenyn ska rymmas i alla storlekar (game/Scenes/Menyprov.cs), också med allt framme: en match med ett långt namn att fortsätta,
     # raden om att spelet stängdes oväntat, filmen och en ny version. Matchen sparas av steget före.
     server = HTTPServer(("127.0.0.1", 0), NewRelease)
@@ -326,6 +330,9 @@ def tour(opts, folder):
         looks = re.findall(r"^Siktprov: .*", text, re.M)
         if len(looks) < steps.count("siktprov") or any("varor i 0 av" in line or tells(line) for line in looks):
             trouble = (trouble or "grannens hus visar det man inte har sett, eller hade ingenting att visa") + ":\n" + "\n".join(looks)
+        # En flik som provet inte hittar är en flik som ingen har mätt.
+        if absent := re.findall(r"^Knappen .* finns inte på bladet", text, re.M):
+            trouble = (trouble or "provet hittade inte det som skulle tryckas på") + ":\n" + "\n".join(absent)
         measured = re.findall(r"^Smått, summa: (\d+)", text, re.M)
         if len(measured) < steps.count("smatt") or any(int(n) for n in measured):
             trouble = (trouble or "något är för litet att trycka på") + ":\n" + "\n".join(re.findall(r"^Smått.*", text, re.M))
@@ -338,7 +345,8 @@ def tour(opts, folder):
             replays = list(kept.glob("repriser/*.hkr"))
             # Musen vilar lite varstans över gården. I sjunde speltestet kom det ett fel i varje bildruta när den låg still på ett hus i en repris.
             rest = [step for x in range(340, 1200, 140) for y in range(120, 700, 140) for step in (f"p{x},{y}", "v30")]
-            stops += [([f"--titta={file}"], ["v5"] + rest + ["Escape", "v5"]) for file in replays[:1]]
+            big = ["smatt"] if opts.telefon else []
+            stops += [([f"--titta={file}"], ["v5"] + rest + big + ["Escape", "v5"] + big) for file in replays[:1]]
             if not replays or not list(kept.glob("spara/*")):
                 bad += 1
                 processer.keep(folder)

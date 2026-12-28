@@ -147,6 +147,26 @@ public class DefenceTests
         farm.RunUntil(() => !mill.IsTaken, 1500, "kvarnen är fri");
     }
 
+    /// <summary>
+    /// En ensam soldat framför en dörr med stig på alla sidor. Soldater ställer sig inte på stigar, och två rutor bort tar ingen ett hus:
+    /// där stod en högaffel i fem minuter framför en bod (långkörningen, Hallonbacken).
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void AHouseWithPathsAllAroundTheDoorIsTakenToo(int count)
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var mill = farm.PlaceDone("kvarnen", 14, 5);
+        foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (-1, -1), (1, -1) })
+            if (farm.State.Map.IsWalkable(new TilePoint(mill.Entrance.X + dx, mill.Entrance.Y + dy), MoveClass.Foot))
+                farm.State.Map.SetPath(new TilePoint(mill.Entrance.X + dx, mill.Entrance.Y + dy), PathState.Gravel);
+        var men = Enumerable.Range(0, count).Select(i => Soldier(farm, 1, "hogaffelgardet", 30 + i, 20)).ToList();
+        farm.Run(2);
+        farm.Command(CommandType.AttackBuilding, men[0].Group, mill.Id, player: 1);
+        farm.RunUntil(() => mill.IsTaken, 1500, "kvarnen är tagen");
+    }
+
     [Fact]
     public void TakingTheHouseWithNoSoldiersLeftWinsTheMatch()
     {

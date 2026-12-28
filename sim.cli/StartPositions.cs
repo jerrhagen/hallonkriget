@@ -20,6 +20,7 @@ using Hallonkriget.Sim.Map;
 ///   … --csv=fil                     en rad per gård och match
 ///   … --karta                       bara kartan som text, med det som står när matchen börjar (--snabb för en snabbstart)
 ///   … --bara-bodarna                utan snåret som ett andra sätt att vinna
+///   … --med-platser                 med platserna som Algot och Holger slåss om (sim/Places)
 /// </summary>
 public static class StartPositions
 {
@@ -73,7 +74,7 @@ public static class StartPositions
         Parallel.ForEach(Partitioner.Create(Enumerable.Range(0, matches), EnumerablePartitionerOptions.NoBuffering), i =>
         {
             var own = Stopwatch.StartNew();
-            results[i] = Course.Play(data, map, seedFrom + i, line[i % line.Count], level, maxMinutes, start, showEvery, args.Contains("--bara-bodarna") ? VictoryRule.StoresOnly : VictoryRule.ThicketOrStores);
+            results[i] = Course.Play(data, map, seedFrom + i, line[i % line.Count], level, maxMinutes, start, showEvery, args.Contains("--bara-bodarna") ? VictoryRule.StoresOnly : VictoryRule.ThicketOrStores, Tournament.Places(args));
             if (own.Elapsed.TotalSeconds > 60) Console.Error.WriteLine($"{map.Id}, frö {seedFrom + i}: {own.Elapsed.TotalSeconds:F0} s för {results[i].Ticks / (60 * GameState.TicksPerSecond)} minuter");
         });
 

@@ -65,8 +65,10 @@ public partial class Hud : CanvasLayer
     /// Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns. På en telefon slutar den oftast ovanför
     /// berättarens rad, och då tar den ingenting från den.
     /// </summary>
-    public float CornerWidth => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null) is { } note
-        && !(Phone.IsOn && note.Position.Y + note.Size.Y <= Narrator.Top) ? note.Size.X + 12 : 0;
+    public float CornerWidth => CornerNote is { } note && !(Phone.IsOn && note.End.Y <= Narrator.Top) ? note.Size.X + 12 : 0;
+
+    /// <summary>Lappen uppe till höger, om hallonsnåret eller om alla gårdarna, eller null när ingen av dem syns.</summary>
+    public Rect2? CornerNote => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null)?.GetRect();
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
     public float CornerTop(float width) =>
@@ -163,9 +165,17 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Spara till och ladda från en fil; sätts av scenen, liksom det som lämnar matchen.</summary>
     public Action<string>? SaveRequested, LoadRequested;
+    /// <summary>
+    /// Kartan ska gå så många gånger närmare, kring en punkt på skärmen, och flytta sig så långt på marken. Scenen har kameran och låter
+    /// den glida dit.
+    /// </summary>
+    public Action<float, Vector2, Vector2>? ViewRequested;
     /// <summary>I en repris: hoppa till ett tick, och se med någon annans ögon. Scenen byter då gården mot en ny.</summary>
     public Action<int>? JumpRequested;
     public Action<int>? EyesRequested;
+
+    /// <summary>I en repris: tillbaka till listan över dem.</summary>
+    public Action? ReplaysRequested;
 
     /// <summary>En repris: allt går att titta på och inget går att ändra.</summary>
     public bool IsReplay => Match is ReplayMatch;
@@ -617,6 +627,8 @@ public partial class Hud : CanvasLayer
         World.SetSelected(id);
         ShowPages();
         SetDrawer(true);
+        var (corner, def) = (State.Buildings[id].Origin, State.Buildings[id].Def);
+        Uncover(new Vector2(corner.X + def.Width / 2f, corner.Y + def.Height / 2f) * WorldView.Tile, def.Width * WorldView.Tile / 2f);
     }
 
     /// <summary>Öppnar huset med rivknappen redan tryckt en gång.</summary>
@@ -654,6 +666,7 @@ public partial class Hud : CanvasLayer
         World.Answer(p, VoiceMood.Picked);
         ShowPages();
         SetDrawer(true);
+        if (World.PositionOf(p) is { } at) Uncover(at, WorldView.Tile / 2f);
     }
 
     private void ForgetPerson()
@@ -676,6 +689,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Flyttar kameran mjukt efter den som följs. Är hen inomhus står den över huset.</summary>
     public void KeepUp(double delta)
     {
+        SlideAside((float)delta);
         if (Followed is not { } p) return;
         var at = World.PositionOf(p) ?? WorldView.TileCenter(p.Tile);
         Camera.Position = Camera.Position.Lerp(Beside(at), 1 - Mathf.Exp(-6 * (float)delta));
@@ -747,6 +761,12 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Ligger boken uppe?</summary>
     public bool Reading => _menu.Reading;
+
+    /// <summary>Öppnar menyn, som Escape när inget är valt.</summary>
+    public void OpenMenu()
+    {
+        if (!Blocked) _menu.Open();
+    }
 
     /// <summary>Slår upp en sida i Gårdsboken. Spelet står still så länge.</summary>
     public void OpenBook(BookTopic? topic)
@@ -917,11 +937,14 @@ public partial class Hud : CanvasLayer
     /// <summary>Handlar rådet om att grusa en stig?</summary>
     public bool IsGravelAdvised => Advice?.Invoke() is { } advice && advice.Until.Any(c => c.Kind == ConditionKind.Gravel && !State.Meets(Me, c));
 
-    /// <summary>Ligger det rådet handlar om på en annan flik är fliken inringad.</summary>
+    /// <summary>
+    /// Ligger det rådet handlar om på en annan flik är fliken inringad. På en telefon går lådan in när man har valt ett hus eller ett
+    /// verktyg. Då är det på kartan man ska trycka, inte på fliken en gång till.
+    /// </summary>
     private void CircleTab()
     {
         Tab? wanted = null;
-        if (Advice?.Invoke() is { } advice)
+        if (!(Phone.IsOn && Tools.Current != MapTools.Tool.None) && Advice?.Invoke() is { } advice)
         {
             if (advice.PathTo >= 0) wanted = Tab.Build;
             else if (advice.Recruits > 0) wanted = Tab.People;
@@ -1032,6 +1055,7 @@ public partial class Hud : CanvasLayer
     public void LookAt(Vector2 world)
     {
         Follow(null);
+        LetMapBe();
         Camera.Position = Beside(world);
     }
 

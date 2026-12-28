@@ -590,7 +590,7 @@ public partial class BuildingPage : Page
         var rest = useful.Except(shown).ToList();
         if (rest.Count == 0) return;
         AddChild(new SectionTitle("Inte på gården än"));
-        int columns = Phone.IsOn ? 6 : 7;
+        int columns = Phone.Abreast(Hud.InnerWidth, Phone.IsOn ? 6 : 7);
         var small = Grid(columns);
         small.AddThemeConstantOverride("h_separation", 0);
         foreach (int good in rest) small.AddChild(StorageCell(b, good, 26, Hud.InnerWidth / columns, counted: false));
@@ -710,12 +710,19 @@ public partial class BuildingPage : Page
     private GridContainer InputGrid(Building b, List<int> inputs)
     {
         var grid = Grid(4);
+        // I Lillstugan står rutorna bredvid knapparna. Med namn på knapparna är de bredare, och då får rutorna vara smalare.
+        bool narrow = b.Def.School is not null && Tablet.IsOn;
+        float width = 45;
+        if (narrow && Phone.IsOn)
+        {
+            // Där delar de på allt som är kvar bredvid två knappar och luften mellan dem, kant i kant.
+            grid.AddThemeConstantOverride("h_separation", 0);
+            width = (Hud.InnerWidth - 2 * 48 - 13) / Mathf.Max(3, inputs.Count);
+        }
         foreach (int good in inputs)
         {
-            // I Lillstugan står rutorna bredvid knapparna. Med namn på knapparna är de bredare, och då får rutorna vara smalare.
-            bool narrow = b.Def.School is not null && Tablet.IsOn;
             var cell = narrow ? new GoodCell(Icons.Good(Data, good), pressable: true) { IconSize = 26, FontSize = Style.SmallSize } : new GoodCell(Icons.Good(Data, good), pressable: true);
-            if (b.Def.School is not null) cell.CustomMinimumSize = new Vector2(narrow ? 45 : 52, Phone.Tall(32));
+            if (b.Def.School is not null) cell.CustomMinimumSize = new Vector2(narrow ? width : 52, Phone.Tall(32));
             cell.OnPress(() => Lock(cell, () => ToggleBlock(b, good)));
             Live(() => cell.Set(b.InputCount(good), Hud.Waiting.IsBlocked(b, good)));
             Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).About(BookTopic.Of(Data.Goods[good])).Line(BlockText(b, good)).Do(BlockName(b, good), () => ToggleBlock(b, good)));
@@ -902,8 +909,18 @@ public partial class BuildingPage : Page
                 .Line(Ordered(b, unit.Index) is > 0 and var ordered && c.IsHeld ? $"{ordered} i kö." : "", Style.Ink)
                 .Count(by => Hud.Submit(CommandType.OrderUnits, b.Id, unit.Index, Math.Max(by, -Ordered(b, unit.Index))), Ordered(b, unit.Index) > 0, Ordered(b, unit.Index) < Building.MostOrdered, ManyAtOnce));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
-            bool narrow = unit.Gear.Length + unit.Recruits >= 5;
-            var row = Row(0).With(button, new Control { CustomMinimumSize = new Vector2(3, 0) });
+            bool narrow = !Phone.IsOn && unit.Gear.Length + unit.Recruits >= 5;
+            var row = Row(0).With(button, new Control { CustomMinimumSize = new Vector2(Phone.IsOn ? 2 : 3, 0) });
+            Container cells = row;
+            if (Phone.IsOn)
+            {
+                // Där ska varje cell vara ett finger bred. Det som inte ryms får en rad till.
+                button.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                var lines = new HFlowContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter }.Fill();
+                foreach (string gap in new[] { "h_separation", "v_separation" }) lines.AddThemeConstantOverride(gap, 0);
+                row.AddChild(lines);
+                cells = lines;
+            }
 
             if (unit.Recruits > 0)
             {
@@ -911,11 +928,11 @@ public partial class BuildingPage : Page
                 cell.AddChild(new DollIcon(Icons.Figure(recruit, Hud.Faction), UnitIcon) { Position = new Vector2(1, (GoodCell.Height - UnitIcon) / 2 - 1) });
                 Hud.Card.Explain(cell, c => c.Title(unit.Recruits > 1 ? $"{unit.Recruits} rekryter" : "Rekryt").Line("Utbildas i Lillstugan och väntar här."));
                 Live(() => cell.SetNeed(Hud.Waiting.Recruits(b), unit.Recruits));
-                row.AddChild(cell);
+                cells.AddChild(cell);
             }
-            foreach (var gear in unit.Gear) row.AddChild(Gear(b, gear.Good, gear.Count * unit.Squad, narrow));
+            foreach (var gear in unit.Gear) cells.AddChild(Gear(b, gear.Good, gear.Count * unit.Squad, narrow));
             // Ammunitionen ligger för sig: den behövs inte för att ställa upp men för att kunna skjuta.
-            if (unit.Ammo is { } ammo) row.AddChild(Gear(b, ammo.Good, 0, narrow));
+            if (unit.Ammo is { } ammo) cells.AddChild(Gear(b, ammo.Good, 0, narrow));
             list.AddChild(row);
         }
         AddChild(list);
