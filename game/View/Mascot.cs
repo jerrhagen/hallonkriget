@@ -125,7 +125,7 @@ public partial class Mascot : Node2D
     private void StepAfterScout()
     {
         var s = _scout!;
-        _pace = s.State is ScoutState.Fleeing or ScoutState.Chasing ? MascotPace.Run : MascotPace.Trot;
+        _pace = s.State is ScoutState.Fleeing or ScoutState.Chasing or ScoutState.Charging ? MascotPace.Run : MascotPace.Trot;
         if (_lift > 0 && s.State != ScoutState.Busy)
         {
             _lift = Mathf.Max(0, _lift - 24);

@@ -22,13 +22,16 @@ namespace Hallonkriget.Sim.Handbook;
 ///     {slag.rafsbrigaden.hogaffelgardet}   så många slag tar det för den första att få den andra att ge upp
 ///     {=1889}                              ett tal som inte finns i spelet
 ///
+/// Först på en rad i ett avsnitt: {finns:gubbarna.skolklockan} tar bort raden så länge det den handlar om är avstängt i datan
+/// ("off": true), se <see cref="InPlay"/>.
+///
 /// Vägen in i en fil är nycklarna i ordning. I en lista letar den efter den som har id:t (eller good, eller buy), och ett
 /// tal är platsen i listan. Överst i filen räcker id:t: units.rafsbrigaden, buildings.boden.
 /// </summary>
 public sealed class Numbers
 {
     /// <summary>Filerna som texterna får hämta tal ur.</summary>
-    public static readonly string[] Files = { "goods", "buildings", "food", "trade", "units", "professions", "humor", "snabbstart", "start", "snaret", "sikt" };
+    public static readonly string[] Files = { "goods", "buildings", "food", "trade", "units", "professions", "humor", "snabbstart", "start", "snaret", "sikt", "platser", "gubbarna" };
 
     private static readonly string[] Words =
     {
@@ -78,6 +81,25 @@ public sealed class Numbers
             at = close + 1;
         }
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// Raden utan sitt villkor, eller null när allt den handlar om är avstängt: "{finns:gubbarna.smallare}- En påse smällare". Med komma
+    /// mellan flera räcker det att en av dem finns. Då kan texten skrivas innan regeln är byggd, och kommer fram av sig själv.
+    /// </summary>
+    public string? InPlay(string line)
+    {
+        const string start = "{finns:";
+        if (!line.StartsWith(start, StringComparison.Ordinal)) return line;
+        int close = line.IndexOf('}');
+        if (close < 0) throw new GameDataException($"handboken: klammern stängs inte i \"{line}\"");
+        bool any = false;
+        foreach (string path in line[start.Length..close].Split(','))
+        {
+            if (At(path) is not { ValueKind: JsonValueKind.Object } thing) throw new GameDataException($"handboken: {path} finns inte i datan");
+            any |= !(thing.TryGetProperty("off", out var off) && off.ValueKind == JsonValueKind.True);
+        }
+        return any ? line[(close + 1)..] : null;
     }
 
     /// <summary>Det som står mellan klamrarna: format åtskilda med kolon och sist vägen.</summary>
@@ -140,6 +162,13 @@ public sealed class Numbers
         if (keys[0] == "byggtid" && keys.Length == 2) return _data.Building(keys[1]).BuildTicks / GameState.TicksPerSecond;
         if (keys[0] == "sangar" && keys.Length == 2) return _data.Building(keys[1]).Beds;
         if (keys[0] == "slag" && keys.Length == 3) return Links.StrikesToBeat(_data.Unit(keys[1]), _data.Unit(keys[2]));
+        return At(path) is { ValueKind: JsonValueKind.Number } at && at.TryGetInt32(out int n) ? n : null;
+    }
+
+    /// <summary>Det som ligger på vägen, eller null.</summary>
+    private JsonElement? At(string path)
+    {
+        var keys = path.Split('.');
         foreach (var (name, root) in _files)
         {
             if (name != keys[0]) continue;
@@ -149,7 +178,7 @@ public sealed class Numbers
                 if (Step(at, keys[i], top: i == 1) is not { } next) return null;
                 at = next;
             }
-            return at.ValueKind == JsonValueKind.Number && at.TryGetInt32(out int n) ? n : null;
+            return at;
         }
         return null;
     }
@@ -192,6 +221,7 @@ public sealed class Numbers
         "regel.vecka_minuter" => GameClock.WeekTicks / (60 * GameState.TicksPerSecond),
         "regel.slag_trott" => Links.StrikesToBeat(_data.Unit("rafsbrigaden"), _data.Unit("rafsbrigaden"), _data.Combat.SoldierEatAt),
         "regel.forsta_hungriga" => FirstHungryMinute(),
+        "regel.dragspelet_fortare" => (Find("gubbarna.dragspelet.speed_percent") ?? 100) - 100,
         "antal.hus" => CountHouses(),
         "antal.varor" => _data.Goods.Count,
         "antal.yrken" => _data.Professions.Count,

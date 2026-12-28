@@ -11,7 +11,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | | På plattan | Var |
 | --- | --- | --- |
 | Kartans bilder | Hela från början, som på en dator. Lätta går att välja under Inställningar: då är figurerna och markens mönster i halva upplösningen. Vad det kostar: [Bilderna och minnet](#bilderna-och-minnet) | `View/LightPictures.cs` |
-| Träden i vinden | Enkelt från början: trädet gungar i ett stycke. Löv för löv går att välja under Inställningar, och är valt från början på en dator och en telefon | `Shaders/trad.gdshaderinc`, `Ui/Settings.cs` |
+| Träden i vinden | Löv för löv från början, som på en dator. Enkelt går att välja under Inställningar: då gungar trädet i ett stycke. Det ligger bredvid Kartans bilder, med en rad om att det är dem man ställer ner om spelet hackar | `Shaders/trad.gdshaderinc`, `Ui/Settings.cs` |
 | Markens mönster | Nio lager i en bild i stället för nio bilder: en skuggare får bara läsa sexton | `View/GroundPatterns.cs`, `STAPEL` i `mark.gdshader` |
 | Gränssnittet | Storleken Stor från början | `Ui/Settings.cs` |
 | Fingrar | Egna grepp på kartan. I gränssnittet blir de en mus | `Scenes/Fingers.cs`, `Ui/MapTools.Fingers.cs` |
@@ -26,7 +26,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 
 ## Bilderna och minnet
 
-Bildminnet i MB med telefonens skärm, 2424 gånger 1080. På en platta är det lika till på några få MB när.
+Bildminnet i MB med telefonens skärm, 2424 gånger 1080, mätt den 27 december 2026, innan platserna och deras bilder fanns. På en platta är det lika till på några få MB när.
 
 | | Lätta förut | Lätta | Fulla |
 | --- | --- | --- | --- |
@@ -57,6 +57,8 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 | Enter och E mot andra | Knapparna Skriv och Peka |
 | Pilar och WASD | Mittenknappen, musen mot kanten, eller minikartan |
 | H | Klicka på gården i minikartan |
+| Z, X och C | Knapparna i arméfliken när Algot eller Holger är vald |
+| + och − | Hjulet |
 | Skift: fem på en gång | Klicka fem gånger |
 | Skift: lägg till en grupp | Dra en ruta runt grupperna, eller kryssa i dem i arméfliken |
 
@@ -69,7 +71,7 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 | Greppet | Gör |
 | --- | --- |
 | Tryck | Väljer det närmaste inom drygt fem millimeter: egna soldater först, sedan Sixten eller Major, hus och folk. På tom mark släpper det huset eller personen man hade valt |
-| Tryck, med en grupp eller Sixten vald | En order: gå dit, anfall eller ta huset. Ett tryck på en egen grupp väljer den i stället, och på ett eget hus öppnas huset. Sixten eller Major släpps när ordern är given, en grupp är kvar |
+| Tryck, med en grupp eller Sixten vald | En order: gå dit, anfall eller ta huset. Ett tryck på en egen grupp väljer den i stället, och på ett eget hus öppnas huset. Sixten eller Major släpps när ordern är given, en grupp är kvar. Algot och Holger tar inga hus, och trycker man på ett säger spelet det |
 | Porträttet i hörnet | Visar rådet, och nästa tryck lägger undan det. Tassen, en flik på bubblan, väljer honom, flyttar kameran dit och lägger undan rådet. Är han vald släpper ett tryck på porträttet honom (F49) |
 | Dra | Flyttar kartan, som rullar vidare en bit när man släpper |
 | Två fingrar | Flyttar kartan, och nyper man zoomar den mot fingrarna |
@@ -86,7 +88,12 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 
 - **Vid högra tummen**, när en grupp är vald: **Anfall**, **Storma**, **Halt** och **Släpp**. Anfall och ett tryck på en fiende följer efter den, men släpper den som flyr mer än åtta rutor; ett tryck på en fiende utan Anfall går också, men står den i hallonsnåret går gruppen dit och håller snåret. Raden som säger vad ett tryck gör försvinner efter fem order.
 - **I arméfliken** har varje grupp en ruta att kryssa i. Ett tryck på gruppen väljer bara den, och ett tryck på rutan lägger till eller tar bort den. **Välj alla** tar alla som slåss, men inte hjälten och den som går runt med kaffet.
+- **Algot och Holger** har sina egna knappar vid tummen: två egenskaper och det de har i fickan. På plattan ligger de bredvid de vanliga orderna, och på telefonen i stället för Anfall, Storma och Halt när gubben är vald ensam. Går en inte att använda är den blek och säger vad som fattas. Håller man kvar säger rutan vad den gör, och en ring på kartan hur långt den når (`Ui/HeroTricks.cs`).
 - **Paus** släpps med knappen, eller med ett tryck på lappen som säger att det är paus.
+
+**Platserna**
+
+I en match med platser (F54) säger ett tryck på en plats vad den heter, vems vimpel som hänger där och vad den ger. Är Algot eller Holger vald är det en order att gå dit, och då är rutorna där gubben ska stå inringade kring de platser som inte är våra. Skylten ovanför platsen har en stapel som fylls medan någon tar den, och räknar sekunderna den sista minuten innan den ger sin gåva (`Ui/MapOverlay.Places.cs`).
 
 **I gränssnittet**
 
@@ -114,7 +121,7 @@ En mus går att koppla in och ur mitt i en match. Den tar över när den klickar
 
 ## Vad en riktig pekstyrning skulle kräva
 
-Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två), rutan med förklaringar (del tre) texterna (del fyra) och vägen in i en match (del fem) är gjorda och står ovan. Kvar på kartan:
+Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två), rutan med förklaringar (del tre), texterna (del fyra) och vägen in i en match (del fem) är gjorda och står ovan. Kvar på kartan:
 
 - *Dubbeltryck på en grupp* för att se den mitt i bilden, som ett andra klick i arméfliken.
 - *Ordern skulle kunna ångras* i en sekund, för den som råkar trycka med handloven. Bakåtknappen och krysset släpper bara valet.
@@ -137,7 +144,7 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 
 **Texterna**
 
-- Häftet (`docs/handbok`) är skrivet för en dator, och sidorna 32 till 35 handlar om plattan och telefonen. Gårdsboken i spelet säger överallt samma sak för fingrar. Ändras ett grepp eller en knapp på telefonen: ändra avsnitten `platta` och `telefonen` och tabellen `grepp` i `data/handboken.json`, och ta om bilderna med `python tools/handbok.py --bilder plattan plattan_armen telefonen telefonen_ladan`.
+- Häftet (`docs/handbok`) är skrivet för en dator, och sidorna 36 till 39 handlar om plattan och telefonen. Gårdsboken i spelet säger överallt samma sak för fingrar. Ändras ett grepp eller en knapp på telefonen: ändra avsnitten `platta` och `telefonen` och tabellen `grepp` i `data/handboken.json`, och ta om bilderna med `python tools/handbok.py --bilder plattan plattan_armen telefonen telefonen_ladan`.
 
 **Menyerna, lobbyn och pratet**
 
@@ -189,12 +196,15 @@ Alla sex blev klara den 27 december 2026. Det Aron säger när han har provat g�
 | --- | --- | --- |
 | Rådgivaren | Porträttet är 70 enheter i stället för 120. Bubblan ligger till vänster om det, längs nederkanten, och aldrig på lådan. Den går undan efter 6 till 14 sekunder, så länge som det tar att läsa, också när rådet inte är följt. Då har han en liten bubbla vid örat, och ett tryck på porträttet tar fram rådet igen. Ett tryck till, eller ett på bubblan, viker undan den. Tassen på bubblan (44 enheter, sju millimeter) väljer honom. Ett nytt råd kommer först när kartan har varit fri från text i tio sekunder. Varningarna väntar aldrig (`Advisor.HoldsBack`) | `Ui/AdvisorCorner.cs` |
 | Lapparna uppe till höger | Snåret, uppdragets mål och de andra spelarna är en rad var: det som gäller just nu. En liten pil säger att det finns mer. Ett tryck fäller ut lappen i tio sekunder, och först då gör ett tryck det som ett klick gör på en dator | `Ui/Fold.cs`, `Ui/ThicketNote.cs`, `Ui/GoalNote.cs`, `Ui/PlayersNote.cs` |
+| Läget vid snåret | Raderna heter Vi, Grannen och Laget i stället för gubbens bild: Algot och Holger var för lika i den storleken. Utfälld säger lappen hur man vinner vid snåret, och tills vår första burk är kokt var sylten kommer ifrån. Når den ner till rådet väntar rådet. På plattan är lappen alltid utfälld och säger samma sak | `Ui/ThicketNote.cs`, `Hud.CornerNoteReaches` |
 | Målen | Det första som är kvar att göra. Tiden kommer med när den är knapp | `Ui/GoalNote.cs` |
 | Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen. Dras lådan ut medan den är framme delas den om, och är lappen i hörnet dessutom utfälld väntar raden tills den fälls ihop | `Ui/Narrator.cs`, `Hud.CornerWidth` |
 | Det man har valt | Trycker man på ett hus eller någon där lådan hamnar glider kartan åt sidan tills det syns, och går den man har valt åt lådans håll glider den vidare. Tar man i kartan stannar den där man vill ha den | `Hud.Uncover` i `Ui/Hud.Phone.cs` |
 | Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte, hur ordern än gavs. Råden väntar medan en grupp är vald: porträttet har då sina prickar, och ett tryck tar fram rådet. Varningar och hur striden gick kommer ändå, utan tassen | `Ui/HandBar.cs`, `AdvisorCorner.Commands` |
+| Algot och Holger | Är gubben vald ensam ligger egenskaperna och fickan vid tummen i stället för Anfall, Storma och Halt. På surfplattan ligger de bredvid | `Ui/HeroTricks.cs`, `Ui/HandBar.cs` |
+| Raden om platserna | Finns inte, som den gör på datorn och plattan under lappen om snåret. Skylten på kartan säger samma sak, och Kartknappen ringas in när någon tar en av våra utanför bild | `Ui/PlaceNote.cs` |
 | Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
-| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också | `Card.Explain` |
+| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också. När man använder det Algot och Holger kan går den undan direkt, så att striden syns; går det inte att använda kommer den och säger varför | `Card.Explain`, `HeroTricks.Use` |
 
 **Del tre: sidorna i lådan**
 
@@ -221,7 +231,7 @@ Före och efter i bild: [granskning/telefonens-menyer/ark.jpg](granskning/telefo
 | Flikarna | Nytt spel är Karta, Gårdar och Regler, och Starta ligger på samma ställe i alla tre. Inställningar är Ljud, Bild, Spelet och Tack till | `PhoneSheet.Divide` i `Ui/PhoneSheet.cs` |
 | Knapparna | Allt man trycker på är minst ett finger, drygt 7 mm, i alla tre storlekarna | `Phone.Tall`, `PhoneSheet.Enlarge` |
 | Ljudets mätare | Ett finger får ta i den en bit ovanför och under | `Volume` i `Ui/MenuWidgets.cs` |
-| Fröet | Syns direkt under Regler, utan knappen Mer | `Ui/MenuPages.cs` |
+| Fröet | Syns direkt under Gårdar, utan knappen Mer | `Ui/MenuPages.cs` |
 | Kartbordet | Bladet håller sig undan för kameran när den är till höger | `Ui/CampaignTable.cs` |
 | Reprisen | Raden nere har knappar som går att träffa och ryms bredvid lådan. Den går undan medan menyn är öppen. Knappen Meny finns i raden på datorn också | `Ui/ReplayBar.cs` |
 
@@ -236,8 +246,8 @@ Lobbyn tar hela skärmen, med en flik för varje sak i stället för tre spalter
 | Sidan Flera spelare | Namnet, matcherna i samma hem, Bli värd och inbjudan under varandra. Säger spelet nej står varför överst, ovanför tangentbordet | `Ui/LobbyPage.Phone.cs` |
 | Värdens lobby | Fem flikar: Spelare, Karta, Regler, Bjud in och Prata. Gästen har Spelare, Karta och Prata | `Ui/LobbyPage.Phone.cs`, `Ui/LobbyTable.cs`, `Ui/InviteBox.cs` |
 | Prata | Fliken räknar rader man inte har sett | `Ui/LobbyPage.Phone.cs` |
-| Skriv i matchen | Lådan går in, och de färdiga raderna ligger ovanför fältet. Med tangentbordet framme syns fältet och det de andra har skrivit senast. Medan lådan är ute är Skriv och Peka borta | `Ui/ChatBox.cs`, `Ui/ScreenKeyboard.cs` |
-| Varor till en lagkamrat | Lappen med spelarna fälls ihop, och rutan räcker ner till kanten och rullar. Rådgivaren går undan så länge | `Ui/GiftBox.cs`, `Ui/PlayersNote.cs` |
+| Skriv i matchen | Lådan går in, och de färdiga raderna ligger ovanför fältet. Med tangentbordet framme syns fältet och det de andra har skrivit senast. Medan lådan är ute är Skriv och Peka borta | `Ui/ChatBox.cs`, `Scenes/ScreenKeyboard.cs` |
+| Varor till en lagkamrat | Lappen med spelarna fälls ihop, och rutan räcker ner till kanten och rullar. Rådgivaren, orderna vid tummen och knapparna under ett hus man håller i går undan så länge. Huset ligger kvar | `Ui/GiftBox.cs`, `Ui/PlayersNote.cs`, `Hud.GiftCoversCorner` |
 | Skylten om paus och den som tappade kontakten | Samma skylt, med en knapp för ett finger | `Ui/NetSign.cs` |
 
 Rättat för både plattan och telefonen: raden under Bjud in säger nu att också en telefon hittar matchen i samma hem utan inbjudan.
@@ -256,7 +266,7 @@ Kartbordet blev klart i del fyra.
 
 **Plats för nya knappar på telefonen**
 
-- *Raden vid tummen* (`Ui/HandBar.cs`) är 65 enheter per knapp. Med lådan ute ryms fem knappar bredvid porträttet, med lådan inne nio. Fyra är tagna när en grupp är vald: Anfall, Storma, Halt och Släpp. Gubben stormar inte, så för honom kan Storma ge plats åt två nya knappar.
+- *Raden vid tummen* (`Ui/HandBar.cs`) är 65 enheter per knapp. Med lådan ute ryms fem knappar bredvid porträttet, med lådan inne nio. Fyra är tagna när en grupp är vald: Anfall, Storma, Halt och Släpp. Fyra är tagna när Algot eller Holger är vald ensam också: två egenskaper, fickan och Släpp.
 - *Lådan* är 252 enheter bred inuti. `Phone.Abreast` säger hur många rutor det blir i en rad, och `Phone.Tall` gör en knapp ett finger hög.
 - *Uppe till höger* ligger lapparna och *nere till höger* bubblan och raden vid tummen. Där ska inget mer ligga hela tiden.
 - `smatt` sist i `--klicka` säger om något blev mindre än 7 mm. Prova med `--storlek=160` också.
@@ -305,9 +315,11 @@ För den som vill flytta en knapp eller ändra en text i telefonens gränssnitt,
 | Flikarna till vänster, lådan, den stora kartan, det valda som ska synas bredvid lådan | `game/Ui/Hud.Phone.cs` |
 | Raden överst | `game/Ui/TopBar.cs` |
 | Knapparna vid högra tummen, och bocken och krysset under ett hus | `game/Ui/HandBar.cs` |
+| Algots och Holgers knappar | `game/Ui/HeroTricks.cs`. Hur långt de når och vad de kostar: `data/gubbarna.json` |
+| Platsernas skyltar och ringar på kartan | `game/Ui/MapOverlay.Places.cs`. Vad de heter och ger: `data/platser.json` |
 | Rådgivarens bubbla, porträttet och tassen | `game/Ui/AdvisorCorner.cs`. Vad han säger: `data/radgivare.json` |
 | Berättarens rad | `game/Ui/Narrator.cs`. Vad den säger: `data/berattaren.json` |
-| Lapparna uppe till höger | `game/Ui/ThicketNote.cs`, `GoalNote.cs` och `PlayersNote.cs`. Hur de fälls ihop: `Fold.cs` |
+| Lapparna uppe till höger | `game/Ui/ThicketNote.cs`, `GoalNote.cs` och `PlayersNote.cs`. Hur de fälls ihop: `Fold.cs`. Hur många burkar och minuter det är: `data/snaret.json` |
 | Sidorna i lådan | `game/Ui/BuildPage.cs`, `StockPage.cs`, `PeoplePage.cs`, `ArmyPage.cs`, `BuildingPage.cs` (ett hus) och `PersonPage.cs` |
 | Menyerna och flikarna i dem | `game/Ui/MainMenu.cs`, `MenuPages.cs` och `PhoneSheet.cs` |
 | Lobbyn | `game/Ui/LobbyPage.Phone.cs` |

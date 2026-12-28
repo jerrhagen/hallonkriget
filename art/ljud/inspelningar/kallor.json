@@ -151,7 +151,7 @@
   "sida": "https://freesound.org/people/soundskeep/sounds/328740/",
   "hamtad": "FSD50K, klipp 328740: https://zenodo.org/records/4060432",
   "byte": 430054,
-  "till": "kvarn, skruva, trampa"
+  "till": "kvarn, skruva, trampa, lina, mangel_vev, mangel_knarr"
  },
  {
   "fil": "stad_1.flac",
@@ -415,7 +415,7 @@
   "sida": "https://freesound.org/people/Adam_N/sounds/346695/",
   "hamtad": "FSD50K, klipp 346695: https://zenodo.org/records/4060432",
   "byte": 138484,
-  "till": "traff 1"
+  "till": "traff 1, mangel_slag, mangel_sten"
  },
  {
   "fil": "duns_2.flac",
@@ -492,7 +492,7 @@
   "sida": "https://freesound.org/people/qubodup/sounds/60001/",
   "hamtad": "FSD50K, klipp 60001: https://zenodo.org/records/4060432",
   "byte": 35784,
-  "till": "slangbella"
+  "till": "slangbella, mangel_slag"
  },
  {
   "fil": "hagelbossa.flac",
@@ -503,7 +503,7 @@
   "sida": "https://freesound.org/people/AnthonyChan0/sounds/159706/",
   "hamtad": "FSD50K, klipp 159706: https://zenodo.org/records/4060432",
   "byte": 279024,
-  "till": "salthagel, aska"
+  "till": "salthagel, aska, smallare"
  },
  {
   "fil": "platslag.flac",
@@ -514,7 +514,7 @@
   "sida": "https://freesound.org/people/mickyman5000/sounds/340583/",
   "hamtad": "FSD50K, klipp 340583: https://zenodo.org/records/4060432",
   "byte": 469352,
-  "till": "salthagel, cykelstod, rafsa_ur, eldraka"
+  "till": "salthagel, cykelstod, rafsa_ur, eldraka, bussdorr"
  },
  {
   "fil": "salt.flac",
@@ -591,7 +591,7 @@
   "sida": "https://freesound.org/people/Julien Matthey/sounds/127858/",
   "hamtad": "FSD50K, klipp 127858: https://zenodo.org/records/4060432",
   "byte": 982434,
-  "till": "kyrkklocka"
+  "till": "kyrkklocka, skolklocka"
  },
  {
   "fil": "kaffe.flac",
@@ -602,7 +602,7 @@
   "sida": "https://freesound.org/people/totalcult/sounds/388549/",
   "hamtad": "FSD50K, klipp 388549: https://zenodo.org/records/4060432",
   "byte": 1174184,
-  "till": "kaffepanna, slev"
+  "till": "kaffepanna, slev, termos"
  },
  {
   "fil": "lock.flac",
@@ -624,7 +624,7 @@
   "sida": "https://freesound.org/people/Adam_N/sounds/164524/",
   "hamtad": "FSD50K, klipp 164524: https://zenodo.org/records/4060432",
   "byte": 634352,
-  "till": "dorr"
+  "till": "dorr, bussdorr"
  },
  {
   "fil": "grussteg.flac",
@@ -879,7 +879,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/406276/",
   "hamtad": "FSD50K, klipp 406276: https://zenodo.org/records/4060432",
   "byte": 65862,
-  "till": "parad 1, rafsa_ur 2, slev 2, grissla"
+  "till": "parad 1, rafsa_ur 2, slev 2, grissla, vimpel, mangel_vev, mangel_slag, mangel_sten"
  },
  {
   "fil": "trabit_4.flac",
@@ -890,7 +890,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/406270/",
   "hamtad": "FSD50K, klipp 406270: https://zenodo.org/records/4060432",
   "byte": 58330,
-  "till": "parad 2, skaft, rafsa_ur 1, slev 3"
+  "till": "parad 2, skaft, rafsa_ur 1, slev 3, dansbanan, mangel_vev"
  },
  {
   "fil": "trabit_5.flac",
@@ -901,7 +901,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/406271/",
   "hamtad": "FSD50K, klipp 406271: https://zenodo.org/records/4060432",
   "byte": 67950,
-  "till": "parad 3, paddel 2"
+  "till": "parad 3, paddel 2, mangel_slag"
  },
  {
   "fil": "gryta_1.flac",
@@ -947,7 +947,7 @@
   "hamtad": "FSD50K, klipp 346693: https://zenodo.org/records/4060432",
   "byte": 173448,
   "till": "traff 5",
-  "utsnitt": "0.5–1.4 s"
+  "utsnitt": "0.5–1.4 s, mangel_sten"
  },
  {
   "fil": "fjader.flac",
@@ -970,7 +970,7 @@
   "hamtad": "FSD50K, klipp 257650: https://zenodo.org/records/4060432",
   "byte": 555150,
   "till": "brak, trad_faller, aska 1",
-  "utsnitt": "2.5–5.4 s"
+  "utsnitt": "2.5–5.4 s, mangel_knarr, mangel_sten"
  },
  {
   "fil": "splitter.flac",
@@ -992,7 +992,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/336619/",
   "hamtad": "FSD50K, klipp 336619: https://zenodo.org/records/4060432",
   "byte": 109532,
-  "till": "agg, blad"
+  "till": "agg, blad, tugga"
  },
  {
   "fil": "skvatt.flac",
@@ -1003,7 +1003,7 @@
   "sida": "https://freesound.org/people/MattLeschuck/sounds/402402/",
   "hamtad": "FSD50K, klipp 402402: https://zenodo.org/records/4060432",
   "byte": 53302,
-  "till": "agg, mjolk"
+  "till": "agg, mjolk, termos"
  },
  {
   "fil": "krakor.flac",
@@ -1037,7 +1037,7 @@
   "sida": "https://freesound.org/people/thumpmonk/sounds/60476/",
   "hamtad": "FSD50K, klipp 60476: https://zenodo.org/records/4060432",
   "byte": 132378,
-  "till": "koppar 1"
+  "till": "koppar 1, termos 1"
  },
  {
   "fil": "kopp_2.flac",
@@ -1048,7 +1048,7 @@
   "sida": "https://freesound.org/people/thumpmonk/sounds/60469/",
   "hamtad": "FSD50K, klipp 60469: https://zenodo.org/records/4060432",
   "byte": 66228,
-  "till": "koppar 2"
+  "till": "koppar 2, termos 2"
  },
  {
   "fil": "kopp_3.flac",
@@ -1082,7 +1082,7 @@
   "sida": "https://freesound.org/people/davilcol/sounds/404100/",
   "hamtad": "FSD50K, klipp 404100: https://zenodo.org/records/4060432",
   "byte": 293734,
-  "till": "cykelklocka 1, cykelstod"
+  "till": "cykelklocka 1, cykelstod, skolklocka"
  },
  {
   "fil": "ringklocka_2.flac",
@@ -1269,7 +1269,7 @@
   "sida": "https://freesound.org/people/RichieMcMullen/sounds/386793/",
   "hamtad": "FSD50K, klipp 386793: https://zenodo.org/records/4060432",
   "byte": 777128,
-  "till": "bil"
+  "till": "bil, buss"
  },
  {
   "fil": "bordsur.flac",
@@ -1292,7 +1292,7 @@
   "sida": "https://freesound.org/people/apinasaundi/sounds/405705/",
   "hamtad": "FSD50K, klipp 405705: https://zenodo.org/records/4060432",
   "byte": 92282,
-  "till": "piska"
+  "till": "piska, vimpel"
  },
  {
   "fil": "kapp.flac",
@@ -1303,7 +1303,7 @@
   "sida": "https://freesound.org/people/qubodup/sounds/60013/",
   "hamtad": "FSD50K, klipp 60013: https://zenodo.org/records/4060432",
   "byte": 37666,
-  "till": "piska"
+  "till": "piska, vimpel"
  },
  {
   "fil": "koltrast_6.flac",
@@ -2409,7 +2409,7 @@
   "sida": "https://freepats.zenvoid.org/Wind/recorder.html",
   "hamtad": "Recorder-SFZ+FLAC-20201205.7z",
   "byte": 191519,
-  "till": "musiken"
+  "till": "musiken, visselpipa"
  },
  {
   "fil": "instrument/klarinett_D3.flac",
@@ -3059,7 +3059,7 @@
   "sida": "https://freesound.org/people/bbrocer/sounds/382658/",
   "hamtad": "FSD50K, klipp 382658: https://zenodo.org/records/4060432",
   "byte": 396978,
-  "till": "spott, skinn"
+  "till": "spott, skinn, lina"
  },
  {
   "fil": "tyg_1.flac",
@@ -3114,7 +3114,7 @@
   "sida": "https://freesound.org/people/BEDEEN/sounds/425046/",
   "hamtad": "FSD50K, klipp 425046: https://zenodo.org/records/4060432",
   "byte": 2606012,
-  "till": "ventil, balg",
+  "till": "ventil, balg, stubin, bussdorr",
   "utsnitt": "2,6–12,6 s"
  },
  {

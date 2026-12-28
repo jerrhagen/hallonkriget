@@ -136,6 +136,41 @@ public class BookTests
         Assert.Equal(4, Book.People.Count);
     }
 
+    /// <summary>En rad om något som är avstängt i datan är borta ur boken, och kommer tillbaka när "off" tas bort.</summary>
+    [Fact]
+    public void ALineAboutSomethingThatIsOffIsLeftOut()
+    {
+        string File(string name) => name == "gubbarna.json" ? """{"abilities":[{"id":"klocka","off":true},{"id":"termos"},{"id":"pipa","off":false}]}""" : "{}";
+        var n = new Numbers(TestData.Game, File, maps: 5);
+        Assert.Null(n.InPlay("{finns:gubbarna.klocka}- Klockan"));
+        Assert.Equal("- Termosen", n.InPlay("{finns:gubbarna.termos}- Termosen"));
+        Assert.Equal("Pipan", n.InPlay("{finns:gubbarna.pipa}Pipan"));
+        Assert.Equal("# Båda", n.InPlay("{finns:gubbarna.klocka,gubbarna.termos}# Båda"));
+        Assert.Equal("Alltid {humor.tre}", n.InPlay("Alltid {humor.tre}"));
+        foreach (string wrong in new[] { "{finns:gubbarna.inte}Nej", "{finns:gubbarna.klocka" }) Assert.Throws<GameDataException>(() => n.InPlay(wrong));
+    }
+
+    /// <summary>Varje plats, och allt som Algot och Holger kan göra, har en rad i boken. Den om något avstängt finns men syns inte.</summary>
+    [Fact]
+    public void EveryPlaceAndEveryTrickIsInTheBook()
+    {
+        using var places = JsonDocument.Parse(TestData.Read("platser.json"));
+        using var heroes = JsonDocument.Parse(TestData.Read("gubbarna.json"));
+        string about = string.Join("\n", Book.Chapter("platserna")!.Lines), men = string.Join("\n", Book.Chapter("gubbarna")!.Lines), all = TestData.Read("handboken.json");
+        foreach (var p in places.RootElement.GetProperty("places").EnumerateArray()) Assert.Contains(p.GetProperty("name").GetString()!, about);
+        foreach (var t in heroes.RootElement.GetProperty("abilities").EnumerateArray().Concat(heroes.RootElement.GetProperty("pocket").EnumerateArray()))
+        {
+            string id = t.GetProperty("id").GetString()!, name = t.GetProperty("name").GetString()!;
+            Assert.Contains($"{{finns:gubbarna.{id}}}- {name}", all);
+            bool off = t.TryGetProperty("off", out var o) && o.GetBoolean();
+            Assert.True(men.Contains($"- {name}") != off, $"{name} är {(off ? "avstängd men står" : "med i spelet men står inte")} i boken");
+        }
+        // Algots apparat heter Vedmangeln där spelaren läser, fast id:t är vedslungan. Skolklockan säger vad den gör för spelaren.
+        Assert.Contains("- Vedmangeln", men);
+        Assert.DoesNotContain("slunga", men, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("slår inte tillbaka", men.Split('\n').Single(l => l.StartsWith("- Skolklockan")));
+    }
+
     /// <summary>Varje karta som går att välja i menyn (den har ett namn) står i handboken, och inga andra.</summary>
     [Fact]
     public void EveryMapIsInTheBook()
