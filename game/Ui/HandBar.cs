@@ -10,7 +10,7 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Det man har i handen när man spelar med fingrarna: vad ett tryck på kartan gör just nu, och knapparna som annars är höger
 /// musknapp. Raden ligger bredvid rådgivaren, där högra tummen är. Är grupper valda ligger också de order där som är bråttom: Anfall,
-/// Storma och Halt. Är Algot eller Holger vald ligger egenskaperna, fickan och Hem där också (HeroTricks, HeroHome), och på en telefon, där det är
+/// Storma och Halt, de av dem som de valda kan. På en telefon ligger den valdas porträtt först, och drar ut lådan med arméfliken. Är Algot eller Holger vald ligger egenskaperna, fickan och Hem där också (HeroTricks, HeroHome), och på en telefon, där det är
 /// trångt, i stället: ett tryck på en fiende är redan anfall. För ett hus som ska ställas ut är det i stället en bock och ett kryss under huset, och de följer det.
 ///
 /// Finns bara på en surfplatta, och syns inte så länge man spelar med en mus. Vad fingrarna gör står i MapTools.Fingers.cs.
@@ -37,6 +37,8 @@ public sealed partial class HandBar : Control
     private readonly IconButton _attack, _storm, _halt, _undo, _drop, _done, _no, _yes;
     private readonly List<(HeroTricks.Slot Slot, IconButton Button)> _tricks = new();
     private readonly HBoxContainer _hero = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private readonly HBoxContainer _face = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private int _faceOf = -1;
     private List<HeroTricks.Slot>? _slots;
     private IconButton? _home;
 
@@ -79,14 +81,15 @@ public sealed partial class HandBar : Control
     public override void _Ready()
     {
         _row.AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
-        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        // Till höger, så att de står kvar när raden ovanför, som kan vara bredare, har gjort sitt.
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         row.AddThemeConstantOverride("separation", 7);
         _hero.AddThemeConstantOverride("separation", 7);
         var rows = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         rows.AddThemeConstantOverride("separation", 4);
         Style.Wrapped(_text, TextWidth);
         Style.Wrapped(_over, Key * 4 + 21);
-        this.With(_row.With(rows.With(_over, row.With(_text, _hero, _attack, _storm, _halt, _undo, _drop, _done))), _no, _yes);
+        this.With(_row.With(rows.With(_over, row.With(_text, _face, _hero, _attack, _storm, _halt, _undo, _drop, _done))), _no, _yes);
         _no.Visible = _yes.Visible = false;
     }
 
@@ -131,6 +134,7 @@ public sealed partial class HandBar : Control
         MapTools.Tool.Attack => "Tryck på det de ska anfalla.",
         MapTools.Tool.Point => "Tryck på platsen du vill visa.",
         MapTools.Tool.None when _hud.ScoutSelected => $"Tryck dit {_hud.ScoutName} ska gå.",
+        MapTools.Tool.None when _hud.SelectedGroups.Count > 0 && !Orders.CanFight => "Tryck på marken: gå dit.",
         MapTools.Tool.None when _hud.SelectedGroups.Count > 0 => "Tryck på marken: gå dit. Tryck på en fiende: anfall.",
         _ => "",
     };
@@ -157,10 +161,12 @@ public sealed partial class HandBar : Control
             _over.Visible = groups && !crowded && (tools.Current != MapTools.Tool.None || tools.OrdersGiven < Learned);
             bool hero = groups && _hud.HeroSelected && _hud.Tricks.Slots.Count > 0 && (!Phone.IsOn || _hud.SelectedGroups.Count == 1);
             ShowTricks(hero);
-            _attack.Visible = _storm.Visible = _halt.Visible = groups && !(hero && Phone.IsOn);
+            ShowFace(groups);
+            var orders = Orders;
+            bool gives = groups && !(hero && Phone.IsOn);
+            (_attack.Visible, _storm.Visible, _halt.Visible) = (gives && orders.CanFight, gives && orders.EverStorms, gives);
             if (groups)
             {
-                var orders = Orders;
                 _attack.SetChosen(tools.Current == MapTools.Tool.Attack);
                 _storm.Disabled = !orders.CanStorm;
                 _storm.SetChosen(orders.IsStorming);
@@ -172,6 +178,21 @@ public sealed partial class HandBar : Control
             _row.Position = Size - _row.Size - new Vector2(Corner, Edge);
         }
         if (holds) PlaceKeys(tools.Placing!);
+    }
+
+    /// <summary>Den valda gruppens porträtt på telefonen, tills arméfliken är framme. Till vänster, så att de andra står kvar när det går.</summary>
+    private void ShowFace(bool groups)
+    {
+        _face.Visible = Phone.IsOn && groups && !_hud.DrawerOpen && _hud.SelectedGroups.Count > 0;
+        if (!_face.Visible) return;
+        var unit = _hud.Data.Units[_hud.State.Groups[_hud.SelectedGroups[0]].Unit];
+        if (_faceOf == unit.Index && _face.GetChildCount() > 0) return;
+        _faceOf = unit.Index;
+        _face.Clear();
+        var b = IconButton.WithPicture(Icons.Unit(_hud.Data, unit, _hud.Faction, 32), Key, Style.BigButton);
+        (b.Caption, b.SizeFlagsVertical) = ("Armé", SizeFlags.ShrinkCenter);
+        _hud.Card.Explain(b, c => c.Title("Armé").Line("Visar humöret, skotten och resten av orderna. Ett dubbeltryck på gruppen gör samma sak."));
+        _face.AddChild(b.OnPress(_hud.ShowChosen));
     }
 
     /// <summary>Knapparna byggs om när matchen är en annan: ett laddat spel kan ha andra regler.</summary>

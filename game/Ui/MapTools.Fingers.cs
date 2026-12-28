@@ -17,7 +17,7 @@ namespace Hallonkriget.Game.Ui;
 /// Kartan med fingrar, på en surfplatta. Fingers.cs avgör vilket grepp det är, och här står vad det betyder:
 ///
 /// Ett tryck väljer den närmaste inom en cirkel, för ett finger prickar inte. Är en grupp eller Sixten vald är trycket i stället
-/// en order, utom på en egen grupp eller ett eget hus. Sixten tar en order och släpps sedan. En grupp är vald tills man släpper den.
+/// en order, utom på en egen grupp eller ett eget hus. Ett dubbeltryck på en egen grupp drar ut arméfliken på telefonen. Sixten tar en order och släpps sedan. En grupp är vald tills man släpper den.
 /// Ett hus som ska byggas ligger kvar på kartan medan man tittar sig omkring: det flyttas med ett tryck eller genom att man tar tag
 /// i det, och ställs ut med bocken (HandBar). Det man har dragit med stigen, gruset, gärdsgården eller kofoten går att ångra, ett
 /// drag i taget.
@@ -71,6 +71,23 @@ public sealed partial class MapTools
     /// <summary>Hur långt på kartan fingret når, åtminstone så långt som en mus.</summary>
     private float Near => Mathf.Max(WorldView.Tile * 0.45f, Finger / _hud.Camera.Zoom.X);
 
+    /// <summary>Så tätt, i sekunder, och så nära varandra i skärmens enheter, är två tryck ett dubbeltryck.</summary>
+    private const double Twice = 0.4;
+    private const float Beside = 26;
+
+    // Det senaste trycket som valde en grupp: var, vilken grupp och hur länge sedan.
+    private (Vector2 At, int Group, double Ago) _picked = (Vector2.Zero, -1, 0);
+
+    private void Picked(Person p, Vector2 at)
+    {
+        _picked = (at, p.Group, 0);
+        _hud.SelectPerson(p.Id);
+    }
+
+    /// <summary>Ett tryck till på gruppen som det förra valde. Den hinner gå en bit, så det är platsen som räknas och inte vem som står där.</summary>
+    private bool IsSecond(Vector2 at) =>
+        Phone.IsOn && _picked is { Group: >= 0, Ago: < Twice } && _hud.SelectedGroups.Contains(_picked.Group) && at.DistanceTo(_picked.At) * _hud.Camera.Zoom.X < Beside;
+
     private Person? EnemyNear(Vector2 at) => _hud.World.PersonNear(at, Near, IsEnemy)?.Person;
 
     private bool IsEnemy(Person p) => p is { Role: PersonRole.Soldier, Group: >= 0 } && State.AreEnemies(p.Owner, _hud.Me);
@@ -102,6 +119,13 @@ public sealed partial class MapTools
             return true;
         }
         PointAt(at);
+        if (Current == Tool.None && IsSecond(at))
+        {
+            _picked.Group = -1;
+            _hud.ShowChosen();
+            IsPointing = false;
+            return true;
+        }
         if (Current != Tool.None)
         {
             if (Draws) BeginStroke();
@@ -126,7 +150,7 @@ public sealed partial class MapTools
     {
         if (OwnSoldierNear(at) is { } own)
         {
-            _hud.SelectPerson(own.Person.Id);
+            Picked(own.Person, at);
             return true;
         }
         if (OwnScoutNear(at))
@@ -175,7 +199,7 @@ public sealed partial class MapTools
         // En av de valda blir ensam vald, men är en fiende inom räckhåll var det den man menade: de står tätt i en strid.
         if (_hud.World.PersonNear(at, enemy?.Away ?? Near, p => p.Group >= 0 && p.Owner == _hud.Me && (enemy is null || !_hud.SelectedGroups.Contains(p.Group))) is { } other)
         {
-            _hud.SelectPerson(other.Person.Id);
+            Picked(other.Person, at);
             return;
         }
         if (enemy is null && OwnScoutNear(at))

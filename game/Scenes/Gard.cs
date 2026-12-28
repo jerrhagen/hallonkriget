@@ -557,6 +557,8 @@ public partial class Gard : Node2D
 
     public MapTools Tools => _hud.Tools;
     public HeroHome Home => _hud.Home;
+    public IReadOnlyList<int> SelectedGroups => _hud.SelectedGroups;
+    public bool DrawerOpen => _hud.DrawerOpen;
     public HandBar? Hand => _hud.Hand;
     public Card Card => _hud.Card;
     public Rect2? CornerNote => _hud.CornerNote;

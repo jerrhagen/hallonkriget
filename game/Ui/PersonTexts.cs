@@ -189,28 +189,6 @@ public static class PersonTexts
         return state.People.Where(p => p.Owner == house.Owner && p.Role == PersonRole.Worker && p.Profession == trade && Rests(p) && Workplace(state, p) is null).ElementAtOrDefault(before);
     }
 
-    /// <summary>
-    /// Huset hen sover i. Reglerna räknar bara sängarna, så här fylls husen i tur och ordning: den som kom först har den
-    /// första sängen. Husbonden bor i sitt eget hus. Null för djuren, och för den som inte har fått någon säng.
-    /// </summary>
-    public static Building? Home(GameState state, Person p)
-    {
-        var unit = p.Unit >= 0 ? state.Data.Units[p.Unit] : null;
-        var houses = state.Buildings.Where(b => b.Owner == p.Owner && b.Stage == BuildingStage.Done && !b.IsTaken && b.Def.Beds > 0).ToList();
-        if (unit is { Hero: true }) return houses.FirstOrDefault(b => !b.Def.Buildable);
-        if (!SleepsInBed(state, p)) return null;
-        int before = state.People.Count(q => q.Owner == p.Owner && q.Id < p.Id && SleepsInBed(state, q));
-        foreach (var b in houses)
-        {
-            if (before < b.Def.Beds) return b;
-            before -= b.Def.Beds;
-        }
-        return null;
-    }
-
-    /// <summary>Folk sover i sängar. Fåglarna och husbonden räknas inte in i befolkningen.</summary>
-    public static bool SleepsInBed(GameState state, Person p) => p.Unit < 0 || state.Data.Units[p.Unit] is { Recruits: > 0, Hero: false };
-
     /// <summary>Minuterna tills hen blir hungrig, eller 0 när hen är det. Null för den som aldrig blir det.</summary>
     public static int? MinutesToHunger(GameState state, Person p)
     {

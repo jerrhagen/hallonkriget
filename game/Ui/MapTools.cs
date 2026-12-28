@@ -98,6 +98,7 @@ public sealed partial class MapTools
     {
         (_leftFrom, _rightFrom) = (null, null);
         _marks.Clear();
+        _picked.Group = -1;
         Use(Tool.None);
     }
 
@@ -105,6 +106,7 @@ public sealed partial class MapTools
     public void Fade(double delta)
     {
         TakeBack();
+        _picked.Ago += delta;
         if (!_working && _trail.Count > 0 && (_trailLeft -= delta) <= 0) _trail.Clear();
         if (_hud.Waiting.Any) return;
         foreach (var m in _marks) m.Left -= delta;

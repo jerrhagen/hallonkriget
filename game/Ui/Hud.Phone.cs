@@ -86,6 +86,14 @@ public partial class Hud
         SetDrawer(true);
     }
 
+    /// <summary>Drar ut lådan med arméfliken för dem som är valda: porträttet vid tummen, eller ett dubbeltryck på en grupp.</summary>
+    public void ShowChosen()
+    {
+        if (_selectedGroups.Count == 0) return;
+        SetDrawer(true);
+        Uncover(WorldView.TileCenter(State.GroupCenter(State.Groups[_selectedGroups[^1]])), WorldView.Tile);
+    }
+
     /// <summary>
     /// Ett finger tar i kartan, eller huset ställs ut: då är den färdig med rutan om huset i byggfliken, och på en telefon med lådan.
     /// Trycket gör ändå det som det ska på kartan.
