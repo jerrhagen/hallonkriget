@@ -17,8 +17,9 @@ namespace Hallonkriget.Game.Net;
 /// många innan värden startar), --minuter=3 (speltid), --takt=1 (klockans fart), --avvik=tick planterar ett fel,
 /// --frys=tick,sekunder låter processen stå helt still en stund, så att förbindelsen hinner brytas, --hack=2 låter den
 /// stå still upp till en sekund efter två procent av tickarna, och --lamna=tick
-/// lämnar matchen med flit. --sikt=ser låter värden välja Bara det man ser, och --platser platserna. --router=ja ber routern öppna porten och skriver svaret och inbjudan i loggen, --utifran=adress är
-/// adressen som värden själv har letat upp, och --inbjudan=rad är det gästen klistrar in i stället för en adress.
+/// lämnar matchen med flit. --sikt=ser låter värden välja Bara det man ser, och --platser platserna. --router=ja ber routern öppna porten och skriver svaret och
+/// inbjudan i loggen, --utifran=adress är adressen som värden själv har letat upp, --datorer=1 lägger till
+/// datorspelare i lobbyn, --dela=namn sätter sig på den spelarens gård, och --inbjudan=rad är det gästen klistrar in i stället för en adress.
 /// </summary>
 public partial class Natprov : Node
 {
@@ -55,8 +56,12 @@ public partial class Natprov : Node
         _session = Arg("roll", "gast") == "vard"
             ? NetGame.Host(data, name, GameFiles.LoadMap(Arg("karta", "grannarna")), port: port, router: _args.ContainsKey("router"))
             : NetGame.Join(data, name, _places);
-        if (_session is HostSession chooser && Arg("sikt", "") == "ser") chooser.SetSight(SightRule.Seen);
-        if (_session is HostSession places && _args.ContainsKey("platser")) places.SetPlaces(PlaceRule.Places);
+        if (_session is HostSession host)
+        {
+            for (int i = int.Parse(Arg("datorer", "0")); i > 0; i--) host.AddComputer(Faction.Storgarden);
+            if (Arg("sikt", "") == "ser") host.SetSight(SightRule.Seen);
+            if (_args.ContainsKey("platser")) host.SetPlaces(PlaceRule.Places);
+        }
         _session.LobbyChanged += OnLobby;
         _session.MatchStarted += OnStarted;
         Listen();
@@ -74,10 +79,12 @@ public partial class Natprov : Node
             Log($"SLUT {reason} {what} {advice}");
             QuitSoon(0);
         };
+        _session.Picked += picked => _picks++;
+        _session.MateOrdered += (_, _) => _mateOrders++;
         _session.Returned += p => Log($"TILLBAKA {p} {_session.Game!.State.TickCount}");
         _session.MovedTo += next =>
         {
-            Log($"{(next.IsHost ? "VARD" : "GAST")} {next.HostPlayer} {next.Game!.State.TickCount}");
+            Log($"{(next.IsHost ? "VARD" : "GAST")} {next.HostSeat} {next.Game!.State.TickCount}");
             _session = next;
             Listen();
         };
@@ -97,19 +104,34 @@ public partial class Natprov : Node
     private long _stall, _longest, _waited;
     private int _stops;
 
+    // Hur ofta vi fick veta vad den som delar vår gård valde och gjorde.
+    private int _picks, _mateOrders;
+
     private void OnLobby()
     {
         _reached = true;
         Log($"LOBBY {string.Join(", ", _session.Lobby.Slots.Select(s => $"{s.Name}:{s.Faction}:{(s.Ready ? "klar" : "väntar")}"))}");
-        if (_session is ClientSession client && !_session.Lobby.Slots[_session.Lobby.You].Ready) client.Choose(Faction.Storgarden, ready: true);
+        if (_session is not ClientSession client) return;
+        var (slots, you) = (client.Lobby.Slots, client.Lobby.You);
+        // Den vi ska dela med kan komma efter oss. Var vi sitter står i loggen när matchen börjar.
+        if (_args.TryGetValue("dela", out var mate))
+        {
+            if (!slots.Any(s => s.Name == mate)) return;
+            if (slots[you].Shares < 0 || slots[slots[you].Shares].Name != mate)
+            {
+                client.Sit(mate);
+                return;
+            }
+        }
+        if (!slots[you].Ready) client.Choose(Faction.Storgarden, ready: true);
     }
 
     private void OnStarted()
     {
         var game = _session.Game!;
-        Log($"START {game.LocalPlayer} {game.State.Sight} {game.State.PlaceRule}");
+        Log($"START {game.LocalSeat} {game.LocalPlayer} {game.State.Sight} {game.State.PlaceRule}");
         _match = new NetMatch(_session, Clock);
-        var player = new RandomPlayer(game.LocalPlayer, (ulong)(1958 + game.LocalPlayer)) { Percent = 10 };
+        var player = new RandomPlayer(game.LocalPlayer, (ulong)(1958 + game.LocalSeat)) { Percent = 10 };
         int wrongAt = int.Parse(Arg("avvik", "-1"));
         var freeze = Arg("frys", "-1,0").Split(',').Select(int.Parse).ToArray();
         int leaveAt = int.Parse(Arg("lamna", "-1"));
@@ -129,11 +151,13 @@ public partial class Natprov : Node
             {
                 Log($"MATT {{\"försprång\": {(int)_leads.Average()}, \"längst\": {_leads.Max()}, \"stopp\": {_stops}, \"längsta_stoppet\": {_longest}, \"väntan\": {_waited}}}");
                 SaveReplay();
+                if (_match.Mates.Count > 0) Log($"DELAT {_picks} {_mateOrders}");
                 Log($"KLART {state.TickCount} {state.Buildings.Count} hus, {_match.Replay.Commands.Count} kommandon");
                 // Gästen går först, så att alla hinner fram till sista ticket.
                 QuitSoon(_session.IsHost ? 4000u : 1500u);
             }
             if (state.TickCount < _lastTick) player.Play(state, _match.Submit);
+            if (state.TickCount % 20 == 0) _session.Pick(PickKind.Building, new[] { (int)game.LocalPlayer });
         };
         _session.Ticked += _onTick;
     }

@@ -21,6 +21,9 @@ public partial class ChatBox : VBoxContainer
 
     /// <summary>Det man oftast hinner säga i en match: till laget, och till alla.</summary>
     private static readonly string[] ToMates = { "Hjälp!", "Jag anfaller nu", "Vänta på mig", "Håll snåret", "Jag behöver mat", "Jag behöver brädor", "Bra!", "Strax tillbaka" };
+
+    /// <summary>Till den man delar gård med: vem som gör vad.</summary>
+    private static readonly string[] ToFarm = { "Jag sköter armén", "Jag sköter bygget", "Kan du ta armén?", "Jag anfaller nu", "Hjälp!", "Vänta på mig", "Bra!", "Strax tillbaka" };
     private static readonly string[] ToAll = { "Hej!", "Vänta lite", "Nu kör vi", "Bra spelat", "Strax tillbaka", "Tack för matchen" };
 
     private readonly Hud _hud;
@@ -81,7 +84,7 @@ public partial class ChatBox : VBoxContainer
         write.OnPress(Open);
         _point.OnPress(() => _hud.Tools.Toggle(MapTools.Tool.Point));
         _hud.Card.Explain(write, c => c.Title("Skriv till de andra (Enter)"));
-        _hud.Card.Explain(_point, c => c.Title("Peka på kartan (E)").Line($"{(HasMates ? "Laget" : "Alla")} ser platsen och ditt namn. Hos en fiende betyder det anfall här, på din egen mark hjälp, och annars titta här."));
+        _hud.Card.Explain(_point, c => c.Title("Peka på kartan (E)").Line($"{(HasTeam ? "Laget" : HasMates ? "De på din gård" : "Alla")} ser platsen och ditt namn. Hos en fiende betyder det anfall här, {(HasMates && !HasTeam ? "" : "på din egen mark hjälp, ")}och annars titta här."));
         _buttons.With(write, _point);
         this.With(_lines, _entry, _buttons);
         if (_ready is not null)
@@ -97,13 +100,16 @@ public partial class ChatBox : VBoxContainer
 
     public override void _ExitTree() => _talk.Added -= Add;
 
-    private bool HasMates => _hud.State.Players.Any(p => _hud.State.AreTeammates(p.Id, _hud.Me));
+    private bool HasTeam => _hud.State.Players.Any(p => _hud.State.AreTeammates(p.Id, _hud.Me));
+
+    /// <summary>Finns det några på vår sida: ett lag, eller någon på samma gård?</summary>
+    private bool HasMates => HasTeam || _hud.Match is NetMatch { Mates.Count: > 0 };
 
     private void Choose(bool team)
     {
         _team = team;
-        _whom.Text = team ? "Laget" : "Alla";
-        _field.PlaceholderText = team ? "Skriv till laget" : "Skriv till alla";
+        _whom.Text = !team ? "Alla" : HasTeam ? "Laget" : "Gården";
+        _field.PlaceholderText = !team ? "Skriv till alla" : HasTeam ? "Skriv till laget" : "Skriv till gården";
         if (_ready is not null) _ready.Visible = Tablet.Fingers;
         if (_ready is null || !Tablet.Fingers)
         {
@@ -111,7 +117,7 @@ public partial class ChatBox : VBoxContainer
             return;
         }
         _ready.Clear();
-        foreach (string line in team ? ToMates : ToAll)
+        foreach (string line in !team ? ToAll : HasTeam ? ToMates : ToFarm)
         {
             var key = MenuParts.Button(line, Phone.Tall(44));
             key.CustomMinimumSize = new Vector2(GetThemeDefaultFont().GetStringSize(line, HorizontalAlignment.Left, -1, Style.TextSize).X + 24, Phone.Tall(44));

@@ -16,6 +16,11 @@ namespace Hallonkriget.Net;
 ///
 /// En människa kan bytas mot datorn mitt i matchen och komma tillbaka. Båda sakerna är kommandon i listorna, så alla
 /// vet från vilket steg spelarens listor inte behövs, och från vilket de behövs igen.
+///
+/// En plats är en människa vid bordet, och en gård är en spelare i simuleringen. Flera kan dela gård, och då har var och en
+/// sin egen plats med egna listor. Allt här inne går efter platserna: vems lista som saknas, vem som är borta, vems summa som
+/// skiljer sig. Först när ett steg körs blir platsernas kommandon gårdens (Collect), så simuleringen och reprisen vet inte att de
+/// är flera. Utan delade gårdar är platsens nummer gårdens nummer.
 /// </summary>
 public sealed class Lockstep
 {
@@ -34,17 +39,23 @@ public sealed class Lockstep
     /// </summary>
     public const int LastStep = 48 * 3600 * GameState.TicksPerSecond;
 
+    /// <summary>Så många platser finns det som mest, vid bordet i lobbyn och i matchen.</summary>
+    public const int MaxSeats = 8;
+
     /// <summary>Så ofta jämförs kontrollsummor, i tick.</summary>
     public const int ChecksumInterval = 10;
 
     private const int Forever = int.MaxValue;
     private static readonly Command[] NoCommands = Array.Empty<Command>();
 
-    /// <summary>_steps[steg][spelare]: listorna som har kommit. De sparas hela matchen, för den som återansluter.</summary>
+    /// <summary>Platsens gård. De första platserna har var sin, i ordning, och den som delar har sin plats efter dem.</summary>
+    private readonly byte[] _farms;
+
+    /// <summary>_steps[steg][plats]: listorna som har kommit. De sparas hela matchen, för den som återansluter.</summary>
     private readonly List<Command[]?[]> _steps = new();
 
     /// <summary>
-    /// Bytena mellan människa och dator, per spelare och i ordning. Listorna kan komma i vilken ordning som helst, så
+    /// Bytena mellan människa och dator, per plats och i ordning. Listorna kan komma i vilken ordning som helst, så
     /// spannen räknas om från början när ett byte blir känt.
     /// </summary>
     private readonly List<(int Step, bool Returns)>[] _changes;
@@ -52,10 +63,13 @@ public sealed class Lockstep
     /// <summary>Stegen där spelarens lista behövs: från och med From till och med To.</summary>
     private readonly List<(int From, int To)>[] _spans;
 
-    private readonly bool[] _isComputer;
+    /// <summary>Platserna som är tomma just nu.</summary>
+    private readonly bool[] _away;
     private readonly int[] _newest;
     private readonly List<(CommandType Type, int A, int B, int C)> _pending = new();
     private readonly List<Command> _tickCommands = new();
+    private readonly List<(int Seat, Command Order)> _mateOrders = new();
+    private bool _someoneMoved;
     private readonly List<ulong> _hashes = new();
     private readonly List<Checksum> _earlyChecksums = new();
     private int _sealed = HeadStart - 1;
@@ -63,8 +77,21 @@ public sealed class Lockstep
     public GameState State { get; }
     public GameData Data { get; }
     public Replay Replay { get; }
-    public byte LocalPlayer { get; }
-    public int PlayerCount => _spans.Length;
+
+    /// <summary>Platsen här, och gården den styr.</summary>
+    public byte LocalSeat { get; }
+    public byte LocalPlayer => _farms[LocalSeat];
+
+    /// <summary>Så många platser finns, datorspelarnas också.</summary>
+    public int SeatCount => _farms.Length;
+
+    /// <summary>Platsernas gårdar.</summary>
+    public IReadOnlyList<byte> Farms => _farms;
+
+    public int FarmOf(int seat) => _farms[seat];
+
+    /// <summary>De andra som delar gård med platsen, också de som är borta.</summary>
+    public List<int> MatesOf(int seat) => Enumerable.Range(0, SeatCount).Where(s => s != seat && _farms[s] == _farms[seat]).ToList();
 
     /// <summary>Steget som ska köras härnäst.</summary>
     public int NextStep => State.TickCount;
@@ -72,7 +99,7 @@ public sealed class Lockstep
     /// <summary>Första tick där någons kontrollsumma skiljde sig från vår, eller -1.</summary>
     public int DesyncTick { get; private set; } = -1;
 
-    /// <summary>Spelaren vars summa skiljde sig där.</summary>
+    /// <summary>Platsen vars summa skiljde sig där.</summary>
     public int DesyncPlayer { get; private set; } = -1;
 
     /// <summary>Vår egen lista för ett steg är färdig och ska skickas.</summary>
@@ -84,37 +111,54 @@ public sealed class Lockstep
     /// <summary>Efter varje tick.</summary>
     public event Action? Ticked;
 
-    /// <summary>Datorn har tagit över spelarens gård.</summary>
+    /// <summary>Platsen är tom. Är ingen annan kvar på gården sköter datorn den.</summary>
     public event Action<int>? TakenOver;
 
-    /// <summary>Spelaren har fått tillbaka sin gård av datorn.</summary>
+    /// <summary>Den som sitter på platsen är tillbaka på sin gård.</summary>
     public event Action<int>? Returned;
 
-    /// <summary>Matchen enligt uppsättningen i en tom repris, sedd av en av spelarna.</summary>
-    public Lockstep(GameData data, Replay setup, byte localPlayer)
+    /// <summary>Någon som delar gård med oss gav en order, och den har just utförts. Platsen, och ordern som gårdens.</summary>
+    public event Action<int, Command>? MateOrdered;
+
+    /// <summary>
+    /// Matchen enligt uppsättningen i en tom repris, sedd från en av platserna. farms är platsernas gårdar, och behövs bara när
+    /// några delar.
+    /// </summary>
+    public Lockstep(GameData data, Replay setup, byte localSeat, IReadOnlyList<byte>? farms = null)
     {
         if (setup.DataFingerprint != data.FingerprintFor(null, setup.Sight, setup.Places)) throw new ArgumentException("Matchen har annan speldata");
         if (setup.Rules != Replay.RulesVersion) throw new ArgumentException("Matchen har andra regler");
-        if (localPlayer >= setup.Players.Count) throw new ArgumentException("Spelaren finns inte i matchen");
+        int players = setup.Players.Count;
+        _farms = farms?.ToArray() ?? Enumerable.Range(0, players).Select(p => (byte)p).ToArray();
+        CheckSeats(setup);
+        if (localSeat >= SeatCount) throw new ArgumentException("Spelaren finns inte i matchen");
         Data = data;
-        LocalPlayer = localPlayer;
+        LocalSeat = localSeat;
         State = GameState.NewMatch(setup.Setup(data));
         Replay = new Replay(setup.Seed, setup.Map, setup.Players, setup.DataFingerprint)
         {
             Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory, Sight = setup.Sight, Places = setup.Places, Names = setup.Names, Colors = setup.Colors,
         };
-        int players = setup.Players.Count;
-        _changes = new List<(int, bool)>[players];
-        _spans = new List<(int, int)>[players];
-        _isComputer = new bool[players];
-        _newest = new int[players];
-        for (int p = 0; p < players; p++)
+        _changes = new List<(int, bool)>[SeatCount];
+        _spans = new List<(int, int)>[SeatCount];
+        _away = new bool[SeatCount];
+        _newest = new int[SeatCount];
+        for (int p = 0; p < SeatCount; p++)
         {
             _changes[p] = new List<(int, bool)>();
             _spans[p] = new List<(int, int)>();
-            if (!(_isComputer[p] = setup.Players[p].IsComputer)) _spans[p].Add((0, Forever));
-            for (int step = 0; step < HeadStart && !_isComputer[p]; step++) AddBatch(p, step, NoCommands);
+            if (!StartedAsHuman(p)) continue;
+            _spans[p].Add((0, Forever));
+            for (int step = 0; step < HeadStart; step++) AddBatch(p, step, NoCommands);
         }
+    }
+
+    private void CheckSeats(Replay setup)
+    {
+        int players = setup.Players.Count;
+        if (SeatCount < players || SeatCount > MaxSeats) throw new ArgumentException("Fel antal platser i matchen");
+        for (int seat = 0; seat < SeatCount; seat++)
+            if (seat < players ? _farms[seat] != seat : _farms[seat] >= players || setup.Players[_farms[seat]].IsComputer) throw new ArgumentException("Platserna hör inte till matchens gårdar");
     }
 
     // ---- Listorna ----
@@ -135,13 +179,13 @@ public sealed class Lockstep
 
     public bool HasBatch(int player, int step) => step < _steps.Count && _steps[step][player] is not null;
 
-    /// <summary>Sköter en människa gården, eller ska hen göra det snart, så vitt vi vet?</summary>
+    /// <summary>Sitter en människa på platsen, eller är en på väg tillbaka dit, så vitt vi vet?</summary>
     public bool IsHuman(int player) => _spans[player].Count > 0 && _spans[player][^1].To == Forever;
 
-    /// <summary>Var spelaren människa när matchen började? Då kan hen få tillbaka gården.</summary>
-    public bool StartedAsHuman(int player) => !Replay.Players[player].IsComputer;
+    /// <summary>Var det en människas plats när matchen började? Då går den att få tillbaka.</summary>
+    public bool StartedAsHuman(int player) => !Replay.Players[_farms[player]].IsComputer;
 
-    /// <summary>Steget där datorn senast tog över, eller -1.</summary>
+    /// <summary>Steget där platsen senast blev tom, eller -1.</summary>
     public int LastTakeover(int player)
     {
         for (int i = _changes[player].Count - 1; i >= 0; i--)
@@ -150,22 +194,22 @@ public sealed class Lockstep
     }
 
     /// <summary>Styr spelaren här sin gård just nu?</summary>
-    public bool InControl => IsHuman(LocalPlayer) && NextStep >= _spans[LocalPlayer][^1].From;
+    public bool InControl => IsHuman(LocalSeat) && NextStep >= _spans[LocalSeat][^1].From;
 
-    /// <summary>Tog datorn över spelarens gård i steget?</summary>
+    /// <summary>Blev platsen tom i steget?</summary>
     public bool HasTakeover(int player, int step) => _changes[player].Exists(c => c.Step == step && !c.Returns);
 
     /// <summary>Lägger in en spelares lista för ett steg. Den första som kommer gäller; svaret är false om den redan fanns.</summary>
     public bool AddBatch(int player, int step, Command[] commands)
     {
-        if (player < 0 || player >= PlayerCount || step < NextStep || step > LastStep || HasBatch(player, step)) return false;
-        while (_steps.Count <= step) _steps.Add(new Command[]?[PlayerCount]);
+        if (player < 0 || player >= SeatCount || step < NextStep || step > LastStep || HasBatch(player, step)) return false;
+        while (_steps.Count <= step) _steps.Add(new Command[]?[SeatCount]);
         _steps[step][player] = commands.Length == 0 ? NoCommands : commands;
         _newest[player] = Math.Max(_newest[player], step);
         foreach (var c in commands)
         {
             if (c.Type == CommandType.ComputerTakeover) Change(player, step, returns: false);
-            else if (c.Type == CommandType.HumanReturns && c.A >= 0 && c.A < PlayerCount && StartedAsHuman(c.A)) Change(c.A, step, returns: true);
+            else if (c.Type == CommandType.HumanReturns && c.A >= 0 && c.A < SeatCount && StartedAsHuman(c.A)) Change(c.A, step, returns: true);
         }
         return true;
     }
@@ -202,7 +246,7 @@ public sealed class Lockstep
     /// <summary>Finns alla listor som behövs för steget?</summary>
     public bool IsComplete(int step)
     {
-        for (int p = 0; p < PlayerCount; p++)
+        for (int p = 0; p < SeatCount; p++)
             if (Needed(p, step) && !HasBatch(p, step)) return false;
         return true;
     }
@@ -211,7 +255,7 @@ public sealed class Lockstep
     public List<int> Missing()
     {
         var missing = new List<int>();
-        for (int p = 0; p < PlayerCount; p++)
+        for (int p = 0; p < SeatCount; p++)
             if (Needed(p, NextStep) && !HasBatch(p, NextStep)) missing.Add(p);
         return missing;
     }
@@ -223,11 +267,11 @@ public sealed class Lockstep
     public int StepsBehind(int most)
     {
         bool others = false;
-        for (int p = 0; p < PlayerCount; p++) others |= p != LocalPlayer && IsHuman(p);
+        for (int p = 0; p < SeatCount; p++) others |= p != LocalSeat && IsHuman(p);
         if (!others) return 0;
         for (int n = 0; n < most; n++)
-            for (int p = 0; p < PlayerCount; p++)
-                if (p != LocalPlayer && Needed(p, NextStep + n) && !HasBatch(p, NextStep + n)) return n;
+            for (int p = 0; p < SeatCount; p++)
+                if (p != LocalSeat && Needed(p, NextStep + n) && !HasBatch(p, NextStep + n)) return n;
         return most;
     }
 
@@ -242,15 +286,15 @@ public sealed class Lockstep
         for (int s = Math.Max(_sealed + 1, NextStep); s <= step; s++)
         {
             _sealed = s;
-            if (!Needed(LocalPlayer, s) || HasBatch(LocalPlayer, s)) continue;
+            if (!Needed(LocalSeat, s) || HasBatch(LocalSeat, s)) continue;
             var commands = NoCommands;
             if (_pending.Count > 0)
             {
-                commands = _pending.Select(c => new Command(s, LocalPlayer, c.Type, c.A, c.B, c.C)).ToArray();
+                commands = _pending.Select(c => new Command(s, LocalSeat, c.Type, c.A, c.B, c.C)).ToArray();
                 _pending.Clear();
             }
-            AddBatch(LocalPlayer, s, commands);
-            BatchReady?.Invoke(new StepBatch(LocalPlayer, s, commands));
+            AddBatch(LocalSeat, s, commands);
+            BatchReady?.Invoke(new StepBatch(LocalSeat, s, commands));
         }
     }
 
@@ -263,7 +307,7 @@ public sealed class Lockstep
         get
         {
             int step = Math.Max(_sealed + 1, NextStep);
-            while (IsHuman(LocalPlayer) && (!Needed(LocalPlayer, step) || HasBatch(LocalPlayer, step))) step++;
+            while (IsHuman(LocalSeat) && (!Needed(LocalSeat, step) || HasBatch(LocalSeat, step))) step++;
             return step;
         }
     }
@@ -286,22 +330,69 @@ public sealed class Lockstep
         if (!CanTick) return false;
         int step = NextStep;
         _tickCommands.Clear();
-        for (int p = 0; p < PlayerCount; p++)
-            if (Needed(p, step)) _tickCommands.AddRange(_steps[step][p]!);
+        _mateOrders.Clear();
+        _someoneMoved = false;
+        for (int p = 0; p < SeatCount; p++)
+            if (Needed(p, step))
+                foreach (var command in _steps[step][p]!) Collect(p, command);
 
         Replay.Record(step, _tickCommands);
         State.Tick(_tickCommands);
         Replay.AfterTick(State);
 
-        for (int p = 0; p < PlayerCount; p++)
+        for (int p = 0; p < SeatCount && _someoneMoved; p++)
         {
-            if (State.Players[p].IsComputer == _isComputer[p]) continue;
-            _isComputer[p] = !_isComputer[p];
-            (_isComputer[p] ? TakenOver : Returned)?.Invoke(p);
+            if (!StartedAsHuman(p) || Sits(p, step) != _away[p]) continue;
+            _away[p] = !_away[p];
+            (_away[p] ? TakenOver : Returned)?.Invoke(p);
         }
+        foreach (var (seat, order) in _mateOrders) MateOrdered?.Invoke(seat, order);
         if (State.TickCount % ChecksumInterval == 0) CompareOwnChecksum();
         Ticked?.Invoke();
         return true;
+    }
+
+    /// <summary>
+    /// Platsens kommando blir gårdens. Simuleringen får veta att datorn tar över först när den sista går från gården, och att en
+    /// människa är tillbaka bara när gården var tom. Går en och kommer en annan i samma steg har gården aldrig varit det.
+    /// </summary>
+    private void Collect(int seat, Command c)
+    {
+        byte farm = _farms[seat];
+        switch (c.Type)
+        {
+            case CommandType.ComputerTakeover:
+                _someoneMoved = true;
+                if (!AnyoneOn(farm, c.Tick) && !IsCollected(c.Type, farm)) _tickCommands.Add(c with { Player = farm });
+                break;
+            case CommandType.HumanReturns:
+                _someoneMoved = true;
+                if (c.A < 0 || c.A >= SeatCount || !StartedAsHuman(c.A) || AnyoneOn(_farms[c.A], c.Tick - 1)) break;
+                if (!_tickCommands.Exists(o => o.Type == c.Type && o.A == _farms[c.A])) _tickCommands.Add(c with { Player = farm, A = _farms[c.A] });
+                break;
+            default:
+                _tickCommands.Add(c with { Player = farm });
+                if (farm == LocalPlayer && seat != LocalSeat) _mateOrders.Add((seat, _tickCommands[^1]));
+                break;
+        }
+    }
+
+    private bool IsCollected(CommandType type, byte farm) => _tickCommands.Exists(o => o.Type == type && o.Player == farm);
+
+    private bool AnyoneOn(int farm, int step)
+    {
+        for (int seat = 0; seat < SeatCount; seat++)
+            if (_farms[seat] == farm && Sits(seat, step)) return true;
+        return false;
+    }
+
+    /// <summary>Sitter det en människa på platsen när steget har körts? Alla byten till och med ett steg är kända när det körs.</summary>
+    private bool Sits(int seat, int step)
+    {
+        bool sits = StartedAsHuman(seat);
+        foreach (var (when, returns) in _changes[seat])
+            if (when <= step) sits = returns;
+        return sits;
     }
 
     // ---- För den som återansluter ----
@@ -310,14 +401,14 @@ public sealed class Lockstep
     public IEnumerable<History> HistoryFrom(int step, int stepsPerPart = 500)
     {
         for (int from = Math.Max(0, step); from < _steps.Count; from += stepsPerPart)
-            yield return new History(from, PlayerCount, _steps.GetRange(from, Math.Min(stepsPerPart, _steps.Count - from)));
+            yield return new History(from, SeatCount, _steps.GetRange(from, Math.Min(stepsPerPart, _steps.Count - from)));
     }
 
     public void AddHistory(History history)
     {
-        if (history.Players != PlayerCount) throw new InvalidDataException("Historien är från en annan match");
+        if (history.Players != SeatCount) throw new InvalidDataException("Historien är från en annan match");
         for (int i = 0; i < history.Steps.Count; i++)
-            for (int p = 0; p < PlayerCount; p++)
+            for (int p = 0; p < SeatCount; p++)
                 if (history.Steps[i][p] is { } commands) AddBatch(p, history.FirstStep + i, commands);
     }
 
@@ -325,15 +416,15 @@ public sealed class Lockstep
     public IEnumerable<StepBatch> OwnBatchesFrom(int step)
     {
         for (int s = Math.Max(0, step); s < _steps.Count; s++)
-            if (_steps[s][LocalPlayer] is { } commands && Needed(LocalPlayer, s)) yield return new StepBatch(LocalPlayer, s, commands);
+            if (_steps[s][LocalSeat] is { } commands && Needed(LocalSeat, s)) yield return new StepBatch(LocalSeat, s, commands);
     }
 
     // ---- Kontrollsummor ----
 
-    /// <summary>En annan spelares kontrollsumma. Har vi inte kommit dit än sparas den tills vidare.</summary>
+    /// <summary>En annan plats kontrollsumma. Har vi inte kommit dit än sparas den tills vidare.</summary>
     public void AddChecksum(Checksum c)
     {
-        if (c.Player >= PlayerCount || c.Player == LocalPlayer || c.Tick <= 0 || c.Tick % ChecksumInterval != 0) return;
+        if (c.Player >= SeatCount || c.Player == LocalSeat || c.Tick <= 0 || c.Tick % ChecksumInterval != 0) return;
         if (c.Tick / ChecksumInterval <= _hashes.Count) Compare(c);
         else if (_earlyChecksums.Count < 10_000) _earlyChecksums.Add(c);
     }
@@ -351,7 +442,7 @@ public sealed class Lockstep
     private void CompareOwnChecksum()
     {
         _hashes.Add(State.Hash());
-        ChecksumReady?.Invoke(new Checksum(LocalPlayer, State.TickCount, _hashes[^1]));
+        ChecksumReady?.Invoke(new Checksum(LocalSeat, State.TickCount, _hashes[^1]));
         for (int i = _earlyChecksums.Count - 1; i >= 0; i--)
         {
             if (_earlyChecksums[i].Tick != State.TickCount) continue;

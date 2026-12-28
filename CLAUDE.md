@@ -53,7 +53,7 @@ $GODOT --headless --path game --fixed-fps 10 -- --textmatt=15 --telefon --karta=
 python tools/slumpklick.py grepp    # tar kartan varje tryck och drag med fingrarna, också när spelet hackar? Ska vara 0 fel (--telefon, två minuter)
 python3 tools/lasbarhet.py          # syns folket lika bra i varje ljus? En strid på dagen, kvällen, natten och i regn (kräver: pip install numpy pillow; --bilder=16 --mot=../main/game låter striden gå och jämför två versioner)
 python3 tools/siktkant.py          # går det att se var sikten slutar, och är den olik skuggan av ett moln? Dag, kväll, natt och regn (kräver: pip install numpy pillow; --telefon, --mot=../main/game)
-python game/Net/natprov.py --fall alla   # flera spelare på riktigt, elva fall, mellan processer på samma dator (--mot mapp: mot en annan version av spelet)
+python game/Net/natprov.py --fall alla   # flera spelare på riktigt, tretton fall, mellan processer på samma dator (--sikt: med Bara det man ser, --mot mapp: mot en annan version av spelet)
 sudo python3 tools/internetprov.py  # anslutningen över ett låtsat internet: två hem med var sin router (Linux, root, nftables, miniupnpd)
 HALLON_LANGKORNING=40 dotnet test net.tests -c Release --filter ChaosTests   # flera spelare med slumpade avbrott och värdbyten, fyrtio gånger fler matcher än vanligt
 dotnet run --project sim.cli        # kör byggordningen brodgarden i 90 min och svarar på fas 1:s kontrollfråga
