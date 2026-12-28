@@ -968,6 +968,62 @@ def visselpipa(rng, v):
     return room(fade(x * push, SR, .004, .03), SR, .6, .2, rng, bright=4200, stereo=False)
 
 
+def mangel_vev(rng, v):
+    """Tre varv med veven när stenen ska upp: spärrhaken som knäpper över kuggarna och repet som knakar. Lika långt som han vevar (vevar_mangel)."""
+    out = silence(1.9)
+    creak = clip("kugghjul", .5, 2.3, SR, hp=180, lp=3600, fade_in=.05, fade_out=.2, speed=1.05)
+    mix_in(out, unit(creak), 0, SR, .3)
+    at, k = .04, 0
+    while at < 1.62:
+        name = ("trabit_4", "trabit_3")[k % 2]
+        a = hit(name, .01, SR, .01)
+        tick = unit(decay(clip(name, a, a + .1, SR, hp=700, fade_in=.0005, speed=1.7 * rng.uniform(.95, 1.05)), .018))
+        # Tyngst överst i varje varv
+        mix_in(out, tick, at, SR, .6 + .4 * np.sin(2 * np.pi * at / .56) ** 2)
+        at += .082 + .012 * rng.uniform(-1, 1)
+        k += 1
+    return dry(fade(out, SR, .004, .15), rng, .12)
+
+
+def mangel_knarr(rng, v):
+    """Valsarna rullar ett halvt varv: torrt trä som knarrar i lagren, och kuggarna under."""
+    out = silence(1.35)
+    a = (.35, .9, 1.35)[v]
+    x = clip("stam", a, a + .75, SR, hp=170, lp=3200, fade_in=.12, fade_out=.3, speed=(.62, .56, .68)[v])
+    mix_in(out, unit(x), 0, SR, .7)
+    y = clip("kugghjul", (.6, 1.4, 2.2)[v], (1.5, 2.3, 3.1)[v], SR, hp=90, lp=1500, fade_in=.15, fade_out=.3, speed=.7)
+    mix_in(out, unit(y), .02, SR, .5)
+    return dry(fade(out, SR, .08, .3), rng, .12)
+
+
+def mangel_slag(rng, v):
+    """Valsarna får tag i vedträet och smäller iväg det: smällen när övervalsen hoppar, vinandet, och valsen som studsar till."""
+    out = silence(1.0)
+    a = hit("trabit_5", .01, SR, .01)
+    mix_in(out, unit(lifted(clip("trabit_5", a, a + .28, SR, hp=90, fade_in=.0005, fade_out=.12, speed=(.5, .46, .55)[v]), 300, 2200, 2.4)), 0, SR, 1)
+    d = hit("duns_1", .62, SR)
+    mix_in(out, unit(clip("duns_1", d, d + .3, SR, hp=60, fade_in=.001, fade_out=.18, speed=.8)), 0, SR, .55)
+    whizz = clip("vinande", .02, .3, SR, hp=450, fade_in=.02, fade_out=.2, speed=(.8, .72, .88)[v])
+    mix_in(out, unit(whizz), .03, SR, .45)
+    b = hit("trabit_3", .01, SR, .01)
+    for at, level in ((.17, .34), (.27, .2), (.35, .1)):
+        mix_in(out, unit(decay(clip("trabit_3", b, b + .2, SR, hp=140, fade_in=.0005, speed=.6), .05)), at + .012 * v, SR, level)
+    return dry(fade(out, SR, .0005, .15), rng, .14)
+
+
+def mangel_sten(rng, v):
+    """Stenen når marken: en dov duns, repet som slaknar, och valsarna som stannar med ett sista knak."""
+    out = silence(1.5)
+    a = hit("duns_1", .62, SR)
+    mix_in(out, unit(lifted(clip("duns_1", a, a + .5, SR, hp=42, fade_in=.001, fade_out=.25, speed=.5), 120, 900, 3)), 0, SR, 1)
+    b = MAIN["duns_5"]
+    mix_in(out, unit(clip("duns_5", b, b + .4, SR, hp=60, fade_in=.001, fade_out=.2, speed=.6)), .01, SR, .6)
+    mix_in(out, unit(clip("stam", .4, .95, SR, hp=170, lp=3200, fade_in=.05, fade_out=.3, speed=.55)), .3, SR, .22)
+    c = hit("trabit_3", .01, SR, .01)
+    mix_in(out, unit(decay(clip("trabit_3", c, c + .2, SR, hp=140, fade_in=.0005, speed=.55), .06)), .98, SR, .25)
+    return dry(fade(out, SR, .001, .25), rng, .16)
+
+
 def lina(rng, v):
     """
     Två tag i flagglinan, ett med var hand: repet genom händerna, och trissan uppe i stången som gnisslar till. Lika långt som varvet

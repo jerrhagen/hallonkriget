@@ -5,7 +5,7 @@ using Godot;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Det lösa vid platserna (art/platser/saker.py): sakerna gubben har i handen, vedslungan och tecknen när något låter eller smäller, i
+/// Det lösa vid platserna (art/platser/saker.py): sakerna gubben har i handen, Algots vedmangel (Mangle) och tecknen när något låter eller smäller, i
 /// ett ark, och bussen i ett eget. Samma format som effekternas ark. Arken läses första gången något ur dem behövs, och det gör de bara
 /// i en match med platser.
 /// </summary>

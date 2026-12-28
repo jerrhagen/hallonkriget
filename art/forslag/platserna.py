@@ -26,7 +26,7 @@ from goods import varor  # noqa: E402
 from handbok import kartor  # noqa: E402
 from handbok.figurer import klipp  # noqa: E402
 from svglib import col  # noqa: E402
-from ui.platstecken import dragspel as dansbana, hallplats, jakttorn, kvarndamm, skolklocka, termos, vedslunga, visselpipa  # noqa: E402
+from ui.platstecken import dragspel as dansbana, hallplats, jakttorn, kvarndamm, skolklocka, termos, vedmangel, visselpipa  # noqa: E402
 
 UT = ROOT / "docs" / "forslag"
 TYPSNITT = ROOT / "game" / "Ui" / "typsnitt"
@@ -35,7 +35,7 @@ BLACK, PAPPER, ROTT = col("blck"), "#f7f0de", "#a3341f"
 
 # --- symbolerna (ritade i ui/platstecken.py) -----------------------------------------------------
 
-SYMBOLER = [skolklocka, vedslunga, visselpipa, termos, hallplats, dansbana, kvarndamm, jakttorn]
+SYMBOLER = [skolklocka, vedmangel, visselpipa, termos, hallplats, dansbana, kvarndamm, jakttorn]
 
 
 def _uri(png: bytes, slag: str = "png") -> str:
@@ -153,7 +153,7 @@ def gubbarna() -> None:
     b = Blad(w, h)
     b.text(24, 60, "Gubben vald, så som det kan se ut", 48, "700", serif=True)
     lagg = [
-        ("Algot", "t_gubben", (symbol(skolklocka), "Klockan", "gratis"), (symbol(vedslunga), "Slungan", "4 ved, 1 bräda"), (symbol(dansbana), "Dragspelet", "i fickan"),
+        ("Algot", "t_gubben", (symbol(skolklocka), "Klockan", "gratis"), (symbol(vedmangel), "Mangeln", "4 ved, 1 bräda"), (symbol(dansbana), "Dragspelet", "i fickan"),
          ("Klockan: fienderna ställer upp på led i 5 sekunder.", "Slungan: han bygger en där han står. Den kastar i en minut.", "Dragspelet: folket omkring går fort i 20 sekunder.")),
         ("Holger", "s_gubben", (symbol(visselpipa), "Visslan", "gratis"), (symbol(termos), "Termosen", "4 koppar kaffe"), (spelets("goods/abborre.png"), "Abborren", "i fickan"),
          ("Visslan: folket omkring stormar, och hundarna kommer.", "Termosen: folket omkring får 20 humör.", "Abborren: han äter den och får själv 60 humör.")),

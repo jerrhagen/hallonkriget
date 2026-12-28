@@ -137,6 +137,7 @@ public sealed class Shadows
             place.Flag.AddShadow(on, place.PoleAt, place.PoleUp);
             _flagged = true;
         }
+        _flagged |= _world.Gear.AddShadows(on, near);
     }
 
     // ---- Husen ----

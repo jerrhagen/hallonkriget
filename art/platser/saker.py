@@ -1,5 +1,5 @@
 """
-Det lösa vid platserna: sakerna gubben har i handen, vedslungan, tecknen när något låter eller smäller, och bussen från alla håll
+Det lösa vid platserna: sakerna gubben har i handen, Algots vedmangel (mangeln.py), tecknen när något låter eller smäller, och bussen från alla håll
 som landsvägen svänger åt.
 
     python art/render.py platser       # game/art/platser/saker@2x.png och buss@2x.png, med json
@@ -22,45 +22,9 @@ from gomt.mejeribil import HJUL, PLAT, SVART, VINKLAR, Vy
 from people.docka import packa, rendera_delar
 from people.dockstil import Duk, morkare, oval, randigt
 from people.gubbarna import SAKER
+from platser import mangeln
 
 TAU = math.tau
-
-# --- vedslungan -----------------------------------------------------------------
-
-
-def _klyka(c: Duk) -> None:
-    """Stommen: en grov klyka i backen med stag och två stenar vid foten. Origo mitt på marken under den."""
-    c.band([(-26, 1), (-5, -26)], 5.0, "#8a6a44", 1.0)
-    c.band([(24, 2), (4, -24)], 5.0, "#8a6a44", 1.0)
-    c.band([(0, 4), (-1, -34), (-17, -58), (-21, -78)], 9.0, "#a07a4c", 1.3, rund=True)
-    c.band([(-1, -32), (14, -56), (19, -78)], 7.5, "#a07a4c", 1.3, rund=True)
-    for y in (-28, -32, -36):
-        c.strek([(-6, y), (5, y - 1)], 1.8, "#d9c49a", spets=False)
-    for x, y, r in ((-9, 4, 7), (8, 5, 8)):
-        c.form(oval(x, y, r, r * 0.66), "#a9a294", 1.4, skugga=0.25)
-
-
-def slunga_vilar(c: Duk) -> None:
-    c.band([(-20, -72), (0, -60), (18, -72)], 3.2, "#3f3a36", 0.9)
-    _klyka(c)
-
-
-def slunga_spand(c: Duk) -> None:
-    """Åt höger: gummit är draget bakåt och nedåt, med ett vedträ i lädret."""
-    c.strek([(18, -73), (-44, -30)], 3.0, "#3f3a36", spets=False)
-    _klyka(c)
-    c.form([(-62, -33, 1), (-36, -45, 1), (-31, -34, 1), (-57, -22, 1)], "#8a6844", 1.5, monster=randigt("#5a4028", 6, 0.9, 0.5))
-    c.form(oval(-33.5, -39.5, 3.6, 6), "kluven_ved", 1.2, skugga=0)
-    c.strek([(-20, -73), (-46, -28)], 3.2, "#3f3a36", spets=False)
-    c.form([(-52, -36, 1), (-42, -41, 1), (-37, -29, 1), (-47, -24, 1)], "#7a4a2c", 1.2, skugga=0.1)
-
-
-def slunga_slapp(c: Duk) -> None:
-    """Gummit slår framåt när vedträet har gått."""
-    _klyka(c)
-    c.band([(-20, -73), (18, -58), (34, -66)], 3.0, "#3f3a36", 0.8)
-    c.band([(18, -73), (28, -70), (34, -66)], 2.6, "#3f3a36", 0.8)
-
 
 # --- tecknen --------------------------------------------------------------------
 
@@ -100,10 +64,11 @@ def papper(c: Duk, i: int) -> None:
     c.form([(-5, -2, 1), (3, -4, 1), (5, 2, 1), (-3, 3.5, 1)], ("#c8452f", "#f3ead6")[i], 1.0, skugga=0.1)
 
 
-BILDER: dict[str, tuple] = {"slunga_vilar": (slunga_vilar, 1.0), "slunga_spand": (slunga_spand, 1.0), "slunga_slapp": (slunga_slapp, 1.0), "klang": (klang, 0.6), "visselton": (visselton, 0.6)}
+BILDER: dict[str, tuple] = {"klang": (klang, 0.6), "visselton": (visselton, 0.6)}
 BILDER |= {f"small_{i}": (lambda c, i=i: small(c, i), 0.7) for i in range(3)}
 BILDER |= {f"papper_{i}": (lambda c, i=i: papper(c, i), 0.6) for i in range(2)}
 BILDER |= {f"hand_{n}": (f, 1.0) for n, f in SAKER.items()}
+BILDER |= {n: (f, mangeln.STORLEK) for n, f in mangeln.DELAR.items()}
 
 
 # --- bussen ---------------------------------------------------------------------
@@ -208,6 +173,7 @@ def _skriv(mapp: Path, namn: str, delar: dict, skalor: dict, bredd: int) -> None
 
 def bygg(mapp: Path) -> None:
     _skriv(mapp, "saker", {n: (f, 100) for n, (f, _) in BILDER.items()}, {n: s for n, (_, s) in BILDER.items()}, 512)
+    (mapp / "mangeln.json").write_text(json.dumps(mangeln.fasten()) + "\n", encoding="utf-8", newline="\n")
     _skriv(mapp, "buss", _buss(), {}, 2048)
 
 

@@ -24,10 +24,36 @@ public partial class PersonView
 
     private Landmark? _hoists;
     private HeroTrick? _due;
-    private int _playsUntil = -1, _buildsUntil = -1;
+    private int _playsUntil = -1, _builtAt = -1000;
 
-    /// <summary>Så många tick hamrar han på vedslungan. Den står där redan, och han går vidare så fort han får en order.</summary>
-    private const int Builds = 18;
+    /// <summary>
+    /// Så många tick vevar han upp stenen på vedmangeln, och så länge står han sedan en bit ifrån om han stannar: så länge
+    /// mangeln går, så att den inte skymmer honom när den vänder sig. Mangeln vevar klart utan
+    /// honom, så han går vidare så fort han får en order.
+    /// </summary>
+    private const int Winds = 25, Admires = 575;
+
+    /// <summary>Så långt undan kliver han när han har släppt veven, i världspixlar.</summary>
+    private static readonly Vector2 OutOfItsWay = new(-30, 8);
+
+    private bool _winds;
+    private TilePoint _builtOn;
+
+    /// <summary>Vevar upp stenen när han står still. Var han mitt i ett steg när mangeln kom upp hakar han i där veven är då.</summary>
+    private void StartWinding()
+    {
+        int late = State.TickCount - _builtAt;
+        if (_winds || late < 0 || late > Winds * 2 / 3 || Person.Tile != _builtOn || !_doll.Can("vevar_mangel")) return;
+        _winds = true;
+        _doll.Face(Vector2.Right);
+        Show("vevar_mangel", late * 12 / GameState.TicksPerSecond);
+    }
+
+    /// <summary>Vevar han upp stenen just nu? Då gör han inget annat.</summary>
+    private bool IsWinding => _builtAt >= 0 && State.TickCount < _builtAt + Winds && _doll.Motion == "vevar_mangel";
+
+    /// <summary>Står han kvar bredvid mangeln han byggde nyss?</summary>
+    private bool StandsBack => State.TickCount is var now && now >= _builtAt + Winds && now < _builtAt + Winds + Admires && Person.Tile == _builtOn && !Person.IsMoving && FoeTiles > 1;
     private bool _canes;
 
     private bool IsHeroHere => State.PlaceRule == PlaceRule.Places && _world.IsHero(Person);
@@ -105,7 +131,7 @@ public partial class PersonView
         }
         if (what.Kind == TrickKind.Sling)
         {
-            _buildsUntil = State.TickCount + Builds;
+            (_builtAt, _winds, _builtOn) = (State.TickCount, false, Person.Tile);
             return;
         }
         _due = what;
@@ -203,7 +229,7 @@ public partial class PersonView
     {
         if (_playsUntil > state.TickCount && (state.TickCount + Person.Id * 5) % 8 == 0) _world.Effects.Float("not", _to + new Vector2(Heading * 16, 0), Tall + 4);
         if (walking) return false;
-        string? motion = _hoists is not null ? "hissa_vimpel" : _buildsUntil > state.TickCount ? "hamra" : _playsUntil > state.TickCount && Person.Foe < 0 ? "spelar_dragspel" : null;
+        string? motion = _hoists is not null ? "hissa_vimpel" : _playsUntil > state.TickCount && Person.Foe < 0 ? "spelar_dragspel" : null;
         if (motion is null || !_doll.Can(motion)) return false;
         _doll.Play(motion);
         return true;
@@ -213,7 +239,7 @@ public partial class PersonView
     private bool FaceAsHero(GameState state)
     {
         if (_hoists is { } place) _doll.Face(new Vector2(place.LineAt.X - _to.X, 0));
-        else if (_buildsUntil > state.TickCount) _doll.Face(Vector2.Right);
+        else if (IsWinding || state.TickCount - _builtAt < 2 * Winds && Person.Foe < 0 && !Person.IsMoving) _doll.Face(Vector2.Right);
         else if (_playsUntil > state.TickCount && Person.Foe < 0) _doll.Face(new Vector2(Heading, 0));
         // Käppslaget är ritat från sidan: åt det håll fienden syns, också när hen står på rutan rakt ovanför
         else if (Canes && Person.Foe >= 0 && _world.ViewOf(Person.Foe) is { } foe) _doll.Face(new Vector2(foe.Position.X < Position.X ? -1 : 1, 0));

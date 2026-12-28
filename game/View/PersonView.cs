@@ -355,6 +355,7 @@ public partial class PersonView : Node2D
             _world.Places.Reserve(Person.Id, AtLine(place), Half, Height);
             return AtLine(place) - sim;
         }
+        if (StandsBack) return OutOfItsWay;
         if (_work is not null)
         {
             if (Person.Job == PersonJob.Gathering) return _work.At - sim;
@@ -686,6 +687,7 @@ public partial class PersonView : Node2D
         {
             CutShort(stepping || walking && !fighting);
             if (_due is not null && !_doll.Striking) TakesHold();
+            if (!stepping && !walking) StartWinding();
             SwingInTime();
             Celebrate(state, group, walking);
         }
@@ -783,6 +785,12 @@ public partial class PersonView : Node2D
         _strikes++;
         _struckAt = state.TickCount;
         _struckFrame = Engine.GetProcessFrames();
+        if (IsWinding)
+        {
+            // Han släpper inte veven för det
+            TakeEffect();
+            return;
+        }
         if (WaitsToStrike(state)) return;
         if (_swung && _art is null) Reserve(state.TickCount);
         // Ansatsen började i tid (SwingInTime), så nu träffar det. Annars börjar slaget först nu.
@@ -835,7 +843,7 @@ public partial class PersonView : Node2D
     /// </summary>
     private void SwingInTime()
     {
-        if (Person.Unit < 0 || Person.StrikeTimer <= 0 || _swung || Quitting || Bestrides || _wagon is { IsBike: true }) return;
+        if (Person.Unit < 0 || Person.StrikeTimer <= 0 || _swung || Quitting || Bestrides || IsWinding || _wagon is { IsBike: true }) return;
         if (Person.Foe < 0 && Person.FoeBuilding < 0 || Person.StepProgress < Person.StepTotal) return;
         var u = _data.Units[Person.Unit];
         var art = Plan(u);

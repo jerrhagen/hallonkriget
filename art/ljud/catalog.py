@@ -46,6 +46,7 @@ EFFECTS = {
     # Platserna, och det Algot och Holger gör vid dem
     # Visselpipan ska höras genom en hel strid med musik (Aron, 28 december 2026)
     "skolklocka": (3, -22), "visselpipa": (2, -17), "lina": (3, -31), "vimpel": (2, -26), "termos": (2, -29), "tugga": (3, -31), "stubin": (1, -33), "smallare": (4, -22),
+    "mangel_vev": (1, -27), "mangel_knarr": (3, -30), "mangel_slag": (3, -20), "mangel_sten": (1, -20),
     "buss": (1, -29), "bussdorr": (1, -27),
     # Vädret, och bladen i menyerna
     "aska": (3, -20), "blad": (3, -33), "papper": (2, -32),

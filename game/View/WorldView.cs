@@ -136,7 +136,7 @@ public partial class WorldView : Node2D
     private readonly List<Landmark> _landmarks = new();
     private Payday? _payday;
 
-    /// <summary>Vedslungorna och det gubbarna har tappat.</summary>
+    /// <summary>Vedmanglarna och det gubbarna har tappat.</summary>
     public HeroGear Gear { get; private set; } = null!;
 
     /// <summary>Platserna som gårdarna slåss om. Tomt i en match utan valet Platser.</summary>

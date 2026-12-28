@@ -151,7 +151,7 @@
   "sida": "https://freesound.org/people/soundskeep/sounds/328740/",
   "hamtad": "FSD50K, klipp 328740: https://zenodo.org/records/4060432",
   "byte": 430054,
-  "till": "kvarn, skruva, trampa, lina"
+  "till": "kvarn, skruva, trampa, lina, mangel_vev, mangel_knarr"
  },
  {
   "fil": "stad_1.flac",
@@ -415,7 +415,7 @@
   "sida": "https://freesound.org/people/Adam_N/sounds/346695/",
   "hamtad": "FSD50K, klipp 346695: https://zenodo.org/records/4060432",
   "byte": 138484,
-  "till": "traff 1"
+  "till": "traff 1, mangel_slag, mangel_sten"
  },
  {
   "fil": "duns_2.flac",
@@ -492,7 +492,7 @@
   "sida": "https://freesound.org/people/qubodup/sounds/60001/",
   "hamtad": "FSD50K, klipp 60001: https://zenodo.org/records/4060432",
   "byte": 35784,
-  "till": "slangbella"
+  "till": "slangbella, mangel_slag"
  },
  {
   "fil": "hagelbossa.flac",
@@ -879,7 +879,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/406276/",
   "hamtad": "FSD50K, klipp 406276: https://zenodo.org/records/4060432",
   "byte": 65862,
-  "till": "parad 1, rafsa_ur 2, slev 2, grissla, vimpel"
+  "till": "parad 1, rafsa_ur 2, slev 2, grissla, vimpel, mangel_vev, mangel_slag, mangel_sten"
  },
  {
   "fil": "trabit_4.flac",
@@ -890,7 +890,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/406270/",
   "hamtad": "FSD50K, klipp 406270: https://zenodo.org/records/4060432",
   "byte": 58330,
-  "till": "parad 2, skaft, rafsa_ur 1, slev 3, dansbanan"
+  "till": "parad 2, skaft, rafsa_ur 1, slev 3, dansbanan, mangel_vev"
  },
  {
   "fil": "trabit_5.flac",
@@ -901,7 +901,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/406271/",
   "hamtad": "FSD50K, klipp 406271: https://zenodo.org/records/4060432",
   "byte": 67950,
-  "till": "parad 3, paddel 2"
+  "till": "parad 3, paddel 2, mangel_slag"
  },
  {
   "fil": "gryta_1.flac",
@@ -947,7 +947,7 @@
   "hamtad": "FSD50K, klipp 346693: https://zenodo.org/records/4060432",
   "byte": 173448,
   "till": "traff 5",
-  "utsnitt": "0.5–1.4 s"
+  "utsnitt": "0.5–1.4 s, mangel_sten"
  },
  {
   "fil": "fjader.flac",
@@ -970,7 +970,7 @@
   "hamtad": "FSD50K, klipp 257650: https://zenodo.org/records/4060432",
   "byte": 555150,
   "till": "brak, trad_faller, aska 1",
-  "utsnitt": "2.5–5.4 s"
+  "utsnitt": "2.5–5.4 s, mangel_knarr, mangel_sten"
  },
  {
   "fil": "splitter.flac",

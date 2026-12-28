@@ -19,7 +19,7 @@ namespace Hallonkriget.Game;
 ///     --visa=platser_tornet          Algot står uppe i jakttornet
 ///     --visa=platser_egenskap        Algot (--lager=storgarden: Holger) använder --egenskap=skolklockan (eller en annan ur data/gubbarna.json, också det i
 ///                                    fickan) efter en sekund, med några av de egna omkring sig
-///     --visa=platser_regler          detsamma i den riktiga simuleringen, med grannens folk intill: --egenskap=vedslungan (--strid=8: en strid bredvid honom i så många sekunder först; --vantar=120: tick innan de
+///     --visa=platser_regler          detsamma i den riktiga simuleringen, med grannens folk intill: --egenskap=vedslungan, som är vedmangeln (--strid=8: en strid bredvid honom i så många sekunder först; --fran=vanster: de kommer därifrån; --vantar=120: tick innan de
 ///                                    anfaller), skolklockan, visselpipan med --lager=storgarden, eller en sak ur fickan
 ///     --visa=platser_tappat          sakerna ur fickan, på marken
 ///     --visa=platser_kappen          skotten är slut, och Holger slår sig fram med käppen
@@ -62,7 +62,7 @@ public partial class Stridsprov
         if (_trick is not { } trick || State.TickCount < _usesAt || State.People.FirstOrDefault(p => p.Unit >= 0 && Data.Units[p.Unit].Hero && p.Owner == (Argument("lager") == "storgarden" ? 1 : 0) && Middle.X - 10 < p.Tile.X && p.Tile.X < Middle.X + 10) is not { } hero) return;
         // Reglerna frågar den första gubben i listan, och den som kom ut ur stugan när provet började ska inte svara
         foreach (var home in State.People.Where(p => p != hero && p.Owner == hero.Owner && p.Unit >= 0 && Data.Units[p.Unit].Hero)) Set(home, nameof(Sim.People.Person.Job), Sim.People.PersonJob.Resting);
-        // Slungan står kvar och kastar, ledet står på led: det gör bara reglerna.
+        // Mangeln står kvar och kastar, ledet står på led: det gör bara reglerna.
         if (_byRules)
         {
             // Han väntar tills den gör nytta
@@ -96,14 +96,14 @@ public partial class Stridsprov
                 (_trick, _usesAt) = (Data.Heroes.Abilities.Concat(Data.Heroes.Pocket).First(t => t.Id == wanted), State.TickCount + 10);
                 break;
             case "platser_regler":
-                // Egenskapen i den riktiga simuleringen, med grannens folk på väg mot honom: slungan, ledet, signalen med Major.
+                // Egenskapen i den riktiga simuleringen, med grannens folk på väg mot honom: mangeln, ledet, signalen med Major.
                 byte uses = (byte)(Argument("lager") == "storgarden" ? 1 : 0), other = (byte)(1 - uses);
                 string does = Argument("egenskap") ?? "vedslungan";
                 Call(House(uses, "boden", At(-2, -7)), "CompleteAtOnce", (object)(Data.Heroes.Abilities.FirstOrDefault(t => t.Id == does)?.Cost ?? Array.Empty<GoodAmount>()));
                 var hero = Squad(uses, "gubben", 1, At(-3, 6), East, 1);
                 int fights = int.Parse(Argument("strid") ?? "0");
                 if (does == "visselpipan") Set(Squad(uses, "rafsbrigaden", 6, At(fights > 0 ? -2 : -4, 4), East, 2), nameof(Sim.Military.Group.StillUntil), State.TickCount + 9 + fights * GameState.TicksPerSecond);
-                var come = Squad(other, "rafsbrigaden", 6, At(does == "vedslungan" ? 3 : does == "visselpipan" ? 2 : 0, 5), West, 2);
+                var come = Squad(other, "rafsbrigaden", 6, At(does == "vedslungan" ? Argument("fran") == "vanster" ? -9 : 3 : does == "visselpipan" ? 2 : 0, 5), West, 2);
                 if (does != "visselpipan") Attack(come, hero);
                 // Major bor för långt bort för att höra pipan här, så han är redan ute
                 if (does == "visselpipan" && State.ScoutOf(uses) is { } major)
@@ -118,7 +118,7 @@ public partial class Stridsprov
                 if (fights > 0)
                     for (int k = 0; k < 3; k++)
                     {
-                        var (we, they) = (Squad(uses, k == 1 ? "flaskkavalleriet" : "rafsbrigaden", 8, At(1, 2 + 3 * k), East, 2), Squad(other, "rafsbrigaden", 8, At(4, 2 + 3 * k), West, 2));
+                        var (we, they) = (Squad(uses, k == 1 ? uses == 1 ? "flaskkavalleriet" : "slangbellepojkarna" : "rafsbrigaden", 8, At(1, 2 + 3 * k), East, 2), Squad(other, "rafsbrigaden", 8, At(4, 2 + 3 * k), West, 2));
                         Attack(we, they);
                         Attack(they, we);
                     }

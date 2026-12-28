@@ -1,7 +1,8 @@
 """
 Det bara Algot och Holger gör (data/platser.json och data/gubbarna.json): hissar vimpeln, ringer i skolklockan, blåser i
-visselpipan, bjuder ur termosen, äter en rökt abborre, kastar smällare, spelar dragspel och slåss med käppen när skotten är
-slut. Allt utom käppen är ritat från sidan, som arbetet vid husen. Rörelserna finns bara i deras två skelett.
+visselpipan, bjuder ur termosen, äter en rökt abborre, kastar smällare, spelar dragspel, vevar upp stenen på vedmangeln (bara Algot)
+och slåss med käppen när skotten är slut. Allt utom käppen är ritat från sidan, som arbetet vid husen. Rörelserna finns bara i deras
+två skelett.
 
 Tecknen (Rorelse.tecken) säger när något hörs eller syns: "klang", "blas", "hall", "tugga" och "kast". Vyn lyssnar i
 game/View/PersonView.Gubben.cs. Hissandet och dragspelet går runt, och hörs som arbetet (game/Audio/GameAudio.Strokes.cs). Sakerna i handen ligger inte i folkets ark, utan i platsernas eget (art/platser/saker.py): spelet
@@ -234,12 +235,37 @@ def kappslag(p: Pose, t: float):
         return
 
 
+# Veven på mangelns spel, från Algots fötter: där den sitter när mangeln står bredvid honom (Mangle.BesideHim och mangeln.py), och
+# hur länge han vevar av rörelsens tid.
+VEV_X, VEV_Y, VEV_R, VEVAR, VEVVARV = 41, -64, 17, 0.64, 3
+
+
+def vevar_mangel(p: Pose, t: float):
+    """Vevar upp stenen tre varv med hela kroppen, släpper taget med händerna i luften och kliver undan för att se på."""
+    from people.rorelser import na, na_rel, nyckla, sta
+    v = TAU * VEVVARV * min(1.0, t / VEVAR)
+    slapp = nyckla(t, (0, 0.0), (VEVAR, 0.0), (VEVAR + 0.07, 1.0), (0.93, 1.0), (1.0, 0.7))
+    jubel = nyckla(t, (0, 0.0), (VEVAR, 0.0), (VEVAR + 0.10, 1.0), (0.84, 0.75), (1.0, 0.0))
+    x, y = VEV_X + VEV_R * math.sin(v), VEV_Y - VEV_R * math.cos(v)
+    sta(p, 17 - 4 * slapp, (7 + 6 * math.cos(v + math.pi)) * (1 - slapp) + 3)
+    p.vrid("kropp", (17 + 7 * math.sin(v)) * (1 - slapp) - 13 * slapp)
+    p.vrid("huvud", (-9 - 3 * math.sin(v)) * (1 - slapp) - 3 * slapp)
+    p.vrid("hatt", 4 * math.sin(v) * (1 - slapp) - 7 * jubel)
+    if slapp <= 0:
+        na(p, "F", x, y)
+        na(p, "B", x + 3, y)
+        return
+    na_rel(p, "F", 0.62 + 0.14 * jubel, 0.42 - 1.06 * jubel)
+    na_rel(p, "B", 0.10 - 0.90 * jubel, 0.62 - 1.14 * jubel)
+
+
 def rorelser(m) -> dict[str, Rorelse]:
     framst = ("verktyg", "armF_o", "armF_u")
     dragspelet = {"spelar_dragspel": Rorelse(spelar, 20, verktyg="dragspel", andra="dragspel_balg", vyer=SIDA, sist=("andra", *framst))}
     if m.typ not in VEM:
         return dragspelet if m.typ == SPELMAN else {}
-    return dragspelet | {
+    egna = {"vevar_mangel": Rorelse(vevar_mangel, 30, om=False, humor="arg", verktyg="", vyer=SIDA, sist=framst[1:])} if m.typ == "algot" else {}
+    return dragspelet | egna | {
         "hissa_vimpel": Rorelse(hissa_vimpel, 16, verktyg="", vyer=SIDA),
         "ringa": Rorelse(ringa, 30, om=False, verktyg="skolklocka", vyer=SIDA, tecken=((7, "klang"), (11, "klang"), (15, "klang"), (18, "klang"), (22, "klang")), sist=framst),
         "blasa": Rorelse(blasa, 26, om=False, humor="arg", verktyg="visselpipa", vyer=SIDA, tecken=((8, "blas"),), sist=framst),

@@ -21,17 +21,21 @@ def skolklocka(c: Ikon) -> None:
         c.streck(d, 5)
 
 
-def vedslunga(c: Ikon) -> None:
-    # En klyka av två störar, en cykelslang och ett vedträ på väg.
-    c.form(stav((50, 122), (50, 74), 13), "#8a5230", skugga=(-4, 0))
-    c.form(stav((50, 80), (22, 34), 11), "#8a5230", skugga=(-3, -3))
-    c.form(stav((50, 80), (78, 34), 11), "#8a5230", skugga=(-3, -3))
-    c.streck([(22, 40), (50, 62), (78, 40)], 6, "#5b3c36")
-    with c.group("rotate(-24 96 26)"):
-        c.form("M76,14 L112,14 L112,36 L76,36 Z", "kluven_ved", 3.2, skugga=(0, -6))
-        c.form(oval(112, 25, 6, 11), "nytt_tra", 3.0, skugga=None)
-    c.streck([(66, 60), (76, 50)], 4)
-    c.streck([(78, 66), (90, 54)], 4)
+def vedmangel(c: Ikon) -> None:
+    # Algots tvättmangel: två ljusa valsar i en mörk ställning, handtaget överst och det röda hjulet, och ett vedträ på väg ut.
+    c.form("M38,2 L70,2 L70,10 L38,10 Z", "#b9432f", 3.0, skugga=None)
+    c.form("M12,14 L98,14 L98,92 L12,92 Z", "#5b544d", skugga=(0, -5))
+    for a, b in (((18, 86), (6, 124)), ((90, 86), (100, 124))):
+        c.form(stav(a, b, 13), "#5b544d", skugga=(-4, 0))
+    for y in (20, 56):
+        c.form(f"M10,{y} L98,{y} Q106,{y + 15} 98,{y + 30} L10,{y + 30} Q2,{y + 15} 10,{y} Z", "#f3e4bd", skugga=(0, -9))
+    c.form("M20,42 L50,46 L46,68 L16,64 Z", "#8a5230", 3.4, skugga=(0, -6))
+    c.form(oval(17, 53, 7, 12), "nytt_tra", 3.2, skugga=None)
+    c.form(oval(94, 90, 30, 30), "#b9432f", skugga=(-7, -6))
+    c.form(oval(94, 90, 18, 18), "prastkrage", 3.0, skugga=None)
+    c.streck([(94, 72), (94, 108)], 6, "#b9432f", spets=False)
+    c.streck([(76, 90), (112, 90)], 6, "#b9432f", spets=False)
+    c.form(oval(94, 90, 6, 6), "#5b544d", 2.4, skugga=None)
 
 
 def visselpipa(c: Ikon) -> None:
@@ -149,7 +153,7 @@ def smallare(c: Ikon) -> None:
 # Platsen i listan är fröet: nya läggs sist.
 TECKEN = [
     ("plats_kvarndammen", kvarndamm), ("plats_hallplatsen", hallplats), ("plats_dansbanan", dansbana), ("plats_jakttornet", jakttorn),
-    ("knep_skolklockan", skolklocka), ("knep_vedslungan", vedslunga), ("knep_visselpipan", visselpipa), ("knep_termosen", termos),
+    ("knep_skolklockan", skolklocka), ("knep_vedslungan", vedmangel), ("knep_visselpipan", visselpipa), ("knep_termosen", termos),
     ("knep_rokt_abborre", abborre), ("knep_smallare", smallare), ("knep_dragspelet", dragspel)]
 
 ZOOMS = (1,)
