@@ -164,6 +164,7 @@ public partial class Gard : Node2D
         _advisor.Away = () => _hud.Reading || _hud.MapOpen || _hud.GiftCoversCorner;
         _advisor.Busy = () => _hud.SeesFight;
         _advisor.Crowded = () => _hud.Papers.Any();
+        _advisor.Commands = () => Phone.IsOn && _hud.SelectedGroups.Count > 0;
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
         // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.

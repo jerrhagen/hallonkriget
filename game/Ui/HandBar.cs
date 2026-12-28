@@ -147,7 +147,9 @@ public sealed partial class HandBar : Control
         {
             _text.Text = _over.Text = says;
             _text.Visible = !groups;
-            _over.Visible = groups && (tools.Current != MapTools.Tool.None || tools.OrdersGiven < Learned);
+            // På en telefon ligger bubblan ovanför raden, och då är knapparna nog.
+            bool crowded = Phone.IsOn && _hud.Bubble?.Invoke() is not null;
+            _over.Visible = groups && !crowded && (tools.Current != MapTools.Tool.None || tools.OrdersGiven < Learned);
             bool hero = groups && _hud.HeroSelected && _hud.Tricks.Slots.Count > 0 && (!Phone.IsOn || _hud.SelectedGroups.Count == 1);
             ShowTricks(hero);
             _attack.Visible = _storm.Visible = _halt.Visible = groups && !(hero && Phone.IsOn);
