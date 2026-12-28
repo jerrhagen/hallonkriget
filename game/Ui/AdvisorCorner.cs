@@ -94,13 +94,13 @@ public partial class AdvisorCorner : CanvasLayer
         get
         {
             yield return _portrait.GetRect();
-            if (_bubble.Visible) yield return _bubble.GetRect();
+            if (_bubble is { Visible: true }) yield return _bubble.GetRect();
             if (_paw is { Visible: true }) yield return _paw.GetRect();
         }
     }
 
-    /// <summary>Bubblan, medan han säger något.</summary>
-    public Rect2? Bubble => _bubble.Visible ? _bubble.GetGlobalRect() : null;
+    /// <summary>Bubblan, medan han säger något. Hörnet kan bli tillfrågat innan det har ställts upp: då finns ingen bubbla.</summary>
+    public Rect2? Bubble => _bubble is { Visible: true } ? _bubble.GetGlobalRect() : null;
 
     /// <summary>Rådet som väntar på att bli följt, eller null. Det som redan är beställt sägs bara till den som frågar.</summary>
     public Lesson? Advice => _advisor is { Chatter: true } a ? _asked ? a.Current : a.Pointed : null;
