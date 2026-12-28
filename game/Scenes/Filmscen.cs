@@ -24,18 +24,28 @@ internal static class Filmscen
 
     private static int _step;
 
-    /// <summary>Hur långt bygget har kommit, med marken, 0 till 1.</summary>
-    public static float Progress => _house is not { } b ? 0 : b.Stage != BuildingStage.Construction ? 1 : (b.GroundWorkTotal - b.GroundWork + b.WorkDone) / (float)Math.Max(1, b.GroundWorkTotal + b.Def.BuildTicks);
+    /// <summary>
+    /// Hur långt in i scenen det är, 0 till 1, för bilderna: hur långt bygget har kommit, med marken. Ska bygget rivas (angra) räknas det
+    /// från att någon river det och två sekunder framåt, och före det är det mindre än noll.
+    /// </summary>
+    public static float Shot(double seconds) => _undo is null ? Progress : _undoneAt < 0 ? -1 : (float)(seconds - _undoneAt) / 2;
+
+    private static float? _undo;
+    private static double _undoneAt;
+
+    private static float Progress => _house is not { } b ? 0 : b.Stage != BuildingStage.Construction ? 1 : (b.GroundWorkTotal - b.GroundWork + b.WorkDone) / (float)Math.Max(1, b.GroundWorkTotal + b.Def.BuildTicks);
     private static Building? _house, _taken, _looksAt;
     private static Building[] _walls = Array.Empty<Building>();
 
     /// <summary>
     /// args för bygget: agare=1 bygger på Storgården, hantlangare=6 är så många där, och virke=bars låter bärarna hämta allt själva,
-    /// i omgångar. virke=slut är halva virket och sedan inget mer: då tillverkar hantlangarna för hand vid stugan (titta=stugan).
+    /// i omgångar. angra=0.4 river bygget när så stor del är gjord (0: innan någon har börjat). virke=slut är halva virket och sedan inget mer: då tillverkar hantlangarna för hand vid stugan (titta=stugan).
     /// </summary>
     public static void Prepare(LocalMatch match, string scene, IReadOnlyDictionary<string, string> args)
     {
         _step = 0;
+        _undo = args.TryGetValue("angra", out var share) ? float.Parse(share, System.Globalization.CultureInfo.InvariantCulture) : null;
+        _undoneAt = -1;
         var state = match.State;
         byte owner = byte.Parse(args.GetValueOrDefault("agare", "0"));
         var home = state.Buildings.First(b => b.Owner == owner);
@@ -93,6 +103,13 @@ internal static class Filmscen
         if (scene.StartsWith("bygge"))
         {
             camera.Position = Middle(_looksAt!) + (_looksAt == _house ? Vector2.Zero : new Vector2(0, 150));
+            if (_undo is { } share && _undoneAt < 0 && seconds > 0.3 && Progress >= share)
+            {
+                if (_house!.Owner == match.LocalPlayer) match.Submit(CommandType.Demolish, _house.Id);
+                else Call(match.State, "Demolish", _house.Owner, _house.Id);
+                _undoneAt = seconds;
+            }
+            if (_undoneAt >= 0) return;
             if (_step > 0 || _house!.Stage != BuildingStage.Done) return;
             _step = 1;
             // Varorna är redan framme, så att arbetet börjar när hen har flyttat in

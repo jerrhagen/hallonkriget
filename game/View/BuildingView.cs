@@ -484,11 +484,19 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
 
     // ---- När huset inte finns längre ----
 
+    /// <summary>Är något gjort på tomten, om så bara ett spadtag? Annars finns det bara pinnar och snöre att städa undan, och kanske lite virke.</summary>
+    public bool IsBegun => _stage != BuildingStage.Construction || _house.Visible && !_waitsForArt;
+
+    /// <summary>Står det något som kan falla?</summary>
+    public bool Stands => _stage != BuildingStage.Construction || IsBegun && Site?.Stands != false;
+
     /// <summary>
-    /// Någon bröt sig igenom huset: det står kvar i bild medan det rasar. Svarar false när det redan var nerrivet.
+    /// Någon bröt sig igenom huset, eller bygget revs: det står kvar i bild medan det rasar, från så långt som det hade kommit. Svarar false
+    /// när det redan var nerrivet.
     /// </summary>
     public bool BeginCollapse()
     {
+        if (_stage == BuildingStage.Construction) return BeginTidying();
         if (_firstSync || _stage == BuildingStage.Demolishing || _art?.HasFrame != true || !_onScreen) return false;
         Borrow(true);
         SendEveryoneAway();
@@ -512,11 +520,41 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         return true;
     }
 
-    /// <summary>Raset, en och en halv sekund. Svarar false när det är över.</summary>
+    /// <summary>Så länge tar raset. Är det mindre som står går det fortare.</summary>
+    private float _fallTime = 1.6f;
+
+    /// <summary>Hur mycket som syntes av snöret och den nötta marken när bygget revs.</summary>
+    private float _siteShown, _yardShown;
+
+    /// <summary>Bygget revs innan det var klart. Det som är byggt faller, och är inget byggt bleknar tomten bort.</summary>
+    private bool BeginTidying()
+    {
+        if (_firstSync || !_onScreen) return false;
+        (_falling, _siteShown, _yardShown) = (0, _site?.Modulate.A ?? 0, _yard?.Modulate.A ?? 0);
+        if (!IsBegun || Site is null)
+        {
+            _fallTime = 0.6f;
+            return true;
+        }
+        _fallTime = 1.6f * Mathf.Clamp(Mathf.Sqrt(Site.Shade), 0.5f, 1);
+        if (Stands) Audio.GameAudio.Hear("brak", Audio.MatchListener.Center(Building), own: true);
+        Site.Undo();
+        return true;
+    }
+
+    /// <summary>Raset, högst en och en halv sekund. Svarar false när det är över.</summary>
     public bool Collapse(float seconds)
     {
-        _falling += seconds / 1.6f;
-        Site!.CollapseTo(1 - _falling * _falling);
+        _falling += seconds / _fallTime;
+        float left = Mathf.Clamp(1 - _falling * _falling, 0, 1);
+        if (_stage == BuildingStage.Construction)
+        {
+            foreach (var p in _in.Values) p.Modulate = new Color(1, 1, 1, left);
+            if (_site is not null) _site.Modulate = new Color(1, 1, 1, _siteShown * left);
+            if (_yard is not null) _yard.Modulate = new Color(1, 1, 1, _yardShown * Mathf.Min(1, 3 * left));
+            if (!IsBegun || Site is null) return _falling < 1;
+        }
+        Site!.CollapseTo(left);
         Site.Advance(seconds);
         return _falling < 1;
     }

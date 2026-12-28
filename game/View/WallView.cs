@@ -98,6 +98,8 @@ public partial class WallView : Node2D
     /// <summary>Allt utseendet beror på i ett tal, så att bilden bara ritas om när något har ändrats.</summary>
     public void Sync()
     {
+        // En mur som revs medan den byggdes rasar från så långt som den hade kommit (WorldView.ClearDemolished), inte som en hel
+        if (Building.Demolished && _stage == BuildingStage.Construction) return;
         var now = _world.Eyes.Of(Building);
         if (_state.TickCount >= _holdUntil) (_damage, _stage) = (now.Damage, now.Stage);
         _work = now.WorkDone;
@@ -116,6 +118,9 @@ public partial class WallView : Node2D
 
     /// <summary>Hur mycket av muren som är lagt, 0 till 1.</summary>
     private float Built => Building.Def.BuildTicks == 0 ? 0 : _work / (float)Building.Def.BuildTicks;
+
+    /// <summary>Hur mycket som finns att riva: allt av en färdig mur, och det som är lagt av en som byggs.</summary>
+    public float Laid => _stage == BuildingStage.Construction ? Built : 1;
 
     /// <summary>Stenar eller spjälor rasar ur muren.</summary>
     public void Tumble(WorldView world, int count = 9)
