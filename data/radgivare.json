@@ -55,6 +55,10 @@
         "Fåglarna sprang raka vägen hem och gick in. De kommer inte ut igen, så det behövs nya.",
         "Jag har tittat in till fåglarna som gick hem. De tänker stanna där. Skaffa nya."
       ],
+      "gubben": [
+        "Algot gick hem, och jag gick efter. Nu ligger han på kökssoffan och sover i {vila}. Sedan kommer han ut igen.",
+        "Algot har dragit täcket över huvudet, och jag ligger på hans fötter. Han sover i {vila}, och sedan är han ute igen."
+      ],
       "snaret_vi": [
         "Nu är det vårt folk som står i snåret. Lämna några kvar och ge dem mat, så går klockan för oss.",
         "Vi står i hallonen, och det gör inte de. Stanna där, så räknas tiden åt oss."
@@ -344,6 +348,10 @@
       "djuren": [
         "Fåglarna sprang hem. Jag försökte valla dem tillbaka, men de gick in. Det behövs nya.",
         "Vi har förlorat djur. De kommer inte ut igen när de har gått hem. Skaffa nya."
+      ],
+      "gubben": [
+        "Holger fick gå hem, och jag gick bredvid honom hela vägen. Han sover i {vila}, och jag vaktar dörren. Sedan kommer han ut igen.",
+        "Holger ligger på soffan med stövlarna på. Han sover i {vila}, och sedan är han ute igen. Jag väntar i farstun."
       ],
       "snaret_vi": [
         "Snåret är vårt. Lämna en vakt där, med kaffe. Klockan går så länge den står kvar.",
