@@ -82,6 +82,13 @@ Aron på telefonen: "En liten detalj, men borde inte ringarna på vattnet hos fi
 - **Den man har valt hålls fri från lådan** också när den går, tills man själv flyttar kartan.
 - **`--mus-som-finger`** gör musen till ett finger på en dator. Med guiden Rätta ett litet fel själv i `docs/surfplatta.md` går det att ändra i telefonens gränssnitt utan en session.
 
+## 2026-12-28: Lappen om hallonsnåret säger vad som gäller (F45)
+
+Aron efter sin första match på telefonen: "när det började komma meddelanden om hallonsylt osv så kände jag att det var ganska abstrakt hur fiendens progress mot vinst såg ut, hur ser man det? Och vad är det som gäller egentligen, bara hålla snåret, eller koka sylt? Och hur kokar man ens sylt?"
+
+- **På lappen, inte i nya meddelanden.** Berättaren säger inget mer än förut. På telefonen och plattan står det Vi och Grannen på raderna, och under dem hur man vinner och var sylten kommer ifrån. Den sista raden försvinner när vår första burk är kokt.
+- **Datorn är som förut.** Där kommer förklaringen när man pekar på lappen.
+
 ## 2026-12-27: Telefonen provad från början till slut (F45)
 
 En genomgång som ny spelare, bara med fingrar: menyn, kampanjens första uppdrag till vinst, tidningen, en snabbstart, en sen strid och en match mot en dator i lobbyn. Allt gick att göra. Det som skavde är rättat, och datorn är lika punkt för punkt.

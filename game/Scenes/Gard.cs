@@ -161,7 +161,7 @@ public partial class Gard : Node2D
         if (View is { } shown) _hud.ShowTab(shown.Tab);
         _advisor.Card = _hud.Card;
         _advisor.Covered = () => _hud.Blocked || Phone.IsOn && _hud.Card.Visible;
-        _advisor.Away = () => _hud.Reading || _hud.MapOpen || _hud.GiftCoversCorner;
+        _advisor.Away = () => _hud.Reading || _hud.MapOpen || _hud.GiftCoversCorner || _hud.CornerNoteReaches(_advisor.Bubble);
         _advisor.Busy = () => _hud.SeesFight;
         _advisor.Crowded = () => _hud.Papers.Any();
         _advisor.Commands = () => Phone.IsOn && _hud.SelectedGroups.Count > 0;
