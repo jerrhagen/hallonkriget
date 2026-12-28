@@ -60,7 +60,7 @@ public partial class Natprov : Node
         {
             for (int i = int.Parse(Arg("datorer", "0")); i > 0; i--) host.AddComputer(Faction.Storgarden);
             if (Arg("sikt", "") == "ser") host.SetSight(SightRule.Seen);
-            if (_args.ContainsKey("platser")) host.SetPlaces(PlaceRule.Places);
+            host.SetPlaces(_args.ContainsKey("platser") ? PlaceRule.Places : PlaceRule.None);
         }
         _session.LobbyChanged += OnLobby;
         _session.MatchStarted += OnStarted;

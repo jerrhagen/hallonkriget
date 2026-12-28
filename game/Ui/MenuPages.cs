@@ -22,7 +22,7 @@ public partial class NewGamePage : Sheet
     private MatchStart _start = MatchStart.Normal;
     private VictoryRule _victory = VictoryRule.ThicketOrStores;
     private SightRule _sight = SightRule.All;
-    private PlaceRule _places = PlaceRule.None;
+    private PlaceRule _places = PlaceRule.Places;
 
     public NewGamePage(GameData data, Action<MatchChoice> start, Action close) : base("Nytt spel", 640, close)
     {
