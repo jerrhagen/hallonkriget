@@ -193,6 +193,8 @@ Alla sex blev klara den 27 december 2026. Det Aron säger när han har provat g�
 | Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen. Dras lådan ut medan den är framme delas den om, och är lappen i hörnet dessutom utfälld väntar raden tills den fälls ihop | `Ui/Narrator.cs`, `Hud.CornerWidth` |
 | Det man har valt | Trycker man på ett hus eller någon där lådan hamnar glider kartan åt sidan tills det syns, och går den man har valt åt lådans håll glider den vidare. Tar man i kartan stannar den där man vill ha den | `Hud.Uncover` i `Ui/Hud.Phone.cs` |
 | Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte, hur ordern än gavs. Råden väntar medan en grupp är vald: porträttet har då sina prickar, och ett tryck tar fram rådet. Varningar och hur striden gick kommer ändå, utan tassen | `Ui/HandBar.cs`, `AdvisorCorner.Commands` |
+| Algot och Holger | Är gubben vald ensam ligger egenskaperna och fickan vid tummen i stället för Anfall, Storma och Halt. På surfplattan ligger de bredvid | `Ui/HeroTricks.cs`, `Ui/HandBar.cs` |
+| Raden om platserna | Finns inte. Skylten på kartan räknar sekunderna, och Kartknappen ringas in när någon tar en av våra | `Ui/PlaceNote.cs` |
 | Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
 | Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också | `Card.Explain` |
 
@@ -221,7 +223,7 @@ Före och efter i bild: [granskning/telefonens-menyer/ark.jpg](granskning/telefo
 | Flikarna | Nytt spel är Karta, Gårdar och Regler, och Starta ligger på samma ställe i alla tre. Inställningar är Ljud, Bild, Spelet och Tack till | `PhoneSheet.Divide` i `Ui/PhoneSheet.cs` |
 | Knapparna | Allt man trycker på är minst ett finger, drygt 7 mm, i alla tre storlekarna | `Phone.Tall`, `PhoneSheet.Enlarge` |
 | Ljudets mätare | Ett finger får ta i den en bit ovanför och under | `Volume` i `Ui/MenuWidgets.cs` |
-| Fröet | Syns direkt under Regler, utan knappen Mer | `Ui/MenuPages.cs` |
+| Fröet | Syns direkt under Gårdar, utan knappen Mer | `Ui/MenuPages.cs` |
 | Kartbordet | Bladet håller sig undan för kameran när den är till höger | `Ui/CampaignTable.cs` |
 | Reprisen | Raden nere har knappar som går att träffa och ryms bredvid lådan. Den går undan medan menyn är öppen. Knappen Meny finns i raden på datorn också | `Ui/ReplayBar.cs` |
 
@@ -237,7 +239,7 @@ Lobbyn tar hela skärmen, med en flik för varje sak i stället för tre spalter
 | Värdens lobby | Fem flikar: Spelare, Karta, Regler, Bjud in och Prata. Gästen har Spelare, Karta och Prata | `Ui/LobbyPage.Phone.cs`, `Ui/LobbyTable.cs`, `Ui/InviteBox.cs` |
 | Prata | Fliken räknar rader man inte har sett | `Ui/LobbyPage.Phone.cs` |
 | Skriv i matchen | Lådan går in, och de färdiga raderna ligger ovanför fältet. Med tangentbordet framme syns fältet och det de andra har skrivit senast. Medan lådan är ute är Skriv och Peka borta | `Ui/ChatBox.cs`, `Ui/ScreenKeyboard.cs` |
-| Varor till en lagkamrat | Lappen med spelarna fälls ihop, och rutan räcker ner till kanten och rullar. Rådgivaren går undan så länge | `Ui/GiftBox.cs`, `Ui/PlayersNote.cs` |
+| Varor till en lagkamrat | Lappen med spelarna fälls ihop, och rutan räcker ner till kanten och rullar. Rådgivaren, orderna vid tummen och knapparna under ett hus man håller i går undan så länge. Huset ligger kvar | `Ui/GiftBox.cs`, `Ui/PlayersNote.cs`, `Hud.GiftCoversCorner` |
 | Skylten om paus och den som tappade kontakten | Samma skylt, med en knapp för ett finger | `Ui/NetSign.cs` |
 
 Rättat för både plattan och telefonen: raden under Bjud in säger nu att också en telefon hittar matchen i samma hem utan inbjudan.

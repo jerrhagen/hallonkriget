@@ -43,4 +43,6 @@ Häftets sidor är fulla. En vara får plats på två rader, och blir ett avsnit
 | `{regel.stig_folk}`, `{antal.kartor}` | tal som står i koden (`Numbers.Rule`) |
 | `{=1889}` | ett tal som inte finns i spelet |
 
+**Det som inte är byggt än.** En rad i ett avsnitt som börjar med `{finns:gubbarna.smallare}` är borta så länge den saken har `"off": true` i sin fil, och kommer fram av sig själv när regeln är byggd. Med komma mellan flera räcker det att en av dem finns, som för en rubrik.
+
 `sim.tests/Handbook` kräver att allt i speldatan har en text, att varje väg leder till ett tal och att ingen siffra och inget räkneord är skrivet för hand. `BookletTests` läser det byggda häftet i `docs/handbok` och jämför varje tal och varje pil i kedjorna med `data/`; är häftet byggt av en äldre data säger provet det i stället. Nya hus, varor och enheter kommer med i boken av sig själva; det enda som ska skrivas är texten.

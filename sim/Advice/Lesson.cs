@@ -5,7 +5,9 @@ using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
+using Hallonkriget.Sim.Places;
 
 namespace Hallonkriget.Sim.Advice;
 
@@ -20,18 +22,78 @@ namespace Hallonkriget.Sim.Advice;
 /// om en granne har folk i hallonsnåret när rådet är aktuellt, eller inte har det. Utan det spelar det ingen roll.
 /// UnderArms är så många soldater som ska finnas just nu, till skillnad från Men som räknar alla som någonsin har rustats.
 /// OurClock är om klockan vid snåret går för oss när rådet är aktuellt, eller inte gör det.
+/// TakePlace är ett slag av plats (PlaceDef.Index) som gubben ska ta: rådet gäller när den närmaste som ger något är av det slaget, och är
+/// följt när han är på väg till en plats eller en vimpel är vår. BeAtPlace är ett slag av plats där han ska stå när den ger något.
 /// </summary>
-public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null, int UnderArms = 0, bool? OurClock = null)
+public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null, int UnderArms = 0, bool? OurClock = null, int TakePlace = -1, int BeAtPlace = -1)
 {
+    /// <summary>Så långt innan platsen ger något sägs det att gubben ska dit. Han hinner över halva kartan, och spelaren hinner läsa.</summary>
+    public const int BeThereTicks = 90 * GameState.TicksPerSecond;
+
+    /// <summary>Så lång tid tar det att läsa rådet och skicka honom.</summary>
+    private const int HandTicks = 15 * GameState.TicksPerSecond;
+
     /// <summary>Sägs rådet bara en gång, i stället för tills det är följt?</summary>
-    public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0 && Turns < 0;
+    public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0 && Turns < 0 && !IsAboutAPlace;
+
+    private bool IsAboutAPlace => TakePlace >= 0 || BeAtPlace >= 0;
 
     /// <summary>Är det dags för rådet?</summary>
     public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men && CanBeTaught(s, player) && (UnderArms == 0 || Soldiers(s, player) >= UnderArms) &&
-        (NeighbourInThicket is not { } taken || taken == IsNeighbourInThicket(s, player)) && (OurClock is not { } ours || ours == IsOurClockRunning(s, player));
+        (NeighbourInThicket is not { } taken || taken == IsNeighbourInThicket(s, player)) && (OurClock is not { } ours || ours == IsOurClockRunning(s, player)) &&
+        (!IsAboutAPlace || PlaceOf(s, player) is not null);
 
     public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
-        (PathTo < 0 || Roads.Reaches(s, player, PathTo) || Roads.IsOutOfReach(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player));
+        (PathTo < 0 || Roads.Reaches(s, player, PathTo) || Roads.IsOutOfReach(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player)) &&
+        (!IsAboutAPlace || HasGone(s, player));
+
+    /// <summary>Är tillfället förbi? Klockan har slagit på platsen där gubben skulle stå, och då ska rådet inte stå kvar.</summary>
+    public bool IsPast(GameState s, byte player) => BeAtPlace >= 0 && !IsDue(s, player);
+
+    /// <summary>Platsen på kartan som rådet handlar om just nu, eller null: den inringade.</summary>
+    public Place? PlaceOf(GameState s, byte player)
+    {
+        if (!IsAboutAPlace || s.Places.Count == 0 || s.HeroOf(player) is not { } hero) return null;
+        Place? best = null;
+        int least = int.MaxValue;
+        foreach (var p in s.Places)
+        {
+            int n;
+            if (TakePlace >= 0)
+            {
+                // Den närmaste som ger något och inte redan är vår eller en lagkamrats, räknat hemifrån.
+                if (p.Def.Hour < 0 || (p.Flag != GameMap.NoOwner && !s.AreEnemies(p.Flag, player)) || s.HomeOf(player) is not { } home) continue;
+                n = GameState.Chebyshev(home.Entrance, p.Tile);
+            }
+            else
+            {
+                if (p.Def.Index != BeAtPlace || p.Flag != player || p.Def.Pocket < 0 || s.Players[player].Pocket >= 0) continue;
+                n = s.TicksToPayment(p);
+                if (n < 0 || n > BeThereTicks || n < HandTicks + TicksToWalk(s, hero, p.Tile)) continue;
+            }
+            if (n < least) (best, least) = (p, n);
+        }
+        return best is not null && (TakePlace < 0 || best.Def.Index == TakePlace) ? best : null;
+    }
+
+    /// <summary>Vägen fågelvägen, över gräs.</summary>
+    private static int TicksToWalk(GameState s, Person p, TilePoint to) =>
+        GameState.Chebyshev(p.Tile, to) * TerrainRules.StepCost(Terrain.Clearing, MoveClass.Foot) * Pathfinder.Straight * 10 / s.Data.Units[p.Unit].Speed;
+
+    /// <summary>Är gubben på platsen eller på väg dit? Den som ska ta en får ta vilken som helst.</summary>
+    private bool HasGone(GameState s, byte player)
+    {
+        if (TakePlace >= 0)
+            foreach (var p in s.Places) if (p.Flag == player) return true;
+        if (s.HeroOf(player) is not { Group: >= 0 } hero) return false;
+        var g = s.Groups[hero.Group];
+        foreach (var p in s.Places)
+        {
+            if (BeAtPlace >= 0 && (p.Def.Index != BeAtPlace || p.Flag != player)) continue;
+            if (g.Order is GroupOrder.Idle or GroupOrder.Move && GameState.Chebyshev(g.Anchor, p.Tile) <= s.Data.Places!.TakeRadius) return true;
+        }
+        return false;
+    }
 
     /// <summary>
     /// Är soldaterna som rådet ber om beställda i logen, fast räfsorna eller rekryterna dröjer? Då är det inget att säga om, men inte heller
@@ -168,15 +230,16 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
     /// <summary>
     /// Råden i en match, från "match": fram till de första bröden och de första soldaterna. Ett råd med "start" sägs bara
     /// i en match som började så: en snabbstartad gård har redan husen som den vanliga ska börja med.
-    /// Ett råd med "snaret" sägs bara när det går att vinna vid hallonsnåret, och ett med "sikt" bara när man inte ser hela kartan.
+    /// Ett råd med "snaret" sägs bara när det går att vinna vid hallonsnåret, ett med "sikt" bara när man inte ser hela kartan, och ett
+    /// med "ta_plats" eller "vid_plats" bara när platserna är med.
     /// </summary>
-    public static Lesson[] ParseMatch(string json, Faction faction, GameData data, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All)
+    public static Lesson[] ParseMatch(string json, Faction faction, GameData data, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
     {
         using var doc = JsonDocument.Parse(json);
-        return Read(doc.RootElement.GetProperty("match").GetProperty(faction == Faction.Torpet ? "sixten" : "major"), data, start, thicket, sight == SightRule.Seen);
+        return Read(doc.RootElement.GetProperty("match").GetProperty(faction == Faction.Torpet ? "sixten" : "major"), data, start, thicket, sight == SightRule.Seen, places == PlaceRule.Places);
     }
 
-    private static Lesson[] Read(JsonElement list, GameData data, MatchStart start = MatchStart.Normal, bool thicket = false, bool seen = false)
+    private static Lesson[] Read(JsonElement list, GameData data, MatchStart start = MatchStart.Normal, bool thicket = false, bool seen = false, bool places = false)
     {
         var lessons = new List<Lesson>();
         foreach (var e in list.EnumerateArray())
@@ -189,6 +252,9 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
                 }) continue;
             if (!thicket && e.TryGetProperty("snaret", out var berries) && berries.GetBoolean()) continue;
             if (!seen && e.TryGetProperty("sikt", out var sight) && sight.GetBoolean()) continue;
+            int Place(string name) => !e.TryGetProperty(name, out var kind) ? -1 : data.Places?.Find(kind.GetString()!)?.Index ?? throw new GameDataException($"radgivare.json: {name} är {kind}, som inte finns i platser.json");
+            int take = Place("ta_plats"), beAt = Place("vid_plats");
+            if (!places && (take >= 0 || beAt >= 0)) continue;
             MissionCondition[] Conditions(string name) =>
                 e.TryGetProperty(name, out var c) ? MissionReader.ParseConditions(data, c) : Array.Empty<MissionCondition>();
             int path = e.TryGetProperty("stig_till", out var house) ? data.Building(house.GetString()!).Index : -1;
@@ -197,7 +263,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
             bool? neighbour = !e.TryGetProperty("snaret_hos_grannen", out var holder) ? null : holder.GetBoolean();
             bool? clock = !e.TryGetProperty("var_klocka_gar", out var runs) ? null : runs.GetBoolean();
             int Number(string name) => e.TryGetProperty(name, out var n) ? n.GetInt32() : 0;
-            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns, neighbour, Number("under_vapen"), clock));
+            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns, neighbour, Number("under_vapen"), clock, take, beAt));
         }
         return lessons.ToArray();
     }

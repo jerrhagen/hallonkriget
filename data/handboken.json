@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Texterna i handboken (docs/handbok, byggs av tools/handbok.py) och i Gårdsboken i spelet (tangenten B). Läses av sim/Handbook, formatet står i sim/Handbook/README.md. Skriv aldrig en siffra ur spelet för hand: {units.rafsbrigaden.attack} hämtas ur data/units.json, {ord:...} skriver talet med bokstäver, {minuter:...} gör sekunder till minuter och {regel....} är sådant som står i koden. Ett tal som inte finns i spelet skrivs {=1889}. I avsnittens text är en rad som börjar med # en rubrik och - en punkt.",
+  "_kommentar": "Texterna i handboken (docs/handbok, byggs av tools/handbok.py) och i Gårdsboken i spelet (tangenten B). Läses av sim/Handbook, formatet står i sim/Handbook/README.md. Skriv aldrig en siffra ur spelet för hand: {units.rafsbrigaden.attack} hämtas ur data/units.json, {ord:...} skriver talet med bokstäver, {minuter:...} gör sekunder till minuter och {regel....} är sådant som står i koden. Ett tal som inte finns i spelet skrivs {=1889}. I avsnittens text är en rad som börjar med # en rubrik och - en punkt. {finns:gubbarna.skolklockan} först på en rad i ett avsnitt tar bort raden så länge det är avstängt i datan.",
 
   "haftet": {
     "titel": "Hallonkriget",
@@ -125,9 +125,9 @@
         "En mätt räfsa tål {ord:slag.rafsbrigaden.rafsbrigaden} slag från en annan räfsa, men bara {ord:regel.slag_trott} när humöret har sjunkit till {units.rules.soldier_eat_percent} procent. Mata därför armén före ett anfall, och byt av den som är trött.",
         "Rasten kommer var {ordning:units.rules.coffee_break_minutes} minut och varar i {units.rules.coffee_break_seconds} sekunder. Den som blir utan kaffe tappar {units.rules.no_coffee_mood} i humör och sitter kvar en stund till. En kaffepyssling eller kaffepiga räcker till {ord:units.rules.tray_coffee} man. Anfall helst strax efter rasten.",
         "# Att ta ett hus",
-        "Ställ en soldat vid dörren. Efter {units.rules.capture_seconds} sekunder är huset taget, om ingen försvarar det inom {ord:regel.forsvar} rutor. Varorna i huset går förlorade. Ägaren kan ta tillbaka huset på samma sätt. Gäss och höns kan inte ta hus, men de kan skrämma ut den som arbetar där.",
+        "Ställ en soldat vid dörren. Efter {units.rules.capture_seconds} sekunder är huset taget, om ingen försvarar det inom {ord:regel.forsvar} rutor. Varorna i huset går förlorade. Ägaren kan ta tillbaka huset på samma sätt. Gäss och höns kan inte ta hus, men de kan skrämma ut den som arbetar där. Algot och Holger tar bara tillbaka gårdens egna.",
         "# Att vinna",
-        "Gå med hela armén när du ska ta grannens förråd. En grupp som jagar någon vänder efter {ord:units.rules.chase_radius} rutor. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Se till att vakten får mat och kaffe. Algot, Holger och djuren kan inte hålla snåret, men grannens klocka stannar så länge de står där."
+        "Gå med hela armén när du ska ta grannens förråd. En grupp som jagar någon vänder efter {ord:units.rules.chase_radius} rutor. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Se till att vakten får mat och kaffe. Djuren kan inte hålla snåret, men grannens klocka stannar så länge de står där."
       ]
     },
     {
@@ -155,6 +155,47 @@
         "Skrämmer bärare, så att de tappar det de bär och springer. Varan ligger kvar, och vem som helst kan ta den. Höns tappar humör när han är nära, och den som arbetar ute kan bli biten en gång. Går han via en egen hundkoja följer hundarna med.",
         "# När de möts",
         "Den som är på sin egen gård jagar bort den andra. På mark som ingen äger jagar hunden katten."
+      ]
+    },
+    {
+      "id": "platserna",
+      "titel": "Platserna",
+      "ingress": "Några ställen på kartan ger gården något, och det är bara Algot och Holger som kan ta dem.",
+      "text": [
+        "Platserna finns i matcher där valet Platser är Med platser. I kampanjen finns inga.",
+        "# Så tar du en plats",
+        "Klicka på Algot eller Holger och högerklicka på platsen. När han har stått där i {ord:platser.take_seconds} sekunder, utan någon fiende inom {ord:platser.clear_radius} rutor, hissar han gårdens vimpel. Den hänger kvar när han går.",
+        "Vill du ha en plats som är grannens gör du likadant. Då byts vimpeln. Soldater kan inte ta en plats, men så länge de står där kommer grannens gubbe inte åt den.",
+        "# Det platserna ger",
+        "Gården vars vimpel hänger där får en gåva om dagen, alltid vid samma klockslag:",
+        "- Kvarndammen klockan {platser.kvarndammen.hour}: {ord:platser.kvarndammen.gift.abborre} abborrar till förrådet.",
+        "- Hållplatsen klockan {platser.hallplatsen.hour}, utom på söndagen: {ord:platser.hallplatsen.gift.kaffe} koppar kaffe med bussen.",
+        "- Dansbanan klockan {platser.dansbanan.hour}: {ord:platser.dansbanan.mood} i humör till alla på gården.",
+        "Står gubben där själv just då får han också en sak i fickan.",
+        "# Jakttornet",
+        "Från jakttornet skjuter gubben längre och oftare. När gårdens vimpel hänger där och han står vid tornet når han {ord:platser.jakttornet.tower.range} rutor i stället för {ord:units.gubben.range}, och får ett nytt skott var {ordning:platser.jakttornet.tower.reload_seconds} sekund. Bara gubben får plats där uppe. Ställ soldater vid foten, för slangbellor och vedkatapulter når honom.",
+        "Med Bara det man ser är vimpeln också en utkik. Från jakttornet syns allt inom {ord:platser.jakttornet.sight} rutor och från de andra platserna inom {ord:platser.kvarndammen.sight}."
+      ]
+    },
+    {
+      "id": "gubbarna",
+      "titel": "Algot och Holger",
+      "ingress": "Gubbarna slåss själva, med salthagelbössa. De kan också hjälpa sitt folk när det behövs.",
+      "text": [
+        "Gubben finns från början och kostar ingenting. Han har {ord:units.gubben.max_shots} skott, och var {ordning:units.gubben.hit_one_in} träffar. När skotten är slut slår han med käppen. Hemma laddar han om, och där är humöret tillbaka på högst {gubbarna.home_seconds} sekunder. Han räknas inte i hallonsnåret och tar inte grannens hus, men han kan ta tillbaka gårdens egna. Går han hem sur tappar hans folk inom {ord:gubbarna.leaves_radius} rutor {ord:gubbarna.leaves_mood} i humör, och fiendens soldater där får lika mycket.",
+        "När du väljer gubben syns knapparna för det han kan göra. Det verkar där han står, så gå dit först. Är knappen blek går det inte just nu, och ett tryck säger varför.",
+        "{finns:gubbarna.skolklockan,gubbarna.vedslungan}# Det Algot kan",
+        "{finns:gubbarna.skolklockan}- Skolklockan: grannens soldater inom {ord:gubbarna.skolklockan.radius} rutor slutar slåss och ställer upp på led i {ord:gubbarna.skolklockan.seconds} sekunder. Under tiden slår Algots folk fritt, och ledet slår inte tillbaka. Den andra gubben står med, men inte gäss och höns. Den går att ringa i igen efter {gubbarna.skolklockan.cooldown_seconds} sekunder.",
+        "{finns:gubbarna.vedslungan}- Vedmangeln: Algot bygger en stor mangel där han står. Den skjuter ut vedträn mellan valsarna på soldater inom {ord:gubbarna.vedslungan.radius} rutor. Ett stenlod driver den i {gubbarna.vedslungan.seconds} sekunder, eller tills en fiende hinner fram och välter den. Den kostar {ord:gubbarna.vedslungan.cost.ved} ved och {en:gubbarna.vedslungan.cost.brador} bräda.",
+        "{finns:gubbarna.visselpipan,gubbarna.termosen}# Det Holger kan",
+        "{finns:gubbarna.visselpipan}- Visselpipan: hans soldater inom {ord:gubbarna.visselpipan.radius} rutor stormar på en gång, och ingen blir andfådd efteråt. Major och hundarna i kojorna hör den på {gubbarna.visselpipan.hear} rutors håll, och då kommer de och biter i {ord:gubbarna.visselpipan.seconds} sekunder. Den går att blåsa i igen efter {gubbarna.visselpipan.cooldown_seconds} sekunder.",
+        "{finns:gubbarna.termosen}- Termosen: allt hans folk inom {ord:gubbarna.termosen.radius} rutor får {gubbarna.termosen.mood} i humör. Den är full från början. Sedan fylls den på hemma vid mangårdsbyggnaden, med {ord:gubbarna.termosen.cost.kaffe} koppar kaffe ur förrådet.",
+        "# Det gubben har i fickan",
+        "På en plats som ger något får gubben en sak i fickan, om han står där just när gåvan kommer. Han har en sak i taget och kan använda den en gång.",
+        "{finns:gubbarna.rokt_abborre}- En rökt abborre från Kvarndammen: han äter upp den och får {gubbarna.rokt_abborre.mood} i humör.",
+        "{finns:gubbarna.smallare}- En påse smällare från Hållplatsen: fiendens djur inom {ord:gubbarna.smallare.radius} rutor tappar {ord:gubbarna.smallare.mood} i humör, och hönsen dubbelt så mycket. Den som stormar stannar, och är grannens katt eller hund där springer den hem.",
+        "{finns:gubbarna.dragspelet}- Dragspelet från Dansbanan: allt hans folk inom {ord:gubbarna.dragspelet.radius} rutor går {regel.dragspelet_fortare} procent fortare i {ord:gubbarna.dragspelet.seconds} sekunder, också bärarna.",
+        "Går han hem sur blir saken liggande. Båda gubbarna, Sixten och Major kan ta upp den."
       ]
     },
     {
@@ -441,7 +482,7 @@
     "angpiskan": { "text": "En brygghuspanna på hjul, med mattpiskor som går runt. Slår hårt mot den som stormar den.", "bra": "Ställ den där suggorna kommer, och låt den stå stilla.", "akta": "Långsam. Ett lass ved räcker i {ord:minuter:units.angpiskan.fuel.seconds} minuter." },
     "hoskrindan": { "text": "Hästen Brunte drar {ord:units.hoskrindan.recruits} pojkar med slangbella på ett hölass. Skjuter {ord:units.hoskrindan.range} rutor.", "bra": "Ställ den bakom fronten, och flytta den när fienden kommer nära.", "akta": "Kommer inte fram i myr. Gården får bara ha {en:units.hoskrindan.most_per_farm} ute." },
     "cykelkaren": { "text": "Folk på prästens cyklar, med räfsa. Snabbast av alla.", "bra": "Cykla runt fronten och ta hus som ingen vaktar.", "akta": "Tål lite, och kommer inte fram i myr." },
-    "gubben": { "text": "Algot eller Holger, med salthagelbössa. Träffar var {ordning:units.gubben.hit_one_in} gång, och den som träffas går hem direkt.", "bra": "Ha honom hemma vid stugan, där han laddar om.", "akta": "Har {ord:units.gubben.max_shots} skott. Sedan måste han gå hem och ladda om." },
+    "gubben": { "text": "Algot eller Holger, med salthagelbössa. Träffar var {ordning:units.gubben.hit_one_in} gång, och den som träffas går hem direkt. Den andra gubben tappar {units.gubben.hero_hit} i humör i stället.", "bra": "Ha honom hemma vid stugan, där han laddar om.", "akta": "Har {ord:units.gubben.max_shots} skott. Sedan har han bara käppen." },
     "vedtraven": { "text": "En vedkastare står bakom traven och kastar ved på fiender inom {ord:units.vedtraven.range} rutor.", "bra": "Bygg den där vägen är smal.", "akta": "Vedkatapulten når längre." },
     "hundkojan": { "text": "En hund i kedja, som biter fiender inom {ord:units.hundkojan.reach} rutor.", "bra": "Ställ den vid varor som katten brukar ta.", "akta": "Hunden behöver korv för att återhämta sig efter ett slagsmål." }
   },
@@ -497,6 +538,8 @@
       ["F1 F2 F3 F4", "Bygg, Förråd, Folk, Armé"],
       ["Q", "Stig"],
       ["G", "Grus"],
+      ["Z X", "Algots eller Holgers egenskaper"],
+      ["C", "Det Algot eller Holger har i fickan"],
       ["B", "Gårdsboken. Pekar du på något slås det upp"],
       ["Skift och klick", "På ett hus i byggfliken: slår upp det i Gårdsboken"]
     ] },
@@ -519,7 +562,7 @@
       ["Tryck", "Med en grupp vald: gå dit, anfall gruppen eller ta huset"],
       ["Håll kvar och dra", "Med en grupp vald: går dit och ställer sig åt det hållet. Utan någon vald: en ruta runt flera grupper"],
       ["Rutan att kryssa i", "I arméfliken: lägger till en grupp"],
-      ["Knapparna vid tummen", "Anfall, Storma och Halt. Krysset släpper gruppen"],
+      ["Knapparna vid tummen", "Anfall, Storma och Halt. Är Algot eller Holger vald: det han kan göra. Krysset släpper gruppen"],
       ["Tassen vid rådet", "Väljer Sixten eller Major. Tryck sedan på ett hus eller en ruta"]
     ] },
     { "titel": "Bygget", "rader": [

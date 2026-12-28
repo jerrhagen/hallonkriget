@@ -242,14 +242,14 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     {
         _seen = _world.Eyes.Sees(Building);
         if (!_seen) _look = _world.Eyes.Of(Building);
-        else _seenAt = _world.Match.State.TickCount;
     }
 
     private int _seenAt = -1;
 
     /// <summary>
     /// Det man kan läsa ut av huset som det är ritat nu, för provet som letar efter det man inte borde veta (Scenes/Siktprov.cs): när det
-    /// syntes sist (-1: inte sedan det ställdes dit), varorna i bilden, högarna på gården, skedet och vem som har tagit det.
+    /// syntes sist (-1: inte sedan det ställdes dit), varorna i bilden, högarna på gården, skedet och vem som har tagit det. Ett hus som
+    /// väntar på att ställas dit (Waits) har inte synts, fast någon av de egna ser det i simuleringen.
     /// </summary>
     internal (int SeenAt, ulong Wares, int Heaps, BuildingStage? Stage, int TakenBy) Shown =>
         (_seenAt, _wares, _in.Concat(_out).Sum(p => (p.Key + 1) * 1000 + p.Value.Count), _stage, _takenBy);
@@ -279,6 +279,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         {
             bool saw = _seen && !_firstSync;
             LookAgain();
+            if (_seen) _seenAt = _world.Match.State.TickCount;
             WasOutOfSight = _seen && !saw;
             if (!_seen && !_firstSync)
             {

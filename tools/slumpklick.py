@@ -13,6 +13,7 @@
     python tools/slumpklick.py match --surfplatta             som på en surfplatta, med fingrar i hälften av stegen
     python tools/slumpklick.py match --telefon                likadant i en telefons storlek, med kameran i ena kanten i vartannat spel
     python tools/slumpklick.py match --sikt                   med regeln Bara det man ser (sim/Sight/README.md)
+    python tools/slumpklick.py match --platser                med platserna: Algot och Holger skickas till dem och får trycka på det de kan
 
 Spelet körs utan fönster och går så fort datorn hinner (--fonster visar det). Klicken går genom Regi (tools/spela.py),
 så riktiga sparfiler rörs inte. Efter varje omgång provas att spelet går att få igång igen med Escape. Svarar med 0 om
@@ -20,6 +21,7 @@ allt gick bra. Flera kan köras samtidigt: varje körning har sin egen mapp, som
 en). Kräver $GODOT.
 """
 import argparse
+import json
 import os
 import random
 import re
@@ -166,6 +168,15 @@ def step(rng, mode):
     return rng.choice(KEYS)
 
 
+def hero(rng, args, phone):
+    """Med platserna: gubben väljs, går till en plats, eller använder det han kan. Kartan flyttar sig dit ibland."""
+    where = next(a.split("=")[1] for a in args if a.startswith("--karta="))
+    spots = json.loads((Path(__file__).resolve().parent.parent / f"data/maps/{where}.json").read_text(encoding="utf-8")).get("places", [])
+    x, y = rng.choice(spots)["at"] if spots else (rng.randint(4, 60), rng.randint(4, 40))
+    x, y = x + rng.randint(-2, 2), y + rng.randint(-2, 2)
+    return rng.choice([f"folk:gubben;v3;h@{x},{y};t{rng.randint(3, 25)}", f"titta@{x},{y};v2;p@{x},{y};v3", "folk:gubben;v3", "Z", "X", "C"] + (["f735,360", "f640,360", "f590,360"] if phone else ["58,562", "143,562"]))
+
+
 def finger(rng, plain, phone=False):
     """
     Samma steg på en surfplatta: gränssnittet är 15 procent större, och hälften av stegen görs med fingrarna. En telefon är 898 gånger
@@ -294,8 +305,9 @@ def tour(opts, folder):
     stops += [(farm + [f"--valj={house}"], ["v5"]) for house in ("lillstugan", "lanthandeln", "logen", "stugan", "!stugan", "folk:barare", "folk:!barare")]
     stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
     # Med Bara det man ser får grannens hus inte visa vad som finns i dem (game/Scenes/Siktprov.cs): i en ny match, efter en stund, när
-    # Sixten har varit där och när matchen har laddats. På telefonen sitter porträttet någon annanstans, så där går han inte.
-    visit = [] if opts.surfplatta or opts.telefon else ["p1220,655", "v5", "1220,655", "v5", "h@74,28", "t40", "siktprov", "t60", "siktprov"]
+    # Sixten har varit där och när matchen har laddats. Den laddas också medan han är där: då väntar husen han ser på att ställas dit, ett i
+    # varje bildruta, och får inte räknas som sedda än. På telefonen sitter porträttet någon annanstans, så där går han inte.
+    visit = [] if opts.surfplatta or opts.telefon else ["p1220,655", "v5", "1220,655", "v5", "h@74,28", "t40", "siktprov", "F5", "v5", "F9"] + ["siktprov"] * 12 + ["1", "t60", "siktprov"]
     stops += [(farm + ["--sikt=ser"], ["v5", "siktprov", "t60", "siktprov", *visit, "F5", "v5", "F9", "v60", "siktprov"])]
     stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
     room = folder / "sidor"
@@ -330,6 +342,8 @@ def tour(opts, folder):
         looks = re.findall(r"^Siktprov: .*", text, re.M)
         if len(looks) < steps.count("siktprov") or any("varor i 0 av" in line or tells(line) for line in looks):
             trouble = (trouble or "grannens hus visar det man inte har sett, eller hade ingenting att visa") + ":\n" + "\n".join(looks)
+        if looks and visit and not any(re.search(r"[1-9]\d* av grannens syns men väntar", line) for line in looks):
+            trouble = (trouble or "siktprovet kom aldrig åt grannens hus medan de väntar på att ställas dit") + ":\n" + "\n".join(looks)
         # En flik som provet inte hittar är en flik som ingen har mätt.
         if absent := re.findall(r"^Knappen .* finns inte på bladet", text, re.M):
             trouble = (trouble or "provet hittade inte det som skulle tryckas på") + ":\n" + "\n".join(absent)
@@ -419,7 +433,7 @@ def click(opts, folder):
         args = start_args(opts.lage, rng, turn + opts.fro - 1)
         if opts.lag:
             args = ["--karta=hallonbacken", f"--lag={rng.choice(['1,1,2,2', '1,2,1,2', '1,2,2,1'])}"] + [a for a in args if not a.startswith("--karta")]
-        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else []) + (["--sikt=ser"] if opts.sikt else []) + pretend(opts, turn)
+        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else []) + (["--sikt=ser"] if opts.sikt else []) + (["--platser"] if opts.platser else []) + pretend(opts, turn)
         game = Game(room, args, opts.fonster)
         history, trouble, here = [], None, 0
         try:
@@ -428,6 +442,8 @@ def click(opts, folder):
                 steps = [step(rng, opts.lage) for _ in range(40)]
                 if opts.surfplatta or opts.telefon:
                     steps = [finger(rng, s, opts.telefon) for s in steps]
+                if opts.platser:
+                    steps = [hero(rng, args, opts.telefon) if rng.random() < 0.08 else s for s in steps]
                 history = (history + steps)[-400:]
                 here += len(steps)
                 done += len(steps)
@@ -476,6 +492,7 @@ def main():
     parser.add_argument("--fonster", action="store_true")
     parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
     parser.add_argument("--sikt", action="store_true", help="regeln Bara det man ser, i match")
+    parser.add_argument("--platser", action="store_true", help="med platserna på kartan, i match")
     parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
     parser.add_argument("--surfplatta", action="store_true", help="fingrar, större gränssnitt och lätta bilder")
     parser.add_argument("--telefon", action="store_true", help="fingrar i alla steg, i en telefons storlek")
