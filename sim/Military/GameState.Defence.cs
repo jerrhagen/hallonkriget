@@ -29,7 +29,7 @@ public sealed partial class GameState
     public const int CaptureRadius = 4;
 
     /// <summary>
-    /// Så länge ska någon ha stått vid dörren innan huset byter ägare: ett förråd är svårast, och ägaren tar tillbaka sitt eget fortast.
+    /// Så länge ska någon ha stått vid dörren innan huset byter ägare. Vanliga hus och förråd har var sin tid i units.json, och ägaren tar tillbaka sitt eget fortare.
     /// Hur många som står där och hur många gårdar som är med spelar ingen roll.
     /// </summary>
     public int TicksToTake(Building b) =>
@@ -384,7 +384,8 @@ public sealed partial class GameState
     }
 
     /// <summary>
-    /// Djur vid dörren och ingen som försvarar: när de har stått där en stund (chase_out_seconds) går den som arbetar i det hem, och så länge de står kvar blir ingen annan långvarig heller. Lagren rör de inte, och rekryterna i logen är
+    /// Djur vid dörren och ingen som försvarar: när de har stått där en stund (chase_out_seconds) går den som arbetar i det hem,
+    /// och så länge de står kvar blir ingen annan långvarig heller. Lagren rör de inte, och rekryterna i logen är
     /// inte rädda för gäss. I ett uppdrag kan huset räknas som förlorat när de har hållit det länge nog (GoalKind.Keep).
     /// </summary>
     private void Besiege(Building b, byte herd, int animal)
