@@ -6,7 +6,7 @@ Vad var och en ser, i en match där valet Sikt är *Bara det man ser* (`MatchSet
 
 Folk, soldater och djur som är utomhus, färdiga hus som ingen har tagit (räknat från väggen), och Sixten och Major när de inte ligger under huset. Gärdsgårdar och staket ser inget. Skog och höjder skymmer inte. Lagkamrater har samma ögon (`Eyes`).
 
-En hustyp kan ha en egen synvidd i `per_house`. Vedtraven är utkiken: den ser längst av alla, också utan vedkastare. Den som ser längre än de andra husen är en utkik (`IsLookout`). Rådgivaren säger då inte att det fattas någon i den, och vyn ritar en ring runt den när man ställer ut eller väljer den (`Hud.LookoutRing`).
+En hustyp kan ha en egen synvidd i `per_house`. Den som ser längre än de andra husen är en utkik (`IsLookout`), och vedtraven är den enda. Den ser längst av alla, men bara medan vedkastaren är på plats (`HasWorker`): den som är på väg dit, äter eller vilar ser inget därifrån, och då ser traven som alla andra hus. Veden spelar ingen roll. `SightOf(hus)` säger hur långt ett hus ser just nu. Vyn ritar en ring runt den när man ställer ut den, och när man väljer den medan vedkastaren är där (`Hud.LookoutRing`).
 
 Varje lag tittar efter två gånger i sekunden, och lagen turas om (`UpdateSight`).
 
