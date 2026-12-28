@@ -52,9 +52,9 @@ figcaption { font: 400 7.2pt/9pt "Courier Prime", monospace; color: var(--gra); 
 
 /* Innehållet */
 .innehall { margin-top: 3mm; }
-.innehall .del { display: grid; grid-template-columns: 26mm 1fr; border-top: .3mm solid var(--blck); padding: 1.5mm 0 1.8mm; }
-.innehall .del b { font: 700 9.45pt/13pt "Alegreya Sans", sans-serif; color: var(--rott); }
-.innehall a { display: flex; color: inherit; text-decoration: none; font: 500 9.9pt/13pt "Alegreya Sans", sans-serif; }
+.innehall .del { display: grid; grid-template-columns: 26mm 1fr; border-top: .3mm solid var(--blck); padding: 1.2mm 0 1.4mm; }
+.innehall .del b { font: 700 9.45pt/12pt "Alegreya Sans", sans-serif; color: var(--rott); }
+.innehall a { display: flex; color: inherit; text-decoration: none; font: 500 9.9pt/12pt "Alegreya Sans", sans-serif; }
 .innehall a i { flex: 1; border-bottom: .3mm dotted var(--gra); margin: 0 1.5mm 1.1mm; }
 .kolofon { position: absolute; left: 12mm; right: 12mm; bottom: 14mm; border-top: 1mm solid var(--rott); padding-top: 2.4mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; font-size: 8.15pt; line-height: 10pt; }
 .kolofon p { margin: 0; }
@@ -147,7 +147,7 @@ td .bild { width: 7mm; height: 7mm; }
 .tatt .trupp { height: auto; padding-bottom: 1.2mm; }
 .tatt .trupp p { line-height: 9.2pt; }
 .trupp > .bild { width: 58mm; height: 21mm; background-position: center bottom; }
-.tatt .trupp > .bild { height: 18.4mm; }
+.tatt .trupp > .bild { height: 17.6mm; }
 .tatt.lagre .trupp > .bild { height: 14.6mm; }
 .ensam { font-size: 13.2pt; line-height: 14pt; margin: 1mm 0 .6mm; color: var(--rott); }
 .ensam.s { color: var(--blck); margin-top: 0; }
@@ -170,9 +170,20 @@ td .bild { width: 7mm; height: 7mm; }
 .slag td.fa { background: #d9826a55; font-weight: 700; } .slag td.manga { color: #9c8f79; }
 
 /* Kartorna */
-.karta h2 { margin: 1.2mm 0 0; font-size: 11pt; }
-.karta p { font-size: 8.35pt; line-height: 9.8pt; }
-.karta .matt { font: 500 7.25pt/9pt "Alegreya Sans", sans-serif; color: var(--gra); margin-left: 1mm; }
+.karta { display: grid; column-gap: 5mm; margin-top: 4mm; }
+.karta .punkt { width: 3.6mm; height: 3.6mm; font-size: 6.6pt; box-shadow: 0 0 0 .3mm var(--papper); }
+.karta .matt { font: 500 8pt/11pt "Alegreya Sans", sans-serif; color: var(--gra); margin-bottom: 1mm; }
+.jamnt { display: grid; grid-template-columns: 1fr 46mm; column-gap: 6mm; margin-top: 5mm; border-top: .3mm solid var(--blck); padding-top: 3mm; font-size: 8.8pt; line-height: 11pt; align-items: start; }
+
+/* Platserna, och Algot och Holger */
+.storre { font-size: 11pt; line-height: 14.4pt; }
+.storre h2 { font-size: 12.1pt; }
+.plats { display: grid; grid-template-columns: 52mm 1fr; column-gap: 5mm; align-items: center; margin: 2.6mm 0; }
+.plats .foto { height: 32mm; }
+.plats.tornet .foto { height: 41mm; }
+.gubbarna { font-size: 8.9pt; line-height: 11pt; }
+.gubbar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; margin: 3mm 0; }
+.gubbar .bild { width: 100%; height: 18mm; background-position: center bottom; border-bottom: .3mm solid var(--blck); margin-bottom: 2.4mm; }
 
 /* Sixten och Major */
 .sist { position: relative; margin-top: 3mm; }
@@ -191,9 +202,9 @@ td .bild { width: 7mm; height: 7mm; }
 .rad p { font: 500 13pt/13pt Caveat, cursive; color: #4b4037; }
 
 /* Baksidan */
-.tangent { display: grid; grid-template-columns: 34mm 1fr; border-bottom: .25mm solid var(--linje); padding: 1mm 0; font: 500 9.7pt/11.6pt "Alegreya Sans", sans-serif; }
+.tangent { display: grid; grid-template-columns: 34mm 1fr; border-bottom: .25mm solid var(--linje); padding: .85mm 0; font: 500 9.7pt/11.6pt "Alegreya Sans", sans-serif; }
 .tangent b { font-weight: 700; }
-.greppen .tangent { padding: .72mm 0; }
+.greppen .tangent { padding: .6mm 0; }
 .greppen h2 { margin-top: 2.9mm !important; }
 
 /* På skärmen ligger häftet uppslaget */

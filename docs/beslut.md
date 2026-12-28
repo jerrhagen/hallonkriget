@@ -35,6 +35,35 @@ Aron tyckte att husen togs för fort, och att man inte hann hem från snåret. D
 
 **Inte gjort, tänkt så här: hus som slås sönder.** Aron: "En annan idé är också att det ska vara en inställning, om byggnader förstörs eller bara tas?" Det hann inte bli granskat före utgåvan och är inte byggt i spelet. Tanken är ett val Hus bredvid Sikt och Platser när en match startar, Tas (från början) eller Slås sönder. Med det andra rasar ett vanligt hus när minuten vid dörren är ute, och ägaren får bygga det igen. Förråden tas alltid, så matchen vinns på samma sätt, och kampanjen använder alltid Tas. Det svåra är datorn: den behöver gå ut för att slå sönder hus och bygga upp sina egna. Rådgivaren, handboken, berättaren och dagboken behöver nya rader. Valet ska in i reprisen och i nätets protokoll. Raset finns redan i bild (`Vyprov --scen=ras`). I mätningen inför förslaget blev matcherna mellan två datorer ungefär tio minuter längre när datorn gick ut för att slå sönder hus.
 
+## 2026-12-28: Vedslungan heter Vedmangeln (F53)
+
+Aron valde namnet: "Ta vedmangeln". En stor slangbella var för vanlig: "Algot ska väl vara en lite tokig uppfinnare". Det är en stor tvättmangel som skjuter ut vedträn mellan valsarna, driven av ett stenlod som sjunker i en minut.
+
+- **Reglerna är desamma,** och id:t är kvar: `vedslungan` i `data/gubbarna.json`, `Sling` i koden. Namnet ingår inte i speldatans summa, så det är ingen ny regelversion.
+- **Boken säger vad skolklockan gör för spelaren.** Aron undrade om den inte lika gärna kunde gynna motståndaren. Grannens soldater slutar slåss och står på led i sju sekunder, och under tiden slår Algots folk fritt utan att ledet slår tillbaka.
+
+## 2026-12-27: Texterna om platserna och gubbarna (F53)
+
+- **Boken har två nya avsnitt,** Platserna och Algot och Holger, och häftet fyra nya sidor (`docs/stilprov/platserna-texterna.jpg`). Kartorna fick ett uppslag i stället för en sida, med en bokstav där varje plats ligger.
+- **En rad om något som är avstängt syns inte.** Den börjar med `{finns:gubbarna.skolklockan}` och kommer med av sig själv när `"off"` tas bort ur datan (`sim/Handbook/README.md`). Då behöver bara häftet byggas om.
+- **Rådet om en plats sägs en gång och håller inte upp bygget.** Det går att klara sig utan platserna. Sades det två gånger, som de andra, kom Kafferepet, Fiskeboden och Lillstugan tre minuter senare för den som inte brydde sig. Det gäller den närmaste platsen som ger något, och är följt när gubben är på väg.
+- **Rådet om att vara där** kommer högst en och en halv minut innan platsen ger något, bara om gubben hinner dit och fickan är tom.
+- **Berättaren säger till när en vimpel byts och när fickan fylls.** Tar grannen en plats som ingen hade står det bara i loggen.
+- Gåvan heter gåva, och en plats ger. Den betalar inte.
+
+Så många av 100 matcher vinner den låtsade nybörjaren på normal (200 per ruta, ±7), med reglerna på ca1b5a5, kartornas platser och datorns gubbe som går till dem (F54). I snitt är det 68 utan platser, 68 med platser och 74 med råden om dem. Med råden vinner den mer än en av tre överallt:
+
+| Karta | Utan platser | Med platser, utan råden om dem | Med platser och råden |
+| --- | --- | --- | --- |
+| Grannarna | 69 | 78 | 79 |
+| Slätten | 72 | 71 | 82 |
+| Skogstjärnen | 55 | 40 | 52 |
+| Myrbäcken | 78 | 84 | 82 |
+
+På Skogstjärnen kostar platserna mest för den som inte bryr sig om dem, 40 mot 55. Med regeln Bara det man ser är det 44 där utan platser och 52 med platser och råden.
+
+På telefonen säger rådgivaren lika mycket som förut de första femton minuterna: 18 gånger på Grannarna (18 utan råden), 20 på Slätten (19) och 20 på Hallonbacken (19).
+
 ## 2026-12-27: Platserna i panelen (F54)
 
 Valet, märkena och knapparna till reglerna i F53. I bild: `docs/granskning/platserna/`.
