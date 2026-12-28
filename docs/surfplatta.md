@@ -239,7 +239,7 @@ Lobbyn tar hela skärmen, med en flik för varje sak i stället för tre spalter
 | Värdens lobby | Fem flikar: Spelare, Karta, Regler, Bjud in och Prata. Gästen har Spelare, Karta och Prata | `Ui/LobbyPage.Phone.cs`, `Ui/LobbyTable.cs`, `Ui/InviteBox.cs` |
 | Prata | Fliken räknar rader man inte har sett | `Ui/LobbyPage.Phone.cs` |
 | Skriv i matchen | Lådan går in, och de färdiga raderna ligger ovanför fältet. Med tangentbordet framme syns fältet och det de andra har skrivit senast. Medan lådan är ute är Skriv och Peka borta | `Ui/ChatBox.cs`, `Ui/ScreenKeyboard.cs` |
-| Varor till en lagkamrat | Lappen med spelarna fälls ihop, och rutan räcker ner till kanten och rullar. Rådgivaren går undan så länge | `Ui/GiftBox.cs`, `Ui/PlayersNote.cs` |
+| Varor till en lagkamrat | Lappen med spelarna fälls ihop, och rutan räcker ner till kanten och rullar. Rådgivaren, orderna vid tummen och knapparna under ett hus man håller i går undan så länge. Huset ligger kvar | `Ui/GiftBox.cs`, `Ui/PlayersNote.cs`, `Hud.GiftCoversCorner` |
 | Skylten om paus och den som tappade kontakten | Samma skylt, med en knapp för ett finger | `Ui/NetSign.cs` |
 
 Rättat för både plattan och telefonen: raden under Bjud in säger nu att också en telefon hittar matchen i samma hem utan inbjudan.
