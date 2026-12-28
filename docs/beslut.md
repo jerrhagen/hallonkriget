@@ -87,7 +87,7 @@ Datorn spelar om platserna med Algot eller Holger (`sim/Ai/GameState.ComputerHer
 - **Han springer inte efter grannens gubbe.** Den som står still och slåss följer efter den som går, och en gubbe som går slår inte tillbaka. På Skogstjärnen gick Algot efter Holger ända hem till Storgården. Datorn kallar tillbaka den som är mer än fem rutor från sin plats, och låter den som blir slagen i ryggen vända sig om.
 - **Gubben går inte längre till snåret i nödfall.** Där räknas han inte, och i en match med platser har han annat att göra.
 - **Vakten vid en plats är bara de som gården har över:** åtta räfsor ska finnas kvar hemma, och vakten går hem när gården anfalls.
-- **Lägren är ungefär lika jämna som utan platser.** Med kartornas platser vinner Torpet 47–57 av 100 på normal och 53–59 i svår mot normal, på de fem kartorna. Utan platser är det 48–58 och 49–57. Snåret avgör ungefär fem matcher av hundra fler än förut.
+- **Lägren är ungefär lika jämna som utan platser.** Med kartornas platser vinner Torpet 48–55 av 100 på normal, 46–57 i svår mot normal och 42–55 när båda är svåra, på de fem kartorna. Utan platser är det 45–51 på normal och 45–54 i svår mot normal. Snåret avgör i svår mot normal 65 av 100 med platser och 61 utan, och på normal ungefär lika många som utan (44 och 46). Mätt på regelversion 36 med de nya lägena på Slätten och Myrbäcken, 400 till 1 200 matcher per tal, på Hallonbacken med två gårdar.
 - **Provat och bortvalt, för det flyttade inte lägren:** att aldrig skicka några mot grannens gubbe, att inte ställa någon vakt, att bjuda ur termosen dubbelt så ofta, att Algot inte ringer för att komma undan och att Holger går hem tidigare.
 
 ## 2026-12-28: Vedslungan heter Vedmangeln (F53)
