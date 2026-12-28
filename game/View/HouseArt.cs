@@ -81,6 +81,9 @@ public sealed class HouseArt
     /// <summary>Det på tomten som kastar skugga utöver husens väggar och tak: sakerna på gården, och det som sticker upp ur husen.</summary>
     public ShadowBody[] Bodies { get; private init; } = Array.Empty<ShadowBody>();
 
+    /// <summary>Det som hänger i luften och kastar skugga: dansbanans snören och lyktor.</summary>
+    public ShadowString[] Hanging { get; private init; } = Array.Empty<ShadowString>();
+
     /// <summary>Är väggarna av sten? Då syns stenens färg och inte virkets bakom det som ställs dit sist.</summary>
     public bool StoneWalls { get; private init; }
 
@@ -316,6 +319,7 @@ public sealed class HouseArt
         var sources = Array.Empty<(string, Vector2, string, int, Ware?)>();
         var shapes = Array.Empty<HouseShape>();
         var bodies = Array.Empty<ShadowBody>();
+        var hanging = Array.Empty<ShadowString>();
         bool stone = false;
         HouseLook? look = null, frame = null;
         if (measures.RootElement.TryGetProperty(plain + "_stomme", out var s)) frame = HouseLook.Read(s);
@@ -331,13 +335,13 @@ public sealed class HouseArt
             if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar", folder)) parts = d.EnumerateArray().Select(p => PartSpec.Read(p, look)).ToArray();
             if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32(), e.GetArrayLength() > 5 ? Ware.Of(e[5]) : null)).ToArray();
             if (m.TryGetProperty("bygge", out var b)) shapes = b.EnumerateArray().Select(HouseShape.Read).OrderByDescending(s => s.Right.X - s.Left.X).ToArray();
-            if (m.TryGetProperty("kast", out var c)) bodies = c.EnumerateArray().Select(ShadowBody.Read).ToArray();
+            if (m.TryGetProperty("kast", out var c)) (bodies, hanging) = (c.EnumerateArray().Where(b => b.GetArrayLength() != 8).Select(ShadowBody.Read).ToArray(), c.EnumerateArray().Where(b => b.GetArrayLength() == 8).Select(ShadowString.Read).ToArray());
             stone = m.TryGetProperty("vagg", out var v) && v.GetString() == "sten";
         }
         if (look is null) return null;
         return new HouseArt(folder, name, plain, frame is not null && Exists(plain + "_stomme") && Exists(name + "_tid"), hub, look)
         {
-            FrameLook = frame, Foot = foot, Wares = look.Bits.SelectMany(b => b.Goods.Prepend(b)).Select(b => b.Ware).Concat(parts.Select(p => p.Ware)).OfType<Ware>().Distinct().ToArray(), Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, Bodies = bodies, StoneWalls = stone,
+            FrameLook = frame, Foot = foot, Wares = look.Bits.SelectMany(b => b.Goods.Prepend(b)).Select(b => b.Ware).Concat(parts.Select(p => p.Ware)).OfType<Ware>().Distinct().ToArray(), Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, Bodies = bodies, Hanging = hanging, StoneWalls = stone,
         };
     }
 
@@ -367,6 +371,19 @@ public readonly record struct ShadowBody(int Bit, Vector2 LowLeft, Vector2 LowRi
         }
         float y = -V(3);
         return new ShadowBody(e[0].GetInt32(), new Vector2(V(1), y), new Vector2(V(2), y), new Vector2(V(5), y), new Vector2(V(6), y), new Vector2(0, -V(8)), V(4), V(7));
+    }
+}
+
+/// <summary>
+/// Det som hänger i luften och kastar skugga (Sheet.kast_lina i art/kit/sheet.py): en lina mellan två punkter på marken och hur högt
+/// över dem den är, eller en rund lykta när de är samma punkt. Width är hur tjockt det är.
+/// </summary>
+public readonly record struct ShadowString(int Bit, Vector2 From, float FromUp, Vector2 To, float ToUp, float Width)
+{
+    internal static ShadowString Read(JsonElement e)
+    {
+        float V(int i) => e[i].GetSingle();
+        return new ShadowString(e[0].GetInt32(), new Vector2(V(1), -V(2)), V(3), new Vector2(V(4), -V(5)), V(6), V(7));
     }
 }
 

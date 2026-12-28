@@ -86,8 +86,12 @@ def _racke(c, a, b, stolpar=2, ny=0.0):
 
 
 def _stolpe(c, p, h=STOLPE, lov_=True):
-    """En lyktstolpe i ett hörn, lindad med björklöv."""
+    """En lyktstolpe i ett hörn, lindad med björklöv. Den kastar sin egen skugga: stolpen, och ruskorna på den."""
     x, y = p[0], p[1] - UPP
+    c.kast(x - 3.5, x + 3.5, p[1] + 3, UPP + h, djup=7)
+    if lov_:
+        for v, bred in ((h - 9, 26), (h * 0.62, 17)):
+            c.kast_lina(p, p, UPP + v, UPP + v, bred)
     ribbon(c, [(x, y + 1), (x + c.rng.uniform(-1.5, 1.5), y - h)], 5.2, "#b9ac93", ink=1.1)
     c.fill(ellipse_points(x, y - h - 2.4, 3.6, 3.6, n=12), "halmgult", width=0.9)
     if lov_:
@@ -97,9 +101,18 @@ def _stolpe(c, p, h=STOLPE, lov_=True):
         lov(c, x - 2, y - h * 0.62, 9, n=20)
 
 
-def _snore(c, a, b, hang, n, fran=0):
-    """Snöret med lyktorna. Var och en hänger och svajar för sig."""
+def _snore(c, p0, d0, p1, d1, hang, n, fran=0):
+    """
+    Snöret med lyktorna, från stolpen i hörnet p0 till den i p1, d0 och d1 högre än fästet i en vanlig stolpe. Var och en hänger och
+    svajar för sig, och snöret och lyktorna kastar skugga från där de hänger.
+    """
+    h0, h1 = UPP + STOLPE - 4 + d0, UPP + STOLPE - 4 + d1
+    a, b = (p0[0], p0[1] - h0), (p1[0], p1[1] - h1)
     q = linje(a, b, hang)
+    under = lambda t: (p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t)  # noqa: E731
+    upp = lambda t: h0 + (h1 - h0) * t - hang * 4 * t * (1 - t)  # noqa: E731
+    for i in range(4):
+        c.kast_lina(under(i / 4), under((i + 1) / 4), upp(i / 4), upp((i + 1) / 4))
     c.ink(q, width=1.0, amp=0.2, opacity=0.9)
     r = c.rng
     for i in range(n):
@@ -107,6 +120,8 @@ def _snore(c, a, b, hang, n, fran=0):
         x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + hang * 4 * t * (1 - t)
         kulort_lykta(c, x, y, color=LYKTOR[(fran + i) % len(LYKTOR)], s2=r.uniform(0.95, 1.08))
         c.kalla("lykta", (x, y + 11), "natt")
+        (mx, my), v = under(t), upp(t)
+        c.kast_lina((mx, my), (mx, my), v - 11, v - 11, 15)
 
 
 def draw():
@@ -182,23 +197,21 @@ def draw():
         with c.hus(namn, fot=[(a, b)]):
             _racke(c, a, b, n)
             _stolpe(c, b, STOLPE - 8)
-            c.kast(b[0] - 9, b[0] + 9, b[1], STOLPE)
     for namn, a, b in (("racke_vf", q[3], q[2]), ("racke_hf", q[0], q[1])):
         with c.hus(namn, fot=[(a, b)]):
             _racke(c, a, b, 2)
             _stolpe(c, b)
-            c.kast(b[0] - 9, b[0] + 9, b[1], STOLPE)
     # Lyktorna hänger runt banan, från stolpe till stolpe
-    top = lambda p, d=0: (p[0], p[1] - UPP - STOLPE + 4 - d)  # noqa: E731
     with c.hus("lyktor_bak", fot=[(q[4], q[7])]):
-        _snore(c, top(q[5], 4), top(q[3], -8), 16, 3, 0)
-        _snore(c, top(q[6], 4), top(q[0], -8), 16, 3, 3)
+        _snore(c, q[5], 4, q[3], -8, 16, 3, 0)
+        _snore(c, q[6], 4, q[0], -8, 16, 3, 3)
     with c.hus("lyktor", fot=[(q[2], q[1])]):
-        _snore(c, top(q[3], -8), top(q[2]), 14, 3, 2)
-        _snore(c, top(q[0], -8), top(q[1]), 14, 3, 5)
-        _snore(c, top(q[2]), top(q[1]), 17, 4, 1)
+        _snore(c, q[3], -8, q[2], 0, 14, 3, 2)
+        _snore(c, q[0], -8, q[1], 0, 14, 3, 5)
+        _snore(c, q[2], 0, q[1], 0, 17, 4, 1)
     c.fram = {"golv": fram(q[5], q[6]), "estrad": ey + 3, "racke_v": q[3][1], "racke_h": q[0][1], "racke_vf": q[2][1] - 6, "racke_hf": q[1][1] - 6, "lyktor_bak": q[0][1] + 1, "lyktor": q[1][1] + 1}
     c.ihop = "bana"
+    c.dack = {"golv": UPP}
     c.stang = (q[0][0] + 14, q[0][1] - 2)
     props.weeds(c, 40, h - 70, n=6)
     props.weeds(c, 346, h - 74, n=5)

@@ -119,5 +119,6 @@ def draw():
     c.golv = HOJD
     topp = P(W + 18, D + 12, golv + 110)
     c.stang = (topp[0] - 12, topp[1] + 6)       # vimpeln sitter på taket, så att den syns över skogen
+    c.stang_upp = P(W + 18, D + 12, 0)[1] - c.stang[1]
     c.stang_mark = (P(W + 26, 6, 0))
     return c

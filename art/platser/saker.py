@@ -149,20 +149,23 @@ def _bussen(vinkel: int):
         hx, hy = s([(62, 55)])[0][:2]
         c.form(s([(54, 48, 1), (55, 52), (62, 53), (69, 51), (70, 48, 1)]), "#3f5674", 1.0, skugga=0.1)
         _ansikte(c, hx, hy, max(0.7, v.cos), "#33414f", "#33414f")
-        # Vindrutan eller bakrutan, och nosen
-        if v.sin > 0.12:
+        # Vindrutan eller bakrutan, och nosen. Rutan lutar, så en smal remsa av den syns också rakt från sidan, och då hoppar det
+        # inte när bussen börjar svänga
+        framat = v.sin > 0.12
+        if v.sin > -0.12:
             t = lambda pts: [v.p(94.5 - max(0, y - 44) * 0.30, z, y, *h) for z, y, *h in pts]
             v.fro(540)
             for a, b in ((-W + 4, -1.4), (1.4, W - 4)):
-                c.form(t([(a, 47, 1), (a + 0.5, 68, 1), (b - 0.5, 68, 1), (b, 47, 1)]), RUTA, 1.3, skugga=0)
-            g = v.tvars(96)
-            c.form(g([(-9, 21, 1), (-9, 36), (0, 39), (9, 36), (9, 21, 1)]), PLAT, 1.2, skugga=0.1)
-            for z in (-5, 0, 5):
-                c.strek(g([(z, 23), (z, 35)]), 0.9, opacity=0.75)
+                c.form(t([(a, 47, 1), (a + 0.5, 68, 1), (b - 0.5, 68, 1), (b, 47, 1)]), RUTA, 1.3 if framat else 0.8, skugga=0)
+            if framat:
+                g = v.tvars(96)
+                c.form(g([(-9, 21, 1), (-9, 36), (0, 39), (9, 36), (9, 21, 1)]), PLAT, 1.2, skugga=0.1)
+                for z in (-5, 0, 5):
+                    c.strek(g([(z, 23), (z, 35)]), 0.9, opacity=0.75)
             for z in (-18, 18):
-                c.form(oval(*v.p(96, z, 28)[:2], 4.6, 5.0), "#f4e3a4", 1.3, skugga=0)
-            c.form(t([(-12, 71, 1), (-12, 77, 1), (12, 77, 1), (12, 71, 1)]), "#2f3b48", 1.0, skugga=0)
-        elif v.sin < -0.12:
+                c.form(oval(*v.p(96, z, 28)[:2], 4.6 if framat else 2.6, 5.0), "#f4e3a4", 1.3, skugga=0)
+            c.form(t([(-12, 71, 1), (-12, 77, 1), (12, 77, 1), (12, 71, 1)]), "#2f3b48", 1.0 if framat else 0.6, skugga=0)
+        else:
             t = lambda pts: [v.p(-98.5 + max(0, y - 40) * 0.14, z, y, *h) for z, y, *h in pts]
             v.fro(541)
             c.form(t([(-W + 1, 18, 1), (-W + 1, 43, 1), (W - 1, 43, 1), (W - 1, 18, 1)]), BLA, 1.3, skugga=0.15)

@@ -80,6 +80,7 @@ public sealed partial class Landmark : Node2D, Lay.ILiftsItself
             if (b.IsGround && !art.Parts.Any(p => p.Bit == i)) continue;
             float front = b.Front ?? (b.Feet.Length > 0 ? b.Feet.Max(f => f.Y) : 0), y = front - Stand.Up(b, new Vector2(b.Feet.Length > 0 ? b.Feet[0].X : 0, front));
             var node = new MeshInstance2D { Name = $"Bit{i}", Texture = art.Done, Position = new Vector2(0, y), Material = HouseLight.Unlit };
+            if (b.Deck > 0) node.Material = DeckOf(b);
             if (!b.IsGround) HouseStand.Give(node, Stand.Picture(art.Look, new[] { b }, size, y));
             AddChild(nodes[i] = node);
             if (b.IsHouse) back = Mathf.Min(back, y);
@@ -118,14 +119,42 @@ public sealed partial class Landmark : Node2D, Lay.ILiftsItself
             Flag.Position = Stand.Seen(-1, marks.Pole);
             AddChild(Flag);
         }
+        PoleAt = Position + marks.Pole + new Vector2(0, marks.PoleUp);
+        if (roof) PoleUp = marks.PoleUp + Stand.Under(marks.Pole + new Vector2(0, marks.PoleUp));
         Settle();
     }
+
+    /// <summary>Marken under vimpelstången, i världen, och hur högt över den stången börjar: på tornet sitter den på taket.</summary>
+    public Vector2 PoleAt { get; }
+    public float PoleUp { get; }
 
     /// <summary>Marken på platsen, i världen, där den som hissar har linan.</summary>
     public Vector2 LineAt => Position + Art.Look.Marks!.Value.Line;
 
     /// <summary>Golvet i tornet, så högt över marken i mitten av platsen.</summary>
     public float FloorAt => Art.Look.Marks!.Value.Floor + Stand.Level(0) - Lay.Height(WorldView.TileCenter(Place.Tile));
+
+    // ---- Golvet i det fria ----
+
+    private readonly List<ShaderMaterial> _decks = new();
+    private int _light = -1;
+
+    private ShaderMaterial DeckOf(HouseBit b)
+    {
+        var deck = new ShaderMaterial { Shader = Pictures.Shader("dack") };
+        deck.SetShaderParameter("horn", Position - new Vector2(0, Art.Look.Size.Y));
+        deck.SetShaderParameter("upp", b.Deck + Stand.Under(b.Place.GetCenter(), Art.Look.Together ? 0 : b.House));
+        _decks.Add(deck);
+        return deck;
+    }
+
+    /// <summary>Skuggorna på golvet flyttar sig med solen, som de på marken.</summary>
+    private void FollowSun()
+    {
+        if (_light == Sun.Version || _decks.Count == 0) return;
+        _light = Sun.Version;
+        foreach (var deck in _decks) deck.SetShaderParameter("langd", Sun.Cast);
+    }
 
     // ---- Lyktorna ----
 
@@ -220,6 +249,7 @@ public sealed partial class Landmark : Node2D, Lay.ILiftsItself
         bool shown = view.Intersects(_reach);
         if (Visible != shown) Visible = _ground.Visible = shown;
         if (!shown) return;
+        FollowSun();
         Flag.Advance(seconds, zoom);
         // Tolv bilder i sekunden, som husens delar
         _waited += seconds;

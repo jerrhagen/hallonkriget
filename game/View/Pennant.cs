@@ -100,6 +100,35 @@ public sealed partial class Pennant : Node2D
         DrawLine(new Vector2(3, Top), Pulley, new Color(0.17f, 0.13f, 0.10f, 0.75f), 0.9f, true);
     }
 
+    private static readonly int[] PoleFaces = { 0, 1, 2, 1, 3, 2, 4, 5, 6, 5, 7, 6 };
+    private static readonly Color[] White = { Colors.White };
+    private readonly Vector2[] _staff = new Vector2[8], _staffUp = new Vector2[8];
+    private readonly Vector2[] _shade = new Vector2[2 * (Strips + 1)], _shadeUp = new Vector2[2 * (Strips + 1)];
+
+    /// <summary>
+    /// Stången och duken som skugga på ljuskartan (skuggkast): var varje hörn är på marken, och hur högt över den. foot är marken under
+    /// stången och up hur högt över den stången börjar.
+    /// </summary>
+    public void AddShadow(Rid on, Vector2 foot, float up)
+    {
+        float size = Scale.X, top = up + Tall * size;
+        // Två band i kors, så att stången är lika smal var solen än står
+        for (int i = 0; i < 4; i++)
+        {
+            float side = i % 2 == 0 ? -2.5f : 2.5f, height = i < 2 ? up : top;
+            (_staff[i], _staff[i + 4]) = (foot + new Vector2(side * size, 0), foot + new Vector2(0, side * size));
+            _staffUp[i] = _staffUp[i + 4] = new Vector2(height, 0);
+        }
+        RenderingServer.CanvasItemAddTriangleArray(on, PoleFaces, _staff, White, _staffUp);
+        if (Cloth is null) return;
+        for (int i = 0; i < _points.Length; i++)
+        {
+            _shade[i] = foot + new Vector2(_points[i].X * size, 0);
+            _shadeUp[i] = new Vector2(Mathf.Max(0, up - _points[i].Y * size), 0);
+        }
+        RenderingServer.CanvasItemAddTriangleArray(on, _indices, _shade, White, _shadeUp);
+    }
+
     /// <summary>Linan från toppen genom händerna, och resten i en slak båge till foten av stången.</summary>
     private void DrawHeld()
     {

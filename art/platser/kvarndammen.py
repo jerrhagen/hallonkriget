@@ -144,5 +144,6 @@ def draw():
     props.weeds(c, 116, h - 122, n=5)
     c.fram = {"kvarn": h - 212, "brygga": h - 226}
     c.ihop = None
+    c.dack = {"brygga": 5}
     c.stang = (244, h - 128)
     return c

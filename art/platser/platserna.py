@@ -10,6 +10,8 @@ tillägg som bara platserna har:
     c.ihop         True när platsens husdelar är en enda sak och står på samma höjd: banan med sina räcken, tornets ben
     c.stang        där vimpelstången står, i bilden
     c.stang_mark   där den som hissar håller i linan, när stången sitter högt upp
+    c.stang_upp    så högt över marken stångens fot är, när den sitter på taket: därifrån faller vimpelns skugga
+    c.dack         husdelar som är ett golv i det fria, och hur högt över marken: de tar emot skuggor som marken gör
     c.golv         så högt över marken golvet är där gubben står i tornet
 
 Måtten är i husmatt.py:s format, så att HouseArt läser dem som ett hus.
@@ -32,6 +34,8 @@ def _matt(c, atlas: Image.Image, delar: Image.Image | None, bilden: list[dict]) 
     for q in bilden:
         if q["slag"] == "hus":
             q["fram"] = round(c.height - c.fram[q["namn"]], 1)
+            if upp_ := getattr(c, "dack", {}).get(q["namn"]):
+                q["dack"] = upp_
     if c.ihop:
         m["ihop"] = 1
     if c.parts:
@@ -44,6 +48,8 @@ def _matt(c, atlas: Image.Image, delar: Image.Image | None, bilden: list[dict]) 
     m["kast"] = kast.kropparna(c, bilden, atlas, m.get("delar", []), delar)
     m["stang"] = upp(c.stang)
     m["lina"] = upp(getattr(c, "stang_mark", c.stang))
+    if stang_upp := getattr(c, "stang_upp", 0):
+        m["stang_upp"] = round(stang_upp, 1)
     if golv := getattr(c, "golv", 0):
         m["golv"] = golv
     return m

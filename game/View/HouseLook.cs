@@ -33,6 +33,9 @@ public sealed record HouseBit(int House, Rect2 Sheet, Vector2 At, (Vector2 From,
     /// <summary>Framkanten där biten sorteras bland folket, när den har en egen: golvet på dansbanan ligger bakom alla som står på det.</summary>
     public float? Front { get; init; }
 
+    /// <summary>Ett golv i det fria, så högt över marken. Det tar emot slagskuggor, som marken. Noll för allt annat.</summary>
+    public float Deck { get; init; }
+
     public bool IsHouse => House >= 0;
     public bool IsGround => Sheet.Size == Vector2.Zero;
     public Rect2 Place => new(At, Sheet.Size);
@@ -67,8 +70,8 @@ public sealed class HouseLook
     /// <summary>Husdelarna är en enda sak och står på samma höjd: dansbanan med sina räcken, tornets ben.</summary>
     public bool Together { get; private init; }
 
-    /// <summary>Det som bara en plats har: var vimpelstången står, där den som hissar håller i linan, och hur högt golvet i tornet är.</summary>
-    public (Vector2 Pole, Vector2 Line, float Floor)? Marks { get; private init; }
+    /// <summary>Det som bara en plats har: var vimpelstången står, där den som hissar håller i linan, hur högt golvet i tornet är, och hur högt över marken stångens fot är.</summary>
+    public (Vector2 Pole, Vector2 Line, float Floor, float PoleUp)? Marks { get; private init; }
 
     internal static HouseLook? Read(JsonElement e)
     {
@@ -83,7 +86,7 @@ public sealed class HouseLook
             Size = new Vector2(e.GetProperty("ark")[0].GetSingle(), e.GetProperty("ark")[1].GetSingle()),
             Ground = e.TryGetProperty("mark", out var m) ? new Rect2(HouseArt.Spot(m), m[2].GetSingle(), m[3].GetSingle()) : default,
             Bits = all, Together = e.TryGetProperty("ihop", out _),
-            Marks = e.TryGetProperty("stang", out var p) ? (HouseArt.Spot(p), HouseArt.Spot(e.GetProperty("lina")), e.TryGetProperty("golv", out var g) ? g.GetSingle() : 0) : null,
+            Marks = e.TryGetProperty("stang", out var p) ? (HouseArt.Spot(p), HouseArt.Spot(e.GetProperty("lina")), e.TryGetProperty("golv", out var g) ? g.GetSingle() : 0, e.TryGetProperty("stang_upp", out var su) ? su.GetSingle() : 0) : null,
         };
     }
 
@@ -104,6 +107,6 @@ public sealed class HouseLook
         return new HouseBit(house, e.TryGetProperty("ark", out var a) ? Box(a) : default, e.TryGetProperty("vid", out var v) ? HouseArt.Spot(v) : default, walls, feet,
             e.TryGetProperty("tid", out var t) ? t.GetSingle() : 0, e.TryGetProperty("lutar", out _), e.TryGetProperty("sockel", out var p) ? p.GetSingle() : 0, e.TryGetProperty("steg", out var s) ? (HouseArt.Spot(s), s[2].GetSingle()) : null,
             e.TryGetProperty("oppen", out var o) ? (o[0].GetSingle(), o[1].GetSingle()) : null,
-            e.TryGetProperty("tidark", out var ta) ? Box(ta) : default, e.TryGetProperty("tidvid", out var tv) ? HouseArt.Spot(tv) : default, e.TryGetProperty("mot", out _)) { Ware = Ware.Read(e), Name = e.TryGetProperty("namn", out var called) ? called.GetString() : null, Front = e.TryGetProperty("fram", out var fr) ? -fr.GetSingle() : null };
+            e.TryGetProperty("tidark", out var ta) ? Box(ta) : default, e.TryGetProperty("tidvid", out var tv) ? HouseArt.Spot(tv) : default, e.TryGetProperty("mot", out _)) { Ware = Ware.Read(e), Name = e.TryGetProperty("namn", out var called) ? called.GetString() : null, Front = e.TryGetProperty("fram", out var fr) ? -fr.GetSingle() : null, Deck = e.TryGetProperty("dack", out var deck) ? deck.GetSingle() : 0 };
     }
 }
