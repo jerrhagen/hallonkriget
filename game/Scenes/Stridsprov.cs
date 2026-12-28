@@ -21,10 +21,10 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), riktningar_slinga|riktningar_kolonn (Stridsprov.Riktningar.cs), hjul_cyklar|... (Stridsprov.Hjul.cs), strid_cyklar|... (Stridsprov.Strid.cs) vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs) och film_monstring|... (Stridsprov.Film.cs)
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), riktningar_slinga|riktningar_kolonn (Stridsprov.Riktningar.cs), hjul_cyklar|... (Stridsprov.Hjul.cs), strid_cyklar|... (Stridsprov.Strid.cs) vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs), film_monstring|... (Stridsprov.Film.cs) och platser|platser_hissar|... (Stridsprov.Platser.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
-/// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --folj=traktorn följer den enheten (striden: där flest slåss), --flytta=x,y rutor från
+/// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --glest ritar bara det som blir en bild, --zoom=1, --folj=traktorn följer den enheten (striden: där flest slåss), --flytta=x,y rutor från
 /// scenens mitt, --humor=55 procent humör från början, --valj=0 markerar en grupp, --matt=5 mäter bilder per sekund, --lista skriver ut soldaterna,
 /// --smasaker skriver ut varje småsak den som väntar gör, med ticket och var i fönstret (Fidgets).
 /// </summary>
@@ -60,11 +60,12 @@ public partial class Stridsprov : Node2D
         if (IsArmyScene(scene)) Middle = new(31, 24);
         if (args.TryGetValue("sekunder", out var playFor)) _playFor = Number(playFor);
         if (args.TryGetValue("slag", out var beat)) _beat = Number(beat);
-        _match = Empty(ShowsPlanned(scene), args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1);
+        StagePlaces(scene);
+        _match = Empty(ShowsPlanned(scene) || scene == "platser_egenskap", args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1);
         if (scene.StartsWith("riktningar")) Middle = Flattest();
         if (args.GetValueOrDefault("visa") == "matt") Uppvisning.Fill(_match, "klara");
         // Filmens scener röjer själva, var och en på sitt ställe (Stridsprov.Film.cs)
-        if (!scene.StartsWith("film_")) Clear(args.GetValueOrDefault("visa") == "matt" ? 9 : 14, 9);
+        if (!scene.StartsWith("film_") && scene != "platser_betalar") Clear(args.GetValueOrDefault("visa") == "matt" ? 9 : 14, 9);
         if (!Armies(scene)) switch (scene)
         {
             case "lodrat": Rakes(true); break;
@@ -91,6 +92,7 @@ public partial class Stridsprov : Node2D
             case var fight when FightScene(fight): break;
             case var tricks when FlourishScene(tricks, args): break;
             case var noticed when NoticeScene(noticed): break;
+            case var places when PlaceScene(places, args): break;
             default: Rakes(); break;
         }
         // --humor=55: alla börjar med så många procent, så att man hinner se någon ge upp i ett kort klipp.
@@ -128,7 +130,7 @@ public partial class Stridsprov : Node2D
         var shift = args.GetValueOrDefault("flytta", "0,0").Split(',').Select(Number).ToArray();
         AddChild(_camera = new Camera2D { Zoom = new Vector2(zoom, zoom), Position = WorldView.TileCenter(Middle) + new Vector2(shift[0], shift[1]) * WorldView.Tile });
         // Provet med riktningarna ska stå mitt i bild, hur högt ängen än ligger
-        if (scene.StartsWith("riktningar") || scene.StartsWith("konster") || scene.StartsWith("marker")) _camera.Position = Lay.Point(WorldView.TileCenter(Middle)) + new Vector2(shift[0], shift[1] - 0.25f) * WorldView.Tile;
+        if (scene.StartsWith("riktningar") || scene.StartsWith("konster") || scene.StartsWith("marker") || _staged is not null) _camera.Position = Lay.Point(WorldView.TileCenter(Middle)) + new Vector2(shift[0], shift[1] - 0.25f) * WorldView.Tile;
         if (args.ContainsKey("smasaker"))
             Fidgets.Watch = (doll, motion, at) =>
             {
@@ -140,6 +142,7 @@ public partial class Stridsprov : Node2D
         AddSign();
         if (args.ContainsKey("akning")) PlanRide();
         if (args.TryGetValue("skarmbild", out var shot)) _screenshot = shot;
+        _sparse = args.ContainsKey("glest");
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);
         if (args.TryGetValue("vanta", out var wait)) _wait = int.Parse(wait);
         if (args.TryGetValue("matt", out var seconds))
@@ -372,9 +375,10 @@ public partial class Stridsprov : Node2D
     {
         var data = GameFiles.LoadData(everything);
         var map = GameFiles.LoadMap("grannarna");
-        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false));
+        if (_staged is not null) map = map with { Places = _staged };
+        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false)) with { Places = _staged is null ? PlaceRule.None : PlaceRule.Places };
         var path = Path.Combine(OS.GetUserDataDir(), $"stridsprov_{OS.GetProcessId()}.sparat");
-        File.WriteAllBytes(path, new SimReplay(seed, map, setup.Players, data.Fingerprint).ToBytes());
+        File.WriteAllBytes(path, (_staged is null ? new SimReplay(seed, map, setup.Players, data.Fingerprint) : SimReplay.For(setup)).ToBytes());
         var match = LocalMatch.Load(path, data);
         File.Delete(path);
         return match;
@@ -455,7 +459,16 @@ public partial class Stridsprov : Node2D
 
     // ---- Bilderna ----
 
+    /// <summary>--glest: bara bildrutorna strax före en bild ritas, så att ett prov utan grafikkort går flera gånger så fort. Kräver --fixed-fps.</summary>
+    private bool _sparse;
+
     public override void _Process(double delta)
+    {
+        Step(delta);
+        if (_sparse) RenderingServer.RenderLoopEnabled = _wait <= 4 && (_film == 0 || _wait > 0 || _counter % 3 == 0);
+    }
+
+    private void Step(double delta)
     {
         if (_onlyOrders)
         {
@@ -475,6 +488,7 @@ public partial class Stridsprov : Node2D
         if (_bouncing is not null && Bounced(_bouncing)) GetTree().Quit();
         if (Perform() || Counted()) GetTree().Quit();
         PlayNotices();
+        PlayPlaces();
         OrderLaps();
         WalkOn((float)delta);
         // --folj=traktorn: kameran sitter på den första av den enheten

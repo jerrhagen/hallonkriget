@@ -66,6 +66,8 @@ public partial class GameAudio : Node
         ["sten"] = 0.35, ["brak"] = 1.2, ["trad_faller"] = 14, ["skaft"] = 0.4, ["trasko"] = 0.4, ["port"] = 1,
         // Stridens egna rörelser. Mössan slås två gånger mot låret, så den får komma tätare än annat.
         ["spott"] = 4, ["mossa_damm"] = 0.06, ["mossa_svep"] = 0.4, ["rafsa_faller"] = 1, ["riv"] = 2, ["tjuga_ur"] = 1, ["baktandning"] = 3, ["ventil"] = 3,
+        // En smällare för varje som går av i bild
+        ["smallare"] = 0.04, ["tugga"] = 0.4, ["vimpel"] = 1,
     };
 
     /// <summary>Göken ropar någon gång då och då på morgonen och framåt kvällen, och aldrig i strid. Ugglan har samma mellanrum.</summary>
@@ -356,6 +358,7 @@ public partial class GameAudio : Node
             // Medan ett hopp i en repris räknas fram på en annan tråd står gården still, och då är den tyst.
             bool running = _listener.Match.Speed > 0 && !Spel.Loading;
             UpdateEngines(running, delta);
+            UpdateDance(running, (float)delta);
             UpdateTimeOfDay(running, delta);
             if (running) ForgetRuns();
             if (running && (_untilWork -= delta) <= 0)
@@ -374,6 +377,7 @@ public partial class GameAudio : Node
         _next.Clear();
         _runs.Clear();
         _music.Reset();
+        StopDance();
         // Motorerna hör till gården man lämnade. Utan en match är det ingen som sänker dem.
         StopEngines();
         StopThunder();
@@ -469,6 +473,8 @@ public partial class GameAudio : Node
         Count(name);
     }
 
+    private static readonly HashSet<string> Signals = new() { "visselpipa", "skolklocka", "mangel_vev" };
+
     private bool PlayAt(SoundSource source, float gain, float pitch = 1, float from = 0)
     {
         bool quiet = source.Kind is SoundKind.Work or SoundKind.Animal;
@@ -484,6 +490,8 @@ public partial class GameAudio : Node
             }
         }
         if (quiet && busy >= MaxQuiet) return false;
+        // Det spelaren själv satte igång nyss hörs alltid: är allt upptaget av slag får den platsen från det som har låtit längst.
+        if (free is null && Signals.Contains(source.Name)) replace = _voices.MaxBy(v => v.Player.GetPlaybackPosition());
         // Fullt: striden får ta en plats från arbetet, men inte tvärtom.
         if ((free ?? (quiet ? null : replace)) is not { } voice) return false;
         if (_bank.Pick(source.Name) is not { } stream) return false;
