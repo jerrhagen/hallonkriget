@@ -503,9 +503,9 @@ class Hafte:
     def kampanjen(self) -> str:
         k = self.kap["tillsammans"]
         rader = "".join(f'<tr><td class="tal" style="color:var(--rott);font-weight:700;padding-right:4mm">{m["number"]}</td><td style="font-weight:700">{self.text(m["name"])}</td><td class="tal">{m["date"].removesuffix(" 1958")}</td></tr>' for m in self.d["missions"])
-        return (self.kapitel("kampanjen") + self.stycken(self.kap["kampanjen"]["lines"]) + f'<table style="margin-top:3mm">{rader}</table>'
-                f'<h1 style="margin-top:7mm;font-size:18.7pt;line-height:18pt">{self.text(k["title"])}</h1><p class="ingress" style="font-size:10.55pt;line-height:13pt;margin-bottom:2.5mm">{self.text(k["lead"])}</p>'
-                f'<div class="spalter" style="font-size:8.9pt;line-height:11.2pt">{self.stycken(k["lines"])}</div>')
+        return (self.kapitel("kampanjen") + self.stycken(self.kap["kampanjen"]["lines"]) + f'<table class="smal tat" style="margin-top:2mm">{rader}</table>'
+                f'<h1 style="margin-top:5.5mm;font-size:18.7pt;line-height:18pt">{self.text(k["title"])}</h1><p class="ingress" style="font-size:10.55pt;line-height:13pt;margin-bottom:2.5mm">{self.text(k["lead"])}</p>'
+                f'<div class="spalter" style="font-size:8.5pt;line-height:10.5pt">{self.stycken(k["lines"])}</div>')
 
     def raden(self) -> str:
         katt = self.bild("person-sixten", lambda: klipp("sixten_sitter", "vila", 0), 36, 34.5, "position:absolute;right:14mm;top:13.1mm;width:27mm;height:26mm;background-position:right bottom", "Sixten")

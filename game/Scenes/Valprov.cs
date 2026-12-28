@@ -97,7 +97,8 @@ public sealed class Valprov
     /// <summary>Trycker på knappen som heter så, på bladet som är framme.</summary>
     public static void Press(Window root, string name)
     {
-        if (new Valprov(root).Find() is { } sheet && Below(sheet).OfType<Button>().FirstOrDefault(b => b.IsVisibleInTree() && !b.Disabled && Name(b) == name) is { } button) Press(button);
+        // Telefonens lobby är inget Sheet, så knappen letas upp på det som ligger framme, vad det än är.
+        if (Below(root).OfType<SheetPlace>().SelectMany(Below).OfType<Button>().FirstOrDefault(b => b.IsVisibleInTree() && !b.Disabled && Name(b) == name) is { } button) Press(button);
         else GD.Print($"Knappen {name} finns inte på bladet");
     }
 

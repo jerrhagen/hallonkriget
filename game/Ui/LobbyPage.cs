@@ -129,7 +129,14 @@ public partial class LobbyPage : CenterContainer
         _helping = false;
         _session = session;
         _reached = session is HostSession || session.Phase == SessionPhase.Lobby;
-        session.LobbyChanged += () => _reached = _changed = true;
+        // I en lobby som vi kommer tillbaka till efter en match vet alla redan vilka som är med.
+        _seen = _reached ? session.Lobby : null;
+        _placed = false;
+        session.LobbyChanged += () =>
+        {
+            Greet(session.Lobby);
+            _reached = _changed = true;
+        };
         session.Ended += reason =>
         {
             if (_session != session) return;
@@ -146,6 +153,31 @@ public partial class LobbyPage : CenterContainer
         };
         _changed = true;
     }
+
+    /// <summary>
+    /// När alla gårdar är tagna får den som kommer dela med värden. Det har ingen av dem valt, så det sägs till alla när det händer.
+    /// </summary>
+    private void Greet(LobbyUpdate lobby)
+    {
+        for (int i = 0; i < lobby.Slots.Count; i++)
+        {
+            var slot = lobby.Slots[i];
+            bool isNew = _seen is { } seen ? seen.Slots.All(s => s.Name != slot.Name) : i == lobby.You;
+            if (!isNew || slot.Shares < 0) continue;
+            string who = i == lobby.You ? "du" : slot.Name, with = slot.Shares == lobby.You ? "dig" : lobby.Slots[slot.Shares].Name;
+            NetGame.Talk.Tell($"Alla gårdar är tagna, så {who} delar gård med {with}.");
+            _placed |= i == lobby.You;
+        }
+        // Blir en gård ledig står det inte kvar, och den som har flyttat sig har valt själv.
+        _placed &= LobbyUpdate.Farms(lobby.Slots).Count >= lobby.MaxPlayers;
+        _placed &= _seen is not { } before || before.Slots[before.You].Shares < 0 || SharesWith(before) == SharesWith(lobby);
+        _seen = lobby;
+    }
+
+    private static string SharesWith(LobbyUpdate lobby) => lobby.Slots[lobby.You].Shares is >= 0 and var with ? lobby.Slots[with].Name : "";
+
+    private LobbyUpdate? _seen;
+    private bool _placed;
 
     private void Fail((string, string) why)
     {
@@ -295,7 +327,7 @@ public partial class LobbyPage : CenterContainer
         var session = _session!;
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
-        string waits = session is HostSession { RefusedVersion: { } other } ? VersionTexts.ForHost(other, GameVersion.Current) : LobbyTable.WaitsFor(session);
+        string waits = session is HostSession { RefusedVersion: { } other } ? VersionTexts.ForHost(other, GameVersion.Current) : LobbyTable.StatusOf(session, _placed);
         var line = Style.Small(waits).Fill();
         if (Phone.IsOn) Style.Wrapped(line, 0);
         row.With(line, Big("Lämna").OnPress(Leave));
