@@ -535,14 +535,11 @@ class Hafte:
         return self.kapitel("kartorna") + self.stycken(fore) + "".join(self.karta(k, 60) for k in self.kartor()[0]) + f"<figcaption>Husen är gårdarna, och ringen är hallonsnåret.{platser}</figcaption>"
 
     def kartorna2(self) -> str:
-        """De sista kartorna, och hur jämna alla är: punkterna blir en tabell med vanlig start och snabbstart."""
+        """De sista kartorna, och hur jämna alla är."""
         rader = self.kap["kartorna"]["lines"]
         jamnt = next(i for i, r in enumerate(rader) if r.startswith("# "))
-        tal = [re.fullmatch(r"- (\S+) (\d+), med snabbstart (\d+)", r) for r in rader]
-        tabell = "".join(f'<tr><td>{self.text(t[1])}</td><td class="tal">{t[2]}</td><td class="tal">{t[3]}</td></tr>' for t in tal if t)
-        text = [r for r, t in zip(rader, tal) if not t]
         return (self.fortsatt(self.kap["kartorna"]["title"]) + "".join(self.karta(k, 60) for k in self.kartor()[1]) +
-                f'<div class="jamnt"><div>{self.stycken(text[jamnt:])}</div><table class="smal"><tr><th></th><th class="tal">Vanlig</th><th class="tal">Snabb</th></tr>{tabell}</table></div>')
+                f'<div class="jamnt">{self.stycken(rader[jamnt:])}</div>')
 
     def kampanjen(self) -> str:
         k = self.kap["tillsammans"]

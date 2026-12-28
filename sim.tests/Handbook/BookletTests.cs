@@ -111,8 +111,8 @@ public class BookletTests
         if (IsOld()) return;
         static string Plain(string text) => Regex.Replace(System.Net.WebUtility.HtmlDecode(Regex.Replace(text, "<[^>]*>", "")), @"\s+", " ");
         string text = Plain(Html[Html.IndexOf("<body>", StringComparison.Ordinal)..]);
-        // En sida kan klara sig utan underrubrikerna, och punkterna om hur jämna kartorna är står i en tabell.
-        var missing = BookTests.Book.Chapters.SelectMany(c => c.Lines.Append(c.Title).Append(c.Lead)).Where(l => !l.StartsWith("# ") && !l.Contains("med snabbstart"))
+        // En sida kan klara sig utan underrubrikerna.
+        var missing = BookTests.Book.Chapters.SelectMany(c => c.Lines.Append(c.Title).Append(c.Lead)).Where(l => !l.StartsWith("# "))
             .Select(l => l.StartsWith("- ") ? l[2..] : l)
             .Concat(BookTests.Book.Gestures.Concat(BookTests.Book.Keys).SelectMany(g => g.Lines).SelectMany(l => new[] { l.Key, l.Text })).Where(l => !text.Contains(Plain(l))).ToList();
         Assert.True(missing.Count == 0, "Står inte i häftet:\n" + string.Join("\n", missing));
