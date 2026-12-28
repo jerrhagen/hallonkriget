@@ -943,7 +943,7 @@ public partial class Hud : CanvasLayer
         if (State.LostThings.FirstOrDefault(l => l.Tile == Tools.Hover) is { } thing && Eyes.Sees(thing.Tile))
             return (Data.Heroes.Pocket[thing.Thing].Name, "Ligger på marken. Den som kommer först av gubbarna, Sixten och Major tar det.", Style.Faded);
         if (State.Slings.FirstOrDefault(s => s.Tile == Tools.Hover) is { } sling && Eyes.Sees(sling.Tile))
-            return ("Vedslungan", $"{(sling.Owner == Me ? "Vår" : this.Whose(sling.Owner))}. {GroupStatus.Seconds((sling.Until - State.TickCount + GameState.TicksPerSecond - 1) / GameState.TicksPerSecond)} kvar.", Style.Faded);
+            return (Data.Heroes.Abilities.First(t => t.Kind == Sim.Data.TrickKind.Sling).Name, $"{(sling.Owner == Me ? "Vår" : this.Whose(sling.Owner))}. {GroupStatus.Seconds((sling.Until - State.TickCount + GameState.TicksPerSecond - 1) / GameState.TicksPerSecond)} kvar.", Style.Faded);
         if (Tools.HoveredHouse is null && State.Places.FirstOrDefault(p => Alarms.Apart(p.Tile, Tools.Hover) <= 1) is { } place)
             return (place.Def.Name, $"{(place.Flag == Sim.Map.GameMap.NoOwner ? "Ingen har tagit den." : place.Flag == Me ? "Vår vimpel." : $"{this.Whose(place.Flag)} vimpel.")} {Catalog.Describe(Data, place.Def, Faction, shortly: true)}", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;

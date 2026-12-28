@@ -131,7 +131,7 @@ public sealed class HeroTricks
 
     private static string NoUseInWords(HeroTrick t, string hero) => t.Kind switch
     {
-        TrickKind.LineUp => "Ingen fiende är så nära.",
+        TrickKind.LineUp => "Ingen av grannens soldater är så nära.",
         TrickKind.Charge => "Ingen av vårt folk har en fiende att storma mot.",
         TrickKind.Cheer => "Ingen så nära är trött.",
         TrickKind.Eat => $"{hero} är inte trött.",
@@ -144,8 +144,8 @@ public sealed class HeroTricks
         string near = $"inom {NarratorLines.Word(t.Radius)} rutor", time = $"{(t.Ticks / GameState.TicksPerSecond is <= 12 and var few ? NarratorLines.Word(few) : t.Ticks / GameState.TicksPerSecond)} sekunder";
         return t.Kind switch
         {
-            TrickKind.LineUp => $"Alla fiender {near} ställer upp på led i {time}. Djuren bryr sig inte.",
-            TrickKind.Sling => $"{hero} bygger en slunga på stället. Den kastar ved på fiender {near} i {time}, eller tills någon välter den.",
+            TrickKind.LineUp => $"Grannens soldater {near} slutar slåss och ställer upp på led i {time}. Under tiden slår vårt folk fritt. Djuren bryr sig inte.",
+            TrickKind.Sling => $"{hero} bygger en stor mangel på stället. Den skjuter ut vedträn på soldater {near} i {time}, eller tills någon välter den.",
             TrickKind.Charge => $"Vårt folk {near} stormar, och ingen blir andfådd efteråt. Major och hundarna springer med.",
             TrickKind.Cheer => $"Vårt folk {near} får {t.Mood} i humör.",
             TrickKind.Eat => $"{hero} får {t.Mood} i humör.",
