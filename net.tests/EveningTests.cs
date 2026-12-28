@@ -228,7 +228,7 @@ public class EveningTests(ITestOutputHelper output)
         Assert.All(left, s => Assert.Equal(new[] { 0 }, s.TakenOverAt.Keys));
     }
 
-    /// <summary>Två som ansluter i samma ögonblick, när det finns plats för båda och när det bara finns en plats kvar.</summary>
+    /// <summary>Två som ansluter i samma ögonblick, när det finns plats för båda och när det bara finns en gård kvar: då delar den ena med värden.</summary>
     [Fact]
     public void TwoJoinAtTheSameMoment()
     {
@@ -243,10 +243,20 @@ public class EveningTests(ITestOutputHelper output)
             Assert.Equal(3, table.Host.Lobby.Slots.Select(s => s.Color).Distinct().Count());
 
             var last = new[] { table.Join("Lisa"), table.Join("Olle") };
-            table.RunUntil(() => last.All(s => s.Session.Phase is SessionPhase.Lobby or SessionPhase.Ended), 20_000, "fått svar");
+            table.RunUntil(() => last.All(s => s.Session.Phase == SessionPhase.Lobby), 20_000, "i lobbyn");
             table.Run(2_000);
+            Assert.Equal(new[] { -1, -1, -1, -1, 0 }, table.Host.Lobby.Slots.Select(s => s.Shares));
+
+            // Och när bordet är fullt får bara en av dem plats.
+            foreach (string name in new[] { "Stina", "Maja" })
+            {
+                table.Join(name);
+                table.RunUntil(() => table.Seats[^1].Session.Phase == SessionPhase.Lobby, 20_000, "i lobbyn");
+            }
+            last = new[] { table.Join("Nils"), table.Join("Eva") };
+            table.RunUntil(() => last.All(s => s.Session.Phase is SessionPhase.Lobby or SessionPhase.Ended), 20_000, "fått svar");
             Assert.Equal(GoodbyeReason.LobbyFull, Assert.Single(last, s => s.Session.Phase == SessionPhase.Ended).Session.EndReason);
-            Assert.Equal(4, table.Host.Lobby.Slots.Count);
+            Assert.Equal(8, table.Host.Lobby.Slots.Count);
         }
     }
 

@@ -98,11 +98,13 @@ En är värd, på en dator eller en platta, och de andra ansluter. Alla ska ha s
 3. De andra, på sina plattor: **Flera spelare**. Skriv ditt namn i den översta rutan. Efter ett par sekunder står det att det finns en match i samma hem. Tryck på **Gå med**.
 4. Välj läger och färg och tryck på **Klar**. Värden trycker på **Starta**.
 
+Vill ni sköta en gård ihop, till exempel en vuxen och ett barn, trycker den ena på **Dela gård** på den andras rad innan ni trycker på Klar. Det går lika bra mellan en dator, en platta och en telefon.
+
 **Syns ingen match?** En del nät låter inte apparaterna se varandra, som gästnät och nät på hotell. Hos värden, under **Bjud in**, står en adress efter **I samma hem**, till exempel `192.168.1.20`. Skriv den i rutan **Inbjudan** och tryck på **Anslut**. Går inte det heller: låt en telefon dela ut sitt nät och anslut alla till det.
 
 Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjudan i ett meddelande på plattan, kopiera den, och tryck på **Klistra in**. Då ansluter plattan genast.
 
-**Byt inte app mitt i matchen.** Går skärmen ner i vila eller öppnar någon en annan app slutar spelet på plattan att lyssna. De andra väntar i 30 sekunder, och sedan tar datorn över gården så länge. Öppna Hallonkriget igen, så kommer man tillbaka in i matchen och får sin gård åter. Plattans skärm slocknar inte av sig själv medan spelet är igång.
+**Byt inte app mitt i matchen.** Går skärmen ner i vila eller öppnar någon en annan app slutar spelet på plattan att lyssna. De andra väntar i 30 sekunder, och sedan tar datorn över gården så länge, eller den man delar den med. Öppna Hallonkriget igen, så kommer man tillbaka in i matchen och får sin gård åter. Plattans skärm slocknar inte av sig själv medan spelet är igång.
 
 ### Med fingrarna
 
@@ -137,7 +139,7 @@ Greppen är desamma. Det här är annorlunda, för att kartan ska få plats:
 | **Det finns ett problem med appfilen** | Filen blev skadad när den hämtades, oftast för att nätet hackade. Ta bort den ur Nedladdningar och hämta den en gång till på ett bra wifi. Blir det likadant: hämta den på en dator och för över den med sladd |
 | **Appen installerades inte** | Den som ligger på plattan är då oftast signerad med en annan nyckel, som filerna som gjordes innan den fasta nyckeln fanns. Den måste bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel, men det behövs bara en gång. Annars: är det minst 1 GB ledigt på plattan? |
 | Telefonen säger att appen inte passar för **16 kB**, eller spelet startar inte alls | Några nya telefoner delar in minnet i sidor på 16 kB i stället för 4, och det klarar spelet inte än. Med Android 16 eller senare varnar telefonen och försöker ändå, med Android 15 startar spelet inte. En Pixel 9 använder 4 kB. Har någon ändrat det: stäng av **Boot with 16KB page size** under Inställningar, System, Utvecklaralternativ. Säg gärna till vilken telefon det var |
-| Spelet hackar | Stäng andra appar, och starta om plattan. Välj **Lätta** vid **Kartans bilder** under Inställningar i spelet, och starta om spelet. Från början är de Fulla, och det kostar mer minne |
+| Spelet hackar | Stäng andra appar, och starta om plattan. Under Inställningar i spelet: välj **Enkelt** vid **Träden i vinden**, som gäller direkt, och **Lätta** vid **Kartans bilder**, som gäller när spelet har startats om. Från början är allt på, som på en dator |
 | Spelet stänger sig självt | Oftast är minnet slut. Välj **Lätta** vid **Kartans bilder** under Inställningar i spelet, starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
 | Texten är för liten | Inställningar, Textens storlek, Större. Hjälper det inte: Storlek, Stor |
 | Ingen svarade hos värden | Är bägge på samma wifi? Gästnätet räknas inte dit. Svarade datorn Tillåt när den frågade om nätverket? |
@@ -173,7 +175,7 @@ Har spelets regler ändrats går det inte att fortsätta en match som är sparad
 
 ![Värdens lobby med inbjudan, lag och prat](stilprov/flera-lobbyn.jpg)
 
-Två till fyra kan spela. En av er är **värd** och de andra ansluter till värden. Datorn kan ta de platser som blir över.
+Två till fyra gårdar kan spela mot varandra eller i lag, och flera kan dela en gård, så att ni kan vara upp till åtta. En av er är **värd** och de andra ansluter till värden. Datorn kan ta de gårdar som blir över.
 
 **Alla ska ha samma version av spelet.** Numret står längst ner i menyn. Har någon en annan säger spelet det, och vem som behöver hämta den nya.
 
@@ -188,7 +190,7 @@ Två till fyra kan spela. En av er är **värd** och de andra ansluter till vär
 
 1. Kopiera hela raden som värden skickade.
 2. Välj **Flera spelare** och klistra in den i rutan. Tryck på **Anslut**.
-3. Välj läger, lag och färg, och tryck på **Klar**.
+3. Välj läger, lag och färg, och tryck på **Klar**. Vill du sköta en gård tillsammans med någon trycker du först på **Dela gård** på den spelarens rad.
 
 Det är allt när det går som det ska. Samma inbjudan fungerar också för den som sitter i samma hem som värden.
 
@@ -235,16 +237,17 @@ Börjar adressen utifrån på 10, 172.16–172.31, 192.168 eller 100.64–100.12
 | Adressen gäller bara hemma hos värden | Du har fått en adress som börjar på 192.168. Be om hela inbjudan |
 | Det är en adress i Tailscale, och det är inte igång på den här datorn | Starta Tailscale, logga in och försök igen |
 | Ni har olika versioner | Den med det lägsta numret hämtar den nya |
-| Alla platser är tagna | Fler än fyra går inte. Är någon av dem en dator kan värden ta bort den |
+| Alla gårdar är tagna, så du delar gård med Aron | Det finns fyra gårdar. Vill du hellre vara hos någon annan trycker du på **Dela gård** på den spelarens rad. Tar värden bort en dator kan du få en egen |
+| Alla platser är tagna | Fler än åtta går inte, med datorerna. Är någon av dem en dator kan värden ta bort den |
 | Port 7958 är upptagen | Du har spelet öppet två gånger. Stäng det ena |
 
 ### Under matchen
 
 - **Enter** öppnar fältet att skriva i, och Enter igen skickar. Med lag väljer du om alla ska se det eller bara laget.
-- **E**, eller knappen Peka, pekar på kartan. Det blir "anfall här" hos en fiende, "hjälp här" på din egen mark och annars "titta här". I ett lag ser bara laget det.
+- **E**, eller knappen Peka, pekar på kartan. Det blir "anfall här" hos en fiende, "hjälp här" på din egen mark och annars "titta här". Är du i ett lag, eller delar gård med någon, är det bara de som ser det.
 - **Uppe till höger** står alla som är med. Klicka på ett namn för att se den gården. Bredvid en lagkamrat finns knappen som skickar varor.
 - **Mellanslag** pausar för alla. Det syns vem som gjorde det, och vem som helst kan sätta igång igen.
-- **Tappar någon kontakten** väntar spelet i 30 sekunder. Sedan tar datorn över gården. Den som ansluter igen senare, med samma inbjudan och samma namn, får tillbaka sin gård.
+- **Tappar någon kontakten** väntar spelet i 30 sekunder. Sedan tar datorn över gården, om ingen annan sitter kvar på den. Den som ansluter igen senare, med samma inbjudan och samma namn, får tillbaka sin gård.
 - **Försvinner värden** blir en av de andra värd och matchen går vidare. Det förutsätter att de andra kan nå varandra: i samma hem, i samma nät i ZeroTier, eller genom en router som släpper in dem. Kan de inte det får var och en frågan om datorn ska spela de andras gårdar.
 - **Efter matchen** öppnar värden lobbyn igen med Spela igen, och alla är kvar.
 

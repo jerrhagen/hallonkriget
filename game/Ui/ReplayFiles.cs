@@ -38,8 +38,8 @@ public static class ReplayFiles
     {
         string map = MapInfo.NameOf(replay.Map.Id);
         if (replay.Names.Count == 0) return $"{map}, {Catalog.Name(replay.Players[0].Faction)} mot datorn";
-        // Lagen var för sig: "Aron och Kalle mot Lina och Majken".
-        var sides = replay.Players.Select((p, i) => (p.Team, Side: p.Team == 0 ? -1 - i : p.Team, Name: replay.Names[i])).GroupBy(p => p.Side).Select(g => Farms.Listed(g.Select(p => p.Name).ToList()));
+        // Lagen var för sig: "Aron och Kalle mot Lina och Majken". De som delade gård står som lagkamrater.
+        var sides = replay.Players.Select((p, i) => (p.Team, Side: p.Team == 0 ? -1 - i : p.Team, People: Farms.PeopleOn(replay, i))).GroupBy(p => p.Side).Select(g => Farms.Listed(g.SelectMany(p => p.People).ToList()));
         return $"{string.Join(" mot ", sides)}, {map}";
     }
 

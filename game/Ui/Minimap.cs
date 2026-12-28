@@ -20,6 +20,8 @@ namespace Hallonkriget.Game.Ui;
 /// I ett uppdrag har huset som ska tas och platsen som ska hållas en röd ring tills det är gjort. I en vanlig match har
 /// hallonsnåret en ring, i gårdens färg medan någon håller det.
 ///
+/// Platserna som Algot och Holger tar är stänger med gårdens vimpel, och utan när ingen har dem.
+///
 /// Medan man håller i ett hus som måste stå vid något (skog, sten, vatten, landsvägen) är det närmaste stället inringat.
 ///
 /// En lagkamrats hus är nålar som de egna, och det någon pekar på (MapMarks) får en ring i hens färg.
@@ -148,6 +150,8 @@ public partial class Minimap : Control
         }
         ulong look = (ulong)State.Buildings.Count + 1 + ((ulong)_hud.PlacesToHold().Count() << 32) + ((ulong)State.ThicketHolder << 40);
         foreach (var b in State.Buildings) look = (look ^ (_hud.Eyes.Of(b) is var seen && seen.Stands ? (ulong)seen.Stage + (seen.IsTaken ? 16ul + seen.TakenBy : 0) : 8)) * 1099511628211;
+        foreach (var p in State.Places) look = (look ^ (p.Flag + 32ul)) * 1099511628211;
+        look = (look ^ (ulong)((_hud.PlaceInAdvice?.Id ?? -1) + 1)) * 1099511628211;
         if (look == _houseLook) return;
         _houseLook = look;
         _houses.QueueRedraw();
@@ -200,6 +204,30 @@ public partial class Minimap : Control
             else if (seen.Stage == BuildingStage.Construction) _ink.Ring(at, size, 12, color, 1);
             else MapSheet.Pin(_ink, at, color, size);
         }
+        foreach (var p in State.Places)
+        {
+            // En stång på sin fot, med gårdens vimpel. Större än gruppernas, och den står still. Duken har samma form som på kartan:
+            // Torpets har en spets och Storgårdens två.
+            var foot = OnPaper(p.Tile.X + 0.5f, p.Tile.Y + 0.5f);
+            _ink.Disc(foot, 3.4f, Style.Ink);
+            _ink.Disc(foot, 2.5f, p.Flag == GameMap.NoOwner ? Style.PaperLight : ColorOf(p.Flag, _hud.Me, players));
+            var top = foot - new Vector2(0, 12);
+            _ink.Line(foot, top, Style.Ink, 0.9f);
+            if (p.Flag == GameMap.NoOwner) continue;
+            if (State.Players[p.Flag].Faction == Faction.Torpet)
+            {
+                var pointed = new[] { top, top + new Vector2(11, 3.2f), top + new Vector2(0, 6.4f) };
+                _ink.Shape(pointed, ColorOf(p.Flag, _hud.Me, players));
+                _ink.Line(pointed, Style.Ink, 0.4f);
+                continue;
+            }
+            var cloth = new[] { top, top + new Vector2(10, 0.6f), top + new Vector2(7.5f, 3.2f), top + new Vector2(10, 5.8f), top + new Vector2(0, 6.4f) };
+            _ink.Shape(new[] { cloth[0], cloth[1], cloth[2], cloth[4] }, ColorOf(p.Flag, _hud.Me, players));
+            _ink.Shape(new[] { cloth[2], cloth[3], cloth[4] }, ColorOf(p.Flag, _hud.Me, players));
+            _ink.Line(cloth, Style.Ink, 0.4f);
+        }
+        // Samma ring som runt platsen på kartan, medan rådet väntar.
+        if (_hud.PlaceInAdvice is { } wanted) _ink.Line(Style.PencilRing(OnPaper(wanted.Tile.X + 0.5f, wanted.Tile.Y + 0.5f) - new Vector2(0, 5), new Vector2(12, 11)), Style.Pencil, 1.6f);
         foreach (var b in _hud.Targets())
             _ink.Ring(OnPaper(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f), 5.5f, 24, Style.Pencil, 1.4f);
         foreach (var (tiles, holder) in _hud.PlacesToHold())

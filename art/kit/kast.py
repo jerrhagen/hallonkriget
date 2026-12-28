@@ -8,7 +8,8 @@ och en tvättlina tre, två stolpar och tvätten.
 
 En sak mäts ur sin egen bild: dess rader av målade punkter blir skivor (`skivor`). Det som är runt, ett kar eller en hög, har foten
 mitt under sig och är målat också framför den (`framfor`). Då ligger skivan runt foten i stället för bakom den, så djup som bilden
-visar. Det som sitter på ett hus går inte att skilja från det i bilden, så där säger ritkoden det själv med `Sheet.kast`.
+visar. Det som sitter på ett hus går inte att skilja från det i bilden, så där säger ritkoden det själv med `Sheet.kast`, och
+`Sheet.kast_lina` för en lina eller en lykta som hänger i luften.
 """
 from __future__ import annotations
 
@@ -114,13 +115,18 @@ def _bred(a: float, b: float) -> tuple[float, float]:
 def kropparna(c, bilden: list[dict], ark: Image.Image, delar: list[dict], delark: Image.Image | None) -> list[list[float]]:
     """
     Alla kroppar på tomten utom husens egna: [biten, x0, x1, y, lag, t0, t1, hog, djup], och [biten, x0, y0, x1, y1, hog] för ett
-    staket som går bakåt. Allt från fotavtryckets nedre vänstra hörn med y uppåt.
+    staket som går bakåt, och [biten, x0, y0, h0, x1, y1, h1, tjocklek] för det som hänger i luften. Allt från fotavtryckets nedre vänstra hörn med y uppåt.
     """
     ut = []
     sagda = set()
-    for bit, (x0, x1, y, lag, t0, t1, hog, djup) in c.kastar:
+    for bit, matt in c.kastar:
         k = c.bitar.index(bit)
         sagda.add(k)
+        if len(matt) == 7:
+            x0, y0, h0, x1, y1, h1, tjock = matt
+            ut.append([k, round(x0), round(c.height - y0), round(h0), round(x1), round(c.height - y1), round(h1), round(tjock)])
+            continue
+        x0, x1, y, lag, t0, t1, hog, djup = matt
         ut.append([k, round(x0), round(x1), round(c.height - y), round(lag), round(t0), round(t1), round(hog), round(djup)])
     for k, q in enumerate(bilden):
         if q["slag"] != "sak" or "ark" not in q or k in sagda or "mot" in q or "vara" in q:          # varorna räknar spelet själv, för de är inte alltid där

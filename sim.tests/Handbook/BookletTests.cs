@@ -22,7 +22,7 @@ public class BookletTests
 
     private static readonly string Html = File.ReadAllText(Path.Combine(ArchitectureTests.RepoRoot(), "docs", "handbok", "hallonkriget-handbok.html"));
 
-    private static readonly Dictionary<string, JsonElement> Files = new[] { "buildings", "units", "food", "trade", "humor", "professions", "goods", "snabbstart", "start", "snaret", "sikt" }
+    private static readonly Dictionary<string, JsonElement> Files = new[] { "buildings", "units", "food", "trade", "humor", "professions", "goods", "snabbstart", "start", "snaret", "sikt", "platser", "gubbarna" }
         .ToDictionary(f => f, f => JsonDocument.Parse(TestData.Read(f + ".json")).RootElement);
 
     private static readonly string[] Words =
@@ -111,8 +111,8 @@ public class BookletTests
         if (IsOld()) return;
         static string Plain(string text) => Regex.Replace(System.Net.WebUtility.HtmlDecode(Regex.Replace(text, "<[^>]*>", "")), @"\s+", " ");
         string text = Plain(Html[Html.IndexOf("<body>", StringComparison.Ordinal)..]);
-        // En sida kan klara sig utan underrubrikerna, och punkterna om hur jämna kartorna är står i en tabell.
-        var missing = BookTests.Book.Chapters.SelectMany(c => c.Lines.Append(c.Title).Append(c.Lead)).Where(l => !l.StartsWith("# ") && !l.Contains("med snabbstart"))
+        // En sida kan klara sig utan underrubrikerna.
+        var missing = BookTests.Book.Chapters.SelectMany(c => c.Lines.Append(c.Title).Append(c.Lead)).Where(l => !l.StartsWith("# "))
             .Select(l => l.StartsWith("- ") ? l[2..] : l)
             .Concat(BookTests.Book.Gestures.Concat(BookTests.Book.Keys).SelectMany(g => g.Lines).SelectMany(l => new[] { l.Key, l.Text })).Where(l => !text.Contains(Plain(l))).ToList();
         Assert.True(missing.Count == 0, "Står inte i häftet:\n" + string.Join("\n", missing));
@@ -179,7 +179,8 @@ public class BookletTests
         {
             if (at.ValueKind == JsonValueKind.Array) at = int.TryParse(k[i], out int n) ? at[n] : Id(at, k[i])!.Value;
             else if (at.TryGetProperty(k[i], out var next)) at = next;
-            else if (i == 1 && Id(at.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Array).Select(p => p.Value).First(l => l.EnumerateArray().All(e => e.ValueKind == JsonValueKind.Object)), k[i]) is { } item) at = item;
+            else if (i == 1 && at.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Array && p.Value.EnumerateArray().All(e => e.ValueKind == JsonValueKind.Object))
+                .Select(p => Id(p.Value, k[i])).FirstOrDefault(e => e is not null) is { } item) at = item;
             else throw new Xunit.Sdk.XunitException($"{path} finns inte i data/");
         }
         return at.GetInt32();
@@ -193,13 +194,14 @@ public class BookletTests
         return null;
     }
 
-    /// <summary>Anfall minus försvar, minst ett, tills humöret är slut. Salthagelbössan räcker med en träff.</summary>
+    /// <summary>Anfall minus försvar, minst ett, tills humöret är slut. Salthagelbössan räcker med en träff, utom mot den andra gubben.</summary>
     private static int Strikes(string attacker, string defender)
     {
         var a = Id(Files["units"].GetProperty("units"), attacker)!.Value;
         var d = Id(Files["units"].GetProperty("units"), defender)!.Value;
-        if (a.TryGetProperty("hit_one_in", out _)) return 1;
-        int per = Math.Max(1, a.GetProperty("attack").GetInt32() - d.GetProperty("defence").GetInt32());
+        bool gun = a.TryGetProperty("hit_one_in", out _);
+        if (gun && !d.TryGetProperty("hero", out _)) return 1;
+        int per = gun ? a.GetProperty("hero_hit").GetInt32() : Math.Max(1, a.GetProperty("attack").GetInt32() - d.GetProperty("defence").GetInt32());
         return (d.GetProperty("mood").GetInt32() + per - 1) / per;
     }
 

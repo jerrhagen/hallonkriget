@@ -40,6 +40,7 @@ public sealed partial class MapOverlay : Node2D
     public override void _Process(double delta)
     {
         _hud.Tools.Fade(delta);
+        _hud.PlaceWatch.Age(delta);
         QueueRedraw();
     }
 
@@ -47,8 +48,10 @@ public sealed partial class MapOverlay : Node2D
     {
         if (_hud.LookoutRing is { } sight) Chalk.Circle(this, sight.Middle * T, sight.Far * T, new Color(Chalk.White, 0.7f));
         if (_hud.ShowsPlacesToHold) foreach (var (tiles, holder) in _hud.PlacesToHold()) DrawPlace(tiles, holder);
+        DrawPlaceSigns();
         DrawWaiting();
         foreach (var b in _hud.AdvisedHouses().Concat(_hud.Targets())) Circle(b);
+        if (_hud.PlaceInAdvice is { } place) Circle(RingAround(place));
         foreach (var army in _hud.Approaching)
             if (army.House >= 0) Circle(_hud.State.Buildings[army.House]);
         foreach (var b in Alarms.Threatened(_hud)) DrawThreat(b);
@@ -268,11 +271,10 @@ public sealed partial class MapOverlay : Node2D
     }
 
     /// <summary>Huset rådgivaren säger att man ska klicka på, inringat som i byggfliken.</summary>
-    private void Circle(Building b)
-    {
-        var (middle, reach) = RingAround(b);
-        DrawPolyline(Style.PencilRing(middle, reach), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
-    }
+    private void Circle(Building b) => Circle(RingAround(b));
+
+    private void Circle((Vector2 Middle, Vector2 Reach) ring) =>
+        DrawPolyline(Style.PencilRing(ring.Middle, ring.Reach), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
 
     /// <summary>Rödpennans ring runt ett hus, i bild: mitten och hur långt den når.</summary>
     public static (Vector2 Middle, Vector2 Reach) RingAround(Building b) =>

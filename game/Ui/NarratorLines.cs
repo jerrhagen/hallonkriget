@@ -5,6 +5,7 @@ using System.Text.Json;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.Ui;
@@ -76,6 +77,23 @@ public sealed class NarratorLines
     {
         if (state.Data.Units.FirstOrDefault(u => u.Server) is not { } server) return Array.Empty<(string, string)>();
         return new[] { ("kaffebararen", UnitName(state, server.Index, owner)), ("en_kaffebarare", Units(server, state.Players[owner].Faction, 1)) };
+    }
+
+    /// <summary>
+    /// Raden om en plats som bytte vimpel, eller om det gubben fick i fickan: dess namn, det som ska fyllas i och om den bara ska stå i
+    /// loggen. Null när händelsen inte är något för den här gården. Vems vimpel som hänger var vet alla, men vad en annan gubbe har i
+    /// fickan är hans hemlighet.
+    /// </summary>
+    public static (string Key, bool Quiet, (string, string)[] Fill)? PlaceNews(GameState state, GameEvent e, byte me)
+    {
+        if (e.Kind is not (GameEventKind.PlaceTaken or GameEventKind.PocketFilled)) return null;
+        bool mine = e.Player == me;
+        var fill = new[] { ("plats", state.Places[e.Place].Def.Name), ("gubben", state.Data.Units.First(u => u.Hero).NameIn(state.Players[e.Player].Faction)) };
+        if (e.Kind == GameEventKind.PocketFilled) return mine ? ($"ficka_{state.Data.Heroes.Pocket[e.Trick].Id}", false, fill) : null;
+        if (mine) return (e.Target < 0 ? "plats_tagen" : "plats_tagen_fran", false, fill);
+        if (!state.AreEnemies(e.Player, me)) return null;
+        bool ours = e.Target >= 0 && !state.AreEnemies((byte)e.Target, me);
+        return (ours ? "plats_forlorad" : "plats_grannen", !ours, fill);
     }
 
     public static string Word(int n) => n >= 0 && n < Words.Length ? Words[n] : n.ToString();

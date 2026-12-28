@@ -317,6 +317,12 @@ class Sheet(Canvas):
         if not self.frame and not self.karta:
             self.kastar.append((self._bit or self.los(), (x0, x1, y, lag, *(topp or (x0, x1)), hog, djup)))
 
+    def kast_lina(self, a: tuple[float, float], b: tuple[float, float], ha: float, hb: float, tjock: float = 3) -> None:
+        """En lina i luften kastar skugga: rakt under den går marken från a till b, och där är den ha och hb högt upp.
+        Är a och b samma punkt är det något runt som hänger där, så brett som tjock."""
+        if not self.frame and not self.karta:
+            self.kastar.append((self._bit or self.los(), (*a, ha, *b, hb, tjock)))
+
     def kast_pa_taket(self, hus, x0: float, x1: float, upp: float, ner: float | None = None, topp: tuple[float, float] | None = None, djup: float = 14) -> None:
         """Som kast, för det som sitter på nocken: upp och ner är var över- och underkanten är i bilden."""
         y = hus.P(0, hus.d / 2, 0)[1]

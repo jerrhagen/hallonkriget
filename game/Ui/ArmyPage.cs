@@ -53,6 +53,7 @@ public partial class ArmyPage : Page
             if (chosen.Count == 1 && Hud.SelectedSoldier is { } soldier && !Hud.Data.Units[soldier.Unit].Hero) person = SoldierRow(soldier);
             if (person is not null && !inList) AddChild(person);
             BuildCommands(chosen);
+            if (!Tablet.Fingers && chosen.Any(g => Hud.Data.Units[g.Unit].Hero)) BuildTricks();
             AddChild(Style.Divider());
         }
 
@@ -405,6 +406,21 @@ public partial class ArmyPage : Page
             merge.SetChosen(chosen.Any(Hud.Waiting.IsMerging));
             merge.Disabled = Merges(chosen).Count == 0;
         });
+    }
+
+    /// <summary>Det Algot eller Holger kan göra, och fickan. Med fingrarna ligger de vid tummen (HandBar).</summary>
+    private void BuildTricks()
+    {
+        var slots = Hud.Tricks.Slots;
+        if (slots.Count == 0) return;
+        var row = Row(4);
+        foreach (var slot in slots)
+        {
+            var b = Hud.Tricks.Button(slot, new Vector2((Hud.InnerWidth - 8) / 3, Command + 6), Command * 0.62f);
+            row.AddChild(b);
+            Live(() => Hud.Tricks.Refresh(b, slot));
+        }
+        AddChild(row);
     }
 
     /// <summary>Hur många som faktiskt står i bredd: Columns kan vara större än gruppen.</summary>

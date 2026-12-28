@@ -1,5 +1,6 @@
 using System.Linq;
 using Godot;
+using Hallonkriget.Game.View;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -98,6 +99,9 @@ public partial class Hud
     /// <summary>Rutan med varor till en lagkamrat är framme, och på en telefon räcker den ner till kanten där rådgivaren sitter.</summary>
     public bool GiftCoversCorner => Phone.IsOn && _gift.Visible;
 
+    /// <summary>Når den utfällda lappen uppe till höger ner till rådet, med tassen ovanför? Med fyra gårdar och ett långt råd gör den det, och då väntar rådet.</summary>
+    public bool CornerNoteReaches(Rect2? advice) => Phone.IsOn && advice is { } bubble && CornerNote?.Intersects(bubble.GrowSide(Side.Top, 40)) == true;
+
     internal void SetDrawer(bool open)
     {
         if (!Phone.IsOn || open == DrawerOpen) return;
@@ -111,13 +115,17 @@ public partial class Hud
     /// <summary>Så långt är det kvar innan det valda syns bredvid lådan, i kartans enheter.</summary>
     private float _aside;
 
+    /// <summary>Håller kartan den valda fri från lådan? Tills spelaren själv flyttar den.</summary>
+    private bool _keepsClear;
+
     /// <summary>
     /// Lådan drogs ut för det man tryckte på, och låg det till vänster hamnade det under den. Då glider kartan åt sidan tills det syns.
-    /// Det som var utanför bild får vara det.
+    /// Går den man har valt åt lådans håll glider den vidare. Det som är utanför bild får vara det.
     /// </summary>
     private void Uncover(Vector2 ground, float half)
     {
         if (!Phone.IsOn) return;
+        _keepsClear = true;
         var at = OnScreen(ground);
         float zoom = Camera.Zoom.X, left = at.X - half * zoom;
         _aside = new Rect2(Vector2.Zero, ScreenSize).HasPoint(at) ? Mathf.Max(0, MapLeft + 12 - left) / zoom : 0;
@@ -125,14 +133,15 @@ public partial class Hud
 
     private void SlideAside(float delta)
     {
+        if (_keepsClear && DrawerOpen && Followed is null && SelectedPerson is { } p && World.PositionOf(p) is { } at) Uncover(at, WorldView.Tile / 2f);
         if (_aside <= 0) return;
-        float step = _aside < 1 ? _aside : _aside * (1 - Mathf.Exp(-9 * delta));
+        float step = _aside < 0.1f ? _aside : _aside * (1 - Mathf.Exp(-9 * delta));
         Camera.Position -= new Vector2(step, 0);
         _aside -= step;
     }
 
     /// <summary>Den som tar i kartan bestämmer själv var den ska vara.</summary>
-    public void LetMapBe() => _aside = 0;
+    public void LetMapBe() => (_aside, _keepsClear) = (0, false);
 
     /// <summary>Lägger minikartan över spelet, så stor den får plats, eller tar bort den.</summary>
     private void ShowMap(bool open)
@@ -178,11 +187,15 @@ public partial class Hud
         _panel.Visible = DrawerOpen && !Blocked;
     }
 
-    /// <summary>Kartknappen är inringad när det händer något bråttom som inte syns på skärmen. På en dator säger minikartan det.</summary>
+    /// <summary>
+    /// Kartknappen är inringad när det händer något bråttom som inte syns på skärmen, eller när rådet handlar om en plats som inte gör det.
+    /// På en dator säger minikartan det.
+    /// </summary>
     private void CircleMap()
     {
         if (_mapButton is null) return;
-        _mapButton.Circled = !MapOpen && (Alarms.Places(this).Any(p => !Sees(View.WorldView.TileCenter(p))) || Marks?.Places.Any() == true);
+        _mapButton.Circled = !MapOpen && (Alarms.Places(this).Any(p => !Sees(View.WorldView.TileCenter(p))) || Marks?.Places.Any() == true ||
+            PlaceInAdvice is { } place && !Sees(View.WorldView.TileCenter(place.Tile)));
     }
 
     /// <summary>En vikt skifteskarta med gränsen, en egen nål och ett av grannens kryss, som på minikartan.</summary>

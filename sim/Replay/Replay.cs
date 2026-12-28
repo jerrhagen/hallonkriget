@@ -35,7 +35,7 @@ public sealed class Replay
     /// Reglernas version. Höjs med flit när en ändring i simuleringen gör att gamla repriser spelas
     /// upp annorlunda. Reprisregressionen kräver att sparade repriser med samma version stämmer.
     /// </summary>
-    public const int RulesVersion = 34;
+    public const int RulesVersion = 36;
 
     /// <summary>Så här ofta sparas en kontrollsumma, i tick, om inget annat sägs.</summary>
     public const int ChecksumInterval = 100;
@@ -70,6 +70,9 @@ public sealed class Replay
 
     /// <summary>Vad spelarna heter, eller tomt när bara en människa var med. Till den som tittar; reglerna läser dem aldrig.</summary>
     public IReadOnlyList<string> Names { get; init; } = Array.Empty<string>();
+
+    /// <summary>Står mellan namnen när flera delade gården. Det kan inte finnas i ett namn.</summary>
+    public const char NameBreak = '\n';
 
     /// <summary>Spelarnas färger, som nummer i vyns färgkarta, eller tomt för de vanliga.</summary>
     public IReadOnlyList<byte> Colors { get; init; } = Array.Empty<byte>();

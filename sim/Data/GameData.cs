@@ -148,6 +148,18 @@ public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int M
     /// </summary>
     public int[] GearEnough { get; init; } = System.Array.Empty<int>();
 
+    /// <summary>
+    /// Så länge ska någon ha stått vid dörren för att ta ett förråd. Ett vanligt hus tar CaptureTicks, och hur många som står där
+    /// spelar ingen roll.
+    /// </summary>
+    public int StoreCaptureTicks { get; init; }
+
+    /// <summary>Så länge tar det för ägaren att ta tillbaka sitt hus, också ett förråd.</summary>
+    public int RetakeTicks { get; init; }
+
+    /// <summary>Så länge står djuren vid en dörr innan den som arbetar där går hem.</summary>
+    public int ChaseOutTicks { get; init; }
+
     /// <summary>Per vara: det en ensam rekryt bär, till skillnad från maskinerna och djurens saker.</summary>
     public bool[] GearPerRecruit { get; init; } = System.Array.Empty<bool>();
 
@@ -963,7 +975,12 @@ public sealed class GameData
             Rule("soldier_hunger_percent"), Rule("combat_hunger_percent"), Rule("medal_after"),
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
-            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"), Rule("hold_radius"), Rule("chase_radius"));
+            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"), Rule("hold_radius"), Rule("chase_radius"))
+        {
+            StoreCaptureTicks = Rule("capture_store_seconds") * GameState.TicksPerSecond,
+            RetakeTicks = Rule("retake_seconds") * GameState.TicksPerSecond,
+            ChaseOutTicks = Rule("chase_out_seconds") * GameState.TicksPerSecond,
+        };
         if (r.TryGetProperty("storm", out var st))
         {
             int Of(string name) => st.GetProperty(name).GetInt32();
@@ -975,9 +992,10 @@ public sealed class GameData
             if (combat.Storm.Ticks <= 0 || combat.Storm.SpeedPercent < 100 || combat.Storm.WindedSpeedPercent is < 1 or > 100 || combat.Storm.RestTicks < combat.Storm.Ticks)
                 throw new GameDataException("units.json: stormningens siffror går inte ihop");
         }
-        // CaptureTicks: hönsen vid en dörr räknas i jämna sådana tider, så noll vore en division med noll.
+        // ChaseOutTicks: hönsen vid en dörr räknas i jämna sådana tider, så noll vore en division med noll.
         if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0
-            || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1 || combat.HouseStrength < 1 || combat.CaptureTicks < 1)
+            || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1 || combat.HouseStrength < 1 || combat.CaptureTicks < 1
+            || combat.StoreCaptureTicks < 1 || combat.RetakeTicks < 1 || combat.ChaseOutTicks < 1)
             throw new GameDataException("units.json: reglerna går inte ihop");
 
         var units = new List<UnitDef>();
@@ -1204,6 +1222,9 @@ public sealed class GameData
         h.Add(Combat.CombatHungerPercent);
         h.Add(Combat.MedalAfter);
         h.Add(Combat.CaptureTicks);
+        h.Add(Combat.StoreCaptureTicks);
+        h.Add(Combat.RetakeTicks);
+        h.Add(Combat.ChaseOutTicks);
         h.Add(Combat.BarracksStock);
         h.Add(Combat.BreakEveryTicks);
         h.Add(Combat.BreakTicks);

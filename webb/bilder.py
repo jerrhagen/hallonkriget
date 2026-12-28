@@ -6,9 +6,10 @@ webb/bilder/, så att sidan går att bygga utan Godot.
     python3 webb/bilder.py kvallen topp    # bara de som heter så
     python3 webb/bilder.py filmen          # bilden som ligger över filmen, efter att filmen har gjorts om
 
-Kräver pillow, för filmens bild också imageio_ffmpeg, och för skärmbilderna $GODOT och på en dator utan skärm xvfb-run. En skärmbild är en scen, dess argument och
-en ruta att klippa ut, räknad i gränssnittets enheter (fönstret är 1280 × 720). Alla tas med --utan-gomt: det gömda ska
-besökaren hitta själv (docs/gomt.md).
+Kräver pillow, för filmens bild också imageio_ffmpeg, och för skärmbilderna $GODOT och på en dator utan skärm xvfb-run. En
+skärmbild är en scen, dess argument och en ruta att klippa ut, räknad i gränssnittets enheter (fönstret är 1280 × 720).
+Striden är en match utan platserna, för där möts de vid snåret. Alla tas med --utan-gomt: det gömda ska besökaren hitta
+själv (docs/gomt.md).
 """
 from __future__ import annotations
 
@@ -38,10 +39,12 @@ FILMRUTAN = (38.23, (58, 30, 1274, 714))
 
 # namn: (scen, argument, (x0, y0, x1, y1))
 SKARMBILDER = {
-    "bygga": ("Gard", "--karta=grannarna --dator --spola=28 --zoom=0.62 --flik=bygg --timme=dag", (0, 0, 1280, 720)),
-    "kvallen": ("Vyprov", "--spola=42 --vyer=13,27,0.9 --timme=21.5 --regn=0", (158, 50, 1230, 653)),
-    "storgarden": ("Vyprov", "--spola=42 --vyer=83,27,0.6 --timme=dag", (64, 0, 1280, 684)),
+    "bygga": ("Gard", "--karta=grannarna --platser --dator --spola=28 --zoom=0.62 --flik=bygg --timme=dag", (0, 0, 1280, 720)),
+    "kvallen": ("Vyprov", "--platser --spola=42 --vyer=13,27,0.9 --timme=21.5 --regn=0", (158, 50, 1230, 653)),
+    "storgarden": ("Vyprov", "--platser --spola=42 --vyer=83,27,0.6 --timme=dag", (64, 0, 1280, 684)),
+    "dansbanan": ("Stridsprov", "--visa=platser_hissar --glest --tick=260 --zoom=1.7 --flytta=0.2,0 --timme=20.5 --regn=0", (0, 0, 1280, 720)),
     "striden": ("Vyprov", "--spola=40 --strid=16 --vyer=0,0,1.2 --timme=dag", (40, 60, 840, 510)),
+    "mangeln": ("Stridsprov", "--visa=platser_regler --egenskap=vedslungan --fran=5,5 --glest --tick=156 --zoom=1.8 --flytta=0.5,5.5 --timme=dag", (0, 0, 1280, 720)),
 }
 
 
@@ -53,6 +56,8 @@ def skarmbild(namn: str) -> str:
         kommando = [os.environ["GODOT"], "--path", str(SPELET), "--rendering-driver", "opengl3", "--audio-driver", "Dummy", "--resolution", f"{bredd}x{hojd}"]
         if scen != "Gard":
             kommando.append(f"res://Scenes/{scen}.tscn")
+        if scen == "Stridsprov":
+            kommando += ["--fixed-fps", "30"]    # --tick räknar då lika varje gång
         kommando += ["--", f"--skarmbild={fil}", "--utan-gomt", *argument.split()]
         if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
             kommando = ["xvfb-run", "-a", "-s", f"-screen 0 {bredd}x{hojd}x24", *kommando]

@@ -103,6 +103,9 @@ public partial class WorldView : Node2D
     /// <summary>Den egna Sixten eller Major är vald och får också en kritring.</summary>
     public bool ScoutSelected { get; set; }
 
+    /// <summary>Grupperna som någon annan på samma gård har valt.</summary>
+    public IReadOnlyList<int> MatesPick { get; set; } = System.Array.Empty<int>();
+
     /// <summary>En enda vald grupp, eller -1 för ingen.</summary>
     public int SelectedGroup { set => SelectedGroups = value < 0 ? System.Array.Empty<int>() : new[] { value }; }
 
@@ -132,6 +135,22 @@ public partial class WorldView : Node2D
     public Places Places { get; private set; } = new();
 
     public IEnumerable<PersonView> People => _people.Values;
+
+    private readonly List<Landmark> _landmarks = new();
+    private Payday? _payday;
+
+    /// <summary>Vedmanglarna och det gubbarna har tappat.</summary>
+    public HeroGear Gear { get; private set; } = null!;
+
+    /// <summary>Platserna som gårdarna slåss om. Tomt i en match utan valet Platser.</summary>
+    public IReadOnlyList<Landmark> Landmarks => _landmarks;
+
+    /// <summary>Är det Algot eller Holger ute i fält?</summary>
+    public bool IsHero(Person p) => p.Unit >= 0 && Match.Data.Units[p.Unit].Hero;
+
+    /// <summary>Så högt över marken gubben står när han är uppe i jakttornet, annars noll.</summary>
+    public float TowerFloor(Person hero) =>
+        Match.State.TowerOf(hero) is { } tower && _landmarks.Find(l => l.Place == tower) is { } place ? place.FloorAt : 0;
 
     public void Attach(IMatch match)
     {
@@ -186,6 +205,7 @@ public partial class WorldView : Node2D
         _props = new TerrainProps(map, _field, match.Replay.Map)
         {
             GravelSite = p => _gravelling.GetValueOrDefault(p), StonesPerTile = PerTile(Terrain.Stony), ScrapPerTile = PerTile(Terrain.ScrapHeap),
+            IsPlace = p => Landmark.Covers(match.State, p),
         };
         int PerTile(Terrain terrain) => match.Data.Buildings.FirstOrDefault(b => b.GathersFrom == terrain && b.Gather!.PerTile > 0)?.Gather!.PerTile ?? 0;
         AddChild(_relief = new Relief(map));
@@ -214,6 +234,12 @@ public partial class WorldView : Node2D
             _props.AddStanding(p, sprites);
         }));
         _ = new Shadows(this, _standing, _light);
+        _landmarks.Clear();
+        foreach (var place in Landmark.All(match, this, _flat))
+        {
+            _landmarks.Add(place);
+            _objects.AddChild(place);
+        }
         // Allt som läggs i lagren följer marken upp och ner för kullarna (Relief). Det som står still (Standing) ställer
         // sina bilder själv, en gång.
         _props.Surround(_objects);
@@ -238,6 +264,10 @@ public partial class WorldView : Node2D
         SyncMap(everything: true);
         _props.Survey();
         SyncAll(snap: true);
+        Gear = new HeroGear(this, _objects);
+        Gear.Sync();
+        _payday = null;
+        if (_landmarks.Count > 0) _payday = Ornaments.Lay("bussen", this, () => new Payday(this));
         // Djuren frågar det målade fältet var vattnet går, så marken måste vara läst.
         Wild = new Vilt.Wildlife(match, this, _field, _objects);
     }
@@ -258,6 +288,8 @@ public partial class WorldView : Node2D
         Afloat.Tick();
         SyncAll(snap: false);
         Mascots.Tick();
+        Gear.Sync();
+        Ornaments.Let("bussen", _payday, 0, static (it, _) => it!.Tick());
         Wild.Tick();
         Traces.Tick();
         _placeWaits = true;
@@ -308,6 +340,7 @@ public partial class WorldView : Node2D
         _undergrowth.Advance(seconds);
         _clouds.Clear();
         _underfoot.Feet.Clear();
+        _underfoot.Mates.Clear();
         foreach (var p in _people.Values)
         {
             p.Interpolate(alpha, seconds, zoom, near);
@@ -316,11 +349,15 @@ public partial class WorldView : Node2D
             bool selected = p.Person == SelectedPerson || p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
                 _underfoot.Feet.Add((Lay.Point(p.Position), p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
+            if (MatesPick.Count > 0 && !selected && p.Person.Group >= 0 && MatesPick.Contains(p.Person.Group)) _underfoot.Mates.Add((Lay.Point(p.Position), p.FootWidth));
         }
         foreach (var m in Mascots.All)
             if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
         _underfoot.Show(zoom);
         _slopes.Show(zoom, near);
+        foreach (var place in _landmarks) place.Advance(seconds, zoom, near);
+        Ornaments.Let("bussen", _payday, (alpha, seconds, near), static (it, s) => it!.Show(s.alpha, s.seconds, s.near));
+        Gear.Advance(seconds, zoom);
         Mascots.Show(alpha, seconds, near);
         Wild.Show(alpha, seconds, near, zoom);
         for (int i = _runaways.Count - 1; i >= 0; i--)
@@ -541,6 +578,25 @@ public partial class WorldView : Node2D
                     break;
                 case GameEventKind.Crash:
                     ViewOf(e.Person)?.Crashed();
+                    break;
+                case GameEventKind.PlaceTaken:
+                    ViewOf(e.Person)?.Hoisted();
+                    Audio.GameAudio.Hear("vimpel", TileCenter(e.At), own: e.Player == _match.LocalPlayer);
+                    break;
+                case GameEventKind.AbilityUsed:
+                    ViewOf(e.Person)?.Use(_match.Data.Heroes.Abilities[e.Trick]);
+                    break;
+                case GameEventKind.PocketUsed:
+                    ViewOf(e.Person)?.Use(_match.Data.Heroes.Pocket[e.Trick]);
+                    break;
+                case GameEventKind.SlingThrew:
+                    Gear.Threw(e);
+                    break;
+                case GameEventKind.SlingDown:
+                    Gear.Down(e);
+                    break;
+                case GameEventKind.PlacePaid:
+                    _payday?.Paid(e);
                     break;
                 case GameEventKind.NoCoffee:
                     ViewOf(e.Person)?.WentWithout();

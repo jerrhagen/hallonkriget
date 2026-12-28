@@ -248,7 +248,7 @@ public static class Performance
     {
         string file = File.ReadAllText(Path.Combine(dataDir, "radgivare.json"));
         var faction = state.Players[0].Faction;
-        return new Advisor(AdvisorLines.Parse(file, faction), 0) { Lessons = Lesson.ParseMatch(file, faction, state.Data, state.Start), Firsts = new FirstTimes(file, faction, 0) };
+        return new Advisor(AdvisorLines.Parse(file, faction), 0) { Lessons = Lesson.ParseMatch(file, faction, state.Data, state.Start, places: state.PlaceRule), Firsts = new FirstTimes(file, faction, 0) };
     }
 
     /// <summary>
