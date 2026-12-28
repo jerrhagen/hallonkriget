@@ -7,4 +7,4 @@ Algots vedmangel, dansbanan i skymningen och Holgers visselpipa. Arket är `docs
 3. `python3 docs/trailer/tillagget/klippning.py` klipper in dem i `huvudfilm.json` och `kort.json`. Med `--utan-dansbanan` utgår dansbanan, och resten är detsamma.
 4. Ta bort den här mappen.
 
-Prova sedan mangelns utsnitt på nytt: de är gjorda för den bild som fanns den 28 december (klykan med gummit), och lodet kan behöva mer plats. Har egenskapen fått ett nytt id ska det bytas i `Woodshed` och `HeroesInBattle`.
+Provat mot `claude/f54-bild-och-ljud` 29933fd3, `claude/f54-panelen` f4c33002 och `claude/f54-kartorna` f9b1cebf ihop. Egenskapens id är `vedslungan` också sedan namnet har bytts till Vedmangeln.
