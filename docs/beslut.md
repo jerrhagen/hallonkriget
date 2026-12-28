@@ -16,6 +16,54 @@ Datorn spelar om platserna med Algot eller Holger (`sim/Ai/GameState.ComputerHer
 - **Lägren är ungefär lika jämna som utan platser.** Med kartornas platser vinner Torpet 47–57 av 100 på normal och 53–59 i svår mot normal, på de fem kartorna. Utan platser är det 48–58 och 49–57. Snåret avgör ungefär fem matcher av hundra fler än förut.
 - **Provat och bortvalt, för det flyttade inte lägren:** att aldrig skicka några mot grannens gubbe, att inte ställa någon vakt, att bjuda ur termosen dubbelt så ofta, att Algot inte ringer för att komma undan och att Holger går hem tidigare.
 
+## 2026-12-27: Flera på samma gård (F52)
+
+Aron vill spela med familjen, där inte alla klarar en hel gård. Två eller fler kan därför dela en: en sköter ekonomin och en armén, eller ett barn tar hand om djuren medan en vuxen bygger. "När du sa att flera kan styra samma, jag tycker det är en bra idé! Skulle vilja ha in det." (27 december 2026)
+
+- **En plats är en människa, en gård är en spelare i simuleringen.** Förut var de samma sak. Nu vet lobbyn och låsteget vem som sitter var, och simuleringen vet det inte: den får gårdens order i en lista, som förut. Reglerna, kontrollsummorna, regelversionen och reprisens format är desamma. Bara nätets protokoll höjs.
+- **I lobbyn trycker man på Dela gård på Arons rad.** Då flyttar sig ingenting annat på bladet, och på telefonen får allt plats utan att rulla. Den som hade gården först väljer läger, lag och färg, och alla på den trycker på Klar. Går den som hade gården blir den nästas. Man tar en egen gård igen med en knapp. Ingen behöver säga ja: det är kompisar och familj, och värden kan ta bort vem som helst.
+- **Åtta människor och datorer ryms i en lobby, på högst fyra gårdar.** Är alla gårdar tagna får den som kommer dela med värden i stället för att mötas av nej. En datorspelares gård går inte att dela.
+- **Ingen upptäcker först i matchen att någon annan styr gården.** Raden bredvid Klar och Starta säger vem man delar med så länge man gör det, hos båda. Den som hamnar hos värden för att gårdarna är slut får veta varför, och värden får en rad i pratet. Det första som sägs i matchen är "Du sköter gården med Aron." Flytta sig gör man med ett tryck: Dela gård på en annans rad, eller Egen gård om det finns en. Har datorerna alla de andra gårdarna får värden ta bort en först.
+- **Kartan går tillbaka när gården delas.** Har en förälder valt Grannarna och lagt till en dator byts kartan till Hallonbacken när barnet kommer, för att alla ska få en egen gård. Sätter sig barnet på förälderns gård är det Grannarna igen. Förut blev de kvar på den stora kartan, mot en dator.
+- **Alla på gården får göra allt.** Inga roller och inga lås: de kommer överens själva. Säger två olika saker om samma grupp eller hus gäller det som sades sist, och i samma ögonblick den som har den högre platsen, lika hos alla.
+- **Man ser vad den andra håller på med.** Det den har valt får en ram och namnet på kartan. När den ger en order står namnet en kort stund där det händer. Det som försvinner (ett hus som rivs, varor som skickas) får också en rad i pratet. Att peka med E når den man delar gård med, och laget. Var och en har sin egen kamera, sitt eget val, sin flik och sin rådgivare.
+- **Faller den ena ifrån spelar den andra vidare med gården.** Matchen väntar 30 sekunder som förut, för den som kommer tillbaka inom den tiden slipper räkna om matchen från början. Datorn tar över först när ingen är kvar på gården. Den som kommer tillbaka får sin plats på samma gård, också om datorn har hunnit ta den.
+- **Blir den som delar gård värd** händer ingenting med gården. Ordningen är platsernas, som förut.
+- **Paus, fart, spara och ladda** är som mellan spelare i dag: alla får pausa, och det finns varken fart, spara eller ladda.
+- **Med Bara det man ser** ser alla på gården samma sak, för sikten hör till gården. Den andras val och namn syns som vanligt, för de är på den egna gårdens folk och hus.
+- **Gården heter Aron och Lina** överallt där det förut stod ett namn: listan, slutet, dagboken och repriserna. Är de fler än tre heter den Aron och de andra. Tidningen kommer bara i kampanjen, och där delar ingen gård.
+
+I bild: `docs/granskning/samma-gard/ark.jpg`. Så här är det provat:
+
+- **Utan en delad gård är allt som förut.** Kontrollsummorna ur 20 matcher är lika main. Elva bilder av datorn, plattan och telefonen är lika main punkt för punkt: gården, armén, sikten, lobbyn, menyn, slutet och dagboken.
+- **Nätet:** 960 slumpade matcher med avbrott och värdbyten, hälften med delade gårdar (`ChaosTests`), och alla tretton fall i `natprov.py`, med Allt syns och med Bara det man ser. Två är nya: `delad`, där två ger order på samma gård hela tiden, och `deladdod`, där den som är värd och delar gård dödas mitt i.
+- **Lobbyn:** en värd och två gäster klickade på måfå i samma lobby och sedan i matchen, tio omgångar var på datorn, plattan och telefonen. På vägen visade det sig att `slumpklick.py sidor --telefon` aldrig hade öppnat flikarna i telefonens lobby, bara mätt den första fem gånger. Nu öppnar det dem, och ett steg som inte hittar sin knapp är ett fel.
+- **Dator och telefon ihop:** en hel match i två fönster, med lobbyn, valen, pratet, ett avbrott, slutet, dagboken och tillbaka till lobbyn. Telefonen var låtsad.
+- **Ett barn på en platta till en förälders gård**, från huvudmenyn till första huset: sex tryck på plattan och sju på telefonen. Flera spelare, Gå med (plattan hittar själv matchen i samma hem), Dela gård, Klar, skogshuggarkojan och Bygg här. På telefonen öppnar man Bygg först. Första gången skriver man också sitt namn. Klistra in en inbjudan är lika många tryck som Gå med.
+- **Inte provat:** två riktiga apparater, en riktig telefon, och hur det känns att vara två på en gård. Det kan bara de som spelar svara på. Fem steg att göra med familjen: `docs/granskning/samma-gard/provlista.md`.
+
+## 2026-12-27: Vägen ut ur en repris
+
+Aron på telefonen: "Sen kollade jag en repris, lite konstigt att det inte finns alternativ tillbaka till huvudmenyn mm där, hittade knappt ut." Före och efter i bild: `docs/granskning/repris/ark.jpg`.
+
+- **Menyn i en repris har Till huvudmenyn och Avsluta**, under Till repriserna. Förut gick det bara till listan. Lika på dator, platta och telefon.
+- **Reprisens rad har en knapp Meny.** De tre strecken sitter kvar överst, mellan klockan och kartan, men där tittar ingen som ser på en repris: farten, tiden och ögonen är i raden nere. När reprisen är slut är det också där det står.
+- **Raden går att träffa på telefonen.** Knapparna var 5 mm och är nu minst 7. Med lådan framme låg raden över den, och nu håller den sig bredvid. Den går undan medan menyn är öppen.
+- Med fyra gårdar är namnen i raden en aning smalare än förut på datorn, för att knappen ska få plats.
+
+## 2026-12-27: Ett tryck säger vad huset är, och strecket får börja på en stig
+
+Två saker som Aron saknade på telefonen. Reglerna är orörda. Före och efter i bild: `docs/granskning/bygga-med-fingrar/ark.jpg`.
+
+- **Ett vanligt tryck på ett hus i byggfliken visar rutan om det.** Aron: "Nu måste man veta exakt vad byggnaden är när man trycker på den med enkelklick och det vet man kanske efter ett tag, men inte som nybörjare." Rutan ligger kvar tills man trycker på samma hus igen, som då väljs bort, eller rör vid kartan. Ett annat hus byter den. Huset ställs bredvid rutan, och `rutprov` trycker på alla 33 och kontrollerar att varken platsen, krysset eller bocken skyms.
+- **Kartan gör plats för huset.** Bredvid lådan och rutan är det smalt på en telefon, och åt andra hållet ligger lådan, så rutan kan inte flytta sig. Har man tittat nära backar kartan i stället så mycket att huset, Avbryt och Bygg här får plats, nästan aldrig längre bort än den vanliga zoomen, och glider åt sidan när det behövs. Den går inte närmare igen av sig själv. I den största storleken på gränssnittet, med kameran i telefonens kant, är också rutan lite smalare.
+- **Lappen uppe till höger går före.** Ett tryck på den på en telefon lägger undan rutan, som ett tryck på porträttet gör. Krysset, bocken och den röda raden håller sig undan den.
+- **På telefonen ligger lådan kvar lika länge.** Förut sköts den in vid första trycket, och då gick det inte att titta på nästa hus utan att öppna den igen. Första fingret på kartan skjuter in den. Bubblan får inte plats samtidigt: ett tryck på porträttet lägger undan rutan och visar rådet, och en varning som kommer under tiden väntar tills rutan är borta.
+- **Verktygen gör som förut** (stig, grus, gärde, staket, riv). De har namnet på knappen, raden vid tummen säger vad man ska göra, och man drar med dem direkt. En ruta där hade tagit plats från kartan varje gång man lägger en stig.
+- **Strecket får börja och gå var som helst, med fingrar och mus.** Aron: "jag hade velat börja dra ett streck från en befintlig väg". Det gick redan att börja där, men strecket syntes först på rutan bredvid. Nu syns det hela vägen, blekare där det redan finns något, och bara det som saknas byggs och kostar. Det bleknar en dryg sekund efter släppet, för fingret skymmer rutan det slutar på.
+- **Gärdsgård och staket likadant.** Där stod ett rött kryss och "Det står redan något här." på varje ruta man just hade lagt. Landsvägen räknas som en stig att börja på, och där visade stigen också ett kryss.
+- **Ångra tar med den första rutan av en gärdsgård.** Den blev kvar förut.
+
 ## 2026-12-27: Det som ligger på vattnet ligger på sin plats
 
 Aron på telefonen: "En liten detalj, men borde inte ringarna på vattnet hos fiskaren vara bakom vassen?" Bilden före och efter är `docs/granskning/vatten/flotet-och-vassen.jpg`.
@@ -24,6 +72,14 @@ Aron på telefonen: "En liten detalj, men borde inte ringarna på vattnet hos fi
 - **Fiskaren väljer sida om vassen.** En vassrugg sorteras vid sin mitt, men stråna går ner i vattnet i flera led. Ett flöte mitt i den låg ovanpå strån som stod framför det. Nu flyttar hen sig högst tolv punkter, helst framåt, tills flötet är tydligt framför ruggen eller bakom den. Det gällde 13 av de 706 strandrutorna på de sju kartorna, och nu ingen.
 - **Ringen ligger på flötets höjd.** Stranden är upp till fyra punkter högre än vattnet, och då hängde flötet ovanför sin ring.
 - **Med Bara det man ser syns de bara när någon ser dem.** Ringarna runt flötet följer fiskaren: går hen ur sikte slocknar de med hen. Annars hade de berättat att någon står vid grannens tjärn. Fisken, grodan, glimtarna och det andra syns där någon av de egna ser vattnet. Steget `siktprov` letar efter ringar som blir kvar. I bild: `docs/granskning/vatten/flotet-och-sikten.jpg`.
+
+## 2026-12-27: Råden väntar medan man ger order på telefonen (F45)
+
+- **Med en grupp vald kommer inga råd av sig själva.** Orderna ligger vid tummen, där bubblan annars är, och tillsammans täckte de nästan hela nedre högra fjärdedelen av kartan. Råden kommer när gruppen är släppt. Porträttet har sina prickar så länge, och ett tryck tar fram rådet ändå.
+- **Varningarna väntar fortfarande aldrig,** och inte hur striden gick. De kommer utan tassen och utan raden om vad ett tryck gör, och tar ungefär en femtedel mindre plats än förut.
+- **Varje order räknas** när raden om vad ett tryck gör ska försvinna, också den som ges genom att hålla kvar eller på minikartan. Det gäller plattan också.
+- **Den man har valt hålls fri från lådan** också när den går, tills man själv flyttar kartan.
+- **`--mus-som-finger`** gör musen till ett finger på en dator. Med guiden Rätta ett litet fel själv i `docs/surfplatta.md` går det att ändra i telefonens gränssnitt utan en session.
 
 ## 2026-12-27: Telefonen provad från början till slut (F45)
 

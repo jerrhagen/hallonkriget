@@ -70,6 +70,15 @@ public sealed class Seat
     public List<Say> Heard { get; } = new();
     public List<Mark> Marks { get; } = new();
 
+    /// <summary>Det den som delar gård har valt och gett för order, sett härifrån.</summary>
+    public List<Picked> Picks { get; } = new();
+    public List<(int Seat, Command Order)> MateOrders { get; } = new();
+
+    /// <summary>I vilka tick spelaren här har fått sina order utförda.</summary>
+    private readonly List<int> _orders = new();
+    public int Orders => _orders.Count;
+    public int OrdersFrom(int tick) => _orders.Count(t => t >= tick);
+
     /// <summary>Hur länge matchen har stått och väntat här, i millisekunder, och hur många gånger.</summary>
     public int WaitedMs { get; private set; }
     public int Waits { get; private set; }
@@ -101,18 +110,27 @@ public sealed class Seat
     /// <summary>Börjar räkna väntan från nu.</summary>
     public void ForgetWaits() => (WaitedMs, Waits) = (0, 0);
 
+    private void Order(CommandType type, int a, int b, int c)
+    {
+        if (!Session.InControl) return;
+        _orders.Add(Session.Game!.NextCommandTick);
+        Session.Submit(type, a, b, c);
+    }
+
     private void Listen(NetSession session)
     {
         session.Ticked += () =>
         {
             AfterTick?.Invoke(State);
             if (State.TickCount % 10 == 0) Hashes[State.TickCount] = State.Hash();
-            Player?.Play(State, Session.Submit);
+            Player?.Play(State, Order);
         };
         session.TakenOver += p => TakenOverAt[p] = State.TickCount;
         session.Returned += p => ReturnedAt[p] = State.TickCount;
         session.Said += Heard.Add;
         session.Marked += Marks.Add;
+        session.Picked += Picks.Add;
+        session.MateOrdered += (seat, order) => MateOrders.Add((seat, order));
         session.Restarted += () =>
         {
             Restarts++;
@@ -150,9 +168,11 @@ public sealed class Table
 
     /// <summary>
     /// En startad match där alla klickar på måfå. Med ett udda frö ser var och en bara det den ser, så att hälften av matcherna
-    /// här provar det. choose ändrar värdens val i lobbyn.
+    /// här provar det. choose ändrar värdens val i lobbyn. farms är gårdens nummer för var och en: { 0, 1, 0 } är tre människor
+    /// där den tredje delar med värden. Utan den har alla var sin.
     /// </summary>
-    public static Table Playing(int players, ulong seed, MapDef? map = null, bool reorder = false, int minDelay = 10, int maxDelay = 40, int loss = 0, Action<HostSession>? choose = null)
+    public static Table Playing(int players, ulong seed, MapDef? map = null, bool reorder = false, int minDelay = 10, int maxDelay = 40, int loss = 0,
+        int[]? farms = null, int computers = 0, Action<HostSession>? choose = null)
     {
         var table = new Table(seed, map ?? TestData.FourFarms)
         {
@@ -165,13 +185,21 @@ public sealed class Table
             table.Join($"Spelare {i}", clockRate: 1000 + (i % 2 == 0 ? -i : i));
             table.Run(1000 + 4 * maxDelay);
         }
+        for (int i = 1; i < players && farms is not null; i++)
+        {
+            int first = Array.IndexOf(farms, farms[i]);
+            // Den femte som kom fick dela med värden, för då fanns ingen ledig gård.
+            table.Seats[i].Session.Sit(first == i ? "" : table.Host.Lobby.Slots[first].Name);
+            table.Run(1000 + 4 * maxDelay);
+        }
+        for (int i = 0; i < computers; i++) Assert.True(table.Host.AddComputer(Faction.Storgarden));
         foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose((Faction)(table.Seats.IndexOf(seat) % 2), ready: true);
         table.Host.SetSight(seed % 2 == 1 ? SightRule.Seen : SightRule.All);
         table.Host.SetPlaces(seed % 3 != 0 ? PlaceRule.Places : PlaceRule.None);
         choose?.Invoke(table.Host);
         table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
         Assert.True(table.Host.Start(seed));
-        for (int i = 0; i < players; i++) table.Seats[i].Player = new RandomPlayer((byte)i, seed * 31 + (ulong)i);
+        for (int i = 0; i < players; i++) table.Seats[i].Player = new RandomPlayer((byte)(farms?[i] ?? i), seed * 31 + (ulong)i);
         return table;
     }
 
@@ -205,6 +233,6 @@ public sealed class Table
         for (int tick = 10; tick <= until; tick += 10)
             foreach (var seat in list)
                 Assert.True(seat.Hashes.TryGetValue(tick, out ulong h) && h == list[0].Hashes[tick],
-                    $"Spelare {seat.Session.Game!.LocalPlayer} skiljer sig från spelare {list[0].Session.Game!.LocalPlayer} vid tick {tick}");
+                    $"Plats {seat.Session.Game!.LocalSeat} skiljer sig från plats {list[0].Session.Game!.LocalSeat} vid tick {tick}");
     }
 }

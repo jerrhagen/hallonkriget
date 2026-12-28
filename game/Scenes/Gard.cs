@@ -148,9 +148,11 @@ public partial class Gard : Node2D
         _hud.Spoken += line => Spoken?.Invoke(line);
         _hud.SaveRequested = path => Save(path);
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
+        _hud.ViewRequested = (factor, at, aside) => _glide.Move(factor, at - GetViewportRect().Size / 2, aside);
         _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.Viewer);
         _hud.EyesRequested = player => JumpRequested?.Invoke(_match.State.TickCount, player);
-        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
+        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); MenuRequested?.Invoke(); };
+        _hud.ReplaysRequested = () => ReplaysRequested?.Invoke();
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
         _hud.LobbyRequested = () => LobbyRequested?.Invoke();
         _hud.TableRequested = () => { SaveOnLeaving(); LeaveNoMark(); TableRequested?.Invoke(_match.Replay.MissionId); };
@@ -162,6 +164,7 @@ public partial class Gard : Node2D
         _advisor.Away = () => _hud.Reading || _hud.MapOpen || _hud.GiftCoversCorner;
         _advisor.Busy = () => _hud.SeesFight;
         _advisor.Crowded = () => _hud.Papers.Any();
+        _advisor.Commands = () => Phone.IsOn && _hud.SelectedGroups.Count > 0;
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
         // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.
@@ -553,6 +556,10 @@ public partial class Gard : Node2D
     public MapTools Tools => _hud.Tools;
     public HandBar? Hand => _hud.Hand;
     public Card Card => _hud.Card;
+    public Rect2? CornerNote => _hud.CornerNote;
+
+    /// <summary>Ett finger tar i kartan: rutan om huset som ska byggas går undan.</summary>
+    public void TouchMap() => _hud.TouchMap();
 
     /// <summary>Huset som är valt, eller -1. Provet av greppen (GripTrial.cs) ser där om ett tryck tog.</summary>
     public int ChosenHouse

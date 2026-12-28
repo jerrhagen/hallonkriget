@@ -36,9 +36,10 @@ public enum SlotKind : byte
 
 /// <summary>
 /// En plats i lobbyn. Platsens nummer är spelarens nummer i lobbyn; när matchen börjar sitter lagkamrater bredvid varandra.
-/// Team är laget från 1, eller 0 för ingen. Color är ett nummer i vyns färgkarta, och två har aldrig samma.
+/// Team är laget från 1, eller 0 för ingen. Color är ett nummer i vyns färgkarta, och två gårdar har aldrig samma.
+/// Shares är platsen vars gård den här delar, eller -1 för den som har en egen. Den som delar har samma läger, lag och färg.
 /// </summary>
-public sealed record LobbySlot(string Name, SlotKind Kind, Faction Faction, Difficulty Difficulty, bool Ready, byte Team = 0, byte Color = 0);
+public sealed record LobbySlot(string Name, SlotKind Kind, Faction Faction, Difficulty Difficulty, bool Ready, byte Team = 0, byte Color = 0, int Shares = -1);
 
 /// <summary>Hur det står till med en spelares förbindelse, sett från värden.</summary>
 public enum LinkState : byte
@@ -63,6 +64,18 @@ public enum MarkKind : byte
     Look,
     Attack,
     Help,
+}
+
+/// <summary>Det en spelare kan ha valt på kartan, så att den som delar gård ser det.</summary>
+public enum PickKind : byte
+{
+    Nothing,
+    Groups,
+    Building,
+    Person,
+
+    /// <summary>Sixten eller Major.</summary>
+    Scout,
 }
 
 /// <summary>Det en gäst kan be värden om.</summary>
@@ -109,31 +122,49 @@ public sealed record Goodbye(GoodbyeReason Reason) : NetMessage;
 public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal,
     VictoryRule Victory = VictoryRule.ThicketOrStores, int Choice = 0, SightRule Sight = SightRule.All, PlaceRule Places = PlaceRule.None) : NetMessage
 {
-    /// <summary>Platserna i den ordning de får kartans startplatser: som i lobbyn, men med lagkamrater bredvid varandra.</summary>
-    public static List<int> Seating(IReadOnlyList<LobbySlot> slots)
+    /// <summary>Platsen som har gården där den här sitter.</summary>
+    public static int FarmOf(IReadOnlyList<LobbySlot> slots, int slot) => slots[slot].Shares >= 0 ? slots[slot].Shares : slot;
+
+    /// <summary>
+    /// En plats för varje gård, den första som sitter på den, i den ordning de får kartans startplatser: som i lobbyn, men med
+    /// lagkamrater bredvid varandra.
+    /// </summary>
+    public static List<int> Farms(IReadOnlyList<LobbySlot> slots)
     {
+        var farms = Enumerable.Range(0, slots.Count).Where(i => !Enumerable.Range(0, i).Any(o => FarmOf(slots, o) == FarmOf(slots, i))).ToList();
         var order = new List<int>();
-        for (int i = 0; i < slots.Count; i++)
+        foreach (int i in farms)
         {
             if (order.Contains(i)) continue;
             order.Add(i);
-            if (slots[i].Team != 0) order.AddRange(Enumerable.Range(i + 1, slots.Count - i - 1).Where(o => slots[o].Team == slots[i].Team));
+            if (slots[i].Team != 0) order.AddRange(farms.Where(o => o > i && slots[o].Team == slots[i].Team));
         }
+        return order;
+    }
+
+    /// <summary>Alla platser som de sitter i matchen: en för varje gård, och sedan de andra som delar.</summary>
+    public static List<int> Seating(IReadOnlyList<LobbySlot> slots)
+    {
+        var order = Farms(slots);
+        order.AddRange(Enumerable.Range(0, slots.Count).Except(order).ToList());
         return order;
     }
 }
 
-
 public sealed record Choose(int Revision, Faction Faction, bool Ready, byte Team = 0, byte Color = 0) : NetMessage;
+
+/// <summary>Gästen vill dela gård med den som heter så. Tomt: den vill ha en egen igen.</summary>
+public sealed record Sit(string Name) : NetMessage;
 
 /// <summary>
 /// Matchen börjar, eller fortsätter för den som återansluter. Setup är en tom reprisfil: frö, karta,
 /// spelare, regelversion och speldatans kontrollsumma. OwnFrom är första steget där värden saknar
-/// mottagarens egna kommandon. Host är värdens spelarnummer och Step första steget den inte har kört: är det en ny värd
-/// skickar mottagaren alla listor den har från det steget. Fresh: datorn sköter mottagarens gård, så det hen har räknat fram
-/// själv kan vara fel, och hen börjar om från början.
+/// mottagarens egna kommandon. Host är värdens plats och Step första steget den inte har kört: är det en ny värd
+/// skickar mottagaren alla listor den har från det steget. Fresh: mottagarens plats har stått tom, så det som är framräknat
+/// där kan vara fel, och den spelaren börjar om från början. Farms är platsernas gårdar, eller null när alla har var sin.
 /// </summary>
-public sealed record StartMatch(byte You, ulong Token, int OwnFrom, IReadOnlyList<string> Names, byte[] Setup, byte Host, int Step, bool Fresh = false) : NetMessage;
+public sealed record StartMatch(byte You, ulong Token, int OwnFrom, IReadOnlyList<string> Names, byte[] Setup, byte Host, int Step, bool Fresh = false,
+    byte[]? Farms = null) : NetMessage;
 
 /// <summary>
 /// Vilka som kan ta över som värd, och var de finns: spelarnas adresser som värden ser dem, tomt för den som inte går att
@@ -141,7 +172,10 @@ public sealed record StartMatch(byte You, ulong Token, int OwnFrom, IReadOnlyLis
 /// </summary>
 public sealed record Heirs(IReadOnlyList<string> Addresses) : NetMessage;
 
-/// <summary>En spelares alla kommandon för ett steg, oftast inga.</summary>
+/// <summary>
+/// En spelares alla kommandon för ett steg, oftast inga. Här och i allt annat som skickas under matchen är Player platsen vid
+/// bordet, alltså människan, och inte gården: flera kan dela en (Lockstep.FarmOf).
+/// </summary>
 public sealed record StepBatch(byte Player, int Step, Command[] Commands) : NetMessage;
 
 /// <summary>En spelares senaste listor i följd, null där en saknas.</summary>
@@ -188,6 +222,9 @@ public sealed record Say(byte Player, bool Team, string Name, string Text) : Net
 /// <summary>Någon pekar på kartan.</summary>
 public sealed record Mark(byte Player, MarkKind Kind, int X, int Y) : NetMessage;
 
+/// <summary>Det någon har valt just nu, för dem som delar gård med den: gruppernas, husets eller personens id.</summary>
+public sealed record Picked(byte Player, PickKind Kind, IReadOnlyList<int> Ids) : NetMessage;
+
 /// <summary>
 /// Meddelandena som byte. Första byten är slaget. Heltal är zigzag-varint, kontrollsummor åtta byte och
 /// kommandon skrivs med CommandCodec, som i reprisfilerna. Hello börjar alltid med "HKNET", protokollversionen
@@ -196,12 +233,15 @@ public sealed record Mark(byte Player, MarkKind Kind, int X, int Y) : NetMessage
 public static class NetCodec
 {
     /// <summary>Höjs när meddelandena eller låstegsreglerna ändras.</summary>
-    public const int ProtocolVersion = 9;
+    public const int ProtocolVersion = 10;
 
     /// <summary>Från och med det här protokollet står spelets version i Hello, och klienten förstår HostVersion.</summary>
     public const int FirstWithVersion = 4;
 
     public const int MaxNameLength = 20, MaxTextLength = 160;
+
+    /// <summary>Så många grupper får synas som valda hos den andra.</summary>
+    public const int MaxPicked = 64;
     private const int MaxCommandsPerBatch = 20_000;
     /// <summary>Inget steg efter det sista en match kan nå tas emot: den som fick ett sådant fyllde listan över steg ända dit.</summary>
     private const int MaxStep = Lockstep.LastStep;
@@ -228,6 +268,8 @@ public static class NetCodec
         Ask = 17,
         Say = 18,
         Mark = 19,
+        Sit = 20,
+        Picked = 21,
     }
 
     public static byte[] Encode(NetMessage message)
@@ -271,6 +313,7 @@ public static class NetCodec
                     WriteBool(s, slot.Ready);
                     s.WriteByte(slot.Team);
                     s.WriteByte(slot.Color);
+                    WriteInt(s, slot.Shares);
                 }
                 s.WriteByte((byte)m.Start);
                 s.WriteByte((byte)m.Victory);
@@ -286,6 +329,10 @@ public static class NetCodec
                 s.WriteByte(m.Team);
                 s.WriteByte(m.Color);
                 break;
+            case Sit m:
+                s.WriteByte((byte)Kind.Sit);
+                WriteString(s, m.Name);
+                break;
             case StartMatch m:
                 s.WriteByte((byte)Kind.Start);
                 s.WriteByte(m.Round);
@@ -299,6 +346,8 @@ public static class NetCodec
                 s.WriteByte(m.Host);
                 WriteInt(s, m.Step);
                 WriteBool(s, m.Fresh);
+                WriteInt(s, m.Farms?.Length ?? 0);
+                s.Write(m.Farms ?? Array.Empty<byte>());
                 break;
             case Heirs m:
                 s.WriteByte((byte)Kind.Heirs);
@@ -398,6 +447,14 @@ public static class NetCodec
                 WriteInt(s, m.X);
                 WriteInt(s, m.Y);
                 break;
+            case Picked m:
+                s.WriteByte((byte)Kind.Picked);
+                s.WriteByte(m.Round);
+                s.WriteByte(m.Player);
+                s.WriteByte((byte)m.Kind);
+                WriteInt(s, m.Ids.Count);
+                foreach (int id in m.Ids) WriteInt(s, id);
+                break;
             default:
                 throw new ArgumentException($"Okänt meddelande {message.GetType().Name}");
         }
@@ -446,30 +503,39 @@ public static class NetCodec
                 int revision = ReadInt(s), you = ReadInt(s);
                 string map = ReadString(s);
                 int max = ReadInt(s);
-                var slots = new LobbySlot[ReadCount(s, 8)];
+                var slots = new LobbySlot[ReadCount(s, Lockstep.MaxSeats)];
                 for (int i = 0; i < slots.Length; i++)
-                    slots[i] = new LobbySlot(ReadString(s), ReadEnum<SlotKind>(s), ReadEnum<Faction>(s), ReadEnum<Difficulty>(s), ReadBool(s), ReadByte(s), ReadByte(s));
+                    slots[i] = new LobbySlot(ReadString(s), ReadEnum<SlotKind>(s), ReadEnum<Faction>(s), ReadEnum<Difficulty>(s), ReadBool(s), ReadByte(s), ReadByte(s), ReadInt(s));
                 if (you < 0 || you >= slots.Length) throw new InvalidDataException("Mottagaren finns inte i lobbyn");
+                if (slots.Any(slot => slot.Shares < -1 || slot.Shares >= slots.Length || (slot.Shares >= 0 && slots[slot.Shares].Shares >= 0)))
+                    throw new InvalidDataException("Någon delar en gård som inte finns");
                 return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s), ReadInt(s), ReadEnum<SightRule>(s), ReadEnum<PlaceRule>(s)) { Round = round };
             }
             case Kind.Choose:
                 return new Choose(ReadInt(s), ReadEnum<Faction>(s), ReadBool(s), ReadByte(s), ReadByte(s));
+            case Kind.Sit:
+                return new Sit(ReadString(s));
             case Kind.Start:
             {
                 byte round = ReadByte(s), you = ReadByte(s);
                 ulong token = ReadULong(s);
                 int ownFrom = ReadCount(s, int.MaxValue);
-                var names = new string[ReadCount(s, 8)];
+                var names = new string[ReadCount(s, Lockstep.MaxSeats)];
                 for (int i = 0; i < names.Length; i++) names[i] = ReadString(s);
                 var setup = new byte[ReadCount(s, s.Length - s.Position)];
                 s.ReadExactly(setup);
                 byte host = ReadByte(s);
                 if (you >= names.Length || host >= names.Length) throw new InvalidDataException("Spelaren finns inte i matchen");
-                return new StartMatch(you, token, ownFrom, names, setup, host, ReadCount(s, MaxStep), ReadBool(s)) { Round = round };
+                int step = ReadCount(s, MaxStep);
+                bool fresh = ReadBool(s);
+                var farms = new byte[ReadCount(s, Lockstep.MaxSeats)];
+                s.ReadExactly(farms);
+                if (farms.Length != 0 && farms.Length != names.Length) throw new InvalidDataException("Alla platser har inte en gård");
+                return new StartMatch(you, token, ownFrom, names, setup, host, step, fresh, farms.Length == 0 ? null : farms) { Round = round };
             }
             case Kind.Heirs:
             {
-                var addresses = new string[ReadCount(s, 8)];
+                var addresses = new string[ReadCount(s, Lockstep.MaxSeats)];
                 for (int i = 0; i < addresses.Length; i++) addresses[i] = ReadString(s);
                 return new Heirs(addresses);
             }
@@ -482,7 +548,7 @@ public static class NetCodec
             case Kind.History:
             {
                 byte round = ReadByte(s);
-                int first = ReadCount(s, MaxStep), players = ReadCount(s, 8);
+                int first = ReadCount(s, MaxStep), players = ReadCount(s, Lockstep.MaxSeats);
                 var steps = new List<Command[]?[]>();
                 // Historien får inte gå förbi det sista steget en match kan nå.
                 int count = ReadCount(s, Math.Min(s.Length, (long)Lockstep.LastStep + 1 - first));
@@ -497,7 +563,7 @@ public static class NetCodec
             case Kind.Recent:
             {
                 byte round = ReadByte(s);
-                var players = new RecentLists[ReadCount(s, 8)];
+                var players = new RecentLists[ReadCount(s, Lockstep.MaxSeats)];
                 for (int i = 0; i < players.Length; i++)
                 {
                     byte player = ReadByte(s);
@@ -534,7 +600,7 @@ public static class NetCodec
             {
                 byte round = ReadByte(s);
                 int revision = ReadInt(s), lead = ReadInt(s), pausedBy = ReadInt(s), pausedAt = ReadInt(s), resume = ReadInt(s), patience = ReadInt(s);
-                var players = new PlayerLink[ReadCount(s, 8)];
+                var players = new PlayerLink[ReadCount(s, Lockstep.MaxSeats)];
                 for (int i = 0; i < players.Length; i++) players[i] = new PlayerLink(ReadEnum<LinkState>(s), ReadInt(s), ReadInt(s));
                 return new Status(revision, lead, pausedBy, pausedAt, resume, patience, players) { Round = round };
             }
@@ -546,6 +612,14 @@ public static class NetCodec
             {
                 byte round = ReadByte(s);
                 return new Mark(ReadByte(s), ReadEnum<MarkKind>(s), ReadInt(s), ReadInt(s)) { Round = round };
+            }
+            case Kind.Picked:
+            {
+                byte round = ReadByte(s), player = ReadByte(s);
+                var what = ReadEnum<PickKind>(s);
+                var ids = new int[ReadCount(s, MaxPicked)];
+                for (int i = 0; i < ids.Length; i++) ids[i] = ReadInt(s);
+                return new Picked(player, what, ids) { Round = round };
             }
             default:
                 throw new InvalidDataException($"Okänt meddelande {(byte)kind}");

@@ -330,6 +330,9 @@ def tour(opts, folder):
         looks = re.findall(r"^Siktprov: .*", text, re.M)
         if len(looks) < steps.count("siktprov") or any("varor i 0 av" in line or tells(line) for line in looks):
             trouble = (trouble or "grannens hus visar det man inte har sett, eller hade ingenting att visa") + ":\n" + "\n".join(looks)
+        # En flik som provet inte hittar är en flik som ingen har mätt.
+        if absent := re.findall(r"^Knappen .* finns inte på bladet", text, re.M):
+            trouble = (trouble or "provet hittade inte det som skulle tryckas på") + ":\n" + "\n".join(absent)
         measured = re.findall(r"^Smått, summa: (\d+)", text, re.M)
         if len(measured) < steps.count("smatt") or any(int(n) for n in measured):
             trouble = (trouble or "något är för litet att trycka på") + ":\n" + "\n".join(re.findall(r"^Smått.*", text, re.M))
@@ -342,7 +345,8 @@ def tour(opts, folder):
             replays = list(kept.glob("repriser/*.hkr"))
             # Musen vilar lite varstans över gården. I sjunde speltestet kom det ett fel i varje bildruta när den låg still på ett hus i en repris.
             rest = [step for x in range(340, 1200, 140) for y in range(120, 700, 140) for step in (f"p{x},{y}", "v30")]
-            stops += [([f"--titta={file}"], ["v5"] + rest + ["Escape", "v5"]) for file in replays[:1]]
+            big = ["smatt"] if opts.telefon else []
+            stops += [([f"--titta={file}"], ["v5"] + rest + big + ["Escape", "v5"] + big) for file in replays[:1]]
             if not replays or not list(kept.glob("spara/*")):
                 bad += 1
                 processer.keep(folder)
