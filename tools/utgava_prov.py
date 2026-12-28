@@ -1,6 +1,6 @@
 """
-Provar utgava.py, exe.py, licenserna i paketen och nyckeln till plattans apk, med påhittade paket och nycklar. Tar några sekunder
-och kräver bara Python (och Java för nyckeln).
+Provar utgava.py, exe.py, licenserna i paketen, nyckeln till plattans apk och att plattans nätprov ger natprov.py det den läser, med
+påhittade paket och nycklar. Tar några sekunder och kräver bara Python (och Java för nyckeln).
 
     python tools/utgava_prov.py
 """
@@ -11,6 +11,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 import unittest.mock
@@ -261,6 +262,38 @@ class TabletKey(unittest.TestCase):
         (self.room / "egen.p12").unlink()
         with self.assertRaisesRegex(exportera.BadKey, "inget som heter hallonkriget"):
             self.key(self.fixed("hemligt123", alias="annan"), "hemligt123")
+
+
+class TabletMatch(unittest.TestCase):
+    """Matchen mellan plattan och en dator körs bara i emulatorn, när spelet exporteras. Ett nytt val i natprov.py har fällt den en gång."""
+
+    def test_the_tablet_gives_the_match_every_choice_it_reads(self):
+        # Pillow behövs bara till bilderna från emulatorn.
+        with unittest.mock.patch.dict(sys.modules, {"PIL": unittest.mock.MagicMock()}), unittest.mock.patch.dict(os.environ, {"GODOT": "godot"}), \
+                unittest.mock.patch.object(sys, "path", [*sys.path]), tempfile.TemporaryDirectory() as folder:
+            import surfplatta_prov
+            import natprov
+            read, given = set(), set()
+
+            class Noting:
+                def __init__(self, opts):
+                    self._opts = opts
+                    given.update(vars(opts))
+
+                def __getattr__(self, name):
+                    read.add(name)
+                    return getattr(self._opts, name)
+
+            class Peer(natprov.Peer):
+                def __init__(self, opts, *args, **extra):
+                    super().__init__(Noting(opts), *args, **extra)
+
+            # Värden startas på låtsas, och provet slutar när det börjar vänta på den.
+            with unittest.mock.patch.object(natprov, "Peer", Peer), unittest.mock.patch.object(natprov.subprocess, "Popen"), \
+                    unittest.mock.patch.object(natprov, "wait", side_effect=natprov.Failure("nog")), self.assertRaisesRegex(surfplatta_prov.Failure, "nog"):
+                surfplatta_prov.try_net(Path(folder), 1)
+        self.assertIn("karta", read)
+        self.assertEqual(set(), read - given, "natprov.Peer läser val som try_net i surfplatta_prov.py inte ger")
 
 
 class Licences(unittest.TestCase):

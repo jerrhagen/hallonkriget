@@ -56,8 +56,10 @@ class Peer:
         self.label = label
         self.log = folder / f"{label}.log"
         self.replay = folder / f"{label}.hkr"
+        # tools/surfplatta_prov.py gör sina egna opts, och körs bara när spelet exporteras. Ett val som fattas där är av.
+        rules = {**({"sikt": "ser"} if getattr(opts, "sikt", False) else {}), **({"platser": "ja"} if getattr(opts, "platser", False) else {})}
         args = {**dict(roll=role, namn=role, port=opts.port, minuter=opts.minuter, takt=opts.takt,
-                       karta=opts.karta, logg=self.log, repris=self.replay), **({"sikt": "ser"} if opts.sikt else {}), **({"platser": "ja"} if opts.platser else {}), **extra}
+                       karta=opts.karta, logg=self.log, repris=self.replay), **rules, **extra}
         command = [str(opts.godot), "--headless", "--path", str(repo / "game"), "res://Net/Natprov.tscn", "--"]
         self.output = open(folder / f"{label}.godot.txt", "w", encoding="utf-8")
         self.process = subprocess.Popen(command + [f"--{k}={v}" for k, v in args.items()],
