@@ -28,7 +28,7 @@ Aron tyckte att husen togs för fort, och att man inte hann hem från snåret. D
 | **60 s** | **42 %** | **63 min** | **6 %** | **47 %** |
 
 - **Med platserna** (#223) blir det detsamma: 40 av 100 avgörs vid snåret mot 32 med de gamla tiderna, längden är 64 minuter mot 60, och Torpet vinner 48 mot 51 (400 matcher).
-- **Torpet vinner lite mer sällan,** 47 av 100 mot 51. Lägst är Skogstjärnen: 38 av 100 här och 42 med platserna (100 matcher var, ±10), och 45 i de 400 matcher som mättes före gubbarna. Målet är 40 till 60.
+- **Torpet vinner lite mer sällan,** 47 av 100 mot 51. Lägst är Skogstjärnen: 41,3 av 100 med 60 sekunder mot 47,1 med 20 (800 matcher med samma frön, ±3,5, utan #226). Tappet sitter mest i matcherna som avgörs med förråden, där Torpet vinner 37 av 100 mot 45. Målet är 40 till 60, så det är i nederkanten.
 - **Svår mot normal** är oförändrat: den svåra vinner 80 av 100 med båda tiderna (240 matcher, ±6).
 - **Nybörjaren** som gör som rådgivaren säger vinner 78 av 100 mot normal, mot 70 med de gamla tiderna, och 97 av 100 mot lätt (400 matcher på Grannarna och Slätten, ±5). Den som ändå förlorar sina förråd får 7 minuter från varningen till slutet i stället för 4.
 - **Kampanjen:** spelplanerna vinner alla tio uppdragen med tre frön var. Den som inte gör något förlorar Kalla nätter efter 28 minuter i stället för 15 och Kaffebrist efter 23 i stället för 15. I Mobilisering går det åt andra hållet, 17 till 20 minuter i stället för 27: den första vågen slår de sex soldaterna i båda fallen, men nu går den till stugan medan Algot är borta i stället för att ta husen runt omkring.
