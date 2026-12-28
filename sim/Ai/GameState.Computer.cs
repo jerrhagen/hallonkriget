@@ -42,7 +42,7 @@ public sealed partial class GameState
         if (Data.Computer is not { } plan) return;
         foreach (var player in _players)
         {
-            if (!player.IsComputer || player.Defeated || (TickCount + player.Id * 3) % ThinkTicks != 0) continue;
+            if (!player.IsComputer || player.Defeated || !IsTurnOf(player, ThinkTicks)) continue;
             if (HomeOf(player.Id) is not { } home) continue;
             var ai = _computers[player.Id]!;
             var level = plan.For(player.Difficulty);
@@ -63,6 +63,32 @@ public sealed partial class GameState
             if (player.Difficulty != Difficulty.Easy) StormWhenItPays(player.Id);
             PlayScout(player);
         }
+    }
+
+    /// <summary>
+    /// Är det datorns tur, om den kommer en gång på så många tick? Allt den gör mer sällan än varje sekund ska fråga med en jämn
+    /// multipel av ThinkTicks, annars infaller det aldrig när den tänker.
+    /// </summary>
+    private bool IsTurnOf(Player player, int every) => (TickCount + TurnOf(player) * TurnTicks) % every == 0;
+
+    /// <summary>Så många tick före den förra i ordningen tänker nästa dator.</summary>
+    private const int TurnTicks = 3;
+
+    /// <summary>
+    /// Datorernas nummer delas ut på nytt mellan dem, efter smaken, som lottas när en dator börjar spela. Den som är först tänker på
+    /// samma tick som logens kö betas av: den får sin första trupp färdig först, går först till hallonsnåret och får ta emot anfallet
+    /// där. När det alltid var spelare 0 vann den 46,8 matcher av 100 på en spegelvänd karta (docs/beslut.md, F53). En ensam dator
+    /// behåller sitt eget nummer.
+    /// </summary>
+    private int TurnOf(Player player)
+    {
+        uint own = _computers[player.Id]!.Taste;
+        int before = 0;
+        for (int i = 0; i < _computers.Count; i++)
+            if (i != player.Id && _computers[i] is { } other && (other.Taste < own || (other.Taste == own && i < player.Id))) before++;
+        for (int i = 0; i < _computers.Count; i++)
+            if (_computers[i] is not null && before-- == 0) return i;
+        return player.Id;
     }
 
     /// <summary>
@@ -590,7 +616,7 @@ public sealed partial class GameState
 
     private void Defend(Player player, ComputerState ai, Building home)
     {
-        if ((TickCount / ThinkTicks + player.Id) % 2 != 0) return;
+        if ((TickCount / ThinkTicks + TurnOf(player)) % 2 != 0) return;
         // Där det finns platser kommer grannens gubbe ofta ensam förbi. Han är ingen armé, och får ett eget svar (HuntHero).
         var threat = Threat(player.Id, heroes: ai.Hero is null);
         // Den som flyr hem till sin egen gård förföljs inte.
