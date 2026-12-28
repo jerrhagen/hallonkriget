@@ -13,6 +13,7 @@ using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
+using Hallonkriget.Sim.Places;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -848,6 +849,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Ber rådet om att huset ska turas om? Det gör man med ett klick till på det valda receptet.</summary>
     public bool ShouldTakeTurns(Building b) =>
         Advice?.Invoke() is { Turns: >= 0 } advice && b.Def.Index == advice.Turns && !MyBuildings.Any(o => o.Def.Index == advice.Turns && Waiting.Recipe(o) < 0);
+
+    /// <summary>Platsen som rådet säger att gubben ska gå till, tills han är på väg dit.</summary>
+    public Place? PlaceInAdvice => Advice?.Invoke() is { } advice && advice.PlaceOf(State, Me) is { } place && !advice.IsFollowed(State, Me) ? place : null;
 
     /// <summary>Husen på kartan som rådet säger att man ska klicka på: där något ska väljas eller beställas.</summary>
     public IEnumerable<Building> AdvisedHouses()
