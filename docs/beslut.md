@@ -2,6 +2,38 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-28: Det tar en minut att ta ett hus (F55)
+
+Aron tyckte att husen togs för fort, och att man inte hann hem från snåret. Det stämde: en räfsa behöver 30 till 38 sekunder för att gå hem, och ett hus togs på 20. Mätningen och förslaget står i `docs/forslag/att-ta-hus.md`. Aron svarade: "Gällande att ta hus, så håller jag med om din förslag i stort. Gillar dock inte att det blir olika tid för 2 och 4 spelare. Kan vi inte bara ta konsekvensen att matcherna (simulerat) blir lite längre med fyra spelare? Alternativt hitta något av en medelväg då, men viktigaste läget är ändå 2 spelare."
+
+- **60 sekunder vid dörren för alla hus, på alla kartor.** Förut 20. Det går inte fortare när fler står där, och en enda av ägarens egna inom fyra rutor stoppar det, som förut.
+- **Sitt eget hus tar man tillbaka på 20 sekunder.** Gäss och höns skrämmer ut den som arbetar i ett hus lika fort som förut, också 20.
+- **Förråden fick inte 120 sekunder, som förslaget var.** För två gick det bra, men på Hallonbacken blev var sjätte match inte avgjord på två och en halv timme. Den styrande sessionen satte gränsen vid ungefär var tionde, och bara 60 klarade den. Tiderna för vanliga hus och förråd är ändå två tal i `data/units.json`, så det går att ändra.
+- **Rådet kommer i tid.** Rådgivaren säger till efter sex sekunder, och då är det nästan en minut kvar. Nedräkningen vid huset och flaggan som hissas följer den nya tiden.
+
+**Hallonbacken, fyra gårdar** (200 matcher per rad, ±7):
+
+| Vanligt hus / förråd | Avgörs vid snåret | Längd | Över 90 min | Inte avgjord efter 150 min |
+| --- | --- | --- | --- | --- |
+| 20 / 20 s (förut) | 48 % | 92 min | 47 % | 1 % |
+| **60 / 60 s** | **66 %** | **102 min** | **68 %** | **8 %** |
+| 60 / 90 s | 60 % | 102 min | 70 % | 15 % |
+| 60 / 120 s | 62 % | 105 min | 76 % | 16 % |
+
+**De fyra kartorna för två,** dator mot dator på normal med #226 inne (400 matcher per rad, ±5):
+
+| | Avgörs vid snåret | Längd | Över 90 min | Torpet vinner |
+| --- | --- | --- | --- | --- |
+| 20 s | 34 % | 60 min | 4 % | 51 % |
+| **60 s** | **42 %** | **63 min** | **6 %** | **47 %** |
+
+- **Med platserna** blir det detsamma på Grannarna, den enda av kartorna som har några än: 50 av 100 vid snåret mot 36, och Torpet vinner 47 i båda fallen (100 matcher). De andra kartorna mäts när de får sina platser.
+- **Torpet vinner lite mer sällan,** 47 av 100 mot 51. Lägst är Skogstjärnen: 38 av 100 här, och 45 i de 400 matcher som mättes före gubbarna. Målet är 40 till 60.
+- **Svår mot normal** är oförändrat: den svåra vinner 80 av 100 med båda tiderna (240 matcher, ±6).
+- **Nybörjaren** som gör som rådgivaren säger vinner 78 av 100 mot normal, mot 70 med de gamla tiderna, och 97 av 100 mot lätt (400 matcher på Grannarna och Slätten, ±5). Den som ändå förlorar sina förråd får 7 minuter från varningen till slutet i stället för 4.
+- **Kampanjen:** spelplanerna vinner alla tio uppdragen med tre frön var. Den som inte gör något förlorar Kalla nätter efter 28 minuter i stället för 15 och Kaffebrist efter 23 i stället för 15. I Mobilisering går det åt andra hållet, 17 till 20 minuter i stället för 27: den första vågen slår de sex soldaterna i båda fallen, men nu går den till stugan medan Algot är borta i stället för att ta husen runt omkring.
+- **Kvar:** Arons idé att husen ska kunna slås sönder i stället, som en inställning när man startar en match. "En annan idé är också att det ska vara en inställning, om byggnader förstörs eller bara tas?" Den är ett eget steg.
+
 ## 2026-12-27: Flera på samma gård (F52)
 
 Aron vill spela med familjen, där inte alla klarar en hel gård. Två eller fler kan därför dela en: en sköter ekonomin och en armén, eller ett barn tar hand om djuren medan en vuxen bygger. "När du sa att flera kan styra samma, jag tycker det är en bra idé! Skulle vilja ha in det." (27 december 2026)
