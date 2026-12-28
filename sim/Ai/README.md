@@ -4,7 +4,7 @@ Datorspelaren: byggordning från data/ai plus fem reflexer (mat, försvar, anfal
 
 Det som finns nu: `BuildOrder` läser en byggordning från data/ai, och `BuildOrderPlayer` spelar upp den för en spelare som kommandon, ett tick i taget. Ett steg ges tidigast vid sin `minute`, efter `when_done` (en byggnad är färdig) och `when_produced` (så många av en vara är gjorda eller köpta), och ett steg som väntar håller kvar dem efter. Byggnader får namn i byggordningen så att senare steg kan välja recept, byten och utbildningar i dem, spärra varor (`block`, `unblock`) och sätta prioriteten (`priority` med `level`: `low`, `normal`, `high`). Används av sim.cli och fas 1:s kontrollfråga.
 
-Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en gång i sekunden efter planen i `data/ai/dator.json` (`ComputerPlan`):
+Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en gång i sekunden efter planen i `data/ai/dator.json` (`ComputerPlan`). Var och en har sitt eget tick, och vem som får vilket lottas (`TurnOf`): det som görs mer sällan frågar `IsTurnOf`.
 
 - **Bygget** följer `steps`. Ett steg kan ha `recipe`, `count` (gärdsgård och staket) och `from` (den lättaste svårighetsgraden som gör det) och `for` (bara det lägret).
 - **Platsen** (`FindSpot`) är den närmaste med en ruta fritt runt om, räknat till mitten av huset och åkerns rutor. En gård i kartans östra halva letar från öster till väster, så att husen står spegelvänt. Varje datorspelare har en egen smak (`Taste`), ett slumptal som väljer mellan platser där den ena är högst en ruta sämre än den andra: gården ser inte likadan ut i varje match, och kartan avgör inte ensam vilket läger som vinner.
