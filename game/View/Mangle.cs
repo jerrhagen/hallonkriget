@@ -15,18 +15,26 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public sealed partial class Mangle : Node2D
 {
-    /// <summary>Så långt till höger om rutans mitt: han står själv på rutan när han vevar, och når veven (VEV_X i gubbarna.py).</summary>
+    /// <summary>Så långt från rutans mitt, åt det håll den vänds när den ställs upp: han står själv på rutan när han vevar, och når veven (VEV_X i gubbarna.py).</summary>
     private const float BesideHim = 45;
 
     /// <summary>Så länge vevar Algot, i sekunder, och så många varv: som vevar_mangel i art/people/gubbarna.py.</summary>
     private const float WindsFor = 1.6f, WindTurns = 3;
 
-    /// <summary>Vedträet börjar glida ner i rännan så långt efter det förra, och är framme mellan valsarna så långt efter.</summary>
-    private const float SlidesAt = 0.7f, Bites = 2.2f;
-    private const float Rises = 0.3f, Falls = 0.5f, Leans = 1.5f, Lies = 4, StandsStill = 3.2f, Fades = 0.8f, Turns = 0.16f, WheelRolls = 1.3f, WheelTips = 0.3f;
-    private const int Reach = 7;
+    /// <summary>
+    /// Vedträet börjar glida ner i rännan så långt efter det förra, och ligger strax bakom valsarna så långt efter (Waits av vägen).
+    /// Så länge tar det för valsarna att dra in det. På andra sidan syns det först när det lämnar dem, redan i full fart.
+    /// </summary>
+    private const float SlidesAt = 0.7f, Ready = 1.7f, Waits = 0.5f, DrawnIn = 0.1f;
 
-    /// <summary>Vänd åt vänster står den så här mycket längre bort, så att den inte hamnar över honom.</summary>
+    /// <summary>Så många vedträn ligger i traven på rännan, och så tjocka är de. Den krymper medan stenen sjunker.</summary>
+    private const int Pile = 2;
+    private const float Thick = 6.6f;
+    private const float Rises = 0.3f, Falls = 0.5f, Leans = 1.5f, Lies = 4, StandsStill = 3.2f, Fades = 0.8f, Turns = 0.16f, WheelRolls = 1.3f, WheelTips = 0.3f;
+    /// <summary>Så långt bort ser den fienden, i rutor. Längre än den når, så att den står rätt redan när de kommer.</summary>
+    private const int Watches = 24;
+
+    /// <summary>Vänder den sig om, mot hans sida, står den så här mycket längre bort, så att den inte hamnar över honom.</summary>
     private const float TurnsAside = 20;
 
     /// <summary>Var delarna sitter, i världspixlar från foten.</summary>
@@ -48,13 +56,15 @@ public sealed partial class Mangle : Node2D
     private readonly WorldView _world;
     private readonly int _builtAt, _until;
     private readonly Node2D _tilts = new(), _upper = new() { Position = At.Upper };
-    private readonly Sprite2D _log, _nose, _wheel, _crank, _rope, _stone;
+    private readonly Sprite2D _log, _wheel, _crank, _rope, _stone;
     private readonly Sprite2D[] _lowers = new Sprite2D[Phases], _uppers = new Sprite2D[Phases];
+    private readonly Sprite2D[] _pile = new Sprite2D[Pile];
     private readonly float _ropeScale;
 
     /// <summary>Sekunder sedan den byggdes och sedan det senaste kastet, tiden i tick, och hur långt valsarna, hjulet och veven har gått.</summary>
     private float _age, _sinceThrow, _ticks, _rolled, _turned, _cranked, _creaks = 0.4f;
-    private float _way = 1, _faces = 1, _sunk = 1, _kick;
+    private readonly float _side;
+    private float _way, _faces, _sunk = 1, _kick;
     private float _down = -1, _falls = 1;
     private bool _toppled, _landed, _heard;
 
@@ -70,17 +80,25 @@ public sealed partial class Mangle : Node2D
         // I en repris som har spolats hit har den redan stått en stund
         _age = (_ticks - _builtAt) / Sim.GameState.TicksPerSecond;
         _sinceThrow = _age;
-        Position = WorldView.TileCenter(Tile) + new Vector2(BesideHim, -3);
+        _side = _way = _faces = SideFor(world, Owner, Tile);
+        Position = WorldView.TileCenter(Tile) + new Vector2(_side * BesideHim, -3);
         AddChild(_tilts);
         Part("mangel_bak", Vector2.Zero);
         _log = Part("mangel_ved", At.Chute);
-        // Ett vedträ till ligger och väntar i rännan
-        Part("mangel_ved", At.Chute).Rotation = _log.Rotation = (At.Mouth - At.Chute).Angle();
+        var down = At.Mouth - At.Chute;
+        _log.Rotation = down.Angle();
+        // Traven ligger på rännan, vedträ på vedträ
+        var up = down.Orthogonal().Normalized() * Thick;
+        if (up.Y > 0) up = -up;
+        for (int i = 0; i < Pile; i++)
+        {
+            _pile[i] = Part("mangel_ved", At.Chute + up * i + down * (i % 2 == 0 ? -0.04f : 0.05f));
+            _pile[i].Rotation = _log.Rotation;
+        }
         Part("mangel_kant", Vector2.Zero);
         for (int i = 0; i < Phases; i++) _lowers[i] = Part($"mangel_vals_{i}", At.Lower);
         _tilts.AddChild(_upper);
         for (int i = 0; i < Phases; i++) _upper.AddChild(_uppers[i] = PlaceArt.Node($"mangel_vals_{i}"));
-        _nose = Part("mangel_nos", At.Out);
         Part("mangel_fram", Vector2.Zero);
         Part("mangel_galge", Vector2.Zero);
         _wheel = Part("mangel_hjul", At.Wheel);
@@ -105,29 +123,45 @@ public sealed partial class Mangle : Node2D
         _ticks = now;
         // Den vänder sig mot den som är närmast, innan vedträet far
         if (_age < WindsFor + 0.6f || (now + _builtAt) % 3 != 0) return;
-        float least = (Reach + 0.5f) * WorldView.Tile;
-        var middle = WorldView.TileCenter(Tile);
-        PersonView? nearest = null;
-        foreach (var p in _world.People)
-        {
-            if (!p.Visible || p.Person.Unit < 0 || !_world.Match.State.AreEnemies(p.Person.Owner, Owner)) continue;
-            var far = (p.Position - middle).Abs();
-            if (Mathf.Max(far.X, far.Y) is var d && d < least) (least, nearest) = (d, p);
-        }
-        if (nearest is not null && Mathf.Abs(nearest.Position.X - Position.X) > WorldView.Tile * 0.4f) _way = nearest.Position.X < Position.X ? -1 : 1;
+        _way = SideFor(_world, Owner, Tile, _way);
     }
 
-    /// <summary>Vedträet far ut mellan valsarna, mot den som träffas eller mot rutan där det slår ner.</summary>
+    /// <summary>
+    /// Åt vilket håll utkastet ska stå: höger (1) eller vänster (-1), dit den närmaste fienden syns. Mätt i rutor, så att Algot
+    /// och mangeln svarar lika. Den som står rakt ovanför eller nedanför får den inte att vända sig (keeps, 0 när den ställs upp).
+    /// </summary>
+    public static float SideFor(WorldView world, byte owner, TilePoint tile, float keeps = 0)
+    {
+        var state = world.Match.State;
+        int least = Watches + 1, across = 0;
+        foreach (var p in state.People)
+        {
+            if (p.Unit < 0 || p.Job != Sim.People.PersonJob.Soldiering || p.Mood <= 0 || !state.AreEnemies(p.Owner, owner)) continue;
+            int x = p.Tile.X - tile.X, far = Math.Max(Math.Abs(x), Math.Abs(p.Tile.Y - tile.Y));
+            if (far < least && world.Eyes.Sees(p.Tile)) (least, across) = (far, x);
+        }
+        return across != 0 ? Math.Sign(across) : keeps != 0 ? keeps : 1;
+    }
+
+    private (PersonView? Victim, Vector2 To)? _next;
+    private float _drawn;
+
+    /// <summary>Valsarna drar in vedträet. Det far ut på andra sidan, mot den som träffas eller mot rutan där det slår ner (Fling).</summary>
     public void Throw(PersonView? victim, Vector2 at)
     {
         var to = victim?.Position ?? at;
         _way = to.X < Position.X ? -1 : 1;
-        (_sinceThrow, _kick) = (0, 1);
+        (_next, _drawn) = ((victim, to), 0);
+    }
+
+    private void Fling(PersonView? victim, Vector2 to)
+    {
+        (_sinceThrow, _kick, _next) = (0, 1, null);
         if (!Visible || !Seen) return;
         Audio.GameAudio.Hear("mangel_slag", Position, Audio.SoundKind.Combat);
-        var mouth = Position + new Vector2(_way * (At.Out.X + 6) + (_way < 0 ? TurnsAside : 0), 0);
+        var mouth = Position + new Vector2(_way * (At.Out.X + 6) + (_way != _side ? TurnsAside * _side : 0), 0);
         _world.Effects.Chips(mouth, -At.Out.Y, _way, 3);
-        _world.Effects.Shoot(Missile.Wood, mouth, -At.Out.Y, to, victim is null ? 0 : 26, () => _world.MissileLanded(Missile.Wood, to, victim is null ? Array.Empty<PersonView>() : new[] { victim }));
+        _world.Effects.Fling(mouth, _way, -At.Out.Y, to, victim is null ? 0 : 26, () => _world.MissileLanded(Missile.Wood, to, victim is null ? Array.Empty<PersonView>() : new[] { victim }));
     }
 
     /// <summary>Stenen är nere. Den blir stående en stund, och sedan är den borta.</summary>
@@ -141,7 +175,6 @@ public sealed partial class Mangle : Node2D
     {
         if (!Stands) return;
         (_down, _toppled, _falls) = (0, true, way);
-        _nose.Visible = false;
     }
 
     /// <summary>Hur långt ner stenen är: 0 högst upp, 1 på marken.</summary>
@@ -162,6 +195,7 @@ public sealed partial class Mangle : Node2D
         _age += seconds;
         _kick = Mathf.MoveToward(_kick, 0, seconds * 3.2f);
         if (_faces != _way) _faces = Mathf.MoveToward(_faces, _way, seconds * 2 / Turns);
+        if (_next is { } next && (_drawn += seconds / DrawnIn) >= 1) Fling(next.Victim, next.To);
         if (Stands) Run(seconds);
         else if (!Finish(seconds)) return false;
         Pose();
@@ -179,7 +213,7 @@ public sealed partial class Mangle : Node2D
             return;
         }
         // Valsarna far runt när de smäller iväg veden, och går sedan sakta tills nästa ligger rätt
-        float pace = 1 + 7 * _kick * _kick;
+        float pace = 1 + (_next is null ? 9 * _kick * _kick : 9);
         _cranked -= seconds * 1.5f * pace;
         _turned += seconds * 1.9f * pace;
         _rolled += seconds * 5.2f * pace;
@@ -259,19 +293,19 @@ public sealed partial class Mangle : Node2D
         // Mitt i vändningen är den smal, men aldrig ett streck
         float side = Mathf.Abs(_faces) < 0.25f ? (_faces < 0 ? -0.25f : 0.25f) : _faces;
         _tilts.Scale = new Vector2(side, size);
-        _tilts.Position = new Vector2((1 - _faces) / 2 * TurnsAside, 0);
-        float slid = Mathf.Clamp((_sinceThrow - SlidesAt) / (Bites - SlidesAt), 0, 1);
-        bool bites = Stands && slid >= 1 && _age > WindsFor + 0.4f;
-        if (Stands)
+        _tilts.Position = new Vector2((1 - _faces * _side) / 2 * TurnsAside * _side, 0);
+        float slid = Mathf.Clamp((_sinceThrow - SlidesAt) / (Ready - SlidesAt), 0, 1), drawn = _next is null ? 0 : Mathf.Min(1, _drawn);
+        if (Stands || _next is not null)
         {
-            _log.Visible = slid > 0;
-            _log.Position = At.Chute.Lerp(At.Mouth, slid * slid * 0.8f);
-            _nose.Visible = bites;
+            _log.Visible = slid > 0 || drawn > 0;
+            _log.Position = At.Chute.Lerp(At.Mouth, Mathf.Lerp(slid * slid * Waits, 1.5f, drawn));
         }
-        // Vedträet sitter i kläm och skakar tills det far
-        float shakes = bites ? Mathf.Sin(_age * 47) * 0.7f : 0;
-        _nose.Position = At.Out + new Vector2(shakes, 0);
-        _upper.Position = At.Upper + new Vector2(0, -(bites ? 2.4f + shakes * 0.5f : 0) - 7 * _kick * Mathf.Abs(Mathf.Sin(_kick * 7)));
+        if (Stands && _age >= WindsFor)
+            for (int i = 0; i < Pile; i++) _pile[i].Modulate = new Color(1, 1, 1, Mathf.Clamp((1.02f - _sunk) * Pile * 1.15f - i, 0, 1));
+        // Vedträet trycker isär valsarna när det går igenom, och hela mangeln rycker till bakåt
+        float bumps = _next is null ? _kick * _kick * Mathf.Abs(Mathf.Cos((1 - _kick) * 9)) : drawn;
+        _upper.Position = At.Upper + new Vector2(0, -6.5f * bumps);
+        if (Stands) _tilts.Position += new Vector2(-2.5f * _faces * _kick * _kick, 0);
         int phase = Mathf.PosMod((int)(_rolled * 8 / Mathf.Tau * Phases), Phases);
         for (int i = 0; i < Phases; i++) (_lowers[i].Visible, _uppers[i].Visible) = (i == phase, i == (Phases - phase) % Phases);
         if (!_landed || !_toppled) _wheel.Rotation = _turned;
@@ -293,7 +327,7 @@ public sealed partial class Mangle : Node2D
         new float[] { 5, 0, 0, 15, 0, 108, 3 }, new float[] { 55, 0, 0, 45, 0, 108, 3 }, new float[] { 5, 58, 0, 15, 58, 108, 3 }, new float[] { 55, 58, 0, 45, 58, 108, 3 },
         new float[] { 12, 0, 108, 48, 0, 108, 4 }, new float[] { 12, 58, 108, 48, 58, 108, 4 },
         new float[] { 30, 0, 65, 30, 58, 65, 11 }, new float[] { 30, 0, 90, 30, 58, 90, 11 },
-        new float[] { -37, 0, 0, -37, 0, 142, 4 }, new float[] { -42, 0, 143, -6, 0, 143, 4 }, new float[] { -17, 29, 110, 26, 29, 78, 9 },
+        new float[] { -37, 0, 0, -37, 0, 142, 4 }, new float[] { -42, 0, 143, -6, 0, 143, 4 }, new float[] { -17, 29, 93, 26, 29, 78, 9 }, new float[] { 40, 29, 68, 88, 29, 75, 9 },
     };
 
     private const int Rim = 10;

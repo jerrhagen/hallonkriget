@@ -355,7 +355,7 @@ public partial class PersonView : Node2D
             _world.Places.Reserve(Person.Id, AtLine(place), Half, Height);
             return AtLine(place) - sim;
         }
-        if (StandsBack) return OutOfItsWay;
+        if (StandsBack) return OutOfItsWay * new Vector2(_mangleSide, 1);
         if (_work is not null)
         {
             if (Person.Job == PersonJob.Gathering) return _work.At - sim;

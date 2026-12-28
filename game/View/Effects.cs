@@ -41,7 +41,19 @@ public partial class Effects : Node2D
         public Vector2 From, To;
         public float StartHeight, EndHeight, Arc, Age, Time, Scale, Spin;
         public Action? Landed;
+
+        /// <summary>Skjuts ut ur vedmangeln: utdraget och utan att snurra i början, med streck efter sig.</summary>
+        public bool Flung;
+
+        /// <summary>Dit siktar det när det lämnar mangeln.</summary>
+        public Vector2 Via;
+
+        /// <summary>Hur det låg i bild när det slutade vara utdraget: därifrån börjar det snurra.</summary>
+        public float Turned;
     }
+
+    /// <summary>Så länge är ett vedträ ur mangeln utdraget, i sekunder, och så långt.</summary>
+    private const float Stretched = 0.2f, Longest = 74;
 
     private readonly List<Bit> _bits = new();
     private readonly List<Shot> _shots = new();
@@ -87,6 +99,46 @@ public partial class Effects : Node2D
             Time = time, Scale = scale, Spin = to.X < from.X ? -spin : spin, Landed = landed,
         });
         return time;
+    }
+
+    /// <summary>Ett vedträ ur vedmangeln, som alltid lämnar den åt det håll utkastet står (way) och sedan viker av mot målet. Det har full fart redan när det syns, så det går fortare och flackare än ett som kastas.</summary>
+    public void Fling(Vector2 from, float way, float height, Vector2 to, float endHeight, Action landed)
+    {
+        float distance = from.DistanceTo(to), time = Mathf.Max(0.22f, distance / 1050);
+        _shots.Add(new Shot
+        {
+            Sprite = EffectArt.Get("ved"), From = from, To = to, StartHeight = height, EndHeight = endHeight, Arc = distance * 0.1f, Time = time, Scale = 1.15f,
+            Spin = to.X < from.X ? -15 : 15, Landed = landed, Flung = true,
+            Via = from + new Vector2(way * distance * 0.5f * Mathf.Lerp(0.5f, 1, Mathf.Abs(to.X - from.X) / Mathf.Max(1, distance)), 0) + new Vector2(0, (to.Y - from.Y) * 0.25f),
+        });
+    }
+
+    /// <summary>Punkten på marken under skottet.</summary>
+    private static Vector2 Under(Shot s, float t) => s.Flung ? s.From.Lerp(s.Via, t).Lerp(s.Via.Lerp(s.To, t), t) : s.From.Lerp(s.To, t);
+
+    /// <summary>Var ett skott är i bild så långt på väg (0 till 1).</summary>
+    private static Vector2 Along(Shot s, float t) => Lay.Point(Under(s, t), Mathf.Lerp(s.StartHeight, s.EndHeight, t) + 4 * s.Arc * t * (1 - t));
+
+    /// <summary>De första bildrutorna ur mangeln: vedträet utdraget längs sin väg, aldrig bakom valsarna, och tre streck efter det.</summary>
+    private void DrawFlung(Shot s, float t)
+    {
+        float old = s.Age / Stretched, wide = s.Sprite.Target.Size.X * s.Scale;
+        var start = Along(s, 0);
+        var way = (Along(s, Mathf.Min(1, t + 0.05f)) - Along(s, t)).Normalized();
+        var head = Along(s, t) + way * wide * 0.5f;
+        float gone = (head - start).Dot(way), length = Mathf.Min(gone, Mathf.Lerp(Longest, wide, Mathf.Min(1, old)));
+        var middle = head - way * length * 0.5f;
+        for (int i = -1; i <= 1; i++)
+        {
+            float ends = length + 5, starts = Mathf.Min(gone, ends + (i == 0 ? 62 : 44) * (1 - old * 0.6f));
+            if (starts <= ends) continue;
+            var aside = way.Orthogonal() * i * 6.5f;
+            DrawSetTransformMatrix(Transform2D.Identity);
+            DrawLine(head - way * starts + aside, head - way * ends + aside, new Color(0.17f, 0.13f, 0.1f, 0.75f * (1 - old * old)), 2.2f, true);
+        }
+        float drawn = length / wide;
+        s.Turned = way.X < 0 ? way.Angle() + Mathf.Pi : way.Angle();
+        Put(s.Sprite, middle, s.Turned, new Vector2(s.Scale * drawn, s.Scale / Mathf.Sqrt(Mathf.Max(1, drawn))), Colors.White, s.Sheet);
     }
 
     /// <summary>Salthagelskottet: en rökpuff vid pipan och en skur av små korn.</summary>
@@ -293,11 +345,16 @@ public partial class Effects : Node2D
         foreach (var s in _shots)
         {
             float t = s.Age / s.Time;
-            var ground = s.From.Lerp(s.To, t);
+            var ground = Under(s, t);
             float height = Mathf.Lerp(s.StartHeight, s.EndHeight, t) + 4 * s.Arc * t * (1 - t);
             // Skuggan på marken säger hur högt det är.
             Put(EffectArt.Get("dutt"), Lay.Point(ground), 0, new Vector2(0.24f, 0.2f) * s.Scale, new Color(0.2f, 0.17f, 0.12f, 0.3f));
-            Put(s.Sprite, Lay.Point(ground, height), s.Spin * s.Age, new Vector2(s.Scale, s.Scale), Colors.White, s.Sheet);
+            if (s.Flung && s.Age < Stretched)
+            {
+                DrawFlung(s, t);
+                continue;
+            }
+            Put(s.Sprite, Lay.Point(ground, height), s.Flung ? s.Turned + s.Spin * (s.Age - Stretched) : s.Spin * s.Age, new Vector2(s.Scale, s.Scale), Colors.White, s.Sheet);
         }
 
         DrawSetTransformMatrix(Transform2D.Identity);

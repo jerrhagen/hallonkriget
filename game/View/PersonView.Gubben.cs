@@ -39,13 +39,16 @@ public partial class PersonView
     private bool _winds;
     private TilePoint _builtOn;
 
+    /// <summary>Åt vilket håll mangeln ställdes upp, 1 eller -1. Han står bakom den.</summary>
+    private float _mangleSide = 1;
+
     /// <summary>Vevar upp stenen när han står still. Var han mitt i ett steg när mangeln kom upp hakar han i där veven är då.</summary>
     private void StartWinding()
     {
         int late = State.TickCount - _builtAt;
         if (_winds || late < 0 || late > Winds * 2 / 3 || Person.Tile != _builtOn || !_doll.Can("vevar_mangel")) return;
         _winds = true;
-        _doll.Face(Vector2.Right);
+        _doll.Face(new Vector2(_mangleSide, 0));
         Show("vevar_mangel", late * 12 / GameState.TicksPerSecond);
     }
 
@@ -131,7 +134,7 @@ public partial class PersonView
         }
         if (what.Kind == TrickKind.Sling)
         {
-            (_builtAt, _winds, _builtOn) = (State.TickCount, false, Person.Tile);
+            (_builtAt, _winds, _builtOn, _mangleSide) = (State.TickCount, false, Person.Tile, Mangle.SideFor(_world, Person.Owner, Person.Tile));
             return;
         }
         _due = what;
@@ -239,7 +242,7 @@ public partial class PersonView
     private bool FaceAsHero(GameState state)
     {
         if (_hoists is { } place) _doll.Face(new Vector2(place.LineAt.X - _to.X, 0));
-        else if (IsWinding || state.TickCount - _builtAt < 2 * Winds && Person.Foe < 0 && !Person.IsMoving) _doll.Face(Vector2.Right);
+        else if (IsWinding || state.TickCount - _builtAt < 2 * Winds && Person.Foe < 0 && !Person.IsMoving) _doll.Face(new Vector2(_mangleSide, 0));
         else if (_playsUntil > state.TickCount && Person.Foe < 0) _doll.Face(new Vector2(Heading, 0));
         // Käppslaget är ritat från sidan: åt det håll fienden syns, också när hen står på rutan rakt ovanför
         else if (Canes && Person.Foe >= 0 && _world.ViewOf(Person.Foe) is { } foe) _doll.Face(new Vector2(foe.Position.X < Position.X ? -1 : 1, 0));

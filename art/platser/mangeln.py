@@ -28,7 +28,7 @@ def P(x: float, y: float, z: float = 0, *h) -> tuple:
 
 # Var delarna sitter, i bilden: hjulets nav, veven, repets trissa, stenens lägsta läge, veden i rännan och där den far ut
 FASTEN = {"hjul": P(CX, 33, -4), "vev": P(STOLPE, VEV, -4), "rep": (BLOCK[0], -BLOCK[1] + 6), "sten_ner": -1, "sten_upp": -98,
-          "ranna": P(CX - 40, 110, 29), "mun": P(CX - 8, 80, 29), "ut": P(CX + 10, 78, 29)}
+          "ranna": P(CX - 36, 94, 29), "mun": P(CX - 8, 80, 29), "ut": P(CX + 10, 78, 29)}
 
 
 def fasten() -> dict:
@@ -64,16 +64,19 @@ def bak(c: Duk) -> None:
     _skruv(c, DJUP)
     _gavel(c, DJUP, morkare(JARN, 0.12))
     # Rännan ner till valsarna, på ett stag
-    _bjalke(c, [P(CX - 38, 100, 30), P(CX - 18, 40, 54)], 3.6, TRA, 1.0)
-    c.form([P(CX - 47, 110, 17, 1), P(CX - 47, 110, 42, 1), P(CX - 4, 78, 42, 1), P(CX - 4, 78, 17, 1)], TRA, 1.4, monster=randigt("#7a5632", 7, 0.9, 0.5), skugga=0.15)
-    c.band([P(CX - 47, 112, 42), P(CX - 4, 80, 42)], 4.4, morkare(TRA, 0.1), 1.0)
-    # Brädan på andra sidan
-    c.form([P(CX + 10, 69, 14, 1), P(CX + 10, 69, 46, 1), P(CX + 32, 65, 46, 1), P(CX + 32, 65, 14, 1)], TRA, 1.4, monster=randigt("#7a5632", 6, 0.9, 0.5), skugga=0.15)
+    _bjalke(c, [P(CX - 38, 88, 30), P(CX - 18, 40, 54)], 3.6, TRA, 1.0)
+    c.form([P(CX - 47, 93, 17, 1), P(CX - 47, 93, 42, 1), P(CX - 4, 78, 42, 1), P(CX - 4, 78, 17, 1)], TRA, 1.4, monster=randigt("#7a5632", 7, 0.9, 0.5), skugga=0.15)
+    c.band([P(CX - 47, 95, 42), P(CX - 4, 80, 42)], 4.4, morkare(TRA, 0.1), 1.0)
+    # Utkastet: en lång ränna med kanter, så att det syns på håll åt vilket håll den skjuter
+    c.band([P(CX + 10, 74, 48), P(CX + 58, 80, 48)], 4.4, morkare(TRA, 0.1), 1.0)
+    _bjalke(c, [P(CX + 48, 74, 30), P(CX + 20, 34, 54)], 3.6, TRA, 1.0)
+    c.form([P(CX + 10, 67, 12, 1), P(CX + 10, 67, 48, 1), P(CX + 58, 74, 48, 1), P(CX + 58, 74, 12, 1)], TRA, 1.4, monster=randigt("#7a5632", 6, 0.9, 0.5), skugga=0.15)
+    c.band([P(CX + 12, 71, 12), P(CX + 59, 78, 12)], 5.0, ROTT, 1.1)
 
 
 def kant(c: Duk) -> None:
     """Rännans närmaste kant, framför veden som ligger i den."""
-    c.band([P(CX - 48, 113, 17), P(CX - 8, 83, 17)], 5.0, TRA, 1.1)
+    c.band([P(CX - 48, 96, 17), P(CX - 8, 83, 17)], 5.0, TRA, 1.1)
 
 
 def vals(c: Duk, fas: int) -> None:
@@ -172,13 +175,7 @@ def ved(c: Duk) -> None:
     c.form(oval(13, 0, 3.4, 5.5), "kluven_ved", 1.2, skugga=0)
 
 
-def nos(c: Duk) -> None:
-    """Vedträet som har kommit halvvägs ut mellan valsarna. Origo där det kläms."""
-    c.form([(-2, -4.5, 1), (15, -6, 1), (15, 5.5, 1), (-2, 4.5, 1)], "#8a6844", 1.5, skugga=0.2)
-    c.form(oval(15, 0, 3.6, 5.8), "kluven_ved", 1.2, skugga=0)
-
-
-DELAR = {"mangel_bak": bak, "mangel_kant": kant, "mangel_fram": fram, "mangel_hjul": hjul, "mangel_galge": galge, "mangel_vev": vev, "mangel_sten": sten, "mangel_rep": rep, "mangel_ved": ved, "mangel_nos": nos}
+DELAR = {"mangel_bak": bak, "mangel_kant": kant, "mangel_fram": fram, "mangel_hjul": hjul, "mangel_galge": galge, "mangel_vev": vev, "mangel_sten": sten, "mangel_rep": rep, "mangel_ved": ved}
 DELAR |= {f"mangel_vals_{i}": (lambda c, i=i: vals(c, i)) for i in range(FASER)}
 
 
@@ -207,8 +204,6 @@ def hel(c_ut: dict, sjunkit: float = 0.0, varv: float = 0.0, laddad: bool = True
     lagg("mangel_kant")
     lagg(f"mangel_vals_{fas}", *P(CX, NEDRE)[:2])
     lagg(f"mangel_vals_{(FASER - fas) % FASER}", *P(CX, OVRE)[:2])
-    if laddad:
-        lagg("mangel_nos", *f["ut"][:2])
     lagg("mangel_fram")
     lagg("mangel_galge")
     lagg("mangel_hjul", *f["hjul"][:2], varv * 360 / 2.6)
