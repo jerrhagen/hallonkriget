@@ -166,8 +166,8 @@ public class SightTests
     public void AKindOfHouseCanSeeFartherThanTheOthers()
     {
         int far = Rules.Houses + 5;
-        var s = Neighbours(data: WithHouse("vedtraven", far));
-        Place(s, 0, "vedtraven", 60, 20, done: true);
+        var s = Neighbours(data: WithHouse("hundkojan", far));
+        Place(s, 0, "hundkojan", 60, 20, done: true);
         Place(s, 1, "honshuset", 50, 32, done: true);
         Run(s, 10);
         Assert.True(s.Sees(0, new TilePoint(60 - far, 20)));
@@ -178,10 +178,11 @@ public class SightTests
 
     /// <summary>
     /// Arons beslut: vedtraven är utkiken. Den ser längre än alla andra hus, och längre än Sixten och Major, så att den gör nytta vid
-    /// landsvägen. Den ser också innan den har fått en vedkastare, men inte medan den byggs.
+    /// landsvägen. Men bara medan vedkastaren är på plats: "vedtraven borde inte se långt om den är obemannad?" Utan vedkastare ser den
+    /// som vilket hus som helst, och medan den byggs ingenting. Veden spelar ingen roll.
     /// </summary>
     [Fact]
-    public void TheWoodpileIsTheLookout()
+    public void TheWoodpileIsTheLookoutWhileTheThrowerIsThere()
     {
         var data = TestData.Game;
         int far = Rules.Of(data.Building("vedtraven"));
@@ -191,21 +192,69 @@ public class SightTests
         var s = Neighbours();
         Place(s, 0, "vedtraven", 60, 20);
         Run(s, 10);
-        Assert.False(s.Sees(0, new TilePoint(60 + far, 20)));
+        Assert.False(s.Sees(0, new TilePoint(60 + Rules.Houses, 20)));
+
         s = Neighbours();
         var pile = Place(s, 0, "vedtraven", 60, 20, done: true);
         Run(s, 10);
+        Assert.Equal(Rules.Houses, FarthestSeen(s, 60, 20));
+        Assert.Equal(Rules.Houses, s.SightOf(pile));
+
+        // På väg dit räcker inte: den som går ser som folk gör
+        var thrower = s.SpawnPerson(0, PersonRole.Worker, new TilePoint(56, 20), "vedkastare");
+        Until(s, () => pile.WorkerId == thrower.Id);
         Assert.False(pile.HasWorker);
-        Assert.True(s.Sees(0, new TilePoint(60 + far, 20)));
-        Assert.False(s.Sees(0, new TilePoint(60 + far + 1, 20)));
+        Run(s, 5);
+        Assert.False(s.Sees(0, new TilePoint(60 + far, 20)));
+        Until(s, () => pile.HasWorker);
+        Run(s, 5);
+        Assert.Equal(0, pile.InputCount(data.GoodIndex("ved")));
+        Assert.Equal(far, FarthestSeen(s, 60, 20));
+        Assert.Equal(far, s.SightOf(pile));
     }
 
-    /// <summary>
-    /// En vedkastare kostar ett verktyg, en kopp kaffe och en som kunde ha blivit rekryt. Den låtsade nybörjaren som fick höra att det
-    /// fattades en i utkiken vann 63 matcher av hundra, mot 72 utan påminnelsen (docs/beslut.md, F50).
-    /// </summary>
+    /// <summary>Den som är hemma och äter ser inget från traven, fast platsen är vedkastarens hela tiden. Kommer vedkastaren tillbaka ser den långt igen.</summary>
+    [Fact]
+    public void TheLookoutIsBlindWhileTheThrowerEats()
+    {
+        var s = Neighbours();
+        int far = Rules.Of(s.Data.Building("vedtraven"));
+        var table = Place(s, 0, "kafferepet", 20, 20, done: true);
+        for (int i = 0; i < 5; i++) Assert.True(table.PutInput(s.Data.GoodIndex("knackebrod")));
+        var pile = Place(s, 0, "vedtraven", 60, 20, done: true);
+        var thrower = s.SpawnPerson(0, PersonRole.Worker, pile.Entrance, "vedkastare");
+        Until(s, () => pile.HasWorker);
+        Run(s, 5);
+        Assert.Equal(far, FarthestSeen(s, 60, 20));
+
+        thrower.Mood = 1 + s.Data.Mood.EatAt / 2;
+        Until(s, () => !pile.HasWorker);
+        Until(s, () => thrower.Tile.X < 45);
+        Assert.Equal(thrower.Id, pile.WorkerId);
+        Assert.Equal(Rules.Houses, FarthestSeen(s, 60, 20));
+
+        Until(s, () => pile.HasWorker);
+        Run(s, 5);
+        Assert.Equal(far, FarthestSeen(s, 60, 20));
+    }
+
+    /// <summary>Så många rutor åt höger om punkten som spelare noll ser utan avbrott.</summary>
+    private static int FarthestSeen(GameState s, int x, int y)
+    {
+        int tiles = 0;
+        while (s.Sees(0, new TilePoint(x + tiles + 1, y))) tiles++;
+        return tiles;
+    }
+
+    private static void Until(GameState s, Func<bool> done)
+    {
+        for (int i = 0; i < 6000 && !done(); i++) s.Tick(None);
+        Assert.True(done());
+    }
+
+    /// <summary>Utan vedkastare är vedtraven ingen utkik, så rådgivaren säger att det fattas en, vad man än ser.</summary>
     [Theory, InlineData(SightRule.All), InlineData(SightRule.Seen)]
-    public void NobodyAsksForAThrowerInTheLookout(SightRule sight)
+    public void TheAdvisorAsksForAThrower(SightRule sight)
     {
         var s = Neighbours(sight);
         Place(s, 0, "lillstugan", 20, 20, done: true);
@@ -216,7 +265,7 @@ public class SightTests
             s.Tick(None);
             advisor.Update(s);
         }
-        Assert.Equal(sight == SightRule.All, advisor.Active.Contains(WarningKind.NoWorker));
+        Assert.Contains(WarningKind.NoWorker, advisor.Active);
     }
 
     /// <summary>Synvidden för en hustyp styr matchen och ska in i summan, och ett fel i filen ska märkas när den läses.</summary>

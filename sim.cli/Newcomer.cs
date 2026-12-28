@@ -191,7 +191,7 @@ public static class Newcomer
                 return x * x + y * y <= tiles * tiles + tiles;
             }
             if (s.People.Any(o => o.Owner == me && !o.Inside && Near(o.Tile, 1, 1, rules.People))) return true;
-            if (s.Buildings.Any(b => b.Owner == me && b.Id != except && b.Stage == Hallonkriget.Sim.Buildings.BuildingStage.Done && !b.IsTaken && !b.Def.IsWall && Near(b.Origin, b.Def.Width, b.Def.Height, rules.Of(b.Def)))) return true;
+            if (s.Buildings.Any(b => b.Owner == me && b.Id != except && b.Stage == Hallonkriget.Sim.Buildings.BuildingStage.Done && !b.IsTaken && !b.Def.IsWall && Near(b.Origin, b.Def.Width, b.Def.Height, s.SightOf(b)))) return true;
             if (s.ScoutOf(me) is { } scout && Near(scout.Tile, 1, 1, rules.Scouts)) return true;
         }
         return false;
