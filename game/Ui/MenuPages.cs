@@ -15,7 +15,8 @@ public partial class NewGamePage : Sheet
     private readonly MapPicker _maps;
     private readonly VBoxContainer _several = new();
     private readonly Dictionary<Faction, Button> _factions = new();
-    private readonly LineEdit _seed = new() { MaxLength = 18, CustomMinimumSize = new Vector2(110, 34) };
+    /// <summary>Fältet med fröet, bakom Mer på en dator och en platta. På telefonen finns det inte, och då slumpas fröet.</summary>
+    private LineEdit? _seed;
     private int _neighbours = 3;
     private Faction _faction = Faction.Torpet;
     private Difficulty _difficulty = Difficulty.Normal;
@@ -34,9 +35,6 @@ public partial class NewGamePage : Sheet
             (Difficulty.Hard, "Svår", "Grannen bygger fort, samlar en större styrka och har en reserv hemma."));
         _several.AddThemeConstantOverride("separation", 6);
         _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
-        var seed = new VBoxContainer();
-        seed.AddThemeConstantOverride("separation", 6);
-        seed.AddChild(MenuParts.Line("Frö", SeedRow(), 34));
         // Den smalaste telefonen har plats för två spalter på 280.
         const float half = 280, button = 116;
         var begin = new ChoiceColumn<MatchStart>("Start", _start, s => _start = s, Phone.IsOn ? half : 187, Phone.IsOn ? button : 92,
@@ -60,16 +58,16 @@ public partial class NewGamePage : Sheet
             FillsPlace = true;
             PhoneSheet.Divide(this, go,
                 ("Karta", _maps),
-                ("Gårdar", PhoneSheet.Beside(PhoneSheet.Under(6, torpet, storgarden, seed), PhoneSheet.Under(10, difficulty, _several))),
+                ("Gårdar", PhoneSheet.Beside(PhoneSheet.Under(6, torpet, storgarden), PhoneSheet.Under(10, difficulty, _several))),
                 ("Regler", PhoneSheet.Under(12, PhoneSheet.Beside(begin, victory), PhoneSheet.Beside(sight, places))));
             PhoneSheet.Enlarge(this);
         }
-        else LayOnOneSheet(difficulty, seed, begin, victory, sight, places, torpet, storgarden, go);
+        else LayOnOneSheet(difficulty, begin, victory, sight, places, torpet, storgarden, go);
         Mark();
     }
 
     /// <summary>Allt på ett blad, på en dator och en platta.</summary>
-    private void LayOnOneSheet(Control difficulty, Control seed, Control begin, Control victory, Control sight, Control places, Control torpet, Control storgarden, Control go)
+    private void LayOnOneSheet(Control difficulty, Control begin, Control victory, Control sight, Control places, Control torpet, Control storgarden, Control go)
     {
         Rows.AddChild(_maps);
         var settings = new HBoxContainer();
@@ -87,7 +85,9 @@ public partial class NewGamePage : Sheet
         factions.AddThemeConstantOverride("separation", 8);
         Rows.AddChild(factions.With(torpet.Fill(), storgarden.Fill()));
         // Fröet är för den som vill spela om samma match, så det visas först när man ber om det.
-        seed.Visible = false;
+        var seed = new VBoxContainer { Visible = false };
+        seed.AddThemeConstantOverride("separation", 6);
+        seed.AddChild(MenuParts.Line("Frö", SeedRow(), 34));
         var more = MenuParts.Button("Mer", 34);
         (more.CustomMinimumSize, more.SizeFlagsVertical, more.TooltipText) = (new Vector2(70, 34), SizeFlags.ShrinkCenter, "Fröet, för den som vill spela samma match igen.");
         more.AddToGroup(Valprov.Group);
@@ -101,26 +101,27 @@ public partial class NewGamePage : Sheet
 
     private HBoxContainer SeedRow()
     {
-        _seed.Text = MatchChoice.RandomSeed().ToString();
-        _seed.TextChanged += text =>
+        var field = _seed = new LineEdit { MaxLength = 18, CustomMinimumSize = new Vector2(110, 34) };
+        field.Text = MatchChoice.RandomSeed().ToString();
+        field.TextChanged += text =>
         {
             // Bara siffror. Markören stannar där den var.
             string digits = string.Concat(text.Split(new[] { ' ' })).Trim();
             var kept = new System.Text.StringBuilder();
             foreach (char c in digits) if (c is >= '0' and <= '9') kept.Append(c);
             if (kept.ToString() == text) return;
-            int at = _seed.CaretColumn;
-            _seed.Text = kept.ToString();
-            _seed.CaretColumn = Math.Max(0, at - 1);
+            int at = field.CaretColumn;
+            field.Text = kept.ToString();
+            field.CaretColumn = Math.Max(0, at - 1);
         };
         var another = MenuParts.Button("Nytt", 34);
         another.CustomMinimumSize = new Vector2(70, 34);
-        another.OnPress(() => _seed.Text = MatchChoice.RandomSeed().ToString());
-        return new HBoxContainer().With(_seed, another);
+        another.OnPress(() => field.Text = MatchChoice.RandomSeed().ToString());
+        return new HBoxContainer().With(field, another);
     }
 
     /// <summary>Slumpgeneratorn vill inte ha noll.</summary>
-    private ulong Seed() => ulong.TryParse(_seed.Text, out ulong seed) && seed > 0 ? seed : MatchChoice.RandomSeed();
+    private ulong Seed() => ulong.TryParse(_seed?.Text, out ulong seed) && seed > 0 ? seed : MatchChoice.RandomSeed();
 
     private Button FactionButton(GameData data, Faction faction)
     {
