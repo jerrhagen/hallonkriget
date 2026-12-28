@@ -187,11 +187,15 @@ public partial class Hud
         _panel.Visible = DrawerOpen && !Blocked;
     }
 
-    /// <summary>Kartknappen är inringad när det händer något bråttom som inte syns på skärmen. På en dator säger minikartan det.</summary>
+    /// <summary>
+    /// Kartknappen är inringad när det händer något bråttom som inte syns på skärmen, eller när rådet handlar om en plats som inte gör det.
+    /// På en dator säger minikartan det.
+    /// </summary>
     private void CircleMap()
     {
         if (_mapButton is null) return;
-        _mapButton.Circled = !MapOpen && (Alarms.Places(this).Any(p => !Sees(View.WorldView.TileCenter(p))) || Marks?.Places.Any() == true);
+        _mapButton.Circled = !MapOpen && (Alarms.Places(this).Any(p => !Sees(View.WorldView.TileCenter(p))) || Marks?.Places.Any() == true ||
+            PlaceInAdvice is { } place && !Sees(View.WorldView.TileCenter(place.Tile)));
     }
 
     /// <summary>En vikt skifteskarta med gränsen, en egen nål och ett av grannens kryss, som på minikartan.</summary>

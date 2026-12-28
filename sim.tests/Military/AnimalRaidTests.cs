@@ -52,7 +52,7 @@ public class AnimalRaidTests
         var farm = new Farm(start: new TilePoint(5, 5));
         var store = farm.PlaceDone("boden", 22, 18);
         Send(farm, unit, 1, store);
-        farm.Run(600);
+        farm.Run(400 + farm.State.TicksToTake(store));
         Assert.Equal(takes, store.IsTaken);
     }
 
@@ -66,7 +66,7 @@ public class AnimalRaidTests
         farm.Run(600);
         Assert.False(store.IsTaken);
         Send(farm, "rafsbrigaden", 1, store);
-        farm.RunUntil(() => store.IsTaken, 1200, "räfsan tar boden");
+        farm.RunUntil(() => store.IsTaken, 1000 + farm.State.TicksToTake(store), "räfsan tar boden");
     }
 
     /// <summary>Gäss vid dörren skyddar huset och håller kvar ett taget, men tar inte tillbaka det.</summary>

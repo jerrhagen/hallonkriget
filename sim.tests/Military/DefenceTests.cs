@@ -123,7 +123,7 @@ public class DefenceTests
     }
 
     [Fact]
-    public void AGroupTakesABuildingItStandsAtForTwentySeconds()
+    public void AGroupTakesABuildingItStandsAt()
     {
         var farm = new Farm(start: new TilePoint(5, 5));
         var mill = farm.PlaceDone("kvarnen", 14, 5);

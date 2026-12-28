@@ -102,14 +102,14 @@ public partial class Effects : Node2D
     }
 
     /// <summary>Ett vedträ ur vedmangeln, som alltid lämnar den åt det håll utkastet står (way) och sedan viker av mot målet. Det har full fart redan när det syns, så det går fortare och flackare än ett som kastas.</summary>
-    public void Fling(Vector2 from, float way, float height, Vector2 to, float endHeight, Action landed)
+    public void Fling(Vector2 from, Vector2 way, float height, Vector2 to, float endHeight, Action landed)
     {
         float distance = from.DistanceTo(to), time = Mathf.Max(0.22f, distance / 1050);
         _shots.Add(new Shot
         {
             Sprite = EffectArt.Get("ved"), From = from, To = to, StartHeight = height, EndHeight = endHeight, Arc = distance * 0.1f, Time = time, Scale = 1.15f,
             Spin = to.X < from.X ? -15 : 15, Landed = landed, Flung = true,
-            Via = from + new Vector2(way * distance * 0.5f * Mathf.Lerp(0.5f, 1, Mathf.Abs(to.X - from.X) / Mathf.Max(1, distance)), 0) + new Vector2(0, (to.Y - from.Y) * 0.25f),
+Via = from + way * distance * 0.5f * Mathf.Lerp(0.5f, 1, Mathf.Clamp((to - from).Dot(way) / Mathf.Max(1, distance), 0, 1)),
         });
     }
 
@@ -138,7 +138,7 @@ public partial class Effects : Node2D
         }
         float drawn = length / wide;
         s.Turned = way.X < 0 ? way.Angle() + Mathf.Pi : way.Angle();
-        Put(s.Sprite, middle, s.Turned, new Vector2(s.Scale * drawn, s.Scale / Mathf.Sqrt(Mathf.Max(1, drawn))), Colors.White, s.Sheet);
+        Put(s.Sprite, middle, s.Turned, new Vector2(s.Scale * drawn, s.Scale * (drawn < 1 ? 0.6f + 0.4f * drawn : 1 / Mathf.Sqrt(drawn))), Colors.White, s.Sheet);
     }
 
     /// <summary>Salthagelskottet: en rökpuff vid pipan och en skur av små korn.</summary>

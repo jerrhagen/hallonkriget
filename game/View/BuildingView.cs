@@ -568,7 +568,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     /// </summary>
     private void SyncCapture()
     {
-        float share = _seen ? Building.CaptureTicks / (float)Mathf.Max(1, _data.Combat.CaptureTicks) : 0;
+        float share = _seen ? Building.CaptureTicks / (float)Mathf.Max(1, _world.Match.State.TicksToTake(Building)) : 0;
         _raise = IsTaken ? 1 - share : share;
         if (_raise <= 0 || _flag is not null) return;
         int by = IsTaken ? TakenBy : Building.CaptureBy;

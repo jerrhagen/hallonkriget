@@ -2,14 +2,15 @@
 Algots vedmangel: en stor tvättmangel på ben, där veden glider ner i en ränna och skjuts ut mellan valsarna. Den drivs av en sten i
 ett rep. Stenen sjunker medan den går, och när den är nere stannar mangeln (game/View/Mangle.cs flyttar och vrider delarna).
 
-Ritad snett uppifrån, med sidan mot oss: x är åt höger, dit veden far, y är uppåt och z är inåt. Origo är mitt på marken under den.
-Platserna som spelet behöver står i FASTEN och skrivs i mangeln.json.
+Den är en modell med ett enda mått: x är framåt, dit veden far, y är uppåt och z är längs valsarna. Origo är mitt på marken under den.
+Fem vyer (VYER) ritar samma modell från var sitt håll, och speglade blir de åtta. Det som spelet behöver veta om var och en, var delarna
+sitter och i vilken ordning de ligger, räknas ur modellen och skrivs i mangeln.json.
 """
 from __future__ import annotations
 
 import math
 
-from people.dockstil import Duk, blanda, morkare, oval, randigt, tvarrandigt
+from people.dockstil import Duk, blanda, morkare, oval, randigt
 
 TAU = math.tau
 JARN, ROTT, VALS, TRA, REP, STEN = "#5b544d", "#b9432f", "#efe0ba", "#a07a4c", "#d9c49a", "#a9a294"
@@ -22,19 +23,84 @@ FASER = 3
 STORLEK = 0.64           # så stor är den i spelet mot måtten här
 
 
+# Vyerna, som folkets: var framåt (x) och längs valsarna (z) hamnar i bild. Från sidan är den ritad lite snett, så att valsarna syns.
+VYER = {"sida": ((1.0, 0.0), (0.66, -0.42)), "snett_fram": ((0.72, 0.50), (0.68, -0.36)), "fram": ((0.30, 0.62), (0.93, -0.18)),
+        "snett_bak": ((0.72, -0.44), (-0.62, -0.42)), "bak": ((0.30, -0.60), (-0.93, -0.18))}
+# Åt vilket håll Algot är vänd när han vevar (1 höger, -1 vänster), och var veven är från hans fötter (VEV_X och VEV_Y i gubbarna.py)
+HAN, HANDEN = {"bak": -1}, (19.6, -32)
+_BAS = VYER["sida"]
+
+# I vilken ordning delarna ligger, den bortersta först. Snett bakifrån är rännan närmast, och framifrån utkastet.
+_MITT = ["vals_n", "vals_o"]
+_FRAM = ["gavel_b", "ranna", "ved", "kant", "galge", "rep", "sten", "vev", *_MITT, "ut", "gavel_a", "hjul"]
+_BAK = ["gavel_b", "ut", *_MITT, "ranna", "ved", "kant", "gavel_a", "hjul", "galge", "rep", "sten", "vev"]
+ORDNING = {"sida": ["gavel_b", "ut", "ranna", "ved", "kant", *_MITT, "gavel_a", "galge", "hjul", "rep", "sten", "vev"], "snett_fram": _FRAM, "fram": _FRAM, "snett_bak": _BAK, "bak": _BAK}
+
+
 def P(x: float, y: float, z: float = 0, *h) -> tuple:
-    return (x + z * 0.66, -y - z * 0.42, *h)
+    (ax, ay), (bx, by) = _BAS
+    return (x * ax + z * bx, x * ay + z * by - y, *h)
 
 
-# Var delarna sitter, i bilden: hjulets nav, veven, repets trissa, stenens lägsta läge, veden i rännan och där den far ut
-FASTEN = {"hjul": P(CX, 33, -4), "vev": P(STOLPE, VEV, -4), "rep": (BLOCK[0], -BLOCK[1] + 6), "sten_ner": -1, "sten_upp": -98,
-          "ranna": P(CX - 36, 94, 29), "mun": P(CX - 8, 80, 29), "ut": P(CX + 10, 78, 29)}
+def _mot_oss() -> tuple:
+    """Riktningen från modellen till den som tittar: den som blir en punkt i bild."""
+    (ax, ay), (bx, by) = _BAS
+    return bx, bx * ay - ax * by, -ax
 
 
-def fasten() -> dict:
-    """FASTEN i spelets mått, och valsarnas ändar."""
-    alla = FASTEN | {"nedre": P(CX, NEDRE), "ovre": P(CX, OVRE)}
-    return {n: [round(x * STORLEK, 1) for x in v[:2]] if isinstance(v, tuple) else round(v * STORLEK, 1) for n, v in alla.items()}
+# Var delarna sitter i modellen: hjulets nav, veven, repets trissa och stenen under den, veden i rännan, där den dras in och där den far ut
+RANNA, MUN = (CX - 36, 94, 29), (CX - 8, 80, 29)
+FASTEN = {"hjul": (CX, 33, -4), "vev": (STOLPE, VEV, -4), "rep": (BLOCK[0], BLOCK[1] - 6, 0), "mark": (BLOCK[0], 0, 0), "ranna": RANNA, "mun": MUN, "ut": (CX + 14, 0, 29), "mitt": (15, 0, 25),
+          "nedre": (CX, NEDRE, 0), "ovre": (CX, OVRE, 0)}
+
+
+def fasten() -> list:
+    """Vyerna i spelets mått, i samma ordning som VYER."""
+    global _BAS
+    ut = []
+    for namn, bas in VYER.items():
+        _BAS = bas
+        f = {n: [round(v * STORLEK, 1) for v in P(*p)] for n, p in FASTEN.items()}
+        han = HAN.get(namn, 1)
+        ut.append({"namn": namn, "framat": bas[0], "langs": bas[1], **f, "sten_ner": round(f["mark"][1] - 0.6, 1), "sten_upp": round(f["mark"][1] - 97 * STORLEK, 1), "han": han, "ut_hojd": round(78 * STORLEK, 1),
+                   "star": [round(han * HANDEN[0] - f["vev"][0], 1), round(HANDEN[1] - f["vev"][1], 1)], "ordning": ORDNING[namn]})
+    _BAS = VYER["sida"]
+    return ut
+
+
+def _holje(pts) -> list:
+    """Det konvexa höljet runt punkterna."""
+    pts = sorted(set(pts))
+
+    def halva(rad):
+        h = []
+        for p in rad:
+            while len(h) > 1 and (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0]) <= 0:
+                h.pop()
+            h.append(p)
+        return h[:-1]
+    return halva(pts) + halva(pts[::-1])
+
+
+def _stock(c: Duk, a: tuple, b: tuple, e1: tuple, e2: tuple, r: float, farg: str, ande: str, fogar: int = 0, fas: float = 0, rand: str = "#8a6a44") -> tuple:
+    """En rund stock från a till b, med e1 och e2 tvärs över. Fogarna följer med när den rullar. Svarar vilken ände som syns."""
+    v = _mot_oss()
+    punkt = lambda o, t, q=r: P(*(o[i] + q * (e1[i] * math.cos(t) + e2[i] * math.sin(t)) for i in range(3)))
+    ring = [TAU * k / 28 for k in range(28)]
+    c.form([(*p, 1) for p in _holje([punkt(o, t) for o in (a, b) for t in ring])], farg, 1.5, skugga=0)
+    n1, n2 = sum(p * q for p, q in zip(e1, v)), sum(p * q for p, q in zip(e2, v))
+    mitt = math.atan2(n2, n1)
+    # Den undre av de två kanterna ligger i skugga
+    under = max((mitt - math.pi / 2, mitt + math.pi / 2), key=lambda t: punkt(a, t)[1])
+    inat = 0.75 if under < mitt else -0.75
+    c.form([(*punkt(a, under), 1), (*punkt(b, under), 1), (*punkt(b, under + inat), 1), (*punkt(a, under + inat), 1)], blanda(farg, rand, 0.4), 0, skugga=0)
+    for k in range(fogar):
+        t = TAU * (k + fas) / fogar
+        if math.cos(t - mitt) > 0.15:
+            c.strek([punkt(a, t), punkt(b, t)], 1.5, rand, 0.8, spets=False)
+    narmast = b if sum((q - p) * w for p, q, w in zip(a, b, v)) > 0 else a
+    c.form([(*punkt(narmast, t), 1) for t in ring], ande, 1.5, skugga=0.12)
+    return narmast
 
 
 def _bjalke(c: Duk, pts, bredd: float, farg: str, ink: float = 1.2) -> None:
@@ -49,7 +115,9 @@ def _gavel(c: Duk, z: float, farg: str) -> None:
     _bjalke(c, [p(-19, 20), p(19, 20)], 4.2, farg, 1.1)
     c.form([p(-18, 103, 1), p(-13, 109), p(0, 112), p(13, 109), p(18, 103, 1)], farg, 1.4, skugga=0.2)
     for x in (-25, 25):
-        c.form([p(x - 7, -2, 1), p(x - 5, 4), p(x + 5, 4), p(x + 7, -2, 1)], farg, 1.3, skugga=0.1)
+        # Foten är en liten platta, så att den syns också när gaveln står på kant mot oss
+        hall = [(x + dx * b, y, z + dz) for y, b in ((-2, 7), (4, 5)) for dx in (-1, 1) for dz in ((0,) if _BAS == VYER["sida"] else (-4, 4))]
+        c.form([(*q, 1) for q in _holje([P(CX + hx, hy, hz) for hx, hy, hz in hall])], farg, 1.3, skugga=0.1)
 
 
 def _skruv(c: Duk, z: float) -> None:
@@ -59,15 +127,20 @@ def _skruv(c: Duk, z: float) -> None:
     c.band([(x - 9, y - 10), (x + 9, y - 10)], 4.4, ROTT, 1.1, rund=True)
 
 
-def bak(c: Duk) -> None:
-    """Den bortre gaveln, rännan med ved och brädan den far ut över."""
+def gavel_b(c: Duk) -> None:
     _skruv(c, DJUP)
     _gavel(c, DJUP, morkare(JARN, 0.12))
-    # Rännan ner till valsarna, på ett stag
+
+
+def ranna(c: Duk) -> None:
+    """Rännan ner till valsarna, på ett stag."""
     _bjalke(c, [P(CX - 38, 88, 30), P(CX - 18, 40, 54)], 3.6, TRA, 1.0)
     c.form([P(CX - 47, 93, 17, 1), P(CX - 47, 93, 42, 1), P(CX - 4, 78, 42, 1), P(CX - 4, 78, 17, 1)], TRA, 1.4, monster=randigt("#7a5632", 7, 0.9, 0.5), skugga=0.15)
     c.band([P(CX - 47, 95, 42), P(CX - 4, 80, 42)], 4.4, morkare(TRA, 0.1), 1.0)
-    # Utkastet: en lång ränna med kanter, så att det syns på håll åt vilket håll den skjuter
+
+
+def utkast(c: Duk) -> None:
+    """Rännan den far ut genom: lång och med kanter, så att det syns på håll åt vilket håll den skjuter."""
     c.band([P(CX + 10, 74, 48), P(CX + 58, 80, 48)], 4.4, morkare(TRA, 0.1), 1.0)
     _bjalke(c, [P(CX + 48, 74, 30), P(CX + 20, 34, 54)], 3.6, TRA, 1.0)
     c.form([P(CX + 10, 67, 12, 1), P(CX + 10, 67, 48, 1), P(CX + 58, 74, 48, 1), P(CX + 58, 74, 12, 1)], TRA, 1.4, monster=randigt("#7a5632", 6, 0.9, 0.5), skugga=0.15)
@@ -80,28 +153,17 @@ def kant(c: Duk) -> None:
 
 
 def vals(c: Duk, fas: int) -> None:
-    """En vals av ljust trä med järnbeslag i änden. Origo mitt i den närmaste änden. Fogarna flyttar sig, så att den syns rulla."""
-    ax, ay = P(0, 0, DJUP)[:2]
-    langd = math.hypot(ax, ay)
-    nx, ny = -ay / langd, ax / langd          # tvärs över valsen, neråt höger
-    pt = lambda u, d: (ax * u + nx * d, ay * u + ny * d)
-    c.form([(*pt(0, -R), 1), (*pt(1, -R), 1), *[(ax + R * (nx * math.cos(a) + ax / langd * math.sin(a)), ay + R * (ny * math.cos(a) + ay / langd * math.sin(a))) for a in (2.4, 1.57, 0.75)],
-            (*pt(1, R), 1), (*pt(0, R), 1)], VALS, 1.5, skugga=0)
-    c.form([(*pt(0.02, R * 0.45), 1), (*pt(1, R * 0.45), 1), (*pt(1, R * 0.96), 1), (*pt(0.02, R * 0.96), 1)], blanda(VALS, "#8a6a44", 0.4), 0, skugga=0)
-    for k in range(8):
-        a = TAU * (k + fas / FASER) / 8
-        if math.sin(a) > 0.12:
-            d = -R * math.cos(a)
-            c.strek([pt(0.02, d), pt(1.0, d)], 1.5, "#8a6a44", 0.8, spets=False)
-    c.form(oval(0, 0, R, R), "#dcc490", 1.6, skugga=0.12)
+    """En vals av ljust trä med järnbeslag i änden. Origo mitt i änden vid hjulet."""
+    z = _stock(c, (0, 0, 0), (0, 0, DJUP), (1, 0, 0), (0, 1, 0), R, VALS, "#dcc490", 8, fas / FASER)[2]
     for k in range(4):
         a = TAU * (k + fas / FASER) / 8
-        c.strek([(-7.4 * math.cos(a), -7.4 * math.sin(a)), (7.4 * math.cos(a), 7.4 * math.sin(a))], 1.3, "#7a5632", 0.85, spets=False)
-    c.form(oval(0, 0, 3.4, 3.4), JARN, 1.0, skugga=0)
+        x, y = 7.4 * math.cos(a), 7.4 * math.sin(a)
+        c.strek([P(-x, -y, z), P(x, y, z)], 1.3, "#7a5632", 0.85, spets=False)
+    c.form([P(3.4 * math.cos(TAU * k / 12), 3.4 * math.sin(TAU * k / 12), z) for k in range(12)], JARN, 1.0, skugga=0)
 
 
-def fram(c: Duk) -> None:
-    """Den närmaste gaveln, skruven som trycker ihop valsarna, och remmen från hjulet."""
+def gavel_a(c: Duk) -> None:
+    """Gaveln vid hjulet, skruven som trycker ihop valsarna, och remmen från hjulet."""
     # Lagren sitter i en springa, så valsarnas ändar syns mellan benen
     _gavel(c, 0, JARN)
     _skruv(c, 0)
@@ -130,8 +192,11 @@ def galge(c: Duk) -> None:
     s = STOLPE
     c.band([P(s - 15, 0, 0), P(s, 30, 0)], 4.6, TRA, 1.0)
     c.band([P(s + 13, 0, 0), P(s, 30, 0)], 4.6, TRA, 1.0)
+    if _BAS != VYER["sida"]:
+        for z in (-14, 14):
+            c.band([P(s, 0, z), P(s, 30, 0)], 4.6, TRA, 1.0)
     # Kedjan till hjulet
-    hx, hy = FASTEN["hjul"][:2]
+    hx, hy = P(*FASTEN["hjul"])[:2]
     vx, vy = P(s, VEV, -3)[:2]
     for d in (-4, 4):
         mx, my = (hx + vx) / 2, (hy + vy) / 2 + 4
@@ -140,9 +205,11 @@ def galge(c: Duk) -> None:
     c.band([P(s, 112), P(s + 15, 137)], 4.0, TRA, 1.0)
     c.band([P(s - 6, 141), P(BLOCK[0] + 9, 144)], 6.6, TRA, 1.4)
     # Repet från spelet upp längs stolpen och ut över trissan
-    c.strek([(vx + 5, vy), (s + 5, -132), (BLOCK[0] - 5, -BLOCK[1] + 3)], 1.9, REP, 1, spets=False)
-    c.form(oval(BLOCK[0], -BLOCK[1] + 1, 5.6, 5.6), JARN, 1.3, skugga=0.1)
-    c.dot(BLOCK[0], -BLOCK[1] + 1, 1.6, "#c3c9cb", 1)
+    tx, ty = P(BLOCK[0], BLOCK[1] - 1)[:2]
+    px, py = P(s, 132)[:2]
+    c.strek([(vx + 5, vy), (px + 5, py), (tx - 5 * _BAS[0][0], ty + 2)], 1.9, REP, 1, spets=False)
+    c.form(oval(tx, ty, 5.6 * max(0.5, _BAS[0][0]), 5.6), JARN, 1.3, skugga=0.1)
+    c.dot(tx, ty, 1.6, "#c3c9cb", 1)
     c.form([(vx - 8, vy - 7, 1), (vx + 8, vy - 7, 1), (vx + 8, vy + 7, 1), (vx - 8, vy + 7, 1)], REP, 1.3, skugga=0.12)
     for x in (-4, 0, 4):
         c.strek([(vx + x, vy - 6.4), (vx + x - 1, vy + 6.4)], 1.0, "#8a6a44", 0.8, spets=False)
@@ -171,44 +238,52 @@ def rep(c: Duk) -> None:
 
 def ved(c: Duk) -> None:
     """Ett vedträ i rännan. Origo i mitten."""
-    c.form([(-14, -5.5, 1), (13, -5.5, 1), (13, 5.5, 1), (-14, 5.5, 1)], "#8a6844", 1.5, monster=tvarrandigt("#5a4028", 4, 0.9, 0.5))
-    c.form(oval(13, 0, 3.4, 5.5), "kluven_ved", 1.2, skugga=0)
+    l = math.hypot(MUN[0] - RANNA[0], MUN[1] - RANNA[1])
+    ux, uy = (MUN[0] - RANNA[0]) / l, (MUN[1] - RANNA[1]) / l
+    _stock(c, (-14 * ux, -14 * uy, 0), (14 * ux, 14 * uy, 0), (-uy, ux, 0), (0, 0, 1), 5.5, "#8a6844", "kluven_ved", 7, 0.3, "#5a4028")
 
 
-DELAR = {"mangel_bak": bak, "mangel_kant": kant, "mangel_fram": fram, "mangel_hjul": hjul, "mangel_galge": galge, "mangel_vev": vev, "mangel_sten": sten, "mangel_rep": rep, "mangel_ved": ved}
-DELAR |= {f"mangel_vals_{i}": (lambda c, i=i: vals(c, i)) for i in range(FASER)}
+def _i_vy(namn: str, rita):
+    def ut(c: Duk) -> None:
+        global _BAS
+        _BAS = VYER[namn]
+        rita(c)
+        _BAS = VYER["sida"]
+    return ut
 
 
-def hel(c_ut: dict, sjunkit: float = 0.0, varv: float = 0.0, laddad: bool = True):
-    """Hela mangeln som en bild (för arket): c_ut är rendera_delar(DELAR). sjunkit 0 till 1, varv hjulets vridning."""
+# Hjulet, veven, stenen och repet är en bild var, som spelet lägger dit. Resten är en bild i varje vy: mangel_<del>_<vyns nummer>.
+DELAR = {"mangel_hjul": hjul, "mangel_vev": vev, "mangel_sten": sten, "mangel_rep": rep}
+for _n, _vy in enumerate(VYER):
+    for _namn, _del in {"gavel_a": gavel_a, "gavel_b": gavel_b, "ranna": ranna, "kant": kant, "ut": utkast, "galge": galge, "ved": ved, **{f"vals{i}": (lambda c, i=i: vals(c, i)) for i in range(FASER)}}.items():
+        DELAR[f"mangel_{_namn}_{_n}"] = _i_vy(_vy, _del)
+
+
+def hel(c_ut: dict, vy: int, sjunkit: float = 0.3, varv: float = 0.0):
+    """Hela mangeln som en bild i en av vyerna, som spelet lägger ihop den: c_ut är rendera_delar(DELAR)."""
     from PIL import Image
-    im = Image.new("RGBA", (440, 340))
-    ox, oy = 190, 310
+    im = Image.new("RGBA", (460, 460))
+    f = fasten()[vy]
 
-    def lagg(namn, x=0.0, y=0.0, grader=0.0, sy=1.0):
+    def lagg(namn, at, platt=False):
         b, px, py = c_ut[namn]
-        if sy != 1:
-            b, py = b.resize((b.width, max(1, round(b.height * sy)))), py * sy
-        if grader:
-            s = Image.new("RGBA", (260, 260))
-            s.alpha_composite(b, (round(130 - px), round(130 - py)))
-            b, px, py = s.rotate(-grader, Image.BICUBIC), 130, 130
-        im.alpha_composite(b, (round(ox + x * 2 - px), round(oy + y * 2 - py)))
-    f = FASTEN
-    fas = int(varv * 8 * FASER) % FASER
-    lagg("mangel_bak")
-    lut = math.degrees(math.atan2(f["mun"][1] - f["ranna"][1], f["mun"][0] - f["ranna"][0]))
-    lagg("mangel_ved", *f["ranna"][:2], lut)
-    if laddad:
-        lagg("mangel_ved", *[f["ranna"][i] + (f["mun"][i] - f["ranna"][i]) * 0.72 for i in (0, 1)], lut)
-    lagg("mangel_kant")
-    lagg(f"mangel_vals_{fas}", *P(CX, NEDRE)[:2])
-    lagg(f"mangel_vals_{(FASER - fas) % FASER}", *P(CX, OVRE)[:2])
-    lagg("mangel_fram")
-    lagg("mangel_galge")
-    lagg("mangel_hjul", *f["hjul"][:2], varv * 360 / 2.6)
-    lagg("mangel_vev", *f["vev"][:2], -varv * 360)
+        x, y = 230 + at[0] / STORLEK * 2, 330 + at[1] / STORLEK * 2
+        if platt:
+            # Hjulet ligger i modellens plan genom x och y
+            ax, ay = max(0.05, f["framat"][0]), f["framat"][1]
+            b = b.transform(im.size, Image.AFFINE, (1 / ax, 0, px - x / ax, -ay / ax, 1, py - y + ay / ax * x), Image.BICUBIC)
+            x, y, px, py = 0, 0, 0, 0
+        im.alpha_composite(b, (max(0, round(x - px)), max(0, round(y - py))))
     y = f["sten_upp"] + (f["sten_ner"] - f["sten_upp"]) * sjunkit
-    lagg("mangel_rep", *f["rep"][:2], 0, (y - 26 - f["rep"][1]) / 10)
-    lagg("mangel_sten", BLOCK[0], y)
+    for d in f["ordning"]:
+        if d in ("vals_n", "vals_o"):
+            lagg(f"mangel_vals0_{vy}", f["nedre" if d == "vals_n" else "ovre"])
+        elif d == "ved":
+            lagg(f"mangel_ved_{vy}", f["ranna"])
+        elif d == "sten":
+            lagg("mangel_sten", (f["rep"][0], y))
+        elif d in ("hjul", "vev"):
+            lagg(f"mangel_{d}", f[d], d == "hjul")
+        elif d != "rep":
+            lagg(f"mangel_{d}_{vy}", (0, 0))
     return im

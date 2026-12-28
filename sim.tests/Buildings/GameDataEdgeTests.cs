@@ -34,15 +34,19 @@ public class GameDataEdgeTests
     }
 
     /// <summary>
-    /// Hönsen som står vid en dörr räknas i jämna tider av den tid det tar att ta ett hus. Med noll sekunder blev det en division
-    /// med noll i första ticket som en höna stod vid någons dörr.
+    /// Hönsen som står vid en dörr räknas i jämna tider av den tid det tar att skrämma ut någon. Med noll sekunder blev det en division
+    /// med noll i första ticket som en höna stod vid någons dörr. Ett hus som tas på ingen tid alls är lika fel.
     /// </summary>
-    [Fact]
-    public void AHouseThatIsTakenInNoTimeIsRefused()
+    [Theory]
+    [InlineData("capture_seconds")]
+    [InlineData("capture_store_seconds")]
+    [InlineData("retake_seconds")]
+    [InlineData("chase_out_seconds")]
+    public void AHouseThatIsTakenInNoTimeIsRefused(string rule)
     {
-        const string line = "\"capture_seconds\": 20,";
-        Assert.Equal(200, With("units.json", line, line).Combat.CaptureTicks);
-        Assert.Throws<GameDataException>(() => With("units.json", line, "\"capture_seconds\": 0,"));
+        string line = System.Text.RegularExpressions.Regex.Match(TestData.Read("units.json"), $"\"{rule}\": \\d+,").Value;
+        Assert.NotEmpty(line);
+        Assert.Throws<GameDataException>(() => With("units.json", line, $"\"{rule}\": 0,"));
     }
 
     /// <summary>
