@@ -584,6 +584,7 @@ Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds 
 - **Lika många millimeter med storleken Liten.** Där är en enhet mindre, och lådans rader var 6,4 mm. Nu räknar `Phone.Finger` med storleken, så menyerna och lådan har samma mått. Kvar i Liten: de tre knapparna i raden överst är 6,2 mm (del fem), och rutorna i Stugan och Lillstugan är höga nog men 6,1 till 6,5 mm breda, för fem i bredd får inte mer plats.
 - **Raden Nya versioner finns på plattan och telefonen också,** nu när apk:n läggs i utgåvan. Mätare är kvar. Plattans blad Inställningar är därför en rad längre och knappt fem procent mindre. I övrigt är plattan och datorn lika punkt för punkt.
 - **Huvudmenyn ryms utan att rulla, också med en match att fortsätta och en ny version.** Knapparna är redan så små de får vara, så skylten ger plats: den blir lägre, och med storleken Stor och en ny version är den borta. Den egna versionen står inte kvar när raden om den nya är framme. Bara raden om att spelet stängdes oväntat får menyn att rulla. `slumpklick.py sidor` provar det nu på telefonen också.
+- **Fröet är borta på telefonen** (Aron, 28 december). Ingen spelare saknar det där, och varje match får ett slumpat. På datorn och plattan ligger det kvar bakom Mer.
 - **Lobbyn görs om i del fem.** Den har fått de högre knapparna för kartan, starten och hur man vinner, för de byggdelarna delar den med Nytt spel. Bladet krymps därför lite mer tills dess.
 
 ## 2026-12-27: Den som ger upp är inte borta
