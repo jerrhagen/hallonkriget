@@ -12,11 +12,11 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 | 3 200 matcher på fyra kartor, normal | Före | Efter |
 | --- | --- | --- |
-| Spelare 0 vinner (±1,7) | 46,6 | 50,0 |
+| Spelare 0 vinner | 46,6 (±2,2) | 50,0 (±2,6) |
 | Gården i väster vinner (±1,7) | 51,6 | 51,1 |
 | Utbildade soldater minut 45, spelare 0 minus spelare 1 (±0,2) | −1,2 | 0,0 |
 
-Lägren, startplatserna och numren är lika ofta kombinerade på alla sätt. När de möts på de fyra kartorna vinner Torpet 50,0 av 100 både före och efter (±2,4).
+Lägren, startplatserna och numren är lika ofta kombinerade på alla sätt. Marginalen för spelare 0 är räknad per frö: de 32 matcherna med samma frö delar lottningen och hänger ihop, så den är större än 3 200 matcher låter. En andra omgång med andra frön gav 52,2, och 9 600 matcher till mäts nu. När de möts på de fyra kartorna vinner Torpet 50,0 av 100 både före och efter (±2,4).
 
 **Gäller det människor?** Inget tyder på det. Skevheten satt i datorns tänkande: när turen lottas är spelarna lika, trots att listornas ordning (folket, grupperna, vems kommando som räknas först) finns kvar i reglerna. Den ordningen märks bara när två precis lika grupper av samma slag går till anfall samtidigt. Tio räfsor mot tio vinner då 32 eller 68 av 100, beroende på vilken grupp som blev till först, inte på vem som är spelare 0. Matcher med två människor är inte mätta, bara striden för sig.
 

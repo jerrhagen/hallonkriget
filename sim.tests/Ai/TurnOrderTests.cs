@@ -55,6 +55,7 @@ public class TurnOrderTests(ITestOutputHelper output)
     /// <summary>
     /// Samma läger och samma karta, med startplatserna bytta i varannan match: numret i listan ska inte avgöra. Åtta matcher i varje
     /// testkörning, som ser att alla får soldater vilken tur de än har. Med HALLON_LANGKORNING=40 spelas 3 200, och då märks tre på hundra.
+    /// Varje match har sitt eget frö: matcher med samma frö delar lottningen och hänger ihop, och då räknas slumpen för snålt.
     /// </summary>
     [Fact]
     public void TheNumberInTheListDoesNotDecideTheMatch()
@@ -68,7 +69,7 @@ public class TurnOrderTests(ITestOutputHelper output)
             var map = maps[i % 4];
             if (i / 4 % 2 == 1) map = map with { Starts = map.Starts.Reverse().ToArray(), Territories = map.Territories.Reverse().ToArray() };
             var faction = (Faction)(i / 8 % 2);
-            var s = Match(map, (ulong)(7000 + i / 8), faction, faction);
+            var s = Match(map, (ulong)(7000 + i), faction, faction);
             var most = new int[2];
             while (s.Winner < 0 && s.TickCount < 120 * 600)
             {
@@ -76,7 +77,7 @@ public class TurnOrderTests(ITestOutputHelper output)
                 if (s.TickCount % 600 == 0) for (byte p = 0; p < 2; p++) most[p] = Math.Max(most[p], s.ArmySize(p));
             }
             winners[i] = s.Winner;
-            for (int p = 0; p < 2; p++) if (most[p] < 4) unarmed.Add($"{map.Id}, frö {7000 + i / 8}: spelare {p} hade aldrig fler än {most[p]} soldater");
+            for (int p = 0; p < 2; p++) if (most[p] < 4) unarmed.Add($"{map.Id}, frö {7000 + i}: spelare {p} hade aldrig fler än {most[p]} soldater");
         });
         Assert.True(unarmed.IsEmpty, string.Join("\n", unarmed));
         int first = winners.Count(w => w == 0), decided = winners.Count(w => w >= 0);
