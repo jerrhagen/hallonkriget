@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-28: Armén på datorn
+
+Samma genomgång som på telefonen, med mus och tangenter. I bild: `docs/granskning/armen/datorn2.jpg`.
+
+- **Dubbelklick i listan** visar gruppen på kartan, som porträttet högst upp gör. När en grupp valdes bytte sidan innehåll under musen, och det andra klicket tog en orderknapp. Nu når det aldrig knappen.
+- **Knappar som gruppen aldrig har nytta av** är borta också på datorn: antal rader, Dela och Slå ihop för traktorn och vedkatapulten. Där Storma skulle ha legat är det tomt för den som aldrig stormar, så att de andra knapparna ligger på samma ställe för alla.
+- **Kaffedrängen** får ingen anfallsorder när han är vald ihop med soldater. Han står kvar, och är han vald ensam går han till platsen. Soldaterna anfaller som förut. Detsamma gäller med fingrar.
+- **Listan ligger still när man kryssar i flera.** Orderna till de valda visas när skift släpps, och med fingrar med knappen Fler order. Anfall, Storma, Halt och Släpp ligger vid tummen hela tiden.
+- **En lagkamrat som datorn spelar** heter Lagkamraten och inte Grannen. En order till lagkamratens grupp eller hus betyder gå dit.
+
 ## 2026-12-28: Armén på telefonen
 
 Aron har spelat på telefonen och undrade varför någon bor i bagarstugan, varför fällan ligger på två ställen, varför Algot har antal och rader, hur man ska veta att arméfliken finns, och var en grupp är. Det här gäller:

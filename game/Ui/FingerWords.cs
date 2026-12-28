@@ -29,6 +29,7 @@ public static class FingerWords
         (Rule(@"Klicka på figuren eller på porträttet och högerklicka på"), "Tryck på figuren, eller på tassen vid rådet, och sedan på"),
         (Rule(@"Håller du skift blir det fem\."), "Håll kvar på bilden, så går det att beställa fem."),
         (Rule(@"Drar du ut en ruta väljer du"), "Håller du kvar på marken och drar ut en ruta väljer du"),
+        (Rule(@"Dubbelklicka på en för att se var den är, och håll skift för att välja flera\."), "Tryck på porträttet för att se var en grupp är, och kryssa i rutorna för att välja flera."),
         (Rule(@"Högerklicka och dra för att"), "Håll kvar på marken och dra för att"),
         (Rule(@"Klicka på låset om det ska serveras här också\."), "Tryck på kaffet och sedan på Släpp in om det ska serveras här också."),
         (Rule(@"Öppna byggfliken med F1\."), "Öppna byggfliken."),

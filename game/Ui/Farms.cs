@@ -22,14 +22,16 @@ public static class Farms
     /// <summary>Namnet på en gård: "Aron och Lina". Är de fler än tre står bara den första, för namnet ska rymmas där det annars står ett, och gå att böja: "Aron och de andras".</summary>
     public static string Together(IReadOnlyList<string> people) => people.Count <= 3 ? Listed(people) : $"{people[0]} och de andra";
 
-    /// <summary>"Kalle", eller "Grannen" när ingen har något namn.</summary>
-    public static string Called(this Hud hud, int player) => hud.NameOf(player) ?? "Grannen";
+    /// <summary>"Kalle". När ingen har något namn "Grannen", eller "Lagkamraten" om datorn spelar en gård i vårt lag.</summary>
+    public static string Called(this Hud hud, int player) => hud.NameOf(player) ?? (hud.IsMate(player) ? "Lagkamraten" : "Grannen");
 
-    /// <summary>"Kalles", eller "Grannens".</summary>
+    private static bool IsMate(this Hud hud, int player) => player != hud.Me && hud.IsOurSide((byte)player);
+
+    /// <summary>"Kalles", "Grannens" eller "Lagkamratens".</summary>
     public static string Whose(this Hud hud, int player) => Genitive(hud.Called(player));
 
     /// <summary>Samma sak mitt i en mening: "Kalles", "grannens".</summary>
-    public static string WhoseSmall(this Hud hud, int player) => hud.NameOf(player) is { } name ? Genitive(name) : "grannens";
+    public static string WhoseSmall(this Hud hud, int player) => hud.NameOf(player) is { } name ? Genitive(name) : hud.IsMate(player) ? "lagkamratens" : "grannens";
 
     /// <summary>Den som heter Lars, Max eller Franz får inget s till.</summary>
     public static string Genitive(string name) => name.Length > 0 && char.ToLowerInvariant(name[^1]) is 's' or 'x' or 'z' or 'ß' ? name : name + "s";

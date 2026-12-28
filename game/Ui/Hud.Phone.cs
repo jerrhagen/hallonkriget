@@ -89,6 +89,7 @@ public partial class Hud
     /// <summary>Drar ut lådan med arméfliken för dem som är valda: porträttet vid tummen, eller ett dubbeltryck på en grupp.</summary>
     public void ShowChosen()
     {
+        DoneTicking();
         if (_selectedGroups.Count == 0) return;
         SetDrawer(true);
         Uncover(WorldView.TileCenter(State.GroupCenter(State.Groups[_selectedGroups[^1]])), WorldView.Tile);

@@ -702,10 +702,10 @@ public sealed partial class MapTools
     /// </summary>
     private bool Attack(TilePoint tile, Vector2 world, bool chase = false)
     {
-        if (_hud.HeroAlone && EnemyHouseAt(tile) is { } door && TargetAt(tile, world) is null)
+        if (!_hud.TakesHouses && EnemyHouseAt(tile) is { } door && TargetAt(tile, world) is null)
         {
             // Med musen står det vid pekaren. Med fingrarna finns ingen rad där.
-            if (Tablet.Fingers) _hud.Notify(_hud.HeroTakesNoHouses);
+            if (Tablet.Fingers) _hud.Notify(_hud.TakesNoHouses);
             March(door.Entrance, -1);
             return true;
         }
@@ -716,7 +716,8 @@ public sealed partial class MapTools
             // Algot och Holger tar inga hus. De följer med till dörren.
             if (target.Building >= 0 && _hud.Data.Units[State.Groups[id].Unit].Hero) _hud.Submit(CommandType.MoveGroup, id, State.Buildings[target.Building].Entrance.X, State.Buildings[target.Building].Entrance.Y);
             else if (!chase && target.Group >= 0 && ThicketOrders.TakesThePlace(State, State.Groups[id], State.Groups[target.Group])) stays.Add(State.Groups[id]);
-            else _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);
+            // Kaffedrängen slåss inte. Han stannar där han är, i stället för att följa med in i striden.
+            else if (!_hud.Data.Units[State.Groups[id].Unit].Server) _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);
         }
         if (stays.Count > 0) LineUp(stays, State.IsAtThicket(tile) ? tile : State.GroupCenter(State.Groups[target.Group]), -1);
         _marks.Add(new OrderMark { Tile = target.Group >= 0 ? State.GroupCenter(State.Groups[target.Group]) : State.Buildings[target.Building].Entrance, Attack = true });
@@ -733,8 +734,8 @@ public sealed partial class MapTools
     public (int Group, int Building)? TargetAt(TilePoint tile, Vector2 world)
     {
         var under = Tablet.Fingers ? EnemyNear(world) : _hud.World.PersonAt(world);
-        if (under is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me)) return (enemy.Group, -1);
-        if (!_hud.HeroAlone && EnemyHouseAt(tile) is { } b) return (-1, b.Id);
+        if (under is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me) && _hud.CanFight) return (enemy.Group, -1);
+        if (_hud.TakesHouses && EnemyHouseAt(tile) is { } b) return (-1, b.Id);
         return null;
     }
 
