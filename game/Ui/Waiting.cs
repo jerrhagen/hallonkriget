@@ -77,6 +77,9 @@ public sealed class Waiting
 
     public bool IsDemolishing(Building b) => b.Stage == BuildingStage.Demolishing || Of(CommandType.Demolish).Any(g => g.A == b.Id);
 
+    /// <summary>Har spelaren tryckt på den knappen, utan att det har hänt än?</summary>
+    public bool IsUsing(HeroTricks.Slot slot) => slot.IsPocket ? Of(CommandType.UsePocket).Any() : Of(CommandType.UseAbility).Any(g => g.A == slot.Index);
+
     public IEnumerable<TilePoint> Traps => Of(CommandType.PlaceTrap).Select(g => new TilePoint(g.A, g.B));
 
     /// <summary>Rutorna som ett väntande hus tar: huset, dörren och åkern.</summary>
