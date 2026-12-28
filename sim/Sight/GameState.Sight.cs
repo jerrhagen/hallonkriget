@@ -27,8 +27,15 @@ public sealed partial class GameState
     /// <summary>Vad spelarna ser i den här matchen.</summary>
     public SightRule Sight { get; private init; }
 
-    /// <summary>Ser huset längre än de andra i en match där man bara ser det man ser? Då är det en utkik, och gör nytta också utan arbetare.</summary>
+    /// <summary>Är hustypen en utkik i den här matchen, alltså en som ser längre än de andra husen när den är bemannad (SightOf)?</summary>
     public bool IsLookout(BuildingDef house) => Sight == SightRule.Seen && Data.Sight!.Of(house) > Data.Sight.Houses;
+
+    /// <summary>
+    /// Så många rutor ser det färdiga huset just nu, noll där allt syns. En utkik ser långt bara medan dess arbetare är på plats: den som är
+    /// på väg dit, äter eller vilar ser inget därifrån, och då ser huset som alla andra. En utkik utan yrke är alltid bemannad.
+    /// </summary>
+    public int SightOf(Building b) =>
+        Sight != SightRule.Seen ? 0 : IsLookout(b.Def) && b.Def.Worker is not null && !b.HasWorker ? Data.Sight!.Houses : Data.Sight!.Of(b.Def);
 
     /// <summary>Ögonen per spelare, eller null där allt syns. Lagkamrater har samma.</summary>
     private Eyes[]? _eyes;
@@ -170,7 +177,7 @@ public sealed partial class GameState
         foreach (var p in _people)
             if (!p.Inside && !AreEnemies(p.Owner, eyes.Side)) Light(lit, eyes, p.Tile, 1, 1, rules.People);
         foreach (var b in _buildings)
-            if (b.Stage == BuildingStage.Done && !b.IsTaken && !b.Def.IsWall && !AreEnemies(b.Owner, eyes.Side)) Light(lit, eyes, b.Origin, b.Def.Width, b.Def.Height, rules.Of(b.Def));
+            if (b.Stage == BuildingStage.Done && !b.IsTaken && !b.Def.IsWall && !AreEnemies(b.Owner, eyes.Side)) Light(lit, eyes, b.Origin, b.Def.Width, b.Def.Height, SightOf(b));
         foreach (var s in _scouts)
             if (s is not null && s.State != ScoutState.Hiding && !AreEnemies(s.Owner, eyes.Side)) Light(lit, eyes, s.Tile, 1, 1, rules.Scouts);
 

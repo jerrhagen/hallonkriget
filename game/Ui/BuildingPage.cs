@@ -364,8 +364,6 @@ public partial class BuildingPage : Page
         string who = Catalog.Definite(worker.Name);
         // Den som har gett upp kommer tillbaka. Huset saknar ingen, och då ska det inte heller stå så.
         if (Awaited(b) is { } tired) return (tired.Job == PersonJob.Resting ? $"{(Phone.IsOn ? "Vilar hemma" : $"{who} vilar")} i {InShort(tired.Timer)}" : $"{who} går hem", Style.Faded);
-        // Utkiken gör nytta ändå, så där är det inget fel.
-        if (b.WorkerId < 0 && !HasPupil(b) && Hud.Eyes.Lookout(b.Def) > 0) return ($"Utkik, utan {worker.Name.ToLowerInvariant()}", Style.Faded);
         if (b.WorkerId < 0) return HasPupil(b) ? ("Väntar på sin elev", Style.Faded) : ($"Ingen {worker.Name.ToLowerInvariant()}", Style.Red);
         if (!b.HasWorker) return ($"{who} är ute", Style.Faded);
         if (b.CurrentRecipe >= 0)
@@ -428,7 +426,7 @@ public partial class BuildingPage : Page
     private (string Text, Color Color) Idle(Building b, string who)
     {
         var turns = Turns(b).ToList();
-        if (turns.Count == 0) return ($"{who} är på plats", Style.Faded);
+        if (turns.Count == 0) return ($"{who} {(Hud.Eyes.IsLookingOut(b) ? "håller utkik" : "är på plats")}", Style.Faded);
         // Gården har nog av det huset gör: katapulter, räfsor. Då ska järnet och brädorna räcka till annat.
         var first = turns[0];
         turns.RemoveAll(r => HasEnough(b, r));
