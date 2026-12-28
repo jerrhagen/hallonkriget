@@ -37,6 +37,7 @@ namespace Hallonkriget.Game;
 /// stigprov lägger ut stig, grus och gärdsgård, trycker bort en ruta och drar över den igen, i gång och i paus (TakeBackTrial.cs).
 /// gubben:tom tar skotten från Algot eller Holger, gubben:hem trycker på Hem, gubben:slut låter honom ge upp, och gubben skriver vad
 /// knappen och raden om honom säger (HomeTrial.cs).
+/// trupp:rafsbrigaden,8,30,20 ställer upp så många på rutan, med ett femte tal åt en annan gård, och valda skriver vad som är valt (ArmyTrial.cs).
 /// rutprov trycker på varje hus i byggfliken och skriver var rutan om huset skymmer platsen eller knapparna (HouseCardTrial.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
@@ -366,6 +367,11 @@ public partial class Regi : Node
         if (step.StartsWith("gubben"))
         {
             _steps.Enqueue(() => HomeTrial.Do(step));
+            return;
+        }
+        if (step == "valda" || step.StartsWith("trupp:"))
+        {
+            _steps.Enqueue(() => ArmyTrial.Do(step));
             return;
         }
         if (step == "stigprov")

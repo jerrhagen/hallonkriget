@@ -25,6 +25,9 @@ public sealed class GroupOrders
         foreach (var g in _chosen) _hud.Submit(type, g.Id, a?.Invoke(g) ?? 0);
     }
 
+    /// <summary>Slåss någon av dem? Kaffedrängen gör det inte.</summary>
+    public bool CanFight => _chosen.Any(g => !_hud.Data.Units[g.Unit].Server);
+
     // ---- Anfall ----
 
     public string AttackText()
@@ -46,6 +49,10 @@ public sealed class GroupOrders
     }
 
     public bool CanStorm => _chosen.Any(g => _hud.State.CanStorm(_hud.Me, g.Id));
+
+    /// <summary>Hör det till någon av dem att storma, om än inte just nu?</summary>
+    public bool EverStorms => _chosen.Any(g => _hud.State.StormStatusOf(_hud.Me, g.Id) != StormStatus.NotThisUnit);
+
     public bool IsStorming => _chosen.Any(g => _hud.Waiting.IsStorming(g) || GroupStatus.Members(_hud, g).Any(p => p.StormTicks > 0));
 
     /// <summary>Varför ingen av de valda kan storma: det som är närmast att gå över.</summary>

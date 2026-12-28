@@ -18,7 +18,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | Det man har i handen | En rad vid högra tummen: ordrarna till det man har valt, vad ett tryck gör, och kryss, bock och ångra. Bock och kryss under ett hus som ska ställas ut. Syns inte medan man spelar med en mus | `Ui/HandBar.cs` |
 | Skärmtangentbordet | Bilden flyttar sig så att fältet syns | `Scenes/ScreenKeyboard.cs` |
 | Raden överst | Knapparna är 9,5 mm i stället för 7, med mer luft. Lappen om paus är en knapp | `Ui/TopBar.cs`, `Ui/PauseSign.cs` |
-| Arméfliken | Med fingrar: en ruta att kryssa i framför varje grupp, namn under ordrarna och Välj alla. Anfall, Storma och Halt ligger vid tummen i stället | `Ui/ArmyPage.cs`, `Ui/GroupOrders.cs` |
+| Arméfliken | Med fingrar: en ruta att kryssa i framför varje grupp, ett porträtt som visar den på kartan, namn under ordrarna och Välj alla. Anfall, Storma och Halt ligger vid tummen i stället | `Ui/ArmyPage.cs`, `Ui/GroupOrders.cs` |
 | Bakåtknappen | Är Escape | `Scenes/Spel.cs` |
 | Hemknappen, eller skärmen släcks | En match mot datorn sparas och står i paus när man kommer tillbaka | `Gard.PutAside` |
 | Frågan om ny version | Bara en utgåva som har en apk räknas, och Hämta öppnar [webbsidan](https://jerrhagen.github.io/hallonkriget/) i stället för GitHub | `Ui/NewVersion.cs` |
@@ -87,7 +87,7 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 **Armén**
 
 - **Vid högra tummen**, när en grupp är vald: **Anfall**, **Storma**, **Halt** och **Släpp**. Anfall och ett tryck på en fiende följer efter den, men släpper den som flyr mer än åtta rutor; ett tryck på en fiende utan Anfall går också, men står den i hallonsnåret går gruppen dit och håller snåret. Raden som säger vad ett tryck gör försvinner efter fem order.
-- **I arméfliken** har varje grupp en ruta att kryssa i. Ett tryck på gruppen väljer bara den, och ett tryck på rutan lägger till eller tar bort den. **Välj alla** tar alla som slåss, men inte hjälten och den som går runt med kaffet.
+- **I arméfliken** har varje grupp en ruta att kryssa i. Ett tryck på gruppen väljer bara den, ett tryck på rutan lägger till eller tar bort den, och ett tryck på porträttet visar var den är. Order som den valda aldrig kan ta emot ligger inte där: ingen Storma för slangbellorna, inga rader för traktorn. **Välj alla** tar alla som slåss, men inte hjälten och den som går runt med kaffet.
 - **Algot och Holger** har sina egna knappar vid tummen: två egenskaper, det de har i fickan och Hem. På plattan ligger de bredvid de vanliga orderna, och på telefonen i stället för Anfall, Storma och Halt när gubben är vald ensam. Går en inte att använda är den blek och säger vad som fattas. Håller man kvar säger rutan vad den gör, och en ring på kartan hur långt den når (`Ui/HeroTricks.cs`).
 - **Paus** släpps med knappen, eller med ett tryck på lappen som säger att det är paus.
 
@@ -201,6 +201,7 @@ Alla sex blev klara den 27 december 2026. Det Aron säger när han har provat g�
 | Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen. Dras lådan ut medan den är framme delas den om, och är lappen i hörnet dessutom utfälld väntar raden tills den fälls ihop | `Ui/Narrator.cs`, `Hud.CornerWidth` |
 | Det man har valt | Trycker man på ett hus eller någon där lådan hamnar glider kartan åt sidan tills det syns, och går den man har valt åt lådans håll glider den vidare. Tar man i kartan stannar den där man vill ha den | `Hud.Uncover` i `Ui/Hud.Phone.cs` |
 | Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte, hur ordern än gavs. Råden väntar medan en grupp är vald: porträttet har då sina prickar, och ett tryck tar fram rådet. Varningar och hur striden gick kommer ändå, utan tassen | `Ui/HandBar.cs`, `AdvisorCorner.Commands` |
+| Vägen till arméfliken | Den valda gruppens porträtt ligger först i raden vid tummen medan lådan är inne, och drar ut den. Ett dubbeltryck på en egen grupp gör samma sak | `HandBar.ShowFace`, `MapTools.IsSecond`, `Hud.ShowChosen` |
 | Algot och Holger | Är gubben vald ensam ligger egenskaperna, fickan och Hem vid tummen i stället för Anfall, Storma och Halt. På surfplattan ligger de bredvid. Medan han vilar står han överst i arméfliken | `Ui/HeroTricks.cs`, `Ui/HeroHome.cs`, `Ui/HandBar.cs` |
 | Raden om platserna | Finns inte, som den gör på datorn och plattan under lappen om snåret. Skylten på kartan säger samma sak, och Kartknappen ringas in när någon tar en av våra utanför bild | `Ui/PlaceNote.cs` |
 | Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
@@ -266,7 +267,7 @@ Kartbordet blev klart i del fyra.
 
 **Plats för nya knappar på telefonen**
 
-- *Raden vid tummen* (`Ui/HandBar.cs`) är 65 enheter per knapp. Med lådan ute ryms fem knappar bredvid porträttet, med lådan inne nio. Fyra är tagna när en grupp är vald: Anfall, Storma, Halt och Släpp. Fyra är tagna när Algot eller Holger är vald ensam också: två egenskaper, fickan och Släpp.
+- *Raden vid tummen* (`Ui/HandBar.cs`) är 65 enheter per knapp. Med lådan ute ryms fem knappar bredvid porträttet, med lådan inne nio. Med lådan ute är fyra tagna när en grupp är vald: Anfall, Storma, Halt och Släpp. När Algot eller Holger är vald ensam är alla fem det: två egenskaper, fickan, Hem och Släpp. Med lådan inne kommer porträttet till.
 - *Lådan* är 252 enheter bred inuti. `Phone.Abreast` säger hur många rutor det blir i en rad, och `Phone.Tall` gör en knapp ett finger hög.
 - *Uppe till höger* ligger lapparna och *nere till höger* bubblan och raden vid tummen. Där ska inget mer ligga hela tiden.
 - `smatt` sist i `--klicka` säger om något blev mindre än 7 mm. Prova med `--storlek=160` också.

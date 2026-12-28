@@ -76,22 +76,6 @@ public class PersonTextTests
     }
 
     [Fact]
-    public void NobodySharesABedAndTheOneWithoutHasNone()
-    {
-        var farm = new Farm(start: new TilePoint(8, 8));
-        var s = farm.State;
-        int beds = s.Beds(0);
-        for (int i = s.Population(0); i < beds + 2; i++) s.SpawnPerson(0, PersonRole.Carrier, farm.Home.Entrance);
-        var sleepers = s.People.Where(p => p.Owner == 0 && PersonTexts.SleepsInBed(s, p)).ToList();
-        Assert.Equal(s.Population(0), sleepers.Count);
-        Assert.Equal(2, sleepers.Count(p => PersonTexts.Home(s, p) is null));
-        // En bod till, och de två flyttar in på loftet.
-        var shed = farm.PlaceDone("boden", farm.Home.Origin.X + 6, farm.Home.Origin.Y);
-        Assert.Equal(2, sleepers.Count(p => PersonTexts.Home(s, p) == shed));
-        Assert.DoesNotContain(sleepers, p => PersonTexts.Home(s, p) is null);
-    }
-
-    [Fact]
     public void TheCarrierSaysWhatAndWhere()
     {
         var farm = new Farm(start: new TilePoint(8, 8));

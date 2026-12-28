@@ -78,7 +78,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         }
         return hud.Waiting.Order(g) switch
         {
-            GroupOrder.Move => new(Kind.Moves, "Går dit den blev skickad.", Icons.Symbol("ga")),
+            GroupOrder.Move => new(Kind.Moves, unit.Hero ? "Går dit han blev skickad." : "Går dit den blev skickad.", Icons.Symbol("ga")),
             GroupOrder.AttackGroup => new(Kind.Attacks, "Anfaller.", attack),
             GroupOrder.AttackBuilding => new(Kind.Takes, Taking(hud, g), attack),
             _ => new(Kind.Stands, "Står still.", Icons.Symbol("halt")),

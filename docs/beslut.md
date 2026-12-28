@@ -2,6 +2,17 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-28: Armén på telefonen
+
+Aron har spelat på telefonen och undrade varför någon bor i bagarstugan, varför fällan ligger på två ställen, varför Algot har antal och rader, hur man ska veta att arméfliken finns, och var en grupp är. Det här gäller:
+
+- **Raden Bor** är borta från personens sida. Reglerna räknar bara sängar, så den gissade (`PersonTexts.Home` finns inte längre). Husets sida har aldrig sagt vem som bor där.
+- **Fällan** ligger bara längst ner i arméfliken, vad som än är valt. I ett lågt fönster, som på telefonen, rullar den med listan när en grupp är vald.
+- **Algot, Holger och kaffedrängen** har bara de order de har nytta av: Gå och Halt, för gubben också Anfall på datorn. Att vända på en ensam gör ingen skillnad i striden, och kaffedrängen vänder sig inte alls. Är kaffedrängarna flera går de att dela och slå ihop. Gubben har ingen Mata, för husbonden äter hemma.
+- **Med fingrarna** ligger bara det som den valda kan ta emot: ingen Storma för dem som aldrig stormar, ingen Anfall för kaffedrängen, inga rader för traktorn och vedkatapulten. Hem och egenskaperna ligger vid tummen och inte i fliken också.
+- **Porträttet** är vägen dit. Vid tummen på telefonen öppnar det arméfliken, som ett dubbeltryck på gruppen, och i fliken visar det gruppen på kartan. Lådan ligger kvar då.
+- Stegen `trupp` och `valda` i `--klicka` ställer upp en armé att prova med (`game/Scenes/ArmyTrial.cs`).
+
 ## 2026-12-28: Så vinner man och Bara det man ser är egna delar i boken
 
 Aron: "Borde inte gårdsboken innehålla en specifik del om hur spelet vinns, som beskriver de två sätten?" Det gäller både Gårdsboken och häftet. I bild: `docs/granskning/gardsboken/`.

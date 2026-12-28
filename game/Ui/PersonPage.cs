@@ -11,7 +11,7 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// En person, i samma ruta som ett valt hus: vem det är, vad hen gör och är på väg, vad hen bär, humöret och hungern, och
-/// var hen arbetar och bor. Kikaren följer personen med kameran, och ett klick på ett hus öppnar det. Det går inte att ge
+/// var hen arbetar. Kikaren följer personen med kameran, och ett klick på ett hus öppnar det. Det går inte att ge
 /// order här: folket sköter sig självt. Namnen kommer ur PersonNames och orden ur PersonTexts.
 /// </summary>
 public partial class PersonPage : Page
@@ -26,7 +26,7 @@ public partial class PersonPage : Page
     private GameState State => Hud.State;
 
     protected override string Shape() => Hud.SelectedPerson is not { } p ? "" :
-        $"{p.Id}/{p.Role}/{p.Unit}/{PersonTexts.Workplace(State, p)?.Id}/{PersonTexts.Home(State, p)?.Id}";
+        $"{p.Id}/{p.Role}/{p.Unit}/{PersonTexts.Workplace(State, p)?.Id}";
 
     protected override void Build()
     {
@@ -97,8 +97,6 @@ public partial class PersonPage : Page
 
         if (p.Group >= 0) rows.AddChild(Line("Grupp", ToGroup(p)));
         if (p.Role == PersonRole.Worker) rows.AddChild(Line("Arbetar", ToHouse(PersonTexts.Workplace(State, p), "Inget hus än")));
-        if (PersonTexts.SleepsInBed(State, p) || p.Unit >= 0 && Hud.Data.Units[p.Unit].Hero)
-            rows.AddChild(Line("Bor", ToHouse(PersonTexts.Home(State, p), "Ingen egen säng")));
     }
 
     private void AddHeader(Person p)
