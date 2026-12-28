@@ -22,6 +22,7 @@ public partial class NewGamePage : Sheet
     private MatchStart _start = MatchStart.Normal;
     private VictoryRule _victory = VictoryRule.ThicketOrStores;
     private SightRule _sight = SightRule.All;
+    private PlaceRule _places = PlaceRule.None;
 
     public NewGamePage(GameData data, Action<MatchChoice> start, Action close) : base("Nytt spel", 640, close)
     {
@@ -35,7 +36,7 @@ public partial class NewGamePage : Sheet
         _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
         var seed = new VBoxContainer();
         seed.AddThemeConstantOverride("separation", 6);
-        seed.With(Style.Heading("Frö"), SeedRow(), Style.Small("Samma frö ger samma match."));
+        seed.AddChild(MenuParts.Line("Frö", SeedRow(), 34));
         // Den smalaste telefonen har plats för två spalter på 280.
         const float half = 280, button = 116;
         var begin = new ChoiceColumn<MatchStart>("Start", _start, s => _start = s, Phone.IsOn ? half : 187, Phone.IsOn ? button : 92,
@@ -44,46 +45,38 @@ public partial class NewGamePage : Sheet
             (VictoryRule.ThicketOrStores, "Med hallonen", Catalog.Describe(data, VictoryRule.ThicketOrStores)), (VictoryRule.StoresOnly, "Bara bodarna", Catalog.Describe(data, VictoryRule.StoresOnly)));
         var sight = new ChoiceColumn<SightRule>("Sikt", _sight, s => _sight = s, Phone.IsOn ? half : 247, Phone.IsOn ? 132 : 122,
             (SightRule.All, Catalog.Name(SightRule.All), Catalog.Describe(SightRule.All)), (SightRule.Seen, Catalog.Name(SightRule.Seen), Catalog.Describe(SightRule.Seen)));
+        var places = new ChoiceColumn<PlaceRule>("Platser", _places, p => _places = p, Phone.IsOn ? half : 247, Phone.IsOn ? button : 122,
+            (PlaceRule.Places, Catalog.Name(PlaceRule.Places), Catalog.Describe(PlaceRule.Places)), (PlaceRule.None, Catalog.Name(PlaceRule.None), Catalog.Describe(PlaceRule.None)));
         var (torpet, storgarden) = (FactionButton(data, Faction.Torpet), FactionButton(data, Faction.Storgarden));
         var go = MenuParts.Button("Starta", 44);
         go.ThemeTypeVariation = Style.MenuButton;
         go.CustomMinimumSize = new Vector2(180, 44);
         go.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         go.Disabled = _maps.Chosen is null;
-        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours) { Start = _start, Victory = _victory, Sight = _sight }));
+        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours) { Start = _start, Victory = _victory, Sight = _sight, Places = _places }));
 
         if (Phone.IsOn)
         {
             FillsPlace = true;
             PhoneSheet.Divide(this, go,
                 ("Karta", _maps),
-                ("Gårdar", PhoneSheet.Beside(PhoneSheet.Under(6, torpet, storgarden), PhoneSheet.Under(10, difficulty, _several))),
-                ("Regler", PhoneSheet.Under(12, PhoneSheet.Beside(begin, victory), PhoneSheet.Beside(sight, seed))));
+                ("Gårdar", PhoneSheet.Beside(PhoneSheet.Under(6, torpet, storgarden, seed), PhoneSheet.Under(10, difficulty, _several))),
+                ("Regler", PhoneSheet.Under(12, PhoneSheet.Beside(begin, victory), PhoneSheet.Beside(sight, places))));
             PhoneSheet.Enlarge(this);
         }
-        else LayOnOneSheet(difficulty, seed, begin, victory, sight, torpet, storgarden, go);
+        else LayOnOneSheet(difficulty, seed, begin, victory, sight, places, torpet, storgarden, go);
         Mark();
     }
 
     /// <summary>Allt på ett blad, på en dator och en platta.</summary>
-    private void LayOnOneSheet(Control difficulty, Control seed, Control begin, Control victory, Control sight, Control torpet, Control storgarden, Control go)
+    private void LayOnOneSheet(Control difficulty, Control seed, Control begin, Control victory, Control sight, Control places, Control torpet, Control storgarden, Control go)
     {
         Rows.AddChild(_maps);
         var settings = new HBoxContainer();
         settings.AddThemeConstantOverride("separation", 20);
-        // Fröet är för den som vill spela om samma match, så det visas först när man ber om det. Grannarna står längst till höger, så att
-        // de inte flyttar sig när det kommer fram.
-        var right = new VBoxContainer().Fill();
-        right.AddThemeConstantOverride("separation", 6);
-        seed.Visible = false;
-        var more = MenuParts.Button("Mer", 34);
-        (more.CustomMinimumSize, more.SizeFlagsHorizontal, more.TooltipText) = (new Vector2(70, 34), SizeFlags.ShrinkBegin, "Fröet, för den som vill spela samma match igen.");
-        more.AddToGroup(Valprov.Group);
-        // Knappen står i höjd med de andra valen.
-        var closed = new VBoxContainer();
-        closed.AddThemeConstantOverride("separation", 6);
-        closed.With(Style.Heading(""), more.OnPress(() => (closed.Visible, seed.Visible) = (false, true)));
-        Rows.AddChild(settings.With(difficulty, right.With(closed, seed), _several));
+        // Platserna står ovanför sikten. Grannarna står emellan, och deras plats är kvar när kartan bara har en.
+        var middle = new VBoxContainer().Fill();
+        Rows.AddChild(settings.With(difficulty, middle.With(_several), places));
 
         // Sida vid sida: sidan är redan så hög som fönstret.
         var rules = new HBoxContainer();
@@ -93,7 +86,17 @@ public partial class NewGamePage : Sheet
         var factions = new HBoxContainer();
         factions.AddThemeConstantOverride("separation", 8);
         Rows.AddChild(factions.With(torpet.Fill(), storgarden.Fill()));
-        Rows.AddChild(go);
+        // Fröet är för den som vill spela om samma match, så det visas först när man ber om det.
+        seed.Visible = false;
+        var more = MenuParts.Button("Mer", 34);
+        (more.CustomMinimumSize, more.SizeFlagsVertical, more.TooltipText) = (new Vector2(70, 34), SizeFlags.ShrinkCenter, "Fröet, för den som vill spela samma match igen.");
+        more.AddToGroup(Valprov.Group);
+        var same = Style.Small("Samma frö ger samma match.");
+        same.Visible = false;
+        var last = new HBoxContainer();
+        last.AddThemeConstantOverride("separation", 10);
+        go.SizeFlagsHorizontal |= SizeFlags.Expand;
+        Rows.AddChild(last.With(more.OnPress(() => (more.Visible, seed.Visible, same.Visible) = (false, true, true)), seed, same, go));
     }
 
     private HBoxContainer SeedRow()

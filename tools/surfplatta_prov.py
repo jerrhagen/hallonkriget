@@ -241,6 +241,17 @@ class Game:
     def waited(self) -> str:
         return f"efter {self.took:.0f} s och minst {self.drawn} bildrutor"
 
+    def tick(self, name: str, wrong: str) -> tuple[int, int]:
+        """Bocken till huset man har i handen, i gränssnittets enheter. Den kan komma några bildrutor efter trycket."""
+        for now in self.views(25):
+            if at := tick_in(now):
+                break
+        self.keep(name, now)
+        print(f"    {name}: bocken är vid {at}, {self.waited()}", flush=True)
+        if at is None:
+            raise Failure(f"{wrong}\n{self.log()[-1500:]}")
+        return at
+
     def answers(self, name: str, before: Image.Image, box: tuple[float, float, float, float], least: float, wrong: str) -> Image.Image:
         """Väntar tills det som gjordes syns i rutan."""
         for now in self.views(25):
@@ -671,15 +682,7 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     page = game.answers("finger-forradsfliken", page, PANEL, 5, "ett tryck på förrådsfliken öppnade den inte")
     tap(*BUILD_TAB)
     game.answers("finger-byggfliken", page, PANEL, 5, "ett tryck på byggfliken öppnade den inte")
-    tap(*FIRST_HOUSE)
-    game.pause(3)
-    game.picture("finger-valjer-ett-hus")
-    tap(*PLOT)
-    game.pause(3)
-    game.picture("finger-flyttar-huset")
-    tap(*TICK)
-    game.pause(3)
-    placed = game.picture("finger-staller-ett-hus")
+    placed = builds(game, "finger", tap)
     # Står huset där är verktyget borta, och då öppnar bakåtknappen menyn. Annars hade den bara lagt undan verktyget.
     shell("input keyevent BACK")
     game.answers("bakat-oppnar-menyn", placed, GAME_MENU, 15, "bocken ställde inte ut huset")
@@ -803,14 +806,7 @@ def try_fingers(game: Game) -> None:
         chosen = game.answers("kompis-valjer-stugan", farm, PANEL, 5, "ett finger på stugan valde den inte")
         fingers.tap(*BUILD_TAB)
         game.answers("kompis-byggfliken", chosen, PANEL, 5, "ett finger på byggfliken öppnade den inte")
-        fingers.tap(*FIRST_HOUSE)
-        game.pause(3)
-        fingers.tap(*PLOT)
-        game.pause(3)
-        game.picture("kompis-flyttar-huset")
-        fingers.tap(*NEW_TICK)
-        game.pause(3)
-        placed = game.picture("kompis-staller-huset")
+        placed = builds(game, "kompis", fingers.tap)
         # Står huset där är verktyget borta, och då öppnar bakåtknappen menyn. Annars hade den bara lagt undan verktyget.
         shell("input keyevent BACK")
         game.answers("kompis-menyn-i-matchen", placed, GAME_MENU, 15, "bocken ställde inte ut huset")
@@ -825,6 +821,55 @@ def try_fingers(game: Game) -> None:
     finally:
         fingers.close()
     game.tell("Som en kompis, på svenska och med riktiga fingrar: menyn, Starta, väljer stugan, ställer ut ett hus, drar kartan med ett och två fingrar och nyper")
+
+
+def builds(game: Game, name: str, touch) -> Image.Image:
+    """
+    Väljer det första huset i byggfliken, flyttar det med ett tryck på marken och ställer ut det med bocken. Var spelet lägger huset hör
+    till spelet, och bocken följer med det, så den letas upp i bilden i stället för att stå här som en punkt.
+    """
+    touch(*FIRST_HOUSE)
+    game.pause(3)
+    first = game.tick(f"{name}-valjer-ett-hus", "ingen bock kom när huset valdes")
+    touch(*PLOT)
+    game.pause(3)
+    then = game.tick(f"{name}-flyttar-huset", "bocken försvann när huset skulle flyttas")
+    # Ligger PLOT på huset flyttar trycket ingenting (MapTools.IsOnHouse), och då är det punkten här som är fel.
+    if max(abs(a - b) for a, b in zip(first, then)) < 25:
+        raise Failure(f"ett tryck på marken flyttade inte huset: bocken är kvar vid {then}\n{game.log()[-1500:]}")
+    touch(*then)
+    game.pause(3)
+    return game.picture(f"{name}-staller-ut-huset")
+
+
+def tick_in(image: Image.Image) -> tuple[int, int] | None:
+    """
+    Mitten av knappen Bygg här, i gränssnittets enheter. Den är en ljus ruta av en knapps storlek över kartan med en grön bock i.
+    Krysset bredvid är rött, tassen blå, och lapparna och bubblan är större.
+    """
+    one, small = WIDTH / 1280 * SCALE, 4
+    left, top = round(MAP_LEFT * one), round(MAP_TOP * one)
+    seen = image.crop((left, top, image.width, image.height)).reduce(small)
+    wide, dots = seen.width, seen.tobytes()
+    paper = bytearray(min(dots[i], dots[i + 1]) > 205 and dots[i + 2] > 180 for i in range(0, len(dots), 3))
+    for start in range(len(paper)):
+        if not paper[start]:
+            continue
+        paper[start], sheet = 0, [start]
+        for at in sheet:
+            x = at % wide
+            for near in (at - 1 if x else -1, at + 1 if x < wide - 1 else -1, at - wide, at + wide):
+                if 0 <= near < len(paper) and paper[near]:
+                    paper[near] = 0
+                    sheet.append(near)
+        xs, ys = [at % wide for at in sheet], [at // wide for at in sheet]
+        box = min(xs), min(ys), max(xs) + 1, max(ys) + 1
+        if not all(KEY * 0.75 < side * small / one < KEY * 1.05 for side in (box[2] - box[0], box[3] - box[1])):
+            continue
+        inside = [dots[(y * wide + x) * 3:][:3] for y in range(box[1], box[3]) for x in range(box[0], box[2])]
+        if sum(g > r + 8 and g > b + 25 for r, g, b in inside) > len(inside) * 0.03:
+            return round((left + (box[0] + box[2]) / 2 * small) / one), round((top + (box[1] + box[3]) / 2 * small) / one)
+    return None
 
 
 def slides(game: Game, name: str, way: tuple[int, int], slide) -> None:
@@ -874,10 +919,10 @@ def try_mouse(game: Game, start: Image.Image) -> None:
 
 
 # Var saker är i try_out, i gränssnittets enheter: skärmen är 1113 gånger 668 med en plattas större gränssnitt.
+MAP_LEFT, MAP_TOP, KEY = 288, 68, 58  # där kartan börjar, och så bred är knappen Bygg här (HandBar.Key)
 PANEL, MAP, GAME_MENU = (11, 184, 267, 652), (334, 67, 824, 390), (590, 200, 775, 470)
 NEW_GAME, START = (144, 198), (911, 615)
-COTTAGE, FIELD, PLOT, TICK = (701, 323), (928, 122), (868, 191), (878, 334)  # bocken hör till ett hus som ställs på PLOT
-NEW_TICK = (943, 334)  # samma bock i en match som just har börjat, där lappen om snåret och rådgivaren ligger på andra ställen
+COTTAGE, FIELD, PLOT = (701, 323), (928, 122), (690, 139)  # PLOT är tom mark ovanför stugan, i båda matcherna
 BUILD_TAB, STOCK_TAB, FIRST_HOUSE = (48, 217), (111, 217), (40, 331)
 NAME_FIELD, INVITE_FIELD = (646, 258), (700, 401)
 
@@ -906,7 +951,7 @@ def try_net(folder: Path, minutes: int) -> list[str]:
             shell(f"am force-stop {APP}")
 
     folder.mkdir(parents=True, exist_ok=True)
-    opts = argparse.Namespace(godot=os.environ["GODOT"], port=7958, minuter=minutes, takt=1, karta="grannarna")
+    opts = argparse.Namespace(godot=os.environ["GODOT"], port=7958, minuter=minutes, takt=1, karta="grannarna", sikt=False, platser=False)
     last = minutes * 600
     host = natprov.Peer(opts, folder, "vard", "vard")
     peers = [host]

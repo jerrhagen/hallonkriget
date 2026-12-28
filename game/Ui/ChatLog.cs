@@ -52,7 +52,7 @@ public partial class ChatLog : VBoxContainer
         static string Plain(string text) => text.Replace("[", "[lb]");
         if (line.Name == "") return $"[color=#{Style.Faded.ToHtml(false)}]{Plain(line.Text)}[/color]";
         var color = line.Color >= 0 ? Readable(Paint.Palette[line.Color % Paint.Palette.Length]) : Style.Ink;
-        return $"[color=#{color.ToHtml(false)}]{Plain(line.Name)}[/color]{(line.Team ? $" [color=#{Style.Faded.ToHtml(false)}]till laget[/color]" : "")}: {Plain(line.Text)}";
+        return $"[color=#{color.ToHtml(false)}]{Plain(line.Name)}[/color]{(line.To != "" ? $" [color=#{Style.Faded.ToHtml(false)}]till {line.To}[/color]" : "")}: {Plain(line.Text)}";
     }
 
     /// <summary>Färgen som text på papper: den gula måste vara mycket mörkare än den röda.</summary>
