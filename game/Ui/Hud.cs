@@ -148,6 +148,7 @@ public partial class Hud : CanvasLayer
     public Waiting Waiting { get; } = new();
     public PlaceWatch PlaceWatch { get; }
     public HeroTricks Tricks { get; }
+    public HeroHome Home { get; }
 
     /// <summary>Namnen och pekningarna på kartan, när flera spelar.</summary>
     public MapMarks? Marks { get; private set; }
@@ -271,6 +272,7 @@ public partial class Hud : CanvasLayer
         Card = new Card(this);
         PlaceWatch = new PlaceWatch(this);
         Tricks = new HeroTricks(this);
+        Home = new HeroHome(this);
     }
 
     /// <summary>Kopplar gränssnittet till en match. Görs om när ett sparat spel laddas.</summary>

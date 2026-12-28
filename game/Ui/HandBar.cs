@@ -10,7 +10,7 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Det man har i handen när man spelar med fingrarna: vad ett tryck på kartan gör just nu, och knapparna som annars är höger
 /// musknapp. Raden ligger bredvid rådgivaren, där högra tummen är. Är grupper valda ligger också de order där som är bråttom: Anfall,
-/// Storma och Halt. Är Algot eller Holger vald ligger egenskaperna och fickan där också (HeroTricks), och på en telefon, där det är
+/// Storma och Halt. Är Algot eller Holger vald ligger egenskaperna, fickan och Hem där också (HeroTricks, HeroHome), och på en telefon, där det är
 /// trångt, i stället: ett tryck på en fiende är redan anfall. För ett hus som ska ställas ut är det i stället en bock och ett kryss under huset, och de följer det.
 ///
 /// Finns bara på en surfplatta, och syns inte så länge man spelar med en mus. Vad fingrarna gör står i MapTools.Fingers.cs.
@@ -38,6 +38,7 @@ public sealed partial class HandBar : Control
     private readonly List<(HeroTricks.Slot Slot, IconButton Button)> _tricks = new();
     private readonly HBoxContainer _hero = new() { MouseFilter = MouseFilterEnum.Ignore };
     private List<HeroTricks.Slot>? _slots;
+    private IconButton? _home;
 
     /// <summary>Vad ett tryck gör står kvar tills man har gett så här många order. Sedan tar raden mindre av kartan. På en telefon räcker en.</summary>
     private static readonly int Learned = Phone.IsOn ? 1 : 5;
@@ -189,7 +190,9 @@ public sealed partial class HandBar : Control
                 _tricks.Add((slot, button));
                 _hero.AddChild(button);
             }
+            _hero.AddChild(_home = _hud.Home.Button(Vector2.One * Key, 34));
         }
+        _hud.Home.Refresh(_home!);
         foreach (var (slot, button) in _tricks) _hud.Tricks.Refresh(button, slot);
     }
 

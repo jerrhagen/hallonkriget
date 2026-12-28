@@ -293,7 +293,7 @@ public partial class BuildingPage : Page
     private Building? FreeSchool() => SchoolView.WithRoom(Hud, Hud.MyBuildings.Where(s => s.Def.School is not null && s.Stage == BuildingStage.Done && !s.IsTaken));
 
     /// <summary>"3 min", och den sista minuten "40 s". Raden under husets namn rymmer inte mer.</summary>
-    private static string InShort(int ticks) => RecipeRow.Time(ticks <= 60 * GameState.TicksPerSecond ? ticks : (ticks + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond) * 60 * GameState.TicksPerSecond);
+    private static string InShort(int ticks) => RecipeRow.Short(ticks);
 
     private Person? Awaited(Building b) => PersonTexts.Awaited(Hud.State, b);
 

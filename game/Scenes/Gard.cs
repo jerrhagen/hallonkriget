@@ -490,6 +490,7 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
             _hud.Tricks.Press(key.Keycode);
+            if (key.Keycode == HeroHome.Key) _hud.Home.Go();
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
             if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
             if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
@@ -555,6 +556,7 @@ public partial class Gard : Node2D
     public bool TakesFingers => !_hud.Blocked && !_hud.Reading && !_hud.IsOpening;
 
     public MapTools Tools => _hud.Tools;
+    public HeroHome Home => _hud.Home;
     public HandBar? Hand => _hud.Hand;
     public Card Card => _hud.Card;
     public Rect2? CornerNote => _hud.CornerNote;
