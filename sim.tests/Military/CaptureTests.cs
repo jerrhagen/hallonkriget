@@ -7,7 +7,7 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Sim.Tests.Military;
 
 /// <summary>
-/// Hur lång tid det tar att ta ett hus (F55, docs/forslag/att-ta-hus.md): en minut, längre för ett förråd, lika länge hur många som än
+/// Hur lång tid det tar att ta ett hus (F55, docs/forslag/att-ta-hus.md): en minut, också ett förråd, lika länge hur många som än
 /// står vid dörren. Ägaren tar tillbaka det på tjugo sekunder, och djuren skrämmer ut folket lika fort som förut.
 /// </summary>
 public class CaptureTests
@@ -49,7 +49,7 @@ public class CaptureTests
     {
         var rules = TestData.Game.Combat;
         Assert.Equal(60 * Second, rules.CaptureTicks);
-        Assert.True(rules.StoreCaptureTicks >= rules.CaptureTicks, "ett förråd är aldrig lättare att ta än en vedbod");
+        Assert.True(rules.CaptureTicks == rules.StoreCaptureTicks, "handboken och CHANGELOG säger en tid för alla hus: skriv om dem om förråden får en egen");
         Assert.Equal(20 * Second, rules.RetakeTicks);
         Assert.Equal(20 * Second, rules.ChaseOutTicks);
     }

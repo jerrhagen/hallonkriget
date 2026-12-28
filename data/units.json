@@ -9,7 +9,7 @@
     "combat_hunger_percent": 200,
     "medal_after": 3,
     "capture_seconds": 60,
-    "capture_store_seconds": 120,
+    "capture_store_seconds": 60,
     "retake_seconds": 20,
     "chase_out_seconds": 20,
     "house_strength": 150,
