@@ -24,6 +24,30 @@
       ]
     },
     {
+      "id": "vinna",
+      "titel": "Så vinner man",
+      "ingress": "Det finns {=två} sätt att vinna en match, och det räcker med ett av dem.",
+      "text": [
+        "# Ta grannens förråd",
+        "Förråden är bodarna och boningshuset. Ställ soldater vid dörren i {units.rules.capture_seconds} sekunder, så är förrådet taget, om ingen försvarar det. Den som varken har förråd eller soldater kvar har förlorat.",
+        "# Eller håll hallonsnåret",
+        "{=Två} saker ska bli klara, och de räknas var för sig:",
+        "- {Ord:snaret.hold_minutes} minuter ensam vid snåret. Det är dina soldater som ska stå där, inne i ringen.",
+        "- {Ord:snaret.jars} burkar sylt, kokta under matchen. Burkar som folket har ätit upp räknas också.",
+        "Klockan börjar gå vid den {ordning:snaret.jars_to_start} burken, inte vid den {ordning:snaret.jars}. Du kan alltså koka resten medan vakten står i snåret. Du vinner när båda är klara och dina soldater fortfarande är ensamma där.",
+        "# Klockorna vid snåret",
+        "Varje gård har sin egen klocka, som börjar gå med gårdens första burk.",
+        "- Står bara dina soldater i snåret går din klocka framåt, och grannens bakåt i halv fart.",
+        "- Står bara grannens där går grannens klocka framåt, och din bakåt i halv fart.",
+        "- Står båda där, eller ingen, står klockorna still.",
+        "Algot och Holger räknas inte, och inte den som bär kaffet. Djuren kan inte hålla snåret, men så länge de är där går inte grannens klocka.",
+        "# Så kokar du sylt",
+        "Bygg en Bärplockarstuga högst {ord:buildings.barplockarstugan.recipes.0.gathers.radius} rutor från snåret och välj hallon. Bygg sedan Köket och välj sylt. Av {ord:buildings.koket.recipes.1.in.hallon} hallon och {en:buildings.koket.recipes.1.in.ved} ved blir det {ord:buildings.koket.recipes.1.out.sylt} burkar. Medan bara grannens soldater står i snåret får din bärplockare vänta.",
+        "# Andra mål",
+        "Vill du spela utan hallonsnåret väljer du Bara bodarna innan matchen börjar. Uppdragen i kampanjen har egna mål."
+      ]
+    },
+    {
       "id": "regler",
       "titel": "Krigets regler",
       "ingress": "Reglerna är desamma för båda gårdarna.",
@@ -33,14 +57,7 @@
         "# Allt görs på gården",
         "En räfsa börjar som en gran, och en mössa som ull på ett får. Det mesta måste du alltså göra själv. I Lanthandeln går det att köpa kaffe, verktyg, bensin och cyklar.",
         "# Kafferast och kyrktid",
-        "Var {ordning:units.rules.coffee_break_minutes} minut sätter sig soldaterna och dricker kaffe, också mitt i ett anfall. På söndagen mellan klockan {ord:humor.church.from_hour} och {ord:humor.church.to_hour} är det kyrktid. Då slåss inga soldater, och inga hus kan tas. Djuren slåss som vanligt.",
-        "# Så tar kriget slut",
-        "Det finns {=två} sätt att vinna.",
-        "- Ta grannens alla förråd, det vill säga bodarna och boningshuset. Den som varken har förråd eller soldater kvar har förlorat.",
-        "- Koka {ord:snaret.jars} burkar sylt och håll hallonsnåret i {ord:snaret.hold_minutes} minuter. Tiden börjar räknas när du har kokat den första burken. Den går framåt när bara dina soldater står i snåret, och bakåt när bara grannens gör det.",
-        "Vill du spela utan hallonsnåret väljer du Bara bodarna innan matchen börjar.",
-        "# Bara det man ser",
-        "Med den regeln syns grannens folk bara när någon av dina är nära. Folk ser {ord:sikt.people} rutor, hus {ord:sikt.houses}, Sixten och Major {ord:sikt.scouts} och vedtraven {ord:sikt.per_house.vedtraven}, när vedkastaren är på plats. Nya hus och stigar står kvar som du såg dem sist. Ställ en vedtrave med vedkastare vid landsvägen, annars kommer varslen sent. Datorn ser allt."
+        "Var {ordning:units.rules.coffee_break_minutes} minut sätter sig soldaterna och dricker kaffe, också mitt i ett anfall. På söndagen mellan klockan {ord:humor.church.from_hour} och {ord:humor.church.to_hour} är det kyrktid. Då slåss inga soldater, och inga hus kan tas. Djuren slåss som vanligt."
       ]
     },
     {
@@ -126,8 +143,8 @@
         "Rasten kommer var {ordning:units.rules.coffee_break_minutes} minut och varar i {units.rules.coffee_break_seconds} sekunder. Den som blir utan kaffe tappar {units.rules.no_coffee_mood} i humör och sitter kvar en stund till. En kaffepyssling eller kaffepiga räcker till {ord:units.rules.tray_coffee} man. Anfall helst strax efter rasten.",
         "# Att ta ett hus",
         "Ställ en soldat vid dörren. Efter {units.rules.capture_seconds} sekunder är huset taget, också ett förråd, om ingen försvarar det inom {ord:regel.forsvar} rutor. Varorna i huset går förlorade. Ägaren kan ta tillbaka huset på {units.rules.retake_seconds} sekunder. Gäss och höns kan inte ta hus, men de kan skrämma ut den som arbetar där. Algot och Holger tar bara tillbaka gårdens egna.",
-        "# Att vinna",
-        "Gå med hela armén när du ska ta grannens förråd. En grupp som jagar någon vänder efter {ord:units.rules.chase_radius} rutor. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Se till att vakten får mat och kaffe. Djuren kan inte hålla snåret, men grannens klocka stannar så länge de står där."
+        "# Förråden och snåret",
+        "Gå med hela armén när du ska ta grannens förråd. En grupp som jagar någon vänder efter {ord:units.rules.chase_radius} rutor. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Se till att vakten får mat och kaffe."
       ]
     },
     {
@@ -155,6 +172,22 @@
         "Skrämmer bärare, så att de tappar det de bär och springer. Varan ligger kvar, och vem som helst kan ta den. Höns tappar humör när han är nära, och den som arbetar ute kan bli biten en gång. Går han via en egen hundkoja följer hundarna med.",
         "# När de möts",
         "Den som är på sin egen gård jagar bort den andra. På mark som ingen äger jagar hunden katten."
+      ]
+    },
+    {
+      "id": "sikten",
+      "titel": "Bara det man ser",
+      "ingress": "En regel som du kan välja vid Sikt innan matchen börjar.",
+      "text": [
+        "Då syns grannens folk bara när någon av dina är nära. Nya hus och stigar står kvar som du såg dem sist. Datorn ser allt.",
+        "# Så långt ser var och en",
+        "- Folket, soldaterna och djuren: {ord:sikt.people} rutor.",
+        "- Husen: {ord:sikt.houses} rutor.",
+        "- Sixten och Major: {ord:sikt.scouts} rutor.",
+        "- Vedtraven: {ord:sikt.per_house.vedtraven} rutor när vedkastaren är på plats, annars som andra hus.",
+        "- Platserna med gårdens vimpel: {ord:platser.kvarndammen.sight} rutor, och Jakttornet {ord:platser.jakttornet.sight}.",
+        "# Se grannen i tid",
+        "Ställ en vedtrave med vedkastare vid landsvägen. Utan den kommer varslen sent."
       ]
     },
     {
@@ -215,10 +248,7 @@
       "ingress": "{Ord:antal.kartor} kartor för match mot datorn eller mot varandra.",
       "text": [
         "På varje karta har gårdarna lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match ungefär en timme. Med snabbstart står gården redan färdig, och då räcker {=fyrtio} minuter. Hallonsnåret växer mitt emellan gårdarna, och ringen visar platsen som ska hållas. Över berg i dagen går det inte att gå.",
-        "# Hur jämnt är det?",
-        "På kartorna för {=två} är Torpet och Storgården lika starka. Datorn har spelat mot sig själv över {=tusen} gånger på var och en, och gårdarna vann ungefär lika ofta.",
-        "På Hallonbacken, med {=fyra} gårdar, vinner Storgården lite oftare än Torpet. Där tar matcherna också längre tid. När {=fyra} datorer möts är var {=fjärde} match inte avgjord efter {=två} timmar.",
-        "En svår dator vinner {=fyra} gånger av {=fem} mot en normal, och en normal lika ofta mot en lätt. En nybörjare som gör som rådgivaren säger vinner ungefär {=fyra} matcher av {=fem} på normal och {=nio} av {=tio} på lätt. Skogstjärnen är svårast."
+        "Skogstjärnen är den svåraste av kartorna för {=två}. Hallonbacken är för {=fyra} gårdar, och där tar matcherna längre tid."
       ]
     },
     {

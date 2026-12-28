@@ -173,7 +173,10 @@ td .bild { width: 7mm; height: 7mm; }
 .karta { display: grid; column-gap: 5mm; margin-top: 4mm; }
 .karta .punkt { width: 3.6mm; height: 3.6mm; font-size: 6.6pt; box-shadow: 0 0 0 .3mm var(--papper); }
 .karta .matt { font: 500 8pt/11pt "Alegreya Sans", sans-serif; color: var(--gra); margin-bottom: 1mm; }
-.jamnt { margin-top: 5mm; border-top: .3mm solid var(--blck); padding-top: 3mm; }
+.sylten { position: absolute; left: 12mm; right: 12mm; bottom: 13mm; display: flex; justify-content: center; align-items: flex-end; gap: 14mm; }
+.under { margin-top: 4mm; font-size: 8.8pt; line-height: 11pt; }
+.under h1 { font-size: 17.6pt; line-height: 17pt; }
+.under .ingress { font-size: 10.35pt; margin-bottom: 1.5mm; }
 
 /* Platserna, och Algot och Holger */
 .storre { font-size: 11pt; line-height: 14.4pt; }

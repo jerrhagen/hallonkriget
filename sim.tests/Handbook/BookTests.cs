@@ -171,6 +171,25 @@ public class BookTests
         Assert.Contains("slår inte tillbaka", men.Split('\n').Single(l => l.StartsWith("- Skolklockan")));
     }
 
+    /// <summary>
+    /// Aron har frågat tre gånger hur det går till vid snåret. Allt om att vinna står på ett ställe, och de ord som inte hämtas ur datan
+    /// ska stämma med den: halv fart, och att klockan börjar gå före den sista burken.
+    /// </summary>
+    [Fact]
+    public void HowToWinIsOneChapter()
+    {
+        var rules = TestData.Game.Thicket!;
+        Assert.Equal(50, rules.UnwindPercent);
+        Assert.True(rules.JarsToStart < rules.Jars);
+        string how = string.Join("\n", Book.Chapter("vinna")!.Lines);
+        foreach (string said in new[] { "Tio minuter ensam vid snåret", "Tio burkar sylt", "vid den första burken, inte vid den tionde", "din bakåt i halv fart", "står klockorna still", "Algot och Holger räknas inte", "60 sekunder", "Uppdragen i kampanjen har egna mål" })
+            Assert.Contains(said, how);
+        Assert.All(Book.Chapters.Where(c => c.Id != "vinna"), c => Assert.DoesNotContain(c.Lines, l => l.Contains("burkar sylt") && l.Contains("minuter")));
+        // Sikten är ett val för matchen, som platserna, och har ett eget avsnitt.
+        Assert.Contains("sex rutor", string.Join("\n", Book.Chapter("sikten")!.Lines));
+        Assert.DoesNotContain(Book.Chapter("regler")!.Lines, l => l.Contains("Bara det man ser") || l.Contains("vinna"));
+    }
+
     /// <summary>Varje karta som går att välja i menyn (den har ett namn) står i handboken, och inga andra.</summary>
     [Fact]
     public void EveryMapIsInTheBook()
