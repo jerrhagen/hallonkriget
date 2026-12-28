@@ -304,7 +304,7 @@ def tour(opts, folder):
     stops += [(farm + [f"--flik={tab}"], ["v5"] + (["v20", "smatt"] if opts.telefon else [])) for tab in ("bygg", "forrad", "folk", "arme")]
     # Bladet om husen som står still: tomt, med rader i, och sedan huset på den första raden och tillbaka.
     still = ["v5", "knapp:Hus som står still", "v20"] + (["smatt"] if opts.telefon else [])
-    stops += [(farm + ["--flik=forrad", "--utan-papper"], still + ["Escape", "t240"] + still + ["f390,120" if opts.telefon else "140,325", "v10", "Escape", "v5"])]
+    stops += [(farm + ["--flik=forrad", "--utan-papper"], still + ["Escape", "t240"] + still + ["f206,95" if opts.telefon else "140,325", "v10", "Escape", "v5"])]
     stops += [(farm + [f"--valj={house}"], ["v5"]) for house in ("lillstugan", "lanthandeln", "logen", "stugan", "!stugan", "folk:barare", "folk:!barare")]
     stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
     # Med Bara det man ser får grannens hus inte visa vad som finns i dem (game/Scenes/Siktprov.cs): i en ny match, efter en stund, när
