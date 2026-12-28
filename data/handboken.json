@@ -122,7 +122,7 @@
       "ingress": "En soldat är en rekryt som har fått sin utrustning i logen.",
       "text": [
         "Rekryterna lärs upp i Lillstugan och går till logen. Dit bärs också utrustningen från verkstäderna. Klicka på Logen och beställ, ett klick för varje man. Håller du skift blir det {=fem}. Soldaterna kommer ut när både rekryterna och utrustningen finns på plats, en av varje slag i tur och ordning. En maskin som bara saknar folk går före.",
-        "En grupp är högst {units.rules.group_max} man. Välj den med vänster musknapp och ge order med höger. Drar du ut en ruta väljer du alla grupper i den. Grupper som får samma order går i den långsammastes takt."
+        "En grupp är högst {units.rules.group_max} man. Välj den med vänster musknapp och ge order med höger. Drar du ut en ruta väljer du alla grupper i den. I fliken Armé står alla dina grupper. Dubbelklicka på en för att se var den är, och håll skift för att välja flera. Grupper som får samma order går i den långsammastes takt."
       ]
     },
     {
@@ -293,7 +293,7 @@
         "Stigar, grus, gärdsgårdar och staket drar du med ett finger. Så länge flyttar du kartan med {=två}. Blev det fel trycker du på Ångra, och när du är färdig på Klar.",
         "# Ge order",
         "Välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Vid högra tummen ligger Anfall, Storma, Halt och Släpp så länge gruppen är vald. På telefonen ligger gruppens porträtt först i raden. Det öppnar Armé med gruppen vald, och det gör också ett dubbeltryck på gruppen.",
-        "Håll kvar fingret på marken tills ringen är hel, och dra sedan, för att bestämma åt vilket håll gruppen ska stå. Är ingen grupp vald blir det i stället en ruta, och alla grupper i den blir valda. Under Armé kan du också kryssa i dem. Ett tryck på ett porträtt där visar var gruppen är på kartan.",
+        "Håll kvar fingret på marken tills ringen är hel, och dra sedan, för att bestämma åt vilket håll gruppen ska stå. Är ingen grupp vald blir det i stället en ruta, och alla grupper i den blir valda. Under Armé kan du också kryssa i dem, och Fler order visar resten av knapparna. Ett tryck på ett porträtt där visar var gruppen är på kartan.",
         "Tassen vid Sixtens eller Majors råd väljer katten eller hunden. Tryck sedan på ett hus eller en ruta. Ett tryck på porträttet lägger undan rådet eller tar fram det igen.",
         "# Paus och tillbaka",
         "Paus ligger överst på skärmen, och ett tryck på lappen Paus sätter igång spelet igen. Bakåtknappen är ett steg tillbaka. Är inget valt öppnar den menyn.",
@@ -548,6 +548,7 @@
     { "titel": "Musen", "rader": [
       ["Vänsterklick", "Väljer ett hus, en person eller en grupp, ställer ut det du bygger"],
       ["Dra med vänster", "Väljer alla grupper i rutan. Skift lägger till"],
+      ["Dubbelklick", "På en grupp i arméfliken: visar var den är"],
       ["Högerklick", "Gå dit, anfall gruppen eller ta huset"],
       ["Dra med höger", "Går dit och ställer sig åt det hållet"],
       ["Hjulet", "Närmare eller längre bort"],
