@@ -57,6 +57,8 @@ public sealed partial class GripTrial : Node
             var kind = (Kind)_chance.Next(5);
             farm.StopMap();
             farm.ChosenHouse = -1;
+            // Lappen om snåret är utfälld tio sekunder efter ett tryck, och på en smal telefon når den då ner till stugan.
+            if (GetTree().Root.FindChild("Snaret", true, false) is Ui.ThicketNote open) open.FoldUp();
             // Dragen görs ute på ängen, så långt från kartans kant att den aldrig tar emot.
             (camera.Zoom, camera.Position) = (Vector2.One, kind == Kind.Tap ? home : home + new Vector2(1100, 0));
             for (int i = 0; i < 4; i++) yield return 1 / 60.0;

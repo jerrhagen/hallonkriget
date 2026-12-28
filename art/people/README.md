@@ -29,6 +29,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `arbete.py` | Arbetet vid husens redskap: klyva, hyvla, skjuta stocken, pumpa, veva, hissa, grädda, mjölka, klippa, trampa. Handen når redskapet i spelet, så rörelsen är bara kroppen |
 | `stridsrorelser.py` | Närstriden: gard, slagen i tre varianter per vapen, parering, språnget när man stormar (`storma`, `storma_lock`) och att hämta andan efteråt (`andfadd`), uppställd vila och att slänga räfsan och ge upp. Från sidan, framifrån och bakifrån |
 | `konster.py` | Stridens egna rörelser: de andra slagen, finterna, snurrarna och de roliga, pareringarna som nästan går fel, det skyttarna gör efter skottet och det vinnaren gör. I alla fem vyerna |
+| `gubbarna.py` | Det Algot och Holger gör vid platserna: hissar vimpeln, slår med käppen, ringer, blåser, bjuder ur termosen, äter abborren, kastar smällarna och spelar dragspel. Sakerna de håller i ritas av `../platser/saker.py`, i platsernas ark |
 | `konstark.py` | Arken över stridens egna rörelser, bildruta för bildruta och vy för vy, utan Godot |
 | `pa_ekipage_egna.py` | De egna rörelserna hos dem som sitter på eller sköter ett ekipage |
 | `gester.py` | Småsakerna i väntan (prata och lyssna, klia sig, gäspa, titta på molnen, luta sig mot räfsan), det folk gör när de märker något (regnet, en strid, ett taget hus, ett färdigt) och ryckningen när man får ett slag. Läggs ovanpå viloläget |

@@ -24,13 +24,18 @@ public sealed class Shadows
     private readonly ShaderMaterial _solid = new() { Shader = Pictures.Shader("skuggkast") };
     private readonly ShaderMaterial _figures = new() { Shader = Pictures.Shader("skuggbild") };
     private readonly MeshInstance2D _houses, _things;
+    private readonly Node2D _flags;
+    private bool _flagged;
     private readonly Stamps _trees, _falling, _people, _lamps;
     private bool _fell = true;
     private int _light = -1, _built = -1, _standingBy = -1, _grown = -1;
 
-    /// <summary>Så många bildrutor går det mellan två gånger som näten byggs om medan hus som inte syns ställs dit, och så många har gått.</summary>
+    /// <summary>
+    /// Så många bildrutor går det mellan två gånger som näten byggs om medan hus som inte syns ställs dit, och så många har gått. Det
+    /// första nätet byggs direkt: en av platserna kan synas utan att något hus gör det.
+    /// </summary>
     private const int WhileFilling = 10;
-    private int _waited;
+    private int _waited = WhileFilling;
 
     public Shadows(WorldView world, Standing standing, LightMap map)
     {
@@ -39,9 +44,10 @@ public sealed class Shadows
         map.Ground.AddChild(_things = new MeshInstance2D { Name = "Saker", Material = _solid, Mesh = new ArrayMesh() });
         map.Ground.AddChild(_trees = new Stamps(_figures, TerrainArt.Tall) { Name = "Trad" });
         map.Ground.AddChild(_falling = new Stamps(_figures, TerrainArt.Tall) { Name = "Faller" });
+        map.Ground.AddChild(_flags = new Node2D { Name = "Vimplar", Material = _solid });
         map.Ground.AddChild(_people = new Stamps(_figures) { Name = "Folk" });
         map.Ground.AddChild(_lamps = new Stamps(new ShaderMaterial { Shader = Pictures.Shader("lampsken") }) { Name = "Lampor" });
-        foreach (var solid in new[] { _houses, _things })
+        foreach (var solid in new[] { _houses, _things, _flags })
             RenderingServer.CanvasItemSetCustomRect(solid.GetCanvasItem(), true, new Rect2(-1e6f, -1e6f, 2e6f, 2e6f));
         map.Drawing += Draw;
     }
@@ -82,12 +88,14 @@ public sealed class Shadows
             // Rakt till motorn: en nod som blir synlig ritas annars först i nästa bildruta, och skuggan blinkade när trädet gav sig.
             RenderingServer.CanvasItemSetVisible(_falling.GetCanvasItem(), _fell);
         }
+        DrawFlags(near);
         _people.Begin();
         // Vårdträdet över kaffebordet
         foreach (var h in _world.Houses)
             if (h.Risen >= 1 && h.Building.Def.Id == "kafferepet") _people.Add(h.Position + new Vector2(84, -128), Vector2.One, new Color(150, 190, 4, 0));
         foreach (var h in _world.Houses) h.AddWareCasts(_people, near);
         foreach (var pile in GoodsPile.OnMap) pile.AddCast(_people, near);
+        _world.Gear.AddCasts(_people, near);
         foreach (var doll in Klippdocka.OnMap)
         {
             if (!doll.OnScreen || !doll.IsVisibleInTree()) continue;
@@ -110,7 +118,26 @@ public sealed class Shadows
         if (Daylight.Darkness > 0)
             foreach (var h in _world.Houses)
                 if (near.Intersects(new Rect2(h.Position - new Vector2(256, 512), new Vector2(896, 768)))) h.Light?.AddPools(_lamps);
+        if (Daylight.Darkness > 0)
+            foreach (var place in _world.Landmarks)
+                if (near.HasPoint(place.Position + new Vector2(192, -192))) place.AddPools(_lamps);
         _lamps.End();
+    }
+
+    /// <summary>Vimplarna vid platserna: stången, och duken som den går i vinden just nu. Rakt till motorn, som det som faller.</summary>
+    private void DrawFlags(Rect2 near)
+    {
+        if (_world.Landmarks.Count == 0) return;
+        var on = _flags.GetCanvasItem();
+        if (_flagged) RenderingServer.CanvasItemClear(on);
+        _flagged = false;
+        foreach (var place in _world.Landmarks)
+        {
+            if (!near.Grow(WorldView.Tile).HasPoint(place.PoleAt)) continue;
+            place.Flag.AddShadow(on, place.PoleAt, place.PoleUp);
+            _flagged = true;
+        }
+        _flagged |= _world.Gear.AddShadows(on, near);
     }
 
     // ---- Husen ----
@@ -160,6 +187,25 @@ public sealed class Shadows
                     AddBody(body, h.Position, risen);
                 }
         }
+        foreach (var place in _world.Landmarks)
+        {
+            foreach (var shape in place.Art.Shapes)
+            {
+                (_stand, _corner, _on) = (place.Stand, place.Position, place.Art.Look.HouseOf(shape.Bit));
+                AddShape(shape, place.Position, 1);
+            }
+            foreach (var body in place.Art.Bodies)
+            {
+                if (!place.Art.Look.Bits[body.Bit].IsHouse) continue;
+                (_stand, _corner, _on) = (place.Stand, place.Position, place.Art.Look.HouseOf(body.Bit));
+                AddBody(body, place.Position, 1);
+            }
+            foreach (var line in place.Art.Hanging)
+            {
+                (_stand, _corner, _on) = (place.Stand, place.Position, place.Art.Look.HouseOf(line.Bit));
+                AddHanging(line, place.Position);
+            }
+        }
         _stand = null;
         foreach (var w in _world.Walls)
             foreach (var (from, to) in w.Runs) AddFence(from, to, w.Height);
@@ -184,6 +230,9 @@ public sealed class Shadows
             if (h.IsReady && h.Art is { } art)
                 foreach (var body in art.Bodies)
                     if (!art.Look.Bits[body.Bit].IsHouse) AddBody(body, h.Position, 1);
+        foreach (var place in _world.Landmarks)
+            foreach (var body in place.Art.Bodies)
+                if (!place.Art.Look.Bits[body.Bit].IsHouse) AddBody(body, place.Position, 1);
         LightMap.Reshape((ArrayMesh)_things.Mesh, _corners.ToArray(), _heights.ToArray(), _indices.ToArray());
     }
 
@@ -293,6 +342,27 @@ public sealed class Shadows
             _corners.Add(on);
             _heights.Add(new Vector2(up > 0 && _stand is not null ? Mathf.Max(0, up + _stand.Under(on - _corner, _on)) : up, 0));
         }
+    }
+
+    /// <summary>En lina i luften, som ett plant band, eller en lykta, som en rund skiva: skuggan är lika bred var solen än står.</summary>
+    private void AddHanging(ShadowString s, Vector2 at)
+    {
+        const int Around = 10;
+        int first = _corners.Count;
+        if (s.From != s.To)
+        {
+            var across = (s.To - s.From).Orthogonal().Normalized() * s.Width / 2;
+            Face((at + s.From - across, Over(s.From, s.FromUp)), (at + s.To - across, Over(s.To, s.ToUp)), (at + s.To + across, Over(s.To, s.ToUp)), (at + s.From + across, Over(s.From, s.FromUp)));
+            return;
+        }
+        for (int i = 0; i < Around; i++)
+        {
+            _corners.Add(at + s.From + Vector2.FromAngle(i * Mathf.Tau / Around) * s.Width / 2);
+            _heights.Add(new Vector2(Over(s.From, s.FromUp), 0));
+            if (i > 1) _indices.AddRange(new[] { first, first + i - 1, first + i });
+        }
+
+        float Over(Vector2 on, float up) => _stand is null ? up : Mathf.Max(0, up + _stand.Under(at + on - _corner, _on));
     }
 
     /// <summary>En mur eller gärdsgård mellan två punkter, några pixlar tjock så att den syns också när solen lyser längs den.</summary>

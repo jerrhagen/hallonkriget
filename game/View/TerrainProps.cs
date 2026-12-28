@@ -61,6 +61,15 @@ public sealed class TerrainProps
     /// </summary>
     public void Survey() => _survey = Task.WhenAll(Background.Run(_country.Survey), Background.Run(() => _wall?.Plan()));
 
+    private readonly Func<TilePoint, bool> _isPlace = _ => false;
+
+    /// <summary>Hör rutan till en av platserna (Landmark)?</summary>
+    public Func<TilePoint, bool> IsPlace
+    {
+        private get => _isPlace;
+        init => _country.IsPlace = _isPlace = value;
+    }
+
     /// <summary>Väntar på Survey och ställer dit skogen. Gör ingenting andra gången.</summary>
     public void Finish()
     {
@@ -119,7 +128,7 @@ public sealed class TerrainProps
     {
         var r = Random(p.X, p.Y, 1);
         bool gravel = _map.PathAt(p) == PathState.Gravel, path = _map.PathAt(p) == PathState.Trodden || gravel;
-        bool free = _map.OccupantAt(p) == 0;
+        bool free = _map.OccupantAt(p) == 0 && !IsPlace(p);
         if (_map.PathAt(p) == PathState.Planned) Pegs(p, items);
         if (path && !gravel) PathEdge(p, ref r, items);
         if (gravel) KerbStones(p, items);
@@ -230,7 +239,7 @@ public sealed class TerrainProps
     public void AddStanding(TilePoint p, List<Sprite2D> sprites)
     {
         var r = Random(p.X, p.Y, 2);
-        bool empty = _map.OccupantAt(p) == 0 && _map.PathAt(p) == PathState.None;
+        bool empty = _map.OccupantAt(p) == 0 && _map.PathAt(p) == PathState.None && !IsPlace(p);
         switch (_map.TerrainAt(p))
         {
             case Terrain.Clearing:
