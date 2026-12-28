@@ -4,9 +4,11 @@
     "karta": "grannarna",
     "fro": 7,
     "dator": true,
-    "spola": 20
+    "spola": 20,
+    "timme": 10,
+    "regn": 0
   },
-  "motiv": "arbete:snickarboden",
+  "motiv": "arbete:snickarboden:2:rafsa",
   "kamera": {
     "jamn": true,
     "bana": [

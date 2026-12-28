@@ -1,13 +1,13 @@
 {
   "om": "Stickerskan på Storgården, bland mössorna",
+  "scen": "strid",
   "match": {
-    "karta": "grannarna",
-    "fro": 7,
-    "dator": true,
+    "visa": "film_stickstugan",
+    "tick": 60,
     "timme": 9,
     "regn": 0
   },
-  "motiv": "arbete:stickstugan",
+  "motiv": "arbete:stickstugan:4:stickad_mossa",
   "sida": 1,
   "kamera": {
     "jamn": true,

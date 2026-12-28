@@ -1,7 +1,7 @@
 {
   "om": "Pigan mjölkar i ladugården",
   "match": { "karta": "grannarna", "fro": 1958, "dator": true, "timme": 15.6, "regn": 0 },
-  "motiv": "arbete:ladugarden",
+  "motiv": "arbete:ladugarden:4:mjolk",
   "kamera": {
     "jamn": true,
     "bana": [

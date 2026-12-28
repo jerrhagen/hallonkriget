@@ -20,6 +20,7 @@ namespace Hallonkriget.Game;
 ///     --visa=film_uppbad      Algot framför stugan och hela Torpet på planen (film_uppbad_grannen: Holger och Storgården)
 ///     --visa=film_skogen      första ledet i kedjan: skogshuggarna fäller var sin gran
 ///     --visa=film_logen       sista ledet: rekryterna går in i logen och kommer ut som soldater (film_logen_grannen)
+///     --visa=film_stickstugan stickerskan på Storgården med mösstången full: i en match hämtas varje mössa så fort den är klar
 ///     --visa=film_monstring   krattorna och hönsen på led framför logen och hönshuset
 ///     --visa=film_grannen     Storgårdens suggor och gäss på vägen förbi sina egna hus
 ///     --visa=film_traktorn    traktorn och cykelkåren i en kurva, med spåren kvar i gräset
@@ -55,6 +56,7 @@ public partial class Stridsprov
             case "film_skogen": Woodland(); return true;
             case "film_logen": Barn(0, "rafsbrigaden"); return true;
             case "film_logen_grannen": Barn(1, "hogaffelgardet"); return true;
+            case "film_stickstugan": Knitting(); return true;
             case "film_grannen": Neighbour(); return true;
             case "film_traktorn": Wheels(); return true;
             case "film_uppmarsch": Column(0); return true;
@@ -297,6 +299,18 @@ public partial class Stridsprov
         for (int i = 0; i < 9; i++) Call(State, "SpawnPerson", owner, PersonRole.Recruit, At(-2 - i, 1));
         Call(State, "OrderUnits", owner, barn.Id, Data.Units.First(u => u.Id == unit).Index, 12);
         Decorate(Squad(owner, unit, 12, At(4, 1), South, 4), 1);
+    }
+
+    /// <summary>Stickerskan mitt i dagens arbete, mellan skogen och vägen, med det hon redan har gjort på tork utanför.</summary>
+    private void Knitting()
+    {
+        Stage(74, 26, 9, 6);
+        Grove((2, -1), (3, -2), (2, -3), (3, 0), (4, -1), (1, -4), (-1, -4), (-5, -3), (-6, -2), (4, 2));
+        var house = House(1, "stickstugan", At(0, -1), staffed: true);
+        Trail((-9, 1), (0, 1));
+        Trail((0, 0), (0, 1));
+        var done = (int[])typeof(Building).GetField("_output", Any)!.GetValue(house)!;
+        done[Enumerable.Range(0, Data.Goods.Count).First(g => Data.Goods[g].Id == "stickad_mossa")] = Building.StockLimit - 1;
     }
 
     /// <summary>
