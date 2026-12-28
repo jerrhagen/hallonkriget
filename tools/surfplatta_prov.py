@@ -62,7 +62,7 @@ IMAGE = "system-images;android-31;default;x86_64"
 NEWEST = "system-images;android-36;google_apis;x86_64"
 # Till minnet: samma Android som plattan, med Googles tjänster, för de tar plats. En apparat med 4 GB har omkring 3,7 till Android.
 CROWDED, SMALL = "system-images;android-31;google_apis;x86_64", 3800
-LONGEST = ["--karta=hallonbacken", "--dator", "--fro=59", "--bara-bodarna", "--spola=120"]  # samma match som i matspelet.py
+LONGEST = ["--karta=hallonbacken", "--dator", "--fro=61", "--bara-bodarna", "--spola=120"]  # samma match som i matspelet.py
 NAME, WIDTH, HEIGHT, DPI, MEMORY = "hallonkriget", 2000, 1200, 240, 4096
 SCALE = 1.15  # gränssnittets storlek på en platta (Settings.cs)
 BAD = re.compile(r"SCRIPT ERROR|SHADER ERROR|shader failed|linking failed|Unhandled|FATAL EXCEPTION|Fatal signal|System\.[\w.]*Exception", re.I)
