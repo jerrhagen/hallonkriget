@@ -29,6 +29,10 @@ Aron, som spelar på telefonen: "vedtraven borde inte se långt om den är obema
 
 Mätt med `dotnet run --project sim.cli -c Release -- nyborjare 400 normal --sikt=ser --karta=grannarna`, och 1 200 till med `--fro=400`.
 
+## 2026-12-28: Ett tryck tar bort det som är utlagt
+
+Aron på telefonen: "Hade velat kunna klicka på utlagd väg för att ta bort den, kanske bara med samma verktyg som markerar för byggande?" Med stigen i handen tar ett tryck på en ruta som bara är utlagd bort den, och likadant med gruset (stigen ligger kvar), gärdet och staketet. Ett drag som börjar där lägger ut som förut. Mus och finger gör lika. Det upptrampade, det grusade och det färdigbyggda rör bara kofoten. Kommandona är de som kofoten redan använder, så reglerna är orörda, och Ångra lägger ut rutan igen. I paus går en borttagen stigruta att lägga ut på nytt. `stigprov` i `--klicka` provar det (`TakeBackTrial.cs`).
+
 ## 2026-12-28: Ett bygge som rivs faller från där det står
 
 Aron i sin testmatch: "jag rev en byggnad som inte börjat byggas än för att jag ångrade mig, och då ploppade den upp och revs. Den bör ju alltid rivas från sitt nuvarande stadie?" I bild, förut och nu: `docs/granskning/rivning/bygget-som-angras.jpg`.

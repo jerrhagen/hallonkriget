@@ -122,6 +122,15 @@ public partial class Hud : CanvasLayer
     private PlaceNote _placeNote = null!;
     private MapOverlay? _overlay;
 
+    /// <summary>Finns det något utlagt som ett tryck tar bort, med verktyget man har i handen?</summary>
+    public bool HasLaidOut => Tools.Current switch
+    {
+        MapTools.Tool.Path => _overlay is { HasPlannedPaths: true } || Waiting.Paths.Any(),
+        MapTools.Tool.Gravel => State.GravelSites.Any(g => g.Owner == Me) || Waiting.Gravel.Any(),
+        MapTools.Tool.Build when Tools.Placing is { IsWall: true } wall => MyBuildings.Any(b => b.Def == wall && b.Stage == BuildingStage.Construction),
+        _ => false,
+    };
+
     /// <summary>Knapparna till det man har i handen, när man spelar med fingrarna. Null på en dator.</summary>
     public HandBar? Hand { get; private set; }
     private EndMoment? _moment;

@@ -51,7 +51,7 @@
         "# Bärarna",
         "Alla varor bärs för hand. När något är färdigt ställs det utanför huset, och närmaste lediga bärare tar det dit det behövs. På Torpet bär en pyssling {en:professions.barare.torpet.load} vara i taget och går fort. På Storgården bär en dräng {ord:professions.barare.storgarden.load} av samma slag och går lite långsammare. Ligger det högar utanför husen behövs det fler bärare.",
         "# Stigen",
-        "Tryck Q och dra. En hantlangare trampar upp en ruta på {ord:regel.stig_sekunder} sekunder, och stigen kostar ingenting. På en stig går alla dubbelt så fort som i gräset. Bara {ord:regel.stig_folk} får plats på varje ruta, så är det trångt får folk vänta. Bärarna följer stigen när det finns en, även om det är en omväg.",
+        "Tryck Q och dra. En hantlangare trampar upp en ruta på {ord:regel.stig_sekunder} sekunder, och stigen kostar ingenting. Klicka på en ruta som inte är upptrampad än för att ta bort den. På en stig går alla dubbelt så fort som i gräset. Bara {ord:regel.stig_folk} får plats på varje ruta, så är det trångt får folk vänta. Bärarna följer stigen när det finns en, även om det är en omväg.",
         "# Grusvägen",
         "Tryck G och dra över en stig. Varje ruta kostar {en:buildings.gravel.cost.sten} sten. På grus går det fortare än på stig, och {ord:buildings.gravel.people_per_tile} får plats i bredd. Börja där folk står och väntar.",
         "# Marken",
@@ -532,7 +532,7 @@
     ] },
     { "titel": "Arbetet", "rader": [
       ["F1 F2 F3 F4", "Bygg, Förråd, Folk, Armé"],
-      ["Q", "Stig"],
+      ["Q", "Stig. Ett klick på en utlagd ruta tar bort den"],
       ["G", "Grus"],
       ["Z X", "Algots eller Holgers egenskaper"],
       ["C", "Det Algot eller Holger har i fickan"],
@@ -563,7 +563,7 @@
     ] },
     { "titel": "Bygget", "rader": [
       ["Ett hus", "Tryck dit det ska stå eller dra det dit. Bocken ställer ut det"],
-      ["En stig", "Dra med ett finger. Då flyttar två fingrar kartan"],
+      ["En stig", "Dra med ett finger. Då flyttar två fingrar kartan. Ett tryck på en utlagd ruta tar bort den"],
       ["Ångra", "Tar tillbaka det sista man drog"]
     ] },
     { "titel": "Panelen", "rader": [
