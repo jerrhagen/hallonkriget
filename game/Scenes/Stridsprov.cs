@@ -477,6 +477,7 @@ public partial class Stridsprov : Node2D
             OrderRounds();
             OrderHome();
             GrowFarm();
+            OrderTricks();
             return;
         }
         _match.Update(delta);

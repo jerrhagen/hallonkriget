@@ -1,0 +1,18 @@
+{
+  "om": "Algot ställer upp vedmangeln framför smedjan",
+  "scen": "strid",
+  "match": {
+    "visa": "film_mangeln",
+    "tick": 2,
+    "timme": 10.5,
+    "regn": 0
+  },
+  "motiv": "rutan:27,26",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, -0.38, -0.92, 1.82],
+      [5, -0.36, -0.93, 1.86]
+    ]
+  }
+}

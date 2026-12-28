@@ -29,6 +29,10 @@ namespace Hallonkriget.Game;
 ///     --visa=film_honsen      hönsen går till anfall på krönet
 ///     --visa=film_piskan      Ångpiskan kommer in i slaget
 ///     --visa=film_rasten      två led på var sin sida om snåret när klockan slår för kaffe
+///     --visa=film_mangeln     Algot ställer upp vedmangeln framför smedjan
+///     --visa=film_dansbanan   dansbanan i skymningen: en skärmytsling, och Algot byter Storgårdens vimpel mot Torpets
+///     --visa=film_slaget_mangeln  leden möts från sidan, med vedmangeln bakom Torpets
+///     --visa=film_slaget_pipan  slaget om hallonsnåret, med Holger som blåser i visselpipan
 ///     --visa=film_slutet      kvällen efter: Algot och Holger, Sixten och Major, och lamporna i båda husen
 ///
 /// Slagen spelas av simuleringen, så de blir annorlunda när reglerna ändras. Det är meningen: filmen ska visa spelet.
@@ -59,6 +63,10 @@ public partial class Stridsprov
             case "film_storslaget": GreatBattle(); return true;
             case "film_rasten": Truce(); return true;
             case "film_slutet": Evening(); return true;
+            case "film_mangeln": Smithy(); return true;
+            case "film_dansbanan": Dance(); return true;
+            case "film_slaget_mangeln": MangleInBattle(); return true;
+            case "film_slaget_pipan": GreatBattle(); WhistleInBattle(); return true;
             default: return false;
         }
     }

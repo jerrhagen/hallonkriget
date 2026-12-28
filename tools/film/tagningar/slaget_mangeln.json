@@ -1,0 +1,18 @@
+{
+  "om": "Vedmangeln kastar från Torpets sida in i grannens led",
+  "scen": "strid",
+  "match": {
+    "visa": "film_slaget_mangeln",
+    "tick": 1,
+    "timme": 7,
+    "regn": 0
+  },
+  "motiv": "rutan:35.5,26",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, -1.75, 0.45, 1.5],
+      [20, -1.65, 0.45, 1.55]
+    ]
+  }
+}
