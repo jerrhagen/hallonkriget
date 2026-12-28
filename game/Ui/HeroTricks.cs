@@ -162,6 +162,8 @@ public sealed class HeroTricks
         _missed.Remove(slot);
         _hud.Submit(slot.IsPocket ? CommandType.UsePocket : CommandType.UseAbility, Math.Max(0, slot.Index));
         if (!_hud.IsReplay) _given.Add(slot);
+        // På telefonen ligger rutan mitt i striden, och skolklockan räcker i sju sekunder. Där kommer den när knappen inte går, och när man håller kvar.
+        if (Phone.IsOn) _hud.Card.PutAway();
     }
 
     private int KeyOf(Slot slot) => slot.IsPocket ? Keys.Length - 1 : Slots.IndexOf(slot);

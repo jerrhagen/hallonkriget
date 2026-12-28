@@ -196,7 +196,7 @@ Alla sex blev klara den 27 december 2026. Det Aron säger när han har provat g�
 | Algot och Holger | Är gubben vald ensam ligger egenskaperna och fickan vid tummen i stället för Anfall, Storma och Halt. På surfplattan ligger de bredvid | `Ui/HeroTricks.cs`, `Ui/HandBar.cs` |
 | Raden om platserna | Finns inte. Skylten på kartan räknar sekunderna, och Kartknappen ringas in när någon tar en av våra | `Ui/PlaceNote.cs` |
 | Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
-| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också | `Card.Explain` |
+| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också. När man använder det Algot och Holger kan går den undan direkt, så att striden syns; går det inte att använda kommer den och säger varför | `Card.Explain`, `HeroTricks.Use` |
 
 **Del tre: sidorna i lådan**
 
