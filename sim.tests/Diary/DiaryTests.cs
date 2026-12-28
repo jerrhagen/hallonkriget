@@ -256,6 +256,60 @@ public class DiaryTests
         Assert.Contains("tre ur Krattkompaniet och tre till gick hem", Told(sling, fork, rake, rake, fork, rake));
     }
 
+    /// <summary>
+    /// Androids provspelning: när bara Algot gick hem ur en förlorad strid sade Sixten att fåglarna inte kommer ut igen. Gubben är varken
+    /// djur eller rekryt. Han sover så länge som raden säger, och sedan är han ute igen.
+    /// </summary>
+    [Theory]
+    [InlineData(0, "sixten", "Algot")]
+    [InlineData(1, "major", "Holger")]
+    public void WhenOnlyTheHeroWentHomeTheAdvisorTalksAboutHim(byte me, string voice, string name)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(1, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false)));
+        var hero = s.People.Single(p => p.Owner == me && p.Unit >= 0 && s.Data.Units[p.Unit].Hero);
+        var at = new TilePoint(hero.Tile.X, hero.Tile.Y + 6);
+        Field.Put(s, hero, at);
+        s.SpawnGroupForTest((byte)(1 - me), s.Data.Unit("rafsbrigaden"), 4, new TilePoint(at.X + 1, at.Y));
+        hero.Mood = 5;
+        var memory = new MatchMemory(s, me);
+        var told = new List<Battle>();
+        int lay = -1, up = -1;
+        for (int i = 0; i < 4000 && up < 0; i++)
+        {
+            s.Tick([]);
+            memory.Update(s);
+            told.AddRange(memory.JustEnded);
+            if (hero.Job == PersonJob.Resting && lay < 0) lay = s.TickCount;
+            if (lay >= 0 && hero.Job != PersonJob.Resting) up = s.TickCount;
+        }
+        var battle = told[0];
+        Assert.Equal((1, 1, 0), (battle.OursHome, battle.HeroesHome, battle.MenHome.Count));
+        Assert.Equal("gubben", BattleReport.Meaning(s, battle, me));
+        var lines = NarratorLines.Parse(TestData.Read("radgivare.json"), voice);
+        for (int pick = 0; pick < 2; pick++)
+        {
+            string said = BattleReport.Explain(lines, s, battle, me, pick);
+            Assert.Contains(name, said);
+            Assert.Contains("sover i tre minuter", said);
+            Assert.DoesNotContain("rekryt", said);
+        }
+        Assert.InRange(up - lay, 1790, 1801);
+    }
+
+    /// <summary>Gick andra också hem är det dem raden handlar om: soldaterna ska rustas, och djuren kommer inte ut igen.</summary>
+    [Fact]
+    public void WhenOthersWentHomeWithTheHeroTheAdvisorTalksAboutThem()
+    {
+        var s = new Farm().State;
+        string Means(int home, int heroes, params int[] men)
+        {
+            var b = new Battle { Tick = 0, Place = "", Foe = 1, At = new TilePoint(20, 20), End = BattleEnd.Theirs, OursHome = home, HeroesHome = heroes };
+            b.MenHome.AddRange(men);
+            return BattleReport.Meaning(s, b, 0);
+        }
+        Assert.Equal(("gubben", "djuren", "djuren", "emellan"), (Means(1, 1), Means(3, 1), Means(2, 0), Means(2, 1, 0)));
+    }
+
     /// <summary>Vid snåret är frågan vem som står kvar där, inte vems mark det är.</summary>
     [Fact]
     public void AtTheThicketTheAdvisorTalksAboutTheThicket()
@@ -402,9 +456,9 @@ public class DiaryTests
         foreach (string voice in new[] { "sixten", "major" })
         {
             var lines = NarratorLines.Parse(TestData.Read("radgivare.json"), voice);
-            foreach (string meaning in new[] { "vunnet", "vunnet_utan_gard", "dyrt", "hemma", "borta", "emellan", "djuren", "jamnt", "snaret_vi", "snaret_de", "snaret_tomt", "snaret_delat", "snaret_vi_utan_sylt", "snaret_de_utan_sylt", "snaret_de_bakat" })
+            foreach (string meaning in new[] { "vunnet", "vunnet_utan_gard", "dyrt", "hemma", "borta", "emellan", "djuren", "gubben", "jamnt", "snaret_vi", "snaret_de", "snaret_tomt", "snaret_delat", "snaret_vi_utan_sylt", "snaret_de_utan_sylt", "snaret_de_bakat" })
                 for (int pick = 0; pick < 2; pick++)
-                    Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("vilka", "tre ur Räfsbrigaden"), ("rekryter", "tre rekryter")));
+                    Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("vilka", "tre ur Räfsbrigaden"), ("rekryter", "tre rekryter"), ("vila", "tre minuter")));
         }
     }
 
