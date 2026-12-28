@@ -101,7 +101,10 @@ public sealed partial class Mangle : Node2D
         // Den står så att veven är i hans händer, och vänder sig sedan runt sin egen mitt
         Position = WorldView.TileCenter(Tile) + Turned(At.Stands) + Turned(At.Middle);
         AddChild(_tilts);
-        _ropeScale = PlaceArt.Node("mangel_rep").Scale.Y;
+        // Bara skalan behövs här. En nod som aldrig läggs i trädet blir kvar i minnet, så den lämnas tillbaka direkt.
+        var rope = PlaceArt.Node("mangel_rep");
+        _ropeScale = rope.Scale.Y;
+        rope.Free();
         Dress();
         Pose();
     }
