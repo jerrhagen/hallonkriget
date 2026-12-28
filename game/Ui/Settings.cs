@@ -49,9 +49,11 @@ public static class Settings
 
     /// <summary>
     /// [skarm] levande_trad: när det blåser rör sig löven och grenarna var för sig. Annars gungar trädet bara i ett stycke. Det kostar
-    /// grafikkortet lite för varje träd, så på en surfplatta är det av från början. En telefon och en dator orkar det.
+    /// grafikkortet lite för varje träd, men är på från början överallt. På en surfplatta heter valet [platta] traden, och bara den som
+    /// har valt Enkelt har det i filen: förut var det av där, och då skrevs nej i levande_trad utan att någon hade valt det.
     /// </summary>
-    public static bool LivelyTrees { get; private set; } = !Tablet.IsOn || Phone.IsOn;
+    public static bool LivelyTrees { get; private set; } = true;
+    private static bool HasOwnTrees => Tablet.IsOn && !Phone.IsOn;
 
     /// <summary>[skarm] helskarm och storlek.</summary>
     public static bool Fullscreen { get; private set; } = Tablet.IsOn;
@@ -102,7 +104,7 @@ public static class Settings
             if (Array.IndexOf(Scales, Scale) < 0) Scale = Phone.IsOn ? 180 : 100;
             LargeText = file.GetValue("skarm", "stor_text", LargeText).AsBool();
             DayAndNight = file.GetValue("skarm", "dygn", DayAndNight).AsBool();
-            LivelyTrees = file.GetValue("skarm", "levande_trad", LivelyTrees).AsBool();
+            LivelyTrees = HasOwnTrees ? file.GetValue("platta", "traden", "").AsString() != "enkelt" : file.GetValue("skarm", "levande_trad", LivelyTrees).AsBool();
             MapSpeed = file.GetValue("karta", "fart", MapSpeed).AsInt32();
             if (Array.IndexOf(MapSpeeds, MapSpeed) < 0) MapSpeed = 100;
             EdgeScroll = file.GetValue("karta", "rulla", EdgeScroll).AsBool();
@@ -182,7 +184,8 @@ public static class Settings
         file.SetValue("skarm", "storlek", Scale);
         file.SetValue("skarm", "stor_text", LargeText);
         file.SetValue("skarm", "dygn", DayAndNight);
-        file.SetValue("skarm", "levande_trad", LivelyTrees);
+        if (!HasOwnTrees) file.SetValue("skarm", "levande_trad", LivelyTrees);
+        else if (!LivelyTrees) file.SetValue("platta", "traden", "enkelt");
         file.SetValue("karta", "fart", MapSpeed);
         file.SetValue("karta", "rulla", EdgeScroll);
         file.SetValue("flera", "namn", PlayerName);
