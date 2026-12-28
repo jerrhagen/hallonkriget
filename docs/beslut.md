@@ -23,6 +23,94 @@ Aron tyckte att filmen ibland var för inzoomad, så att byggnader klipptes, "me
 - **Suggorna och sågaren är också närmare.** Aron om första förslaget: "Gå närmare på suggorna och sågaren, resten är bra." Suggorna rider på en rad förbi låga hus i stället för i två led förbi ladugården, så att taken ryms ändå.
 - **Stickstugan och snickarboden är filmade med ett annat frö.** Den ena låg i skogsbrynet och den andra bakom träd.
 
+## 2026-12-28: Datorerna lottar vem som tänker först (F53), regelversion 36
+
+**Vad som var fel.** I dator mot dator vann den första spelaren i listan 46,6 matcher av 100, och på alla kartor för två står den i väster. Därför såg det ut som en fördel för öster. Kartornas session visade att det inte var sidan: på en helt spegelvänd karta vann spelare 0 46,8 av 100 (3 200 matcher), lika ofta i väster som i öster.
+
+**Orsaken.** Datorerna tänker en gång i sekunden, var och en på sitt tick, och spelare 0 alltid på samma tick som logens kö betas av. Den första truppen är "en räfsa mer än grannen har" (`SquadWanted`), och den som hade det ticket fick sin sjätte soldat tolv sekunder före den andra. Då gick dess vakt först till hallonsnåret, i 64 matcher av 100, och den som kommer först dit förlorar den första striden 59 gånger av 100 (720 matcher). När turerna byttes med varandra bytte fördelen också plats.
+
+**Rättningen.** Turerna är desamma som förut, men vem som får vilken följer datorns smak (`Taste`), som lottas när matchen börjar. En ensam dator behåller sin tur, så en match med en människa mot en dator, nybörjaren och kampanjen spelas precis som förut. Med två datorer spelas ungefär hälften av matcherna precis som förut (1 632 av 3 200), och resten med turerna bytta.
+
+| Spelare 0 vinner, av 100 | Matcher | Före | Efter |
+| --- | --- | --- | --- |
+| **Reglerna som de är nu**, med 60 sekunder för att ta ett hus (F55) och datorns gubbe (F54) | | | |
+| Normal, Grannarna med exakt spegelvänd mark, utan platser | 3 200 | 47,4 (±2,0) | 49,9 (±2,0) |
+| Svår mot svår, Grannarna med platser | 800 | 47,1 (±3,5) | 49,1 (±3,5) |
+| **Reglerna innan dess**, utan platser | | | |
+| Normal, fyra kartor | 3 200 och 12 800 | 46,6 (±2,2) | 49,4 (±1,1) |
+| Normal, Grannarna med exakt spegelvänd mark (kartornas session) | 3 200 | 46,8 (±2,4) | 49,3 (±2,4) |
+| Svår mot svår, fyra kartor | 3 200 | 48,4 (±2,0) | 51,4 (±1,7) |
+
+Lägren, startplatserna och numren är lika ofta kombinerade på alla sätt i mina rader. Marginalen är räknad per frö: matcher med samma frö delar lottningen och hänger ihop, så den är större än antalet matcher låter. Vid minut 45 hade spelare 0 på normal utbildat 0,9 soldater färre än spelare 1 (±0,2), och nu är det lika.
+
+**Gäller det människor?** Inget tyder på det. Skevheten satt i datorns tänkande: när turen lottas är spelarna lika, trots att listornas ordning (folket, grupperna, vems kommando som räknas först) finns kvar i reglerna. Den ordningen märks bara när två precis lika grupper av samma slag går till anfall samtidigt. Tio räfsor mot tio vinner då 32 eller 68 av 100, beroende på vilken grupp som blev till först, inte på vem som är spelare 0. Matcher med två människor är inte mätta, bara striden för sig.
+
+**Provat och uteslutet:** kafferasten, varannan sekund i försvaret (`Defend`), och själva striden (två lika blandade arméer: 49,3 och 50,3 av 100, tusen strider var). Med jämna avstånd mellan turerna, fem tick i stället för tre, var fördelen kvar, så avståndet är inte ändrat.
+
+**Turordningen är inte det enda som är ojämnt.** Det här är likadant med och utan ändringen, och är inte rättat:
+
+- På Grannarna med platser, svår mot svår, vinner gården i öster 60 av 100 (800 matcher). Utan platser var det jämnt.
+- På Grannarna på normal vinner Torpet lite mer sällan: 44,7 av 100 (±2,4) med de nya reglerna och spegelvänd mark, och 46,9 (±2,5) med de gamla och kartan som den är. Skillnaden är inom slumpen. På de fyra kartorna ihop var det jämnt med de gamla reglerna, 50,8 (±1,3).
+
+**Också ojämnt, mätt före F54 och F55:** på Skogstjärnen vinner gården i väster 60 av 100 när två svåra datorer möts (800 matcher utan platser), men bara 52 på normal. Det är marken: 656 rutpar skiljer sig mellan kartans halvor. Speglas marken vinner öster i stället (54 av 100), och med exakt samma mark på båda sidor är det 52 mot 48, inom slumpen. På samma karta vinner Storgården 62 av 100 på svår, också med spegelvänd mark.
+
+**Bra att veta, inte ändrat:** en grupp som står utan order slåss sämre än en som anfaller. På öppen mark slår nio anfallande räfsor så gott som alltid tio som står kvar (400 strider), och åtta slår dem i 29 fall av 100. Går de tio själva till anfall när fienden är åtta rutor bort förlorar nio alltid, och tio mot tio är jämnt. Med högafflar är det tvärtom bra att stå kvar: där krävs tio för att det ska bli jämnt.
+
+## 2026-12-28: Det tar en minut att ta ett hus (F55)
+
+Aron tyckte att husen togs för fort, och att man inte hann hem från snåret. Det stämde: en räfsa behöver 30 till 38 sekunder för att gå hem, och ett hus togs på 20. Mätningen och förslaget står i `docs/forslag/att-ta-hus.md`. Aron svarade: "Gällande att ta hus, så håller jag med om din förslag i stort. Gillar dock inte att det blir olika tid för 2 och 4 spelare. Kan vi inte bara ta konsekvensen att matcherna (simulerat) blir lite längre med fyra spelare? Alternativt hitta något av en medelväg då, men viktigaste läget är ändå 2 spelare."
+
+- **60 sekunder vid dörren för alla hus, på alla kartor.** Förut 20. Det går inte fortare när fler står där, och en enda av ägarens egna inom fyra rutor stoppar det, som förut.
+- **Sitt eget hus tar man tillbaka på 20 sekunder.** Gäss och höns skrämmer ut den som arbetar i ett hus lika fort som förut, också 20.
+- **Förråden fick inte 120 sekunder, som förslaget var.** För två gick det bra, men på Hallonbacken blev var sjätte match inte avgjord på två och en halv timme. Den styrande sessionen satte gränsen vid ungefär var tionde, och bara 60 klarade den. Tiderna för vanliga hus och förråd är ändå två tal i `data/units.json`, så det går att ändra.
+- **Rådet kommer i tid.** Rådgivaren säger till efter sex sekunder, och då är det nästan en minut kvar. Nedräkningen vid huset och flaggan som hissas följer den nya tiden.
+
+**Hallonbacken, fyra gårdar** (200 matcher per rad, ±7):
+
+| Vanligt hus / förråd | Avgörs vid snåret | Längd | Över 90 min | Inte avgjord efter 150 min |
+| --- | --- | --- | --- | --- |
+| 20 / 20 s (förut) | 48 % | 92 min | 47 % | 1 % |
+| **60 / 60 s** | **66 %** | **102 min** | **68 %** | **8 %** |
+| 60 / 90 s | 60 % | 102 min | 70 % | 15 % |
+| 60 / 120 s | 62 % | 105 min | 76 % | 16 % |
+
+**De fyra kartorna för två,** dator mot dator på normal med #226 inne (400 matcher per rad, ±5):
+
+| | Avgörs vid snåret | Längd | Över 90 min | Torpet vinner |
+| --- | --- | --- | --- | --- |
+| 20 s | 34 % | 60 min | 4 % | 51 % |
+| **60 s** | **42 %** | **63 min** | **6 %** | **47 %** |
+
+- **Med platserna** (#223) blir det detsamma: 40 av 100 avgörs vid snåret mot 32 med de gamla tiderna, längden är 64 minuter mot 60, och Torpet vinner 48 mot 51 (400 matcher).
+- **Torpet vinner lite mer sällan,** 47 av 100 mot 51. Lägst är Skogstjärnen: 41,3 av 100 med 60 sekunder mot 47,1 med 20 (800 matcher med samma frön, ±3,5, utan #226). Tappet sitter mest i matcherna som avgörs med förråden, där Torpet vinner 37 av 100 mot 45. Målet är 40 till 60, så det är i nederkanten.
+- **Svår mot normal** är oförändrat: den svåra vinner 80 av 100 med båda tiderna (240 matcher, ±6).
+- **Nybörjaren** som gör som rådgivaren säger vinner 78 av 100 mot normal, mot 70 med de gamla tiderna, och 97 av 100 mot lätt (400 matcher på Grannarna och Slätten, ±5). Den som ändå förlorar sina förråd får 7 minuter från varningen till slutet i stället för 4.
+- **Kampanjen:** spelplanerna vinner alla tio uppdragen med tre frön var. Den som inte gör något förlorar Kalla nätter efter 28 minuter i stället för 15 och Kaffebrist efter 23 i stället för 15. I Mobilisering går det åt andra hållet, 17 till 20 minuter i stället för 27: den första vågen slår de sex soldaterna i båda fallen, men nu går den till stugan medan Algot är borta i stället för att ta husen runt omkring.
+
+**Inte gjort, tänkt så här: hus som slås sönder.** Aron: "En annan idé är också att det ska vara en inställning, om byggnader förstörs eller bara tas?" Det hann inte bli granskat före utgåvan och är inte byggt i spelet. Tanken är ett val Hus bredvid Sikt och Platser när en match startar, Tas (från början) eller Slås sönder. Med det andra rasar ett vanligt hus när minuten vid dörren är ute, och ägaren får bygga det igen. Förråden tas alltid, så matchen vinns på samma sätt, och kampanjen använder alltid Tas. Det svåra är datorn: den behöver gå ut för att slå sönder hus och bygga upp sina egna. Rådgivaren, handboken, berättaren och dagboken behöver nya rader. Valet ska in i reprisen och i nätets protokoll. Raset finns redan i bild (`Vyprov --scen=ras`). I mätningen inför förslaget blev matcherna mellan två datorer ungefär tio minuter längre när datorn gick ut för att slå sönder hus.
+
+## 2026-12-28: Varuräkningen var för snäv (F54)
+
+De långa proven av datorns gubbe gav två fel i varuräkningen (`sim.tests/Stability/GoodsLedger.cs`): varor försvann när ett hus togs, fler än det låg i huset ticket före. Det var kontrollen som var för snäv, inte spelet som tappade varor.
+
+- **De två fallen.** På Grannarna (match 5, tick 42151) fick brunnen upp en hink i samma tick som den togs: 4 vatten borta, och kontrollen godtog 3. I en lagmatch på Hallonbacken (lag 3, tick 29701) kom ett lass på 10 från en lagkamrat fram till boden i samma tick som den togs: 35 borta, och kontrollen godtog 25. Produktionen och lassen går före striden i ett tick, så varorna stod i huset när det plundrades.
+- **Det händer också utan datorns gubbe.** Main (`50a24872`) gav samma sorts larm tre gånger i 100 matcher och 20 lagmatcher: en gris på Skogstjärnen (match 47, tick 36211), 4 vatten mot 3 (lag 13, tick 45941) och på pricken samma lass som ovan (lag 3). Lika många matcher med samma frön på grenen, med datorns gubbe och rättningen, gav inget.
+- **Bara det som bevisligen hände i just det huset i just det ticket godtas.** Husets egen klocka för arbetet är nere på noll, eller så säger händelsen att lasset ställdes in där. En vara som försvinner utan orsak i samma tick hittas fortfarande, också när en annan brunn fick upp en hink då. Det provar `LedgerScenarioTests`.
+
+## 2026-12-27: Datorns gubbe och platserna (F54)
+
+Datorn spelar om platserna med Algot eller Holger (`sim/Ai/GameState.ComputerHero.cs`, ordningen han går efter står i `sim/Ai/README.md`). Utan platser spelar den exakt som förut.
+
+- **Svårighetsgraderna skiljer sig i hur väl han gör det, inte i vad han får.** En lätt dator väntar åtta minuter, tänker om var åttonde sekund, bryr sig inte om klockslagen, ställer ingen vakt och klättrar inte upp i tornet. En svår tänker om varje sekund, ställer sig vid platsen 25 sekunder före klockslaget och går hem så fort de är fler än han klarar. Talen står i `ComputerHeroPlan.cs` och inte i `data/ai/dator.json`, för den filens kontrollsumma gäller också matcher utan platser.
+- **Grannens gubbe är ingen armé.** I en match med platser kommer han ofta ensam förbi. Då går några räfsor ut mot honom, och resten av gården arbetar vidare. Husen kan han inte ta.
+- **Han låter grannens platser vara tills de snart betalar.** Först tog han allt han kom åt, och då bytte platserna ägare nästan en gång i minuten på Grannarna utan att någon fick ut något av det.
+- **Egenskaperna använder han där de är värda något** (mätningen i F53 nedan). Klockan ringer han i när många vuxna är nära, mot en stormning eller för att komma undan. Mangeln bygger han när de är på väg, och pipan blåser han i när de egna är ett språng från fienden.
+- **Han springer inte efter grannens gubbe.** Den som står still och slåss följer efter den som går, och en gubbe som går slår inte tillbaka. På Skogstjärnen gick Algot efter Holger ända hem till Storgården. Datorn kallar tillbaka den som är mer än fem rutor från sin plats, och låter den som blir slagen i ryggen vända sig om.
+- **Gubben går inte längre till snåret i nödfall.** Där räknas han inte, och i en match med platser har han annat att göra.
+- **Vakten vid en plats är bara de som gården har över:** åtta räfsor ska finnas kvar hemma, och vakten går hem när gården anfalls.
+- **Lägren är ungefär lika jämna som utan platser.** Med kartornas platser vinner Torpet 47–57 av 100 på normal och 53–59 i svår mot normal, på de fem kartorna. Utan platser är det 48–58 och 49–57. Snåret avgör ungefär fem matcher av hundra fler än förut.
+- **Provat och bortvalt, för det flyttade inte lägren:** att aldrig skicka några mot grannens gubbe, att inte ställa någon vakt, att bjuda ur termosen dubbelt så ofta, att Algot inte ringer för att komma undan och att Holger går hem tidigare.
+
 ## 2026-12-28: Vedslungan heter Vedmangeln (F53)
 
 Aron valde namnet: "Ta vedmangeln". En stor slangbella var för vanlig: "Algot ska väl vara en lite tokig uppfinnare". Det är en stor tvättmangel som skjuter ut vedträn mellan valsarna, driven av ett stenlod som sjunker i en minut.
@@ -60,6 +148,7 @@ Valet, märkena och knapparna till reglerna i F53. I bild: `docs/granskning/plat
 - **Vimpeln på stången säger vems platsen är.** Skylten ovanför kommer bara fram när det finns något att veta: någon tar platsen (ett streck som fylls i gårdens färg), den betalar inom en minut (sekunderna), eller Algot eller Holger är vald och kan skickas dit. Då är också rutorna där gubben ska stå inringade.
 - **En rad innan den betalar,** i hörnet på datorn: "Gåva från Hållplatsen om en minut", och bara för våra egna vimplar. Samma rad säger i rött när någon håller på att ta en av dem. På telefonen finns den inte, för där är texten redan mycket: där räknar skylten, och Kartknappen ringas in.
 - **På minikartan är platserna stänger,** med gårdens vimpel eller tomma. Den som håller på att förloras, eller just är förlorad, har samma röda ring som ett hus.
+- **Rådets plats är inringad** med rödpenna på kartan och minikartan, som husen rådet handlar om, tills Algot eller Holger är på väg dit. På telefonen ringas Kartknappen in när platsen inte syns på skärmen.
 - **Knapparna läses ur reglerna.** En egenskap som inte är byggd har ingen knapp, och utan platser finns ingen ficka. Går den inte att använda står det på knappen vad som fattas: "42 s", "Fattas ved", "Fylls hemma", "Tom ficka". Gör den ingen nytta där gubben står är knappen blek men har namnet kvar, för så är det för det mesta. Ett tryck säger varför: "Ingen nära", "Ingen är trött". På en skärm med fingrar öppnar trycket rutan om den i stället.
 - **Gubben går till grannens hus men tar det inte.** Är bara Algot eller Holger vald är huset inget mål: handen visas i stället för räfsan, och raden säger "Algot tar inga hus. Det gör folket." Högerklicket är en vanlig order att gå dit. Är andra också valda tar de huset, och gubben går med till dörren.
 - **Så långt den når syns på kartan** medan man pekar på knappen, eller håller fingret på den.
