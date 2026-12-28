@@ -14,6 +14,9 @@ namespace Hallonkriget.Game.Ui;
 ///
 /// På en telefon är lappen en rad tills man trycker på den (Fold): burkarna hos oss, eller hos en granne som håller på att vinna, och
 /// tiden medan den går.
+///
+/// Ett finger pekar inte, så på plattan och telefonen står det på lappen själv vems raden är, vad som krävs för att vinna och, tills vi har
+/// kokat den första burken, var sylten kommer ifrån. Aron såg inte det i sin första match på telefonen.
 /// </summary>
 public partial class ThicketNote : PanelContainer
 {
@@ -25,6 +28,9 @@ public partial class ThicketNote : PanelContainer
     private readonly Hud _hud;
     private readonly VBoxContainer _rows = new();
     private readonly List<(byte Player, Control Row, Label Jars, ClockLine Line, Label Time)> _farms = new();
+    private Label? _rule, _source;
+    private Control? _air;
+    private float _names;
     private readonly Fold _fold;
     private GameState? _shown;
 
@@ -97,9 +103,11 @@ public partial class ThicketNote : PanelContainer
             var jars = Number(38);
             var line = new ClockLine(Minimap.ColorOf(p.Id, _hud.Me, players));
             var time = Number(40);
-            _rows.AddChild(row.With(new DollIcon(p.Faction == Faction.Torpet ? "t_gubben" : "s_gubben", 30), new IconView(Icons.Good(_hud.Data, _hud.Data.GoodIndex("sylt")), 24), jars, line, time));
+            Control whose = Tablet.IsOn ? Whose(p.Id) : new DollIcon(p.Faction == Faction.Torpet ? "t_gubben" : "s_gubben", 30);
+            _rows.AddChild(row.With(whose, new IconView(Icons.Good(_hud.Data, _hud.Data.GoodIndex("sylt")), 24), jars, line, time));
             _farms.Add((p.Id, row, jars, line, time));
         }
+        if (Tablet.IsOn) Teach();
         Fit();
 
         static Label Number(float width)
@@ -109,6 +117,38 @@ public partial class ThicketNote : PanelContainer
             label.CustomMinimumSize = new Vector2(width, 0);
             return label;
         }
+    }
+
+    /// <summary>De två gubbarna är så lika i telefonens storlek att de inte säger vems raden är.</summary>
+    private Label Whose(byte player) => Style.Text(player == _hud.Me ? "Vi" : _hud.IsOurSide(player) ? "Laget" : _hud.Called(player));
+
+    /// <summary>Vad som gäller, under gårdarnas rader och lika brett som de.</summary>
+    private void Teach()
+    {
+        var rules = _hud.Data.Thicket!;
+        // Namnen i en spalt, så att burkarna och tiden står rakt under varandra.
+        _names = _farms.Max(f => NameOn(f.Row).GetCombinedMinimumSize().X);
+        foreach (var f in _farms) NameOn(f.Row).CustomMinimumSize = new Vector2(_names, 0);
+        float wide = _rows.GetCombinedMinimumSize().X;
+        _rows.AddChild(_air = new Control { CustomMinimumSize = new Vector2(0, 3), MouseFilter = MouseFilterEnum.Ignore });
+        _rule = Line($"Så vinner man vid snåret: {NarratorLines.Word(rules.Jars)} burkar sylt och {NarratorLines.Word(rules.HoldTicks / (60 * GameState.TicksPerSecond))} minuter ensam där.");
+        _source = Line($"Sylt kokas i {MakerOf("sylt")}, av hallon från {MakerOf("hallon")}.");
+
+        Label Line(string text)
+        {
+            var line = Style.Wrapped(Style.Text(text, Style.SmallSize), wide);
+            _rows.AddChild(line);
+            return line;
+        }
+    }
+
+    /// <summary>Namnet i en rad. Det står efter gårdens färg, när de är fler än två.</summary>
+    private Control NameOn(Control row) => row.GetChild<Control>(State.Players.Count > 2 ? 1 : 0);
+
+    private string MakerOf(string good)
+    {
+        int wanted = _hud.Data.GoodIndex(good);
+        return _hud.Data.Buildings.First(b => b.Recipes.Any(r => r.Out.Any(a => a.Good == wanted))).Name;
     }
 
     private void Fit()
@@ -135,6 +175,16 @@ public partial class ThicketNote : PanelContainer
             Show(_hud, player, jars, line, time);
             if (Phone.IsOn) (line.Visible, time.Visible) = (only < 0, only < 0 || Runs(State, player) || State.Players[player].ThicketTicks > 0);
         }
+        if (_rule is null || _source is null || _air is null) return;
+        (_air.Visible, _rule.Visible, _source.Visible) = (only < 0, only < 0, only < 0 && State.JarsMade(_hud.Me) == 0);
+        foreach (var f in _farms) NameOn(f.Row).CustomMinimumSize = new Vector2(only < 0 ? _names : 0, 0);
+    }
+
+    /// <summary>Fäller ihop lappen på en telefon, så att kartan är fri. Provet av greppen gör det mellan varje (GripTrial).</summary>
+    public void FoldUp()
+    {
+        _fold.Close();
+        Refresh();
     }
 
     /// <summary>Gården som raden på en telefon handlar om: den vars tid går, en granne som snart har vunnit, och annars vi.</summary>

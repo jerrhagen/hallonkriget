@@ -482,7 +482,7 @@ class Hafte:
     def platserna1(self) -> str:
         """Hur man tar en plats. Vad de ger står på sidan bredvid."""
         rader = self.kap["platserna"]["lines"]
-        return (self.kapitel("platserna") + f'<figure>{self.foto("platsen_dansbanan", "height:78mm", 86)}<figcaption>Algot har hissat vimpeln vid Dansbanan.</figcaption></figure>'
+        return (self.kapitel("platserna") + f'<figure>{self.foto("platsen_dansbanan", "height:78mm", 86)}<figcaption>Algot hissar vimpeln vid Dansbanan.</figcaption></figure>'
                 f'<div class="storre" style="margin-top:5mm">{self.stycken(rader[:rader.index("# Det platserna ger")])}</div>')
 
     def platserna2(self) -> str:
