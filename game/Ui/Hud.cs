@@ -153,6 +153,7 @@ public partial class Hud : CanvasLayer
     /// <summary>De egna husen som har stått still, sedan gränssnittet kopplades till matchen.</summary>
     public Bottlenecks Bottlenecks { get; } = new();
     public HeroTricks Tricks { get; }
+    public HeroHome Home { get; }
 
     /// <summary>Namnen och pekningarna på kartan, när flera spelar.</summary>
     public MapMarks? Marks { get; private set; }
@@ -276,6 +277,7 @@ public partial class Hud : CanvasLayer
         Card = new Card(this);
         PlaceWatch = new PlaceWatch(this);
         Tricks = new HeroTricks(this);
+        Home = new HeroHome(this);
     }
 
     /// <summary>Kopplar gränssnittet till en match. Görs om när ett sparat spel laddas.</summary>

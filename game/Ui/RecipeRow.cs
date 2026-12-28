@@ -59,6 +59,10 @@ public partial class RecipeRow : HBoxContainer
     private IconCount Amount(GoodAmount a) => new(Icons.Good(_data, a.Good), IconSize, a.Count > 1 ? a.Count.ToString() : "");
 
     /// <summary>"40 s", "2 min" eller "1 min 30 s".</summary>
+    /// <summary>Hela minuter, uppåt, och sekunder den sista: "2 min", "40 s".</summary>
+    public static string Short(int ticks) =>
+        Time(ticks <= 60 * GameState.TicksPerSecond ? ticks : (ticks + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond) * 60 * GameState.TicksPerSecond);
+
     public static string Time(int ticks)
     {
         int seconds = ticks / GameState.TicksPerSecond;

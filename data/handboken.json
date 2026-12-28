@@ -216,7 +216,7 @@
       "ingress": "Gubbarna slåss själva, med salthagelbössa. De kan också hjälpa sitt folk när det behövs.",
       "text": [
         "Gubben finns från början och kostar ingenting. Han har {ord:units.gubben.max_shots} skott, och var {ordning:units.gubben.hit_one_in} träffar. När skotten är slut slår han med käppen. Hemma laddar han om, och där är humöret tillbaka på högst {gubbarna.home_seconds} sekunder. Han räknas inte i hallonsnåret och tar inte grannens hus, men han kan ta tillbaka gårdens egna. Går han hem sur tappar hans folk inom {ord:gubbarna.leaves_radius} rutor {ord:gubbarna.leaves_mood} i humör, och fiendens soldater där får lika mycket.",
-        "När du väljer gubben syns knapparna för det han kan göra. Det verkar där han står, så gå dit först. Är knappen blek går det inte just nu, och ett tryck säger varför.",
+        "När du väljer gubben syns knapparna för det han kan göra. Det verkar där han står, så gå dit först. Är knappen blek går det inte just nu, och ett tryck säger varför. Hem skickar honom till den egna dörren. Medan han vilar står han kvar i arméfliken, med tiden som är kvar.",
         "{finns:gubbarna.skolklockan,gubbarna.vedslungan}# Det Algot kan",
         "{finns:gubbarna.skolklockan}- Skolklockan: grannens soldater inom {ord:gubbarna.skolklockan.radius} rutor slutar slåss och ställer upp på led i {ord:gubbarna.skolklockan.seconds} sekunder. Under tiden slår Algots folk fritt, och ledet slår inte tillbaka. Den andra gubben står med, men inte gäss och höns. Den går att ringa i igen efter {gubbarna.skolklockan.cooldown_seconds} sekunder.",
         "{finns:gubbarna.vedslungan}- Vedmangeln: Algot bygger en stor mangel där han står. Den skjuter ut vedträn mellan valsarna på soldater inom {ord:gubbarna.vedslungan.radius} rutor. Ett stenlod driver den i {gubbarna.vedslungan.seconds} sekunder, eller tills en fiende hinner fram och välter den. Den kostar {ord:gubbarna.vedslungan.cost.ved} ved och {en:gubbarna.vedslungan.cost.brador} bräda.",
@@ -566,6 +566,7 @@
       ["G", "Grus"],
       ["Z X", "Algots eller Holgers egenskaper"],
       ["C", "Det Algot eller Holger har i fickan"],
+      ["V", "Skickar hem Algot eller Holger"],
       ["B", "Gårdsboken. Pekar du på något slås det upp"],
       ["Skift och klick", "På ett hus i byggfliken: slår upp det i Gårdsboken"]
     ] },
@@ -588,7 +589,7 @@
       ["Tryck", "Med en grupp vald: gå dit, anfall gruppen eller ta huset"],
       ["Håll kvar och dra", "Med en grupp vald: går dit och ställer sig åt det hållet. Utan någon vald: en ruta runt flera grupper"],
       ["Rutan att kryssa i", "I arméfliken: lägger till en grupp"],
-      ["Knapparna vid tummen", "Anfall, Storma och Halt. Är Algot eller Holger vald: det han kan göra. Krysset släpper gruppen"],
+      ["Knapparna vid tummen", "Anfall, Storma och Halt. Är Algot eller Holger vald: det han kan göra, och Hem. Krysset släpper gruppen"],
       ["Tassen vid rådet", "Väljer Sixten eller Major. Tryck sedan på ett hus eller en ruta"]
     ] },
     { "titel": "Bygget", "rader": [

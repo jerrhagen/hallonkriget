@@ -39,7 +39,7 @@ public partial class ArmyPage : Page
 
     private List<Group> Chosen => GroupOrders.Chosen(Hud);
 
-    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups) + "/" + Hud.SelectedSoldier?.Id + "/" + Low + "/" + Tablet.Fingers;
+    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups) + "/" + Hud.SelectedSoldier?.Id + "/" + Low + "/" + Tablet.Fingers + "/" + (Hud.Home.Away is not null);
 
     protected override void Build()
     {
@@ -63,6 +63,8 @@ public partial class ArmyPage : Page
         list.AddThemeConstantOverride("separation", 3);
         if (person is not null && inList) list.AddChild(person);
         Control? first = null;
+        // Husbonden står först, där hans grupp brukar stå, också när han vilar.
+        if (Hud.Home.Away is not null) list.AddChild(AwayRow());
         foreach (var g in Hud.MyGroups)
         {
             var row = Tablet.Fingers ? Ticked(g, GroupRow(g)) : GroupRow(g);
@@ -191,6 +193,33 @@ public partial class ArmyPage : Page
             MenuParts.SetChosen(b, Hud.SelectedGroups.Contains(g.Id));
         });
         return b;
+    }
+
+    /// <summary>Algot eller Holger när han har gett upp: han är ingen grupp då, men han är inte borta. Ett tryck visar var han är.</summary>
+    private Control AwayRow()
+    {
+        var b = new Button { CustomMinimumSize = new Vector2(0, 44), FocusMode = FocusModeEnum.None };
+        b.OnPress(() => { if (Hud.Home.Away is { } p) Hud.Home.Show(p); });
+        var row = Row(6);
+        row.MouseFilter = MouseFilterEnum.Ignore;
+        row.SetAnchorsPreset(LayoutPreset.FullRect);
+        row.OffsetLeft = 8;
+        row.OffsetRight = -10;
+        row.OffsetBottom = -3;
+        var says = Style.Text("").Fill();
+        var what = new IconView(Icons.Symbol("sang"), 26);
+        b.AddChild(row.With(Icons.Unit(Hud.Data, Hud.Data.Units.First(u => u.Hero), Hud.Faction, 36), says, what));
+        Hud.Card.Explain(b, c => { if (Hud.Home.Away is { } p) Hud.Home.Explain(p, c); });
+        Live(() =>
+        {
+            if (Hud.Home.Away is not { } p) return;
+            (says.Text, what.Path) = (HeroHome.Says(p), HeroHome.Icon(p));
+        });
+        if (!Tablet.Fingers) return b;
+        // Rutan att kryssa i finns inte här, men raden börjar där de andra gör.
+        var both = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        both.AddThemeConstantOverride("separation", 3);
+        return both.With(new Control { CustomMinimumSize = new Vector2(Tick, 0), MouseFilter = MouseFilterEnum.Ignore }, b.Fill());
     }
 
     // ---- De valda grupperna ----
@@ -408,18 +437,23 @@ public partial class ArmyPage : Page
         });
     }
 
-    /// <summary>Det Algot eller Holger kan göra, och fickan. Med fingrarna ligger de vid tummen (HandBar).</summary>
+    /// <summary>Det Algot eller Holger kan göra, fickan och Hem. Med fingrarna ligger de vid tummen (HandBar).</summary>
     private void BuildTricks()
     {
         var slots = Hud.Tricks.Slots;
-        if (slots.Count == 0) return;
+        // Fyra med fickan, annars tre.
+        int count = Math.Max(3, slots.Count + 1);
+        var size = new Vector2((Hud.InnerWidth - 4 * (count - 1)) / count, Command + 6);
         var row = Row(4);
         foreach (var slot in slots)
         {
-            var b = Hud.Tricks.Button(slot, new Vector2((Hud.InnerWidth - 8) / 3, Command + 6), Command * 0.62f);
+            var b = Hud.Tricks.Button(slot, size, Command * 0.62f);
             row.AddChild(b);
             Live(() => Hud.Tricks.Refresh(b, slot));
         }
+        var home = Hud.Home.Button(size, Command * 0.62f);
+        row.AddChild(home);
+        Live(() => Hud.Home.Refresh(home));
         AddChild(row);
     }
 

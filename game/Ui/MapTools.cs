@@ -652,8 +652,16 @@ public sealed partial class MapTools
     private void March(TilePoint to, int facing)
     {
         var groups = _hud.SelectedGroups.Select(id => State.Groups[id]).ToList();
-        if (groups.Count == 0) return;
+        if (groups.Count > 0) March(groups, to, facing);
+    }
+
+    /// <summary>Skickar en enda grupp, vald eller inte, som ett högerklick på rutan.</summary>
+    public void Send(Group g, TilePoint to) => March(new List<Group> { g }, to, -1);
+
+    private void March(List<Group> groups, TilePoint to, int facing)
+    {
         LineUp(groups, to, facing);
+        if (_hud.IsReplay) return;
         OrdersGiven++;
         _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
         foreach (var g in groups) _hud.Answered(g.Id);

@@ -507,12 +507,24 @@ def storma(c: Ikon) -> None:
         c.streck([(x, y), (x + l, y)], 5)
 
 
+def hem(c: Ikon) -> None:
+    # Den egna stugan, framifrån: dörren står i mitten, och ljuset är tänt.
+    c.form("M84,10 L98,8 L99,44 L85,38 Z", "granit", 3.4, skugga=(-4, 0))
+    c.form("M20,60 L64,22 L108,60 L106,114 L22,114 Z", ROD, 3.8, skugga=(-6, -4))
+    c.form("M6,60 L58,14 Q64,9 70,14 L122,60 L112,68 L64,28 L16,68 Z", "takpapp", 3.8, skugga=(-3, -5))
+    c.form("M52,72 L78,72 L78,114 L52,114 Z", "prastkrage", 3.4, skugga=(-3, 0))
+    c.prick(72, 95, 2.6)
+    for x in (28, 86):
+        c.form([(x, 74), (x + 16, 74), (x + 16, 92), (x, 92)], "#f0c65a", 3.2, skugga=None)
+        c.streck([(x + 8, 75), (x + 8, 91)], 2.2, slut=False)
+
+
 SYMBOLER: list[Callable[[Ikon], None]] = [
     bygg, forrad, folk_torpet, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
     hastighet_2, spara, ladda, meny, utbilda_torpet, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
     dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag, storma,
     # Nya läggs sist: platsen i listan är fröet, och en som läggs emellan ritar om alla efter sig.
-    folk_storgarden, utbilda_storgarden, folj, bok, tass]
+    folk_storgarden, utbilda_storgarden, folj, bok, tass, hem]
 
 ZOOMS = (1,)
 

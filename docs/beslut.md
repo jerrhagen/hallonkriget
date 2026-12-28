@@ -10,6 +10,14 @@ Aron: "Borde inte gårdsboken innehålla en specifik del om hur spelet vinns, so
 - **Bara det man ser** (id `sikten`) står bredvid Platserna, för båda är val man gör när matchen startas. I häftet ligger den efter kartorna, där den fick plats.
 - **Hur många matcher datorn har spelat står inte i boken längre.** Mätningen med platser på regelversion 36, 100 matcher per karta och svårighet: nybörjaren vann på normal och lätt 94 och 97 på Grannarna, 72 och 94 på Slätten, 63 och 88 på Skogstjärnen och 86 och 95 på Myrbäcken. En svår dator vann 82 procent mot en normal, och en normal 80 procent mot en lätt (200 matcher på Grannarna).
 
+## 2026-12-28: Hem-knappen, och gubben som vilar syns
+
+Aron på telefonen: "Borde det inte finnas en 'gå hem och ladda om' knapp då? Och sen tappade jag bort honom, dog han permanent? Eller var han bara o vilade?"
+
+- **Hem** ligger sist bland gubbens knappar, på datorn också på V. Den ger samma order som ett högerklick på stugans dörr, bara till honom. På knappen står Hem, Ladda om (skotten är slut), Fyll på (termosen är tom), eller Hemma och Laddar när han är där.
+- **Vilan:** den som ger upp lämnar sin grupp, och därför försvann han ur arméfliken. Nu står han kvar överst: "Går hem" och sedan "Vilar, 2 min kvar". Ett tryck på raden visar stugan med en skylt vid dörren.
+- Med platser på kartan är knapparna fyra i rad på datorn, och därför smalare. Reglerna är orörda. Koden är `game/Ui/HeroHome.cs`, och stegen `gubben` i `--klicka` provar den.
+
 ## 2026-12-28: Hus som står still
 
 Aron: "hade man kunnat tänka sig någon slags statistiksida? ... Som visar hur mycket arbetare inte kan arbeta pga brist på in eller fullt på ut, flaskhalsar osv". Det blev den lilla varianten: de högst fem egna hus som har stått still mest de senaste tio minuterna, med orsaken och hur länge. I bild: `docs/granskning/flaskhalsar/`.
