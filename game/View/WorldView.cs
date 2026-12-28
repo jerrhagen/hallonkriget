@@ -510,9 +510,9 @@ public partial class WorldView : Node2D
     /// </summary>
     private void ClearDemolished(bool snap)
     {
-        void Dust(Building b)
+        void Dust(Building b, bool splinters = true)
         {
-            for (int x = 0; x < b.Def.Width; x++) Effects.Thud(TileCenter(new TilePoint(b.Origin.X + x, b.Origin.Y + b.Def.Height - 1)), 1.3f, splinters: x == 0);
+            for (int x = 0; x < b.Def.Width; x++) Effects.Thud(TileCenter(new TilePoint(b.Origin.X + x, b.Origin.Y + b.Def.Height - 1)), 1.3f, splinters && x == 0);
         }
         for (int i = _buildings.Count - 1; i >= 0; i--)
         {
@@ -522,7 +522,8 @@ public partial class WorldView : Node2D
             if (snap || gone.WasOutOfSight) gone.Remove();
             else
             {
-                Dust(gone.Building);
+                // En tomt där ingen har börjat bygga städas bara undan
+                if (gone.IsBegun) Dust(gone.Building, gone.Stands);
                 Life.Gone(gone);
             }
         }
@@ -530,10 +531,10 @@ public partial class WorldView : Node2D
         {
             if (!_walls[i].Building.Demolished || !Eyes.Sees(_walls[i].Building)) continue;
             bool saw = !snap && !Eyes.IsNews(_walls[i].Building.Origin);
-            if (saw)
+            if (saw && _walls[i].Laid is > 0 and var laid)
             {
                 Dust(_walls[i].Building);
-                _walls[i].Tumble(this);
+                _walls[i].Tumble(this, Mathf.CeilToInt(9 * laid));
             }
             _walls[i].QueueFree();
             _walls.RemoveAt(i);

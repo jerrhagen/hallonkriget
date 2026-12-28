@@ -123,6 +123,27 @@ public sealed class BuildProgress
         return sum;
     }
 
+    /// <summary>
+    /// Ett bygge som rivs innan det är klart, från där det står: det sista först. Ett skede som väntar på material är kvar som det var, i
+    /// stället för att fyllas på som av Backwards.
+    /// </summary>
+    public void TakeDown(float done)
+    {
+        float off = _seen - done;
+        _seen = done;
+        for (int i = Steps - 1; i >= 0; i--)
+        {
+            float loose = Math.Clamp(off, 0, _spent[i]);
+            _spent[i] -= loose;
+            off -= loose;
+            if (_spent[i] > 0)
+            {
+                Now = (BuildStep)i;
+                break;
+            }
+        }
+    }
+
     /// <summary>Ett hus som rivs är ett bygge baklänges, det sista först.</summary>
     public void Backwards(float done)
     {
