@@ -6,6 +6,15 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Aron på telefonen: "Hade velat kunna klicka på utlagd väg för att ta bort den, kanske bara med samma verktyg som markerar för byggande?" Med stigen i handen tar ett tryck på en ruta som bara är utlagd bort den, och likadant med gruset (stigen ligger kvar), gärdet och staketet. Ett drag som börjar där lägger ut som förut. Mus och finger gör lika. Det upptrampade, det grusade och det färdigbyggda rör bara kofoten. Kommandona är de som kofoten redan använder, så reglerna är orörda, och Ångra lägger ut rutan igen. I paus går en borttagen stigruta att lägga ut på nytt. `stigprov` i `--klicka` provar det (`TakeBackTrial.cs`).
 
+## 2026-12-28: Ett bygge som rivs faller från där det står
+
+Aron i sin testmatch: "jag rev en byggnad som inte börjat byggas än för att jag ångrade mig, och då ploppade den upp och revs. Den bör ju alltid rivas från sitt nuvarande stadie?" I bild, förut och nu: `docs/granskning/rivning/bygget-som-angras.jpg`.
+
+- **Reglerna är som förut:** ett bygge försvinner genast och materialet är borta. Bara det färdiga huset tar en halv minut att riva.
+- **I bild börjar raset där bygget var.** En tomt där ingen har börjat bleknar bort med pinnarna och virket. En stomme faller som en stomme. Är mindre byggt går det fortare. Likadant när någon bryter sig igenom ett bygge.
+- **Ljudet följer med:** inget alls från en orörd tomt, och braket hörs bara när något står på grunden.
+- **Gärdsgården och staketet** kastade stenar och spjälor omkring sig också när de bara var planerade. Nu är det så många som var lagda.
+
 ## 2026-12-28: Datorerna lottar vem som tänker först (F53), regelversion 36
 
 **Vad som var fel.** I dator mot dator vann den första spelaren i listan 46,6 matcher av 100, och på alla kartor för två står den i väster. Därför såg det ut som en fördel för öster. Kartornas session visade att det inte var sidan: på en helt spegelvänd karta vann spelare 0 46,8 av 100 (3 200 matcher), lika ofta i väster som i öster.
@@ -91,7 +100,7 @@ Datorn spelar om platserna med Algot eller Holger (`sim/Ai/GameState.ComputerHer
 - **Han springer inte efter grannens gubbe.** Den som står still och slåss följer efter den som går, och en gubbe som går slår inte tillbaka. På Skogstjärnen gick Algot efter Holger ända hem till Storgården. Datorn kallar tillbaka den som är mer än fem rutor från sin plats, och låter den som blir slagen i ryggen vända sig om.
 - **Gubben går inte längre till snåret i nödfall.** Där räknas han inte, och i en match med platser har han annat att göra.
 - **Vakten vid en plats är bara de som gården har över:** åtta räfsor ska finnas kvar hemma, och vakten går hem när gården anfalls.
-- **Lägren är ungefär lika jämna som utan platser.** Med kartornas platser vinner Torpet 47–57 av 100 på normal och 53–59 i svår mot normal, på de fem kartorna. Utan platser är det 48–58 och 49–57. Snåret avgör ungefär fem matcher av hundra fler än förut.
+- **Lägren är ungefär lika jämna som utan platser.** Med kartornas platser vinner Torpet 48–55 av 100 på normal, 46–57 i svår mot normal och 42–55 när båda är svåra, på de fem kartorna. Utan platser är det 45–51 på normal och 45–54 i svår mot normal. Snåret avgör i svår mot normal 65 av 100 med platser och 61 utan, och på normal ungefär lika många som utan (44 och 46). Mätt på regelversion 36 med de nya lägena på Slätten och Myrbäcken, 400 till 1 200 matcher per tal, på Hallonbacken med två gårdar.
 - **Provat och bortvalt, för det flyttade inte lägren:** att aldrig skicka några mot grannens gubbe, att inte ställa någon vakt, att bjuda ur termosen dubbelt så ofta, att Algot inte ringer för att komma undan och att Holger går hem tidigare.
 
 ## 2026-12-28: Vedslungan heter Vedmangeln (F53)

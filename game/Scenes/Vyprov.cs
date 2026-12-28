@@ -218,7 +218,7 @@ public partial class Vyprov : Node2D
         _match.Update(delta);
         _slowestTick = Math.Max(_slowestTick, watch.Elapsed.TotalMilliseconds);
         if (_scene != "") Filmscen.Play(_match, _scene, _played, _camera, _world);
-        if (_steps > 0 && _screenshot != "" && (_scene.StartsWith("bygge") ? Filmscen.Progress : (float)(_played / _seconds)) * _steps >= _stepsSeen && --_wait <= 0)
+        if (_steps > 0 && _screenshot != "" && (_scene.StartsWith("bygge") ? Filmscen.Shot(_played) : (float)(_played / _seconds)) * _steps >= _stepsSeen && --_wait <= 0)
         {
             GetViewport().GetTexture().GetImage().SavePng(_screenshot.Replace(".png", $"_{_stepsSeen:00}.png"));
             if (++_stepsSeen > _steps) GetTree().Quit();
