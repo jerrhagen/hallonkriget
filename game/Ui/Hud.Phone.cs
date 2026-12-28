@@ -67,6 +67,8 @@ public partial class Hud
     {
         if (!Phone.IsOn)
         {
+            // Fliken visar alltid varorna. Bladet om husen som står still är kvar bara för den som kom till ett hus därifrån och stänger det.
+            ((StockPage)_pages[Tab.Stock]).CloseSheet();
             ShowTab(tab);
             return;
         }

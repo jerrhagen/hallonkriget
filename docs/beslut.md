@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-28: Hus som står still
+
+Aron: "hade man kunnat tänka sig någon slags statistiksida? ... Som visar hur mycket arbetare inte kan arbeta pga brist på in eller fullt på ut, flaskhalsar osv". Det blev den lilla varianten: de högst fem egna hus som har stått still mest de senaste tio minuterna, med orsaken och hur länge. I bild: `docs/granskning/flaskhalsar/`.
+
+- **Listan öppnas överst i förrådsfliken.** Talet på knappen är hur många av husen på listan som står still just nu. Ett klick på en rad visar huset på kartan och väljer det, och listan ligger kvar när huset stängs.
+- **Orsaken är husets egen.** Husets sida och listan frågar samma kod (`game/Ui/Idleness.cs`). Det som har gått över står i dåtid: "väntade på mjöl".
+- **Det här räknas inte:** den som är ute, äter eller vilar, ett bygge, en gröda som växer, det gården har nog av, en vara som sparas åt andra hus, stängt på söndagen och ett byte som ingen har valt. Kortare än en minut är vanlig väntan mellan två lass.
+- **Räkningen är gränssnittets** (`game/Ui/Bottlenecks.cs`) och rör inte reglerna. Den börjar om när en match laddas.
+
 ## 2026-12-28: Vedtraven är utkik bara när den är bemannad (F50), regelversion 37
 
 Aron, som spelar på telefonen: "vedtraven borde inte se långt om den är obemannad?" Så är det nu, i matcher med Bara det man ser. I bild: `docs/granskning/sikten/utkiken.jpg`.

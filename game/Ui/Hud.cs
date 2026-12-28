@@ -25,7 +25,9 @@ namespace Hallonkriget.Game.Ui;
 ///     Hud.Phone                                     telefonen: panelen som en låda och minikartan bakom en knapp
 ///     Narrator, NewsPanel, NarratorLines            berättaren, loggen och texterna i data/berattaren.json
 ///     BuildPage, StockPage, PeoplePage, ArmyPage    flikarna
+///     IdleSheet, Bottlenecks                        bladet i förrådsfliken om husen som har stått still, och räkningen bakom det
 ///     BuildingPage                                  ett valt hus
+///     Idleness                                      varför ett hus inte arbetar, för husets sida och för bladet
 ///     PersonPage, PersonNames, PersonTexts          en vald person: vem det är och vad hen gör (namnen i data/namn.json)
 ///     MapTools, MapOverlay                          det man gör på kartan
 ///     MapTools.Fingers, HandBar                     samma sak med fingrarna på en surfplatta, och knapparna som hör till
@@ -147,6 +149,9 @@ public partial class Hud : CanvasLayer
     public Card Card { get; }
     public Waiting Waiting { get; } = new();
     public PlaceWatch PlaceWatch { get; }
+
+    /// <summary>De egna husen som har stått still, sedan gränssnittet kopplades till matchen.</summary>
+    public Bottlenecks Bottlenecks { get; } = new();
     public HeroTricks Tricks { get; }
 
     /// <summary>Namnen och pekningarna på kartan, när flera spelar.</summary>
@@ -285,6 +290,10 @@ public partial class Hud : CanvasLayer
         _selectedGroups.Clear();
         Waiting.Attach(match);
         PlaceWatch.Attach(match);
+        if (_counted is not null) _counted.Ticked -= CountIdle;
+        Bottlenecks.Clear();
+        _counted = match;
+        match.Ticked += CountIdle;
         Tricks.Attach(match);
         Tools.Reset();
         CloseEnd();
@@ -305,6 +314,10 @@ public partial class Hud : CanvasLayer
         _personPage.Reset();
         ShowTab(Current);
     }
+
+    private IMatch? _counted;
+
+    private void CountIdle() => Bottlenecks.Update(State, Me);
 
     private void BuildLayout()
     {
@@ -832,6 +845,7 @@ public partial class Hud : CanvasLayer
         if (Tools.Current != MapTools.Tool.None) Tools.Use(MapTools.Tool.None);
         else if (_selectedGroups.Count > 0) SelectGroups(Array.Empty<int>());
         else if (ScoutSelected) DropScout();
+        else if (SelectedBuilding < 0 && SelectedPerson is null && Current == Tab.Stock && (!Phone.IsOn || DrawerOpen) && ((StockPage)_pages[Tab.Stock]).CloseSheet()) return true;
         else if (SelectedBuilding >= 0 || SelectedPerson is not null || Phone.IsOn && DrawerOpen) CloseBuilding();
         else return false;
         return true;
@@ -1035,13 +1049,7 @@ public partial class Hud : CanvasLayer
         Data.Buildings.Any(b => InPlay(b) && b.Recipes.Any(r => Catalog.AllowedFor(r, Faction) && r.Out.Any(a => a.Good == good)));
 
     /// <summary>Hur mycket av varan som ligger i stugan och bodarna.</summary>
-    public int InStorage(int good)
-    {
-        int n = 0;
-        foreach (var b in State.Buildings)
-            if (b.Owner == Me && b.Def.IsStorage && b.Stage == BuildingStage.Done) n += b.OutputCount(good);
-        return n;
-    }
+    public int InStorage(int good) => Idleness.InStorage(State, Me, good);
 
     /// <summary>Finns varan ingenstans på gården, varken i ett förråd eller färdig vid ett hus?</summary>
     public bool IsGone(int good) => !State.Buildings.Any(b => b.Owner == Me && !b.IsTaken && b.OutputCount(good) > 0);
