@@ -103,6 +103,9 @@ public partial class WorldView : Node2D
     /// <summary>Den egna Sixten eller Major är vald och får också en kritring.</summary>
     public bool ScoutSelected { get; set; }
 
+    /// <summary>Grupperna som någon annan på samma gård har valt.</summary>
+    public IReadOnlyList<int> MatesPick { get; set; } = System.Array.Empty<int>();
+
     /// <summary>En enda vald grupp, eller -1 för ingen.</summary>
     public int SelectedGroup { set => SelectedGroups = value < 0 ? System.Array.Empty<int>() : new[] { value }; }
 
@@ -308,6 +311,7 @@ public partial class WorldView : Node2D
         _undergrowth.Advance(seconds);
         _clouds.Clear();
         _underfoot.Feet.Clear();
+        _underfoot.Mates.Clear();
         foreach (var p in _people.Values)
         {
             p.Interpolate(alpha, seconds, zoom, near);
@@ -316,6 +320,7 @@ public partial class WorldView : Node2D
             bool selected = p.Person == SelectedPerson || p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
                 _underfoot.Feet.Add((Lay.Point(p.Position), p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
+            if (MatesPick.Count > 0 && !selected && p.Person.Group >= 0 && MatesPick.Contains(p.Person.Group)) _underfoot.Mates.Add((Lay.Point(p.Position), p.FootWidth));
         }
         foreach (var m in Mascots.All)
             if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
