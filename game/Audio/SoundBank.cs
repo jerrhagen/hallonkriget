@@ -26,6 +26,7 @@ public sealed class SoundBank
         "traktor", "angmaskin", "skrinda", "bil",
         "kyrkklocka", "kaffepanna", "vallingklocka", "snarklocka", "snarklocka_granne", "tick",
         "aska", "blad", "papper",
+        "skolklocka", "visselpipa", "lina", "vimpel", "termos", "tugga", "stubin", "smallare", "mangel_vev", "mangel_knarr", "mangel_slag", "mangel_sten", "buss", "bussdorr",
     };
 
     private readonly Dictionary<string, AudioStream[]> _effects = new();

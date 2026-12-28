@@ -75,7 +75,7 @@ public partial class PersonView
         (_plannedFor, _plan) = (lands, null);
         if (Flourishes.Staged?.Invoke(this) is { } staged) return _plan = _doll.Find(staged) is { Hit: >= 0 } shown ? (new Flourish(staged, Flair.Other), shown) : null;
         // Hönan som har slut på ägg nyps
-        var kinds = Flourishes.For(Hen && Person.Shots == 0 ? "nyps" : _doll.Figure.Strike);
+        var kinds = Flourishes.For(Hen && Person.Shots == 0 ? "nyps" : Canes ? "kappslag" : _doll.Figure.Strike);
         if (kinds.Count == 0) return null;
         var r = new TileRandom(Person.Id + _world.Flourishes.Seed * 31, lands, 78);
         float draw = r.Next(), which = r.Next();
@@ -273,7 +273,7 @@ public partial class PersonView
     /// <summary>Något i rörelsen ska höras eller synas i den här bildrutan (tecken i art/people/konster.py och art/animals/egna.py).</summary>
     private void Cued(string name)
     {
-        if (!Visible) return;
+        if (!Visible || HeroCue(name)) return;
         switch (name)
         {
             // Något faller i gräset: räfsan, eller den som gjorde en volt landar

@@ -106,7 +106,7 @@ public class ManyPlayersTests
         Assert.Equal(expected, s.Buildings[attacking!.Target].Owner);
     }
 
-    /// <summary>Den som kommer till en dörr där en annan nyss stod får börja om på de tjugo sekunderna.</summary>
+    /// <summary>Den som kommer till en dörr där en annan nyss stod får börja om på tiden.</summary>
     [Fact]
     public void ANewAttackerStartsOverAtTheDoor()
     {
@@ -117,10 +117,10 @@ public class ManyPlayersTests
         RunUntil(s, () => home.CaptureBy == 2, 3000, "framme vid dörren");
         // Som om spelare 0 nyss stod där och nästan var klar.
         home.CaptureBy = 0;
-        home.CaptureTicks = s.Data.Combat.CaptureTicks - GameState.TicksPerSecond;
+        home.CaptureTicks = s.TicksToTake(home) - GameState.TicksPerSecond;
         for (int i = 0; i < 3 * GameState.TicksPerSecond; i++) s.Tick(None);
         Assert.False(home.IsTaken, "den nya tog huset på den förras tid");
-        RunUntil(s, () => home.IsTaken, 30 * GameState.TicksPerSecond, "taget");
+        RunUntil(s, () => home.IsTaken, s.TicksToTake(home) + 10 * GameState.TicksPerSecond, "taget");
         Assert.Equal(2, home.TakenBy);
     }
 

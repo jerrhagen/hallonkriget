@@ -19,10 +19,10 @@ from pathlib import Path
 
 import processer
 
-# Matchen är densamma varje gång: frö 59 pågår i över tre timmar med regelversion 30, och har efter två timmar 435 personer och 291 hus
-# (av frö 25 till 92 räcker fem i två och en halv timme). Ändras reglerna kan den ta slut tidigare, och då syns slutscenen i stället. Mätaren säger till:
+# Matchen är densamma varje gång: frö 71 pågår i över tre timmar med regelversion 36 (av frö 60 till 79 är det bara det som räcker så länge).
+# Ändras reglerna kan den ta slut tidigare, och då syns slutscenen i stället. Mätaren säger till:
 # leta upp ett nytt frö.
-LONG = ["--karta=hallonbacken", "--dator", "--fro=59", "--bara-bodarna"]
+LONG = ["--karta=hallonbacken", "--dator", "--fro=71", "--bara-bodarna"]
 VIEWS = {
     "meny": (["--meny"], []),
     "ny": (LONG, [0.7]),

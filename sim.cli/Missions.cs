@@ -14,14 +14,14 @@ using Hallonkriget.Sim.People;
 ///   dotnet run --project sim.cli -c Release -- uppdrag midsommar --karta     kartan som text när det börjar (--minut=20: efter så lång tid)
 ///
 /// --byggnader och --folk skriver ut dem när körningen är slut. --passiv gör ingenting i stället för att följa spelplanen, --fro=7 ger ett annat frö,
-/// --plan=gassen_ny en annan spelplan ur data/ai/uppdrag.
+/// --plan=gassen_ny en annan spelplan ur data/ai/uppdrag, --hus=20/20 andra tider för att ta ett hus (Taking.cs).
 /// </summary>
 public static class Missions
 {
     public static int Run(string[] args, string dataDir)
     {
         string Read(string name) => File.ReadAllText(Path.Combine(dataDir, name));
-        var data = GameData.FromFiles(Read);
+        var data = Tournament.DataWith(args, dataDir);
         string? Option(string name) => args.FirstOrDefault(a => a.StartsWith($"--{name}="))?[(name.Length + 3)..];
         bool passive = args.Contains("--passiv");
         ulong? seed = Option("fro") is { } s ? ulong.Parse(s) : null;

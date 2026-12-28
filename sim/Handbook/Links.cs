@@ -206,9 +206,10 @@ public static class Links
     /// <summary>Slagen som behövs för att den andra ska ge upp, framifrån och utan medalj. Noll när den aldrig slår. moodPercent är humöret som är kvar.</summary>
     public static int StrikesToBeat(UnitDef attacker, UnitDef defender, int moodPercent = 100)
     {
-        if (attacker.HitOneIn > 0) return 1;
+        // Salthagelbössan tar allt med en träff, utom från den andra gubben (GameState.Combat).
+        if (attacker.HitOneIn > 0 && !defender.Hero) return 1;
         if (attacker.Attack <= 0) return 0;
-        int damage = attacker.Attack > defender.Defence ? attacker.Attack - defender.Defence : 1;
+        int damage = attacker.HitOneIn > 0 ? attacker.HeroHit : attacker.Attack > defender.Defence ? attacker.Attack - defender.Defence : 1;
         return (defender.Mood * moodPercent / 100 + damage - 1) / damage;
     }
 

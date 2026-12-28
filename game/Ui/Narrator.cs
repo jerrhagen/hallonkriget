@@ -145,6 +145,7 @@ public partial class Narrator : PanelContainer
         {
             TellPrank(e);
             TellParcel(e);
+            TellPlace(e);
             // En rad per rast, vid den första koppen.
             if (e.Kind == GameEventKind.Served && e.Player == _hud.Me && _hud.Data.Goods[e.Good].Id == "surrogatkaffe" && tick - _lastSurrogate > _hud.Data.Combat.BreakTicks)
             {
