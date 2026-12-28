@@ -53,11 +53,11 @@ public sealed class AdvicePlayer
 
     private int _quietUntil;
 
-    public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All)
+    public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
     {
         _data = data;
         _player = player;
-        _advisor = new Advisor(AdvisorLines.Parse(advice, faction), player) { Lessons = Lesson.ParseMatch(advice, faction, data, start, thicket, sight) };
+        _advisor = new Advisor(AdvisorLines.Parse(advice, faction), player) { Lessons = Lesson.ParseMatch(advice, faction, data, start, thicket, sight, places) };
     }
 
     /// <summary>Det rådgivaren har sagt, med ticket.</summary>
@@ -96,6 +96,7 @@ public sealed class AdvicePlayer
     /// <summary>Gör nästa sak som rådet ber om. Svarar nej när det bara är att vänta.</summary>
     private bool Follow(GameState s, Lesson lesson, List<Command> commands)
     {
+        if (lesson.PlaceOf(s, _player) is { } place && !lesson.IsFollowed(s, _player)) return Do(s, commands, CommandType.MoveGroup, s.HeroOf(_player)!.Group, place.Tile.X, place.Tile.Y);
         if (lesson.Choose >= 0 && Choose(s, lesson.Choose, commands)) return true;
         if (lesson.Turns >= 0)
             foreach (var b in s.Buildings)
