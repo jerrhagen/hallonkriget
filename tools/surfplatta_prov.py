@@ -951,7 +951,7 @@ def try_net(folder: Path, minutes: int) -> list[str]:
             shell(f"am force-stop {APP}")
 
     folder.mkdir(parents=True, exist_ok=True)
-    opts = argparse.Namespace(godot=os.environ["GODOT"], port=7958, minuter=minutes, takt=1, karta="grannarna")
+    opts = argparse.Namespace(godot=os.environ["GODOT"], port=7958, minuter=minutes, takt=1, karta="grannarna", sikt=False)
     last = minutes * 600
     host = natprov.Peer(opts, folder, "vard", "vard")
     peers = [host]

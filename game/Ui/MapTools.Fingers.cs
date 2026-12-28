@@ -59,7 +59,7 @@ public sealed partial class MapTools
     /// <summary>Finns det något att dra en ruta runt?</summary>
     public bool HasGroups => _hud.MyGroups.Any();
 
-    /// <summary>Så många order har getts med ett tryck i matchen.</summary>
+    /// <summary>Så många gånger har grupper fått order på kartan i matchen: med ett tryck, genom att hålla kvar eller på minikartan.</summary>
     public int OrdersGiven { get; private set; }
 
     /// <summary>Går det att ångra ett drag?</summary>
@@ -189,7 +189,6 @@ public sealed partial class MapTools
             // Ordern ritas på kartan. En ruta om den som råkade stå där vore bara i vägen.
             OrderTo(at);
             IsPointing = false;
-            OrdersGiven++;
         }
     }
 
