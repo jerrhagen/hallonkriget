@@ -1,5 +1,5 @@
 {
-  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Stil B, kalendern 1958 (docs/beslut.md, 26 december 2026): allt berättas som om det vore viktigt, och ingen låtsas om att det är höns. Sluta när saken är sagd: ingen torr mening på slutet, och inget som blinkar åt läsaren. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. {riktning} är ett väderstreck. {kaffebararen} och {en_kaffebarare} är den som bär ut kaffet på gården. enhet_ är hur man räknar folket i en enhet: {vilka}. Finns enheten i båda lägren har den som skiljer sig lägrets namn sist. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
+  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Stil B, kalendern 1958 (docs/beslut.md, 26 december 2026): allt berättas som om det vore viktigt, och ingen låtsas om att det är höns. Sluta när saken är sagd: ingen torr mening på slutet, och inget som blinkar åt läsaren. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. {riktning} är ett väderstreck. {kaffebararen} och {en_kaffebarare} är den som bär ut kaffet på gården. {gubben} är Algot eller Holger, och i plats_ och ficka_ är {plats} en av platserna med sitt namn: Kvarndammen. ficka_ har en rad för varje sak i pocket i gubbarna.json. enhet_ är hur man räknar folket i en enhet: {vilka}. Finns enheten i båda lägren har den som skiljer sig lägrets namn sist. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
 
   "forsta_huset": [
     "Det första huset är rest: {hus}. Det har omedelbart tagits i bruk.",
@@ -223,6 +223,30 @@
   ],
   "ho": [
     "Rosa har gjort halt vid höet. Framryckningen fortsätter när hon är klar."
+  ],
+  "plats_tagen": [
+    "{Gubben} har hissat gårdens vimpel vid {plats}. Platsen är vår tills vidare.",
+    "{Plats} står från denna stund under vår vimpel. {Gubben} skötte linan själv."
+  ],
+  "plats_tagen_fran": [
+    "Grannens vimpel vid {plats} är nedtagen. {Gubben} har hissat vår i dess ställe.",
+    "Vimpeln vid {plats} har bytts. {Gubben} vek ihop den gamla och hissade vår."
+  ],
+  "plats_forlorad": [
+    "Grannens vimpel hänger nu vid {plats}. Vår har tagits ned.",
+    "{Plats} har övergått till grannen. Vår vimpel återfanns hopvikt på marken."
+  ],
+  "plats_grannen": [
+    "Grannen har hissat sin vimpel vid {plats}."
+  ],
+  "ficka_rokt_abborre": [
+    "En rökt abborre har överlämnats till {gubben} vid {plats}. Den bärs i fickan, inslagen i tidningspapper, och räcker till ett mål."
+  ],
+  "ficka_smallare": [
+    "{Gubben} mötte bussen vid {plats} och fick en påse smällare. Den bärs i fickan och räcker en gång."
+  ],
+  "ficka_dragspelet": [
+    "{Gubben} har fått låna dragspelet vid {plats}. Lånet gäller för ett tillfälle."
   ],
   "kyrktid": [
     "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Djuren omfattas inte."

@@ -12,8 +12,8 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>Ett hus som bytte ägare. By och Unit är den som tog det, Count hur många av dem som stod vid dörren.</summary>
 public sealed record HouseTaken(int Tick, int Building, string Name, bool IsStorage, byte Owner, byte By, int Unit, int Count, TilePoint At);
 
-/// <summary>Det som avgjorde det för en gård: ett förråd som togs, eller den sista soldaten som gick hem (House är då null).</summary>
-public sealed record LastBlow(int Tick, byte Loser, HouseTaken? House, TilePoint At, string Place);
+/// <summary>Det som avgjorde det för en gård: ett förråd som togs, eller den sista soldaten som gick hem (House är då null, och Unit den soldatens enhet).</summary>
+public sealed record LastBlow(int Tick, byte Loser, HouseTaken? House, TilePoint At, string Place, int Unit = -1);
 
 /// <summary>Vilka som stod kvar när striden var över.</summary>
 public enum BattleEnd { Neither, Ours, Theirs, Both }
@@ -40,12 +40,15 @@ public sealed class Battle
     /// <summary>De av våra som gick hem och kan rustas igen: var och ens enhet, i den ordning de gick. Djuren är borta.</summary>
     public List<int> MenHome { get; } = new();
 
+    /// <summary>Hur många av OursHome som var gubben. Han sover hemma och kommer ut igen, som varken djuren eller rekryterna.</summary>
+    public int HeroesHome { get; internal set; }
+
     /// <summary>Var den blossade upp igen efter att utgången hade berättats. Dagboken minns var den började.</summary>
     internal string? Again;
 
     /// <summary>Är utgången berättad, och hur många hade gått hem då?</summary>
     internal bool IsTold;
-    internal (int Ours, int Theirs, int OurMen) Told;
+    internal (int Ours, int Theirs, int OurMen, int OurHeroes) Told;
 
     /// <summary>
     /// Strider som pågick bredvid varandra, som en: den störstas plats, allas folk, och det sista slagets utgång. Det som redan är berättat
@@ -61,6 +64,7 @@ public sealed class Battle
             foreach (var (id, unit) in b.TheirPeople) one.TheirPeople[id] = unit;
             one.OursHome += b.OursHome - b.Told.Ours;
             one.TheirsHome += b.TheirsHome - b.Told.Theirs;
+            one.HeroesHome += b.HeroesHome - b.Told.OurHeroes;
             one.MenHome.AddRange(b.MenHome.Skip(b.Told.OurMen));
         }
         return one;
@@ -322,7 +326,7 @@ public sealed class MatchMemory
             // Bärare som blir jagade efteråt gör ingen ny strid. I sjunde speltestet hette det "det har tystnat vid hallonsnåret, ingen gick
             // hem" tre gånger om, och Major sade "oavgjort", medan grannen gick från hus till hus.
             if (!all.TrueForAll(b => b.Again is not null) || one.OursHome + one.TheirsHome > 0) _justEnded.Add(one);
-            foreach (var b in all) (b.IsTold, b.Told) = (true, (b.OursHome, b.TheirsHome, b.MenHome.Count));
+            foreach (var b in all) (b.IsTold, b.Told) = (true, (b.OursHome, b.TheirsHome, b.MenHome.Count, b.HeroesHome));
         }
     }
 
@@ -340,18 +344,19 @@ public sealed class MatchMemory
             if (e.Player == _me)
             {
                 battle.OursHome++;
-                if (s.Data.Units[e.Unit].Recruits > 0) battle.MenHome.Add(e.Unit);
+                if (s.Data.Units[e.Unit].Hero) battle.HeroesHome++;
+                else if (s.Data.Units[e.Unit].Recruits > 0) battle.MenHome.Add(e.Unit);
             }
             else battle.TheirsHome++;
         }
-        _blows[e.Player] = new LastBlow(s.TickCount, e.Player, null, e.At, NarratorLines.PlaceOf(s, e.At, _me));
+        _blows[e.Player] = new LastBlow(s.TickCount, e.Player, null, e.At, NarratorLines.PlaceOf(s, e.At, _me), e.Unit);
     }
 
     private void Take(GameState s, GameEvent e)
     {
         var b = s.Buildings[e.Building];
-        // De som står vid dörren räknas, och den största enheten av dem är den som får äran. Djuren var med men tar inga hus.
-        var there = s.People.Where(p => p.Owner == e.Player && p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && s.Data.Units[p.Unit].TakesHouses && Apart(p.Tile, b.Entrance) <= GameState.CaptureRadius)
+        // De som står vid dörren räknas, och den största enheten av dem är den som får äran. Djuren och gubben var med men tar inga hus.
+        var there = s.People.Where(p => p.Owner == e.Player && p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && s.Data.Units[p.Unit] is { TakesHouses: true, Hero: false } && Apart(p.Tile, b.Entrance) <= GameState.CaptureRadius)
             .GroupBy(p => p.Unit).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).FirstOrDefault();
         var taken = new HouseTaken(s.TickCount, b.Id, b.Def.Name, b.Def.IsStorage, b.Owner, e.Player, there?.Key ?? -1, there?.Count() ?? 0, b.Entrance);
         _taken.Add(taken);

@@ -41,7 +41,7 @@ public sealed partial class LightMap : SubViewport
         CanvasItemDefaultTextureFilter = DefaultCanvasItemTextureFilter.Linear;
         Size = new Vector2I(896, 576);
         var material = new ShaderMaterial { Shader = Pictures.Shader("ljuskarta") };
-        material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
+        material.SetShaderParameter("brus", Daylight.FixedCloud is { } cloud ? Flat(cloud) : Pictures.Get("res://art/terrain/mark_brus.png"));
         _sky.Material = _clouds = material;
         AddChild(_sky);
         AddChild(Ground);
@@ -57,6 +57,14 @@ public sealed partial class LightMap : SubViewport
     {
         RenderingServer.FramePreDraw -= Prepare;
         Clear();
+    }
+
+    /// <summary>Ett brus som är lika överallt, så att molnen täcker allt eller inget.</summary>
+    private static ImageTexture Flat(float level)
+    {
+        var image = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8);
+        image.Fill(new Color(level, level, level));
+        return ImageTexture.CreateFromImage(image);
     }
 
     private static ImageTexture? _nothing;

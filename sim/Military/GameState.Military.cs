@@ -472,13 +472,14 @@ public sealed partial class GameState
                 case GroupOrder.AttackGroup:
                     if (_groups[g.Target].IsEmpty) HaltAfterFight(g);
                     else if ((TickCount + g.Id) % 10 != 0) break;
+                    else if (HasLostSight(g)) MoveGroup(g.Owner, g.Id, g.Anchor);
                     else if (HasFled(g, _groups[g.Target])) LetFlee(g);
                     else AimAtTarget(g);
                     break;
                 case GroupOrder.AttackBuilding:
                     // Med fler än två spelare kan någon annan ha hunnit före.
                     // Huset kan också vara slaget i bitar eller rivet av ägaren.
-                    if (_buildings[g.Target] is { IsTaken: true } or { Stage: BuildingStage.Ruined }) HaltAfterFight(g);
+                    if (_buildings[g.Target] is { IsTaken: true } or { Stage: BuildingStage.Ruined } && !IsYetToFindOut(g, _buildings[g.Target])) HaltAfterFight(g);
                     break;
                 case GroupOrder.Move:
                     if (AllInPlace(g)) g.Order = GroupOrder.Idle;
@@ -507,7 +508,8 @@ public sealed partial class GameState
             if (FindPerson(g.Members[i]) is not { Job: PersonJob.Soldiering } p) continue;
             var slot = SlotFor(g, i, p);
             if (p.Tile == slot) continue;
-            if (p.Foe < 0) return false;
+            // Gubben går hela vägen när han är tillsagd.
+            if (p.Foe < 0 || IsHero(p)) return false;
             if (Chebyshev(p.Tile, slot) > Data.Combat.Sight) behind++;
         }
         return behind * 2 < g.Members.Count || behind == 0;
@@ -532,13 +534,16 @@ public sealed partial class GameState
         var slot = g.SlotTile(index);
         if (Map.Inside(slot) && CanStand(slot, p)) return slot;
         bool mirrored = IsInTheEast(p.Owner);
+        // Den som ska ta ett hus måste stå intill dörren, också när det är stig på alla sidor om den.
+        if (g.Order == GroupOrder.AttackBuilding && slot == _buildings[g.Target].Entrance
+            && (NearestTile(slot, 2, t => Chebyshev(t, slot) <= 1 && CanStand(t, p), mirrored) ?? NearestTile(slot, 2, t => t != slot && Chebyshev(t, slot) <= 1 && Map.IsWalkable(t, MoveOf(p)), mirrored)) is { } beside) return beside;
         return NearestTile(slot, 2, t => CanStand(t, p), mirrored) ?? NearestTile(slot, 2, t => Map.IsWalkable(t, MoveOf(p)), mirrored) ?? g.Anchor;
     }
 
     /// <summary>Soldater ställer sig inte på stigar och dörrar, så att bärarna kommer fram.</summary>
     private bool CanStand(TilePoint t, Person p)
     {
-        return Map.IsWalkable(t, MoveOf(p)) && Map.PathAt(t) == PathState.None && !Doors[Map.Index(t)];
+        return Map.IsWalkable(t, MoveOf(p)) && Map.PathAt(t) == PathState.None && !Doors[Map.Index(t)] && !IsClosedTower(t, p);
     }
 
     /// <summary>Rutorna framför en dörr, och byggnaderna soldater kan slå på. Följer av _buildings, så de behövs inte i Hash().</summary>
@@ -561,6 +566,7 @@ public sealed partial class GameState
     {
         var u = Data.Units[p.Unit];
         CatchBreath(p);
+        if (u.Hero) LookAfterHero(p, u);
         if (p.Job == PersonJob.Idle)
         {
             p.Job = PersonJob.Soldiering;
@@ -581,11 +587,13 @@ public sealed partial class GameState
 
         if (StopsToEat(p) || FallsAsleep(p, u)) return;
         var g = _groups[p.Group];
-        bool canMove = u.Fuel is null || p.Fuel > 0 || TryRefuel(p, u);
+        bool canMove = u.Fuel is null || p.Fuel > 0 || TryRefuel(p, u), leaves = WalksAway(p);
 
-        if (u.Attack > 0)
+        if (leaves) p.Foe = -1;
+        else if (u.Attack > 0)
         {
-            bool mayMove = canMove && g.Order != GroupOrder.Move && g.StillUntil <= TickCount;
+            // Den som står uppe i tornet klättrar inte ner för att komma åt någon.
+            bool mayMove = canMove && g.Order != GroupOrder.Move && g.StillUntil <= TickCount && !(u.Hero && g.Order == GroupOrder.Idle && TowerOf(p) is not null);
             if (!u.IsRanged || (p.Shots <= 0 && u.Melee > 0 && !AmmoNearby(p, u)))
             {
                 if (FightHandToHand(p, u, mayMove)) return;
@@ -594,7 +602,7 @@ public sealed partial class GameState
         }
 
         p.FoeBuilding = -1;
-        if (BuildingFoeInReach(p, u) is { } wall)
+        if (!leaves && BuildingFoeInReach(p, u) is { } wall)
         {
             p.FoeBuilding = wall.Id;
             StopWalking(p);
@@ -642,14 +650,15 @@ public sealed partial class GameState
         var foe = CurrentFoe(p, u);
         p.Foe = foe?.Id ?? -1;
         if (foe is null || p.Shots <= 0) return false;
-        if (Chebyshev(p.Tile, foe.Tile) <= u.Range && (!mayMove || HasFooting(p)))
+        int range = RangeOf(p, u);
+        if (Chebyshev(p.Tile, foe.Tile) <= range && (!mayMove || HasFooting(p)))
         {
             StopWalking(p);
             TurnTo(p, foe.Tile);
             return true;
         }
         if (!mayMove) return false;
-        var spot = ShootingSpot(p, foe, u.Range);
+        var spot = ShootingSpot(p, foe, range);
         if (spot is null || spot == p.Tile)
         {
             StopWalking(p);
@@ -676,12 +685,13 @@ public sealed partial class GameState
         u.Ammo is { } ammo && NearestBarracks(p) is { } barn && barn.InputCount(ammo.Good) > 0 && (Chebyshev(barn.Entrance, p.Tile) <= AmmoReach || PathGoal(p) == barn.Entrance);
 
     /// <summary>
-    /// Slut på skott: den som inte kan slåss utan (katapulten, gubben) går hem, de andra bara om logen
+    /// Slut på skott: den som inte kan slåss utan (katapulten) går hem, de andra bara om logen
     /// är nära och har ammunition. Den som står hemma fyller på redan när hälften är borta.
     /// </summary>
     private bool WantsAmmo(Person p, UnitDef u, Group g)
     {
         if (!u.IsRanged) return false;
+        if (u.Hero) return GoesHomeToReload(p, g);
         if (p.Shots == 0) return u.Melee == 0 || AmmoNearby(p, u);
         return u.Ammo is not null && g.Order == GroupOrder.Idle && p.Shots * 2 <= u.MaxShots && AmmoNearby(p, u);
     }
@@ -728,7 +738,7 @@ public sealed partial class GameState
         for (int dx = -reach; dx <= reach; dx++)
         {
             var t = new TilePoint(mirrored ? foe.Tile.X - dx : foe.Tile.X + dx, foe.Tile.Y + dy);
-            if (!Map.Inside(t) || !Map.IsWalkable(t, MoveOf(p)) || IsHeldByEnemy(p, t)) continue;
+            if (!Map.Inside(t) || !Map.IsWalkable(t, MoveOf(p)) || IsHeldByEnemy(p, t) || IsClosedTower(t, p)) continue;
             int who = _standing[Map.Index(t)];
             if (who != 0 && who != p.Id + 1) continue;
             int d = Distance(p.Tile, t);
@@ -815,11 +825,8 @@ public sealed partial class GameState
         if (p.Tile == place.Entrance)
         {
             StopWalking(p);
-            if (u.ReloadsAtHome)
-            {
-                if (!place.IsTaken && ++p.ReloadTicks >= u.ReloadAtHomeTicks) TopUpShots(p, u, place);
-            }
-            else if ((TickCount + p.Id) % 50 == 0) TopUpShots(p, u, place);
+            // Gubben får sina av att vara hemma (LookAfterHero).
+            if (!u.Hero && (TickCount + p.Id) % 50 == 0) TopUpShots(p, u, place);
             return;
         }
         if (PathGoal(p) != place.Entrance && !WalkTo(p, place.Entrance)) return;
@@ -844,7 +851,7 @@ public sealed partial class GameState
     /// <summary>Fienden soldaten redan slåss med om hen fortfarande går att nå, annars den närmaste inom synhåll.</summary>
     private Person? CurrentFoe(Person p, UnitDef u)
     {
-        int sight = IntMath.Max(p.StormTicks > 0 ? Storming.Reach : Data.Combat.Sight, u.Range);
+        int sight = IntMath.Max(p.StormTicks > 0 ? Storming.Reach : Data.Combat.Sight, RangeOf(p, u));
         if (p.Foe >= 0 && FindPerson(p.Foe) is { } old && IsTarget(p, old) && !LetsGo(p, u, old)
             && Chebyshev(p.Tile, old.Tile) <= (old.Role == PersonRole.Soldier ? sight + 2 : CivilianReach)) return old;
         if (p.Foe < 0)
@@ -861,13 +868,14 @@ public sealed partial class GameState
     }
 
     /// <summary>
-    /// Den som står på sin plats stannar där: en fiende som är för långt från platsen får gå, om hen inte är inom räckhåll. Annars
+    /// Den som står på sin plats stannar där: en fiende som är för långt från platsen får gå, om hen inte är inom räckhåll. Den
+    /// som har skjutit slut når bara med armen. Annars
     /// drog tre grannar som sprang hem med sig hela vakten från hallonsnåret, som ingen då höll. Den som har fått order att anfalla
     /// följer efter en bit till (HasFled), och den som stormar gör det också.
     /// </summary>
     private bool LetsGo(Person p, UnitDef u, Person foe) =>
         p.Group >= 0 && p.StormTicks == 0 && _groups[p.Group] is { Order: GroupOrder.Idle } g
-        && Chebyshev(g.Anchor, foe.Tile) > Data.Combat.HoldRadius && Chebyshev(p.Tile, foe.Tile) > IntMath.Max(u.Range, u.Reach);
+        && Chebyshev(g.Anchor, foe.Tile) > Data.Combat.HoldRadius && Chebyshev(p.Tile, foe.Tile) > IntMath.Max(p.Shots > 0 ? RangeOf(p, u) : 0, u.Reach);
 
     /// <summary>En fiende som går att slå: ute på kartan, inte på väg hem för att lägga sig, och inte för nära för den som skjuter i båge.</summary>
     private bool IsTarget(Person p, Person q) =>

@@ -56,28 +56,78 @@ public partial class EndScene : CanvasLayer
     private void ShowPicture()
     {
         var left = EndPicture.Left.Of(_hud.State, Decided ? _winner : -1);
+        _place.Clear();
+        if (Phone.IsOn)
+        {
+            LayBeside(new EndPicture(_hud.Faction, !Decided ? null : Won, left), Story(left));
+            return;
+        }
         var text = Style.Wrapped(Style.Tale(Story(left)), EndPicture.Wide);
         text.HorizontalAlignment = HorizontalAlignment.Center;
 
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 12);
-        _place.Clear();
         _place.AddChild(new PanelContainer().With(rows));
         rows.With(new EndPicture(_hud.Faction, !Decided ? null : Won, left), text);
-        if (WhatDecided() is { } word) rows.AddChild(word);
+        if (WhatDecided(EndPicture.Wide - 120) is { } word) rows.AddChild(word);
         rows.AddChild(Buttons(("Dagboken", ShowDiary)));
+    }
+
+    /// <summary>
+    /// På en telefon ryms inte bilden, texten och knapparna under varandra så att texten går att läsa och knapparna att träffa. Där
+    /// ligger knapparna under bilden, och texten står bredvid och rullar om den är lång.
+    /// </summary>
+    private void LayBeside(EndPicture picture, string story)
+    {
+        const float apart = 16, under = 10, share = 0.61f;
+        var panel = new PanelContainer();
+        _place.AddChild(panel);
+        var room = PhoneRoom() - panel.GetThemeStylebox("panel").GetMinimumSize();
+        var buttons = Buttons(("Dagboken", ShowDiary));
+        var needed = buttons.GetCombinedMinimumSize();
+        var size = picture.CustomMinimumSize;
+        float wide = Mathf.Min(Mathf.Max(room.X * share, needed.X), (room.Y - under - Phone.Finger) * size.X / size.Y);
+        var side = new VBoxContainer();
+        side.AddThemeConstantOverride("separation", (int)under);
+        side.With(Shrunk(picture, wide / size.X), buttons);
+
+        float read = room.X - Mathf.Max(wide, needed.X) - apart;
+        var text = new VBoxContainer();
+        text.AddThemeConstantOverride("separation", (int)under);
+        text.AddChild(Style.Wrapped(Style.Tale(story), read - ControlExtensions.BarWidth - 3));
+        if (WhatDecided(read - ControlExtensions.BarWidth - 3, HorizontalAlignment.Left) is { } word) text.AddChild(word);
+        var columns = new HBoxContainer();
+        columns.AddThemeConstantOverride("separation", (int)apart);
+        panel.AddChild(columns.With(side, new ScrollContainer
+        {
+            CustomMinimumSize = new Vector2(read, 0), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        }.Rolling(text)));
+    }
+
+    /// <summary>Det som ryms bredvid telefonens kamera, med luften som SheetPlace lägger runt ett blad.</summary>
+    private Vector2 PhoneRoom()
+    {
+        var window = GetViewport().GetVisibleRect().Size;
+        return new Vector2(window.X - Phone.Left - Phone.Right, window.Y) - Vector2.One * 12;
+    }
+
+    /// <summary>En bild med fasta mått, i en annan storlek.</summary>
+    private static Control Shrunk(Control picture, float scale)
+    {
+        picture.Scale = Vector2.One * scale;
+        return new Control { CustomMinimumSize = picture.CustomMinimumSize * scale, MouseFilter = Control.MouseFilterEnum.Pass }.With(picture);
     }
 
     /// <summary>
     /// Efter en förlust vid hallonsnåret säger Sixten eller Major en sak om vad som avgjorde, ur det matchens minne vet. Under
     /// femte speltestet stod där bara "Spela igen", och ingen visste vad man skulle göra annorlunda.
     /// </summary>
-    private Label? WhatDecided()
+    private Label? WhatDecided(float width, HorizontalAlignment align = HorizontalAlignment.Center)
     {
         if (!Decided || Won || !_hud.State.WonAtThicket) return null;
         var voice = NarratorLines.Parse(GameFiles.ReadText("radgivare.json"), _hud.Faction == Faction.Torpet ? "sixten" : "major");
-        var said = Style.Wrapped(Style.Text($"{voice.Say("namn", 0)}: ”{BattleReport.LastWord(voice, _hud.State, _hud.Match.Memory)}”"), EndPicture.Wide - 120);
-        said.HorizontalAlignment = HorizontalAlignment.Center;
+        var said = Style.Wrapped(Style.Text($"{voice.Say("namn", 0)}: ”{BattleReport.LastWord(voice, _hud.State, _hud.Match.Memory)}”"), width);
+        said.HorizontalAlignment = align;
         return said;
     }
 
@@ -87,10 +137,27 @@ public partial class EndScene : CanvasLayer
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 10);
         _place.AddChild(rows);
-        rows.With(new DiaryPage(_hud, _lines, _winner), Buttons(("Tillbaka", ShowPicture), onDark: true));
+        var (diary, buttons) = (new DiaryPage(_hud, _lines, _winner), Buttons(("Tillbaka", ShowPicture), onDark: true));
+        if (Phone.IsOn) rows.With(Rolled(diary, buttons), buttons);
+        else rows.With(diary, buttons);
     }
 
-    /// <summary>Knapparna längst ner. Dagboken har inget papper bakom dem, och raden under måste vara ljus.</summary>
+    /// <summary>På telefonen är uppslaget så brett som skärmen är, för annars går handstilen inte att läsa, och rullar under fingret.</summary>
+    private ScrollContainer Rolled(DiaryPage diary, Control buttons)
+    {
+        var room = PhoneRoom();
+        var spread = Shrunk(diary, (room.X - ControlExtensions.BarWidth - 3) / diary.CustomMinimumSize.X);
+        return new ScrollContainer
+        {
+            CustomMinimumSize = new Vector2(room.X, Mathf.Min(spread.CustomMinimumSize.Y, room.Y - 10 - buttons.GetCombinedMinimumSize().Y)),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        }.Rolling(spread);
+    }
+
+    /// <summary>
+    /// Knapparna längst ner. Dagboken har inget papper bakom dem, och raden under måste vara ljus. På telefonen delar de på bredden
+    /// under bilden, för där behöver texten bredvid all plats som blir över.
+    /// </summary>
     private Control Buttons((string Text, Action Press) first, bool onDark = false)
     {
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
@@ -102,17 +169,19 @@ public partial class EndScene : CanvasLayer
         if (!Decided) all.Add(watch);
         else if (!_hud.Match.IsNetwork) all.Add(again);
         all.Add(leave);
-        foreach (var (text, press) in all)
+        bool shared = Phone.IsOn && !onDark;
+        if (shared) row.Fill();
+        Button Sized(string text)
         {
             var b = MenuParts.Button(text);
-            b.CustomMinimumSize = new Vector2(168, 40);
-            row.AddChild(b.OnPress(press));
+            b.CustomMinimumSize = new Vector2(shared ? 104 : Phone.IsOn ? 150 : 168, Phone.Tall(40));
+            return shared ? b.Fill() : b;
         }
+        foreach (var (text, press) in all) row.AddChild(Sized(text).OnPress(press));
         if (!Decided || _hud.Match is not NetMatch) return row;
 
         // Mot andra börjar en ny match i lobbyn, med samma grupp. Värden öppnar den, och de andra ser när det är gjort.
-        _lobby = MenuParts.Button("Spela igen");
-        _lobby.CustomMinimumSize = new Vector2(168, 40);
+        _lobby = Sized("Spela igen");
         row.AddChild(_lobby.OnPress(_hud.ToLobby));
         row.MoveChild(_lobby, 1);
         _lobbyLine = Style.Text("", Style.SmallSize, onDark ? Style.PaperLight : Style.Faded);
@@ -123,15 +192,26 @@ public partial class EndScene : CanvasLayer
         return rows;
     }
 
-    public override void _Process(double delta) => ShowLobby();
+    public override void _Process(double delta)
+    {
+        ShowLobby();
+        if (Phone.IsOn) (_place.OffsetLeft, _place.OffsetRight) = (Phone.Left, -Phone.Right);
+    }
 
     private void ShowLobby()
     {
         if (_lobby is null || !IsInstanceValid(_lobby) || _hud.Match is not NetMatch net) return;
         bool open = net.InLobby || net.CanOpenLobby, over = net.Session.Phase == SessionPhase.Ended;
         _lobby.Disabled = !open;
-        string host = net.NameOf(net.Session.HostPlayer);
+        string host = net.NameOf(net.Session.HostSeat);
         _lobbyLine!.Text = over ? $"{NetGame.Explain(net.Session).What}" : net.InLobby && !net.Session.IsHost ? $"{host} har öppnat lobbyn igen." : open ? "Samma grupp, i din lobby." : $"Vill ni spela igen öppnar {host} lobbyn.";
+    }
+
+    /// <summary>Alla som var emot oss. Delar några gård räknas de upp med komma, så att det inte står "och" två gånger.</summary>
+    private string EnemyNames(IEnumerable<int> farms)
+    {
+        var who = farms.Select(f => Farms.PeopleOn(_hud.Match.Replay, f)).ToList();
+        return who.All(w => w.Count == 1) ? string.Join(" och ", who.Select(w => w[0]).Distinct()) : Farms.Listed(who.SelectMany(w => w).Distinct().ToList());
     }
 
     /// <summary>Förlusterna i journalfilmston: hur länge det varade, vilka som gick hem och vilka som stod kvar, fåglarna också.</summary>
@@ -142,7 +222,7 @@ public partial class EndScene : CanvasLayer
         bool won = Won;
         // Med flera grannar räcker inte lägret som namn: två av dem kan ha samma som vi. Mot andra har de riktiga namn.
         string other = state.Players.Count == 2 ? _hud.NameOf(1 - _hud.Me) ?? Catalog.Name(state.Players[1 - _hud.Me].Faction)
-            : _hud.NameOf(0) is null ? "" : string.Join(" och ", state.Players.Where(p => state.AreEnemies(p.Id, _hud.Me) && (won || !state.AreEnemies(p.Id, _winner))).Select(p => _hud.NameOf(p.Id)).Distinct());
+            : _hud.NameOf(0) is null ? "" : EnemyNames(state.Players.Where(p => state.AreEnemies(p.Id, _hud.Me) && (won || !state.AreEnemies(p.Id, _winner))).Select(p => (int)p.Id));
         int animals = state.Players.Sum(p => p.AnimalsLost), men = state.Players.Sum(p => p.SoldiersLost) - animals;
         string side = won ? "_vinst" : "_forlust";
         int berries = _hud.Data.GoodIndex("hallon");

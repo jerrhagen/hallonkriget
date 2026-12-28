@@ -22,7 +22,7 @@ namespace Hallonkriget.Game;
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
 /// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
-/// rymmer, --dator låter datorn spela alla gårdarna, --lag=1,2,1,2 ger varje gård ett lag, --snabbstart ger alla en färdig gård, --bara-bodarna stänger av snåret som ett sätt att vinna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
+/// rymmer, --dator låter datorn spela alla gårdarna, --lag=1,2,1,2 ger varje gård ett lag, --snabbstart ger alla en färdig gård, --bara-bodarna stänger av snåret som ett sätt att vinna, --platser lägger ut platserna som gubbarna tar, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish, och --gor=varv går runt huset), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
@@ -62,7 +62,7 @@ public partial class Gard : Node2D
     public event System.Action? MenuRequested, ReplaysRequested;
 
     /// <summary>Samma repris vid ett annat tick, eller med någon annans ögon.</summary>
-    public event System.Action<int, byte>? JumpRequested;
+    public event System.Action<int, int>? JumpRequested;
     public event System.Action<MatchChoice>? StartRequested;
     public event System.Action<string>? LoadRequested;
 
@@ -110,7 +110,7 @@ public partial class Gard : Node2D
             else local.Autopilot = new Hallonkriget.Sim.Ai.BuildOrderPlayer(GameFiles.LoadBuildOrder(order, data), 0);
         }
         if (local is not null && Args.ContainsKey("textmatt"))
-            local.Newcomer = new Hallonkriget.Sim.Ai.AdvicePlayer(data, GameFiles.ReadText("radgivare.json"), local.State.Players[0].Faction, 0, local.State.Start, local.State.HasThicketVictory)
+            local.Newcomer = new Hallonkriget.Sim.Ai.AdvicePlayer(data, GameFiles.ReadText("radgivare.json"), local.State.Players[0].Faction, 0, local.State.Start, local.State.HasThicketVictory, places: local.State.PlaceRule)
                 { Hand = int.Parse(Args.GetValueOrDefault("hand", "6")) * GameState.TicksPerSecond, Breath = Phone.IsOn ? Hallonkriget.Sim.Advice.Advisor.PhoneBreath : 0 };
         // Råd om vad man borde bygga hör inte hemma i en repris.
         if (Watched is null) _advisor.Attach(_match);
@@ -148,9 +148,11 @@ public partial class Gard : Node2D
         _hud.Spoken += line => Spoken?.Invoke(line);
         _hud.SaveRequested = path => Save(path);
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
-        _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.LocalPlayer);
+        _hud.ViewRequested = (factor, at, aside) => _glide.Move(factor, at - GetViewportRect().Size / 2, aside);
+        _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.Viewer);
         _hud.EyesRequested = player => JumpRequested?.Invoke(_match.State.TickCount, player);
-        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
+        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); MenuRequested?.Invoke(); };
+        _hud.ReplaysRequested = () => ReplaysRequested?.Invoke();
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
         _hud.LobbyRequested = () => LobbyRequested?.Invoke();
         _hud.TableRequested = () => { SaveOnLeaving(); LeaveNoMark(); TableRequested?.Invoke(_match.Replay.MissionId); };
@@ -159,14 +161,14 @@ public partial class Gard : Node2D
         if (View is { } shown) _hud.ShowTab(shown.Tab);
         _advisor.Card = _hud.Card;
         _advisor.Covered = () => _hud.Blocked || Phone.IsOn && _hud.Card.Visible;
-        _advisor.Away = () => _hud.Reading || _hud.MapOpen || _hud.GiftCoversCorner;
+        _advisor.Away = () => _hud.Reading || _hud.MapOpen || _hud.GiftCoversCorner || _hud.CornerNoteReaches(_advisor.Bubble);
         _advisor.Busy = () => _hud.SeesFight;
         _advisor.Crowded = () => _hud.Papers.Any();
+        _advisor.Commands = () => Phone.IsOn && _hud.SelectedGroups.Count > 0;
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
         // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.
-        if (Watched is null) _hud.Taken = () => _advisor.Taken;
-        _hud.Bubble = () => _advisor.Bubble;
+        if (Watched is null) (_hud.Taken, _hud.Bubble) = (() => _advisor.Taken, () => _advisor.Bubble);
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _advisor.Dropped = _hud.DropScout;
@@ -261,6 +263,8 @@ public partial class Gard : Node2D
         Mission = Args.GetValueOrDefault("uppdrag"),
         Start = Args.ContainsKey("snabbstart") ? MatchStart.Quick : MatchStart.Normal,
         Victory = Args.ContainsKey("bara-bodarna") ? VictoryRule.StoresOnly : VictoryRule.ThicketOrStores,
+        Sight = Args.GetValueOrDefault("sikt") == "ser" ? SightRule.Seen : SightRule.All,
+        Places = Args.ContainsKey("platser") ? PlaceRule.Places : PlaceRule.None,
     };
 
     /// <summary>Byter till en annan match på plats, för --provspara.</summary>
@@ -407,10 +411,16 @@ public partial class Gard : Node2D
         pan += FingerPush;
         FollowMascot();
         // Den som flyttar kartan själv har slutat följa.
-        if (pan != Vector2.Zero || _dragging) _hud.Follow(null);
+        if (pan != Vector2.Zero || _dragging)
+        {
+            _hud.Follow(null);
+            _hud.LetMapBe();
+        }
         _hud.KeepUp(delta);
         _glide.Advance((float)delta, pan, 7 * Settings.MapSpeed);
         var free = _camera.Position;
+        // Stängs lådan på telefonen glider kartans kant tillbaka i stället för att hoppa.
+        _left = Phone.IsOn && _left > Hud.MapLeft + 1 ? Mathf.Lerp(Hud.MapLeft, _left, Mathf.Exp(-9 * (float)delta)) : Hud.MapLeft;
         ClampCamera();
         _glide.Settle(_camera.Position - free);
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
@@ -479,6 +489,7 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.B) _hud.OpenBook(_hud.PointedTopic());
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
+            _hud.Tricks.Press(key.Keycode);
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
             if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
             if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
@@ -546,6 +557,10 @@ public partial class Gard : Node2D
     public MapTools Tools => _hud.Tools;
     public HandBar? Hand => _hud.Hand;
     public Card Card => _hud.Card;
+    public Rect2? CornerNote => _hud.CornerNote;
+
+    /// <summary>Ett finger tar i kartan: rutan om huset som ska byggas går undan.</summary>
+    public void TouchMap() => _hud.TouchMap();
 
     /// <summary>Huset som är valt, eller -1. Provet av greppen (GripTrial.cs) ser där om ett tryck tog.</summary>
     public int ChosenHouse
@@ -627,6 +642,9 @@ public partial class Gard : Node2D
 
     private void ZoomBy(float factor, Vector2? mouse = null) => _glide.ZoomBy(factor, mouse is { } at ? at - GetViewportRect().Size / 2 : Vector2.Zero);
 
+    /// <summary>Där kartan börjar just nu, för dess kant.</summary>
+    private float _left;
+
     /// <summary>
     /// Kartan fyller det som syns bredvid panelen, med skogen utanför kanten och lite tomt papper bortom den. Är
     /// kartan mindre än så står den mitt i.
@@ -642,7 +660,7 @@ public partial class Gard : Node2D
             return;
         }
         var half = GetViewportRect().Size / 2 / _camera.Zoom.X;
-        float panel = Hud.MapLeft / _camera.Zoom.X;
+        float panel = _left / _camera.Zoom.X;
         // Kartans övre kant ligger högre upp på skärmen där marken är hög.
         const float outside = ForestWall.Seen * WorldView.Tile;
         var min = half - new Vector2(panel + outside, outside + Lay.Height(new Vector2(_camera.Position.X, 0)));

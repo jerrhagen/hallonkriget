@@ -125,7 +125,7 @@ public partial class MenuPicture : Node2D
         if (HouseArt.Find(id, faction, size) is not { } art) return;
         // Som BuildingView: noden är fotavtryckets nedre vänstra hörn och huset sorteras efter väggens fot.
         var corner = new Vector2(x, y + size) * Tile;
-        var stand = new HouseStand(art, corner);
+        var stand = new HouseStand(art, corner) { Shows = art.OnPicture };
         var house = BuildingView.Whole(art, stand);
         house.Position += corner;
         _objects.AddChild(house);

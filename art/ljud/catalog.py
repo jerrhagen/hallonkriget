@@ -43,13 +43,18 @@ EFFECTS = {
     "baktandning": (2, -20), "ventil": (2, -24), "hurra": (3, -28), "hurra_ensam": (2, -30),
     # Stunderna
     "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "snarklocka": (1, -23), "snarklocka_granne": (1, -23), "tick": (2, -28),
+    # Platserna, och det Algot och Holger gör vid dem
+    # Visselpipan ska höras genom en hel strid med musik (Aron, 28 december 2026)
+    "skolklocka": (3, -22), "visselpipa": (2, -17), "lina": (3, -31), "vimpel": (2, -26), "termos": (2, -29), "tugga": (3, -31), "stubin": (1, -33), "smallare": (4, -22),
+    "mangel_vev": (1, -23), "mangel_knarr": (3, -25), "mangel_slag": (3, -20), "mangel_sten": (1, -17),
+    "buss": (1, -29), "bussdorr": (1, -27),
     # Vädret, och bladen i menyerna
     "aska": (3, -20), "blad": (3, -33), "papper": (2, -32),
 }
 # Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under yxan och hammaren, och i jämnhöjd med musiken
 # (MusicBoost i game/Audio/GameAudio.cs) där spelet börjar.
 VOICES = {"val": -26, "svar": -26, "mutter": -27, "oj": -29}
-LOOPS = {"traktor", "angmaskin", "skrinda", "bil"}
+LOOPS = {"traktor", "angmaskin", "skrinda", "bil", "buss"}
 
 # namn: (mål i medelnivå, slinga)
 BACKGROUND = {
@@ -59,6 +64,7 @@ BACKGROUND = {
 MUSIC = {
     "garden": (-26, False), "polska": (-26, False), "vals": (-26, False), "schottis": (-26, False), "visa": (-27, False),
     "mobilisering": (-26, True), "strid": (-24, True),
+    "dansbanan": (-26, True),
 }
 # Samma låtar i andra kläder. De är så många att de packas lite hårdare.
 VARIATIONS = {

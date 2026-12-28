@@ -1,6 +1,6 @@
 # Surfplattan
 
-Samma spel på en surfplatta med Android, tänkt för en Lenovo Tab P11 Plus och för en familj med fler spelare än datorer. Det började som ett prov med mus (F42), och nu görs styrningen om för fingrar del för del (F44). Sedan den 27 december hör plattan och telefonen till den första utgåvan (Arons beslut). Hur man installerar det står i [installera.md](installera.md), och varför det är gjort så här i [beslut.md](beslut.md) under F42.
+Samma spel på en surfplatta med Android, tänkt för en Lenovo Tab P11 Plus och för en familj med fler spelare än datorer. Det började som ett prov med mus (F42), och nu görs styrningen om för fingrar del för del (F44). Sedan den 27 december hör plattan och telefonen till den första utgåvan (Arons beslut). Hur man installerar det står i [installera.md](installera.md), och varför det är gjort så här i [beslut.md](beslut.md) under F42. Den som vill ändra något själv börjar med [Rätta ett litet fel själv](#rätta-ett-litet-fel-själv).
 
 **Ingen har kört det på en riktig platta än.** På en riktig telefon, en Pixel 9, går det sedan den 27 december 2026. Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
 
@@ -11,7 +11,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | | På plattan | Var |
 | --- | --- | --- |
 | Kartans bilder | Hela från början, som på en dator. Lätta går att välja under Inställningar: då är figurerna och markens mönster i halva upplösningen. Vad det kostar: [Bilderna och minnet](#bilderna-och-minnet) | `View/LightPictures.cs` |
-| Träden i vinden | Enkelt från början: trädet gungar i ett stycke. Löv för löv går att välja under Inställningar, och är valt från början på en dator och en telefon | `Shaders/trad.gdshaderinc`, `Ui/Settings.cs` |
+| Träden i vinden | Löv för löv från början, som på en dator. Enkelt går att välja under Inställningar: då gungar trädet i ett stycke. Det ligger bredvid Kartans bilder, med en rad om att det är dem man ställer ner om spelet hackar | `Shaders/trad.gdshaderinc`, `Ui/Settings.cs` |
 | Markens mönster | Nio lager i en bild i stället för nio bilder: en skuggare får bara läsa sexton | `View/GroundPatterns.cs`, `STAPEL` i `mark.gdshader` |
 | Gränssnittet | Storleken Stor från början | `Ui/Settings.cs` |
 | Fingrar | Egna grepp på kartan. I gränssnittet blir de en mus | `Scenes/Fingers.cs`, `Ui/MapTools.Fingers.cs` |
@@ -26,7 +26,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 
 ## Bilderna och minnet
 
-Bildminnet i MB med telefonens skärm, 2424 gånger 1080. På en platta är det lika till på några få MB när.
+Bildminnet i MB med telefonens skärm, 2424 gånger 1080, mätt den 27 december 2026, innan platserna och deras bilder fanns. På en platta är det lika till på några få MB när.
 
 | | Lätta förut | Lätta | Fulla |
 | --- | --- | --- | --- |
@@ -57,6 +57,8 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 | Enter och E mot andra | Knapparna Skriv och Peka |
 | Pilar och WASD | Mittenknappen, musen mot kanten, eller minikartan |
 | H | Klicka på gården i minikartan |
+| Z, X och C | Knapparna i arméfliken när Algot eller Holger är vald |
+| + och − | Hjulet |
 | Skift: fem på en gång | Klicka fem gånger |
 | Skift: lägg till en grupp | Dra en ruta runt grupperna, eller kryssa i dem i arméfliken |
 
@@ -69,7 +71,7 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 | Greppet | Gör |
 | --- | --- |
 | Tryck | Väljer det närmaste inom drygt fem millimeter: egna soldater först, sedan Sixten eller Major, hus och folk. På tom mark släpper det huset eller personen man hade valt |
-| Tryck, med en grupp eller Sixten vald | En order: gå dit, anfall eller ta huset. Ett tryck på en egen grupp väljer den i stället, och på ett eget hus öppnas huset. Sixten eller Major släpps när ordern är given, en grupp är kvar |
+| Tryck, med en grupp eller Sixten vald | En order: gå dit, anfall eller ta huset. Ett tryck på en egen grupp väljer den i stället, och på ett eget hus öppnas huset. Sixten eller Major släpps när ordern är given, en grupp är kvar. Algot och Holger tar inga hus, och trycker man på ett säger spelet det |
 | Porträttet i hörnet | Visar rådet, och nästa tryck lägger undan det. Tassen, en flik på bubblan, väljer honom, flyttar kameran dit och lägger undan rådet. Är han vald släpper ett tryck på porträttet honom (F49) |
 | Dra | Flyttar kartan, som rullar vidare en bit när man släpper |
 | Två fingrar | Flyttar kartan, och nyper man zoomar den mot fingrarna |
@@ -78,14 +80,20 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 
 **Bygga**
 
-- **Ett hus** läggs mitt i bilden när man väljer det i byggfliken, på närmaste ställe där det går att bygga. Det ligger kvar på marken medan man flyttar kartan. Ett tryck flyttar det dit, och tar man tag i det lyfts det så att det syns ovanför fingret. **Bocken** under huset ställer ut det och **krysset** lägger undan det. Är bocken blek går det inte, och varför står ovanför huset.
-- **Stigen, gruset, gärdsgården och kofoten** drar man med ett finger, och då flyttar två fingrar kartan. Mot skärmens kant rullar den av sig själv. **Ångra** tar tillbaka ett drag i taget, och bocken lägger undan verktyget. Grus som redan är lagt, och hus och gärdsgårdar som är rivna, går inte att få tillbaka så.
+- **Rutan om huset** (vad det gör, vad det kostar och Mer i boken) kommer vid ett vanligt tryck på huset i byggfliken. Den ligger kvar tills man trycker på samma hus igen, som då också väljs bort, eller rör vid kartan. Ett annat hus byter den. På telefonen ligger lådan kvar lika länge, så att man kan titta på flera hus i rad (`Card.Keep`, `Hud.TouchMap`). Stig, grus, gärde, staket och riv har namnet på knappen och drar man med direkt: där kommer rutan som förut när man håller kvar.
+- **Ett hus** läggs mitt i bilden när man väljer det i byggfliken, bredvid rutan, på närmaste ställe där det går att bygga. Har man tittat så nära att det inte ryms där backar kartan så mycket att huset och knapparna får plats, och glider åt sidan om huset ändå hamnar under rutan (`MapTools.SetDownInView`). Det ligger kvar på marken medan man flyttar kartan. Ett tryck flyttar det dit, och tar man tag i det lyfts det så att det syns ovanför fingret. **Bocken** under huset ställer ut det och **krysset** lägger undan det. Är bocken blek går det inte, och varför står ovanför huset.
+- **Stigen, gruset, gärdsgården och kofoten** drar man med ett finger, och då flyttar två fingrar kartan. Mot skärmens kant rullar den av sig själv. Strecket får börja på en stig, en gärdsgård eller landsvägen och gå över den: där är det blekare, och bara det som saknas byggs och kostar (`MapTools.Trail`, lika med musen). **Ångra** tar tillbaka ett drag i taget, och bocken lägger undan verktyget. Grus som redan är lagt, och hus och gärdsgårdar som är rivna, går inte att få tillbaka så.
 
 **Armén**
 
 - **Vid högra tummen**, när en grupp är vald: **Anfall**, **Storma**, **Halt** och **Släpp**. Anfall och ett tryck på en fiende följer efter den, men släpper den som flyr mer än åtta rutor; ett tryck på en fiende utan Anfall går också, men står den i hallonsnåret går gruppen dit och håller snåret. Raden som säger vad ett tryck gör försvinner efter fem order.
 - **I arméfliken** har varje grupp en ruta att kryssa i. Ett tryck på gruppen väljer bara den, och ett tryck på rutan lägger till eller tar bort den. **Välj alla** tar alla som slåss, men inte hjälten och den som går runt med kaffet.
+- **Algot och Holger** har sina egna knappar vid tummen: två egenskaper och det de har i fickan. På plattan ligger de bredvid de vanliga orderna, och på telefonen i stället för Anfall, Storma och Halt när gubben är vald ensam. Går en inte att använda är den blek och säger vad som fattas. Håller man kvar säger rutan vad den gör, och en ring på kartan hur långt den når (`Ui/HeroTricks.cs`).
 - **Paus** släpps med knappen, eller med ett tryck på lappen som säger att det är paus.
+
+**Platserna**
+
+I en match med platser (F54) säger ett tryck på en plats vad den heter, vems vimpel som hänger där och vad den ger. Är Algot eller Holger vald är det en order att gå dit, och då är rutorna där gubben ska stå inringade kring de platser som inte är våra. Skylten ovanför platsen har en stapel som fylls medan någon tar den, och räknar sekunderna den sista minuten innan den ger sin gåva (`Ui/MapOverlay.Places.cs`).
 
 **I gränssnittet**
 
@@ -113,7 +121,7 @@ En mus går att koppla in och ur mitt i en match. Den tar över när den klickar
 
 ## Vad en riktig pekstyrning skulle kräva
 
-Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två), rutan med förklaringar (del tre) texterna (del fyra) och vägen in i en match (del fem) är gjorda och står ovan. Kvar på kartan:
+Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden överst och arméfliken (del två), rutan med förklaringar (del tre), texterna (del fyra) och vägen in i en match (del fem) är gjorda och står ovan. Kvar på kartan:
 
 - *Dubbeltryck på en grupp* för att se den mitt i bilden, som ett andra klick i arméfliken.
 - *Ordern skulle kunna ångras* i en sekund, för den som råkar trycka med handloven. Bakåtknappen och krysset släpper bara valet.
@@ -136,7 +144,7 @@ Del för del, det viktigaste först i varje del. Kartan (F44, del ett), raden ö
 
 **Texterna**
 
-- Häftet (`docs/handbok`) är skrivet för en dator, och sidorna 32 till 35 handlar om plattan och telefonen. Gårdsboken i spelet säger överallt samma sak för fingrar. Ändras ett grepp eller en knapp på telefonen: ändra avsnitten `platta` och `telefonen` och tabellen `grepp` i `data/handboken.json`, och ta om bilderna med `python tools/handbok.py --bilder plattan plattan_armen telefonen telefonen_ladan`.
+- Häftet (`docs/handbok`) är skrivet för en dator, och sidorna 36 till 39 handlar om plattan och telefonen. Gårdsboken i spelet säger överallt samma sak för fingrar. Ändras ett grepp eller en knapp på telefonen: ändra avsnitten `platta` och `telefonen` och tabellen `grepp` i `data/handboken.json`, och ta om bilderna med `python tools/handbok.py --bilder plattan plattan_armen telefonen telefonen_ladan`.
 
 **Menyerna, lobbyn och pratet**
 
@@ -163,9 +171,9 @@ Samma apk. Är skärmens kortsida under 600 dp, Androids egen gräns för en sur
 3. **Sidorna i lådan.** *Klart.* Se nedan.
 4. **Menyerna.** *Klart.* Se nedan.
 5. **Flera spelare.** *Klart.* Se nedan.
-6. **Gårdsboken, kampanjen och slutet.** Listan först och sidan sedan, och det som visar sig vara för litet.
+6. **Gårdsboken, kampanjen och slutet.** *Klart.* Se nedan.
 
-Ordningen är den man möter det i: en match mot datorn går att starta redan, så kartan går först. Det Aron säger när han har provat går före.
+Alla sex blev klara den 27 december 2026. Det Aron säger när han har provat går före det som står här.
 
 **Del ett: kartan får skärmen**
 
@@ -188,19 +196,24 @@ Ordningen är den man möter det i: en match mot datorn går att starta redan, s
 | --- | --- | --- |
 | Rådgivaren | Porträttet är 70 enheter i stället för 120. Bubblan ligger till vänster om det, längs nederkanten, och aldrig på lådan. Den går undan efter 6 till 14 sekunder, så länge som det tar att läsa, också när rådet inte är följt. Då har han en liten bubbla vid örat, och ett tryck på porträttet tar fram rådet igen. Ett tryck till, eller ett på bubblan, viker undan den. Tassen på bubblan (44 enheter, sju millimeter) väljer honom. Ett nytt råd kommer först när kartan har varit fri från text i tio sekunder. Varningarna väntar aldrig (`Advisor.HoldsBack`) | `Ui/AdvisorCorner.cs` |
 | Lapparna uppe till höger | Snåret, uppdragets mål och de andra spelarna är en rad var: det som gäller just nu. En liten pil säger att det finns mer. Ett tryck fäller ut lappen i tio sekunder, och först då gör ett tryck det som ett klick gör på en dator | `Ui/Fold.cs`, `Ui/ThicketNote.cs`, `Ui/GoalNote.cs`, `Ui/PlayersNote.cs` |
+| Läget vid snåret | Raderna heter Vi, Grannen och Laget i stället för gubbens bild: Algot och Holger var för lika i den storleken. Utfälld säger lappen hur man vinner vid snåret, och tills vår första burk är kokt var sylten kommer ifrån. Når den ner till rådet väntar rådet. På plattan är lappen alltid utfälld och säger samma sak | `Ui/ThicketNote.cs`, `Hud.CornerNoteReaches` |
 | Målen | Det första som är kvar att göra. Tiden kommer med när den är knapp | `Ui/GoalNote.cs` |
-| Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen | `Ui/Narrator.cs`, `Hud.CornerWidth` |
-| Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte | `Ui/HandBar.cs` |
+| Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen. Dras lådan ut medan den är framme delas den om, och är lappen i hörnet dessutom utfälld väntar raden tills den fälls ihop | `Ui/Narrator.cs`, `Hud.CornerWidth` |
+| Det man har valt | Trycker man på ett hus eller någon där lådan hamnar glider kartan åt sidan tills det syns, och går den man har valt åt lådans håll glider den vidare. Tar man i kartan stannar den där man vill ha den | `Hud.Uncover` i `Ui/Hud.Phone.cs` |
+| Orderna vid tummen | Raden om vad ett tryck gör försvinner efter den första ordern i stället för den femte, hur ordern än gavs. Råden väntar medan en grupp är vald: porträttet har då sina prickar, och ett tryck tar fram rådet. Varningar och hur striden gick kommer ändå, utan tassen | `Ui/HandBar.cs`, `AdvisorCorner.Commands` |
+| Algot och Holger | Är gubben vald ensam ligger egenskaperna och fickan vid tummen i stället för Anfall, Storma och Halt. På surfplattan ligger de bredvid | `Ui/HeroTricks.cs`, `Ui/HandBar.cs` |
+| Raden om platserna | Finns inte, som den gör på datorn och plattan under lappen om snåret. Skylten på kartan säger samma sak, och Kartknappen ringas in när någon tar en av våra utanför bild | `Ui/PlaceNote.cs` |
 | Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
-| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också | `Card.Explain` |
+| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också. När man använder det Algot och Holger kan går den undan direkt, så att striden syns; går det inte att använda kommer den och säger varför | `Card.Explain`, `HeroTricks.Use` |
 
 **Del tre: sidorna i lådan**
 
-Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Finger`, `Phone.Tall`). Med storleken Liten är en enhet mindre, och då är det 49,5 av dem. Byter man storlek mitt i en match byggs lådan om (`Page`). Innan var 31 till 38 vanligt, ungefär 5 till 6 mm. Steget `smatt` i `--klicka` skriver vilka knappar som syns och är mindre än så (`Scenes/TooSmall.cs`): på lådans sidor är det noll. På menyernas sidor också (del fyra). Del fem och sex har kvar sina.
+Det man trycker på i lådan är minst 44 enheter högt, drygt 7 mm (`Phone.Finger`, `Phone.Tall`). Med storleken Liten är en enhet mindre, och då är det 49,5 av dem. Byter man storlek mitt i en match byggs lådan om (`Page`). Innan var 31 till 38 vanligt, ungefär 5 till 6 mm. Steget `smatt` i `--klicka` skriver vilka knappar som syns och är mindre än så (`Scenes/TooSmall.cs`): det är noll på alla sidor, också på menyernas och lobbyns och i Gårdsboken.
 
 | | På telefonen | Var |
 | --- | --- | --- |
-| Raderna i logen, varorna i förrådet och bodarna, yrkena, bytena och krysset | 44 höga. Bredden är densamma, så lika många får plats i en rad | `Ui/BuildingPage.cs`, `Ui/StockPage.cs`, `Ui/SchoolView.cs`, `Ui/TradeButton.cs`, `Ui/PersonPage.cs` |
+| Raderna i logen, varorna i förrådet och bodarna, yrkena, bytena och krysset | 44 höga. Bredden är densamma, så lika många får plats i en rad. Med storleken Liten är det en färre i raden för det som inte är på gården än och i skolans kö | `Phone.Abreast`, `Ui/BuildingPage.cs`, `Ui/StockPage.cs`, `Ui/SchoolView.cs`, `Ui/TradeButton.cs`, `Ui/PersonPage.cs` |
+| Enheterna i logen | Den som behöver mycket får två rader. I en rad blev sidan bredare än lådan, och då syntes inte rullisten | `Ui/BuildingPage.cs` |
 | Rullisten | Ett smalt streck som visar var man är. Man rullar med fingret. Förut ritades sidan mindre för att listen skulle få plats | `Ui/Widgets.cs`, `Ui/Style.cs` |
 | Lådan | 8 enheter bredare än panelen, för strecket | `Ui/Hud.Phone.cs` |
 | Det som bärs in i ett hus | Rutor i en rad i stället för en rad var, när varorna är fler än en. Ett tryck visar namnet och spärren | `Ui/BuildingPage.cs` |
@@ -218,8 +231,9 @@ Före och efter i bild: [granskning/telefonens-menyer/ark.jpg](granskning/telefo
 | Flikarna | Nytt spel är Karta, Gårdar och Regler, och Starta ligger på samma ställe i alla tre. Inställningar är Ljud, Bild, Spelet och Tack till | `PhoneSheet.Divide` i `Ui/PhoneSheet.cs` |
 | Knapparna | Allt man trycker på är minst ett finger, drygt 7 mm, i alla tre storlekarna | `Phone.Tall`, `PhoneSheet.Enlarge` |
 | Ljudets mätare | Ett finger får ta i den en bit ovanför och under | `Volume` i `Ui/MenuWidgets.cs` |
-| Fröet | Syns direkt under Regler, utan knappen Mer | `Ui/MenuPages.cs` |
+| Fröet | Syns direkt under Gårdar, utan knappen Mer | `Ui/MenuPages.cs` |
 | Kartbordet | Bladet håller sig undan för kameran när den är till höger | `Ui/CampaignTable.cs` |
+| Reprisen | Raden nere har knappar som går att träffa och ryms bredvid lådan. Den går undan medan menyn är öppen. Knappen Meny finns i raden på datorn också | `Ui/ReplayBar.cs` |
 
 Det som sidorna delar med lobbyn (`Choice`, `MapPicker` och bladets kryss) frågar `Phone.Tall`.
 
@@ -232,11 +246,35 @@ Lobbyn tar hela skärmen, med en flik för varje sak i stället för tre spalter
 | Sidan Flera spelare | Namnet, matcherna i samma hem, Bli värd och inbjudan under varandra. Säger spelet nej står varför överst, ovanför tangentbordet | `Ui/LobbyPage.Phone.cs` |
 | Värdens lobby | Fem flikar: Spelare, Karta, Regler, Bjud in och Prata. Gästen har Spelare, Karta och Prata | `Ui/LobbyPage.Phone.cs`, `Ui/LobbyTable.cs`, `Ui/InviteBox.cs` |
 | Prata | Fliken räknar rader man inte har sett | `Ui/LobbyPage.Phone.cs` |
-| Skriv i matchen | Lådan går in, och de färdiga raderna ligger ovanför fältet. Med tangentbordet framme syns fältet och det de andra har skrivit senast. Medan lådan är ute är Skriv och Peka borta | `Ui/ChatBox.cs`, `Ui/ScreenKeyboard.cs` |
-| Varor till en lagkamrat | Lappen med spelarna fälls ihop, och rutan räcker ner till kanten och rullar. Rådgivaren går undan så länge | `Ui/GiftBox.cs`, `Ui/PlayersNote.cs` |
+| Skriv i matchen | Lådan går in, och de färdiga raderna ligger ovanför fältet. Med tangentbordet framme syns fältet och det de andra har skrivit senast. Medan lådan är ute är Skriv och Peka borta | `Ui/ChatBox.cs`, `Scenes/ScreenKeyboard.cs` |
+| Varor till en lagkamrat | Lappen med spelarna fälls ihop, och rutan räcker ner till kanten och rullar. Rådgivaren, orderna vid tummen och knapparna under ett hus man håller i går undan så länge. Huset ligger kvar | `Ui/GiftBox.cs`, `Ui/PlayersNote.cs`, `Hud.GiftCoversCorner` |
 | Skylten om paus och den som tappade kontakten | Samma skylt, med en knapp för ett finger | `Ui/NetSign.cs` |
 
 Rättat för både plattan och telefonen: raden under Bjud in säger nu att också en telefon hittar matchen i samma hem utan inbjudan.
+
+**Del sex: Gårdsboken, kampanjen och slutet**
+
+| | På telefonen | Var |
+| --- | --- | --- |
+| Slutscenen | Bilden till vänster med knapparna under, och texten bredvid i samma storlek som på en dator. Är den lång rullar den | `EndScene.LayBeside` |
+| Dagboken | Uppslaget är så brett som skärmen är och rullar under fingret | `EndScene.Rolled` |
+| Beskedet efter ett uppdrag | Samma blad, med knappar för ett finger, bredvid kameran | `Ui/MissionEnd.cs` |
+| Gårdsboken | Bilderna i listan och länkarna på sidorna är ett finger höga. Listan är lika bred som förut, med fem bilder i rad i stället för sex | `Ui/BookPage.cs`, `Ui/BookArticle.cs` |
+| Berättelsen och tidningen | Knapparna är ett finger höga och har en egen rad längst ner. Tidningens ark rullar ovanför den | `Ui/Storybook.cs`, `Ui/NewspaperPage.cs` |
+
+Kartbordet blev klart i del fyra.
+
+**Plats för nya knappar på telefonen**
+
+- *Raden vid tummen* (`Ui/HandBar.cs`) är 65 enheter per knapp. Med lådan ute ryms fem knappar bredvid porträttet, med lådan inne nio. Fyra är tagna när en grupp är vald: Anfall, Storma, Halt och Släpp. Fyra är tagna när Algot eller Holger är vald ensam också: två egenskaper, fickan och Släpp.
+- *Lådan* är 252 enheter bred inuti. `Phone.Abreast` säger hur många rutor det blir i en rad, och `Phone.Tall` gör en knapp ett finger hög.
+- *Uppe till höger* ligger lapparna och *nere till höger* bubblan och raden vid tummen. Där ska inget mer ligga hela tiden.
+- `smatt` sist i `--klicka` säger om något blev mindre än 7 mm. Prova med `--storlek=160` också.
+
+**Det som fortfarande skaver på telefonen**
+
+- En varning som kommer medan en grupp är vald ligger ovanför orderna, och tillsammans tar de ungefär en åttondel av skärmen så länge den står kvar, 6 till 14 sekunder.
+- Den man har valt hålls fri från lådan, men kan gå ut ur bilden åt de andra hållen. Knappen Följ håller kvar kameran.
 
 **Måltelefonen är en Pixel 9:** 6,3 tum, 2424 gånger 1080 punkter, alltså 898 gånger 400 enheter, och 12 GB minne. Med Androids vanliga täthet, 420, är kortsidan 411 dp. Kameran sitter i ett hål mitt på ena kortsidan och tar 173 punkter av den, och hörnen är runda med 132 punkters radie (båda talen är andras mätningar, inte våra). Godot berättar om kameran men inte om hörnen. Inritade på skärmbilder av matchen, lådan, kartan och menyn skär de bara av ramarnas spetsar. Spelets bibliotek är byggda för minnessidor på 4 kB. Androids val för att starta en Pixel med sidor på 16 kB (Boot with 16KB page size, bland utvecklarinställningarna) ska därför vara av.
 
@@ -264,7 +302,57 @@ Rättat för både plattan och telefonen: raden under Bjud in säger nu att ocks
 - **Tangentbordet** täcker nästan hela skärmen när en telefon ligger ner. De färdiga raderna i pratet är då det enda rimliga sättet att skriva i en match.
 - **Datorn och plattan** ska vara orörda: det behövs ett tredje läge bredvid `Tablet.IsOn`, valt av skärmens storlek i millimeter (`DisplayServer.ScreenGetDpi`), och panelens bredd (`Hud.PanelWidth`), som i dag är ett fast tal på ett trettiotal ställen, måste bli noll när lådan är stängd.
 
-**Startar apk:n på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Det var före del ett, så allt var i halva storleken mot på plattan. Ingen riktig telefon är provad. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB startar dem inte med Android 15. [Från Android 16](https://developer.android.com/about/versions/16/behavior-changes-all) varnar den och försöker ändå; det har vi inte provat. Pixel 8 och 9 har 16 kB som ett val bland utvecklarinställningarna, och är annars på 4 kB. Vilka modeller som har 16 kB från början har vi inte hittat någon lista över. `readelf -lW` på apk:ns bibliotek säger vad de är gjorda för (0x1000 är 4 kB). Det är rättat i senare versioner av Godot än 4.4, och ett byte av Godot får vänta till efter den första utgåvan. Det som en spelare behöver veta står i `docs/installera.md`.
+**Startar apk:n på en telefon?** Den är byggd för arm64, vilket nästan varje telefon är, lägger sig ner av sig själv och kräver ingen viss skärmstorlek. **I en emulator med en telefons skärm gör den det:** Android 11, 20:9, en låtsad kamera i kanten. Den låg ner, fyllde hela skärmen också vid kameran, menyn svarade på ett finger, och den hittade en dator i samma nät och gick in i dess lobby med **Gå med**. Det var före del ett, så allt var i halva storleken mot på plattan. Sedan dess har en riktig telefon startat den, måltelefonen. En sak kan stoppa den: Godots och .NETs bibliotek i apk:n är gjorda för minnessidor på 4 kB. En telefon som använder 16 kB startar dem inte med Android 15. [Från Android 16](https://developer.android.com/about/versions/16/behavior-changes-all) varnar den och försöker ändå; det har vi inte provat. Pixel 8 och 9 har 16 kB som ett val bland utvecklarinställningarna, och är annars på 4 kB. Vilka modeller som har 16 kB från början har vi inte hittat någon lista över. `readelf -lW` på apk:ns bibliotek säger vad de är gjorda för (0x1000 är 4 kB). Det är rättat i senare versioner av Godot än 4.4, och ett byte av Godot får vänta till efter den första utgåvan. Det som en spelare behöver veta står i `docs/installera.md`.
+
+## Rätta ett litet fel själv
+
+För den som vill flytta en knapp eller ändra en text i telefonens gränssnitt, utan hjälp av en session.
+
+**1. Hitta stället.** Sök efter texten som syns på skärmen, i `game/Ui` och i `data`. Annars:
+
+| Det som är fel | Filen |
+| --- | --- |
+| Flikarna till vänster, lådan, den stora kartan, det valda som ska synas bredvid lådan | `game/Ui/Hud.Phone.cs` |
+| Raden överst | `game/Ui/TopBar.cs` |
+| Knapparna vid högra tummen, och bocken och krysset under ett hus | `game/Ui/HandBar.cs` |
+| Algots och Holgers knappar | `game/Ui/HeroTricks.cs`. Hur långt de når och vad de kostar: `data/gubbarna.json` |
+| Platsernas skyltar och ringar på kartan | `game/Ui/MapOverlay.Places.cs`. Vad de heter och ger: `data/platser.json` |
+| Rådgivarens bubbla, porträttet och tassen | `game/Ui/AdvisorCorner.cs`. Vad han säger: `data/radgivare.json` |
+| Berättarens rad | `game/Ui/Narrator.cs`. Vad den säger: `data/berattaren.json` |
+| Lapparna uppe till höger | `game/Ui/ThicketNote.cs`, `GoalNote.cs` och `PlayersNote.cs`. Hur de fälls ihop: `Fold.cs`. Hur många burkar och minuter det är: `data/snaret.json` |
+| Sidorna i lådan | `game/Ui/BuildPage.cs`, `StockPage.cs`, `PeoplePage.cs`, `ArmyPage.cs`, `BuildingPage.cs` (ett hus) och `PersonPage.cs` |
+| Menyerna och flikarna i dem | `game/Ui/MainMenu.cs`, `MenuPages.cs` och `PhoneSheet.cs` |
+| Lobbyn | `game/Ui/LobbyPage.Phone.cs` |
+| Slutet, dagboken, tidningen och berättelsen | `game/Ui/EndScene.cs`, `DiaryPage.cs`, `NewspaperPage.cs` och `Storybook.cs` |
+| Tryck, håll kvar, dra och nyp | `game/Scenes/Fingers.cs` (`HoldTime`, `Slip`). Vad de gör på kartan: `game/Ui/MapTools.Fingers.cs` |
+| Vad som är en telefon, hur stort ett finger är, och kamerans plats | `game/Scenes/Phone.cs` |
+| "Klicka" där det ska stå "Tryck" | `game/Ui/FingerWords.cs` |
+
+Måtten är enheter, inte punkter. Måltelefonen är 898 gånger 400 med storleken Vanlig, och ett finger är 44.
+
+**2. Rör inte datorn.** Det som bara ska gälla telefonen frågar `Phone.IsOn`, och det som gäller plattan också frågar `Tablet.IsOn`. Så här ser det ut: `Phone.IsOn ? 70 : 120`. Ändras något i `sim/` eller `data/` måste alla som ska spela ihop ha samma nya bygge, och gamla sparfiler kan sluta gå att öppna.
+
+**3. Prova på en dator.** Det kräver .NET 8 och Godot 4.4.1 .NET ([README](../README.md)). Öppna `game/project.godot` i Godot en gång, så att bilderna läses in. Kör sedan i mappen med repot, med sökvägen till Godots program i stället för `godot`:
+
+```
+dotnet build game
+godot --path game --resolution 1616x720 -- --telefon --kanter=115,0 --mus-som-finger
+```
+
+Då är fönstret en telefon med kameran till vänster, och musens vänsterknapp ett finger: tryck, håll kvar och dra. Hjulet zoomar. Lägg till `--karta=grannarna --snabbstart` för att börja direkt på en gård, och `--storlek=160` för storleken Liten. Titta också utan allt efter `--`: datorns spel ska vara som förut.
+
+Går det bra: kör `dotnet test -c Release`, och om Python finns `python tools/slumpklick.py sidor --telefon` och `python tools/slumpklick.py match --telefon`. De två sista behöver miljövariabeln `GODOT` med sökvägen till Godot, och ska sluta med 0 fel.
+
+**4. Bygg en ny apk.** Det går att göra i webbläsaren, också från telefonen, och ingenting behöver vara installerat:
+
+1. Ändra filen i en egen gren på GitHub: öppna den, tryck på pennan, och välj en ny gren när du sparar.
+2. **Actions**, **Export**, **Run workflow**. Välj grenen, och `surfplattan` under vad som ska byggas. Det tar 20 till 25 minuter.
+3. Öppna körningen, logga in om det behövs, och rulla ner till **Artifacts**. Hämta `Hallonkriget-0.9.0-android.apk` och öppna den på telefonen. Den läggs ovanpå den gamla, och det sparade är kvar, så länge nyckeln ligger i repots inställningar ([utgavor.md](utgavor.md)).
+4. Är den bra: slå ihop grenen till main.
+
+Blir steget Exportera rött gick koden inte att bygga, och raden med `error CS` i loggen säger vilken fil och rad det gäller. Blir ett senare steg rött startade eller spelade något fel i emulatorn: bilderna ligger i `surfplatta-prov` under Artifacts. Apk:n finns ändå.
+
+Till kompisarna går den med en ny utgåva: höj versionen och kör **Utgåva** ([utgavor.md](utgavor.md)).
 
 ## Prova utan platta
 
@@ -273,6 +361,7 @@ $GODOT --path game --resolution 2000x1200 -- --surfplatta                       
 ... --surfplatta --klicka="f700,320;v20;f600,300~40-700,300;nyp:640,360*2"         # fingrar: tryck, håll och dra, nyp (Regi.cs)
 ... --surfplatta --meny=flera --skarmtangentbord=0.5                               # som om ett tangentbord täckte halva skärmen
 $GODOT --path game --resolution 2424x1080 -- --telefon --kanter=173,0                # en Pixel 9 med kameran till vänster (0,173 när den är vänd)
+... --telefon --mus-som-finger                                                     # musens vänsterknapp är ett finger, för den som provar själv
 ... --telefon --flik=folk --klicka="v20;smatt"                                     # skriver vilka knappar som är för små för ett finger
 ... --latta-bilder                                                                 # de lätta bilderna, men allt annat som på en dator
 python3 tools/exportera.py android                                                 # apk:n till plattan (ANDROID_HOME, Java)
@@ -291,7 +380,13 @@ För att se bilden medan fingret ligger kvar: `f300,400~30-500,400_` drar och st
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;valprov;slut"
 ```
 
-**Går knapparna att träffa?** `smatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9 (`Scenes/TooSmall.cs`). `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna, flikarna och kartbordet, med alla tre storlekarna, och faller om något är för litet:
+**Skymmer rutan något?** `rutprov` trycker på vart och ett av husen i byggfliken och säger om rutan hamnar över platsen där huset ska stå, krysset och bocken eller raden om platsen (`Scenes/HouseCardTrial.cs`). Det ska vara 0, också med `--storlek=160` och `200` (telefonens minsta och största) och `--kanter=173,0`:
+
+```
+$GODOT --path game --resolution 2424x1080 --fixed-fps 60 -- --tatt --telefon --karta=brodgarden --byggordning=brodgarden --spola=14 --flik=bygg --klicka="v10;rutprov" --vanta=900 --skarmbild=/tmp/x.png
+```
+
+**Går knapparna att träffa?** `smatt` mäter allt man kan trycka på som syns just då och skriver det som är under 7 mm på en Pixel 9 (`Scenes/TooSmall.cs`). Det säger också till när en sida är bredare än lådan, för då syns varken högerkanten eller rullisten. `python tools/slumpklick.py sidor --telefon` gör det på huvudmenyn, sidorna och kartbordet med alla tre storlekarna, och på lobbyn, flikarna och några hus med Liten, och faller om något är för litet:
 
 ```
 $GODOT --path game --resolution 2424x1080 -- --meny=nytt --telefon --kanter=173,0 --klicka="v5;knapp:Gårdar;smatt;slut"

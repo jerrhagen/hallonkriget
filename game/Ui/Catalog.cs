@@ -93,6 +93,36 @@ public static class Catalog
         ? "Ta alla grannens förråd."
         : $"Ta grannens förråd, eller {Hold(data)}.";
 
+    public static string Name(SightRule sight) => sight == SightRule.Seen ? "Bara det man ser" : "Allt syns";
+
+    /// <summary>Raden om vad som syns.</summary>
+    public static string Describe(SightRule sight) => sight == SightRule.Seen
+        ? "Grannens folk och nya hus syns först när någon av oss ser dem."
+        : "Hela kartan syns hela tiden.";
+
+    public static string Name(PlaceRule places) => places == PlaceRule.Places ? "Med platser" : "Utan";
+
+    /// <summary>Raden om platserna på kartan.</summary>
+    public static string Describe(PlaceRule places) => places == PlaceRule.Places
+        ? "Algot och Holger tar platser på kartan. De flesta ger gården något varje dag."
+        : "Det finns inget att ta ute på kartan.";
+
+    /// <summary>Samma sak i lobbyn, där den ska få plats bredvid raden om sikten.</summary>
+    public static string Short(PlaceRule places) => places == PlaceRule.Places ? "Algot och Holger tar platser på kartan." : "";
+
+    /// <summary>Algot eller Holger.</summary>
+    public static string HeroName(GameData data, Faction faction) => data.Units.First(u => u.Hero).NameIn(faction);
+
+    /// <summary>Vad en plats ger, och när: "Ger 3 kaffe klockan 9, men inte på söndagen." shortly: utan raden om fickan, vid musen.</summary>
+    public static string Describe(GameData data, PlaceDef place, Faction faction, bool shortly = false)
+    {
+        string hero = HeroName(data, faction);
+        if (place.IsTower) return $"Den som håller det ser långt. Uppe i tornet skjuter {hero} längre.";
+        string gives = place.Gift.Length > 0 ? string.Join(" och ", place.Gift.Select(g => PersonTexts.Amount(data.Goods[g.Good], g.Count))) : "alla på gården bättre humör";
+        string line = $"Ger {gives} klockan {place.Hour}{(place.ClosedSundays ? ", men inte på söndagen" : "")}.";
+        return place.Pocket < 0 || shortly ? line : $"{line} Står {hero} där då blir det något i fickan också.";
+    }
+
     /// <summary>"koka tio burkar sylt och håll snåret i tio minuter".</summary>
     private static string Hold(GameData data) => data.Thicket is { } r ? $"koka {NarratorLines.Word(r.Jars)} burkar sylt och håll snåret i {NarratorLines.Word(r.HoldTicks / (60 * GameState.TicksPerSecond))} minuter" : "";
 
@@ -190,7 +220,7 @@ public static class Catalog
 
     /// <summary>Vad enheten är bra på, och vad den ska akta sig för. Texten står i data/units.json, en per gård.</summary>
     public static string Describe(UnitDef unit, Faction faction) => unit.LookOf(faction).Line +
-        (unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men för att ta ett hus krävs det händer.");
+        (unit.Hero ? " Tar inga av grannens hus." : unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men för att ta ett hus krävs det händer.");
 
     public static string Strength(UnitDef u) => u.Server ? "" :
         $"Anfall {u.Attack}, försvar {u.Defence}, humör {u.Mood}." + (u.IsRanged ? $" Räckvidd {u.Range} rutor." : "");

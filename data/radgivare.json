@@ -55,6 +55,10 @@
         "Fåglarna sprang raka vägen hem och gick in. De kommer inte ut igen, så det behövs nya.",
         "Jag har tittat in till fåglarna som gick hem. De tänker stanna där. Skaffa nya."
       ],
+      "gubben": [
+        "Algot gick hem, och jag gick efter. Nu ligger han på kökssoffan och sover i {vila}. Sedan kommer han ut igen.",
+        "Algot har dragit täcket över huvudet, och jag ligger på hans fötter. Han sover i {vila}, och sedan är han ute igen."
+      ],
       "snaret_vi": [
         "Nu är det vårt folk som står i snåret. Lämna några kvar och ge dem mat, så går klockan för oss.",
         "Vi står i hallonen, och det gör inte de. Stanna där, så räknas tiden åt oss."
@@ -345,6 +349,10 @@
         "Fåglarna sprang hem. Jag försökte valla dem tillbaka, men de gick in. Det behövs nya.",
         "Vi har förlorat djur. De kommer inte ut igen när de har gått hem. Skaffa nya."
       ],
+      "gubben": [
+        "Holger fick gå hem, och jag gick bredvid honom hela vägen. Han sover i {vila}, och jag vaktar dörren. Sedan kommer han ut igen.",
+        "Holger ligger på soffan med stövlarna på. Han sover i {vila}, och sedan är han ute igen. Jag väntar i farstun."
+      ],
       "snaret_vi": [
         "Snåret är vårt. Lämna en vakt där, med kaffe. Klockan går så länge den står kvar.",
         "Vi står vid hallonen, och jag har gått runt hela snåret. Där finns ingen annan. Stå kvar, så räknas tiden åt oss."
@@ -580,13 +588,19 @@
     ]
   },
   "match": {
-    "_om": "Råden i en vanlig match, med samma villkor som i uppdragen: fram till de första bröden och de första soldaterna. start: rådet sägs bara i en match med vanlig start eller snabbstart. snaret: bara när det går att vinna vid hallonsnåret. snaret_hos_grannen: true när grannens folk står där nu, false när de inte gör det.",
+    "_om": "Råden i en vanlig match, med samma villkor som i uppdragen: fram till de första bröden och de första soldaterna. start: rådet sägs bara i en match med vanlig start eller snabbstart. snaret: bara när det går att vinna vid hallonsnåret. sikt: bara när valet Sikt är Bara det man ser. snaret_hos_grannen: true när grannens folk står där nu, false när de inte gör det.",
     "sixten": [
+      { "vid_plats": "kvarndammen", "text": "Klockan fem på morgonen lägger de upp fisken på bryggan vid Kvarndammen. Är Algot där själv får han en rökt abborre i fickan. Skicka dit honom nu. Jag följer gärna med." },
+      { "vid_plats": "hallplatsen", "text": "Bussen kommer klockan nio på förmiddagen. Står Algot vid Hållplatsen då får han en påse smällare i fickan. Skicka dit honom nu. Själv väntar jag under trappan, för de smäller högt." },
+      { "vid_plats": "dansbanan", "text": "Klockan sju på kvällen börjar de spela på Dansbanan. Är Algot där då får han låna dragspelet. Skicka dit honom nu. Jag lyssnar från ett tak." },
       { "start": "snabb", "text": "Allt det här stod när jag vaknade: trä, sten, ved, fisk, bröd och höns. Rosteriet gör surrogatkaffe av säden, och Lanthandeln byter veden mot riktigt kaffe. Låt dem hålla på." },
       { "start": "vanlig", "tills": { "placed": "skogshuggarkojan" }, "text": "En stuga, sexton brädor, höns och ett rosteri. Hönsen har redan ställt sig vid dörren. Börja med Skogshuggarkojan intill skogen, så blir det fler brädor." },
       { "start": "vanlig", "tills": { "placed": "sagboden" }, "text": "Nu Sågboden, som gör brädor av timret. Bygg den innan de sexton är slut. Jag ligger på brädhögen, och den blir lägre för varje hus." },
       { "start": "vanlig", "efter": { "placed": "sagboden" }, "stig_till": "sagboden", "text": "Dra en stig mellan Sågboden och stugan. I gräset lyfter bärarna på fötterna för varje steg. På en stig går alla dubbelt så fort." },
       { "start": "vanlig", "tills": { "placed": { "vedboden": 1, "stenrojarboden": 1} }, "text": "Vedboden klyver ved, och Stenröjarboden tar sten ur den grå marken. Bygg båda. Stenen vi har räcker bara till de första husen." },
+      { "ta_plats": "kvarndammen", "text": "Jag har suttit på bryggan vid Kvarndammen och tittat på abborrarna. Klicka på Algot och högerklicka på dammen, så hissar han vår vimpel. Sedan får vi fisk därifrån varje morgon." },
+      { "ta_plats": "hallplatsen", "text": "Bussen stannar vid Hållplatsen varje morgon utom på söndagen, och den har kaffe med sig. Klicka på Algot och högerklicka på Hållplatsen, så hissar han vår vimpel. Då får vi kaffet." },
+      { "ta_plats": "dansbanan", "text": "På kvällen tänder de lyktorna på Dansbanan, och jag ser dem från taket. Klicka på Algot och högerklicka på Dansbanan, så hissar han vår vimpel. Då får vårt folk dansa, och alla blir gladare." },
       { "start": "vanlig", "tills": { "placed": "kafferepet" }, "text": "Nu Kafferepet, innan någon blir hungrig. Alla äter där. Jag brukar sitta under bordet." },
       { "start": "vanlig", "tills": { "placed": "fiskeboden" }, "text": "Vi har en fiskare utan fiskebod. Masken är redan uppgrävd. Ställ Fiskeboden vid vattnet, så finns det mat tills vi har bröd." },
       { "start": "vanlig", "tills": { "placed": "akern" }, "text": "Bygg Åkern nu. Säden går till Rosteriet, som gör surrogatkaffe av den. Det räcker också på söndagar, när Lanthandeln har stängt." },
@@ -616,14 +630,21 @@
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut sätter sig soldaterna och vill ha kaffe. Beställ en kaffepyssling i Logen, som bär ut det till tio man. Den som blir utan tappar humöret." },
       { "under_vapen": 11, "tills": { "equipped": { "kaffedrangen": 2 } }, "text": "Nu är vi fler än tio, och en kaffepyssling räcker till tio. Beställ en till i Logen. Till dem som står nära går de av sig själva, men ska folket långt får du skicka med dem." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Det är en början. När grannen kommer är de över tjugo. Utbilda rekryter tills vi är lika många, och se till att brödet räcker åt dem." },
+      { "sikt": true, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "placed": "vedtraven" }, "text": "Grannens folk kommer på landsvägen, och vi ser dem först när de är nära. Bygg en vedtrave vid vägen, halvvägs till grannen. Jag brukar sitta på vedtravar, för därifrån ser man långt." },
       { "under_vapen": 12, "var_klocka_gar": false, "text": "Den som varken har förråd eller soldater kvar har förlorat. Vill du ta grannens förråd: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
     ],
     "major": [
+      { "vid_plats": "kvarndammen", "text": "Klockan fem på morgonen kommer fisken upp ur Kvarndammen. Är Holger där själv får han en rökt abborre i fickan. Skicka dit honom nu. Jag har gått vägen och kan visa den." },
+      { "vid_plats": "hallplatsen", "text": "Bussen kommer klockan nio på förmiddagen. Står Holger vid Hållplatsen då får han en påse smällare i fickan. Skicka dit honom nu. Jag brukar möta bussen vid stolpen." },
+      { "vid_plats": "dansbanan", "text": "Klockan sju på kvällen börjar de spela på Dansbanan. Är Holger där då får han låna dragspelet. Skicka dit honom nu. Jag vaktar trappan så länge." },
       { "start": "snabb", "text": "Gården är i gång: trä, sten, ved, fisk, bröd och tre kor. Klockan åtta byter mejeribilen mjölken mot kaffe, och Lanthandeln byter veden. På söndagen vilar båda. Jag har skrivit upp tiderna." },
       { "start": "vanlig", "tills": { "placed": "skogshuggarkojan" }, "text": "Tre kor, en mjölkpall och sexton brädor. Jag har räknat dem. Börja med Skogshuggarkojan, intill skogen." },
       { "start": "vanlig", "tills": { "placed": "sagboden" }, "text": "Sågboden gör brädor av timret. Bygg den nu, innan brädorna är slut." },
       { "start": "vanlig", "efter": { "placed": "sagboden" }, "stig_till": "sagboden", "text": "Dra en stig mellan Sågboden och mangårdsbyggnaden. Jag har gått sträckan, och gräset är högt. På en stig går alla dubbelt så fort." },
       { "start": "vanlig", "tills": { "placed": { "vedboden": 1, "stenrojarboden": 1} }, "text": "Vedboden klyver ved, och Stenröjarboden tar sten ur den grå marken. Bygg båda. Stenen vi har räcker bara till de första husen." },
+      { "ta_plats": "kvarndammen", "text": "Jag har gått ronden ända bort till Kvarndammen, och där vakar abborrarna. Klicka på Holger och högerklicka på dammen, så hissar han vår vimpel. Sedan får vi fisk därifrån varje morgon." },
+      { "ta_plats": "hallplatsen", "text": "Varje morgon utom på söndagen stannar bussen vid Hållplatsen, och den har kaffe med sig. Klicka på Holger och högerklicka på Hållplatsen, så hissar han vår vimpel. Då får vi kaffet." },
+      { "ta_plats": "dansbanan", "text": "På kvällen spelar de på Dansbanan, och folket går ut på gården och lyssnar. Klicka på Holger och högerklicka på Dansbanan, så hissar han vår vimpel. Då får vårt folk dansa, och alla blir gladare." },
       { "start": "vanlig", "tills": { "placed": "kafferepet" }, "text": "Bygg Kafferepet. Folket ska ha mat innan det blir hungrigt. Jag har redan valt plats, vid bordets kortsida." },
       { "start": "vanlig", "tills": { "placed": "fiskeboden" }, "text": "Vi har en fiskare utan fiskebod. Ställ Fiskeboden vid vattnet, så finns det mat på bordet." },
       { "start": "vanlig", "tills": { "placed": "lillstugan" }, "text": "Bygg Lillstugan. Där lär vi upp folket. Varje elev kostar en kopp kaffe, och de flesta ett verktyg." },
@@ -656,6 +677,7 @@
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut har soldaterna rast och ska ha kaffe. Beställ en kaffepiga i Logen. Hon räcker till tio man. Den som blir utan tappar humöret." },
       { "under_vapen": 11, "tills": { "equipped": { "kaffedrangen": 2 } }, "text": "Vi är över tio man, och en kaffepiga räcker till tio. Beställ en till i Logen. De som står nära får sitt kaffe ändå, men går styrkan långt ska pigorna ha order att följa med." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "När grannen kommer är de över tjugo man. Utbilda rekryter tills vi är lika många, och se till att brödet räcker åt dem." },
+      { "sikt": true, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "placed": "vedtraven" }, "text": "Vi ser grannens folk först när de är nära, och de går på landsvägen. Bygg en vedtrave vid vägen, halvvägs till grannen. Från den ser man långt." },
       { "under_vapen": 12, "var_klocka_gar": false, "text": "Den som varken har förråd eller soldater kvar har förlorat. Grannens bod är målet. Dra en ruta runt hela styrkan och högerklicka på den. Alla på en gång." },
       { "rustade": 8, "tills": { "placed": "grisstian" }, "text": "Grisstian föder upp suggor på potatis och hö. Till Fläskkavalleriet behövs också trälans, läder och mössa. Suggorna springer ifrån räfsorna, så skicka kavalleriet sist." },
       { "efter": { "placed": "maskinhallen" }, "text": "Holger har pratat om traktorn hela våren. Den går på bensin, och bensinen köps i Lanthandeln för ägg eller korv. Utan bensin står den still." }
@@ -757,8 +779,8 @@
       { "rekryter": 17, "text": "Pallen vaktas av elva man, en vedtrave och en hund. Utbilda sjutton rekryter i Lillstugan. Så länge Rosteriet går kostar de bara säd." },
       { "efter": { "minute": 5 }, "tills": { "placed": { "bagarstugan": 3, "akern": 4 } }, "text": "Nu ska tio höns och en hel armé också ha mat. Bygg en åker och en bagarstuga till innan borden är tomma." },
       { "efter": { "made": { "syfingerborgar": 10 } }, "tills": { "placed": { "smedjan": 2 }, "profession": { "smed": 2 } }, "text": "En smed hinner inte rusta hela Dörrvakten ensam. Bygg en smedja till, utbilda en smed och låt den ena göra järn åt den andra." },
-      { "efter": { "made": { "hona": 10, "syfingerborgar": 10 } }, "tills": { "equipped": { "honschocktruppen": 10 } }, "text": "Beställ Höns-chocktruppen i Logen. De kastar ägg, och de är rädda för hundar. Det är jag också." },
-      { "efter": { "equipped": { "honschocktruppen": 10 } }, "valt": "agg", "text": "Ställ tillbaka Hönshuset på ägg. Chocktruppen kastar dem, och de tar snart slut." },
+      { "efter": { "made": { "hona": 10, "syfingerborgar": 10 } }, "tills": { "equipped": { "honschocktruppen": 10 } }, "text": "Beställ Chockhönsen i Logen. De kastar ägg, och de är rädda för hundar. Det är jag också." },
+      { "efter": { "equipped": { "honschocktruppen": 10 } }, "valt": "agg", "text": "Ställ tillbaka Hönshuset på ägg. Chockhönsen kastar dem, och äggen tar snart slut." },
       { "efter": { "minute": 5 }, "tills": { "equipped": { "hogaffelgardet": 4 } }, "text": "Drängarna kommer längs vägen och ska till rosteriet. Beställ Dörrvakten i Logen. Utrustning till fyra ligger redan där." },
       { "efter": { "minute": 6 }, "tills": { "gone": 1 }, "text": "Ställ alla på ett ställe öster om rosteriet, Dörrvakten längst fram och hönsen bakom. Drängarna kommer minut åtta, och sedan flera gånger till." },
       { "efter": { "gone": 1 }, "turas_om": "snickarboden", "text": "Klicka på Snickarboden, och på räfsan en gång till, så turas den om och gör slangbellor av lädret. Gummibandet når sex rutor. Ställ dem bakom." },
@@ -776,7 +798,7 @@
       { "efter": { "minute": 5 }, "turas_om": "smedjan", "text": "Klicka på Smedjan, och på järnet en gång till, så turas den om och rustar fler till Dörrvakten. Snickarboden kan också turas om." },
       { "rustade": 4, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Beställ en kaffepyssling före minut tio, och en till när vi är fler än tio. På rasten sätter sig alla och dricker kaffe, även mitt i ett anfall." },
       { "efter": { "made": { "vedkatapult": 1 } }, "tills": { "equipped": "vedkatapulten" }, "text": "Katapulten är klar. Beställ den i Logen. Den behöver två rekryter: en som siktar och en som ger order om eld." },
-      { "efter": { "made": { "gas": 5 } }, "tills": { "equipped": { "gasskvadronen": 5 } }, "text": "Nu har vi fem gäss, och det räcker till en skvadron. Beställ den i Logen. Ställ gässen hos de andra, så tappar fienden humör av att ha dem nära." },
+      { "efter": { "made": { "gas": 5 } }, "tills": { "equipped": { "gasskvadronen": 5 } }, "text": "Nu har vi fem gäss, och det räcker till Gåsskvadronen. Beställ den i Logen. Ställ gässen hos de andra, så tappar fienden humör av att ha dem nära." },
       { "efter": { "minute": 8 }, "tills": { "gone": 1 }, "text": "Holger kommer hit tre gånger, första gången minut tolv. Ställ alla på ett ställe öster om gården, vid det bortre kafferepet." },
       { "efter": { "gone": 1 }, "rekryter": 26, "text": "Det var den första gången. Nästa gång har de suggor med sig, och sedan traktorn. Utbilda fjorton rekryter till." },
       { "efter": { "gone": 1 }, "tills": { "placed": { "boden": 3 } }, "text": "Alla ska ha en säng också. Bygg en bod till innan sängarna är slut, annars kan Lillstugan inte lära upp fler." },

@@ -136,6 +136,14 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
     public Sprite2D? At(TilePoint tile, int index) =>
         _tiles[_map.Index(tile)] is { } there && index >= 0 && index < there.Count && IsInstanceValid(there[index]) ? there[index] : null;
 
+    /// <summary>Allt som står på en ruta. Väntar rutan på sin tur ställs den i ordning nu.</summary>
+    public IReadOnlyList<Sprite2D> On(TilePoint tile)
+    {
+        int index = _map.Index(tile);
+        if (_waits[index]) Set(tile);
+        return _tiles[index] ?? (IReadOnlyList<Sprite2D>)Array.Empty<Sprite2D>();
+    }
+
     // ---- Slagskuggorna ----
 
     private bool Near(int chunk, Rect2 area) => area.Intersects(new Rect2(new Vector2(chunk % _across, chunk / _across) * Chunk * WorldView.Tile, Vector2.One * Chunk * WorldView.Tile));

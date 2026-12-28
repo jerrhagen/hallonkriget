@@ -31,14 +31,26 @@ public sealed partial class HostSession : NetSession
     private MapDef _map;
     private MatchStart _start;
     private VictoryRule _victory;
+    private SightRule _sight;
+    private PlaceRule _places;
     private int _revision;
     private readonly List<Seat> _seats = new();
     private byte[] _setup = Array.Empty<byte>();
 
-    /// <summary>En plats vid bordet. Platsens nummer är spelarens nummer.</summary>
+    /// <summary>Platsernas gårdar i matchen.</summary>
+    private byte[] _farms = Array.Empty<byte>();
+
+    /// <summary>En plats vid bordet. Platsens nummer är spelarens nummer i allt som skickas.</summary>
     private sealed class Seat
     {
+        /// <summary>Det alla ser. För den som delar gård följer läger, lag och färg den som har gården (FollowFarms).</summary>
         public required LobbySlot Slot { get; set; }
+
+        /// <summary>Den vars gård spelaren sitter på, eller null för den som har en egen.</summary>
+        public Seat? With { get; set; }
+
+        /// <summary>Den som har gården där spelaren sitter: samma spelare, eller den som delar med sig.</summary>
+        public Seat Farm => With ?? this;
 
         /// <summary>Anslutningen, eller -1 för värden, datorn och den som tappat kontakten.</summary>
         public int Peer { get; set; } = -1;
@@ -77,12 +89,15 @@ public sealed partial class HostSession : NetSession
     /// </summary>
     public string? RefusedVersion { get; private set; }
 
-    /// <summary>Kan matchen börja? Minst två spelare som inte är i samma lag, alla får plats på kartan och alla människor är klara.</summary>
-    public bool CanStart => Phase == SessionPhase.Lobby && _seats.Count >= 2 && _seats.Count <= _map.Starts.Length
+    /// <summary>Kan matchen börja? Minst två gårdar som inte är i samma lag, alla får plats på kartan och alla människor är klara.</summary>
+    public bool CanStart => Phase == SessionPhase.Lobby && FarmCount >= 2 && FarmCount <= _map.Starts.Length
         && _seats.All(s => s.Slot.Ready || s.IsComputer) && HasEnemies;
 
+    /// <summary>Så många gårdar är tagna. Kartan bestämmer hur många som får plats.</summary>
+    public int FarmCount => _seats.Count(s => s.With is null);
+
     /// <summary>Finns det minst två sidor?</summary>
-    public bool HasEnemies => _seats.Any(s => s.Slot.Team == 0 || s.Slot.Team != _seats[0].Slot.Team);
+    public bool HasEnemies => _seats.Any(s => s.Farm.Slot.Team == 0 || s.Farm.Slot.Team != _seats[0].Farm.Slot.Team);
 
     public HostSession(ITransport transport, GameData data, string name, MapDef map, Faction faction = Faction.Torpet)
         : base(transport, data)
@@ -102,42 +117,59 @@ public sealed partial class HostSession : NetSession
     {
         _map = game.Replay.Map;
         _start = game.Replay.Start;
+        _victory = game.Replay.Victory;
+        _sight = game.Replay.Sight;
+        _places = game.Replay.Places;
         _setup = EmptySetup(game.Replay).ToBytes();
-        for (int p = 0; p < game.PlayerCount; p++)
+        _farms = game.Farms.ToArray();
+        for (int p = 0; p < game.SeatCount; p++)
         {
-            var setup = game.Replay.Players[p];
-            byte color = p < game.Replay.Colors.Count ? game.Replay.Colors[p] : (byte)p;
+            int farm = game.FarmOf(p);
+            var setup = game.Replay.Players[farm];
+            byte color = farm < game.Replay.Colors.Count ? game.Replay.Colors[farm] : (byte)farm;
             _seats.Add(new Seat
             {
                 Slot = new LobbySlot(names[p], setup.IsComputer ? SlotKind.Computer : SlotKind.Human, setup.Faction, setup.Difficulty, Ready: true, setup.Team, color),
                 Token = NewToken(),
+                With = farm == p ? null : _seats[farm],
             });
         }
-        HostPlayer = game.LocalPlayer;
+        HostSeat = game.LocalSeat;
         Round = round;
-        _gatheringFor = Enumerable.Range(0, game.PlayerCount).Where(p => p != HostPlayer && game.IsHuman(p) && !gone.Contains(p)).ToList();
+        _gatheringFor = Enumerable.Range(0, game.SeatCount).Where(p => p != HostSeat && game.IsHuman(p) && !gone.Contains(p)).ToList();
         _gathering = true;
-        _search = search?.ForAll(game.LocalPlayer);
+        _search = search?.ForAll(game.LocalSeat);
         game.ForgetEarlyChecksums();
         AdoptMatch(game, names);
         SetStatus(status with { ResumeInMs = -1, PatienceMs = -1 });
     }
 
     private static Replay EmptySetup(Replay r) =>
-        new(r.Seed, r.Map, r.Players, r.DataFingerprint) { Start = r.Start, Names = r.Names, Colors = r.Colors, MissionId = r.MissionId };
+        new(r.Seed, r.Map, r.Players, r.DataFingerprint) { Start = r.Start, Victory = r.Victory, Sight = r.Sight, Places = r.Places, Names = r.Names, Colors = r.Colors, MissionId = r.MissionId };
 
     private static ulong NewToken() => BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8)) | 1;
 
     // ---- Lobbyn ----
 
-    /// <summary>En karta med plats för så många, när en till ansluter och den valda är full. Utan den nekas den som kommer.</summary>
+    /// <summary>En karta med så många gårdar, när en till ansluter och den valda är full. Utan den får den som kommer dela med värden.</summary>
     public Func<int, MapDef?>? RoomFor { get; set; }
 
-    /// <summary>Byter karta. Går inte om fler redan är med än kartan rymmer.</summary>
+    /// <summary>Kartan som värden hade valt innan den byttes för att ge plats åt en gård till, eller null.</summary>
+    private MapDef? _chosenMap;
+
+    /// <summary>Byter till en större karta om alla gårdar är tagna och det finns en.</summary>
+    private void MakeRoom()
+    {
+        if (FarmCount < _map.Starts.Length || RoomFor?.Invoke(FarmCount + 1) is not { } bigger || bigger.Starts.Length <= FarmCount) return;
+        _chosenMap ??= _map;
+        _map = bigger;
+    }
+
+    /// <summary>Byter karta. Går inte om fler gårdar redan är tagna än kartan rymmer.</summary>
     public bool SetMap(MapDef map)
     {
-        if (Phase != SessionPhase.Lobby || map.Starts.Length < _seats.Count) return false;
-        _map = map;
+        if (Phase != SessionPhase.Lobby || map.Starts.Length < FarmCount) return false;
+        (_map, _chosenMap) = (map, null);
         PublishLobby();
         return true;
     }
@@ -158,18 +190,34 @@ public sealed partial class HostSession : NetSession
         PublishLobby();
     }
 
+    /// <summary>Syns allt, eller bara det man ser? För alla i matchen.</summary>
+    public void SetSight(SightRule sight)
+    {
+        if (Phase != SessionPhase.Lobby || sight == _sight) return;
+        _sight = sight;
+        PublishLobby();
+    }
+
+    /// <summary>Slåss gårdarna om platserna på kartan? För alla i matchen.</summary>
+    public void SetPlaces(PlaceRule places)
+    {
+        if (Phase != SessionPhase.Lobby || places == _places) return;
+        _places = places;
+        PublishLobby();
+    }
+
     public void SetFaction(Faction faction) => SetOwn(faction, _seats[0].Slot.Team, _seats[0].Slot.Color);
 
-    /// <summary>Värdens eget läger, lag och färg.</summary>
+    /// <summary>Värdens eget läger, lag och färg. Delar värden någon annans gård är det den som väljer.</summary>
     public void SetOwn(Faction faction, byte team, byte color)
     {
-        if (Phase != SessionPhase.Lobby) return;
+        if (Phase != SessionPhase.Lobby || _seats[0].With is not null) return;
         ChangeSlot(0, _seats[0].Slot with { Faction = faction }, team, color);
     }
 
     public bool AddComputer(Faction faction, Difficulty difficulty = Difficulty.Normal, byte team = 0)
     {
-        if (Phase != SessionPhase.Lobby || _seats.Count >= _map.Starts.Length) return false;
+        if (Phase != SessionPhase.Lobby || FarmCount >= _map.Starts.Length || _seats.Count >= Lockstep.MaxSeats) return false;
         _seats.Add(new Seat { Slot = new LobbySlot("Datorn", SlotKind.Computer, faction, difficulty, Ready: true, team, FreeColor()) });
         PublishLobby();
         return true;
@@ -190,12 +238,74 @@ public sealed partial class HostSession : NetSession
     /// <summary>En färg som någon annan har går inte att ta: då behåller man sin.</summary>
     private void ChangeSlot(int slot, LobbySlot to, byte team, byte color)
     {
-        if (color >= ColorCount || _seats.Where((_, i) => i != slot).Any(s => s.Slot.Color == color)) color = _seats[slot].Slot.Color;
+        if (color >= ColorCount || _seats.Any(s => s.Farm != _seats[slot] && s.Slot.Color == color)) color = _seats[slot].Slot.Color;
         _seats[slot].Slot = to with { Team = Math.Min(team, (byte)TeamCount), Color = color };
         PublishLobby();
     }
 
     private byte FreeColor() => (byte)Enumerable.Range(0, ColorCount).First(c => _seats.All(s => s.Slot.Color != c));
+
+    /// <summary>Lägret som färst har valt.</summary>
+    private Faction SmallerSide()
+    {
+        var farms = _seats.Where(s => s.With is null).ToList();
+        return farms.Count(s => s.Slot.Faction == Faction.Torpet) * 2 > farms.Count ? Faction.Storgarden : Faction.Torpet;
+    }
+
+    // ---- Vem som sitter på vilken gård ----
+
+    public override void Sit(string name)
+    {
+        if (Phase == SessionPhase.Lobby) Sit(0, name);
+    }
+
+    /// <summary>
+    /// Sätter spelaren på gården där den som heter så sitter. Med ett tomt namn får spelaren en egen, om någon karta har en
+    /// ledig. En dators gård går inte att dela. Byttes kartan för att ge plats åt gården som nu blev över är det värdens val igen.
+    /// Den som byter gård får säga att den är klar en gång till, när den har sett hur det blev.
+    /// </summary>
+    private void Sit(int slot, string name)
+    {
+        var seat = _seats[slot];
+        if (name.Length == 0)
+        {
+            if (seat.With is null) return;
+            MakeRoom();
+            if (FarmCount >= _map.Starts.Length) return;
+            var (faction, color) = (SmallerSide(), FreeColor());
+            seat.With = null;
+            seat.Slot = seat.Slot with { Faction = faction, Team = 0, Color = color };
+        }
+        else
+        {
+            if (_seats.Find(s => !s.IsComputer && s.Slot.Name == name)?.Farm is not { } farm || farm == seat.Farm) return;
+            PassOnFarm(seat);
+            seat.With = farm;
+            // Är de som är kvar i samma lag måste någon byta, och lagen syns bara på en karta för fler än två.
+            if (_chosenMap is { } chosen && chosen.Starts.Length >= FarmCount && HasEnemies) (_map, _chosenMap) = (chosen, null);
+        }
+        if (slot != 0) seat.Slot = seat.Slot with { Ready = false };
+        PublishLobby();
+    }
+
+    /// <summary>Går den som har gården blir den nästas av dem som delar den, och ser ut som förut.</summary>
+    private void PassOnFarm(Seat seat)
+    {
+        if (_seats.Find(s => s.With == seat) is not { } next) return;
+        next.With = null;
+        foreach (var s in _seats)
+            if (s.With == seat) s.With = next;
+    }
+
+    /// <summary>Den som delar gård har samma läger, lag och färg som den som har gården.</summary>
+    private void FollowFarms()
+    {
+        foreach (var seat in _seats)
+        {
+            var farm = seat.Farm.Slot;
+            seat.Slot = seat.Slot with { Faction = farm.Faction, Team = farm.Team, Color = farm.Color, Shares = seat.With is null ? -1 : _seats.IndexOf(seat.With) };
+        }
+    }
 
     /// <summary>Tar bort en datorspelare, eller skickar ut en spelare ur lobbyn.</summary>
     public void Remove(int slot)
@@ -210,17 +320,22 @@ public sealed partial class HostSession : NetSession
     {
         if (!CanStart) return false;
         SeatTeamsTogether();
-        var players = _seats.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty, s.Slot.Team)).ToArray();
-        var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory };
+        // Gårdarna är de första platserna i ordning. Resten delar någon av dem.
+        var farms = _seats.Take(FarmCount).Select(s => s.Farm).ToList();
+        _farms = _seats.Select(s => (byte)farms.IndexOf(s.Farm)).ToArray();
+        var players = farms.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty, s.Slot.Team)).ToArray();
+        var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory, Sight = _sight, Places = _places };
         var names = _seats.Select(s => s.Slot.Name).ToArray();
-        var replay = new Replay(seed, _map, setup.Players, Data.Fingerprint)
+        var replay = new Replay(seed, _map, setup.Players, Data.FingerprintFor(null, _sight, _places))
         {
-            Start = _start, Victory = _victory, Names = names, Colors = _seats.Select(s => s.Slot.Color).ToArray(),
+            Start = _start, Victory = _victory, Sight = _sight, Places = _places, Colors = farms.Select(s => s.Slot.Color).ToArray(),
+            // En gård heter som alla som sitter på den.
+            Names = farms.Select(f => string.Join(Replay.NameBreak, _seats.Where(s => s.Farm == f).Select(s => s.Slot.Name))).ToArray(),
         };
         _setup = replay.ToBytes();
         foreach (var seat in _seats) (seat.Token, seat.Position, seat.Need, seat.Gathered) = (NewToken(), 0, 0, false);
         SetStatus(Status with { LeadMs = FirstLead(), PausedBy = -1, ResumeInMs = -1, PatienceMs = -1 });
-        BeginMatch(new Lockstep(Data, replay, 0), names);
+        BeginMatch(new Lockstep(Data, replay, 0, _farms), names);
         for (int p = 1; p < _seats.Count; p++)
             if (_seats[p].Peer >= 0) SendStart(p, fresh: false);
         PublishStatus();
@@ -229,14 +344,15 @@ public sealed partial class HostSession : NetSession
     }
 
     /// <summary>
-    /// Startplatserna följer spelarnas nummer, och på kartorna är grannar i nummer grannar på marken. Lagkamrater får därför
-    /// nummer efter varandra. Värden är alltid först.
+    /// Startplatserna följer gårdarnas nummer, och på kartorna är grannar i nummer grannar på marken. Lagkamrater får därför
+    /// nummer efter varandra. Värden är alltid först, och de som delar gård med någon sist.
     /// </summary>
     private void SeatTeamsTogether()
     {
         var order = LobbyUpdate.Seating(_seats.Select(s => s.Slot).ToList()).Select(i => _seats[i]).ToList();
         _seats.Clear();
         _seats.AddRange(order);
+        FollowFarms();
     }
 
     /// <summary>
@@ -246,13 +362,14 @@ public sealed partial class HostSession : NetSession
     public bool BackToLobby()
     {
         if (Phase is not (SessionPhase.Playing or SessionPhase.Desynced)) return false;
-        var host = _seats[HostPlayer];
+        var host = _seats[HostSeat];
         var left = _seats.Where(s => s != host && (s.IsComputer || s.Peer >= 0)).ToList();
+        foreach (var gone in _seats.Where(s => s != host && !left.Contains(s)).ToList()) PassOnFarm(gone);
         _seats.Clear();
         _seats.Add(host);
         _seats.AddRange(left);
         foreach (var seat in _seats) seat.Slot = seat.Slot with { Ready = seat == host || seat.IsComputer };
-        HostPlayer = 0;
+        HostSeat = 0;
         _gathering = false;
         StopSearch();
         EnterLobbyAgain((byte)(Round + 1));
@@ -263,10 +380,11 @@ public sealed partial class HostSession : NetSession
     private void PublishLobby()
     {
         _revision++;
+        FollowFarms();
         var slots = _seats.Select(s => s.Slot).ToArray();
         for (int i = 0; i < _seats.Count; i++)
         {
-            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start, _victory, _seats[i].LastChoice) { Round = Round };
+            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start, _victory, _seats[i].LastChoice, _sight, _places) { Round = Round };
             if (i == 0) Lobby = update;
             else if (_seats[i].Peer >= 0) Send(_seats[i].Peer, update);
         }
@@ -276,6 +394,7 @@ public sealed partial class HostSession : NetSession
 
     private void RemoveSeat(int slot)
     {
+        PassOnFarm(_seats[slot]);
         _seats.RemoveAt(slot);
         PublishLobby();
     }
@@ -333,9 +452,14 @@ public sealed partial class HostSession : NetSession
         {
             case Choose m when Phase == SessionPhase.Lobby && m.Revision > seat.LastChoice:
                 seat.LastChoice = m.Revision;
-                ChangeSlot(player, seat.Slot with { Faction = m.Faction, Ready = m.Ready }, m.Team, m.Color);
+                // Den som delar någon annans gård väljer inget åt den, men säger att den är klar.
+                if (seat.With is null) ChangeSlot(player, seat.Slot with { Faction = m.Faction, Ready = m.Ready }, m.Team, m.Color);
+                else ChangeSlot(player, seat.Slot with { Ready = m.Ready }, seat.Slot.Team, seat.Slot.Color);
                 break;
-            case Choose:
+            case Sit m when Phase == SessionPhase.Lobby:
+                Sit(player, m.Name);
+                break;
+            case Choose or Hallonkriget.Net.Sit:
                 break;
             case Ping m:
                 (seat.Rtt, seat.Position, seat.Need) = (Math.Clamp(m.Rtt, 0, 10_000), m.Position, m.Need);
@@ -373,6 +497,9 @@ public sealed partial class HostSession : NetSession
             case Mark m:
                 OnMark(player, m);
                 break;
+            case Hallonkriget.Net.Picked m:
+                OnPicked(player, m);
+                break;
             case Hallonkriget.Net.Leave:
                 Transport.Disconnect(peer);
                 OnDisconnected(peer);
@@ -406,21 +533,20 @@ public sealed partial class HostSession : NetSession
             if (Phase == SessionPhase.Lobby) RaiseLobbyChanged();
         }
         else if (hello.Rules != Replay.RulesVersion) Refuse(peer, GoodbyeReason.OtherRules);
-        else if (hello.DataFingerprint != Data.Fingerprint) Refuse(peer, GoodbyeReason.OtherData);
+        else if (hello.DataFingerprint != DataSum(Data)) Refuse(peer, GoodbyeReason.OtherData);
         else if (Phase == SessionPhase.Lobby)
         {
-            // Är kartan för liten byter vi till en där alla får plats, om det finns någon.
-            if (_seats.Count >= _map.Starts.Length && RoomFor?.Invoke(_seats.Count + 1) is { } bigger && bigger.Starts.Length > _seats.Count) _map = bigger;
-            if (_seats.Count >= _map.Starts.Length)
+            if (_seats.Count >= Lockstep.MaxSeats)
             {
                 Refuse(peer, GoodbyeReason.LobbyFull);
                 return;
             }
-            // Den nya får lägret som färst har valt.
-            var faction = _seats.Count(s => s.Slot.Faction == Faction.Torpet) * 2 > _seats.Count ? Faction.Storgarden : Faction.Torpet;
+            // Är kartan för liten byter vi till en där alla får en egen gård, om det finns någon. Annars får den nya dela med värden.
+            MakeRoom();
             _seats.Add(new Seat
             {
-                Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, faction, Difficulty.Normal, Ready: false, 0, FreeColor()), Peer = peer, LastHeard = Now,
+                Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, SmallerSide(), Difficulty.Normal, Ready: false, 0, FreeColor()), Peer = peer, LastHeard = Now,
+                With = FarmCount >= _map.Starts.Length ? _seats[0].Farm : null,
             });
             RefusedVersion = null;
             PublishLobby();
@@ -441,7 +567,7 @@ public sealed partial class HostSession : NetSession
             string name = CleanName(hello.Name);
             player = _seats.FindIndex(s => !s.IsComputer && s.Slot.Name == name && (s.Peer < 0 || Now - s.LastHeard > QuietMs));
         }
-        if (player < 0 || player == HostPlayer || _seats[player].IsComputer)
+        if (player < 0 || player == HostSeat || _seats[player].IsComputer)
         {
             Refuse(peer, GoodbyeReason.MatchRunning);
             return;
@@ -478,7 +604,7 @@ public sealed partial class HostSession : NetSession
     }
 
     private void SendStart(int player, bool fresh) =>
-        Send(_seats[player].Peer, new StartMatch((byte)player, _seats[player].Token, Game!.FirstMissing(player), Names, _setup, (byte)HostPlayer, Game.NextStep, fresh) { Round = Round });
+        Send(_seats[player].Peer, new StartMatch((byte)player, _seats[player].Token, Game!.FirstMissing(player), Names, _setup, (byte)HostSeat, Game.NextStep, fresh, _farms) { Round = Round });
 
     /// <summary>
     /// Adressen hit utifrån, om någon vet den. De som sitter i samma hem som vi har samma, och behöver den av de andra om vi
@@ -569,9 +695,9 @@ public sealed partial class HostSession : NetSession
     {
         if (!_gathering || _seats[player].Gathered) return;
         var game = Game!;
-        if (history.Players != game.PlayerCount || history.FirstStep + history.Steps.Count > game.NextStep + 2 * Lockstep.MaxStepsAhead) throw new InvalidDataException("Historien är från en annan match");
+        if (history.Players != game.SeatCount || history.FirstStep + history.Steps.Count > game.NextStep + 2 * Lockstep.MaxStepsAhead) throw new InvalidDataException("Historien är från en annan match");
         for (int i = 0; i < history.Steps.Count; i++)
-            for (int p = 0; p < game.PlayerCount; p++)
+            for (int p = 0; p < game.SeatCount; p++)
                 if (history.Steps[i][p] is { } commands && game.AddBatch(p, history.FirstStep + i, commands))
                     SendToOthers(new StepBatch((byte)p, history.FirstStep + i, commands) { Round = Round }, except: _seats[player].Peer);
         _seats[player].Gathered = true;
@@ -595,13 +721,13 @@ public sealed partial class HostSession : NetSession
         if (GatheringFor.Count > 0 && Now - _gatheringSince < PatienceMs + _extraPatience) return;
         _gathering = false;
         for (int p = 0; p < _seats.Count; p++)
-            if (p != HostPlayer && !_seats[p].IsComputer && !_seats[p].Gathered) TakeOver(p);
+            if (p != HostSeat && !_seats[p].IsComputer && !_seats[p].Gathered) TakeOver(p);
     }
 
     // ---- Den som försvinner ----
 
     /// <summary>
-    /// Datorn tar över gården. Det är ett kommando i den försvunna spelarens namn, i det första steget ingen
+    /// Datorn tar över efter spelaren, om ingen annan är kvar på gården. Det är ett kommando i den försvunnas namn, i det första steget ingen
     /// har fått hens lista för. Ingen kan ha kört det steget, så alla kör kommandot på samma tick.
     /// </summary>
     private void TakeOver(int player)

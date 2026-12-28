@@ -35,7 +35,10 @@ public sealed class Countryside
     // Egna salt, så att inget som fanns förut flyttar sig (TerrainProps har dem till och med 50, Woods 60–63, folket 62 och 70–77, stridens egna rörelser 78–81 och det folk märker 90–96).
     private static TileRandom Random(TilePoint p, int salt) => new(p.X, p.Y, salt + TerrainProps.Salt);
 
-    private bool Empty(TilePoint p) => _map.OccupantAt(p) == 0 && _map.PathAt(p) == PathState.None;
+    /// <summary>Hör rutan till en av platserna (Landmark)? Där växer inget och ligger inget annat än det som platsen har med sig.</summary>
+    internal Func<TilePoint, bool> IsPlace { private get; set; } = _ => false;
+
+    private bool Empty(TilePoint p) => _map.OccupantAt(p) == 0 && _map.PathAt(p) == PathState.None && !IsPlace(p);
 
     // ---- Det som ligger ----
 

@@ -309,7 +309,7 @@ public sealed partial class GameState
             _done[n] = true;
             var t = At(n);
             int tile = Map.Index(t);
-            bool free = IsFree(p, tile) && _claimed[tile] is var who && (who == 0 || who == p.Id + 1 || !IsMine(p, who - 1));
+            bool free = IsFree(p, tile) && !IsClosedTower(t, p) && _claimed[tile] is var who && (who == 0 || who == p.Id + 1 || !IsMine(p, who - 1));
             if (Beside(p, t, out var enemy, out int pressure))
             {
                 full = true;

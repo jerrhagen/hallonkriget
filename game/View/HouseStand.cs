@@ -74,9 +74,13 @@ public sealed class HouseStand
             _low = Mathf.Min(_low, low);
             highest = Mathf.Max(highest, Mathf.Max(top, front));
         }
+        if (art.Look.Together && _level.Length > 0) Array.Fill(_level, _level.Max());
         // Det som inte har något hus, som en åker, sorteras där marken ligger
         Front = -art.Foot - (houses.Length > 0 ? highest : Ground(new Vector2(art.Look.Size.X / 2, -art.Foot)));
     }
+
+    /// <summary>Syns en vara i bilden just nu? Null när ingen gör det: under bygget, och för huset man håller i.</summary>
+    public Func<Ware, bool>? Shows { private get; set; }
 
     /// <summary>Var huset sorteras bland det som står på marken: framväggens fot, lyft så att den som går framför den alltid är framför.</summary>
     public float Front { get; }
@@ -193,9 +197,16 @@ public sealed class HouseStand
     {
         var net = new Net();
         foreach (var b in bits)
+        {
+            if (b.Ware is { } own && !IsShown(own)) continue;
             if (!b.IsGround) Add(net, look, b, size);
+            foreach (var piece in b.Goods)
+                if (IsShown(piece.Ware!)) Add(net, look, piece, size);
+        }
         return net.Mesh(down ?? Front);
     }
+
+    public bool IsShown(Ware ware) => Shows?.Invoke(ware) == true;
 
     /// <summary>En yta av tomtens bild som hör till ett hus, utan bild: bygget lägger stommen och det färdiga huset på den.</summary>
     public ArrayMesh Blank(HouseLook look, int house, Rect2 place)
@@ -291,12 +302,13 @@ public sealed class HouseStand
     /// Stenfoten under tomtens hus, med gräset längs marken och trappstenarna vid dörren. share är hur mycket av den som är
     /// lagd, 0 till 1: den växer från det lägsta hörnet, i vågräta skift. Null när det inte finns något att visa.
     /// </summary>
-    public ArrayMesh? Foot(float share = 1)
+    /// <param name="down">Var noden sitter, om den inte sorteras som huset.</param>
+    public ArrayMesh? Foot(float share = 1, float? down = null)
     {
         var net = new Net();
         foreach (var b in _art.Look.Bits)
             if (b.IsHouse && !b.Leans) Foot(net, b, share);
-        return net.IsEmpty ? null : net.Mesh(Front);
+        return net.IsEmpty ? null : net.Mesh(down ?? Front);
     }
 
     private void Foot(Net net, HouseBit b, float share)

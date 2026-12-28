@@ -17,12 +17,13 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class SchoolView : VBoxContainer
 {
-    private const int Places = 6, Columns = 5;
+    private const int Columns = 5;
+    private static int Places => Phone.Abreast(Hud.InnerWidth, 6);
 
     /// <summary>Så många ställer sig i kön med skift nere, som i logen.</summary>
     private const int ManyAtOnce = 5;
     private static float CellHeight => Phone.Tall(38);
-    private static readonly float Place = Phone.IsOn ? 42 : 39.5f;
+    private static float Place => Phone.IsOn ? Hud.InnerWidth / Places : 39.5f;
     private const float Cell = 48, FigureSize = 34, ButtonFigure = 35, HouseSize = 33, HeadSize = 25;
 
     private readonly Hud _hud;
@@ -215,11 +216,11 @@ public partial class SchoolView : VBoxContainer
     private int Count(ProfessionDef profession) => _hud.State.People.Count(p => p.Owner == _hud.Me && p.Role == profession.Role &&
         (profession.Role != PersonRole.Worker || p.Profession == profession.Id));
 
-    /// <summary>Färdiga hus som saknar arbetaren, utöver dem som någon i kön eller någon ledig kan ta.</summary>
+    /// <summary>Färdiga hus som saknar arbetaren, utöver dem som någon i kön eller någon ledig kan ta. En utkik saknar ingen.</summary>
     private int Vacant(ProfessionDef profession)
     {
         if (profession.Role != PersonRole.Worker) return 0;
-        int houses = _hud.MyBuildings.Count(b => b.Def.Worker == profession.Id && b.Stage == BuildingStage.Done);
+        int houses = _hud.MyBuildings.Count(b => b.Def.Worker == profession.Id && b.Stage == BuildingStage.Done && _hud.Eyes.Lookout(b.Def) == 0);
         int coming = _hud.MyBuildings.Sum(b => _hud.Waiting.Queue(b).Count(q => q == profession));
         return Math.Max(0, houses - Count(profession) - coming);
     }

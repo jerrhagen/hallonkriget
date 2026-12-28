@@ -10,7 +10,7 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Byggfliken: verktygen överst och sedan husen i grupper med en liten rubrik (Catalog.BuildingGroups). Ett hus som det finns
 /// material till har sin fulla färg, de andra är bleka men går att ställa ut ändå. Det som inte går att bygga är avstängt.
-/// Namnet och priset står på en lapp vid musen och resten i rutan bredvid panelen.
+/// Namnet och priset står på en lapp vid musen och resten i rutan bredvid panelen. Med fingrarna kommer rutan när man trycker på huset (Pick).
 /// </summary>
 public partial class BuildPage : Page
 {
@@ -47,7 +47,7 @@ public partial class BuildPage : Page
             path.SetChosen(Hud.Tools.Current == MapTools.Tool.Path);
             path.Circled = Hud.IsPathAdvised;
         });
-        Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line($"Alla går dubbelt så fort på en stig. Dra {Tablet.Point("med musen", "med fingret")}, från pilen vid husets dörr till en stig som redan finns."));
+        Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line($"Alla går dubbelt så fort på en stig. Dra {Tablet.Point("med musen", "med fingret")} mellan pilen vid husets dörr och en stig som redan finns."));
         tools.AddChild(path);
         if (Hud.Data.Gravel is { } rules && Hud.State.IsGravelUnlocked(Hud.Me))
         {
@@ -127,6 +127,7 @@ public partial class BuildPage : Page
         b.OnPress(() =>
         {
             if (Input.IsKeyPressed(Key.Shift)) Hud.OpenBook(BookTopic.Of(def));
+            else if (Tablet.Fingers && !def.IsWall) Pick(b, def);
             else Hud.Tools.Place(Hud.Tools.Placing == def ? null : def);
         });
         Live(() =>
@@ -139,6 +140,7 @@ public partial class BuildPage : Page
         Hud.Card.Explain(b, c =>
         {
             c.Title(def.Name).About(BookTopic.Of(def)).Cost(def.Cost, toSpare: true).Line(Catalog.Describe(Hud.Data, def, Hud.IsUseful)).Line(Catalog.Needs(def));
+            if (Hud.Eyes.Lookout(def) is > 0 and var far) c.Line($"Ser {NarratorLines.Word(far)} rutor, längre än de andra husen.");
             if (def.MorningTrades > 0) c.Recipe(def.Recipes[0]).Line($"Högst {def.MorningTrades} om dagen.");
             if (Hud.Tools.IsOneTooMany(def)) c.Line(def.MaxFor(Hud.Faction) == 1 ? "Det finns redan ett. Fler får man inte ha." : $"Det finns redan {NarratorLines.Word(def.MaxFor(Hud.Faction))}. Fler får man inte ha.", Style.Red);
             else
@@ -148,6 +150,20 @@ public partial class BuildPage : Page
             }
         });
         return b;
+    }
+
+    /// <summary>
+    /// Ett tryck med fingret väljer huset och visar rutan om det, och rutan står kvar medan man bestämmer sig: bilden på knappen säger
+    /// inte vad huset är till för. Ett tryck till på samma hus lägger undan båda. Har kartan tagit bort rutan kommer den i stället fram
+    /// igen. Verktygen och gärdsgårdarna har namnet på knappen och drar man med direkt, så de gör som förut.
+    /// </summary>
+    private void Pick(IconButton b, BuildingDef def)
+    {
+        bool away = Hud.Tools.Placing == def && Hud.Card.IsKeptFor(b);
+        // Rutan först: huset ställs bredvid den, och på en telefon ligger lådan kvar för dess skull.
+        if (away) Hud.Card.PutAway();
+        else Hud.Card.Keep(b, () => Hud.Tools.Placing == def && !Hud.NewsOpen);
+        Hud.Tools.Place(away ? null : def);
     }
 
     private static string WallName(BuildingDef def) => def.Id == "staket" ? "Staket" : "Gärde";

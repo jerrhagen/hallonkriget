@@ -61,15 +61,16 @@ public sealed partial class GameState
 
         if (setup.Map is { } mapDef && (mapDef.Width != setup.MapWidth || mapDef.Height != setup.MapHeight))
             throw new ArgumentException("Kartans storlek stämmer inte");
-        var state = new GameState(setup.Seed, setup.MapWidth, setup.MapHeight, setup.Data ?? GameData.Empty) { Start = setup.Start, Victory = setup.Victory, Thicket = setup.Map?.Thicket, ClockStart = setup.Mission?.ClockStart ?? GameClock.At(0, GameClock.StartHour) };
+        var state = new GameState(setup.Seed, setup.MapWidth, setup.MapHeight, setup.Data ?? GameData.Empty) { Start = setup.Start, Victory = setup.Victory, Sight = setup.Mission is null ? setup.Sight : SightRule.All, PlaceRule = setup.Mission is null ? setup.Places : PlaceRule.None, Thicket = setup.Map?.Thicket, ClockStart = setup.Mission?.ClockStart ?? GameClock.At(0, GameClock.StartHour) };
         setup.Map?.Apply(state.Map);
         for (int i = 0; i < setup.Players.Count; i++)
         {
             var p = setup.Players[i];
             state._computers.Add(p.IsComputer ? new ComputerState { Grudges = state.DrawGrudges(setup.Players.Count), Taste = state.DrawTaste() } : null);
-            state._players.Add(new Player((byte)i, p.Faction, p.IsComputer, state.Data.Goods.Count, state.Data.Units.Count, p.Difficulty, p.Team));
+            state._players.Add(new Player((byte)i, p.Faction, p.IsComputer, state.Data.Goods.Count, state.Data.Units.Count, p.Difficulty, p.Team, state.Data.Heroes.Abilities.Length));
         }
         setup.Map?.ApplyTerritories(state.Map, setup.Players.Count);
+        state.SetUpPlaces(setup.Map);
         if (setup.Mission is { } mission) state.Mission = new Campaign.MissionState(mission);
         for (int i = 0; i < setup.Players.Count; i++)
         {
@@ -101,6 +102,7 @@ public sealed partial class GameState
         // Först när alla stugor står, så att ingen bygger där grannens ska vara.
         for (int i = 0; i < setup.Players.Count; i++)
             if (state.QuickStartOf(setup, i) is { } farm) state.SetUpQuickStart((byte)i, farm);
+        state.SetUpSight();
         return state;
     }
 
@@ -129,6 +131,9 @@ public sealed partial class GameState
         Meter?.Done(TickPart.Mood);
         ResolveCombat();
         Meter?.Done(TickPart.Combat);
+        UpdatePlaces();
+        UpdateTricks();
+        Meter?.Done(TickPart.Places);
         UpdateThicket();
         Meter?.Done(TickPart.Thicket);
         RunComputerPlayers();
@@ -137,6 +142,8 @@ public sealed partial class GameState
         // Datorn rustar efter striden. Den som då går upp i en katapult ska vara borta innan ticket är slut: listan står inte i Hash().
         RemoveLeavers();
         Meter?.Done(TickPart.Mission);
+        UpdateSight();
+        Meter?.Done(TickPart.Sight);
         TickCount++;
     }
 
@@ -156,6 +163,21 @@ public sealed partial class GameState
     public ulong Hash()
     {
         var h = new StateHasher();
+        AddToHash(ref h);
+        AddSightToHash(ref h);
+        return h.Value;
+    }
+
+    /// <summary>Summan utan det spelarna ser: lika i två matcher som bara skiljer sig i valet Sikt, så länge ingen har gett order.</summary>
+    internal ulong HashWithoutSight()
+    {
+        var h = new StateHasher();
+        AddToHash(ref h);
+        return h.Value;
+    }
+
+    private void AddToHash(ref StateHasher h)
+    {
         h.Add(TickCount);
         h.Add(ClockStart);
         h.Add(Rng.State);
@@ -169,13 +191,14 @@ public sealed partial class GameState
         AddDeliveriesToHash(ref h);
         AddGravelToHash(ref h);
         AddMilitaryToHash(ref h);
+        AddSlingsToHash(ref h);
         AddDefenceToHash(ref h);
         AddThicketToHash(ref h);
         AddComputersToHash(ref h);
         AddHumorToHash(ref h);
         Mission?.AddToHash(ref h);
         AddParcelsToHash(ref h);
-        return h.Value;
+        AddPlacesToHash(ref h);
     }
 
     private void ApplyCommands(IReadOnlyList<Command> commands)
@@ -220,10 +243,10 @@ public sealed partial class GameState
                     if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop) MoveGroup(c.Player, c.A, stop);
                     break;
                 case CommandType.AttackGroup:
-                    AttackGroup(c.Player, c.A, c.B);
+                    if (CanAimAtGroup(c.Player, c.B)) AttackGroup(c.Player, c.A, c.B);
                     break;
                 case CommandType.AttackBuilding:
-                    AttackBuilding(c.Player, c.A, c.B);
+                    if (CanAimAtHouse(c.Player, c.B)) AttackBuilding(c.Player, c.A, c.B);
                     break;
                 case CommandType.SetFormation:
                     SetFormation(c.Player, c.A, c.B);
@@ -270,11 +293,17 @@ public sealed partial class GameState
                 case CommandType.FeedGroup:
                     FeedGroup(c.Player, c.A);
                     break;
+                case CommandType.UseAbility:
+                    UseAbility(c.Player, c.A);
+                    break;
+                case CommandType.UsePocket:
+                    UsePocket(c.Player);
+                    break;
                 case CommandType.PlanGravel:
                     PlanGravel(c.Player, new TilePoint(c.A, c.B));
                     break;
                 case CommandType.SendScout:
-                    SendScout(c.Player, new TilePoint(c.A, c.B), c.C);
+                    SendScout(c.Player, new TilePoint(c.A, c.B), CanAimAtHouse(c.Player, c.C) ? c.C : -1);
                     break;
             }
         }
@@ -361,11 +390,11 @@ public sealed partial class GameState
         return true;
     }
 
-    /// <summary>Glänta som ingen annan äger, där inget står och som inte är någons dörr.</summary>
+    /// <summary>Glänta som ingen annan äger, där inget står och som inte är någons dörr eller hör till en plats.</summary>
     private bool FreeToBuild(byte player, TilePoint p)
     {
         // En stig får ge plats åt ett hus, men inte en grusväg som har kostat sten.
-        if (!Map.Inside(p) || !TerrainRules.IsBuildable(Map.TerrainAt(p)) || Map.OccupantAt(p) != 0 || Map.PathAt(p) == PathState.Gravel) return false;
+        if (!Map.Inside(p) || !TerrainRules.IsBuildable(Map.TerrainAt(p)) || Map.OccupantAt(p) != 0 || Map.PathAt(p) == PathState.Gravel || BelongsToPlace(p)) return false;
         if (Map.OwnerAt(p) != GameMap.NoOwner && Map.OwnerAt(p) != player) return false;
         foreach (var other in _buildings)
             if (other.Entrance == p && other.Stage != BuildingStage.Ruined) return false;

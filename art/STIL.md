@@ -124,6 +124,24 @@ with c.hus("bord", fot=ben, lutar=True): ...  # byggs som ett hus men har ingen 
 - Rita inte en trappa som slutar i luften, och ingen egen hög sockel: foten och trappstenarna vid dörren läggs dit av spelet där de behövs. Ett öppet skjul (`Gate(leaves=0)`) får ingen trappa: det står med öppningen i marknivå. En port man kör in genom gör detsamma med `infart=True`.
 - I spelet, i den brantaste backen: `Vyprov --backe=kvarnen` (`CLAUDE.md`).
 
+### Varor
+
+Det som ser ut som en vara ska vara en: bröden på stången är de bröd som finns, och är det slut är stången tom. Den som ritar säger vilken vara det är, i vilket av husets lager och för hur många den syns:
+
+```python
+for i in range(4):
+    with c.vara("knackebrod", "ut", i + 1): ...    # det tredje brödet syns när det finns minst tre
+with c.vara("brador", "arbete"): ...               # stocken i sågen, medan någon sågar bräder
+```
+
+Lagren är `in` och `ut`, `forrad` för stugan och boden, och `arbete` för det som är halvfärdigt. Rita ett drag i taget från ett och uppåt, högst fem, och rita det som finns bakom också: den tomma hyllan, stången, korgens botten. Varan får en egen bild i arket (`varor` i `husmatt.json`), och spelet lägger det som inte ryms i högen vid dörren (`BuildingView`, `HouseArt.Room`). Ligger varan löst på marken ska den inte ritas alls, för där visar högarna vad som finns. Hinkar är tomma. `props.basket` tar varan som argument, och `logs` och `leaning_boards` lagret.
+
+`python3 art/varuprov.py` listar varorna i alla hus och säger till om någon ligger framför en dörr eller hör till fel hus, och `python3 art/varuprov.py ut.png smedjan` ritar huset tomt och fullt. I spelet: `python3 tools/husark.py --lagen stangd,tva,fullt`.
+
+### Skuggan
+
+Slagskuggan målas aldrig i bilden: spelet räknar den ur solen (`game/View/Shadows.cs`). En sak mäts ur sin egen bild av `art/kit/kast.py` när huset renderas, och blir några skivor (`kast` i `husmatt.json`). Rita det som är runt med foten i mitten av bottnen, som `Pen` gör, så läggs skivan runt den. Husens väggar och tak känner spelet redan, men ett hus som står på stenar, på en bock eller på ett annat tak måste säga hur högt: `House(..., shadow=False, upp=lift)`. Det som sticker upp ur ett hus eller står utanför dess väggar, som bakugnen och silon, säger ritkoden själv med `c.kast(x0, x1, y, hog)` eller `c.kast_pa_taket`. Den lilla mjuka fläcken under en sak (`Pen.shadow`) är där den möter marken och ska vara kvar.
+
 ### Vad som ligger framför vad
 
 Ordningen du ritar i är ordningen i spelet. Varje drag får ett nummer när det läggs på (`Drag` i `art/kit/bitar.py`), och bitarna och de rörliga delarna behåller den ordningen. Det som ritas efter en dörr ligger framför dörren, också när den svänger ut.
@@ -132,7 +150,7 @@ Ordningen du ritar i är ordningen i spelet. Varje drag får ett nummer när det
 - **Portblad som står öppna** (`Gate` med `leaves`) läggs på sist på väggen (`c.sist()`), efter alla fönster.
 - **Lappen.** Det som är målat framför en rörlig del, i samma bit, räknas ut av `art/kit/framfor.py`: delen förs genom hela sin rörelse, och det som då skymmer den blir en liten bild bredvid delen i `_delar.png` (`lapp` i `husmatt.json`). Är det en annan bit står dess nummer i `bakom`. Spelet gömmer delen där (`game/Shaders/bakom.gdshaderinc`). Golvet i en farstu räknas aldrig som framför.
 - **`python3 art/ordning.py`** säger till när något ligger fel: drag i fel ordning, ett fönster på ett portblad, en sak i luften eller ett ark som inte är omritat. Kör den när ett hus har ändrats. `--ark ut.png` visar varje del som har något framför sig.
-- **`python3 tools/husark.py`** fotar alla hus i spelet, med dörren stängd, på glänt och öppen, medan någon går in, om natten, taget och under bygget.
+- **`python3 tools/husark.py`** fotar alla hus i spelet, med dörren stängd, på glänt och öppen, medan någon går in, om natten, taget, med tomma och fulla lager och under bygget. `--skugga` visar skuggorna klockan 9, 12, 16 och 20.
 
 ## Det som rör sig
 

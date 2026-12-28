@@ -16,7 +16,7 @@ namespace Hallonkriget.Game;
 /// bild var tredje bildruta till fil_000.png och framåt.
 /// --klicka=x,y;x,y klickar och --peka=x,y håller musen där (i enheter, fönstret är 720 högt). I listan
 /// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, v90 en väntan på
-/// 90 bildrutor och ett ord en tangent (Escape, Space). @24,12 i stället för x,y är en ruta på kartan, p före
+/// 90 bildrutor och ett ord en tangent (Escape, Space). x,y-x,y_ drar och håller kvar knappen. @24,12 i stället för x,y är en ruta på kartan, p före
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. ner:h300,200 och
@@ -30,9 +30,11 @@ namespace Hallonkriget.Game;
 /// bokprov bläddrar igenom hela Gårdsboken, när den är uppslagen, och skriver vilka sidor som är för breda.
 /// knapp:Svår trycker på knappen med den texten på menyns blad.
 /// valprov trycker på alla val på menyns blad, när det är framme, och skriver vilka som gör att något flyttar sig (Valprov.cs).
+/// siktprov skriver hur många av grannens hus man inte ser, och om något av dem visar det man inte borde veta (Siktprov.cs).
 /// menyprov mäter huvudmenyn i alla storlekar och skriver om något hamnar utanför fönstret (Menyprov.cs).
 /// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
 /// smatt mäter det som syns och går att trycka på, i millimeter på en telefon, och skriver vad som är mindre än ett finger (TooSmall.cs).
+/// rutprov trycker på varje hus i byggfliken och skriver var rutan om huset skymmer platsen eller knapparna (HouseCardTrial.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -358,6 +360,11 @@ public partial class Regi : Node
             _steps.Enqueue(() => TooSmall.Print(GetTree().Root));
             return;
         }
+        if (step == "rutprov")
+        {
+            HouseCardTrial.Queue(_steps, GetTree().Root);
+            return;
+        }
         if (step == "losa")
         {
             // Motorn skriver själv i loggen vilka de är (tools/slumpklick.py läser dem där).
@@ -373,6 +380,11 @@ public partial class Regi : Node
         if (step == "valprov")
         {
             Valprov.Queue(_steps, GetTree().Root);
+            return;
+        }
+        if (step == "siktprov")
+        {
+            _steps.Enqueue(() => { if (Gard.Open is { } farm) Siktprov.Print(farm.World); });
             return;
         }
         if (step == "menyprov")
@@ -424,7 +436,9 @@ public partial class Regi : Node
         var button = step[0] == 'h' ? MouseButton.Right : MouseButton.Left;
         var points = Array.Empty<Vector2>();
         bool shift = step[0] == 's';
-        var texts = step.TrimStart('h', 's').Split('-');
+        // Med _ efter hålls knappen kvar, som fingret: upp:x,y släpper den.
+        bool stays = step.EndsWith('_');
+        var texts = step.TrimStart('h', 's').TrimEnd('_').Split('-');
         // Rutorna på kartan räknas om först när steget spelas: kameran kan ha flyttat sig.
         _steps.Enqueue(() => { points = texts.Select(Point).ToArray(); Move(points[0]); Press(points[0], button, true, shift); });
         if (texts.Length > 1)
@@ -432,7 +446,7 @@ public partial class Regi : Node
             _steps.Enqueue(() => Move(points[0].Lerp(points[1], 0.5f), button));
             _steps.Enqueue(() => Move(points[1], button));
         }
-        _steps.Enqueue(() => Press(points[^1], button, false, shift));
+        if (!stays) _steps.Enqueue(() => Press(points[^1], button, false, shift));
     }
 
     /// <summary>

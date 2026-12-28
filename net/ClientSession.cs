@@ -102,12 +102,12 @@ public sealed class ClientSession : NetSession
     internal ClientSession(ITransport transport, GameData data, Lockstep game, IReadOnlyList<string> names, Search search, byte round, Status status, long now)
         : base(transport, data, now)
     {
-        _name = names[game.LocalPlayer];
+        _name = names[game.LocalSeat];
         _heirs = search.Heirs;
         _token = search.Token;
         foreach (var (player, address) in search.Addresses) _addresses[player] = address;
         // Är det någon annan som svarade säger den det i sin StartMatch.
-        HostPlayer = search.Host;
+        HostSeat = search.Host;
         Round = round;
         AdoptMatch(game, names);
         SetStatus(status with { Revision = 0 });
@@ -129,6 +129,11 @@ public sealed class ClientSession : NetSession
         if (Phase == SessionPhase.Lobby) Choose(faction, ready, Lobby.Slots[Lobby.You].Team, Lobby.Slots[Lobby.You].Color);
     }
 
+    public override void Sit(string name)
+    {
+        if (Phase == SessionPhase.Lobby) Send(ITransport.HostPeer, new Sit(name));
+    }
+
     public override void Request(Wish wish)
     {
         if (_connected) Send(ITransport.HostPeer, new Ask(wish));
@@ -148,7 +153,7 @@ public sealed class ClientSession : NetSession
         _heard.Clear();
         _awaitingStart = Game is not null;
         _askedAt = Now;
-        Send(peer, new Hello(NetCodec.ProtocolVersion, Replay.RulesVersion, Data.Fingerprint, Game is null ? _name : Names[Game.LocalPlayer], _token, Game?.NextStep ?? 0));
+        Send(peer, new Hello(NetCodec.ProtocolVersion, Replay.RulesVersion, DataSum(Data), Game is null ? _name : Names[Game.LocalSeat], _token, Game?.NextStep ?? 0));
     }
 
     protected override void OnDisconnected(int peer)
@@ -219,17 +224,17 @@ public sealed class ClientSession : NetSession
     /// När någon har vunnit finns inget kvar att spela, och då är matchen slut som vanligt. Den vars gård datorn sköter
     /// har inget att föra vidare.
     /// </summary>
-    private bool CanInherit => _heirs is not null && CanMove && !OnHold && Game is { State.Winner: < 0 } game && game.IsHuman(game.LocalPlayer);
+    private bool CanInherit => _heirs is not null && CanMove && !OnHold && Game is { State.Winner: < 0 } game && game.IsHuman(game.LocalSeat);
 
     private void FindNewHost(bool silent)
     {
         _silent = silent;
         if (_lostSince < 0) _lostSince = Now;
         StopSearch();
-        if (silent) _search = new Search(_heirs!, new Dictionary<int, string>(_addresses), HostPlayer, Game!.LocalPlayer, _token, others: false);
+        if (silent) _search = new Search(_heirs!, new Dictionary<int, string>(_addresses), HostSeat, Game!.LocalSeat, _token, others: false);
         _gone.Clear();
-        _gone.Add(HostPlayer);
-        _line = new Queue<int>(Enumerable.Range(0, Game!.PlayerCount).Where(p => p != HostPlayer && Game.IsHuman(p)));
+        _gone.Add(HostSeat);
+        _line = new Queue<int>(Enumerable.Range(0, Game!.SeatCount).Where(p => p != HostSeat && Game.IsHuman(p)));
         NextHeir();
     }
 
@@ -251,7 +256,7 @@ public sealed class ClientSession : NetSession
                 return;
             }
             Heir = next;
-            if (Heir == Game!.LocalPlayer)
+            if (Heir == Game!.LocalSeat)
             {
                 BecomeHost();
                 return;
@@ -276,7 +281,7 @@ public sealed class ClientSession : NetSession
         ITransport transport;
         try
         {
-            transport = _heirs!.OpenHost(Game!.LocalPlayer);
+            transport = _heirs!.OpenHost(Game!.LocalSeat);
         }
         catch (InvalidOperationException)
         {
@@ -303,7 +308,7 @@ public sealed class ClientSession : NetSession
             if (now && !_awaitingStart && TakesOurFarm(message)) (OnHold, _awaitingStart) = (true, true);
             if (!now || _awaitingStart)
             {
-                if (message.Round >= Round && message is not (Recent or Mark) && _early.Count < MaxEarly) _early.Add(message);
+                if (message.Round >= Round && message is not (Recent or Mark or Hallonkriget.Net.Picked) && _early.Count < MaxEarly) _early.Add(message);
                 return;
             }
         }
@@ -342,13 +347,13 @@ public sealed class ClientSession : NetSession
             case Recent m:
                 foreach (var lists in m.Players)
                     for (int i = 0; i < lists.Lists.Length; i++)
-                        if (lists.Lists[i] is { } commands && lists.Player != Game!.LocalPlayer) Game.AddBatch(lists.Player, lists.First + i, commands);
+                        if (lists.Lists[i] is { } commands && lists.Player != Game!.LocalSeat) Game.AddBatch(lists.Player, lists.First + i, commands);
                 break;
             case History m:
                 Hear(m);
                 break;
             case Checksum m:
-                if (m.Player < Game!.PlayerCount && Game.IsHuman(m.Player)) Game.AddChecksum(m);
+                if (m.Player < Game!.SeatCount && Game.IsHuman(m.Player)) Game.AddChecksum(m);
                 break;
             case DesyncFound m:
                 StopAt(m.Tick);
@@ -357,7 +362,10 @@ public sealed class ClientSession : NetSession
                 RaiseSaid(m with { Name = Clean(m.Name, NetCodec.MaxNameLength), Text = Clean(m.Text, NetCodec.MaxTextLength) });
                 break;
             case Mark m:
-                if (m.Player < Game!.PlayerCount) RaiseMarked(m);
+                if (m.Player < Game!.SeatCount) RaiseMarked(m);
+                break;
+            case Hallonkriget.Net.Picked m:
+                if (Mates.Contains(m.Player)) RaisePicked(m);
                 break;
             default:
                 throw new InvalidDataException($"En klient väntar sig inte {message.GetType().Name}");
@@ -374,7 +382,7 @@ public sealed class ClientSession : NetSession
     private void AddLists(NetMessage message)
     {
         // Värden skickar aldrig våra egna listor, utom den där datorn tar över, och den behövs för den som räknar ikapp.
-        if (message is StepBatch m && (m.Player != Game!.LocalPlayer || _returning)) Game!.AddBatch(m.Player, m.Step, m.Commands);
+        if (message is StepBatch m && (m.Player != Game!.LocalSeat || _returning)) Game!.AddBatch(m.Player, m.Step, m.Commands);
         else if (message is History h) Game!.AddHistory(h);
     }
 
@@ -382,18 +390,23 @@ public sealed class ClientSession : NetSession
     {
         if (_unanswered is not { } mine || lobby.Choice >= mine.Revision) return lobby;
         var slots = lobby.Slots.ToArray();
-        slots[lobby.You] = slots[lobby.You] with { Faction = mine.Faction, Ready = mine.Ready, Team = mine.Team, Color = mine.Color };
+        slots[lobby.You] = slots[lobby.You] with { Ready = mine.Ready };
+        // Den som delar någon annans gård väljer inget åt den. De som delar vår får det vi väljer.
+        if (slots[lobby.You].Shares >= 0) return lobby with { Slots = slots };
+        for (int i = 0; i < slots.Length; i++)
+            if (LobbyUpdate.FarmOf(slots, i) == lobby.You) slots[i] = slots[i] with { Faction = mine.Faction, Team = mine.Team, Color = mine.Color };
         return lobby with { Slots = slots };
     }
 
     private void OnLobby(LobbyUpdate m)
     {
-        if (m.Revision <= Lobby.Revision || Phase == SessionPhase.Ended) return;
+        if (Phase == SessionPhase.Ended) return;
         bool again = Game is not null;
-        // Samma match som vi spelar: en lobby som kom fram sent.
-        if (again && m.Round == Round) return;
+        // Samma match som vi spelar: en lobby som kom fram sent. Är det nästa match gäller den vad numret än är, för har värden
+        // bytts har den nya börjat om på sin numrering.
+        if (again ? m.Round == Round : m.Revision <= Lobby.Revision) return;
         Lobby = again ? m : WithOwnChoice(m);
-        HostPlayer = 0;
+        HostSeat = 0;
         if (again)
         {
             _unanswered = null;
@@ -425,7 +438,8 @@ public sealed class ClientSession : NetSession
             Lockstep game;
             try
             {
-                game = new Lockstep(Data, Replay.FromBytes(m.Setup), m.You);
+                game = new Lockstep(Data, Replay.FromBytes(m.Setup), m.You, m.Farms);
+                if (game.SeatCount != m.Names.Count) throw new ArgumentException("Alla platser har inte ett namn");
             }
             catch (Exception e) when (e is ArgumentException or EndOfStreamException or OverflowException)
             {
@@ -433,11 +447,11 @@ public sealed class ClientSession : NetSession
             }
             _returning = m.Fresh;
             // Gården kan ha tagits och lämnats tillbaka flera gånger förut. Bara återkomsten efter det här räknas.
-            game.Returned += p => _returning &= p != game.LocalPlayer || game.NextStep < m.Step;
+            game.Returned += p => _returning &= p != game.LocalSeat || game.NextStep < m.Step;
             // Våra listor före det här steget har värden redan, och de kommer med historien.
             game.SealFrom(m.OwnFrom);
             Round = m.Round;
-            HostPlayer = m.Host;
+            HostSeat = m.Host;
             (_line, Heir) = (null, -1);
             _clock.Clear();
             SetStatus(Status with { Revision = 0 });
@@ -455,15 +469,15 @@ public sealed class ClientSession : NetSession
             ReadEarly();
             return;
         }
-        if (m.You != Game!.LocalPlayer) throw new InvalidDataException("Det är en annan match");
-        if (m.Host != HostPlayer)
+        if (m.You != Game!.LocalSeat) throw new InvalidDataException("Det är en annan match");
+        if (m.Host != HostSeat)
         {
             // En ny värd behöver allt vi har hört, från alla: den gamla kan ha hunnit skicka till oss men inte dit.
-            HostPlayer = m.Host;
+            HostSeat = m.Host;
             (_line, Heir) = (null, -1);
             SetStatus(Status with { Revision = 0 });
             Game.ForgetEarlyChecksums();
-            Send(ITransport.HostPeer, (Game.HistoryFrom(m.Step, int.MaxValue).FirstOrDefault() ?? new History(m.Step, Game.PlayerCount, Array.Empty<Command[]?[]>())) with { Round = Round });
+            Send(ITransport.HostPeer, (Game.HistoryFrom(m.Step, int.MaxValue).FirstOrDefault() ?? new History(m.Step, Game.SeatCount, Array.Empty<Command[]?[]>())) with { Round = Round });
             ReadEarly();
             return;
         }
@@ -486,13 +500,13 @@ public sealed class ClientSession : NetSession
     /// </summary>
     private bool TakesOurFarm(NetMessage message)
     {
-        int us = Game!.LocalPlayer;
+        int us = Game!.LocalSeat;
         bool Conflicts(int step, Command[]? commands) => commands is not null && commands.Any(c => c.Type == CommandType.ComputerTakeover)
             && (Game.HasBatch(us, step) ? !Game.HasTakeover(us, step) : !_returning);
         return message switch
         {
             StepBatch m => m.Player == us && Conflicts(m.Step, m.Commands),
-            History m when m.Players == Game.PlayerCount => Enumerable.Range(0, m.Steps.Count).Any(i => Conflicts(m.FirstStep + i, m.Steps[i][us])),
+            History m when m.Players == Game.SeatCount => Enumerable.Range(0, m.Steps.Count).Any(i => Conflicts(m.FirstStep + i, m.Steps[i][us])),
             _ => false,
         };
     }
@@ -506,7 +520,7 @@ public sealed class ClientSession : NetSession
 
     protected override void SendRecent()
     {
-        if (_connected && EncodeRecent(new[] { (int)Game!.LocalPlayer }) is { } bytes) Transport.SendFast(ITransport.HostPeer, bytes);
+        if (_connected && EncodeRecent(new[] { (int)Game!.LocalSeat }) is { } bytes) Transport.SendFast(ITransport.HostPeer, bytes);
     }
 
     public override void Leave()

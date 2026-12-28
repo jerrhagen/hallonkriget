@@ -16,11 +16,11 @@ public class SkirmishMapTests
         { "slatten", 2 }, { "skogstjarnen", 2 }, { "myrbacken", 2 }, { "hallonbacken", 4 },
     };
 
-    private static GameState Start(string id, ulong seed = 1)
+    private static GameState Start(string id, ulong seed = 1, PlaceRule places = PlaceRule.None)
     {
         var def = TestData.Map(id);
         var players = def.Starts.Select((_, i) => new PlayerSetup((Faction)(i % 2), true)).ToArray();
-        return GameState.NewMatch(MatchSetup.OnMap(seed, def, TestData.Game, players));
+        return GameState.NewMatch(MatchSetup.OnMap(seed, def, TestData.Game, players) with { Places = places });
     }
 
     private static TilePoint Middle(TilePoint start) => new(start.X + MapPainter.HouseSize / 2, start.Y + MapPainter.HouseSize / 2);
@@ -231,6 +231,32 @@ public class SkirmishMapTests
         Assert.True(walks.Min() * 10 >= walks.Max() * 8, $"till hallonen: {string.Join(", ", walks)}");
     }
 
+    /// <summary>
+    /// Gubbens väg till alla platser tillsammans är lika lång för alla gårdar, på tio procent när. Husen som står från början står olika
+    /// hos Torpet och Storgården och gör vägen ut ur gården olika lång, så det gäller med vilka läger som helst på startplatserna. De två
+    /// närmaste får skilja mer, för platserna ligger där landskapet har rum för dem.
+    /// </summary>
+    [Theory, MemberData(nameof(Hilly))]
+    public void TheWayToThePlacesIsEquallyLong(string id, int farms)
+    {
+        var def = TestData.Map(id);
+        foreach (string lineup in new[] { "TTTT", "SSSS", "TSTS", "STST" })
+        {
+            var players = def.Starts.Select((_, i) => new PlayerSetup(lineup[i] == 'T' ? Faction.Torpet : Faction.Storgarden, true)).ToArray();
+            var s = GameState.NewMatch(MatchSetup.OnMap(1, def, TestData.Game, players) with { Places = PlaceRule.Places });
+            var paths = new Pathfinder(s.Map);
+            var ways = Enumerable.Range(0, farms).Select(i => s.Places.Select(p =>
+            {
+                Assert.True(paths.FindPath(Home(s, i).Entrance, p.Tile, MoveClass.Foot, new List<TilePoint>()), $"{id}: gård {i} kommer inte till {p.Def.Id} {p.Tile}");
+                return paths.LastCost;
+            }).Order().ToArray()).ToArray();
+            var all = ways.Select(w => w.Sum()).ToArray();
+            var nearest = ways.Select(w => w.Take(2).Sum()).ToArray();
+            Assert.True(all.Min() * 10 >= all.Max() * 9, $"{id}, {lineup[..farms]}, till alla platserna: {string.Join(", ", all)}");
+            Assert.True(nearest.Min() * 4 >= nearest.Max() * 3, $"{id}, {lineup[..farms]}, till de två närmaste: {string.Join(", ", nearest)}");
+        }
+    }
+
     [Theory, MemberData(nameof(Maps))]
     public void EverythingAFarmNeedsIsWithinReach(string id, int farms)
     {
@@ -313,11 +339,19 @@ public class SkirmishMapTests
         }
     }
 
-    /// <summary>Datorn mot datorn i 40 minuter: alla har mat på bordet, alla hus fick plats och ingen dörr är instängd.</summary>
+    /// <summary>
+    /// Datorn mot datorn i 40 minuter: alla har mat på bordet, alla hus fick plats och ingen dörr är instängd. Med platserna på kartan
+    /// likadant, för runt dem går det inte att bygga.
+    /// </summary>
     [Theory, MemberData(nameof(Maps))]
-    public void TheComputerBuildsAWorkingFarm(string id, int farms)
+    public void TheComputerBuildsAWorkingFarm(string id, int farms) => TheComputerBuilds(id, farms, PlaceRule.None);
+
+    [Theory, MemberData(nameof(Hilly))]
+    public void TheComputerBuildsAWorkingFarmAroundThePlaces(string id, int farms) => TheComputerBuilds(id, farms, PlaceRule.Places);
+
+    private static void TheComputerBuilds(string id, int farms, PlaceRule places)
     {
-        var s = Start(id);
+        var s = Start(id, places: places);
         var none = Array.Empty<Command>();
         var eaten = new int[farms];
         for (int t = 0; t < 40 * 60 * GameState.TicksPerSecond; t++)

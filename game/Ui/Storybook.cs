@@ -98,8 +98,8 @@ public partial class Storybook : Node
         root.AddChild(_place);
 
         _buttons.AddThemeConstantOverride("separation", 8);
-        _next.CustomMinimumSize = new Vector2(132, 40);
-        _skip.CustomMinimumSize = new Vector2(112, 40);
+        _next.CustomMinimumSize = new Vector2(132, Phone.Tall(40));
+        _skip.CustomMinimumSize = new Vector2(112, Phone.Tall(40));
         root.AddChild(_buttons.With(_skip.OnPress(() => Finished?.Invoke()), _next.OnPress(() => Turn(1))));
         ShowPage();
         GetTree().Root.SizeChanged += ShowPage;
@@ -138,7 +138,7 @@ public partial class Storybook : Node
         page.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _place.AddChild(page);
         if (_reading) (page as StoryPage)?.LayText(still: true);
-        if (Phone.IsOn) (_buttons.OffsetLeft, _buttons.OffsetRight, _buttons.OffsetTop, _buttons.OffsetBottom) = (-18 - Phone.Right, -18 - Phone.Right, -8, -8);
+        if (Phone.IsOn) (_buttons.OffsetLeft, _buttons.OffsetRight, _buttons.OffsetTop, _buttons.OffsetBottom) = (-18 - Phone.Right, -18 - Phone.Right, -6, -6);
         NameButtons();
     }
 
@@ -190,7 +190,8 @@ public partial class StoryPage : Control
     private const float Leading = 25, Widest = 940, Side = 40, Head = 29, Above = 18, Least = 122;
 
     /// <summary>På telefonen: raden med rubriken och knapparna, och luften bredvid texten.</summary>
-    private const float Row = 56, Aside = 26;
+    internal const float Row = 56;
+    private const float Aside = 26;
 
     private readonly string _picture, _title, _date, _text;
     private readonly Typeface.Cut _cut;
@@ -273,7 +274,7 @@ public partial class StoryPage : Control
     }
 
     /// <summary>Sidfoten är panelens papper, och av dess kanter syns bara den övre. Det som läggs i den räknar från fönstrets vänsterkant.</summary>
-    private static Control Foot(Vector2 window, float foot)
+    internal static Control Foot(Vector2 window, float foot)
     {
         var place = new Control { Position = new Vector2(0, window.Y - foot), Size = new Vector2(window.X, foot), MouseFilter = MouseFilterEnum.Ignore };
         var paper = new Panel { Position = new Vector2(-24, 0), Size = new Vector2(window.X + 48, foot + 30), MouseFilter = MouseFilterEnum.Ignore };

@@ -1,4 +1,4 @@
-"""Lanthandeln, 2×2: skyltfönstret fullt av varor under randig markis. Utanför står det man ska ha med sig hem."""
+"""Lanthandeln, 2×2: skyltfönstret fullt av varor under randig markis. Utanför står plantor och kvastar till salu."""
 import math
 
 from husdelar_g3a import awning, tiny_door
@@ -26,29 +26,6 @@ def petrol_pump(p):
     p.flat(ellipse_points(-2.6, -68, 2.2, 2.6, n=8), "#ffffff", 0.9)
     p.ink([(9, -44), (18, -40), (20, -22), (15, -8), (11.5, -16), (11, -30)], width=2.4, color="#33302c", opacity=1)
     p.stick((11, -28), (11.5, -36), 2.8, "#8e9796")
-
-
-@props.prop
-def bicycle(p):
-    """Någons cykel, med en korg på pakethållaren."""
-    p.shadow(28, 3.5)
-    for a in (-18, 18):
-        p.ink(ellipse_points(a, -11, 10.6, 10.6, n=22), width=2.3, closed=True, color="#3a332c", opacity=1)
-        p.ink(ellipse_points(a, -11, 8.6, 8.6, n=20), width=0.6, closed=True, opacity=0.7)
-        for i in range(7):
-            t = i * math.tau / 7
-            p.ink([(a, -11), (a + 8.6 * math.cos(t), -11 + 8.6 * math.sin(t))], width=0.45, opacity=0.6)
-    blue = "#4f6f66"
-    for a, b in (((-18, -11), (-1, -9)), ((-1, -9), (12, -26)), ((-8, -25), (12, -25)), ((-8, -28), (-1, -9)), ((-18, -11), (-8, -25)), ((18, -11), (12, -32))):
-        p.stick(a, b, 2.3, blue, ink=0.75)
-    p.ell(-1, -9, 3.2, 3.2, "#8e9796", width=0.9, n=10)
-    p.fill([(-14, -29), (-13, -32), (-4, -31.5), (-3, -29.5)], "#6b4a30", width=1.0)
-    p.ink([(12, -32), (15, -35), (9, -36), (6, -33)], width=1.8, color="#5a5f5f", opacity=1)
-    p.fill([(-28, -24), (-30, -35), (-14, -35), (-16, -24)], "#c39a58", width=1.0)
-    for v in (-27.5, -31.5):
-        p.ink([(-29, v), (-15, v)], width=0.6)
-    for a, k in ((-26, "agg"), (-21.5, "#b9684a"), (-18, "agg")):
-        p.ell(a, -36, 3, 2.6, k, width=0.7, n=9)
 
 
 @props.prop
@@ -134,7 +111,6 @@ def draw(faction: str, frame: bool):
     if frame:
         site_clutter(c)
         awning(c, house.front(), 6, 160, 82, out=19, drop=11, color="mossa_rod" if c.torpet else "emalj_bla")
-        props.crate(c, 91, y + 20, contents="halmgult", s=0.98)
         return c
     s = house.front()
     with c.own_rng("skyltfonster"):
@@ -143,18 +119,14 @@ def draw(faction: str, frame: bool):
     if c.torpet:
         tiny_door(c, s, 113, w=11, h=17, color="falurott")
         props.patch(c, house.slopes()[0][1], 44, 40, 24, 18, "rost", 0.12)
-    # Lådorna på trappan under fönstret
-    props.crate(c, 58, y + 18, contents="pelargon", s=0.98)
-    props.crate(c, 91, y + 20, contents="halmgult", s=0.98)
-    props.crate(c, 124, y + 18, contents="#9aab4a", s=0.98)
+    # Plantorna på trappan under fönstret. Det som handeln köper och säljer ligger i högarna
+    props.crate(c, 58, y + 18, blommor="pelargon", s=0.98)
+    props.crate(c, 91, y + 20, blommor="prastkrage", s=0.98)
+    props.crate(c, 124, y + 18, blommor="smorblomma", s=0.98)
     c.kalla("fjaril", (60, y - 4), "alltid")
     broom_barrel(c, 24, y + 14, s=0.98)
-    props.sack(c, 32, y + 40, s=1.0)
-    props.sack(c, 52, y + 44, s=0.86, flip=-1)
     if c.torpet:
-        bicycle(c, 228, b - 20, s=0.86)
-        props.milk_can(c, 226, y + 6, s=0.95)
-        props.milk_can(c, 240, y + 11, s=0.9)
+        props.bench(c, 224, y + 12, w=40)
     else:
         petrol_pump(c, 232, b - 24, s=1.06)
     return c

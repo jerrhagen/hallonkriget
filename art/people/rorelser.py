@@ -1018,6 +1018,18 @@ def roka(p: Pose, t: float):
     na_rel(p, "B", 0.12, 0.62)
 
 
+def pa_led(p: Pose, t: float):
+    """Skolklockan har ringt: hälarna ihop, hakan upp, ena armen längs byxsömmen och redskapet rakt upp. Bara ögonen får röra sig."""
+    sta(p, 1.5)
+    darr = math.sin(TAU * t * 6) * 0.5
+    snegla = nyckla(t, (0, 0.0), (0.45, 0.0), (0.55, 1.0), (0.75, 1.0), (0.85, 0.0))
+    p.vrid("kropp", -4 + 0.4 * darr)
+    p.vrid("huvud", -7 + 0.6 * darr + 9 * snegla)
+    na_rel(p, "B", 0.03, 0.97)
+    na_rel(p, "F", 0.74, 0.40)      # så långt fram att räfsan inte skymmer ansiktet
+    rikta(p, 0)
+
+
 def sitta(p: Pose, t: float):
     """Kafferasten har börjat men koppen har inte kommit: sitter, tittar efter pannan och trummar på knät."""
     _sitt(p)
@@ -1215,7 +1227,7 @@ SIDA = ("sida",)
 
 def rorelser(m: Matt) -> dict[str, Rorelse]:
     """Allt folket kan: det som står här, närstriden (stridsrorelser.py), dess egna rörelser (konster.py), arbetet vid husens redskap (arbete.py) och småsakerna i väntan (gester.py)."""
-    from people import arbete, pa_cykeln
+    from people import arbete, gubbarna, pa_cykeln
     from people.gester import gester
     from people.konster import konster
     from people.pa_ekipage import koppla
@@ -1264,6 +1276,7 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "sur": Rorelse(sur, 24, humor="ledsen", verktyg="", vyer=SIDA, fart=8),
         "fika": Rorelse(fika, 24, verktyg="kopp", andra="", vyer=SIDA, fart=8),
         "roka": Rorelse(roka, 36, verktyg="pipa", vyer=SIDA, fart=8),
+        "pa_led": Rorelse(pa_led, 24, vyer=SIDA, fart=8),
         "sitta": Rorelse(sitta, 24, verktyg="", andra="", vyer=SIDA, fart=8),
         "hoppa": Rorelse(hoppa, 10, humor="ledsen", verktyg="", vyer=SIDA),
         "veva": Rorelse(veva, 14, vyer=SIDA),
@@ -1291,4 +1304,4 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         ut["skjut_klyka"] = Rorelse(klyka, 14, om=False, humor="arg", verktyg="armborst_spand", verktyg_till=8, slag=8, hallen=("gevar",))
     koppla(ut)
     ut |= arbete.rorelser(m)
-    return ut | strid(m) | konster(m) | pa_ekipage_egna(m) | gester()
+    return ut | strid(m) | konster(m) | pa_ekipage_egna(m) | gester() | gubbarna.rorelser(m)

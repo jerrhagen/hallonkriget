@@ -100,7 +100,7 @@ public sealed class Wildlife
             if (!p.Inside) _people.Add((TileCenter(p.Tile), p.CombatTicks > 0));
         // Sixten och Major när de är skickade. Hemma bestämmer vyn var de är, och den vet bara den här datorn: då låtsas djuren inte om dem.
         for (int i = 0; i < _match.State.Players.Count; i++)
-            if (_match.State.ScoutOf(i) is { State: not (ScoutState.Home or ScoutState.Hiding) } s) _people.Add((TileCenter(s.Tile), s.State == ScoutState.Chasing));
+            if (_match.State.ScoutOf(i) is { State: not (ScoutState.Home or ScoutState.Hiding) } s) _people.Add((TileCenter(s.Tile), s.State is ScoutState.Chasing or ScoutState.Charging));
     }
 
     /// <summary>Den närmaste människan inom så många rutor, eller null. Den som slåss märks på dubbelt så långt håll.</summary>
@@ -171,7 +171,7 @@ public sealed class Wildlife
         if (_houses == _match.State.Buildings.Count && Now % (20 * Second) != 0) return;
         _houses = _match.State.Buildings.Count;
         foreach (var b in _match.State.Buildings)
-            if (b.Def.Id is "ladugarden" or "logen" && b.Stage == Sim.Buildings.BuildingStage.Done && _barns.Add(b.Id)) Swallow.MoveIn(this, b);
+            if (b.Def.Id is "ladugarden" or "logen" && _world.Eyes.Of(b) is { IsKnown: true, Stage: Sim.Buildings.BuildingStage.Done } && _barns.Add(b.Id)) Swallow.MoveIn(this, b);
     }
 }
 

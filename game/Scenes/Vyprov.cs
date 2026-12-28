@@ -81,7 +81,8 @@ public partial class Vyprov : Node2D
         _scene = args.GetValueOrDefault("scen", "");
         _match = Play(args.GetValueOrDefault("karta", "grannarna"), ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
             args.GetValueOrDefault("svarighet") switch { "latt" => Difficulty.Easy, "svar" => Difficulty.Hard, _ => Difficulty.Normal }, computers: _scene == "",
-            fighting: int.Parse(args.GetValueOrDefault("strid", "0")), eating: int.Parse(args.GetValueOrDefault("bord", "0")));
+            fighting: int.Parse(args.GetValueOrDefault("strid", "0")), eating: int.Parse(args.GetValueOrDefault("bord", "0")),
+            sight: args.GetValueOrDefault("sikt") == "ser" ? SightRule.Seen : SightRule.All, places: args.ContainsKey("platser"));
         _match.Speed = int.Parse(args.GetValueOrDefault("hastighet", "1"));
         _seconds = Number(args.GetValueOrDefault("sekunder", "0"));
         _steps = int.Parse(args.GetValueOrDefault("steg", "0"));
@@ -137,13 +138,13 @@ public partial class Vyprov : Node2D
     private static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
     /// <summary>Spelar matchen och går genom en sparfil, som är det enda sättet att ge LocalMatch två datorer.</summary>
-    private static LocalMatch Play(string mapId, ulong seed, int ticks, Difficulty difficulty, bool computers, int fighting, int eating)
+    private static LocalMatch Play(string mapId, ulong seed, int ticks, Difficulty difficulty, bool computers, int fighting, int eating, SightRule sight, bool places)
     {
         var data = GameFiles.LoadData();
         var map = GameFiles.LoadMap(mapId);
-        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, computers, null, difficulty), new PlayerSetup(Faction.Storgarden, computers, null, difficulty));
+        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, computers, null, difficulty), new PlayerSetup(Faction.Storgarden, computers, null, difficulty)) with { Sight = sight, Places = places ? PlaceRule.Places : PlaceRule.None };
         var state = GameState.NewMatch(setup);
-        var replay = new SimReplay(seed, map, setup.Players, data.Fingerprint);
+        var replay = SimReplay.For(setup);
         while ((state.TickCount < ticks || Fighters(state).Count() < fighting || eating > 0 && !state.Buildings.Any(b => b.Def.Table > 0 && state.SeatsTaken(b) >= eating)) && state.Winner < 0)
         {
             state.Tick(Array.Empty<Command>());

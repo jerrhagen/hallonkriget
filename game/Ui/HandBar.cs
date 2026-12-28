@@ -10,13 +10,17 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Det man har i handen när man spelar med fingrarna: vad ett tryck på kartan gör just nu, och knapparna som annars är höger
 /// musknapp. Raden ligger bredvid rådgivaren, där högra tummen är. Är grupper valda ligger också de order där som är bråttom: Anfall,
-/// Storma och Halt. För ett hus som ska ställas ut är det i stället en bock och ett kryss under huset, och de följer det.
+/// Storma och Halt. Är Algot eller Holger vald ligger egenskaperna och fickan där också (HeroTricks), och på en telefon, där det är
+/// trångt, i stället: ett tryck på en fiende är redan anfall. För ett hus som ska ställas ut är det i stället en bock och ett kryss under huset, och de följer det.
 ///
 /// Finns bara på en surfplatta, och syns inte så länge man spelar med en mus. Vad fingrarna gör står i MapTools.Fingers.cs.
 /// </summary>
 public sealed partial class HandBar : Control
 {
-    private const float Key = 58, TextWidth = 158, Edge = 8;
+    private const float Key = 58, TextWidth = 158;
+
+    /// <summary>Så långt från kanten håller sig knapparna.</summary>
+    public const float Edge = 8;
 
     /// <summary>Till höger om raden står rådgivarens porträtt.</summary>
     private static readonly float Corner = AdvisorCorner.PortraitSize + 8;
@@ -24,10 +28,16 @@ public sealed partial class HandBar : Control
     /// <summary>Så långt är det mellan krysset och bocken. Där emellan går det att ta tag i huset.</summary>
     private const float Handle = 44;
 
+    /// <summary>Krysset och bocken med det som är emellan. Under ett litet hus sticker de ut på båda sidor.</summary>
+    public const float KeysWide = Key * 2 + Handle;
+
     private readonly Hud _hud;
     private readonly PanelContainer _row = new() { MouseFilter = MouseFilterEnum.Stop };
     private readonly Label _text = Style.Text("", Style.SmallSize), _over = Style.Text("", Style.SmallSize);
     private readonly IconButton _attack, _storm, _halt, _undo, _drop, _done, _no, _yes;
+    private readonly List<(HeroTricks.Slot Slot, IconButton Button)> _tricks = new();
+    private readonly HBoxContainer _hero = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private List<HeroTricks.Slot>? _slots;
 
     /// <summary>Vad ett tryck gör står kvar tills man har gett så här många order. Sedan tar raden mindre av kartan. På en telefon räcker en.</summary>
     private static readonly int Learned = Phone.IsOn ? 1 : 5;
@@ -49,7 +59,11 @@ public sealed partial class HandBar : Control
         _drop = Button("stang", "Släpp", () => _hud.Cancel());
         _done = Button("klart", "Klar", () => _hud.Cancel());
         _no = Button("stang", "Avbryt", () => _hud.Cancel());
-        _yes = Button("klart", "Bygg här", () => _hud.Tools.SetDown());
+        _yes = Button("klart", "Bygg här", () =>
+        {
+            _hud.Tools.SetDown();
+            if (!_hud.Tools.HasHouse) _hud.TouchMap();
+        });
         hud.Card.Explain(_attack, c => c.Title("Anfall").Line(Orders.AttackText()));
         hud.Card.Explain(_storm, c =>
         {
@@ -66,11 +80,12 @@ public sealed partial class HandBar : Control
         _row.AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 7);
+        _hero.AddThemeConstantOverride("separation", 7);
         var rows = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         rows.AddThemeConstantOverride("separation", 4);
         Style.Wrapped(_text, TextWidth);
         Style.Wrapped(_over, Key * 4 + 21);
-        this.With(_row.With(rows.With(_over, row.With(_text, _attack, _storm, _halt, _undo, _drop, _done))), _no, _yes);
+        this.With(_row.With(rows.With(_over, row.With(_text, _hero, _attack, _storm, _halt, _undo, _drop, _done))), _no, _yes);
         _no.Visible = _yes.Visible = false;
     }
 
@@ -89,6 +104,13 @@ public sealed partial class HandBar : Control
             yield return new Rect2(from, to - from);
         }
     }
+
+    /// <summary>Den närmaste zoom där huset, med dörrens ruta och knapparna under, ryms i room.</summary>
+    public static float FitsIn(BuildingDef def, Vector2 room) =>
+        Mathf.Min((room.X - Edge * 2) / (def.Width * WorldView.Tile), (room.Y - Key - Edge * 2) / ((def.Height + 1) * WorldView.Tile));
+
+    /// <summary>Så långt under husets mitt slutar knapparna i den zoomen.</summary>
+    public static float Below(BuildingDef def, float zoom) => (def.Height / 2f + 1) * WorldView.Tile * zoom + 4 + Key;
 
     /// <summary>Krysset och bocken till huset man håller i, eller null när de inte syns.</summary>
     public Rect2? Keys => Visible && _no.Visible ? _no.GetRect().Merge(_yes.GetRect()) : null;
@@ -112,7 +134,8 @@ public sealed partial class HandBar : Control
     public override void _Process(double delta)
     {
         _hud.Tools.TakeBack();
-        Visible = Tablet.Fingers && !_hud.Blocked && !_hud.IsReplay && !_hud.IsOpening;
+        // Rutan med varor till en lagkamrat tar halva kartan på en telefon. Huset man höll i ligger kvar tills den stängs.
+        Visible = Tablet.Fingers && !_hud.Blocked && !_hud.IsReplay && !_hud.IsOpening && !_hud.GiftCoversCorner;
         if (!Visible) return;
         var tools = _hud.Tools;
         string says = Says();
@@ -125,8 +148,12 @@ public sealed partial class HandBar : Control
         {
             _text.Text = _over.Text = says;
             _text.Visible = !groups;
-            _over.Visible = groups && (tools.Current != MapTools.Tool.None || tools.OrdersGiven < Learned);
-            _attack.Visible = _storm.Visible = _halt.Visible = groups;
+            // På en telefon ligger bubblan ovanför raden, och då är knapparna nog.
+            bool crowded = Phone.IsOn && _hud.Bubble?.Invoke() is not null;
+            _over.Visible = groups && !crowded && (tools.Current != MapTools.Tool.None || tools.OrdersGiven < Learned);
+            bool hero = groups && _hud.HeroSelected && _hud.Tricks.Slots.Count > 0 && (!Phone.IsOn || _hud.SelectedGroups.Count == 1);
+            ShowTricks(hero);
+            _attack.Visible = _storm.Visible = _halt.Visible = groups && !(hero && Phone.IsOn);
             if (groups)
             {
                 var orders = Orders;
@@ -143,6 +170,26 @@ public sealed partial class HandBar : Control
         if (holds) PlaceKeys(tools.Placing!);
     }
 
+    /// <summary>Knapparna byggs om när matchen är en annan: ett laddat spel kan ha andra regler.</summary>
+    private void ShowTricks(bool show)
+    {
+        _hero.Visible = show;
+        if (!show) return;
+        if (_slots != _hud.Tricks.Slots)
+        {
+            _slots = _hud.Tricks.Slots;
+            _tricks.Clear();
+            _hero.Clear();
+            foreach (var slot in _slots)
+            {
+                var button = _hud.Tricks.Button(slot, Vector2.One * Key, 34);
+                _tricks.Add((slot, button));
+                _hero.AddChild(button);
+            }
+        }
+        foreach (var (slot, button) in _tricks) _hud.Tricks.Refresh(button, slot);
+    }
+
     /// <summary>Under huset, eller ovanför när det inte får plats där. Är huset utanför bild står knapparna vid kanten åt det hållet.</summary>
     private void PlaceKeys(BuildingDef def)
     {
@@ -150,14 +197,26 @@ public sealed partial class HandBar : Control
         var middle = _hud.Tools.Middle;
         float half = def.Height * WorldView.Tile / 2f;
         var below = _hud.OnScreen(middle + new Vector2(0, half + WorldView.Tile));
-        var size = new Vector2(Key * 2 + Handle, Key);
+        var size = new Vector2(KeysWide, Key);
         var at = new Vector2(below.X - size.X / 2, below.Y + 4);
-        if (at.Y + size.Y > Size.Y - Edge) at.Y = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;
         var least = new Vector2(Hud.MapLeft + Edge, 72);
+        if (at.Y + size.Y > Size.Y - Edge)
+        {
+            float above = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;
+            // På en telefon kan lappen uppe till höger ligga där. Då står de längst ner, på huset.
+            bool taken = Phone.IsOn && _hud.CornerNote?.Intersects(new Rect2(at.X, Mathf.Max(above, least.Y), size)) == true;
+            at.Y = taken ? Size.Y - size.Y - Edge : above;
+        }
         at = at.Clamp(least, Size - size - Vector2.One * Edge);
         // Porträttet är det första av det rådgivaren tar, om rådgivaren är där. Bubblan flyttar sig själv.
         foreach (var portrait in _hud.Taken?.Invoke().Take(1) ?? Enumerable.Empty<Rect2>())
-            if (portrait.Intersects(new Rect2(at, size))) at.X = Mathf.Max(least.X, portrait.Position.X - size.X - 6);
+        {
+            if (!portrait.Intersects(new Rect2(at, size))) continue;
+            float aside = Mathf.Max(least.X, portrait.Position.X - size.X - 6);
+            // Står rutan om huset där är det ovanför porträttet de ska stå, om än en bit upp på huset.
+            if (_hud.Card is { IsKept: true } card && card.GetRect().Intersects(new Rect2(new Vector2(aside, at.Y), size))) at.Y = portrait.Position.Y - size.Y - 4;
+            else at.X = aside;
+        }
         (_no.Position, _yes.Position) = (at, at + new Vector2(Key + Handle, 0));
         _no.Size = _yes.Size = Vector2.One * Key;
         _no.Visible = _yes.Visible = true;

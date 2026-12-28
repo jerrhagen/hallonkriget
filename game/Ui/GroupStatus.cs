@@ -62,7 +62,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         }
         if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, "Slut på bensin.", Icons.Good(hud.Data, tank.Good));
         if (unit.IsRanged && members.All(p => p.Shots == 0))
-            return new(Kind.OutOfShots, unit.Hero ? "Slut på skott. Går hem och laddar." : IsAmmoLocked(hud, unit) ? $"Slut på skott. Spärrat i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : IsAmmoGone(hud, unit) ? $"Slut på skott. Saknas i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
+            return new(Kind.OutOfShots, unit.Hero ? HeroWithoutShots(hud.State, members[0]) : IsAmmoLocked(hud, unit) ? $"Slut på skott. Spärrat i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : IsAmmoGone(hud, unit) ? $"Slut på skott. Saknas i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
         if (members.Any(p => p.Job is PersonJob.ToEat or PersonJob.Eating))
             return members.All(p => p.Job is PersonJob.ToEat or PersonJob.Eating) ? new(Kind.Eats, members.All(p => p.Job == PersonJob.Eating) ? "Sitter och äter." : "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
         if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
@@ -84,6 +84,12 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             _ => new(Kind.Stands, "Står still.", Icons.Symbol("halt")),
         };
     }
+
+    /// <summary>Algot eller Holger utan skott: hemma och uppe i tornet fylls de på, och annars slår han med käppen.</summary>
+    private static string HeroWithoutShots(GameState state, Person hero) =>
+        state.TowerOf(hero) is not null ? "Slut på skott. Laddar i tornet."
+        : state.IsAtHome(hero) ? "Slut på skott. Laddar hemma."
+        : "Slut på skott. Slår med käppen, och laddar hemma.";
 
     /// <summary>Har spelaren spärrat ammunitionen i sina logar, så att inget finns att skjuta med?</summary>
     public static bool IsAmmoLocked(Hud hud, UnitDef unit)
@@ -114,6 +120,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         if (g.Order != GroupOrder.AttackBuilding || g.Target < 0) return "Tar ett hus.";
         var b = hud.State.Buildings[g.Target];
         string name = NarratorLines.Small(b.Def.Name);
+        if (hud.Data.Units[g.Unit].Hero) return $"Går till {name}. Tar inga hus.";
         if (!hud.Data.Units[g.Unit].TakesHouses && b.SiegeBy == hud.Me) return "Skrämmer folket. Tar inga hus.";
         return SecondsLeft(hud, b) is { } left && b.CaptureBy == hud.Me ? $"Tar {name}. {NarratorLines.Capital(Seconds(left))} kvar." : $"På väg till {name}.";
     }

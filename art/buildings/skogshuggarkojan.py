@@ -32,14 +32,14 @@ def draw(faction: str, frame: bool):
     if frame:
         site_clutter(c)
         return c
-    props.horseshoe(c, *hut.front().at(37, 48), s=0.8)
     # Granplantorna som ska ut där han har fällt
     props.crate(c, 21, b - 14, s=0.85, w=26, h=9)
     for i, h in enumerate((19, 23, 18)):
         spruce_plant(c, 14 + i * 8, b - 22 + (i % 2), h=h)
-    deep_logs(c, 88, b - 13, (2, 1), 8.6, 38)
-    # Stocksågen lutar mot stockarna, tänderna utåt
-    two_man_saw(c, 96, b - 33, s=0.95, rot=-0.95)
+    # Stocksågen hänger på väggen, och stockarna som är fällda ligger intill
+    two_man_saw(c, *hut.front().at(37, 53), s=0.8)
+    with c.bit("sak", (78, b - 13), (117, b - 13), namn="stockar"):
+        deep_logs(c, 85, b - 13, (3, 2), 6.6, 34, lager="ut")
     if c.torpet:
         props.weeds(c, 118, b - 8, n=3, h=9)
     return c

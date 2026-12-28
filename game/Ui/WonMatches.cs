@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using Hallonkriget.Sim;
 using SimReplay = Hallonkriget.Sim.Replay.Replay;
 
 namespace Hallonkriget.Game.Ui;
@@ -45,7 +46,7 @@ public static class WonMatches
 
     /// <summary>Uppdraget eller kartan, fröet och gårdarna: det som är detsamma i alla sparfiler från en match.</summary>
     private static string NameOf(SimReplay r) => string.Create(CultureInfo.InvariantCulture,
-        $"{r.MissionId}|{r.Map.Id}|{r.Seed}|{r.Start}|{r.Victory}|{string.Join(",", r.Players.Select(p => $"{p.Faction}{(p.IsComputer ? p.Difficulty.ToString() : "")}{p.Team}"))}");
+        $"{r.MissionId}|{r.Map.Id}|{r.Seed}|{r.Start}|{r.Victory}{(r.Sight == SightRule.Seen ? ",sikt" : "")}{(r.Places == PlaceRule.Places ? ",platser" : "")}|{string.Join(",", r.Players.Select(p => $"{p.Faction}{(p.IsComputer ? p.Difficulty.ToString() : "")}{p.Team}"))}");
 
     private static List<(string Match, DateTime Won)> Read(string path)
     {

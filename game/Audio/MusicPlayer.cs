@@ -60,6 +60,11 @@ public partial class MusicPlayer : Node
     /// <summary>En låt började, med namnet i art/ljud/catalog.py.</summary>
     public event Action<string>? Started;
 
+    /// <summary>Någon spelar dragspel på gården: då tystnar musiken så länge, och ingen ny låt börjar. Stridslåten går före.</summary>
+    public bool Yields { get; set; }
+
+    private float _yielded;
+
     public void Setup(SoundBank bank, Random random, string bus)
     {
         _random = random;
@@ -133,7 +138,7 @@ public partial class MusicPlayer : Node
         Started?.Invoke(name);
     }
 
-    private float Heard(int deck) => _gain[deck] - (_calm[deck] ? NightHush * Darkness : 0);
+    private float Heard(int deck) => _gain[deck] + _yielded - (_calm[deck] ? NightHush * Darkness : 0);
 
     private void Stop(double seconds)
     {
@@ -144,6 +149,7 @@ public partial class MusicPlayer : Node
 
     public override void _Process(double delta)
     {
+        _yielded = Mathf.MoveToward(_yielded, Yields && Mode != MusicMode.Battle ? Silent : 0, 45 * (float)delta);
         for (int i = 0; i < 2; i++)
         {
             if (!_decks[i].Playing) continue;
@@ -166,6 +172,7 @@ public partial class MusicPlayer : Node
             return;
         }
 
+        if (Yields && Mode != MusicMode.Battle) return;
         _pause -= delta * Mathf.Lerp(1, NightPace, Darkness);
         if (_pause <= 0) Start(Mode == MusicMode.Battle ? Battle : _order.Next(Mode == MusicMode.Mobilising, TuneOrder.IsNight(Hour)));
     }
