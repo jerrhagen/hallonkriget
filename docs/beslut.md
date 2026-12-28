@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-28: Algots mangel, dansbanan och visselpipan i filmen (F8, förberett)
+
+Aron: "Borde vi få in något om platser och gubbarnas nya hjälte funktioner i trailern ändå?" Huvudfilmen blir 9,5 sekunder längre, 198,6 i stället för 189,1, och den korta är lika lång som förut. Ingen regel förklaras. Det spelas in när panelen, bilden och kartorna är i main; till dess ligger scenerna och klippningen i `docs/trailer/tillagget/`.
+
+- **Algot ställer upp mangeln efter suggorna,** med skylten "I vedboden byggs en vedmangel." i samma form som "Hönsen inkallas." och "Suggorna sadlas." Marschens två sista takter spelas en gång till, så att bilden får plats.
+- **Dansbanan ligger i skymningen före slaget,** utan skylt och utan filmens musik: man hör spelmannens dragspel medan vimpeln byts. Den är ett eget stycke och går att lyfta ut.
+- **I slaget byts två tagningar mot samma slag med gubbarna i,** så att musiken där är orörd: mangeln kastar över leden, och Holger blåser innan kameran backar.
+- **Den korta filmens sista tagning av slaget börjar vid mangeln.** Klippningen är densamma.
+
 ## 2026-12-27: Hela huset i filmen, eller inget av det (F8)
 
 Aron tyckte att filmen ibland var för inzoomad, så att byggnader klipptes, "men det är ju en avvägning mot att man ska se gubbar osv utan att de blir för små". Kameran är ändrad i 17 tagningar, före och efter i `docs/granskning/filmens-utsnitt.md`. Klippningen, skyltarna och musiken är desamma.

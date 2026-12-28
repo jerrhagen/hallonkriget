@@ -36,3 +36,7 @@ Aron om arken: "Gå närmare på suggorna och sågaren, resten är bra." De två
 Formatet är högt, så husen rymdes redan. Fem banor är ändrade: logen, där sidoskjulet kapades, slutbilden, där Storgården kapades, och Ångpiskan, suggorna och sågaren, som var för små.
 
 Filmerna i `docs/trailer/` är inte omspelade än.
+
+## Tillägget: mangeln, dansbanan och visselpipan (28 december)
+
+`filmens-utsnitt/5-tillagget.jpg` visar de nya tagningarna ur en provfilm. Mangeln är där ännu ritad som en klyka med gummi. Utsnitten följer samma regel: hela vedboden och hela dansbanan syns, och i slaget ryms både den som kastar och de som träffas.

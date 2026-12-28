@@ -1,0 +1,233 @@
+diff --git a/game/Scenes/Stridsprov.Film.Gubbarna.cs b/game/Scenes/Stridsprov.Film.Gubbarna.cs
+new file mode 100644
+index 00000000..2c9286ab
+--- /dev/null
++++ b/game/Scenes/Stridsprov.Film.Gubbarna.cs
+@@ -0,0 +1,106 @@
++using System.Collections.Generic;
++using System.Linq;
++using Hallonkriget.Game.Net;
++using Hallonkriget.Game.View;
++using Hallonkriget.Sim;
++using Hallonkriget.Sim.Commands;
++using Hallonkriget.Sim.Data;
++using Hallonkriget.Sim.Map;
++using Hallonkriget.Sim.Military;
++using Hallonkriget.Sim.People;
++using Hallonkriget.Sim.Places;
++
++namespace Hallonkriget.Game;
++
++/// <summary>
++/// Filmens scener med platserna och det Algot och Holger kan (docs/trailer/). Egenskaperna används genom samma kommandon som när en
++/// spelare trycker på knappen, så det som syns är spelets eget.
++/// </summary>
++public partial class Stridsprov
++{
++    /// <summary>Egenskaperna som gubbarna ska använda, och vid vilket tick.</summary>
++    private readonly List<(byte Owner, string Trick, int At)> _tricks = new();
++
++    /// <summary>
++    /// Platserna måste ligga på kartan redan när matchen börjar. Utan dem visar vyn inte det gubbarna kan, så de andra scenerna har kartans
++    /// egna, utanför bilden.
++    /// </summary>
++    private static bool StageFilmPlace(string scene)
++    {
++        if (scene is not ("film_dansbanan" or "film_mangeln" or "film_slaget_gubbarna")) return false;
++        Middle = new(33, 25);
++        _staged = scene == "film_dansbanan" ? new[] { new MapPlace("dansbanan", At(0, 0)) } : GameFiles.LoadMap("grannarna").Places.ToArray();
++        return true;
++    }
++
++    private void Uses(byte owner, string trick, int after)
++    {
++        // Egenskapen betalas ur förrådet, som står utanför bilden
++        var cost = Data.Heroes.Abilities.First(t => t.Id == trick).Cost;
++        if (cost.Length > 0) Call(House(owner, "boden", new TilePoint(owner == 0 ? 12 : 84, 10)), "CompleteAtOnce", (object)cost);
++        _tricks.Add((owner, trick, State.TickCount + after));
++    }
++
++    private void OrderTricks()
++    {
++        for (int i = _tricks.Count - 1; i >= 0; i--)
++        {
++            var (owner, trick, at) = _tricks[i];
++            int index = Data.Heroes.Abilities.First(t => t.Id == trick).Index;
++            if (State.TickCount < at || State.CanUseAbility(owner, index) != TrickAnswer.Ready) continue;
++            ((List<Command>)typeof(LocalMatch).GetField("_pending", Any)!.GetValue(_match)!).Add(new Command(0, owner, CommandType.UseAbility, index));
++            _tricks.RemoveAt(i);
++        }
++    }
++
++    /// <summary>Gårdens enda gubbe, där scenen vill ha honom. Den som matchen började med går härifrån: annars är det han som gör allt.</summary>
++    private Group Hero(byte owner, TilePoint at, int facing)
++    {
++        foreach (var other in State.People.Where(p => p.Owner == owner && p.Unit >= 0 && Data.Units[p.Unit].Hero).ToList()) Call(State, "RemovePerson", other);
++        Call(State, "RemoveLeavers");
++        return Squad(owner, "gubben", 1, at, facing, 1);
++    }
++
++    /// <summary>Algot har burit ut det han har byggt framför vedboden, och ställer upp det där.</summary>
++    private void Woodshed()
++    {
++        Stage(26, 26, 9, 6);
++        Grove((-6, -5), (-5, -5), (-2, -5), (-1, -6), (3, -5), (5, -5), (6, -4), (-7, -2), (7, 1));
++        House(0, "vedboden", At(-1, -1), staffed: true);
++        Trail((-9, 2), (9, 2));
++        Hero(0, At(0, 0), East);
++        Uses(0, "vedslungan", 12);
++    }
++
++    /// <summary>
++    /// Kvällen före slaget. Några räfsor från var sin gård drabbar samman nedanför dansbanan medan spelmannen spelar, Storgårdens ger upp
++    /// och går hem, och Algot byter vimpeln. I en match tar det tjugo sekunder. Här går det på tre.
++    /// </summary>
++    private void Dance()
++    {
++        Clear(12, 7);
++        Grove((-7, -1), (-6, -2), (-5, -1), (-4, -2), (-3, -3), (-2, -2), (-6, -4), (-4, -4), (0, -4), (2, -3), (3, -2), (4, -3), (4, -1), (5, -2), (6, -1), (-7, 1));
++        Trail((-12, 3), (0, 3), (12, 3));
++        Trail((0, 2), (0, 3));
++        Set(State.Places[0], nameof(Sim.Places.Place.Flag), (byte)1);
++        Set(Data.Places!, "TakeTicks", 30);
++        Set(State, nameof(GameState.TickCount), State.TickCount + State.TicksToPayment(State.Places[0]) - 32);
++        // Han har sin sak vid stången, och låter räfsorna sköta sitt
++        Set(Hero(0, At(2, 1), West), nameof(Group.StillUntil), State.TickCount + 600);
++        var ours = Squad(0, "rafsbrigaden", 4, At(-5, 0), East, 2);
++        var theirs = Squad(1, "rafsbrigaden", 3, At(-3, 0), West, 2);
++        foreach (int id in theirs.Members) Set(State.People.First(p => p.Id == id), nameof(Person.Mood), 1 + id % 3 * 4);
++        Attack(ours, theirs);
++        Attack(theirs, ours);
++    }
++
++    /// <summary>Vedmangeln bakom Torpets led, och Holger med visselpipan bakom sitt.</summary>
++    private void HeroesInBattle()
++    {
++        // De står still och sköter sitt, mitt i vimlet
++        Set(Hero(0, At(-2, 2), North), nameof(Group.StillUntil), State.TickCount + 600);
++        Set(Hero(1, At(-5, -2), South), nameof(Group.StillUntil), State.TickCount + 600);
++        Uses(0, "vedslungan", 6);
++        Uses(1, "visselpipan", 145);
++    }
++}
+diff --git a/game/Scenes/Stridsprov.Film.cs b/game/Scenes/Stridsprov.Film.cs
+index 0b821916..a6a935af 100644
+--- a/game/Scenes/Stridsprov.Film.cs
++++ b/game/Scenes/Stridsprov.Film.cs
+@@ -29,6 +29,9 @@ namespace Hallonkriget.Game;
+ ///     --visa=film_honsen      hönsen går till anfall på krönet
+ ///     --visa=film_piskan      Ångpiskan kommer in i slaget
+ ///     --visa=film_rasten      två led på var sin sida om snåret när klockan slår för kaffe
++///     --visa=film_mangeln     Algot ställer upp Vedmangeln vid vedboden
++///     --visa=film_dansbanan   dansbanan i skymningen: en skärmytsling, och Algot byter Storgårdens vimpel mot Torpets
++///     --visa=film_slaget_gubbarna  slaget om hallonsnåret, med Vedmangeln bakom Torpets led och Holger som blåser i visselpipan
+ ///     --visa=film_slutet      kvällen efter: Algot och Holger, Sixten och Major, och lamporna i båda husen
+ ///
+ /// Slagen spelas av simuleringen, så de blir annorlunda när reglerna ändras. Det är meningen: filmen ska visa spelet.
+@@ -59,6 +62,9 @@ public partial class Stridsprov
+             case "film_storslaget": GreatBattle(); return true;
+             case "film_rasten": Truce(); return true;
+             case "film_slutet": Evening(); return true;
++            case "film_mangeln": Woodshed(); return true;
++            case "film_dansbanan": Dance(); return true;
++            case "film_slaget_gubbarna": GreatBattle(); HeroesInBattle(); return true;
+             default: return false;
+         }
+     }
+diff --git a/game/Scenes/Stridsprov.Platser.cs b/game/Scenes/Stridsprov.Platser.cs
+index e8a35d0c..17af1aeb 100644
+--- a/game/Scenes/Stridsprov.Platser.cs
++++ b/game/Scenes/Stridsprov.Platser.cs
+@@ -37,7 +37,7 @@ public partial class Stridsprov
+     private static void StagePlaces(string scene)
+     {
+         _staged = null;
+-        if (!scene.StartsWith("platser")) return;
++        if (StageFilmPlace(scene) || !scene.StartsWith("platser")) return;
+         if (scene == "platser_betalar")
+         {
+             string pays = Argument("plats") ?? "hallplatsen";
+diff --git a/game/Scenes/Stridsprov.cs b/game/Scenes/Stridsprov.cs
+index 8b857536..da0c5bae 100644
+--- a/game/Scenes/Stridsprov.cs
++++ b/game/Scenes/Stridsprov.cs
+@@ -477,6 +477,7 @@ public partial class Stridsprov : Node2D
+             OrderRounds();
+             OrderHome();
+             GrowFarm();
++            OrderTricks();
+             return;
+         }
+         _match.Update(delta);
+diff --git a/tools/film/tagningar/dansbanan.json b/tools/film/tagningar/dansbanan.json
+new file mode 100644
+index 00000000..a4609793
+--- /dev/null
++++ b/tools/film/tagningar/dansbanan.json
+@@ -0,0 +1,18 @@
++{
++  "om": "Kvällen före slaget: en liten skärmytsling vid dansbanan, och vimpeln byts från Storgårdens till Torpets medan spelmannen spelar",
++  "scen": "strid",
++  "match": {
++    "visa": "film_dansbanan",
++    "tick": 10,
++    "timme": 22.1,
++    "regn": 0
++  },
++  "motiv": "rutan:33,25",
++  "kamera": {
++    "jamn": true,
++    "bana": [
++      [0, -1.0, -0.15, 1.36],
++      [7, -0.85, -0.15, 1.44]
++    ]
++  }
++}
+diff --git a/tools/film/tagningar/mangeln.json b/tools/film/tagningar/mangeln.json
+new file mode 100644
+index 00000000..93dbb5d4
+--- /dev/null
++++ b/tools/film/tagningar/mangeln.json
+@@ -0,0 +1,18 @@
++{
++  "om": "Algot har byggt en vedmangel i vedboden, och ställer upp den framför",
++  "scen": "strid",
++  "match": {
++    "visa": "film_mangeln",
++    "tick": 2,
++    "timme": 10.5,
++    "regn": 0
++  },
++  "motiv": "rutan:26,26",
++  "kamera": {
++    "jamn": true,
++    "bana": [
++      [0, -0.1, -0.12, 2.05],
++      [5, 0, -0.08, 2.2]
++    ]
++  }
++}
+diff --git a/tools/film/tagningar/slaget_gubbarna.json b/tools/film/tagningar/slaget_gubbarna.json
+new file mode 100644
+index 00000000..81663e2c
+--- /dev/null
++++ b/tools/film/tagningar/slaget_gubbarna.json
+@@ -0,0 +1,18 @@
++{
++  "om": "Slaget om hallonsnåret med Algot vid Vedmangeln bakom Torpets led, och Holger med visselpipan mitt i Storgårdens",
++  "scen": "strid",
++  "match": {
++    "visa": "film_slaget_gubbarna",
++    "tick": 1,
++    "timme": 7,
++    "regn": 0
++  },
++  "motiv": "rutan:35.5,21",
++  "kamera": {
++    "jamn": true,
++    "bana": [
++      [0, -1.6, 0.3, 1.9],
++      [14, -1.6, 0.3, 1.9]
++    ]
++  }
++}
