@@ -364,8 +364,6 @@ public partial class BuildingPage : Page
         string who = Catalog.Definite(worker.Name);
         // Den som har gett upp kommer tillbaka. Huset saknar ingen, och då ska det inte heller stå så.
         if (Awaited(b) is { } tired) return (tired.Job == PersonJob.Resting ? $"{(Phone.IsOn ? "Vilar hemma" : $"{who} vilar")} i {InShort(tired.Timer)}" : $"{who} går hem", Style.Faded);
-        // Utkiken gör nytta ändå, så där är det inget fel.
-        if (b.WorkerId < 0 && !HasPupil(b) && Hud.Eyes.Lookout(b.Def) > 0) return ($"Utkik, utan {worker.Name.ToLowerInvariant()}", Style.Faded);
         if (b.WorkerId < 0) return HasPupil(b) ? ("Väntar på sin elev", Style.Faded) : ($"Ingen {worker.Name.ToLowerInvariant()}", Style.Red);
         if (!b.HasWorker) return ($"{who} är ute", Style.Faded);
         if (b.CurrentRecipe >= 0)
@@ -439,7 +437,7 @@ public partial class BuildingPage : Page
                 // Karten växer på plommonträden, inte i hallonsnåret där stugan står: då är ingenting slut, det har aldrig funnits.
                 if (!Hud.Tools.TilesToGather(gather, b.Entrance).Any()) return (Catalog.NoneNear(gather), Style.Faded);
                 return (gather.Terrain == Terrain.RaspberryThicket && !Hud.State.MayPickInThicket(b.Owner) ? "Grannens folk står i snåret" : "Inget kvar i närheten", Style.Faded);
-            default: return ($"{who} är på plats", Style.Faded);
+            default: return ($"{who} {(Hud.Eyes.IsLookingOut(b) ? "håller utkik" : "är på plats")}", Style.Faded);
         }
     }
 

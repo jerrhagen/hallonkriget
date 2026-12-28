@@ -49,7 +49,7 @@ public class NewcomerTests(ITestOutputHelper output)
             if (next.Warning is null) Assert.True(next.Tick - last.Tick >= Advisor.ReadingTicks(last.Text) + Advisor.PhoneBreath, $"\"{next.Text}\" kom {(next.Tick - last.Tick) / 10} sekunder efter \"{last.Text}\"");
     }
 
-    /// <summary>När man bara ser det man ser säger rådgivaren att en vedtrave ska stå vid landsvägen, och den som gör det får den dit.</summary>
+    /// <summary>När man bara ser det man ser säger rådgivaren att en vedtrave med vedkastare ska stå vid landsvägen, och den som gör det får den dit, bemannad.</summary>
     [Fact]
     public void TheOneWhoFollowsTheAdviceGetsALookoutByTheRoad()
     {
@@ -64,6 +64,10 @@ public class NewcomerTests(ITestOutputHelper output)
         int home = s.HomeOf(0)!.Entrance.X, theirs = s.HomeOf(1)!.Entrance.X;
         Assert.InRange(at.X, (home + theirs) / 2 - 8, (home + theirs) / 2 + 8);
         Assert.Contains(Enumerable.Range(-3, 7), dy => s.Map.TerrainAt(new TilePoint(at.X, at.Y + dy)) == Terrain.Road);
+        int built = s.TickCount;
+        while (!Lookout()!.HasWorker && s.TickCount < built + 10 * 60 * GameState.TicksPerSecond) s.Tick(newcomer.Next(s));
+        output.WriteLine($"Bemannad {(s.TickCount - built) / 10} sekunder senare");
+        Assert.Equal(data.Sight!.Of(Lookout()!.Def), s.SightOf(Lookout()!));
     }
 
     [Theory]

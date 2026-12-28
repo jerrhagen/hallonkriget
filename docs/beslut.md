@@ -11,6 +11,33 @@ Aron: "hade man kunnat tänka sig någon slags statistiksida? ... Som visar hur 
 - **Det här räknas inte:** den som är ute, äter eller vilar, ett bygge, en gröda som växer, det gården har nog av, en vara som sparas åt andra hus, stängt på söndagen och ett byte som ingen har valt. Kortare än en minut är vanlig väntan mellan två lass.
 - **Räkningen är gränssnittets** (`game/Ui/Bottlenecks.cs`) och rör inte reglerna. Den börjar om när en match laddas.
 
+## 2026-12-28: Vedtraven är utkik bara när den är bemannad (F50), regelversion 37
+
+Aron, som spelar på telefonen: "vedtraven borde inte se långt om den är obemannad?" Så är det nu, i matcher med Bara det man ser. I bild: `docs/granskning/sikten/utkiken.jpg`.
+
+- **Med vedkastaren på plats ser den fjorton rutor, annars åtta** som alla andra hus. Den som är på väg dit, äter eller vilar hemma ser inget därifrån, fast platsen är vedkastarens. Om det finns ved spelar ingen roll. `GameState.SightOf` svarar på hur långt ett hus ser just nu.
+- **Rådet säger båda sakerna på en gång:** ställ en vedtrave vid landsvägen, halvvägs till grannen, och utbilda en vedkastare. Det gäller tills båda är gjorda. Rådgivaren och fliken Folk säger också till när en färdig vedtrave saknar vedkastare, som för andra hus.
+- **Ringen på marken och minikartan syns när vedkastaren är där,** och då står det *Vedkastaren håller utkik* vid huset. Är den tom står det *Ingen vedkastare* i rött. När man ställer ut den visar ringen hur långt den kommer att se, och raden säger att det krävs en vedkastare.
+
+**Varslet kommer lika tidigt som förut.** Den låtsade nybörjaren gör som rådet säger och möter datorn på normal med Bara det man ser, i samma matcher före och efter. Grannen kom till gården i drygt en tredjedel av dem på Grannarna, och det är de som räknas i raderna om varslet.
+
+| | Före, tom vedtrave | Efter, med vedkastare |
+| --- | --- | --- |
+| Grannarna: varslet minst en kvart minut före det första slaget | 93 % | 93 % |
+| Grannarna: minst en halv minut | 47 % | 52 % |
+| Grannarna: hälften av gångerna, i 400 och 1 200 matcher | 31 och 26 s | 32 och 31 s |
+| Grannarna: nybörjaren vinner (1 600 matcher) | 81,6 % | 79,0 % |
+| Myrbäcken: minst en kvart minut | 92 % | 91 % |
+| Myrbäcken: hälften av gångerna | 92 s | 90 s |
+| Myrbäcken: nybörjaren vinner (400 matcher) | 76,3 % | 74,3 % |
+
+- **Nybörjaren bemannar den i tid.** Traven är klar i mitten av minut 35 och vedkastaren står där en dryg minut senare, i 97 matcher av 100. När varslet kom var den bemannad i 93 fall av 100. Utan vedtraven hade varslet kommit minst en kvart minut före i hälften av matcherna.
+- **Den kostar lite.** En vedkastare tar ett verktyg, en kopp kaffe och en som kunde ha blivit rekryt. Nybörjaren vinner två eller tre matcher färre av 100, och det är på gränsen till vad slumpen gör (±2,8).
+- **Tre sätt att säga det** gav samma varsel och samma vinster (400 matcher var): bara varningen om att den saknar vedkastare, ett råd om båda sakerna, eller två råd i följd. Med bara varningen kom vedkastaren tre minuter senare. Det blev ett råd om båda, för då är det en text att läsa och inte två.
+- **Med Allt syns är allt som förut:** alla 25 raderna med kontrollsummor ur `prestanda summor` är desamma som på main. Där är vedtraven ingen utkik.
+
+Mätt med `dotnet run --project sim.cli -c Release -- nyborjare 400 normal --sikt=ser --karta=grannarna`, och 1 200 till med `--fro=400`.
+
 ## 2026-12-28: Algots mangel, dansbanan och visselpipan i filmen (F8)
 
 Aron: "Borde vi få in något om platser och gubbarnas nya hjälte funktioner i trailern ändå?" Huvudfilmen blir 9,5 sekunder längre, 198,6 i stället för 189,1, och den korta är lika lång som förut. Ingen regel förklaras. Alla filmerna är omspelade samma dag, med utsnitten nedan.
@@ -398,6 +425,7 @@ Aron den 27 december: "terrängen och ursprungs gårdarna syns från början, me
 - **Hallonsnåret är för alla:** vem som håller det och hur lång tid som är kvar syns alltid, för det kan man förlora på. Vilka som står där syns först när man ser dit.
 - **Valet är kvar.** Aron den 27 december: "Behåll valet för sikten med, med Allt syns som förval".
 - **Vedtraven är utkiken.** Aron samma dag: "Ja, låt vedtraven vara utkik". Den ser fjorton rutor (`per_house` i `data/sikt.json`), längre än alla andra, och kostar tre brädor och en sten. Båda gårdarna får ha hur många de vill. Hundkojan hade passat sämre, för Torpet får ha en och Storgården tre. I bild: `docs/granskning/sikten/utkiken.jpg`.
+- **Ändrat den 28 december: bara medan vedkastaren är på plats** (överst i filen). Så här var det först:
 - **Den ser lika långt utan vedkastare,** och därför säger rådgivaren inte att det fattas en. En vedkastare kostar ett verktyg, en kopp kaffe och en som kunde ha blivit rekryt. Den låtsade nybörjaren som skaffade en vann 63 procent av 200 matcher på Grannarna, och 72 utan. Vill man att den ska kasta också utbildar man en från vedtravens egen sida.
 - **Rådet säger att den ska stå vid landsvägen, halvvägs till grannen.** Det kommer efter rådet om rekryterna. Kom det före vann den som struntade i vedtraven 44 procent av matcherna på Grannarna, och nu 65: medan ett råd väntar på att bli gjort säger rådgivaren inte nästa.
 - **Man ser hur långt den ser** när man ställer ut den eller väljer den: en streckad ring på marken och på minikartan, och en rad vid huset. På telefonen är det raden som syns, för där är ringen större än skärmen.

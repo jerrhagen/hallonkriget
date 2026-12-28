@@ -262,7 +262,7 @@ public sealed partial class MapTools
         // I åttonde speltestet lade sig åkern över gårdens enda stig till landsvägen, och ingen sade det.
         foreach (var tile in Building.FieldTiles(def, origin))
             if (State.Map.IsTrodden(tile) || IsStaked(tile)) return "Det går bra, men stigen under åkern försvinner.";
-        if (_hud.Eyes.Lookout(def) is > 0 and var far) return $"Det går bra. Härifrån ser man {NarratorLines.Word(far)} rutor åt alla håll.";
+        if (_hud.Eyes.Lookout(def) is > 0 and var far) return $"Det går bra. Med en vedkastare ser man {NarratorLines.Word(far)} rutor härifrån.";
         return State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna lägger grunden först." : "";
     }
 

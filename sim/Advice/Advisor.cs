@@ -788,8 +788,7 @@ public sealed class Advisor
         foreach (var b in s.Buildings)
         {
             if (more && !school) break;
-            // Utkiken gör nytta som den är. Vill man att den ska kasta ved också står det i Gårdsboken att den behöver en vedkastare.
-            if (b.Owner != _player || b.Stage != BuildingStage.Done || b.Def.Worker is null || b.HasWorker || s.IsLookout(b.Def)) continue;
+            if (b.Owner != _player || b.Stage != BuildingStage.Done || b.Def.Worker is null || b.HasWorker) continue;
             int profession = data.ProfessionIndex(b.Def.Worker);
             if (HasProfession(s, b.Def.Worker)) continue;
             found[(int)WarningKind.NoWorker] = (true, 1, b.Id, profession);

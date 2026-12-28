@@ -56,8 +56,7 @@ public readonly record struct Idleness(IdleKind Kind, int Good = -1, int Recipe 
     public static Idleness Of(GameState s, Building b)
     {
         if (b.Stage != BuildingStage.Done || b.IsTaken || b.Def.Worker is null) return default;
-        // Utkiken gör nytta ändå.
-        if (b.WorkerId < 0) return s.IsLookout(b.Def) || PersonTexts.Awaited(s, b) is not null ? default : new(IdleKind.Vacant);
+        if (b.WorkerId < 0) return PersonTexts.Awaited(s, b) is not null ? default : new(IdleKind.Vacant);
         if (!b.HasWorker || b.CurrentRecipe >= 0) return default;
         if (b.Def.IsTrade && (s.Mission is { TradeClosed: true } || b.SelectedRecipe < 0 && !b.TradesInTurn)) return default;
         if (b.Def.ClosedSundays && GameClock.IsSunday(s.Clock)) return default;
