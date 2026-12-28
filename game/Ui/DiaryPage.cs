@@ -33,7 +33,7 @@ public partial class DiaryPage : Control
     public DiaryPage(Hud hud, NarratorLines lines, byte winner)
     {
         _hud = hud;
-        _writer = new DiaryWriter(hud.State, hud.Match.Memory, GameFiles.ReadText("dagboken.json"), lines, winner == EndScene.Undecided ? -1 : winner, hud.NameOf(0) is not null);
+        _writer = new DiaryWriter(hud.State, hud.Match.Memory, GameFiles.ReadText("dagboken.json"), lines, winner == EndScene.Undecided ? -1 : winner, AgainstPeople(hud));
         using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/ui/dagbok.json"));
         var root = doc.RootElement;
         Vector2 Pair(string name) => new(root.GetProperty(name)[0].GetSingle(), root.GetProperty(name)[1].GetSingle());
@@ -87,7 +87,7 @@ public partial class DiaryPage : Control
                 Color = Minimap.ColorOf(farms[i].Id, me.Id, farms.Count), MouseFilter = MouseFilterEnum.Ignore,
                 Position = new Vector2(ColumnAt(i, farms.Count) - (farms.Count > 2 ? 40 : 60), Baseline - 28), Size = new Vector2(farms.Count > 2 ? 40 : 60, 7),
             });
-        Row(null, "", farms.Select(p => _hud.NameOf(p.Id) is { } name ? Shortened(name, _apart - 8, farms.Count > 2 ? 11 : 13) : Catalog.Name(p.Faction)).ToArray());
+        Row(null, "", farms.Select(p => _hud.NameOf(p.Id) is { } name ? Fitting(p.Id, name, _apart - 8, farms.Count > 2 ? 11 : 13) : Catalog.Name(p.Faction)).ToArray());
         void Line(string? icon, string name, Func<Player, int> of)
         {
             if (farms.Any(p => of(p) > 0)) Row(icon, name, farms.Select(p => of(p).ToString()).ToArray());
@@ -105,6 +105,19 @@ public partial class DiaryPage : Control
         _row++;
         Say(_writer.Length());
         if (_writer.Moral() is { Length: > 0 } moral) Say(moral);
+    }
+
+    /// <summary>Satt det en människa på någon av de andra sidornas gårdar? Två som delar gård spelar oftast mot datorn.</summary>
+    private static bool AgainstPeople(Hud hud) =>
+        hud.NameOf(0) is not null && hud.State.Players.Any(p => hud.State.AreEnemies(p.Id, hud.Me) && !hud.Match.Replay.Players[p.Id].IsComputer);
+
+    /// <summary>Delar flera gården, och ryms de inte alla, står den första och att de var flera.</summary>
+    private string Fitting(int farm, string name, float room, int size)
+    {
+        var people = Farms.PeopleOn(_hud.Match.Replay, farm);
+        if (people.Count < 2 || GetThemeDefaultFont().GetStringSize(name, HorizontalAlignment.Left, -1, size).X <= room) return Shortened(name, room, size);
+        const string more = " m.fl.";
+        return Shortened(people[0], room - GetThemeDefaultFont().GetStringSize(more, HorizontalAlignment.Left, -1, size).X, size) + more;
     }
 
     /// <summary>Ett långt namn får inte gå in i kolumnen bredvid.</summary>

@@ -330,6 +330,9 @@ def tour(opts, folder):
         looks = re.findall(r"^Siktprov: .*", text, re.M)
         if len(looks) < steps.count("siktprov") or any("varor i 0 av" in line or tells(line) for line in looks):
             trouble = (trouble or "grannens hus visar det man inte har sett, eller hade ingenting att visa") + ":\n" + "\n".join(looks)
+        # En flik som provet inte hittar är en flik som ingen har mätt.
+        if absent := re.findall(r"^Knappen .* finns inte på bladet", text, re.M):
+            trouble = (trouble or "provet hittade inte det som skulle tryckas på") + ":\n" + "\n".join(absent)
         measured = re.findall(r"^Smått, summa: (\d+)", text, re.M)
         if len(measured) < steps.count("smatt") or any(int(n) for n in measured):
             trouble = (trouble or "något är för litet att trycka på") + ":\n" + "\n".join(re.findall(r"^Smått.*", text, re.M))
