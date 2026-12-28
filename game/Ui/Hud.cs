@@ -153,8 +153,8 @@ public partial class Hud : CanvasLayer
     public int SelectedBuilding { get; private set; } = -1;
 
     /// <summary>
-    /// Så långt ser utkiken man håller i eller har valt, i en match där man bara ser det man ser: mitten och radien i rutor. Den räknas från
-    /// väggen, som i sim/Sight. Null för alla andra hus.
+    /// Så långt ser utkiken man har valt, medan vedkastaren är på plats, och så långt kommer den man håller i att se när den har fått en:
+    /// mitten och radien i rutor. Den räknas från väggen, som i sim/Sight. Null för alla andra hus, och när allt syns.
     /// </summary>
     public (Vector2 Middle, float Far)? LookoutRing
     {
@@ -162,7 +162,7 @@ public partial class Hud : CanvasLayer
         {
             if (!Eyes.IsOn) return null;
             if (Tools.Current == MapTools.Tool.Build && Tools.Placing is { } def) return Tools.Shows ? Ring(def, MapTools.OriginFor(def, Tools.Hover)) : null;
-            return SelectedBuilding >= 0 && State.Buildings[SelectedBuilding] is { Stage: not BuildingStage.Ruined, IsTaken: false } b && !State.AreEnemies(b.Owner, Me) ? Ring(b.Def, b.Origin) : null;
+            return SelectedBuilding >= 0 && State.Buildings[SelectedBuilding] is { IsTaken: false } b && !State.AreEnemies(b.Owner, Me) && Eyes.IsLookingOut(b) ? Ring(b.Def, b.Origin) : null;
 
             (Vector2, float)? Ring(BuildingDef d, TilePoint at) =>
                 Eyes.Lookout(d) is > 0 and var far ? (new Vector2(at.X + d.Width / 2f, at.Y + d.Height / 2f), far + Mathf.Max(d.Width, d.Height) / 2f) : null;
