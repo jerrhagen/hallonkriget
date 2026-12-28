@@ -67,7 +67,7 @@ public class TurnOrderTests(ITestOutputHelper output)
         Parallel.ForEach(Partitioner.Create(Enumerable.Range(0, matches), EnumerablePartitionerOptions.NoBuffering), i =>
         {
             var map = maps[i % 4];
-            if (i / 4 % 2 == 1) map = map with { Starts = map.Starts.Reverse().ToArray(), Territories = map.Territories.Reverse().ToArray() };
+            if (i / 4 % 2 == 1) map = map with { Starts = Enumerable.Reverse(map.Starts).ToArray(), Territories = Enumerable.Reverse(map.Territories).ToArray() };
             var faction = (Faction)(i / 8 % 2);
             var s = Match(map, (ulong)(7000 + i), faction, faction);
             var most = new int[2];
