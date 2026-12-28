@@ -24,6 +24,19 @@ Aron tyckte att filmen ibland var för inzoomad, så att byggnader klipptes, "me
 - **Suggorna och sågaren är också närmare.** Aron om första förslaget: "Gå närmare på suggorna och sågaren, resten är bra." Suggorna rider på en rad förbi låga hus i stället för i två led förbi ladugården, så att taken ryms ändå.
 - **Stickstugan och snickarboden är filmade med ett annat frö.** Den ena låg i skogsbrynet och den andra bakom träd.
 
+## 2026-12-28: Ett tryck tar bort det som är utlagt
+
+Aron på telefonen: "Hade velat kunna klicka på utlagd väg för att ta bort den, kanske bara med samma verktyg som markerar för byggande?" Med stigen i handen tar ett tryck på en ruta som bara är utlagd bort den, och likadant med gruset (stigen ligger kvar), gärdet och staketet. Ett drag som börjar där lägger ut som förut. Mus och finger gör lika. Det upptrampade, det grusade och det färdigbyggda rör bara kofoten. Kommandona är de som kofoten redan använder, så reglerna är orörda, och Ångra lägger ut rutan igen. I paus går en borttagen stigruta att lägga ut på nytt. `stigprov` i `--klicka` provar det (`TakeBackTrial.cs`).
+
+## 2026-12-28: Ett bygge som rivs faller från där det står
+
+Aron i sin testmatch: "jag rev en byggnad som inte börjat byggas än för att jag ångrade mig, och då ploppade den upp och revs. Den bör ju alltid rivas från sitt nuvarande stadie?" I bild, förut och nu: `docs/granskning/rivning/bygget-som-angras.jpg`.
+
+- **Reglerna är som förut:** ett bygge försvinner genast och materialet är borta. Bara det färdiga huset tar en halv minut att riva.
+- **I bild börjar raset där bygget var.** En tomt där ingen har börjat bleknar bort med pinnarna och virket. En stomme faller som en stomme. Är mindre byggt går det fortare. Likadant när någon bryter sig igenom ett bygge.
+- **Ljudet följer med:** inget alls från en orörd tomt, och braket hörs bara när något står på grunden.
+- **Gärdsgården och staketet** kastade stenar och spjälor omkring sig också när de bara var planerade. Nu är det så många som var lagda.
+
 ## 2026-12-28: Datorerna lottar vem som tänker först (F53), regelversion 36
 
 **Vad som var fel.** I dator mot dator vann den första spelaren i listan 46,6 matcher av 100, och på alla kartor för två står den i väster. Därför såg det ut som en fördel för öster. Kartornas session visade att det inte var sidan: på en helt spegelvänd karta vann spelare 0 46,8 av 100 (3 200 matcher), lika ofta i väster som i öster.

@@ -38,6 +38,9 @@ public sealed partial class MapTools
     /// <summary>Gärdsgård som ångrades innan den fanns: i paus blir den till först när spelet går igen.</summary>
     private readonly List<TilePoint> _regretted = new();
 
+    /// <summary>Gärdsgården som ska bort så fort kommandot som ställde ut den har körts.</summary>
+    public IReadOnlyList<TilePoint> Regretted => _regretted;
+
     // Från fingret till mitten av huset som bärs
     private Vector2 _grip;
 
@@ -223,11 +226,18 @@ public sealed partial class MapTools
                 case CommandType.PlanGravel when State.GravelSiteAt(p) is not null || _hud.Waiting.Gravel.Contains(p):
                     _hud.Submit(CommandType.RemovePath, p.X, p.Y);
                     break;
+                case CommandType.RemovePath when Current == Tool.Gravel:
+                    if (CanLayGravel(p) || _hud.Waiting.RemovedPaths.Contains(p)) _hud.Submit(CommandType.PlanGravel, p.X, p.Y);
+                    break;
                 case CommandType.RemovePath when CanLayPath(p) || _hud.Waiting.RemovedPaths.Contains(p):
                     _hud.Submit(CommandType.PlanPath, p.X, p.Y);
                     break;
                 case CommandType.PlaceBuilding:
                     _regretted.Add(p);
+                    break;
+                // Ett tryck tog bort gärdsgården (MapTools.TakeBack). Väntar den på att rivas ställs den ut på nytt efteråt.
+                case CommandType.Demolish when !_regretted.Remove(p) && Placing is { IsWall: true } wall:
+                    _hud.Submit(CommandType.PlaceBuilding, wall.Index, p.X, p.Y);
                     break;
             }
         }

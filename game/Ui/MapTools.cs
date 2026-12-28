@@ -52,6 +52,9 @@ public sealed partial class MapTools
     private readonly List<TilePoint> _stroke = new();
     private TilePoint _strokeFrom;
 
+    /// <summary>Den utlagda rutan som trycket började på, så länge det inte har blivit ett drag, och punkten.</summary>
+    private (TilePoint Tile, Vector2 At)? _pressed;
+
     /// <summary>
     /// Strecket som det syns: rutorna i draget där något lades, och där det redan fanns något, i den ordning musen kom till dem. Det
     /// ligger kvar en stund efter släppet, för fingret skymmer rutan det slutar på.
@@ -101,6 +104,7 @@ public sealed partial class MapTools
     /// <summary>Markeringarna bleknar när spelet går. I paus ligger de kvar, för då väntar ordern. Strecket bleknar också i paus.</summary>
     public void Fade(double delta)
     {
+        TakeBack();
         if (!_working && _trail.Count > 0 && (_trailLeft -= delta) <= 0) _trail.Clear();
         if (_hud.Waiting.Any) return;
         foreach (var m in _marks) m.Left -= delta;
@@ -161,11 +165,40 @@ public sealed partial class MapTools
     public bool IsThere(TilePoint p) => State.Map.Inside(p) && Current switch
     {
         // Bara det man har sett, som i Obstacle
-        Tool.Path => Roads.IsPath(_hud.Eyes.Map, p) || _hud.Waiting.Paths.Contains(p),
+        Tool.Path => (Roads.IsPath(_hud.Eyes.Map, p) && !_hud.Waiting.RemovedPaths.Contains(p)) || _hud.Waiting.Paths.Contains(p),
         Tool.Gravel => _hud.Eyes.Map.PathAt(p) == PathState.Gravel || State.Map.TerrainAt(p) == Terrain.Road || State.GravelSiteAt(p) is not null || _hud.Waiting.Gravel.Contains(p),
         Tool.Build => Placing is { IsWall: true } && (BuildingAt(p) is { Def.IsWall: true } wall && wall.Owner == _hud.Me || _hud.Waiting.Houses.Any(h => h.Def.IsWall && h.Origin == p)),
         _ => false,
     };
+
+    /// <summary>
+    /// Är rutan bara utlagd, med verktyget man har i handen? Då tar ett tryck på den bort den. Det som är upptrampat, grusat eller
+    /// färdigbyggt rör bara kofoten.
+    /// </summary>
+    public bool CanTakeBack(TilePoint p) => Current switch
+    {
+        Tool.Path => CanRemovePath(p) && (State.Map.PathAt(p) == PathState.Planned || _hud.Waiting.Paths.Contains(p)),
+        Tool.Gravel => CanRemovePath(p) && !_hud.Waiting.RemovedPaths.Contains(p) && (State.GravelSiteAt(p) is not null || _hud.Waiting.Gravel.Contains(p)),
+        Tool.Build when Placing is { IsWall: true } wall => !_regretted.Contains(p)
+            && (DemolishAt(p) is { Stage: BuildingStage.Construction } site && site.Def == wall || _hud.Waiting.Houses.Any(h => h.Def == wall && h.Origin == p)),
+        _ => false,
+    };
+
+    /// <summary>Tar bort den utlagda rutan, som kofoten gör. Ångra lägger ut den igen.</summary>
+    private void TakeBack(TilePoint p)
+    {
+        _trail.Clear();
+        if (Current == Tool.Build)
+        {
+            _regretted.Add(p);
+            TakeBack();
+            Remember(CommandType.Demolish, p);
+            return;
+        }
+        // Kommandot tar i första hand gruset. Med stigen i handen är det rutan som ska bort.
+        if (Current == Tool.Path && (State.GravelSiteAt(p) is not null || _hud.Waiting.Gravel.Contains(p))) _hud.Submit(CommandType.RemovePath, p.X, p.Y);
+        Draw(CommandType.RemovePath, p);
+    }
 
     /// <summary>Lutar rutan för mycket för att ett hus ska kunna stå på den? Murar och åkerns odlingsrutor följer marken.</summary>
     public bool IsTooSteep(BuildingDef def, TilePoint p) =>
@@ -213,6 +246,9 @@ public sealed partial class MapTools
     /// </summary>
     public string PlacingNote()
     {
+        // Medan man drar, och strax efter, är det strecket som ska synas.
+        if (!_working && _trail.Count == 0 && CanTakeBack(Hover))
+            return $"{Tablet.Point("Klicka", "Tryck")} för att ta bort {(Current == Tool.Gravel ? "gruset" : Current == Tool.Path ? "rutan" : "den")}.";
         if (Current != Tool.Build || Placing is not { IsWall: false } def || OriginFor(def, Hover) is var origin && !CanPlace(def, origin)) return "";
         var door = Building.EntranceFor(def, origin);
         if (!Roads.CanReachDoor(State.Map, door)) return $"Det går bra, men dörren hamnar {Catalog.Where(State.Map.TerrainAt(door))}, och dit går ingen stig.";
@@ -299,7 +335,7 @@ public sealed partial class MapTools
     }
 
     public bool CanLayPath(TilePoint p) =>
-        State.Map.Inside(p) && State.Map.CanLayPath(p) && State.Map.PathAt(p) == PathState.None &&
+        State.Map.Inside(p) && State.Map.CanLayPath(p) && (State.Map.PathAt(p) == PathState.None || _hud.Waiting.RemovedPaths.Contains(p)) &&
         (State.Map.OwnerAt(p) == GameMap.NoOwner || State.Map.OwnerAt(p) == _hud.Me) &&
         !_hud.Waiting.IsUnderHouse(p) && !_hud.Waiting.Paths.Contains(p);
 
@@ -336,6 +372,7 @@ public sealed partial class MapTools
         if (tile == Hover) return;
         var from = Hover;
         Hover = tile;
+        _pressed = null;
         if (!_working) return;
         // Musen kan hoppa över rutor. Stigen och muren ska ändå bli hela.
         while (from != tile)
@@ -404,7 +441,12 @@ public sealed partial class MapTools
     {
         Mouse = world;
         Hover = WorldView.TileAt(world);
-        if (!pressed && _working) ReachTheDoors();
+        if (!pressed && _working)
+        {
+            ReachTheDoors();
+            if (_pressed is { } it && it.Tile == Hover && !IsDrag(it.At) && CanTakeBack(Hover)) TakeBack(Hover);
+        }
+        _pressed = pressed && CanTakeBack(Hover) ? (Hover, world) : null;
         if (pressed)
         {
             _strokeFrom = Hover;

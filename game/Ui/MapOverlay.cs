@@ -144,6 +144,7 @@ public sealed partial class MapOverlay : Node2D
         Kerbs(_gravel, _hud.Tools.Current == MapTools.Tool.Gravel ? 1 : 0.7f);
         Kerbs(_hud.Waiting.Gravel.ToHashSet(), 1);
         foreach (var p in _hud.Waiting.RemovedPaths) Mark(p, false);
+        foreach (var p in _hud.Tools.Regretted) Mark(p, false);
         foreach (var b in _hud.MyBuildings)
             if (b.Stage != BuildingStage.Demolishing && _hud.Waiting.IsDemolishing(b)) Frame(b);
         foreach (var p in _hud.Waiting.Traps)
@@ -152,6 +153,9 @@ public sealed partial class MapOverlay : Node2D
             DrawTextureRectRegion(s.Texture, new Rect2(Lay.Point(WorldView.TileCenter(p)) - s.Foot, s.Size), s.Region, new Color(1, 1, 1, 0.55f));
         }
     }
+
+    /// <summary>Finns det en egen stigruta som är utlagd och inte upptrampad?</summary>
+    public bool HasPlannedPaths => _planned.Count > 0;
 
     /// <summary>De egna stigrutorna som är planerade men inte trampade. De letas upp på nytt bara när kartan har ändrats.</summary>
     private void FindPlannedPaths()

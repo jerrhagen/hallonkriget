@@ -118,6 +118,9 @@ public sealed partial class HandBar : Control
     /// <summary>Vad ett tryck på kartan gör just nu, eller en tom rad när det väljer som vanligt.</summary>
     private string Says() => _hud.Tools.Current switch
     {
+        MapTools.Tool.Path when _hud.HasLaidOut => "Dra dit stigen ska gå. Tryck på en utlagd ruta för att ta bort den.",
+        MapTools.Tool.Gravel when _hud.HasLaidOut => "Dra över stigen som ska grusas. Tryck på en beställd ruta för att ta bort gruset.",
+        MapTools.Tool.Build when _hud.HasLaidOut => $"Dra där du vill ha {NarratorLines.Small(_hud.Tools.Placing!.Name)}. Tryck på en utlagd ruta för att ta bort den.",
         MapTools.Tool.Path => "Dra dit stigen ska gå. Två fingrar flyttar kartan.",
         MapTools.Tool.Gravel => "Dra över stigen som ska grusas. Två fingrar flyttar kartan.",
         MapTools.Tool.Demolish => "Dra över det som ska bort, eller tryck på ett hus.",
