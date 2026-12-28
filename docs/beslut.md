@@ -24,6 +24,35 @@ Datorn spelar om platserna med Algot eller Holger (`sim/Ai/GameState.ComputerHer
 - **Lägren är ungefär lika jämna som utan platser.** Med kartornas platser vinner Torpet 47–57 av 100 på normal och 53–59 i svår mot normal, på de fem kartorna. Utan platser är det 48–58 och 49–57. Snåret avgör ungefär fem matcher av hundra fler än förut.
 - **Provat och bortvalt, för det flyttade inte lägren:** att aldrig skicka några mot grannens gubbe, att inte ställa någon vakt, att bjuda ur termosen dubbelt så ofta, att Algot inte ringer för att komma undan och att Holger går hem tidigare.
 
+## 2026-12-28: Vedslungan heter Vedmangeln (F53)
+
+Aron valde namnet: "Ta vedmangeln". En stor slangbella var för vanlig: "Algot ska väl vara en lite tokig uppfinnare". Det är en stor tvättmangel som skjuter ut vedträn mellan valsarna, driven av ett stenlod som sjunker i en minut.
+
+- **Reglerna är desamma,** och id:t är kvar: `vedslungan` i `data/gubbarna.json`, `Sling` i koden. Namnet ingår inte i speldatans summa, så det är ingen ny regelversion.
+- **Boken säger vad skolklockan gör för spelaren.** Aron undrade om den inte lika gärna kunde gynna motståndaren. Grannens soldater slutar slåss och står på led i sju sekunder, och under tiden slår Algots folk fritt utan att ledet slår tillbaka.
+
+## 2026-12-27: Texterna om platserna och gubbarna (F53)
+
+- **Boken har två nya avsnitt,** Platserna och Algot och Holger, och häftet fyra nya sidor (`docs/stilprov/platserna-texterna.jpg`). Kartorna fick ett uppslag i stället för en sida, med en bokstav där varje plats ligger.
+- **En rad om något som är avstängt syns inte.** Den börjar med `{finns:gubbarna.skolklockan}` och kommer med av sig själv när `"off"` tas bort ur datan (`sim/Handbook/README.md`). Då behöver bara häftet byggas om.
+- **Rådet om en plats sägs en gång och håller inte upp bygget.** Det går att klara sig utan platserna. Sades det två gånger, som de andra, kom Kafferepet, Fiskeboden och Lillstugan tre minuter senare för den som inte brydde sig. Det gäller den närmaste platsen som ger något, och är följt när gubben är på väg.
+- **Rådet om att vara där** kommer högst en och en halv minut innan platsen ger något, bara om gubben hinner dit och fickan är tom.
+- **Berättaren säger till när en vimpel byts och när fickan fylls.** Tar grannen en plats som ingen hade står det bara i loggen.
+- Gåvan heter gåva, och en plats ger. Den betalar inte.
+
+Så många av 100 matcher vinner den låtsade nybörjaren på normal (200 per ruta, ±7), med reglerna på ca1b5a5, kartornas platser och datorns gubbe som går till dem (F54). I snitt är det 68 utan platser, 68 med platser och 74 med råden om dem. Med råden vinner den mer än en av tre överallt:
+
+| Karta | Utan platser | Med platser, utan råden om dem | Med platser och råden |
+| --- | --- | --- | --- |
+| Grannarna | 69 | 78 | 79 |
+| Slätten | 72 | 71 | 82 |
+| Skogstjärnen | 55 | 40 | 52 |
+| Myrbäcken | 78 | 84 | 82 |
+
+På Skogstjärnen kostar platserna mest för den som inte bryr sig om dem, 40 mot 55. Med regeln Bara det man ser är det 44 där utan platser och 52 med platser och råden.
+
+På telefonen säger rådgivaren lika mycket som förut de första femton minuterna: 18 gånger på Grannarna (18 utan råden), 20 på Slätten (19) och 20 på Hallonbacken (19).
+
 ## 2026-12-27: Platserna i panelen (F54)
 
 Valet, märkena och knapparna till reglerna i F53. I bild: `docs/granskning/platserna/`.
@@ -103,6 +132,22 @@ Aron på telefonen: "En liten detalj, men borde inte ringarna på vattnet hos fi
 - **Varje order räknas** när raden om vad ett tryck gör ska försvinna, också den som ges genom att hålla kvar eller på minikartan. Det gäller plattan också.
 - **Den man har valt hålls fri från lådan** också när den går, tills man själv flyttar kartan.
 - **`--mus-som-finger`** gör musen till ett finger på en dator. Med guiden Rätta ett litet fel själv i `docs/surfplatta.md` går det att ändra i telefonens gränssnitt utan en session.
+
+## 2026-12-28: Allt är på från början också på plattan
+
+Aron: "vore kul om all grafik var på som default och bara det inte kraschar kan man då ställa ner den".
+
+- **Träden i vinden är Löv för löv från början på plattan**, som på datorn och telefonen. Det var det enda som var nedställt där: bilderna är Fulla sedan den 27 december.
+- **Den som har valt Enkelt får behålla det**, men valet sparas under ett nytt namn på plattan (`[platta] traden`). Det gamla läses inte där: det skrevs som nej så fort någon ändrade vilken inställning som helst, så det säger inget om vad någon har valt. Datorn och telefonen läser det som förut.
+- **Kartans bilder och Träden i vinden står bredvid varandra** under Inställningar på plattan, med raden "Hackar spelet? Välj Lätta och Enkelt."
+- **Ingen har mätt det på en riktig platta.** Utan grafikkort kostade löven ungefär tre procent mer ritning i plattans läge när halva skärmen var skog. De tar inget extra minne.
+
+## 2026-12-28: Lappen om hallonsnåret säger vad som gäller (F45)
+
+Aron efter sin första match på telefonen: "när det började komma meddelanden om hallonsylt osv så kände jag att det var ganska abstrakt hur fiendens progress mot vinst såg ut, hur ser man det? Och vad är det som gäller egentligen, bara hålla snåret, eller koka sylt? Och hur kokar man ens sylt?"
+
+- **På lappen, inte i nya meddelanden.** Berättaren säger inget mer än förut. På telefonen och plattan står det Vi och Grannen på raderna, och under dem hur man vinner och var sylten kommer ifrån. Den sista raden försvinner när vår första burk är kokt.
+- **Datorn är som förut.** Där kommer förklaringen när man pekar på lappen.
 
 ## 2026-12-27: Telefonen provad från början till slut (F45)
 
@@ -725,7 +770,7 @@ Mätt på samma ställe på Slätten i två minuter (blåsigt i en och en halv),
 
 **Folket syns lika bra** (`tools/lasbarhet.py`): den svagaste tiondelen ligger på 90 procent av dagens värde som lägst (klockan 21), för att dagen själv har blivit klarare. I sig är talet detsamma som förut, 21,7 mot 21,8.
 
-**Inställningen Träden i vinden:** Löv för löv eller Enkelt, där trädet gungar i ett stycke. Löv för löv är valt från början på en dator och på en telefon, Enkelt på en surfplatta. Utan grafikkort mätt kostar löven inget som märks på datorn, och ungefär tre procent mer ritning på plattans och telefonens läge när halva skärmen är skog. Ingen har mätt det på en riktig platta: Aron kan slå på det och titta på Mätaren.
+**Inställningen Träden i vinden:** Löv för löv eller Enkelt, där trädet gungar i ett stycke. Löv för löv är valt från början på en dator och på en telefon, Enkelt på en surfplatta (ändrat den 28 december: löv för löv överallt). Utan grafikkort mätt kostar löven inget som märks på datorn, och ungefär tre procent mer ritning på plattans och telefonens läge när halva skärmen är skog. Ingen har mätt det på en riktig platta: Aron kan slå på det och titta på Mätaren.
 
 ## 2026-12-26: Hus som står stilla: rådgivaren och husets sida säger varför
 

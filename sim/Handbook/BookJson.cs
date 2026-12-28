@@ -207,6 +207,7 @@ public static class BookJson
                     foreach (var (name, n) in new[] { ("x0", t.X0), ("y0", t.Y0), ("x1", t.X1), ("y1", t.Y1) }) w.WriteNumber(name, n);
                     w.WriteEndObject();
                 }
+                if (map.Places.Length > 0) List(w, "places", map.Places, p => { w.WriteString("place", p.Kind); w.WriteNumber("x", p.At.X); w.WriteNumber("y", p.At.Y); });
                 Strings(w, "rows", Rows(map));
                 if (map.Heights.Length > 0) Strings(w, "heights", Heights(map));
             });

@@ -40,6 +40,8 @@ public partial class GameAudio
         ["gradda"] = new("grissla", 8, 1, 2, 3, 6), ["rora_tungt"] = new("paddel", 18, 2, 3, 2, 5), ["rora"] = new("slev", 5, 2, 4, 2, 5),
         ["skruva"] = new("skruva", 1, 1, 3, 2, 5), ["skaka"] = new("skinn", 3, 1, 1, 2, 5),
         ["trampa"] = new("trampa", 0, 3, 5, 2, 5), ["elda"] = new("eldraka", 7, 1, 2, 3, 6),
+        // Algot och Holger vid en plats: två tag i linan på ett varv
+        ["hissa_vimpel"] = new("lina", 2, 2, 4, 1, 2),
     };
 
     /// <summary>Samma rörelse låter olika vid olika hus: smedens hammare är på städet, och rosteriet låter av sig självt.</summary>
@@ -63,7 +65,7 @@ public partial class GameAudio
     private const float Near = 0.8f;
 
     /// <summary>De här är lika långa som rörelsen och går precis så fort som den som arbetar.</summary>
-    private static readonly HashSet<string> InStep = new() { "sagdrag", "hyvel", "klipp", "klinga", "grissla", "paddel", "trampa", "eldraka" };
+    private static readonly HashSet<string> InStep = new() { "sagdrag", "hyvel", "klipp", "klinga", "grissla", "paddel", "trampa", "eldraka", "lina" };
 
     /// <summary>Det längsta varvet är bagarens, knappt fem sekunder. Hörs inget på så här länge har hen slutat.</summary>
     private const double Forgotten = 6;

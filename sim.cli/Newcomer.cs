@@ -89,7 +89,7 @@ public static class Newcomer
         byte me = (byte)(east ? 1 : 0), other = (byte)(1 - me);
         var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data, east ? foe : player, east ? player : foe) with { Start = start, Sight = sight, Places = places };
         var s = GameState.NewMatch(setup);
-        var newcomer = new AdvicePlayer(data, advice, ours, me, start, sight: sight) { Breath = breath, LookoutTiles = utkik };
+        var newcomer = new AdvicePlayer(data, advice, ours, me, start, sight: sight, places: places) { Breath = breath, LookoutTiles = utkik };
         var notes = new Notes { Faction = ours };
         var heroes = new HeroNotes[2];
         (heroes[me], heroes[other]) = (notes.Own, notes.Foe);
