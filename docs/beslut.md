@@ -35,6 +35,21 @@ Aron tyckte att husen togs för fort, och att man inte hann hem från snåret. D
 
 **Inte gjort, tänkt så här: hus som slås sönder.** Aron: "En annan idé är också att det ska vara en inställning, om byggnader förstörs eller bara tas?" Det hann inte bli granskat före utgåvan och är inte byggt i spelet. Tanken är ett val Hus bredvid Sikt och Platser när en match startar, Tas (från början) eller Slås sönder. Med det andra rasar ett vanligt hus när minuten vid dörren är ute, och ägaren får bygga det igen. Förråden tas alltid, så matchen vinns på samma sätt, och kampanjen använder alltid Tas. Det svåra är datorn: den behöver gå ut för att slå sönder hus och bygga upp sina egna. Rådgivaren, handboken, berättaren och dagboken behöver nya rader. Valet ska in i reprisen och i nätets protokoll. Raset finns redan i bild (`Vyprov --scen=ras`). I mätningen inför förslaget blev matcherna mellan två datorer ungefär tio minuter längre när datorn gick ut för att slå sönder hus.
 
+## 2026-12-27: Platserna i panelen (F54)
+
+Valet, märkena och knapparna till reglerna i F53. I bild: `docs/granskning/platserna/`.
+
+- **Valet heter Platser** och står bredvid Sikt under Regler, i Nytt spel och i lobbyn. En sparad match, en omstart och listan över vunna matcher minns det.
+- **Vimpeln på stången säger vems platsen är.** Skylten ovanför kommer bara fram när det finns något att veta: någon tar platsen (ett streck som fylls i gårdens färg), den betalar inom en minut (sekunderna), eller Algot eller Holger är vald och kan skickas dit. Då är också rutorna där gubben ska stå inringade.
+- **En rad innan den betalar,** i hörnet på datorn: "Gåva från Hållplatsen om en minut", och bara för våra egna vimplar. Samma rad säger i rött när någon håller på att ta en av dem. På telefonen finns den inte, för där är texten redan mycket: där räknar skylten, och Kartknappen ringas in.
+- **På minikartan är platserna stänger,** med gårdens vimpel eller tomma. Den som håller på att förloras, eller just är förlorad, har samma röda ring som ett hus.
+- **Knapparna läses ur reglerna.** En egenskap som inte är byggd har ingen knapp, och utan platser finns ingen ficka. Går den inte att använda står det på knappen vad som fattas: "42 s", "Fattas ved", "Fylls hemma", "Tom ficka". Gör den ingen nytta där gubben står är knappen blek men har namnet kvar, för så är det för det mesta. Ett tryck säger varför: "Ingen nära", "Ingen är trött". På en skärm med fingrar öppnar trycket rutan om den i stället.
+- **Gubben går till grannens hus men tar det inte.** Är bara Algot eller Holger vald är huset inget mål: handen visas i stället för räfsan, och raden säger "Algot tar inga hus. Det gör folket." Högerklicket är en vanlig order att gå dit. Är andra också valda tar de huset, och gubben går med till dörren.
+- **Så långt den når syns på kartan** medan man pekar på knappen, eller håller fingret på den.
+- **På telefonen ersätter de Anfall, Storma och Halt** när gubben är vald ensam: ett tryck på en fiende är redan anfall. På surfplattan ligger de bredvid, och på datorn i arméfliken.
+- **Z och X är egenskaperna och C fickan.** De gäller också när något annat är valt, för i en strid är det soldaterna man har valt. Går det inte just då står skälet ovanför gubben.
+- **Vad grannens gubbe har i fickan får man inte veta.** Tecknet som stiger när fickan eller termosen fylls syns bara för den egna.
+
 ## 2026-12-27: Flera på samma gård (F52)
 
 Aron vill spela med familjen, där inte alla klarar en hel gård. Två eller fler kan därför dela en: en sköter ekonomin och en armén, eller ett barn tar hand om djuren medan en vuxen bygger. "När du sa att flera kan styra samma, jag tycker det är en bra idé! Skulle vilja ha in det." (27 december 2026)

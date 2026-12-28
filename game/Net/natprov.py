@@ -56,8 +56,10 @@ class Peer:
         self.label = label
         self.log = folder / f"{label}.log"
         self.replay = folder / f"{label}.hkr"
+        # tools/surfplatta_prov.py gör sina egna opts, och körs bara när spelet exporteras. Ett val som fattas där är av.
+        rules = {**({"sikt": "ser"} if getattr(opts, "sikt", False) else {}), **({"platser": "ja"} if getattr(opts, "platser", False) else {})}
         args = {**dict(roll=role, namn=role, port=opts.port, minuter=opts.minuter, takt=opts.takt,
-                       karta=opts.karta, logg=self.log, repris=self.replay), **({"sikt": "ser"} if opts.sikt else {}), **extra}
+                       karta=opts.karta, logg=self.log, repris=self.replay), **rules, **extra}
         command = [str(opts.godot), "--headless", "--path", str(repo / "game"), "res://Net/Natprov.tscn", "--"]
         self.output = open(folder / f"{label}.godot.txt", "w", encoding="utf-8")
         self.process = subprocess.Popen(command + [f"--{k}={v}" for k, v in args.items()],
@@ -109,8 +111,8 @@ def wait(what, done, seconds, peers):
 
 def compare(peers, last):
     """Alla ska ha samma regler, och ha räknat fram samma kontrollsumma var tionde tick, hela vägen."""
-    if len(rules := {l[3] for p in peers for l in p.lines("START")}) != 1:
-        raise Failure(f"alla har inte samma sikt: {rules}")
+    if len(rules := {" ".join(l[3:]) for p in peers for l in p.lines("START")}) != 1:
+        raise Failure(f"alla har inte samma regler: {rules}")
     for tick in range(10, last + 1, 10):
         values = {p.label: p.sums_cache.get(tick) for p in peers}
         if len(set(values.values())) != 1 or None in values.values():
@@ -345,7 +347,7 @@ def run(case, opts, folder):
         if case == "frys" and not any("Tappade kontakten" in " ".join(l) for l in guest.lines("BESKED")):
             raise Failure("gästens förbindelse bröts aldrig, så provet prövade ingenting")
         end = " ".join(host.lines("KLART")[0][1:])
-        return f"{count} kontrollsummor lika hos båda på {seconds:.0f} s, repriserna lika, sikt {host.lines('START')[0][3]}. Slut vid tick {end}"
+        return f"{count} kontrollsummor lika hos båda på {seconds:.0f} s, repriserna lika, regler {' '.join(host.lines('START')[0][3:])}. Slut vid tick {end}"
     finally:
         for p in peers:
             p.close()
@@ -384,6 +386,7 @@ def main():
     parser.add_argument("--port", type=int, default=7958)
     parser.add_argument("--karta", default="grannarna")
     parser.add_argument("--sikt", action="store_true", help="värden väljer Bara det man ser, och alla ska få det")
+    parser.add_argument("--platser", action="store_true", help="värden väljer platserna på kartan, och alla ska få det")
     parser.add_argument("--godot", default=os.environ.get("GODOT", str(GUESS)))
     opts = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):

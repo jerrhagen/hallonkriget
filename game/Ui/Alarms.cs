@@ -8,7 +8,7 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Var det brinner: striderna där vårt folk är med, våra hus som någon står i begrepp att ta, och arméerna som är på väg
+/// Var det brinner: striderna där vårt folk är med, våra hus och platser som någon står i begrepp att ta, och arméerna som är på väg
 /// hit. Minikartan ringar in platserna och kartan huset, så att man hittar dit också när det händer utanför bild. Ringen
 /// runt en armé på väg följer den.
 /// </summary>
@@ -54,6 +54,8 @@ public static class Alarms
         var places = Threatened(hud).Select(b => b.Entrance).ToList();
         foreach (var p in Fighters(hud))
             if (places.All(at => Apart(at, p.Tile) > Together)) places.Add(p.Tile);
+        foreach (var at in hud.PlaceWatch.InDanger)
+            if (places.All(p => Apart(p, at) > Together)) places.Add(at);
         foreach (int id in hud.Approaching.SelectMany(a => a.Groups))
             if (hud.State.GroupMiddle(hud.State.Groups[id]) is var middle && places.All(at => Apart(at, middle) > Together)) places.Add(middle);
         return places;

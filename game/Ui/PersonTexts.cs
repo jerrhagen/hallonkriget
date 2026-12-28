@@ -47,6 +47,10 @@ public static class PersonTexts
     /// <summary>"i köket", "på åkern".</summary>
     public static string In(BuildingDef house) => $"{Prepositions.GetValueOrDefault(house.Id, "i")} {NarratorLines.Small(house.Name)}";
 
+    /// <summary>"4 abborrar", "1 räfsa", "1 bräda", "3 kaffe".</summary>
+    public static string Amount(GoodDef good, int count) =>
+        good.Id == "brador" && count == 1 ? "1 bräda" : $"{count} {(!Countable.TryGetValue(good.Id, out var name) ? good.Name.ToLowerInvariant() : count == 1 ? name.One[(name.One.IndexOf(' ') + 1)..] : name.Many)}";
+
     /// <summary>"brädor", "en räfsa", "räfsor".</summary>
     public static string Goods(GameData data, int good, int count) => Countable.TryGetValue(data.Goods[good].Id, out var form)
         ? count == 1 ? form.One : form.Many
