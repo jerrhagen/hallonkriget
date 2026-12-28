@@ -67,8 +67,10 @@ public partial class Hud : CanvasLayer
     /// </summary>
     public float CornerWidth => CornerNote is { } note && !(Phone.IsOn && note.End.Y <= Narrator.Top) ? note.Size.X + 12 : 0;
 
-    /// <summary>Lappen uppe till höger, om hallonsnåret eller om alla gårdarna, eller null när ingen av dem syns.</summary>
-    public Rect2? CornerNote => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null)?.GetRect();
+    /// <summary>Lappen uppe till höger, om hallonsnåret eller om alla gårdarna, med den om platsen under, eller null när ingen av dem syns.</summary>
+    public Rect2? CornerNote => _placeNote is { Visible: true } place ? TopNote?.Merge(place.GetRect()) ?? place.GetRect() : TopNote;
+
+    private Rect2? TopNote => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null)?.GetRect();
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
     public float CornerTop(float width) =>
@@ -76,7 +78,7 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Var en lapp till i hörnet börjar: under den om snåret eller spelarna, när den finns.</summary>
     public float UnderCornerNote(float width) =>
-        CornerNote is { } note ? note.End.Y + 4 : CornerTop(width);
+        TopNote is { } note ? note.End.Y + 4 : CornerTop(width);
 
     /// <summary>Hur långt ner raden överst når vid x på skärmen, eller noll bredvid den.</summary>
     public float BarBottom(float x) => x > _bar.Position.X - 30 && x < _bar.Position.X + _bar.Size.X + 30 ? _bar.Position.Y + _bar.Size.Y : 0;
