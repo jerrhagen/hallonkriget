@@ -473,6 +473,8 @@ public partial class GameAudio : Node
         Count(name);
     }
 
+    private static readonly HashSet<string> Signals = new() { "visselpipa", "skolklocka" };
+
     private bool PlayAt(SoundSource source, float gain, float pitch = 1, float from = 0)
     {
         bool quiet = source.Kind is SoundKind.Work or SoundKind.Animal;
@@ -488,6 +490,8 @@ public partial class GameAudio : Node
             }
         }
         if (quiet && busy >= MaxQuiet) return false;
+        // En signal som spelaren har tryckt på hörs alltid: är allt upptaget av slag får den platsen från det som har låtit längst.
+        if (free is null && Signals.Contains(source.Name)) replace = _voices.MaxBy(v => v.Player.GetPlaybackPosition());
         // Fullt: striden får ta en plats från arbetet, men inte tvärtom.
         if ((free ?? (quiet ? null : replace)) is not { } voice) return false;
         if (_bank.Pick(source.Name) is not { } stream) return false;

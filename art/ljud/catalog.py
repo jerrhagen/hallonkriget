@@ -44,7 +44,8 @@ EFFECTS = {
     # Stunderna
     "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "snarklocka": (1, -23), "snarklocka_granne": (1, -23), "tick": (2, -28),
     # Platserna, och det Algot och Holger gör vid dem
-    "skolklocka": (3, -22), "visselpipa": (2, -22), "lina": (3, -31), "vimpel": (2, -26), "termos": (2, -29), "tugga": (3, -31), "stubin": (1, -33), "smallare": (4, -22),
+    # Visselpipan ska höras genom en hel strid med musik (Aron, 28 december 2026)
+    "skolklocka": (3, -22), "visselpipa": (2, -17), "lina": (3, -31), "vimpel": (2, -26), "termos": (2, -29), "tugga": (3, -31), "stubin": (1, -33), "smallare": (4, -22),
     "buss": (1, -29), "bussdorr": (1, -27),
     # Vädret, och bladen i menyerna
     "aska": (3, -20), "blad": (3, -33), "papper": (2, -32),

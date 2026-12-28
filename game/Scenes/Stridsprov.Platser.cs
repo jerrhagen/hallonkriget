@@ -19,7 +19,7 @@ namespace Hallonkriget.Game;
 ///     --visa=platser_tornet          Algot står uppe i jakttornet
 ///     --visa=platser_egenskap        Algot (--lager=storgarden: Holger) använder --egenskap=skolklockan (eller en annan ur data/gubbarna.json, också det i
 ///                                    fickan) efter en sekund, med några av de egna omkring sig
-///     --visa=platser_regler          detsamma i den riktiga simuleringen, med grannens folk intill: --egenskap=vedslungan (--vantar=120: tick innan de
+///     --visa=platser_regler          detsamma i den riktiga simuleringen, med grannens folk intill: --egenskap=vedslungan (--strid=8: en strid bredvid honom i så många sekunder först; --vantar=120: tick innan de
 ///                                    anfaller), skolklockan, visselpipan med --lager=storgarden, eller en sak ur fickan
 ///     --visa=platser_tappat          sakerna ur fickan, på marken
 ///     --visa=platser_kappen          skotten är slut, och Holger slår sig fram med käppen
@@ -101,7 +101,8 @@ public partial class Stridsprov
                 string does = Argument("egenskap") ?? "vedslungan";
                 Call(House(uses, "boden", At(-2, -7)), "CompleteAtOnce", (object)(Data.Heroes.Abilities.FirstOrDefault(t => t.Id == does)?.Cost ?? Array.Empty<GoodAmount>()));
                 var hero = Squad(uses, "gubben", 1, At(-3, 6), East, 1);
-                if (does == "visselpipan") Squad(uses, "rafsbrigaden", 6, At(-4, 4), East, 2);
+                int fights = int.Parse(Argument("strid") ?? "0");
+                if (does == "visselpipan") Set(Squad(uses, "rafsbrigaden", 6, At(fights > 0 ? -2 : -4, 4), East, 2), nameof(Sim.Military.Group.StillUntil), State.TickCount + 9 + fights * GameState.TicksPerSecond);
                 var come = Squad(other, "rafsbrigaden", 6, At(does == "vedslungan" ? 3 : does == "visselpipan" ? 2 : 0, 5), West, 2);
                 if (does != "visselpipan") Attack(come, hero);
                 // Major bor för långt bort för att höra pipan här, så han är redan ute
@@ -113,7 +114,15 @@ public partial class Stridsprov
                 }
                 if (does == "dragspelet") Attack(Squad(uses, "rafsbrigaden", 6, At(-7, 5), East, 2), come);
                 if (does == "vedslungan") Set(come, nameof(Sim.Military.Group.StillUntil), int.Parse(Argument("vantar") ?? "120"));
-                (_trick, _usesAt, _byRules) = (Data.Heroes.Abilities.Concat(Data.Heroes.Pocket).First(t => t.Id == does), State.TickCount + 10, true);
+                // --strid=8: tre led på var sida är i full gång bredvid honom i så många sekunder innan han använder den. Hörs den då?
+                if (fights > 0)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var (we, they) = (Squad(uses, k == 1 ? "flaskkavalleriet" : "rafsbrigaden", 8, At(1, 2 + 3 * k), East, 2), Squad(other, "rafsbrigaden", 8, At(4, 2 + 3 * k), West, 2));
+                        Attack(we, they);
+                        Attack(they, we);
+                    }
+                (_trick, _usesAt, _byRules) = (Data.Heroes.Abilities.Concat(Data.Heroes.Pocket).First(t => t.Id == does), State.TickCount + 10 + fights * GameState.TicksPerSecond, true);
                 break;
             case "platser_tappat":
                 foreach (var thing in Data.Heroes.Pocket)
