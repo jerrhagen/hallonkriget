@@ -21,18 +21,18 @@ b('"slag": 148.9,', f'"slag": {148.9 + n:g},')
 b('"slag": 182,', f'"slag": {182 + n},')
 b('"slag": 189,', f'"slag": {189 + n},')
 i = s.index('    {"tagning": "uppmarsch",')
-s = s[:i] + '    {"tagning": "mangeln", "slag": 8, "in": 0.3, "texter": [{"text": "I vedboden byggs en vedmangel.", "fran": 0.75, "till": 6}]},\n' + s[i:]
+s = s[:i] + '    {"tagning": "mangeln", "slag": 8, "in": 0.3, "texter": [{"text": "En vedmangel kan komma väl till pass.", "fran": 0.75, "till": 6}]},\n' + s[i:]
 if dans:
     b('"ur": 2.0, "in": 0.3, "ljud_efter": 1.5,', '"ur": 2.0, "in": 0.3, "ljud_efter": 0.6,')
     i = s.index('    {"tagning": "uppstallda",')
     s = s[:i] + '    {"tagning": "dansbanan", "slag": 4, "ur": 1.4, "in": 0.6, "ljud_fore": 0.2, "ljud_efter": 1.0},\n' + s[i:]
 b('''{"tagning": "storslaget", "slag": 4, "ur": 7, "med": {"kamera": {"bana": [[7, -1.2, 0.2, 2.2], [10.6, -0.9, 0.2, 2.4]], "jamn": true}, "match": {"visa": "film_storslaget", "timme": 7, "tick": 1, "regn": 0}}}''',
-  '''{"tagning": "slaget_gubbarna", "slag": 4, "ur": 6.2, "med": {"kamera": {"bana": [[6.2, -1.55, 1.0, 1.55], [9.8, -1.5, 1.2, 1.7]], "jamn": true}}}''')
+  '''{"tagning": "slaget_mangeln", "slag": 4, "ur": 8.4}''')
 b('''{"tagning": "storslaget", "slag": 8, "ur": 14, "in": 0.2, "med": {"kamera": {"bana": [[14, -5.0, 0, 1.8], [20, -3.2, -0.1, 0.95]]}, "match": {"visa": "film_storslaget",''',
-  '''{"tagning": "slaget_gubbarna", "slag": 8, "ur": 14, "in": 0.2, "med": {"kamera": {"bana": [[14, -5.0, -0.7, 1.9], [20, -3.2, -0.1, 0.95]]}, "match": {"visa": "film_slaget_gubbarna",''')
+  '''{"tagning": "slaget_pipan", "slag": 8, "ur": 14, "in": 0.2, "med": {"kamera": {"bana": [[14, -5.0, -0.7, 1.9], [20, -3.2, -0.1, 0.95]]}, "match": {"visa": "film_slaget_pipan",''')
 open(P, "w", encoding="utf-8").write(s)
 P = "tools/film/kort.json"
 s = open(P, encoding="utf-8").read()
 b('''{"tagning": "storslaget", "slag": 4, "ur": 14, "in": 0.2, "ljud_efter": 1.8, "med": {"kamera": {"bana": [[14, -5.0, 0, 1.8], [19.6, -3.2, -0.1, 0.8]]}, "staende": {"kamera": {"bana": [[14, -5.0, 0, 2.0], [19.6, -3.6, -0.3, 0.85]]}}, "match": {"visa": "film_storslaget",''',
-  '''{"tagning": "slaget_gubbarna", "slag": 4, "ur": 14, "in": 0.2, "ljud_efter": 1.8, "med": {"kamera": {"bana": [[14, -1.6, 1.25, 1.75], [19.6, -2.6, -0.1, 0.8]]}, "staende": {"kamera": {"bana": [[14, -1.6, 0.9, 2.1], [18, -2.3, 0.6, 1.42]]}}, "match": {"visa": "film_slaget_gubbarna",''')
+  '''{"tagning": "slaget_mangeln", "slag": 4, "ur": 8.4, "in": 0.2, "ljud_efter": 1.8, "med": {"kamera": {"bana": [[8.4, -1.75, 0.45, 1.6], [14, -1.45, 0.5, 1.15]]}, "staende": {"kamera": {"bana": [[8.4, -2.1, 0.3, 1.8], [14, -1.7, 0.4, 1.5]]}}, "match": {"visa": "film_slaget_mangeln",''')
 open(P, "w", encoding="utf-8").write(s)

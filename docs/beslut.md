@@ -6,10 +6,11 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Aron: "Borde vi få in något om platser och gubbarnas nya hjälte funktioner i trailern ändå?" Huvudfilmen blir 9,5 sekunder längre, 198,6 i stället för 189,1, och den korta är lika lång som förut. Ingen regel förklaras. Det spelas in när panelen, bilden och kartorna är i main; till dess ligger scenerna och klippningen i `docs/trailer/tillagget/`.
 
-- **Algot ställer upp mangeln efter suggorna,** med skylten "I vedboden byggs en vedmangel." i samma form som "Hönsen inkallas." och "Suggorna sadlas." Marschens två sista takter spelas en gång till, så att bilden får plats.
+- **Algot ställer upp mangeln vid Torpets smedja, efter suggorna.** Aron ville ha den vid en mer "högteknologisk" byggnad än vedboden, och skylten är Arons: "En vedmangel kan komma väl till pass." Marschens två sista takter spelas en gång till, så att bilden får plats.
 - **Dansbanan ligger i skymningen före slaget,** utan skylt och utan filmens musik: man hör spelmannens dragspel medan vimpeln byts. Den är ett eget stycke och går att lyfta ut.
-- **I slaget byts två tagningar mot samma slag med gubbarna i,** så att musiken där är orörd: mangeln kastar över leden, och Holger blåser innan kameran backar.
-- **Den korta filmens sista tagning av slaget börjar vid mangeln.** Klippningen är densamma.
+- **I slaget byts två tagningar mot samma slag med gubbarna i,** så att musiken där är orörd: mangeln kastar in i grannens led, och Holger blåser innan kameran backar.
+- **Där mangeln syns i slaget möts leden från sidan.** Den kan bara stå åt vänster eller höger, och med fienden rakt norrut såg den ut att vara vänd bort från den.
+- **Den korta filmens sista tagning av slaget är mangelns.** Klippningen är densamma.
 
 ## 2026-12-27: Hela huset i filmen, eller inget av det (F8)
 

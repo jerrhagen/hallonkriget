@@ -39,4 +39,4 @@ Filmerna i `docs/trailer/` är inte omspelade än.
 
 ## Tillägget: mangeln, dansbanan och visselpipan (28 december)
 
-`filmens-utsnitt/5-tillagget.jpg` visar de nya tagningarna ur en provfilm. Utsnitten följer samma regel: hela vedboden och hela dansbanan syns, och i slaget ryms både den som kastar och de som träffas.
+`filmens-utsnitt/5-tillagget.jpg` visar de nya tagningarna ur en provfilm. Utsnitten följer samma regel: hela smedjan och hela dansbanan syns, och i slaget ryms både den som kastar och de som träffas.
