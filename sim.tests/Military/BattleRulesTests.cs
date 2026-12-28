@@ -47,7 +47,7 @@ public class BattleRulesTests
         var man = Squad(farm, 1, "rafsbrigaden", 1, 30, 12)[0];
         var carrier = farm.State.SpawnPerson(0, PersonRole.Carrier, new TilePoint(34, 16));
         farm.Command(CommandType.AttackBuilding, man.Group, store.Id, player: 1);
-        farm.RunUntil(() => store.IsTaken, 1200, "boden är tagen");
+        farm.RunUntil(() => store.IsTaken, 1000 + farm.State.TicksToTake(store), "boden är tagen");
         Assert.Equal(PersonRole.Carrier, carrier.Role);
         Assert.Equal(0, farm.State.Players[0].GaveUp);
     }

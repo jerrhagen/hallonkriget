@@ -63,7 +63,7 @@ public static class Tournament
         var places = Places(args);
         var data = DataWith(args, dataDir);
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}{(start == MatchStart.Quick ? ", snabbstart" : "")}{(victory == VictoryRule.StoresOnly ? ", bara bodarna" : "")}{SightName(sight, data)}{PlacesName(places)}, högst {maxMinutes} minuter");
+        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}{(start == MatchStart.Quick ? ", snabbstart" : "")}{(victory == VictoryRule.StoresOnly ? ", bara bodarna" : "")}{SightName(sight, data)}{PlacesName(places)}{HousesName(args, data)}, högst {maxMinutes} minuter");
 
         var sw = Stopwatch.StartNew();
         var results = new Result[matches];
@@ -343,12 +343,17 @@ public static class Tournament
 
     internal static string PlacesName(PlaceRule places) => places == PlaceRule.None ? "" : ", med platserna";
 
-    /// <summary>Speldatan, med andra tal i sikt.json för den som provar --sikt=folk,hus,spejare.</summary>
+    /// <summary>Speldatan, med andra tal i sikt.json för den som provar --sikt=folk,hus,spejare, och andra tider för att ta hus med --hus=60/120/20 (Taking.cs).</summary>
     internal static GameData DataWith(string[] args, string dataDir)
     {
         string? tried = Option(args, "sikt")?.Split(',') is { Length: >= 3 } n ? $$"""{ "people": {{n[0]}}, "houses": {{n[1]}}, "per_house": { {{string.Join(", ", n.Skip(3).Select(h => $"\"{h.Replace(":", "\": ")}"))}} }, "scouts": {{n[2]}}, "linger_seconds": 4 }""" : null;
-        return GameData.FromFiles(name => tried is not null && name == "sikt.json" ? tried : File.ReadAllText(Path.Combine(dataDir, name)));
+        string? houses = Option(args, "hus");
+        return GameData.FromFiles(name => tried is not null && name == "sikt.json" ? tried
+            : houses is not null && name == "units.json" ? Taking.UnitsWith(File.ReadAllText(Path.Combine(dataDir, name)), houses) : File.ReadAllText(Path.Combine(dataDir, name)));
     }
+
+    internal static string HousesName(string[] args, GameData data) => Option(args, "hus") is null ? ""
+        : $", hus tas på {data.Combat.CaptureTicks / GameState.TicksPerSecond} sekunder och förråd på {data.Combat.StoreCaptureTicks / GameState.TicksPerSecond}";
 
     internal static string SightName(SightRule sight, GameData data) =>
         sight == SightRule.All ? "" : $", bara det man ser (folk {data.Sight!.People}, hus {data.Sight.Houses}, spejare {data.Sight.Scouts} rutor)";

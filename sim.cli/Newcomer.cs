@@ -3,6 +3,7 @@ using Hallonkriget.Sim;
 using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Ai;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
@@ -15,6 +16,7 @@ using Hallonkriget.Sim.People;
 ///
 /// Med --sikt=ser säger råden att en vedtrave ska stå vid landsvägen, halvvägs till grannen, och där byggs den. --utkik ställer den så många rutor hemifrån (0: ingen).
 /// Med --telefon kommer råden i telefonens takt: först när det förra har varit borta i tio sekunder.
+/// --hus=20,20 provar andra tider för att ta ett hus (Taking.cs), och --utan-arme låter nybörjaren bygga vidare utan att någonsin rusta en soldat.
 /// Med --med-platser står det också vad datorns gubbe gör (HeroNotes).
 /// </summary>
 public static class Newcomer
@@ -25,6 +27,8 @@ public static class Newcomer
         public Faction Faction;
         public int Winner = -1, Minutes, Rake = -1, MenAt31, FoesThere = -1, FoesHeld = -1, OursHeld = -1, ClockThen, FoesFirstJar = -1, OursJar = -1, OursTen = -1, Warned = -1, Hit = -1, Lookout = -1, Worker = -1;
         public bool LookoutLost;
+        /// <summary>Då grannen ställde sig vid första dörren, tog det första huset och det första förrådet, och matchens slut.</summary>
+        public int FirstTry = -1, FirstLost = -1, FirstStore = -1, End;
         /// <summary>När varslet hade kommit i samma match om vedtraven vid landsvägen inte hade stått där.</summary>
         public int Without = -1;
         public bool AtThicket;
@@ -46,15 +50,17 @@ public static class Newcomer
         int? utkik = Tournament.Option(args, "utkik") is { } wanted ? int.Parse(wanted) : null;
         int breath = args.Contains("--telefon") ? Advisor.PhoneBreath : 0;
 
+        bool unarmed = args.Contains("--utan-arme");
+
         var data = Tournament.DataWith(args, dataDir);
         var sight = Tournament.Sight(args);
         var places = Tournament.Places(args);
         string advice = File.ReadAllText(Path.Combine(dataDir, "radgivare.json"));
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}{Tournament.SightName(sight, data)}{Tournament.PlacesName(places)}");
+        Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}{Tournament.SightName(sight, data)}{Tournament.PlacesName(places)}{Tournament.HousesName(args, data)}{(unarmed ? ", utan en enda soldat" : "")}");
         var sw = Stopwatch.StartNew();
         var all = new Notes[matches];
-        Parallel.For(0, matches, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, sight, places, utkik));
+        Parallel.For(0, matches, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, sight, places, utkik, unarmed));
 
         foreach (var group in all.GroupBy(_ => "Båda lägren").Concat(all.GroupBy(n => n.Faction.ToString()).OrderByDescending(g => g.Key)))
         {
@@ -69,6 +75,9 @@ public static class Newcomer
             var curve = Enumerable.Range(0, 8).Select(k => (Minute: 25 + 5 * k, Now: those.Where(n => n.Curve.Count > k).Select(n => n.Curve[k]).ToList())).Where(x => x.Now.Count >= those.Count / 4 && x.Now.Count > 0);
             Console.WriteLine("  Soldater, vi mot grannen (och våra hus): " + string.Join(", ", curve.Select(x => $"{x.Minute}: {x.Now.Average(c => c.Ours):F0} mot {x.Now.Average(c => c.Foes):F0} ({x.Now.Average(c => c.Houses):F0})")) + ".");
             Console.WriteLine($"  Varslet om första anfallet mot gården: {Notice(those, n => n.Warned)}.");
+            string Between(Func<Notes, int> from, Func<Notes, int> to) => those.Where(n => from(n) >= 0 && to(n) >= from(n)).Select(n => to(n) - from(n)).Order().ToList() is { Count: > 0 } gaps ? $"{gaps[gaps.Count / 2] / 60}:{gaps[gaps.Count / 2] % 60:00}" : "-";
+            int Stores(Notes n) => n.Winner == 1 && !n.AtThicket ? n.Warned : -1;
+            Console.WriteLine($"  Matcher där vi blev av med ett förråd: {Share(n => n.FirstStore >= 0)}. Från första foten vid en dörr till det första förlorade huset {Between(n => n.FirstTry, n => n.FirstLost)}. I dem vi förlorade med förråden, från varslet till slutet {Between(Stores, n => n.End)}.");
             HeroNotes.Report(data, "datorns", those.Select(n => n.Foe).ToList());
             HeroNotes.Report(data, "nybörjarens", those.Select(n => n.Own).ToList());
             if (those.Any(n => n.Lookout >= 0))
@@ -79,7 +88,7 @@ public static class Newcomer
         return 0;
     }
 
-    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show, SightRule sight, PlaceRule places, int? utkik)
+    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show, SightRule sight, PlaceRule places, int? utkik, bool unarmed)
     {
         var ours = index % 2 == 0 ? Faction.Torpet : Faction.Storgarden;
         // Nybörjaren är alltid spelare noll, och kartans platser byts varannan omgång om två.
@@ -105,10 +114,19 @@ public static class Newcomer
                     for (; heard < newcomer.Heard.Count; heard++) Console.WriteLine($"{Time(newcomer.Heard[heard].Tick)} \"{newcomer.Heard[heard].Text}\"");
                     foreach (var c in commands.Where(c => c.Type != Hallonkriget.Sim.Commands.CommandType.PlanPath)) Console.WriteLine($"{Time(c.Tick)}    {c.Type} {Name(data, s, c)}");
                 }
+                if (unarmed) commands.RemoveAll(c => c.Type is Hallonkriget.Sim.Commands.CommandType.OrderUnits or Hallonkriget.Sim.Commands.CommandType.Equip);
                 s.Tick(commands);
                 HeroNotes.Listen(s, heroes);
                 if (t % GameState.TicksPerSecond != 0) continue;
                 int second = s.TickCount / GameState.TicksPerSecond;
+                foreach (var e in s.Events)
+                {
+                    if (e.Building < 0 || s.Buildings[e.Building].Owner != me) continue;
+                    if (e.Kind == GameEventKind.CaptureStarted && notes.FirstTry < 0) notes.FirstTry = second;
+                    if (e.Kind != GameEventKind.Taken) continue;
+                    if (notes.FirstLost < 0) notes.FirstLost = second;
+                    if (notes.FirstStore < 0 && s.Buildings[e.Building].Def.IsStorage) notes.FirstStore = second;
+                }
                 if (notes.Hit < 0)
                 {
                     if (lookout.Update(s, Lookout.Approaching(s, me)) is not null && notes.Warned < 0) notes.Warned = second;
@@ -141,6 +159,7 @@ public static class Newcomer
         }
         notes.Winner = s.Winner < 0 ? -1 : s.Winner == me ? 0 : 1;
         notes.AtThicket = s.WonAtThicket;
+        notes.End = s.TickCount / GameState.TicksPerSecond;
         return notes;
     }
 

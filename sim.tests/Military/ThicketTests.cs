@@ -181,7 +181,7 @@ public class ThicketTests
         var home = s.Buildings.First(b => b.Owner == 1);
         foreach (var p in s.People.Where(p => p.Owner == 1 && p.Role == PersonRole.Soldier).ToList()) p.Mood = 1;
         for (int i = 0; i < 8; i++) Put(s, 0, "rafsbrigaden", new TilePoint(home.Entrance.X - 4 + i, home.Entrance.Y + 1));
-        Run(s, 2 * Minute);
+        Run(s, Minute + s.TicksToTake(home));
         Assert.Equal(0, s.Winner);
         Assert.False(s.WonAtThicket);
     }
