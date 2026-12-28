@@ -46,7 +46,6 @@ BILDER = {
     "storgarden": ("Vyprov", "--spola=42 --vyer=83,27,0.6", (140, 60, 1140, 660)),
     "snaret": ("Vyprov", "--spola=0 --vyer=47.5,19.5,0.8", (140, 60, 1140, 660)),
     "strid": ("Stridsprov", "--visa=storma --tick=32 --zoom=1.6 --flytta=-0.5,-1.6", (140, 60, 1140, 660)),
-    "kaffe": ("Stridsprov", "--visa=kaffe --tick=60 --zoom=2.2", (140, 60, 1140, 660)),
     "platsen_dansbanan": ("Stridsprov", "--visa=platser_hissar --plats=dansbanan --timme=20 --zoom=2 --tick=60 --utan-gomt", (140, 0, 1280, 720)),
     "platsen_kvarndammen": ("Stridsprov", "--visa=platser_hissar --plats=kvarndammen --timme=8 --zoom=1.6 --tick=60 --utan-gomt", (300, 90, 1012, 540)),
     "platsen_hallplatsen": ("Stridsprov", "--visa=platser_hissar --plats=hallplatsen --timme=10 --zoom=1.6 --tick=60 --utan-gomt", (350, 90, 1110, 570)),

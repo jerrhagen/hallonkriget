@@ -21,19 +21,24 @@ public readonly record struct BookTopic(BookTab Tab, int Index)
     public static BookTopic Of(ProfessionDef profession) => new(BookTab.Folk, profession.Index);
     public static BookTopic Of(UnitDef unit) => new(BookTab.Army, unit.Index);
 
+    /// <summary>Avsnittet om hur man vinner. Det står direkt efter råden, där en ny spelare ser det, och --bok=snaret hittar också dit.</summary>
+    private const string Winning = "vinna";
+
     // Avsnitten om fingrarna. Det om telefonen har fått ett eget, för en platta ser ut som en dator.
     private const string OnTablet = "platta", OnPhone = "telefonen";
 
     /// <summary>
-    /// Sidorna under Råd, i ordning. Den som spelar på en platta eller en telefon har avsnitten om den överst. På en dator ligger det om
-    /// plattan sist, och telefonens läser man på telefonen eller i häftet: med ett till gick listan inte att se på en gång.
+    /// Sidorna under Råd, i ordning: råden, hur man vinner och greppen, och sedan resten. Den som spelar på en platta eller en telefon har avsnitten om den överst. På en dator ligger det om
+    /// plattan sist, och telefonens läser man på telefonen eller i häftet, så att listan inte blir längre än den behöver.
     /// </summary>
     public static IEnumerable<(BookTopic Topic, string Title)> Pages(Book book)
     {
         yield return (new(BookTab.Advice, Steps), "De första tio minuterna");
         yield return (new(BookTab.Advice, Tips), "Tio råd från Sixten");
+        for (int i = 0; i < book.Chapters.Count; i++)
+            if (book.Chapters[i].Id == Winning) yield return (new(BookTab.Advice, FirstChapter + i), book.Chapters[i].Title);
         yield return (new(BookTab.Advice, Keys), Tablet.Point("Tangenter och klick", "Med fingrarna"));
-        var chapters = Enumerable.Range(0, book.Chapters.Count).Where(i => Phone.IsOn || book.Chapters[i].Id != OnPhone);
+        var chapters = Enumerable.Range(0, book.Chapters.Count).Where(i => book.Chapters[i].Id != Winning && (Phone.IsOn || book.Chapters[i].Id != OnPhone));
         if (Tablet.IsOn) chapters = chapters.OrderBy(i => book.Chapters[i].Id is OnTablet or OnPhone ? 0 : 1);
         foreach (int i in chapters) yield return (new(BookTab.Advice, FirstChapter + i), book.Chapters[i].Title);
     }
@@ -48,6 +53,7 @@ public readonly record struct BookTopic(BookTab Tab, int Index)
         for (int i = 0; i < book.Chapters.Count; i++) if (book.Chapters[i].Id == id) return new(BookTab.Advice, FirstChapter + i);
         return id switch
         {
+            "snaret" => Named(data, book, Winning),
             "steg" => new(BookTab.Advice, Steps),
             "rad" => new(BookTab.Advice, Tips),
             "tangenter" => new(BookTab.Advice, Keys),
