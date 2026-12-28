@@ -166,6 +166,10 @@ public sealed class GoodsLedger
                 foreach (var (carrier, held) in was.Hands)
                     if (held.Count > 0 && held.Job == PersonJob.ToDropoff && s.People.FirstOrDefault(p => p.Id == carrier) is { CarryingCount: 0 } p && p.Tile == b.Entrance)
                         Allow(held.Good, held.Count, "ett hus togs i samma tick som varan bars in");
+            // Produktionen går också före striden: det som blev klart i samma tick hann ställas in och togs med resten. Husets egen
+            // klocka visar om det blev det: den är nere på noll, och plundringen rör den inte.
+            if (taken && old.Recipe >= 0 && !b.Def.WorksOutside && b.CycleTicksLeft <= 0)
+                foreach (var a in b.Def.Recipes[old.Recipe].Out) Allow(a.Good, a.Count * b.Times, "ett hus togs i samma tick som varan blev klar");
         }
         for (int p = 0; p < s.Players.Count; p++)
         for (int u = 0; u < s.Data.Units.Count; u++)
@@ -179,9 +183,12 @@ public sealed class GoodsLedger
             }
         foreach (var p in s.People)
             if (p.Job == PersonJob.Resting && was.Hands.TryGetValue(p.Id, out var held) && held.Job != PersonJob.Resting) Allow(held.Good, held.Count, "någon gav upp och stugan var full eller tagen");
+        bool WasTaken(int id) => id < was.Houses.Count && was.Houses[id].TakenBy == GameMap.NoOwner && now.Houses[id].TakenBy != GameMap.NoOwner;
         foreach (var e in s.Events)
         {
             if (e.Kind == GameEventKind.AteTreat) Allow(e.Good, 1, "suggan eller Rosa åt");
+            // Lasset från en lagkamrat ställs in före striden: togs just det huset i samma tick gick lasset med.
+            if (e.Kind == GameEventKind.ParcelArrived && WasTaken(e.Building)) Allow(e.Good, e.Count, "ett hus togs i samma tick som lasset kom fram");
             // Platserna betalar med varor som inte fanns, och gubbarnas egenskaper kostar.
             if (e.Kind == GameEventKind.PlacePaid && e.Good >= 0) spent[e.Good] -= e.Count;
             bool paid = e.Kind == GameEventKind.AbilityFilled || (e.Kind == GameEventKind.AbilityUsed && !s.Data.Heroes.Abilities[e.Trick].FillAtHome);

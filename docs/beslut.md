@@ -2,6 +2,28 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-28: Varuräkningen var för snäv (F54)
+
+De långa proven av datorns gubbe gav två fel i varuräkningen (`sim.tests/Stability/GoodsLedger.cs`): varor försvann när ett hus togs, fler än det låg i huset ticket före. Det var kontrollen som var för snäv, inte spelet som tappade varor.
+
+- **De två fallen.** På Grannarna (match 5, tick 42151) fick brunnen upp en hink i samma tick som den togs: 4 vatten borta, och kontrollen godtog 3. I en lagmatch på Hallonbacken (lag 3, tick 29701) kom ett lass på 10 från en lagkamrat fram till boden i samma tick som den togs: 35 borta, och kontrollen godtog 25. Produktionen och lassen går före striden i ett tick, så varorna stod i huset när det plundrades.
+- **Det händer också utan datorns gubbe.** Main (`50a24872`) gav samma sorts larm tre gånger i 100 matcher och 20 lagmatcher: en gris på Skogstjärnen (match 47, tick 36211), 4 vatten mot 3 (lag 13, tick 45941) och på pricken samma lass som ovan (lag 3). Lika många matcher med samma frön på grenen, med datorns gubbe och rättningen, gav inget.
+- **Bara det som bevisligen hände i just det huset i just det ticket godtas.** Husets egen klocka för arbetet är nere på noll, eller så säger händelsen att lasset ställdes in där. En vara som försvinner utan orsak i samma tick hittas fortfarande, också när en annan brunn fick upp en hink då. Det provar `LedgerScenarioTests`.
+
+## 2026-12-27: Datorns gubbe och platserna (F54)
+
+Datorn spelar om platserna med Algot eller Holger (`sim/Ai/GameState.ComputerHero.cs`, ordningen han går efter står i `sim/Ai/README.md`). Utan platser spelar den exakt som förut.
+
+- **Svårighetsgraderna skiljer sig i hur väl han gör det, inte i vad han får.** En lätt dator väntar åtta minuter, tänker om var åttonde sekund, bryr sig inte om klockslagen, ställer ingen vakt och klättrar inte upp i tornet. En svår tänker om varje sekund, ställer sig vid platsen 25 sekunder före klockslaget och går hem så fort de är fler än han klarar. Talen står i `ComputerHeroPlan.cs` och inte i `data/ai/dator.json`, för den filens kontrollsumma gäller också matcher utan platser.
+- **Grannens gubbe är ingen armé.** I en match med platser kommer han ofta ensam förbi. Då går några räfsor ut mot honom, och resten av gården arbetar vidare. Husen kan han inte ta.
+- **Han låter grannens platser vara tills de snart betalar.** Först tog han allt han kom åt, och då bytte platserna ägare nästan en gång i minuten på Grannarna utan att någon fick ut något av det.
+- **Egenskaperna använder han där de är värda något** (mätningen i F53 nedan). Klockan ringer han i när många vuxna är nära, mot en stormning eller för att komma undan. Mangeln bygger han när de är på väg, och pipan blåser han i när de egna är ett språng från fienden.
+- **Han springer inte efter grannens gubbe.** Den som står still och slåss följer efter den som går, och en gubbe som går slår inte tillbaka. På Skogstjärnen gick Algot efter Holger ända hem till Storgården. Datorn kallar tillbaka den som är mer än fem rutor från sin plats, och låter den som blir slagen i ryggen vända sig om.
+- **Gubben går inte längre till snåret i nödfall.** Där räknas han inte, och i en match med platser har han annat att göra.
+- **Vakten vid en plats är bara de som gården har över:** åtta räfsor ska finnas kvar hemma, och vakten går hem när gården anfalls.
+- **Lägren är ungefär lika jämna som utan platser.** Med kartornas platser vinner Torpet 47–57 av 100 på normal och 53–59 i svår mot normal, på de fem kartorna. Utan platser är det 48–58 och 49–57. Snåret avgör ungefär fem matcher av hundra fler än förut.
+- **Provat och bortvalt, för det flyttade inte lägren:** att aldrig skicka några mot grannens gubbe, att inte ställa någon vakt, att bjuda ur termosen dubbelt så ofta, att Algot inte ringer för att komma undan och att Holger går hem tidigare.
+
 ## 2026-12-28: Vedslungan heter Vedmangeln (F53)
 
 Aron valde namnet: "Ta vedmangeln". En stor slangbella var för vanlig: "Algot ska väl vara en lite tokig uppfinnare". Det är en stor tvättmangel som skjuter ut vedträn mellan valsarna, driven av ett stenlod som sjunker i en minut.

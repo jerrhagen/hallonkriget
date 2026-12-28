@@ -38,6 +38,7 @@ public static class Tournament
         public int Held, HeldFrom = -1, JamFrom = -1;
         /// <summary>Hus, folk och soldater var tionde minut.</summary>
         public readonly List<(int Buildings, int People, int Army, int Idle)> Curve = new();
+        public readonly HeroNotes Hero = new();
         public int[] Equipped = Array.Empty<int>(), Produced = Array.Empty<int>(), Built = Array.Empty<int>(), Eaten = Array.Empty<int>();
     }
 
@@ -138,6 +139,7 @@ public static class Tournament
             if (attackers.Count > 0)
                 Console.WriteLine($"  Eget första anfall eller motanfall: i {Percent(attackers.Count, sides.Count)} av matcherna, minut {attackers.Average(s => s.AttackMinute):F0} i snitt (tidigast {attackers.Min(s => s.AttackMinute)}), " +
                     $"med {attackers.Average(s => s.AttackArmy):F1} soldater (minst {attackers.Min(s => s.AttackArmy)}) av {attackers.Average(s => s.AttackKinds):F1} sorter.");
+            HeroNotes.Report(data, group.Key.Faction == Faction.Torpet ? "Algot" : "Holger", sides.Select(s => s.Hero).ToList());
             Console.WriteLine($"  Sorters enheter per match: snitt {sides.Average(s => s.Equipped.Count(e => e > 0)):F1}, minst tre i {Percent(sides.Count(s => Kinds(data, s) >= 3), sides.Count)} (utan kaffedrängen).");
             foreach (var u in data.Units.Where(u => u.Fixed is null && !u.Hero && sides.Any(s => s.Equipped[u.Index] > 0)))
                 Console.WriteLine($"    {u.Name}: {sides.Average(s => s.Equipped[u.Index]):F1} per match, i {Percent(sides.Count(s => s.Equipped[u.Index] > 0), sides.Count)} av matcherna");
@@ -187,6 +189,7 @@ public static class Tournament
             new PlayerSetup(west, true, null, swapLevels ? second : first), new PlayerSetup(east, true, null, swapLevels ? first : second)) with { Start = start, Victory = victory, Sight = sight, Places = places };
         var state = GameState.NewMatch(setup);
         var sides = state.Players.Select(p => new Side { Faction = p.Faction, Difficulty = p.Difficulty }).ToArray();
+        var heroes = sides.Select(s => s.Hero).ToArray();
         var none = Array.Empty<Command>();
         var lookouts = state.Players.Select(p => new Lookout(p.Id)).ToArray();
         int minute = 0, swings = 0;
@@ -196,6 +199,7 @@ public static class Tournament
             for (int t = 0; t < 60 * GameState.TicksPerSecond && state.Winner < 0; t++)
             {
                 state.Tick(none);
+                HeroNotes.Listen(state, heroes);
                 foreach (var q in state.People) if (q.WaitTicks > 0) sides[q.Owner].Waited++;
                 if (t % GameState.TicksPerSecond != 0) continue;
                 foreach (var q in state.People)
