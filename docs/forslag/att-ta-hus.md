@@ -1,6 +1,6 @@
 # Att ta ett hus
 
-Ett förslag till Aron den 27 december 2026. Ingenting av det är ändrat i spelet.
+Ett förslag till Aron den 27 december 2026. **Aron har svarat den 28 december:** samma tid för två och fyra gårdar, och att slå sönder husen som en inställning. Vad som byggdes, och talen med de nya reglerna, står i `docs/beslut.md`. Resten av den här sidan är som när han läste den.
 
 **Kort sagt.** Ja, det går för fort. En räfsa behöver 30 till 38 sekunder för att gå hem från snåret, och ett hus tas på 20. Förslaget är 60 sekunder för ett vanligt hus och 120 för ett förråd. Då hinner man hem, och 44 matcher av 100 avgörs vid snåret i stället för 34. På Hallonbacken, för fyra, behåller vi 20 sekunder, för där blir matcherna annars för långa.
 
