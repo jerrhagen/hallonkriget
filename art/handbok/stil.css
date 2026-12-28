@@ -182,7 +182,7 @@ td .bild { width: 7mm; height: 7mm; }
 .plats.tornet .foto { height: 41mm; }
 .gubbarna { font-size: 8.9pt; line-height: 11pt; }
 .gubbar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; margin: 3mm 0; }
-.gubbar .bild { width: 100%; height: 23.5mm; background-position: center bottom; border-bottom: .3mm solid var(--blck); margin-bottom: 2.4mm; }
+.gubbar .bild { width: 100%; height: 18mm; background-position: center bottom; border-bottom: .3mm solid var(--blck); margin-bottom: 2.4mm; }
 
 /* Sixten och Major */
 .sist { position: relative; margin-top: 3mm; }

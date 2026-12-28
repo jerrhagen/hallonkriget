@@ -165,6 +165,10 @@ public class BookTests
             bool off = t.TryGetProperty("off", out var o) && o.GetBoolean();
             Assert.True(men.Contains($"- {name}") != off, $"{name} är {(off ? "avstängd men står" : "med i spelet men står inte")} i boken");
         }
+        // Algots apparat heter Vedmangeln där spelaren läser, fast id:t är vedslungan. Skolklockan säger vad den gör för spelaren.
+        Assert.Contains("- Vedmangeln", men);
+        Assert.DoesNotContain("slunga", men, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("slår inte tillbaka", men.Split('\n').Single(l => l.StartsWith("- Skolklockan")));
     }
 
     /// <summary>Varje karta som går att välja i menyn (den har ett namn) står i handboken, och inga andra.</summary>

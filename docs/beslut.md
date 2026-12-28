@@ -2,6 +2,13 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-28: Vedslungan heter Vedmangeln (F53)
+
+Aron valde namnet: "Ta vedmangeln". En stor slangbella var för vanlig: "Algot ska väl vara en lite tokig uppfinnare". Det är en stor tvättmangel som skjuter ut vedträn mellan valsarna, driven av ett stenlod som sjunker i en minut.
+
+- **Reglerna är desamma,** och id:t är kvar: `vedslungan` i `data/gubbarna.json`, `Sling` i koden. Namnet ingår inte i speldatans summa, så det är ingen ny regelversion.
+- **Boken säger vad skolklockan gör för spelaren.** Aron undrade om den inte lika gärna kunde gynna motståndaren. Grannens soldater slutar slåss och står på led i sju sekunder, och under tiden slår Algots folk fritt utan att ledet slår tillbaka.
+
 ## 2026-12-27: Texterna om platserna och gubbarna (F53)
 
 - **Boken har två nya avsnitt,** Platserna och Algot och Holger, och häftet fyra nya sidor (`docs/stilprov/platserna-texterna.jpg`). Kartorna fick ett uppslag i stället för en sida, med en bokstav där varje plats ligger.
