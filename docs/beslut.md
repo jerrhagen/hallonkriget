@@ -27,12 +27,13 @@ Aron tyckte att husen togs för fort, och att man inte hann hem från snåret. D
 | 20 s | 34 % | 60 min | 4 % | 51 % |
 | **60 s** | **42 %** | **63 min** | **6 %** | **47 %** |
 
-- **Med platserna** blir det detsamma på Grannarna, den enda av kartorna som har några än: 50 av 100 vid snåret mot 36, och Torpet vinner 47 i båda fallen (100 matcher). De andra kartorna mäts när de får sina platser.
-- **Torpet vinner lite mer sällan,** 47 av 100 mot 51. Lägst är Skogstjärnen: 38 av 100 här, och 45 i de 400 matcher som mättes före gubbarna. Målet är 40 till 60.
+- **Med platserna** (#223) blir det detsamma: 40 av 100 avgörs vid snåret mot 32 med de gamla tiderna, längden är 64 minuter mot 60, och Torpet vinner 48 mot 51 (400 matcher).
+- **Torpet vinner lite mer sällan,** 47 av 100 mot 51. Lägst är Skogstjärnen: 38 av 100 här och 42 med platserna (100 matcher var, ±10), och 45 i de 400 matcher som mättes före gubbarna. Målet är 40 till 60.
 - **Svår mot normal** är oförändrat: den svåra vinner 80 av 100 med båda tiderna (240 matcher, ±6).
 - **Nybörjaren** som gör som rådgivaren säger vinner 78 av 100 mot normal, mot 70 med de gamla tiderna, och 97 av 100 mot lätt (400 matcher på Grannarna och Slätten, ±5). Den som ändå förlorar sina förråd får 7 minuter från varningen till slutet i stället för 4.
 - **Kampanjen:** spelplanerna vinner alla tio uppdragen med tre frön var. Den som inte gör något förlorar Kalla nätter efter 28 minuter i stället för 15 och Kaffebrist efter 23 i stället för 15. I Mobilisering går det åt andra hållet, 17 till 20 minuter i stället för 27: den första vågen slår de sex soldaterna i båda fallen, men nu går den till stugan medan Algot är borta i stället för att ta husen runt omkring.
-- **Kvar:** Arons idé att husen ska kunna slås sönder i stället, som en inställning när man startar en match. "En annan idé är också att det ska vara en inställning, om byggnader förstörs eller bara tas?" Den är ett eget steg.
+
+**Inte gjort, tänkt så här: hus som slås sönder.** Aron: "En annan idé är också att det ska vara en inställning, om byggnader förstörs eller bara tas?" Det hann inte bli granskat före utgåvan och är inte byggt i spelet. Tanken är ett val Hus bredvid Sikt och Platser när en match startar, Tas (från början) eller Slås sönder. Med det andra rasar ett vanligt hus när minuten vid dörren är ute, och ägaren får bygga det igen. Förråden tas alltid, så matchen vinns på samma sätt, och kampanjen använder alltid Tas. Det svåra är datorn: den behöver gå ut för att slå sönder hus och bygga upp sina egna. Rådgivaren, handboken, berättaren och dagboken behöver nya rader. Valet ska in i reprisen och i nätets protokoll. Raset finns redan i bild (`Vyprov --scen=ras`). I mätningen inför förslaget blev matcherna mellan två datorer ungefär tio minuter längre när datorn gick ut för att slå sönder hus.
 
 ## 2026-12-27: Flera på samma gård (F52)
 
