@@ -80,13 +80,18 @@ public sealed partial class MapTools
     }
 
     /// <summary>Det påbörjade draget blir ingenting: ett finger till kom ner, eller så tog systemet över.</summary>
-    public void LetGo() => (_leftFrom, _rightFrom, _working) = (null, null, false);
+    public void LetGo()
+    {
+        (_leftFrom, _rightFrom, _working) = (null, null, false);
+        _trail.Clear();
+    }
 
     // ---- Ett tryck ----
 
     /// <summary>Svarar false när trycket inte gjorde något. Då får det visa vad som finns där.</summary>
     public bool Tap(Vector2 at)
     {
+        _hud.TouchMap();
         if (HasHouse)
         {
             // Ett tryck på huset själv flyttar det inte: då hoppade det en ruta när man bara ville ta i det.
@@ -206,6 +211,7 @@ public sealed partial class MapTools
     public void Undo()
     {
         if (_strokes.Count == 0) return;
+        _trail.Clear();
         var stroke = _strokes[^1];
         _strokes.RemoveAt(_strokes.Count - 1);
         for (int i = stroke.Count - 1; i >= 0; i--)
@@ -286,29 +292,59 @@ public sealed partial class MapTools
         if (HasHouse) UseTool(Hover, WorldView.TileCenter(Hover), false);
     }
 
+    /// <summary>Så nära är kartan i vanliga fall. Längre bort än så går den bara när ett hus är bredare än det som är fritt.</summary>
+    private const float UsualZoom = 0.5f;
+
     /// <summary>
     /// Huset man just har valt i byggfliken läggs mitt i det som syns, eller på det närmaste stället där det går att bygga, helst
     /// utan att en stig försvinner och där det finns något att hämta. Byter man till ett annat hus tar det samma plats.
+    ///
+    /// Bredvid rutan som säger vad det är för ett hus är det smalt på en telefon. Har man tittat nära backar kartan så mycket att
+    /// huset och knapparna får plats där, och ligger huset ändå under rutan glider kartan åt sidan.
     /// </summary>
     private void SetDownInView(BuildingDef def, bool held)
     {
         var screen = _hud.ScreenSize;
-        var room = new Rect2(Hud.MapLeft, 60, screen.X - Hud.MapLeft, screen.Y - 60);
-        if (held && room.Grow(-20).HasPoint(_hud.OnScreen(Mouse))) return;
-        SetMiddle(_hud.GroundAt(room.GetCenter()));
-        var middle = Hover;
-        // En telefon är så låg att det annars nästan inte finns några rutor att välja bland.
-        float edge = Phone.IsOn ? 40 : 80;
-        bool Suits(TilePoint origin) => Enumerable.Range(0, def.Width * def.Height).All(i => State.Map.PathAt(new TilePoint(origin.X + i % def.Width, origin.Y + i / def.Width)) == PathState.None)
-            && (!Gathers(def).Any() || Harvest(def, origin).Any());
-        var free = from dy in Enumerable.Range(-7, 15)
-            from dx in Enumerable.Range(-9, 19)
-            let p = new TilePoint(middle.X + dx, middle.Y + dy)
-            orderby dx * dx + dy * dy
-            where State.Map.Inside(p) && room.Grow(-edge).HasPoint(_hud.OnScreen(WorldView.TileCenter(p))) && CanPlace(def, OriginFor(def, p))
-            select p;
-        var places = free.ToList();
-        Hover = places.Where(p => Suits(OriginFor(def, p))).Concat(places).Append(middle).First();
-        Mouse = WorldView.TileCenter(Hover);
+        bool beside = _hud.Card.IsKept;
+        // Kartan kan vara på väg åt sidan för det man nyss tryckte på. Nu är det huset som gäller.
+        if (beside) _hud.LetMapBe();
+        float left = beside ? _hud.Card.GetRect().End.X : Hud.MapLeft;
+        // På en telefon ligger lappen om snåret eller spelarna ofta precis där krysset och bocken hamnar när huset inte ryms under den.
+        float top = beside && Phone.IsOn && _hud.CornerNote is { } note ? Mathf.Max(60, note.End.Y) : 60;
+        var room = new Rect2(left, top, screen.X - Phone.Right - left, screen.Y - top - (beside && Phone.IsOn ? HandBar.Edge : 0));
+        // Är det så smalt att knapparna inte ryms bredvid rådgivarens porträtt ska de stå ovanför det. Annars hamnade de under rutan.
+        bool narrow = beside && room.Size.X < HandBar.KeysWide + AdvisorCorner.PortraitSize + HandBar.Edge * 2;
+        if (narrow) room.Size -= new Vector2(0, AdvisorCorner.PortraitSize + 4);
+        var center = room.GetCenter();
+        float least = Mathf.Min(UsualZoom, room.Size.X / (def.Width * WorldView.Tile));
+        float zoom = _hud.Camera.Zoom.X, closer = beside ? Mathf.Min(1, Mathf.Max(least, HandBar.FitsIn(def, room.Size)) / zoom) : 1;
+        // Var en punkt på marken ligger på skärmen när kartan har backat färdigt.
+        Vector2 Seen(Vector2 ground) => center + (_hud.OnScreen(ground) - center) * closer;
+
+        if (!held || !room.Grow(-20).HasPoint(Seen(Mouse)))
+        {
+            SetMiddle(_hud.GroundAt(center));
+            var middle = Hover;
+            // En telefon är så låg att det annars nästan inte finns några rutor att välja bland.
+            float edge = Phone.IsOn ? 40 : 80;
+            bool Suits(TilePoint origin) => Enumerable.Range(0, def.Width * def.Height).All(i => _hud.Eyes.Map.PathAt(new TilePoint(origin.X + i % def.Width, origin.Y + i / def.Width)) == PathState.None)
+                && (!Gathers(def).Any() || Harvest(def, origin).Any());
+            var free = from dy in Enumerable.Range(-7, 15)
+                from dx in Enumerable.Range(-9, 19)
+                let p = new TilePoint(middle.X + dx, middle.Y + dy)
+                orderby dx * dx + dy * dy
+                where State.Map.Inside(p) && room.Grow(-edge).HasPoint(Seen(WorldView.TileCenter(p))) && CanPlace(def, OriginFor(def, p))
+                select p;
+            var places = free.ToList();
+            Hover = places.Where(p => Suits(OriginFor(def, p))).Concat(places).Append(middle).First();
+            Mouse = WorldView.TileCenter(Hover);
+        }
+        if (!beside) return;
+        float half = Mathf.Min(Mathf.Max(SizeOf(def).X * zoom * closer, HandBar.KeysWide) / 2 + 4, room.Size.X / 2);
+        var at = Seen(Middle);
+        var aside = new Vector2(at.X - Mathf.Max(room.Position.X + half, Mathf.Min(at.X, room.End.X - half)), 0);
+        // Knapparna ska få plats under huset, men hellre lite av dem på huset än taket under raden överst.
+        if (Phone.IsOn) aside.Y = Mathf.Min(Mathf.Max(0, at.Y + HandBar.Below(def, zoom * closer) - room.End.Y), at.Y - SizeOf(def).Y / 2 * zoom * closer - room.Position.Y);
+        if (closer < 1 || aside != Vector2.Zero) _hud.ViewRequested?.Invoke(closer, center, aside / (zoom * closer));
     }
 }
