@@ -7,7 +7,6 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 Valet, märkena och knapparna till reglerna i F53. I bild: `docs/granskning/platserna/`.
 
 - **Valet heter Platser** och står bredvid Sikt under Regler, i Nytt spel och i lobbyn. En sparad match, en omstart och listan över vunna matcher minns det.
-- **Med platser är förvalet,** i Nytt spel och när någon öppnar en lobby (Arons beslut). Utan finns ett tryck bort. Uppdragen har inga platser, och en gård som startas med `--karta` har dem bara med `--platser`.
 - **Vimpeln på stången säger vems platsen är.** Skylten ovanför kommer bara fram när det finns något att veta: någon tar platsen (ett streck som fylls i gårdens färg), den betalar inom en minut (sekunderna), eller Algot eller Holger är vald och kan skickas dit. Då är också rutorna där gubben ska stå inringade.
 - **En rad innan den betalar,** i hörnet på datorn: "Gåva från Hållplatsen om en minut", och bara för våra egna vimplar. Samma rad säger i rött när någon håller på att ta en av dem. På telefonen finns den inte, för där är texten redan mycket: där räknar skylten, och Kartknappen ringas in.
 - **På minikartan är platserna stänger,** med gårdens vimpel eller tomma. Den som håller på att förloras, eller just är förlorad, har samma röda ring som ett hus.

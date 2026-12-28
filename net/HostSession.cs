@@ -32,7 +32,7 @@ public sealed partial class HostSession : NetSession
     private MatchStart _start;
     private VictoryRule _victory;
     private SightRule _sight;
-    private PlaceRule _places = PlaceRule.Places;
+    private PlaceRule _places;
     private int _revision;
     private readonly List<Seat> _seats = new();
     private byte[] _setup = Array.Empty<byte>();
