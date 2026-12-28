@@ -189,6 +189,7 @@ Alla sex blev klara den 27 december 2026. Det Aron säger när han har provat g�
 | --- | --- | --- |
 | Rådgivaren | Porträttet är 70 enheter i stället för 120. Bubblan ligger till vänster om det, längs nederkanten, och aldrig på lådan. Den går undan efter 6 till 14 sekunder, så länge som det tar att läsa, också när rådet inte är följt. Då har han en liten bubbla vid örat, och ett tryck på porträttet tar fram rådet igen. Ett tryck till, eller ett på bubblan, viker undan den. Tassen på bubblan (44 enheter, sju millimeter) väljer honom. Ett nytt råd kommer först när kartan har varit fri från text i tio sekunder. Varningarna väntar aldrig (`Advisor.HoldsBack`) | `Ui/AdvisorCorner.cs` |
 | Lapparna uppe till höger | Snåret, uppdragets mål och de andra spelarna är en rad var: det som gäller just nu. En liten pil säger att det finns mer. Ett tryck fäller ut lappen i tio sekunder, och först då gör ett tryck det som ett klick gör på en dator | `Ui/Fold.cs`, `Ui/ThicketNote.cs`, `Ui/GoalNote.cs`, `Ui/PlayersNote.cs` |
+| Läget vid snåret | Raderna heter Vi, Grannen och Laget i stället för gubbens bild: Algot och Holger var för lika i den storleken. Utfälld säger lappen hur man vinner vid snåret, och tills vår första burk är kokt var sylten kommer ifrån. Når den ner till rådet väntar rådet. På plattan är lappen alltid utfälld och säger samma sak | `Ui/ThicketNote.cs`, `Hud.CornerNoteReaches` |
 | Målen | Det första som är kvar att göra. Tiden kommer med när den är knapp | `Ui/GoalNote.cs` |
 | Berättaren | Raden räcker över hela kartan, med mindre bokstäver, i stället för att klämmas in mellan lådan och lappen. Dras lådan ut medan den är framme delas den om, och är lappen i hörnet dessutom utfälld väntar raden tills den fälls ihop | `Ui/Narrator.cs`, `Hud.CornerWidth` |
 | Det man har valt | Trycker man på ett hus eller någon där lådan hamnar glider kartan åt sidan tills det syns, och går den man har valt åt lådans håll glider den vidare. Tar man i kartan stannar den där man vill ha den | `Hud.Uncover` i `Ui/Hud.Phone.cs` |
@@ -196,7 +197,7 @@ Alla sex blev klara den 27 december 2026. Det Aron säger när han har provat g�
 | Algot och Holger | Är gubben vald ensam ligger egenskaperna och fickan vid tummen i stället för Anfall, Storma och Halt. På surfplattan ligger de bredvid | `Ui/HeroTricks.cs`, `Ui/HandBar.cs` |
 | Raden om platserna | Finns inte. Skylten på kartan räknar sekunderna, och Kartknappen ringas in när någon tar en av våra | `Ui/PlaceNote.cs` |
 | Paus | Skylten ställer sig under berättarens rad när den är framme | `Ui/PauseSign.cs` |
-| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också | `Card.Explain` |
+| Rutan med förklaringar | För porträttet och målen kommer den bara när man håller kvar: ett tryck har redan gjort något där. För porträttet och tassen är det så på plattan också. När man använder det Algot och Holger kan går den undan direkt, så att striden syns; går det inte att använda kommer den och säger varför | `Card.Explain`, `HeroTricks.Use` |
 
 **Del tre: sidorna i lådan**
 
