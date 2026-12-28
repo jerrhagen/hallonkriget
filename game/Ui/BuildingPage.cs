@@ -379,11 +379,9 @@ public partial class BuildingPage : Page
         if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.Clock)) return ("Stängt på söndagar", Style.Faded);
         if (b.Def.IsTrade && b.SelectedRecipe < 0) return Hud.Waiting.TradesInTurn(b) ? ("Inget att betala med", Style.Red) : ("Inget byte valt", Style.Red);
         // Grannens folk står i snåret, och då får ingen annan plocka där.
-        if (!Hud.State.MayPickInThicket(Hud.Me) && Turns(b).Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) return ($"{Hud.Called(Hud.State.ThicketHolder)} står i snåret", Style.Red);
+        if (Idleness.HeldUpAtThicket(Hud.State, b)) return ($"{Hud.Called(Hud.State.ThicketHolder)} står i snåret", Style.Red);
         // En vara som spelaren själv har spärrat kommer inte hur länge man än väntar.
-        var locks = Turns(b).Select(r => r.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count && Hud.Waiting.IsBlocked(b, a.Good))).ToList();
-        if (locks.Count > 0 && locks.All(a => a.Count > 0) && locks[0] is var locked)
-            return ($"Spärrat: {Named(locked.Good)}", Style.Red);
+        if (Idleness.Locked(b, good => Hud.Waiting.IsBlocked(b, good)) is >= 0 and var locked) return ($"Spärrat: {Named(locked)}", Style.Red);
         return Idle(b, who);
     }
 
@@ -422,32 +420,25 @@ public partial class BuildingPage : Page
         };
     }
 
-    /// <summary>Varför arbetaren står still: utlagret är fullt, eller så saknas en vara.</summary>
+    /// <summary>Varför arbetaren står still, med orden på husets sida. Orsaken kommer ur Idleness, som listan över husen som står still.</summary>
     private (string Text, Color Color) Idle(Building b, string who)
     {
-        var turns = Turns(b).ToList();
-        if (turns.Count == 0) return ($"{who} {(Hud.Eyes.IsLookingOut(b) ? "håller utkik" : "är på plats")}", Style.Faded);
-        // Gården har nog av det huset gör: katapulter, räfsor. Då ska järnet och brädorna räcka till annat.
-        var first = turns[0];
-        turns.RemoveAll(r => HasEnough(b, r));
-        if (turns.Count == 0) return (b.Def.IsTrade ? $"Gården har nog av {Named(first.Out[0].Good)}" : "Väntar tills fler behövs", Style.Faded);
-        // Huset som turas om står still först när inget av recepten går. Då sägs det som fattas till det första med plats i utlagret.
-        var roomy = turns.Where(r => !r.Out.Any(a => b.OutputCount(a.Good) + a.Count > Math.Max(Building.StockLimit, a.Count))).ToList();
-        if (roomy.Count == 0) return ("Utlagret är fullt", Style.Faded);
-        var missing = roomy.Select(r => r.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count)).Where(a => a.Count > 0).ToList();
-        if (missing.Count > 0)
+        var why = Idleness.AtWork(Hud.State, b, Hud.Waiting.TradesInTurn(b));
+        switch (why.Kind)
         {
-            // Det som är slut går före det som ligger framme och ska bäras hit. Bagaren med mjöl på väg och ingen ved väntar på veden.
-            int gone = Standstill.Missing(Hud.State, b), good = gone >= 0 ? gone : missing[0].Good;
-            if (Hud.State.LeftForOthers(b, good) > 0 && Hud.InStorage(good) > 0) return ($"Sparar {Named(good)} åt de andra", Style.Faded);
-            if (gone >= 0 && b.Def.IsTrade && Hud.Waiting.TradesInTurn(b)) return ("Inget att betala med", Style.Red);
-            return gone >= 0 && Hud.IsGone(good) ? ($"Slut på {Named(good)}", Style.Red) : ($"Väntar på {Named(good)}", Style.Faded);
+            case IdleKind.Enough: return (b.Def.IsTrade ? $"Gården har nog av {Named(why.Good)}" : "Väntar tills fler behövs", Style.Faded);
+            case IdleKind.Full: return ("Utlagret är fullt", Style.Faded);
+            case IdleKind.Saved: return ($"Sparar {Named(why.Good)} åt de andra", Style.Faded);
+            case IdleKind.NoPay: return ("Inget att betala med", Style.Red);
+            case IdleKind.Goods: return Standstill.Missing(Hud.State, b) >= 0 && Hud.IsGone(why.Good) ? ($"Slut på {Named(why.Good)}", Style.Red) : ($"Väntar på {Named(why.Good)}", Style.Faded);
+            case IdleKind.Growing: return ("Grödan växer", Style.Faded);
+            case IdleKind.Bare:
+                var gather = (b.Def.Recipes[why.Recipe].Gather ?? b.Def.Gather)!;
+                // Karten växer på plommonträden, inte i hallonsnåret där stugan står: då är ingenting slut, det har aldrig funnits.
+                if (!Hud.Tools.TilesToGather(gather, b.Entrance).Any()) return (Catalog.NoneNear(gather), Style.Faded);
+                return (gather.Terrain == Terrain.RaspberryThicket && !Hud.State.MayPickInThicket(b.Owner) ? "Grannens folk står i snåret" : "Inget kvar i närheten", Style.Faded);
+            default: return ($"{who} {(Hud.Eyes.IsLookingOut(b) ? "håller utkik" : "är på plats")}", Style.Faded);
         }
-        if (b.Def.FieldWidth > 0) return ("Grödan växer", Style.Faded);
-        if ((roomy[0].Gather ?? b.Def.Gather) is not { } gather) return ($"{who} är på plats", Style.Faded);
-        // Karten växer på plommonträden, inte i hallonsnåret där stugan står: då är ingenting slut, det har aldrig funnits.
-        if (!Hud.Tools.TilesToGather(gather, b.Entrance).Any()) return (Catalog.NoneNear(gather), Style.Faded);
-        return (gather.Terrain == Terrain.RaspberryThicket && !Hud.State.MayPickInThicket(b.Owner) ? "Grannens folk står i snåret" : "Inget kvar i närheten", Style.Faded);
     }
 
     private bool HasEnough(Building b, Recipe r) => Hud.State.HasEnough(b, Array.IndexOf(b.Def.Recipes, r));
@@ -465,7 +456,7 @@ public partial class BuildingPage : Page
     }
 
     /// <summary>Receptet som är valt, eller alla som huset turas om mellan.</summary>
-    private static IEnumerable<Recipe> Turns(Building b) => b.Def.Recipes.Where((_, i) => b.TakesTurn(i));
+    private static IEnumerable<Recipe> Turns(Building b) => Idleness.Turns(b);
 
     /// <summary>Mätaren under namnet, i procent, eller -1 när huset inte har någon.</summary>
     private (double Percent, string Color) Progress(Building b)
