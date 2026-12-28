@@ -27,11 +27,14 @@ public class LongMatchTests(ITestOutputHelper output)
     public static GameState Match(MapDef map, int index, Difficulty level)
     {
         var players = map.Starts.Select((_, i) => new PlayerSetup((i + index) % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true, null, level)).ToArray();
-        return GameState.NewMatch(MatchSetup.OnMap((ulong)(9000 + index), map, TestData.Game, players) with { Start = (index + (int)level) % 2 == 0 ? MatchStart.Normal : MatchStart.Quick, Sight = SightOf(index) });
+        return GameState.NewMatch(MatchSetup.OnMap((ulong)(9000 + index), map, TestData.Game, players) with { Start = (index + (int)level) % 2 == 0 ? MatchStart.Normal : MatchStart.Quick, Sight = SightOf(index), Places = PlacesOf(index) });
     }
 
     /// <summary>I varannan match ser var och en bara det den ser. Datorerna spelar likadant ändå, för de ser allt.</summary>
     private static SightRule SightOf(int index) => index / 2 % 2 == 1 ? SightRule.Seen : SightRule.All;
+
+    /// <summary>I två matcher av tre finns platserna, på de kartor som har några.</summary>
+    private static PlaceRule PlacesOf(int index) => index % 3 == 0 ? PlaceRule.None : PlaceRule.Places;
 
     /// <summary>Matcher att leta strid i: svår dator och snabbstart på kartorna för två, de stridigaste först när listan skrevs.</summary>
     private static readonly (string Map, int Index)[] Quarrelsome =
@@ -71,7 +74,7 @@ public class LongMatchTests(ITestOutputHelper output)
     {
         var players = map.Starts.Select((_, i) => new PlayerSetup((i + index) % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true, null, level,
             Team: (byte)(1 + (index % 2 == 0 ? i % 2 : i / 2 % 2)))).ToArray();
-        return GameState.NewMatch(MatchSetup.OnMap((ulong)(9500 + index), map, TestData.Game, players) with { Start = index % 2 == 0 ? MatchStart.Normal : MatchStart.Quick, Sight = SightOf(index) });
+        return GameState.NewMatch(MatchSetup.OnMap((ulong)(9500 + index), map, TestData.Game, players) with { Start = index % 2 == 0 ? MatchStart.Normal : MatchStart.Quick, Sight = SightOf(index), Places = PlacesOf(index) });
     }
 
     /// <summary>En gång i minuten skickar varje gård ett lass av något den har i förrådet till en lagkamrat.</summary>

@@ -177,12 +177,19 @@ public sealed partial class GameState
             if (--s.Timer <= 0) s.State = ScoutState.Home;
             return;
         }
-        if (s.State != ScoutState.Fleeing && TickCount % 5 == s.Owner % 5 && ChasedBy(s, rules) is var (soldier, dog) && (soldier >= 0 || dog >= 0))
+        if (s.State is not (ScoutState.Fleeing or ScoutState.Charging) && TickCount % 5 == s.Owner % 5 && ChasedBy(s, rules) is var (soldier, dog) && (soldier >= 0 || dog >= 0))
             Flee(s, soldier, dog, -1);
         if (!s.IsCat && s.State != ScoutState.Fleeing) Menace(s, rules);
+        if (s.State == ScoutState.Charging && Chebyshev(s.Tile, s.Goal) <= 2 * ChargeReach)
+        {
+            // Tiden räknas från det att han är framme.
+            s.Timer--;
+            BiteSoldiers(s);
+        }
+        bool runs = s.State is ScoutState.Fleeing or ScoutState.Chasing or ScoutState.Charging;
         if (s.StepProgress < s.StepTotal)
         {
-            s.StepProgress += s.State is ScoutState.Fleeing or ScoutState.Chasing ? rules.FleeSpeed : rules.Speed;
+            s.StepProgress += runs ? rules.FleeSpeed : rules.Speed;
             return;
         }
         if (s.State == ScoutState.Chasing && !KeepChasing(s)) return;
@@ -202,7 +209,7 @@ public sealed partial class GameState
             s.PathIndex++;
             s.StepProgress -= s.StepTotal;
             s.StepTotal = (diagonal ? Pathfinder.Diagonal : Pathfinder.Straight) * Map.StepCost(next, MoveClass.Foot) * 10;
-            s.StepProgress += s.State is ScoutState.Fleeing or ScoutState.Chasing ? rules.FleeSpeed : rules.Speed;
+            s.StepProgress += runs ? rules.FleeSpeed : rules.Speed;
             return;
         }
         (s.StepProgress, s.StepTotal) = (0, 0);
@@ -221,6 +228,9 @@ public sealed partial class GameState
                 ReleasePack(s);
                 s.State = ScoutState.Hiding;
                 s.Timer = rules.AwayTicks;
+                break;
+            case ScoutState.Charging:
+                KeepCharging(s);
                 break;
         }
     }
@@ -381,7 +391,7 @@ public sealed partial class GameState
             hunter.Timer = rules.ChaseTicks;
         }
 
-        static bool CanMeet(Scout s) => s.State is not (ScoutState.Fleeing or ScoutState.Hiding or ScoutState.Chasing);
+        static bool CanMeet(Scout s) => s.State is not (ScoutState.Fleeing or ScoutState.Hiding or ScoutState.Chasing or ScoutState.Charging);
     }
 
     /// <summary>Ett steg till efter den andra, eller hem när det räcker.</summary>
@@ -430,14 +440,87 @@ public sealed partial class GameState
     private void CallDogs(Scout s, ScoutRules rules)
     {
         if (s.House < 0 || !IsKennel(_buildings[s.House]) || _buildings[s.House].Owner != s.Owner) return;
+        GatherPack(s, s.Tile, rules.CallRadius);
+    }
+
+    /// <summary>Hundarna i de egna kojorna så nära rutan följer med.</summary>
+    private void GatherPack(Scout s, TilePoint at, int radius)
+    {
         foreach (var b in _targets)
         {
-            if (b.Owner != s.Owner || !IsKennel(b) || b.Stage != BuildingStage.Done || b.IsTaken || b.AwayUntil != 0 || Chebyshev(b.Entrance, s.Tile) > rules.CallRadius) continue;
+            if (b.Owner != s.Owner || !IsKennel(b) || b.Stage != BuildingStage.Done || b.IsTaken || b.AwayUntil != 0 || Chebyshev(b.Entrance, at) > radius) continue;
             b.AwayUntil = int.MaxValue;
             s._pack.Add(b.Id);
             Emit(new GameEvent(GameEventKind.DogJoined, s.Owner, Building: b.Id, At: b.Entrance));
         }
     }
+
+    // ---- Visselpipan ----
+
+    /// <summary>Så nära platsen dit han sprang söker Major efter någon att bita.</summary>
+    private const int ChargeReach = 6;
+
+    /// <summary>Så många rutor når hunden, som när den sitter i sin kedja.</summary>
+    private const int DogReach = 2;
+
+    /// <summary>
+    /// Holger har blåst i pipan: Major släpper det han gör och springer till fienden som är närmast Holger, och hundarna ur kojorna är med.
+    /// Den som är för långt bort från Holger hör inte, och den som är bortjagad eller jagar kommer inte.
+    /// </summary>
+    private void CallToCharge(Person hero, HeroTrick t)
+    {
+        if (ScoutOf(hero.Owner) is not { IsCat: false } s || !CanSendScout(hero.Owner) || Chebyshev(s.Tile, hero.Tile) > t.Hear) return;
+        Person? foe = null;
+        foreach (var p in _people)
+            if (IsBitable(s, p) && Sees(s.Owner, p) && (foe is null || Distance(p.Tile, hero.Tile) < Distance(foe.Tile, hero.Tile))) foe = p;
+        if (foe is null || !Lead(s, foe.Tile)) return;
+        s.State = ScoutState.Charging;
+        s.Goal = foe.Tile;
+        s.House = -1;
+        s.Timer = t.Ticks;
+        s.BiteTimer = 0;
+        GatherPack(s, hero.Tile, t.Hear);
+    }
+
+    /// <summary>Framme där det slåss: efter den närmaste soldaten en stund, och sedan hem.</summary>
+    private void KeepCharging(Scout s)
+    {
+        if (s.Timer <= 0 || Chebyshev(s.Tile, s.Goal) > 2 * ChargeReach)
+        {
+            GoBack(s);
+            return;
+        }
+        Person? foe = null;
+        int nearest = ChargeReach + 1;
+        foreach (var p in _people)
+        {
+            if (!IsBitable(s, p) || Chebyshev(p.Tile, s.Goal) > ChargeReach + DogReach || Chebyshev(p.Tile, s.Tile) is var d && d >= nearest) continue;
+            (nearest, foe) = (d, p);
+        }
+        if (foe is not null && nearest > 1) Lead(s, foe.Tile);
+    }
+
+    /// <summary>Major och hundarna biter var sin soldat, de närmaste i tur och ordning, lika ofta som en soldat slår.</summary>
+    private void BiteSoldiers(Scout s)
+    {
+        if (s.BiteTimer > 0) return;
+        int attack = 0;
+        foreach (var t in Data.Heroes.Abilities) if (t.Kind == TrickKind.Charge && t.Faction == _players[s.Owner].Faction) attack = t.Attack;
+        int bites = 1 + s.Pack.Count;
+        // Den som blir biten kan ge upp, och då tappar andra humör. Listan över folket ändras inte av det förrän ticket är slut.
+        foreach (var p in _people)
+        {
+            if (bites == 0) break;
+            if (!IsBitable(s, p) || Chebyshev(p.Tile, s.Tile) > DogReach) continue;
+            bites--;
+            s.BiteTimer = Data.Combat.StrikeTicks;
+            Emit(new GameEvent(GameEventKind.Bit, s.Owner, Target: p.Id, At: p.Tile));
+            Hurt(p, IntMath.Max(1, attack - Data.Units[p.Unit].Defence), null);
+        }
+    }
+
+    private bool IsBitable(Scout s, Person p) =>
+        p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Mood > 0 && AreEnemies(p.Owner, s.Owner);
 
     private bool IsKennel(Building b) => b.Def.FixedUnit >= 0 && Data.Units[b.Def.FixedUnit].Eats >= 0;
 

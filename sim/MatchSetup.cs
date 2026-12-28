@@ -23,6 +23,9 @@ public sealed record MatchSetup(ulong Seed, int MapWidth, int MapHeight, IReadOn
     /// <summary>Vad var och en ser. I ett uppdrag syns alltid allt, vad som än står här.</summary>
     public SightRule Sight { get; init; }
 
+    /// <summary>Slåss gårdarna om platserna på kartan? I ett uppdrag finns inga, vad som än står här.</summary>
+    public PlaceRule Places { get; init; }
+
     /// <summary>En match på kartan, med spelarna på kartans startplatser i tur och ordning.</summary>
     public static MatchSetup OnMap(ulong seed, MapDef map, GameData data, params (Faction Faction, bool IsComputer)[] players)
     {
@@ -84,6 +87,15 @@ public enum SightRule : byte
 {
     All,
     Seen,
+}
+
+/// <summary>
+/// Platserna på kartan (sim/Places). None: de finns inte. Places: Algot och Holger tar dem, och de ger gården något varje dag.
+/// </summary>
+public enum PlaceRule : byte
+{
+    None,
+    Places,
 }
 
 /// <summary>Datorspelarens svårighetsgrad, designdokumentet (Datorspelaren).</summary>

@@ -67,7 +67,7 @@ public sealed partial class GameState
     /// <summary>Närmaste fiendebyggnad soldaten kan slå på inom räckhåll.</summary>
     private Building? BuildingFoeInReach(Person p, UnitDef u)
     {
-        int reach = u.IsRanged ? u.Range : u.Reach;
+        int reach = u.IsRanged ? RangeOf(p, u) : u.Reach;
         if (u.IsRanged && p.Shots <= 0) return null;
         if (p.Breach >= 0)
         {
@@ -308,7 +308,7 @@ public sealed partial class GameState
     /// stått vid den i 20 sekunder utan att någon fiende synts.
     ///
     /// Bara människor tar hus, och tar tillbaka dem. Djuren kan stå i vägen för det ena och det andra, och jaga ut folk
-    /// (Besiege), men tio gäss blir aldrig ägare till en bod.
+    /// (Besiege), men tio gäss blir aldrig ägare till en bod. Gubben försvarar och återtar gårdens hus, men tar inga av grannens.
     /// </summary>
     private void Captures()
     {
@@ -335,7 +335,8 @@ public sealed partial class GameState
                 else
                 {
                     enemyNear = true;
-                    if (d > 1) continue;
+                    // Gubben tar platser, och folket tar hus. Annars är matchen slut när den ena gubben har slagit den andra vid stugan.
+                    if (d > 1 || Data.Units[q.Unit].Hero) continue;
                     if (takes) attacker = q.Owner;
                     else (herd, animal) = (q.Owner, q.Unit);
                 }

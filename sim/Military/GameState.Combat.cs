@@ -40,7 +40,7 @@ public sealed partial class GameState
             {
                 if (p.FoeBuilding < 0) continue;
                 var b = _buildings[p.FoeBuilding];
-                if (!CanHit(p, u, b) || (b.Id == p.Breach ? DistanceTo(b, p.Tile) : Chebyshev(p.Tile, b.Origin)) > (u.IsRanged ? u.Range : u.Reach) || (u.IsRanged && p.Shots <= 0)) continue;
+                if (!CanHit(p, u, b) || (b.Id == p.Breach ? DistanceTo(b, p.Tile) : Chebyshev(p.Tile, b.Origin)) > (u.IsRanged ? RangeOf(p, u) : u.Reach) || (u.IsRanged && p.Shots <= 0)) continue;
                 Emit(new GameEvent(u.IsRanged ? GameEventKind.Shot : GameEventKind.Strike, p.Owner, p.Id, Building: b.Id, At: b.Origin));
                 HitBuilding(p, u, b);
                 p.StrikeTimer = Data.Combat.StrikeTicks;
@@ -51,7 +51,7 @@ public sealed partial class GameState
             int d = Chebyshev(p.Tile, foe.Tile);
             if (u.IsRanged && p.Shots > 0)
             {
-                if (d > u.Range || TakesAim(p, foe)) continue;
+                if (d > RangeOf(p, u) || TakesAim(p, foe)) continue;
                 Shoot(p, u, foe);
             }
             else
@@ -124,7 +124,7 @@ public sealed partial class GameState
     /// <summary>
     /// Ett skott: träffar en slumpad ruta inom en ruta från målet, och den första fienden som står där.
     /// Katapultens vedlass sprider sig och träffar alla fiender inom Splash rutor från nedslaget.
-    /// Salthagelbössan träffar målet en gång av tre, och då ger den träffade upp direkt.
+    /// Salthagelbössan träffar målet en gång av tre, och då ger den träffade upp direkt. Den andra gubben tål mer (HeroHit).
     /// </summary>
     private void Shoot(Person p, UnitDef u, Person foe)
     {
@@ -133,7 +133,7 @@ public sealed partial class GameState
         {
             bool hit = Rng.Next(u.HitOneIn) == 0;
             Emit(new GameEvent(GameEventKind.Shot, p.Owner, p.Id, hit ? foe.Id : -1, At: foe.Tile));
-            if (hit) Hurt(foe, foe.Mood, p);
+            if (hit) Hurt(foe, IsHero(foe) ? u.HeroHit : foe.Mood, p);
             return;
         }
         bool hitAny = false;
@@ -153,7 +153,7 @@ public sealed partial class GameState
     private void Hurt(Person target, int damage, Person? attacker)
     {
         if (target.Mood <= 0 || target.Job is PersonJob.ToHome or PersonJob.Resting) return;
-        EndPause(target);
+        if (target.Pause != PauseKind.LinedUp) EndPause(target);
         target.Mood -= damage;
         if (target.Role == PersonRole.Soldier)
         {
@@ -162,7 +162,7 @@ public sealed partial class GameState
             if (target.CombatTicks == 0) target.StrikeTimer = IntMath.Max(target.StrikeTimer, Rng.Range(SwingTicks, SwingTicks + 3));
             target.CombatTicks = CombatHold;
             // Kaffedrängen slår inte tillbaka. Med en fiende hon aldrig släpper räknades hon som i strid för alltid, och spärrade sin ruta.
-            if (attacker is not null && target.Foe < 0 && !Data.Units[target.Unit].Server) target.Foe = attacker.Id;
+            if (attacker is not null && target.Foe < 0 && !Data.Units[target.Unit].Server && !WalksAway(target)) target.Foe = attacker.Id;
         }
         if (target.Mood <= 0) GiveUp(target);
     }
@@ -216,7 +216,13 @@ public sealed partial class GameState
         p.Foe = -1;
         p.CombatTicks = 0;
         _players[p.Owner].SoldiersLost++;
-        if (u.Hero) return;
+        if (u.Hero)
+        {
+            p.StormTicks = p.WindedTicks = 0;
+            p.OnSignal = false;
+            HeroLeaves(p);
+            return;
+        }
         if (u.Recruits == 0)
         {
             _players[p.Owner].AnimalsLost++;
@@ -231,5 +237,9 @@ public sealed partial class GameState
         p.Clashes = 0;
         p.Medal = false;
         p.StormTicks = p.WindedTicks = 0;
+        p.OnSignal = false;
     }
+
+    /// <summary>För tester: ett slag utan någon som slår.</summary>
+    internal void HurtForTest(Person p, int damage) => Hurt(p, damage, null);
 }

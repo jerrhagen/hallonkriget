@@ -1,0 +1,18 @@
+{
+  "_kommentar": "Det Algot och Holger kan göra (docs/beslut.md, F53). home_radius: så nära stugans dörr är de hemma, i rutor. home_seconds: så lång tid tar det från inget till fullt humör där. leaves_radius och leaves_mood: när han går hem sur tappar de egna så nära honom så mycket humör, och fienderna får lika mycket. abilities är deras egenskaper, två var, och pocket det de kan få i fickan på en plats och använda en gång. kind säger vilken regel som gäller (TrickKind i sim/Data/HeroRules.cs): line_up fienderna ställer upp på led, sling han bygger en vedslunga, charge folket stormar, cheer folket får humör, eat han får själv humör, scare fiendens djur tappar humör (höns dubbelt) och den som stormar stannar, hurry folket går fortare. radius: så långt når den, i rutor. seconds: så länge varar den. cooldown_seconds: så länge dröjer det till nästa gång. cost: varorna ur förrådet. fill_at_home: den betalas och fylls på hemma vid stugan i stället för när den används. mood: humör till var och en, eller som djuren tappar. attack: slungans kast och hundarnas bett, som en enhets anfall. every_seconds: så ofta kastar slungan. hear: så långt bort hör Major och hundarna i kojorna visselpipan, och seconds är då hur länge de är med. speed_percent: farten medan den varar. off: regeln är inte byggd än, och då finns den inte i spelet.",
+  "home_radius": 4,
+  "home_seconds": 60,
+  "leaves_radius": 6,
+  "leaves_mood": 10,
+  "abilities": [
+    { "id": "skolklockan", "name": "Skolklockan", "faction": "torpet", "kind": "line_up", "radius": 5, "seconds": 7, "cooldown_seconds": 90 },
+    { "id": "vedslungan", "name": "Vedslungan", "faction": "torpet", "kind": "sling", "radius": 7, "seconds": 60, "attack": 18, "every_seconds": 3, "cost": { "ved": 4, "brador": 1 } },
+    { "id": "visselpipan", "name": "Visselpipan", "faction": "storgarden", "kind": "charge", "radius": 6, "cooldown_seconds": 90, "hear": 40, "seconds": 15, "attack": 4 },
+    { "id": "termosen", "name": "Termosen", "faction": "storgarden", "kind": "cheer", "radius": 4, "mood": 20, "cost": { "kaffe": 4 }, "fill_at_home": true }
+  ],
+  "pocket": [
+    { "id": "rokt_abborre", "name": "En rökt abborre", "kind": "eat", "mood": 60 },
+    { "id": "smallare", "name": "En påse smällare", "kind": "scare", "radius": 4, "mood": 15 },
+    { "id": "dragspelet", "name": "Dragspelet", "kind": "hurry", "radius": 6, "seconds": 20, "speed_percent": 150 }
+  ]
+}

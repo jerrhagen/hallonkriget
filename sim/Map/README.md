@@ -21,6 +21,7 @@ Rutnät, terräng, ägare per ruta, stigar och sökvägar. Se docs/designdokumen
 | `starts` | övre vänstra rutan för stugan, en per gård |
 | `territories` | tomterna som `[x0, y0, x1, y1]`, i samma ordning |
 | `thicket` | platsen runt hallonsnåret som går att vinna matchen på, `[x0, y0, x1, y1]`, sin egen spegelbild så att den är lika långt bort för alla. Alla hallon på en skirmishkarta ska stå i den |
+| `places` | platserna som Algot och Holger slåss om när valet Platser är på: `[{ "place": "jakttornet", "at": [24, 36] }]`, med slaget ur `data/platser.json` och rutan. De speglas aldrig, så varje plats står i filen, och de tre gånger tre rutorna runt den ska vara glänta (`PlaceMapTests`). Lägg en i varje fjärdedel av kartan och ingen på gränsen, så att det finns flera ställen att slåss om än hallonsnåret. Högst sexton |
 | `heights` | kartans höjder, se Höjderna nedan. Utan fältet är kartan platt |
 | `terrain` | formerna, i ordning: en senare täcker en tidigare. Allt annat är glänta |
 

@@ -26,6 +26,9 @@ public enum ScoutState : byte
 
     /// <summary>Under stugan. Kommer fram när den känner för det.</summary>
     Hiding,
+
+    /// <summary>Major springer med på Holgers visselpipa, med hundarna ur kojorna, och biter soldaterna där.</summary>
+    Charging,
 }
 
 /// <summary>

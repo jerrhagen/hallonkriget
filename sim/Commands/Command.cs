@@ -103,7 +103,13 @@ public enum CommandType : byte
     /// <summary>Storma: gruppen springer de sista rutorna mot den närmaste fienden, och det första slaget blir hårdare. A: gruppen.</summary>
     StormGroup = 28,
 
-    // 29–39 är lediga för reglerna. Från 40: det som bara finns när flera spelar.
+    /// <summary>Använd en av gubbens egenskaper där han står. A: platsen i HeroRules.Abilities.</summary>
+    UseAbility = 29,
+
+    /// <summary>Använd det gubben har i fickan.</summary>
+    UsePocket = 30,
+
+    // 31–39 är lediga för reglerna. Från 40: det som bara finns när flera spelar.
 
     /// <summary>
     /// En människa som tappade kontakten får tillbaka gården av datorn. A: spelaren. Värden lägger det i sin egen lista när
