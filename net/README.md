@@ -14,6 +14,16 @@ Multiplayer i låsteg, rent C# utan Godot. Alla kör samma simulering och skicka
 | `ITransport.cs`, `MemoryNetwork.cs` | Det sessionen behöver av nätet, och ett nät i minnet för testerna: fördröjning, jitter, oordning, förluster och avbrott |
 | `RandomPlayer.cs` | En spelare som klickar på måfå, för proven |
 
+## Platser och gårdar
+
+En **plats** är en människa vid bordet (eller en datorspelare), och en **gård** är en spelare i simuleringen. Flera kan dela en gård, och simuleringen vet inget om det. I `net/` är ett spelarnummer alltid en plats: i meddelandena, `Names`, `Status.Players`, `WaitingFor`, `HostSeat` och `You`. Bara `Lockstep.LocalPlayer` och det som går till `GameState` är gårdar, och `Lockstep.FarmOf(plats)` går emellan. Plats i har gård i, och de som delar kommer efter dem.
+
+- Lobbyn: `Sit("Aron")` sätter en på Arons gård och `Sit("")` ger en egen. `LobbySlot.Shares` säger vems gård platsen delar. Den som delar har samma läger, lag och färg, och trycker själv på Klar. Går den som hade gården är den nästas. Är alla gårdar tagna och ingen karta har fler (`HostSession.RoomFor`) får den som kommer dela med värden. Byttes kartan för att ge plats åt en gård till, och den gården sedan delas, är det den valda kartan igen. Lobbyn är full vid `Lockstep.MaxSeats` (8), datorspelarna inräknade.
+- Låsteget: var och en har sin egen lista. När ett steg körs får simuleringen platsernas order i nummerordning, i gårdens namn. Säger två olika sak om samma hus gäller därför den högre platsen, hos alla.
+- `ComputerTakeover` och `HumanReturns` gäller platsen. Simuleringen får dem bara när den sista på gården går eller den första kommer tillbaka.
+- `Picked` är vad någon har valt på kartan, och går bara till dem på samma gård. `MateOrdered` säger när en order från någon av dem har utförts. Ingetdera är tillstånd.
+- Reprisen har gårdar. Namnen på dem som delade en står i samma `Names`, med `Replay.NameBreak` emellan.
+
 ## Reglerna
 
 - Ett steg är ett tick. Ett klick körs när **försprånget** har gått, hos alla samtidigt (`Status.LeadMs`, 30–1000 ms, ett för hela matchen). Värden mäter hur sent listorna brukar komma och håller det så kort som de tål. Det växer genast när någon får det sämre, och krymper långsamt när det har varit lugnt i 8 sekunder.
@@ -22,7 +32,7 @@ Multiplayer i låsteg, rent C# utan Godot. Alla kör samma simulering och skicka
 - Den första listan för en spelare och ett steg gäller. Ordningen meddelanden kommer i spelar ingen roll.
 - Ingen lista tas emot för ett steg efter `Lockstep.LastStep` (två dygn i ett sträck), varken av värden eller av en gäst. Ett stegnummer som inte kan stämma får alltså aldrig listan över steg att växa dit.
 - Var 10:e tick skickar alla sin kontrollsumma. Skiljer den sig stannar alla (`Phase == Desynced`), och `DesyncTick` är första ticket som skiljer sig.
-- Värden väntar 30 sekunder på den som saknas, och en minut på den som är tillbaka och räknar ikapp. Vem som helst kan be om en minut till (`Wish.WaitLonger`) eller att datorn tar över genast (`Wish.LetComputer`). Sedan lägger värden kommandot `ComputerTakeover` i spelarens namn i det första steget där hens lista saknas. Ingen kan ha kört det steget, så alla kör det på samma tick. Den som lämnar med flit tas över genast.
+- Värden väntar 30 sekunder på den som saknas, och en minut på den som är tillbaka och räknar ikapp. Vem som helst kan be om en minut till (`Wish.WaitLonger`) eller att datorn tar över genast (`Wish.LetComputer`). Sedan lägger värden kommandot `ComputerTakeover` i spelarens namn i det första steget där hens lista saknas. Sitter någon annan kvar på gården får simuleringen inte veta det, och gården går vidare som förut. Ingen kan ha kört det steget, så alla kör det på samma tick. Den som lämnar med flit tas över genast.
 - Den som ansluter igen visar sitt nummer från starten, eller sitt namn om spelet har startats om, och får alla listor den saknar. Den räknar ikapp så fort den hinner.
 - Har datorn redan tagit över får hen börja om från början: hela matchen räknas ikapp, medan de andra spelar vidare, och sedan ger `HumanReturns` tillbaka gården på samma tick hos alla. Bara värden får skicka det.
 - Pausen är ett tick där värden slutar ge listor, så alla stannar på samma ställe. Vem som helst kan pausa och sätta igång (`Wish.Pause`, `Wish.Resume`); då räknas tre sekunder ner.

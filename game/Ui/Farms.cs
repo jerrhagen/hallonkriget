@@ -1,17 +1,26 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hallonkriget.Sim.Map;
+using SimReplay = Hallonkriget.Sim.Replay.Replay;
 
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Vad gårdarna kallas. Mot andra (och i en repris av en sådan match) har var och en ett namn: "Kalle", "Kalles". Mot datorn
-/// är de andra grannen, som i resten av spelet.
+/// är de andra grannen, som i resten av spelet. Delar flera en gård heter den som dem alla: "Aron och Lina".
 /// </summary>
 public static class Farms
 {
-    /// <summary>Spelarens namn, eller null i en match mot datorn.</summary>
-    public static string? NameOf(this Hud hud, int player) => hud.Match.Replay.Names is var names && player >= 0 && player < names.Count ? names[player] : null;
+    /// <summary>De som sitter på gården, var för sig. Ingen i en match mot datorn.</summary>
+    public static IReadOnlyList<string> PeopleOn(SimReplay replay, int farm) =>
+        farm >= 0 && farm < replay.Names.Count ? replay.Names[farm].Split(SimReplay.NameBreak) : Array.Empty<string>();
+
+    /// <summary>Gårdens namn, eller null i en match mot datorn.</summary>
+    public static string? NameOf(this Hud hud, int player) => PeopleOn(hud.Match.Replay, player) is { Count: > 0 } people ? Together(people) : null;
+
+    /// <summary>Namnet på en gård: "Aron och Lina". Är de fler än tre står bara den första, för namnet ska rymmas där det annars står ett, och gå att böja: "Aron och de andras".</summary>
+    public static string Together(IReadOnlyList<string> people) => people.Count <= 3 ? Listed(people) : $"{people[0]} och de andra";
 
     /// <summary>"Kalle", eller "Grannen" när ingen har något namn.</summary>
     public static string Called(this Hud hud, int player) => hud.NameOf(player) ?? "Grannen";
