@@ -22,7 +22,7 @@ public sealed class HeroNotes
 
     /// <summary>Hur ofta varje egenskap och varje sak i fickan användes, och hur många den tog på tillsammans.</summary>
     public int[] Used = Array.Empty<int>(), Reached = Array.Empty<int>(), Pocket = Array.Empty<int>(), PocketReached = Array.Empty<int>();
-    /// <summary>Vedslungans kast, och hur många som träffade någon.</summary>
+    /// <summary>Vedmangelns kast, och hur många som träffade någon.</summary>
     public int Throws, Hits;
     private HeroErrand _last;
 
@@ -118,7 +118,7 @@ public sealed class HeroNotes
             }
         }
         Tricks(data.Heroes.Abilities, n => n.Used, n => n.Reached);
-        if (notes.Sum(n => n.Throws) is > 0 and var throws) Console.WriteLine($"    Slungan kastade {One(Mean(n => n.Throws))} gånger per match och träffade i {Tournament.Percent(notes.Sum(n => n.Hits), throws)}");
+        if (notes.Sum(n => n.Throws) is > 0 and var throws) Console.WriteLine($"    Mangeln sköt {One(Mean(n => n.Throws))} gånger per match och träffade i {Tournament.Percent(notes.Sum(n => n.Hits), throws)}");
         Tricks(data.Heroes.Pocket, n => n.Pocket, n => n.PocketReached);
     }
 }

@@ -35,7 +35,7 @@ Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en g�
   | | När |
   | --- | --- |
   | Skolklockan | många vuxna står nära medan de egna slåss, några stormar, eller de är för många och han ska hem |
-  | Vedslungan | fienden är inom tio rutor men ingen inom fyra, och han tänker stå kvar |
+  | Vedmangeln | fienden är inom tio rutor men ingen inom fyra, och han tänker stå kvar |
   | Visselpipan | de egna är ett språng från fienden, också när de redan stormar, men inte rakt på ett garde som väntar |
   | Termosen | många slitna står omkring honom, och humöret är högst 60 procent i snitt |
   | Rökt abborre | han är låg och ute, i stället för att gå hem |

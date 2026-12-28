@@ -8,14 +8,14 @@ namespace Hallonkriget.Sim.Ai;
 ///
 /// From: innan dess stannar han hemma. ThinkTicks: så ofta tänker han om, och så lång tid tar det alltså innan han märker att det är
 /// fara å färde. LookTicks: så ofta ser han efter om det är läge för en egenskap, och tänker om när det slåss. Rätt ögonblick för
-/// slungan och pipan varar i två sekunder. HomePercent: han går hem när humöret är lägre än så, i procent av fullt, och FitPercent är humöret han går ut med
+/// mangeln och pipan varar i två sekunder. HomePercent: han går hem när humöret är lägre än så, i procent av fullt, och FitPercent är humöret han går ut med
 /// igen. DarePercent: han stannar när de som är emot honom är högst så starka, i procent av honom och det egna folket omkring.
 /// EarlyTicks: så långt i förväg ställer han sig vid en plats som ska betala; noll är att han inte tänker på klockan.
 /// Guard: så många räfsor vaktar en plats som gården håller, och GuardFrom så många ska vara kvar hemma ändå; noll är ingen vakt.
 /// Hunt: så många räfsor går ut mot grannens gubbe när han kommer ensam till gården. WithArmy: han går med när armén anfaller,
 /// strax bakom de främsta. Tower: han klättrar upp i det egna jakttornet när det slåss i närheten.
 /// Tired: så många slitna soldater ska stå omkring honom innan han bjuder ur termosen. Crowd: så många ska det ta på innan han
-/// blåser i pipan, spelar upp till marsch eller bygger slungan. För smällarna, och för klockan mot dem som stormar, räcker hälften.
+/// blåser i pipan, spelar upp till marsch eller bygger mangeln. För smällarna, och för klockan mot dem som stormar, räcker hälften.
 /// </summary>
 public sealed record HeroLevel(int From, int ThinkTicks, int LookTicks, int HomePercent, int FitPercent, int DarePercent, int EarlyTicks, int Guard, int GuardFrom, int Hunt, bool WithArmy, bool Tower, int Tired, int Crowd)
 {

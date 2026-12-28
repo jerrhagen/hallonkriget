@@ -17,7 +17,7 @@ public sealed partial class GameState
     /// <summary>Så långt ska det vara kvar för att det ska löna sig att spela upp till marsch.</summary>
     private const int LongMarch = 15;
 
-    /// <summary>Slungan byggs när de är på väg och strax är inom räckhåll. En fiende närmare än så hinner fram och välter den för fort.</summary>
+    /// <summary>Mangeln byggs när de är på väg och strax är inom räckhåll. En fiende närmare än så hinner fram och välter den för fort.</summary>
     private const int SlingReach = 10, SlingTooNear = 4;
 
     /// <summary>Termosen är värd mest när humöret i snitt är under hälften, men så länge håller de sällan ut. Bjuder han mycket tidigare har de flesta inte plats för den.</summary>
