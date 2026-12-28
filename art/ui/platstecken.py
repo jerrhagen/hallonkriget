@@ -22,20 +22,20 @@ def skolklocka(c: Ikon) -> None:
 
 
 def vedmangel(c: Ikon) -> None:
-    # Algots tvättmangel: två ljusa valsar i en mörk ställning, handtaget överst och det röda hjulet, och ett vedträ på väg ut.
-    c.form("M38,2 L70,2 L70,10 L38,10 Z", "#b9432f", 3.0, skugga=None)
-    c.form("M12,14 L98,14 L98,92 L12,92 Z", "#5b544d", skugga=(0, -5))
-    for a, b in (((18, 86), (6, 124)), ((90, 86), (100, 124))):
+    # Algots tvättmangel framifrån: två ljusa valsar mellan två mörka gavlar, skruven överst, det röda hjulet, och veden på väg ut.
+    c.streck([(58, 22), (58, 8)], 7, "#5b544d", spets=False)
+    c.form("M36,2 L80,2 L80,11 L36,11 Z", "#b9432f", 3.0, skugga=None)
+    c.form("M8,20 L108,20 L108,31 L8,31 Z", "#5b544d", 3.4, skugga=(0, -4))
+    for y in (33, 63):
+        c.form(f"M20,{y} L96,{y} L96,{y + 26} L20,{y + 26} Z", "#f3e4bd", skugga=(0, -8))
+    for a, b in (((17, 24), (8, 124)), ((99, 24), (108, 124))):
         c.form(stav(a, b, 13), "#5b544d", skugga=(-4, 0))
-    for y in (20, 56):
-        c.form(f"M10,{y} L98,{y} Q106,{y + 15} 98,{y + 30} L10,{y + 30} Q2,{y + 15} 10,{y} Z", "#f3e4bd", skugga=(0, -9))
-    c.form("M20,42 L50,46 L46,68 L16,64 Z", "#8a5230", 3.4, skugga=(0, -6))
-    c.form(oval(17, 53, 7, 12), "nytt_tra", 3.2, skugga=None)
-    c.form(oval(94, 90, 30, 30), "#b9432f", skugga=(-7, -6))
-    c.form(oval(94, 90, 18, 18), "prastkrage", 3.0, skugga=None)
-    c.streck([(94, 72), (94, 108)], 6, "#b9432f", spets=False)
-    c.streck([(76, 90), (112, 90)], 6, "#b9432f", spets=False)
-    c.form(oval(94, 90, 6, 6), "#5b544d", 2.4, skugga=None)
+    c.form("M40,56 L68,56 L72,82 L36,82 Z", "#8a5230", 3.4, skugga=(-6, 0))
+    c.form(oval(54, 83, 18, 9), "nytt_tra", 3.2, skugga=None)
+    c.form(oval(102, 88, 23, 23), "#b9432f", skugga=(-6, -5))
+    c.form(oval(102, 88, 13, 13), "prastkrage", 3.0, skugga=None)
+    c.streck([(102, 75), (102, 101)], 5, "#b9432f", spets=False)
+    c.streck([(89, 88), (115, 88)], 5, "#b9432f", spets=False)
 
 
 def visselpipa(c: Ikon) -> None:

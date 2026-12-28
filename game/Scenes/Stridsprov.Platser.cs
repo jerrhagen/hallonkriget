@@ -19,7 +19,7 @@ namespace Hallonkriget.Game;
 ///     --visa=platser_tornet          Algot står uppe i jakttornet
 ///     --visa=platser_egenskap        Algot (--lager=storgarden: Holger) använder --egenskap=skolklockan (eller en annan ur data/gubbarna.json, också det i
 ///                                    fickan) efter en sekund, med några av de egna omkring sig
-///     --visa=platser_regler          detsamma i den riktiga simuleringen, med grannens folk intill: --egenskap=vedslungan, som är vedmangeln (--strid=8: en strid bredvid honom i så många sekunder först; --fran=vanster: de kommer därifrån; --vantar=120: tick innan de
+///     --visa=platser_regler          detsamma i den riktiga simuleringen, med grannens folk intill: --egenskap=vedslungan, som är vedmangeln (--strid=8: en strid bredvid honom i så många sekunder först; --fran=-9: så många rutor åt sidan börjar de; --vantar=120: tick innan de
 ///                                    anfaller), skolklockan, visselpipan med --lager=storgarden, eller en sak ur fickan
 ///     --visa=platser_tappat          sakerna ur fickan, på marken
 ///     --visa=platser_kappen          skotten är slut, och Holger slår sig fram med käppen
@@ -103,7 +103,7 @@ public partial class Stridsprov
                 var hero = Squad(uses, "gubben", 1, At(-3, 6), East, 1);
                 int fights = int.Parse(Argument("strid") ?? "0");
                 if (does == "visselpipan") Set(Squad(uses, "rafsbrigaden", 6, At(fights > 0 ? -2 : -4, 4), East, 2), nameof(Sim.Military.Group.StillUntil), State.TickCount + 9 + fights * GameState.TicksPerSecond);
-                var come = Squad(other, "rafsbrigaden", 6, At(does == "vedslungan" ? Argument("fran") == "vanster" ? -9 : 3 : does == "visselpipan" ? 2 : 0, 5), West, 2);
+                var come = Squad(other, "rafsbrigaden", 6, At(does == "vedslungan" ? int.Parse(Argument("fran") ?? "3") : does == "visselpipan" ? 2 : 0, 5), West, 2);
                 if (does != "visselpipan") Attack(come, hero);
                 // Major bor för långt bort för att höra pipan här, så han är redan ute
                 if (does == "visselpipan" && State.ScoutOf(uses) is { } major)
