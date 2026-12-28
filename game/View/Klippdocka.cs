@@ -177,6 +177,9 @@ public partial class Klippdocka : Node2D
         QueueRedraw();
     }
 
+    /// <summary>Håller det framme också i det som spelas en gång, när den rörelsen inte har ett eget verktyg: gubbens käpp.</summary>
+    public bool KeepsTool { get; set; }
+
     /// <summary>Tar sitt eget verktyg igen.</summary>
     public void TakeOwnTool()
     {
@@ -807,9 +810,9 @@ public partial class Klippdocka : Node2D
                 if (frame >= motion.Drops) continue;
                 if (motion.Tool == "" && frame < motion.ToolUntil) continue;
                 if (_emptyHanded && figure == _figure) continue;
-                if (motion.Tool is not (null or "") && frame < motion.ToolUntil && DollLibrary.Part(motion.Tool) is { } tool)
+                if (motion.Tool is not (null or "") && frame < motion.ToolUntil && Loose(motion.Tool) is { } tool)
                     piece = new DollPiece(tool, piece.Part is null ? ToolScale(figure) : piece.Scale, Vector2.Zero);
-                if (!_ownTool && figure == _figure && _once is null) piece = _tool is null ? default : new DollPiece(_tool, ToolScale(figure), Vector2.Zero);
+                if (!_ownTool && figure == _figure && (_once is null || KeepsTool && _once.Tool is null)) piece = _tool is null ? default : new DollPiece(_tool, ToolScale(figure), Vector2.Zero);
             }
             if (!_ownTool && figure == _figure && _once is null)
             {
@@ -819,7 +822,7 @@ public partial class Klippdocka : Node2D
             // Den som ger upp slänger skölden med räfsan, och ställer ifrån sig kaffepannan.
             if (frame >= motion.Drops && (slot.Name == "andra" || slot.Name == "rygg" && figure.Hold == "bar")) continue;
             if (slot.Name == "andra" && motion.Other is { } held)
-                piece = DollLibrary.Part(held) is { } other ? new DollPiece(other, piece.Part is null ? ToolScale(figure) : piece.Scale, Vector2.Zero) : default;
+                piece = Loose(held) is { } other ? new DollPiece(other, piece.Part is null ? ToolScale(figure) : piece.Scale, Vector2.Zero) : default;
             if (piece.Part is null) continue;
             DrawPiece(at, piece, slot.Name == "band" ? _team : slot.Far ? FarTone : Colors.White);
         }
@@ -855,6 +858,9 @@ public partial class Klippdocka : Node2D
         float want = name[5] == 'o' ? Mathf.Atan2(-way.X, way.Y) + up : -(up + low);
         return Mathf.AngleDifference(posed, want) * _held;
     }
+
+    /// <summary>Något att hålla i handen, ur folkets ark eller platsernas. Det senare läses första gången någon tar fram en sådan sak.</summary>
+    private static DollPart? Loose(string name) => DollLibrary.Part(name) ?? (name == "" ? null : PlaceArt.Held(name));
 
     /// <summary>Verktygen är ritade för pysslingar. Människornas är större, som i folk.py.</summary>
     private static float ToolScale(DollFigure figure) => figure.Height > 110 ? 1.28f : 1;
