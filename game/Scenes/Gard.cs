@@ -22,7 +22,7 @@ namespace Hallonkriget.Game;
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
 /// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
-/// rymmer, --dator låter datorn spela alla gårdarna, --lag=1,2,1,2 ger varje gård ett lag, --snabbstart ger alla en färdig gård, --bara-bodarna stänger av snåret som ett sätt att vinna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
+/// rymmer, --dator låter datorn spela alla gårdarna, --lag=1,2,1,2 ger varje gård ett lag, --snabbstart ger alla en färdig gård, --bara-bodarna stänger av snåret som ett sätt att vinna, --platser lägger ut platserna som gubbarna tar, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish, och --gor=varv går runt huset), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
@@ -265,6 +265,7 @@ public partial class Gard : Node2D
         Start = Args.ContainsKey("snabbstart") ? MatchStart.Quick : MatchStart.Normal,
         Victory = Args.ContainsKey("bara-bodarna") ? VictoryRule.StoresOnly : VictoryRule.ThicketOrStores,
         Sight = Args.GetValueOrDefault("sikt") == "ser" ? SightRule.Seen : SightRule.All,
+        Places = Args.ContainsKey("platser") ? PlaceRule.Places : PlaceRule.None,
     };
 
     /// <summary>Byter till en annan match på plats, för --provspara.</summary>
@@ -489,6 +490,7 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.B) _hud.OpenBook(_hud.PointedTopic());
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
+            _hud.Tricks.Press(key.Keycode);
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
             if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
             if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
