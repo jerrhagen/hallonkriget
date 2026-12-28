@@ -612,6 +612,7 @@ public sealed partial class MapTools
         var groups = _hud.SelectedGroups.Select(id => State.Groups[id]).ToList();
         if (groups.Count == 0) return;
         LineUp(groups, to, facing);
+        OrdersGiven++;
         _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
         foreach (var g in groups) _hud.Answered(g.Id);
     }
@@ -659,6 +660,7 @@ public sealed partial class MapTools
         if (stays.Count > 0) LineUp(stays, State.IsAtThicket(tile) ? tile : State.GroupCenter(State.Groups[target.Group]), -1);
         _marks.Add(new OrderMark { Tile = target.Group >= 0 ? State.GroupCenter(State.Groups[target.Group]) : State.Buildings[target.Building].Entrance, Attack = true });
         foreach (int id in _hud.SelectedGroups) _hud.Answered(id);
+        OrdersGiven++;
         return true;
     }
 
