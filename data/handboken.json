@@ -162,7 +162,7 @@
       "titel": "Platserna",
       "ingress": "Några ställen på kartan ger gården något, och det är bara Algot och Holger som kan ta dem.",
       "text": [
-        "Platserna finns i matcher där valet Platser är Med platser. I kampanjen finns inga.",
+        "Platserna finns på alla kartor. Vill du spela utan dem väljer du Utan vid Platser innan matchen börjar. I kampanjen finns inga.",
         "# Så tar du en plats",
         "Klicka på Algot eller Holger och högerklicka på platsen. När han har stått där i {ord:platser.take_seconds} sekunder, utan någon fiende inom {ord:platser.clear_radius} rutor, hissar han gårdens vimpel. Den hänger kvar när han går.",
         "Vill du ha en plats som är grannens gör du likadant. Då byts vimpeln. Soldater kan inte ta en plats, men så länge de står där kommer grannens gubbe inte åt den.",
@@ -216,13 +216,9 @@
       "text": [
         "På varje karta har gårdarna lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match ungefär en timme. Med snabbstart står gården redan färdig, och då räcker {=fyrtio} minuter. Hallonsnåret växer mitt emellan gårdarna, och ringen visar platsen som ska hållas. Över berg i dagen går det inte att gå.",
         "# Hur jämnt är det?",
-        "Datorn har spelat mot sig själv {=tusen} gånger på varje karta, och {=fyrahundra} på Hallonbacken. Så många av {=hundra} vann Torpet:",
-        "- Grannarna {=50}, med snabbstart {=48}",
-        "- Slätten {=52}, med snabbstart {=51}",
-        "- Skogstjärnen {=52}, med snabbstart {=51}",
-        "- Myrbäcken {=51}, med snabbstart {=49}",
-        "- Hallonbacken {=52}, med snabbstart {=43}",
-        "En svår dator vinner {=fyra} gånger av {=fem} mot en normal, och en normal {=sex} av {=sju} mot en lätt. En nybörjare som gör som rådgivaren säger vinner ungefär {=två} matcher av {=tre} på normal och {=nio} av {=tio} på lätt. Skogstjärnen är svårast."
+        "På kartorna för {=två} är Torpet och Storgården lika starka. Datorn har spelat mot sig själv över {=tusen} gånger på var och en, och gårdarna vann ungefär lika ofta.",
+        "På Hallonbacken, med {=fyra} gårdar, vinner Storgården lite oftare än Torpet. Där tar matcherna också längre tid. När {=fyra} datorer möts är var {=fjärde} match inte avgjord efter {=två} timmar.",
+        "En svår dator vinner {=fyra} gånger av {=fem} mot en normal, och en normal lika ofta mot en lätt. En nybörjare som gör som rådgivaren säger vinner ungefär {=fyra} matcher av {=fem} på normal och {=nio} av {=tio} på lätt. Skogstjärnen är svårast."
       ]
     },
     {

@@ -30,7 +30,7 @@ Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en g�
 
   Två saker gör reglerna inte åt honom, så datorn vakar över dem. Den som står still och slåss följer efter den som går, hur långt som helst: är han mer än fem rutor från sin plats kallas han tillbaka. Och den som går slår inte tillbaka: har han någon alldeles bakom sig som han rår på vänder han sig om (`AtHisHeels`).
 
-  Egenskaperna och det han har i fickan använder han när `IsTheMoment` säger det (`GameState.ComputerTricks.cs`), en regel per `TrickKind`. Han ser efter så ofta som `LookTicks` säger, för rätt ögonblick för slungan och pipan varar i ungefär två sekunder, och där det slåss tänker han om i samma takt.
+  Egenskaperna och det han har i fickan använder han när `IsTheMoment` säger det (`GameState.ComputerTricks.cs`), en regel per `TrickKind`. Han ser efter så ofta som `LookTicks` säger, för rätt ögonblick för mangeln och pipan varar i ungefär två sekunder, och där det slåss tänker han om i samma takt.
 
   | | När |
   | --- | --- |
