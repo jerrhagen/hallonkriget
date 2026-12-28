@@ -57,7 +57,7 @@ public static class Newcomer
         Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}{Tournament.SightName(sight, data)}{Tournament.PlacesName(places)}{Tournament.HousesName(args, data)}{(unarmed ? ", utan en enda soldat" : "")}");
         var sw = Stopwatch.StartNew();
         var all = new Notes[matches];
-        Parallel.For(0, matches, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, sight, places, utkik, unarmed));
+        Parallel.For(0, matches, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, sight, places, utkik, unarmed));
 
         foreach (var group in all.GroupBy(_ => "Båda lägren").Concat(all.GroupBy(n => n.Faction.ToString()).OrderByDescending(g => g.Key)))
         {

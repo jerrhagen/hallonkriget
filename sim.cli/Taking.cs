@@ -76,7 +76,7 @@ public static class Taking
             var sw = Stopwatch.StartNew();
             var map = Map(id);
             var rows = new ConcurrentBag<Row>();
-            Parallel.ForEach(Partitioner.Create(Enumerable.Range(seed, matches), EnumerablePartitionerOptions.NoBuffering), i =>
+            Parallel.ForEach(Partitioner.Create(Enumerable.Range(seed, matches), EnumerablePartitionerOptions.NoBuffering), new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
             {
                 foreach (var row in Play(data, map, i, first, second, sight, places, rules)) rows.Add(row);
             });
