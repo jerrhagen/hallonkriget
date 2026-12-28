@@ -26,7 +26,7 @@ public static class Newcomer
     {
         public Faction Faction;
         public int Winner = -1, Minutes, Rake = -1, MenAt31, FoesThere = -1, FoesHeld = -1, OursHeld = -1, ClockThen, FoesFirstJar = -1, OursJar = -1, OursTen = -1, Warned = -1, Hit = -1, Lookout = -1, Worker = -1;
-        public bool LookoutLost;
+        public bool LookoutLost, Manned;
         /// <summary>Då grannen ställde sig vid första dörren, tog det första huset och det första förrådet, och matchens slut.</summary>
         public int FirstTry = -1, FirstLost = -1, FirstStore = -1, End;
         /// <summary>När varslet hade kommit i samma match om vedtraven vid landsvägen inte hade stått där.</summary>
@@ -81,7 +81,7 @@ public static class Newcomer
             HeroNotes.Report(data, "datorns", those.Select(n => n.Foe).ToList());
             HeroNotes.Report(data, "nybörjarens", those.Select(n => n.Own).ToList());
             if (those.Any(n => n.Lookout >= 0))
-                Console.WriteLine($"  Vedtraven vid landsvägen, {(utkik is { } tiles ? $"{tiles} rutor hemifrån" : "halvvägs till grannen")}, är klar {When(n => n.Lookout)} (i {Share(n => n.Lookout >= 0)}) och har en vedkastare {When(n => n.Worker)} (i {Share(n => n.Worker >= 0)}). Klar före första anfallet: {Tournament.Percent(those.Count(n => n.Hit >= 0 && n.Lookout >= 0), those.Count(n => n.Hit >= 0))}. Tagen före det: {Share(n => n.LookoutLost)}. Utan den hade varslet i samma matcher kommit {Notice(those, n => n.Without)}.");
+                Console.WriteLine($"  Vedtraven vid landsvägen, {(utkik is { } tiles ? $"{tiles} rutor hemifrån" : "halvvägs till grannen")}, är klar {When(n => n.Lookout)} (i {Share(n => n.Lookout >= 0)}) och har en vedkastare {When(n => n.Worker)} (i {Share(n => n.Worker >= 0)}). Klar före första anfallet: {Tournament.Percent(those.Count(n => n.Hit >= 0 && n.Lookout >= 0), those.Count(n => n.Hit >= 0))}, och bemannad när varslet kom i {Tournament.Percent(those.Count(n => n.Hit >= 0 && n.Manned), those.Count(n => n.Hit >= 0))}. Tagen före det: {Share(n => n.LookoutLost)}. Utan den hade varslet i samma matcher kommit {Notice(those, n => n.Without)}.");
         }
         Console.WriteLine();
         Console.WriteLine($"{matches} matcher på {sw.Elapsed.TotalSeconds:F0} s");
@@ -138,6 +138,8 @@ public static class Newcomer
                         notes.LookoutLost |= s.Buildings[post].IsTaken || s.Buildings[post].Stage == Hallonkriget.Sim.Buildings.BuildingStage.Ruined;
                     }
                     if (notes.Without < 0 && s.Groups.Any(g => s.IsApproaching(g, me) && IsSeen(s, me, g, post))) notes.Without = second;
+                    // Hur det var när grannen kom i närheten: vedkastaren kan vara hemma och äta.
+                    if (notes.Warned < 0) notes.Manned = post >= 0 && s.Buildings[post].HasWorker;
                     if (Tournament.IsHit(s, me, post)) notes.Hit = second;
                 }
                 if (notes.Rake < 0 && s.Players[me].Equipped[data.Unit("rafsbrigaden").Index] > 0) notes.Rake = second;

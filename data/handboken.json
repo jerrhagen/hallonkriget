@@ -40,7 +40,7 @@
         "- Koka {ord:snaret.jars} burkar sylt och håll hallonsnåret i {ord:snaret.hold_minutes} minuter. Tiden börjar räknas när du har kokat den första burken. Den går framåt när bara dina soldater står i snåret, och bakåt när bara grannens gör det.",
         "Vill du spela utan hallonsnåret väljer du Bara bodarna innan matchen börjar.",
         "# Bara det man ser",
-        "Med den regeln syns grannens folk bara när någon av dina är nära. Folk ser {ord:sikt.people} rutor, hus {ord:sikt.houses}, Sixten och Major {ord:sikt.scouts} och vedtraven {ord:sikt.per_house.vedtraven}. Nya hus och stigar står kvar som du såg dem sist. Bygg en vedtrave vid landsvägen, annars kommer varslen sent. Datorn ser allt."
+        "Med den regeln syns grannens folk bara när någon av dina är nära. Folk ser {ord:sikt.people} rutor, hus {ord:sikt.houses}, Sixten och Major {ord:sikt.scouts} och vedtraven {ord:sikt.per_house.vedtraven}, när vedkastaren är på plats. Nya hus och stigar står kvar som du såg dem sist. Ställ en vedtrave med vedkastare vid landsvägen, annars kommer varslen sent. Datorn ser allt."
       ]
     },
     {
@@ -376,7 +376,7 @@
     "logen": { "text": "Här får rekryterna sin utrustning och blir soldater. I höet finns {ord:buildings.logen.beds} sängar.", "rad": "Beställ i förväg. Soldaterna kommer ut när utrustningen har burits dit." },
     "gardsgard": { "text": "En mur av sten, en ruta i taget. Tål {buildings.gardsgard.wall}.", "rad": "Dra ut den som en stig. Den stänger vägen också för ditt eget folk." },
     "staket": { "text": "Ett staket av brädor, en ruta i taget. Tål {buildings.staket.wall}.", "rad": "Går fort att bygga: {ord:buildings.staket.build_seconds} sekunder per ruta." },
-    "vedtraven": { "text": "En vedkastare bakom traven kastar ved på fiender inom {ord:units.vedtraven.range} rutor.", "rad": "Behöver ved för att kunna kasta. I en match där du bara ser det man ser är den också utkik, och ser {ord:sikt.per_house.vedtraven} rutor även utan vedkastare." },
+    "vedtraven": { "text": "En vedkastare bakom traven kastar ved på fiender inom {ord:units.vedtraven.range} rutor.", "rad": "Behöver ved för att kunna kasta. I en match där du bara ser det man ser är den också utkik: medan vedkastaren är på plats ser den {ord:sikt.per_house.vedtraven} rutor, annars {ord:sikt.houses}." },
     "hundkojan": { "text": "Hunden biter fiender inom {ord:units.hundkojan.reach} rutor och skrämmer höns och pysslingar.", "rad": "Hunden äter korv. Torpet får ha {en:buildings.hundkojan.max_per_player.torpet} hundkoja, Storgården {en:buildings.hundkojan.max_per_player.storgarden}." },
     "uppfinnarverkstan": { "text": "Algots verkstad. Här byggs vedkatapulten och ångpiskan.", "rad": "De bärs till logen när de är färdiga. Det behövs {ord:units.vedkatapulten.recruits} rekryter till var och en." },
     "maskinhallen": { "text": "Här byggs traktorn och höskrindan av järn och brädor.", "rad": "Traktorn behöver bensin, som köps i Lanthandeln. Skrindan behöver en häst från ladugården." },

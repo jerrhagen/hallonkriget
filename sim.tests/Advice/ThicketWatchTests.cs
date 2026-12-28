@@ -225,8 +225,8 @@ public class ThicketWatchTests
     }
 
     /// <summary>
-    /// Rådet om vedtraven vid landsvägen sägs bara när man inte ser hela kartan, tills någon har ställt ut en. Det får vänta på råden om
-    /// snåret, för dit är det bråttom.
+    /// Rådet om vedtraven vid landsvägen sägs bara när man inte ser hela kartan, tills någon har ställt ut en och lärt upp en vedkastare,
+    /// för utan ser den inte långt. Det får vänta på råden om snåret, för dit är det bråttom.
     /// </summary>
     [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
     public void TheLookoutByTheRoadIsForThoseWhoDoNotSeeEverything(Faction me)
@@ -236,8 +236,9 @@ public class ThicketWatchTests
         var seen = Lesson.ParseMatch(file, me, TestData.Game, sight: SightRule.Seen);
         var lookout = Assert.Single(seen, l => all.All(a => a.Text != l.Text));
         Assert.Equal(all.Length + 1, seen.Length);
-        var until = Assert.Single(lookout.Until);
-        Assert.Equal((ConditionKind.Placed, TestData.Game.Building("vedtraven").Index), (until.Kind, until.Index));
+        Assert.Equal(new[] { (ConditionKind.Placed, TestData.Game.Building("vedtraven").Index), (ConditionKind.Profession, TestData.Game.ProfessionIndex("vedkastare")) },
+            lookout.Until.Select(c => (c.Kind, c.Index)));
+        Assert.Contains("vedkastare", lookout.Text);
         Assert.Contains(lookout.After, c => c.Kind == ConditionKind.Equipped);
         Assert.True(System.Array.IndexOf(seen, lookout) > System.Array.FindLastIndex(seen, l => l.NeighbourInThicket is not null));
     }
