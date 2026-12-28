@@ -25,7 +25,7 @@ public sealed partial class Mangle : Node2D
     /// Vedträet börjar glida ner i rännan så långt efter det förra, och ligger strax bakom valsarna så långt efter (Waits av vägen).
     /// Så länge tar det för valsarna att dra in det. På andra sidan syns det först när det lämnar dem, redan i full fart.
     /// </summary>
-    private const float SlidesAt = 0.7f, Ready = 1.7f, Waits = 0.5f, DrawnIn = 0.1f;
+    private const float SlidesAt = 0.7f, Slid = 1.7f, Waits = 0.5f, DrawnIn = 0.1f;
 
     /// <summary>Så många vedträn ligger i traven på rännan, och så tjocka är de. Den krymper medan stenen sjunker.</summary>
     private const int Pile = 2;
@@ -68,19 +68,19 @@ public sealed partial class Mangle : Node2D
     private float _down = -1, _falls = 1;
     private bool _toppled, _landed, _heard;
 
-    public byte Owner { get; }
+    public byte Farm { get; }
     public TilePoint Tile { get; }
     public bool Seen { get; set; } = true;
     public bool Stands => _down < 0;
 
     public Mangle(WorldView world, Sling sling)
     {
-        (_world, Owner, Tile, _builtAt, _until) = (world, sling.Owner, sling.Tile, sling.BuiltAt, sling.Until);
+        (_world, Farm, Tile, _builtAt, _until) = (world, sling.Owner, sling.Tile, sling.BuiltAt, sling.Until);
         _ticks = world.Match.State.TickCount;
         // I en repris som har spolats hit har den redan stått en stund
         _age = (_ticks - _builtAt) / Sim.GameState.TicksPerSecond;
         _sinceThrow = _age;
-        _side = _way = _faces = SideFor(world, Owner, Tile);
+        _side = _way = _faces = SideFor(world, Farm, Tile);
         Position = WorldView.TileCenter(Tile) + new Vector2(_side * BesideHim, -3);
         AddChild(_tilts);
         Part("mangel_bak", Vector2.Zero);
@@ -123,7 +123,7 @@ public sealed partial class Mangle : Node2D
         _ticks = now;
         // Den vänder sig mot den som är närmast, innan vedträet far
         if (_age < WindsFor + 0.6f || (now + _builtAt) % 3 != 0) return;
-        _way = SideFor(_world, Owner, Tile, _way);
+        _way = SideFor(_world, Farm, Tile, _way);
     }
 
     /// <summary>
@@ -190,7 +190,7 @@ public sealed partial class Mangle : Node2D
     public bool Advance(float seconds)
     {
         Visible = Seen;
-        if (_age < WindsFor && !_heard && Seen) Audio.GameAudio.Hear("mangel_vev", Position, own: Owner == _world.Match.LocalPlayer);
+        if (_age < WindsFor && !_heard && Seen) Audio.GameAudio.Hear("mangel_vev", Position, own: Farm == _world.Match.LocalPlayer);
         _heard = true;
         _age += seconds;
         _kick = Mathf.MoveToward(_kick, 0, seconds * 3.2f);
@@ -256,7 +256,7 @@ public sealed partial class Mangle : Node2D
             if (Visible)
             {
                 _world.Effects.Thud(Position + new Vector2(_tilts.Position.X + _faces * At.Rope.X, 2), 1.1f, splinters: false);
-                Audio.GameAudio.Hear("mangel_sten", Position, own: Owner == _world.Match.LocalPlayer);
+                Audio.GameAudio.Hear("mangel_sten", Position, own: Farm == _world.Match.LocalPlayer);
             }
         }
         Modulate = new Color(1, 1, 1, Mathf.Clamp((StandsStill + Fades - _down) / Fades, 0, 1));
@@ -294,7 +294,7 @@ public sealed partial class Mangle : Node2D
         float side = Mathf.Abs(_faces) < 0.25f ? (_faces < 0 ? -0.25f : 0.25f) : _faces;
         _tilts.Scale = new Vector2(side, size);
         _tilts.Position = new Vector2((1 - _faces * _side) / 2 * TurnsAside * _side, 0);
-        float slid = Mathf.Clamp((_sinceThrow - SlidesAt) / (Ready - SlidesAt), 0, 1), drawn = _next is null ? 0 : Mathf.Min(1, _drawn);
+        float slid = Mathf.Clamp((_sinceThrow - SlidesAt) / (Slid - SlidesAt), 0, 1), drawn = _next is null ? 0 : Mathf.Min(1, _drawn);
         if (Stands || _next is not null)
         {
             _log.Visible = slid > 0 || drawn > 0;

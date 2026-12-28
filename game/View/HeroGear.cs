@@ -27,7 +27,7 @@ public sealed class HeroGear
         var state = _world.Match.State;
         foreach (var s in state.Slings)
         {
-            var view = _mangles.Find(v => v.Stands && v.Owner == s.Owner && v.Tile == s.Tile);
+            var view = _mangles.Find(v => v.Stands && v.Farm == s.Owner && v.Tile == s.Tile);
             if (view is null) Lay(_mangles, view = new Mangle(_world, s));
             view.Seen = _world.Eyes.Sees(s.Tile);
             view.Sync(state.TickCount, s.LastThrowAt);
@@ -42,7 +42,7 @@ public sealed class HeroGear
             if (v.LastSeen != state.TickCount) v.Taken();
         // En mangel som är borta utan att någon händelse har sagt det: repriser som spolas
         foreach (var v in _mangles)
-            if (v.Stands && !state.Slings.Any(s => s.Owner == v.Owner && s.Tile == v.Tile)) v.Fall(1);
+            if (v.Stands && !state.Slings.Any(s => s.Owner == v.Farm && s.Tile == v.Tile)) v.Fall(1);
     }
 
     private void Lay<T>(List<T> list, T view) where T : Node2D
@@ -53,14 +53,14 @@ public sealed class HeroGear
 
     public void Threw(GameEvent e)
     {
-        var mangle = _mangles.Find(v => v.Stands && v.Owner == e.Player);
+        var mangle = _mangles.Find(v => v.Stands && v.Farm == e.Player);
         mangle?.Throw(e.Target >= 0 ? _world.ViewOf(e.Target) : null, WorldView.TileCenter(e.At));
     }
 
     /// <summary>Någon välte den, eller så är stenen nere och tiden ute.</summary>
     public void Down(GameEvent e)
     {
-        if (_mangles.Find(v => v.Stands && v.Owner == e.Player && v.Tile == e.At) is not { } mangle) return;
+        if (_mangles.Find(v => v.Stands && v.Farm == e.Player && v.Tile == e.At) is not { } mangle) return;
         if (e.Person < 0) mangle.Stop();
         // Bort från den som välte den
         else mangle.Fall(_world.ViewOf(e.Person) is { } by && by.Position.X > mangle.Position.X ? -1 : 1);
