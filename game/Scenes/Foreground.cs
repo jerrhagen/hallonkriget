@@ -19,11 +19,12 @@ namespace Hallonkriget.Game;
 ///
 /// Vakten går på en egen tråd, för i bägge fallen står huvudtråden still. Så länge bildrutorna kommer gör den ingenting. Den tystar
 /// också spelet när det lämnas mitt i en lång inläsning, där motorns eget besked får vänta tills den är klar.
-/// Provas av tools/surfplatta_prov.py starten, och raderna i loggen (Ljudet:, Skärmen:) är dess kvitto.
+/// Provas av tools/surfplatta_prov.py starten, och raderna i loggen (Ljudet:, Skärmen:) är dess kvitto. --utan-vakt stänger av den, så
+/// att det går att se att provet hittar felen.
 /// </summary>
 public sealed partial class Foreground : Node
 {
-    public static bool IsNeeded { get; } = OS.HasFeature("android");
+    public static bool IsNeeded { get; } = OS.HasFeature("android") && !Arguments.Parse().ContainsKey("utan-vakt");
 
     private const int LooksEvery = 250, StandsStill = 600, IsBlack = 2000, WithoutSurface = 200;
 
@@ -43,17 +44,17 @@ public sealed partial class Foreground : Node
         Name = "Framme";
         ProcessMode = ProcessModeEnum.Always;
         ProcessPriority = -1000; // före allt som börjar låta
-        // Hämtas här, på motorns egen tråd: från en annan hittar Java inte spelets klasser. Vakten anropar bara det som redan är hämtat.
+        // Allt hämtas här, på motorns egen tråd. Från en annan hittar Java inte spelets klasser, och då dör spelet när vakten frågar.
         _activity = Engine.GetSingleton("AndroidRuntime")?.Call("getActivity").AsGodotObject();
         _engine = Engine.GetSingleton("JavaClassWrapper")?.Call("wrap", "org.godotengine.godot.GodotLib").AsGodotObject();
         _view = _activity?.Call("getGodot").AsGodotObject()?.Call("getRenderView").AsGodotObject();
-        if (_activity is null || _engine is null || _view is null)
+        // Bägge svaren läser också in klasserna på vägen dit: vakten anropar metoder som deras föräldrar har.
+        if (_engine is null || _activity?.Call("hasWindowFocus").VariantType != Variant.Type.Bool || _view?.Call("getRenderMode").VariantType != Variant.Type.Int)
         {
             GD.Print("Skärmen: Android svarar inte, så motorn får sköta det själv.");
             SetProcess(false);
             return;
         }
-        IsSeen(); // läser in klasserna på vägen dit
         _guard = Background.Run(Guard);
     }
 

@@ -118,7 +118,7 @@ jobs:
           pip install --break-system-packages pillow
           python3 tools/exportera.py emulator
           python3 tools/surfplatta_prov.py emulator
-          python3 tools/surfplatta_prov.py starten bygge/Hallonkriget-*-emulator.apk prov
+          python3 tools/surfplatta_prov.py starten bygge/Hallonkriget-*-emulator.apk prov --bada
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:

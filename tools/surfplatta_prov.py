@@ -718,7 +718,7 @@ DRAWS = "OnGodotMainLoopStarted"
 SEEN, READS = "OnResume", "OpenGL API"
 LEAVES = [
     # (vad det heter, efter vad i loggen, sekunder efter det, tillbaka efter så många sekunder, eller 0: när spelet har startat i bakgrunden)
-    ("hem-direkt", SEEN, 0, 0),
+    ("hem-nar-fonstret-syns", SEEN, 0, 0),
     ("hem-efter-1-s", "", 1, 0),
     ("hem-efter-3-s", "", 3, 0),
     ("hem-efter-6-s", "", 6, 0),
@@ -737,9 +737,40 @@ def black(image: Image.Image) -> bool:
     return max(ImageStat.Stat(image).mean) < 8
 
 
+# Som ett tryck på hallonet: med ljud, och utan att säga något till spelet. Finns det redan kommer det fram igen.
+LAUNCH = f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {APP}/com.godot.game.GodotApp"
+
+
 def launch() -> None:
-    """Som ett tryck på hallonet: med ljud, och utan att säga något till spelet. Finns det redan kommer det fram igen."""
-    shell(f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {APP}/com.godot.game.GodotApp")
+    shell(LAUNCH)
+
+
+def in_front() -> bool:
+    return APP in "".join(re.findall(r"ResumedActivity.*", shell("dumpsys activity activities")))
+
+
+def try_unwanted(game: Game, args: str = "") -> list[str]:
+    """
+    Hemknappen så tidigt att spelet inte har ritat något: då kastar motorn beskedet att det har lämnats, och startar ändå. Hur tidigt
+    det är beror på datorn, så den trycks en kvarts sekund senare för varje gång. Svarar med de gånger det lät när ingen såg spelet.
+    """
+    wrong = []
+    for wait in (n / 4 for n in range(10)):
+        shell(f"am force-stop {APP}")
+        time.sleep(1)
+        adb("logcat", "-c")
+        shell(f"{LAUNCH}{args} & sleep {wait}; input keyevent HOME; wait")
+        end = time.monotonic() + 25 * patience
+        while DRAWS not in game.log() and time.monotonic() < end:
+            time.sleep(1)
+        time.sleep(6 * patience)
+        heard, log = "+".join(players()) or "inget", game.log()
+        said = re.findall(r"Ljudet: .*", log)
+        alive = "spelet är dött" if not shell(f"pidof {APP}").strip() else "spelet startade" if DRAWS in log else "spelet väntar"
+        print(f"    hem {wait:.2f} s efter trycket: ljudet {heard}, {alive}. {' '.join(said)}", flush=True)
+        if "started" in heard and not in_front():
+            wrong.append(f"hem {wait:.2f} s efter trycket: ljudet spelade fast spelet inte var framme")
+    return wrong
 
 
 def try_leaving(game: Game) -> None:
@@ -747,14 +778,14 @@ def try_leaving(game: Game) -> None:
     Den som startar spelet och ångrar sig: hemknappen i olika skeden av starten, och bakåtknappen. När spelet inte är framme ska det vara
     tyst, och när det tas fram igen ska det synas och höras. Båda har gått sönder på en telefon (docs/beslut.md, 29 december 2026).
     """
-    wrong: list[str] = []
+    wrong = try_unwanted(game)
     for name, after, wait, away in LEAVES:
         shell(f"am force-stop {APP}")
         time.sleep(1)
         adb("logcat", "-c")
         launch()
         if after:
-            shell(f"until logcat -d | grep -q '{after}'; do sleep 0.05; done", seconds=120)
+            shell(f"for i in $(seq 1 600); do logcat -d | grep -q '{after}' && break; sleep 0.05; done", seconds=180)
         time.sleep(wait)
         shell("input keyevent HOME")
         left, heard, started = time.monotonic(), [], 0.0
@@ -774,9 +805,9 @@ def try_leaving(game: Game) -> None:
         while not shows and time.monotonic() - back < 60 * patience:
             time.sleep(1)
             now = game.look()
-            shows = DRAWS in game.log() and not black(now) and not game.is_splash(now)
+            shows = DRAWS in game.log() and in_front() and not black(now) and not game.is_splash(now)
         took = time.monotonic() - back
-        time.sleep(4 * patience)
+        time.sleep(8 * patience)  # vakten hämtar om ytan efter två sekunder, och då får inget bli sämre
         now = game.picture(name)
         sounds = "+".join(players()) or "inget"
         print(f"    {name}: tillbaka, {'syns' if shows else 'SYNS INTE'} efter {took:.0f} s, ljusast {max(ImageStat.Stat(now).mean):.0f}, ljudet {sounds}", flush=True)
@@ -789,7 +820,8 @@ def try_leaving(game: Game) -> None:
         try:
             game.sound()
         except Failure as why:
-            wrong.append(f"{name}: {why}")
+            wrong.append(f"{name}: {str(why).splitlines()[0]}")
+            print("\n".join([line for line in game.log().splitlines() if re.match(r"./(DEBUG|AndroidRuntime|libc|DOTNET|mono)", line)][:40]), flush=True)
 
     shell(f"am force-stop {APP}")
     adb("logcat", "-c")
@@ -806,12 +838,18 @@ def try_leaving(game: Game) -> None:
     game.tell("Lämnas spelet medan det startar tystnar det, och det syns och hörs när det tas fram igen")
 
 
-def try_start(apk: Path, folder: Path) -> None:
+def try_start(apk: Path, folder: Path, both: bool) -> None:
+    """Med both först utan vakten, för att se att provet hittar felen: det är vad som händer i en motor som ingen hjälper."""
     game = Game(folder)
     root()
     swedish()
     install(apk)
     shell("settings put secure immersive_mode_confirmations confirmed")
+    if both:
+        print("Utan vakten:", flush=True)
+        for line in try_unwanted(game, " --esa command_line_params '--,--meny,--utan-vakt'"):
+            print(f"    FELET SYNS: {line}", flush=True)
+        print("Med vakten:", flush=True)
     try_leaving(game)
 
 
@@ -1106,6 +1144,7 @@ def main() -> int:
     args.add_argument("--tid", type=float, default=1, help="så många gånger längre tid får allt ta")
     args.add_argument("--bevis", type=Path, help="plattans apk ur samma bygge. Hur det gick skrivs i prov-android.json")
     args.add_argument("--minuter", type=int, default=3, help="hur lång matchen mot datorn är")
+    args.add_argument("--bada", action="store_true", help="starten: först utan vakten i Foreground.cs, för att se att provet hittar felen")
     given = args.parse_args()
     patience, proof = given.tid, given.bevis and given.bevis.resolve()
     try:
@@ -1121,7 +1160,7 @@ def main() -> int:
         WIDTH = int(shell("wm size").split()[-1].split("x")[0])
         if given.vad == "starten":
             try:
-                try_start(Path(given.rest[0]), folder)
+                try_start(Path(given.rest[0]), folder, given.bada)
             finally:
                 (folder / "logg.txt").write_text(adb("logcat", "-d"), encoding="utf-8")
             return 0
