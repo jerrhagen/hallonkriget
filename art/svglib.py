@@ -109,6 +109,26 @@ def smooth_path(points: list[Point], closed: bool) -> str:
     return " ".join(d)
 
 
+def limb(line: list[Point], widths: list[float], steps: int = 14) -> list[Point]:
+    """En gren längs en mjuk linje, så bred som widths säger från roten till spetsen. Först ena sidan, sedan den andra tillbaka."""
+    def at(q: list, t: float):
+        t = max(0.0, min(1.0, t)) * (len(q) - 1)
+        i = min(int(t), len(q) - 2)
+        f = t - i
+        a, b, c, d = q[max(0, i - 1)], q[i], q[i + 1], q[min(len(q) - 1, i + 2)]
+        return tuple(0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f ** 3) for k in range(len(b)))
+    left, right = [], []
+    for i in range(steps + 1):
+        t = i / steps
+        (x, y), (x0, y0), (x1, y1) = at(line, t), at(line, t - 0.03), at(line, t + 0.03)
+        ln = math.hypot(x1 - x0, y1 - y0) or 1.0
+        w = at([(q,) for q in widths], t)[0] / 2
+        nx, ny = -(y1 - y0) / ln * w, (x1 - x0) / ln * w
+        left.append((x + nx, y + ny))
+        right.append((x - nx, y - ny))
+    return left + right[::-1]
+
+
 def ellipse_points(cx: float, cy: float, rx: float, ry: float, n: int = 24, rot: float = 0.0) -> list[Point]:
     cr, sr = math.cos(rot), math.sin(rot)
     pts = []

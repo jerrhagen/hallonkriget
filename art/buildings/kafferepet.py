@@ -1,6 +1,7 @@
 """Kafferepet, 2×2: långbordet dukat under trädet, med koppar åt alla och stolar från hela gården. På faten ligger den mat som finns."""
 from husdelar_g3a import APEL, LIND, chair, coffee_pot, crown, cup, dish, ground_plane, jug, plane, plate, stool, stump
 from kit import *
+from svglib import limb, wobble
 
 ONLY_2X = True
 
@@ -42,17 +43,43 @@ def keg(p):
 
 
 def _trunk(c, x, y, h):
-    """Stammen, krokig på Torpet och kalkad på Storgården."""
+    """
+    Stammen, krokig på Torpet och kalkad på Storgården, och grenarna som växer ur den. Först läggs bläcket runt varje del och
+    sedan all färg ovanpå, så att konturen bara syns runt hela trädet och aldrig går tvärs över där en gren börjar.
+    """
     r = c.rng
     lean = -11 if c.torpet else 2
+    bark = "#8f7b68"
     c.glaze(ellipse_points(x + 8, y + 1, 24, 7, n=14), "skugga", opacity=0.45, blur=3)
     fork = (x + lean, y - h)
-    trunk = [(x - 16, y + 3), (x - 9, y - 6), (x - 8 + lean * 0.3 - (3 if c.torpet else 0), y - h * 0.5), (fork[0] - 7, fork[1]), (fork[0] + 7, fork[1]),
-             (x + 7 + lean * 0.3 - (2 if c.torpet else 0), y - h * 0.5), (x + 10, y - 6), (x + 18, y + 3), (x + 4, y + 1), (x - 5, y + 2)]
+    trunk = [(x - 16, y + 3), (x - 9, y - 6), (x - 8 + lean * 0.3 - (3 if c.torpet else 0), y - h * 0.5), (fork[0] - 7.5, fork[1] + 5), (fork[0] - 5, fork[1] - 3),
+             (fork[0] + 5, fork[1] - 3), (fork[0] + 7.5, fork[1] + 5), (x + 7 + lean * 0.3 - (2 if c.torpet else 0), y - h * 0.5), (x + 10, y - 6), (x + 18, y + 3), (x + 4, y + 1), (x - 5, y + 2)]
+    # Grenarna börjar en bit ner i stammen och är grövst där
+    grenar = []
     for a, q in ((-52, -34), (-18, -52), (24, -56), (58, -32)):
-        mid = (fork[0] + a * 0.45, fork[1] + q * 0.4 + 6)
-        ribbon(c, [(fork[0], fork[1] + 4), mid, (fork[0] + a, fork[1] + q)], 7, "#86705c", ink=1.1)
-    c.fill(trunk, "#86705c", width=1.5)
+        side = 1 if a > 0 else -1
+        far = abs(a) > 40
+        line = [(fork[0] - lean * 0.12 + side * 0.5, fork[1] + 17), (fork[0] + a * (0.13 if far else 0.16), fork[1] + (1 if far else -5)), (fork[0] + a * 0.5, fork[1] + q * 0.5 + (5 if far else 2)), (fork[0] + a, fork[1] + q)]
+        grenar.append(limb(line, [5, 9.5, 6.6, 5.2] if far else [5, 8, 6, 4.8]))
+        if not (c.karta and c.frame):
+            c.ink(grenar[-1], closed=True, width=2.3, amp=0.4, opacity=0.9)
+    c.ink(trunk, closed=True, width=2.8, amp=0.6)
+    form = [*grenar, trunk]
+    for q in form:
+        c.path(q, bark)             # täckande, utan papper under: annars lyser det i kanten mot bläcket
+    with c.clip(*form):
+        # Ljuset till vänster och skuggan till höger, från rötterna och ut under grenarna
+        dx, dy = r.uniform(-0.5, 0.7), r.uniform(-0.4, 0.6)
+        c.path(wobble([(x - 17 + dx, y + 4), (x - 8, y + 4), (x - 5 + lean * 0.3, y - h * 0.5), (fork[0] - 3 + dy, fork[1] + 8), (fork[0] - 9, fork[1] + 8), (x - 12 + lean * 0.3, y - h * 0.5)], r, True, amp=0.8, step=6), "#a58d75", 0.3)
+        a = r.uniform(1.5, 3.5)
+        c.path(wobble([(x + a, y + 5), (x + a - 1 + lean * 0.3, y - h * 0.5), (fork[0] + a - 1, fork[1] + 7), (fork[0] + 7, fork[1] + 1), (fork[0] + 34, fork[1] - 13), (fork[0] + 60, fork[1] - 28), (fork[0] + 66, fork[1] - 18), (fork[0] + 30, fork[1] + 6),
+                       (x + 14 + lean * 0.3, y - h * 0.5), (x + 22, y + 5)], r, True, amp=0.8, step=6), "#7a6a72", 0.30, multiply=True)
+        for q, bred in ((grenar[0], 0.5), (grenar[1], 0.45), (grenar[2], 0.45)):
+            n = len(q) // 2
+            under = q[:n] if q[n // 2][1] > q[-1 - n // 2][1] else q[n:][::-1]
+            over = q[n:][::-1] if under[0] == q[0] else q[:n]
+            under, over = under[4:], over[4:]
+            c.path(under + [(u[0] + (o[0] - u[0]) * bred, u[1] + (o[1] - u[1]) * bred) for u, o in zip(under, over)][::-1], "#7a6a72", 0.28, multiply=True)
     with c.clip(trunk):
         if not c.torpet:
             c.wash([(x - 22, y + 6), (x + 24, y + 6), (x + 22, y - h * 0.62), (x - 20, y - h * 0.58)], "vitt_tra", wet=0.7, opacity=0.95)
