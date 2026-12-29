@@ -6,6 +6,7 @@ Provar apk:n i en Android-emulator: startar spelet, går det att spela med finge
     python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/
     python3 tools/surfplatta_prov.py prova ...-emulator.apk prov/ --bevis ...-android.apk   # skriver också vad det betyder för plattans apk
     python3 tools/surfplatta_prov.py natet prov/                               # bara matchen mot en värd på den här datorn
+    python3 tools/surfplatta_prov.py starten bygge/Hallonkriget-0.9.0-emulator.apk prov/  # bara den som lämnar spelet medan det startar
     python3 tools/surfplatta_prov.py minnet bygge/Hallonkriget-0.9.0-emulator.apk prov/   # räcker 4 GB till den längsta matchen?
     python3 tools/surfplatta_prov.py riktig bygge/Hallonkriget-0.9.0-android.apk prov/      # plattans egen apk, i en egen emulator
 
@@ -705,7 +706,113 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     game.sound()
     game.picture("tillbaka-efter-hemknappen")
     game.tell("Hemknappen sparar matchen, och spelet finns kvar när man kommer tillbaka")
+    try_leaving(game)
     return game.told
+
+
+# ---- Den som ångrar sig medan spelet startar ----
+
+DRAWS = "OnGodotMainLoopStarted"
+# Var i starten knappen trycks, sagt av loggen, och hur många sekunder senare. Fönstret syns (OnResume) några sekunder innan motorn är
+# igång, och det längsta steget är spelets eget: bilder, texter och menyn läses in i en enda bildruta (READS säger att det börjar).
+SEEN, READS = "OnResume", "OpenGL API"
+LEAVES = [
+    # (vad det heter, efter vad i loggen, sekunder efter det, tillbaka efter så många sekunder, eller 0: när spelet har startat i bakgrunden)
+    ("hem-direkt", SEEN, 0, 0),
+    ("hem-efter-1-s", "", 1, 0),
+    ("hem-efter-3-s", "", 3, 0),
+    ("hem-efter-6-s", "", 6, 0),
+    ("hem-och-strax-tillbaka", READS, 0.5, 2),
+    ("hem-i-menyn", DRAWS, 12, 3),
+]
+
+
+def players() -> list[str]:
+    """Spelets ljud, som Android ser det: started medan det spelar, också när spelet bara spelar tystnad, och paused när motorn har pausat det."""
+    pid = shell(f"pidof {APP}").strip()
+    return re.findall(rf"AudioPlaybackConfiguration .*?u/pid:\d+/{pid}\b.*?state:(\w+)", shell("dumpsys audio")) if pid else []
+
+
+def black(image: Image.Image) -> bool:
+    return max(ImageStat.Stat(image).mean) < 8
+
+
+def launch() -> None:
+    """Som ett tryck på hallonet: med ljud, och utan att säga något till spelet. Finns det redan kommer det fram igen."""
+    shell(f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {APP}/com.godot.game.GodotApp")
+
+
+def try_leaving(game: Game) -> None:
+    """
+    Den som startar spelet och ångrar sig: hemknappen i olika skeden av starten, och bakåtknappen. När spelet inte är framme ska det vara
+    tyst, och när det tas fram igen ska det synas och höras. Båda har gått sönder på en telefon (docs/beslut.md, 29 december 2026).
+    """
+    wrong: list[str] = []
+    for name, after, wait, away in LEAVES:
+        shell(f"am force-stop {APP}")
+        time.sleep(1)
+        adb("logcat", "-c")
+        launch()
+        if after:
+            shell(f"until logcat -d | grep -q '{after}'; do sleep 0.05; done", seconds=120)
+        time.sleep(wait)
+        shell("input keyevent HOME")
+        left, heard, started = time.monotonic(), [], 0.0
+        while (gone := time.monotonic() - left) < (away or 45 * patience):
+            heard.append((round(gone), "+".join(players()) or "inget"))
+            started = started or (gone if DRAWS in game.log() else 0)
+            if not away and started and gone > started + 10:
+                break
+            time.sleep(1)
+        ends = heard[-1][1] if heard else "inget"
+        changes = [f"{at} s {how}" for i, (at, how) in enumerate(heard) if i == 0 or heard[i - 1][1] != how]
+        print(f"    {name}: ljudet efter hemknappen: {', '.join(changes)}. Spelet hade startat efter {started:.0f} s", flush=True)
+        if not away and "started" in ends:
+            wrong.append(f"{name}: ljudet spelade fast spelet inte var framme")
+        launch()
+        back, shows, now = time.monotonic(), False, None
+        while not shows and time.monotonic() - back < 60 * patience:
+            time.sleep(1)
+            now = game.look()
+            shows = DRAWS in game.log() and not black(now) and not game.is_splash(now)
+        took = time.monotonic() - back
+        time.sleep(4 * patience)
+        now = game.picture(name)
+        sounds = "+".join(players()) or "inget"
+        print(f"    {name}: tillbaka, {'syns' if shows else 'SYNS INTE'} efter {took:.0f} s, ljusast {max(ImageStat.Stat(now).mean):.0f}, ljudet {sounds}", flush=True)
+        for line in re.findall(r"(?:Ljudet|Skärmen): .*", game.log()):
+            print(f"        {line}", flush=True)
+        if not shows or black(now):
+            wrong.append(f"{name}: skärmen var svart när spelet togs fram igen")
+        elif "started" not in sounds:
+            wrong.append(f"{name}: ljudet kom inte tillbaka")
+        try:
+            game.sound()
+        except Failure as why:
+            wrong.append(f"{name}: {why}")
+
+    shell(f"am force-stop {APP}")
+    adb("logcat", "-c")
+    launch()
+    for _ in range(3):
+        time.sleep(2)
+        shell("input keyevent BACK")
+    game.shown()
+    if black(game.picture("bakat-tre-ganger")):
+        wrong.append("bakat: skärmen var svart efter bakåtknappen")
+    if wrong:
+        raise Failure("den som lämnar spelet medan det startar:\n" + "\n".join(wrong))
+    shell(f"am force-stop {APP}")
+    game.tell("Lämnas spelet medan det startar tystnar det, och det syns och hörs när det tas fram igen")
+
+
+def try_start(apk: Path, folder: Path) -> None:
+    game = Game(folder)
+    root()
+    swedish()
+    install(apk)
+    shell("settings put secure immersive_mode_confirmations confirmed")
+    try_leaving(game)
 
 
 GITHUB = ("api.github.com", 443)
@@ -994,7 +1101,7 @@ def prove(apk: Path, folder: Path, problem: str) -> None:
 def main() -> int:
     global patience, WIDTH
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    args.add_argument("vad", choices=["emulator", "prova", "natet", "riktig", "minnet"])
+    args.add_argument("vad", choices=["emulator", "prova", "starten", "natet", "riktig", "minnet"])
     args.add_argument("rest", nargs="*")
     args.add_argument("--tid", type=float, default=1, help="så många gånger längre tid får allt ta")
     args.add_argument("--bevis", type=Path, help="plattans apk ur samma bygge. Hur det gick skrivs i prov-android.json")
@@ -1012,6 +1119,12 @@ def main() -> int:
             (try_the_real_one if given.vad == "riktig" else try_memory)(Path(given.rest[0]), folder)
             return 0
         WIDTH = int(shell("wm size").split()[-1].split("x")[0])
+        if given.vad == "starten":
+            try:
+                try_start(Path(given.rest[0]), folder)
+            finally:
+                (folder / "logg.txt").write_text(adb("logcat", "-d"), encoding="utf-8")
+            return 0
         told: list[str] = []
         try:
             if given.vad == "prova":

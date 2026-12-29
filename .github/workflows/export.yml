@@ -15,7 +15,7 @@ on:
       vad:
         description: Vad som ska byggas. Den som ska spela på en platta mot en dator behöver bägge ur samma körning
         type: choice
-        options: [allt, datorerna, surfplattan, minnet]
+        options: [allt, datorerna, surfplattan, minnet, starten]
         default: allt
   workflow_call:
     inputs:
@@ -96,6 +96,33 @@ jobs:
         if: ${{ always() }}
         with:
           name: surfplatta-minnet
+          path: prov/
+          overwrite: true
+          if-no-files-found: warn
+
+  # Den som lämnar spelet medan det startar: är det tyst då, och syns det när det tas fram igen? Ingår i surfplatta, och går här för
+  # sig på en kvart när bara det har ändrats (docs/surfplatta.md).
+  starten:
+    if: ${{ inputs.vad == 'starten' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+      - name: Prova starten
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --break-system-packages pillow
+          python3 tools/exportera.py emulator
+          python3 tools/surfplatta_prov.py emulator
+          python3 tools/surfplatta_prov.py starten bygge/Hallonkriget-*-emulator.apk prov
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: surfplatta-starten
           path: prov/
           overwrite: true
           if-no-files-found: warn
