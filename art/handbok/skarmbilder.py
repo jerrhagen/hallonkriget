@@ -38,7 +38,7 @@ BILDER = {
     "sagboden": ("Vyprov", "--spola=1.7 --vyer=9,28,0.9", (340, 160, 940, 560)),
     "stigen": ("Vyprov", "--spola=2.4 --vyer=10.4,26.6,0.65", (340, 160, 940, 560)),
     "veden": ("Vyprov", "--spola=13 --vyer=16,23.8,0.8", (340, 160, 940, 560)),
-    "maten": ("Vyprov", "--spola=11 --vyer=15,30,1", (340, 160, 940, 560)),
+    "maten": ("Vyprov", "--spola=34 --vyer=15,30,1", (340, 160, 940, 560)),
     "lillstugan": ("Gard", GARD + "--spola=17 --zoom=0.8 --valj=lillstugan", PANELEN),
     "lanthandeln": ("Gard", GARD + "--spola=24 --zoom=0.8 --valj=lanthandeln", PANELEN),
     "garden": ("Vyprov", "--spola=33 --vyer=12,28,0.5", (0, 0, 1280, 720)),
