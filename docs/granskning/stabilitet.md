@@ -69,6 +69,8 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 
 **Utan fönster är det inte alltid spelets fel (27 december).** Ett slumpklick på telefonen med `--skrap 40` dog ett spel av sex med samma rad, `!rc_owner`, men i en av motorns egna lästrådar, mitt i att den lade en bild i minnet (`CompressedTexture2D::load` i stacken). Motorns ritare för `--headless` delar ut nummer till bilder utan lås. I ett litet prov där fyra trådar gjorde bilder dog den 6 gånger av 6, och med fönster 0 av 6, med 1,2 miljoner bilder. Det är troligen samma sak, men det är inte visat för just den kraschen. Med samma frön dog sedan inget av 48 spel på main och inget av 48 på grenen. Kommer den igen: se efter i stacken om det är en lästråd, och kör om med fönster (`xvfb-run`) innan något ändras i spelet.
 
+**En krasch i motorns ljudtråd, inte förklarad (29 december).** Ett slumpklick på telefonen utan fönster (`match --platser --telefon`, frö 9326) dog efter 1 120 steg med `signal 11` och raden om `/root`, men utan `rc_owner`. I stacken finns bara motorn, och adresserna ligger vid `servers/audio_server.cpp`: tråden som blandar ljudet. Med samma frö dog sedan inget av 46 spel på grenen och inget av 46 på main, så det går inte att säga om den är gammal. Grenen ändrade inget i ljudet. Kommer den igen: jämför stacken (`0x38efc6c`, `0x393ef8f`, `0x4c85aa1` i 4.4.1 för Linux) och se vad som slutade spela just då.
+
 ---
 
 # Håller spelet i längden? (F7, 24 december 2026)
