@@ -87,7 +87,8 @@ public partial class GameAudio
         if (_bank.PickFresh(name) is not { } stream) return false;
         _mouth.Stream = stream;
         _mouth.VolumeDb = Mathf.Max(GainAt(at), floor) - quieter + (float)_random.NextDouble() - 0.5f;
-        _mouth.PitchScale = Voices.PitchOf(p) * (1 + (float)(_random.NextDouble() - 0.5) * 0.03f);
+        // Aldrig precis lika två gånger, men så lite att slaget går att känna igen.
+        _mouth.PitchScale = 1 + (float)(_random.NextDouble() - 0.5) * 0.04f;
         _mouth.GlobalPosition = PanPosition(at);
         _mouth.Play();
         _silentUntil = _clock + stream.GetLength() / _mouth.PitchScale + Breath;
@@ -112,7 +113,7 @@ public partial class GameAudio
     public static void Cry(Person p, Vector2 at)
     {
         if (Instance is not { VoicesOn: true } audio || World is not { } world || audio._clock - audio._lastCry < CryGap) return;
-        if (audio.Shout(Voices.Sound(world.Match.State, p, VoiceMood.Startled), at, 0, Voices.PitchOf(p))) audio._lastCry = audio._clock;
+        if (audio.Shout(Voices.Sound(world.Match.State, p, VoiceMood.Startled), at, 0, 1)) audio._lastCry = audio._clock;
     }
 
     /// <summary>Någon har vunnit och jublar: några stycken om det står flera av de egna just där, och annars en ensam.</summary>
@@ -124,7 +125,7 @@ public partial class GameAudio
         int with = 0;
         foreach (var o in world.Match.State.People)
             if (o.Owner == p.Owner && o.Unit >= 0 && Math.Max(Math.Abs(o.Tile.X - p.Tile.X), Math.Abs(o.Tile.Y - p.Tile.Y)) <= Beside) with++;
-        if (!audio.Shout(with >= Several && audio._cheers == 0 ? "hurra" : "hurra_ensam", at, audio._cheers * SecondCheer, Voices.PitchOf(p))) return;
+        if (!audio.Shout(with >= Several && audio._cheers == 0 ? "hurra" : "hurra_ensam", at, audio._cheers * SecondCheer, 1 + (float)(audio._random.NextDouble() - 0.5) * 0.06f)) return;
         if (audio._cheers++ == 0) audio._cheersFrom = audio._clock;
         audio._lastCheer = audio._clock;
     }
