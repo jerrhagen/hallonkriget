@@ -6,7 +6,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Aron, efter att ha spelat på telefonen: rösterna på bärarna och de andra är "väldigt låg[a] och lite tråkiga och enformiga", småfolket borde ha en ljusare röst, och på Storgården borde kvinnor och män låta olika. Enheter av samma typ ska däremot låta lika, "så att man lär [sig] höra vilken enhet man klickar på". Bara ljud och vy: `sim/`, `net/` och `data/` är orörda. Det ersätter det som står om vem som har vilken röst i avsnittet om F40.
 
-**Varför det lät lågt och lika:** Torpet hade tre röster, alla tre män kring 110 Hz, och vem som fick vilken gick efter personens nummer. Bärare, hantlangare, yrken och soldater delade alltså på samma tre, och tonen skilde högst ett halvt tonsteg mellan två som delade. Storgårdens två män var en och samma man i två storlekar.
+**Varför det lät lågt och lika:** Torpet hade tre röster, alla tre män kring 110 Hz, och vem som fick vilken gick efter personens nummer. Bärare, hantlangare, yrken och soldater delade alltså på samma tre, och tonen skilde som mest drygt ett halvt tonsteg mellan två som delade. Storgårdens två män var en och samma man i två storlekar.
 
 - **Varje slag har sin röst,** och den är likadan för alla av slaget. Slaget känns igen på sättet det låter, som är detsamma på båda gårdarna, och på vem som gör det: på Torpet en pyssling med liten kropp, på Storgården en vuxen.
 - **Egen röst:** bäraren (två toner), hantlangaren (trallar), rekryten (kort och ivrig), Räfsbrigaden, Högaffelgardet (mörkast och långsammast), Slangbellepojkarna (ljusast, fnissar), kaffedrängen och kaffepigan, vedkatapulten och den som sitter i vedtraven, traktorn och Ångpiskan (brummar), Cykelkåren (visslar), Algot och Holger.
