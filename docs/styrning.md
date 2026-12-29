@@ -2,6 +2,8 @@
 
 Så arbetar den styrande sessionen. Den som tar över styrningen läser det här först, sedan `CLAUDE.md`, `docs/arbetssatt.md`, de översta avsnitten i `docs/beslut.md` och Förädlingen i `docs/implementationsplan.md`.
 
+**Sessionerna slutade vid nyår 2026.** Läget då, och hur arbetet tas upp igen, står i `docs/overlamning.md`.
+
 Sedan den 24 december 2026 styr en molnsession. Arons dator kraschade medan han var bortrest, och med den försvann sessionen som styrde och de agenter som gick på datorn. Det här dokumentet finns för att reglerna inte ska ligga i en enda session igen.
 
 ## Uppdraget

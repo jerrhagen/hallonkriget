@@ -9,6 +9,7 @@ Den här filen är projektets grundlag. Uppdatera den när ett beslut tas.
 - `docs/designdokument.md`, `docs/produktionskedjor.md`, `docs/implementationsplan.md`: hela specen, exporterad från designdokumentet. Läs det avsnitt som gäller innan du bygger något. Ändra inte det specen fastslår utan att fråga Aron.
 - `docs/beslut.md`: beslut som tagits efter designdokumentet.
 - `docs/utgavor.md`: versionen och hur en utgåva görs. `docs/installera.md` är för kompisen som ska spela.
+- `docs/overlamning.md`: läget när sessionerna slutade vid nyår 2026: vad som är provat och inte, hur ett litet fel rättas och en apk byggs utan en session, det som är uppskjutet till nästa utgåva och de kända skevheterna. Den som tar upp arbetet börjar där.
 - `docs/styrning.md`: hur den styrande sessionen arbetar (uppdraget, pulsen, nya sessioner, granskningen före en sammanslagning). `docs/arbetssatt.md` är underlaget för varje session som får ett eget steg.
 - **Omtaget (22 december 2026)** står överst i `docs/beslut.md` och går före designdokumentet och Produktionskedjor där de säger olika. Stegen står i `docs/implementationsplan.md` under Omtaget.
 
