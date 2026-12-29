@@ -117,7 +117,7 @@ Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjuda
 - **Paus:** knappen överst. Tryck på lappen **Paus** för att fortsätta.
 - **Ett hus:** välj det i byggfliken, så ligger det på marken. Tryck där du vill ha det eller dra det dit, och tryck på bocken.
 - **En stig:** dra den med ett finger. Då flyttar du kartan med två. Blev det fel finns ångra nere till höger.
-- **Sixten eller Major:** tryck på tassen vid rådet, och sedan på huset eller platsen dit du vill skicka honom. Ett tryck på porträttet tar fram rådet eller lägger undan det.
+- **Sixten eller Major:** tryck på Skicka vid porträttet, och sedan på huset eller platsen dit du vill skicka honom. Ett tryck på porträttet tar fram rådet eller lägger undan det.
 - **Bakåtknappen** är ett steg tillbaka, och öppnar menyn när inget är valt.
 
 ### På telefonen

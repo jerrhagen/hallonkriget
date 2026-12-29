@@ -13,7 +13,7 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Arméfliken: alla grupper, och överst de valda med humör, skott, bränsle, medaljer, kaffet under rasten
 /// och formationens kommandon. Är flera valda gäller kommandona alla. Algot, Holger och kaffedrängen har bara de order de har nytta av
-/// (IsLoner). Fällan ligger längst ner, vad som än är valt.
+/// (IsLoner). Först i listan står Sixten eller Major (PetRow), som inte är någon soldat men skickas härifrån också. Fällan ligger längst ner, vad som än är valt.
 /// </summary>
 public partial class ArmyPage : Page
 {
@@ -36,7 +36,7 @@ public partial class ArmyPage : Page
     /// <summary>Raden man tryckte på och var den låg, så att den kan ligga kvar där när sidan görs om.</summary>
     private (int Group, float Y) _touched = (-1, 0);
     private Vector2 _pressedAt;
-    private (int Group, Vector2 At, ulong Ms) _picked = (-1, Vector2.Zero, 0);
+    private (Action? Again, Vector2 At, ulong Ms) _picked;
     private bool _swallows;
 
     public ArmyPage(Hud hud) : base(hud)
@@ -49,7 +49,7 @@ public partial class ArmyPage : Page
 
     private List<Group> Chosen => GroupOrders.Chosen(Hud);
 
-    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups) + "/" + Hud.SelectedSoldier?.Id + "/" + Low + "/" + Tablet.Fingers + "/" + (Hud.Home.Away is not null) + "/" + (Chosen.All(IsLoner) && CanRegroup(Chosen)) + "/" + Hud.Ticking;
+    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups) + "/" + Hud.SelectedSoldier?.Id + "/" + Low + "/" + Tablet.Fingers + "/" + (Hud.Home.Away is not null) + "/" + (Chosen.All(IsLoner) && CanRegroup(Chosen)) + "/" + Hud.Ticking + "/" + (Hud.Pet is not null);
 
     protected override void Build()
     {
@@ -76,7 +76,8 @@ public partial class ArmyPage : Page
         list.AddThemeConstantOverride("separation", 3);
         if (person is not null && inList) list.AddChild(person);
         Control? first = null, touched = null;
-        // Husbonden står först, där hans grupp brukar stå, också när han vilar.
+        if (Hud.Pet is not null) list.AddChild(PetRow());
+        // Husbonden står före de andra, där hans grupp brukar stå, också när han vilar.
         if (Hud.Home.Away is not null) list.AddChild(AwayRow());
         foreach (var g in Hud.MyGroups)
         {
@@ -129,13 +130,13 @@ public partial class ArmyPage : Page
         if (e is not InputEventMouseButton { ButtonIndex: MouseButton.Left } click) return;
         if (click.Pressed)
         {
-            bool again = _picked.Group >= 0 && (click.DoubleClick || Time.GetTicksMsec() - _picked.Ms < TwiceMs) && click.Position.DistanceTo(_picked.At) < Phone.Tall(12);
-            int group = _picked.Group;
-            _picked.Group = -1;
+            bool again = _picked.Again is not null && (click.DoubleClick || Time.GetTicksMsec() - _picked.Ms < TwiceMs) && click.Position.DistanceTo(_picked.At) < Phone.Tall(12);
+            var show = _picked.Again;
+            _picked.Again = null;
             _pressedAt = click.Position;
             if (!again || !IsVisibleInTree()) return;
             _swallows = true;
-            if (!Hud.State.Groups[group].IsEmpty) Show(Hud.State.Groups[group]);
+            show?.Invoke();
         }
         else if (!_swallows) return;
         else _swallows = false;
@@ -241,7 +242,10 @@ public partial class ArmyPage : Page
 
     private void Pick(Group g)
     {
-        _picked = (g.Id, _pressedAt, Time.GetTicksMsec());
+        _picked = (() =>
+        {
+            if (!Hud.State.Groups[g.Id].IsEmpty) Show(Hud.State.Groups[g.Id]);
+        }, _pressedAt, Time.GetTicksMsec());
         Hud.SelectGroup(g.Id);
     }
 
@@ -294,31 +298,90 @@ public partial class ArmyPage : Page
         return Tablet.Fingers ? Row(3).With(Face(g, Tick, 36), b.Fill()) : b;
     }
 
-    /// <summary>Algot eller Holger när han har gett upp: han är ingen grupp då, men han är inte borta. Ett tryck visar var han är.</summary>
-    private Control AwayRow()
+    /// <summary>
+    /// Sixten eller Major: vad han gör just nu, i två rader så att det mesta får plats. Ett klick visar honom på kartan och väljer honom,
+    /// så att nästa klick på kartan skickar honom.
+    /// </summary>
+    private Control PetRow()
+    {
+        var (b, row) = LongRow();
+        b.OnPress(() =>
+        {
+            _picked = (ShowPet, _pressedAt, Time.GetTicksMsec());
+            // Den som har dragit sig tillbaka går inte att skicka, men var han ligger går att se.
+            if (Hud.State.CanSendScout(Hud.Me)) Hud.SelectScout();
+            ShowPet();
+        });
+        var says = Style.Small("").Fill();
+        says.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        says.MaxLinesVisible = 2;
+        says.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        says.VerticalAlignment = VerticalAlignment.Center;
+        says.ClipText = true;
+        says.SizeFlagsVertical = SizeFlags.Fill;
+        says.AddThemeConstantOverride("line_spacing", -1);
+        row.With(new IconView(Icons.Symbol(Hud.Faction == Faction.Torpet ? "sixten@2x" : "major@2x"), 36), says);
+        Hud.Card.Explain(b, c =>
+        {
+            if (Hud.Pet is not { } pet) return;
+            c.Title(Hud.ScoutName).Line(pet.Doing);
+            if (Hud.State.CanSendScout(Hud.Me)) c.Line(Tablet.Point("Klicka för att välja honom, och högerklicka sedan dit han ska gå.", "Tryck för att välja honom, och tryck sedan dit han ska gå."));
+            else c.Line("Går inte att skicka just nu.", Style.Red);
+        });
+        Live(() =>
+        {
+            if (Hud.Pet is not { } pet) return;
+            says.Text = pet.Doing;
+            MenuParts.SetChosen(b, Hud.ScoutSelected);
+        });
+        return InLine(b);
+    }
+
+    private void ShowPet()
+    {
+        if (Hud.Pet is not { } pet) return;
+        Hud.LookAt(pet.Position);
+        if (Tablet.Fingers) Hud.Card.PutAway();
+    }
+
+    /// <summary>En rad om någon som inte är en grupp: en knapp lika hög som gruppernas, och det som ska ligga på den.</summary>
+    private static (Button Button, HBoxContainer Row) LongRow()
     {
         var b = new Button { CustomMinimumSize = new Vector2(0, 44), FocusMode = FocusModeEnum.None };
-        b.OnPress(() => { if (Hud.Home.Away is { } p) Hud.Home.Show(p); });
         var row = Row(6);
         row.MouseFilter = MouseFilterEnum.Ignore;
         row.SetAnchorsPreset(LayoutPreset.FullRect);
         row.OffsetLeft = 8;
         row.OffsetRight = -10;
         row.OffsetBottom = -3;
+        b.AddChild(row);
+        return (b, row);
+    }
+
+    /// <summary>Med fingrarna har grupperna en ruta att kryssa i. Den finns inte här, men raden börjar där de andra gör.</summary>
+    private static Control InLine(Button b)
+    {
+        if (!Tablet.Fingers) return b;
+        var both = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        both.AddThemeConstantOverride("separation", 3);
+        return both.With(new Control { CustomMinimumSize = new Vector2(Tick, 0), MouseFilter = MouseFilterEnum.Ignore }, b.Fill());
+    }
+
+    /// <summary>Algot eller Holger när han har gett upp: han är ingen grupp då, men han är inte borta. Ett tryck visar var han är.</summary>
+    private Control AwayRow()
+    {
+        var (b, row) = LongRow();
+        b.OnPress(() => { if (Hud.Home.Away is { } p) Hud.Home.Show(p); });
         var says = Style.Text("").Fill();
         var what = new IconView(Icons.Symbol("sang"), 26);
-        b.AddChild(row.With(Icons.Unit(Hud.Data, Hud.Data.Units.First(u => u.Hero), Hud.Faction, 36), says, what));
+        row.With(Icons.Unit(Hud.Data, Hud.Data.Units.First(u => u.Hero), Hud.Faction, 36), says, what);
         Hud.Card.Explain(b, c => { if (Hud.Home.Away is { } p) Hud.Home.Explain(p, c); });
         Live(() =>
         {
             if (Hud.Home.Away is not { } p) return;
             (says.Text, what.Path) = (HeroHome.Says(p), HeroHome.Icon(p));
         });
-        if (!Tablet.Fingers) return b;
-        // Rutan att kryssa i finns inte här, men raden börjar där de andra gör.
-        var both = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        both.AddThemeConstantOverride("separation", 3);
-        return both.With(new Control { CustomMinimumSize = new Vector2(Tick, 0), MouseFilter = MouseFilterEnum.Ignore }, b.Fill());
+        return InLine(b);
     }
 
     // ---- De valda grupperna ----

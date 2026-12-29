@@ -165,7 +165,7 @@
       "titel": "Sixten och Major",
       "ingress": "Katten och hunden är inga soldater, men du kan skicka dem till grannen. Sedan går de hem av sig själva.",
       "text": [
-        "Klicka på figuren eller på porträttet och högerklicka på ett hus eller en ruta. Ingen kan slå dem, men en soldat inom {ord:humor.scouts.soldier_radius} rutor eller en hund i kedja inom {ord:humor.scouts.dog_radius} jagar bort dem. Då är de borta i {humor.scouts.away_seconds} sekunder.",
+        "Klicka på figuren eller på porträttet och högerklicka på ett hus eller en ruta. Överst i fliken Armé står vad figuren gör just nu, och ett klick på raden väljer den och visar var den är. Ingen kan slå dem, men en soldat inom {ord:humor.scouts.soldier_radius} rutor eller en hund i kedja inom {ord:humor.scouts.dog_radius} jagar bort dem. Då är de borta i {humor.scouts.away_seconds} sekunder.",
         "# Sixten",
         "Tar en vara som ligger framme vid grannens hus och bär hem den, högst en i minuten. Helst tar han fisk. Skickas han till grannens kafferep sätter han sig på bordet i {humor.scouts.table_seconds} sekunder, och så länge kan ingen äta där. En burk sylt som han tar räknas hos den gård han bär hem den till.",
         "# Major",
@@ -294,7 +294,7 @@
         "# Ge order",
         "Välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Vid högra tummen ligger Anfall, Storma, Halt och Släpp så länge gruppen är vald. På telefonen ligger gruppens porträtt först i raden. Det öppnar Armé med gruppen vald, och det gör också ett dubbeltryck på gruppen.",
         "Håll kvar fingret på marken tills ringen är hel, och dra sedan, för att bestämma åt vilket håll gruppen ska stå. Är ingen grupp vald blir det i stället en ruta, och alla grupper i den blir valda. Under Armé kan du också kryssa i dem, och Fler order visar resten av knapparna. Ett tryck på ett porträtt där visar var gruppen är på kartan.",
-        "Tassen vid Sixtens eller Majors råd väljer katten eller hunden. Tryck sedan på ett hus eller en ruta. Ett tryck på porträttet lägger undan rådet eller tar fram det igen.",
+        "Skicka, ovanför Sixtens eller Majors porträtt, väljer katten eller hunden. Tryck sedan på ett hus eller en ruta. Raden överst under Armé gör samma sak. Ett tryck på porträttet lägger undan rådet eller tar fram det igen.",
         "# Paus och tillbaka",
         "Paus ligger överst på skärmen, och ett tryck på lappen Paus sätter igång spelet igen. Bakåtknappen är ett steg tillbaka. Är inget valt öppnar den menyn.",
         "# Med en mus",
@@ -593,7 +593,7 @@
       ["Rutan att kryssa i", "I arméfliken: lägger till en grupp"],
       ["Porträttet", "I arméfliken: visar var gruppen är på kartan. Vid tummen på telefonen: öppnar arméfliken"],
       ["Knapparna vid tummen", "Anfall, Storma och Halt. Är Algot eller Holger vald: det han kan göra, och Hem. Krysset släpper gruppen"],
-      ["Tassen vid rådet", "Väljer Sixten eller Major. Tryck sedan på ett hus eller en ruta"]
+      ["Skicka vid porträttet", "Väljer Sixten eller Major. Tryck sedan på ett hus eller en ruta"]
     ] },
     { "titel": "Bygget", "rader": [
       ["Ett hus", "Tryck dit det ska stå eller dra det dit. Bocken ställer ut det"],
