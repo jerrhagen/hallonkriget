@@ -88,7 +88,7 @@ public class ForeignCommandTests
             19 => C(CommandType.SplitGroup, group),
             20 => C(CommandType.MergeGroups, group, other),
             21 => C(CommandType.HaltGroup, group),
-            22 => C(CommandType.FeedGroup, group),
+            22 => C(rng.Chance(50) ? CommandType.FeedGroup : CommandType.CancelFeeding, group),
             23 => C(CommandType.StormGroup, group),
             // Den egna gruppen går inte in i grannens.
             _ => s.Groups.FirstOrDefault(g => g.Owner == me && !g.IsEmpty) is { } mine ? C(CommandType.MergeGroups, mine.Id, group) : null,

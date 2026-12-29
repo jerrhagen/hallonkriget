@@ -91,7 +91,7 @@ public sealed class RandomPlayer(byte player, ulong seed)
             case 3: submit(CommandType.SplitGroup, group, 0, 0); break;
             case 4: submit(CommandType.MergeGroups, group, other, 0); break;
             case 5: submit(CommandType.HaltGroup, group, 0, 0); break;
-            case 6: submit(CommandType.FeedGroup, group, 0, 0); break;
+            case 6: submit(state.IsBeingFed(own[0].Owner, group) ? CommandType.CancelFeeding : CommandType.FeedGroup, group, 0, 0); break;
             case 7: submit(CommandType.StormGroup, group, 0, 0); break;
             default: submit(CommandType.MoveGroup, group, _rng.Next(state.MapWidth), _rng.Next(state.MapHeight)); break;
         }
