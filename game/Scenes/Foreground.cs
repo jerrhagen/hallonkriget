@@ -48,8 +48,10 @@ public sealed partial class Foreground : Node
         _activity = Engine.GetSingleton("AndroidRuntime")?.Call("getActivity").AsGodotObject();
         _engine = Engine.GetSingleton("JavaClassWrapper")?.Call("wrap", "org.godotengine.godot.GodotLib").AsGodotObject();
         _view = _activity?.Call("getGodot").AsGodotObject()?.Call("getRenderView").AsGodotObject();
-        // Bägge svaren läser också in klasserna på vägen dit: vakten anropar metoder som deras föräldrar har.
-        if (_engine is null || _activity?.Call("hasWindowFocus").VariantType != Variant.Type.Bool || _view?.Call("getRenderMode").VariantType != Variant.Type.Int)
+        // Bägge svaren läser också in klasserna på vägen dit: vakten anropar metoder som deras föräldrar har. Ett ja eller nej från Java
+        // kommer hit som ett heltal, så det enda som går att säga om dem är att de finns.
+        if (_engine is null || _activity is null || _view is null
+            || _activity.Call("hasWindowFocus").VariantType == Variant.Type.Nil || _view.Call("getRenderMode").VariantType == Variant.Type.Nil)
         {
             GD.Print("Skärmen: Android svarar inte, så motorn får sköta det själv.");
             SetProcess(false);

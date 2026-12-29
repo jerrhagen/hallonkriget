@@ -749,27 +749,40 @@ def in_front() -> bool:
     return APP in "".join(re.findall(r"ResumedActivity.*", shell("dumpsys activity activities")))
 
 
+# En ruta som lägger sig över spelet utan att täcka det, så att det står pausat men fortfarande ritar.
+OVER = "am start -a android.settings.panel.action.VOLUME"
+
+
 def try_unwanted(game: Game, args: str = "") -> list[str]:
     """
-    Hemknappen så tidigt att spelet inte har ritat något: då kastar motorn beskedet att det har lämnats, och startar ändå. Hur tidigt
-    det är beror på datorn, så den trycks en kvarts sekund senare för varje gång. Svarar med de gånger det lät när ingen såg spelet.
+    Något annat tas fram innan spelet har ritat något: då kastar motorn beskedet att det har lämnats, och startar ändå. På en telefon
+    räcker det att byta app direkt efter trycket på hallonet, för den gamla appen får rita så länge bytet syns. Här läggs en ruta över
+    i stället, lite senare för varje gång, och sedan trycks hemknappen. Svarar med det som var fel: det ska vara tyst, och höras igen.
     """
     wrong = []
-    for wait in (n / 4 for n in range(10)):
+    for wait in (0, 0.2, 0.4, 0.7, 1):
         shell(f"am force-stop {APP}")
         time.sleep(1)
         adb("logcat", "-c")
-        shell(f"{LAUNCH}{args} & sleep {wait}; input keyevent HOME; wait")
-        end = time.monotonic() + 25 * patience
+        shell(f"{LAUNCH}{args} & sleep {wait}; {OVER}; wait")
+        end = time.monotonic() + 45 * patience
         while DRAWS not in game.log() and time.monotonic() < end:
             time.sleep(1)
-        time.sleep(6 * patience)
+        time.sleep(4 * patience)
+        shell("input keyevent HOME")
+        time.sleep(4 * patience)
         heard, log = "+".join(players()) or "inget", game.log()
-        said = re.findall(r"Ljudet: .*", log)
-        alive = "spelet är dött" if not shell(f"pidof {APP}").strip() else "spelet startade" if DRAWS in log else "spelet väntar"
-        print(f"    hem {wait:.2f} s efter trycket: ljudet {heard}, {alive}. {' '.join(said)}", flush=True)
-        if "started" in heard and not in_front():
-            wrong.append(f"hem {wait:.2f} s efter trycket: ljudet spelade fast spelet inte var framme")
+        steps = " ".join(re.findall(r"OnResume|OnPause|OnStop|OpenGL API|OnGodotMainLoopStarted", log))
+        away = not in_front()
+        launch()
+        time.sleep(12 * patience)
+        again = "+".join(players()) or "inget"
+        alive = "" if shell(f"pidof {APP}").strip() else " SPELET ÄR DÖTT."
+        print(f"    en ruta {wait} s efter trycket och sedan hem: ljudet {heard}, och {again} när spelet är framme igen.{alive} ({steps}) {' '.join(re.findall(r'(?:Ljudet|Skärmen): .*', game.log()))}", flush=True)
+        if "started" in heard and away:
+            wrong.append(f"en ruta {wait} s efter trycket: ljudet spelade fast spelet inte var framme")
+        if "started" not in again:
+            wrong.append(f"en ruta {wait} s efter trycket: ljudet kom inte tillbaka")
     return wrong
 
 
