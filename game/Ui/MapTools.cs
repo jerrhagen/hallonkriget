@@ -618,7 +618,7 @@ public sealed partial class MapTools
         if (!State.Map.Inside(tile)) return;
         if (!State.CanSendScout(_hud.Me))
         {
-            _hud.Notify($"{_hud.ScoutName} har dragit sig tillbaka och går inte att skicka just nu.");
+            _hud.PetIsAway();
             if (Tablet.Fingers) _hud.DropScout();
             return;
         }

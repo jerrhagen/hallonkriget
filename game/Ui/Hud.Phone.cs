@@ -110,7 +110,7 @@ public partial class Hud
     /// <summary>Rutan med varor till en lagkamrat är framme, och på en telefon räcker den ner till kanten där rådgivaren sitter.</summary>
     public bool GiftCoversCorner => Phone.IsOn && _gift.Visible;
 
-    /// <summary>Når den utfällda lappen uppe till höger ner till rådet, med tassen ovanför? Med fyra gårdar och ett långt råd gör den det, och då väntar rådet.</summary>
+    /// <summary>Når den utfällda lappen uppe till höger ner till rådet? Med fyra gårdar och ett långt råd gör den det, och då väntar rådet.</summary>
     public bool CornerNoteReaches(Rect2? advice) => Phone.IsOn && advice is { } bubble && CornerNote?.Intersects(bubble.GrowSide(Side.Top, 40)) == true;
 
     internal void SetDrawer(bool open)
