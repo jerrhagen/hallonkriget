@@ -2,6 +2,18 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-29: Hela gården
+
+Aron ville ha både den lilla listan och den stora statistiksidan. Listan Hus som står still är som den var, och bredvid den ligger knappen Hela gården. I bild: `docs/granskning/statistiken/`.
+
+- **Husen:** alla egna hus som gör varor, det som har arbetat minst först. Tiden delas i arbetar, väntar på varor, har fullt, utan arbetare, och äter eller vilar. Den som är ute och hämtar arbetar, och det gör huset också medan en gröda växer. Har gården nog av det huset gör räknas det som fullt. Söndagen och en handel där ingen har valt ett byte räknas inte alls. Ett klick visar huset på kartan. Vedtraven och hundkojan är inte med, för de gör inga varor.
+- **Varorna:** gjort eller fått, gått åt och det som ligger i förråden. Det som gått åt räknas fram: det som fanns, plus det som gjordes, minus det som finns kvar. Bärs en vara till ett bygge har den gått åt. Följer varor med ett hus som grannen tar har de inte det.
+- **Slut, Slut om 4 min, Fullt i sågboden, Nog i förråden.** Tiden tills en vara är slut räknas på de senaste tio minuterna. Fullt i sågboden står det när huset har haft fullt av varan i en tredjedel av tiden fast det finns plats i förråden: då fattas det oftast bärare. Nog i förråden står det när bodarna har så mycket som de tar emot av just den varan (högst 25 var): då står huset med fullt utan att något är fel. Är förråden själva fulla står det inte på varje rad. Först stod det Får inte plats på nästan varje rad, och Aron undrade vad det betydde.
+- **En rad överst på alla tre flikarna** säger om det beror på förråden eller bärarna när husen har fullt (Aron: "då förstår man ju om det står still pga fullt förråd eller pga att bärare inte hinner hämta"). Är förråden fulla: bygg en bod till. Har de plats men färre än en av tio bärare i snitt är ledig: utbilda fler. Annars står det bara hur mycket som ligger i förråden, så raden finns alltid och bladet ligger still.
+- **Kurvorna:** folk, soldater, mat, kaffe, timmer, brädor, ved och verktyg, var och en med sin egen skala.
+- **Matchen står still medan bladet är framme**, som med Gårdsboken. Mot andra går den vidare, och talen följer med.
+- **Räkningen är gränssnittets** (`game/Ui/Bottlenecks.cs`, `game/Ui/FarmBooks.cs`), en gång i sekunden. Den börjar tom i en ny match och efter en laddning. Bara det egna räknas, också med Allt syns.
+
 ## 2026-12-28: Armén på datorn
 
 Samma genomgång som på telefonen, med mus och tangenter. I bild: `docs/granskning/armen/datorn2.jpg`.

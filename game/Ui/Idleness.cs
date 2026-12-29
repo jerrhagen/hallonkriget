@@ -6,6 +6,7 @@ using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -39,6 +40,23 @@ public enum IdleKind : byte
     Thicket,
 }
 
+/// <summary>Vad en sekund i ett hus gick till, i översikten över hela gården (FarmPage).</summary>
+public enum HouseTime : byte
+{
+    /// <summary>Räknas inte: ett bygge, ett taget hus, en stängd handel eller ett hus som inte gör några varor.</summary>
+    None,
+    /// <summary>Arbetaren är i gång, går ut efter något eller väntar på att grödan växer.</summary>
+    Work,
+    /// <summary>Det som behövs har inte kommit, eller finns inte.</summary>
+    Short,
+    /// <summary>Utlagret är fullt, eller så har gården nog av varan.</summary>
+    Full,
+    /// <summary>Huset har ingen arbetare.</summary>
+    Vacant,
+    /// <summary>Arbetaren äter, vilar eller är på väg dit eller tillbaka.</summary>
+    Away,
+}
+
 /// <summary>
 /// Orsaken till att ett hus inte arbetar, och varan det gäller (eller -1). Recipe är receptet som den som inget hittar är ute efter. Husets sida (BuildingPage) och listan över husen som står still
 /// (Bottlenecks) frågar samma sak här, så att de aldrig säger olika. Läser bara tillståndet, klarar sig utan Godot och provas i
@@ -58,11 +76,34 @@ public readonly record struct Idleness(IdleKind Kind, int Good = -1, int Recipe 
         if (b.Stage != BuildingStage.Done || b.IsTaken || b.Def.Worker is null) return default;
         if (b.WorkerId < 0) return PersonTexts.Awaited(s, b) is not null ? default : new(IdleKind.Vacant);
         if (!b.HasWorker || b.CurrentRecipe >= 0) return default;
-        if (b.Def.IsTrade && (s.Mission is { TradeClosed: true } || b.SelectedRecipe < 0 && !b.TradesInTurn)) return default;
-        if (b.Def.ClosedSundays && GameClock.IsSunday(s.Clock)) return default;
+        if (IsShut(s, b)) return default;
         if (HeldUpAtThicket(s, b)) return new(IdleKind.Thicket);
         return Locked(b, b.IsBlocked) is >= 0 and var locked ? new(IdleKind.Locked, locked) : AtWork(s, b, b.TradesInTurn);
     }
+
+    /// <summary>Vad huset gör just nu, som en del av dess tid. why är svaret från Of för samma hus.</summary>
+    public static HouseTime Time(GameState s, Building b, Idleness why)
+    {
+        if (b.Stage != BuildingStage.Done || b.IsTaken || b.Def.Worker is null || b.Def.Recipes.Length == 0) return HouseTime.None;
+        switch (why.Kind)
+        {
+            case IdleKind.Vacant: return HouseTime.Vacant;
+            case IdleKind.Full or IdleKind.Enough: return HouseTime.Full;
+            case IdleKind.Growing: return HouseTime.Work;
+            case not IdleKind.None: return HouseTime.Short;
+        }
+        if (b.WorkerId < 0) return HouseTime.Away; // Den som hör dit har gett upp och är på väg tillbaka.
+        if (b.CurrentRecipe >= 0) return HouseTime.Work;
+        if (IsShut(s, b)) return HouseTime.None;
+        if (b.HasWorker) return HouseTime.Work;
+        foreach (var p in s.People)
+            if (p.Id == b.WorkerId) return p.Job is PersonJob.ToField or PersonJob.Gathering or PersonJob.FromField ? HouseTime.Work : HouseTime.Away;
+        return HouseTime.Away;
+    }
+
+    /// <summary>Handeln är stängd, eller så har ingen valt något byte.</summary>
+    private static bool IsShut(GameState s, Building b) =>
+        b.Def.IsTrade && (s.Mission is { TradeClosed: true } || b.SelectedRecipe < 0 && !b.TradesInTurn) || b.Def.ClosedSundays && GameClock.IsSunday(s.Clock);
 
     /// <summary>Plockar huset i hallonsnåret, och står grannens folk där?</summary>
     public static bool HeldUpAtThicket(GameState s, Building b) =>

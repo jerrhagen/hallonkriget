@@ -40,6 +40,13 @@ public static class Style
     public static readonly Color Paper = new("e6d9ba");
     public static readonly Color PaperLight = new("fbf5e6");
 
+    // Vad ett hus tid har gått till, i översikten över gården (FarmPage). De fyra första går att skilja åt också för den som ser rött och
+    // grönt lika, och den sista är med flit nästan pappersfärgad: det är som det ska.
+    public static readonly Color Working = new("5d8f3a"), Short = new("e09a2a"), Full = new("3f74ad"), Vacant = new("a8325a"), Away = new("b8aa8c");
+
+    /// <summary>Staplarna och kurvorna i översikten, där det bara finns en sak att visa.</summary>
+    public static readonly Color Chart = new("7a5a3c");
+
     /// <summary>Så blek är en ikon på en avstängd knapp, och en vara det finns noll av.</summary>
     public const float Dim = 0.4f;
 

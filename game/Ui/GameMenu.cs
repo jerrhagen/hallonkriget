@@ -23,7 +23,7 @@ public partial class GameMenu : Control
     /// <summary>Boken är öppnad rakt från spelet: att stänga den är att gå tillbaka dit.</summary>
     private bool _straight;
 
-    /// <summary>Ligger Gårdsboken uppe? Den tar hela kartans plats, så topplisten och rådgivaren går undan så länge.</summary>
+    /// <summary>Ligger Gårdsboken eller Hela gården uppe? Bladet tar hela kartans plats, så topplisten och rådgivaren går undan så länge.</summary>
     public bool Reading { get; private set; }
 
     public GameMenu(Hud hud)
@@ -125,7 +125,7 @@ public partial class GameMenu : Control
     private void ShowPage(Sheet page)
     {
         _onPage = true;
-        Reading = page is BookPage;
+        Reading = page is BookPage or FarmPage;
         _place.Clear();
         _place.AddChild(page);
     }
@@ -144,6 +144,15 @@ public partial class GameMenu : Control
         Stop();
         _straight = true;
         ShowBook(topic);
+    }
+
+    /// <summary>Lägger fram översikten över hela gården, från förrådsfliken.</summary>
+    public void OpenFarm()
+    {
+        if (Visible) return;
+        Stop();
+        _straight = true;
+        ShowPage(new FarmPage(_hud, Close));
     }
 
     private void ShowBook(BookTopic? topic) => ShowPage(new BookPage(_hud.Data, _hud.Faction, topic, Back));
