@@ -813,6 +813,11 @@ public partial class Hud : CanvasLayer
         GameAudio.Instance?.Play(State.ScoutOf(Me)!.IsCat ? "jama" : "hund");
     }
 
+    /// <summary>Den egna Sixten eller Major på kartan, så länge vi är med.</summary>
+    public Mascot? Pet => Player.Defeated || State.ScoutOf(Me) is null ? null : World.Mascots.All.FirstOrDefault(m => m.Player == Me && m.Post is not null);
+
+    public void PetIsAway() => Notify($"{ScoutName} har dragit sig tillbaka och går inte att skicka just nu.");
+
     public void DropScout() => World.ScoutSelected = ScoutSelected = false;
 
     private void DropGroup()

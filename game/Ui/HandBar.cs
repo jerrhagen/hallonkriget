@@ -190,8 +190,8 @@ public sealed partial class HandBar : Control
         _faceOf = unit.Index;
         _face.Clear();
         var b = IconButton.WithPicture(Icons.Unit(_hud.Data, unit, _hud.Faction, 32), Key, Style.BigButton);
-        (b.Caption, b.SizeFlagsVertical) = ("Armé", SizeFlags.ShrinkCenter);
-        _hud.Card.Explain(b, c => c.Title("Armé").Line("Visar humöret, skotten och resten av orderna. Ett dubbeltryck på gruppen gör samma sak."));
+        (b.Caption, b.SizeFlagsVertical) = ("Fler order", SizeFlags.ShrinkCenter);
+        _hud.Card.Explain(b, c => c.Title("Fler order").Line("Öppnar arméfliken med gruppen vald: humöret, skotten och resten av orderna. Ett dubbeltryck på gruppen gör samma sak."));
         _face.AddChild(b.OnPress(_hud.ShowChosen));
     }
 
