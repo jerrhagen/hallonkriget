@@ -72,6 +72,7 @@ Bygg ihop flera `House` till ett hus: rita det som ligger bakom eller till väns
 - **Skugga:** `shade` mörknar det som ligger under. Ljuset kommer uppifrån vänster: högra sidan och högra takfallet är mörkare, takfoten kastar skugga på väggen, huset kastar skugga åt höger.
 - **Skevhet:** hela huset vrids av samma mjuka brus (`c.warp`), så fönster och bräder följer med. Rita därför på huset genom `house.front()`, `house.side()` och `house.slopes()` och deras `.at(u, v)`, inte med egna koordinater. Nocken hänger, skorstenen lutar.
 - **Palett:** färger tas ur `art/palette.json` med namn. Falurött, knutvitt, mossgrönt, halmgult, grått trä, granit, tegel. Klara färger bara som små prickar: pelargoner, tvätt, en emaljhink.
+- **Det som växer ihop har en enda kontur.** En stam och dess grenar ritas var för sig med `limb` (svglib), men först läggs bläcket runt alla delarna, ungefär dubbelt så brett, och sedan all färg ovanpå. Då syns linjen bara runt hela trädet. Dras varje gren med sin egen kontur (`ribbon`, `fill`) blir det skarvar tvärs över stammen, och på telefonen går det att zooma in så nära att de syns. Färgen underst ska vara täckande och ha barkens ton, inte papperets, annars lyser det i kanten. Se `_trunk` i `buildings/kafferepet.py` och `_ek` i `terrain/lovtrad.py`.
 
 ## Lägren
 

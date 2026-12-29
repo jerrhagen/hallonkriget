@@ -15,7 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from svglib import Canvas, Point, col, densify, ellipse_points, smooth_path, wobble  # noqa: E402,F401
+from svglib import Canvas, Point, col, densify, ellipse_points, limb, smooth_path, wobble  # noqa: E402,F401
 
 TILE = 128
 
@@ -111,10 +111,18 @@ def group_wash(c: Canvas, items: list[tuple[list[Point], str, float]], wet: floa
                amp: float = 1.0) -> None:
     """Flera ytor målade med samma pensel: ett enda akvarellfilter över alla, så att de flyter ihop."""
     fid = c._wash_filter(wet, grain)
+    wash_group(c, fid, wash_paths(c, items, amp))
+
+
+def wash_paths(c: Canvas, items: list[tuple[list[Point], str, float]], amp: float = 1.0) -> list[str]:
+    """Penseldragen till en group_wash, för den som drar dem ett i taget och lägger ihop dem sedan."""
+    return [f'<path d="{smooth_path(wobble(pts, c.rng, closed=True, amp=amp * c.fx, step=7 * c.fx), True)}" fill="{col(color)}" opacity="{opacity:.2f}"/>' for pts, color, opacity in items]
+
+
+def wash_group(c: Canvas, fid: str, paths: list[str]) -> None:
     c.raw(f'<g filter="url(#{fid})">')
-    for pts, color, opacity in items:
-        p = wobble(pts, c.rng, closed=True, amp=amp * c.fx, step=7 * c.fx)
-        c.raw(f'<path d="{smooth_path(p, True)}" fill="{col(color)}" opacity="{opacity:.2f}"/>')
+    for p in paths:
+        c.raw(p)
     c.raw("</g>")
 
 

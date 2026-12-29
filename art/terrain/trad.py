@@ -11,7 +11,8 @@ from __future__ import annotations
 import math
 
 from terrain.rit import (BARK, BARK_LJUS, BARK_MORK, GRAN, GRAN_DJUP, GRAN_LJUS, GRAN_MELLAN, GRAN_MORK, LAV, MOSSA,
-                         MOSSA_MORK, SNITT, Canvas, Sheet, blade, ellipse_points, flat, group_wash, leaf, stroke, tuft)
+                         MOSSA_MORK, SNITT, Canvas, Sheet, blade, ellipse_points, flat, group_wash, leaf, limb, stroke, tuft,
+                         wash_group, wash_paths)
 
 
 def _bough(c: Canvas, x0: float, y0: float, x1: float, y1: float, drop: float, color: str, ragged: int) -> list:
@@ -207,8 +208,8 @@ def _plommon(c: Canvas, cx: float, foot: float, h: float, v: int) -> None:
     knee = (cx + lean * 0.1 - 3, foot - h * 0.16)
     trunk = [(cx - tw * 2.2, foot + 2), (cx - tw * 1.1, foot - 5), (knee[0] - tw, knee[1]), (fork[0] - tw * 0.9, fork[1]), (fork[0] + tw * 0.9, fork[1]),
              (knee[0] + tw * 1.1, knee[1]), (cx + tw * 1.3, foot - 5), (cx + tw * 2.4, foot + 2.5), (cx, foot + 1)]
-    flat(c, trunk, BARK_MORK)
-    group_wash(c, [(trunk, "#86705c", 0.95)], wet=0.5, amp=0.6)
+    fid = c._wash_filter(0.5, 0.9)
+    farg = wash_paths(c, [(trunk, "#86705c", 0.95)], amp=0.6)
     R = h * 0.36
     top = (fork[0], foot - h * 0.63)
     layouts = [
@@ -217,12 +218,28 @@ def _plommon(c: Canvas, cx: float, foot: float, h: float, v: int) -> None:
         [(-1.00, 0.18, .44, .30), (0.80, 0.34, .46, .30), (0.10, 0.14, .42, .28), (-0.50, -0.16, .48, .36), (0.72, -0.24, .44, .34), (0.12, -0.46, .50, .36), (-0.40, -0.68, .40, .30), (0.38, -0.86, .34, .24)],
     ]
     blobs = [(top[0] + x * R, top[1] + y * R * 0.92, rx * R, ry * R) for x, y, rx, ry in layouts[v]]
+    # Grenarna växer ur stammen, grövst nertill. Först allt bläck och sedan all färg i en enda lavering: då syns konturen bara runt
+    # hela trädet. Slumptalen dras i samma ordning som när grenarna målades en och en, så att kronan inte ritas om.
+    rot = (fork[0] + (knee[0] - fork[0]) * 0.4, fork[1] + (knee[1] - fork[1]) * 0.4)
+    grenar, skuggor = [], []
     for x, y, rx, ry in blobs:
         mid = ((fork[0] * 0.55 + x * 0.45) + r.uniform(-5, 5), (fork[1] * 0.45 + y * 0.55) + r.uniform(0, 8))
-        stroke(c, [fork, mid, (x, y + ry * 0.2)], tw * 1.25, BARK, 1.0)
-        c.ink([(fork[0] + 1, fork[1] + 1), (mid[0] + 1.4, mid[1] + 1), (x + 1, y + ry * 0.2)], width=0.9, opacity=0.75)
-    c.ink(trunk[:4], width=1.2, opacity=0.85)
-    c.ink(trunk[4:8], width=1.6, opacity=0.9)
+        klyka = (fork[0] + max(-tw, min(tw, (x - fork[0]) * 0.12)), fork[1] - tw * 0.6)
+        q = limb([rot, klyka, mid, (x, y + ry * 0.2)], [tw * 0.4, tw * 1.5, tw * 1.05, tw * 0.6])
+        c.ink(q, closed=True, width=1.9, opacity=0.85, amp=0.4)
+        # Undersidan ligger i skugga
+        a, b = q[:len(q) // 2], q[len(q) // 2:][::-1]
+        under, over = (a, b) if a[7][1] > b[7][1] else (b, a)
+        mitt = [((u[0] + o[0]) / 2, (u[1] + o[1]) / 2) for u, o in zip(under[6:], over[6:])]
+        ljus, skugga = wash_paths(c, [(q, "#86705c", 0.95), (under[4:] + mitt[::-1], BARK_MORK, 0.4)], amp=0.6)
+        grenar.append(q)
+        farg.append(ljus)
+        skuggor.append(skugga)
+    c.ink(trunk[:4], width=2.4, opacity=0.88)
+    c.ink(trunk[4:8], width=3.0, opacity=0.9)
+    for q in [*grenar, trunk]:
+        flat(c, q, BARK_MORK)
+    wash_group(c, fid, farg + skuggor)
     for _ in range(6):
         y = foot - h * r.uniform(0.03, 0.26)
         x = cx + r.uniform(-0.6, 0.4) * tw - 1

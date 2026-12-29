@@ -27,6 +27,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Allt på gården kastar skugga,** också stolarna vid kafferepet, skottkärran, tunnorna och högarna med varor. Skuggorna vrider sig med dagen, och de syns lika hela på en kulle som på plan mark.
 - **Ångrar du ett bygge rivs det från där det står.** En tomt där ingen har börjat städas bara undan, och en stomme faller som en stomme.
 - **Det du ser är det som finns.** Bröden på bagarens stång, veden i vedboden, korvarna på ställningen, burkarna i köket och det andra som hänger och ligger vid husen är husets lager. Är det slut är det tomt.
+- **Träden är hela, också på nära håll.** Vid kafferepet, i eken på kullen och i plommonträden växer grenarna ur stammen, utan streck tvärs över där de börjar.
 - **Skuggan faller med trädet.** När skogshuggaren fäller en gran svänger den långa slagskuggan in under den, och där ligger den kvar tills stammen är borta.
 - **Vädret har sina stunder.** I den hårdaste skuren kan det åska: landskapet ljusnar till, och mullret kommer senare ju längre bort det är. När regnet drar bort droppar det från taken, marken är mörk och blank och torkar sakta, pölarna på stigarna krymper, och ibland står det en regnbåge.
 - **Natten är inte tom.** Nattfjärilar kretsar kring lyktorna, fönstren fladdrar som fotogenlampor, och ett efter ett skruvas de ner när folk går och lägger sig.
