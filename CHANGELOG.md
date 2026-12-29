@@ -2,6 +2,11 @@
 
 Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten följer med till utgåvan på GitHub.
 
+## 0.9.1
+
+- **Rösterna.** Varje slag av folk och soldater har sin egen röst, så att det går att höra vem man klickade på. Småfolket på Torpet låter ljusare, och kvinnor och män låter olika.
+- **Ljudet tystnar när spelet lämnas, på telefon och platta.** Den som lämnade spelet medan det startade kunde få höra fågelkvittret i en annan app, och skärmen var svart när man kom tillbaka. Nu tystnar ljudet, och bilden kommer tillbaka.
+
 ## 0.9.0
 
 Den första versionen att dela ut. Hela spelet finns, men få har spelat det än: säg gärna till om det som är konstigt.

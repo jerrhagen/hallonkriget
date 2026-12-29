@@ -1,23 +1,26 @@
 """
 Folkets röster: hummanden, grymtningar, harklingar och visslingar, aldrig ord. Det är riktiga människor, inspelade var för sig
-(MoTT, se KALLOR.md), och varje person på gården har samma röst hela matchen.
+(MoTT, se KALLOR.md).
 
-Torpets folk är tre män med låga röster, och de får allt lite långsammare än de sa det. Var och en kan också fnysa. På Storgården
-är det två män och två kvinnor, i sin egen fart, och tonen går hellre uppåt. Den som är störst är samma man som den andre, men med
-allt en ton lägre, som ur en större kropp.
+Rösten hör till slaget och inte till personen: alla bärare låter som bärare, så att man hör vad man klickade på. Ett slag känns
+igen på två saker. Det ena är sättet (WAYS): bäraren svarar i två toner, hantlangaren trallar, slangbellepojken fnissar. Det är
+detsamma på båda gårdarna. Det andra är vem som gör det (WHO): på Torpet en pyssling med liten kropp och ljus röst, på Storgården
+en vuxen. Den som är stor och tung låter mörkare och långsammare. Algot och Holger är skrivna för sig (HEADS).
 
-Varje röst har tre sorters svar: "val" när någon klickar på hen, "svar" när hen får en order, och "mutter" när det är något som fattas.
-Dessutom ett "oj", när hen får räfsans skaft på näsan. Det är inspelat av andra (The Montreal Affective Voices): vart och ett är en
-enda vokal, från någon som skulle låta förvånad eller som om det gjorde ont, och de har var sin person här också.
+Varje röst har tre sorters svar: "val" när någon klickar, "svar" vid en order (bara de som kan få en), och "mutter" när något
+fattas. Dessutom ett "oj", som är inspelat av andra (The Montreal Affective Voices): vart och ett är en enda vokal, från någon som
+skulle låta förvånad eller som om det gjorde ont.
 """
 import numpy as np
 from scipy import ndimage
-from scipy.signal import butter, sosfiltfilt
+from scipy.signal import butter, resample_poly, sosfiltfilt
 
 from dsp import fade, highpass, loudness, mix_in, room
 from recordings import cleaned, envelope, load, resampled, unit
+from tone import reshaped
 
-SR = 44100
+# Rösterna är många och har ingenting över elva kilohertz, så filerna skrivs i halva takten.
+SR, OUT = 44100, 22050
 TAIL = .09
 
 
@@ -110,10 +113,9 @@ def whistle(v, a, b, pace, tone=0):
     return .5 * unit(fade(stretched(x, 1 / pace), SR, .02, .03))
 
 
-VOICES = {
-    # ---- Torpet ----
-    # Den lägsta och långsammaste av dem.
-    "torp_1": {
+# Gubbarna: Algot har den lägsta och långsammaste rösten på Torpet, och Holger är storbonden själv.
+HEADS = {
+    "algot": {
         "val": [lambda: say("03m_b10", .36, .56, -1, pace=.8), lambda: say("03m_b06", .22, .74, -.5, pace=.92), lambda: say("03m_b07", .18, .5, 0, pace=.8),
                 lambda: say("03m_b08", .3, .82, 0, pace=.95), lambda: phrase((snort(0, -2), .7, 0), (say("03m_b10", .36, .56, -2, pace=.75), .9, .05))],
         "svar": [lambda: say("03m_b04", .48, .68, 0, pace=.72), lambda: say("03m_b04", .16, .68, -.5, pace=.95), lambda: say("03m_b09", .32, .88, .5, pace=1.05),
@@ -121,65 +123,196 @@ VOICES = {
         "mutter": [lambda: phrase((say("03m_b02", .14, .6, -1), .9, 0), (say("03m_b09", .32, .88, -.5), .9, .08)), lambda: phrase((snort(8, -2.5), .8, 0), (say("03m_b09", .32, .88, 0), .8, .12)),
                    lambda: phrase((say("03m_b09", .32, .7, .5), .9, 0), (say("03m_b04", .16, .32, -1, pace=.8), .8, .1), (say("03m_b08", .3, .82, -2), .8, .06)), lambda: snort(7, -2.5)],
     },
-    # Lite mer på hugget, men bara lite.
-    "torp_2": {
-        "val": [lambda: say("07m_b01", .4, .78, 0, pace=.88), lambda: say("07m_b00", .32, .6, 0, 1.5, pace=.8), lambda: say("07m_b04", .66, 1.04, -.5, pace=.88),
-                lambda: phrase((snort(4, -1), .75, 0), (say("07m_b00", .32, .6, -1, pace=.85), .9, .04)), lambda: say("07m_b01", .4, .78, -1.5, pace=.78)],
-        "svar": [lambda: say("07m_b00", .32, .6, -1, -2, pace=.8), lambda: say("07m_b06", .22, .7, 0, pace=1), lambda: say("07m_b04", .66, 1.04, -2, -3, pace=.85),
-                 lambda: phrase((say("07m_b00", .32, .6, 0), .9, 0), (say("07m_b00", .32, .6, -1.5, pace=.85), .8, .07)), lambda: phrase((say("07m_b06", .22, .6, -.5), .9, 0), (snort(1, -1), .5, .03))],
-        "mutter": [lambda: say("07m_b06", .22, .88, -1, -2, pace=.8), lambda: phrase((say("07m_b04", .66, 1.04, -2), .85, 0), (say("07m_b06", .22, .88, -1.5, pace=.95), .9, .1)),
-                   lambda: snort(10, -1.2), lambda: phrase((snort(12, -1), .75, 0), (say("07m_b06", .22, .7, -2, pace=.9), .8, .15))],
-    },
-    # Den tvära, som har mest åsikter.
-    "torp_3": {
-        "val": [lambda: say("00m_b04", .1, .38, -1, pace=.8), lambda: say("00m_b02", .08, .42, -1.5, pace=.85), lambda: say("00m_b08", .18, .66, 0, pace=.95),
-                lambda: snort(2, 0), lambda: phrase((snort(9, 0), .7, 0), (say("00m_b07", .16, .42, 1, pace=.85), .9, .05))],
-        "svar": [lambda: say("00m_b06", .14, .4, 0, pace=.75), lambda: say("00m_b07", .16, .42, 0, pace=.72), lambda: phrase((say("00m_b06", .14, .4, 0), .9, 0), (say("00m_b07", .16, .42, -1, pace=.8), .85, .06)),
-                 lambda: phrase((snort(3, .5), .7, 0), (say("00m_b06", .14, .4, -1, pace=.8), .9, .06)), lambda: say("00m_b02", .08, .42, -2, -4, pace=.8)],
-        "mutter": [lambda: snort(11, .5), lambda: phrase((snort(6, 0), .8, 0), (snort(12, .5), .6, .16)),
-                   lambda: phrase((say("00m_b07", .16, .42, 0), .85, 0), (say("00m_b06", .14, .4, 1), .85, .05), (say("00m_b07", .16, .42, -1.5, pace=.7), .9, .05)),
-                   lambda: phrase((snort(5, -1), .8, 0), (say("00m_b06", .14, .4, -1, pace=.75), .8, .12))],
-    },
-    # ---- Storgården ----
-    # Drängen: rask och villig.
-    "stor_1": {
-        "val": [lambda: say("02m_b03", .04, .4, 1), lambda: say("02m_b00", .08, .48, 1), lambda: say("02m_b06", .1, .46, 1), lambda: say("02m_b05", .1, 1.04, 0, pace=1.35),
-                lambda: whistle(3, .17, 1.5, 2.4)],
-        "svar": [lambda: say("02m_b00", .08, .48, 0, pace=1.08), lambda: say("02m_b01", .06, .36, 1.5), lambda: say("02m_b04", .06, .48, 1.5, pace=1.1), lambda: say("02m_b02", .12, .8, 1, pace=1.3),
-                 lambda: phrase((say("02m_b01", .06, .36, 1), .9, 0), (say("02m_b00", .08, .48, .5, pace=1.1), 1, .04))],
-        "mutter": [lambda: whistle(4, .15, 3.1, 2.1, -2), lambda: say("02m_b07", .14, .74, .5), lambda: phrase((say("02m_b06", .1, .46, 0), .9, 0), (say("02m_b01", .06, .36, 0), .8, .12))],
-    },
-    # Storbonden själv, och de som liknar honom.
-    "stor_2": {
+    "holger": {
         "val": [lambda: say("hmm", .02, 1.0, -.5, pace=1.35), lambda: phrase((throat(1), .8, 0), (say("02m_b03", .04, .4, -2.5), .9, .05)), lambda: say("02m_b02", .12, .8, -2.5, pace=1.1),
                 lambda: say("02m_b05", .1, 1.04, -2.5, pace=1.15), lambda: throat(2)],
         "svar": [lambda: say("02m_b05", .55, 1.04, -2, pace=.95), lambda: say("hmm", .02, .8, -1, -2, pace=1.4), lambda: say("02m_b04", .06, .48, -1, -2.5, pace=1), lambda: say("02m_b07", .14, .74, -1.5, -3, pace=1.15),
                  lambda: phrase((say("02m_b01", .06, .36, -1.5), .9, 0), (say("02m_b00", .08, .48, -2, pace=.95), .9, .05))],
         "mutter": [lambda: say("hmm", .02, 1.08, -2, -3), lambda: phrase((throat(0), .8, 0), (say("02m_b07", .14, .74, -3, -4), .8, .1)), lambda: say("02m_b07", .14, .74, -3, pace=.85)],
     },
-    "stor_3": {
-        "val": [lambda: say("01f_b02", .18, .6), lambda: say("01f_b05", .06, .42, 0, 1.5), lambda: say("01f_b03", .2, .5), lambda: say("01f_b02", .18, .6, -1.5, pace=1.1)],
-        "svar": [lambda: say("01f_b01", .16, .4, pace=.85), lambda: say("01f_b05", .06, .42, -.5, pace=1.05), lambda: phrase((say("01f_b01", .16, .4, 0), .9, 0), (say("01f_b02", .18, .6, -.5), .95, .05)),
-                 lambda: phrase((say("01f_b05", .06, .42, 0, pace=1.2), .9, 0), (say("01f_b01", .16, .4, -1), .85, .04))],
-        "mutter": [lambda: say("01f_b07", .26, .88, pace=1.05), lambda: phrase((say("01f_b05", .06, .42, -1), .85, 0), (say("01f_b07", .26, .7, -1), .8, .1)), lambda: say("01f_b00", .5, .88, -1)],
-    },
-    "stor_4": {
-        "val": [lambda: say("06f_b08", .22, .5, -2, pace=.9), lambda: say("04f_b03", .48, .76, 0, pace=.9), lambda: say("06f_b00", .08, .54, 0), lambda: say("06f_b06", .04, .5, -.5, 2.5, pace=1.25)],
-        "svar": [lambda: say("06f_b03", .25, .75, .5, pace=1.15), lambda: say("04f_b02", .48, .68, 0, pace=.75), lambda: say("06f_b06", .04, .6, 2, -.5, pace=1.35),
-                 lambda: phrase((say("04f_b02", .48, .68, -.5, pace=.85), .85, 0), (say("04f_b03", .48, .76, -1), .95, .05))],
-        "mutter": [lambda: say("06f_b03", .25, 1.44, 0, -1, pace=1.15), lambda: say("06f_b01", .32, 1.14, -1, -2), lambda: phrase((say("04f_b02", .48, .68, -1), .85, 0), (say("06f_b06", .04, .8, 0, -1), .85, .1))],
-    },
 }
 
 
-# Vem som ropar till för vem, och hur många halvtoner lägre. Torpet har de lägsta rösterna här också.
-CRIES = {"torp_1": (61, -1), "torp_2": (42, -1), "torp_3": (55, -.5), "stor_1": (6, 0), "stor_2": (59, -3), "stor_3": (53, 0), "stor_4": (58, 0)}
+# ---- Slagen ----
+
+# Var i inspelningen vart och ett av hummandena ligger, de kortaste först.
+HUMS = {
+    "00m": (("00m_b06", .14, .36), ("00m_b07", .16, .4), ("00m_b04", .1, .36), ("00m_b02", .08, .4)),
+    "01f": (("01f_b01", .16, .36), ("01f_b05", .06, .38), ("01f_b02", .18, .59), ("01f_b07", .26, .87)),
+    "02m": (("02m_b01", .06, .32), ("02m_b03", .04, .37), ("02m_b00", .08, .47), ("02m_b07", .14, .73)),
+    "03m": (("03m_b10", .36, .54), ("03m_b04", .48, .64), ("03m_b07", .18, .49), ("03m_b06", .22, .72)),
+    "04f": (("04f_b02", .48, .64), ("04f_b03", .48, .76)),
+    "06f": (("06f_b08", .22, .36), ("06f_b00", .27, .48), ("06f_b06", .04, .6), ("06f_b01", .32, 1.12)),
+    "07m": (("07m_b00", .32, .54), ("07m_b04", .66, 1.02), ("07m_b01", .4, .74), ("07m_b06", .22, .7)),
+}
+
+
+def hum(i, *curve, pace=1.0, level=1.0, pause=0.0):
+    """Hummande nummer i, med tonens väg i halvtoner."""
+    return i, curve, pace, level, pause
+
+
+# Hur slagen låter. Ett läte är en rad hummanden, eller något ur OTHER.
+WAYS = {
+    # Bäraren: två toner uppåt, m-hm. Hjälpsam och på väg.
+    "barare": {
+        "val": [[hum(0, -2, pace=1.35, level=.85), hum(1, 2, 4, pace=1.15, pause=.03)], [hum(1, -2, pace=1.5, level=.85), hum(0, 3, 5, pace=1.05, pause=.03)],
+                [hum(0, -3, -2, pace=1.35, level=.85), hum(2, 2, 6, pace=1.15, pause=.04)], [hum(2, -2, pace=1.6, level=.8), hum(1, 3, 2, pace=1.1, pause=.02)],
+                [hum(0, -2, pace=1.45, level=.8), hum(0, -2, pace=1.45, level=.85, pause=.03), hum(1, 3, 4, pace=1.15, pause=.03)]],
+        "mutter": [[hum(0, 3, pace=1.3), hum(1, -1, -3, pace=1.0, pause=.05)], [hum(2, 4, 1, -4, pace=.85)], ["fnyser"]],
+    },
+    # Hantlangaren: en liten trall medan händerna arbetar, och ibland en vissling.
+    "hantlangare": {
+        "val": [[hum(0, -3, pace=1.5, level=.9), hum(1, 1, pace=1.5, level=.95, pause=.01), hum(0, 4, 3, pace=1.2, pause=.01)],
+                [hum(1, 2, pace=1.55), hum(0, -2, pace=1.55, level=.85, pause=.01), hum(1, 2, 5, pace=1.2, pause=.01)], ["visslar"],
+                [hum(0, 4, pace=1.6), hum(0, 2, pace=1.6, level=.85, pause=.01), hum(0, -1, pace=1.6, level=.85, pause=.01), hum(1, 2, 3, pace=1.25, pause=.01)],
+                [hum(1, -3, pace=1.45, level=.9), hum(0, 4, pace=1.5, pause=.01), hum(1, 0, -1, pace=1.2, level=.9, pause=.01)]],
+        "mutter": [[hum(0, 3, pace=1.5), hum(0, 0, pace=1.5, level=.9, pause=.02), hum(1, -3, -6, pace=1.0, pause=.02)], [hum(3, 4, 0, -4, pace=.9)], ["pustar"]],
+    },
+    # Rekryten: ung och osäker. En kort fråga i taget.
+    "rekryt": {
+        "val": [[hum(0, -2, 4, pace=1.15)], [hum(2, -2, -1, 5, pace=1.15)], [hum(0, 0, pace=1.6, level=.7), hum(0, -1, 5, pace=1.15, pause=.09)], [hum(2, 0, -2, 4, pace=1.25)]],
+        "mutter": [[hum(2, 3, -2, -5, pace=.95)], [hum(0, 1, pace=1.4, level=.8), hum(0, 0, -3, pace=1.1, pause=.12)]],
+    },
+    # De grova yrkena: en fnysning och ett kort brummande. Smeden, slaktaren, skogshuggaren.
+    "grov": {
+        "val": [["fnyser", hum(0, 1, -2, pace=1.0, pause=.03)], [hum(1, 2, 0, -2, pace=.95)], [hum(0, 0, pace=1.2, level=.9), hum(2, -1, -4, pace=1.0, pause=.05)], ["harklar"],
+                [hum(3, 0, 2, -3, pace=1.0)]],
+        "mutter": [["fnyser till"], [hum(3, 2, -1, -5, pace=.8)], [hum(0, 1, pace=1.1), "fnyser"]],
+    },
+    # De lätta yrkena: ett jaså, upp och ner. Bagaren, snickaren, handlaren.
+    "latt": {
+        "val": [[hum(2, -2, 4, -1, pace=1.0)], [hum(1, -3, 3, 0, pace=1.0)], [hum(3, -1, 5, -2, pace=1.05)], [hum(1, 3, -2, 2, pace=1.0)], [hum(0, -1, pace=1.3, level=.8), hum(2, 4, -2, pace=1.05, pause=.04)]],
+        "mutter": [[hum(3, 3, 1, -5, pace=.9)], [hum(1, 3, 0, pace=1.2), hum(1, -1, -4, pace=1.0, pause=.06)], ["pustar"]],
+    },
+    # Pigan, kokerskan och de andra: sjungande, som göken, från den högre tonen till den lägre.
+    "kvinna": {
+        "val": [[hum(0, 4, pace=1.1), hum(1, -1, 0, pace=1.0, pause=.01)], [hum(1, 5, -1, 3, pace=.95)], [hum(1, 3, pace=1.25), hum(0, -1, pace=1.2, level=.9, pause=.01), hum(1, 3, 4, pace=1.0, pause=.01)],
+                [hum(2, 4, 0, -1, pace=1.0)], [hum(0, 0, pace=1.2, level=.9), hum(1, 5, 2, pace=1.0, pause=.01)]],
+        "mutter": [[hum(3, 4, 2, -5, pace=.9)], [hum(1, 3, 1, pace=1.1), hum(1, -2, -4, pace=.95, pause=.06)], [hum(0, 2, pace=1.2), hum(0, 0, pace=1.2, level=.9, pause=.05), hum(1, -3, -5, pace=.95, pause=.05)]],
+    },
+    # Räfsorna: två korta på samma ton, som en givakt.
+    "rafs": {
+        "val": [[hum(0, 0, pace=1.45, level=.95), hum(0, 0, 1, pace=1.35, pause=.05)], [hum(1, 0, pace=1.6, level=.95), hum(0, 0, 2, pace=1.35, pause=.05)],
+                [hum(0, 0, pace=1.45, level=.95), hum(1, 0, 3, pace=1.35, pause=.05)], [hum(0, 0, pace=1.5, level=.85), hum(0, 0, pace=1.5, level=.9, pause=.04), hum(0, 2, pace=1.35, pause=.04)]],
+        "svar": [[hum(0, 1, 0, pace=1.35)], [hum(0, 0, pace=1.55, level=.95), hum(0, -2, pace=1.35, pause=.04)], [hum(1, 2, 0, pace=1.45)], [hum(1, 0, pace=1.65), hum(0, 3, 2, pace=1.4, pause=.04)]],
+        "mutter": [[hum(0, 0, pace=1.3), hum(1, -2, -4, pace=1.0, pause=.08)], ["fnyser"]],
+    },
+    # Högaffelgardet: brett, mörkt och långsamt. En enda ton, eller en frustning.
+    "gaffel": {
+        "val": [[hum(3, 1, 0, -2, pace=1.0)], [hum(1, 0, -1, pace=.8)], ["pustar", hum(0, 0, -1, pace=.8, pause=.04)], [hum(2, -1, 1, pace=.8)]],
+        "svar": [[hum(1, 0, -3, pace=.85)], [hum(0, 0, -1, pace=.7)], [hum(0, 0, pace=.95, level=.9), hum(1, -2, -4, pace=.85, pause=.06)], [hum(2, 1, -2, pace=.85)]],
+        "mutter": [[hum(3, 0, -1, -4, pace=.8)], ["fnyser till"]],
+    },
+    # Slangbellepojkarna: ett fniss, snabbt och högt.
+    "slang": {
+        "val": [[hum(0, 3, pace=1.9), hum(0, 2, pace=1.95, level=.9, pause=.01), hum(0, 0, pace=1.95, level=.8, pause=.01), hum(0, -2, pace=1.85, level=.7, pause=.02)],
+                [hum(0, -2, pace=1.95, level=.8), hum(0, 1, pace=1.95, level=.9, pause=.01), hum(0, 4, 5, pace=1.6, pause=.01)],
+                [hum(0, 4, pace=1.95), hum(0, 1, pace=1.95, level=.85, pause=.01), hum(0, 3, pace=1.95, level=.85, pause=.01), hum(0, 0, pace=1.95, level=.7, pause=.01), hum(0, 2, pace=1.95, level=.55, pause=.02)],
+                [hum(0, 1, 6, pace=1.7, level=.9), hum(0, 2, pace=1.95, level=.8, pause=.04), hum(0, 0, pace=1.95, level=.7, pause=.01)]],
+        "svar": [[hum(0, 0, pace=1.9, level=.9), hum(0, 4, pace=1.7, pause=.01)], [hum(0, 0, 6, pace=1.6)], [hum(0, 3, pace=1.95), hum(0, 0, pace=1.95, level=.85, pause=.01), hum(0, 4, pace=1.7, pause=.01)]],
+        "mutter": [[hum(0, 3, pace=1.5), hum(0, 0, -5, pace=1.2, pause=.05)], [hum(0, 3, 1, -6, pace=1.0)]],
+    },
+    # Kaffet: ett långt mmm, som av den första koppen.
+    "kaffe": {
+        "val": [[hum(2, -2, 4, 2, -1, pace=.7)], [hum(2, -1, 3, 0, pace=.75)], [hum(0, -1, pace=1.0, level=.85), hum(2, 3, 2, -1, pace=.7, pause=.02)], [hum(2, 3, 0, 2, pace=.7)]],
+        "svar": [[hum(2, 0, 3, 1, pace=.85)], [hum(0, 0, pace=1.1, level=.9), hum(2, 3, 1, pace=.85, pause=.02)], [hum(2, 4, 1, pace=.85)]],
+        "mutter": [[hum(2, 3, 0, -5, pace=.7)], [hum(2, 2, 1, pace=1.0), hum(2, -2, -5, pace=.8, pause=.05)]],
+    },
+    # De som kastar ved: ett tag i taget, nedifrån och upp.
+    "ved": {
+        "val": [[hum(1, -5, 3, pace=1.0)], ["fnyser", hum(0, -3, 3, pace=1.0, pause=.02)], [hum(2, -6, 0, 2, pace=1.0)], [hum(0, -3, pace=1.2, level=.8), hum(1, -4, 4, pace=1.0, pause=.05)]],
+        "svar": [[hum(1, -4, 3, pace=1.2)], [hum(0, -3, 3, pace=1.05)], [hum(2, -5, 2, pace=1.2)]],
+        "mutter": [["fnyser till"], [hum(3, 2, 0, -5, pace=.85)]],
+    },
+    # De som kör: brummar med maskinen, på en enda darrande ton.
+    "maskin": {
+        "val": [[hum(3, 0, 1.4, 0, 1.4, 0, 1.4, 0, pace=.8)], [hum(3, -1, .4, -1, .6, 0, 1.6, 1, pace=.85)], [hum(2, 0, 1.3, 0, 1.3, 0, pace=.7)], [hum(1, 1, 0, pace=1.2), hum(3, 0, 1.4, 0, 1.4, 0, pace=.95, pause=.04)]],
+        "svar": [[hum(2, 0, 1.4, 0, 2, pace=.85)], [hum(1, 0, 1.4, 0, 1.4, pace=.75)], [hum(3, 0, 1.4, 1, 2.4, 2, pace=1.0)]],
+        "mutter": [[hum(3, 1, 1.8, -1, 0, -3, -2, -5, pace=.8)], ["pustar"]],
+    },
+    # Cyklisterna: visslar i farten.
+    "cykel": {
+        "val": [["visslar"], ["visslar till"], [hum(0, 0, pace=1.8, level=.9), hum(0, 5, 4, pace=1.5, pause=.01)], ["visslar kort"]],
+        "svar": [[hum(0, 0, pace=1.8, level=.9), hum(0, 5, 4, pace=1.5, pause=.01)], ["visslar kort"]],
+        "mutter": [["fnyser"], [hum(1, 3, 0, -4, pace=1.1)]],
+    },
+}
+
+# Vilka det är från början, hur mycket mindre munnen är (i halvtoner), tonen i Hz, farten, hur mycket av inspelningens egen melodi som
+# är kvar, och vem som ropar oj åt dem (och hur mycket ljusare). Pysslingarna är små och ljusa, drängarna är vuxna, och kvinnorna är
+# inspelade av kvinnor.
+WHO = {
+    "torp_barare": ("03m", 4, 222, 1.05, .4, (61, 5)),
+    "torp_hantlangare": ("02m", 4.5, 252, 1.05, .4, (6, 4)),
+    "torp_rekryt": ("06f", 2.5, 290, 1.1, .4, (59, 6)),
+    "torp_grov": ("00m", 2.5, 162, .92, .5, (55, 3)),
+    "torp_latt": ("07m", 3.5, 200, 1, .4, (42, 5)),
+    "torp_kvinna": ("01f", 3, 330, 1, .4, (53, 3)),
+    "torp_rafs": ("07m", 1, 142, 1.05, .3, (42, 1)),
+    "torp_gaffel": ("02m", -2.5, 92, .82, .4, (59, -2)),
+    "torp_slang": ("04f", 4, 350, 1, .3, (58, 5)),
+    "torp_kaffe": ("06f", 1.5, 262, 1, .4, (53, 1)),
+    "torp_ved": ("00m", -.5, 120, .95, .4, (55, -.5)),
+    "torp_maskin": ("02m", .5, 130, 1, .2, (6, 0)),
+    "stor_barare": ("02m", 1.5, 168, 1.05, .4, (6, 1)),
+    "stor_hantlangare": ("07m", 2, 190, 1.05, .4, (42, 3)),
+    "stor_rekryt": ("00m", 3.5, 225, 1.1, .4, (55, 4)),
+    "stor_grov": ("03m", .5, 138, .92, .5, (59, 0)),
+    "stor_latt": ("00m", 1, 158, 1, .4, (55, 1)),
+    "stor_kvinna": ("01f", .5, 248, 1, .5, (53, 0)),
+    "stor_rafs": ("07m", -.5, 120, 1.05, .3, (42, -1)),
+    "stor_gaffel": ("03m", -2, 86, .82, .4, (59, -3)),
+    "stor_slang": ("06f", 2.5, 285, 1, .3, (58, 2)),
+    "stor_kaffe": ("04f", .5, 270, 1, .4, (58, 0)),
+    "stor_ved": ("00m", -2, 106, .95, .4, (61, -1)),
+    "stor_maskin": ("02m", -1, 116, 1, .2, (6, -2)),
+    "stor_cykel": ("03m", 2, 178, 1.05, .4, (61, 2)),
+}
+
+# Det som inte är ett hummande. body gör den som låter mindre här också.
+OTHER = {
+    "fnyser": lambda body: snort(2, body),
+    "fnyser till": lambda body: phrase((snort(9, body), .8, 0), (snort(12, body + .5), .55, .12)),
+    "pustar": lambda body: snort(7, body),
+    "harklar": lambda body: throat(1, body),
+    "visslar": lambda body: whistle(3, .17, 1.5, 2.6, body),
+    "visslar till": lambda body: whistle(4, .15, 1.6, 2.4, body),
+    "visslar kort": lambda body: whistle(3, .17, .9, 2.4, body),
+}
+
+
+def spoken(says, who, body, hz, pace, own):
+    """Ett läte ur WAYS, med någons röst."""
+    # Melodin läggs runt röstens egen ton, så att den som går uppåt inte också ligger högre.
+    middle = np.mean([np.mean(part[1]) for part in says if not isinstance(part, str)] or [0])
+    parts = []
+    for part in says:
+        if isinstance(part, str):
+            parts.append((OTHER[part](body), .6 if len(says) > 1 else 1, .04 if parts else 0))
+            continue
+        i, curve, faster, level, pause = part
+        name, a, b = HUMS[who][min(i, len(HUMS[who]) - 1)]
+        x = cleaned(f"rost/{name}", SR, 10)
+        x = fade(highpass(x - x.mean(), 70, SR)[max(0, int((a - .02) * SR)):int((b + .05) * SR)], SR, .02, .05)
+        y = reshaped(x, SR, body, hz, tuple(c - middle for c in curve), own, pace * faster)
+        parts.append((unit(fade(y, SR, .01, min(.06, len(y) / SR / 3))), level, pause / pace))
+    return parts[0][0] if len(parts) == 1 else phrase(*parts)
+
+
+# Vem som ropar till för gubbarna.
+CRIES = {"algot": (61, -1), "holger": (59, -3)}
+
+VOICES = {name: dict(moods) for name, moods in HEADS.items()}
+for _voice, (*_how, _cry) in WHO.items():
+    VOICES[_voice] = {mood: [lambda s=says, h=_how: spoken(s, *h) for says in lines] for mood, lines in WAYS[_voice.split("_")[1]].items()}
+    CRIES[_voice] = _cry
 for _voice, (_who, _tone) in CRIES.items():
     VOICES[_voice]["oj"] = [lambda w=_who, t=_tone, v=v: cry(w, v, t) for v in (1, 2)]
 
 
 def variants():
-    """(namnet, varianterna) för varje röst och svar, som i catalog.py och SoundBank: "rost_torp_1_val"."""
+    """(namnet, varianterna) för varje röst och svar, som i catalog.py och SoundBank: "rost_torp_barare_val"."""
     return {f"rost_{voice}_{mood}": lines for voice, moods in VOICES.items() for mood, lines in moods.items()}
 
 
@@ -199,5 +332,7 @@ def clear(x):
 
 
 def make(name, rng, v):
-    """Lite gårdsplan runt, som för allt annat som är inspelat inomhus och tätt inpå."""
-    return room(clear(variants()[name][v]()), SR, .28, .13, rng, bright=2600, stereo=False)
+    """Lite gårdsplan runt, som för allt annat som är inspelat inomhus och tätt inpå. Svaret börjar när man klickar, utan tystnad före."""
+    x = clear(variants()[name][v]())
+    x = x[max(0, int(np.argmax(np.abs(x) > .03 * np.abs(x).max())) - int(.008 * SR)):]
+    return resample_poly(room(x, SR, .28, .13, rng, bright=2600, stereo=False), OUT, SR)

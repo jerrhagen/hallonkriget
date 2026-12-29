@@ -2,6 +2,22 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-29: Rösten hör till slaget
+
+Aron, efter att ha spelat på telefonen: rösterna på bärarna och de andra är "väldigt låg[a] och lite tråkiga och enformiga", småfolket borde ha en ljusare röst, och på Storgården borde kvinnor och män låta olika. Enheter av samma typ ska däremot låta lika, "så att man lär [sig] höra vilken enhet man klickar på". Bara ljud och vy: `sim/`, `net/` och `data/` är orörda. Det ersätter det som står om vem som har vilken röst i avsnittet om F40.
+
+**Varför det lät lågt och lika:** Torpet hade tre röster, alla tre män kring 110 Hz, och vem som fick vilken gick efter personens nummer. Bärare, hantlangare, yrken och soldater delade alltså på samma tre, och tonen skilde som mest drygt ett halvt tonsteg mellan två som delade. Storgårdens två män var en och samma man i två storlekar.
+
+- **Varje slag har sin röst,** och den är likadan för alla av slaget. Slaget känns igen på sättet det låter, som är detsamma på båda gårdarna, och på vem som gör det: på Torpet en pyssling med liten kropp, på Storgården en vuxen.
+- **Egen röst:** bäraren (två toner), hantlangaren (trallar), rekryten (kort och ivrig), Räfsbrigaden, Högaffelgardet (mörkast och långsammast), Slangbellepojkarna (ljusast, fnissar), kaffedrängen och kaffepigan, vedkatapulten och den som sitter i vedtraven, traktorn och Ångpiskan (brummar), Cykelkåren (visslar), Algot och Holger.
+- **De andra yrkena delar på tre röster per gård:** de grova (skogshuggaren, vedhuggaren, stenröjaren, slaktaren, smeden, garvaren, bryggaren, fiskaren, skrotsamlaren, grisskötaren och maskinisten), de lätta, och kvinnorna.
+- **Kvinna och man** går efter bilden. De yrken som har en kvinna på bilden på Storgården (hönsvakterskan, ladugårdspigan, kokerskan, stickerskan och bärplockaren) har kvinnornas röst på båda gårdarna. På Torpet är det en pyssling i kjol och förkläde. Bärarna är ritade på ett enda sätt på var gård och har därför en röst.
+- **Tonen,** ungefär och i hertz, Torpet och Storgården: bäraren 245 och 175, hantlangaren 260 och 200, kvinnorna 325 och 245, de lätta 200 och 175, de grova 160 och 135, Räfsbrigaden 140 och 120, Högaffelgardet 90 och 85. Algot och Holger ligger kvar på sina 110 och 105.
+- **Variationen finns i det som sägs, inte i rösten:** fyra eller fem läten när man klickar, två till fem för de andra svaren, och högst två procent upp eller ner i ton varje gång.
+- **Hur starkt och hur ofta de låter är som förut.** Djuren svarar som djur, som förut.
+- **Inga nya inspelningar.** Det är samma sju personer ur MoTT. `art/ljud/tone.py` flyttar tonen och kroppens klang var för sig, så att en röst kan bli ljusare utan att låta som ett band som går för fort.
+- **Vad det kostar:** 293 filer i stället för 104. De skrivs i halva takten, så i repot blir det 10,5 MB i stället för 8,4.
+
 ## 2026-12-29: Tyst när spelet inte är framme (Android)
 
 Aron: "när jag startar appen ... och ångrat mig och direkt gått bakåt/bytt app så har ett fågelkvitter fastnat, trots att jag är i annan app, och går jag tillbaka till appen var den nog bara svart och spelade fågelkvitter."
