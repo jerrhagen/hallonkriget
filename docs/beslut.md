@@ -8,6 +8,7 @@ Aron: "En sista grej ... det är Sixtens styrning. Han finns ju inte under armé
 
 - **Skicka:** med fingrar ligger tassen fast ovanför porträttet, med ordet Skicka under, vare sig rådet är framme eller inte. Den ligger kvar också när en grupp är vald, för orderna ligger till vänster om porträttet. Ett tryck till släpper honom. Den är borta bara medan ett hus ska ställas ut, och blek när han har dragit sig tillbaka.
 - **Raden i arméfliken:** Sixten eller Major står först i listan, med det han gör just nu. Ett klick väljer honom och visar honom på kartan. Välj alla tar inte med honom.
+- **Fler order** står det på den valda gruppens porträtt vid tummen på telefonen. Där stod Armé, och Aron undrade om det betydde att kaffepysslingen går med kaffe till armén.
 - **Porträttet i hörnet** är som förut: på telefonen läser man rådet där, och på datorn väljer klicket honom.
 
 ## 2026-12-28: Armén på datorn

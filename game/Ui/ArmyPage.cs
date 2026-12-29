@@ -347,7 +347,7 @@ public partial class ArmyPage : Page
     /// <summary>En rad om någon som inte är en grupp: en knapp lika hög som gruppernas, och det som ska ligga på den.</summary>
     private static (Button Button, HBoxContainer Row) LongRow()
     {
-        var b = new Button { CustomMinimumSize = new Vector2(0, 44), FocusMode = FocusModeEnum.None };
+        var b = new Button { CustomMinimumSize = new Vector2(0, Phone.Tall(44)), FocusMode = FocusModeEnum.None };
         var row = Row(6);
         row.MouseFilter = MouseFilterEnum.Ignore;
         row.SetAnchorsPreset(LayoutPreset.FullRect);
