@@ -2,7 +2,7 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
-## 2026-12-28: Mata går att ångra
+## 2026-12-28: Mata går att ångra, regelversion 38
 
 Aron: "Om man trycker mata, borde man inte kunna klicka ut den för att avbryta/ångra matningen? (Bärare vänder hem med maten igen eller går till annan som begärt matning)."
 
