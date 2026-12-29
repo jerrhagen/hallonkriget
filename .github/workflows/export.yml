@@ -130,8 +130,8 @@ jobs:
   surfplatta:
     if: ${{ inputs.vad == 'allt' || inputs.vad == 'surfplattan' }}
     runs-on: ubuntu-latest
-    # Brukar ta 20 till 25. En långsam maskin får mer tid på sig (Game.views i tools/surfplatta_prov.py).
-    timeout-minutes: 60
+    # Brukar ta 35 till 45. En långsam maskin får mer tid på sig (Game.views i tools/surfplatta_prov.py).
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/godot
