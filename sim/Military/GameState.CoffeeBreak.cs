@@ -153,8 +153,9 @@ public sealed partial class GameState
         }
         if (guest is null && (Hungry(p) || p.MealDue))
         {
+            bool sent = p.MealDue && !Hungry(p);
             p.MealDue = false;
-            if (TryGoEat(p)) return;
+            if (sent ? SendToEat(p) : TryGoEat(p)) return;
         }
 
         if (guest is null && p.TrayFood > 0) guest = NearestOwnSoldier(p, q => q.MealDue && q.Job == PersonJob.Soldiering && !Data.Units[q.Unit].Server && Data.Units[q.Unit].Recruits > 0, int.MaxValue);

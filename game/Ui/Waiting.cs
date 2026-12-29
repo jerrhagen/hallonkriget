@@ -180,7 +180,18 @@ public sealed class Waiting
         return to;
     }
 
-    public bool IsFeeding(Group g) => Of(CommandType.FeedGroup).Any(c => c.A == g.Id);
+    /// <summary>Pågår en matning som går att ångra? Det sista spelaren tryckte gäller, också i paus.</summary>
+    public bool IsBeingFed(Group g)
+    {
+        bool fed = State.IsBeingFed(g.Owner, g.Id);
+        foreach (var c in _given)
+        {
+            if (c.A != g.Id) continue;
+            if (c.Type == CommandType.FeedGroup) fed = true;
+            else if (c.Type == CommandType.CancelFeeding) fed = false;
+        }
+        return fed;
+    }
 
     public bool IsStorming(Group g) => Of(CommandType.StormGroup).Any(c => c.A == g.Id);
 

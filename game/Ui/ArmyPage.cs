@@ -444,18 +444,27 @@ public partial class ArmyPage : Page
         return row.With(Hud.World.Portrait(p, 40), words.With(name, mood), medal, PersonPage.FollowButton(Hud, p));
     }
 
-    /// <summary>Skålen bredvid humöret: mata de valda.</summary>
+    /// <summary>
+    /// Skålen bredvid humöret: mata de valda. Medan de väntar på maten eller är på väg till kafferepet är den vald, och ett
+    /// tryck till ångrar. På datorn säger rutan det, och med fingrarna, där ingen ruta syns av sig själv, står det på knappen.
+    /// </summary>
     private IconButton FeedButton(List<Group> chosen)
     {
         var feed = new IconButton(Icons.Symbol("mata"), Cell, Style.BigButton) { IconSize = Tablet.IsOn ? 28 : 36, Caption = Tablet.IsOn ? "Mata" : "", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        bool Fed() => chosen.Any(Hud.Waiting.IsBeingFed);
         feed.OnPress(() =>
         {
+            var fed = chosen.Where(Hud.Waiting.IsBeingFed).ToList();
+            foreach (var g in fed) Hud.Submit(CommandType.CancelFeeding, g.Id);
+            if (fed.Count > 0) return;
             foreach (var g in chosen.Where(g => Hud.State.CanFeed(Hud.Me, g.Id))) Hud.Submit(CommandType.FeedGroup, g.Id);
         });
         Live(() =>
         {
-            feed.Disabled = !chosen.Any(g => Hud.State.CanFeed(Hud.Me, g.Id));
-            feed.SetChosen(chosen.Any(g => Hud.Waiting.IsFeeding(g) || Members(g).Any(p => p.MealDue)));
+            bool fed = Fed();
+            feed.Disabled = !fed && !chosen.Any(g => Hud.State.CanFeed(Hud.Me, g.Id));
+            feed.SetChosen(fed);
+            if (Tablet.IsOn) feed.Caption = fed ? "Ångra" : "Mata";
         });
         Hud.Card.Explain(feed, c =>
         {
@@ -464,6 +473,12 @@ public partial class ArmyPage : Page
             int walks = hungry.Count(p => !Hud.State.ServerCanFeed(p));
             string server = Hud.Data.Units.First(u => u.Server && u.AllowedFor(Hud.Faction)).NameIn(Hud.Faction);
             c.Title("Mata");
+            if (Fed())
+            {
+                c.Line(walks == 0 ? $"{server} kommer till dem med mat." : walks == hungry.Count ? "De går till kafferepet och kommer sedan tillbaka." : "En del går till kafferepet, och de andra får mat där de står.")
+                    .Line("Klicka igen för att ångra. Den som redan äter får äta klart.");
+                return;
+            }
             if (feed.Disabled || hungry.Count == 0) c.Line($"{server} går till dem med mat. Annars går de själva till kafferepet och kommer sedan tillbaka.");
             else if (walks == 0) c.Line($"{server} går till dem med mat, och de står kvar.");
             else c.Line($"{(walks == hungry.Count ? "De" : walks == 1 ? "En av dem" : $"{walks} av dem")} går själva till kafferepet och kommer sedan tillbaka.{(walks == hungry.Count ? " Under tiden är platsen tom." : "")}")

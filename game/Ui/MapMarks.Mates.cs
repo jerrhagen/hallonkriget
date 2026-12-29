@@ -91,7 +91,7 @@ public sealed partial class MapMarks
         int group = order.Type switch
         {
             CommandType.AttackGroup => order.B,
-            CommandType.SetFormation or CommandType.TurnGroup or CommandType.SplitGroup or CommandType.MergeGroups or CommandType.HaltGroup or CommandType.FeedGroup or CommandType.StormGroup => order.A,
+            CommandType.SetFormation or CommandType.TurnGroup or CommandType.SplitGroup or CommandType.MergeGroups or CommandType.HaltGroup or CommandType.FeedGroup or CommandType.CancelFeeding or CommandType.StormGroup => order.A,
             _ => -1,
         };
         TilePoint? at = house?.Entrance ?? order.Type switch

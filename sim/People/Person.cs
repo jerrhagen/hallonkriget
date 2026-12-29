@@ -108,6 +108,18 @@ public enum PauseKind : byte
     LinedUp,
 }
 
+/// <summary>Gick soldaten till kafferepet för att spelaren sa det, eller har den blivit tillbakakallad?</summary>
+public enum MealTrip : byte
+{
+    None,
+
+    /// <summary>Skickad till kafferepet med Mata. Gäller tills hen sätter sig, och bara så länge hen är på väg (PersonJob.ToEat).</summary>
+    Sent,
+
+    /// <summary>Spelaren ångrade Mata. Hen går först till sin plats i gruppen, också när kafferepet ligger närmare och hen är trött.</summary>
+    CalledBack,
+}
+
 /// <summary>
 /// En person på kartan. Rör sig ruta för ruta längs en väg från Pathfinder. Tile är rutan personen
 /// står på eller är på väg in i; From är rutan den kom från, så att vyn kan rita den mittemellan.
@@ -181,6 +193,9 @@ public sealed class Person
 
     /// <summary>Spelaren har sagt att gruppen ska matas, och soldaten har inte ätit än.</summary>
     public bool MealDue { get; internal set; }
+
+    /// <summary>Skickad till kafferepet av spelaren, eller tillbakakallad därifrån.</summary>
+    public MealTrip MealTrip { get; internal set; }
 
     /// <summary>Det hen har ätit under måltiden: en bit per rad i food.json. En portion av varje sort.</summary>
     internal int Plate { get; set; }
@@ -348,6 +363,8 @@ public sealed class Person
         h.Add(BreachTo.Y);
         h.Add(CoffeeDue);
         h.Add(MealDue);
+        // Bara när det finns något att säga: en match där ingen har matat en grupp har samma summa som förut.
+        if (MealTrip != MealTrip.None) h.Add((byte)MealTrip);
         h.Add(Plate);
         h.Add(TrayCoffee);
         h.Add(TraySurrogate);
