@@ -15,6 +15,8 @@ public partial class MissionEnd : CanvasLayer
 
     private readonly Hud _hud;
     private readonly NarratorLines _lines;
+    private readonly SheetPlace _place = new();
+    private bool _showsFarm;
 
     public MissionEnd(Hud hud, NarratorLines lines)
     {
@@ -24,23 +26,42 @@ public partial class MissionEnd : CanvasLayer
 
     public override void _Ready()
     {
-        var state = _hud.State.Mission!;
-        var mission = state.Mission;
-        bool won = state.Outcome == MissionOutcome.Won;
-
         var root = new Control { Theme = Style.Build() };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
         var shade = new ColorRect { Color = new Color(Style.Ink, 0.55f), MouseFilter = Control.MouseFilterEnum.Ignore };
         shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        var place = new SheetPlace();
-        place.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        if (Phone.IsOn) (place.OffsetLeft, place.OffsetRight) = (Phone.Left, -Phone.Right);
-        root.With(shade, place, new KeyFocus());
+        _place.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        if (Phone.IsOn) (_place.OffsetLeft, _place.OffsetRight) = (Phone.Left, -Phone.Right);
+        root.With(shade, _place, new KeyFocus());
+        ShowResult();
+    }
+
+    /// <summary>Statistiken: bladet Hela gården (FarmPage), för den som vill se i lugn och ro hur det gick till.</summary>
+    private void ShowFarm()
+    {
+        _showsFarm = true;
+        _place.Clear();
+        _place.AddChild(new FarmPage(_hud, ShowResult, over: true));
+    }
+
+    /// <summary>Escape.</summary>
+    public void PutAwayFarm()
+    {
+        if (_showsFarm) ShowResult();
+    }
+
+    private void ShowResult()
+    {
+        _showsFarm = false;
+        _place.Clear();
+        var state = _hud.State.Mission!;
+        var mission = state.Mission;
+        bool won = state.Outcome == MissionOutcome.Won;
 
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 12);
-        place.AddChild(new PanelContainer().With(rows));
+        _place.AddChild(new PanelContainer().With(rows));
         rows.With(
             Style.Title($"{mission.Number}. {mission.Name}"),
             Style.Wrapped(Style.Text(Story(state), 0, kind: Style.Report), Width));
@@ -86,8 +107,8 @@ public partial class MissionEnd : CanvasLayer
         var again = (won ? "Spela igen" : "Försök igen", (Action)(() => _hud.AgainRequested?.Invoke()));
         // Det man oftast vill står först.
         foreach (var (text, press) in won
-            ? new[] { ("Vad som hände sedan", () => _hud.StoryRequested?.Invoke()), again }
-            : new[] { again, ("Till kartbordet", () => _hud.TableRequested?.Invoke()) })
+            ? new[] { ("Vad som hände sedan", () => _hud.StoryRequested?.Invoke()), again, ("Statistik", ShowFarm) }
+            : new[] { again, ("Till kartbordet", () => _hud.TableRequested?.Invoke()), ("Statistik", ShowFarm) })
         {
             var b = MenuParts.Button(text);
             b.CustomMinimumSize = new Vector2(184, Phone.Tall(40));

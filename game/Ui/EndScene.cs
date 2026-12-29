@@ -15,7 +15,7 @@ namespace Hallonkriget.Game.Ui;
 /// Slutscenen, designdokumentet (Seger och förlust): de två gubbarna på gärdsgården och en termos, där förloraren
 /// serverar den som vann, eller den egna gubben sitter med tom kopp medan grannen häller upp. En kopp för varje man
 /// som vinnaren har kvar, ett fat för varje fågel, och berättaren som sammanfattar kriget. Därefter dagboken
-/// (DiaryPage). Den visas när matchen har en vinnare, och matchen står stilla. Med fler än två gårdar visas
+/// (DiaryPage), och matchens statistik (bladet Hela gården, FarmPage). Den visas när matchen har en vinnare, och matchen står stilla. Med fler än två gårdar visas
 /// den också för den som är ute medan de andra håller på (Undecided), och då går det att titta på resten.
 /// </summary>
 public partial class EndScene : CanvasLayer
@@ -53,8 +53,27 @@ public partial class EndScene : CanvasLayer
         ShowPicture();
     }
 
+    private bool _showsFarm;
+
+    /// <summary>Statistiken: bladet Hela gården, för den som vill se i lugn och ro hur det gick till.</summary>
+    private void ShowFarm()
+    {
+        _showsFarm = true;
+        // Lobbyns knapp försvinner med bladet.
+        (_lobby, _lobbyLine) = (null, null);
+        _place.Clear();
+        _place.AddChild(new FarmPage(_hud, ShowPicture, over: true));
+    }
+
+    /// <summary>Escape.</summary>
+    public void PutAwayFarm()
+    {
+        if (_showsFarm) ShowPicture();
+    }
+
     private void ShowPicture()
     {
+        _showsFarm = false;
         var left = EndPicture.Left.Of(_hud.State, Decided ? _winner : -1);
         _place.Clear();
         if (Phone.IsOn)
@@ -70,7 +89,7 @@ public partial class EndScene : CanvasLayer
         _place.AddChild(new PanelContainer().With(rows));
         rows.With(new EndPicture(_hud.Faction, !Decided ? null : Won, left), text);
         if (WhatDecided(EndPicture.Wide - 120) is { } word) rows.AddChild(word);
-        rows.AddChild(Buttons(("Dagboken", ShowDiary)));
+        rows.AddChild(Buttons(("Dagboken", ShowDiary), ("Statistik", ShowFarm)));
     }
 
     /// <summary>
@@ -83,7 +102,7 @@ public partial class EndScene : CanvasLayer
         var panel = new PanelContainer();
         _place.AddChild(panel);
         var room = PhoneRoom() - panel.GetThemeStylebox("panel").GetMinimumSize();
-        var buttons = Buttons(("Dagboken", ShowDiary));
+        var buttons = Buttons(("Dagboken", ShowDiary), ("Statistik", ShowFarm));
         var needed = buttons.GetCombinedMinimumSize();
         var size = picture.CustomMinimumSize;
         float wide = Mathf.Min(Mathf.Max(room.X * share, needed.X), (room.Y - under - Phone.Finger) * size.X / size.Y);
@@ -137,7 +156,7 @@ public partial class EndScene : CanvasLayer
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 10);
         _place.AddChild(rows);
-        var (diary, buttons) = (new DiaryPage(_hud, _lines, _winner), Buttons(("Tillbaka", ShowPicture), onDark: true));
+        var (diary, buttons) = (new DiaryPage(_hud, _lines, _winner), Buttons(("Tillbaka", ShowPicture), null, onDark: true));
         if (Phone.IsOn) rows.With(Rolled(diary, buttons), buttons);
         else rows.With(diary, buttons);
     }
@@ -158,7 +177,7 @@ public partial class EndScene : CanvasLayer
     /// Knapparna längst ner. Dagboken har inget papper bakom dem, och raden under måste vara ljus. På telefonen delar de på bredden
     /// under bilden, för där behöver texten bredvid all plats som blir över.
     /// </summary>
-    private Control Buttons((string Text, Action Press) first, bool onDark = false)
+    private Control Buttons((string Text, Action Press) first, (string Text, Action Press)? second, bool onDark = false)
     {
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         row.AddThemeConstantOverride("separation", 8);
@@ -166,6 +185,8 @@ public partial class EndScene : CanvasLayer
         var leave = ("Till huvudmenyn", (Action)(() => _hud.LeaveRequested?.Invoke()));
         var watch = ("Titta på", (Action)_hud.WatchOn);
         var all = new List<(string, Action)> { first };
+        if (second is { } more) all.Add(more);
+        int before = all.Count;
         if (!Decided) all.Add(watch);
         else if (!_hud.Match.IsNetwork) all.Add(again);
         all.Add(leave);
@@ -183,7 +204,7 @@ public partial class EndScene : CanvasLayer
         // Mot andra börjar en ny match i lobbyn, med samma grupp. Värden öppnar den, och de andra ser när det är gjort.
         _lobby = Sized("Spela igen");
         row.AddChild(_lobby.OnPress(_hud.ToLobby));
-        row.MoveChild(_lobby, 1);
+        row.MoveChild(_lobby, before);
         _lobbyLine = Style.Text("", Style.SmallSize, onDark ? Style.PaperLight : Style.Faded);
         _lobbyLine.HorizontalAlignment = HorizontalAlignment.Center;
         var rows = new VBoxContainer();

@@ -13,6 +13,7 @@ Aron ville ha både den lilla listan och den stora statistiksidan. Listan Hus so
 - **Kurvorna:** folk, soldater, mat, kaffe, timmer, brädor, ved och verktyg, var och en med sin egen skala.
 - **Matchen står still medan bladet är framme**, som med Gårdsboken. Mot andra går den vidare, och talen följer med.
 - **Räkningen är gränssnittets** (`game/Ui/Bottlenecks.cs`, `game/Ui/FarmBooks.cs`), en gång i sekunden. Den börjar tom i en ny match och efter en laddning. Bara det egna räknas, också med Allt syns.
+- **Efter matchen** (Aron: "kan ju vara intressant att kolla in efter matchen i lugn och ro") står knappen Statistik bredvid Dagboken på slutscenen, och på sidan efter ett uppdrag. Där säger namnet Hela gården inget, för då är det matchen man vill se, så bladet heter Statistik också i rubriken. Bladet öppnas då på hela matchen, husen som blev tagna är med, och raderna ger inga råd och går inte att klicka på. Räkningen stannar när det är avgjort eller man är ute, också mot andra, där matchen annars går vidare bakom. Krysset och Escape går tillbaka till slutscenen.
 
 ## 2026-12-28: Armén på datorn
 

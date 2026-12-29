@@ -15,6 +15,9 @@ namespace Hallonkriget.Game.Ui;
 ///
 /// Ett klick på ett hus lägger undan bladet, flyttar kartan dit och väljer huset, som i listan över husen som står still (IdleSheet).
 /// Matchen står still medan bladet är framme. Mot andra går den vidare, och då följer talen med.
+///
+/// När matchen är slut öppnas bladet från slutscenen (EndScene, MissionEnd). Då heter det Statistik och visar hela matchen från början, husen som blev tagna är
+/// med, och det finns ingen karta att gå till och inget råd att ge.
 /// </summary>
 public partial class FarmPage : Sheet
 {
@@ -26,6 +29,7 @@ public partial class FarmPage : Sheet
 
     private readonly Hud _hud;
     private readonly Action _close;
+    private readonly bool _over;
     private readonly List<Button> _tabs = new();
     private readonly List<Control> _parts = new();
     private readonly Card.NameTag _tag = new() { TopLevel = true, Visible = false };
@@ -40,7 +44,12 @@ public partial class FarmPage : Sheet
     private readonly ChoiceLine<bool>? _about = Phone.IsOn ? null : new(290, new[] { (false, "De senaste tio minuterna."), (true, "Hela matchen, eller sedan den laddades.") });
     private int _shown = -1;
 
-    public FarmPage(Hud hud, Action close) : base("Hela gården", 0, close) => (_hud, _close) = (hud, close);
+    /// <param name="over">Matchen är slut, och bladet ligger på slutscenen.</param>
+    public FarmPage(Hud hud, Action close, bool over = false) : base(over ? "Statistik" : "Hela gården", 0, close)
+    {
+        (_hud, _close, _over) = (hud, close, over);
+        if (over) _whole = true;
+    }
 
     /// <summary>Bladets bredd inuti ramen.</summary>
     private float Inner => CustomMinimumSize.X - 36;
@@ -48,7 +57,7 @@ public partial class FarmPage : Sheet
     public override void _Ready()
     {
         var room = GetViewportRect().Size;
-        float beside = Phone.IsOn ? 2 * Mathf.Max(Phone.Left, Phone.Right) : Hud.PanelWidth;
+        float beside = Phone.IsOn ? 2 * Mathf.Max(Phone.Left, Phone.Right) : _over ? 0 : Hud.PanelWidth;
         CustomMinimumSize = new Vector2(Mathf.Min(Widest, room.X - beside - 16), Mathf.Min(Tallest, room.Y - 20));
         bool narrow = CustomMinimumSize.X < 700;
         Rows.AddThemeConstantOverride("separation", Phone.IsOn ? 6 : 10);
@@ -118,7 +127,7 @@ public partial class FarmPage : Sheet
     private void ShowRoom()
     {
         var (stored, room) = FarmBooks.Room(_hud.State, _hud.Me);
-        var note = _hud.Books.Note(_hud.State, _hud.Me, _hud.Bottlenecks);
+        var note = _over ? StoreNote.Room : _hud.Books.Note(_hud.State, _hud.Me, _hud.Bottlenecks);
         bool CanGet(string house) => !_hud.IsReplay && _hud.InPlay(_hud.Data.Building(house));
         _room.Text = note switch
         {
@@ -183,7 +192,7 @@ public partial class FarmPage : Sheet
 
     private void ShowHouses(bool sort)
     {
-        var shares = _hud.Bottlenecks.Shares(_hud.State, _hud.Me, _whole);
+        var shares = _hud.Bottlenecks.Shares(_hud.State, _hud.Me, _whole, taken: _over);
         // Ordningen ändras inte medan musen är på en rad: då skulle klicket hamna på ett annat hus.
         if (!sort && _houses.Any(r => r.Visible && r.IsHovered()))
         {
@@ -237,7 +246,8 @@ public partial class FarmPage : Sheet
             _bar.Draw += DrawBar;
             _bar.Resized += _bar.QueueRedraw;
             ButtonDown += () => _pressed = House;
-            this.OnPress(() => { if (_pressed is { } b) _page.GoTo(b); });
+            if (page._over) Disabled = true;
+            else this.OnPress(() => { if (_pressed is { } b) _page.GoTo(b); });
             if (Tablet.IsOn) return;
             MouseEntered += () => _page._tag.Show(Words(), _bar.GetGlobalRect(), _page.GetViewportRect().Size.X);
             MouseExited += () => _page._tag.Visible = false;
@@ -252,7 +262,7 @@ public partial class FarmPage : Sheet
             _picture.Path = Icons.House(share.House.Def, hud.Faction) ?? Icons.Symbol("bygg");
             _name.Text = share.House.Def.Name;
             // Kortare än en tiondel av tiden är vanlig väntan mellan två lass.
-            _why.Text = share.Why is { } why && why.Seconds * 10 >= share.All ? Bottlenecks.Reason(hud.Data, why) : "";
+            _why.Text = share.House.IsTaken ? "blev taget" : share.Why is { } why && why.Seconds * 10 >= share.All ? Bottlenecks.Reason(hud.Data, _page._over ? why with { Now = false } : why) : "";
             _why.Visible = _why.Text != "";
             _bar.QueueRedraw();
         }
@@ -307,6 +317,8 @@ public partial class FarmPage : Sheet
     {
         var order = Catalog.GoodGroups.SelectMany(g => g).Select(_hud.Data.GoodIndex).ToList();
         var flows = _hud.Books.Flows(_hud.State, _hud.Me, _whole, _hud.Bottlenecks, order);
+        // Efter matchen är det inget som tar slut eller fattas längre.
+        if (_over) flows = flows.OrderBy(f => order.IndexOf(f.Good)).Select(f => f with { State = GoodState.Fine }).ToList();
         while (_goods.Count < flows.Count)
         {
             var row = new GoodRow(this);

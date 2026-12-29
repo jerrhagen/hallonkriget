@@ -97,13 +97,16 @@ public sealed class Bottlenecks
         }
     }
 
-    /// <summary>Alla egna hus som gör varor och vad deras tid har gått till, det som har arbetat minst först. whole är hela matchen, annars de senaste tio minuterna.</summary>
-    public List<HouseShare> Shares(GameState s, byte player, bool whole)
+    /// <summary>
+    /// Alla egna hus som gör varor och vad deras tid har gått till, det som har arbetat minst först. whole är hela matchen, annars de senaste
+    /// tio minuterna. taken tar med husen som någon annan har tagit, för den som tittar tillbaka på en match som är slut.
+    /// </summary>
+    public List<HouseShare> Shares(GameState s, byte player, bool whole, bool taken = false)
     {
         var found = new List<HouseShare>();
         foreach (var b in s.Buildings)
         {
-            if (b.Owner != player || b.Stage != BuildingStage.Done || b.IsTaken || b.Id >= _times.Count) continue;
+            if (b.Owner != player || b.Stage != BuildingStage.Done || (b.IsTaken && !taken) || b.Id >= _times.Count) continue;
             var time = _allTimes[b.Id];
             if (!whole)
             {

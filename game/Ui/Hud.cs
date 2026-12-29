@@ -330,8 +330,13 @@ public partial class Hud : CanvasLayer
 
     private IMatch? _counted;
 
+    /// <summary>
+    /// När det är avgjort, eller vi är ute, stannar räkningen, så att Hela gården på slutscenen visar matchen som den var. Mot andra går den
+    /// annars vidare bakom.
+    /// </summary>
     private void CountIdle()
     {
+        if (State.Winner >= 0 || Player.Defeated || State.Mission is { Outcome: not MissionOutcome.Ongoing }) return;
         Bottlenecks.Update(State, Me);
         Books.Update(State, Me);
     }
@@ -888,7 +893,13 @@ public partial class Hud : CanvasLayer
     /// <summary>Escape: stänger det som ligger överst, annars avbryter, och öppnar menyn när det inte finns något att avbryta.</summary>
     public void Escape()
     {
-        if (IsDeciding || _end is not null || _missionEnd is not null) return;
+        if (IsDeciding) return;
+        if (Ended)
+        {
+            _end?.PutAwayFarm();
+            _missionEnd?.PutAwayFarm();
+            return;
+        }
         if (_menu.Visible) _menu.Back();
         else if (MapOpen) ShowMap(false);
         else if (Card.IsHeld) Card.PutAway();

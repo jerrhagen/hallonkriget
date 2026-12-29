@@ -210,6 +210,17 @@ public class FarmBooksTests
         Assert.Equal(StoreNote.Room, _books.Note(_farm.State, 0, _stops));
     }
 
+    /// <summary>Efter matchen är de tagna husen med. Den som förlorade har annars inget att titta på.</summary>
+    [Fact]
+    public void AfterTheMatchTheTakenHousesAreShownToo()
+    {
+        var saw = Staffed("sagboden", 9, 5);
+        Run(2 * Minute);
+        saw.TakenBy = 1;
+        Assert.DoesNotContain(_stops.Shares(_farm.State, 0, whole: true), h => h.House == saw);
+        Assert.Contains(_stops.Shares(_farm.State, 0, whole: true, taken: true), h => h.House == saw && h.All > 0);
+    }
+
     /// <summary>Huset som grannen tar har kvar sina varor. De har inte gått åt, och inte kommit in när huset tas tillbaka.</summary>
     [Fact]
     public void ATakenHouseIsNotUse()

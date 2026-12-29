@@ -317,6 +317,9 @@ def tour(opts, folder):
     # varje bildruta, och får inte räknas som sedda än. På telefonen sitter porträttet någon annanstans, så där går han inte.
     visit = [] if opts.surfplatta or opts.telefon else ["p1220,655", "v5", "1220,655", "v5", "h@74,28", "t40", "siktprov", "F5", "v5", "F9"] + ["siktprov"] * 12 + ["1", "t60", "siktprov"]
     stops += [(farm + ["--sikt=ser"], ["v5", "siktprov", "t60", "siktprov", *visit, "F5", "v5", "F9", "v60", "siktprov"])]
+    # Hela gården på slutscenen: fram och tillbaka, med krysset och med Escape.
+    after = ["knapp:Statistik", "v5", *whole, "knapp:Husen", "v5", "f400,110" if opts.telefon else "640,122", "v5"]
+    stops += [(farm + ["--utan-papper", f"--slut={end}"], ["v30", *after, "Escape", "v5", *after, "Escape", "v5", "knapp:Dagboken", "v5", "knapp:Tillbaka", "v5"]) for end in ("forlust", "ute")]
     stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
     room = folder / "sidor"
     # Varje gång från början, så att det blir samma sak som förra gången.
