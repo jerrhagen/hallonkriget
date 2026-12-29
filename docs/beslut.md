@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-28: Mata går att ångra, regelversion 38
+
+Aron: "Om man trycker mata, borde man inte kunna klicka ut den för att avbryta/ångra matningen? (Bärare vänder hem med maten igen eller går till annan som begärt matning)."
+
+- **Knappen Mata är vald så länge matningen går att ångra,** och ett tryck till ångrar den för de valda grupperna. På datorn säger rutan vid knappen det. Med fingrarna står det Ångra på knappen. I paus gäller det sista trycket.
+- **Den som skickades till kafferepet** går tillbaka till sin plats, också den som står i kö vid bordet. En trött soldat går hela vägen tillbaka innan hungern får bestämma igen, annars skulle den som är nästan framme vända om på stället. Den som redan äter äter klart, och den som gick för att den själv var hungrig går vidare.
+- **Kaffedrängen** går till någon annan som har bett om mat, och annars hem till sin plats med brickan. Soldater som är riktigt trötta och står nära bjuder han som förut, utan att någon har bett om det.
+- **I reglerna:** kommandot `CancelFeeding` (31) och `Person.MealTrip`, regelversion 38. Nätets protokoll är oförändrat (10), för olika regler säger redan nej till varandra i lobbyn. Datorspelaren använder inte kommandot, och en match utan det ger samma summor som förut.
+
 ## 2026-12-28: Armén på datorn
 
 Samma genomgång som på telefonen, med mus och tangenter. I bild: `docs/granskning/armen/datorn2.jpg`.

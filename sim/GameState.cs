@@ -293,6 +293,9 @@ public sealed partial class GameState
                 case CommandType.FeedGroup:
                     FeedGroup(c.Player, c.A);
                     break;
+                case CommandType.CancelFeeding:
+                    CancelFeeding(c.Player, c.A);
+                    break;
                 case CommandType.UseAbility:
                     UseAbility(c.Player, c.A);
                     break;
