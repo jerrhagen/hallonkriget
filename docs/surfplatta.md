@@ -21,8 +21,22 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | Arméfliken | Med fingrar: en ruta att kryssa i framför varje grupp, ett porträtt som visar den på kartan, namn under ordrarna och Välj alla. Anfall, Storma och Halt ligger vid tummen i stället | `Ui/ArmyPage.cs`, `Ui/GroupOrders.cs` |
 | Bakåtknappen | Är Escape | `Scenes/Spel.cs` |
 | Hemknappen, eller skärmen släcks | En match mot datorn sparas och står i paus när man kommer tillbaka | `Gard.PutAside` |
+| Ljudet och bilden när spelet lämnas | Tyst när spelet inte är framme, också för den som ångrar sig medan det startar, och aldrig kvar på svart skärm: [Den som lämnar spelet medan det startar](#den-som-lämnar-spelet-medan-det-startar) | `Scenes/Foreground.cs` |
 | Frågan om ny version | Bara en utgåva som har en apk räknas, och Hämta öppnar [webbsidan](https://jerrhagen.github.io/hallonkriget/) i stället för GitHub | `Ui/NewVersion.cs` |
 | Mätaren | Några rader längst ner: bilder i sekunden och minne, och under dem om spelet är i läget dator, platta eller telefon och varför, vad som styr, språket och bygget. Slås på under Inställningar | `Ui/FrameMeter.cs` |
+
+## Den som lämnar spelet medan det startar
+
+Motorn pausar ljudet när spelet lämnas och ritar igen när det tas fram. Två gånger gör den det inte (Godot 4.4.1), och bägge händer den som trycker på hallonet och ångrar sig:
+
+- **Ljudet blev kvar i en annan app.** Säger Android att spelet har lämnats innan motorn har ritat sin första bildruta kastas beskedet (`focusout` i `java_godot_lib_jni.cpp`). Spelet startar ändå, om det får rita så länge bytet av app syns, och sedan sjunger fåglarna.
+- **Skärmen blev kvar svart, med ljud.** Spelet läser in sig i en enda lång bildruta. Lämnas det och tas fram igen under den, ritar bildrutan på en yta som är borta. Motorn minns att ytan var dålig (`mSurfaceIsBad` i `GLSurfaceView.java`) och märker inte att den har fått en ny.
+
+`Scenes/Foreground.cs` finns bara på Android. Vid första bildrutan frågar den Android om spelet syns, och säger annars själv till motorn att det är lämnat. En vakt på en egen tråd tystar spelet när det lämnas mitt i en lång inläsning, och hämtar om ytan när spelet är framme igen men inte ritar på två sekunder. Raderna `Ljudet:` och `Skärmen:` i loggen säger när det händer. `--utan-vakt` stänger av den.
+
+Ett hål finns kvar: den som lämnar spelet och tar fram det igen under motorns egen första bildruta, innan spelets kod har börjat, kan få en svart skärm. Den är en bråkdel av en sekund lång. Att lämna spelet en gång till hjälper.
+
+Provet är `starten` i `tools/surfplatta_prov.py`, och det ingår i `prova`. I Actions går det för sig på en kvart med **Export** och valet `starten`, först utan vakten så att felen syns i loggen.
 
 ## Bilderna och minnet
 
@@ -370,6 +384,7 @@ python3 tools/exportera.py android                                              
 python3 tools/exportera.py emulator                                                # samma till en emulator på en vanlig dator
 python3 tools/surfplatta_prov.py emulator                                          # skapar och startar emulatorn
 python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/ # hela vägen från menyn med fingrar, mus, hemknappen och en match mot datorn
+python3 tools/surfplatta_prov.py starten bygge/Hallonkriget-0.9.0-emulator.apk prov/ --bada # den som lämnar spelet medan det startar, utan vakten och med
 ```
 
 En bild med `--skarmbild` tas efter `--vanta` bildrutor, hur långt följden än har kommit. Ett finger som håller kvar behöver därför ett högre tal, och `--fixed-fps 60` så att 40 bildrutor är längre än de 0,4 sekunderna: `$GODOT --path game --fixed-fps 60 -- --surfplatta --karta=grannarna --spola=42 --dator --valj=logen --klicka="v10;f36,385~40;v5" --vanta=90 --skarmbild=bild.png` visar rutan med knappar i logen.

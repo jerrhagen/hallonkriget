@@ -2,6 +2,14 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-29: Tyst när spelet inte är framme (Android)
+
+Aron: "när jag startar appen ... och ångrat mig och direkt gått bakåt/bytt app så har ett fågelkvitter fastnat, trots att jag är i annan app, och går jag tillbaka till appen var den nog bara svart och spelade fågelkvitter."
+
+- **Två hål i motorn,** inte i spelet: beskedet att spelet har lämnats kastas innan något är ritat, och en yta som försvann och kom tillbaka under samma långa bildruta märks aldrig. Hur, och vad som är kvar: [surfplatta.md](surfplatta.md#den-som-lämnar-spelet-medan-det-startar).
+- **Spelet hjälper motorn** (`game/Scenes/Foreground.cs`) i stället för att vi bygger om den. Bara på Android: på en dator läggs noden aldrig till, och ett fönster som tappar fokus låter som förut.
+- **Provet visar först felen.** `surfplatta_prov.py starten --bada` startar spelet utan hjälpen också, så att det syns att provet hittar dem.
+
 ## 2026-12-28: Mata går att ångra, regelversion 38
 
 Aron: "Om man trycker mata, borde man inte kunna klicka ut den för att avbryta/ångra matningen? (Bärare vänder hem med maten igen eller går till annan som begärt matning)."

@@ -15,7 +15,7 @@ namespace Hallonkriget.Game;
 ///    själv, och säger om beskedet när ingen ser spelet.
 /// 2. Lämnas spelet och tas fram igen under en och samma långa bildruta ritar den på en yta som är borta. Motorn minns att ytan var
 ///    dålig (mSurfaceIsBad i GLSurfaceView.java) och märker aldrig att den har fått en ny: skärmen är svart för alltid, med ljud.
-///    Vakten säger då till vyn att ytan försvann och kom tillbaka, och den tar den nya.
+///    Vakten säger då till vyn att ytan försvann och kom tillbaka, och den tar den nya. Det gör den bara när spelet nyss har tagits fram.
 ///
 /// Vakten går på en egen tråd, för i bägge fallen står huvudtråden still. Så länge bildrutorna kommer gör den ingenting. Den tystar
 /// också spelet när det lämnas mitt i en lång inläsning, där motorns eget besked får vänta tills den är klar.
@@ -26,7 +26,8 @@ public sealed partial class Foreground : Node
 {
     public static bool IsNeeded { get; } = OS.HasFeature("android") && !Arguments.Parse().ContainsKey("utan-vakt");
 
-    private const int LooksEvery = 250, StandsStill = 600, IsBlack = 2000, WithoutSurface = 200;
+    // I millisekunder. FramesToTrust: så många bildrutor efter att spelet togs fram är ytan säkert den nya.
+    private const int LooksEvery = 250, StandsStill = 600, IsBlack = 2000, WithoutSurface = 200, FramesToTrust = 5;
 
     private readonly ManualResetEventSlim _over = new();
     private Task? _guard;
@@ -37,7 +38,7 @@ public sealed partial class Foreground : Node
     private long _ticked = System.Environment.TickCount64;
     private readonly object _mute = new();
     private volatile bool _quiet, _muted;
-    private volatile int _asked;
+    private volatile int _asked, _untrusted;
 
     public override void _Ready()
     {
@@ -74,6 +75,7 @@ public sealed partial class Foreground : Node
             GD.Print($"Skärmen: ingen bildruta på {(System.Environment.TickCount64 - before) / 1000} s. Ytan hämtades om {_asked} gånger.");
             _asked = 0;
         }
+        if (_untrusted > 0) _untrusted--;
         if (_looked && !_held && !_muted) return;
         bool seen = IsSeen();
         if (seen && _held) _engine!.Call("focusin");
@@ -93,10 +95,12 @@ public sealed partial class Foreground : Node
             _quiet = true;
             GD.Print(_held ? "Ljudet: tyst, för spelet startade utan att vara framme." : "Ljudet: tyst, för spelet är inte framme.");
         }
-        else if (what == NotificationApplicationFocusIn && _quiet)
+        else if (what == NotificationApplicationFocusIn)
         {
             // Vakten räknar från nu: det ska komma en bildruta.
             Interlocked.Exchange(ref _ticked, System.Environment.TickCount64);
+            _untrusted = FramesToTrust;
+            if (!_quiet) return;
             _quiet = _held = false;
             Unmute();
             GD.Print("Ljudet: tillbaka, för spelet är framme.");
@@ -138,8 +142,8 @@ public sealed partial class Foreground : Node
                 continue;
             }
             if (seenSince == 0) seenSince = now;
-            if (now - Math.Max(seenSince, ticked) < IsBlack) continue;
-            // Läser spelet bara in något märks det inte: ytan är tillbaka innan bildrutan är klar.
+            if (_untrusted == 0 || now - Math.Max(seenSince, ticked) < IsBlack) continue;
+            // Är bildrutan bara lång märks det inte: ytan är tillbaka innan den är klar.
             _view!.Call("surfaceDestroyed", default(Variant));
             _over.Wait(WithoutSurface);
             _view.Call("surfaceCreated", default(Variant));
