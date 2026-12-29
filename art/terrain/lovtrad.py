@@ -11,7 +11,7 @@ import math
 import random
 
 from svglib import smooth_path
-from terrain.rit import BARK, BARK_LJUS, BARK_MORK, LAV, MOSSA, MOSSA_MORK, Canvas, Sheet, blade, ellipse_points, flat, group_wash, leaf, stroke, tuft
+from terrain.rit import BARK, BARK_LJUS, BARK_MORK, LAV, MOSSA, MOSSA_MORK, Canvas, Sheet, blade, ellipse_points, flat, group_wash, leaf, stroke, tuft, wash_group, wash_paths
 
 GRAS = ["#7d9149", "#5f7639", "#8a9c50"]
 
@@ -379,6 +379,9 @@ def _ek(c: Canvas, cx: float, foot: float, h: float) -> None:
     bak = [(cx + x * h, foot - y * h, rx * h, ry * h) for x, y, rx, ry in [(-.30, .60, .17, .10), (.02, .74, .20, .11), (.30, .60, .18, .10), (-.12, .56, .16, .09), (.14, .55, .16, .09)]]
     _krona(c, bak, ("#36461f", "#4d6029", "#6c7e3b"), 8.0, tight=0.8, ink=0.15)
     trunk_top = foot - h * 0.27
+    # Först allt bläck och sedan all färg i en enda lavering: då syns konturen bara runt hela trädet, och aldrig tvärs över där en
+    # arm börjar. Slumptalen dras i samma ordning som när armarna målades en och en, så att kronan inte ritas om.
+    former, botten, skuggor = [], [], []
     for arm, w0 in zip(armar, (0.075, 0.070, 0.080, 0.070, 0.066)):
         # Avsmalnande och knotiga, från klykan ut till spetsen
         line = [(cx + (arm[0][0] - cx) * 1.2, trunk_top + 6)] + arm
@@ -393,16 +396,22 @@ def _ek(c: Canvas, cx: float, foot: float, h: float) -> None:
             ww = h * w0 * (1.05 - 0.92 * t) * 0.5 * r.uniform(0.86, 1.16)
             up.append((x + nx * ww, y + ny * ww))
             down.append((x - nx * ww, y - ny * ww))
-        shape = up + down[::-1]
-        flat(c, shape, "#6d5a49")
-        group_wash(c, [(shape, "#7a6653", 0.95), ((up if up[7][1] > down[7][1] else down) + [_punkt(line, 1 - i / 14) for i in range(15)], "#4b3c30", 0.6)], wet=0.5, amp=0.6)
-        c.ink(up, width=1.2, opacity=0.8, amp=0.5)
-        c.ink(down, width=1.2, opacity=0.8, amp=0.5)
+        former.append(up + down[::-1])
+        r.randint(1, 9999)
+        under = up if up[7][1] > down[7][1] else down
+        farg = wash_paths(c, [(former[-1], "#7a6653", 0.95), (under[2:] + [_punkt(line, 1 - i / 14) for i in range(11)], "#4b3c30", 0.6)], amp=0.6)
+        botten.append(farg[0])
+        skuggor.append(farg[1])
+        c.ink(up, width=2.4, opacity=0.88, amp=0.5)
+        c.ink(down, width=2.4, opacity=0.88, amp=0.5)
     trunk = [(cx - tw * 1.35, foot + 3), (cx - tw * 0.72, foot - h * 0.06), (cx - tw * 0.55, foot - h * 0.16), (cx - tw * 0.78, foot - h * 0.27), (cx - tw * 0.95, foot - h * 0.325), (cx - tw * 0.45, foot - h * 0.34),
              (cx - tw * 0.25, foot - h * 0.37), (cx + tw * 0.15, foot - h * 0.38), (cx + tw * 0.55, foot - h * 0.345), (cx + tw * 1.0, foot - h * 0.32), (cx + tw * 0.80, foot - h * 0.27), (cx + tw * 0.60, foot - h * 0.16), (cx + tw * 0.76, foot - h * 0.06), (cx + tw * 1.45, foot + 4), (cx + tw * 0.5, foot + 2), (cx, foot + 5), (cx - tw * 0.6, foot + 2)]
-    flat(c, trunk, "#6d5a49")
-    group_wash(c, [(trunk, "#7a6653", 0.95), ([(cx + tw * 0.05, fork), (cx + tw * 0.8, foot - h * 0.28), (cx + tw * 0.62, foot - h * 0.14), (cx + tw * 1.3, foot + 3), (cx + tw * 0.1, foot + 3)], "#54443a", 0.6),
-                   ([(cx - tw * 0.6, foot - h * 0.27), (cx - tw * 0.2, foot - h * 0.27), (cx - tw * 0.25, foot - h * 0.05), (cx - tw * 0.65, foot - h * 0.03)], "#a08a72", 0.75)], wet=0.6, amp=1.0)
+    fid = c._wash_filter(0.5, 0.9)
+    # Skuggan till höger på stammen löper ut under armen
+    farg = wash_paths(c, [(trunk, "#7a6653", 0.95),
+                          ([(cx + tw * 0.92, foot - h * 0.325), (cx + tw * 0.8, foot - h * 0.28), (cx + tw * 0.62, foot - h * 0.14), (cx + tw * 1.3, foot + 3), (cx + tw * 0.1, foot + 3), (cx + tw * 0.12, foot - h * 0.15), (cx + tw * 0.35, foot - h * 0.26)], "#54443a", 0.6),
+                          ([(cx - tw * 0.72, foot - h * 0.30), (cx - tw * 0.40, foot - h * 0.25), (cx - tw * 0.18, foot - h * 0.16), (cx - tw * 0.25, foot - h * 0.05), (cx - tw * 0.62, foot - h * 0.03), (cx - tw * 0.50, foot - h * 0.16)], "#a08a72", 0.75)], amp=1.0)
+    streck = len(c.body)
     for _ in range(30):
         x, y = cx + r.uniform(-0.62, 0.66) * tw, foot - h * r.uniform(0.01, 0.27)
         stroke(c, [(x, y), (x + r.uniform(-1.5, 1.5), y - r.uniform(5, 13))], r.uniform(0.8, 1.4), BARK_MORK, 0.55, amp=0.7)
@@ -412,8 +421,14 @@ def _ek(c: Canvas, cx: float, foot: float, h: float) -> None:
     c.ink(ellipse_points(cx + tw * 0.08, foot - h * 0.155, tw * 0.24, h * 0.044, n=12), closed=True, width=1.4, color=BARK_MORK, opacity=0.85, amp=0.6)
     group_wash(c, [([(cx - tw * 1.2, foot + 2), (cx - tw * 0.72, foot - h * 0.08), (cx - tw * 0.42, foot - h * 0.12), (cx - tw * 0.4, foot)], MOSSA, 0.9),
                    (ellipse_points(cx + tw * 0.9, foot - 2, tw * 0.3, h * 0.016, n=9), MOSSA_MORK, 0.85)], wet=1.0, amp=1.2)
-    c.ink(trunk[:5], width=1.5, opacity=0.88, amp=0.7)
-    c.ink(trunk[9:14], width=2.0, opacity=0.9, amp=0.7)
+    ovanpa = c.body[streck:]
+    del c.body[streck:]
+    c.ink(trunk[:5], width=2.6, opacity=0.9, amp=0.7)
+    c.ink(trunk[9:14], width=3.4, opacity=0.92, amp=0.7)
+    for shape in [*former, trunk]:
+        flat(c, shape, "#6d5a49")
+    wash_group(c, fid, botten + farg[:1] + skuggor + farg[1:])
+    c.body += ovanpa
     # Den torra toppen sticker upp ur lövet
     for a, b in (((cx - h * 0.02, foot - h * 0.86), (cx - h * 0.05, foot - h * 1.0)), ((cx - h * 0.04, foot - h * 0.93), (cx + h * 0.02, foot - h * 0.985)), ((cx - h * 0.34, foot - h * 0.72), (cx - h * 0.45, foot - h * 0.84))):
         stroke(c, [a, b], 2.4, "#8d8375", 1.0)

@@ -465,8 +465,9 @@ class Sheet(Canvas):
 
     # --- penslar -------------------------------------------------------------
 
-    def clip(self, points: list[Point]) -> "_Clip":
-        return _Clip(self, points)
+    def clip(self, *shapes: list[Point]) -> "_Clip":
+        """Det som ritas syns bara innanför formen, eller innanför någon av dem om de är flera."""
+        return _Clip(self, *shapes)
 
     def path(self, points: list[Point], fill: str, opacity: float = 1.0, multiply: bool = False) -> None:
         style = ' style="mix-blend-mode:multiply"' if multiply else ""
@@ -589,10 +590,10 @@ class _OwnRng:
 
 
 class _Clip:
-    def __init__(self, sheet: Sheet, points: list[Point]):
+    def __init__(self, sheet: Sheet, *shapes: list[Point]):
         self.sheet = sheet
         self.cid = sheet._id("clip")
-        sheet.defs.append(f'<clipPath id="{self.cid}"><path d="{smooth_path(points, True)}"/></clipPath>')
+        sheet.defs.append(f'<clipPath id="{self.cid}">' + "".join(f'<path d="{smooth_path(q, True)}"/>' for q in shapes) + '</clipPath>')
 
     def __enter__(self):
         self.sheet.body.append(f'<g clip-path="url(#{self.cid})">')
