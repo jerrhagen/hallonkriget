@@ -629,6 +629,7 @@ public sealed partial class GameState
         {
             StopWalking(p);
             p.Facing = g.Facing;
+            p.MealTrip = MealTrip.None;
             return;
         }
         // På väg mot en gärdsgård som står i vägen: fortsätt dit.
@@ -636,6 +637,7 @@ public sealed partial class GameState
         if (PathGoal(p) != slot && !towardWall && !WalkTo(p, slot) && !WalkToObstacle(p, u, slot))
         {
             StopWalking(p);
+            p.MealTrip = MealTrip.None;
             return;
         }
         FollowPath(p, u);
@@ -757,7 +759,7 @@ public sealed partial class GameState
     /// </summary>
     private bool SoldierWantsFood(Person p, Group g)
     {
-        if (p.Mood * 100 > MaxMood(p) * Data.Combat.SoldierEatAt) return false;
+        if (p.Mood * 100 > MaxMood(p) * Data.Combat.SoldierEatAt || p.MealTrip == MealTrip.CalledBack) return false;
         if (IsGuarding(g) && TooFewWouldStay(g)) return false;
         return FindTable(p) is { } table && Chebyshev(table.Entrance, p.Tile) <= (g.Order == GroupOrder.Idle ? SoldierTableReach * 2 : SoldierTableReach);
     }
