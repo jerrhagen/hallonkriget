@@ -50,6 +50,14 @@ public sealed class MarkField
         }
         _paths = ImageTexture.CreateFromImage(PathImage());
         var noise = Pictures.Get("res://art/terrain/mark_brus.png").GetImage();
+        // En gång på flera hundra starter utan fönster har bilden varit tom just här, och då föll hela gården på bruset i stigarna.
+        // Orsaken är inte hittad. Stigarna går att rita utan brus, så gården startar ändå och säger till.
+        if (noise is null || noise.IsEmpty())
+        {
+            GD.Print("Markens brus gick inte att läsa. Stigarna ritas utan det.");
+            noise = Image.CreateEmpty(4, 4, false, Image.Format.Rgb8);
+            noise.Fill(new Color(0.5f, 0.5f, 0.5f));
+        }
         if (noise.IsCompressed()) noise.Decompress();
         noise.ClearMipmaps();
         noise.Convert(Image.Format.Rgb8);
