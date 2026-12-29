@@ -76,7 +76,7 @@
         "# Vad som går först",
         "Byggplatserna får sina varor i den ordning du ställde ut dem, före husen som redan står. Klicka på staplarna i ett hus ruta om det ska gå före alla andra, eller efter. Med låset vid en vara bestämmer du att huset inte ska få den.",
         "# När något fattas",
-        "Varje hus har plats för {ord:regel.inlager} av varje råvara, och husets ruta visar vad det väntar på. Överst under Förråd ligger listan över de hus som har stått still mest, och varför. Är brädorna eller stenen slut, och inget hus gör fler, gör hantlangarna dem för hand. Det tar {buildings.outdoor.hand_seconds} sekunder styck."
+        "Varje hus har plats för {ord:regel.inlager} av varje råvara, och husets ruta visar vad det väntar på. Överst under Förråd ligger listan över de hus som har stått still mest, och varför. Knappen Hela gården bredvid visar vad alla husens tid går till, och vilka varor som tar slut eller blir liggande. Är brädorna eller stenen slut, och inget hus gör fler, gör hantlangarna dem för hand. Det tar {buildings.outdoor.hand_seconds} sekunder styck."
       ]
     },
     {

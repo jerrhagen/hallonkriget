@@ -11,7 +11,8 @@ namespace Hallonkriget.Game.Ui;
 /// Förrådsfliken: allt som ligger i stugan och bodarna. Två klick spärrar varan i alla hus som använder
 /// den, så att den blir kvar i förrådet: det första frågar, för den som trodde att byggfliken var öppen kunde annars stoppa
 /// hela gården utan att märka det. Ett klick släpper den. Byggplatser får den ändå. Spärren per hus finns när man valt huset.
-/// Överst ligger knappen till bladet om husen som har stått still (IdleSheet).
+/// Överst ligger knappen till bladet om husen som har stått still (IdleSheet), och bredvid den
+/// knappen till översikten över hela gården (FarmPage).
 /// </summary>
 public partial class StockPage : Page
 {
@@ -53,7 +54,13 @@ public partial class StockPage : Page
         }
         AddThemeConstantOverride("separation", 2);
         var (still, count) = _idle.Opener();
-        AddChild(still);
+        var whole = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = still.CustomMinimumSize };
+        var name = Style.Text("Hela gården", Style.SmallSize).Aligned(HorizontalAlignment.Center);
+        whole.Containing(name, 10);
+        (name.OffsetLeft, name.OffsetRight) = (4, -4);
+        whole.CustomMinimumSize += new Vector2(92, 0);
+        whole.OnPress(Hud.OpenFarm);
+        AddChild(Row(3).With(still.Fill(), whole));
         Live(count);
         // En spärrad vara ska gå att hitta även när den inte finns.
         var shown = Around().Concat(Blocked()).ToHashSet();
