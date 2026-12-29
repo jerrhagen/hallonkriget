@@ -18,6 +18,15 @@ Aron, efter att ha spelat på telefonen: rösterna på bärarna och de andra är
 - **Inga nya inspelningar.** Det är samma sju personer ur MoTT. `art/ljud/tone.py` flyttar tonen och kroppens klang var för sig, så att en röst kan bli ljusare utan att låta som ett band som går för fort.
 - **Vad det kostar:** 293 filer i stället för 104. De skrivs i halva takten, så i repot blir det 10,5 MB i stället för 8,4.
 
+## 2026-12-29: Sixten och Major i arméfliken, och Skicka vid porträttet
+
+Aron: "En sista grej ... det är Sixtens styrning. Han finns ju inte under armé, kanske med all rätt då han är en mer fri varelse, men den där lilla tassikonen, är den verkligen logisk, sammanhängande och intuitiv? Känns ju som att om vi ska ändra något med den är det nu." I bild: `docs/granskning/skicka/`.
+
+- **Skicka:** med fingrar ligger tassen fast ovanför porträttet, med ordet Skicka under, vare sig rådet är framme eller inte. Den ligger kvar också när en grupp är vald, för orderna ligger till vänster om porträttet. Ett tryck till släpper honom. Den är borta bara medan ett hus ska ställas ut, och blek när han har dragit sig tillbaka.
+- **Raden i arméfliken:** Sixten eller Major står först i listan, med det han gör just nu. Ett klick väljer honom och visar honom på kartan. Välj alla tar inte med honom.
+- **Fler order** står det på den valda gruppens porträtt vid tummen på telefonen. Där stod Armé, och Aron undrade om det betydde att kaffepysslingen går med kaffe till armén.
+- **Porträttet i hörnet** är som förut: på telefonen läser man rådet där, och på datorn väljer klicket honom.
+
 ## 2026-12-29: Hela gården
 
 Aron ville ha både den lilla listan och den stora statistiksidan. Listan Hus som står still är som den var, och bredvid den ligger knappen Hela gården. I bild: `docs/granskning/statistiken/`.

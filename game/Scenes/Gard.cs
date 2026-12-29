@@ -172,8 +172,10 @@ public partial class Gard : Node2D
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _advisor.Dropped = _hud.DropScout;
-        _advisor.Sought = () => { if (_world.Mascots.All.FirstOrDefault(m => m.Player == _match.LocalPlayer) is { } scout) _hud.LookAt(scout.Position); };
-        _advisor.CanPick = () => _match.State.CanSendScout(_match.LocalPlayer) && !_match.State.Players[_match.LocalPlayer].Defeated;
+        _advisor.Sought = () => { if (_hud.Pet is { } pet) _hud.LookAt(pet.Position); };
+        _advisor.HasPet = () => _hud.Pet is not null && !_hud.Blocked && !_hud.IsOpening && !_hud.Tools.HasHouse;
+        _advisor.CanPick = () => _match.State.CanSendScout(_match.LocalPlayer);
+        _advisor.Refused = _hud.PetIsAway;
         _hud.Warns = () => _advisor.Warning;
         _hud.WarnsAbout = () => _advisor.WarnedHouse;
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);

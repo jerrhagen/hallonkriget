@@ -16,8 +16,8 @@ public static class FingerWords
     /// <summary>Hela meningar, eller början på en, där greppet är ett annat. Går före orden.</summary>
     private static readonly (Regex Mouse, string Fingers)[] Sentences =
     {
-        // Rådgivaren. Med fingrarna väljs han med tassen på sin bubbla (AdvisorCorner)
-        (Rule(@"\bKlicka på mig och högerklicka på"), "Tryck på min tass och sedan på"),
+        // Rådgivaren. Med fingrarna väljs han med knappen Skicka vid porträttet (AdvisorCorner)
+        (Rule(@"\bKlicka på mig och högerklicka på"), "Tryck på Skicka och sedan på"),
         (Rule(@"Klicka på huset och sedan på låset\."), "Tryck på huset och sedan på varan, så går den att släppa."),
         (Rule(@"Välj (dem sedan|gruppen|den) med vänster musknapp och (?:peka ut platsen|ge order) med höger\."), "Välj $1 med ett tryck, och tryck där de ska stå."),
         (Rule(@"Dra en ruta runt dem med vänster musknapp och peka ut platsen med höger\."), "Håll kvar på marken och dra en ruta runt dem, och tryck där de ska stå."),
@@ -26,7 +26,7 @@ public static class FingerWords
         (Rule(@"\bdra en ruta runt"), "håll kvar på marken, dra en ruta runt"),
         (Rule(@"\bDra en ruta runt"), "Håll kvar på marken, dra en ruta runt"),
         // Handboken
-        (Rule(@"Klicka på figuren eller på porträttet och högerklicka på"), "Tryck på figuren, eller på tassen vid rådet, och sedan på"),
+        (Rule(@"Klicka på figuren eller på porträttet och högerklicka på"), "Tryck på figuren, eller på Skicka vid porträttet, och sedan på"),
         (Rule(@"Håller du skift blir det fem\."), "Håll kvar på bilden, så går det att beställa fem."),
         (Rule(@"Drar du ut en ruta väljer du"), "Håller du kvar på marken och drar ut en ruta väljer du"),
         (Rule(@"Dubbelklicka på en för att se var den är, och håll skift för att välja flera\."), "Tryck på porträttet för att se var en grupp är, och kryssa i rutorna för att välja flera."),

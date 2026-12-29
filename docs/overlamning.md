@@ -1,10 +1,10 @@
 # Överlämningen
 
-Skriven den 28 december 2026 av den styrande sessionen, inför att Arons abonnemang slutar den 1 januari 2027. Därefter går inga sessioner av sig själva. Det här är vad som finns, vad som är provat, vad som inte är det, och hur arbetet tas upp igen: av Aron själv, eller av en ny session som börjar här.
+Skriven den 28 och 29 december 2026 av den styrande sessionen, inför att Arons abonnemang slutar den 1 januari 2027. Därefter går inga sessioner av sig själva. Det här är vad som finns, vad som är provat, vad som inte är det, och hur arbetet tas upp igen: av Aron själv, eller av en ny session som börjar här.
 
 ## Läget
 
-- **Version 0.9.0, regelversion 37, protokoll 10.** Allt som var beställt till den första utgåvan är inne i `main`.
+- **Version 0.9.0, regelversion 38, protokoll 10.** Allt som var beställt till den första utgåvan är inne i `main`.
 - **Ett utkast till utgåvan ligger under Releases** med Windows, Mac, Linux, Android, handboken och kontrollsummorna. Bara Aron publicerar (`docs/utgavor.md`, Gången). Webbsidan visar bara publicerade utgåvor och byggs om av sig själv när en publiceras.
 - **Testerna är gröna på Windows, macOS, Linux och Linux på ARM**, och alla fyra paketen är byggda och provstartade på sitt system av GitHubs maskiner.
 - Pulsen (den schemalagda uppgiften Hallonkriget: styrpuls) stängs av den 31 december.
@@ -36,16 +36,19 @@ En ändring av reglerna (allt i `sim/` som ändrar vad som händer) höjer `Rule
 
 ## Till nästa utgåva (Arons önskemål)
 
-- **Ångra Mata.** Ett tryck till på Mata ska ta tillbaka beställningen: bäraren vänder hem eller går till någon annan som har bett om mat. Kräver ett nytt kommando i reglerna.
-- **Kafferepets trädstam** har synliga skarvar mellan stammens delar när man zoomar in på telefonen. Bara bild (`art/`, kafferepet).
 - **Slagfältet:** "en bana utan stad där man bara möts för stor strid till sista man. Två till fyra stora arméer med blandade enheter prydligt uppställda en bra bit ifrån varandra så att man själv har tid att ställa upp." Det som behövs: ett eget sätt att vinna (sista man; `CheckVictory` kräver i dag ett förråd, så en gård utan hus blir aldrig utslagen), arméerna ur kartans fil som i uppdragen, hungern avstängd eller kaffedrängar med fulla brickor, gubben utan stuga att ladda om vid, och en dator som kan föra en armé utan gård. Enklast först mot människor, sedan mot datorn.
-- **Den stora statistiksidan:** andel arbetad tid per hus, varornas flöde genom kedjorna och kurvor över matchen. Den lilla finns (Hus som står still i förrådsfliken, `Bottlenecks.cs`) och räknar redan det mesta som behövs, utanför reglerna.
 - **Hus som slås sönder** som ett eget läge (stycket i beslutet från F55 i `docs/beslut.md`). Aron: "att bara ta dom duger gott", "kanske lägga till det senare som ett eget läge".
-- **Gubbarnas egenskaper låses upp med hus.** Aron tog upp det och lät det vara till senare.
+- **Filmens klipp "bordet"** (18,8 till 22,3 sekunder i `docs/trailer/utkast.mp4`, som också är webbsidans film) visar kafferepets träd med de gamla skarvarna i stammen. Det är det enda klippet där det syns. Ta om det när filmen ändå spelas om (`tools/trailer.py`).
+- **Rösterna:** Aron tycker att bärarna och de andra låter låga och enformiga. Varje slag ska ha sin egen röst, småfolket ljusare, och man och kvinna tydligt olika. En session arbetade med det den 29 december; finns det inte i `main` ligger det på sin gren med en film att lyssna på.
+
+Inkommet den 29 december, före den första utgåvan: att ångra Mata (regelversion 38), kafferepets och landskapets trädstammar utan skarvar, statistiksidan Hela gården, och Sixtens och Majors egen rad i arméfliken med knappen Skicka. Struket av Aron: att gubbarnas egenskaper låses upp med hus.
 
 ## Känt och inte rättat
 
 - **En varning när spelet stängs,** ungefär två gånger av tio i proven: "resources still in use". Det är ljud som spelas just när programmet avslutas. Den märks inte i spelet. Orsaken är inte hittad; ett försök att tysta ljuden först hjälpte inte.
+- **Gården startade inte, en gång av ungefär 140 starter i proven utan fönster:** bilden med stigarnas brus var tom när matchen startade (`MarkField.cs`). Nu ritas stigarna utan brus i det fallet och spelet skriver en rad i loggen, men orsaken är inte hittad. Står raden "Markens brus gick inte att läsa" i en logg från en riktig dator eller telefon är det värt att leta vidare.
+- **En krasch i motorns ljudtråd,** en gång i slumpklicken på telefonen utan fönster, inte upprepad på 92 försök med samma frö (`docs/granskning/stabilitet.md`).
+- **Ljudet på telefonen när appen lämnas under starten:** Aron har flera gånger lämnat appen medan den första startbilden visades, och då har fågelkvittret fortsatt i en annan app och skärmen varit svart när han kom tillbaka. En session letade efter orsaken den 29 december. Står rättningen inte i `CHANGELOG.md` är felet kvar: stäng appen helt och starta om.
 - **En loge går att hålla** om den ställer ut en ny försvarare minst var 55:e sekund, eftersom det tar 60 sekunder att ta ett hus. Det händer inte i datorns matcher (hälften av belägringarna är över på en minut, ingen låser sig).
 - **Vedtraven står tom** ungefär en gång i halvtimmen, i snitt en och en halv minut, när vedkastaren äter. Då ser den som ett vanligt hus. Två travar med var sin vedkastare täcker luckan.
 - **Den som har laddat om går ensam tillbaka** till ett snår som fienden håller.
