@@ -26,6 +26,7 @@ namespace Hallonkriget.Game.Ui;
 ///     Narrator, NewsPanel, NarratorLines            berättaren, loggen och texterna i data/berattaren.json
 ///     BuildPage, StockPage, PeoplePage, ArmyPage    flikarna
 ///     IdleSheet, Bottlenecks                        bladet i förrådsfliken om husen som har stått still, och räkningen bakom det
+///     FarmPage, FarmBooks                           Hela gården: husens tid, varornas väg och kurvorna, och räkningen bakom det
 ///     BuildingPage                                  ett valt hus
 ///     Idleness                                      varför ett hus inte arbetar, för husets sida och för bladet
 ///     PersonPage, PersonNames, PersonTexts          en vald person: vem det är och vad hen gör (namnen i data/namn.json)
@@ -158,6 +159,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>De egna husen som har stått still, sedan gränssnittet kopplades till matchen.</summary>
     public Bottlenecks Bottlenecks { get; } = new();
+
+    /// <summary>Vad som har gjorts och gått åt på gården, och kurvorna över matchen.</summary>
+    public FarmBooks Books { get; } = new();
     public HeroTricks Tricks { get; }
     public HeroHome Home { get; }
 
@@ -300,6 +304,7 @@ public partial class Hud : CanvasLayer
         PlaceWatch.Attach(match);
         if (_counted is not null) _counted.Ticked -= CountIdle;
         Bottlenecks.Clear();
+        Books.Clear();
         _counted = match;
         match.Ticked += CountIdle;
         Tricks.Attach(match);
@@ -325,7 +330,16 @@ public partial class Hud : CanvasLayer
 
     private IMatch? _counted;
 
-    private void CountIdle() => Bottlenecks.Update(State, Me);
+    /// <summary>
+    /// När det är avgjort, eller vi är ute, stannar räkningen, så att Hela gården på slutscenen visar matchen som den var. Mot andra går den
+    /// annars vidare bakom.
+    /// </summary>
+    private void CountIdle()
+    {
+        if (State.Winner >= 0 || Player.Defeated || State.Mission is { Outcome: not MissionOutcome.Ongoing }) return;
+        Bottlenecks.Update(State, Me);
+        Books.Update(State, Me);
+    }
 
     private void BuildLayout()
     {
@@ -847,6 +861,12 @@ public partial class Hud : CanvasLayer
         if (!Blocked) _menu.OpenBook(topic);
     }
 
+    /// <summary>Översikten över hela gården (FarmPage).</summary>
+    public void OpenFarm()
+    {
+        if (!Blocked) _menu.OpenFarm();
+    }
+
     /// <summary>Det B slår upp: det musen pekar på, i panelen eller på kartan, annars det valda huset. Null är där man var sist.</summary>
     public BookTopic? PointedTopic()
     {
@@ -878,7 +898,13 @@ public partial class Hud : CanvasLayer
     /// <summary>Escape: stänger det som ligger överst, annars avbryter, och öppnar menyn när det inte finns något att avbryta.</summary>
     public void Escape()
     {
-        if (IsDeciding || _end is not null || _missionEnd is not null) return;
+        if (IsDeciding) return;
+        if (Ended)
+        {
+            _end?.PutAwayFarm();
+            _missionEnd?.PutAwayFarm();
+            return;
+        }
         if (_menu.Visible) _menu.Back();
         else if (MapOpen) ShowMap(false);
         else if (Card.IsHeld) Card.PutAway();
