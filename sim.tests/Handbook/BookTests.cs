@@ -39,6 +39,53 @@ public class BookTests
         Assert.Equal(":Vedtraven", Names("vedtraven"));
     }
 
+    /// <summary>Armén står efter gård: det som båda har en gång, och sedan det som bara den ena har. Den egna gården kommer först.</summary>
+    [Fact]
+    public void TheArmyIsSortedByFarm()
+    {
+        string Titles(Faction? own) => string.Join(", ", Links.Army(TestData.Game, own).Select(g => g.Title));
+        Assert.Equal("Båda gårdarna, Bara på Torpet, Bara på Storgården, Vaktar gården", Titles(null));
+        Assert.Equal(Titles(null), Titles(Faction.Torpet));
+        Assert.Equal("Båda gårdarna, Bara på Storgården, Bara på Torpet, Vaktar gården", Titles(Faction.Storgarden));
+
+        var groups = Links.Army(TestData.Game, null);
+        Assert.Equal(TestData.Game.Units.Select(u => u.Index), groups.SelectMany(g => g.Units).Select(u => u.Index).Order());
+        foreach (var g in groups) Assert.All(g.Units, u => Assert.Equal(g.Camp, Links.Camps(u.Faction, null) is { Count: 1 } only ? only[0] : null));
+        Assert.All(groups[^1].Units, u => Assert.NotNull(u.Fixed));
+    }
+
+    /// <summary>Det båda gårdarna har visas med bådas utseende och berättelse, så båda måste finnas. Algot och Holger är ett par som de andra.</summary>
+    [Fact]
+    public void AUnitOnBothFarmsHasALookAndAStoryOnEach()
+    {
+        var both = Links.Army(TestData.Game, null)[0].Units;
+        Assert.Contains(both, u => u.NameIn(Faction.Torpet) == "Algot" && u.NameIn(Faction.Storgarden) == "Holger");
+        foreach (var u in both)
+        {
+            Assert.Equal(2, Links.Names(u).Count);
+            Assert.NotEqual(u.LookOf(Faction.Torpet).Figure, u.LookOf(Faction.Storgarden).Figure);
+            Assert.All(Enum.GetValues<Faction>(), f => Assert.NotEqual("", u.LookOf(f).Story));
+        }
+    }
+
+    [Fact]
+    public void TheOwnFarmComesFirst()
+    {
+        Assert.Equal(new[] { Faction.Torpet, Faction.Storgarden }, Links.Camps(FactionRule.Both, null));
+        Assert.Equal(new[] { Faction.Storgarden, Faction.Torpet }, Links.Camps(FactionRule.Both, Faction.Storgarden));
+        Assert.Equal(new[] { Faction.Torpet }, Links.Camps(FactionRule.Torpet, Faction.Storgarden));
+    }
+
+    /// <summary>En vara hör till den gård som både kan få tag i den och har nytta av den.</summary>
+    [Fact]
+    public void AGoodBelongsToTheFarmThatUsesIt()
+    {
+        FactionRule Owner(string id) => Links.Owner(TestData.Game, TestData.Game.GoodIndex(id));
+        Assert.Equal(FactionRule.Both, Owner("rafsa"));
+        Assert.Equal(FactionRule.Torpet, Owner("surrogatkaffe"));
+        Assert.Equal(FactionRule.Storgarden, Owner("tralans"));
+    }
+
     [Fact]
     public void NoTextIsAboutSomethingThatIsGone()
     {
@@ -73,7 +120,7 @@ public class BookTests
             if (words.Match(text) is { Success: true } m) found.Add($"{path}: \"{m.Value}\" i \"{e.GetString()}\"");
         }
         foreach (var p in doc.RootElement.EnumerateObject())
-            if (p.Name is not ("_kommentar" or "tangenter")) Look(p.Value, p.Name);
+            if (p.Name is not ("_kommentar" or "tangenter" or "grepp")) Look(p.Value, p.Name);
         Assert.True(found.Count == 0, "Tal som är skrivna för hand:\n" + string.Join("\n", found));
     }
 
@@ -87,6 +134,60 @@ public class BookTests
         Assert.All(texts, t => { Assert.False(string.IsNullOrWhiteSpace(t)); Assert.DoesNotContain("{", t); Assert.DoesNotContain("  ", t); });
         Assert.Equal(10, Book.Advice.Count);
         Assert.Equal(4, Book.People.Count);
+    }
+
+    /// <summary>En rad om något som är avstängt i datan är borta ur boken, och kommer tillbaka när "off" tas bort.</summary>
+    [Fact]
+    public void ALineAboutSomethingThatIsOffIsLeftOut()
+    {
+        string File(string name) => name == "gubbarna.json" ? """{"abilities":[{"id":"klocka","off":true},{"id":"termos"},{"id":"pipa","off":false}]}""" : "{}";
+        var n = new Numbers(TestData.Game, File, maps: 5);
+        Assert.Null(n.InPlay("{finns:gubbarna.klocka}- Klockan"));
+        Assert.Equal("- Termosen", n.InPlay("{finns:gubbarna.termos}- Termosen"));
+        Assert.Equal("Pipan", n.InPlay("{finns:gubbarna.pipa}Pipan"));
+        Assert.Equal("# Båda", n.InPlay("{finns:gubbarna.klocka,gubbarna.termos}# Båda"));
+        Assert.Equal("Alltid {humor.tre}", n.InPlay("Alltid {humor.tre}"));
+        foreach (string wrong in new[] { "{finns:gubbarna.inte}Nej", "{finns:gubbarna.klocka" }) Assert.Throws<GameDataException>(() => n.InPlay(wrong));
+    }
+
+    /// <summary>Varje plats, och allt som Algot och Holger kan göra, har en rad i boken. Den om något avstängt finns men syns inte.</summary>
+    [Fact]
+    public void EveryPlaceAndEveryTrickIsInTheBook()
+    {
+        using var places = JsonDocument.Parse(TestData.Read("platser.json"));
+        using var heroes = JsonDocument.Parse(TestData.Read("gubbarna.json"));
+        string about = string.Join("\n", Book.Chapter("platserna")!.Lines), men = string.Join("\n", Book.Chapter("gubbarna")!.Lines), all = TestData.Read("handboken.json");
+        foreach (var p in places.RootElement.GetProperty("places").EnumerateArray()) Assert.Contains(p.GetProperty("name").GetString()!, about);
+        foreach (var t in heroes.RootElement.GetProperty("abilities").EnumerateArray().Concat(heroes.RootElement.GetProperty("pocket").EnumerateArray()))
+        {
+            string id = t.GetProperty("id").GetString()!, name = t.GetProperty("name").GetString()!;
+            Assert.Contains($"{{finns:gubbarna.{id}}}- {name}", all);
+            bool off = t.TryGetProperty("off", out var o) && o.GetBoolean();
+            Assert.True(men.Contains($"- {name}") != off, $"{name} är {(off ? "avstängd men står" : "med i spelet men står inte")} i boken");
+        }
+        // Algots apparat heter Vedmangeln där spelaren läser, fast id:t är vedslungan. Skolklockan säger vad den gör för spelaren.
+        Assert.Contains("- Vedmangeln", men);
+        Assert.DoesNotContain("slunga", men, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("slår inte tillbaka", men.Split('\n').Single(l => l.StartsWith("- Skolklockan")));
+    }
+
+    /// <summary>
+    /// Aron har frågat tre gånger hur det går till vid snåret. Allt om att vinna står på ett ställe, och de ord som inte hämtas ur datan
+    /// ska stämma med den: halv fart, och att klockan börjar gå före den sista burken.
+    /// </summary>
+    [Fact]
+    public void HowToWinIsOneChapter()
+    {
+        var rules = TestData.Game.Thicket!;
+        Assert.Equal(50, rules.UnwindPercent);
+        Assert.True(rules.JarsToStart < rules.Jars);
+        string how = string.Join("\n", Book.Chapter("vinna")!.Lines);
+        foreach (string said in new[] { "Tio minuter ensam vid snåret", "Tio burkar sylt", "vid den första burken, inte vid den tionde", "din bakåt i halv fart", "står klockorna still", "Algot och Holger räknas inte", "60 sekunder", "Uppdragen i kampanjen har egna mål" })
+            Assert.Contains(said, how);
+        Assert.All(Book.Chapters.Where(c => c.Id != "vinna"), c => Assert.DoesNotContain(c.Lines, l => l.Contains("burkar sylt") && l.Contains("minuter")));
+        // Sikten är ett val för matchen, som platserna, och har ett eget avsnitt.
+        Assert.Contains("sex rutor", string.Join("\n", Book.Chapter("sikten")!.Lines));
+        Assert.DoesNotContain(Book.Chapter("regler")!.Lines, l => l.Contains("Bara det man ser") || l.Contains("vinna"));
     }
 
     /// <summary>Varje karta som går att välja i menyn (den har ett namn) står i handboken, och inga andra.</summary>

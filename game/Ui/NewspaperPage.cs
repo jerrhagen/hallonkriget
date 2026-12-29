@@ -8,7 +8,7 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Tre Socknars Allehanda på köksbordet: förstasidan med rubriken, pressfotot, notisen, insändaren, vädret och
 /// småannonserna. Papperet och fotona ritas av art/berattelse/tidning.py, texterna skrivs av NewspaperWriter.
-/// Arket har fasta mått och krymper som en bild när fönstret är litet.
+/// Arket har fasta mått och krymper som en bild när fönstret är litet. På en telefon rullar det i stället.
 /// </summary>
 public partial class NewspaperPage : Control
 {
@@ -42,9 +42,15 @@ public partial class NewspaperPage : Control
     {
         var window = GetViewport().GetVisibleRect().Size;
         var board = TableArt.Load(this, "kartbord_bord");
-        for (float x = 0; x < window.X; x += TableArt.Board.X * window.Y / TableArt.Board.Y)
+        // På en telefon behövs två bord i bredd. De går omlott, annars syns skarven som ett ljust streck.
+        for (float x = 0; x < window.X; x += TableArt.Board.X * window.Y / TableArt.Board.Y - (Phone.IsOn ? 1 : 0))
             AddChild(Picture(board, new Rect2(x, 0, TableArt.Board * window.Y / TableArt.Board.Y)));
 
+        if (Phone.IsOn)
+        {
+            AddRolling(window);
+            return;
+        }
         // Till höger om arket är det plats för knapparna när fönstret är brett, annars under det.
         float scale = Mathf.Min((window.Y - 24) / Sheet.Y, (window.X - 170) / Sheet.X);
         var sheet = new Control { Size = Sheet, Scale = Vector2.One * scale, MouseFilter = MouseFilterEnum.Ignore };
@@ -52,6 +58,27 @@ public partial class NewspaperPage : Control
         AddChild(_paper = sheet);
         sheet.AddChild(Picture(HousePictures.For(this, "res://art/berattelse/tidning_ark.webp"), new Rect2(Vector2.Zero, Sheet)));
         Fill(sheet);
+    }
+
+    /// <summary>
+    /// På telefonen är arket så brett som skärmen är bredvid kameran, annars går det inte att läsa, och rullar under fingret. Knappen har
+    /// en egen rad under, som på berättelsens sidor, så att den aldrig ligger över en annons.
+    /// </summary>
+    private void AddRolling(Vector2 window)
+    {
+        const float air = 12, bar = 16;
+        float room = window.X - Phone.Left - Phone.Right - bar, scale = (room - 2 * air) / Sheet.X;
+        var scroll = new ScrollContainer
+        {
+            Position = new Vector2(Phone.Left, 0), Size = new Vector2(room + bar, window.Y - StoryPage.Row), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            MouseFilter = MouseFilterEnum.Pass,
+        };
+        var table = new Control { CustomMinimumSize = new Vector2(room, Sheet.Y * scale + 2 * air), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(scroll.With(table));
+        table.AddChild(_paper = new Control { Size = Sheet, Scale = Vector2.One * scale, Position = new Vector2(air, air), MouseFilter = MouseFilterEnum.Ignore });
+        _paper.AddChild(Picture(HousePictures.For(this, "res://art/berattelse/tidning_ark.webp"), new Rect2(Vector2.Zero, Sheet)));
+        Fill(_paper);
+        AddChild(StoryPage.Foot(window, StoryPage.Row));
     }
 
     /// <summary>Den läggs på köksbordet när bladet före har vänts halvvägs.</summary>

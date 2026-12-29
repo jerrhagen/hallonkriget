@@ -59,7 +59,7 @@ public partial class NetSign : PanelContainer
         _detail.Text = calm ? "" : now.Detail;
         _detail.Visible = _detail.Text != "";
         // Knapparna byggs bara om när de ska vara andra, annars försvinner de under musen.
-        string shape = $"{now.Kind}/{calm}/{net.Session.PatienceLeftMs >= 0}/{net.Session.ResumeInMs >= 0}/{net.CanOpenLobby}";
+        string shape = $"{now.Kind}/{calm}/{net.Session.PatienceLeftMs >= 0}/{net.Session.ResumeInMs >= 0}/{net.CanOpenLobby}/{net.FarmsGoOn}";
         if (shape != _shown)
         {
             _shown = shape;
@@ -79,7 +79,7 @@ public partial class NetSign : PanelContainer
         _detail.CustomMinimumSize = new Vector2(TextWidth, 0);
         Size = Vector2.Zero;
         // Mitt emellan panelen och spelarnas lapp, som inte får döljas: där står vem det gäller.
-        OffsetLeft = OffsetRight = (Hud.PanelWidth - _hud.CornerWidth) / 2;
+        OffsetLeft = OffsetRight = (Hud.MapLeft - _hud.CornerWidth) / 2;
         // Berättarens papper ligger ovanför och är olika högt. Det som står på det ska gå att läsa medan någon har pausat.
         OffsetTop = OffsetBottom = Mathf.Max(112, _hud.NarratorBottom + 6);
     }
@@ -88,8 +88,8 @@ public partial class NetSign : PanelContainer
     {
         void Button(string text, Action press)
         {
-            var b = MenuParts.Button(text, 34);
-            b.CustomMinimumSize = new Vector2(168, 34);
+            var b = MenuParts.Button(text);
+            b.CustomMinimumSize = new Vector2(168, Phone.Tall(34));
             _buttons.AddChild(b.OnPress(press));
         }
         void Ask(string text, Wish wish) => Button(text, () => net.Session.Request(wish));
@@ -97,7 +97,7 @@ public partial class NetSign : PanelContainer
         {
             case Trouble.Waiting when net.Session.PatienceLeftMs >= 0:
                 Ask("Vänta längre", Wish.WaitLonger);
-                Ask("Låt datorn ta över", Wish.LetComputer);
+                Ask(net.FarmsGoOn ? "Spela vidare" : "Låt datorn ta över", Wish.LetComputer);
                 break;
             case Trouble.Paused:
                 Button(net.Session.ResumeInMs >= 0 ? "Vänta" : "Fortsätt", net.TogglePause);

@@ -6,6 +6,19 @@ Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontroll
 
 **Prova:** `-- --gomt=<namn>` får en sak att hända en sekund efter start, mitt i bilden (flera med komma mellan; början av namnet räcker). `--datum=1224`, `--datum=midsommar` och `--datum=pask` låtsas att det är en annan dag, och `--timme=23` att det är natt. I en följd för `Regi.cs` heter det `gomt:<namn>`. Utan `--datum` är det en vanlig måndag i allt som startas från kommandoraden, så att skärmbilderna och trailern inte beror på när de togs. Bara den som spelar får årets dagar av sig själv.
 
+## Att inte vara i vägen
+
+Det gömda ska hittas av den som letar, och aldrig tränga sig på. Aron spelade på sin telefon och hade radions rader framför stugan hela tiden: en ny spelare fick trettio stycken på en kvart, fler än råden. Därför gäller det här på datorn, plattan och telefonen (`Manners.cs`, provas i `sim.tests/Gomt`):
+
+- **De första tjugo minuterna** lägger det gömda ingen text på kartan om man inte har klickat, och skriver inga annonser i loggen. Den som är ny har nog att läsa.
+- **Finns det något annat att läsa** väntar det gömda: ett råd, en rad från berättaren, loggen, en ruta, Gårdsboken eller menyn. Kommer det något medan radion talar är raden borta med en gång.
+- **Det berättaren säger högt är på riktigt.** Det gömda skriver bara i loggen (`Secrets.Report`), också när älgen har gått genom en strid.
+- **Det man klickar på svarar genast,** för då har man bett om det.
+- **Med fingrarna är det första trycket spelets.** Ett tryck på ett hus eller en person öppnar sidan, och inget annat händer. Nästa tryck på samma sak har spelet inget för, och då svarar det gömda: tuppen, brunnen, tvätten, kvarnen, skrämman och djuren på tomten (`Manners.Reaches`). På tom mark svarar det genast. Den egna Sixten eller Major väljs bara: annars kom det en rad varje gång man skickade honom.
+- **Brunnens rop syns bara när de får plats** på plattan och telefonen. Ligger husets sida eller rådgivarens bubbla där hörs de ändå.
+
+Texten är liten och ligger på en plats där inget annat ligger (`Secrets.IsFree`). Finns det ingen sådan plats sägs den inte. `--textmatt=15` räknar hur mycket text som kommer av sig själv (`game/Scenes/TextPressure.cs`). Var radions rad hamnar på telefonen, före och efter, syns i `docs/stilprov/gomt-radion.jpg`.
+
 ## Det man klickar på
 
 | Vad | `--gomt=` | Hur det hittas |
@@ -24,17 +37,17 @@ Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontroll
 
 | Vad | `--gomt=` | Hur det hittas |
 | --- | --- | --- |
-| **Radion i köksfönstret** | `radion` | Radion står alltid i det egna husets fönster längst till vänster. Zooma in på huset när det är lugnt och vänta två sekunder. Tjugo rader ur sändningen, efterdyningar av finalen den 29 juni, och gårdens vals genom en liten högtalare när musiken har paus. Pausen mellan raderna växer för den som sitter kvar, från sex sekunder till fyrtiofem |
+| **Radion i köksfönstret** | `radion` | Radion står alltid i det egna husets fönster längst till vänster. Den som är nära huset när det är lugnt hör gårdens vals genom en liten högtalare när musiken har paus. Zooma in nästan så långt det går, ha fönstret mitt i bilden, släpp allt annat och vänta i tolv sekunder, så hörs talet också: tjugo rader ur sändningen, efterdyningar av finalen den 29 juni. Två rader om dagen, med tjugo sekunder emellan, och aldrig de första tjugo minuterna |
 | **Sputnik 3** | `sputnik` | En gång per match, klockan tio på kvällen någon av dag ett till fyra. Den säger pip. De som står still tittar upp, och loggen noterar ett föremål |
 | **Mejeribilen** | `bilen` | Går längs landsvägen varje morgon utom söndag och är halvvägs klockan åtta. Väntar på den som står i vägen och tutar, också på den som klickar |
-| **Annonserna** | `annonsen` | I loggen, varannan dag. Ingen läser upp dem |
-| **Flygplanet med släp** | `planet` | Kommer mellan minut 13 och 24, och svaret några minuter senare, och svaret på svaret. Fyra olika samtal, ett per match |
+| **Annonserna** | `annonsen` | I loggen, varannan dag, efter de första tjugo minuterna. Ingen läser upp dem |
+| **Flygplanet med släp** | `planet` | Kommer mellan minut 21 och 32, och svaret några minuter senare, och svaret på svaret. Det väntar tills det är lugnt och det inte finns något annat att läsa. Fyra olika samtal, ett per match |
 
 ## Det sällsynta
 
 | Vad | `--gomt=` | Hur ofta |
 | --- | --- | --- |
-| **Älgen** | `algen` | I sex matcher av tio, efter minut 10–34. Den väntar i nio minuter på att det ska bli strid och går då rakt genom den: alla inom två rutor slutar slåss och tittar. Annars går den tvärs över det man tittar på. Stannar halvvägs och ser på den som spelar. Klicka på den, så gör den det igen |
+| **Älgen** | `algen` | I sex matcher av tio, efter minut 10–34. Den väntar i nio minuter på att det ska bli strid och går då rakt genom den: alla inom två rutor slutar slåss och tittar, och loggen skriver upp det. Annars går den tvärs över det man tittar på. Stannar halvvägs och ser på den som spelar. Klicka på den, så gör den det igen |
 | **Det i tjärnen** | `tjarnen` | I var tionde match, en gång, när vattnet har varit i bild i nio sekunder och det är lugnt |
 | **Skvadern** | `skvader` | I var tredje match, när någon har zoomat in mot skogsbrynet och väntat i sex sekunder. Den sitter i gräset nedanför eller vid sidan av skogen, aldrig bakom en skylt. Den flyger när musen kommer nära |
 | **Hatten** | `hatten` | I två matcher av tre, två gånger. En man springer efter |
@@ -68,4 +81,4 @@ Fyra rader som bara skrivs när det har hänt: hundra klick på den egna Sixten 
 
 ## Lägga till något
 
-En ny klass som ärver `Secret`, en rad i listan i `Secrets.cs`, en rad i `vid` i `data/gomt.json` om det går att peka på, och en rad här. Bilder ritas i `art/gomt/bilder.py`, figurer i `art/gomt/figurer.py` (`python art/render.py gomt`). Frågorna att ställa: är det roligt andra gången, syns det utan att skymma något, och har spelet hållit masken?
+En ny klass som ärver `Secret`, en rad i listan i `Secrets.cs`, en rad i `vid` i `data/gomt.json` om det går att peka på, och en rad här. Bilder ritas i `art/gomt/bilder.py`, figurer i `art/gomt/figurer.py` (`python art/render.py gomt`). Frågorna att ställa: är det roligt andra gången, syns det utan att skymma något, får den som inte letar vara i fred för det, och har spelet hållit masken?

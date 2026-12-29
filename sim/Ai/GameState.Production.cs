@@ -22,7 +22,7 @@ public sealed partial class GameState
 
     private void ChooseRecipes(Player player, ComputerPlan plan)
     {
-        if ((TickCount + player.Id * 3) % RecipeTicks != 0) return;
+        if (!IsTurnOf(player, RecipeTicks)) return;
         var stock = plan.StockFor(player.Faction);
         // Det husen som redan har valt gör härnäst räknas med, så att alla smedjor inte byter till samma sak.
         var coming = new int[Data.Goods.Count];
@@ -104,7 +104,7 @@ public sealed partial class GameState
     /// Varan där den ligger färdig: i förråden, i husen som gör den, och hos dem som använder den utan
     /// att göra något nytt av den (logen, kafferepet, Lillstugan).
     /// </summary>
-    private int OnHand(byte player, int good)
+    internal int OnHand(byte player, int good)
     {
         int n = 0;
         foreach (var b in _buildings)
@@ -126,7 +126,7 @@ public sealed partial class GameState
     /// </summary>
     private void Trade(Player player, ComputerPlan plan)
     {
-        if ((TickCount + player.Id * 3) % (RecipeTicks / 5 * 2) != 0) return;
+        if (!IsTurnOf(player, RecipeTicks / 5 * 2)) return;
         var stock = plan.StockFor(player.Faction);
         int tools = Data.GoodIndex("verktyg"), coffee = Data.GoodIndex("kaffe");
         int haveTools = Available(player.Id, tools), haveCoffee = Available(player.Id, coffee);

@@ -2,7 +2,7 @@
 
 Sommaren 1958 står ett hallonsnår exakt på tomtgränsen mellan Torpet och Storgården. Det blir krig.
 
-Ett realtidsstrategispel i Knights and Merchants anda, på en småländsk bondgård i bilderboksstil. Man lägger stigar, bygger uthus, utbildar folk i Lillstugan och ser bärarna bära varje vara dit den ska. När gården går runt mobiliserar man: räfsbrigader, gäss, höns med syfingerborgar. Ingen skadas. Den som blir för sur går hem och lägger sig.
+Gårdsbyggarstrategi i realtid, i Knights and Merchants anda, på en småländsk bondgård i bilderboksstil. Man lägger stigar, bygger uthus, utbildar folk i Lillstugan och ser bärarna bära varje vara dit den ska. När gården går runt mobiliserar man: räfsbrigader, gäss, höns med syfingerborgar. Klockan 15.00 dricks det kaffe.
 
 ![Torpet efter en dryg timme](docs/stilprov/puts-torpet.jpg)
 
@@ -20,7 +20,9 @@ Ett realtidsstrategispel i Knights and Merchants anda, på en småländsk bondg�
 
 ## Spela
 
-Färdiga program för Windows, Mac och Linux finns under [Releases](https://github.com/jerrhagen/hallonkriget/releases/latest) när en version är utgiven. Hur man kommer igång och hur man spelar tillsammans står i [docs/installera.md](docs/installera.md), och vad som är nytt i [CHANGELOG.md](CHANGELOG.md).
+Sidan om spelet, med filerna att hämta: [jerrhagen.github.io/hallonkriget](https://jerrhagen.github.io/hallonkriget/).
+
+Färdiga program för Windows, Mac, Linux och Android finns under [Releases](https://github.com/jerrhagen/hallonkriget/releases/latest) när en version är utgiven. Hur man kommer igång och hur man spelar tillsammans står i [docs/installera.md](docs/installera.md), och vad som är nytt i [CHANGELOG.md](CHANGELOG.md).
 
 Från källkoden behövs:
 
@@ -54,6 +56,7 @@ sim.cli/     kör matcher och uppdrag utan grafik
 game/        Godot-projektet: vyn, gränssnittet, ljudet, nätet
 art/         källorna till grafiken och ljudet
 docs/        designdokument, beslut, steglista, speltest
+webb/        sidan om spelet
 ```
 
 Kärnan är en funktion, `GameState.Tick(kommandon)`. Samma tillstånd och samma kommandon ger samma nya tillstånd på alla datorer. Gränssnittet ändrar aldrig spelet direkt: ett klick blir ett kommando. Det gör multiplayer, repriser, sparfiler och automatiska tester till samma sak.

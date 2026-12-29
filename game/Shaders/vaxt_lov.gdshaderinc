@@ -1,37 +1,45 @@
 // Träd och buskar i vinden. Med SKISS kan färgen lyftas bort, så att bara tuschen blir kvar.
 #include "vind.gdshaderinc"
+#include "trad.gdshaderinc"
 #include "dygn.gdshaderinc"
 
 uniform float bojer = 0.05;  // så många pixlar i sidled per pixel höjd, i full vind
 uniform float takt = 2.2;    // hur fort saken gungar för egen del
-uniform float lov = 0.0;     // lövens eget sus, i bildpunkter
+uniform float lov = 1.0;     // hur mycket löven och grenarna rör sig för egen del, mot en björk
 
-varying float upp;
+varying vec2 har;
 varying vec4 ton;
 varying float moln;
-varying float vid;
-varying vec3 bojd; // hur långt trädet lutar i den här punkten, hur långt hörnet flyttades och hur mycket det blåser
+varying flat vec4 rorelse; // hur långt trädet lutar, hur mycket av byn som är här, om det är ett barrträd, och dess egen takt
+varying float flyttat;     // hur långt hörnet flyttades
 
 void vertex() {
 	ton = COLOR;
+	// Ett barrträds ton har alfa två (TerrainArt.Stand), så att det kan ritas i samma svep som löven intill
+#ifdef SKISS
+	float barr = barrtrad;
+	ton.a /= 1.0 + barr;
+#else
+	float barr = step(1.5, ton.a);
+	ton.a -= barr;
+#endif
 	vec2 fot = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
-	upp = max(0.0, -VERTEX.y);
+	har = vec2(VERTEX.x, -VERTEX.y);
 	moln = moln_i(fot);
-	vid = VERTEX.x / 120.0;
 	// Stammen står och kronan rör sig. Bilden har bara fyra hörn, så skillnaden mellan dem rättas i fragment().
-	float g = gung(fot, takt) * bojer;
-	bojd = vec3(g, krona(upp) * g, vind(fot));
-	VERTEX.x += bojd.y;
-	VERTEX.y += bojd.y * g * 0.5;
+	float g = trad(fot, takt * (1.0 - 0.25 * barr)) * bojer * mix(1.0, STYV, barr);
+	rorelse = vec4(g, (0.22 * vind_nu.z + 0.78 * bolja(fot)) * lov, barr, fot.x * 0.043 + fot.y * 0.071);
+	flyttat = krona(har.y) * g;
+	VERTEX.x += flyttat;
+	VERTEX.y += abs(flyttat * g) * 0.5;
 }
 
 void fragment() {
-	vec2 uv = UV;
-	vec2 px = uv / TEXTURE_PIXEL_SIZE;
-	uv.x -= (krona(upp) * bojd.x - bojd.y) * TEXTURE_PIXEL_SIZE.x;
-	float v = lov * smoothstep(20.0, 160.0, upp) * (0.12 + 1.15 * bojd.z);
-	uv += vec2(sin(px.y * 0.11 + vind_tid * 4.1), sin(px.x * 0.13 + vind_tid * 3.3)) * v * TEXTURE_PIXEL_SIZE;
+	vec2 i_tradet = har - vec2(krona(har.y) * rorelse.x - flyttat, 0.0);
+	vec2 flytt = i_kronan(i_tradet, rorelse.y, rorelse.z, rorelse.w);
+	vec2 uv = UV + vec2(i_tradet.x - har.x + flytt.x, flytt.y) * TEXTURE_PIXEL_SIZE;
 	vec4 col = texture(TEXTURE, uv);
+	col.rgb *= vander(i_tradet, col.rgb, rorelse.y, rorelse.z, rorelse.w);
 #ifdef SKISS
 	// Någon står bakom (Undergrowth.cs byter till vaxt_skiss och sätter alfa): bara tuschen är kvar, konturen och de mörkaste strecken
 	float omalad = 1.0 - ton.a;
@@ -47,7 +55,7 @@ void fragment() {
 	}
 #endif
 	COLOR = vec4(ton.rgb, 1.0) * col;
-	COLOR.rgb = staende(COLOR.rgb, vid, upp * 0.5, moln);
+	COLOR.rgb = staende(COLOR.rgb, har.x / 120.0, har.y * 0.5, moln);
 #ifndef SKISS
 	COLOR.a *= ton.a;
 #endif

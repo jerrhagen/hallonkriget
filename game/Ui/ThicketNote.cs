@@ -11,6 +11,12 @@ namespace Hallonkriget.Game.Ui;
 /// gård. Gubben, burkarna sylt, ett streck som fylls medan gården håller snåret, och tiden den har kvar. Tiden är grön hos
 /// oss medan vi håller det, och röd hos en granne som snart har vunnit. Hur det går till står i rutan när man pekar. Ett klick
 /// flyttar kameran dit. Mot andra har spelarna namn, och då står läget i deras lapp (PlayersNote).
+///
+/// På en telefon är lappen en rad tills man trycker på den (Fold): burkarna hos oss, eller hos en granne som håller på att vinna, och
+/// tiden medan den går.
+///
+/// Ett finger pekar inte, så på plattan och telefonen står det på lappen själv vems raden är, vad som krävs för att vinna och, tills vi har
+/// kokat den första burken, var sylten kommer ifrån. Aron såg inte det i sin första match på telefonen.
 /// </summary>
 public partial class ThicketNote : PanelContainer
 {
@@ -22,6 +28,10 @@ public partial class ThicketNote : PanelContainer
     private readonly Hud _hud;
     private readonly VBoxContainer _rows = new();
     private readonly List<(byte Player, Control Row, Label Jars, ClockLine Line, Label Time)> _farms = new();
+    private Label? _rule, _source;
+    private Control? _air;
+    private float _names;
+    private readonly Fold _fold;
     private GameState? _shown;
 
     /// <summary>Musen är på lappen: då visas platsen på kartan.</summary>
@@ -30,6 +40,7 @@ public partial class ThicketNote : PanelContainer
     public ThicketNote(Hud hud)
     {
         _hud = hud;
+        _fold = Fold.On(this, Refresh);
         Visible = false;
         MouseDefaultCursorShape = CursorShape.PointingHand;
         (AnchorLeft, AnchorRight) = (1, 1);
@@ -46,7 +57,7 @@ public partial class ThicketNote : PanelContainer
         AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
         _rows.AddThemeConstantOverride("separation", 2);
         AddChild(_rows);
-        _hud.Card.Explain(this, c => Explain(_hud, c));
+        _hud.Card.Explain(this, c => Explain(_hud, c), onlyHeld: true);
     }
 
     /// <summary>Hur man vinner vid snåret, och hur det är just nu.</summary>
@@ -56,7 +67,7 @@ public partial class ThicketNote : PanelContainer
         if (hud.Data.Thicket is not { } rules || !state.HasThicketVictory) return;
         c.Title("Hallonsnåret");
         c.Line($"Den som har kokat {NarratorLines.Word(rules.Jars)} burkar sylt och hållit snåret i {NarratorLines.Word(rules.HoldTicks / (60 * GameState.TicksPerSecond))} minuter har vunnit.");
-        c.Line($"Tiden går medan bara våra soldater är där, från den första burken, och bakåt medan grannens är det. Djur, Algot och Holger kan stå i vägen, men inte hålla det.");
+        c.Line($"Tiden går medan bara våra soldater är där, från den första burken, och bakåt medan grannens är det. Djur kan stå i vägen, men inte hålla det. Algot och Holger räknas inte där.");
         if (state.Players[hud.Me].Team > 0) c.Line("Laget har burkarna och tiden gemensamt.");
         c.Line(Now(hud), hud.IsOurSide(state.ThicketHolder) ? Style.Green : state.ThicketHolder != GameMap.NoOwner ? Style.Red : null);
     }
@@ -72,7 +83,7 @@ public partial class ThicketNote : PanelContainer
         bool ours = false, theirs = false;
         foreach (var p in state.People)
         {
-            if (p.Role != Sim.People.PersonRole.Soldier || p.Inside || !state.IsAtThicket(p.Tile)) continue;
+            if (p.Role != Sim.People.PersonRole.Soldier || p.Inside || p.Unit < 0 || hud.Data.Units[p.Unit] is not { Server: false, Hero: false } || !state.IsAtThicket(p.Tile) || !hud.Eyes.Sees(p)) continue;
             if (hud.IsOurSide(p.Owner)) ours = true;
             else theirs = true;
         }
@@ -92,9 +103,11 @@ public partial class ThicketNote : PanelContainer
             var jars = Number(38);
             var line = new ClockLine(Minimap.ColorOf(p.Id, _hud.Me, players));
             var time = Number(40);
-            _rows.AddChild(row.With(new DollIcon(p.Faction == Faction.Torpet ? "t_gubben" : "s_gubben", 30), new IconView(Icons.Good(_hud.Data, _hud.Data.GoodIndex("sylt")), 24), jars, line, time));
+            Control whose = Tablet.IsOn ? Whose(p.Id) : new DollIcon(p.Faction == Faction.Torpet ? "t_gubben" : "s_gubben", 30);
+            _rows.AddChild(row.With(whose, new IconView(Icons.Good(_hud.Data, _hud.Data.GoodIndex("sylt")), 24), jars, line, time));
             _farms.Add((p.Id, row, jars, line, time));
         }
+        if (Tablet.IsOn) Teach();
         Fit();
 
         static Label Number(float width)
@@ -104,6 +117,38 @@ public partial class ThicketNote : PanelContainer
             label.CustomMinimumSize = new Vector2(width, 0);
             return label;
         }
+    }
+
+    /// <summary>De två gubbarna är så lika i telefonens storlek att de inte säger vems raden är.</summary>
+    private Label Whose(byte player) => Style.Text(player == _hud.Me ? "Vi" : _hud.IsOurSide(player) ? "Laget" : _hud.Called(player));
+
+    /// <summary>Vad som gäller, under gårdarnas rader och lika brett som de.</summary>
+    private void Teach()
+    {
+        var rules = _hud.Data.Thicket!;
+        // Namnen i en spalt, så att burkarna och tiden står rakt under varandra.
+        _names = _farms.Max(f => NameOn(f.Row).GetCombinedMinimumSize().X);
+        foreach (var f in _farms) NameOn(f.Row).CustomMinimumSize = new Vector2(_names, 0);
+        float wide = _rows.GetCombinedMinimumSize().X;
+        _rows.AddChild(_air = new Control { CustomMinimumSize = new Vector2(0, 3), MouseFilter = MouseFilterEnum.Ignore });
+        _rule = Line($"Så vinner man vid snåret: {NarratorLines.Word(rules.Jars)} burkar sylt och {NarratorLines.Word(rules.HoldTicks / (60 * GameState.TicksPerSecond))} minuter ensam där.");
+        _source = Line($"Sylt kokas i {MakerOf("sylt")}, av hallon från {MakerOf("hallon")}.");
+
+        Label Line(string text)
+        {
+            var line = Style.Wrapped(Style.Text(text, Style.SmallSize), wide);
+            _rows.AddChild(line);
+            return line;
+        }
+    }
+
+    /// <summary>Namnet i en rad. Det står efter gårdens färg, när de är fler än två.</summary>
+    private Control NameOn(Control row) => row.GetChild<Control>(State.Players.Count > 2 ? 1 : 0);
+
+    private string MakerOf(string good)
+    {
+        int wanted = _hud.Data.GoodIndex(good);
+        return _hud.Data.Buildings.First(b => b.Recipes.Any(r => r.Out.Any(a => a.Good == wanted))).Name;
     }
 
     private void Fit()
@@ -123,21 +168,44 @@ public partial class ThicketNote : PanelContainer
             Build();
         }
         else Fit();
+        int only = _fold.IsOpen ? -1 : MostUrgent(_hud);
         foreach (var (player, row, jars, line, time) in _farms)
         {
-            row.Visible = !State.Players[player].Defeated;
+            row.Visible = only < 0 ? !State.Players[player].Defeated : player == only;
             Show(_hud, player, jars, line, time);
+            if (Phone.IsOn) (line.Visible, time.Visible) = (only < 0, only < 0 || Runs(State, player) || State.Players[player].ThicketTicks > 0);
         }
+        if (_rule is null || _source is null || _air is null) return;
+        (_air.Visible, _rule.Visible, _source.Visible) = (only < 0, only < 0, only < 0 && State.JarsMade(_hud.Me) == 0);
+        foreach (var f in _farms) NameOn(f.Row).CustomMinimumSize = new Vector2(only < 0 ? _names : 0, 0);
     }
+
+    /// <summary>Fäller ihop lappen på en telefon, så att kartan är fri. Provet av greppen gör det mellan varje (GripTrial).</summary>
+    public void FoldUp()
+    {
+        _fold.Close();
+        Refresh();
+    }
+
+    /// <summary>Gården som raden på en telefon handlar om: den vars tid går, en granne som snart har vunnit, och annars vi.</summary>
+    internal static int MostUrgent(Hud hud)
+    {
+        var state = hud.State;
+        if (state.ThicketHolder != GameMap.NoOwner && Runs(state, state.ThicketHolder)) return hud.IsOurSide(state.ThicketHolder) ? hud.Me : state.ThicketHolder;
+        var close = state.Players.Where(p => !p.Defeated && !hud.IsOurSide(p.Id) && state.HasStartedJam(p.Id) && state.ThicketTicksLeft(p.Id) <= Late).MinBy(p => state.ThicketTicksLeft(p.Id));
+        return close is not null && state.ThicketTicksLeft(close.Id) < state.ThicketTicksLeft(hud.Me) ? close.Id : hud.Me;
+    }
+
+    /// <summary>Går gårdens tid? Före den första burken står den, också för den som håller snåret.</summary>
+    private static bool Runs(GameState state, byte player) =>
+        state.ThicketHolder != GameMap.NoOwner && !state.AreEnemies(state.ThicketHolder, player) && state.HasStartedJam(player);
 
     /// <summary>Burkarna, tiden och strecket för en gård, eller för laget den är med i.</summary>
     internal static void Show(Hud hud, byte player, Label jars, ClockLine line, Label time)
     {
         var (state, rules) = (hud.State, hud.Data.Thicket!);
         int made = state.JarsMade(player), left = state.ThicketTicksLeft(player);
-        bool holds = state.ThicketHolder != GameMap.NoOwner && !state.AreEnemies(state.ThicketHolder, player), ours = hud.IsOurSide(player);
-        // Före den första burken står tiden, också för den som håller snåret.
-        bool runs = holds && state.HasStartedJam(player);
+        bool ours = hud.IsOurSide(player), runs = Runs(state, player);
         jars.Text = $"{Mathf.Min(made, rules.Jars)}/{rules.Jars}";
         jars.AddThemeColorOverride("font_color", made >= rules.Jars ? ours ? Style.Green : Style.Red : Style.Ink);
         time.Text = Goals.Clock(left);
@@ -148,8 +216,16 @@ public partial class ThicketNote : PanelContainer
     public override void _GuiInput(InputEvent e)
     {
         if (e is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } || State.Thicket is not { } a) return;
-        _hud.LookAt(new Vector2(a.X0 + a.X1 + 1, a.Y0 + a.Y1 + 1) / 2 * View.WorldView.Tile);
         AcceptEvent();
+        if (_fold.Press())
+        {
+            // Rutan om ett hus ligger ovanpå det som nu fälls ut.
+            _hud.Card.PutAway();
+            Refresh();
+            return;
+        }
+        _hud.LookAt(new Vector2(a.X0 + a.X1 + 1, a.Y0 + a.Y1 + 1) / 2 * View.WorldView.Tile);
+        if (Phone.IsOn) _fold.Close();
     }
 
     /// <summary>Tiden som ett streck i gårdens färg på ett tunnare, draget för hand. En vimpel står där det är på väg framåt.</summary>

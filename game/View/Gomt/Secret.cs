@@ -46,6 +46,9 @@ public abstract class Secret
     /// <summary>Det den som står på from ser och måste titta på. fights: hen slåss, och då ska det mer till.</summary>
     public virtual Sight? SightFrom(Vector2 from, bool fights) => null;
 
+    /// <summary>Texten den visar just nu, i bild, eller null. Det som står på en vimpel räknas också.</summary>
+    public virtual Rect2? Words => null;
+
     /// <summary>Var det som folk på gården vinkar åt är just nu, eller null.</summary>
     public virtual Vector2? Greeted => null;
 

@@ -2,6 +2,1330 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-29: Hela gården
+
+Aron ville ha både den lilla listan och den stora statistiksidan. Listan Hus som står still är som den var, och bredvid den ligger knappen Hela gården. I bild: `docs/granskning/statistiken/`.
+
+- **Husen:** alla egna hus som gör varor, det som har arbetat minst först. Tiden delas i arbetar, väntar på varor, har fullt, utan arbetare, och äter eller vilar. Den som är ute och hämtar arbetar, och det gör huset också medan en gröda växer. Har gården nog av det huset gör räknas det som fullt. Söndagen och en handel där ingen har valt ett byte räknas inte alls. Ett klick visar huset på kartan. Vedtraven och hundkojan är inte med, för de gör inga varor.
+- **Varorna:** gjort eller fått, gått åt och det som ligger i förråden. Det som gått åt räknas fram: det som fanns, plus det som gjordes, minus det som finns kvar. Bärs en vara till ett bygge har den gått åt. Följer varor med ett hus som grannen tar har de inte det.
+- **Slut, Slut om 4 min, Fullt i sågboden, Nog i förråden.** Tiden tills en vara är slut räknas på de senaste tio minuterna. Fullt i sågboden står det när huset har haft fullt av varan i en tredjedel av tiden fast det finns plats i förråden: då fattas det oftast bärare. Nog i förråden står det när bodarna har så mycket som de tar emot av just den varan (högst 25 var): då står huset med fullt utan att något är fel. Är förråden själva fulla står det inte på varje rad. Först stod det Får inte plats på nästan varje rad, och Aron undrade vad det betydde.
+- **En rad överst på alla tre flikarna** säger om det beror på förråden eller bärarna när husen har fullt (Aron: "då förstår man ju om det står still pga fullt förråd eller pga att bärare inte hinner hämta"). Är förråden fulla: bygg en bod till. Har de plats men färre än en av tio bärare i snitt är ledig: utbilda fler. Annars står det bara hur mycket som ligger i förråden, så raden finns alltid och bladet ligger still.
+- **Kurvorna:** folk, soldater, mat, kaffe, timmer, brädor, ved och verktyg, var och en med sin egen skala.
+- **Matchen står still medan bladet är framme**, som med Gårdsboken. Mot andra går den vidare, och talen följer med.
+- **Räkningen är gränssnittets** (`game/Ui/Bottlenecks.cs`, `game/Ui/FarmBooks.cs`), en gång i sekunden. Den börjar tom i en ny match och efter en laddning. Bara det egna räknas, också med Allt syns.
+- **Efter matchen** (Aron: "kan ju vara intressant att kolla in efter matchen i lugn och ro") står knappen Statistik bredvid Dagboken på slutscenen, och på sidan efter ett uppdrag. Där säger namnet Hela gården inget, för då är det matchen man vill se, så bladet heter Statistik också i rubriken. Bladet öppnas då på hela matchen, husen som blev tagna är med, och raderna ger inga råd och går inte att klicka på. Räkningen stannar när det är avgjort eller man är ute, också mot andra, där matchen annars går vidare bakom. Krysset och Escape går tillbaka till slutscenen.
+
+## 2026-12-28: Mata går att ångra, regelversion 38
+
+Aron: "Om man trycker mata, borde man inte kunna klicka ut den för att avbryta/ångra matningen? (Bärare vänder hem med maten igen eller går till annan som begärt matning)."
+
+- **Knappen Mata är vald så länge matningen går att ångra,** och ett tryck till ångrar den för de valda grupperna. På datorn säger rutan vid knappen det. Med fingrarna står det Ångra på knappen. I paus gäller det sista trycket.
+- **Den som skickades till kafferepet** går tillbaka till sin plats, också den som står i kö vid bordet. En trött soldat går hela vägen tillbaka innan hungern får bestämma igen, annars skulle den som är nästan framme vända om på stället. Den som redan äter äter klart, och den som gick för att den själv var hungrig går vidare.
+- **Kaffedrängen** går till någon annan som har bett om mat, och annars hem till sin plats med brickan. Soldater som är riktigt trötta och står nära bjuder han som förut, utan att någon har bett om det.
+- **I reglerna:** kommandot `CancelFeeding` (31) och `Person.MealTrip`, regelversion 38. Nätets protokoll är oförändrat (10), för olika regler säger redan nej till varandra i lobbyn. Datorspelaren använder inte kommandot, och en match utan det ger samma summor som förut.
+
+## 2026-12-28: Armén på datorn
+
+Samma genomgång som på telefonen, med mus och tangenter. I bild: `docs/granskning/armen/datorn2.jpg`.
+
+- **Dubbelklick i listan** visar gruppen på kartan, som porträttet högst upp gör. När en grupp valdes bytte sidan innehåll under musen, och det andra klicket tog en orderknapp. Nu når det aldrig knappen.
+- **Knappar som gruppen aldrig har nytta av** är borta också på datorn: antal rader, Dela och Slå ihop för traktorn och vedkatapulten. Där Storma skulle ha legat är det tomt för den som aldrig stormar, så att de andra knapparna ligger på samma ställe för alla.
+- **Kaffedrängen** får ingen anfallsorder när han är vald ihop med soldater. Han står kvar, och är han vald ensam går han till platsen. Soldaterna anfaller som förut. Detsamma gäller med fingrar.
+- **Listan ligger still när man kryssar i flera.** Orderna till de valda visas när skift släpps, och med fingrar med knappen Fler order. Anfall, Storma, Halt och Släpp ligger vid tummen hela tiden.
+- **En lagkamrat som datorn spelar** heter Lagkamraten och inte Grannen. En order till lagkamratens grupp eller hus betyder gå dit.
+
+## 2026-12-28: Armén på telefonen
+
+Aron har spelat på telefonen och undrade varför någon bor i bagarstugan, varför fällan ligger på två ställen, varför Algot har antal och rader, hur man ska veta att arméfliken finns, och var en grupp är. Det här gäller:
+
+- **Raden Bor** är borta från personens sida. Reglerna räknar bara sängar, så den gissade (`PersonTexts.Home` finns inte längre). Husets sida har aldrig sagt vem som bor där.
+- **Fällan** ligger bara längst ner i arméfliken, vad som än är valt. I ett lågt fönster, som på telefonen, rullar den med listan när en grupp är vald.
+- **Algot, Holger och kaffedrängen** har bara de order de har nytta av: Gå och Halt, för gubben också Anfall på datorn. Att vända på en ensam gör ingen skillnad i striden, och kaffedrängen vänder sig inte alls. Är kaffedrängarna flera går de att dela och slå ihop. Gubben har ingen Mata, för husbonden äter hemma.
+- **Med fingrarna** ligger bara det som den valda kan ta emot: ingen Storma för dem som aldrig stormar, ingen Anfall för kaffedrängen, inga rader för traktorn och vedkatapulten. Hem och egenskaperna ligger vid tummen och inte i fliken också.
+- **Porträttet** är vägen dit. Vid tummen på telefonen öppnar det arméfliken, som ett dubbeltryck på gruppen, och i fliken visar det gruppen på kartan. Lådan ligger kvar då.
+- Stegen `trupp` och `valda` i `--klicka` ställer upp en armé att prova med (`game/Scenes/ArmyTrial.cs`).
+
+## 2026-12-28: Så vinner man och Bara det man ser är egna delar i boken
+
+Aron: "Borde inte gårdsboken innehålla en specifik del om hur spelet vinns, som beskriver de två sätten?" Det gäller både Gårdsboken och häftet. I bild: `docs/granskning/gardsboken/`.
+
+- **Så vinner man** (id `vinna`) står direkt efter råden, före tangenterna. Där står allt om snåret: minuterna och burkarna räknas var för sig, klockan börjar vid den första burken, varje gård har sin egen, och den går bakåt i halv fart när grannen är ensam där. Krigets regler har humöret, arbetet och kafferasten kvar. I häftet står de på samma sida som berättelsen. `--bok=snaret` slår upp Så vinner man.
+- **Bara det man ser** (id `sikten`) står bredvid Platserna, för båda är val man gör när matchen startas. I häftet ligger den efter kartorna, där den fick plats.
+- **Hur många matcher datorn har spelat står inte i boken längre.** Mätningen med platser på regelversion 36, 100 matcher per karta och svårighet: nybörjaren vann på normal och lätt 94 och 97 på Grannarna, 72 och 94 på Slätten, 63 och 88 på Skogstjärnen och 86 och 95 på Myrbäcken. En svår dator vann 82 procent mot en normal, och en normal 80 procent mot en lätt (200 matcher på Grannarna).
+
+## 2026-12-28: Hem-knappen, och gubben som vilar syns
+
+Aron på telefonen: "Borde det inte finnas en 'gå hem och ladda om' knapp då? Och sen tappade jag bort honom, dog han permanent? Eller var han bara o vilade?"
+
+- **Hem** ligger sist bland gubbens knappar, på datorn också på V. Den ger samma order som ett högerklick på stugans dörr, bara till honom. På knappen står Hem, Ladda om (skotten är slut), Fyll på (termosen är tom), eller Hemma och Laddar när han är där.
+- **Vilan:** den som ger upp lämnar sin grupp, och därför försvann han ur arméfliken. Nu står han kvar överst: "Går hem" och sedan "Vilar, 2 min kvar". Ett tryck på raden visar stugan med en skylt vid dörren.
+- Med platser på kartan är knapparna fyra i rad på datorn, och därför smalare. Reglerna är orörda. Koden är `game/Ui/HeroHome.cs`, och stegen `gubben` i `--klicka` provar den.
+
+## 2026-12-28: Hus som står still
+
+Aron: "hade man kunnat tänka sig någon slags statistiksida? ... Som visar hur mycket arbetare inte kan arbeta pga brist på in eller fullt på ut, flaskhalsar osv". Det blev den lilla varianten: de högst fem egna hus som har stått still mest de senaste tio minuterna, med orsaken och hur länge. I bild: `docs/granskning/flaskhalsar/`.
+
+- **Listan öppnas överst i förrådsfliken.** Talet på knappen är hur många av husen på listan som står still just nu. Ett klick på en rad visar huset på kartan och väljer det, och listan ligger kvar när huset stängs.
+- **Orsaken är husets egen.** Husets sida och listan frågar samma kod (`game/Ui/Idleness.cs`). Det som har gått över står i dåtid: "väntade på mjöl".
+- **Det här räknas inte:** den som är ute, äter eller vilar, ett bygge, en gröda som växer, det gården har nog av, en vara som sparas åt andra hus, stängt på söndagen och ett byte som ingen har valt. Kortare än en minut är vanlig väntan mellan två lass.
+- **Räkningen är gränssnittets** (`game/Ui/Bottlenecks.cs`) och rör inte reglerna. Den börjar om när en match laddas.
+
+## 2026-12-28: Vedtraven är utkik bara när den är bemannad (F50), regelversion 37
+
+Aron, som spelar på telefonen: "vedtraven borde inte se långt om den är obemannad?" Så är det nu, i matcher med Bara det man ser. I bild: `docs/granskning/sikten/utkiken.jpg`.
+
+- **Med vedkastaren på plats ser den fjorton rutor, annars åtta** som alla andra hus. Den som är på väg dit, äter eller vilar hemma ser inget därifrån, fast platsen är vedkastarens. Om det finns ved spelar ingen roll. `GameState.SightOf` svarar på hur långt ett hus ser just nu.
+- **Rådet säger båda sakerna på en gång:** ställ en vedtrave vid landsvägen, halvvägs till grannen, och utbilda en vedkastare. Det gäller tills båda är gjorda. Rådgivaren och fliken Folk säger också till när en färdig vedtrave saknar vedkastare, som för andra hus.
+- **Ringen på marken och minikartan syns när vedkastaren är där,** och då står det *Vedkastaren håller utkik* vid huset. Är den tom står det *Ingen vedkastare* i rött. När man ställer ut den visar ringen hur långt den kommer att se, och raden säger att det krävs en vedkastare.
+
+**Varslet kommer lika tidigt som förut.** Den låtsade nybörjaren gör som rådet säger och möter datorn på normal med Bara det man ser, i samma matcher före och efter. Grannen kom till gården i drygt en tredjedel av dem på Grannarna, och det är de som räknas i raderna om varslet.
+
+| | Före, tom vedtrave | Efter, med vedkastare |
+| --- | --- | --- |
+| Grannarna: varslet minst en kvart minut före det första slaget | 93 % | 93 % |
+| Grannarna: minst en halv minut | 47 % | 52 % |
+| Grannarna: hälften av gångerna, i 400 och 1 200 matcher | 31 och 26 s | 32 och 31 s |
+| Grannarna: nybörjaren vinner (1 600 matcher) | 81,6 % | 79,0 % |
+| Myrbäcken: minst en kvart minut | 92 % | 91 % |
+| Myrbäcken: hälften av gångerna | 92 s | 90 s |
+| Myrbäcken: nybörjaren vinner (400 matcher) | 76,3 % | 74,3 % |
+
+- **Nybörjaren bemannar den i tid.** Traven är klar i mitten av minut 35 och vedkastaren står där en dryg minut senare, i 97 matcher av 100. När varslet kom var den bemannad i 93 fall av 100. Utan vedtraven hade varslet kommit minst en kvart minut före i hälften av matcherna.
+- **Den kostar lite.** En vedkastare tar ett verktyg, en kopp kaffe och en som kunde ha blivit rekryt. Nybörjaren vinner två eller tre matcher färre av 100, och det är på gränsen till vad slumpen gör (±2,8).
+- **Tre sätt att säga det** gav samma varsel och samma vinster (400 matcher var): bara varningen om att den saknar vedkastare, ett råd om båda sakerna, eller två råd i följd. Med bara varningen kom vedkastaren tre minuter senare. Det blev ett råd om båda, för då är det en text att läsa och inte två.
+- **Med Allt syns är allt som förut:** alla 25 raderna med kontrollsummor ur `prestanda summor` är desamma som på main. Där är vedtraven ingen utkik.
+
+Mätt med `dotnet run --project sim.cli -c Release -- nyborjare 400 normal --sikt=ser --karta=grannarna`, och 1 200 till med `--fro=400`.
+
+## 2026-12-28: Algots mangel, dansbanan och visselpipan i filmen (F8)
+
+Aron: "Borde vi få in något om platser och gubbarnas nya hjälte funktioner i trailern ändå?" Huvudfilmen blir 9,5 sekunder längre, 198,6 i stället för 189,1, och den korta är lika lång som förut. Ingen regel förklaras. Alla filmerna är omspelade samma dag, med utsnitten nedan.
+
+- **Algot ställer upp mangeln vid Torpets smedja, efter suggorna.** Aron ville ha den vid en mer "högteknologisk" byggnad än vedboden, och skylten är Arons: "En vedmangel kan komma väl till pass." Marschens två sista takter spelas en gång till, så att bilden får plats.
+- **Dansbanan ligger i skymningen före slaget,** utan skylt och utan filmens musik: man hör spelmannens dragspel medan vimpeln byts. Den är ett eget stycke och går att lyfta ut.
+- **I slaget byts två tagningar mot samma slag med gubbarna i,** så att musiken där är orörd: mangeln kastar in i grannens led, och Holger blåser innan kameran backar.
+- **Där mangeln syns i slaget möts leden från sidan.** Då syns både rännan och var vedträna landar.
+- **Den korta filmens sista tagning av slaget är mangelns.** Klippningen är densamma.
+- **Där skylten säger Mössor ska det finnas mössor.** Varorna vid husen följer numera lagret, och i en match bärs de iväg direkt. Fårhagen, ladugården och snickarboden filmas därför först när det finns något framme (`arbete:farhagen:4:ull`), och stickstugan är uppställd med en full stång.
+
+## 2026-12-27: Hela huset i filmen, eller inget av det (F8)
+
+Aron tyckte att filmen ibland var för inzoomad, så att byggnader klipptes, "men det är ju en avvägning mot att man ska se gubbar osv utan att de blir för små". Kameran är ändrad i 17 tagningar, före och efter i `docs/granskning/filmens-utsnitt.md`. Klippningen, skyltarna och musiken är desamma.
+
+- **Är huset motivet syns hela huset,** med tak och skorsten. Är folket motivet sticker inget hus in i överkanten.
+- **Figurerna får bli mindre, men den som gör något är minst 50 punkter hög i 1280×720.** Då ser man fortfarande vad händerna gör.
+- **Kameran står nästan still i de korta klippen.** Att börja vitt och gå nära på två sekunder blev oroligt, och då hade huset klippts på slutet ändå.
+- **Hönsens anfall och Ångpiskan är närmare,** för där är det figurerna man ska se.
+- **Suggorna och sågaren är också närmare.** Aron om första förslaget: "Gå närmare på suggorna och sågaren, resten är bra." Suggorna rider på en rad förbi låga hus i stället för i två led förbi ladugården, så att taken ryms ändå.
+- **Stickstugan och snickarboden är filmade med ett annat frö.** Den ena låg i skogsbrynet och den andra bakom träd.
+
+## 2026-12-28: Ett tryck tar bort det som är utlagt
+
+Aron på telefonen: "Hade velat kunna klicka på utlagd väg för att ta bort den, kanske bara med samma verktyg som markerar för byggande?" Med stigen i handen tar ett tryck på en ruta som bara är utlagd bort den, och likadant med gruset (stigen ligger kvar), gärdet och staketet. Ett drag som börjar där lägger ut som förut. Mus och finger gör lika. Det upptrampade, det grusade och det färdigbyggda rör bara kofoten. Kommandona är de som kofoten redan använder, så reglerna är orörda, och Ångra lägger ut rutan igen. I paus går en borttagen stigruta att lägga ut på nytt. `stigprov` i `--klicka` provar det (`TakeBackTrial.cs`).
+
+## 2026-12-28: Ett bygge som rivs faller från där det står
+
+Aron i sin testmatch: "jag rev en byggnad som inte börjat byggas än för att jag ångrade mig, och då ploppade den upp och revs. Den bör ju alltid rivas från sitt nuvarande stadie?" I bild, förut och nu: `docs/granskning/rivning/bygget-som-angras.jpg`.
+
+- **Reglerna är som förut:** ett bygge försvinner genast och materialet är borta. Bara det färdiga huset tar en halv minut att riva.
+- **I bild börjar raset där bygget var.** En tomt där ingen har börjat bleknar bort med pinnarna och virket. En stomme faller som en stomme. Är mindre byggt går det fortare. Likadant när någon bryter sig igenom ett bygge.
+- **Ljudet följer med:** inget alls från en orörd tomt, och braket hörs bara när något står på grunden.
+- **Gärdsgården och staketet** kastade stenar och spjälor omkring sig också när de bara var planerade. Nu är det så många som var lagda.
+
+## 2026-12-28: Datorerna lottar vem som tänker först (F53), regelversion 36
+
+**Vad som var fel.** I dator mot dator vann den första spelaren i listan 46,6 matcher av 100, och på alla kartor för två står den i väster. Därför såg det ut som en fördel för öster. Kartornas session visade att det inte var sidan: på en helt spegelvänd karta vann spelare 0 46,8 av 100 (3 200 matcher), lika ofta i väster som i öster.
+
+**Orsaken.** Datorerna tänker en gång i sekunden, var och en på sitt tick, och spelare 0 alltid på samma tick som logens kö betas av. Den första truppen är "en räfsa mer än grannen har" (`SquadWanted`), och den som hade det ticket fick sin sjätte soldat tolv sekunder före den andra. Då gick dess vakt först till hallonsnåret, i 64 matcher av 100, och den som kommer först dit förlorar den första striden 59 gånger av 100 (720 matcher). När turerna byttes med varandra bytte fördelen också plats.
+
+**Rättningen.** Turerna är desamma som förut, men vem som får vilken följer datorns smak (`Taste`), som lottas när matchen börjar. En ensam dator behåller sin tur, så en match med en människa mot en dator, nybörjaren och kampanjen spelas precis som förut. Med två datorer spelas ungefär hälften av matcherna precis som förut (1 632 av 3 200), och resten med turerna bytta.
+
+| Spelare 0 vinner, av 100 | Matcher | Före | Efter |
+| --- | --- | --- | --- |
+| **Reglerna som de är nu**, med 60 sekunder för att ta ett hus (F55) och datorns gubbe (F54) | | | |
+| Normal, Grannarna med exakt spegelvänd mark, utan platser | 3 200 | 47,4 (±2,0) | 49,9 (±2,0) |
+| Svår mot svår, Grannarna med platser | 800 | 47,1 (±3,5) | 49,1 (±3,5) |
+| **Reglerna innan dess**, utan platser | | | |
+| Normal, fyra kartor | 3 200 och 12 800 | 46,6 (±2,2) | 49,4 (±1,1) |
+| Normal, Grannarna med exakt spegelvänd mark (kartornas session) | 3 200 | 46,8 (±2,4) | 49,3 (±2,4) |
+| Svår mot svår, fyra kartor | 3 200 | 48,4 (±2,0) | 51,4 (±1,7) |
+
+Lägren, startplatserna och numren är lika ofta kombinerade på alla sätt i mina rader. Marginalen är räknad per frö: matcher med samma frö delar lottningen och hänger ihop, så den är större än antalet matcher låter. Vid minut 45 hade spelare 0 på normal utbildat 0,9 soldater färre än spelare 1 (±0,2), och nu är det lika.
+
+**Gäller det människor?** Inget tyder på det. Skevheten satt i datorns tänkande: när turen lottas är spelarna lika, trots att listornas ordning (folket, grupperna, vems kommando som räknas först) finns kvar i reglerna. Den ordningen märks bara när två precis lika grupper av samma slag går till anfall samtidigt. Tio räfsor mot tio vinner då 32 eller 68 av 100, beroende på vilken grupp som blev till först, inte på vem som är spelare 0. Matcher med två människor är inte mätta, bara striden för sig.
+
+**Provat och uteslutet:** kafferasten, varannan sekund i försvaret (`Defend`), och själva striden (två lika blandade arméer: 49,3 och 50,3 av 100, tusen strider var). Med jämna avstånd mellan turerna, fem tick i stället för tre, var fördelen kvar, så avståndet är inte ändrat.
+
+**Turordningen är inte det enda som är ojämnt.** Det här är likadant med och utan ändringen, och är inte rättat:
+
+- På Grannarna med platser, svår mot svår, vinner gården i öster 60 av 100 (800 matcher). Utan platser var det jämnt.
+- På Grannarna på normal vinner Torpet lite mer sällan: 44,7 av 100 (±2,4) med de nya reglerna och spegelvänd mark, och 46,9 (±2,5) med de gamla och kartan som den är. Skillnaden är inom slumpen. På de fyra kartorna ihop var det jämnt med de gamla reglerna, 50,8 (±1,3).
+
+**Också ojämnt, mätt före F54 och F55:** på Skogstjärnen vinner gården i väster 60 av 100 när två svåra datorer möts (800 matcher utan platser), men bara 52 på normal. Det är marken: 656 rutpar skiljer sig mellan kartans halvor. Speglas marken vinner öster i stället (54 av 100), och med exakt samma mark på båda sidor är det 52 mot 48, inom slumpen. På samma karta vinner Storgården 62 av 100 på svår, också med spegelvänd mark.
+
+**Bra att veta, inte ändrat:** en grupp som står utan order slåss sämre än en som anfaller. På öppen mark slår nio anfallande räfsor så gott som alltid tio som står kvar (400 strider), och åtta slår dem i 29 fall av 100. Går de tio själva till anfall när fienden är åtta rutor bort förlorar nio alltid, och tio mot tio är jämnt. Med högafflar är det tvärtom bra att stå kvar: där krävs tio för att det ska bli jämnt.
+
+## 2026-12-28: Det tar en minut att ta ett hus (F55)
+
+Aron tyckte att husen togs för fort, och att man inte hann hem från snåret. Det stämde: en räfsa behöver 30 till 38 sekunder för att gå hem, och ett hus togs på 20. Mätningen och förslaget står i `docs/forslag/att-ta-hus.md`. Aron svarade: "Gällande att ta hus, så håller jag med om din förslag i stort. Gillar dock inte att det blir olika tid för 2 och 4 spelare. Kan vi inte bara ta konsekvensen att matcherna (simulerat) blir lite längre med fyra spelare? Alternativt hitta något av en medelväg då, men viktigaste läget är ändå 2 spelare."
+
+- **60 sekunder vid dörren för alla hus, på alla kartor.** Förut 20. Det går inte fortare när fler står där, och en enda av ägarens egna inom fyra rutor stoppar det, som förut.
+- **Sitt eget hus tar man tillbaka på 20 sekunder.** Gäss och höns skrämmer ut den som arbetar i ett hus lika fort som förut, också 20.
+- **Förråden fick inte 120 sekunder, som förslaget var.** För två gick det bra, men på Hallonbacken blev var sjätte match inte avgjord på två och en halv timme. Den styrande sessionen satte gränsen vid ungefär var tionde, och bara 60 klarade den. Tiderna för vanliga hus och förråd är ändå två tal i `data/units.json`, så det går att ändra.
+- **Rådet kommer i tid.** Rådgivaren säger till efter sex sekunder, och då är det nästan en minut kvar. Nedräkningen vid huset och flaggan som hissas följer den nya tiden.
+
+**Hallonbacken, fyra gårdar** (200 matcher per rad, ±7):
+
+| Vanligt hus / förråd | Avgörs vid snåret | Längd | Över 90 min | Inte avgjord efter 150 min |
+| --- | --- | --- | --- | --- |
+| 20 / 20 s (förut) | 48 % | 92 min | 47 % | 1 % |
+| **60 / 60 s** | **66 %** | **102 min** | **68 %** | **8 %** |
+| 60 / 90 s | 60 % | 102 min | 70 % | 15 % |
+| 60 / 120 s | 62 % | 105 min | 76 % | 16 % |
+
+**De fyra kartorna för två,** dator mot dator på normal med #226 inne (400 matcher per rad, ±5):
+
+| | Avgörs vid snåret | Längd | Över 90 min | Torpet vinner |
+| --- | --- | --- | --- | --- |
+| 20 s | 34 % | 60 min | 4 % | 51 % |
+| **60 s** | **42 %** | **63 min** | **6 %** | **47 %** |
+
+- **Med platserna** (#223) blir det detsamma: 40 av 100 avgörs vid snåret mot 32 med de gamla tiderna, längden är 64 minuter mot 60, och Torpet vinner 48 mot 51 (400 matcher).
+- **Torpet vinner lite mer sällan,** 47 av 100 mot 51. Lägst är Skogstjärnen: 41,3 av 100 med 60 sekunder mot 47,1 med 20 (800 matcher med samma frön, ±3,5, utan #226). Tappet sitter mest i matcherna som avgörs med förråden, där Torpet vinner 37 av 100 mot 45. Målet är 40 till 60, så det är i nederkanten.
+- **Svår mot normal** är oförändrat: den svåra vinner 80 av 100 med båda tiderna (240 matcher, ±6).
+- **Nybörjaren** som gör som rådgivaren säger vinner 78 av 100 mot normal, mot 70 med de gamla tiderna, och 97 av 100 mot lätt (400 matcher på Grannarna och Slätten, ±5). Den som ändå förlorar sina förråd får 7 minuter från varningen till slutet i stället för 4.
+- **Kampanjen:** spelplanerna vinner alla tio uppdragen med tre frön var. Den som inte gör något förlorar Kalla nätter efter 28 minuter i stället för 15 och Kaffebrist efter 23 i stället för 15. I Mobilisering går det åt andra hållet, 17 till 20 minuter i stället för 27: den första vågen slår de sex soldaterna i båda fallen, men nu går den till stugan medan Algot är borta i stället för att ta husen runt omkring.
+
+**Inte gjort, tänkt så här: hus som slås sönder.** Aron: "En annan idé är också att det ska vara en inställning, om byggnader förstörs eller bara tas?" Det hann inte bli granskat före utgåvan och är inte byggt i spelet. Tanken är ett val Hus bredvid Sikt och Platser när en match startar, Tas (från början) eller Slås sönder. Med det andra rasar ett vanligt hus när minuten vid dörren är ute, och ägaren får bygga det igen. Förråden tas alltid, så matchen vinns på samma sätt, och kampanjen använder alltid Tas. Det svåra är datorn: den behöver gå ut för att slå sönder hus och bygga upp sina egna. Rådgivaren, handboken, berättaren och dagboken behöver nya rader. Valet ska in i reprisen och i nätets protokoll. Raset finns redan i bild (`Vyprov --scen=ras`). I mätningen inför förslaget blev matcherna mellan två datorer ungefär tio minuter längre när datorn gick ut för att slå sönder hus.
+
+## 2026-12-28: Varuräkningen var för snäv (F54)
+
+De långa proven av datorns gubbe gav två fel i varuräkningen (`sim.tests/Stability/GoodsLedger.cs`): varor försvann när ett hus togs, fler än det låg i huset ticket före. Det var kontrollen som var för snäv, inte spelet som tappade varor.
+
+- **De två fallen.** På Grannarna (match 5, tick 42151) fick brunnen upp en hink i samma tick som den togs: 4 vatten borta, och kontrollen godtog 3. I en lagmatch på Hallonbacken (lag 3, tick 29701) kom ett lass på 10 från en lagkamrat fram till boden i samma tick som den togs: 35 borta, och kontrollen godtog 25. Produktionen och lassen går före striden i ett tick, så varorna stod i huset när det plundrades.
+- **Det händer också utan datorns gubbe.** Main (`50a24872`) gav samma sorts larm tre gånger i 100 matcher och 20 lagmatcher: en gris på Skogstjärnen (match 47, tick 36211), 4 vatten mot 3 (lag 13, tick 45941) och på pricken samma lass som ovan (lag 3). Lika många matcher med samma frön på grenen, med datorns gubbe och rättningen, gav inget.
+- **Bara det som bevisligen hände i just det huset i just det ticket godtas.** Husets egen klocka för arbetet är nere på noll, eller så säger händelsen att lasset ställdes in där. En vara som försvinner utan orsak i samma tick hittas fortfarande, också när en annan brunn fick upp en hink då. Det provar `LedgerScenarioTests`.
+
+## 2026-12-27: Datorns gubbe och platserna (F54)
+
+Datorn spelar om platserna med Algot eller Holger (`sim/Ai/GameState.ComputerHero.cs`, ordningen han går efter står i `sim/Ai/README.md`). Utan platser spelar den exakt som förut.
+
+- **Svårighetsgraderna skiljer sig i hur väl han gör det, inte i vad han får.** En lätt dator väntar åtta minuter, tänker om var åttonde sekund, bryr sig inte om klockslagen, ställer ingen vakt och klättrar inte upp i tornet. En svår tänker om varje sekund, ställer sig vid platsen 25 sekunder före klockslaget och går hem så fort de är fler än han klarar. Talen står i `ComputerHeroPlan.cs` och inte i `data/ai/dator.json`, för den filens kontrollsumma gäller också matcher utan platser.
+- **Grannens gubbe är ingen armé.** I en match med platser kommer han ofta ensam förbi. Då går några räfsor ut mot honom, och resten av gården arbetar vidare. Husen kan han inte ta.
+- **Han låter grannens platser vara tills de snart betalar.** Först tog han allt han kom åt, och då bytte platserna ägare nästan en gång i minuten på Grannarna utan att någon fick ut något av det.
+- **Egenskaperna använder han där de är värda något** (mätningen i F53 nedan). Klockan ringer han i när många vuxna är nära, mot en stormning eller för att komma undan. Mangeln bygger han när de är på väg, och pipan blåser han i när de egna är ett språng från fienden.
+- **Han springer inte efter grannens gubbe.** Den som står still och slåss följer efter den som går, och en gubbe som går slår inte tillbaka. På Skogstjärnen gick Algot efter Holger ända hem till Storgården. Datorn kallar tillbaka den som är mer än fem rutor från sin plats, och låter den som blir slagen i ryggen vända sig om.
+- **Gubben går inte längre till snåret i nödfall.** Där räknas han inte, och i en match med platser har han annat att göra.
+- **Vakten vid en plats är bara de som gården har över:** åtta räfsor ska finnas kvar hemma, och vakten går hem när gården anfalls.
+- **Lägren är ungefär lika jämna som utan platser.** Med kartornas platser vinner Torpet 48–55 av 100 på normal, 46–57 i svår mot normal och 42–55 när båda är svåra, på de fem kartorna. Utan platser är det 45–51 på normal och 45–54 i svår mot normal. Snåret avgör i svår mot normal 65 av 100 med platser och 61 utan, och på normal ungefär lika många som utan (44 och 46). Mätt på regelversion 36 med de nya lägena på Slätten och Myrbäcken, 400 till 1 200 matcher per tal, på Hallonbacken med två gårdar.
+- **Provat och bortvalt, för det flyttade inte lägren:** att aldrig skicka några mot grannens gubbe, att inte ställa någon vakt, att bjuda ur termosen dubbelt så ofta, att Algot inte ringer för att komma undan och att Holger går hem tidigare.
+
+## 2026-12-28: Vedslungan heter Vedmangeln (F53)
+
+Aron valde namnet: "Ta vedmangeln". En stor slangbella var för vanlig: "Algot ska väl vara en lite tokig uppfinnare". Det är en stor tvättmangel som skjuter ut vedträn mellan valsarna, driven av ett stenlod som sjunker i en minut.
+
+- **Reglerna är desamma,** och id:t är kvar: `vedslungan` i `data/gubbarna.json`, `Sling` i koden. Namnet ingår inte i speldatans summa, så det är ingen ny regelversion.
+- **Boken säger vad skolklockan gör för spelaren.** Aron undrade om den inte lika gärna kunde gynna motståndaren. Grannens soldater slutar slåss och står på led i sju sekunder, och under tiden slår Algots folk fritt utan att ledet slår tillbaka.
+
+## 2026-12-27: Texterna om platserna och gubbarna (F53)
+
+- **Boken har två nya avsnitt,** Platserna och Algot och Holger, och häftet fyra nya sidor (`docs/stilprov/platserna-texterna.jpg`). Kartorna fick ett uppslag i stället för en sida, med en bokstav där varje plats ligger.
+- **En rad om något som är avstängt syns inte.** Den börjar med `{finns:gubbarna.skolklockan}` och kommer med av sig själv när `"off"` tas bort ur datan (`sim/Handbook/README.md`). Då behöver bara häftet byggas om.
+- **Rådet om en plats sägs en gång och håller inte upp bygget.** Det går att klara sig utan platserna. Sades det två gånger, som de andra, kom Kafferepet, Fiskeboden och Lillstugan tre minuter senare för den som inte brydde sig. Det gäller den närmaste platsen som ger något, och är följt när gubben är på väg.
+- **Rådet om att vara där** kommer högst en och en halv minut innan platsen ger något, bara om gubben hinner dit och fickan är tom.
+- **Berättaren säger till när en vimpel byts och när fickan fylls.** Tar grannen en plats som ingen hade står det bara i loggen.
+- Gåvan heter gåva, och en plats ger. Den betalar inte.
+
+Så många av 100 matcher vinner den låtsade nybörjaren på normal (200 per ruta, ±7), med reglerna på ca1b5a5, kartornas platser och datorns gubbe som går till dem (F54). I snitt är det 68 utan platser, 68 med platser och 74 med råden om dem. Med råden vinner den mer än en av tre överallt:
+
+| Karta | Utan platser | Med platser, utan råden om dem | Med platser och råden |
+| --- | --- | --- | --- |
+| Grannarna | 69 | 78 | 79 |
+| Slätten | 72 | 71 | 82 |
+| Skogstjärnen | 55 | 40 | 52 |
+| Myrbäcken | 78 | 84 | 82 |
+
+På Skogstjärnen kostar platserna mest för den som inte bryr sig om dem, 40 mot 55. Med regeln Bara det man ser är det 44 där utan platser och 52 med platser och råden.
+
+På telefonen säger rådgivaren lika mycket som förut de första femton minuterna: 18 gånger på Grannarna (18 utan råden), 20 på Slätten (19) och 20 på Hallonbacken (19).
+
+## 2026-12-27: Platserna i panelen (F54)
+
+Valet, märkena och knapparna till reglerna i F53. I bild: `docs/granskning/platserna/`.
+
+- **Valet heter Platser** och står bredvid Sikt under Regler, i Nytt spel och i lobbyn. En sparad match, en omstart och listan över vunna matcher minns det.
+- **Med platser är förvalet,** i Nytt spel och när någon öppnar en lobby (Arons beslut). Utan finns ett tryck bort. Uppdragen har inga platser, och en gård som startas med `--karta` har dem bara med `--platser`.
+- **Vimpeln på stången säger vems platsen är.** Skylten ovanför kommer bara fram när det finns något att veta: någon tar platsen (ett streck som fylls i gårdens färg), den betalar inom en minut (sekunderna), eller Algot eller Holger är vald och kan skickas dit. Då är också rutorna där gubben ska stå inringade.
+- **En rad innan den betalar,** i hörnet på datorn: "Gåva från Hållplatsen om en minut", och bara för våra egna vimplar. Samma rad säger i rött när någon håller på att ta en av dem. På telefonen finns den inte, för där är texten redan mycket: där räknar skylten, och Kartknappen ringas in.
+- **På minikartan är platserna stänger,** med gårdens vimpel eller tomma. Den som håller på att förloras, eller just är förlorad, har samma röda ring som ett hus.
+- **Rådets plats är inringad** med rödpenna på kartan och minikartan, som husen rådet handlar om, tills Algot eller Holger är på väg dit. På telefonen ringas Kartknappen in när platsen inte syns på skärmen.
+- **Knapparna läses ur reglerna.** En egenskap som inte är byggd har ingen knapp, och utan platser finns ingen ficka. Går den inte att använda står det på knappen vad som fattas: "42 s", "Fattas ved", "Fylls hemma", "Tom ficka". Gör den ingen nytta där gubben står är knappen blek men har namnet kvar, för så är det för det mesta. Ett tryck säger varför: "Ingen nära", "Ingen är trött". På en skärm med fingrar öppnar trycket rutan om den i stället.
+- **Gubben går till grannens hus men tar det inte.** Är bara Algot eller Holger vald är huset inget mål: handen visas i stället för räfsan, och raden säger "Algot tar inga hus. Det gör folket." Högerklicket är en vanlig order att gå dit. Är andra också valda tar de huset, och gubben går med till dörren.
+- **Så långt den når syns på kartan** medan man pekar på knappen, eller håller fingret på den.
+- **På telefonen ersätter de Anfall, Storma och Halt** när gubben är vald ensam: ett tryck på en fiende är redan anfall. På surfplattan ligger de bredvid, och på datorn i arméfliken.
+- **Z och X är egenskaperna och C fickan.** De gäller också när något annat är valt, för i en strid är det soldaterna man har valt. Går det inte just då står skälet ovanför gubben.
+- **Vad grannens gubbe har i fickan får man inte veta.** Tecknet som stiger när fickan eller termosen fylls syns bara för den egna.
+
+## 2026-12-27: Flera på samma gård (F52)
+
+Aron vill spela med familjen, där inte alla klarar en hel gård. Två eller fler kan därför dela en: en sköter ekonomin och en armén, eller ett barn tar hand om djuren medan en vuxen bygger. "När du sa att flera kan styra samma, jag tycker det är en bra idé! Skulle vilja ha in det." (27 december 2026)
+
+- **En plats är en människa, en gård är en spelare i simuleringen.** Förut var de samma sak. Nu vet lobbyn och låsteget vem som sitter var, och simuleringen vet det inte: den får gårdens order i en lista, som förut. Reglerna, kontrollsummorna, regelversionen och reprisens format är desamma. Bara nätets protokoll höjs.
+- **I lobbyn trycker man på Dela gård på Arons rad.** Då flyttar sig ingenting annat på bladet, och på telefonen får allt plats utan att rulla. Den som hade gården först väljer läger, lag och färg, och alla på den trycker på Klar. Går den som hade gården blir den nästas. Man tar en egen gård igen med en knapp. Ingen behöver säga ja: det är kompisar och familj, och värden kan ta bort vem som helst.
+- **Åtta människor och datorer ryms i en lobby, på högst fyra gårdar.** Är alla gårdar tagna får den som kommer dela med värden i stället för att mötas av nej. En datorspelares gård går inte att dela.
+- **Ingen upptäcker först i matchen att någon annan styr gården.** Raden bredvid Klar och Starta säger vem man delar med så länge man gör det, hos båda. Den som hamnar hos värden för att gårdarna är slut får veta varför, och värden får en rad i pratet. Det första som sägs i matchen är "Du sköter gården med Aron." Flytta sig gör man med ett tryck: Dela gård på en annans rad, eller Egen gård om det finns en. Har datorerna alla de andra gårdarna får värden ta bort en först.
+- **Kartan går tillbaka när gården delas.** Har en förälder valt Grannarna och lagt till en dator byts kartan till Hallonbacken när barnet kommer, för att alla ska få en egen gård. Sätter sig barnet på förälderns gård är det Grannarna igen. Förut blev de kvar på den stora kartan, mot en dator.
+- **Alla på gården får göra allt.** Inga roller och inga lås: de kommer överens själva. Säger två olika saker om samma grupp eller hus gäller det som sades sist, och i samma ögonblick den som har den högre platsen, lika hos alla.
+- **Man ser vad den andra håller på med.** Det den har valt får en ram och namnet på kartan. När den ger en order står namnet en kort stund där det händer. Det som försvinner (ett hus som rivs, varor som skickas) får också en rad i pratet. Att peka med E når den man delar gård med, och laget. Var och en har sin egen kamera, sitt eget val, sin flik och sin rådgivare.
+- **Faller den ena ifrån spelar den andra vidare med gården.** Matchen väntar 30 sekunder som förut, för den som kommer tillbaka inom den tiden slipper räkna om matchen från början. Datorn tar över först när ingen är kvar på gården. Den som kommer tillbaka får sin plats på samma gård, också om datorn har hunnit ta den.
+- **Blir den som delar gård värd** händer ingenting med gården. Ordningen är platsernas, som förut.
+- **Paus, fart, spara och ladda** är som mellan spelare i dag: alla får pausa, och det finns varken fart, spara eller ladda.
+- **Med Bara det man ser** ser alla på gården samma sak, för sikten hör till gården. Den andras val och namn syns som vanligt, för de är på den egna gårdens folk och hus.
+- **Gården heter Aron och Lina** överallt där det förut stod ett namn: listan, slutet, dagboken och repriserna. Är de fler än tre heter den Aron och de andra. Tidningen kommer bara i kampanjen, och där delar ingen gård.
+
+I bild: `docs/granskning/samma-gard/ark.jpg`. Så här är det provat:
+
+- **Utan en delad gård är allt som förut.** Kontrollsummorna ur 20 matcher är lika main. Elva bilder av datorn, plattan och telefonen är lika main punkt för punkt: gården, armén, sikten, lobbyn, menyn, slutet och dagboken.
+- **Nätet:** 960 slumpade matcher med avbrott och värdbyten, hälften med delade gårdar (`ChaosTests`), och alla tretton fall i `natprov.py`, med Allt syns och med Bara det man ser. Två är nya: `delad`, där två ger order på samma gård hela tiden, och `deladdod`, där den som är värd och delar gård dödas mitt i.
+- **Lobbyn:** en värd och två gäster klickade på måfå i samma lobby och sedan i matchen, tio omgångar var på datorn, plattan och telefonen. På vägen visade det sig att `slumpklick.py sidor --telefon` aldrig hade öppnat flikarna i telefonens lobby, bara mätt den första fem gånger. Nu öppnar det dem, och ett steg som inte hittar sin knapp är ett fel.
+- **Dator och telefon ihop:** en hel match i två fönster, med lobbyn, valen, pratet, ett avbrott, slutet, dagboken och tillbaka till lobbyn. Telefonen var låtsad.
+- **Ett barn på en platta till en förälders gård**, från huvudmenyn till första huset: sex tryck på plattan och sju på telefonen. Flera spelare, Gå med (plattan hittar själv matchen i samma hem), Dela gård, Klar, skogshuggarkojan och Bygg här. På telefonen öppnar man Bygg först. Första gången skriver man också sitt namn. Klistra in en inbjudan är lika många tryck som Gå med.
+- **Inte provat:** två riktiga apparater, en riktig telefon, och hur det känns att vara två på en gård. Det kan bara de som spelar svara på. Fem steg att göra med familjen: `docs/granskning/samma-gard/provlista.md`.
+
+## 2026-12-27: Vägen ut ur en repris
+
+Aron på telefonen: "Sen kollade jag en repris, lite konstigt att det inte finns alternativ tillbaka till huvudmenyn mm där, hittade knappt ut." Före och efter i bild: `docs/granskning/repris/ark.jpg`.
+
+- **Menyn i en repris har Till huvudmenyn och Avsluta**, under Till repriserna. Förut gick det bara till listan. Lika på dator, platta och telefon.
+- **Reprisens rad har en knapp Meny.** De tre strecken sitter kvar överst, mellan klockan och kartan, men där tittar ingen som ser på en repris: farten, tiden och ögonen är i raden nere. När reprisen är slut är det också där det står.
+- **Raden går att träffa på telefonen.** Knapparna var 5 mm och är nu minst 7. Med lådan framme låg raden över den, och nu håller den sig bredvid. Den går undan medan menyn är öppen.
+- Med fyra gårdar är namnen i raden en aning smalare än förut på datorn, för att knappen ska få plats.
+
+## 2026-12-27: Ett tryck säger vad huset är, och strecket får börja på en stig
+
+Två saker som Aron saknade på telefonen. Reglerna är orörda. Före och efter i bild: `docs/granskning/bygga-med-fingrar/ark.jpg`.
+
+- **Ett vanligt tryck på ett hus i byggfliken visar rutan om det.** Aron: "Nu måste man veta exakt vad byggnaden är när man trycker på den med enkelklick och det vet man kanske efter ett tag, men inte som nybörjare." Rutan ligger kvar tills man trycker på samma hus igen, som då väljs bort, eller rör vid kartan. Ett annat hus byter den. Huset ställs bredvid rutan, och `rutprov` trycker på alla 33 och kontrollerar att varken platsen, krysset eller bocken skyms.
+- **Kartan gör plats för huset.** Bredvid lådan och rutan är det smalt på en telefon, och åt andra hållet ligger lådan, så rutan kan inte flytta sig. Har man tittat nära backar kartan i stället så mycket att huset, Avbryt och Bygg här får plats, nästan aldrig längre bort än den vanliga zoomen, och glider åt sidan när det behövs. Den går inte närmare igen av sig själv. I den största storleken på gränssnittet, med kameran i telefonens kant, är också rutan lite smalare.
+- **Lappen uppe till höger går före.** Ett tryck på den på en telefon lägger undan rutan, som ett tryck på porträttet gör. Krysset, bocken och den röda raden håller sig undan den.
+- **På telefonen ligger lådan kvar lika länge.** Förut sköts den in vid första trycket, och då gick det inte att titta på nästa hus utan att öppna den igen. Första fingret på kartan skjuter in den. Bubblan får inte plats samtidigt: ett tryck på porträttet lägger undan rutan och visar rådet, och en varning som kommer under tiden väntar tills rutan är borta.
+- **Verktygen gör som förut** (stig, grus, gärde, staket, riv). De har namnet på knappen, raden vid tummen säger vad man ska göra, och man drar med dem direkt. En ruta där hade tagit plats från kartan varje gång man lägger en stig.
+- **Strecket får börja och gå var som helst, med fingrar och mus.** Aron: "jag hade velat börja dra ett streck från en befintlig väg". Det gick redan att börja där, men strecket syntes först på rutan bredvid. Nu syns det hela vägen, blekare där det redan finns något, och bara det som saknas byggs och kostar. Det bleknar en dryg sekund efter släppet, för fingret skymmer rutan det slutar på.
+- **Gärdsgård och staket likadant.** Där stod ett rött kryss och "Det står redan något här." på varje ruta man just hade lagt. Landsvägen räknas som en stig att börja på, och där visade stigen också ett kryss.
+- **Ångra tar med den första rutan av en gärdsgård.** Den blev kvar förut.
+
+## 2026-12-27: Det som ligger på vattnet ligger på sin plats
+
+Aron på telefonen: "En liten detalj, men borde inte ringarna på vattnet hos fiskaren vara bakom vassen?" Bilden före och efter är `docs/granskning/vatten/flotet-och-vassen.jpg`.
+
+- **Ringar, solglimtar och fisken som hoppar sorteras på djupet** med vassen, folket och husen (`game/View/Afloat.cs`). Förut låg de i ett lager ovanpå allt, och en ring kunde hamna på fiskebodens tak. Nytt som ligger på en tjärn ska dit. Ringarna i ett kar vid ett hus hör till husets bild och ligger kvar i effekterna. Regnets ringar och näckrosorna är målade på marken och låg redan rätt, och grodan också.
+- **Fiskaren väljer sida om vassen.** En vassrugg sorteras vid sin mitt, men stråna går ner i vattnet i flera led. Ett flöte mitt i den låg ovanpå strån som stod framför det. Nu flyttar hen sig högst tolv punkter, helst framåt, tills flötet är tydligt framför ruggen eller bakom den. Det gällde 13 av de 706 strandrutorna på de sju kartorna, och nu ingen.
+- **Ringen ligger på flötets höjd.** Stranden är upp till fyra punkter högre än vattnet, och då hängde flötet ovanför sin ring.
+- **Med Bara det man ser syns de bara när någon ser dem.** Ringarna runt flötet följer fiskaren: går hen ur sikte slocknar de med hen. Annars hade de berättat att någon står vid grannens tjärn. Fisken, grodan, glimtarna och det andra syns där någon av de egna ser vattnet. Steget `siktprov` letar efter ringar som blir kvar. I bild: `docs/granskning/vatten/flotet-och-sikten.jpg`.
+
+## 2026-12-27: Råden väntar medan man ger order på telefonen (F45)
+
+- **Med en grupp vald kommer inga råd av sig själva.** Orderna ligger vid tummen, där bubblan annars är, och tillsammans täckte de nästan hela nedre högra fjärdedelen av kartan. Råden kommer när gruppen är släppt. Porträttet har sina prickar så länge, och ett tryck tar fram rådet ändå.
+- **Varningarna väntar fortfarande aldrig,** och inte hur striden gick. De kommer utan tassen och utan raden om vad ett tryck gör, och tar ungefär en femtedel mindre plats än förut.
+- **Varje order räknas** när raden om vad ett tryck gör ska försvinna, också den som ges genom att hålla kvar eller på minikartan. Det gäller plattan också.
+- **Den man har valt hålls fri från lådan** också när den går, tills man själv flyttar kartan.
+- **`--mus-som-finger`** gör musen till ett finger på en dator. Med guiden Rätta ett litet fel själv i `docs/surfplatta.md` går det att ändra i telefonens gränssnitt utan en session.
+
+## 2026-12-28: Allt är på från början också på plattan
+
+Aron: "vore kul om all grafik var på som default och bara det inte kraschar kan man då ställa ner den".
+
+- **Träden i vinden är Löv för löv från början på plattan**, som på datorn och telefonen. Det var det enda som var nedställt där: bilderna är Fulla sedan den 27 december.
+- **Den som har valt Enkelt får behålla det**, men valet sparas under ett nytt namn på plattan (`[platta] traden`). Det gamla läses inte där: det skrevs som nej så fort någon ändrade vilken inställning som helst, så det säger inget om vad någon har valt. Datorn och telefonen läser det som förut.
+- **Kartans bilder och Träden i vinden står bredvid varandra** under Inställningar på plattan, med raden "Hackar spelet? Välj Lätta och Enkelt."
+- **Ingen har mätt det på en riktig platta.** Utan grafikkort kostade löven ungefär tre procent mer ritning i plattans läge när halva skärmen var skog. De tar inget extra minne.
+
+## 2026-12-28: Lappen om hallonsnåret säger vad som gäller (F45)
+
+Aron efter sin första match på telefonen: "när det började komma meddelanden om hallonsylt osv så kände jag att det var ganska abstrakt hur fiendens progress mot vinst såg ut, hur ser man det? Och vad är det som gäller egentligen, bara hålla snåret, eller koka sylt? Och hur kokar man ens sylt?"
+
+- **På lappen, inte i nya meddelanden.** Berättaren säger inget mer än förut. På telefonen och plattan står det Vi och Grannen på raderna, och under dem hur man vinner och var sylten kommer ifrån. Den sista raden försvinner när vår första burk är kokt.
+- **Datorn är som förut.** Där kommer förklaringen när man pekar på lappen.
+
+## 2026-12-27: Telefonen provad från början till slut (F45)
+
+En genomgång som ny spelare, bara med fingrar: menyn, kampanjens första uppdrag till vinst, tidningen, en snabbstart, en sen strid och en match mot en dator i lobbyn. Allt gick att göra. Det som skavde är rättat, och datorn är lika punkt för punkt.
+
+- **Det man trycker på syns bredvid lådan.** Lådan täcker vänstra halvan av kartan, så den som tryckte på ett hus eller någon där fick lådan ovanpå just det. Nu glider kartan åt sidan tills det valda syns. Den som tar i kartan under tiden bestämmer själv, och ligger det redan fritt rör sig ingenting. Vid kartans kant glider den tillbaka när lådan stängs.
+- **Den röda ringen på fliken är borta medan man håller i ett hus.** Den sade att man skulle trycka på Bygg en gång till, när det var på kartan man skulle trycka.
+- **Berättarens rad får plats bredvid lådan** också när den dras ut medan raden är framme. Förut lade den sig över lappen uppe till höger.
+- **Rutorna i lådan är ett finger breda också med storleken Liten.** Då är det färre i rad.
+
+## 2026-12-27: Dagboken säger en sak en gång
+
+Aron efter sin första hela match på telefonen: "lite väl upprepande med vilka som gick hem osv". Algot hade gått ensam mot åtta, och det hette "Det stora slaget. Vi var en och de var åtta. Av våra gick en hem, och av deras en. De stod kvar, och vi gick hem." Fyra dagböcker före och efter: `docs/stilprov/dagboken.jpg`.
+
+- **Den som står ensam nämns vid namn.** "På förmiddagen stod Algot ensam mot åtta av dem." Det stora slaget är när minst sexton är med och minst fem på varje sida. Däremellan är det ett bråk.
+- **Varje rad har sina egna ord.** Upp till sex står på samma sida, och åtta av Sixtens rader kunde sluta med att någon gick hem. Nu sägs det bara om den största striden. Testet `NoLineBorrowsAnotherLinesWords` stoppar en ny rad som lånar fyra ord i följd, eller sina två sista, av en annan som kan stå på samma sida.
+- **Sidan minns vad den har sagt** (`DiaryWriter.Page`). Dagen står överst och nämns bara när det gäller en annan dag. Samma plats blir "på samma ställe", och de som just har nämnts blir "de" eller "vi".
+- **Sixten går efter ljuset och inte efter klockan:** "på förmiddagen", "natten till söndagen", "en stund senare". Det ändrar beslutet från den 23 december. Med tolv timmar på klockan kom "kvart över fem" efter "kvart över sex", för det ena var på morgonen. Major skriver klockslag och siffror som förut.
+- **"Vår sista soldat" är den det var.** Hade gården aldrig haft några soldater var det Algot eller Holger, och då står det så.
+
+## 2026-12-27: Grållen, Vita divisionen och Chockhönsen
+
+Arons namn på tre förband. Id:na (`traktorn`, `gasskvadronen`, `honschocktruppen`) och reglerna är desamma, och namnen ingår inte i speldatans summa, så sparfiler, repriser och matcher över nätet påverkas inte. I bild: `docs/stilprov/namnen.jpg`.
+
+| Förut | Nu |
+| --- | --- |
+| Traktorn (Storgården) | **Grållen** |
+| Gåsskvadronen (Storgårdens gäss) | **Vita divisionen** |
+| Mårtensgässen (Torpets gäss) | **Gåsskvadronen** |
+| Höns-chocktruppen (Torpet) | **Chockhönsen** |
+
+- **Traktor är fortfarande ett vanligt ord.** Varan heter Traktor, den byggs i Maskinhallen, hönsen är rädda för den, och berättaren räknar "två traktorer". Rutan om Grållen börjar med att det är en grå traktor, för namnet säger det inte.
+- **Där båda gårdarnas gäss menas står det gässen,** och fem gäss är en grupp. "Skvadron" är Torpets nu.
+- **Ett egennamn behåller sin stora bokstav mitt i en mening:** "Krattkompaniet mötte Grållen". Det gäller Grållen, Vita divisionen och Rosa, som förut blev "rosa" hos berättaren (`proper` under `camps` i `data/units.json`).
+- **Dörrvakten behåller sitt namn.** Aron: "Dörrvakten kan vara kvar, är faktiskt bra vid närmare eftertanke."
+- **Designdokumentet och Produktionskedjor har kvar de gamla namnen.**
+
+## 2026-12-27: Platserna, jakttornet och gubbarna (F53)
+
+Aron har sagt ja till förslaget i `docs/forslag/platserna-och-gubbarna.md`, till den första utgåvan: "håller jag med om att förslagen är bra, med förbehåll att jag också vill ha jakttornen för det låter väldigt intressant. Att styra striden till ett jakttorn där Algot ser längre OCH skjuter längre kan bli avgörande vid en jämn strid." Om gubben: "tycker jag han ska slåss själv, eller möjligtvis tillfälligt med en egenskap", inte "bara ha en passiv + x % bonus". Om var platserna låg i det första utkastet: "lite tråkigt symmetriskt".
+
+**Grunden är inne** (`sim/Places/README.md`): vimplarna, gåvorna, fickan och valet för matchen, med platser på Grannarna. Valet är av och syns inte i menyn förrän reglerna, bilden och panelen finns. Man klättrar inte upp i jakttornet med en egen knapp: gubben är uppe när han står på dess ruta och gårdens vimpel hänger där.
+
+**Lagningarna, tornet och snåret är också inne** (`sim/Military/GameState.Hero.cs`). De gäller alla matcher, utom tornet som kräver valet. Mätt med spelets egna regler:
+
+- Gubben står sig mot två räfsor i 92 strider av 100, mot tre i 67, mot fyra i 33 och mot fem i 12 (1 000 strider var). Målet var 91, 66, 35 och 13.
+- Åtta räfsor håller platsen mot elva i 52 av 100 med gubben bredvid sig och i 80 med honom i tornet (400 strider, ±5). I det grova provet var det 54 och 88.
+- Snåret avgör 32 matcher av 100 på Grannarna med platser och 34 utan. På Slätten är det 27 mot 34 (200 matcher, ±7), så den mäts om när platserna där är färdiga och datorn själv går till dem.
+
+Fem saker bestämdes under bygget:
+
+- *Käppen håller honom kvar.* Förut gick han hem av sig själv så fort skotten var slut, också mitt i en order. Nu gör han det bara när han inte har något att göra, ingen fiende syns, han inte står vid en plats och stugan är högst 25 rutor bort, som slangbellorna med sin loge. Sedan går han tillbaka.
+- *Hemma laddar han om också när det finns skott kvar,* och varken laddar eller vilar medan han slåss där.
+- *I tornet stannar han* tills någon säger till, också när en fiende går förbi eller skotten är slut. Där uppe slår han med käppen på den som kommer intill.
+- *Kyrktiden gäller honom som alla andra.* Då står han still, också med en order.
+- *Varslet tiger om gubben i en match med platser,* så länge han inte ska ta ett hus. Annars sa det till varje gång grannens gubbe gick förbi på väg till en plats.
+
+**Egenskaperna och fickan är inne** (`GameState.Tricks.cs`, `GameState.Slings.cs`). Så mycket är var och en värd i rätt ögonblick, för gubben och tio räfsor mot räfsor (400 strider per tal), räknat i räfsor till som de klarar i snitt:
+
+| Egenskap | Värd | |
+| --- | --- | --- |
+| Termosen | 1,0 | För tidigt: 0,2 |
+| Visselpipan | 0,8 | Med en hund 1,0 och med tre 1,5 |
+| Vedslungan | 0,7 | 15 kast, varav 5 träffar |
+| Skolklockan | 0,7 | Mot en stormning 1,2 |
+
+Beslutet säger ungefär en man för varje. **Skolklockan når fem rutor och de står på led i sju sekunder**, i stället för fyra och fem som i förslaget. Med de talen var den värd noll: Algot måste lämna sin plats bakom de sina för att ringa, och det kostade lika mycket som det gav. Den styrande sessionen bestämde det den 27 december 2026, medan Aron sov; de första talen stod i förslaget han godkände. Mätt med `platserna skolklockan` (200 strider per tal, ±0,1):
+
+| Rutor | Sekunder | Jämn strid, ringer där han står | Fienden stormar, ringer där han står | Fienden stormar, ringer bredvid främsta raden |
+| --- | --- | --- | --- | --- |
+| 4 | 5 | 0,1 | 0,4 | 1,0 |
+| 5 | 5 | 0,5 | 1,1 | 1,1 |
+| **5** | **7** | **0,7** | **1,2** | **1,1** |
+| 6 | 7 | 0,9 | 0,7 | 1,8 |
+
+Sex rutor når nio eller tio på en gång i en jämn strid och är värda nästan två man mot en stormning, och det är för mycket. Med fem är det ungefär fem av tolv till sjutton stormare som ställer upp, resten slår till, och klockan går att använda igen först efter 90 sekunder.
+
+Sju saker bestämdes under bygget:
+
+- *Vedslungan* når sju rutor, kastar var tredje sekund och träffar ungefär en gång av tre. Den kastar bara på soldater, och den är inte i vägen för någon. En fiende som står intill välter den, och då får Algot bygga en ny direkt.
+- *Visselpipan* hörs fyrtio rutor. Är Holger hos grannen stannar hundarna hemma och vaktar. Annars springer Major till fienden närmast Holger, och de biter soldater i femton sekunder. Gruppens egen stormning har de kvar.
+- *På led* står bara de som går, rider eller kör: soldater, kaffedrängar och Holger. Den som arbetar på gården bryr sig inte. Den som blir slagen står ändå kvar, och Holger kan inte blåsa eller bjuda på kaffe medan han står där.
+- *Smällarna* kostar djuren 15 humör, och hönsen det dubbla. Suggorna, Rosa och hästen räknas som djur.
+- *Dragspelet* gäller alla egna omkring honom, också bärarna, och också i en marsch där grupperna håller samma takt.
+- *Det han tappade* får hans egen gubbe också ta upp. Den som redan har något i fickan låter det ligga.
+- *Ingen går hem bara för att gubben gör det:* den som har mindre än tio humör kvar har ett kvar efteråt.
+
+Trycker man när ingen har nytta av den händer inget, och knappen säger varför.
+
+**Ett gammalt fel rättades på vägen:** ett hus med stig på alla sidor om dörren gick inte att ta. Soldater ställer sig inte på stigar, så hela gruppen stannade två rutor bort, och där tar ingen ett hus. Nu ställer sig en av dem intill dörren ändå.
+
+**Gubben tar inte grannens hus.** Han försvarar och återtar gårdens egna, som förut. Det är samma regel som i snåret: gubben tar platser, folket tar hus. Utan den gick matchen att vinna på två och en halv minut: skicka gubben rakt på datorns stuga, slå den andra gubben vid dörren och stå där i 20 sekunder. Så ofta lyckades det inom en kvart, i 120 matcher mot normal och svår på Slätten, Skogstjärnen och Grannarna:
+
+| | Vunna genom rusningen |
+| --- | --- |
+| Före F53, när gubben gick hem efter sex skott | 5 av 120 |
+| Med käppen (1a) | 74 av 120 |
+| Med regeln | 0 av 120 |
+
+Den styrande sessionen sade ja till regeln den 27 december 2026. **Aron har inte sett den än.**
+
+**Den som har skjutit slut följer inte med en fiende över kartan.** Gubben och slangbellepojkarna som stod på vakt utan skott följde efter så länge fienden var inom det skotthåll de inte hade. Nu släpper de den efter åtta rutor, som räfsorna.
+
+**Reglerna**
+
+- **Algot och Holger tar platserna, ingen annan.** Gubben står där i 20 sekunder utan någon fiende inom sex rutor. Då hissar han gårdens vimpel, och den hänger kvar tills grannens gubbe byter den. Soldater kan vakta men inte ta.
+- **Tre slags platser betalar litet, en gång om dagen.** Kvarndammen klockan 5 (4 abborrar), Hållplatsen klockan 9 utom på söndagen (3 koppar kaffe) och Dansbanan klockan 19 (3 humör till alla). Är gubben där just då får han en sak i fickan: en rökt abborre, en påse smällare eller dragspelet.
+- **Jakttornet betalar inget, men gubben skjuter därifrån.** Det tas som de andra. Den gubbe vars vimpel hänger där kan klättra upp: 8 rutor i stället för 5, och ett nytt skott var femte sekund. Bara gubben får stå där, lika för båda. Med Bara det man ser är vimpelns synvidd 14 rutor, som vedtravens, och vid de andra platserna 6. När allt syns är det skotten som är nyttan. Åtta räfsor med gubben bredvid håller mot elva i 54 strider av 100, och i 88 med honom i tornet.
+- **Gubben är värd ungefär tre räfsor.** Ett salthagelskott kostar den andra gubben 30 humör i stället för allt, han går alltid när man säger till, han får tillbaka sitt humör på farstukvisten på en minut, och han har en käpp när skotten är slut. Går han hem sur är han borta som i dag.
+- **Fyra egenskaper som man trycker på.** Algot har skolklockan och vedslungan, Holger visselpipan och termosen. Inga påslag som bara finns där, inga poäng och inga nivåer.
+- **Ett val för matchen, på från början.** Kampanjens kartor har inga platser. Lagningarna och egenskaperna gäller alltid.
+
+**Var platserna ligger**
+
+- **En i var fjärdedel av kartan:** två som betalar och två jakttorn. Varje gård har en av varje nära sig och en av varje snett emot, på grannens sida. Ingen ligger på mittlinjen. Hallonbacken, för fyra, har fyra av varje.
+- **Aron valde par snett emot varandra och platser med lika lång marsch.** Det andra gick inte ihop med att komma bort från mittlinjen: våra kartor är speglade, så där lika långt är lika långt hamnar platsen alltid på den, också ute vid kanterna. Med två sådana platser låg 29 av 100 möten mellan gubbarna en bit från mittlinjen, och med en i var fjärdedel 65. Därför är alla platser par.
+- **Rättvisan mäts på två sätt.** `SkirmishMapTests` får kräva att gubbens väg till alla platser tillsammans är lika lång för alla gårdar, på tio procent när. Sedan ska `startplatser` ge 45–55 procent per startplats och 40–60 för Torpet, som i dag. I det grova provet vann gården i väster 51 av 100 på Grannarna, 50 på Slätten och 57 på Myrbäcken (±7), så Myrbäckens lägen ska mätas om. Skogstjärnen och Hallonbacken är inte mätta.
+
+**Snåret ska avgöra lika ofta som förut**
+
+- **Gubben räknas inte alls i snåret.** I dag kan han inte hålla det, men tiden stannar när han står där. Med det första utkastet avgjordes 18 matcher av 100 där i stället för 36. När gubben inte räknades blev det 29, och med de nya lägena 38 (200 matcher var på Grannarna, ±7). Djuren står i vägen som förut.
+
+Mätt med `dotnet run --project sim.cli -c Release -- platserna`, som inte ändrar något i spelet.
+
+## 2026-12-27: Sikten, ett val för matchen (F50)
+
+Aron den 27 december: "terrängen och ursprungs gårdarna syns från början, men att nu byggnader och väg syns först när dom setts [...] Enheter syns bara när man ser dom och några sekunder efteråt. Det man inte ser ska då alltså inte vara svart, utan bara lite skuggat". Så här fungerar det. Talen står i `data/sikt.json`. Med och utan i bild: `docs/granskning/sikten/ark.jpg`.
+
+- **Valet heter Sikt:** *Allt syns* (som i dag, förvalt) eller *Bara det man ser*. Det står under Nytt spel och Regler, och i lobbyn väljer värden för alla. Kampanjen har alltid Allt syns.
+- **Vem som ser:** folk, soldater och djur sex rutor, färdiga hus åtta, Sixten och Major tolv och vedtraven fjorton. Lagkamrater delar sikt. Den som är inomhus ser inget själv, det gör huset. Skog och höjder skymmer inte.
+- **Marken minns man:** allt som stod på kartan när matchen började syns från början. Det som någon annan bygger, trampar, odlar eller river syns när någon av mina ser rutan, och står sedan kvar i bilden som det såg ut då. Varorna i husets bild och högarna på gården är likadana: de visar det man såg sist, och ingenting i ett hus man bara vet finns.
+- **Folk minns man inte:** den som går ur sikte syns i fyra sekunder till. Den som slåss med någon av mina syns alltid.
+- **Det man inte ser är skuggat,** inte svart: en tunn, blek lavering över kartan. **Kanten är skarp,** med ett smalt mörkare streck som där akvarell har torkat. Först var den mjuk, och då gick det inte att säga vad som var osett och vad som var ett moln: båda var mörkare fläckar med luddig kant, och marken har egna. Kanten ligger stilla när molnen driver, och glider undan när någon kommer gående. Skuggan är grå och inte blå, för då såg den ut som en sjö. `docs/granskning/sikten/gransen.jpg` visar den i fyra ljus, och `tools/siktkant.py` mäter den. Ur skorstenarna hos någon annan ryker det bara medan man ser huset, och ljud därifrån hörs inte.
+- **Skuggan är 38 procent.** Aron samma dag, om tre styrkor bredvid varandra (`docs/granskning/sikten/styrkor.jpg`): "Kör på 38." Den var 51 först. Kanten är nästan lika tydlig: färgskillnaden tvärs över den är 22,4 på dagen, 23,5 på kvällen, 10,5 på natten och 16,8 i regn, mot 23,8, 25,7, 11,9 och 18,9 vid 51. Ett molns kant är mellan 1,1 och 3,7. Talet är `shade_percent` i `data/sikt.json`, och det går att ändra utan att gamla matcher slutar gå att öppna.
+- **Order:** man kan inte anfalla den man inte ser, och inte ett hus man aldrig har sett. Är huset man minns borta går de dit och tittar. Försvinner gruppen de följer efter går de dit den sågs sist.
+- **Hallonsnåret är för alla:** vem som håller det och hur lång tid som är kvar syns alltid, för det kan man förlora på. Vilka som står där syns först när man ser dit.
+- **Valet är kvar.** Aron den 27 december: "Behåll valet för sikten med, med Allt syns som förval".
+- **Vedtraven är utkiken.** Aron samma dag: "Ja, låt vedtraven vara utkik". Den ser fjorton rutor (`per_house` i `data/sikt.json`), längre än alla andra, och kostar tre brädor och en sten. Båda gårdarna får ha hur många de vill. Hundkojan hade passat sämre, för Torpet får ha en och Storgården tre. I bild: `docs/granskning/sikten/utkiken.jpg`.
+- **Ändrat den 28 december: bara medan vedkastaren är på plats** (överst i filen). Så här var det först:
+- **Den ser lika långt utan vedkastare,** och därför säger rådgivaren inte att det fattas en. En vedkastare kostar ett verktyg, en kopp kaffe och en som kunde ha blivit rekryt. Den låtsade nybörjaren som skaffade en vann 63 procent av 200 matcher på Grannarna, och 72 utan. Vill man att den ska kasta också utbildar man en från vedtravens egen sida.
+- **Rådet säger att den ska stå vid landsvägen, halvvägs till grannen.** Det kommer efter rådet om rekryterna. Kom det före vann den som struntade i vedtraven 44 procent av matcherna på Grannarna, och nu 65: medan ett råd väntar på att bli gjort säger rådgivaren inte nästa.
+- **Man ser hur långt den ser** när man ställer ut den eller väljer den: en streckad ring på marken och på minikartan, och en rad vid huset. På telefonen är det raden som syns, för där är ringen större än skärmen.
+- **Varslet om anfall kommer när någon av mina ser armén,** och det är sent, för arméerna springer på landsvägen: ungefär tjugofem sekunder från gård till gård på Grannarna. Så lång tid är det från varslet till det första slaget, i 400 matcher på varje karta där en låtsad nybörjare möter datorn på normal och bygger vedtraven när rådet säger det. Grannen kom till gården i ungefär var tredje match på Grannarna och var fjärde på Myrbäcken, och det är de som räknas. De två högra spalterna är samma matcher: där räknas ut när varslet hade kommit om vedtraven inte hade stått där.
+
+| | Allt syns | Med vedtraven | Samma matcher utan den |
+| --- | --- | --- | --- |
+| Grannarna, hälften av gångerna | 67 s | 26 s | 11 s |
+| Grannarna, minst en kvart minut | 100 % | 85 % | 37 % |
+| Grannarna, minst en halv minut | 98 % | 38 % | 35 % |
+| Myrbäcken, hälften av gångerna | 95 s | 84 s | 83 s |
+| Myrbäcken, minst en kvart minut | 100 % | 80 % | 70 % |
+| Myrbäcken, minst en halv minut | 100 % | 71 % | 66 % |
+
+- **Vedtraven tar bort de riktigt korta varslen, men ger sällan en halv minut.** En fjärdedel av varslen på Grannarna kom mindre än fyra sekunder före det första slaget utan den, och mindre än arton med. Längre än så går det inte att komma med synvidden: grannen har inte långt att springa. Tio rutor närmare hemmet ger den ungefär lika mycket (22 sekunder), så det är inte noga var den står. Den togs av grannen före anfallet i sju matcher av hundra.
+- **Storgården får kortast tid.** På Grannarna får den en halv minut i 23 procent av gångerna och Torpet i 67. En kvarts minut får den i 93 procent, mot 24 utan vedtraven.
+- **Sixten eller Major hemma ändrar inte varslet.** Husen runt omkring ser redan lika långt, så varslet kommer inte senare när de är ute och går.
+- **En ny spelare har en rimlig chans med regeln på.** Den låtsade nybörjaren vinner 70 procent mot 73 med Allt syns på Grannarna, och 81 mot 83 på Myrbäcken. Det är inom slumpen. Den bryr sig inte om varslen, så det säger inget om hur bråttom det känns.
+- **Den som tar ett förråd får veta hur många grannen har kvar,** också de som ingen har sett. Annars vet man inte att det finns något att leta efter.
+- **Datorn ser allt** i den här versionen, och det står i Gårdsboken. Den spelar precis som förut.
+- **Vilda djur, det gömda och vädret** är som vanligt. Lyfter kråkorna i skogen kan det vara någon där.
+- **I en repris** visar Byta ögon den spelarens sikt, och den som bara tittar ser allt. När matchen är avgjord syns allt.
+- **Med Allt syns räknas och sparas ingenting.** Kontrollsummorna är desamma som förut, så gamla sparfiler och repriser går att öppna. Därför ingår `sikt.json` i summan bara när regeln är på.
+
+## 2026-12-27: Gårdsboken, kampanjen och slutet på telefonen (F45, del sex)
+
+- **Gårdsboken har kvar listan och sidan bredvid varandra.** I förslaget skulle listan komma först och sidan sedan, för att två spalter skulle bli för smala. Bladet är 753 enheter brett på måltelefonen, och det räcker till fem bilder i rad och en sida som går att läsa. Då ser man vad man slog upp och kan trycka på nästa.
+- **Slutscenens text står bredvid bilden.** Under bilden krympte allt till två tredjedelar. Nu är texten lika stor som på en dator, och bilden är nästan lika stor som den var.
+- **Dagboken rullar** i stället för att delas i två blad. Då syns det som hände och siffrorna samtidigt.
+- **Tidningens knapp har en egen rad under arket**, som på berättelsens sidor. Först låg den kvar ovanpå, för raden tar en sjundedel av höjden, men då skymde den en annons tills man rullade.
+
+## 2026-12-27: Flera spelare på telefonen (F45, del fem)
+
+Lobbyn är 1 000 enheter bred på en dator. Telefonens skärm är 898, så den krymptes, och då var knapparna 3 till 5 mm höga.
+
+- **En flik för varje sak, och hela skärmen.** Spelare, Karta, Regler, Bjud in och Prata. Ett steg i taget, som i en guide, hade gömt vem som sitter vid bordet medan man väljer karta. Det som startar matchen är inte en flik: Lämna och Starta, eller Klar, syns alltid.
+- **Fliken Prata räknar det man inte har sett,** för på telefonen syns inte raderna bredvid bordet.
+- **Ett val visas aldrig för den som inte får göra det.** Gästen har inga flikar för reglerna och inbjudan. Kartan får gästen titta på.
+- **Lådan går in när man skriver.** Bägge ryms inte, och det är det de andra säger man vill se just då. Rådgivaren går undan på samma sätt för rutan med varor till laget.
+- **Datorns lobby är orörd,** punkt för punkt. Samma bord ritas av samma kod: `LobbyTable` tar emot vilka delar som ska vara med, och på en dator är det alla.
+
+## 2026-12-27: Med fingrarna är porträttet rådet, och tassen är Sixten (F49)
+
+Aron ville läsa rådet på telefonen, men trycket på porträttet valde också Sixten, och skylten "Tryck dit Sixten ska gå" låg kvar tills den stängdes. Före och nu i bild: `docs/stilprov/f49-portrattet.jpg`.
+
+- **Ett tryck på porträttet visar rådet, och nästa lägger undan det.** Det väljer ingen. Är Sixten eller Major redan vald släpper trycket honom, och skylten försvinner.
+- **Tassen är en flik på bubblan**, sju millimeter på telefonen. Den väljer honom, flyttar kameran till honom och lägger undan rådet. Den syns inte medan han är bortjagad. Ett tryck på figuren på kartan väljer honom som förut.
+- **När ordern är given släpps han**, också från minikartan. Ett ärende i taget är det vanliga, och annars hade skylten fått stängas efter varje. En grupp är fortfarande vald tills man släpper den.
+- **Den som trycker innan något har sagts får en rad ändå**, för tassen sitter på bubblan. Raderna heter `tyst` i `data/radgivare.json`. Den som själv ber om rådet får det också under en strid.
+- **Datorn är som den var.** Där lägger valet ingen skylt över kartan, så ett klick kan göra båda sakerna, och vill man inte skicka honom märks det inte. Med en mus på plattan är han vald tills man släpper honom, som på datorn.
+- **Rådgivaren väntar som förut** tills kartan har varit fri i tio sekunder. En bubbla som man själv tar fram räknas som text över kartan.
+
+## 2026-12-27: Det gömda tränger sig inte på, och råden kommer glesare på telefonen (F49)
+
+(Avslöjar en sak ur `docs/gomt.md`.) Aron spelade på sin telefon och tyckte att radions rader mest var störande, för en ny spelare på en liten skärm med mycket annan text. Så här många texter kom av sig själva under de första femton minuterna, i snitt av tolv matcher med en låtsad nybörjare som ofta tittar på stugan:
+
+| | Texter | Text över kartan | Två på en gång | Som längst fritt |
+| --- | --- | --- | --- | --- |
+| Telefonen före | 52, varav 30 från radion | 40 % av tiden | 66 s | 42 s |
+| Telefonen efter | 20, ingen från radion | 25 % av tiden | 4 s | 2 min 47 s |
+
+- **Radion talar till den som lyssnar.** Man ska ha zoomat in på fönstret, inte ha något valt eller något att läsa, och vänta i tolv sekunder. Den säger två rader per speldag, tidigast efter tjugo minuter, och tystnar så fort ett råd eller en lapp kommer. Valsen hörs som förut och är ledtråden. Samma regler på datorn, plattan och telefonen.
+- **Flygplanet väntar tills det är fritt** och kommer efter de första tjugo minuterna. Annonserna börjar också då.
+- **Berättaren säger inget om det gömda.** Älgen som går genom en strid står bara i loggen, för raden låg över kartan mitt i striden.
+- **På telefonen kommer ett råd först när kartan har varit fri från text i tio sekunder.** Varningarna väntar aldrig. Förut kom tio av de tjugo råden mindre än tio sekunder efter det förra, och nu nästan inget. Råden är i stort sett lika många, men de sista kommer senare: den som spelar snabbt har hört 18 olika efter en kvart i stället för 20. De två första minuterna är fortfarande tätast, med text över kartan ungefär halva tiden. Nybörjaren vinner lika ofta i telefonens takt (`nyborjare --telefon`, 200 matcher på Grannarna och 200 på Slätten): 70 och 84,5 % på normal mot 71,5 och 73 på datorn, 98,5 och 98 % på lätt mot 97,5 och 97,5. Datorn och plattan är som förut.
+- **Ett råd som nyss sades hörs inte en gång till för att något annat kom emellan.** Rådet om brödet sades två gånger på 25 sekunder i nästan varje match. Upprepningen räknas fortfarande, men den är tyst, på alla skärmar. Först fick rådet vänta på sin tur i stället. Då kom nästa råd senare, och nybörjaren vann tre till fyra procentenheter färre på lätt. Nu är de 800 matcherna exakt desamma som före ändringen. Rådgivaren är inte en del av matchen: kontrollsummorna, reglerna (version 31) och sparfilen är också desamma.
+- **Med fingrarna är det första trycket på ett hus spelets, och nästa på samma sak når det gömda.** Förut nådde inget tryck fram på plattan och telefonen. Reglerna står i `docs/gomt.md`.
+- **Orden i råden är orörda.** De är desamma på telefonen som på datorn, och kortas inte. Aron, om förslaget i `docs/stilprov/f49-raden-korta.jpg`: "Råden vet jag inte vad du rekommenderade men de ska vara samma tycker jag."
+
+## 2026-12-27: Skarpa hus på plattan och telefonen
+
+Aron om telefonen: "Tycker att byggnader ser rätt suddigs och oixlihs ut när man zoomar in, mr bärare och vedtravar som är tillfälliga skarpa? Ser inte så snyggt ut, går det att ordna?" Och om vad som ska gälla från början: "Fulla ska nog vara default iaf tycker jag." Före och efter i bild: `docs/granskning/skarpa_hus/ark.jpg`. Datorn är orörd.
+
+- **Alla bilder är hela från början**, på både plattan och telefonen. Lätta finns kvar som val. Den som hade Lätta sparat får Fulla nu, för det skrevs på varje platta utan att någon hade valt det.
+- **4 GB räcker.** I den längsta matchen, med alla bilder inräknade, var 1 092 av 3 624 MB lediga i en emulator med 4 GB, och spelet gick fortfarande när 1 800 MB till hade tagits (`docs/surfplatta.md`, Bilderna och minnet). Ingen har provat det på en riktig platta.
+- **Husen och träden är hela också med Lätta.** De är ritade med två punkter per enhet, och hälften räcker inte ens utan att zooma. Folket och djuren har nästan fem. Därför såg bärarna skarpa ut bredvid suddiga hus. Bara husen hade kostat 58 MB mindre, men då stod skarpa hus i en suddig skog.
+- **Spelet frågar inte hur mycket minne som finns.** Godot svarar inte på det på Android: emulatorn sade noll. Ett förval efter minne hade gett telefonen de suddiga husen igen, och det syntes först i emulatorn.
+
+## 2026-12-27: Skuggorna vid husen, och varor som bara var målade
+
+Aron spelade på sin telefon och såg tre saker: bagarstugans skugga var bara en kontur, stolar och skottkärror hade ingen skugga alls, och bröden hängde kvar hos bagaren när det inte fanns något bröd. I bild: `docs/granskning/skuggor/` och `docs/granskning/varor-i-bilden/`.
+
+- **Konturen var kullen.** På den sida av en kulle som solen inte når är marken redan mörkare, och en slagskugga som föll där lade inget till, utom i kanten. Det var likadant på datorn, och för alla hus och träd. Nu syns skuggan också där, tunnare än på solsidan.
+- **Sakerna på gårdarna kastar skugga.** Allt som står på marken i ett hus bild mäts en gång, när bilden ritas (`art/kit/kast.py`), och blir några enkla skivor som spelet räknar skuggan ur, på samma sätt som för husen. Den vrider sig med dagen. Inget är målat, och den mjuka fläcken under sakerna är kvar: den är där de möter marken. Detsamma gäller det som sticker upp ur husen, som bakugnen, silon och klockstapeln, och varuhögarna.
+- **Runda saker har skuggan runt foten.** Ett kar eller en hög står med foten mitt under sig, och skuggan räknades först som om hela saken stod bakom den. Barkhögen vid garveriet såg då ut att ha en buske bakom sig. Nu är skuggan så djup som saken är ritad. I bild: `docs/granskning/skuggor/runda-saker.jpg`.
+- **Boden och kvarnen kastar sin skugga från marken.** De står på stenar och på en bock, och skuggan räknades som om loftet och kvarnhuset stod på marken bakom.
+- **Kvarnens vingar har ingen skugga.** De snurrar, och en skugga som snurrar över gården drar blicken till sig mer än den säger.
+
+**Det som ser ut som en vara är en vara.** Alla hus är genomgångna. Regeln är nu:
+
+1. Det som ligger på en hylla, hänger på en krok eller står i en port följer lagret, en sak för varje. Högen vid dörren får det som inte ryms, så tar man ihop bilden och högen är det alltid rätt antal.
+2. Säckar, bräder och annat som bara låg på gården är borta ur bilden. Där visar spelets egna högar redan vad som finns.
+3. Det som såg ut som en vara huset inte har är utbytt eller borta.
+4. Hinkar är tomma, och en mjölkkanna står bara där det finns mjölk. Regntunnor, krukor, verktyg och det som sitter på taket som skylt är inredning.
+5. Den halva traktorn, den halva ångpiskan och stocken i sågen syns medan någon arbetar med dem.
+6. Byggplatsen har inget målat virke. Det som har burits dit ritas av spelet.
+
+| Hus | Följer lagret | Borttaget eller utbytt |
+| --- | --- | --- |
+| Bagarstugan | fyra knäckebröd på stången | säckarna, veden och brödet på pallen |
+| Köket | fem pannkakor på fatet, fyra burkar sylt | hallonlådan, äggen och mjölkkannan på gården |
+| Slakteriet | fem korvar på ställningen | veden |
+| Bryggstugan | | flaskbackarna |
+| Rosteriet | | säckarna och bönorna |
+| Kvarnen | tre säckar mjöl i porten | säckarna på gården |
+| Vedboden | fem lager ved i skjulet | den huggna veden på gården |
+| Skogshuggarkojan | fem stockar | |
+| Sågboden | fem stockar timmer, fem varv bräder, stocken i sågen | |
+| Stenröjarboden | fem stenar, tre på släden | |
+| Skrotboden | tre högar i skjulet, kugghjulet och kitteln (Storgården: sänggaveln) | |
+| Smedjan | två högafflar mot väggen | skrothögen och järntackorna |
+| Snickarboden | fem bräder i halvtaket, två räfsor i porten | bräderna på gården |
+| Stickstugan | fem mössor på trädet | ullen (garnkorgen är inredning) |
+| Garveriet | två skinn i ramarna, fem läder under taket | |
+| Uppfinnarverkstan | vedkatapulten eller ångpiskan som byggs | bräderna, högaffeln |
+| Maskinhallen | traktorn eller höskrindan som byggs | järnet, bräderna |
+| Åkern | fem kärvar i skylen, fem säckar potatis i porten | kärvarna och säckarna inne i boden |
+| Ängen | tre lager hö i boden, två på hässjan | hötappen utanför |
+| Bärplockarstugan | fem hallon och tre kart i korgarna | |
+| Fiskeboden | fem abborrar i lådan | |
+| Hönshuset | fem ägg i korgen | säcken |
+| Gåshagen | | äggen och säcken |
+| Svinstian | potatisen i tråget | lådan |
+| Fårhagen | hö i häcken och skjulet, fem ulltappar i korgen | |
+| Ladugården | hö i krubban och luckan, fem kannor på pallen | |
+| Mjölkpallen | fem kannor mjölk, två burkar kaffe | |
+| Kafferepet | en portion av varje mat på bordet, dricka i tunnan | tårtan och bullarna, som inte är varor |
+| Lillstugan | kannan, när det finns kaffe att betala skolan med | bullarna |
+| Logen | räfsor och högafflar i halvtaket, fem lock på väggen | säckarna, veden, lösa redskap |
+| Boden | hyllorna, säckarna och det på gården, en av varje sort | |
+| Stugan | vedtraven och mjölkkannan | |
+| Lanthandeln | | säckarna, kannorna och cykeln. Lådorna har blommor, och skyltfönstret är inredning |
+
+Brunnen har tomma hinkar. Hundkojan, vedtraven och mangårdsbyggnaden hade inget sådant.
+
+- **Ett hus som är taget, byggs eller rivs visar inga varor i bilden.** Det tagna är tömt, och vid en rivning ligger allt på gården. I menyerna, bilderna i byggfliken och Gårdsboken är huset fullt, så att man ser vad det gör.
+- **Bilderboken och kartbordet har samma hus.** Tretton bilder i boken, tidningens bild om mobiliseringen och kartan ritar spelets egna hus och är omritade med samma kod (`husmatt.hel`), med fulla lager. Hallonlådan, äggen och mjölkkannan vid köket, lådan vid svinstian och säcken vid hönshuset är borta där också. Kvarnens vingar hör nu till husets rörliga delar, så kvarnen har dem på kartan och i häftet.
+- **Reglerna är orörda.** Bara vyn läser lagren. `PaintedGoodsTests` vaktar att varje målad vara är något som huset verkligen har, och `python3 art/varuprov.py` listar dem och ritar alla hus tomma och fulla.
+
+## 2026-12-27: Låset säger varför, och huset väntar på sin elev
+
+Två frågor från Arons prov på telefonen: varför kaffet är spärrat på kafferepet, och om det går att se på en byggnad att den saknar arbetare. Reglerna och kartan är orörda. I bild: `docs/granskning/sparrat-kaffe/ark.jpg`.
+
+- **En vara som är spärrad från början säger varför** tills någon har rört låset. Raden är `blocked_why` i `data/buildings.json`. Efter det står det som förut att varan är spärrad, för då är det spelarens eget val. Katapultens ved förklarade sig redan och är orörd.
+- **Ingen skylt på taket.** En mössa på papper över de hus som står utan arbetare provades och ströks på Arons ord: "Vill inte förfula den vackra grafiken med en massa skyltar på byggnaderna". Det räcker att det syns när man klickar på huset. Raden "Ingen bagare" och knappen Utbilda syns på telefonen utan att rulla.
+- **Står en elev i kön till huset säger dess sida "Väntar på sin elev"** i grått i stället för rött. En elev räknas till ett hus, det närmaste, för det är dit den går (`Staffing`).
+- **Knappen Utbilda är grå bara när just det huset har en elev på väg.** Förut räckte det med en bagare i kön för att låsa den på alla bagarstugor. Går den som står i kön till ett närmare hus säger rutan vid knappen det.
+
+## 2026-12-27: Menyernas sidor är delade i flikar på telefonen
+
+Uppdraget var 7 mm att trycka på och text som går att läsa på en armlängds avstånd, med datorn och plattan som de är. Före och efter i bild: `docs/granskning/telefonens-menyer/ark.jpg`.
+
+- **Flikar i stället för ett steg i taget.** Den som bara vill spela trycker på Nytt spel och Starta, som förut. Med steg hade det blivit fyra tryck varje gång. Starta ligger därför på samma ställe i alla flikarna.
+- **Sidan tar hela skärmen, och menyn går undan.** Bredvid menyn blev det kvar drygt 500 enheter, och ett blad som ska vara 640 brett måste då krympas.
+- **Provet mäter i millimeter** (`smatt`), för det är fingret som är lika stort. Det går i `slumpklick.py sidor --telefon`, så en ny knapp som är för liten märks.
+- **Lika många millimeter med storleken Liten.** Där är en enhet mindre, och lådans rader var 6,4 mm. Nu räknar `Phone.Finger` med storleken, så menyerna och lådan har samma mått. Kvar i Liten: de tre knapparna i raden överst är 6,2 mm (del fem), och rutorna i Stugan och Lillstugan är höga nog men 6,1 till 6,5 mm breda, för fem i bredd får inte mer plats.
+- **Raden Nya versioner finns på plattan och telefonen också,** nu när apk:n läggs i utgåvan. Mätare är kvar. Plattans blad Inställningar är därför en rad längre och knappt fem procent mindre. I övrigt är plattan och datorn lika punkt för punkt.
+- **Huvudmenyn ryms utan att rulla, också med en match att fortsätta och en ny version.** Knapparna är redan så små de får vara, så skylten ger plats: den blir lägre, och med storleken Stor och en ny version är den borta. Den egna versionen står inte kvar när raden om den nya är framme. Bara raden om att spelet stängdes oväntat får menyn att rulla. `slumpklick.py sidor` provar det nu på telefonen också.
+- **Fröet är borta på telefonen** (Aron, 28 december). Ingen spelare saknar det där, och varje match får ett slumpat. På datorn och plattan ligger det kvar bakom Mer.
+- **Lobbyn görs om i del fem.** Den har fått de högre knapparna för kartan, starten och hur man vinner, för de byggdelarna delar den med Nytt spel. Bladet krymps därför lite mer tills dess.
+
+## 2026-12-27: Den som ger upp är inte borta
+
+Efter det första provet på telefonen frågade Aron vad det innebär att någon går hem och drar täcket över sig, och vem det är man förlorar. Reglerna är som förut: den som arbetar vilar i tre minuter och har yrket kvar, en soldat blir rekryt igen och ett djur kommer inte ut. Det nya är att spelet säger det. I bild: `docs/granskning/gav-upp/ark.jpg`.
+
+- **Rådet säger vilka och vad som händer sedan.** "Bagaren och två bärare gick hem med tom mage. Om tre minuter är det arbete igen, och ingen behöver läras upp på nytt." Högst fyra yrken eller förband nämns, och resten blir ett tal. Tiden läses ur `food.mood.rest_seconds`.
+- **En rad i minuten om samma sak.** Finns det ingen mat går det hem en var tjugofjärde sekund, och med ett namn i varje rad blev det fjorton i följd. Nu sägs den första direkt, och de som går den närmaste minuten samlas i nästa.
+- **Den som kastades ut ur ett hus nämns inte.** Det var inte hungern, och varningarna ska alltid vara sanna.
+- **Efter en strid nämns de två största förbanden,** och att det blir rekryter som ska rustas på nytt.
+- **Huset väntar på den som vilar.** Där står "Vedhuggaren vilar i 3 min" i grått i stället för "är ute". Tas huset tillbaka från grannen medan arbetaren vilar står det likadant, och knappen för att lära upp en ny är borta så länge.
+- **Personens sida säger när,** och raden om humöret och Gårdsboken säger att yrket finns kvar.
+
+## 2026-12-27: Den trötta vakten
+
+I det nionde speltestet stod vakten kvar i hallonsnåret tills den var trött, och grannen kom med utvilat folk. Reglerna är orörda, och kontrollsummorna är desamma.
+
+- **Sixten och Major säger till när vakten i snåret har 70 procent av humöret kvar** (`TiredGuard`). Finns det utvilade hemma ber de spelaren skicka dit dem och mata de andra. Annars säger de hur man matar vakten, och nästa gång att det går att bygga ett kafferep intill. De tiger när vakten redan äter, och när kafferepet står så nära att den går dit själv.
+- **70, och inte 60 som först var tänkt:** i matchen från speltestet kom rådet vid 60 en dryg halv minut före anfallet, och det tar nästan lika lång tid att gå mellan gården och snåret. Vid 70 kommer det två minuter före.
+- **Den låtsade nybörjaren följer rådet, och vinner lika ofta som förut.** Med 400 matcher per läger och karta mot datorn på normal: 81 procent före och 83 efter på Myrbäcken, 74 och 73 på Grannarna. Skillnaderna ryms i slumpen. Den skickar redan allt sitt folk till snåret, och dess vakt är under 60 procent bara en sjundedel av tiden, mest just efter en strid. Rådet är alltså till för den som ställer en vakt och glömmer den, och om det hjälper en människa har ingen mätt.
+- **Ett försök som såg ut att hjälpa gjorde det inte.** Med gränsen 70 och 10 sekunders väntan i stället för 20 vann nybörjaren 82 procent på Grannarna. Men väntan gällde alla råd, och utan det nya rådet blev det 83. Den vinner på att göra allt lite fortare, inte på att vakten äter.
+- **Gårdsboken säger nu vad humöret är värt i en strid.** Det stod inte förut. En mätt räfsa tål tjugo slag från en annan, och en med 60 procent kvar bara tolv. I 160 slumpade slag med tjugo räfsor på var sida vann de som hade 71 procent inget mot dem som hade 86.
+- **Två saker är uppskrivna och inte ändrade:** varslet som ibland kommer för sent, och att den som rustas sist vinner lite oftare (`docs/speltest.md`, Två mätningar efteråt).
+
+## 2026-12-27: Hela huvudmenyn ryms i fönstret
+
+Med både Fortsätt och Journalfilmen blev menyn för hög i vanlig storlek, och Avsluta och versionen hamnade utanför nederkanten. Före och efter i bild: `docs/granskning/huvudmenyn/ark.jpg`.
+
+- **Raderna står så glest som fönstret räcker till** (`MenuFit`). Först går mellanrummen ihop, sedan blir knapparna lägre och sist skylten. Det räknas ur de rader som är framme, så en knapp till eller raden om en ny version får plats av sig själv.
+- **Där allt redan rymdes är bilden lika punkt för punkt,** på datorn och plattan i alla tre storlekarna. Telefonen har sina egna mått och är orörd.
+- **`menyprov` mäter menyn i Liten, Vanlig och Stor** och säger om något hamnar utanför. `python tools/slumpklick.py sidor` kör det med allt framme: en match med långt namn, raden om att spelet stängdes oväntat, filmen och en ny version.
+
+## 2026-12-27: Handboken har fyra sidor om plattan och telefonen
+
+Aron bestämde att Android är med i den första utgåvan. Det ändrar beslutet den 26 december att häftet inte skulle ha någon sida om fingrar.
+
+- **Häftet är 36 sidor.** De fyra nya ligger mellan Sixtens råd och baksidan, så alla andra sidor har kvar sitt nummer. Fyra, för att ett häfte trycks med fyra sidor på arket; `BookletTests` säger till annars. I innehållet står de som en rad, för fler får inte plats.
+- **Gårdsboken på datorn får en rad till under Råd,** På platta och telefon, och är annars densamma. Avsnittet Telefonen finns bara på en telefon och i häftet: med det också hade listan på datorn fått en rullist. På plattan och telefonen ligger avsnitten överst i stället för sist.
+- **Greppen står i `data/handboken.json`** (`grepp`) och inte i koden, så att häftet och Gårdsboken har samma tabell.
+- **Bilderna tas i plattans och telefonens egna fönster** (`FONSTER` i `art/handbok/skarmbilder.py`), 2000x1200 och 2424x1080.
+
+## 2026-12-27: Fortsätt efter en seger, och eleverna som väntar på handeln
+
+De två sakerna som var kvar efter det nionde speltestet. Reglerna är orörda.
+
+- **Fortsätt erbjuder inte en match som är vunnen sedan den sparades.** Segrarna står i `vunna.txt` bland sparfilerna (`WonMatches`): uppdraget eller kartan, fröet, gårdarna och när. Ingen sparfil tas bort, de står kvar under Ladda. Den som börjar om uppdraget och går ut igen har en nyare fil, och den erbjuds.
+- **En förlorad match räknas inte dit.** Där är det förra sparet just det man vill ha.
+- **Rådgivaren säger till när eleverna väntar på en vara som handlaren inte kan betala** (`TradeWaits`). Förut räknades verktygen som på väg så fort bytet var valt. Handlaren lämnar den sista veden åt de andra husen, och har han väntat i 80 sekunder säger Sixten och Major vilket hus som tar den, och att den går att spärra där en stund.
+- **Därför spärren, och inte en Vedbod till:** i matchen där det hände väntade vedhuggaren till den nya Vedboden i samma kö. Uppspelad igen med veden spärrad i Bagarstugan kom det första verktyget efter 45 sekunder i stället för drygt fyra minuter.
+- **Den låtsade nybörjaren gör inte det här rådet,** för den kommer inte ihåg att låsa upp igen. Den vinner lika ofta som förut: 87 och 68 procent på normal (förut 88 och 68), 96 och 95 på lätt.
+
+## 2026-12-27: Filmens femte tagning: skyltarna och tidningens bild (F8)
+
+Aron om den fjärde: "Nu ser trailern ännu bättre ut, men vi är inte helt framme!" Klippningen är densamma. Det som är ändrat är fem skyltar och en bild.
+
+- **En skylt till i det lugna:** *På Torpet är allt lugnt och stilla, precis som det alltid har varit.* Den ligger över stugan, efter att hallonen har visats och före gränsen. Klippet av Torpet är ett taktslag längre, så att den hinner läsas, och kafferepet ett kortare.
+- **Efter kaffet:** *Efter påtåren fortsätter de som inte har tappat humöret att strida.*
+- **Det som pågår samtidigt** börjar med *Under tiden skall gården skötas.* i stället för korna, och regnet har ingen skylt.
+- **"Suggorna sadlas." är tillbaka,** som par till *Hönsen inkallas.* Aron: "det är lite roligt". Den går ut när suggorna har passerat. Hönsens anfall, Ångpiskan och traktorn har fortfarande ingen skylt.
+- **De korta är godkända** som de är. Bara tidningens bild är ny i dem.
+- **Tidningens bild under "Krig utbrutet vid hallonsnår" visar bara Storgården.** Aron: "är det torpets enheter, men dom står vid Storgården?" Fotot är en bit av bilderbokens bild. Där står vakten vid Torpets hönshus, men i utsnittet var hönshuset bortskuret, och då såg han ut att stå hos grannen. Nu är fotot ritat utan honom, och gässen, Holger, Major och hela mangårdsbyggnaden är med. Bilden i boken är orörd. Rättningen är gjord vid källan (`EGNA` i `art/berattelse/tidning.py`), så tidningen i kampanjen, journalfilmen och alla filmerna har samma bild.
+
+## 2026-12-27: Filmens fjärde tagning: skarvarna, färre skyltar och hallonen i början (F8)
+
+Aron om den tredje: "Trailern är bättre nu! Tycker fortfarande att det klippa lite plötsligt ibland dock och att övergångar mellan olika tempo/ljud är lite si sådär. Behöver heller inte ha skyltar för hönorna gör till anfall och ångpiskan sätts in, videon kan tala för sig själv. Gillade också förut att det var juli och hallonen vad mogna i introt eller vad man ska säga, som nu är borta." Bara filmen och verktyget: spelet är orört, utom att journalfilmen i det är den nya.
+
+- **Varje skarv är genomgången för sig,** i bild och i ljud. Listan står i pull requesten, och reglerna i `docs/trailer/README.md` under Skarvarna.
+- **Bilden och ljudet byter inte längre samtidigt.** Förut bytte låten i samma bildruta som bilden, och gårdens ljud kapades på en tjugondels sekund. Nu börjar nästa låt en till två sekunder före bilden eller klingar ut över den nya, och gården hörs en stund på båda sidor om sitt klipp. Verktyget säger till när ljudet hoppar mer än 3 dB vid en skarv.
+- **Striden har fått ett lugn före sig och ett längre efter.** Leden står stilla mitt emot varandra utan musik. Klockan slår tre medan de ännu slåss, och kaffet är arton sekunder.
+- **Kameran går långsammare,** och den står nästan stilla när bilden byts. Traktorn har inget eget klipp längre: den syns i uppmarschen.
+- **Skyltarna i striden är borta utom en.** Hönsens anfall, Ångpiskan, suggorna och traktorn har ingen. *Slaget om hallonsnåret.* är kvar, för den är filmens kapitelrubrik.
+- **Filmen börjar i hallonen:** *Småland i juli. Hallonen är mogna.* Sixten och Major sitter på var sin sida om snåret, och hallonen blir röda när färgen kommer. *Ingenting har hänt sedan midsommar.* är borta.
+- **Brunnen, vedtraven och smeden är borta** för att de klipp som är kvar ska få längre tid på sig.
+- **Slutskylten** har adressen till webbsidan, jerrhagen.github.io/hallonkriget.
+- **I den korta är kafferasten och regnet borta.** Aron: "Kafferasten och framförallt den korta snutten med 'därefter regn' kändes konstiga". De är för korta där för att gå att förstå. Striden tonar ut i bild och ljud, och sedan kommer en enda lång bild utan skylt: Torpet fullt utbyggt, ur en riktig match, från stugan i kvällssol tills hela gården syns med lamporna tända. Den bär över till slutskylten. I huvudfilmen är kaffet och regnet kvar.
+- **Huvudfilmen är 3 minuter och 9 sekunder** (förut 2.50) och den korta 57 sekunder (förut 51).
+
+## 2026-12-27: Ett blad i menyn ligger still när man väljer
+
+Aron spelade på telefonen och såg att hela Nytt spel ändrade storlek när svårigheten byttes. Före och efter i bild: `docs/granskning/nytt-spel/ark.jpg`.
+
+- **Raden om det som är valt har alltid den plats som den längsta behöver.** Raderna för alla valen ligger på samma plats och bara den valdas syns (`ChoiceLine` i `game/Ui/MenuWidgets.cs`). Ingen har skrivit höjden för hand, så en ny text eller ett annat gränssnitt får rätt plats av sig själv.
+- **Grannar står längst till höger,** i linje med bladets kant. Förut hoppade de undan när fröet kom fram.
+- **`valprov` trycker på alla val i alla kombinationer** och säger om något på bladet flyttar sig. `python tools/slumpklick.py sidor` kör det på Nytt spel och faller om något gör det.
+- **Lobbyn lämnas som den är** (Arons beslut 27 december 2026: "Det med lobbyn lät bra enligt era förslag"). Där får bladet växa när värden väljer kartan för fyra, för då kommer två platser till vid bordet. Med plats för fyra jämt vore det onödigt högt för två.
+
+## 2026-12-27: Nionde speltestet, före en utgåva. Regelversion 31
+
+- **Datorn bygger ingen gärdsgård som stänger in dess eget folk eller en egen soldat.** På Grannarna stängde den in sin traktor i den lediga rutan mellan Ladugården och Logen, och den stod där från minut 31 till matchens slut: en mur mitt på traktorn, som aldrig blev byggd, och en på var sida. Nu ställs ingen mur där en egen soldat står, och `WouldShutIn` räknar också soldater när datorn frågar. För spelaren är frågan densamma som förut: den som ställer sin egen traktor innanför muren kan köra ut den först. I alla matcher i `prestanda summor` är kontrollsummorna desamma som förut, men en sällsynt match blir en annan, så regelversionen är 31 och Brödgårdens repris är inspelad igen.
+- **Ett hopp framåt i en repris räknas på en kopia,** som hoppen bakåt. Förut räknades den visade matchen vidare på en annan tråd, medan ljudet läste den varje bildruta. Det gav åtta fel i loggen i ett enda spel, och i de bildrutorna följde ljudet inte med. PR 185 rättade samma fel från ljudets håll, och den raden är kvar i `GameAudio`: medan hoppet räknas står gården still, och då ska den vara tyst. Den döljer inget, för `ReplayMatchTests` faller om den visade matchen rörs, vad ljudet än gör.
+- **Rådgivaren ber om rekryter bara när de hjälper:** det finns en säng, och utrustningen räcker till någon som kan slåss. En slangbella utan kart räknas inte.
+- **En vara som gården inte kan använda är inget att sakna.** Major sade att Ladugården stod stilla utan säd, till en häst som ingen kunde spänna för någonting: Maskinhallen fanns inte.
+- **En rad böjer aldrig ett ord efter ett hus namn.** "Köket är tom" och "Ängen är tomt på folk" är omskrivna, och `HouseWordsTests` faller om det händer igen.
+
+## Arons beslut 27 december 2026: zip-filen räcker för den första utgåvan
+
+Frågan gällde en riktig installation för Windows. Aron svarade: "Zip-filen räcker för första utgåvan, installation kan vänta"
+
+- **Spelet hämtas som en fil som man packar upp och startar.** Hur man gör, och hur man går förbi varningen första gången, står på webbsidan och i `docs/installera.md`.
+- **En installation för Windows görs efter den första utgåvan.**
+
+## 2026-12-27: Webbsidan där man ser filmen och hämtar spelet
+
+Aron godkände den 27 december: "En sida för att hämta spelet är bra, jag godkänner att du fixar det!" Sidan ligger i `webb/` och läggs ut på jerrhagen.github.io/hallonkriget av flödet Webbsidan. Spelet är orört.
+
+- **Länkarna skrivs in när sidan läggs ut,** inte av webbläsaren. Flödet frågar GitHub efter den senaste utgåvan, och går en gång till när en utgåva publiceras eller tas bort. Då fungerar knapparna utan JavaScript, besökaren frågar ingen annan server, och GitHubs gräns på 60 frågor i timmen från samma adress stoppar ingen. Priset är att sidan är ett par minuter efter.
+- **Hellre den förra sidan än en som är fel.** Svarar GitHub inte, eller fattas en fil i utgåvan, stannar bygget och det som ligger ute är kvar. Bara ett klart besked om att ingen utgåva finns ger texten om den första.
+- **En utgåva startar om flödet på main.** Utgåvan hör till en tagg, och Pages tar från början bara emot sidan från main.
+- **Android får en knapp när apk:n ligger i utgåvan.** Då står det också att det är ett prov, att det kan gå långsamt och att det behövs minst 4 GB minne. Ligger den inte där säger sidan att det inte finns något för telefoner än.
+- **Sidan hämtar inget från någon annan,** och webbläsaren vägrar om någon lägger dit det (Content-Security-Policy i `index.html`).
+- **Handboken, typsnitten och filmen kopieras vid bygget** från sina platser i repot, så att de bara finns på ett ställe och sidan alltid har den senaste.
+- **Filmen är huvudfilmen,** `docs/trailer/utkast.mp4`, som Aron godkände den 27 december ("Huvudfilmen är klar, slå ihop den"). Den hämtas först när någon startar den: den är på 24 MB, och många öppnar sidan på en telefon.
+- **Bara det besökaren har nytta av står på sidan.** Aron om raden om filmens längd och storlek: "Behöver inte stå på hemsidan?" Den är borta, och med samma öga också utgåvans datum, handbokens storlek och en förklaring vid länken till koden. Spelets filer har kvar sin storlek på knapparna, för de är på runt 200 MB och hämtas ofta på en telefon.
+- **Bilden över filmen är en ruta ur den:** Algot och Holger vid snåret, med Sixten och Major. Den visar vad kriget gäller, den har ingen skylt, och tårtan som hör till det gömda är bortskuren.
+
+## 2026-12-26: Trädet som faller har sin skugga med sig
+
+När ett träd fälldes försvann dess slagskugga i samma ögonblick som sista hugget föll, en knapp halv sekund innan trädet syntes luta. Det upptäcktes i filmen om spelet, där den långa morgonskuggan bara var borta.
+
+- **Skuggan följer lutningen.** Den svänger in under trädet medan det faller, ligger längs det när det har landat och bleknar bort tillsammans med det (`FallingTree.AddCast`).
+- **Det gäller varje träd och varje ljus,** också på plattan och telefonen. Så länge inget träd faller ritas precis samma sak som förut.
+
+## 2026-12-26: Journalfilmen när spelet startas (F8)
+
+Den korta filmen går första gången spelet startas, och sedan när man vill med knappen Journalfilmen i huvudmenyn. Ett klick, en tangent eller en handkontroll går genast vidare. Under Inställningar väljer man en gång, varje gång eller aldrig (Filmen vid start).
+
+Fyra vägar vägdes mot varandra:
+
+| Väg | Större att hämta | Starttid | Minne | Plattan och telefonen |
+| --- | --- | --- | --- | --- |
+| **Den färdiga filmen i paketet (byggd)** | 19 MB | Samma. Första bilden kommer efter 3,4 sekunder med och utan film, på en dator utan grafikkort. | Omkring 9 MB medan den går | Ingen film, ingen knapp och inget större paket |
+| Spelet spelar upp scenerna själv | 0 | Varje klipp är en egen match som ska laddas, flera sekunder svart mellan klippen | Som en match, flera gånger om | Går inte |
+| Hämta filmen från nätet | 0 | Väntan på nätet första gången, och ingen film utan nät | Samma | Drar surf |
+| Ett bildspel av sex stillbilder med musik | 1–2 MB | Samma | Några MB | Går, men det är ingen film |
+
+- **Menyn laddas först, och filmen läggs ovanpå.** Därför väntar den som hoppar över inte på något, och menyn är framme i samma ögonblick.
+- **Att den är sedd sparas när den börjar,** inte när den är slut. Kan en dator inte visa filmen går nästa start rakt till menyn.
+- **Bara när spelet startas på vanligt sätt.** Med argument (skärmbilder, prov, filmer) visas den inte, utom med `--meny=filmen`.
+- **Den spelas inte på plattan och telefonen.** Paketet där är redan stort, och filmen är gjord för en bred skärm. Vill Aron ha den där är det den på höjden som ska med.
+- **Den låter som menyn.** Filmens ljud är sänkt 6 dB och följer spelets volym.
+- **Slutskylten i spelet har ingen adress.** Den som ser den har redan spelet.
+- Filen är Ogg Theora i 1280 × 720, för det är det enda Godot spelar utan tillägg.
+
+## 2026-12-26: Vad spelet heter när det beskrivs (Arons beslut)
+
+Aron föreslog "värdekedjebaserad stadsbyggarstrategi i klassisk svensk akvarellidyll". Ur det kom två rader:
+
+- **Med glimt:** Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Den står på slutskylten i alla tre filmerna.
+- **Sakligt:** Gårdsbyggarstrategi i realtid. Den står där repot beskriver spelet för någon som är ny: `README.md`, `docs/installera.md` och utgåvans text (`tools/utgava.py`).
+
+## 2026-12-26: Filmen om spelet är tagen om (F8)
+
+Alla tre filmerna i `docs/trailer/` visar spelet som det är nu. Bara vy och verktyg: reglerna och kontrollsummorna är som förut. Hur den görs om står i `docs/trailer/README.md`, och klippen i manusen. Det här är den tredje tagningen, efter Arons synpunkter på den andra. Den är inspelad med den lugnare vinden (F48).
+
+- **En struntsak möts med fullt allvar.** Det är filmens bärande idé. Rösten är journalfilmens hela vägen. Ingen rad förklarar en regel och ingen blinkar åt den som tittar.
+- **Idyllen är stilla.** Inget byggs, ingen klickar på någon och det regnar inte: stugan, brunnen, hönsen och kaffet, i långa klipp som tonar i varandra. Det som visade upp spelet låg där förut och ligger nu efter kaffet.
+- **Gränsen visas innan den bryts.** Först en bild av snåret mellan de två gårdarna, medan musiken klingar ut, och sedan Algot som plockar och Holger som pekar. Skylten säger vem som är på fel sida, enligt vem.
+- **Tidningen är vändningen.** Den landar på marschens första slag och ligger stilla i fyra och en halv sekund.
+- **Omställningen är en enda scen** (`film_omstallning`): samma torp och samma kamera som i filmens början, och ett hus på varje taktslag. Därefter kedjorna led för led, ett ord i taget.
+- **Slaget är en uppställd scen** (`film_storslaget`) med över trehundra man. Simuleringen är den riktiga. Hönsens anfall och Ångpiskan har var sin egen scen, för mitt i trehundra man är en höna för liten för att synas.
+- **Klockan tre läggs striden ned för kaffe,** och efter påtåren fortsätter de som inte har tappat humöret och gått hem. Så är det i spelet, sagt som en journalfilm hade sagt det. Sedan syns striden igen.
+- **Efter kaffet kommer det som pågår samtidigt:** mjölkningen, Sixten på vedtraven, vinden i säden, smeden, namnen, regnet med regnbågen och natten. Klippen är fler och kortare men tonar i varandra, till polskan.
+- **Slutskylten:** Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Raden om Gratis, Windows, Mac och Linux är borta. Adressen är ett fält (`adress`), så den går att byta utan att klippa om.
+- **Huvudfilmen är 2 minuter och 50 sekunder** (förut 2.08) och den korta 51 sekunder (förut 43). Idyllen och delen efter kaffet är det som har tillkommit.
+- **Inget "hen" i skyltar och texter.** Skriv om meningen i stället.
+- **Personens sida är det enda av gränssnittet som syns** (`--film=person`, `game/Scenes/PersonCard.cs`). Den är större än i spelet, annars går namnet inte att läsa på en telefon.
+- **Kafferasten är tre korta närbilder, ett led i taget.** Leden måste stå sju rutor isär för att sätta sig, och en bild som rymmer båda visar mest gräs.
+- **Ingen topp i ljudet är över −1,5 dB**, mätt på den packade filen.
+- **Allt spelas in med `--utan-gomt`.** Verktyget lägger till det själv, mäter gårdens ljud i varje klipp och varnar när ett är nästan tyst.
+- **Ett fel i spelet hittades på vägen.** När den som rusade in gav upp i samma tick som slaget tog blev det ett fel i `PersonView.Shocked`. Spelet stängdes inte och simuleringen påverkades inte, men resten av det tickets bild och ljud föll bort. Det är rättat, och det hade kunnat hända i vilken match som helst.
+
+## 2026-12-26: Smedjan som skulle byggas fast den stod där
+
+- **Rådgivaren sade "Ingen här gör järn. Bygg Smedjan" om Smedjan själv.** Den stod ställd på syfingerborgar och väntade på järn, som den gör själv när den får turas om. Nu säger Sixten och Major just det, och sidan om huset likaså (`Standstill.IsItsOwn`, raden `gor_det_sjalv` i `data/radgivare.json`).
+- **Han ber om att det ska turas om, inte om att järnet ska väljas.** Väljs järnet blir det bara järn, och då står det som skulle göras av järnet i stället.
+- **Den som har spärrat skrotet i Smedjan får inget råd.** Det har ägaren bestämt, som med andra spärrar i huset självt.
+- **Huvudmenyn kopplar in en egen metod** när fönstret byter storlek. När en meny avlöste en annan i samma bildruta fick den nya nej, och den gamla tog kopplingen med sig. Det syntes inte: ikonerna räknades om ändå, men de i den gamla storleken blev kvar i minnet, och det stod ett fel i loggen. `SignalTests` faller om någon kopplar in en statisk metod igen.
+
+## 2026-12-26: Kraschen "rc_owner is true": en husbild släpps i två steg
+
+Slumpklicket hittade en krasch i motorn som inte hade med klicken att göra. Bara `game/`: reglerna är orörda.
+
+- **Orsaken:** huvudtråden avslutade en husbild i samma ögonblick som skräpsamlarens städare, på sin egen tråd, var mitt i att lämna den ifrån sig. Räknaren säger att bilden är ledig strax innan den är det.
+- **Rättningen:** `HousePictures.Sweep` låter städaren bli klar först och avslutar bilden sedan. Ingen bildruta väntar på det. Det tar bort luckan, det gör den inte bara mindre.
+- **Reglerna för andra trådar står på ett ställe** (`game/Scenes/Background.cs`), och allt sådant börjar där. `ThreadTests` faller om något går förbi.
+- **`--skrap` är vassare:** trådarna kommer sent, och husens bilder slits så att ungefär vart femte spel dör med den gamla koden, i stället för nästan inget. Kör `python tools/slumpklick.py match --skrap 40` när något på en annan tråd ändras, och när Godot byts ut, och låt minst tolv spel gå: ett enda säger inte mycket.
+
+Hur det är visat, och vad varje tråd gör, står överst i `docs/granskning/stabilitet.md`.
+
+## 2026-12-26: Ibland tog kartan inte greppet
+
+Exporten föll en gång av två på samma version: två fingrar flyttade inte kartan. Det var provet som hade fel den gången. Men när spelet fick tusentals grepp, uppdelade på bildrutorna på alla sätt, syntes tre saker som var fel i spelet, bara på plattan och telefonen. Ingen av dem kom med telefonens gränssnitt.
+
+- **Provet var för snabbt.** Spelet läser ett finger som kommer ner per bildruta, så med två fingrar rör sig kartan först i den tredje. Provet nöjde sig med tre bilder där kartan stod på samma plats. På en långsam maskin var det de tre bilderna innan. Nu väntar det tills kartan har börjat gå (`Game.sets_off`).
+- **Rutan som förklarar något fångade fingret.** Den ligger kvar över kartan i fyra sekunder efter ett tryck och ska gå att ta igenom, men raderna i den gjorde det inte. Ett drag eller ett tryck där gjorde ingenting.
+- **Kartan kastades iväg när spelet hackade.** Var en bildruta längre än en tiondel räknades handens fart ut för hög, och kartan for upp till en halv skärm. Nu rullar den inte ut efter en bildruta på mer än en tjugondel, utan stannar där fingret släppte den. Det var troligen också därför kartan har stått 100 till 250 enheter fel i exporten förut, så att musen klickade bredvid stugan.
+- **Ett drag som börjar på en lapp flyttar kartan.** Lapparna och rådgivaren har inget att dra i. Förut hände ingenting, eller så hoppade kartan till hallonsnåret.
+
+`python tools/slumpklick.py grepp` gör sexhundra tryck och drag och räknar dem som inte tog. Med den gamla koden 147 fel på plattan och 127 på telefonen, nu 0. Datorn är inte rörd: musens mittknapp rullar ut som förut.
+
+## Arons beslut 27 december 2026: Android är med i den första utgåvan
+
+Aron skrev: "Ta med Android, tycker det kan ha samma prio med avseende på release just nu, även om det är PC-first beträffande själva spelet."
+
+- **Apk:n till plattan och telefonen hör till den första utgåvan,** och utgåvan väntar tills Android håller. Det ändrar beslutet från den 26 december, att datorerna inte skulle vänta på dem.
+- **Datorn går först** gäller oförändrat för själva spelet (`CLAUDE.md`, Konventioner).
+- **Valet Android i flödet Utgåva står på ja.** Det går att välja nej, till exempel för en rättning som bara rör datorerna.
+- **Fattas Android säger utkastet överst att det inte ska ges ut,** och varför, och körningen blir röd. Då görs utgåvan om. Utkastet läggs upp ändå, så att det andra går att läsa och prova under tiden.
+- **Spelet frågar efter nya versioner också på Android,** nu när apk:n ligger bland utgåvorna. Bara en utgåva med en apk räknas. Hämta öppnar webbsidan, där Android har en stor knapp: på GitHub är filerna små rader längst ner.
+- **En tillfällig nyckel duger aldrig i en utgåva.** Då hade nästa version inte gått att lägga in utan att ta bort spelet och det som är sparat.
+
+## 2026-12-27: Exportens prov på en långsam maskin
+
+- **Exporten föll en gång på "musens pil kom inte fram".** Kartan stod rätt, och spelet hade inget fel. Provet frågar Android var pilen är (`dumpsys input`), och sist i det svaret ligger en bild från när ett program inte svarade på fem sekunder. Åldrarna där är frusna. Provet tog händelsen med lägst ålder och läste därför samma gamla plats hur mycket det än knuffade på pilen. Med en sådan bild i emulatorn faller det gamla provet varje gång, och det nya aldrig.
+- **Pilen får komma till ro innan den rättas.** På en lastad maskin kommer knuffen fram sekunder senare, och den som frågar för tidigt rättar samma fel två gånger. Nu går den halva vägen i taget och det sista i ett steg.
+- **Provet räknar i bildrutor, inte bara i sekunder.** En körning föll på att trycket på Nytt spel "gjorde ingenting" efter 25 sekunder. I tre körningar efteråt tog svaren på ett tryck 8 till 27 sekunder, så gränsen låg bland de längsta. Nu väntar provet minst lika länge som förut, och tills spelet har hunnit rita femton. Ett tryck som försvinner faller fortfarande.
+- **Fick Android vänta fem sekunder på spelet står det i provets rapport.** Provet faller inte för det: emulatorn ritar utan grafikkort.
+
+## 2026-12-26: Sidorna i lådan på telefonen (F45, del tre)
+
+- **Allt man trycker på i lådan är drygt 7 mm högt,** och det mäts: steget `smatt` räknar det som är mindre. Listorna blir längre och rullar mer. Det är bättre än att träffa fel.
+- **Inget är uppdelat på flera sidor.** Raderna i logen, den längsta listan, är nio, och att rulla förbi fyra av dem går fortare än att välja sida.
+- **Rullisten är ett streck.** En list att dra i är för smal för ett finger, och den tog plats från det man trycker på.
+- **Varorna som bärs in i ett hus är rutor,** som hos Lanthandeln på en dator. Med en rad och ett lås var hade Smedjans sida blivit tre rader längre. Namnet och spärren kommer med ett tryck.
+
+## 2026-12-26: Det som ligger över kartan på telefonen (F45, del två)
+
+- **Lapparna uppe till höger är en rad var,** och ett tryck fäller ut dem en stund. Att bara göra dem mindre hade gjort dem oläsliga: raden säger det som gäller just nu, och resten är ett tryck bort.
+- **Det första trycket fäller bara ut.** På en dator tittar ett klick på lappen mot snåret eller en spelare. Hade det gjort det direkt på telefonen hade kartan flyttat sig för den som bara ville läsa.
+- **Rådgivarens bubbla går undan också när rådet inte är följt.** På datorn står det kvar, men på telefonen är det en sjättedel av kartan. Bubblan vid örat säger att han väntar, och det han talar om är inringat som förut.
+- **Bubblan får skymma ett hörn av det inringade** en kort stund. Annars flyttade den sig ofta så långt att den inte såg ut att vara hans.
+
+## 2026-12-26: Vakterna efter språkfelet
+
+Det som stoppade gården på svenska är rättat (avsnittet nedanför). Det här ska göra att nästa fel av samma slag märks innan någon spelar, och att pynt aldrig mer kan stoppa en gård.
+
+**Vad som är bekräftat om felet, och vad som inte är det**
+
+| Apparat på svenska, utan rättelsen | |
+| --- | --- |
+| Linux | Föll. |
+| Android i emulatorn | Föll. |
+| Windows | Föll inte. Varför är inte utrett. |
+| Mac | Inte provad utan rättelsen. Med den startar paketet på svenska. |
+| Måltelefonen | Skärmbilden därifrån har bocken i hörnet och inget kryss, som på Linux, och Avsluta och Till huvudmenyn är döda där också. Inte bekräftad förrän den nya filen är provad där. |
+
+**Genomgången.** Kompilatorn har letat i `sim/`, `net/`, `game/` och `sim.cli/` efter varje ställe där en siffra, ett datum eller en jämförelse av text kan bero på språket.
+
+- *Farligt:* mejeribilens bild, och inget mer.
+- *Fel, men rättat av samma ändring:* sparfiler och repriser får sitt namn av datumet. På en thailändsk telefon hade de fått år 2569. Listorna går efter filens tid och inte efter namnet, så mer än så hade det inte blivit.
+- *Ofarligt i `sim/` och `net/`:* fyra tal skrivs utan att språket är sagt (tre antal i rådgivarens repliker och ett i `Fixed`, för felsökning), och portens nummer i en inbjudan läses likadant. Ett heltal utan minustecken skrivs lika på alla språk i .NET. Speldatan läses av JSON-läsaren, som inte har något språk, och sparfiler, repriser och näten skickar tal och inte text.
+- *Ofarligt i `game/`:* de tal som visas är hela, och knapparnas minustecken är skrivet för hand. Decimaltalen på kommandoraden läses redan utan språk. Text jämförs på ungefär 140 ställen med `StartsWith` och liknande, och det som letas efter är namn på bilder, rörelser och argument, utan å, ä och ö.
+- *Ordningen på å, ä och ö:* inget i spelet står i bokstavsordning utom kartorna, som först sorteras efter hur många de rymmer. Ingen av dem börjar på å, ä eller ö.
+
+En sparfil, en repris och en inbjudan blir desamma byte för byte på svenska, engelska, turkiska, thailändska, persiska och utan språk, och går att läsa på alla. En match över nätet med svensk värd och engelsk gäst har samma kontrollsummor hela vägen, också utan rättelsen.
+
+**Testerna går alltid på svenska** (`sim.tests/Swedish.cs`), med samma kommando som förut och på alla fyra datorerna hos GitHub. Förut hade de inget språk. `LanguageTests` jämför dessutom språken med varandra.
+
+**Pynt fäller inte gården** (`game/View/Ornaments.cs`). Det gömda, de vilda djuren, fisken, nattfjärilarna, röken, vädret och vinden: går något av dem sönder står felet i loggen, just det är borta tills nästa gård öppnas, och resten går vidare. Slumpklicken, startprovet och emulatorn räknar det som ett fel, så det göms inte. `python tools/slumpklick.py pynt` förstör allt sådant med flit och ser att gården går ändå. Med det gamla felet tillbakalagt öppnas gården som vanligt, utan mejeribilen. Sixten och Major och allt som går att styra ligger utanför: där ska ett fel synas.
+
+**Att spara, komma till huvudmenyn och avsluta kopplas först** när gården öppnas. Vad som än går sönder senare går det att ta sig ut.
+
+**Bocken och krysset på surfplattan** tänds först när de har fått sin plats vid huset. Förut tändes de först och ställdes sedan, och då blev de kvar i skärmens hörn.
+
+**Inga decimaltal visas för spelaren**, så inget behövde göras om till svenska. Lägger någon dit ett säger ett test till, och då ska det få ett ställe i `Style` som skriver det med komma.
+
+## 2026-12-26: Gården stannade halvvägs på svenska
+
+Aron provade på en riktig apparat och kunde varken flytta kartan med två fingrar, trycka på folk eller ställa ut hus. Minikartan och panelen fungerade. I emulatorn gick det bra på engelska, men ställd på svenska blev det precis så. Felet har alltså inget med fingrar att göra. Skärmbilden från måltelefonen stämmer med det: bocken till huset låg i skärmens hörn, och Avsluta och Till huvudmenyn gjorde ingenting. Bekräftat är det först när den nya filen är provad där.
+
+- **Vad som hände.** Svenskans minustecken är − och inte -. Mejeribilens bild heter `bil_-36`, och på en apparat som står på svenska letade spelet efter `bil_−36`. Då avbröts gården mitt i starten. Det hände på Android och Linux. Paketet för Windows startade på svenska också före rättelsen, och hur det var på Mac är inte prövat. Rådgivaren kom aldrig fram, fingrarna fick aldrig veta vilken gård de var på, och att spara, spara av sig självt och lämna matchen kopplades aldrig. Det kom med mejeribilens mjuka svängar (#120, 25 december), och ingen utgåva har publicerats med det.
+- **Varför ingen såg det.** Alla prov av spelet har gått på engelska: molnet, GitHub och emulatorn. Och testerna har inget språk alls, hur datorn än står (`InvariantGlobalization` i `Directory.Build.props`). Godot bryr sig inte om den inställningen, så spelet hade ett språk som testerna aldrig såg.
+- **Spelet räknar nu med ett enda språk för siffror,** vilket apparaten än står på (`game/Scenes/Language.cs`). Det sätts innan något annat körs. Att bara rätta bildens namn hade lämnat nästa likadana fel öppet. Orden är svenska som förut, och inga tal i spelet ser annorlunda ut: svenska, engelska och thailändska ger samma bild punkt för punkt.
+- **Proven kör på svenska:** slumpklicken, startprovet av paketen och emulatorn. Emulatorn spelar dessutom först som en kompis gör, från hallonet genom menyn, med fingrar som darrar och kommer ner efter varandra. Förut började provet alltid rakt i en gård, med Androids egna låtsastryck.
+- **Reglerna är orörda.** Kontrollsummorna ur tjugo matcher är desamma på svenska och engelska, så ingen match mellan två datorer har gått isär av det här.
+- **Mätaren säger rakt ut vad spelet tror:** dator, platta eller telefon och varför, om det är fingrarna eller musen som styr, vilket språk apparaten står på och vilket bygge det är. Versionen 0.9.0 är densamma i alla byggen, så bygget är det som säger vilken fil Aron har.
+
+## 2026-12-26: Bilderboken på telefonen och plattan (F46, andra omgången)
+
+Tre bilder är gjorda om en gång till: gubbarna som kryper före Hallonsnåret, prosten på soffan och den som smiter med kaffet. Sedan är alla sidor sedda i telefonens och plattans storlek. Fynden står i `docs/granskning/bilderna.md`.
+
+- **På telefonen kommer bilden först och texten med ett tryck.** Båda på samma gång gick inte: skärmen är 400 enheter hög, och med sju rader text blev bilden mindre än halva bredden. Det kostar ett tryck per sida. Mindre text var alternativet, och den ska gå att läsa.
+- **Tidningen rullar på telefonen**, i skärmens bredd. En tidning får man flytta på.
+- **Bilden klipps aldrig i sidled**, inte på plattan och inte på en datorskärm i 16:10. Kanten av bilden är där bifigurerna står. Det är det enda som ändras på en dator, och bara när skärmen är högre än 16:9.
+- Koden är `StoryPage`, `NewspaperPage` och `CreditsPage` i `game/Ui/`. Det som bara gäller telefonen frågar `Phone.IsOn`.
+
+## 2026-12-26: Verktygen som kör spelet städar efter sig
+
+Två slumpklick samtidigt delade mapp och läste varandras svar, och den som avbröts lämnade sitt spel igång. Åtta sådana spel låg kvar och drog. Bara verktygen är ändrade, inte spelet.
+
+- **Varje körning har sin egen mapp** (`slumpklick.py`, `langkorning.py`). Den tas bort efteråt, men ligger kvar om något gick fel, och då står det var. `--mapp` väljer en själv.
+- **Spelet stängs alltid med verktyget**, också vid fel, timeout och avbrott, med allt det har startat. På Linux gäller det även om verktyget dödas på fläcken. Det delade ligger i `tools/processer.py`.
+- **`spela.py` startar inte ett andra spel i samma mapp**, utan säger att ett redan går. `slut` väntar tills spelet är borta och stänger det om det inte hör på, och den som spelar utan att ha startat får veta det direkt.
+- **Ett tomt eller halvt svar läses igen** tills det är färdigskrivet.
+
+`python tools/processer_prov.py` provar det med ett låtsasspel som svarar så dåligt som det går.
+
+## 2026-12-26: Lugnare vind på ängen, pölar i skuggan och träd som rör sig (F48)
+
+Aron spelade på sin telefon och såg tre saker: skuggor som drog över landskapet men inte över pölarna när det regnade, "vågor" över fälten som var störande tydliga och där nästan hela tiden, och träd som stod still. Bara vy.
+
+Han förtydligade sedan att det var vindbyarna som störde, "för synliga och för vågiga", och att de "såg lite fel ut i samspelet med pölarna".
+
+**Vad han såg.** I regnet finns inga molnskuggor. Det som drog fram var vindens krusning i gräset, som slutade vid pölens kant. Efter regnet, när solen är framme och pölarna ligger kvar, var det molnen, och då speglade pölarna lika ljus himmel i skuggan som i solen. En vanlig dag var vågorna båda delarna: tre fjärdedelar moln och resten vind. Molnen låg över 18 till 43 procent av marken, och någonstans i bild gick alltid en by.
+
+**Skuggan ligger på allt.** Pölarna, det blöta gruset och tjärnen speglar mindre himmel i en skugga. Ett moln mörkar lika mycket på marken, på det som ligger på den och på det som står där (`MOLNSKUGGA` i `dygn.gdshaderinc`; förut var det tre olika tal).
+
+**Molnen** är färre (5 till 22 procent av marken en vacker dag), har mjukare kant och mörkar ungefär en fjärdedel mindre.
+
+**Byarna är något som händer.** En by är bara toppen av de fyra vågorna, och hur byigt det är går upp och ner (`Wind.Gusting`): inga när det är stilla, en eller ett par i minuten en vanlig dag, oftare när det blåser upp. Ett ställe på ängen låg förut i en by halva tiden, nu sex procent av tiden i vanlig vind och sexton i full blåst. Mellan byarna syns ingenting i gräset. I byn blir det korta drag som strån, högst 8 procent ljusare (förut 11, och ett mörkt band bakom). Säden, vassen och blommorna böjer sig efter samma byar.
+
+**En by över en pöl krusar vattnet och ljusnar inte gräset.** Blött gräs är tungt: det ljusnar bara en tredjedel så mycket som torrt, och det som står i vatten vid pölens kant inte alls. I pölen och svagare i tjärnen drar byn i stället korta, vågräta kammar över ytan, i samma by och samma takt som resten av vinden. Kammarna följer inte vindens håll, för då skulle de rusa iväg när den vrider sig.
+
+| Så mycket svänger ljuset i bild | Gräset före | nu | Pölarna före | nu |
+| --- | --- | --- | --- | --- |
+| Regn | 11,0 % | 5,5 % | 8,0 % | 8,0 % |
+| Regn och blåsigt | 11,2 % | 5,0 % | 7,3 % | 7,6 % |
+| Efter regnet, sol och moln | 21,1 % | 13,5 % | 22,6 % | 18,9 % |
+| Vacker dag | 16,1 % | 9,3 % | | |
+
+Mätt på samma ställe på Slätten i två minuter (blåsigt i en och en halv), med samma väder före och efter. Det som är kvar en vacker dag är molnen, som ska synas, men glesare. Efter regnet går klockan medan det mäts, så där är en del av talet kvällsljuset, både före och efter.
+
+**Träden rörde sig redan, men så lite att det inte syntes.** Toppen av ett stort träd flyttade sig ungefär sex bildpunkter i vanlig vind vid full inzoomning, tre på halva, långsamt och lika för alla slag. Nu står det nästan still när det är lugnt (en björk en halv punkt). I vanlig vind rör sig björkens topp sex punkter och granens fyra, och när en by går igenom dem tolv till tjugo och åtta till fjorton. Löven rör sig i klungor och vänder den ljusa sidan upp. Granar, tallar och enar gungar mindre, och deras grenar går upp och ner. Stammen står vid foten, slagskuggan följer med, och skogen utanför kartan rör sig i samma vind och samma by. Folk, hus och markeringar rör sig inte, som förut.
+
+**Folket syns lika bra** (`tools/lasbarhet.py`): den svagaste tiondelen ligger på 90 procent av dagens värde som lägst (klockan 21), för att dagen själv har blivit klarare. I sig är talet detsamma som förut, 21,7 mot 21,8.
+
+**Inställningen Träden i vinden:** Löv för löv eller Enkelt, där trädet gungar i ett stycke. Löv för löv är valt från början på en dator och på en telefon, Enkelt på en surfplatta (ändrat den 28 december: löv för löv överallt). Utan grafikkort mätt kostar löven inget som märks på datorn, och ungefär tre procent mer ritning på plattans och telefonens läge när halva skärmen är skog. Ingen har mätt det på en riktig platta: Aron kan slå på det och titta på Mätaren.
+
+## 2026-12-26: Hus som står stilla: rådgivaren och husets sida säger varför
+
+I sjunde och åttonde speltestet tog veden slut, köken och Lanthandeln stod, och ingen sade varför. Bara råd, text och vy: kontrollsummorna är lika före och efter i alla matcher som `prestanda summor` spelar.
+
+- **Rådgivaren säger till när ett hus har stått för att en vara är slut**, och vad man gör åt det: "Det är slut på ved, och Lanthandeln står still. Vedboden väntar i sin tur på timmer. Det ligger vid Skogshuggarkojan, men ingen hinner bära det. Utbilda fler bärare." Han följer varan två led bakåt, som han redan gör för ett bygge, och huset där felet sitter ringas in (`sim/Advice/Standstill.cs`, bilden `docs/granskning/bilder/s8-huset_som_star.jpg`).
+- **Det gäller alla varor, inte bara veden.** I genomgången (två egna matcher och hundra med den låtsade nybörjaren på Slätten och på Grannarna) stod husen längst för ved till Lanthandeln, potatis till Grisstian (Åkern var inställd på säd), säd till Kvarnen, Ladugården och Rosteriet, hö till Ladugården, hallon till Köket, och vatten till Bagarstugan när ingen hade byggt en brunn. Alla går genom samma regel.
+- **Husets sida säger det direkt**, utan att vänta: "Slut på vatten" i rött när det inte finns något på gården, och en rad under det som bärs hit om varför ("Brunnen byggs.", "Vedboden gör mer så fort det går. Bagarstugan tar av samma."). Raden vid musen säger samma sak. Saknas flera varor nämns den som är slut och inte den första i listan.
+- **Han tiger** när gården har gott om det huset gör, när ett hus längre fram i kedjan säger samma sak, när ett annat råd snart ber om huset, i ett uppdrag så länge ett råd väntar, och efter två gånger om samma vara. Det blir två till tre sådana rader per match.
+- **"Bygg en till när brädorna räcker"**, och för handelns skull "när det är lugnt". Först sade han bara "bygg en till". Den som lydde genast vann 84,5 procent som Torpet på Slätten, och den som lät bli 90,8. Brädorna behövs till armén, och handeln får ändå bara det som blir över. Rådet om fler bärare är det som hjälper mest: utan det vann nybörjaren tio procentenheter mer sällan än med.
+- **Ett råd som sägs om väntar tolv sekunder efter en varning.** Förut kunde det ta bubblan en sekund efter att varningen kom.
+
+Den låtsade nybörjaren på normal, samma frön före och efter, 400 matcher per karta och 1200 på Slätten. Nu görs det som rådet säger:
+
+| Karta | Torpet | Storgården | Båda |
+| --- | --- | --- | --- |
+| Grannarna | 85 → 86,5 | 57 → 59 | 71 → 72,8 |
+| Slätten | 87 → 88,8 | 59,5 → 64,8 | 73,3 → 76,8 |
+| Myrbäcken | 75 → 76,5 | 75 → 87,5 | 75 → 82 |
+| Skogstjärnen | 53 → 51,5 | 35 → 44,5 | 44 → 48 |
+
+Torpet på Skogstjärnen är tre matcher av 200, och det är inom slumpen.
+
+## 2026-12-26: Texterna och Gårdsbokens armésida (F47)
+
+Aron tyckte att texterna ibland låter som en AI som försöker vara rolig, och att armésidan var konstig: alla unika förband syntes för båda gårdarna, och de gemensamma bara i det egna utseendet. Reglerna är orörda, och regelversionen är fortfarande 30.
+
+**Arons beslut 26 december: stilen följer den som talar.** `docs/granskning/texterna/stilprov.pdf` visade samma texter i tre stilar, och han valde blandningen: *"Håller med om A till boken, var mest den jag tänkte på när jag läste. Men de andra låter bra till det du föreslog."*
+
+| Vem talar | Stil | Var texterna står |
+| --- | --- | --- |
+| Boken: husen, varorna, folket, förbanden och den löpande texten | **A, rak och varm.** Säger vad saken är och vad den gör. Inga skämt | `data/handboken.json`, `line` och `story` i `data/units.json` |
+| Sixten och Major: råden, dagböckerna och raderna om grannens hus | **C, bilderboken.** Korta meningar om det man ser. Det roliga kommer av vad någon gör | `data/radgivare.json`, `data/dagboken.json`, `data/grannens_hus.json`, `rad` i `data/handboken.json` |
+| Berättaren och tidningen | **B, kalendern 1958.** Högtidlig, och menar allvar | `data/berattaren.json`, `data/tidningen.json`, och `before`, `task` och `say` i `data/campaign/`. Efter uppdragen talar den som skriver: Sixten, Major, Elsa eller prosten |
+
+*Så skrivs A.* Hela meningar, som man förklarar för någon som ska sköta gården i morgon. Först vad saken är, sedan vad den är bra för eller när man behöver en till. "Du" går bra. Värmen ligger i att det är tydligt och hjälper. Texten ska tåla att läsas tjugo gånger.
+
+*Så skrivs C.* Någon gör något, och det står vad. Sixten berättar vad han har sett från taket och tagit från trappan. Major har suttit vid stigen sedan i morse och rapporterar. Rådet, alltså vad spelaren ska göra, sägs rakt ut i samma text. Ingen av dem förklarar varför det är roligt.
+
+*Så skrivs B.* Som journalfilmen och lokaltidningen 1958: "har i dag övergått i våra händer", "ombesörjer", "bortfördes i lördags". Allt berättas som om det vore viktigt, och ingen låtsas om att det är höns.
+
+*Gäller alla tre*, och det är det Aron reagerade på:
+
+- Sluta när saken är sagd. Ingen torr liten mening på slutet, och ingen som blinkar åt läsaren.
+- Förklara inte varför spelet är som det är, eller varför något har ändrats.
+- Lugna inte läsaren med vad som inte händer. Skriv vad som händer.
+- Säg inte samma sak i två fält som visas på samma sida.
+- Tal ur spelet skrivs som vägen till dem.
+- Skriv om *hen* så att ordet inte behövs, och skriv *kart* om det som växer under plommonträden (se nedan).
+- Lanthandeln och Lillstugan är namn och har alltid stor bokstav. Andra hus har det när spelaren ska leta upp dem i byggfliken eller klicka på dem ("Bygg Sågboden nu"), annars inte ("bärs till logen").
+
+Det som var fel oavsett stil rättades först, och listan står i `docs/granskning/texterna/rattat.md`.
+
+**Armésidan delas upp efter gård**, i Gårdsboken och i häftet:
+
+- *Båda gårdarna* först. Ett förband som båda har visas en gång, med båda figurerna i samma ruta. På sidan står båda namnen lika stora och båda berättelserna. Det ersätter beslutet i F21 att bilden är den egna gårdens med grannens namn intill.
+- *Bara på Torpet* och *Bara på Storgården* sedan, den egna gården först. Grannens förband finns kvar, för den som blir anfallen av en traktor ska kunna slå upp vad den tål.
+- *Vaktar gården* sist: vedtraven och hundkojan.
+- **Algot och Holger är ett förband**, Gubben, med båda två i rutan. Förut syntes bara den egna.
+
+**Samma sak i Hus, Varor och Folk.** Det som bara den ena gården har får en prick i gårdens färg, med en förklaring under bilderna. Pricken har samma färg som gården har i resten av spelet. Gårdens huvudmärke provades först, men skymde bilden. Häftet skriver ut gårdens namn i stället. Vilken gård en vara hör till räknas ut av vem som kan få tag i den och har nytta av den (`Links.Owner`), så en ny vara hamnar rätt av sig själv: syfingerborgar går att smida på Storgården, men ingen där bär dem.
+
+**Det heter kart, och vi undviker hen** (Arons svar 26 december). Frukten under plommonträden hette kårt i designdokumentet och Produktionskedjor; de är rättade, och spelet säger kart överallt. Varans id var redan `kart` och ligger ensamt i fingeravtrycket, så sparfiler och repriser är som förut. *Hen* skrivs om så att ordet inte behövs: yrket, namnet, "den som" eller flera. Inte "han eller hon". Det gäller allt som spelaren eller Aron läser, och nya kommentarer.
+
+**På telefon tar Gårdsboken hela skärmen**, också från huvudmenyn. Där var bladet för smalt redan förut, och sidorna krymptes för att få plats. Datorns och plattans blad är lika stora som förut.
+
+**Alla sidor ryms på varje telefon.** Bokprovet gjordes först i ett fönster utan kamera, och då syntes det inte att några sidor var för breda och sköt ut bladet i sidled. Det som inte får plats delas nu: tabellen över slagen blir två rader med figurer, husen som ska ha en vara får en egen rad, raden om skolan bryts, och bilderna intill ett långt namn blir mindre. Varje sida mäts när den läggs ut, så en sida som ryms är som förut. Undantaget är en skärm i 16:9 med både kamera och det största gränssnittet, och någon sådan telefon känner vi inte till. Hur telefonen provas står i `docs/surfplatta.md` (Prova utan platta).
+
+## 2026-12-26: De stora bilderna ritas om (F46)
+
+Aron tyckte att Sixtens och Majors ben såg konstiga ut på startbilden, och att midsommarbilden var svår att läsa. Alla stora bilder är genomgångna. Vad som var fel i var och en står i `docs/granskning/bilderna.md`, med ark före och efter. Bara bilder är ändrade.
+
+- **Sixten och Major har egna figurer för stora bilder**, sittande, liggande och nosande. Riggen i spelet är orörd, och på kartan ser de ut som förut.
+- **Fyra pysslingar bär majstången i stället för fem**, så att stången syns hel mellan dem.
+- **Berättelsen är densamma.** Det som sker i varje bild är det texten säger, och ingen text är ändrad.
+- **Husen i förgrunden är mindre än förr.** Sidan i spelet visar bara mitten av bilden, och skorstenarna klipptes av. Det var bättre att krympa husen än att ändra sidan.
+- **Bilderna är lika stora som förut** (1920 × 1080), så de tar lika mycket minne.
+- Reglerna för nästa stora bild står i `art/STIL.md`, De stora bilderna.
+
+## 2026-12-26: Åttonde speltestet (F7): rådet när ringen anfalls, och stigar som inte går att lägga
+
+Bara råd, text och vy. Inga regler är ändrade, och regelversionen är fortfarande 30.
+
+- **"Anfallsmål: grannens bod" väntar också medan vi slåss om snåret**, inte bara medan klockan går. Klockan stannar när grannen kliver in, så rådet kom i samma sekund som störningen på halva vägen.
+- **Rådgivaren ber inte om en stig som inte går att lägga.** Hamnar husets dörr på ängen, i skogen eller på stenig mark räknas rådet som följt. I stället säger raden vid musen det medan huset placeras, och det går fortfarande att ställa ut det där.
+- **Raden vid musen säger när en åker tar bort en stig**, som den redan gjorde för hus.
+- **Det som är beställt är tyst också i bubblan.** Rådet finns kvar och visas när man klickar på porträttet, så att ordningen på råden är densamma (se Sjunde speltestet).
+- **När bärarna inte hinner säger varannan rad att staplarna i ett hus får det att gå först.** Fler bärare är fortfarande svaret. Staplarna hjälper medan man väntar.
+- **Störningen på halva vägen är lagom och ändras inte.** Skälen står i `docs/speltest.md`, åttonde omgången.
+
+Den låtsade nybörjaren på normal, 400 matcher per karta, samma frön före och efter: Skogstjärnen 52,5 → 53 procent som Torpet och 35 → 35 som Storgården, Slätten 86 → 86 och 58,5 → 58,5.
+
+## 2026-12-26: Klockan i hallonsnåret störs på halva vägen (F7), regelversion 30
+
+Sjunde speltestet stod arton man i ringen på normal i nio minuter utan att någon kom, och sedan kom hela armén den sista halvminuten. Orsaken: datorn går bara till snåret när den är 130 procent av dem som står där. Mot femton man är den nästan aldrig det, så ingenting hände förrän vid 90 procent, då alla går.
+
+**När halva klockan har gått går nu en handfull räfsor dit på normal, fast de är för få för att ta det.** Det görs en gång. Går klockan tillbaka under hälften och sedan dit igen kommer en ny handfull. Det stora anfallet på slutet är kvar.
+
+- **Fem man** (`disturb`), men högst hälften av dem som är hemma, så att gården inte står tom.
+- **Högst en på tre mot dem som står i ringen** (`disturb_one_in`). Utan den gränsen störde två datorer varandras små vakter på åtta man, och på Grannarna sjönk andelen matcher som avgörs vid snåret från 38 till 30 procent (49 till 38 med snabbstart). Med den är den 36,9 (49,3 med snabbstart).
+- **Lätt är orörd.** Där är det tyst länge också (strid före den sista minuten i 16 till 46 procent av matcherna), men den som väljer lätt ska få ha det lugnt.
+- **Svår är orörd, efter mätning**, fast beslutet sade både normal och svår. Där är det redan strid före den sista minuten i 99 matcher av 100, för alla går när sex minuter har gått. Med en handfull vid 40 procent saknades de fem i det stora anfallet, och nybörjaren vann 48 procent mot svår på Grannarna i stället för 32,5, och 21,5 på Skogstjärnen i stället för 9,5.
+
+Så ser det ut för den låtsade nybörjaren på normal, i de matcher där klockan har gått minst fem minuter (200 matcher per karta, samma frön):
+
+| Karta | Strid före den sista minuten | Längsta tystnad, minuter (median) | Strid den sista minuten |
+| --- | --- | --- | --- |
+| Grannarna | 51,6 % → 99,5 % | 8,3 → 4,4 | 68,6 % → 70,2 % |
+| Slätten | 41,5 % → 100 % | 8,3 → 4,3 | 94,4 % → 81 % |
+| Myrbäcken | 43,2 % → 99,5 % | 8,2 → 4,3 | 95,5 % → 92 % |
+| Skogstjärnen | 76,6 % → 97,8 % | 7,7 → 4,2 | 57,6 % → 51,1 % |
+
+I matcherna mellan två datorer på normal går samma tal från 71 till 80 procent på Grannarna, 74 till 91 på Slätten, 72 till 84 på Myrbäcken och 88 till 89 på Skogstjärnen.
+
+- **Besöket**, 60 matcher per karta på Grannarna och Skogstjärnen: fem man i median, när klockan står på 5,5 minuter. De är i ringen i en till en och en halv minut, och spelaren förlorar två till fem man.
+- **Inte tidigare än halva klockan.** Vid 40 procent blev det lika många strider och ungefär lika många vinster för nybörjaren (71 och 46 procent på Grannarna och Skogstjärnen, mot 65,5 och 48).
+- **Provat och bortvalt:** en andra handfull 20 procent senare. Det gav fler strider men ett svagare anfall på slutet (strid den sista minuten i 65 procent av matcherna i stället för 72 på Grannarna). Att de som stör går hem när de är halvslagna ändrade ingenting som syntes.
+
+Dator mot dator, 1000 matcher per rad, förut (regelversion 29) och nu:
+
+| Karta | Torpet vinner | Avgjort vid snåret | Minuter |
+| --- | --- | --- | --- |
+| Grannarna | 49 → 49,6 | 38 → 36,9 | 60 → 61 |
+| Grannarna, snabbstart | 48,6 → 48,4 | 49 → 49,3 | 38 → 38 |
+| Slätten | 50,9 → 51,7 | 34 → 34,1 | 60 → 60 |
+| Slätten, snabbstart | 49 → 50,5 | 46,3 → 46,6 | 37 → 37 |
+| Myrbäcken | 49,3 → 50,7 | 37,4 → 35,1 | 61 → 61 |
+| Myrbäcken, snabbstart | 49,8 → 48,9 | 51,1 → 51,2 | 38 → 38 |
+| Skogstjärnen | 51,5 → 51,6 | 23,4 → 23,1 | 61 → 61 |
+| Skogstjärnen, snabbstart | 51,6 → 51,3 | 31,9 → 30 | 40 → 40 |
+
+| Hallonbacken, 408 matcher | Plats 1 | Plats 2 | Plats 3 | Plats 4 | Torpet vinner |
+| --- | --- | --- | --- | --- | --- |
+| Vanlig start, förut | 25,7 | 24,5 | 24,5 | 25 | 53,7 |
+| Vanlig start, nu | 23,3 | 27,2 | 24 | 25,2 | 52,2 |
+| Snabbstart, förut | 25,5 | 30,4 | 25,5 | 18,4 | 44,6 |
+| Snabbstart, nu | 25,2 | 29,7 | 27,7 | 17,2 | 43,4 |
+
+Svår mot normal, 400 matcher: 82,8 → 81,3 procent. Normal mot lätt: 86 → 86,5.
+
+| Nybörjaren på normal vinner, 1000 matcher | Båda | Torpet | Storgården |
+| --- | --- | --- | --- |
+| Grannarna | 71 → 71,8 | 82,8 → 84,8 | 59,2 → 58,8 |
+| Slätten | 73,8 → 71,8 | 83 → 88 | 64,6 → 55,6 |
+| Myrbäcken | 72,5 → 72,4 | 71,2 → 73 | 73,8 → 71,8 |
+| Skogstjärnen | 39,3 → 45,5 | 40,2 → 51,6 | 38,4 → 39,4 |
+
+På lätt vinner nybörjaren mellan 83,5 och 98,5 procent (200 matcher per karta), minst 83 i vart läger. Datorn på lätt har samma regler som förut.
+
+- **Gränserna håller:** 48 till 52 procent per läger dator mot dator, omkring en timme, och nybörjaren minst en av tre på normal i båda lägren.
+- **Skillnaden mellan lägren har ökat för nybörjaren.** På Slätten från 18 till 32 procentenheter och på Skogstjärnen från 2 till 12, med Torpet som det lättare. Troligen för att den som spelar Storgården störs av Torpets dator, som rustar fler räfsor (42 mot 31 per match i mätningen av lätt) och har fler kvar till slutet; det är inte mätt för sig. Det är inom gränserna och lämnas, men är det första att titta på om Aron tycker att Storgården är för svår.
+- **Mätaren har ett nytt frö.** Matchen med frö 28 i `tools/matspelet.py` tar slut före två timmar sedan regelversion 29. Frö 59 räcker i över tre timmar och har efter två timmar 435 personer, lika många som den gamla hade.
+
+## 2026-12-26: Grannen ska störa klockan i tid (regelversion 30), och filmen görs nu (F8)
+
+Den styrande sessionens beslut efter det sjunde speltestet.
+
+- **Datorn ska gå till snåret medan spelarens klocka går, också på normal och svår.** Speltestet såg samma sak i fyra matcher: ingenting i nio till elva minuter, och sedan hela armén den sista halvminuten. Slutet är matchens bästa ögonblick, men tiden före står folket och väntar. En mindre styrka ska därför gå dit när ungefär halva klockan har gått, och det stora anfallet på slutet ska finnas kvar. Lätt gör redan så och lämnas. Det är en regeländring, så balanssessionen gör den som regelversion 30 och mäter om med tusen matcher per karta. Gränserna är de vanliga: 45 till 55 procent per läger, svår över normal, nybörjaren minst en av tre på normal och två av tre på lätt.
+- **Filmen om spelet (F8) görs nu och väntar inte på regelversion 30.** Allt som syns och hörs är inne: arbetet vid husen del två kom i dag. Tagningarna söker upp sina motiv, så de tål att reglerna ändras. En ny session gör den, eftersom den gamla hade minnet nästan fullt.
+- **Väntan på brädor minut 5 till 12 och 19 till 22 lämnas.** Speltestet räknade om matcherna med en sågbod eller en koja till, och det blev sämre: huset kostar mer brädor än det hinner ge. Det finns alltså inget enskilt hus som håller tillbaka gården. Om väntan är tråkig får Aron säga när han har spelat.
+- **Stridslåten ligger 13 decibel över slagen i ett slag med sexton man.** Det är mätt, inte lyssnat på. Aron avgör med öronen om slagen drunknar.
+
+## 2026-12-26: Sjunde speltestet (F7): det rådgivaren säger om snåret, och musen i en repris
+
+Bara råd, texter och vy: reglerna är orörda, så regelversionen är fortfarande 29. Omgången står i `docs/speltest.md`.
+
+- **Rådgivaren tiger om det som redan är beställt** (`IsOnItsWay` i `sim/Advice/Lesson.cs`). Räfsorna dröjer, och under tiden sade båda "beställ". Rådet gäller ändå tills soldaterna är rustade. Jag provade först att räkna det som följt, så att nästa råd kom direkt. Då gick den låtsade nybörjaren på Slätten från 74,7 till 62,8 procent vunna (600 matcher). **Ett råd som kommer tidigare är inte alltid bättre.**
+- **Rådet att ta grannens bod väntar så länge klockan vid snåret går för oss** (`var_klocka_gar` i `data/radgivare.json`).
+- **Två nya lägen efter ett slag vid snåret:** `snaret_delat` när både vi och de står i ringen, och `snaret_de_bakat` när grannen håller det utan sylt och vår egen klocka går bakåt. Förut hette båda "klockan står".
+- **En strid som redan är berättad berättas bara igen om någon har gått hem sedan dess**, och då med platsen där den blossade upp. Dagboken använder fortfarande platsen där den började.
+- **I en repris finns ingen rådgivare i hörnet**, och `Hud.Taken` är då null. Den frågade ett hörn som aldrig blev till, så raden vid musen kastade ett undantag i varje bildruta och blev stående uppe till vänster. `tools/slumpklick.py sidor` vilar nu musen över gården i en repris.
+
+Den låtsade nybörjaren på normal, andel vunna i procent, med samma frön förut och nu:
+
+| | Matcher | Förut | Nu |
+| --- | --- | --- | --- |
+| Slätten | 600 | 74,7 | 74,7 |
+| Skogstjärnen | 600 | 39,8 | 40,8 |
+| Grannarna | 200 | 70,5 | 71 |
+| Myrbäcken | 200 | 68 | 69 |
+
+## 2026-12-26: Fem fel ur sjätte speltestet (F7), regelversion 29
+
+Sjätte speltestet lämnade fyra saker som krävde en regeländring, och en skillnad mellan lägren. Alla fem är ändrade. `main` med regelversion 28 är "förut" i tabellerna.
+
+### Hantlangarna och bygget som väntar
+
+Hantlangaren tog det bygge som låg närmast. Nu räknas väntan som närhet: för varje tjugonde sekund som bygget har stått med allt virke framme är det en ruta närmare (`WaitPerTile` i `sim/People/GameState.People.cs`). Murar räknas inte.
+
+Den låtsade nybörjarens första 25 minuter, alla fyra kartorna och båda lägren:
+
+| | Förut | Nu |
+| --- | --- | --- |
+| Fjärde huset klart, minut | 5,75 | 5,35 |
+| Åttonde huset | 10,0 | 8,65 |
+| Tolfte huset | 15,8 | 14,3 |
+| Väntan med allt virke framme, sekunder i snitt | 100 | 92 |
+| Längsta väntan, sekunder | 365 | 264 |
+| Så stor del av tiden hantlangarna går | 22 % | 19 % |
+| Logen klar, minut | 20,9 | 19,9 |
+| Kafferepet klart, minut | 5,5 | 6,55 |
+
+- **De springer inte kors och tvärs**, de går mindre. Åtta takter provades. Räknas en ruta per sekund, alltså i praktiken äldst först, går de lika mycket som förut och väntan blir längre i snitt (110 sekunder). Från femtio sekunder och uppåt händer nästan ingenting i början. Mellan tio och trettio är det jämnt, och tjugo är mitt i.
+- **Kafferepet blir klart en minut senare**, för det ligger nära och fick förut gå före skogshuggarkojan. Ingen hinner bli hungrig till dess.
+
+### Ett anfall släpper den som flyr
+
+En grupp med order att anfalla följde den som flydde hela vägen hem. Nu släpper den när hela den anfallna gruppen är mer än åtta rutor längre bort än när ordern gavs (`chase_radius` i `data/units.json`), och ställer sig där fienden stod. Den som står kvar och slåss, den som kommer emot och ett hus anfalls som förut.
+
+Den låtsade nybörjaren på normal som anfaller grannen i hallonsnåret i stället för att gå dit, 200 matcher per ruta, andel vunna:
+
+| | Går dit | Anfall, 4 rutor | 8 rutor | 12 rutor | 16 rutor | Släpper aldrig (förut) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Skogstjärnen | 34,5 | 25,5 | 27 | 23 | 13 | 8,5 |
+| Grannarna | 68 | 55 | 54,5 | 53,5 | 54,5 | 19,5 |
+
+- **Åtta**, för att det är bäst på Skogstjärnen, inte sämre på Grannarna, och samma mått som för en grupp som står på sin plats.
+- **Högerklicket i snåret är fortfarande en marsch** (`sim/Advice/ThicketOrders.cs`): det är bättre också med den nya regeln.
+- **Anfallet följer inte med ledaren till kaffebordet.** Det siktar på någon i gruppen som är i tjänst.
+
+### Köket och mjölet
+
+Det minsta ingreppet: köket får mjölet sist tills någon har valt vad det ska laga (`last_until_chosen` i `data/buildings.json`). Bagaren får sitt först, och det som blir över går till köket. Att inte bära dit något alls hade gjort huset stumt för den som väntar på pannkakor utan att ha valt. Datorn väljer alltid själv och märker knappt av det.
+
+### Grannen på lätt går till snåret
+
+En lätt dator anfaller aldrig först, och ställde sig därför inte i snåret heller. Nu gör den det tio minuter efter sin tionde burk, med tre man (`guard_wait_minutes` i `data/ai/dator.json`). Mot någon som inte gör något, 32 matcher per karta:
+
+| Lätt | Förut | Nu |
+| --- | --- | --- |
+| Snabbstart: först i snåret, minut | omkring 76, och aldrig i 12 av 16 på Grannarna | 31 till 34, alltid |
+| Snabbstart: vunnit, minut | | 41 till 44, alltid vid snåret |
+| Vanlig start: först i snåret, minut | | 56 till 57, alltid |
+| Vanlig start: vunnit, minut | | 66 till 67, alltid vid snåret |
+
+De nya talen är mätta med ändringarna av lätt nedan. Den som inte bryr sig om snåret förlorar alltså också på lätt. Vakten är tre man, och högst hälften fler tills grannen har hållit snåret i fyra minuter. Normal och svår står där redan före den tionde burken.
+
+### Varför Storgården var svårare
+
+Det var två olika fel, och inget av dem satt i kartan eller i lägrens tal.
+
+**Nybörjaren: Major bad aldrig om kaffe.** Rådet "Byt nu till kaffe mot ved" räknades som följt så snart gården hade fått en kopp kaffe, och den kom med mejeribilen. Torpet har ingen mejeribil, så där sades rådet. Den som följde Major hade verktyg i mängd och inget kaffe vid minut 32, så rekryterna blev inte utlärda. Nu är rådet följt när handlaren är ställd på kaffe. Startplatsen och vägen till snåret spelade mindre roll: Storgården i öster var sämst, men blev lika bra som i väster när kaffet fanns.
+
+**Datorn: köket gjorde pannkakor medan hallonen låg.** När både pannkakor och sylt är slut avgör ordningen i planen, och där stod pannkakorna först. Torpet har ingen mjölk till dem och kokade därför sylt ändå. Nu står sylten först.
+
+Nybörjaren som följer råden, tusen matcher per karta på normal och fyra hundra på lätt, frön från 880000, förut → nu:
+
+| Nybörjaren vinner, % | Normal, Torpet | Normal, Storgården | Lätt, Torpet | Lätt, Storgården |
+| --- | --- | --- | --- | --- |
+| Grannarna | 69,6 → 82,4 | 39,8 → 59,2 | 99,5 → 99 | 79 → 97 |
+| Slätten | 46,2 → 82,6 | 49,4 → 64,4 | 97,5 → 98 | 78,5 → 97 |
+| Myrbäcken | 35,2 → 69 | 69,4 → 73,8 | 89,5 → 94 | 84,5 → 94 |
+| Skogstjärnen | 45,8 → 41,2 | 27,2 → 38 | 98,5 → 81,5 | 33 → 80,5 |
+
+Det mesta av ökningen på Slätten och Myrbäcken är hantlangarna: med bara den regeln vann nybörjaren 64,5 och 68 procent där (200 matcher per karta), mot 46,5 och 55 förut.
+
+| Tio burkar kokta, % av matcherna | Torpet | Storgården |
+| --- | --- | --- |
+| Grannarna | 88,8 → 89,7 | 68,3 → 78,8 |
+| Slätten | 92,9 → 94,6 | 73,5 → 82,5 |
+| Myrbäcken | 92,1 → 93,3 | 73,1 → 82,8 |
+| Skogstjärnen | 85,2 → 87,5 | 59,6 → 77,2 |
+
+**Är det samma sak som att Torpet vann två av tre vid snåret?** Delvis. Pannkakorna var skälet till att Storgårdens dator så sällan hade sina tio burkar, och Torpets andel av segrarna vid snåret har gått ner på Grannarna och Myrbäcken. Kvar är att Torpets bärplockarstuga står ett par minuter tidigare, för Storgården bygger logen först. Att vända på det prövades: då kom sylten 1,6 minuter tidigare, men armén blev svagare och Torpet vann 57,5 procent på Skogstjärnen mot 47,5 (200 matcher).
+
+### Lätt fick ställas om
+
+När båda de lätta datorerna går till snåret vann Torpet 97 procent av matcherna på Grannarna mot 57,5 förut: den lätta datorn på Torpet hade arton bärare och Storgården tolv, och det märktes först när de möttes före minut 75. Nu har de sjutton och sexton (`carriers` i `data/ai/dator.json`).
+
+En lätt dator kastade dessutom in hela armén vid snåret redan när fyra minuter återstod, medan en normal väntar tills det är en minut kvar. Det är nu samma för båda (`desperate_percent` 90 och `worried_percent` 40). Svår gör det som förut.
+
+| Lätt mot lätt, 200 matcher per karta | Torpet vinner, % | Avgjort vid snåret, % | Oavgjort, % |
+| --- | --- | --- | --- |
+| Grannarna, förut | 57,5 | 12 | 3,5 |
+| Grannarna | 52 | 56,5 | 0 |
+| Slätten | 51,5 | 55,5 | 0 |
+| Myrbäcken | 55,5 | 63 | 0 |
+| Skogstjärnen | 41 | 51,5 | 0 |
+
+### Slutmätningen
+
+Dator mot dator, `main` med regelversion 28 → nu. Tusen matcher per karta för två, 408 på Hallonbacken och 400 för svårighetsgraderna, frön från 200000 som inget tal är valt med. Tabellerna för normal är mätta före ändringarna av lätt, som inte rör normal och svår (hundra matcher på Skogstjärnen med de slutliga reglerna gav samma utskrift rad för rad).
+
+| Karta | Torpet vinner, % | Plats 1 vinner, % | Avgjort vid snåret, % | Torpets andel där, % | Minuter | Inom 45–75 minuter, % |
+| --- | --- | --- | --- | --- | --- | --- |
+| Grannarna | 51,5 → 49 | 47,9 → 45,2 | 36,1 → 38 | 62,3 → 54,2 | 61 → 60 | 88 → 90,5 |
+| Grannarna, snabbstart | 50,2 → 48,6 | 47,2 → 46,6 | 45,4 → 49 | 54 → 51 | 38 → 38 | – |
+| Slätten | 53,8 → 50,9 | 51,2 → 46,9 | 35,1 → 34 | 59 → 58,2 | 60 → 60 | 88,6 → 88,6 |
+| Slätten, snabbstart | 48,7 → 49 | 47,5 → 47,4 | 49,2 → 46,3 | 55,5 → 55,9 | 38 → 37 | – |
+| Myrbäcken | 51,8 → 49,3 | 47,7 → 45,5 | 33,7 → 37,4 | 63,5 → 56,1 | 60 → 61 | 89,3 → 88,6 |
+| Myrbäcken, snabbstart | 49,4 → 49,8 | 49,4 → 53,8 | 48,8 → 51,1 | 58,4 → 60,5 | 38 → 38 | – |
+| Skogstjärnen | 49,3 → 51,5 | 47,9 → 50,2 | 20,6 → 23,4 | 56,3 → 62,8 | 62 → 61 | 85,7 → 86,9 |
+| Skogstjärnen, snabbstart | 52,3 → 51,6 | 44,7 → 42,8 | 30,5 → 31,9 | 63,9 → 57,7 | 40 → 40 | – |
+
+| Hallonbacken | Plats 1 | Plats 2 | Plats 3 | Plats 4 | Torpet vinner | Avgjort vid snåret | Minuter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Vanlig start, förut | 23,8 | 27,2 | 27,7 | 21,1 | 55,6 | 44,4 | 92 |
+| Vanlig start, nu | 25,7 | 24,5 | 24,5 | 25 | 53,7 | 45,6 | 92 |
+| Snabbstart, förut | 27,7 | 27,9 | 23 | 21,3 | 48,5 | 45,8 | 70 |
+| Snabbstart, nu | 25,5 | 30,4 | 25,5 | 18,4 | 44,6 | 43,4 | 68 |
+
+Svår mot normal: 82,8 → 82,8. Normal mot lätt: 86 → 86 (som Torpet 98 → 85,5, som Storgården 74 → 86,5).
+
+### Det som inte nådde målet
+
+- **Plats 4 på Hallonbacken med snabbstart** fick 18,4 procent i slutmätningen, och målet är 20 till 30. Med andra frön (från 700000) blev det 26,7, 24,5, 25,2 och 23,5 för de fyra platserna, så tillsammans är det 26,1, 27,5, 25,4 och 21 på 816 matcher. `main` gav 29,3, 27,2, 24,3 och 19,3 med samma frön. Den är alltså fortfarande svagast, men på rätt sida av gränsen.
+- **Torpet vinner fortfarande oftare vid snåret**, 51 till 63 procent på normal, och Storgården oftare med förråden. Tillsammans är det jämnt. På lätt är skillnaden stor: Torpet tar 77 till 92 procent av segrarna vid snåret och nästan inga av dem vid förråden. Det beror på vad arméerna består av, inte på sylten, som båda har vid minut 46 eller 47. Bara folk till fots med räfsa eller högaffel går i vakten (`CanGuard`), och Torpet rustar 42 räfsor per match mot Storgårdens 31, som i stället har gäss, suggor och traktor. Minut 70 på Grannarna står 10 av Torpets i snåret mot 3 av Storgårdens, fast arméerna är 27 och 30 man (100 matcher). På lätt anfaller ingen gården före minut 75, så till dess är det vakterna som avgör. Sedan går hela armén, och då är Storgårdens starkare. På normal möts arméerna långt tidigare, och där märks det mindre. Ska det jämnas ut är det vakten som ska ändras, inte sylten eller bärarna.
+- **Lätt mot lätt på Skogstjärnen** är 41 mot 59, på 200 matcher.
+- **Nybörjaren har det lättare som Torpet** på Grannarna (82 mot 59 procent) och Slätten (83 mot 64). Målet nås med god marginal i båda, så lägren är orörda.
+- **Normal kan ha blivit för lätt.** Den låtsade nybörjaren vinner nu omkring 70 procent på alla kartor utom Skogstjärnen, där det är 40. Hen glömmer aldrig ett råd, och en människa gör det, så det är värt att känna efter innan något görs svårare.
+- **Skogstjärnen har blivit något svårare som Torpet** för nybörjaren: 41 procent på normal (46 förut) och 82 på lätt (99 förut). På lätt är det priset för att båda lägren nu är jämna där.
+- **Skogstjärnen** avgörs vid snåret i 23 procent av matcherna (21 förut), och plats 1 vinner 43 procent med snabbstart (45 förut).
+
+### Provat före ihopslagningen
+
+På grenen med `main` ihopslagen: alla tester (1 217 i `sim.tests` och 106 i `net.tests`), `dotnet build` i `game/` utan varningar, nätprovets elva fall (`--fall alla --takt 4`), 6 000 slumpade klick i matcher och 4 000 i uppdragen utan fel, handboken `--kontrollera`. Uppdragen, 30 av 30 vunna, är körda med samma regler strax före ihopslagningen. Efter det slogs `main` ihop en gång till (plattans texter): `sim.tests` med 1 229 tester, bygget och 1 500 klick med `--surfplatta` är körda på det, nätprovet är det inte.
+
+`main` hade under tiden fått rådet om en sågbod till. Nybörjaren med det rådet, 400 matcher per karta på normal och 200 på lätt, båda lägren tillsammans: 69, 70, 68 och 42 procent på normal och 99, 98, 93 och 84 på lätt (Grannarna, Slätten, Myrbäcken, Skogstjärnen). Det är inom slumpen samma som i tabellen ovan.
+
+## 2026-12-26: Arbetet vid husen (F43)
+
+Aron undrade om något såg konstigt eller ologiskt ut när folk arbetar. Alla fynd står i `docs/granskning/arbetet-vid-husen.md`, med bilder före och efter. Bara vy, bilder och ljud är ändrat, och reglernas kontrollsummor är desamma.
+
+- **Var och en arbetar vid sitt redskap.** Alla utom vedkastaren stod förut på samma fläck vid dörren och gjorde sin rörelse i luften, medan husets redskap gick av sig själva. Nu har nitton hus ett till tre arbetsställen (`game/View/WorkPlaces.cs`). Arbetet är fortfarande ritat från sidan.
+- **Ett redskap rör sig bara i någons händer.** Det som drivs av något annat går när huset arbetar, som kvarnens vingar och sågklingan.
+- **Slaget hörs när det tar.** Den som syns hörs efter sin rörelse. Husets eget ljud av samma slag är tyst så länge. Hyveln, klingan, slipstenen, bälgen, saxen och mjölkstrålen har fått ljud. De är gjorda i `art/ljud/effects.py` och räknas ut ur inspelningar som redan fanns.
+- **Pysslingarna står på en låda.** Husen är byggda för människor, så städet och hyvelbänken är för höga för dem. I en backe, där huset står högre än marken, blir det flera lådor på varandra. I den brantaste backen är bagarens torn fem lådor högt. Det är med flit: det är så en pyssling hade löst det.
+- **Djuren väntar.** En ko eller ett får går fram och står still medan någon mjölkar eller klipper, och de andra håller sig borta därifrån.
+- **Varuhögarna i elva hus är flyttade** så att de inte skymmer arbetet. Varje vara ligger fortfarande på samma ställe varje gång.
+- **Stenen och skrotet på kartan minskar i den takt reglerna säger.** Förut tog bilden slut halvvägs, och stenröjaren bände i tomt gräs.
+
+**Del två.** Det som stod som kvar i granskningen:
+
+- **De tysta husen låter.** Brödspaden, sleven, paddeln, skinnet, skiftnyckeln, tramporna och slaktarens raka har egna ljud, gjorda av inspelningar som redan fanns. De är lägre än yxan och hammaren, för de hörs vid varje varv när man är nära. Bryggstugan och garveriet delar paddeln.
+- **Slaktaren har två ställen.** Han hackar, och går sedan till röktunnan och rakar i glöden (`elda` i `art/people/arbete.py`). Hellre ett arbete till än en paus där han står still. Bilan sitter i kubben så länge.
+- **Taljan i maskinhallen hänger still** i stället för att få någon som drar i den. Maskinisten har redan två arbeten.
+- **Röken ur något som står på gården** (`Effects.Wisp` med `low`) stiger brantare än skorstenarnas, så att den inte lägger sig framför den som arbetar bredvid.
+
+**Arons ord om filmerna, och det som följde.** "Hinken går utanför brunnen när den sänks ner. Bagaren stod på väggen, och håller brödet 90 grader så att det ser ut som att det borde ramla av. Gässen gick på staketen och pickade utanför. Fanns lite andra liknande tendenser med, men annars bra!" Alla tre är rättade, och allt arbete är genomgånget en gång till bildruta för bildruta. Fynden, och vad som är sett hur noga, står i granskningen. Det som bestämdes:
+
+- **Granska rörelse i rörelse.** Alla tre felen fanns i bilder jag hade tittat på. En enstaka bild visar inte att en hink går framför karmen i stället för bakom den. En ny arbetsrörelse ses bildruta för bildruta (`tools/arbetsark.py hus --bilder 36 --var 2` är varje bild figurerna har), och frågorna är tre: lämnar något det det hör till, står någon på något som inte går att stå på, hålls något så att det skulle ramla?
+- **Ett redskap som svingas ses också på ark**, bildruta för bildruta utan hus omkring (`art/people/konstark.py`). Yxan, klyvyxan, hackorna och magneten täckte ansiktet i enstaka bildrutor, och det gick förbi i spelet. Regeln: redskapet lyfts framför näsan och är över axeln i nästa bildruta. Tiderna i `HUGG` och `FALLA` är valda så att ingen bildruta hamnar däremellan.
+- **Den som plockar bär väljer det ställe där hen syns**, och hoppar över buskens andra ställen om en annan buske står framför dem. Hellre längre på ett ställe än försvunnen.
+- **Bagaren arbetar i två varv:** degen in, brödet ut, och brödet läggs på en pall vid ugnen. Spaden är ritad från sidan, för bara så kan något ligga på den.
+- **Djuren vet var gärdsgården går** (`game/View/Yard.cs`): dess lutning i bild, det som står på gården, trappan i en backe och hur långt just det djuret når åt det håll det är vänt. `Arbetsprov.tscn -- --hagar=300 --lager=torpet` räknar hur ofta något står fel, och det ska vara så gott som aldrig.
+- **Inga målade djur på husen.** De tre hönsen vid hönshuset stod still bredvid dem som gick.
+- **Det som hänger i något följer det** och inte sin egen klocka: brunnens stång i vipparmen (`HangFrom`), och slipstenen efter tramporna (`Drives`).
+- **Det som leder upp till ett hus, som hönsens trappa, är en egen sorts bit** (`mot=True`, se Bitarna i `art/STIL.md`): foten på marken och överänden vid huset, hur brant det än är.
+- **Inget verktyg går över ansiktet.** Hammaren lyfts framför näsan, och skaften på slev och paddel är korta, och den som bär en hacka, lie eller yxa på axeln har bladet bakåt.
+- **Eggen går före.** Ett redskap med en egg eller tänder är vänt mot det det skär i, åt det håll det rör sig. Lien går från höger till vänster som på riktigt, alltså bort från den som tittar när bonden är vänd åt höger. Är bonden vänd åt vänster är bilden spegelvänd, och då är hen vänsterhänt. Det får vara så.
+- **Den som drar i något långt tar om.** Vid brunnen följer händerna inte stången ner under kanten (`HandOverHand` i `game/View/WorkPlaces.cs`): den ena håller medan den andra flyttar sig. Ett grepp som måste gå bakom huset löses hellre så än genom att armen ritas framför stenen.
+- **Den som arbetar ute på kartan står framför det hen arbetar med** och går direkt dit, inte genom buskens mitt (`FieldWork.InFront`).
+- **Skrotsamlaren har en egen rörelse** (`magnet`): något fastnar, rycks loss och läggs i säcken. Ljudet är cykelstödets, lite ljusare, så ingen ny inspelning behövdes.
+- **Den som sätter sig vid kaffet ställer ifrån sig oket.** Det syns ingenstans medan hen fikar, och det får vara så.
+
 ## Arons dom 26 december 2026: musiken ska inte vika undan för rösterna
 
 Den styrande sessionen lät musiken sjunka fem decibel medan någon svarar (pull request 146). Aron hörde filmen och skrev: "Angående röster, så funderar jag på om dämpandet av musiken är lite konstigt, brukar man göra så? Blir liksom subtilt men påtagligt och musiken går från bakgrund till något som tar plats. Räcker det inte att justera nivåerna en aning? Och kanske låta spelaren sen ställa music volume? (Inte bara på/av)"
@@ -42,7 +1366,76 @@ Det gäller:
 - **F45, telefonen.** Ett eget, mindre gränssnitt för en liten skärm, byggt på greppen från F44. Det får vara långsammare och ha mindre kontroll än på en dator; det ska gå att spela, inte tävla.
 - **Aron provar medan arbetet pågår.** Han har plattorna och telefonen med sig, så varje delsteg ges ut som en apk han kan lägga in, och det han ser går före gissningar. Det första han får är provet som det är, för att veta om plattan orkar.
 - **Datorn går först, som en regel.** Aron skrev strax efteråt: "Men det är viktigt att datorversionen inte på något sätt påverkas negativt! Lägg in det som en regel". Den står i `CLAUDE.md` under Konventioner: allt för plattan och telefonen ligger bakom `Tablet.IsOn` eller en inställning, och inget slås ihop förrän mätning och bild visar att datorns spel är lika.
-- Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem.
+- Plattan och telefonen hör fortfarande inte till den första utgåvan för datorer, som inte väntar på dem. *Ändrat av Aron den 27 december: de är med (Android är med i den första utgåvan, ovan).*
+
+## 2026-12-26: Telefonen får ett eget läge (F45, del ett)
+
+- **Samma apk, och telefonen känner igen sig själv** på Androids egen gräns, 600 dp på kortsidan. Ingen inställning: mätaren säger vad spelet tog skärmen för och hur stor den är, så att fel gränssnitt går att förklara.
+- **Flikarna står kvar bredvid lådan** i stället för överst i den. Höjden är det som fattas på en telefon som ligger ner, och bredden finns. Därför är det också alltid samma knapp på samma ställe som öppnar och stänger.
+- **Den som väljer en grupp får inte lådan över kartan.** Orderna ligger vid högra tummen. Vill man ha uppställningen och resten trycker man på Armé.
+- **Dubbel fart är kvar i raden överst,** fast underlaget sa att bara paus och menyn skulle vara det: en match tar över en timme, och farten är det man rör mest efter pausen.
+- **Datorn och plattan** går samma väg genom koden som förut. Det som skiljer frågar `Phone.IsOn`.
+
+## 2026-12-26: Mus och finger om vartannat (F44, del sex)
+
+- **Det senast använda gäller,** utan inställning och utan omstart. Musen måste flyttas en bit eller klicka innan den tar över, så att en mus på bordet inte byter styrning mitt i en strid.
+- **Så länge ett finger ligger nere når musens knappar inte spelet.** Höll ett finger kvar på minikartan medan musen höll högerknappen nere och klickade med vänster kraschade motorn. Fingret och musen är samma mus för gränssnittet, och den tappade bort vad som hölls.
+- **Ett finger vars släpp tappas bort lämnar inget efter sig.** Förut gick varje tryck efter det till det som hölls sist: hölls minikartan var alla knappar döva, och kartan for iväg. Nu avbryts det gamla greppet när samma finger kommer ner igen.
+- **Säkra kanter väntar till telefonen.** Mätaren säger om skärmen har några, så att det syns på Arons apparater. Att flytta hela gränssnittet för en kant som plattorna kanske inte har vore att gissa.
+
+## 2026-12-26: Vägen in i en match på plattan (F44, del fem)
+
+- **Plattan hittar värdar i samma hem själv.** Den skickar det första paketet i ENets anslutning till alla i hemnätet, och den som har en lobby öppen svarar. En fyr hos värden hade kunnat säga namnet också, men då måste datorn lyssna på en port till för plattans skull, och datorn går först.
+- **Ingen QR-kod.** Att läsa den kräver kameran, alltså en behörighet till, och den hjälper bara den som ser värdens skärm. Den som gör det sitter i samma hem, och då finns knappen.
+- **Färdiga rader i pratet,** åtta till laget och sex till alla. De är vanliga rader, så den som sitter vid en dator ser dem som om de var skrivna.
+
+## 2026-12-26: Texterna säger tryck med fingrarna (F44, del fyra)
+
+- **Texterna skrivs om när de visas,** i stället för att varje rad får en syster i `data/`. Den som skriver en ny rad skriver den för datorn och behöver inte tänka på plattan, och speldatan och handbokens häfte är orörda. Ett test säger till när en rad inte går att skriva om.
+- **Kopplas en mus till plattan säger texterna klicka igen.** De följer det man senast pekade med.
+- **Rutan säger att man kan hålla kvar,** tills man har gjort det tre gånger. Det syns ingen annanstans.
+- **Häftet får ingen sida om fingrar.** Det är till för den första utgåvan, som är för datorer. (Ändrat den 27 december: Android är med i den, och häftet har fyra sidor.)
+
+## 2026-12-26: Rutan med förklaringar får knappar (F44, del tre)
+
+Med en mus pekar man för att få veta och klickar för att göra. Ett finger kan bara det ena, så på plattan är håll kvar att få veta. Bara plattan är ändrad.
+
+- **Rutan stannar när man håller kvar,** och har knappar för det som annars är skift, ett klick till eller tangenten B. Ett tryck visar den i fyra sekunder som förut, utan knappar.
+- **Ett tryck bredvid lägger undan rutan och gör inget mer.** Annars hade den som bara ville bli av med den skickat iväg en grupp.
+- **En vara spärras i rutan och inte av trycket.** Rutorna ligger kant i kant, och en spärr som man råkat göra märks först när något står still.
+- **−5, −1, +1 och +5** i stället för skift. Beställningens rad i panelen är redan full, så de ligger i rutan.
+- **Namnet står på det som bara var en bild:** flikarna, verktygen, och knapparna i ett hus. Husen i byggfliken har det inte: Uppfinnarverkstan ryms inte på tio millimeter, och ett tryck säger vad det är.
+
+## 2026-12-26: Raden överst och arméfliken med fingrar (F44, del två)
+
+Det man trycker på i brådska. Bara plattan är ändrad, och ordrarna, rutorna och namnen bara när man inte har en mus.
+
+- **Anfall, Storma och Halt ligger vid högra tummen** när en grupp är vald, och inte i panelen. Alla nio i samma rad hade täckt halva kartan. De tre är de som brådskar; resten (vänd, rader, dela, slå ihop, mat) ligger kvar i panelen med namnet under.
+- **En ruta att kryssa i framför varje grupp** i stället för skift. Rutan är en egen knapp: ett läge där hela listan väljer flera hade krävt att man kommer ihåg vilket läge man är i.
+- **Välj alla** är nytt och finns bara med fingrar. Hjälten och den som går runt med kaffet är inte med: den ena behövs ofta hemma, och den andra slutar med sitt när den får en order.
+- **Texten om vad ett tryck gör försvinner efter fem order** i en match. Då kan man det, och den tar plats från kartan.
+- **Paus är också en lapp att trycka på.** Knapparna i raden är 9,5 millimeter i stället för 7. Större än så, och lappen om hallonsnåret ryms sällan bredvid; den flyttar sig ner under raden när den inte gör det.
+- **Plus och minus i logen och skolan väntar till nästa del.** Raderna där är redan fulla, och de passar bättre i rutan med förklaringen, som då får knappar.
+
+## 2026-12-26: En fast nyckel för plattans apk
+
+Aron har sagt ja till en fast nyckel, så att en ny apk går att lägga in ovanpå den förra och sparade spel är kvar. Han lägger själv in den i repots inställningar, som två hemligheter. Hur, och vad de heter, står i `docs/utgavor.md` (Nyckeln till apk:n).
+
+- **Utan hemligheterna görs en tillfällig nyckel som förut.** Den som bygger på sin egen dator behöver ingenting.
+- **En nyckel som inte går att öppna fäller bygget.** Gjordes en tillfällig i stället skulle ingen märka det förrän plattan säger nej.
+- **Loggen säger vilken nyckel det blev,** med certifikatets fingeravtryck. Lösenordet skrivs aldrig ut, inte heller i ett fel.
+- Bara steget som gör apk:n får se hemligheterna. Programmen för datorerna är orörda.
+
+## 2026-12-26: Kartan med fingrar (F44, del ett)
+
+Första delen av pekstyrningen: greppen på kartan. Alla står i `docs/surfplatta.md` (Med fingrar). Bara plattan är ändrad, och bara när man inte har en mus.
+
+- **Med någon vald är ett tryck en order.** Undantagen är en egen grupp, som väljs, och ett eget hus, som öppnas. Dörrens ruta och åkern räknas som mark, annars släppte man gruppen när man ville ställa den hemma på gården. I en strid, där de står om varandra, går en fiende inom räckhåll före den egna gruppen som redan är vald.
+- **Håll kvar betyder två saker,** efter om någon är vald: hållet gruppen ska stå åt, eller rutan runt flera grupper. Ringen är röd när det är en order och svart annars. Ett eget läge med en knapp för rutan valdes bort: det hade blivit en knapp till att hitta, och man hade glömt att stänga av det.
+- **Krysset ligger vid högra tummen och inte i panelen.** Där står också med ord vad ett tryck gör just nu. Panelen är till vänster, och där når man inte krysset med handen som ger order.
+- **Huset ligger på marken och inte i fingret.** Man ser var det hamnar, kan flytta kartan och zooma under tiden, och ställer ut det med bocken. Det kostar ett tryck mer än med mus, men ett felställt hus kostar mer.
+- **Ångra gäller det man ritar:** stigar, grus och gärdsgårdar, och stigar man rev med kofoten, ett drag i taget så länge verktyget är valt. En riven stig läggs ut på nytt och måste trampas upp igen. Reglerna är orörda: ångra är samma kommandon som kofoten.
+- **Greppen går inte längre genom en låtsad mus på kartan,** så ett finger som ligger still visar inget "under musen" och kartan rullar inte för att ett finger senast var vid kanten. I gränssnittet är fingret en mus fortfarande.
 
 ## 2026-12-26: Rådet om en sågbod till
 
@@ -71,7 +1464,7 @@ Aron hade sett och hört filmerna från F38 till F41 och skrev:
 - **Vinden** "ser bra ut", och "i övrigt verkar det bra": åskan, regnbågen, natten, vattnet, menyerna, stridens rörelser och folkets reaktioner står som de är.
 - **Ett nytt steg, F43.** "Något jag funderar på är om en session ska kolla över rörelsemönster och animationer för föremål och folk i hus när arbete utförs, något som ser konstigt eller ologiskt ut? Något som går att förfina?" En session går igenom arbetet vid varje hus: vem som gör vad, var de står, vad de håller i, vart sakerna tar vägen och om ljudet stämmer, och rättar det som ser fel ut. Bara vy.
 
-Frågan om en fast nyckel för plattans apk är inte besvarad och står kvar.
+Frågan om en fast nyckel för plattans apk var inte besvarad då. Svaret kom senare samma dag (ovan).
 
 ## 2026-12-26: Musiken vek undan medan någon svarade (gäller inte längre)
 
@@ -91,7 +1484,7 @@ Speltestet står i `docs/speltest.md` (sjätte omgången) och dagboken i `docs/g
 | Skogstjärnen | 32 % | 6,5 % | 20,5 % |
 | Grannarna | 47,5 % | 13,5 % | 32,5 % |
 
-  Den som vill jaga använder knappen Anfall. Utanför snåret är högerklicket som förut.
+  Den som vill jaga använder knappen Anfall. Utanför snåret är högerklicket som förut. (Sedan regelversion 29 släpper anfallet den som flyr, se ovan.)
 - **Rådgivaren ber om en kaffepyssling till när man är fler än tio** (`under_vapen` i `data/radgivare.json`). En räcker till tio, och det fick man veta när rasten redan var slut. Samma nybörjare:
 
 | Normal | Förut | Med rådet |
@@ -216,7 +1609,7 @@ Spelet går att bygga till Android och startar där. **Ingen har kört det på e
 
 **Hemknappen.** Android stannar den som inte syns, också nätet. I en match mot datorn sparas spelet och står i paus. I en match mot andra gäller det som redan fanns för den som tappar nätet: de andra väntar i trettio sekunder, sedan tar datorn över gården, och den som kommer tillbaka får den igen. Provat med hemknappen mitt i en match, i tolv sekunder: samma kontrollsummor hos bägge efteråt. En platta som är **värd** och läggs undan lämnar över värdskapet på samma sätt, men låt datorn vara värd. Skärmen slocknar inte av sig själv.
 
-**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot (`docs/utgavor.md`). Det är Arons sak att bestämma, så inget sådant är gjort.
+**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot, och det blev så (26 december, ovan).
 
 **Utgåvan är orörd.** Flödet Export gör apk:n när någon kör det för hand. Utgåva frågar inte efter den.
 
@@ -249,7 +1642,7 @@ Minuten är vald efter nybörjaren. Med en vakt på 200 procent och 150 matcher 
 
 ### En grupp stannar där den ställts
 
-- Utan order att anfalla släpper gruppen en fiende som är mer än åtta rutor från platsen (`hold_radius` i `data/units.json`) och går tillbaka. Den som har fått ett anfall jagar som förut.
+- Utan order att anfalla släpper gruppen en fiende som är mer än åtta rutor från platsen (`hold_radius` i `data/units.json`) och går tillbaka. Den som har fått ett anfall jagar som förut (ändrat i regelversion 29).
 - Vid snåret går högst hälften och äter åt gången. Hur långt man går till ett kafferep är oförändrat, trettio rutor: kortare gjorde att vakten svalt på de kartor där bordet står långt bort.
 
 ### Småreglerna
@@ -754,7 +2147,7 @@ Långa och hårda körningar av allt på en gång. Vad som kördes och vad det g
 
 **Filer läses på ett enda sätt.** `GD.Load` finns bara i `Pictures`, som behåller det den läser, och i `HousePictures`, som släpper de stora bilderna på huvudtråden när ingen visar dem. Skälet är ett fel i Godot 4.4: samlar skräpsamlaren en resurs medan samma fil läses in igen tappar motorn bort handtaget. `LoadingTests` faller om någon läser på egen hand.
 
-**En nod som skapas ska läggas ut eller släppas.** Den som aldrig hamnar i trädet städas inte bort med sidan den hör till. Skapa den bara när den ska visas. `tools/slumpklick.py` räknar dem efter varje omgång och säger till.
+**En nod som skapas ska läggas ut eller släppas.** Den som aldrig hamnar i trädet städas inte bort med sidan den hör till. Skapa den bara när den ska visas. `tools/slumpklick.py` letar efter dem efter varje omgång och säger vilka de är, och `slumpklick.py sidor` öppnar varje sida en gång. (Ändrat 26 december 2026: sidan Repriser gjorde en bild till varje rad och lade aldrig ut den. Provet godtog en lös nod och började utan repriser, så det märktes först när en dator var hårt belastad och klicken råkade hamna där.)
 
 **Samma besked överallt när en sparad match inte går att öppna.** F9 och Fortsätt säger nu samma sak som listan i menyn: andra regler, en nyare version eller en trasig fil.
 ## 2026-12-24: Femte speltestet
@@ -853,7 +2246,7 @@ De fyra som ritades i F13 är påslagna. `"off": true` finns kvar i koden för n
 | --- | --- | --- | --- |
 | **Rosa** | anfall 8, försvar 5, humör 220 | rekryt och ko. Kon: 4 hö och 3 vatten | Höet är borta ur utrustningen: det ligger i kons recept, och Logen skulle annars hämta foder. En per gård |
 | **Ångpiskan** | anfall 12, försvar 5, humör 110 | 2 rekryter, ångpiska, 2 ved. Ångpiskan: 3 järn och 2 brädor | Inget läder: Torpet får sitt garveri så sent att den aldrig hann bli av |
-| **Höskrindan** | anfall 20 på sex rutor, försvar 3, humör 130 | 2 rekryter, häst och skrinda, kårt | 2 rekryter i stället för 3, anfall 20 i stället för 16, inga slangbellor (Storgården gör inga i tid). En per gård |
+| **Höskrindan** | anfall 20 på sex rutor, försvar 3, humör 130 | 2 rekryter, häst och skrinda, kart | 2 rekryter i stället för 3, anfall 20 i stället för 16, inga slangbellor (Storgården gör inga i tid). En per gård |
 | **Cykelkåren** | anfall 4, storm +10, humör 50 | rekryt, räfsa och cykel | Cykeln kostar 3 mjölk eller 2 korv i stället för 5 eller 3 |
 
 - **En per gård** (`most_per_farm` i `units.json`): det går att ställa en till i kö, och hon kommer när den första har gått hem. Ladugården gör ingen ko till så länge en står i logen eller Rosa är ute.
@@ -1650,7 +3043,7 @@ Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **
 
 - *Spelet står still* medan boken är uppe, som för menyn. I en match mot andra går det vidare.
 - *Topplisten och rådgivaren går undan* medan man läser. De låg annars halvt bakom bladet.
-- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda, och vilka de är står på sidan Två gårdar (`story` i `units.json`).
+- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Recepten är den egna gårdens, och det båda har visas med båda gårdarnas utseende (F47). Häftet visar båda, och vilka de är står på sidan Två gårdar (`story` i `units.json`).
 - *Hela kedjan* står på varans sida och på husets om det gör högst två saker. Smedjan hade annars fått fyra under varandra.
 - *Ingen sökruta och inget bokmärke.* Alla 39 husen syns på en gång, och B hittar det man undrar över.
 
@@ -1725,7 +3118,7 @@ Aron: gubben på torpet är en enstöring, så hans armé borde vara småfolk, h
 | --- | --- | --- | --- |
 | **Rosa** (Torpet) | En ko. Går långsamt rakt igenom gärdsgårdar och tål mest i spelet. En pyssling på ryggen styr med en hötapp på ett metspö | rekryt, ko, 2 hö. Kon: 4 hö och 3 vatten | Ladugården |
 | **Ångpiskan** (Torpet) | Fyra mattpiskor drivna av brygghuspannan. Den som stormar rakt på den får det dubbelt tillbaka: Torpets svar på suggorna. Långsam, eldas med ved | 2 rekryter, ångpiska, 2 ved. Ångpiskan: 3 järn, 2 brädor, läder | Uppfinnarverkstan |
-| **Höskrindan** (Storgården) | Hästen Brunte drar två pojkar med slangbella uppe på lasset. En skytt som tål stryk och kan flytta sig | 3 rekryter, häst, skrinda, 2 slangbellor, kårt. Hästen: 4 hö och 3 säd. Skrindan: 4 brädor och järn | Ladugården och Maskinhallen |
+| **Höskrindan** (Storgården) | Hästen Brunte drar två pojkar med slangbella uppe på lasset. En skytt som tål stryk och kan flytta sig | 3 rekryter, häst, skrinda, 2 slangbellor, kart. Hästen: 4 hö och 3 säd. Skrindan: 4 brädor och järn | Ladugården och Maskinhallen |
 | **Cykelkåren** (Storgården) | Prästens cyklar med räfsan längs ramen. Fortast av allt folk och kan ta hus, men tål nästan inget | rekryt, räfsa, cykel | Lanthandeln, mot 5 mjölk eller 3 korv |
 
 - *Valda bort:* en bikupa på hjul (gör samma sak som gässen) och en oxe (gör samma sak som Rosa).
@@ -2330,7 +3723,7 @@ Felen utanför gränssnittet som tredje speltestet hittade, och ett till som syn
 
 **Nog av utrustning.** `gear_enough` i `units.json` säger hur mycket som får ligga färdigt på gården, räknat i logen, förråden, husen och hos bärarna: sex av varje sak som en rekryt bär och en till för varje rekryt som väntar, tjugo syfingerborgar, två katapulter och en traktor. Sedan gör husen inga fler, och de begär inte heller järnet och brädorna till dem. Panelen säger "Väntar tills fler behövs". Förkastat: att bara sänka `logen_stock`. Då fylls verkstan och boden i stället. Det ett uppdrags mål räknar har ingen gräns.
 
-**Veden i logen** släpps in när den första katapulten bärs dit, så att den rullar ut laddad. Förut släppte spärren först när katapulten rustades. Den som själv har klickat på låset får ha det som hen vill, också med ägg och kårt.
+**Veden i logen** släpps in när den första katapulten bärs dit, så att den rullar ut laddad. Förut släppte spärren först när katapulten rustades. Den som själv har klickat på låset får ha det som hen vill, också med ägg och kart.
 
 **Surrogat på rasten.** Finns inget kaffe på gården tar kaffedrängen surrogat. Den som får det tappar 5 i humör (`surrogate_mood`) i stället för 20 och står inte still en minut till. Kaffet räcks först. Bara kaffedrängen bär surrogatet, det ställs inte på kafferepet.
 
@@ -2673,7 +4066,7 @@ Ett hus som är högt från början går alltså inte före byggplatserna förr�
 | Grisstian, garveriet | 45, 40 s | 30, 25 s | Längsta kedjan i spelet |
 | Hönor | en för 3 säd, 30 s | två för 2 säd, 20 s | En trupp är tio hönor |
 | Vedkatapult, traktor | 90 s; 6 järn, 120 s | 60 s; 4 järn, 90 s | De kom aldrig med i en match |
-| Logens lager | 20 av varje | 12 | Tjugo ved och kårt låste varor som gården behövde |
+| Logens lager | 20 av varje | 12 | Tjugo ved och kart låste varor som gården behövde |
 
 **Enheterna** (anfall/försvar/humör; de andra är oförändrade):
 
@@ -2842,7 +4235,7 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 - Enheternas utrustning:
   - Räfsbrigaden: rekryt + räfsa.
   - Högaffelgardet: rekryt + högaffel + kastrullock + mössa.
-  - Slangbellepojkarna: rekryt + slangbella, skjuter kårt.
+  - Slangbellepojkarna: rekryt + slangbella, skjuter kart.
   - Gåsskvadronen: gås ×5.
   - Kaffedrängen: rekryt, ingen bricka.
   - Höns-chocktruppen (Torpet): höna ×10 + syfingerborgar ×10, kastar ägg (ett ägg räcker till tio kast).
@@ -2859,7 +4252,7 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 - Åkern odlar säd om spelaren inte väljer potatis. Förut turades den om mellan alla grödor.
 - Tiderna som beslutet inte sa något om: järn och högaffel 35 sekunder, kastrullock och syfingerborgar 30, korv 30, sylt 30, mössa 30, vedkatapulten 90 och traktorn 120.
 - Ett inlager rymmer alltid en hel omgång av ett recept: maskinhallen tar sex järn, fast gränsen annars är fem.
-- Utrustningen i logen är bara det som står i beslutet. Ammunitionen (kårt, ägg, ved) ligger för sig i logen och fylls på när soldaten ställer upp eller har skjutit slut. Utan ammunition väntar hen vid logen. Traktorn får en dunk bensin med sig från början.
+- Utrustningen i logen är bara det som står i beslutet. Ammunitionen (kart, ägg, ved) ligger för sig i logen och fylls på när soldaten ställer upp eller har skjutit slut. Utan ammunition väntar hen vid logen. Traktorn får en dunk bensin med sig från början.
 - Logen begär bara varor som ägarens läger har användning för. Veden är spärrad tills Torpet har fått en vedkatapult; då hävs spärren av sig själv.
 - Gubben laddar om vid stugans dörr på 30 sekunder och får sex skott. Han kan inte ladda om medan stugan är tagen.
 - Gränsen för hundkojor står i `buildings.json` (`max_per_player`), och byggplatser räknas.

@@ -12,7 +12,7 @@ uniform float glans = 0.0;   // hur mycket ljusare det blir där vågen lägger 
 varying vec4 ton;
 varying float moln;
 varying vec2 har;
-varying vec2 vagen; // hur mycket det blåser, och krusningens läge
+varying vec2 vagen; // hur stark vågen är här, och krusningens läge
 
 void vertex() {
 	vec2 fot = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
@@ -22,7 +22,7 @@ void vertex() {
 	har = VERTEX;
 	// Vågen räknas i varje hörn, så att den går rakt igenom från det ena bandet i åkern till nästa
 	vec2 vid = vec2(fot.x + VERTEX.x * MODEL_MATRIX[0].x, fot.y);
-	vagen = vec2(vind(vid), krusning(vid));
+	vagen = vec2(0.12 * vind_nu.z + 0.88 * bolja(vid), krusning(vid));
 	float g = stra(vid, takt) * bojer;
 	VERTEX.x += upp * g;
 	VERTEX.y += upp * (g * g * 0.5 + abs(g) * vind_nu.y * 0.25);

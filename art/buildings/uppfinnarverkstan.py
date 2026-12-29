@@ -8,9 +8,13 @@ ONLY_2X = True
 def _build(c, s, u0, u1, v0, v1):
     x, y = s.at((u0 + u1) / 2, v0 + 5)
     c.path(s.path([(u0, v0 + 14), (u1, v0 + 14), (u1, v1), (u0, v1)]), "#6d5a49", 1.0)
-    for i, (kind, h) in enumerate((("spade", 40), ("hogaffel", 40))):
+    for i, (kind, h) in enumerate((("spade", 40), ("kvast", 40))):
         props.tool(c, x - 34 + i * 62, y - 4, s=0.8, kind=kind, h=h, lean=3)
-    g.catapult_body(c, x, y + 1, s=0.98)
+    # Det han håller på med, så länge han gör det
+    with c.vara("vedkatapult", "arbete"):
+        g.catapult_body(c, x, y + 1, s=0.98)
+    with c.vara("angpiska", "arbete"):
+        g.steam_body(c, x, y + 1, s=0.98)
 
 
 def draw(faction: str = "torpet", frame: bool = False):
@@ -24,7 +28,10 @@ def draw(faction: str = "torpet", frame: bool = False):
     shed.render(c)
     if not frame:
         with c.skede(liv.SKORSTEN, 0.8):
-            g.bent_pipe(c, *shed.slopes()[0][1].at(26, 22), s=0.82)
+            x, y0 = shed.slopes()[0][1].at(26, 22)
+            g.bent_pipe(c, x, y0, s=0.82)
+            with c.pa(shed.front()):
+                c.kast_pa_taket(shed, x - 12, x - 3, y0 - 80, djup=8)
     house = House(x=70, y=y, w=138, d=72, wall=76, rise=42, form="pulpet", walls="panel", roof="brader", overhang=8,
                   openings=[Gate(82, 80, 57, leaves=2, color="bla_farg", inside=_build), Window(20, 32, 19, 25, panes=(2, 2)),
                             Window(40, 40, 36, 30, panes=(2, 2), wall="side")])
@@ -37,6 +44,10 @@ def draw(faction: str = "torpet", frame: bool = False):
     with c.own_rng("glastak"):
         x0, x1, v0 = g.glass_roof(c, roof, 5, 3, hole=(1, 2))
     g.catapult_arm(c, *roof.at(50, v0 + 1), ln=104, tilt=0.30)
+    x, y0 = roof.at(50, v0 + 1)
+    with c.pa(house.front()):
+        c.kast_pa_taket(house, x - 5, x + 5, y0 - 88, topp=(x - 34, x - 24), djup=8)
+        c.kast_pa_taket(house, x - 44, x - 18, y0 - 112, y0 - 90, djup=14)
     # Karmen i hålets framkant: armen går ner innanför den
     with c.own_rng("karm"):
         ribbon(c, roof.line((x0 - 2, v0), (x1 + 2, v0)), 6, "gratt_tra", ink=1.1)
@@ -48,7 +59,6 @@ def draw(faction: str = "torpet", frame: bool = False):
     g.gear(c, 224, y + 10, r=14, color="#8b9496")
     g.coil(c, 236, b - 24, h=22)
     g.old_kettle(c, 218, b - 14, s=0.95)
-    props.lumber(c, 122, b - 7, w=46, n=2, s=0.9)
     props.weeds(c, 22, y + 2, n=5)
     return c
 

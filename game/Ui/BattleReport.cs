@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -28,23 +30,37 @@ public static class BattleReport
     /// går i tur och ordning. I sjätte speltestet valdes de av klockan, och samma rad kom tre strider i rad.
     /// </summary>
     public static string Explain(NarratorLines voice, GameState s, Battle b, byte me, int told) =>
-        voice.Say("slaget." + Meaning(s, b, me), told, ("antal", NarratorLines.Word(b.OurMenHome)));
+        voice.Say("slaget." + Meaning(s, b, me), told, ("vilka", WhoWentHome(voice, s, b)), ("rekryter", b.MenHome.Count == 1 ? "en rekryt" : $"{NarratorLines.Word(b.MenHome.Count)} rekryter"),
+            ("vila", WentHome.Minutes(s.Data.Mood.RestTicks)));
+
+    /// <summary>"tolv ur Räfsbrigaden och tre ur Högaffelgardet", de flesta först. Är det fler förband än så blir de andra ett tal.</summary>
+    private static string WhoWentHome(NarratorLines voice, GameState s, Battle b) => WentHome.Join(b.MenHome.GroupBy(u => u).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
+        .Select(g => (voice.Say("forbanden." + s.Data.Units[g.Key].Id, g.Count() == 1 ? 0 : 1, ("antal", NarratorLines.Word(g.Count()))), g.Count())).ToList(), MostCompanies);
+
+    /// <summary>Så många led får det bli om vilka som gick hem.</summary>
+    private const int MostCompanies = 2;
 
     /// <summary>
     /// vunnet (vunnet_utan_gard när grannen inte har något hus att gå till), dyrt (vi höll platsen men förlorade fler), hemma, borta och emellan (vi förlorade, på vår mark, deras eller ingens), djuren (bara djur
-    /// sprang hem, och de kommer inte tillbaka) eller jamnt. Vid hallonsnåret är det viktigaste vems klocka
-    /// som går: snaret_vi, snaret_de och snaret_tomt när den står, och ..._utan_sylt när den som står där inte har kokat sin första burk. Den som vann slaget kan ha jagat ut ur snåret eller gått hem och ätit.
+    /// sprang hem, och de kommer inte tillbaka), gubben (bara han gick hem, och han är ute igen efter vilan) eller jamnt. Vid hallonsnåret är det viktigaste vems klocka
+    /// som går: snaret_vi, snaret_de och snaret_tomt när ingen står där, och ..._utan_sylt när den som står där inte har kokat sin första burk. Den som vann slaget kan ha jagat ut ur snåret eller gått hem och ätit.
+    /// snaret_delat är när både vi och de är där, och snaret_de_bakat när de står där utan sylt: deras klocka står, men den vi har gått upp går bakåt.
     /// </summary>
     public static string Meaning(GameState s, Battle b, byte me)
     {
         if (IsAtThicket(s, b))
-            return s.ThicketHolder == Sim.Map.GameMap.NoOwner ? "snaret_tomt" : (s.AreEnemies(s.ThicketHolder, me) ? "snaret_de" : "snaret_vi") + (s.HasStartedJam(s.ThicketHolder) ? "" : "_utan_sylt");
+        {
+            if (s.ThicketHolder == Sim.Map.GameMap.NoOwner) return StandsThere(s, o => !s.AreEnemies(o, me)) && StandsThere(s, o => s.AreEnemies(o, me)) ? "snaret_delat" : "snaret_tomt";
+            bool theirs = s.AreEnemies(s.ThicketHolder, me);
+            if (s.HasStartedJam(s.ThicketHolder)) return theirs ? "snaret_de" : "snaret_vi";
+            return !theirs ? "snaret_vi_utan_sylt" : s.ThicketTicksLeft(me) < s.Data.Thicket!.HoldTicks ? "snaret_de_bakat" : "snaret_de_utan_sylt";
+        }
         if (b.End == BattleEnd.Ours && b.OursHome <= b.TheirsHome)
             return s.Buildings.Any(h => s.AreEnemies(h.Owner, me) && !h.Def.IsWall && !h.IsTaken && h.Stage != BuildingStage.Ruined) ? "vunnet" : "vunnet_utan_gard";
         // Den som blir av med platsen har förlorat, också när lika många gick hem på båda sidor.
         bool lost = b.OursHome > 0 && (b.End == BattleEnd.Theirs || b.End == BattleEnd.Neither && b.OursHome > b.TheirsHome);
         if (!lost && b.End != BattleEnd.Ours) return "jamnt";
-        if (b.OurMenHome == 0) return "djuren";
+        if (b.MenHome.Count == 0) return b.HeroesHome > 0 && b.HeroesHome == b.OursHome ? "gubben" : "djuren";
         if (b.End == BattleEnd.Ours) return "dyrt";
         return IsNear(s, b, o => o == me) ? "hemma" : IsNear(s, b, o => s.AreEnemies(o, me)) ? "borta" : "emellan";
     }
@@ -79,6 +95,10 @@ public static class BattleReport
 
     private static bool IsAtThicket(GameState s, Battle b) => s.HasThicketVictory && s.Thicket is { } t
         && b.At.X >= t.X0 - Near && b.At.X <= t.X1 + Near && b.At.Y >= t.Y0 - Near && b.At.Y <= t.Y1 + Near;
+
+    /// <summary>Står det soldater från ett sådant läger i ringen? Den som bär kaffet håller ingen klocka, och inte Algot eller Holger.</summary>
+    private static bool StandsThere(GameState s, Func<byte, bool> whose) => s.People.Any(p => p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering
+        && p.Unit >= 0 && s.Data.Units[p.Unit] is { Server: false, Hero: false } && s.IsAtThicket(p.Tile) && whose(p.Owner));
 
     /// <summary>Så många rutor utanför snåret gäller striden fortfarande det.</summary>
     private const int Near = 5;

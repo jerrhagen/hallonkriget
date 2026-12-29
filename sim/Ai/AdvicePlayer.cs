@@ -36,11 +36,28 @@ public sealed class AdvicePlayer
     private int _withoutPath = -1;
     private bool _toThicket, _armed;
 
-    public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true)
+    /// <summary>Tick mellan två saker. Den som aldrig har spelat förr, på en liten skärm, behöver längre tid än HandTicks.</summary>
+    public int Hand { get; init; } = HandTicks;
+
+    /// <summary>
+    /// Så många tick ska det ha varit tyst innan nästa råd kommer, räknat från att bubblan gick undan. Telefonen väntar så
+    /// (game/Ui/AdvisorCorner.cs), och då får också den som följer råden veta saker senare. Noll är datorn.
+    /// </summary>
+    public int Breath { get; init; }
+
+    /// <summary>
+    /// Så många rutor från stugan, åt grannens håll, ställs utkiken vid landsvägen när rådgivaren ber om en. Utan tal är det halvvägs, som
+    /// han säger. Noll är ingen utkik.
+    /// </summary>
+    public int? LookoutTiles { get; init; }
+
+    private int _quietUntil;
+
+    public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
     {
         _data = data;
         _player = player;
-        _advisor = new Advisor(AdvisorLines.Parse(advice, faction), player) { Lessons = Lesson.ParseMatch(advice, faction, data, start, thicket) };
+        _advisor = new Advisor(AdvisorLines.Parse(advice, faction), player) { Lessons = Lesson.ParseMatch(advice, faction, data, start, thicket, sight, places) };
     }
 
     /// <summary>Det rådgivaren har sagt, med ticket.</summary>
@@ -49,7 +66,12 @@ public sealed class AdvicePlayer
     public List<Command> Next(GameState s)
     {
         var commands = new List<Command>();
-        if (_advisor.Update(s) is { } remark) Heard.Add(remark);
+        _advisor.HoldsBack = s.TickCount < _quietUntil;
+        if (_advisor.Update(s) is { } remark)
+        {
+            Heard.Add(remark);
+            if (Breath > 0) _quietUntil = s.TickCount + Advisor.ReadingTicks(remark.Text) + Breath;
+        }
         if (_withoutPath >= 0 && _withoutPath < s.Buildings.Count)
         {
             foreach (var t in s.PathHome(s.Buildings[_withoutPath])) commands.Add(new Command(s.TickCount, _player, CommandType.PlanPath, t.X, t.Y));
@@ -58,7 +80,7 @@ public sealed class AdvicePlayer
         }
         if (s.Players[_player].Defeated) return commands;
         if (s.TickCount % LookTicks == 0) LeadArmy(s, commands);
-        if (s.TickCount % HandTicks != 0) return commands;
+        if (s.TickCount % Hand != 0) return commands;
         if (_advisor.Current is { } lesson && Follow(s, lesson, commands)) return commands;
         foreach (var kind in _advisor.Active)
             if (Help(s, kind, commands)) return commands;
@@ -74,6 +96,7 @@ public sealed class AdvicePlayer
     /// <summary>Gör nästa sak som rådet ber om. Svarar nej när det bara är att vänta.</summary>
     private bool Follow(GameState s, Lesson lesson, List<Command> commands)
     {
+        if (lesson.PlaceOf(s, _player) is { } place && !lesson.IsFollowed(s, _player)) return Do(s, commands, CommandType.MoveGroup, s.HeroOf(_player)!.Group, place.Tile.X, place.Tile.Y);
         if (lesson.Choose >= 0 && Choose(s, lesson.Choose, commands)) return true;
         if (lesson.Turns >= 0)
             foreach (var b in s.Buildings)
@@ -124,11 +147,41 @@ public sealed class AdvicePlayer
             case WarningKind.LowCoffeeSaturday: return Choose(s, _data.GoodIndex("kaffe"), commands);
             case WarningKind.SiteWaits when _advisor.Shortage is { } shortage:
                 return shortage.Kind == ShortageKind.NotFetched ? Train(s, Carrier, commands) : Place(s, (shortage.Source ?? shortage.House).Def, commands, MostAlike);
+            case WarningKind.HouseWaits when _advisor.Standstill is { } why: return Unblock(s, why, commands);
+            case WarningKind.GuardTired when _advisor.Guard is { } guard: return FeedGuard(s, guard, commands);
             case WarningKind.RecruitsReady:
             case WarningKind.RecruitsWithoutGear: return Order(s, Rakes, 5, commands);
             case WarningKind.GearWithoutRecruits: return TrainRecruit(s, commands);
             default: return false;
         }
+    }
+
+    /// <summary>Huset som står stilla: staplarna först, för det är ett klick, och sedan det som kostar något.</summary>
+    private bool Unblock(GameState s, Standstill why, List<Command> commands)
+    {
+        if (why.HelpsToPrioritize) return Do(s, commands, CommandType.SetPriority, why.Stops.Id, (int)Priority.High);
+        switch (why.Kind)
+        {
+            case StandstillKind.NotFetched: return Train(s, Carrier, commands);
+            case StandstillKind.Unstaffed: return Train(s, _data.Professions[_data.ProfessionIndex(why.Source!.Worker!)], commands);
+            case StandstillKind.NotChosen when why.IsItsOwn: return Do(s, commands, CommandType.SelectRecipe, why.At!.Id, -1);
+            case StandstillKind.NotChosen:
+                for (int r = 0; r < why.Source!.Recipes.Length; r++)
+                    if (why.Source.Recipes[r].Out[0].Good == why.Lacks) return Do(s, commands, CommandType.SelectRecipe, why.At!.Id, r);
+                return false;
+            // "När brädorna räcker": inte medan något annat byggs, och inte för de sista. "När det är lugnt" blir det aldrig i en match.
+            case StandstillKind.TooSlow:
+            case StandstillKind.Shared: return why.IsWorthBuildingFor && Affords(s, why.Source!) && Place(s, why.Source, commands, MostAlike);
+            default: return why.WantsHouse && Place(s, why.Source, commands, MostAlike);
+        }
+    }
+
+    /// <summary>Finns det till huset i förråden, utan att något annat bygge väntar på det?</summary>
+    private bool Affords(GameState s, BuildingDef def)
+    {
+        foreach (var b in s.Buildings) if (Mine(b) && b.Stage == BuildingStage.Construction) return false;
+        foreach (var c in def.Cost) if (s.OnHand(_player, c.Good) < c.Count) return false;
+        return true;
     }
 
     /// <summary>"En åker till, eller en fiskebod": fiskeboden först, sedan det som ger bröd.</summary>
@@ -183,12 +236,52 @@ public sealed class AdvicePlayer
             // Ett till, sade råden. Det som redan är på väg räknas.
             if (most != int.MaxValue && b.Stage == BuildingStage.Construction) return false;
         }
+        if (s.IsLookout(def)) return n == 0 && LookoutTiles != 0 && LookoutSpot(s, def) is { } post && Do(s, commands, CommandType.PlaceBuilding, def.Index, post.X, post.Y);
         if (n >= most || s.FindSpot(_player, def, AtThicket(def)) is not { } spot || !s.CanPlace(_player, def, spot)) return false;
         _withoutPath = s.Buildings.Count;
         return Do(s, commands, CommandType.PlaceBuilding, def.Index, spot.X, spot.Y);
     }
 
-    /// <summary>Receptet som plockar i hallonsnåret, eller -1. Rådet säger "vid snåret", och utan det hamnade stugan vid mossen där kårten växer.</summary>
+    /// <summary>
+    /// "Bygg en vedtrave vid vägen, halvvägs till grannen": platsen som är närmast vägen, så långt hemifrån mot närmaste granne. Går det inte
+    /// att bygga där blir det lite närmare. Ingen stig behövs, för vägen går dit.
+    /// </summary>
+    private TilePoint? LookoutSpot(GameState s, BuildingDef def)
+    {
+        if (s.HomeOf(_player) is not { } home) return null;
+        Building? theirs = null;
+        foreach (var p in s.Players)
+            if (s.AreEnemies(_player, p.Id) && !p.Defeated && s.HomeOf(p.Id) is { } farm && (theirs is null || Away(farm.Entrance, home.Entrance) < Away(theirs.Entrance, home.Entrance))) theirs = farm;
+        if (theirs is null) return null;
+        int far = IntMath.Max(IntMath.Abs(theirs.Entrance.X - home.Entrance.X), IntMath.Abs(theirs.Entrance.Y - home.Entrance.Y));
+        TilePoint? best = null;
+        for (int tiles = LookoutTiles ?? far / 2; tiles > 0 && best is null; tiles -= 5)
+        {
+            var post = OnTheRoad(s, home.Entrance, theirs.Entrance, tiles);
+            for (int y = 0; y < s.Map.Height; y++)
+            for (int x = 0; x < s.Map.Width; x++)
+                if (new TilePoint(x, y) is var t && Away(t, post) <= 64 && (best is not { } b || Away(t, post) < Away(b, post)) && s.CanPlace(_player, def, t)) best = t;
+        }
+        return best;
+    }
+
+    /// <summary>Rutan på landsvägen som är närmast en punkt så många rutor från den ena dörren mot den andra. På en karta utan väg är det själva punkten.</summary>
+    private static TilePoint OnTheRoad(GameState s, TilePoint from, TilePoint to, int tiles)
+    {
+        int far = IntMath.Max(1, IntMath.Max(IntMath.Abs(to.X - from.X), IntMath.Abs(to.Y - from.Y)));
+        var there = new TilePoint(from.X + (to.X - from.X) * tiles / far, from.Y + (to.Y - from.Y) * tiles / far);
+        var post = there;
+        int best = int.MaxValue;
+        for (int y = 0; y < s.Map.Height; y++)
+        for (int x = 0; x < s.Map.Width; x++)
+            if (s.Map.TerrainAt(new TilePoint(x, y)) == Terrain.Road && Away(new TilePoint(x, y), there) is var d && d < best) (best, post) = (d, new TilePoint(x, y));
+        return post;
+    }
+
+    /// <summary>Avståndet i kvadrat.</summary>
+    private static int Away(TilePoint a, TilePoint b) => (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y);
+
+    /// <summary>Receptet som plockar i hallonsnåret, eller -1. Rådet säger "vid snåret", och utan det hamnade stugan vid mossen där karten växer.</summary>
     private static int AtThicket(BuildingDef def)
     {
         for (int r = 0; r < def.Recipes.Length; r++) if (def.Recipes[r].Gather?.Terrain == Terrain.RaspberryThicket) return r;
@@ -267,6 +360,26 @@ public sealed class AdvicePlayer
             else if (s.IsAtThicket(p.Tile) && s.AreEnemies(p.Owner, _player)) foes++;
         }
         return (ours, foes);
+    }
+
+    /// <summary>
+    /// "Skicka dit de utvilade och mata de andra": de som är hemma går dit av LeadArmy, så det som är kvar är att välja en trött grupp
+    /// och klicka på skålen. En i taget, och aldrig fler än hälften på en gång, så att någon står kvar.
+    /// </summary>
+    private bool FeedGuard(GameState s, TiredGuard guard, List<Command> commands)
+    {
+        int men = 0, away = 0;
+        foreach (var p in s.People)
+        {
+            if (p.Owner != _player || p.Role != PersonRole.Soldier || p.Group < 0 || _data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
+            var g = s.Groups[p.Group];
+            if (g.Order != GroupOrder.Idle || !s.IsAtThicket(g.Anchor)) continue;
+            men++;
+            if (p.MealDue || p.Job is PersonJob.ToEat or PersonJob.Eating) away++;
+        }
+        foreach (int id in guard.Tired)
+            if ((away + s.Groups[id].Members.Count) * 2 <= men && s.CanFeed(_player, id)) return Do(s, commands, CommandType.FeedGroup, id);
+        return false;
     }
 
     private int Recruits(GameState s)

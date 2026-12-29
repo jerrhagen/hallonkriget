@@ -22,6 +22,7 @@ ART = Path(__file__).resolve().parent.parent / "game" / "art"
 QUALITY = 0.95
 PAINTED = [
     r"buildings/(?!.*_(tid|delar|vingar)\.png$).*\.png$",
+    r"platser/(?!.*_delar\.png$)(?!vimpel).*\.png$",
     r"terrain/mark_(?!brus).*@2x\.png$",
     r"ui/(slutscen_(kvall|dag|mur|holger|algot|holger_haller|algot_haller|folk_s|folk_t|djur)|kartbord_karta|dagbok)\.png$",
 ]

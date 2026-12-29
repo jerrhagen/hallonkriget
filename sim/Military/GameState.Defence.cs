@@ -28,6 +28,13 @@ public sealed partial class GameState
     /// <summary>Fiender inom så många rutor från dörren hindrar att byggnaden tas, och håller den tagen.</summary>
     public const int CaptureRadius = 4;
 
+    /// <summary>
+    /// Så länge ska någon ha stått vid dörren innan huset byter ägare. Vanliga hus och förråd har var sin tid i units.json, och ägaren tar tillbaka sitt eget fortare.
+    /// Hur många som står där och hur många gårdar som är med spelar ingen roll.
+    /// </summary>
+    public int TicksToTake(Building b) =>
+        b.IsTaken ? Data.Combat.RetakeTicks : b.Def.IsStorage ? Data.Combat.StoreCaptureTicks : Data.Combat.CaptureTicks;
+
     private readonly List<Trap> _traps = new();
 
     /// <summary>Utlagda och planerade råttfällor. Fienden ska inte få se dem.</summary>
@@ -67,7 +74,7 @@ public sealed partial class GameState
     /// <summary>Närmaste fiendebyggnad soldaten kan slå på inom räckhåll.</summary>
     private Building? BuildingFoeInReach(Person p, UnitDef u)
     {
-        int reach = u.IsRanged ? u.Range : u.Reach;
+        int reach = u.IsRanged ? RangeOf(p, u) : u.Reach;
         if (u.IsRanged && p.Shots <= 0) return null;
         if (p.Breach >= 0)
         {
@@ -303,12 +310,12 @@ public sealed partial class GameState
     private readonly List<Person> _inTheField = new();
 
     /// <summary>
-    /// Var sekund: en fiendesoldat vid dörren och ingen försvarare inom fyra rutor räknar upp mot 20
-    /// sekunder, och då är byggnaden tagen. En tagen byggnad blir ägarens igen när en egen soldat har
-    /// stått vid den i 20 sekunder utan att någon fiende synts.
+    /// Var sekund: en fiendesoldat vid dörren och ingen försvarare inom fyra rutor räknar upp mot tiden i units.json (TicksToTake),
+    /// och då är byggnaden tagen. En tagen byggnad blir ägarens igen när en egen soldat har stått vid den i 20 sekunder utan att någon
+    /// fiende synts.
     ///
     /// Bara människor tar hus, och tar tillbaka dem. Djuren kan stå i vägen för det ena och det andra, och jaga ut folk
-    /// (Besiege), men tio gäss blir aldrig ägare till en bod.
+    /// (Besiege), men tio gäss blir aldrig ägare till en bod. Gubben försvarar och återtar gårdens hus, men tar inga av grannens.
     /// </summary>
     private void Captures()
     {
@@ -335,7 +342,8 @@ public sealed partial class GameState
                 else
                 {
                     enemyNear = true;
-                    if (d > 1) continue;
+                    // Gubben tar platser, och folket tar hus. Annars är matchen slut när den ena gubben har slagit den andra vid stugan.
+                    if (d > 1 || Data.Units[q.Unit].Hero) continue;
                     if (takes) attacker = q.Owner;
                     else (herd, animal) = (q.Owner, q.Unit);
                 }
@@ -347,7 +355,7 @@ public sealed partial class GameState
             {
                 // Ägaren återtar den med en egen soldat vid dörren och ingen fiende i närheten.
                 b.CaptureTicks = enemyNear || !ownNear ? 0 : b.CaptureTicks + TicksPerSecond;
-                if (b.CaptureTicks >= Data.Combat.CaptureTicks)
+                if (b.CaptureTicks >= TicksToTake(b))
                 {
                     b.TakenBy = GameMap.NoOwner;
                     b.CaptureTicks = 0;
@@ -370,14 +378,14 @@ public sealed partial class GameState
             b.CaptureBy = attacker;
             // Man tar inte ett hus medan klockorna ringer.
             if (!IsChurchTime) b.CaptureTicks += TicksPerSecond;
-            if (b.CaptureTicks >= Data.Combat.CaptureTicks) TakeBuilding(b, attacker);
+            if (b.CaptureTicks >= TicksToTake(b)) TakeBuilding(b, attacker);
         }
         _inTheField.Clear();
     }
 
     /// <summary>
-    /// Djur vid dörren och ingen som försvarar: när de har stått där lika länge som det tar att ta ett hus går den som arbetar
-    /// i det hem, och så länge de står kvar blir ingen annan långvarig heller. Lagren rör de inte, och rekryterna i logen är
+    /// Djur vid dörren och ingen som försvarar: när de har stått där en stund (chase_out_seconds) går den som arbetar i det hem,
+    /// och så länge de står kvar blir ingen annan långvarig heller. Lagren rör de inte, och rekryterna i logen är
     /// inte rädda för gäss. I ett uppdrag kan huset räknas som förlorat när de har hållit det länge nog (GoalKind.Keep).
     /// </summary>
     private void Besiege(Building b, byte herd, int animal)
@@ -386,7 +394,7 @@ public sealed partial class GameState
         b.SiegeBy = herd;
         if (herd == GameMap.NoOwner) return;
         b.SiegeTicks += TicksPerSecond;
-        if (b.SiegeTicks % Data.Combat.CaptureTicks != 0 || b.WorkerId < 0 || FindPerson(b.WorkerId) is not { Inside: true } worker) return;
+        if (b.SiegeTicks % Data.Combat.ChaseOutTicks != 0 || b.WorkerId < 0 || FindPerson(b.WorkerId) is not { Inside: true } worker) return;
         GiveUp(worker);
         Emit(new GameEvent(GameEventKind.ChasedOut, herd, worker.Id, Building: b.Id, At: b.Entrance, Unit: animal));
     }

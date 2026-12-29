@@ -1,0 +1,226 @@
+{
+ "rubrik": "Berättaren och tidningen, före och efter",
+ "ingress": "Stil B, kalendern 1958: högtidlig, och menar allvar.",
+ "rader": [
+  "Ett urval ur berättarens rader, tidningen mellan uppdragen och kampanjens texter.",
+  "Berättelsen är densamma. Det som är ändrat är rader som slutade med en kvickhet eller förklarade sig.",
+  "Tal och namn som spelet fyller i är exempel här."
+ ],
+ "kort": [
+  {
+   "slag": "Berättaren",
+   "namn": "Vi tar ett hus",
+   "bild": "hus:bagarstugan_storgarden",
+   "fore": [
+    "Bagarstugan är i våra händer. Grannen kallar det stöld.",
+    "Grannen håller boden och svarar inte på frågor."
+   ],
+   "efter": [
+    "Bagarstugan har i dag övergått i våra händer. Grannen har underrättats muntligen.",
+    "Grannen håller boden. En skriftlig protest har avsänts."
+   ]
+  },
+  {
+   "slag": "Berättaren",
+   "namn": "Grannen är på väg",
+   "bild": "",
+   "fore": [
+    "Damm syns i öster. Det är inte väder.",
+    "De går mot boden. Den som vill stå i vägen bör ställa sig nu."
+   ],
+   "efter": [
+    "Damm syns i öster. Folk är på marsch mot gården.",
+    "De går mot boden. Försvar bör infinna sig omgående."
+   ]
+  },
+  {
+   "slag": "Berättaren",
+   "namn": "Hallonsnåret",
+   "bild": "",
+   "fore": [
+    "Vårt folk har ställt sig i hallonsnåret. De säger att de bara tittar.",
+    "Grannens folk har ställt sig i hallonsnåret. De säger att de väntar på bussen.",
+    "Tre minuter till vid snåret. Grannen har hörts harkla sig."
+   ],
+   "efter": [
+    "Vårt folk har ställt sig i hallonsnåret. Vakthållningen har inletts.",
+    "Grannens folk har ställt sig i hallonsnåret. Något tillstånd har inte begärts.",
+    "Tre minuter till vid snåret. Vakten uppmanas att stå kvar."
+   ]
+  },
+  {
+   "slag": "Berättaren",
+   "namn": "Efter ett slag",
+   "bild": "",
+   "fore": [
+    "14.10, vid hallonsnåret. Striden har avstannat. Av våra gick två hem, av deras fyra. Båda sidor står kvar och ser åt andra hållet.",
+    "14.10, vid hallonsnåret. Krattkompaniet och räfsbrigaden har drabbat samman. Båda sidor säger att det var den andra som började."
+   ],
+   "efter": [
+    "14.10, vid hallonsnåret. Striden har avstannat. Av våra gick två hem, av deras fyra. Båda sidor står kvar på platsen.",
+    "14.10, vid hallonsnåret. Krattkompaniet och räfsbrigaden har drabbat samman. Striden pågår i denna stund."
+   ]
+  },
+  {
+   "slag": "Berättaren",
+   "namn": "Kaffe och kyrka",
+   "bild": "folk:barare",
+   "fore": [
+    "Det serveras surrogat på rasten. Soldaterna muttrar och tappar lite av humöret, men de står kvar.",
+    "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Gässen gör som de vill.",
+    "Söndag. Lanthandeln håller stängt. Kriget gör det inte."
+   ],
+   "efter": [
+    "Vid rasten serveras surrogat. Soldaterna tappar något av humöret men står kvar.",
+    "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Djuren omfattas inte.",
+    "Söndag. Lanthandeln håller stängt. Handeln återupptas på måndag."
+   ]
+  },
+  {
+   "slag": "Berättaren",
+   "namn": "Sixten på ärende",
+   "bild": "djur:sixten_sitter",
+   "fore": [
+    "Sixten har varit på Storgården. Han har en abborre med sig.",
+    "Sixten sitter på grannens bord. Ingen äter förrän han har gått.",
+    "En abborre har försvunnit ur boden. En katt lämnade platsen utan att springa."
+   ],
+   "efter": [
+    "Sixten har återkommit efter ett besök på Storgården. Med sig hade han en abborre.",
+    "Sixten sitter på grannens bord. Måltiden är uppskjuten tills han har gått.",
+    "En abborre har försvunnit ur boden. Tassavtryck har säkrats på trappan."
+   ]
+  },
+  {
+   "slag": "Berättaren",
+   "namn": "När kriget är slut",
+   "bild": "",
+   "fore": [
+    "Grannen hade en man kvar, och hällde upp en kopp. Vi väntar på vår.",
+    "Ingen nämnde hallonen.",
+    "Uppdraget är utfört efter 34 minuter. Ingen har frågat vad det var bra för."
+   ],
+   "efter": [
+    "Grannen hade en man kvar och hällde upp en kopp.",
+    "Hallonen berördes inte under samtalet.",
+    "Uppdraget är utfört efter 34 minuter. Redskapen är rengjorda och upphängda."
+   ]
+  },
+  {
+   "slag": "Tidningen",
+   "namn": "Notisen om stenbacken",
+   "bild": "",
+   "fore": [
+    "Backe borta efter tiotusen år",
+    "Stenbacken öster om Torpet är borta. Den hade legat på platsen sedan inlandsisen och lämnade orten i lördags, i skottkärra.",
+    "Kommunalnämndens ordförande, Holger på Storgården, säger att beslutet var riktigt men att det verkställdes av fel person."
+   ],
+   "efter": [
+    "Stenbacke bortförd",
+    "Den stenbacke som sedan inlandsisens dagar legat öster om Torpet bortfördes i lördags. Arbetet utfördes med skottkärra och var avslutat till kvällen. Kommunalnämndens ordförande närvarade.",
+    "Enligt nämndens beslut tillfaller marken den som har röjt den, i detta fall Torpet."
+   ]
+  },
+  {
+   "slag": "Tidningen",
+   "namn": "Kriget är slut",
+   "bild": "",
+   "fore": [
+    "Kriget mellan Torpet och Storgården är över. Storgårdens bod togs i lördags. Ingen kom till skada, men flera var sura.",
+    "Boden efter intagandet. Vad som hände vid dörren bredvid hann fotografen inte med."
+   ],
+   "efter": [
+    "Kriget mellan Torpet och Storgården är över. Storgårdens bod togs i lördags av samlad styrka från Torpet, varefter samtliga strider inställdes.",
+    "Storgårdens bod efter intagandet."
+   ]
+  },
+  {
+   "slag": "Tidningen",
+   "namn": "Insändare",
+   "bild": "",
+   "fore": [
+    "Mina gäss har kommit hem i oordning och vill inte äta. Jag vill understryka att de var ute på en promenad. De blev bemötta med räfsa.",
+    "Stickning hör inte hemma i ett försvar. En mössa ska vara köpt. Jag har själv en. Den kliar."
+   ],
+   "efter": [
+    "Mina gäss har kommit hem i oordning och vill inte äta. De var ute på promenad och blev bemötta med räfsa. Jag förväntar mig en ursäkt.",
+    "Stickning hör inte hemma i ett försvar. En mössa ska vara köpt. Jag har själv en sådan."
+   ]
+  },
+  {
+   "slag": "Tidningen",
+   "namn": "Småannonser",
+   "bild": "",
+   "fore": [
+    "Vit, kvarglömd i trädgård. Ägaren är känd. Den är tvättad och kan hämtas på Torpet.",
+    "Sökes. Ska kunna lugna. Storgården.",
+    "Höns med vana vid ansvar söker stadigvarande plats. Torpet.",
+    "Mottages på Torpet. Tre deltagare har gått hem och lagt sig. De är inte skadade, de är sura."
+   ],
+   "efter": [
+    "Vit, kvarglömd i Torpets trädgård i söndags. Den är tvättad och kan avhämtas.",
+    "Sökes omgående. Lugnt sätt är ett krav. Storgården.",
+    "Tio höns med goda vitsord söker stadigvarande plats. Torpet.",
+    "Mottages på Torpet. Tre deltagare har gått hem och lagt sig."
+   ]
+  },
+  {
+   "slag": "Kampanjen",
+   "namn": "Kalla nätter",
+   "bild": "hus:farhagen_torpet",
+   "fore": [
+    "Fåren har kommit till gården. De ser varandra och är nöjda med det.",
+    "Den första mössan är stickad. Den är röd. Det var det garn som fanns.",
+    "Drängarna är tillbaka, och de är fler. Ängen är tydligen sevärd."
+   ],
+   "efter": [
+    "Fåren har kommit till gården. Klippningen inleds omgående.",
+    "Den första mössan är stickad. Den är röd.",
+    "Drängarna är tillbaka, och de är fler än förra gången."
+   ]
+  },
+  {
+   "slag": "Kampanjen",
+   "namn": "Fläskkavalleriet kommer",
+   "bild": "enhet:flaskkavalleriet",
+   "fore": [
+    "Storgårdens kavalleri har ställt upp till parad. Suggorna är välfödda och går i takt, vilket ingen har lärt dem. Den tredje ryttaren sitter åt fel håll. Han har inte underrättats.",
+    "Damm syns i öster. Det är inte väder.",
+    "Kavalleriet kommer tillbaka, och har tagit med sig släktingar."
+   ],
+   "efter": [
+    "Storgårdens kavalleri har ställt upp till parad. Suggorna är välfödda och går i takt. Den tredje ryttaren sitter åt fel håll.",
+    "Damm syns i öster. Kavalleriet är på väg.",
+    "Kavalleriet kommer tillbaka, och det är fler än förut."
+   ]
+  },
+  {
+   "slag": "Kampanjen",
+   "namn": "Total mobilisering",
+   "bild": "",
+   "fore": [
+    "Algot står i fält. Det är första gången sedan beredskapen, och då var det i köket.",
+    "Storgårdens drängar är på marsch över gränsen. De sjunger, och de sjunger bra.",
+    "Vedkatapulten rullar ut ur logen. Folket står bakom den, vilket är rätt sida."
+   ],
+   "efter": [
+    "Algot står i fält, för första gången sedan beredskapen.",
+    "Storgårdens drängar är på marsch över gränsen. De sjunger flerstämmigt.",
+    "Vedkatapulten rullar ut ur logen. Folket har ställt upp sig bakom den."
+   ]
+  },
+  {
+   "slag": "Majors rapport",
+   "namn": "Stenbacken",
+   "bild": "djur:major",
+   "fore": [
+    "Backen är borta. Har sökt igenom platsen. Backen ej återfunnen.",
+    "Husbonden stod kvar till kvällen med måttbandet. Han mätte ingenting. Sedan frågade han om det brukar vara så här tyst. Jag svarade inte. Jag var i tjänst."
+   ],
+   "efter": [
+    "Backen är borta. Jag har sökt igenom hela platsen och inte hittat den.",
+    "Husbonden stod kvar till kvällen med måttbandet. Han mätte ingenting. Sedan frågade han om det brukar vara så här tyst. Jag satte mig närmare."
+   ]
+  }
+ ]
+}

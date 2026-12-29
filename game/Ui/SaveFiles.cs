@@ -16,6 +16,9 @@ public sealed record SaveFile(string Path, DateTime Saved, string Title, int Clo
 {
     public string Progress => Catalog.Clock(Clock);
 
+    /// <summary>Matchen är vunnen sedan den sparades (WonMatches).</summary>
+    public bool IsWon { get; init; }
+
     public bool IsAutomatic => System.IO.Path.GetFileName(Path).StartsWith(AutoSaves.SavePrefix);
 
     /// <summary>Hur det kom sig att den sparades, när det inte var med Spara i menyn. Annars tomt.</summary>
@@ -71,7 +74,7 @@ public static class SaveFiles
     private static int ClockAt(SimReplay replay, GameData data) => (data.Campaign.Find(replay.MissionId)?.ClockStart ?? GameClock.At(0, GameClock.StartHour)) + replay.EndTick;
 
     private static string TitleOf(SimReplay replay, GameData data) =>
-        replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}{(replay.Victory == Hallonkriget.Sim.VictoryRule.StoresOnly && replay.Map.Thicket is not null ? ", bara bodarna" : "")}"
+        replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}{(replay.Victory == Hallonkriget.Sim.VictoryRule.StoresOnly && replay.Map.Thicket is not null ? ", bara bodarna" : "")}{(replay.Sight == Hallonkriget.Sim.SightRule.Seen ? ", bara det man ser" : "")}{(replay.Places == Hallonkriget.Sim.PlaceRule.Places ? ", platser" : "")}"
             : data.Campaign.Find(replay.MissionId) is { } m ? $"Uppdrag {m.Number}, {m.Name}" : "Ett uppdrag i kampanjen";
 
     /// <summary>Filerna i en mapp, nyast först. Repriserna (ReplayFiles) är samma slags filer i en annan mapp. at är tiden som listan ska visa.</summary>
@@ -98,7 +101,8 @@ public static class SaveFiles
             bytes = File.ReadAllBytes(path);
             var replay = SimReplay.FromBytes(bytes);
             var header = new ReplayHeader(SimReplay.FormatVersion, replay.Rules, replay.Version);
-            return new SaveFile(path, File.GetLastWriteTime(path), title(replay), at(replay), VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current));
+            var saved = File.GetLastWriteTime(path);
+            return new SaveFile(path, saved, title(replay), at(replay), VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current)) { IsWon = WonMatches.Includes(Path.GetDirectoryName(path)!, replay, saved) };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or OverflowException)
         {
@@ -124,9 +128,9 @@ public static class SaveFiles
 
     /// <summary>
     /// Den senaste som går att spela vidare. Det som sparades av sig självt räknas bara om spelet stängdes oväntat
-    /// (interrupted): annars är matchen avgjord eller sparad när man lämnade den.
+    /// (interrupted): annars är matchen avgjord eller sparad när man lämnade den. Det som är vunnet sedan dess finns det inget kvar av.
     /// </summary>
-    public static SaveFile? Latest(GameData data, bool interrupted) => All(data).FirstOrDefault(f => f.Problem is null && (interrupted || !f.IsAutomatic));
+    public static SaveFile? Latest(GameData data, bool interrupted) => All(data).FirstOrDefault(f => f.Problem is null && !f.IsWon && (interrupted || !f.IsAutomatic));
 
     /// <summary>Skriver först till en tillfällig fil, så att ett avbrott inte förstör det förra sparet.</summary>
     public static void Save(IMatch match, string path)

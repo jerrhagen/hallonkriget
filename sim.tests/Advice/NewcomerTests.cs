@@ -1,4 +1,6 @@
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Ai;
+using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
@@ -33,6 +35,39 @@ public class NewcomerTests(ITestOutputHelper output)
             if (theirClock < 0 && s.ThicketHolder == me) theirClock = s.Players[other].ThicketTicks;
         }
         return new Result(s.Winner == me, theirClock >= 0, theirClock);
+    }
+
+    [Fact]
+    public void OnThePhoneAdviceLeavesTheMapAloneForAWhile()
+    {
+        var data = TestData.Game;
+        var s = GameState.NewMatch(MatchSetup.OnMap(400_000, TestData.Map("grannarna"), data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Easy)));
+        var newcomer = new AdvicePlayer(data, Advice, Faction.Torpet, 0) { Breath = Advisor.PhoneBreath };
+        while (s.TickCount < 15 * 60 * GameState.TicksPerSecond) s.Tick(newcomer.Next(s));
+        Assert.True(newcomer.Heard.Count > 8, $"bara {newcomer.Heard.Count} råd");
+        foreach (var (last, next) in newcomer.Heard.Zip(newcomer.Heard.Skip(1)))
+            if (next.Warning is null) Assert.True(next.Tick - last.Tick >= Advisor.ReadingTicks(last.Text) + Advisor.PhoneBreath, $"\"{next.Text}\" kom {(next.Tick - last.Tick) / 10} sekunder efter \"{last.Text}\"");
+    }
+
+    /// <summary>När man bara ser det man ser säger rådgivaren att en vedtrave med vedkastare ska stå vid landsvägen, och den som gör det får den dit, bemannad.</summary>
+    [Fact]
+    public void TheOneWhoFollowsTheAdviceGetsALookoutByTheRoad()
+    {
+        var data = TestData.Game;
+        var s = GameState.NewMatch(MatchSetup.OnMap(400_000, TestData.Map("grannarna"), data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Easy)) with { Sight = SightRule.Seen });
+        var newcomer = new AdvicePlayer(data, Advice, Faction.Torpet, 0, sight: SightRule.Seen);
+        Building? Lookout() => s.Buildings.FirstOrDefault(b => b.Owner == 0 && b.Def.Id == "vedtraven" && b.Stage == BuildingStage.Done);
+        while (Lookout() is null && s.TickCount < 60 * 60 * GameState.TicksPerSecond) s.Tick(newcomer.Next(s));
+        Assert.Single(newcomer.Heard, r => r.Text.Contains("vedtrave"));
+        var at = Lookout()!.Origin;
+        output.WriteLine($"Klar på {at} efter {s.TickCount / 600} minuter");
+        int home = s.HomeOf(0)!.Entrance.X, theirs = s.HomeOf(1)!.Entrance.X;
+        Assert.InRange(at.X, (home + theirs) / 2 - 8, (home + theirs) / 2 + 8);
+        Assert.Contains(Enumerable.Range(-3, 7), dy => s.Map.TerrainAt(new TilePoint(at.X, at.Y + dy)) == Terrain.Road);
+        int built = s.TickCount;
+        while (!Lookout()!.HasWorker && s.TickCount < built + 10 * 60 * GameState.TicksPerSecond) s.Tick(newcomer.Next(s));
+        output.WriteLine($"Bemannad {(s.TickCount - built) / 10} sekunder senare");
+        Assert.Equal(data.Sight!.Of(Lookout()!.Def), s.SightOf(Lookout()!));
     }
 
     [Theory]

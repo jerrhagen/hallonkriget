@@ -16,7 +16,8 @@ public sealed class SoundBank
     public static readonly string[] EffectNames =
     {
         "yxa", "sag", "hammare", "sten", "lie", "plask", "kvarn", "stad", "stickor", "spade", "bryta", "brak", "trad_faller",
-        "hammarslag", "sagdrag", "hacka", "kratta",
+        "hammarslag", "sagdrag", "hacka", "kratta", "hyvel", "klinga", "slip", "balg", "klipp", "mjolk",
+        "slev", "paddel", "grissla", "skinn", "skruva", "trampa", "eldraka",
         "dorr", "steg", "koppar", "prassel", "port",
         "hona", "gas", "gris", "ko", "far", "hund", "tupp", "gok", "uggla", "kraka", "groda", "jama", "kattilska", "frusta",
         "klick", "placera", "klart", "varning", "trasko", "skaft",
@@ -25,6 +26,7 @@ public sealed class SoundBank
         "traktor", "angmaskin", "skrinda", "bil",
         "kyrkklocka", "kaffepanna", "vallingklocka", "snarklocka", "snarklocka_granne", "tick",
         "aska", "blad", "papper",
+        "skolklocka", "visselpipa", "lina", "vimpel", "termos", "tugga", "stubin", "smallare", "mangel_vev", "mangel_knarr", "mangel_slag", "mangel_sten", "buss", "bussdorr",
     };
 
     private readonly Dictionary<string, AudioStream[]> _effects = new();

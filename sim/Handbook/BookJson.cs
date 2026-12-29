@@ -55,11 +55,12 @@ public static class BookJson
             Entries(w, "screen", book.Screen);
             Entries(w, "steps", book.Steps);
             Entries(w, "advice", book.Advice);
-            List(w, "keys", book.Keys, g =>
-            {
-                w.WriteString("title", g.Title);
-                List(w, "lines", g.Lines, l => { w.WriteString("key", l.Key); w.WriteString("text", l.Text); });
-            });
+            foreach (var (name, groups) in new[] { ("keys", book.Keys), ("gestures", book.Gestures) })
+                List(w, name, groups, g =>
+                {
+                    w.WriteString("title", g.Title);
+                    List(w, "lines", g.Lines, l => { w.WriteString("key", l.Key); w.WriteString("text", l.Text); });
+                });
             List(w, "house_groups", book.HouseGroups, g =>
             {
                 w.WriteString("title", g.Title);
@@ -100,6 +101,7 @@ public static class BookJson
                 w.WriteString("id", g.Id);
                 w.WriteString("name", g.Name);
                 w.WriteString("text", book.For(g));
+                w.WriteString("faction", Side(Links.Owner(data, g.Index)));
                 List(w, "from", Links.Sources(data, g.Index, null), s =>
                 {
                     w.WriteString("house", s.House.Id);
@@ -154,6 +156,12 @@ public static class BookJson
                 w.WriteString("ammo", u.Ammo is { } a ? data.Goods[a.Good].Id : "");
                 w.WriteString("fuel", u.Fuel is { } f ? data.Goods[f.Good].Id : "");
             });
+            List(w, "army", Links.Army(data, null), g =>
+            {
+                w.WriteString("title", g.Title);
+                w.WriteString("faction", g.Camp switch { Faction.Torpet => "torpet", Faction.Storgarden => "storgarden", _ => "" });
+                Strings(w, "items", Array.ConvertAll(g.Units, u => u.Id));
+            });
             List(w, "chains", book.Chains, c =>
             {
                 w.WriteString("id", c.Id);
@@ -199,6 +207,7 @@ public static class BookJson
                     foreach (var (name, n) in new[] { ("x0", t.X0), ("y0", t.Y0), ("x1", t.X1), ("y1", t.Y1) }) w.WriteNumber(name, n);
                     w.WriteEndObject();
                 }
+                if (map.Places.Length > 0) List(w, "places", map.Places, p => { w.WriteString("place", p.Kind); w.WriteNumber("x", p.At.X); w.WriteNumber("y", p.At.Y); });
                 Strings(w, "rows", Rows(map));
                 if (map.Heights.Length > 0) Strings(w, "heights", Heights(map));
             });

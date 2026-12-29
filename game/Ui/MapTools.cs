@@ -21,9 +21,9 @@ namespace Hallonkriget.Game.Ui;
 /// Vänster väljer: ett klick på en soldat eller ett hus, eller ett drag runt flera grupper (skift lägger
 /// till). Höger ger de valda grupperna order: på en fiende anfaller de, på ett fiendehus tar de det, annars
 /// går de dit. Den som drar med höger knapp bestämmer åt vilket håll de ska stå. Är Sixten eller Major vald skickar höger
-/// honom till rutan eller huset.
+/// honom till rutan eller huset. Vad fingrarna på en surfplatta gör står i MapTools.Fingers.cs.
 /// </summary>
-public sealed class MapTools
+public sealed partial class MapTools
 {
     public enum Tool { None, Build, Path, Gravel, Demolish, Trap, March, Attack, Point }
 
@@ -51,6 +51,17 @@ public sealed class MapTools
     /// <summary>Rutorna som det pågående draget har gett en stig, eller där det redan gick en, i den ordning musen kom till dem. Och var det började.</summary>
     private readonly List<TilePoint> _stroke = new();
     private TilePoint _strokeFrom;
+
+    /// <summary>Den utlagda rutan som trycket började på, så länge det inte har blivit ett drag, och punkten.</summary>
+    private (TilePoint Tile, Vector2 At)? _pressed;
+
+    /// <summary>
+    /// Strecket som det syns: rutorna i draget där något lades, och där det redan fanns något, i den ordning musen kom till dem. Det
+    /// ligger kvar en stund efter släppet, för fingret skymmer rutan det slutar på.
+    /// </summary>
+    private readonly List<(TilePoint Tile, bool Old)> _trail = new();
+    private double _trailLeft;
+    private const double TrailStays = 1.2;
     private readonly List<OrderMark> _marks = new();
 
     public MapTools(Hud hud) => _hud = hud;
@@ -72,6 +83,12 @@ public sealed class MapTools
 
     public IReadOnlyList<OrderMark> Marks => _marks;
 
+    /// <summary>Strecket som dras just nu, eller nyss drogs. Old är en ruta där det redan fanns: där byggs inget och där kostar det inget.</summary>
+    public IReadOnlyList<(TilePoint Tile, bool Old)> Trail => _trail;
+
+    /// <summary>Hur starkt strecket syns: helt medan man drar, och sedan bleknar det.</summary>
+    public float TrailAlpha => _working ? 1 : Mathf.Min(1, (float)(_trailLeft / TrailStays) * 1.5f);
+
     public event Action? Changed;
 
     private GameState State => _hud.State;
@@ -81,12 +98,16 @@ public sealed class MapTools
     {
         (_leftFrom, _rightFrom) = (null, null);
         _marks.Clear();
+        _picked.Group = -1;
         Use(Tool.None);
     }
 
-    /// <summary>Markeringarna bleknar när spelet går. I paus ligger de kvar, för då väntar ordern.</summary>
+    /// <summary>Markeringarna bleknar när spelet går. I paus ligger de kvar, för då väntar ordern. Strecket bleknar också i paus.</summary>
     public void Fade(double delta)
     {
+        TakeBack();
+        _picked.Ago += delta;
+        if (!_working && _trail.Count > 0 && (_trailLeft -= delta) <= 0) _trail.Clear();
         if (_hud.Waiting.Any) return;
         foreach (var m in _marks) m.Left -= delta;
         _marks.RemoveAll(m => m.Left <= 0);
@@ -99,6 +120,8 @@ public sealed class MapTools
         if (tool != Tool.Build) Placing = null;
         _leftFrom = null;
         _working = false;
+        _strokes.Clear();
+        _trail.Clear();
         Changed?.Invoke();
     }
 
@@ -107,8 +130,10 @@ public sealed class MapTools
 
     public void Place(BuildingDef? def)
     {
+        bool held = Placing is { IsWall: false };
         Placing = def;
         Use(def is null ? Tool.None : Tool.Build);
+        if (Tablet.Fingers && Placing is { IsWall: false } house) SetDownInView(house, held);
     }
 
     /// <summary>Övre vänstra rutan när musen pekar på en ruta: huset centreras på muspekaren.</summary>
@@ -124,14 +149,57 @@ public sealed class MapTools
     /// <summary>Vad som hindrar att huset står just här på rutan, eller null.</summary>
     public string? Obstacle(TilePoint p)
     {
-        var map = State.Map;
+        // Bara det man har sett
+        var map = _hud.Eyes.Map;
         if (!map.Inside(p)) return "Utanför kartan.";
         if (_hud.Waiting.IsUnderHouse(p)) return "Här ska det redan stå ett hus.";
         if (map.OwnerAt(p) != GameMap.NoOwner && map.OwnerAt(p) != _hud.Me) return $"Det här är {_hud.WhoseSmall(map.OwnerAt(p))} mark.";
         if (map.OccupantAt(p) != 0) return "Det står redan något här.";
         if (map.PathAt(p) == PathState.Gravel) return "Här går en grusväg. Riv den först.";
         if (!TerrainRules.IsBuildable(map.TerrainAt(p))) return Catalog.InTheWay(map.TerrainAt(p));
-        return State.Buildings.Any(b => b.Entrance == p && !b.Def.IsWall && b.Stage != BuildingStage.Ruined) ? "Här går folk in och ut." : null;
+        return State.Buildings.Any(b => b.Entrance == p && !b.Def.IsWall && _hud.Eyes.Of(b) is { Stands: true, Stage: not BuildingStage.Ruined }) ? "Här går folk in och ut." : null;
+    }
+
+    /// <summary>
+    /// Finns det redan på rutan, det som verktyget drar? Då får strecket börja där och gå över den, men inget byggs och inget kostar.
+    /// Landsvägen räknas: dit går stigarna.
+    /// </summary>
+    public bool IsThere(TilePoint p) => State.Map.Inside(p) && Current switch
+    {
+        // Bara det man har sett, som i Obstacle
+        Tool.Path => (Roads.IsPath(_hud.Eyes.Map, p) && !_hud.Waiting.RemovedPaths.Contains(p)) || _hud.Waiting.Paths.Contains(p),
+        Tool.Gravel => _hud.Eyes.Map.PathAt(p) == PathState.Gravel || State.Map.TerrainAt(p) == Terrain.Road || State.GravelSiteAt(p) is not null || _hud.Waiting.Gravel.Contains(p),
+        Tool.Build => Placing is { IsWall: true } && (BuildingAt(p) is { Def.IsWall: true } wall && wall.Owner == _hud.Me || _hud.Waiting.Houses.Any(h => h.Def.IsWall && h.Origin == p)),
+        _ => false,
+    };
+
+    /// <summary>
+    /// Är rutan bara utlagd, med verktyget man har i handen? Då tar ett tryck på den bort den. Det som är upptrampat, grusat eller
+    /// färdigbyggt rör bara kofoten.
+    /// </summary>
+    public bool CanTakeBack(TilePoint p) => Current switch
+    {
+        Tool.Path => CanRemovePath(p) && (State.Map.PathAt(p) == PathState.Planned || _hud.Waiting.Paths.Contains(p)),
+        Tool.Gravel => CanRemovePath(p) && !_hud.Waiting.RemovedPaths.Contains(p) && (State.GravelSiteAt(p) is not null || _hud.Waiting.Gravel.Contains(p)),
+        Tool.Build when Placing is { IsWall: true } wall => !_regretted.Contains(p)
+            && (DemolishAt(p) is { Stage: BuildingStage.Construction } site && site.Def == wall || _hud.Waiting.Houses.Any(h => h.Def == wall && h.Origin == p)),
+        _ => false,
+    };
+
+    /// <summary>Tar bort den utlagda rutan, som kofoten gör. Ångra lägger ut den igen.</summary>
+    private void TakeBack(TilePoint p)
+    {
+        _trail.Clear();
+        if (Current == Tool.Build)
+        {
+            _regretted.Add(p);
+            TakeBack();
+            Remember(CommandType.Demolish, p);
+            return;
+        }
+        // Kommandot tar i första hand gruset. Med stigen i handen är det rutan som ska bort.
+        if (Current == Tool.Path && (State.GravelSiteAt(p) is not null || _hud.Waiting.Gravel.Contains(p))) _hud.Submit(CommandType.RemovePath, p.X, p.Y);
+        Draw(CommandType.RemovePath, p);
     }
 
     /// <summary>Lutar rutan för mycket för att ett hus ska kunna stå på den? Murar och åkerns odlingsrutor följer marken.</summary>
@@ -150,7 +218,7 @@ public sealed class MapTools
     {
         if (Current == Tool.Gravel && State.Map.Inside(Hover) && State.Map.PathAt(Hover) == PathState.None && !_hud.Waiting.Paths.Contains(Hover))
             return State.Map.TerrainAt(Hover) == Terrain.Road ? "Landsvägen är redan grusad." : "Bara en stig går att grusa.";
-        if (Current != Tool.Build || Placing is not { } def) return "";
+        if (Current != Tool.Build || Placing is not { } def || IsThere(Hover)) return "";
         var origin = OriginFor(def, Hover);
         if (!CanPlace(def, origin))
         {
@@ -180,7 +248,12 @@ public sealed class MapTools
     /// </summary>
     public string PlacingNote()
     {
+        // Medan man drar, och strax efter, är det strecket som ska synas.
+        if (!_working && _trail.Count == 0 && CanTakeBack(Hover))
+            return $"{Tablet.Point("Klicka", "Tryck")} för att ta bort {(Current == Tool.Gravel ? "gruset" : Current == Tool.Path ? "rutan" : "den")}.";
         if (Current != Tool.Build || Placing is not { IsWall: false } def || OriginFor(def, Hover) is var origin && !CanPlace(def, origin)) return "";
+        var door = Building.EntranceFor(def, origin);
+        if (!Roads.CanReachDoor(State.Map, door)) return $"Det går bra, men dörren hamnar {Catalog.Where(State.Map.TerrainAt(door))}, och dit går ingen stig.";
         for (int y = 0; y < def.Height; y++)
         for (int x = 0; x < def.Width; x++)
         {
@@ -188,6 +261,10 @@ public sealed class MapTools
             if (State.Map.IsTrodden(tile)) return "Det går bra, men stigen under huset försvinner.";
             if (IsStaked(tile)) return "Det går bra, men stigen som ska trampas här bryts.";
         }
+        // I åttonde speltestet lade sig åkern över gårdens enda stig till landsvägen, och ingen sade det.
+        foreach (var tile in Building.FieldTiles(def, origin))
+            if (State.Map.IsTrodden(tile) || IsStaked(tile)) return "Det går bra, men stigen under åkern försvinner.";
+        if (_hud.Eyes.Lookout(def) is > 0 and var far) return $"Det går bra. Med en vedkastare ser man {NarratorLines.Word(far)} rutor härifrån.";
         return State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna lägger grunden först." : "";
     }
 
@@ -260,7 +337,7 @@ public sealed class MapTools
     }
 
     public bool CanLayPath(TilePoint p) =>
-        State.Map.Inside(p) && State.Map.CanLayPath(p) && State.Map.PathAt(p) == PathState.None &&
+        State.Map.Inside(p) && State.Map.CanLayPath(p) && (State.Map.PathAt(p) == PathState.None || _hud.Waiting.RemovedPaths.Contains(p)) &&
         (State.Map.OwnerAt(p) == GameMap.NoOwner || State.Map.OwnerAt(p) == _hud.Me) &&
         !_hud.Waiting.IsUnderHouse(p) && !_hud.Waiting.Paths.Contains(p);
 
@@ -297,6 +374,7 @@ public sealed class MapTools
         if (tile == Hover) return;
         var from = Hover;
         Hover = tile;
+        _pressed = null;
         if (!_working) return;
         // Musen kan hoppa över rutor. Stigen och muren ska ändå bli hela.
         while (from != tile)
@@ -309,23 +387,43 @@ public sealed class MapTools
 
     private void Drag(TilePoint tile)
     {
+        Follow(tile);
         if (Current == Tool.Path)
         {
             if (CanLayPath(tile)) LayPath(tile);
             else if (State.Map.Inside(tile) && State.Map.PathAt(tile) != PathState.None) _stroke.Add(tile);
         }
-        if (Current == Tool.Gravel && CanLayGravel(tile)) _hud.Submit(CommandType.PlanGravel, tile.X, tile.Y);
+        if (Current == Tool.Gravel && CanLayGravel(tile)) Draw(CommandType.PlanGravel, tile);
         if (Current == Tool.Build && Placing is { IsWall: true } wall && CanPlace(wall, tile))
+        {
             _hud.Submit(CommandType.PlaceBuilding, wall.Index, tile.X, tile.Y);
+            Remember(CommandType.PlaceBuilding, tile);
+        }
         if (Current != Tool.Demolish) return;
-        if (CanRemovePath(tile)) _hud.Submit(CommandType.RemovePath, tile.X, tile.Y);
+        if (CanRemovePath(tile)) Draw(CommandType.RemovePath, tile);
         else if (DemolishAt(tile) is { Def.IsWall: true } old) _hud.Submit(CommandType.Demolish, old.Id);
+    }
+
+    /// <summary>Strecket går hit, om det finns något på rutan eller blir något. En ruta som draget redan har varit på är som den var då.</summary>
+    private void Follow(TilePoint tile)
+    {
+        bool there = IsThere(tile);
+        bool lays = !there && (Current == Tool.Path ? CanLayPath(tile) : Current == Tool.Gravel ? CanLayGravel(tile) : Placing is { IsWall: true } wall && CanPlace(wall, tile));
+        if (!there && !lays) return;
+        _trailLeft = TrailStays;
+        _trail.Add((tile, there && !_trail.Contains((tile, false))));
     }
 
     private void LayPath(TilePoint tile)
     {
-        _hud.Submit(CommandType.PlanPath, tile.X, tile.Y);
+        Draw(CommandType.PlanPath, tile);
         _stroke.Add(tile);
+    }
+
+    private void Draw(CommandType type, TilePoint tile)
+    {
+        _hud.Submit(type, tile.X, tile.Y);
+        Remember(type, tile);
     }
 
     /// <summary>
@@ -345,11 +443,17 @@ public sealed class MapTools
     {
         Mouse = world;
         Hover = WorldView.TileAt(world);
-        if (!pressed && _working) ReachTheDoors();
+        if (!pressed && _working)
+        {
+            ReachTheDoors();
+            if (_pressed is { } it && it.Tile == Hover && !IsDrag(it.At) && CanTakeBack(Hover)) TakeBack(Hover);
+        }
+        _pressed = pressed && CanTakeBack(Hover) ? (Hover, world) : null;
         if (pressed)
         {
             _strokeFrom = Hover;
             _stroke.Clear();
+            _trail.Clear();
         }
         _working = pressed && Current != Tool.None;
         if (Current != Tool.None)
@@ -421,6 +525,7 @@ public sealed class MapTools
                 if (!shift) Use(Tool.None);
                 return;
             case Tool.Build when Placing is not null:
+                if (Placing.IsWall) Follow(tile);
                 var origin = OriginFor(Placing, tile);
                 if (!CanPlace(Placing, origin))
                 {
@@ -432,6 +537,7 @@ public sealed class MapTools
                 }
                 if (ShutsIn(Placing, origin) is { Length: > 0 } shut) _hud.Notify($"{Placing.Name}: {NarratorLines.Small(shut)}");
                 _hud.Submit(CommandType.PlaceBuilding, Placing.Index, origin.X, origin.Y);
+                if (Placing.IsWall) Remember(CommandType.PlaceBuilding, origin);
                 if (!shift && !Placing.IsWall) Place(null);
                 return;
             case Tool.March when State.Map.Inside(tile):
@@ -513,12 +619,15 @@ public sealed class MapTools
         if (!State.CanSendScout(_hud.Me))
         {
             _hud.Notify($"{_hud.ScoutName} har dragit sig tillbaka och går inte att skicka just nu.");
+            if (Tablet.Fingers) _hud.DropScout();
             return;
         }
         var house = BuildingAt(tile) is { Def.IsWall: false } b ? b : null;
         _hud.Submit(CommandType.SendScout, tile.X, tile.Y, house?.Id ?? -1);
         _marks.Add(new OrderMark { Tile = house?.Entrance ?? tile, Attack = house is not null && State.AreEnemies(house.Owner, _hud.Me) });
         _hud.Answered(-1);
+        // Med fingrarna är det ett ärende i taget. Var han vald längre fick raden över kartan stängas efter varje.
+        if (Tablet.Fingers) _hud.DropScout();
     }
 
     /// <summary>Vad ett högerklick här skulle be Sixten eller Major om.</summary>
@@ -545,8 +654,17 @@ public sealed class MapTools
     private void March(TilePoint to, int facing)
     {
         var groups = _hud.SelectedGroups.Select(id => State.Groups[id]).ToList();
-        if (groups.Count == 0) return;
+        if (groups.Count > 0) March(groups, to, facing);
+    }
+
+    /// <summary>Skickar en enda grupp, vald eller inte, som ett högerklick på rutan.</summary>
+    public void Send(Group g, TilePoint to) => March(new List<Group> { g }, to, -1);
+
+    private void March(List<Group> groups, TilePoint to, int facing)
+    {
         LineUp(groups, to, facing);
+        if (_hud.IsReplay) return;
+        OrdersGiven++;
         _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
         foreach (var g in groups) _hud.Answered(g.Id);
     }
@@ -579,29 +697,45 @@ public sealed class MapTools
 
     /// <summary>
     /// Anfaller fienden eller fiendehuset på rutan med alla valda grupper. Svarar false om det inte står någon där. Den som
-    /// högerklickar på grannen i hallonsnåret vill ha snåret: de går dit och stannar, i stället för att jaga hem hen
-    /// (sim/Advice/ThicketOrders.cs). Chase är knappen Anfall, och då jagar de.
+    /// högerklickar på grannen i hallonsnåret vill ha snåret: de går dit och stannar, i stället för att följa efter hen
+    /// (sim/Advice/ThicketOrders.cs). Chase är knappen Anfall, och då följer de efter en bit.
     /// </summary>
     private bool Attack(TilePoint tile, Vector2 world, bool chase = false)
     {
+        if (!_hud.TakesHouses && EnemyHouseAt(tile) is { } door && TargetAt(tile, world) is null)
+        {
+            // Med musen står det vid pekaren. Med fingrarna finns ingen rad där.
+            if (Tablet.Fingers) _hud.Notify(_hud.TakesNoHouses);
+            March(door.Entrance, -1);
+            return true;
+        }
         if (TargetAt(tile, world) is not { } target) return false;
         var stays = new List<Group>();
         foreach (int id in _hud.SelectedGroups)
         {
-            if (!chase && target.Group >= 0 && ThicketOrders.TakesThePlace(State, State.Groups[id], State.Groups[target.Group])) stays.Add(State.Groups[id]);
-            else _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);
+            // Algot och Holger tar inga hus. De följer med till dörren.
+            if (target.Building >= 0 && _hud.Data.Units[State.Groups[id].Unit].Hero) _hud.Submit(CommandType.MoveGroup, id, State.Buildings[target.Building].Entrance.X, State.Buildings[target.Building].Entrance.Y);
+            else if (!chase && target.Group >= 0 && ThicketOrders.TakesThePlace(State, State.Groups[id], State.Groups[target.Group])) stays.Add(State.Groups[id]);
+            // Kaffedrängen slåss inte. Han stannar där han är, i stället för att följa med in i striden.
+            else if (!_hud.Data.Units[State.Groups[id].Unit].Server) _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);
         }
         if (stays.Count > 0) LineUp(stays, State.IsAtThicket(tile) ? tile : State.GroupCenter(State.Groups[target.Group]), -1);
         _marks.Add(new OrderMark { Tile = target.Group >= 0 ? State.GroupCenter(State.Groups[target.Group]) : State.Buildings[target.Building].Entrance, Attack = true });
         foreach (int id in _hud.SelectedGroups) _hud.Answered(id);
+        OrdersGiven++;
         return true;
     }
+
+    /// <summary>Huset på rutan, om det är en fiendes och inte redan taget av oss.</summary>
+    public Building? EnemyHouseAt(TilePoint tile) =>
+        BuildingAt(tile) is { } b && State.AreEnemies(b.Owner, _hud.Me) && !(b.IsTaken && _hud.IsOurSide(b.TakenBy)) ? b : null;
 
     /// <summary>Fiendegruppen eller fiendehuset under musen, det som ett högerklick skulle anfalla.</summary>
     public (int Group, int Building)? TargetAt(TilePoint tile, Vector2 world)
     {
-        if (_hud.World.PersonAt(world) is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me)) return (enemy.Group, -1);
-        if (BuildingAt(tile) is { } b && State.AreEnemies(b.Owner, _hud.Me) && !(b.IsTaken && _hud.IsOurSide(b.TakenBy))) return (-1, b.Id);
+        var under = Tablet.Fingers ? EnemyNear(world) : _hud.World.PersonAt(world);
+        if (under is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me) && _hud.CanFight) return (enemy.Group, -1);
+        if (_hud.TakesHouses && EnemyHouseAt(tile) is { } b) return (-1, b.Id);
         return null;
     }
 
@@ -614,9 +748,9 @@ public sealed class MapTools
     public Building? BuildingAt(TilePoint tile)
     {
         if (!State.Map.Inside(tile)) return null;
-        if (State.Map.OccupantAt(tile) is > 0 and var occupant) return State.Buildings[occupant - 1];
+        if (_hud.Eyes.Map.OccupantAt(tile) is > 0 and var occupant) return State.Buildings[occupant - 1];
         // Dörrutan och åkerns odlingsrutor hör också till huset.
-        return State.Buildings.FirstOrDefault(b => b.Stage != BuildingStage.Ruined &&
+        return State.Buildings.FirstOrDefault(b => _hud.Eyes.Of(b) is { IsKnown: true, Stage: not BuildingStage.Ruined } &&
             (b.Entrance == tile || (b.Def.FieldWidth > 0 && Building.FieldTiles(b.Def, b.Origin).Contains(tile))));
     }
 }

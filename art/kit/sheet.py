@@ -95,7 +95,10 @@ class Sheet(Canvas):
         # Dörrutan är rutan under byggnaden, kolumn bredd/2 avrundat nedåt (se Building.EntranceFor).
         self.door_x = (tiles_w // 2 + 0.5) * TILE
         self.parts: list[liv.Del] = []
-        self.kallor: list[tuple] = []     # (sort, var, när, biten den ritades i)
+        self.kallor: list[tuple] = []     # (sort, var, när, biten den ritades i, varan den hör till)
+        self.varor: list[bitar.Vara] = []  # varorna som är målade på en bit av huset (vara)
+        self._vara: tuple | None = None   # varan som ritas just nu
+        self.kastar: list[tuple] = []     # det på ett hus som kastar egen skugga (kit/kast.py)
         self.houses: list = []            # husen som ritats, i ordning (House.draw)
         self.blad: list = []              # de öppna portbladen, som ytor i bilden (house.draw_gate)
         self.fonster: dict[int, int] = {} # när varje fönster (id) målades: det som kommer efter kan ligga framför det
@@ -131,6 +134,7 @@ class Sheet(Canvas):
     def _ny(self, b: bitar.Bit) -> bitar.Bit:
         if self.karta:
             b.body = liv.Tidlapp(self)
+        b.vara = self._vara
         self.bitar.append(b)
         return b
 
@@ -141,13 +145,17 @@ class Sheet(Canvas):
             return
         kept, self._bit, self.body, self._lopande = (self._bit, self.body), b, b.body, None
         try:
-            yield b
+            if self._vara and b.vara != self._vara:       # en vara som sitter på något som redan finns
+                with self._fangad(b):
+                    yield b
+            else:
+                yield b
         finally:
             self._bit, self.body = kept
 
     @contextmanager
-    def bit(self, slag: str, *fot: Point, namn: str = ""):
-        """Det som ritas i blocket är en bit för sig: "mark" eller "sak", med var saken står. Se kit/bitar.py."""
+    def bit(self, slag: str, *fot: Point, namn: str = "", mot: bool = False):
+        """Det som ritas i blocket är en bit för sig: "mark" eller "sak", med var saken står. mot: den leder upp till huset. Se kit/bitar.py."""
         if slag == bitar.MARK:
             if self._clips and self._bit:
                 yield self
@@ -157,7 +165,7 @@ class Sheet(Canvas):
             yield self
             return
         else:
-            b = self._ny(bitar.Bit(slag, sorted(fot), tid=self._saker * 0.618 % 1, namn=namn, fast=len(fot) > 1))
+            b = self._ny(bitar.Bit(slag, sorted(fot), tid=self._saker * 0.618 % 1, namn=namn, fast=len(fot) > 1, mot=mot))
         with self._i(b):
             yield self
 
@@ -247,6 +255,8 @@ class Sheet(Canvas):
                 yield self
             return
         hos = self._bit or self.los()
+        if self._vara:
+            extra["vara"] = list(self._vara)
         kept, self.body = self.body, liv.Tidlapp(self) if self.karta else []
         try:
             yield self
@@ -258,10 +268,65 @@ class Sheet(Canvas):
                 hos.body.append("")       # där delen skulle ha legat
                 self.parts.append(liv.Del(name, at, motion, when, extra, body, hos.body[-1].nr, hos))
 
+    @contextmanager
+    def vara(self, vara: str | None, lager: str = "ut", antal: int = 1):
+        """
+        Det som ritas i blocket är en vara som huset gör ("ut"), tar emot ("in") eller har i förråd ("forrad"), och syns i spelet bara
+        när det finns minst så många. Med lagret "arbete" syns det medan huset gör varan: stocken i sågen, den halva traktorn. Bröden på stången är fyra block, med antal ett till fyra. Det kan vara något på huset, en sak
+        på gården eller en rörlig del. Bygget och den som rivs har inga varor. Högen vid dörren får det som inte ryms i bilden.
+        """
+        if vara is None:
+            yield self
+            return
+        kept, self._vara, self._lopande = (self._vara, self._lopande), (vara, lager, antal), None
+        n = len(self.bitar)
+        try:
+            if self._bit is not None or self.djup:
+                with self._fangad(self._bit or kept[1]):
+                    yield self
+            else:
+                yield self
+        finally:
+            self._vara, self._lopande = kept[0], kept[1] if self.djup else None
+            if self.frame:
+                self.bitar[n:] = [b for b in self.bitar[n:] if b.vara is None]
+
+    @contextmanager
+    def _fangad(self, b: bitar.Bit):
+        """Det som ritas i blocket hör till varan och inte till biten."""
+        kept, self.body = self.body, liv.Tidlapp(self) if self.karta else []
+        try:
+            yield self
+        finally:
+            body, self.body = [d for d in self.body if d], kept
+            if not self.karta and not self.frame and any("<path" in d for d in body):
+                body = [f'<g clip-path="url(#{i})">' for i in self._clips] + body + ["</g>"] * len(self._clips)
+                b.body.append("")
+                self.varor.append(bitar.Vara(*self._vara, body, b.body[-1].nr, b))
+
     def kalla(self, kind: str, at: Point, when: str = "arbete") -> None:
-        """Här kommer det spån, gnistor, ånga, flugor ... när huset är i gång. Spelet ritar dem (HouseLife.cs)."""
+        """Här kommer det spån, gnistor, ånga, flugor ... när huset är i gång, och på en vara bara när den finns. Spelet ritar dem (HouseLife.cs)."""
         if not self.frame and not self.karta:
-            self.kallor.append((kind, at, when, self._bit))
+            self.kallor.append((kind, at, when, self._bit, self._vara))
+
+    def kast(self, x0: float, x1: float, y: float, hog: float, lag: float = 0, topp: tuple[float, float] | None = None, djup: float = 16) -> None:
+        """
+        Det här kastar en skugga som varken husets väggar och tak eller sakens egen bild säger: från x0 till x1 på marken där y är
+        framkanten, från höjden lag till höjden hog, med överkanten från topp[0] till topp[1] och så djupt bakåt. Se kit/kast.py.
+        """
+        if not self.frame and not self.karta:
+            self.kastar.append((self._bit or self.los(), (x0, x1, y, lag, *(topp or (x0, x1)), hog, djup)))
+
+    def kast_lina(self, a: tuple[float, float], b: tuple[float, float], ha: float, hb: float, tjock: float = 3) -> None:
+        """En lina i luften kastar skugga: rakt under den går marken från a till b, och där är den ha och hb högt upp.
+        Är a och b samma punkt är det något runt som hänger där, så brett som tjock."""
+        if not self.frame and not self.karta:
+            self.kastar.append((self._bit or self.los(), (*a, ha, *b, hb, tjock)))
+
+    def kast_pa_taket(self, hus, x0: float, x1: float, upp: float, ner: float | None = None, topp: tuple[float, float] | None = None, djup: float = 14) -> None:
+        """Som kast, för det som sitter på nocken: upp och ner är var över- och underkanten är i bilden."""
+        y = hus.P(0, hus.d / 2, 0)[1]
+        self.kast(x0, x1, y + djup / 2, y - upp, 0 if ner is None else y - ner, topp, djup)
 
     def fast(self, part: "liv.Del") -> None:
         """Delen ska inte röra sig: lägg tillbaka den där den ritades."""
@@ -400,8 +465,9 @@ class Sheet(Canvas):
 
     # --- penslar -------------------------------------------------------------
 
-    def clip(self, points: list[Point]) -> "_Clip":
-        return _Clip(self, points)
+    def clip(self, *shapes: list[Point]) -> "_Clip":
+        """Det som ritas syns bara innanför formen, eller innanför någon av dem om de är flera."""
+        return _Clip(self, *shapes)
 
     def path(self, points: list[Point], fill: str, opacity: float = 1.0, multiply: bool = False) -> None:
         style = ' style="mix-blend-mode:multiply"' if multiply else ""
@@ -524,10 +590,10 @@ class _OwnRng:
 
 
 class _Clip:
-    def __init__(self, sheet: Sheet, points: list[Point]):
+    def __init__(self, sheet: Sheet, *shapes: list[Point]):
         self.sheet = sheet
         self.cid = sheet._id("clip")
-        sheet.defs.append(f'<clipPath id="{self.cid}"><path d="{smooth_path(points, True)}"/></clipPath>')
+        sheet.defs.append(f'<clipPath id="{self.cid}">' + "".join(f'<path d="{smooth_path(q, True)}"/>' for q in shapes) + '</clipPath>')
 
     def __enter__(self):
         self.sheet.body.append(f'<g clip-path="url(#{self.cid})">')

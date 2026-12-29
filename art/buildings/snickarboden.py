@@ -6,22 +6,24 @@ ONLY_2X = True
 
 def _workshop(c, s, u0, u1, v0, v1):
     x, y = s.at((u0 + u1) / 2, v0 + 5)
-    # Verktyg på bakväggen
-    for i, kind in enumerate(("spade", "rafsa")):
-        props.tool(c, s.at(u0 + 7 + i * 34, 0)[0], y - 16, s=0.62, kind=kind, h=44, lean=3)
+    # Räfsorna som är klara står mot bakväggen
+    for i, u in enumerate((6, 46)):
+        with c.vara("rafsa", "ut", i + 1):
+            props.tool(c, s.at(u0 + u, 0)[0], y - 14, s=0.66, kind="rafsa", h=46, lean=2)
     props.workbench(c, x + 1, y, s=0.92, w=46, h=20)
     # Hyveln går fram och tillbaka på bänken
-    hx, hy = x - 8, y - 25
+    hx, hy = x - 8, y - 27.4
     with c.part("hyvel", (hx, hy), "skjut", "arbete", dx=17, takt=1.4):
-        c.fill([(hx - 8, hy + 3), (hx - 8, hy - 2), (hx + 7, hy - 2), (hx + 9, hy + 3)], "#c79a5c", width=1.0)
-        c.fill([(hx - 6, hy - 2), (hx - 4, hy - 7), (hx - 1, hy - 7), (hx - 1, hy - 2)], "#8d5b36", width=0.9)
-        c.line((hx + 1, hy - 1), (hx + 3, hy - 6), width=1.6, color="#7f8785")
+        c.fill([(hx - 7, hy - 1), (hx - 6.4, hy - 6), (hx - 3.6, hy - 6.4), (hx - 3.4, hy - 1)], "#c79a5c", width=0.9)
+        c.line((hx + 0.5, hy - 0.5), (hx - 1.4, hy - 6.4), width=1.7, color="#7f8785")
+        c.fill([(hx + 5, hy - 1), (hx + 5, hy - 4.4), (hx + 8, hy - 4.4), (hx + 8, hy - 1)], "#c79a5c", width=0.9)
+        c.fill([(hx - 9, hy + 3), (hx - 9, hy - 1.4), (hx - 8, hy - 1.6), (hx + 9, hy - 1.6), (hx + 10, hy - 1), (hx + 10, hy + 3)], "#8d5b36", width=1.0)
     c.kalla("span", (hx + 12, hy))
 
 
 def _boards(c, s, u0, u1, v0, v1):
     x, y = s.at(u0 + 1, v0)
-    props.leaning_boards(c, x, y - 1, n=6, h=(v1 - v0) * 0.92, lean=7)
+    props.leaning_boards(c, x + 6, y - 1, n=5, h=(v1 - v0) * 0.92, lean=7, lager="in")
 
 
 def _stol(c, x, y, s=1.0):
@@ -59,7 +61,10 @@ def draw(faction: str, frame: bool):
                   chimneys=[Chimney(0.90, w=11, h=20, d=12, lean={"torpet": 3, "storgarden": 0}, drop=0.25)])
     house.render(c)
     with c.pa(house.front()):
-        _stol(c, *house.ridge(0.30), s=1.0)
+        x, y0 = house.ridge(0.30)
+        _stol(c, x, y0, s=1.0)
+        for x0, x1, upp, ner in ((-17, -11, 28, 0), (11, 17, 28, 0), (-17, 20, 34, 22), (-10, 18, 76, 34)):     # benen, sitsen och ryggen
+            c.kast_pa_taket(house, x + x0, x + x1, y0 - upp, y0 - ner if ner else None, djup=12)
     if frame:
         site_clutter(c)
         return c
@@ -68,9 +73,8 @@ def draw(faction: str, frame: bool):
         props.patch(c, right, 40, 34, 24, 20, "rost", -0.12)
         props.weeds(c, 92, y + 5, n=5)
         props.grass_edge(c, 22, y + 1, w=40)
-    props.lumber(c, 54, b - 20, w=78, n=5)
     props.shavings(c, 150, b - 34, n=26, spread=26)
-    props.sawhorse(c, 214, b - 17, s=0.86)
+    props.sawhorse(c, 214, b - 17, s=0.86, sagar=True)
     props.bucket(c, 214, y + 2, s=0.8, water=False)
     return c
 

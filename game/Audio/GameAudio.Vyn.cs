@@ -42,7 +42,7 @@ public partial class GameAudio
     /// Slagen delar på ett utrymme. Trettio man slår ungefär femton slag i sekunden: då hörs vart tredje, och vart och ett svagare,
     /// så att en stor strid låter tät och inte hög.
     /// </summary>
-    private static readonly HashSet<string> Blows = new() { "traff", "parad", "lock", "tung", "piska", "agg", "vedtra", "slangbella" };
+    private static readonly HashSet<string> Blows = new() { "traff", "parad", "lock", "tung", "piska", "agg", "vedtra", "slangbella", "mangel_slag" };
 
     private const double CrowdFades = 1.6, FewestApart = 0.07, ApartPerBlow = 0.02;
     private const float CrowdFrom = 3, CrowdQuiets = 0.9f, QuietestCrowd = 7;
@@ -76,13 +76,16 @@ public partial class GameAudio
         public readonly List<Vector2> At = new();
     }
 
-    private static readonly string[] EngineNames = { "traktor", "angmaskin", "skrinda", "bil" };
+    private static readonly string[] EngineNames = { "traktor", "angmaskin", "skrinda", "bil", "buss" };
 
     private readonly Dictionary<string, Engine> _engines = new();
     private Action<string, Vector2>? _addEngine;
 
     /// <summary>Var mejeribilen är, eller null när den inte är ute.</summary>
     public Vector2? DairyTruck { get; set; }
+
+    /// <summary>Var bussen till hållplatsen är, eller null.</summary>
+    public Vector2? Bus { get; set; }
 
     private void AddEngines()
     {
@@ -101,7 +104,7 @@ public partial class GameAudio
             e.Player.Stop();
             e.Player.VolumeDb = -60;
         }
-        (Aeroplane, DairyTruck) = (null, null);
+        (Aeroplane, DairyTruck, Bus) = (null, null, null);
     }
 
     private void UpdateEngines(bool running, double delta)
@@ -109,8 +112,12 @@ public partial class GameAudio
         foreach (var e in _engines.Values) e.At.Clear();
         if (running)
         {
-            _listener!.CollectEngines(_addEngine ??= (name, at) => _engines[name].At.Add(at));
+            _listener!.CollectEngines(_addEngine ??= (name, at) =>
+            {
+                if (IsInSight(at)) _engines[name].At.Add(at);
+            });
             if (DairyTruck is { } truck) _engines["bil"].At.Add(truck);
+            if (Bus is { } bus && IsInSight(bus)) _engines["buss"].At.Add(bus);
         }
         foreach (var e in _engines.Values)
         {

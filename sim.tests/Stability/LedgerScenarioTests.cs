@@ -113,4 +113,143 @@ public class LedgerScenarioTests
         Assert.Equal(0, table.InputCount(farm.G("sylt")));
         Assert.Equal(3 + 60 + 20 + 15, p.Mood);
     }
+
+    /// <summary>
+    /// Två lag, och en fiende vid dörren till husen som ska tas. De tas i det tick provet vill: klockan vid dörren ställs fram
+    /// strax innan. take svarar med husen som ska tas i just det här ticket, eller null när det inte är dags.
+    /// </summary>
+    private static (GameState State, GoodsLedger Ledger) TakenAtTheRightMoment(GameState s, Func<Building?> take)
+    {
+        for (int i = 0; i < 5000; i++)
+        {
+            var house = take();
+            if (house is { CaptureTicks: > 0 }) house.CaptureTicks = 1_000_000;
+            var ledger = new GoodsLedger(s);
+            s.Tick(Array.Empty<Command>());
+            if (house is { IsTaken: true }) return (s, ledger);
+            // Dörrarna räknas en gång i sekunden. Var det inte nu börjar tiden om.
+            foreach (var b in s.Buildings)
+                if (b.CaptureTicks > 0) b.CaptureTicks = 1;
+            foreach (var b in s.Buildings)
+                while (b.Def.Id == "brunnen" && b.OutputCount(G("vatten")) > 2) b.TakeOutput(G("vatten"));
+        }
+        throw new Xunit.Sdk.XunitException("Huset togs aldrig i rätt tick");
+    }
+
+    private static GameState TeamsWithWells(out Building taken, out Building other)
+    {
+        var s = GameState.NewMatch(new MatchSetup(5, 120, 40, new[]
+        {
+            new PlayerSetup(Faction.Torpet, false, new TilePoint(5, 12), Team: 1),
+            new PlayerSetup(Faction.Storgarden, false, new TilePoint(65, 12), Team: 1),
+            new PlayerSetup(Faction.Storgarden, false, new TilePoint(100, 12), Team: 2),
+        }, Data));
+        taken = Working(s, "brunnen", 20, 28);
+        // Den andra börjar en halv omgång senare, så att de aldrig blir klara i samma tick.
+        for (int i = 0; i < 50; i++) s.Tick(Array.Empty<Command>());
+        other = Working(s, "brunnen", 5, 28);
+        return s;
+    }
+
+    /// <summary>En räfsa från det andra laget som står vid dörren tills huset är taget.</summary>
+    private static void SendTo(GameState s, Building house)
+    {
+        var rake = s.SpawnSoldier(2, Data.Unit("rafsbrigaden"), new TilePoint(house.Entrance.X, house.Entrance.Y + 1));
+        for (int i = 0; i < 2; i++) s.Tick(Array.Empty<Command>());
+        s.Tick(new[] { new Command(s.TickCount, 2, CommandType.AttackBuilding, rake.Group, house.Id) });
+    }
+
+    /// <summary>
+    /// Brunnen fick upp en hink i samma tick som den togs (grannarna 5, tick 42151, december 2026). Hinken gick med det som stod
+    /// där förut, och det är inget fel. Men försvinner det en hink till någon annanstans i samma tick ska den hittas.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhatWasFinishedInTheTickTheHouseWasTakenGoesWithIt(bool alsoLost)
+    {
+        var s = TeamsWithWells(out var well, out _);
+        SendTo(s, well);
+        s.Buildings[0].PutOnTop(G("vatten"));
+        int stood = 0;
+        var (_, ledger) = TakenAtTheRightMoment(s, () =>
+        {
+            stood = well.OutputCount(G("vatten"));
+            return well is { CurrentRecipe: >= 0, CycleTicksLeft: 1 } ? well : null;
+        });
+        if (alsoLost) Assert.True(s.Buildings[0].TakeOutput(G("vatten")));
+        ledger.AfterTick();
+        if (!alsoLost) Assert.Empty(ledger.Found);
+        else Assert.StartsWith($"tick {s.TickCount}: {stood + 2} vatten försvann (högst {stood + 1} av dem", Assert.Single(ledger.Found));
+    }
+
+    /// <summary>
+    /// Bara det tagna husets egen hink räknas. Här var den inte klar än, men en annan brunn fick upp sin i samma tick: en hink som
+    /// försvinner då har ingen förklaring.
+    /// </summary>
+    [Fact]
+    public void WhatAnotherHouseFinishedInThatTickExcusesNothing()
+    {
+        var s = TeamsWithWells(out var well, out var other);
+        SendTo(s, well);
+        s.Buildings[0].PutOnTop(G("vatten"));
+        int stood = 0, made = 0;
+        var (_, ledger) = TakenAtTheRightMoment(s, () =>
+        {
+            stood = well.OutputCount(G("vatten"));
+            made = s.Players[0].Produced[G("vatten")];
+            return other is { CurrentRecipe: >= 0, CycleTicksLeft: 1 } && well is { CurrentRecipe: >= 0, CycleTicksLeft: > 1 } ? well : null;
+        });
+        Assert.Equal(made + 1, s.Players[0].Produced[G("vatten")]);
+        Assert.True(s.Buildings[0].TakeOutput(G("vatten")));
+        ledger.AfterTick();
+        Assert.StartsWith($"tick {s.TickCount}: {stood + 1} vatten försvann", Assert.Single(ledger.Found));
+    }
+
+    /// <summary>
+    /// Lasset från lagkamraten ställdes in i samma tick som huset togs (lag 3, tick 29701, december 2026) och gick med resten. Bara
+    /// lasset: en ved till som försvinner i samma tick ska hittas.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ALoadThatArrivesInTheTickTheHouseIsTakenGoesWithIt(bool alsoLost)
+    {
+        const int load = 4;
+        for (int wait = 0; wait < GameState.TicksPerSecond; wait++)
+        {
+            var s = TeamsWithWells(out _, out _);
+            var home = s.Buildings.First(b => b.Owner == 1);
+            var sender = s.Buildings[0];
+            for (int i = 0; i < load + 1; i++) sender.PutOnTop(G("sylt"));
+            // Gårdens egen gubbe försvarar stugan när han är hemma.
+            var hero = s.People.Single(p => p.Owner == 1 && p.Role == PersonRole.Soldier);
+            s.Tick(new[] { new Command(s.TickCount, 1, CommandType.MoveGroup, hero.Group, 50, 30) });
+            for (int i = 0; i < 400; i++) s.Tick(Array.Empty<Command>());
+            SendTo(s, home);
+            for (int i = 0; i < 30 + wait; i++) s.Tick(Array.Empty<Command>());
+            s.Tick(new[] { new Command(s.TickCount, 0, CommandType.SendGoods, 1, G("sylt"), load) });
+            var parcel = Assert.Single(s.Parcels);
+            while (s.TickCount < parcel.ArrivesAt)
+            {
+                Assert.False(home.IsTaken);
+                if (home.CaptureTicks > 0) home.CaptureTicks = 1;
+                s.Tick(Array.Empty<Command>());
+            }
+            Assert.True(home.CaptureTicks > 0, "ingen står vid dörren");
+            home.CaptureTicks = 1_000_000;
+            int stood = home.OutputCount(G("sylt"));
+            var ledger = new GoodsLedger(s);
+            s.Tick(Array.Empty<Command>());
+            Assert.Empty(s.Parcels);
+            // Dörrarna räknas en gång i sekunden, och ett av tio tick är det rätta.
+            if (!home.IsTaken) continue;
+            if (alsoLost) Assert.True(sender.TakeOutput(G("sylt")));
+            ledger.AfterTick();
+            if (!alsoLost) Assert.Empty(ledger.Found);
+            else Assert.StartsWith($"tick {s.TickCount}: {stood + load + 1} sylt försvann (högst {stood + load} av dem", Assert.Single(ledger.Found));
+            return;
+        }
+        Assert.Fail("Huset togs aldrig i samma tick som lasset kom fram");
+    }
 }

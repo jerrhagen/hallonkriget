@@ -40,32 +40,42 @@ public sealed partial class MapOverlay : Node2D
     public override void _Process(double delta)
     {
         _hud.Tools.Fade(delta);
+        _hud.PlaceWatch.Age(delta);
         QueueRedraw();
     }
 
     public override void _Draw()
     {
+        if (_hud.LookoutRing is { } sight) Chalk.Circle(this, sight.Middle * T, sight.Far * T, new Color(Chalk.White, 0.7f));
         if (_hud.ShowsPlacesToHold) foreach (var (tiles, holder) in _hud.PlacesToHold()) DrawPlace(tiles, holder);
+        DrawPlaceSigns();
         DrawWaiting();
         foreach (var b in _hud.AdvisedHouses().Concat(_hud.Targets())) Circle(b);
+        if (_hud.PlaceInAdvice is { } place) Circle(RingAround(place));
         foreach (var army in _hud.Approaching)
             if (army.House >= 0) Circle(_hud.State.Buildings[army.House]);
         foreach (var b in Alarms.Threatened(_hud)) DrawThreat(b);
         DrawSigns();
+        DrawTrail();
         DrawBox();
         DrawOrders();
+        if (!_hud.Tools.Shows)
+        {
+            // Inget finger är nere, så det finns ingen ruta under det.
+            if (_hud.Tools.Current == MapTools.Tool.Path) DrawLooseDoors();
+            return;
+        }
         var hover = _hud.Tools.Hover;
         switch (_hud.Tools.Current)
         {
             case MapTools.Tool.Path:
                 // Rutan där det redan är en stig är inget fel: man drar över den.
                 DrawLooseDoors();
-                Mark(hover, _hud.Tools.CanLayPath(hover) || (_hud.State.Map.Inside(hover) && _hud.State.Map.PathAt(hover) != PathState.None) || _hud.Waiting.Paths.Contains(hover));
+                Mark(hover, _hud.Tools.CanLayPath(hover) || _hud.Tools.IsThere(hover));
                 break;
             case MapTools.Tool.Gravel:
                 // Grus som redan ligger eller är beställt är inget fel, som med stigen.
-                var map = _hud.State.Map;
-                Mark(hover, _hud.Tools.CanLayGravel(hover) || (map.Inside(hover) && (map.PathAt(hover) == PathState.Gravel || _hud.State.GravelSiteAt(hover) is not null)) || _hud.Waiting.Gravel.Contains(hover));
+                Mark(hover, _hud.Tools.CanLayGravel(hover) || _hud.Tools.IsThere(hover));
                 break;
             case MapTools.Tool.Demolish:
                 if (_hud.Tools.CanRemovePath(hover)) Mark(hover, false);
@@ -86,6 +96,10 @@ public sealed partial class MapOverlay : Node2D
                 break;
             case MapTools.Tool.None when _hud.SelectedGroups.Count > 0:
                 DrawTarget();
+                break;
+            // Gärdsgården får börja vid den som redan står där.
+            case MapTools.Tool.Build when _hud.Tools.IsThere(hover):
+                Mark(hover, true);
                 break;
             case MapTools.Tool.Build when _hud.Tools.Placing is { } def:
                 DrawPlacing(def, MapTools.OriginFor(def, hover));
@@ -130,6 +144,7 @@ public sealed partial class MapOverlay : Node2D
         Kerbs(_gravel, _hud.Tools.Current == MapTools.Tool.Gravel ? 1 : 0.7f);
         Kerbs(_hud.Waiting.Gravel.ToHashSet(), 1);
         foreach (var p in _hud.Waiting.RemovedPaths) Mark(p, false);
+        foreach (var p in _hud.Tools.Regretted) Mark(p, false);
         foreach (var b in _hud.MyBuildings)
             if (b.Stage != BuildingStage.Demolishing && _hud.Waiting.IsDemolishing(b)) Frame(b);
         foreach (var p in _hud.Waiting.Traps)
@@ -138,6 +153,9 @@ public sealed partial class MapOverlay : Node2D
             DrawTextureRectRegion(s.Texture, new Rect2(Lay.Point(WorldView.TileCenter(p)) - s.Foot, s.Size), s.Region, new Color(1, 1, 1, 0.55f));
         }
     }
+
+    /// <summary>Finns det en egen stigruta som är utlagd och inte upptrampad?</summary>
+    public bool HasPlannedPaths => _planned.Count > 0;
 
     /// <summary>De egna stigrutorna som är planerade men inte trampade. De letas upp på nytt bara när kartan har ändrats.</summary>
     private void FindPlannedPaths()
@@ -166,6 +184,41 @@ public sealed partial class MapOverlay : Node2D
             if (pegs) Chalk.Peg(this, at + new Vector2(0, PegTall), p.X + p.Y, alpha);
         }
     }
+
+    /// <summary>
+    /// Strecket man drar, där det går över något som redan finns: blekare, för där byggs inget. Det nya syns som planerat, så här ritas
+    /// bara det gamla och skarven dit. Stigens snöre ligger på marken där stigen redan är trampad, för där står inga pinnar.
+    /// </summary>
+    private void DrawTrail()
+    {
+        var tools = _hud.Tools;
+        if (tools.Trail.Count == 0) return;
+        float alpha = Faint * tools.TrailAlpha;
+        if (tools.Current != MapTools.Tool.Path)
+        {
+            _old.Clear();
+            foreach (var (tile, old) in tools.Trail) if (old && !_gravel.Contains(tile)) _old.Add(tile);
+            if (tools.Current == MapTools.Tool.Gravel) Kerbs(_old, alpha);
+            else Chalk.Around(this, _old, new Color(Chalk.White, alpha), 4, dashed: true);
+            return;
+        }
+        var waiting = _hud.Waiting.Paths.ToHashSet();
+        bool IsStaked(TilePoint p) => _planned.Contains(p) || waiting.Contains(p);
+        Vector2 End(TilePoint p) => IsStaked(p) ? Peg(p) : Lay.Point(TerrainProps.PegFoot(p));
+        _drawn.Clear();
+        for (int i = 1; i < tools.Trail.Count; i++)
+        {
+            var (a, b) = (tools.Trail[i - 1].Tile, tools.Trail[i].Tile);
+            if (Mathf.Abs(a.X - b.X) + Mathf.Abs(a.Y - b.Y) != 1 || (IsStaked(a) && IsStaked(b))) continue;
+            if (_drawn.Add((a, b)) && _drawn.Add((b, a))) Chalk.String(this, End(a), End(b), alpha);
+        }
+    }
+
+    /// <summary>Så blekt är strecket där det redan finns en stig, grus eller en gärdsgård.</summary>
+    private const float Faint = 0.7f;
+
+    private readonly HashSet<TilePoint> _old = new();
+    private readonly HashSet<(TilePoint, TilePoint)> _drawn = new();
 
     private const float PegTall = 26;
     private static readonly (int, int)[] Ahead = { (1, 0), (0, 1), (1, 1), (-1, 1) };
@@ -222,11 +275,10 @@ public sealed partial class MapOverlay : Node2D
     }
 
     /// <summary>Huset rådgivaren säger att man ska klicka på, inringat som i byggfliken.</summary>
-    private void Circle(Building b)
-    {
-        var (middle, reach) = RingAround(b);
-        DrawPolyline(Style.PencilRing(middle, reach), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
-    }
+    private void Circle(Building b) => Circle(RingAround(b));
+
+    private void Circle((Vector2 Middle, Vector2 Reach) ring) =>
+        DrawPolyline(Style.PencilRing(ring.Middle, ring.Reach), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
 
     /// <summary>Rödpennans ring runt ett hus, i bild: mitten och hur långt den når.</summary>
     public static (Vector2 Middle, Vector2 Reach) RingAround(Building b) =>

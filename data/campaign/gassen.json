@@ -18,7 +18,7 @@
     "kind": "rapport",
     "title": "Majors rapport, den 16 juli",
     "text": [
-      "Gässen är hemma. De vill inte tala om saken. Husbonden mötte dem med en filt.",
+      "Gässen är hemma. Husbonden mötte dem med en filt.",
       "Angående den 14 juli. Ingen hade gett order. Det var en svans och den var nära. Husbonden har inte sagt något om det. Jag hade hellre sett att han gjorde det."
     ]
   },
@@ -88,12 +88,12 @@
     { "minute": 7, "wave": [{ "unit": "gasskvadronen", "count": 2, "at": [54, 17], "targets": ["honshuset"] }] },
     {
       "minute": 10,
-      "say": "En ny flock har lämnat Storgården. Den är större, och mer bestämd.",
+      "say": "En ny flock har lämnat Storgården. Den är större än den förra.",
       "wave": [{ "unit": "gasskvadronen", "count": 3, "at": [54, 17], "targets": ["honshuset"] }]
     },
     {
       "minute": 13,
-      "say": "Gässen kommer från två håll. Det tyder på planering.",
+      "say": "Gässen kommer från två håll samtidigt.",
       "wave": [
         { "unit": "gasskvadronen", "count": 2, "at": [54, 17], "targets": ["honshuset"] },
         { "unit": "gasskvadronen", "count": 1, "at": [30, 38], "targets": ["honshuset"] }

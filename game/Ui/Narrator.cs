@@ -24,6 +24,9 @@ public partial class Narrator : PanelContainer
 {
     private const double Seconds = 8;
 
+    /// <summary>Där papperet börjar, under raden överst.</summary>
+    internal const float Top = 64;
+
     /// <summary>Så lång speltid ska det ha varit lugnt innan en ny sammanstötning är värd en rad.</summary>
     private const int CalmTicks = 60 * GameState.TicksPerSecond;
 
@@ -80,7 +83,7 @@ public partial class Narrator : PanelContainer
         AnchorLeft = AnchorRight = 0.5f;
         GrowHorizontal = GrowDirection.Both;
         OffsetLeft = OffsetRight = Middle;
-        OffsetTop = 64;
+        OffsetTop = Top;
     }
 
     /// <summary>Börjar från hur det är nu: det som redan har hänt berättas inte igen.</summary>
@@ -142,6 +145,7 @@ public partial class Narrator : PanelContainer
         {
             TellPrank(e);
             TellParcel(e);
+            TellPlace(e);
             // En rad per rast, vid den första koppen.
             if (e.Kind == GameEventKind.Served && e.Player == _hud.Me && _hud.Data.Goods[e.Good].Id == "surrogatkaffe" && tick - _lastSurrogate > _hud.Data.Combat.BreakTicks)
             {
@@ -319,8 +323,8 @@ public partial class Narrator : PanelContainer
     /// <summary>Raderna om en strid: en rapport från fronten, som börjar med klockslag och plats.</summary>
     private static bool IsFront(string key) => key.StartsWith("sammanstotning") || key.StartsWith("overfall") || key.StartsWith("anfall_");
 
-    /// <summary>En rad utifrån. Den hamnar i loggen, och sägs bara om aloud.</summary>
-    public void Report(string line, TilePoint? at, bool aloud) => Add(new NewsItem(_hud.State.TickCount, line, at), quiet: !aloud);
+    /// <summary>En rad utifrån. Den hamnar i loggen och sägs inte.</summary>
+    public void Report(string line, TilePoint? at) => Add(new NewsItem(_hud.State.TickCount, line, at), quiet: true);
 
     /// <summary>quiet: bara i loggen. first: går före det som väntar. Hur striden gick ska alltid sägas.</summary>
     private void Add(NewsItem item, bool quiet = false, bool first = false)
@@ -347,11 +351,12 @@ public partial class Narrator : PanelContainer
     public bool IsAlone { get; set; }
 
     /// <summary>Mitt på det som är fritt mellan panelen och lappen om hallonsnåret, som är för bred för att ligga under raden.</summary>
-    private float Middle => IsAlone ? 0 : (Hud.PanelWidth - _hud.CornerWidth) / 2;
+    private float Middle => IsAlone ? 0 : (Hud.MapLeft - _hud.CornerWidth) / 2;
 
     /// <summary>Ett besked som inte hör till kriget, som att spelet är sparat. Hamnar inte i loggen.</summary>
     public void Notify(string line)
     {
+        line = Tablet.Words(line);
         if (_left > 0 && _shown?.Text.Replace('\n', ' ') == line) return;
         // Raden som stod där får komma tillbaka efteråt: den kan ha sagt att det brinner.
         if (_left > Seconds / 2 && _shown?.At is not null) _waiting.Insert(0, _shown);
@@ -367,7 +372,19 @@ public partial class Narrator : PanelContainer
             _waiting.Clear();
             _left = 0;
         }
+        if (IsCrowded)
+        {
+            Visible = false;
+            return;
+        }
         _left -= delta;
+        // På telefonen kan lådan dras ut medan raden är framme, och då är det mindre plats.
+        if (_left > 0 && Phone.IsOn && _shown is not null && (!Visible || _room != Room))
+        {
+            _text.Text = _shown.Text;
+            Visible = true;
+            Fit();
+        }
         if (_left > 0) return;
         Visible = _waiting.Count > 0;
         if (!Visible) return;
@@ -376,11 +393,22 @@ public partial class Narrator : PanelContainer
         Spoken?.Invoke($"{Catalog.ShortClock(_hud.State.ClockAt(_shown.Tick))} Berättaren: {_shown.Text}");
         _text.Text = _shown.Text;
         _text.ThemeTypeVariation = _shown.Front ? Style.Report : Style.Story;
-        _text.AddThemeFontSizeOverride("font_size", Style.Reading(_shown.Front ? Style.SmallSize : Style.HeadSize));
+        _text.AddThemeFontSizeOverride("font_size", Style.Reading(_shown.Front ? Style.SmallSize : Phone.IsOn ? Style.TextSize : Style.HeadSize));
         Fit();
         // Ett besked läses på ett ögonblick.
         _left = _shown.At is null && _shown.Text.Length < 30 ? Seconds / 3 : Seconds;
     }
+
+    /// <summary>Så bred får raden vara, och så bred fick den vara när den delades.</summary>
+    private float Room => IsAlone ? GetViewportRect().Size.X - 60 : GetViewportRect().Size.X - Hud.MapLeft - _hud.CornerWidth - 40;
+
+    private float _room;
+
+    /// <summary>
+    /// På telefonen med lådan ute och lappen i hörnet utfälld finns det ingen plats kvar, ibland mindre än ingen. Raden väntar då de tio
+    /// sekunder som lappen är utfälld.
+    /// </summary>
+    private bool IsCrowded => Phone.IsOn && Room < 180;
 
     /// <summary>En lång rad delas i två eller tre lika långa, så att den inte går ut över kartans kanter.</summary>
     private void Fit()
@@ -388,22 +416,33 @@ public partial class Narrator : PanelContainer
         var font = _text.GetThemeFont("font");
         int size = _text.GetThemeFontSize("font_size");
         float Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
-        float room = Mathf.Min(620, IsAlone ? GetViewportRect().Size.X - 60 : GetViewportRect().Size.X - Hud.PanelWidth - _hud.CornerWidth - 40), whole = Measure(_text.Text);
+        _room = Room;
+        float room = Mathf.Min(620, _room), whole = Measure(_text.Text);
         if (whole > room)
         {
-            float line = whole / Mathf.Ceil(whole / room) * 1.06f;
-            string done = "", now = "";
-            foreach (var word in _text.Text.Split(' '))
+            string Split(float line)
             {
-                if (now != "" && Measure($"{now} {word}") > Mathf.Min(line, room)) (done, now) = (done + now + "\n", word);
-                else now = now == "" ? word : $"{now} {word}";
+                string done = "", now = "";
+                foreach (var word in _text.Text.Split(' '))
+                {
+                    if (now != "" && Measure($"{now} {word}") > Mathf.Min(line, room)) (done, now) = (done + now + "\n", word);
+                    else now = now == "" ? word : $"{now} {word}";
+                }
+                return done + now;
             }
-            _text.Text = done + now;
+
+            float least = Mathf.Ceil(whole / room), line = whole / least * 1.06f;
+            string split = Split(line);
+            // Bredvid lådan på telefonen är raderna korta, och ett långt ord kan ge en rad för mycket. Då får de bli lite bredare.
+            while (Phone.IsOn && line > 0 && line < room && split.Count(c => c == '\n') >= least) split = Split(line *= 1.06f);
+            _text.Text = split;
         }
         // Rutan krymper runt mitten av kartan, inte runt sitt vänstra hörn.
         Size = Vector2.Zero;
-        OffsetLeft = OffsetRight = Middle;
+        Place();
     }
+
+    internal void Place() => OffsetLeft = OffsetRight = Middle;
 
     public override void _GuiInput(InputEvent e)
     {
@@ -432,8 +471,10 @@ public partial class NewsPanel : PanelContainer
     {
         (_hud, _narrator) = (hud, narrator);
         Visible = false;
-        Position = new Vector2(Hud.PanelWidth, 52);
+        Place();
     }
+
+    internal void Place() => Position = new Vector2(Hud.MapLeft, 52);
 
     public override void _Ready()
     {

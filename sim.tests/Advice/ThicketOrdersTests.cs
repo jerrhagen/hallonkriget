@@ -53,7 +53,10 @@ public class ThicketOrdersTests
         Assert.False(ThicketOrders.TakesThePlace(s, own, foe));
     }
 
-    /// <summary>Grannen springer hem med åtta räfsor efter sig: den som anföll är långt borta, och den som tog platsen står kvar i snåret.</summary>
+    /// <summary>
+    /// Grannen springer hem. Den som tog platsen står kvar i snåret, och den som anföll släpper hen efter några rutor och går
+    /// tillbaka (GameState.HasFled). Till och med regelversion 28 följde anfallet med hela vägen hem, och snåret stod tomt.
+    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -71,8 +74,7 @@ public class ThicketOrdersTests
             s.Tick(i % 20 == 0 ? new[] { new Command(s.TickCount, 1, CommandType.MoveGroup, foe.Id, 80, 19) } : Array.Empty<Command>());
             outside = Math.Max(outside, s.People.Where(p => own.Members.Contains(p.Id)).Max(p => p.Tile.X) - Middle.X);
         }
-        Assert.Equal(taken ? 0 : GameMap.NoOwner, s.ThicketHolder);
-        if (taken) Assert.InRange(outside, 0, 10);
-        else Assert.True(outside > 20);
+        Assert.Equal(0, s.ThicketHolder);
+        Assert.InRange(outside, 0, 10);
     }
 }

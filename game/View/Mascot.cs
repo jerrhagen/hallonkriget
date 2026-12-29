@@ -125,7 +125,7 @@ public partial class Mascot : Node2D
     private void StepAfterScout()
     {
         var s = _scout!;
-        _pace = s.State is ScoutState.Fleeing or ScoutState.Chasing ? MascotPace.Run : MascotPace.Trot;
+        _pace = s.State is ScoutState.Fleeing or ScoutState.Chasing or ScoutState.Charging ? MascotPace.Run : MascotPace.Trot;
         if (_lift > 0 && s.State != ScoutState.Busy)
         {
             _lift = Mathf.Max(0, _lift - 24);
@@ -320,8 +320,8 @@ public partial class Mascot : Node2D
         if (_route.Count == 0) _lift = Mathf.MoveToward(_lift, _stuck ? 0 : Post.Lift, 24);
     }
 
-    /// <summary>Ritar mittemellan två tick.</summary>
-    public void Show(float alpha, float seconds, Rect2 near)
+    /// <summary>Ritar mittemellan två tick. seen är falskt när ingen ser den (Eyesight).</summary>
+    public void Show(float alpha, float seconds, Rect2 near, bool seen = true)
     {
         if (Post is null) return;
         var at = _from.Lerp(_to, alpha);
@@ -329,7 +329,7 @@ public partial class Mascot : Node2D
         _drawn = at;
         Position = at;
         _doll.Position = new Vector2(0, -Mathf.Lerp(_liftFrom, _lift, alpha));
-        Visible = _doll.OnScreen = near.HasPoint(at);
+        Visible = _doll.OnScreen = seen && near.HasPoint(at);
         if (_from != _to)
         {
             Figure(IsCat ? "sixten" : "major");

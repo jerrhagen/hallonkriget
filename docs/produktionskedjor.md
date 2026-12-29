@@ -17,7 +17,7 @@
 | Potatis | Åkern | Odling | Grisstian |
 | Hö | Ängen | Slåtter | Ladugården, fårhagen, grisstian |
 | Hallon | Bärplockarstugan | Hallonsnår på gränsen | Sylt, saft |
-| Kårt | Bärplockarstugan | Plommonträd | Slangbellornas ammunition |
+| Kart | Bärplockarstugan | Plommonträd | Slangbellornas ammunition |
 | Ägg | Hönshuset | Säd | Pannkakor, hönsens ammunition, betalning i lanthandeln |
 | Höna | Hönshuset | Säd ×2 (ger 2) | Logen: höns-chocktruppen |
 | Gås | Gåshagen | Säd ×2 | Logen: gåsskvadronen |
@@ -76,7 +76,7 @@ Storlek är i rutor. Cykel är sekunder för en produktionsomgång när allt fin
 | Ladugården | 3×3 | Båda | Ladugårdspiga | Hö + vatten | Mjölk ×2 | 30 |
 | Fårhagen | 2×2 | Båda | Fåraherde | Hö | Ull | 40 |
 | Fiskeboden | 1×1, vid sjö | Båda | Fiskare | Sjö intill | Abborre | 20 |
-| Bärplockarstugan | 1×1 | Båda | Bärplockare | Hallonsnår eller plommonträd inom 10 rutor | Hallon eller kårt | 25 |
+| Bärplockarstugan | 1×1 | Båda | Bärplockare | Hallonsnår eller plommonträd inom 10 rutor | Hallon eller kart | 25 |
 | Köket | 2×2 | Båda | Kokerska | Mjöl + ägg + mjölk + ved, eller hallon ×2 + ved | Pannkakor ×3, eller sylt ×2 | 30 |
 | Slakteriet | 2×2 | Båda | Slaktare | Gris + ved | Korv ×3 + skinn ×2 | 30 |
 | Bryggstugan | 2×2 | Båda | Bryggare | Säd + vatten + ved, eller hallon + vatten + ved | Svagdricka ×3, eller saft ×3 | 35 (saft 30) |
@@ -176,7 +176,7 @@ Allt levereras till logen av bärare. *Led* är hur många byggnader den längst
 | --- | --- | --- | --- |
 | Räfsbrigaden | Rekryt + räfsa | 3 | Trä |
 | Högaffelgardet | Rekryt + högaffel + kastrullock + mössa | 3 | Trä, skrot, ull |
-| Slangbellepojkarna | Rekryt + slangbella. Ammunition kårt | 5 | Trä, gris och läder, bär |
+| Slangbellepojkarna | Rekryt + slangbella. Ammunition kart | 5 | Trä, gris och läder, bär |
 | Gåsskvadronen | Gås ×5 | 2 | Säd |
 | Kaffedrängen | Rekryt. Hämtar kaffe och mat ×4 i förråden, kaffet upp till ×10 när armén är så stor, surrogat när det inte finns kaffe | 0 | Kaffe, mat |
 | Vedtraven | Byggnad + vedkastare + ved | 2 | Trä |

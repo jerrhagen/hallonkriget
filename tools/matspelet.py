@@ -3,6 +3,8 @@
     python tools/matspelet.py                          alla vyer, en tabell (några minuter)
     python tools/matspelet.py meny ny                  bara de här vyerna
     python tools/matspelet.py --mot ../main/game       samma vyer i ett annat bygge också, varannan gång, och förhållandet
+    python tools/matspelet.py ny timme --sikt          det här bygget två gånger: med Allt syns, och med Bara det man ser
+    python tools/matspelet.py ny --telefon             som på telefonen (ny och timme; de andra går också)
 
 Bygg med "dotnet build --no-incremental -p:Optimize=true" i båda, som i det färdiga spelet (utan --no-incremental byggs det som
 redan är byggt inte om), importera (se CLAUDE.md), och kör ingenting annat samtidigt. Kräver $GODOT. Varje vy körs --varv gånger och den
@@ -12,14 +14,15 @@ Utan grafikkort (xvfb, llvmpipe) säger "ritning" bara något om förhållandet 
 import argparse
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
-# Matchen är densamma varje gång: frö 28 pågår i 149 minuter med regelversion 28, och har efter två timmar 435 personer och 260 hus (av
-# frö 1 till 48 räcker sju så länge). Ändras reglerna kan den ta slut tidigare, och då syns slutscenen i stället. Mätaren säger till:
+import processer
+
+# Matchen är densamma varje gång: frö 71 pågår i över tre timmar med regelversion 36 (av frö 60 till 79 är det bara det som räcker så länge).
+# Ändras reglerna kan den ta slut tidigare, och då syns slutscenen i stället. Mätaren säger till:
 # leta upp ett nytt frö.
-LONG = ["--karta=hallonbacken", "--dator", "--fro=28", "--bara-bodarna"]
+LONG = ["--karta=hallonbacken", "--dator", "--fro=71", "--bara-bodarna"]
 VIEWS = {
     "meny": (["--meny"], []),
     "ny": (LONG, [0.7]),
@@ -36,19 +39,23 @@ PARTS = {
 }
 
 
-def run(project, view, opts):
+def run(project, more, view, opts):
     args, zooms = VIEWS[view]
-    args = args + [f"--matare={opts.sekunder}", f"--uppvarmning={opts.uppvarmning}"]
+    args = args + more + [f"--matare={opts.sekunder}", f"--uppvarmning={opts.uppvarmning}"]
     if zooms:
         args.append("--zoomar=" + ",".join(map(str, zooms)))
     if opts.natt:
         args += ["--timme=23", "--regn=1"]
     if opts.kamera:
         args.append(f"--kamera={opts.kamera}")
-    screen = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"]
+    size = "1280x720"
+    if opts.telefon:
+        args += ["--telefon", "--kanter=173,0"]
+        size = "2424x1080"
+    screen = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", f"-screen 0 {size}x24"]
     line = [*screen, os.environ.get("GODOT", "godot"), "--path", str(project), "--audio-driver", "Dummy", "--rendering-driver", "opengl3",
-            "--fixed-fps", "60", "--resolution", "1280x720", "--", *args]
-    said = subprocess.run(line, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+            "--fixed-fps", "60", "--resolution", size, "--", *args]
+    said = processer.run(line, seconds=900)
     if slow := re.search("OOPTIMERAT.*", said.stdout):
         sys.exit(f"{project}: {slow[0]}")
     if many := re.search("FÖR MÅNGA TING.*", said.stdout):
@@ -69,14 +76,16 @@ def main():
     parser.add_argument("--sekunder", type=float, default=4)
     parser.add_argument("--uppvarmning", type=int, default=120)
     parser.add_argument("--natt", action="store_true", help="klockan elva på kvällen i hällande regn, med alla lyktor tända")
+    parser.add_argument("--telefon", action="store_true", help="i måltelefonens storlek och med dess gränssnitt")
     parser.add_argument("--kamera", help="rutan i mitten, 24,12")
+    parser.add_argument("--sikt", action="store_true", help="sista spalten är med regeln Bara det man ser")
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     here = Path(__file__).resolve().parent.parent / "game"
-    builds = ([opts.mot.resolve()] if opts.mot else []) + [here]
+    builds = ([(opts.mot.resolve(), [])] if opts.mot else []) + [(here, [])] + ([(here, ["--sikt=ser"])] if opts.sikt else [])
     for view in opts.vyer or VIEWS:
         zooms = VIEWS[view][1] or [None]
-        laps = [[run(build, view, opts) for build in builds] for _ in range(opts.varv)]
+        laps = [[run(*build, view, opts) for build in builds] for _ in range(opts.varv)]
         for i, zoom in enumerate(zooms):
             best = [{k: min(lap[b][i][k] for lap in laps) for k in PARTS} for b in range(len(builds))]
             print(f"\n{view}" + (f", inzoomning {zoom}" if zoom else ""))
@@ -84,8 +93,8 @@ def main():
                 if k == "första bilden" and i:
                     continue
                 row = f"  {k:16}" + "".join(f"{b[k]:10.1f}" for b in best)
-                if opts.mot and best[0][k] > 0:
-                    row += f"   {best[1][k] / best[0][k]:5.2f}"
+                if best[0][k] > 0:
+                    row += "   " + "".join(f"{b[k] / best[0][k]:6.2f}" for b in best[1:])
                 print(row, flush=True)
 
 

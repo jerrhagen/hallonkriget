@@ -2,7 +2,7 @@
 
 Leveranssystemet (`GameState.Deliveries.cs`), som i designdokumentet: begäran, erbjudande och bärare. Var 5:e tick:
 
-0. Det som ligger i hus som rivs bärs undan först. Sedan går punkt 1–3 ett varv för varje steg i turordningen (`Building.Turn`): det spelaren satt högt, betalningen för nästa elev i Lillstugan (`FeeSpace`), byggplatser, hus som är höga från början, andra hus, och sist det som är satt lågt.
+0. Det som ligger i hus som rivs bärs undan först. Sedan går punkt 1–3 ett varv för varje steg i turordningen (`Building.Turn`): det spelaren satt högt, betalningen för nästa elev i Lillstugan (`FeeSpace`), byggplatser, hus som är höga från början, andra hus, och sist det som är satt lågt och det hus som ingen har valt recept för än, om det är märkt `last_until_chosen` (Köket).
 1. Byggplatser i den ordning de placerades får sitt material, hela vägen för den första innan nästa.
 2. Färdiga byggnader begär det inlagret har plats för. De tas i omgångar, en vara per byggnad och omgång, och den som börjar flyttas ett steg varje gång, så att en knapp vara delas.
 3. Varje begäran får närmaste erbjudande (producenter före förråd) och den lediga bärare som står närmast varan.

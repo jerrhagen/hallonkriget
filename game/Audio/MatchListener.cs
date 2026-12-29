@@ -44,6 +44,9 @@ public sealed class MatchListener
     private readonly IMatch _match;
     private readonly Advisor _advisor;
     private readonly List<BuildingStage> _stages = new();
+
+    /// <summary>Husen där någon har börjat arbeta. En tomt där inget är gjort städas undan utan ett ljud.</summary>
+    private readonly List<bool> _begun = new();
     private readonly Queue<int> _strikes = new();
     private readonly HashSet<int> _inside = new();
     private bool _church, _break, _fighting;
@@ -119,15 +122,20 @@ public sealed class MatchListener
             if (i >= _stages.Count)
             {
                 _stages.Add(b.Stage);
+                _begun.Add(IsBegun(b));
                 if (!silent && own) Announced?.Invoke("placera");
                 continue;
             }
+            // Det som är rivet minns inte hur långt det hade kommit, så då gäller det som var i förra ticket
+            if (!b.Demolished) _begun[i] = IsBegun(b);
             if (_stages[i] == b.Stage) continue;
             _stages[i] = b.Stage;
             // Raset hörs när det syns (BuildingView.BeginCollapse). Muren som slås i bitar har bara sina bitar.
             if (b.Stage == BuildingStage.Ruined && !b.Demolished) Emit(silent, b.Def.IsWall ? "vedtra" : "brak", Center(b), SoundKind.Combat, own);
         }
     }
+
+    private static bool IsBegun(Building b) => b.Stage != BuildingStage.Construction || b.WorkDone > 0 || b.GroundWork < b.GroundWorkTotal;
 
     /// <summary>Så länge efter att snårets klocka stannade räknas den som avbruten, och börjar den igen slår den ett nytt slag.</summary>
     private const int ClockForgets = 4 * GameState.TicksPerSecond;
@@ -206,7 +214,7 @@ public sealed class MatchListener
                     Hear(s.Buildings[e.Building].Def.IsWall ? "hammare" : "klart", Center(s.Buildings[e.Building]), SoundKind.Event, own);
                     break;
                 // De sista bitarna läggs på högen.
-                case GameEventKind.Demolished:
+                case GameEventKind.Demolished when e.Building < _begun.Count && _begun[e.Building]:
                     Hear("vedtra", Center(s.Buildings[e.Building]), SoundKind.Event, own);
                     break;
                 // Någon står vid dörren till ett hus som är vårt: det enda ljudet som betyder skynda dig.
@@ -311,12 +319,14 @@ public sealed class MatchListener
         foreach (var b in s.Buildings)
         {
             if (b.Stage != BuildingStage.Done || b.IsTaken) continue;
-            if (BuildingSound(b) is not { } sound) continue;
-            // Den som syns utanför huset hörs i takt med det hen gör. Annars låter det ur huset, i sin egen takt.
-            string? motion = sound.Name is "sag" or "yxa" or "stad" or "hammare" ? GameAudio.World?.HouseOf(b.Id)?.WorkerMotion : null;
-            if (GameAudio.StrokeOf(motion) is { } stroke)
-                into.Add(new SoundSource(sound.Name == "stad" ? "stad" : stroke, Center(b), sound.Kind, b.WorkerId, motion));
-            else into.Add(new SoundSource(sound.Name, Center(b), sound.Kind));
+            // Den som syns utanför huset hörs i takt med det hen gör: smeden slår på städet och trampar sedan bälgen. Då är husets eget
+            // slag tyst. Syns ingen låter det ur huset, i sin egen takt.
+            var house = b.CurrentRecipe >= 0 && b.HasWorker ? GameAudio.World?.HouseOf(b.Id) : null;
+            string? motion = house?.WorkerMotion;
+            if (motion is not null && GameAudio.StrokeAt(b.Def.Id, motion) is { } stroke)
+                into.Add(new SoundSource(stroke, house!.WorkerAt, SoundKind.Work, b.WorkerId, motion));
+            if (BuildingSound(b) is not { } sound || motion is not null && IsByHand(sound.Name)) continue;
+            into.Add(new SoundSource(sound.Name, Center(b), sound.Kind));
         }
         foreach (var p in s.People)
         {
@@ -325,7 +335,7 @@ public sealed class MatchListener
             if (p.Inside || p.StepProgress < p.StepTotal && p.Role != PersonRole.Soldier) continue;
             var at = WorldView.TileCenter(p.Tile);
             if (p.Role == PersonRole.Soldier && p.Unit >= 0 && GameAudio.World?.ViewOf(p.Id)?.Afoot != true && MachineSound(s.Data.Units[p.Unit].Id, p) is { } own) into.Add(own with { Position = at });
-            if (p.Job is PersonJob.Building or PersonJob.Repairing or PersonJob.LayingGravel or PersonJob.Eating or PersonJob.Gathering || p.Role == PersonRole.Soldier && s.IsCoffeeBreak)
+            if (p.Job is PersonJob.Building or PersonJob.Repairing or PersonJob.LayingGravel or PersonJob.Eating or PersonJob.Gathering || p.Role == PersonRole.Soldier && (s.IsCoffeeBreak || p.Unit >= 0 && s.Data.Units[p.Unit].Hero))
             {
                 if (Seen(s, p) is { } motion) into.Add(new SoundSource(GameAudio.StrokeOf(motion)!, at, SoundKind.Work, p.Id, motion));
             }
@@ -380,6 +390,9 @@ public sealed class MatchListener
             if (engine is not null) add(engine, GameAudio.World?.ViewOf(p.Id)?.Position ?? WorldView.TileCenter(p.Tile));
         }
     }
+
+    /// <summary>Det som någon gör med händerna, och inte det som går av sig självt som kvarnen, eller djuren.</summary>
+    private static bool IsByHand(string sound) => sound is "sag" or "yxa" or "stad" or "hammare" or "plask";
 
     private static (string Name, SoundKind Kind)? BuildingSound(Building b)
     {

@@ -4,7 +4,8 @@ Bygdens tidning: pappret och pressfotona.
     python art/render.py berattelse.tidning
 
     tidning_ark.webp            förstasidan, vikt på mitten och lagd på bordet, 2×. Måtten står i tidning.json
-    tidning_<uppdrag>.webp      fotot: en bit av bilden efter uppdraget, i svartvitt raster. Kräver att den är ritad
+    tidning_<uppdrag>.webp      fotot: en bit av bilden efter uppdraget, i svartvitt raster. Kräver att den är ritad,
+                                utom för dem i EGNA, som ritas här
 
 All text på sidan skrivs av game/Ui/NewspaperSheet.cs. Här finns bara papper, vecket och skuggan under.
 """
@@ -13,6 +14,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -27,9 +29,14 @@ FOTO = (440, 266)
 
 # Vad fotografen fick med: vänster kant, överkant och bredd i bilden efter uppdraget (1280 × 720).
 UTSNITT = {
-    "midsommar": (826, 134, 420), "prasten": (556, 330, 470), "stenbacken": (640, 240, 560), "skrothogen": (420, 330, 480), "gassen": (620, 230, 600),
-    "kalla_natter": (430, 410, 480), "hallonsnaret": (780, 250, 500), "flaskkavalleriet": (320, 250, 660), "kaffebrist": (690, 360, 540), "mobilisering": (20, 14, 580),
+    "midsommar": (822, 117, 445), "prasten": (552, 344, 462), "stenbacken": (616, 196, 640), "skrothogen": (380, 285, 600), "gassen": (640, 163, 640),
+    "kalla_natter": (394, 400, 500), "hallonsnaret": (858, 245, 405), "flaskkavalleriet": (318, 250, 642), "kaffebrist": (688, 352, 590), "mobilisering": (118, 74, 440),
 }
+
+
+# Foton där bilden efter uppdraget ritas om utan det som blir fel när resten är bortskuret. I bilderboken står vakten
+# vid Torpets hönshus. I utsnittet finns bara Storgården kvar, och då stod Torpets folk hos grannen.
+EGNA = {"gassen": {"vakten": False}}
 
 
 def _ark() -> str:
@@ -80,6 +87,14 @@ def _raster(bild: Image.Image) -> Image.Image:
     return Image.fromarray((svart + (papper - svart) * ton).astype(np.uint8))
 
 
+def _egen(namn: str) -> Image.Image:
+    """Bilden efter uppdraget, ritad en gång till för fotografen. Den sparas inte i spelet."""
+    from berattelse.bilder import rita
+    with tempfile.TemporaryDirectory() as mapp:
+        rita(f"{namn}_efter", mapp, **EGNA[namn])
+        return Image.open(Path(mapp) / f"{namn}_efter.webp").convert("RGB")
+
+
 def bygg(mapp: Path) -> None:
     import resvg_py
     import io
@@ -88,7 +103,7 @@ def bygg(mapp: Path) -> None:
     Image.open(io.BytesIO(bytes(png))).save(mapp / "tidning_ark.webp", quality=88, method=6)
     fb, fh = FOTO
     for namn, (x, y, b) in UTSNITT.items():
-        hel = Image.open(mapp / f"{namn}_efter.webp").convert("RGB")
+        hel = _egen(namn) if namn in EGNA else Image.open(mapp / f"{namn}_efter.webp").convert("RGB")
         k = hel.width / 1280
         bit = hel.crop((round(x * k), round(y * k), round((x + b) * k), round((y + b * fh / fb) * k))).resize((fb * 2, fh * 2), Image.LANCZOS)
         _raster(bit).save(mapp / f"tidning_{namn}.webp", quality=72, method=6)

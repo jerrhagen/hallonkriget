@@ -100,8 +100,8 @@ public partial class GameAudio
 
     private float WindGain()
     {
-        // En by är drygt en gång vindens styrka och lä en tredjedel (Wind.At), och är det stilla finns det inga byar att höra.
-        float gust = _listener is null ? 0 : Wind.At(Visible().Center) / Mathf.Max(Wind.Strength, 0.01f) - 0.7f;
+        // En by är drygt en gång vindens styrka och lä hälften (Wind.At), och är det stilla finns det inga byar att höra.
+        float gust = _listener is null ? 0 : Wind.At(Visible().Center) / Mathf.Max(Wind.Strength, 0.01f) - 0.6f;
         return AirAtRest + AirInFullWind * Wind.Strength + AirInGust * gust * Mathf.Min(1, 2 * Wind.Strength);
     }
 

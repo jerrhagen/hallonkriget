@@ -62,8 +62,9 @@ class Pen:
 
 # Kryddorna på gården: det som får flytta på sig och bytas mot något annat i en variant av huset. De andra sakerna
 # säger vad huset är till för och står kvar.
-KRYDDOR = ("bucket", "barrel", "milk_can", "basket", "crate", "sack", "flower_pot", "weeds", "stone", "boots", "split_wood")
-BYTEN = {"bucket": "milk_can", "barrel": "crate", "milk_can": "bucket", "flower_pot": "weeds", "weeds": "stone", "stone": "weeds"}
+# Ingen av dem får se ut som en vara: säckar, mjölkkannor, ved och fulla lådor ritas med Sheet.vara, så att de bara syns när de finns.
+KRYDDOR = ("bucket", "barrel", "basket", "crate", "flower_pot", "weeds", "stone", "boots")
+BYTEN = {"bucket": "boots", "barrel": "crate", "crate": "barrel", "flower_pot": "weeds", "weeds": "stone", "stone": "weeds"}
 
 
 def prop(fn):
@@ -75,7 +76,7 @@ def prop(fn):
         do = fn
         pa_marken = not c.frame and c._skede is None and y > max((h.y + 2 for h in c.houses), default=c.height - 34)
         if pa_marken:
-            if name in KRYDDOR and (r := c.annan(name, round(x), round(y))):
+            if name in KRYDDOR and not c._vara and (r := c.annan(name, round(x), round(y))):
                 if r.random() < 0.16:
                     return None
                 if r.random() < 0.40 and name in BYTEN and not kw.get("contents"):
@@ -102,7 +103,7 @@ def krafs(c: Sheet) -> None:
     bredd = [o.w for o in h.openings if o.wall == "front" and type(o).__name__ in ("Door", "Gate")]
     platser = [h.x + 4 + i * 11 for i in range(int(h.w / 11))]
     r.shuffle(platser)
-    val = ["flower_pot", "stone", "weeds", "basket", "boots", "bucket", "barrel"] if c.torpet else ["flower_pot", "bucket", "milk_can", "barrel", "crate"]
+    val = ["flower_pot", "stone", "weeds", "basket", "boots", "bucket", "barrel"] if c.torpet else ["flower_pot", "bucket", "barrel", "crate"]
     r.shuffle(val)
     kvar = 2 if c.tiles[0] > 1 else 1
     for x in platser:
@@ -125,8 +126,8 @@ def krafs(c: Sheet) -> None:
 
 
 @prop
-def bucket(p: Pen, color=None, water=True):
-    """Hink av plåt eller emalj, med bygel."""
+def bucket(p: Pen, color=None, water=False):
+    """Hink av plåt eller emalj, med bygel. Tom: en hink med vatten i är en vara."""
     col_ = color or ("#98a09d" if p.torpet else "#c6cfce")
     p.shadow(9)
     p.fill([(-6, 0), (-8, -14), (8, -14), (6, 0)], col_)
@@ -167,12 +168,13 @@ def milk_can(p: Pen):
 
 
 @prop
-def basket(p: Pen, fill_color=None):
-    """Flätad korg, tom eller med något runt i."""
+def basket(p: Pen, fill_color=None, vara=None, lager="ut"):
+    """Flätad korg, tom eller med något runt i. vara: fem stycken, som syns en och en."""
     p.shadow(11)
     if fill_color:
-        for a, b in ((-5, -11), (0, -13), (5, -11), (-2, -10), (3, -10)):
-            p.ell(a, b, 3.6, 3.2, fill_color, width=0.7, n=9)
+        for i, (a, b) in enumerate(((-5, -11), (5, -11), (0, -13), (-2, -10), (3, -10))):
+            with p.c.vara(vara, lager, i + 1):
+                p.ell(a, b, 3.6, 3.2, fill_color, width=0.7, n=9)
     p.fill([(-8, 0), (-10.5, -10), (10.5, -10), (8, 0)], "#c39a58", width=1.1)
     for v in (-3, -6.5):
         p.ink([(-9.4, v), (0, v + 0.8), (9.4, v)], width=0.6)
@@ -182,14 +184,21 @@ def basket(p: Pen, fill_color=None):
 
 
 @prop
-def crate(p: Pen, w=24, h=14, contents=None):
-    """Låda av spjälor. contents: färg på det som ligger i."""
+def crate(p: Pen, w=24, h=14, contents=None, blommor=None):
+    """Låda av spjälor. contents: färg på det som ligger i. blommor: plantor till salu, i den färgen."""
     p.shadow(w * 0.6)
     a = w / 2
     p.fill([(-a, -h), (-a + 5, -h - 6), (a + 5, -h - 6), (a, -h)], contents or "#6e5a44")
     if contents:
         for i in range(7):
             p.ell(-a + 5 + i * (w - 6) / 6, -h - 3 + p.r.uniform(-1, 1), 3, 2.6, contents, width=0.6, n=8)
+    if blommor:
+        for i in range(34):
+            u, v = p.r.uniform(-a + 2, a + 3), -h - p.r.uniform(0, 11)
+            p.flat(ellipse_points(u, v, 3.0, 2.2, n=7, rot=p.r.uniform(0, 3)), p.r.choice(["mossgront", "gron_farg", "mossgront_mork"]), 0.95)
+        for i in range(11):
+            u, v = -a + 3 + i * (w - 2) / 10, -h - p.r.uniform(6, 13)
+            p.ell(u, v, 2.3, 2.1, blommor, width=0.5, n=8)
     p.fill([(a, 0), (a + 5, -5), (a + 5, -h - 6), (a, -h)], "#8d6f49")
     for i in range(3):
         v0 = -h * i / 3
@@ -199,12 +208,16 @@ def crate(p: Pen, w=24, h=14, contents=None):
 
 
 @prop
-def sack(p: Pen, color="#c9b78f", tied=True):
+def sack(p: Pen, color="#c9b78f", tied=True, rand=None):
+    """Säck. rand: två ränder i den färgen, som på mjölsäcken i förrådets lista."""
     p.shadow(11)
     p.fill([(-9, 0), (-11, -8), (-8, -18), (-3, -22), (4, -22), (8, -17), (10.5, -8), (9, 0)], color, width=1.2)
     if tied:
         p.fill([(-3, -21), (-6, -27), (0, -25), (6, -27.5), (3.5, -21)], color, width=0.9)
         p.ink([(-3.5, -21.5), (4, -21.5)], width=1.5, color="#7d5c30")
+    if rand:
+        for u in (-1.6, 2.4):
+            p.flat([(u - 1.0, -1), (u - 0.8, -12), (u * 0.8 - 0.8, -20), (u * 0.8 + 0.8, -20), (u + 0.9, -12), (u + 0.9, -1)], rand, 0.9)
     p.ink([(-5, -4), (-3, -11), (-4, -17)], width=0.6, opacity=0.6)
     p.ink([(4, -3), (5, -9)], width=0.6, opacity=0.6)
 
@@ -232,6 +245,17 @@ def pan(p: Pen, r=6, color="#7f8785"):
 
 
 # --- virke och ved --------------------------------------------------------------------
+
+
+@prop
+def potato_sack(p: Pen):
+    """Öppen säck med potatis, som varans ikon."""
+    p.shadow(11)
+    p.fill([(-9, 0), (-11, -8), (-9, -18), (9, -18), (10.5, -8), (9, 0)], "#b48a5e", width=1.2)
+    p.ell(0, -18, 9.4, 3.2, "#8a6540", width=1.0)
+    for a, b in ((-5, -19), (5, -19.4), (0, -20.6), (-2, -17.8), (3, -17.6)):
+        p.ell(a, b, 3.8, 3.0, p.r.choice(("#cda06a", "#c0925c", "#d8b07c")), width=0.8, n=9)
+    p.ink([(-5, -4), (-4, -12)], width=0.6, opacity=0.6)
 
 
 def log_end(p: Pen, a: float, b: float, r: float) -> None:
@@ -310,9 +334,11 @@ def chopping_block(p: Pen, axe=True):
     p.ink(ellipse_points(0, -16, 6, 2.2, n=12), width=0.5, closed=True, opacity=0.6)
     p.ink(ellipse_points(0.6, -16, 2.6, 1, n=8), width=0.45, closed=True, opacity=0.6)
     if axe:
-        p.stick((3, -19), (20, -39), 2.8, "#c79a5c", ink=0.9)
-        p.fill([(-4, -15.5), (-1, -23), (6.5, -25), (8, -20), (2.5, -16.5)], "#9aa3a3", width=1.1)
-        p.ink([(-3.4, -16.2), (1, -17.4)], width=0.9, color="papper")
+        # En egen del: den sitter där bara när vedhuggaren inte har den i handen
+        with p.part("yxa", (2, -16), "ligger", "vila"):
+            p.stick((3, -19), (20, -39), 2.8, "#c79a5c", ink=0.9)
+            p.fill([(-4, -15.5), (-1, -23), (6.5, -25), (8, -20), (2.5, -16.5)], "#9aa3a3", width=1.1)
+            p.ink([(-3.4, -16.2), (1, -17.4)], width=0.9, color="papper")
 
 
 @prop
@@ -337,8 +363,8 @@ def lumber(p: Pen, w=70, n=5, fresh=True):
 
 
 @prop
-def leaning_boards(p: Pen, n=5, h=62, lean=14, fresh=True):
-    """Bräder som står lutade mot en vägg."""
+def leaning_boards(p: Pen, n=5, h=62, lean=14, fresh=True, lager=None):
+    """Bräder som står lutade mot en vägg. lager: varje bräda är en vara i det lagret."""
     p.shadow(n * 4, 4, cx=n * 3)
     cols = ["nytt_tra", "#e8c994", "#d3a968", "#caa068"] if fresh else ["gratt_tra", "#a39c8b", "#7c7567"]
     for i in range(n):
@@ -346,29 +372,36 @@ def leaning_boards(p: Pen, n=5, h=62, lean=14, fresh=True):
         hh = h * p.r.uniform(0.72, 1.08)
         ln = lean * p.r.uniform(0.6, 1.2)
         w = p.r.uniform(5, 7.5)
-        p.fill([(a, p.r.uniform(-1, 2)), (a + w, p.r.uniform(-1, 2)), (a + w + ln, -hh), (a + ln, -hh - p.r.uniform(-1, 2))], p.r.choice(cols), width=1.0)
-        for _ in range(2):
-            t = p.r.uniform(0.1, 0.6)
-            p.ink([(a + w * 0.5 + ln * t, -hh * t), (a + w * 0.5 + ln * (t + 0.25), -hh * (t + 0.25))], width=0.45, opacity=0.5)
-        if p.r.random() < 0.6:
-            t = p.r.uniform(0.2, 0.8)
-            p.dot(a + w * 0.4 + ln * t, -hh * t, 0.9, opacity=0.6)
+        with p.c.vara(lager and "brador", lager, i + 1):
+            p.fill([(a, p.r.uniform(-1, 2)), (a + w, p.r.uniform(-1, 2)), (a + w + ln, -hh), (a + ln, -hh - p.r.uniform(-1, 2))], p.r.choice(cols), width=1.0)
+            for _ in range(2):
+                t = p.r.uniform(0.1, 0.6)
+                p.ink([(a + w * 0.5 + ln * t, -hh * t), (a + w * 0.5 + ln * (t + 0.25), -hh * (t + 0.25))], width=0.45, opacity=0.5)
+            if p.r.random() < 0.6:
+                t = p.r.uniform(0.2, 0.8)
+                p.dot(a + w * 0.4 + ln * t, -hh * t, 0.9, opacity=0.6)
 
 
 @prop
-def logs(p: Pen, w=64, rows=2, r=6.0):
-    """Timmerhög: hela stockar med barken på."""
-    p.shadow(w * 0.55, 6)
+def logs(p: Pen, w=64, rows=2, r=6.0, lager=None, antal=5):
+    """Timmerhög: hela stockar med barken på. lager: varje stock är en vara i det lagret, underst först, så många som antal."""
+    with p.c.vara(lager and "timmer", lager, 1):
+        p.shadow(w * 0.55, 6)
+    n = 0
     for row in range(rows):
         for i in range(rows - row):
+            if lager and n == antal:
+                break
+            n += 1
             b = -r - row * r * 1.6
             a = i * r * 1.4 + row * r * 0.7
-            p.fill([(-w / 2 + a, b - r), (w / 2 + a, b - r), (w / 2 + a, b + r), (-w / 2 + a, b + r)], p.r.choice(["bark", "#7d6249", "#80705d"]), width=1.1)
-            for _ in range(3):
-                u = p.r.uniform(-w * 0.4, w * 0.25)
-                p.ink([(u + a, b + p.r.uniform(-r, r) * 0.6), (u + a + 12, b + p.r.uniform(-r, r) * 0.6)], width=0.6, opacity=0.6)
-            p.ell(-w / 2 + a, b, r * 0.72, r, "kluven_ved", width=1.1)
-            p.ink(ellipse_points(-w / 2 + a, b, r * 0.35, r * 0.5, n=9), width=0.5, closed=True, opacity=0.6)
+            with p.c.vara(lager and "timmer", lager, n):
+                p.fill([(-w / 2 + a, b - r), (w / 2 + a, b - r), (w / 2 + a, b + r), (-w / 2 + a, b + r)], p.r.choice(["bark", "#7d6249", "#80705d"]), width=1.1)
+                for _ in range(3):
+                    u = p.r.uniform(-w * 0.4, w * 0.25)
+                    p.ink([(u + a, b + p.r.uniform(-r, r) * 0.6), (u + a + 12, b + p.r.uniform(-r, r) * 0.6)], width=0.6, opacity=0.6)
+                p.ell(-w / 2 + a, b, r * 0.72, r, "kluven_ved", width=1.1)
+                p.ink(ellipse_points(-w / 2 + a, b, r * 0.35, r * 0.5, n=9), width=0.5, closed=True, opacity=0.6)
 
 
 @prop
@@ -385,8 +418,8 @@ def shavings(p: Pen, n=22, spread=30):
 
 
 @prop
-def sawhorse(p: Pen, w=34, board=True):
-    """Sågbock."""
+def sawhorse(p: Pen, w=34, board=True, sagar=False):
+    """Sågbock. sagar: fogsvansen är en egen del som går när någon håller i den."""
     p.shadow(w * 0.6, 4)
     for u in (w / 2, -w / 2):
         p.stick((u - 6, 0), (u + 3, -25), 2.8, "#b9935a")
@@ -395,8 +428,15 @@ def sawhorse(p: Pen, w=34, board=True):
     if board:
         p.fill([(-w / 2 - 14, -20), (w / 2 + 16, -21), (w / 2 + 17, -25), (-w / 2 - 13, -24)], "nytt_tra", width=1.0)
         # Sågen sitter kvar
-        p.fill([(4, -18), (24, -39), (28, -37), (12, -17)], "#b9c0bf", width=0.9)
-        p.fill([(23, -36), (27, -45), (34, -42), (30, -34)], "tegel", width=0.9)
+        def sag():
+            p.fill([(4, -18), (24, -39), (28, -37), (12, -17)], "#b9c0bf", width=0.9)
+            p.fill([(23, -36), (27, -45), (34, -42), (30, -34)], "tegel", width=0.9)
+        if sagar:
+            with p.part("fogsvans", (28, -39), "skjut", "arbete", dx=-6.5, dy=7, takt=0.8):
+                sag()
+            p.c.kalla("span", p.m([(9, -18)])[0])
+        else:
+            sag()
 
 
 # --- redskap ------------------------------------------------------------------------------
@@ -472,17 +512,21 @@ def wheelbarrow(p: Pen, load=None):
 
 @prop
 def grindstone(p: Pen):
-    """Slipsten på ställning med vev."""
+    """Slipsten på ställning med vev. Axeln sitter i midjehöjd, och veven är kort: den som vevar ska nå runt hela varvet."""
+    y = -26
     p.shadow(15)
-    p.stick((-12, 0), (-5, -16), 3, "#9c8a6c")
-    p.stick((12, 0), (5, -16), 3, "#9c8a6c")
-    with p.part("slipsten", (0, -18), "snurr", "arbete", varv=1.6):
-        p.ell(0, -18, 10.5, 10.5, "#a9a49b", width=1.3)
-        p.ink(ellipse_points(0, -18, 7, 7, n=14), width=0.5, closed=True, opacity=0.5)
-        p.ink([(-6, -21), (-2, -25)], width=1.2, color="#d8d4ca", opacity=0.9)
-        p.ell(0, -18, 2, 2, "#4a5154", width=0.8, n=8)
-        p.ink([(0, -18), (6, -26), (11, -26)], width=1.6)
-    p.stick((-15, -12), (15, -12), 2.8, "#b9935a")
+    p.stick((-13, 0), (-5, y + 1), 3, "#9c8a6c")
+    p.stick((13, 0), (5, y + 1), 3, "#9c8a6c")
+    p.stick((-9.6, -8), (9.6, -8), 2.2, "#9c8a6c")
+    with p.part("slipsten", (0, y), "snurr", "arbete", varv=1.6):
+        p.ell(0, y, 10.5, 10.5, "#a9a49b", width=1.3)
+        p.ink(ellipse_points(0, y, 7.6, 7.6, n=14), width=0.5, closed=True, opacity=0.5)
+        p.ink([(-6, y - 3), (-2, y - 7)], width=1.2, color="#d8d4ca", opacity=0.9)
+        p.ell(0, y, 2, 2, "#4a5154", width=0.8, n=8)
+        # Handtaget pekar mot oss: en knopp i änden på armen, som på rosten
+        p.ink([(0, y), (0, y + 5.4)], width=2.4, opacity=1, amp=0.1)
+        p.ell(0, y + 5.8, 2.6, 2.6, "#c79a5c", width=0.9, n=12)
+    p.stick((-15, y + 6), (-8, y + 6), 2.8, "#b9935a")
 
 
 @prop
@@ -512,7 +556,7 @@ def bench(p: Pen, w=36, color=None):
 
 @prop
 def workbench(p: Pen, w=52, h=22):
-    """Hyvelbänk med skruvstäd, hyvel och en brädlapp."""
+    """Hyvelbänk med skruvstäd och en bräda som hyvlas."""
     p.shadow(w * 0.55, 4)
     for u in (-w / 2 + 5, w / 2 - 6):
         p.stick((u, 0), (u, -h), 4, "#a57c48")
@@ -521,7 +565,8 @@ def workbench(p: Pen, w=52, h=22):
     p.fill([(-w / 2, -h), (w / 2, -h), (w / 2, -h + 5), (-w / 2, -h + 5)], "#b98d55", width=1.1)
     p.fill([(w / 2 - 8, -h + 8), (w / 2 - 8, -h - 3), (w / 2 + 1, -h - 3), (w / 2 + 1, -h + 8)], "#8d6f49", width=0.9)
     p.stick((w / 2 - 9, -h + 4), (w / 2 + 6, -h + 2), 1.6, "#5a5f5f", ink=0.6)
-    p.fill([(-10, -h - 3), (6, -h - 3), (6, -h - 8), (0, -h - 8), (-2, -h - 11), (-6, -h - 11), (-6, -h - 8), (-10, -h - 7)], "tegel", width=0.9)
+    # Brädan ligger still på bänken. Här låg en hyvel till, och den som arbetade drog sin genom den.
+    p.fill([(-w / 2 + 5, -h - 3), (w / 2 + 1, -h - 3), (w / 2 + 1, -h - 6), (-w / 2 + 5, -h - 6)], "#f0dcb0", width=0.9)
 
 
 # --- på väggen och runt huset ----------------------------------------------------------------

@@ -21,6 +21,7 @@ public partial class CampaignTable : Node
     private readonly GameData _data;
     private readonly string _after, _at;
     private readonly VBoxContainer _rows = new();
+    private readonly PanelContainer _sheet = new() { Name = "Blad", AnchorLeft = 1, AnchorRight = 1, AnchorBottom = 1, OffsetTop = Margin, OffsetBottom = -Margin };
     private TableView _view = null!;
     private Mission _chosen = null!;
 
@@ -38,6 +39,7 @@ public partial class CampaignTable : Node
 
     public override void _Ready()
     {
+        Phone.Measure(GetViewport());
         var layer = new CanvasLayer { Name = "Lager", Layer = 5 };
         AddChild(layer);
         var root = new Control { Theme = Style.Build() };
@@ -48,28 +50,39 @@ public partial class CampaignTable : Node
         var next = CampaignProgress.Next(_data);
         // Den som inte klarade uppdraget står kvar vid det.
         _chosen = _data.Campaign.Find(_at) ?? (came is not null && !CampaignProgress.IsDone(came) ? came : next ?? _data.Campaign.Missions[^1]);
-        _view = new TableView(_data, came is not null && CampaignProgress.IsDone(came) ? came : null) { Name = "Bord", RightEdge = SheetWidth + Margin };
+        _view = new TableView(_data, came is not null && CampaignProgress.IsDone(came) ? came : null) { Name = "Bord" };
         _view.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _view.Chosen = _chosen;
         _view.Picked += m => { _chosen = m; ShowMission(); };
         root.AddChild(_view);
 
-        var sheet = new PanelContainer
-        {
-            Name = "Blad", AnchorLeft = 1, AnchorRight = 1, AnchorBottom = 1,
-            OffsetLeft = -SheetWidth - Margin, OffsetRight = -Margin, OffsetTop = Margin, OffsetBottom = -Margin,
-        };
-        root.AddChild(sheet);
+        root.AddChild(_sheet);
         _rows.AddThemeConstantOverride("separation", 10);
-        sheet.AddChild(_rows);
+        _sheet.AddChild(_rows);
+        PlaceSheet();
+        SetProcess(Phone.IsOn);
 
         ShowMission();
         GetTree().Root.SizeChanged += ForgetIcons;
     }
 
+    /// <summary>Bladet ligger till höger, och på en telefon håller det sig undan för kameran när den är åt det hållet.</summary>
+    private void PlaceSheet()
+    {
+        (_sheet.OffsetLeft, _sheet.OffsetRight) = (-SheetWidth - Margin - Phone.Right, -Margin - Phone.Right);
+        _view.RightEdge = SheetWidth + Margin + Phone.Right;
+        _view.QueueRedraw();
+    }
+
+    /// <summary>Bara på en telefon: kameran byter sida när man vänder på den.</summary>
+    public override void _Process(double delta)
+    {
+        if (Phone.Measure(GetViewport())) PlaceSheet();
+    }
+
     public override void _ExitTree() => GetTree().Root.SizeChanged -= ForgetIcons;
 
-    /// <summary>En egen metod: huvudmenyn kopplar in Icons.Forget själv, och de två avlöser varandra i samma bildruta.</summary>
+    /// <summary>En egen metod: det är likadant i huvudmenyn, och de två avlöser varandra i samma bildruta.</summary>
     private void ForgetIcons() => Icons.Forget();
 
     // ---- Bladet ----
@@ -133,7 +146,7 @@ public partial class CampaignTable : Node
         return rows.With(Style.Small("Läs igen"), row);
     }
 
-    private static Button Wide(string text, Action press, float height = 36) => MenuParts.Button(text, height).Fill().OnPress(press);
+    private static Button Wide(string text, Action press, float height = 36) => MenuParts.Button(text, Phone.IsOn ? Phone.Finger : height).Fill().OnPress(press);
 
     private static HBoxContainer Line(Control icon, string text)
     {
@@ -177,7 +190,7 @@ public partial class TableView : Control
     private float _clock;
 
     /// <summary>Så mycket av bordet till höger täcks av bladet.</summary>
-    public float RightEdge { get; init; }
+    public float RightEdge { get; set; }
 
     public event Action<Mission>? Picked;
 

@@ -19,9 +19,10 @@ void fragment() {
 	float stora = textureLod(brus, (ruta - drev) / 64.0, 0.0).r;
 	float sma = textureLod(brus, (ruta - drev) / 23.0 + 0.4, 0.0).g;
 	float moln = stora * 0.70 + sma * 0.30;
-	// Hur stor del av himlen som är täckt. När det regnar är allt täckt, och då finns det inga skuggor att se.
+	// Hur stor del av himlen som är täckt. När det regnar är allt täckt, och då finns det inga skuggor att se. En vacker dag ligger
+	// en tiondel av marken i skugga, med mjuka kanter: några moln på väg förbi, och inte ett mönster över ängen.
 	float tackt = dag_skugga.a;
-	float skugga = smoothstep(0.0, 0.07, moln - mix(0.66, 0.30, tackt));
+	float skugga = smoothstep(0.0, 0.18, moln - mix(0.72, 0.24, pow(tackt, 1.2)));
 
 	// Vindens tid varvas efter 3600 sekunder. Därför går varje lager av diset ett helt antal varv på den tiden.
 	float t = vind_tid / 3600.0;

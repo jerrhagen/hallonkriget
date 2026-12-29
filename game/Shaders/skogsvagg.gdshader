@@ -1,39 +1,48 @@
 // Skogen utanför kartan (ForestWall.cs): många träd i samma nät. Närmast kartan är de målade. Längre ut har målaren inte
 // kommit än och bara tuschen finns, och till sist är det tomt papper.
 // Hörnets färg: rött är hur många världspixlar hörnet sitter över foten (av 256), grönt hur omålat trädet är, blått hur
-// varm tonen är och alfa hur mycket som syns.
+// varm tonen är och alfa hur mycket som syns. CUSTOM0 är var hörnet sitter i trädet, i 2x-pixlar från foten (x åt höger, y uppåt), hur
+// stort trädet är i världspixlar per sådan, och 1 om det är ett barrträd.
 shader_type canvas_item;
 render_mode unshaded;
 
 #include "vind.gdshaderinc"
+#include "trad.gdshaderinc"
 #include "dygn.gdshaderinc"
 
-uniform float bojer = 0.05;
-uniform float takt = 1.7;
+uniform float bojer = 0.15; // som träden på kartan (Wind.PlantMaterial)
+uniform float takt = 1.35;
 
 varying vec4 hur;
 varying float moln;
-varying vec2 bojd; // som i vaxt_lov.gdshaderinc
+varying vec2 har;
+varying flat vec4 rorelse; // som i vaxt_lov.gdshaderinc
+varying float flyttat;
 
 void vertex() {
 	hur = COLOR;
-	float upp = COLOR.r * 256.0;
-	// Höjden är i världspixlar här, och krona() räknar i halva
-	float g = gung(VERTEX + vec2(0.0, upp), takt) * bojer;
-	bojd = vec2(g, krona(upp * 2.0) * g);
-	VERTEX.x += bojd.y * 0.5;
-	moln = moln_i(VERTEX + vec2(0.0, upp));
+	har = CUSTOM0.xy;
+	float barr = CUSTOM0.w;
+	vec2 fot = VERTEX + vec2(-CUSTOM0.x, CUSTOM0.y) * CUSTOM0.z;
+	float g = trad(fot, takt * (1.0 - 0.25 * barr)) * bojer * mix(1.0, STYV, barr);
+	rorelse = vec4(g, 0.22 * vind_nu.z + 0.78 * bolja(fot), barr, fot.x * 0.043 + fot.y * 0.071);
+	flyttat = krona(har.y) * g;
+	VERTEX.x += flyttat * CUSTOM0.z;
+	moln = moln_i(fot);
 	COLOR = vec4(1.0);
 }
 
 void fragment() {
-	vec2 uv = UV - vec2((krona(hur.r * 512.0) * bojd.x - bojd.y) * TEXTURE_PIXEL_SIZE.x, 0.0);
+	vec2 i_tradet = har - vec2(krona(har.y) * rorelse.x - flyttat, 0.0);
+	vec2 flytt = i_kronan(i_tradet, rorelse.y, rorelse.z, rorelse.w);
+	vec2 uv = UV + vec2(i_tradet.x - har.x + flytt.x, flytt.y) * TEXTURE_PIXEL_SIZE;
 	vec4 col = texture(TEXTURE, uv);
 	// Skärmpunktens storlek i arket, för uppslagen inne i villkoret: där vet grafikkortet inte hur stor en skärmpunkt är
 	vec2 d = max(abs(dFdx(UV)), abs(dFdy(UV))) / TEXTURE_PIXEL_SIZE;
 	float niva = log2(max(max(d.x, d.y), 0.0001));
 	// Två tredjedelar av varje träds ruta är tom, och träden står många djupt
 	if (col.a < 0.004) discard;
+	col.rgb *= vander(i_tradet, col.rgb, rorelse.y, rorelse.z, rorelse.w);
 	col.rgb *= mix(vec3(0.80, 0.87, 0.92), vec3(1.16, 1.10, 0.93), hur.b);
 	if (hur.g > 0.0) {
 		// Samma tusch som när ett träd viker undan för någon (vaxt_lov.gdshaderinc): konturen och de mörkaste strecken

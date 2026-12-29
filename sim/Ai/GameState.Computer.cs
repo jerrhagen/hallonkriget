@@ -22,6 +22,7 @@ namespace Hallonkriget.Sim;
 /// Reflex 3, anfall: när armén är stor nog och kaffe finns anfalls fiendens loge och sedan förråden, gäss och höns först.
 /// Reflex 4, hallonsnåret: en liten vakt står där, och svarar när någon annan gör det (GameState.ComputerThicket.cs).
 /// Reflex 5, beredskap: när en granne har byggt en loge bygger den sin egen och beställer en första trupp (GameState.ComputerAlarm.cs).
+/// Reflex 6, platserna: gubben tar dem och går hem i tid, och några soldater vaktar (GameState.ComputerHero.cs). Bara på kartor med platser.
 /// </summary>
 public sealed partial class GameState
 {
@@ -41,7 +42,7 @@ public sealed partial class GameState
         if (Data.Computer is not { } plan) return;
         foreach (var player in _players)
         {
-            if (!player.IsComputer || player.Defeated || (TickCount + player.Id * 3) % ThinkTicks != 0) continue;
+            if (!player.IsComputer || player.Defeated || !IsTurnOf(player, ThinkTicks)) continue;
             if (HomeOf(player.Id) is not { } home) continue;
             var ai = _computers[player.Id]!;
             var level = plan.For(player.Difficulty);
@@ -58,9 +59,36 @@ public sealed partial class GameState
             HoldThicket(player, ai, plan, level, home);
             Defend(player, ai, home);
             Attack(player, ai, plan, level, home);
+            PlayHero(player, ai, plan, home);
             if (player.Difficulty != Difficulty.Easy) StormWhenItPays(player.Id);
             PlayScout(player);
         }
+    }
+
+    /// <summary>
+    /// Är det datorns tur, om den kommer en gång på så många tick? Allt den gör mer sällan än varje sekund ska fråga med en jämn
+    /// multipel av ThinkTicks, annars infaller det aldrig när den tänker.
+    /// </summary>
+    private bool IsTurnOf(Player player, int every) => (TickCount + TurnOf(player) * TurnTicks) % every == 0;
+
+    /// <summary>Så många tick före den förra i ordningen tänker nästa dator.</summary>
+    private const int TurnTicks = 3;
+
+    /// <summary>
+    /// Datorernas nummer delas ut på nytt mellan dem, efter smaken, som lottas när en dator börjar spela. Den som är först tänker på
+    /// samma tick som logens kö betas av: den får sin första trupp färdig först, går först till hallonsnåret och får ta emot anfallet
+    /// där. När det alltid var spelare 0 vann den 46,8 matcher av 100 på en spegelvänd karta (docs/beslut.md, F53). En ensam dator
+    /// behåller sitt eget nummer.
+    /// </summary>
+    private int TurnOf(Player player)
+    {
+        uint own = _computers[player.Id]!.Taste;
+        int before = 0;
+        for (int i = 0; i < _computers.Count; i++)
+            if (i != player.Id && _computers[i] is { } other && (other.Taste < own || (other.Taste == own && i < player.Id))) before++;
+        for (int i = 0; i < _computers.Count; i++)
+            if (_computers[i] is not null && before-- == 0) return i;
+        return player.Id;
     }
 
     /// <summary>
@@ -165,7 +193,7 @@ public sealed partial class GameState
     /// </summary>
     internal TilePoint? FindSpot(byte player, BuildingDef def, Building home, int recipe = -1)
     {
-        // Bärplockarstugan har olika terräng för hallon och kårt: receptet avgör.
+        // Bärplockarstugan har olika terräng för hallon och kart: receptet avgör.
         var gather = (recipe >= 0 ? def.Recipes[recipe].Gather : null) ?? def.Gather;
         var center = home.Entrance;
         var prefer = center;
@@ -231,7 +259,7 @@ public sealed partial class GameState
     /// Gärdsgården och staketet: en rad tvärs över gränsen mot grannen, med luckor där folk går. Raden
     /// står tio rutor från stugan åt grannens håll, och varje sort har sin egen rad.
     /// </summary>
-    private void PlaceWall(byte player, BuildingDef def, int count, Building home)
+    internal void PlaceWall(byte player, BuildingDef def, int count, Building home)
     {
         int away = 10;
         foreach (var d in Data.Buildings)
@@ -241,9 +269,18 @@ public sealed partial class GameState
         {
             var p = new TilePoint(x, home.Entrance.Y + (k % 2 == 0 ? k / 2 : -(k + 1) / 2));
             if (p.Y % 4 == 0 || !Map.Inside(p) || Map.PathAt(p) != PathState.None || !CanPlace(player, def, p)) continue;
+            // Ingen mur där en egen soldat står, och ingen som stänger in den. I en smal glugg blev det annars en mur mitt på och en på
+            // var sida: den i mitten blir aldrig byggd så länge någon står där, och de andra stänger vägen ut.
+            if (HasSoldierAt(player, p) || WouldShutIn(player, def, p, soldiers: true).Kind is EnclosureKind.House or EnclosureKind.People) continue;
             AddBuilding(player, def, p);
             placed++;
         }
+    }
+
+    private bool HasSoldierAt(byte player, TilePoint t)
+    {
+        foreach (var p in _people) if (p.Owner == player && p.Role == PersonRole.Soldier && !p.Inside && p.Tile == t) return true;
+        return false;
     }
 
     /// <summary>En ruta fritt runt byggnaden (och åkerns odlingsrutor), och ingen stig under den. Kartans kant räknas som fri.</summary>
@@ -579,27 +616,13 @@ public sealed partial class GameState
 
     private void Defend(Player player, ComputerState ai, Building home)
     {
-        if ((TickCount / ThinkTicks + player.Id) % 2 != 0) return;
-        Person? threat = null;
-        foreach (var q in _people)
-        {
-            if (!AreEnemies(player.Id, q.Owner) || q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering || q.Group < 0) continue;
-            // Den som är på väg till eller från hallonen går förbi samlarnas hus och är inget hot mot gården. Dem tar vakten vid
-            // snåret hand om. Den räknas först när den kommer nära stugan, bodarna eller logen, eller har fått order att ta ett hus.
-            bool passing = HasThicketVictory && _groups[q.Group].Order != GroupOrder.AttackBuilding;
-            if (passing && IsNearThicket(q.Tile)) continue;
-            foreach (var b in _buildings)
-            {
-                if (b.Owner != player.Id || b.Def.IsWall || Chebyshev(b.Entrance, q.Tile) > ThreatRadius || (passing && !b.Def.IsStorage && !b.Def.Barracks)) continue;
-                threat = q;
-                break;
-            }
-            if (threat is not null) break;
-        }
+        if ((TickCount / ThinkTicks + TurnOf(player)) % 2 != 0) return;
+        // Där det finns platser kommer grannens gubbe ofta ensam förbi. Han är ingen armé, och får ett eget svar (HuntHero).
+        var threat = Threat(player.Id, heroes: ai.Hero is null);
         // Den som flyr hem till sin egen gård förföljs inte.
         if (!ai.Attacking)
             foreach (var g in _groups)
-                if (g.Owner == player.Id && !g.IsEmpty && g.Order == GroupOrder.AttackGroup && IsFightingGroup(g) && !ai.Guard.Contains(g.Id) && !NearOwnBuilding(player.Id, GroupCenter(_groups[g.Target]), ThreatRadius + 5))
+                if (g.Owner == player.Id && !g.IsEmpty && g.Order == GroupOrder.AttackGroup && IsFightingGroup(g) && !HasOtherWork(ai, g) && !NearOwnBuilding(player.Id, GroupCenter(_groups[g.Target]), ThreatRadius + 5))
                     MoveGroup(player.Id, g.Id, Gathering(home));
 
         if (threat is null)
@@ -607,8 +630,9 @@ public sealed partial class GameState
             // Faran är över: de som jagade fienden går hem igen i stället för att stå kvar ute.
             var guards = TakeBack(player.Id, home);
             if (ai.Attacking) return;
+            if (ai.Hero is not null) HuntHero(player.Id, ai, home);
             foreach (var g in _groups)
-                if (g.Owner == player.Id && !g.IsEmpty && g.Order == GroupOrder.Idle && g != guards && !ai.Guard.Contains(g.Id) && !Data.Units[g.Unit].Server && !WaitsAtHome(g, home))
+                if (g.Owner == player.Id && !g.IsEmpty && g.Order == GroupOrder.Idle && g != guards && !HasOtherWork(ai, g) && !Data.Units[g.Unit].Server && !WaitsAtHome(g, home))
                     MoveGroup(player.Id, g.Id, Gathering(home));
             return;
         }
@@ -622,7 +646,7 @@ public sealed partial class GameState
         var stand = LastStand(player.Id, ai, home);
         foreach (var g in _groups)
         {
-            if (g.Owner != player.Id || g.IsEmpty || g.Order != GroupOrder.Idle || ai.Guard.Contains(g.Id)) continue;
+            if (g.Owner != player.Id || g.IsEmpty || g.Order != GroupOrder.Idle || HasOtherWork(ai, g)) continue;
             if (stand is { } door)
             {
                 if (!Data.Units[g.Unit].Server && Chebyshev(g.Anchor, door) > 3) MoveGroup(player.Id, g.Id, door);
@@ -721,7 +745,7 @@ public sealed partial class GameState
         Group? biggest = null;
         foreach (var g in _groups)
         {
-            if (g.Owner != player.Id || g.IsEmpty || !IsFightingGroup(g) || ai.Guard.Contains(g.Id)) continue;
+            if (g.Owner != player.Id || g.IsEmpty || !IsFightingGroup(g) || HasOtherWork(ai, g)) continue;
             bool ready = g.Id < released && Chebyshev(g.Anchor, ai.Rally) <= RallyRadius;
             if (!ready && WaitsAtHome(g, home)) continue;
             if (biggest is null || g.Members.Count > biggest.Members.Count) biggest = g;
@@ -754,7 +778,7 @@ public sealed partial class GameState
         ai.Departures.Clear();
         ai.Against = GameMap.NoOwner;
         foreach (var g in _groups)
-            if (g.Owner == player && !g.IsEmpty && IsFightingGroup(g) && !ai.Guard.Contains(g.Id)) MoveGroup(player, g.Id, Gathering(home));
+            if (g.Owner == player && !g.IsEmpty && IsFightingGroup(g) && !HasOtherWork(ai, g)) MoveGroup(player, g.Id, Gathering(home));
     }
 
     /// <summary>Soldaterna hos den spelare armén ska möta härnäst.</summary>
@@ -895,8 +919,9 @@ public sealed partial class GameState
         return false;
     }
 
+    /// <summary>Hemma utan order. Den som vaktar en plats är inte hemma, hur nära den än ligger.</summary>
     private bool WaitsAtHome(Group g, Building home) =>
-        !g.IsEmpty && g.Order == GroupOrder.Idle && Chebyshev(g.Anchor, home.Entrance) < 20;
+        !g.IsEmpty && g.Order == GroupOrder.Idle && Chebyshev(g.Anchor, home.Entrance) < 20 && Computer(g.Owner)?.Hero?.Post.Contains(g.Id) != true;
 
     /// <summary>Kaffe för nästa rast: i förråden, i handeln eller på drängarnas brickor.</summary>
     private bool CoffeeForBreak(byte player)
@@ -1042,11 +1067,20 @@ public sealed class ComputerState
     /// <summary>Ticket då gården senast var anfallen, eller långt före matchen. Så länge och en stund till går ingen till snåret.</summary>
     internal int AttackedAt { get; set; } = -GameClock.WeekTicks;
 
+    /// <summary>Ticket då gården hade sylten som krävs för att vinna vid snåret, eller -1.</summary>
+    internal int JamAt { get; set; } = -1;
+
+    /// <summary>Några har gått till snåret för att störa grannens klocka. Det görs en gång, tills klockan har gått tillbaka en bit och kommer dit igen.</summary>
+    internal bool HasDisturbed { get; set; }
+
     /// <summary>Vem som anfalls först av två grannar som är lika nära: den med lägst tal. Dras när datorn börjar spela.</summary>
     internal int[] Grudges { get; init; } = System.Array.Empty<int>();
 
     /// <summary>Datorns smak när den väljer mellan platser som är ungefär lika bra (FindSpot). Dras när datorn börjar spela.</summary>
     internal uint Taste { get; init; }
+
+    /// <summary>Gubben och vakten vid platserna, eller null i en match som inte har några (GameState.ComputerHero.cs).</summary>
+    public ComputerHero? Hero { get; internal set; }
 
     /// <summary>Finns steget redan på gården? Då räknas huset av, och steget ska hoppas över.</summary>
     internal bool TakeInherited(int building)
@@ -1082,7 +1116,10 @@ public sealed class ComputerState
         h.Add(Guard.Count);
         foreach (int g in Guard) h.Add(g);
         h.Add(AttackedAt);
+        h.Add(JamAt);
+        h.Add(HasDisturbed);
         foreach (int g in Grudges) h.Add(g);
         h.Add(Taste);
+        Hero?.AddToHash(ref h);
     }
 }

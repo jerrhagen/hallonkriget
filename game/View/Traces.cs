@@ -39,6 +39,7 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
 
     private readonly IMatch _match;
     private readonly MarkField _field;
+    private readonly Eyesight _eyes;
     private readonly Patch?[] _patches;
     private readonly int _wide, _high;
     private readonly Dictionary<int, Vector2> _at = new();
@@ -46,9 +47,9 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
     private readonly Tips _tips;
     private readonly Texture2D _bands;
 
-    public Traces(IMatch match, MarkField field)
+    public Traces(IMatch match, MarkField field, Eyesight eyes)
     {
-        (_match, _field) = (match, field);
+        (_match, _field, _eyes) = (match, field, eyes);
         Name = "Spar_efter";
         Material = new ShaderMaterial { Shader = Pictures.Shader("spar") };
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
@@ -67,7 +68,7 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
         int now = State.TickCount;
         foreach (var p in State.People)
         {
-            if (p.Unit < 0 || p.Inside)
+            if (p.Unit < 0 || p.Inside || !_eyes.Sees(p.Tile))
             {
                 _at.Remove(p.Id);
                 continue;

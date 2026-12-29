@@ -72,6 +72,8 @@ public static class TerrainArt
     /// <summary>En stående bild med foten i nodens läge på marken, så att den sorteras rätt mot folk och hus. Lyfts av lagret den läggs i (Lay). tone är en egen färgton.</summary>
     public static Sprite2D Stand(TerrainSprite s, Vector2 foot, float scale = 1, Color? tone = null)
     {
+        // Alfa två i tonen säger åt skuggaren att det är ett barrträd (vaxt_lov): då kan en blandskog ritas i samma svep.
+        if (Wind.IsConifer(s.Name)) tone = (tone ?? Colors.White) with { A = 2 };
         var sprite = tone is { } own ? new TintedSprite { Tone = own } : new Sprite2D();
         sprite.Texture = s.Texture;
         sprite.RegionEnabled = true;

@@ -10,7 +10,7 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Byggfliken: verktygen överst och sedan husen i grupper med en liten rubrik (Catalog.BuildingGroups). Ett hus som det finns
 /// material till har sin fulla färg, de andra är bleka men går att ställa ut ändå. Det som inte går att bygga är avstängt.
-/// Namnet och priset står på en lapp vid musen och resten i rutan bredvid panelen.
+/// Namnet och priset står på en lapp vid musen och resten i rutan bredvid panelen. Med fingrarna kommer rutan när man trycker på huset (Pick).
 /// </summary>
 public partial class BuildPage : Page
 {
@@ -18,7 +18,7 @@ public partial class BuildPage : Page
     private const float Cell = 48, IconSize = 38;
 
     /// <summary>Knapparna är lägre än de är breda, så att rubrikerna får plats utan att fliken blir högre.</summary>
-    private const float CellHeight = 43;
+    private static float CellHeight => Phone.Tall(43);
 
     public BuildPage(Hud hud) : base(hud)
     {
@@ -40,18 +40,18 @@ public partial class BuildPage : Page
         AddThemeConstantOverride("separation", 2);
 
         var tools = Grid(Columns);
-        var path = Tool(Icons.Symbol("stig"));
+        var path = Tool(Icons.Symbol("stig"), "Stig");
         path.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Path));
         Live(() =>
         {
             path.SetChosen(Hud.Tools.Current == MapTools.Tool.Path);
             path.Circled = Hud.IsPathAdvised;
         });
-        Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line("Alla går dubbelt så fort på en stig. Dra med musen, från pilen vid husets dörr till en stig som redan finns."));
+        Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line($"Alla går dubbelt så fort på en stig. Dra {Tablet.Point("med musen", "med fingret")} mellan pilen vid husets dörr och en stig som redan finns."));
         tools.AddChild(path);
         if (Hud.Data.Gravel is { } rules && Hud.State.IsGravelUnlocked(Hud.Me))
         {
-            var gravel = Tool(Icons.Symbol("grusvag"));
+            var gravel = Tool(Icons.Symbol("grusvag"), "Grus");
             gravel.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Gravel));
             Live(() =>
             {
@@ -63,7 +63,7 @@ public partial class BuildPage : Page
             tools.AddChild(gravel);
         }
         foreach (var id in Catalog.Walls.Where(id => Hud.State.IsUnlocked(Hud.Me, Hud.Data.Building(id)))) tools.AddChild(House(Hud.Data.Building(id), Icons.Symbol(id)));
-        var demolish = Tool(Icons.Symbol("riv"));
+        var demolish = Tool(Icons.Symbol("riv"), "Riv");
         demolish.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Demolish));
         Live(() => demolish.SetChosen(Hud.Tools.Current == MapTools.Tool.Demolish));
         Hud.Card.Explain(demolish, c => c.Title("Riv").Line("Stigar, gärdsgårdar och staket: dra över dem. Ett hus: klicka på det. Materialet kommer inte tillbaka."));
@@ -123,10 +123,11 @@ public partial class BuildPage : Page
     private IconButton House(BuildingDef def, string? icon)
     {
         // Ett hus utan bild får en ritning tills bilden finns.
-        var b = Tool(icon ?? Icons.Symbol("bygg"));
+        var b = Tool(icon ?? Icons.Symbol("bygg"), def.IsWall ? WallName(def) : "");
         b.OnPress(() =>
         {
             if (Input.IsKeyPressed(Key.Shift)) Hud.OpenBook(BookTopic.Of(def));
+            else if (Tablet.Fingers && !def.IsWall) Pick(b, def);
             else Hud.Tools.Place(Hud.Tools.Placing == def ? null : def);
         });
         Live(() =>
@@ -139,6 +140,7 @@ public partial class BuildPage : Page
         Hud.Card.Explain(b, c =>
         {
             c.Title(def.Name).About(BookTopic.Of(def)).Cost(def.Cost, toSpare: true).Line(Catalog.Describe(Hud.Data, def, Hud.IsUseful)).Line(Catalog.Needs(def));
+            if (Hud.Eyes.Lookout(def) is > 0 and var far) c.Line($"Med en vedkastare på plats ser den {NarratorLines.Word(far)} rutor, längre än de andra husen.");
             if (def.MorningTrades > 0) c.Recipe(def.Recipes[0]).Line($"Högst {def.MorningTrades} om dagen.");
             if (Hud.Tools.IsOneTooMany(def)) c.Line(def.MaxFor(Hud.Faction) == 1 ? "Det finns redan ett. Fler får man inte ha." : $"Det finns redan {NarratorLines.Word(def.MaxFor(Hud.Faction))}. Fler får man inte ha.", Style.Red);
             else
@@ -150,6 +152,22 @@ public partial class BuildPage : Page
         return b;
     }
 
+    /// <summary>
+    /// Ett tryck med fingret väljer huset och visar rutan om det, och rutan står kvar medan man bestämmer sig: bilden på knappen säger
+    /// inte vad huset är till för. Ett tryck till på samma hus lägger undan båda. Har kartan tagit bort rutan kommer den i stället fram
+    /// igen. Verktygen och gärdsgårdarna har namnet på knappen och drar man med direkt, så de gör som förut.
+    /// </summary>
+    private void Pick(IconButton b, BuildingDef def)
+    {
+        bool away = Hud.Tools.Placing == def && Hud.Card.IsKeptFor(b);
+        // Rutan först: huset ställs bredvid den, och på en telefon ligger lådan kvar för dess skull.
+        if (away) Hud.Card.PutAway();
+        else Hud.Card.Keep(b, () => Hud.Tools.Placing == def && !Hud.NewsOpen);
+        Hud.Tools.Place(away ? null : def);
+    }
+
+    private static string WallName(BuildingDef def) => def.Id == "staket" ? "Staket" : "Gärde";
+
     /// <summary>"tre brädor och en sten" som fattas för att bygga huset nu, eller en tom rad.</summary>
     private string Lacks(BuildingDef def)
     {
@@ -158,5 +176,10 @@ public partial class BuildPage : Page
         return string.Join(" och ", lacks);
     }
 
-    private static IconButton Tool(string icon) => new(icon, Cell, Style.BigButton) { IconSize = IconSize, DimTo = 0.6f, CustomMinimumSize = new Vector2(Cell, CellHeight) };
+    /// <summary>name står bara på en platta, och bara på det som inte är ett hus: där går det inte att peka för att få veta vad det är.</summary>
+    private static IconButton Tool(string icon, string name = "")
+    {
+        bool named = Tablet.IsOn && name != "";
+        return new(icon, Cell, Style.BigButton) { IconSize = named ? IconSize - 8 : IconSize, Caption = named ? name : "", DimTo = 0.6f, CustomMinimumSize = new Vector2(Cell, named ? 50 : CellHeight) };
+    }
 }

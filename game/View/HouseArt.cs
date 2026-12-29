@@ -14,6 +14,10 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public sealed class HouseArt
 {
+    private const string Houses = "buildings", PlacesFolder = "platser";
+
+    /// <summary>Mappen under art/ där bilderna och måtten ligger: husens, eller platsernas.</summary>
+    private readonly string _folder;
     private readonly string _name;
 
     /// <summary>Grundutförandets namn: stommen och kvarnens vingar är desamma i alla varianter.</summary>
@@ -24,15 +28,15 @@ public sealed class HouseArt
     /// <summary>En punkt i bilden, och biten den sitter på (HouseStand.Up). -1 är marken.</summary>
     public readonly record struct OnBit(Vector2 At, int Bit);
 
-    private HouseArt(string name, string plain, bool hasFrame, OnBit? hub, HouseLook look)
+    private HouseArt(string folder, string name, string plain, bool hasFrame, OnBit? hub, HouseLook look)
     {
-        (_name, _base, _hasFrame, _isMill, _hub, Look) = (name, plain, hasFrame, hub is not null && Exists(plain + "_vingar"), hub ?? default, look);
+        (_folder, _name, _base, _hasFrame, _isMill, _hub, Look) = (folder, name, plain, hasFrame, hub is not null && Exists(plain + "_vingar"), hub ?? default, look);
     }
 
     /// <summary>Husets namn med läger och utseende, som filen och raden i husmatt.json heter.</summary>
     public string Name => _name;
 
-    private string FileOf(string part) => PathOf((part is "_stomme" or "_vingar" or "_mark" ? _base : _name) + part);
+    private string FileOf(string part) => PathOf((part is "_stomme" or "_vingar" or "_mark" ? _base : _name) + part, _folder);
 
     /// <summary>Bitarna i det färdiga huset, och i stommen.</summary>
     public HouseLook Look { get; }
@@ -52,11 +56,33 @@ public sealed class HouseArt
     /// <summary>Delarna som rör sig: dörren, flaggan, sågklingan ... De ingår inte i Done.</summary>
     public PartSpec[] Parts { get; private init; } = Array.Empty<PartSpec>();
 
-    /// <summary>Där det sprutar spån, stiger ånga eller surrar flugor, och när: "alltid", "arbete", "eld" eller "bord".</summary>
-    public (string Kind, Vector2 At, string When, int Bit)[] Sources { get; private init; } = Array.Empty<(string, Vector2, string, int)>();
+    /// <summary>Varorna som är målade i bilden, var och en av dem en gång.</summary>
+    public Ware[] Wares { get; private init; } = Array.Empty<Ware>();
+
+    /// <summary>Så många av varan får plats i husets bild. Resten ligger i en hög vid dörren (BuildingView).</summary>
+    public int Room(string good, string side)
+    {
+        // Frågas för varje hög i varje hus, så den får inte lämna något skräp efter sig
+        int room = 0;
+        foreach (var w in Wares)
+            if (w.Count > room && w.Side == side && w.Good == good) room = w.Count;
+        return room;
+    }
+
+    /// <summary>Hör varan till huset som det visas på en bild, i menyn och boken: alla gör det, men bara en maskin i taget är halvfärdig.</summary>
+    public bool OnPicture(Ware ware) => ware.Side != "arbete" || ware.Good == Array.Find(Wares, w => w.Side == "arbete")!.Good;
+
+    /// <summary>Där det sprutar spån, stiger ånga eller surrar flugor, och när: "alltid", "arbete", "eld" eller "bord". Ångan ur en kanna hör till varan.</summary>
+    public (string Kind, Vector2 At, string When, int Bit, Ware? Ware)[] Sources { get; private init; } = Array.Empty<(string, Vector2, string, int, Ware?)>();
 
     /// <summary>Husets väggar och tak i bilden, det största huset först. Tomt för det som inte är ett hus, som brunnen.</summary>
     public HouseShape[] Shapes { get; private init; } = Array.Empty<HouseShape>();
+
+    /// <summary>Det på tomten som kastar skugga utöver husens väggar och tak: sakerna på gården, och det som sticker upp ur husen.</summary>
+    public ShadowBody[] Bodies { get; private init; } = Array.Empty<ShadowBody>();
+
+    /// <summary>Det som hänger i luften och kastar skugga: dansbanans snören och lyktor.</summary>
+    public ShadowString[] Hanging { get; private init; } = Array.Empty<ShadowString>();
 
     /// <summary>Är väggarna av sten? Då syns stenens färg och inte virkets bakom det som ställs dit sist.</summary>
     public bool StoneWalls { get; private init; }
@@ -195,11 +221,13 @@ public sealed class HouseArt
         // Bit för bit, och på varje bit det som rör sig där och sedan det som ligger framför det (art/kit/framfor.py)
         for (int i = 0; i < look.Bits.Length; i++)
         {
-            Put(from.Sheet, look.Bits[i]);
+            if (look.Bits[i].Ware is not { } own || from.Art.OnPicture(own)) Put(from.Sheet, look.Bits[i]);
+            foreach (var piece in look.Bits[i].Goods)
+                if (from.Art.OnPicture(piece.Ware!)) Put(from.Sheet, piece);
             if (from.Parts is null) continue;
             foreach (var p in from.Art.Parts)
             {
-                if (p.Bit != i) continue;
+                if (p.Bit != i || p.Ware is { } part && !from.Art.OnPicture(part)) continue;
                 whole.BlendRect(from.Parts, new Rect2I((Vector2I)p.Region.Position, (Vector2I)p.Region.Size), Spot(p.Place.Position));
                 if (p.Cover is { } cover) Put(from.Parts, cover);
             }
@@ -225,7 +253,7 @@ public sealed class HouseArt
     }
 
     private static readonly Dictionary<string, HouseArt?> Cache = new();
-    private static JsonDocument? _measures;
+    private static JsonDocument? _measures, _placeMeasures;
 
     /// <summary>Var framväggens fot brukar stå, när huset saknar mått: se art/STIL.md.</summary>
     public static float UsualFoot(int tiles) => tiles switch { 1 => 42, 2 => 60, _ => 90 };
@@ -264,26 +292,38 @@ public sealed class HouseArt
 
     public static Texture2D? Site(int tiles) => Exists($"byggplats_{tiles}x{tiles}") ? View.Pictures.Get(PathOf($"byggplats_{tiles}x{tiles}")) : null;
 
-    private static string PathOf(string name) => $"res://art/buildings/{name}.png";
-    private static bool Exists(string name) => ResourceLoader.Exists(PathOf(name));
-
-    private static HouseArt? Load(string name, string plain, int tiles)
+    /// <summary>En av platserna som Algot och Holger slåss om (art/platser, id:t i data/platser.json). Den är byggd av samma bitar som ett hus.</summary>
+    public static HouseArt? OfPlace(string id)
     {
-        if (!Exists(name)) return null;
+        if (Cache.TryGetValue("plats " + id, out var known)) return known;
+        _placeMeasures ??= Measures($"res://art/{PlacesFolder}/platser.json");
+        return Cache["plats " + id] = Load(id, id, 3, PlacesFolder, _placeMeasures);
+    }
+
+    private static JsonDocument Measures(string file) => JsonDocument.Parse(FileAccess.FileExists(file) ? FileAccess.GetFileAsString(file) : "{}");
+
+    private static string PathOf(string name, string folder = Houses) => $"res://art/{folder}/{name}.png";
+    private static bool Exists(string name, string folder = Houses) => ResourceLoader.Exists(PathOf(name, folder));
+
+    private static HouseArt? Load(string name, string plain, int tiles) => Load(name, plain, tiles, Houses, _measures ??= Measures("res://art/buildings/husmatt.json"));
+
+    private static HouseArt? Load(string name, string plain, int tiles, string folder, JsonDocument measures)
+    {
+        if (!Exists(name, folder)) return null;
         float foot = UsualFoot(tiles);
         var smoke = Array.Empty<OnBit>();
         Rect2? pen = null;
         Vector2? work = null, hook = null;
         OnBit? hub = null;
         var parts = Array.Empty<PartSpec>();
-        var sources = Array.Empty<(string, Vector2, string, int)>();
+        var sources = Array.Empty<(string, Vector2, string, int, Ware?)>();
         var shapes = Array.Empty<HouseShape>();
+        var bodies = Array.Empty<ShadowBody>();
+        var hanging = Array.Empty<ShadowString>();
         bool stone = false;
-        _measures ??= JsonDocument.Parse(FileAccess.FileExists("res://art/buildings/husmatt.json")
-            ? FileAccess.GetFileAsString("res://art/buildings/husmatt.json") : "{}");
         HouseLook? look = null, frame = null;
-        if (_measures.RootElement.TryGetProperty(plain + "_stomme", out var s)) frame = HouseLook.Read(s);
-        if (_measures.RootElement.TryGetProperty(name, out var m))
+        if (measures.RootElement.TryGetProperty(plain + "_stomme", out var s)) frame = HouseLook.Read(s);
+        if (measures.RootElement.TryGetProperty(name, out var m))
         {
             look = HouseLook.Read(m);
             foot = m.TryGetProperty("fot", out var f) ? f.GetSingle() : UsualFoot(look is null ? tiles : Mathf.RoundToInt(look.Size.X / WorldView.Tile));
@@ -292,15 +332,16 @@ public sealed class HouseArt
             if (m.TryGetProperty("arbete", out var w)) work = Spot(w);
             if (m.TryGetProperty("krok", out var h)) hook = Spot(h);
             if (m.TryGetProperty("nav", out var n)) hub = Bit(n);
-            if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar")) parts = d.EnumerateArray().Select(p => PartSpec.Read(p, look)).ToArray();
-            if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32())).ToArray();
+            if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar", folder)) parts = d.EnumerateArray().Select(p => PartSpec.Read(p, look)).ToArray();
+            if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32(), e.GetArrayLength() > 5 ? Ware.Of(e[5]) : null)).ToArray();
             if (m.TryGetProperty("bygge", out var b)) shapes = b.EnumerateArray().Select(HouseShape.Read).OrderByDescending(s => s.Right.X - s.Left.X).ToArray();
+            if (m.TryGetProperty("kast", out var c)) (bodies, hanging) = (c.EnumerateArray().Where(b => b.GetArrayLength() != 8).Select(ShadowBody.Read).ToArray(), c.EnumerateArray().Where(b => b.GetArrayLength() == 8).Select(ShadowString.Read).ToArray());
             stone = m.TryGetProperty("vagg", out var v) && v.GetString() == "sten";
         }
         if (look is null) return null;
-        return new HouseArt(name, plain, frame is not null && Exists(plain + "_stomme") && Exists(name + "_tid"), hub, look)
+        return new HouseArt(folder, name, plain, frame is not null && Exists(plain + "_stomme") && Exists(name + "_tid"), hub, look)
         {
-            FrameLook = frame, Foot = foot, Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, StoneWalls = stone,
+            FrameLook = frame, Foot = foot, Wares = look.Bits.SelectMany(b => b.Goods.Prepend(b)).Select(b => b.Ware).Concat(parts.Select(p => p.Ware)).OfType<Ware>().Distinct().ToArray(), Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, Bodies = bodies, Hanging = hanging, StoneWalls = stone,
         };
     }
 
@@ -314,11 +355,44 @@ public sealed class HouseArt
 }
 
 /// <summary>
+/// En skiva med ett djup bakåt som kastar skugga, mätt av art/kit/kast.py: fyra hörn på marken, framifrån från vänster till höger,
+/// vart och ett under skivans underkant (Low) och under dess överkant (High), och hur högt över dem kanterna är.
+/// </summary>
+public readonly record struct ShadowBody(int Bit, Vector2 LowLeft, Vector2 LowRight, Vector2 HighLeft, Vector2 HighRight, Vector2 Back, float Low, float High)
+{
+    internal static ShadowBody Read(JsonElement e)
+    {
+        float V(int i) => e[i].GetSingle();
+        if (e.GetArrayLength() == 6)
+        {
+            // Ett staket som går bakåt: så tjockt att det syns också när solen lyser längs det
+            Vector2 a = new(V(1) - 2, -V(2)), b = new(V(3) - 2, -V(4));
+            return new ShadowBody(e[0].GetInt32(), a, b, a, b, new Vector2(4, 0), 0, V(5));
+        }
+        float y = -V(3);
+        return new ShadowBody(e[0].GetInt32(), new Vector2(V(1), y), new Vector2(V(2), y), new Vector2(V(5), y), new Vector2(V(6), y), new Vector2(0, -V(8)), V(4), V(7));
+    }
+}
+
+/// <summary>
+/// Det som hänger i luften och kastar skugga (Sheet.kast_lina i art/kit/sheet.py): en lina mellan två punkter på marken och hur högt
+/// över dem den är, eller en rund lykta när de är samma punkt. Width är hur tjockt det är.
+/// </summary>
+public readonly record struct ShadowString(int Bit, Vector2 From, float FromUp, Vector2 To, float ToUp, float Width)
+{
+    internal static ShadowString Read(JsonElement e)
+    {
+        float V(int i) => e[i].GetSingle();
+        return new ShadowString(e[0].GetInt32(), new Vector2(V(1), -V(2)), V(3), new Vector2(V(4), -V(5)), V(6), V(7));
+    }
+}
+
+/// <summary>
 /// Ett hus i bilden, mätt av art/kit/liv.py: framväggens fot och takfot (vänster och höger), takfallet som syns
 /// (takfoten från vänster till höger och sedan nocken från höger till vänster), mitten av nocken, som hänger lite, skorstenen och fönstren. Back är vägen från framväggen
-/// till bakväggen, på marken.
+/// till bakväggen, på marken. Lift är hur högt över marken framväggens fot är: boden på sina stenar, kvarnen på sin bock.
 /// </summary>
-public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, Vector2 EaveRight, Vector2[] Roof, Vector2 Ridge, Vector2? Chimney, Rect2[] Windows, string Form, Vector2 Back, int Bit)
+public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, Vector2 EaveRight, Vector2[] Roof, Vector2 Ridge, Vector2? Chimney, Rect2[] Windows, string Form, Vector2 Back, int Bit, float Lift)
 {
     /// <summary>När i takskedet det synliga fallet börjar läggas: baksidan kommer först (_tid_tak i art/kit/house.py).</summary>
     public float RoofFrom => Form switch { "langsida" => 0.35f, "gavel" => 0.45f, _ => 0 };
@@ -333,6 +407,6 @@ public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, V
             ? f.EnumerateArray().Select(w => (A: HouseArt.Spot(w[0]), B: HouseArt.Spot(w[1]))).Select(w => new Rect2(w.A.X, w.B.Y, w.B.X - w.A.X, w.A.Y - w.B.Y)).ToArray()
             : Array.Empty<Rect2>();
         return new HouseShape(At("fot", 0), At("fot", 1), At("takfot", 0), At("takfot", 1), Enumerable.Range(0, 4).Select(i => At("tak", i)).ToArray(), HouseArt.Spot(e.GetProperty("nock")),
-            e.TryGetProperty("skorsten", out var c) ? HouseArt.Spot(c) : null, windows, e.GetProperty("form").GetString()!, HouseArt.Spot(e.GetProperty("bak")) - At("fot", 1), e.GetProperty("bit").GetInt32());
+            e.TryGetProperty("skorsten", out var c) ? HouseArt.Spot(c) : null, windows, e.GetProperty("form").GetString()!, HouseArt.Spot(e.GetProperty("bak")) - At("fot", 1), e.GetProperty("bit").GetInt32(), e.TryGetProperty("upp", out var up) ? up.GetSingle() : 0);
     }
 }

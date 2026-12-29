@@ -63,6 +63,7 @@ public partial class LobbyPage : CenterContainer
     /// <summary>Sidan stängs eller byts: den som inte har börjat spela lämnar lobbyn.</summary>
     public override void _ExitTree()
     {
+        Listen(null);
         if (!_handedOver) _session?.Dispose();
         _session = null;
     }
@@ -106,6 +107,11 @@ public partial class LobbyPage : CenterContainer
             });
             return;
         }
+        Join(name, places);
+    }
+
+    private void Join(string name, IReadOnlyList<Place> places)
+    {
         _places = places;
         Use(NetGame.Join(_data, name.Trim(), places));
     }
@@ -123,7 +129,14 @@ public partial class LobbyPage : CenterContainer
         _helping = false;
         _session = session;
         _reached = session is HostSession || session.Phase == SessionPhase.Lobby;
-        session.LobbyChanged += () => _reached = _changed = true;
+        // I en lobby som vi kommer tillbaka till efter en match vet alla redan vilka som är med.
+        _seen = _reached ? session.Lobby : null;
+        _placed = false;
+        session.LobbyChanged += () =>
+        {
+            Greet(session.Lobby);
+            _reached = _changed = true;
+        };
         session.Ended += reason =>
         {
             if (_session != session) return;
@@ -140,6 +153,31 @@ public partial class LobbyPage : CenterContainer
         };
         _changed = true;
     }
+
+    /// <summary>
+    /// När alla gårdar är tagna får den som kommer dela med värden. Det har ingen av dem valt, så det sägs till alla när det händer.
+    /// </summary>
+    private void Greet(LobbyUpdate lobby)
+    {
+        for (int i = 0; i < lobby.Slots.Count; i++)
+        {
+            var slot = lobby.Slots[i];
+            bool isNew = _seen is { } seen ? seen.Slots.All(s => s.Name != slot.Name) : i == lobby.You;
+            if (!isNew || slot.Shares < 0) continue;
+            string who = i == lobby.You ? "du" : slot.Name, with = slot.Shares == lobby.You ? "dig" : lobby.Slots[slot.Shares].Name;
+            NetGame.Talk.Tell($"Alla gårdar är tagna, så {who} delar gård med {with}.");
+            _placed |= i == lobby.You;
+        }
+        // Blir en gård ledig står det inte kvar, och den som har flyttat sig har valt själv.
+        _placed &= LobbyUpdate.Farms(lobby.Slots).Count >= lobby.MaxPlayers;
+        _placed &= _seen is not { } before || before.Slots[before.You].Shares < 0 || SharesWith(before) == SharesWith(lobby);
+        _seen = lobby;
+    }
+
+    private static string SharesWith(LobbyUpdate lobby) => lobby.Slots[lobby.You].Shares is >= 0 and var with ? lobby.Slots[with].Name : "";
+
+    private LobbyUpdate? _seen;
+    private bool _placed;
 
     private void Fail((string, string) why)
     {
@@ -169,31 +207,37 @@ public partial class LobbyPage : CenterContainer
         if (lobby && _laidOut)
         {
             // Pratet och fältet att skriva i ska ligga kvar när någon ändrar något.
+            if (Phone.IsOn)
+            {
+                PhoneChanged();
+                return;
+            }
             BuildLeft();
             BuildBottom();
             return;
         }
         this.Clear();
         (_laidOut, _table) = (lobby, null);
-        Filled?.Invoke(lobby);
-        AddChild(lobby ? LobbySheet() : _session is null ? Entrance() : Connecting());
+        Filled?.Invoke(lobby || Phone.IsOn);
+        AddChild(lobby ? Phone.IsOn ? PhoneLobby() : LobbySheet() : _session is null ? Entrance() : Connecting());
     }
 
     private Sheet Entrance()
     {
-        var sheet = new Sheet("Flera spelare", Narrow, _close, $"Version {GameVersion.Current}");
         var name = Field(Settings.PlayerName, NetCodec.MaxNameLength, "");
         var invite = Field(Settings.HostAddress, 300, "Raden från värden, eller en adress").Fill();
         var host = Big("Bli värd");
         var join = Big("Anslut");
-        var paste = MenuParts.Button("Klistra in", 34);
-        paste.CustomMinimumSize = new Vector2(100, 34);
-        Label hostLine = Style.Small(""), joinLine = Style.Small("");
+        var paste = MenuParts.Button("Klistra in");
+        paste.CustomMinimumSize = new Vector2(100, Phone.Tall(34));
+        var hostLine = Style.Small("");
+        // På telefonen står inbjudan och knappen på samma rad, och då finns det ingen plats för den här.
+        var joinLine = Phone.IsOn ? null : Style.Small("");
         void Check()
         {
             bool nameless = name.Text.Trim() == "";
             hostLine.Text = nameless ? "Skriv ditt namn först." : "Du bestämmer kartan och bjuder in de andra.";
-            joinLine.Text = nameless ? "Skriv ditt namn först." : invite.Text.Trim() == "" ? "Inbjudan får du av den som är värd." : "";
+            if (joinLine is not null) joinLine.Text = nameless ? "Skriv ditt namn först." : invite.Text.Trim() == "" ? "Inbjudan får du av den som är värd." : "";
             host.Disabled = nameless || _maps.Count == 0;
             join.Disabled = nameless || invite.Text.Trim() == "";
         }
@@ -205,15 +249,22 @@ public partial class LobbyPage : CenterContainer
             invite.Text = DisplayServer.ClipboardGet().Trim();
             Settings.SetHostAddress(invite.Text);
             Check();
+            // Den som trycker här på en platta vill vara med, och slipper leta upp en knapp till.
+            if (Tablet.IsOn && !join.Disabled && Invite.Read(invite.Text).Problem == InviteProblem.None) Join(name.Text, invite.Text);
         });
         host.OnPress(() => Host(name.Text));
         join.OnPress(() => Join(name.Text, invite.Text));
         Check();
+        if (name.Text == "") name.CallDeferred(Control.MethodName.GrabFocus);
+        if (Phone.IsOn) return PhoneEntrance(name, hostLine, host, invite, paste, join);
 
+        var sheet = new Sheet("Flera spelare", Narrow, _close, $"Version {GameVersion.Current}");
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
-        sheet.Rows.With(MenuParts.Line("Ditt namn", name, 100), Style.Divider(), Beside(hostLine, host), Style.Divider(),
-            MenuParts.Line("Inbjudan", row.With(invite, paste).Fill(), 100), Beside(joinLine, join));
+        sheet.Rows.AddChild(MenuParts.Line("Ditt namn", name, 100));
+        if (Tablet.IsOn) sheet.Rows.With(Style.Divider(), Matches(name));
+        sheet.Rows.With(Style.Divider(), Beside(hostLine, host), Style.Divider(),
+            MenuParts.Line("Inbjudan", row.With(invite, paste).Fill(), 100), Beside(joinLine!, join));
         if (_error.What is { Length: > 0 })
         {
             var why = new VBoxContainer();
@@ -222,9 +273,10 @@ public partial class LobbyPage : CenterContainer
             if (_fetch) sheet.Rows.AddChild(Big("Hämta").OnPress(NewVersion.OpenPage));
             else if (NetGame.CanRejoin) sheet.Rows.AddChild(Big("Anslut igen").OnPress(Rejoin));
         }
-        if (name.Text == "") name.CallDeferred(Control.MethodName.GrabFocus);
         return sheet;
     }
+
+    private HomeMatches Matches(LineEdit name) => new(_port, place => Join(name.Text, new[] { place })) { HasName = () => name.Text.Trim() != "" };
 
     private Sheet Connecting()
     {
@@ -275,8 +327,9 @@ public partial class LobbyPage : CenterContainer
         var session = _session!;
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
-        string waits = session is HostSession { RefusedVersion: { } other } ? VersionTexts.ForHost(other, GameVersion.Current) : LobbyTable.WaitsFor(session);
+        string waits = session is HostSession { RefusedVersion: { } other } ? VersionTexts.ForHost(other, GameVersion.Current) : LobbyTable.StatusOf(session, _placed);
         var line = Style.Small(waits).Fill();
+        if (Phone.IsOn) Style.Wrapped(line, 0);
         row.With(line, Big("Lämna").OnPress(Leave));
         if (session is HostSession host)
         {
@@ -301,12 +354,12 @@ public partial class LobbyPage : CenterContainer
     }
 
     private static LineEdit Field(string text, int length, string hint) =>
-        new() { Text = text, MaxLength = length, CustomMinimumSize = new Vector2(240, 34), PlaceholderText = hint };
+        new() { Text = text, MaxLength = length, CustomMinimumSize = new Vector2(240, Phone.Tall(34)), PlaceholderText = hint };
 
     private static Button Big(string text)
     {
         var b = MenuParts.Button(text);
-        b.CustomMinimumSize = new Vector2(170, 40);
+        b.CustomMinimumSize = new Vector2(Phone.IsOn ? 140 : 170, Phone.Tall(40));
         b.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         return b;
     }

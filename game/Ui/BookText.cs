@@ -21,6 +21,8 @@ public static class BookText
 
     public static Label Title(string text) => Make(text, Head, TitleSize);
 
+    public static float TitleWidth(string text) => Head.GetStringSize(text, HorizontalAlignment.Left, -1, TitleSize).X;
+
     public static Label Heading(string text) => Make(text, Head, HeadingSize);
 
     /// <summary>Ett tal som ska synas, som en enhets anfall.</summary>
@@ -39,7 +41,7 @@ public static class BookText
     // Typsnittet sätts på raden själv och inte bara i temat: sidorna mäter sina rader innan de sitter på bladet.
     private static Label Make(string text, Font font, int size, Color? color = null)
     {
-        var label = Style.Text(text, size, color);
+        var label = Style.Text(Tablet.Words(text), size, color);
         label.AddThemeFontOverride("font", font);
         return label;
     }

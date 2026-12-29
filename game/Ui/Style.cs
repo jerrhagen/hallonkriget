@@ -40,6 +40,13 @@ public static class Style
     public static readonly Color Paper = new("e6d9ba");
     public static readonly Color PaperLight = new("fbf5e6");
 
+    // Vad ett hus tid har gått till, i översikten över gården (FarmPage). De fyra första går att skilja åt också för den som ser rött och
+    // grönt lika, och den sista är med flit nästan pappersfärgad: det är som det ska.
+    public static readonly Color Working = new("5d8f3a"), Short = new("e09a2a"), Full = new("3f74ad"), Vacant = new("a8325a"), Away = new("b8aa8c");
+
+    /// <summary>Staplarna och kurvorna i översikten, där det bara finns en sak att visa.</summary>
+    public static readonly Color Chart = new("7a5a3c");
+
     /// <summary>Så blek är en ikon på en avstängd knapp, och en vara det finns noll av.</summary>
     public const float Dim = 0.4f;
 
@@ -222,6 +229,13 @@ public static class Style
         theme.SetStylebox("grabber", "VScrollBar", Nine("rullist_grepp_vanlig"));
         theme.SetStylebox("grabber_highlight", "VScrollBar", Nine("rullist_grepp_pekad"));
         theme.SetStylebox("grabber_pressed", "VScrollBar", Nine("rullist_grepp_nedtryckt"));
+        if (Phone.IsOn)
+        {
+            // Bara ett streck: man rullar med fingret.
+            StyleBoxFlat Line(float alpha) => new() { BgColor = new Color(Ink, alpha), CornerRadiusTopLeft = 2, CornerRadiusTopRight = 2, CornerRadiusBottomLeft = 2, CornerRadiusBottomRight = 2 };
+            foreach (var part in new[] { "scroll", "scroll_focus" }) theme.SetStylebox(part, "VScrollBar", Line(0.08f));
+            foreach (var part in new[] { "grabber", "grabber_highlight", "grabber_pressed" }) theme.SetStylebox(part, "VScrollBar", Line(0.5f));
+        }
 
         theme.SetConstant("separation", "VBoxContainer", 4);
         theme.SetConstant("separation", "HBoxContainer", 4);

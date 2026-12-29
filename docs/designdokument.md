@@ -58,7 +58,7 @@ Kartan är ett fyrkantigt rutnät, som i KaM. En vanlig skirmishkarta är 96×96
 | Sjö och bäck | Vatten vid stranden, fisk (abborre, en låg matnivå) | Nej | Nej |
 | Skrothög | Skrot, spelets enda ändliga råvara. 3–6 per karta | Nej | Ja |
 | Hallonsnår | Hallon. Ligger nästan alltid på gränsen mellan spelarna | Nej | Ja |
-| Plommonträd | Kårt (gröna plommon), ammunition till slangbellor | Nej | Ja |
+| Plommonträd | Kart (gröna plommon), ammunition till slangbellor | Nej | Ja |
 | Landsväg | Lanthandeln ligger vid landsvägen. Bärare går snabbt här | Nej | Snabbt |
 
 **Gränsen.** Varje spelare har en tomt, markerad av en gammal stengärdsgård med luckor. Byggnader får bara stå på egen tomt. Hallonsnåren står i luckorna. Den som har en bärplockare vid snåret får hallonen, och plockare från båda sidor kan stå där samtidigt och blänga på varandra tills någon skickar soldater.
@@ -153,7 +153,7 @@ Varje byggnad har sitt eget yrke, så listan över yrken är listan över byggna
 | Kaffedräng | Bricka | Bär kaffe och mat till soldater i fält |
 | Stenröjare | Verktyg | Röjer stenig mark, ger sten |
 | Vattenbärare | Verktyg (ämbar) | Hämtar vatten vid brunn, bäck eller sjö |
-| Bärplockare | Verktyg (korg) | Plockar hallon och kårt på kartan |
+| Bärplockare | Verktyg (korg) | Plockar hallon och kart på kartan |
 
 Alla andra yrken (skogshuggare, mjölnare, smed, stickerska och så vidare) finns i fliken Produktionskedjor under sin byggnad.
 
@@ -189,7 +189,7 @@ Tolv stridsenheter, varav sju gemensamma, två per läger och en hjälte per sid
 | --- | --- | --- | --- | --- | --- | --- |
 | Räfsbrigaden | Båda | 4 | 1 | 60 | 1,0 | Billigt infanteri. Fyller linjen |
 | Högaffelgardet | Båda | 7 | 4 | 90 | 0,8 | Tungt infanteri. Håller linjen, stoppar kavalleri |
-| Slangbellepojkarna | Båda | 13 på avstånd, 3 utan skott | 0 | 50 | 1,1 | Skjuter kårt 6 rutor. Bra bakom gardet |
+| Slangbellepojkarna | Båda | 13 på avstånd, 3 utan skott | 0 | 50 | 1,1 | Skjuter kart 6 rutor. Bra bakom gardet |
 | Gåsskvadronen | Båda | 2, plus skräms | 0 | 40 | 1,5 | Väsande svärm. Fiender inom 2 rutor tappar 3 humör extra per sekund, oavsett hur många gäss det är |
 | Kaffedrängen | Båda | 0 | 0 | 60 | 1,0 | Bär en bricka med 4 koppar och 4 portioner mat till fältet |
 | Vedtraven (fast) | Båda | 5 på avstånd | 6 | 100 | 0 | Försvarstorn med en gubbe som kastar vedträn 5 rutor. Kräver ved |
@@ -212,7 +212,7 @@ Striden är KaM:s: långsam, formationsbunden och avgjord innan den börjar. Mik
 
 **Sammanstötning.** När två grupper möts låser sig de främsta raderna mot varandra. Varje enhet slår var 2:a sekund mot den närmaste fienden. Skada = anfall minus försvar, minst 1, dras från humöret. En grupp kan inte dras tillbaka när den låst sig, bara de bakre raderna lyder order. Flanker och rygg ger dubbel skada. Allt detta är KaM.
 
-**Avståndsenheter** skjuter över egna led men träffar slumpmässigt inom en ruta från målet, så en tät fiendeformation är ett bra mål och ett spritt hönsgäng ett dåligt. Kårt, ägg och ved tar slut: varje enhet bär 10 skott och måste fyllas på av en kaffedräng eller gå hem.
+**Avståndsenheter** skjuter över egna led men träffar slumpmässigt inom en ruta från målet, så en tät fiendeformation är ett bra mål och ett spritt hönsgäng ett dåligt. Kart, ägg och ved tar slut: varje enhet bär 10 skott och måste fyllas på av en kaffedräng eller gå hem.
 
 **Skräms.** Vissa saker sänker humör utan att slå: gäss som väser, traktorns buller, en hund som skallar. Höns och pysslingar är extra känsliga. Det ger sten-sax-påse: höns slår slangbellepojkar, hundar slår höns, högafflar slår hundar.
 

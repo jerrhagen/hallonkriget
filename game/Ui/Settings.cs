@@ -5,6 +5,9 @@ using Hallonkriget.Game.View;
 
 namespace Hallonkriget.Game.Ui;
 
+/// <summary>När journalfilmen spelas av sig själv: en enda gång, varje gång spelet startas eller inte alls.</summary>
+public enum FilmAtStart { Once, Always, Never }
+
 /// <summary>
 /// Spelarens inställningar, i user://installningar.cfg. Allt som läser en inställning lyssnar på Changed.
 ///
@@ -14,8 +17,8 @@ public static class Settings
 {
     public const string Path = "user://installningar.cfg";
 
-    /// <summary>Gränssnittets storlekar i procent: liten, vanlig och stor.</summary>
-    public static readonly int[] Scales = { 85, 100, 115 };
+    /// <summary>Gränssnittets storlekar i procent: liten, vanlig och stor. På en telefon är den vanliga 400 enheter hög, och en enhet ungefär en sjättedels millimeter.</summary>
+    public static readonly int[] Scales = Phone.IsOn ? new[] { 160, 180, 200 } : new[] { 85, 100, 115 };
 
     public static int Sound => Mathf.RoundToInt((GameAudio.Instance?.SoundVolume ?? 0) * 100);
     public static int Music => Mathf.RoundToInt((GameAudio.Instance?.MusicVolume ?? 0) * 100);
@@ -27,7 +30,11 @@ public static class Settings
     public static bool Chatter { get; private set; } = true;
 
     /// <summary>[spel] nya_versioner: fråga GitHub om det finns en nyare version när spelet startar.</summary>
-    public static bool NewVersions { get; private set; } = !Tablet.IsOn;
+    public static bool NewVersions { get; private set; } = true;
+
+    /// <summary>[spel] filmen och filmen_sedd: journalfilmen när spelet startar (JournalFilm.cs), och om den har visats. Finns inte på en platta.</summary>
+    public static FilmAtStart Film { get; private set; } = FilmAtStart.Once;
+    public static bool FilmSeen { get; private set; }
 
     /// <summary>[karta] fart i procent och rulla: hur fort kartan flyttas, och om musen mot fönstrets kant flyttar den.</summary>
     public static readonly int[] MapSpeeds = { 60, 100, 160 };
@@ -40,20 +47,32 @@ public static class Settings
     /// <summary>[skarm] dygn: ljuset och vädret följer spelets klocka. Annars är det samma klara dag hela tiden.</summary>
     public static bool DayAndNight { get; private set; } = true;
 
+    /// <summary>
+    /// [skarm] levande_trad: när det blåser rör sig löven och grenarna var för sig. Annars gungar trädet bara i ett stycke. Det kostar
+    /// grafikkortet lite för varje träd, men är på från början överallt. På en surfplatta heter valet [platta] traden, och bara den som
+    /// har valt Enkelt har det i filen: förut var det av där, och då skrevs nej i levande_trad utan att någon hade valt det.
+    /// </summary>
+    public static bool LivelyTrees { get; private set; } = true;
+    private static bool HasOwnTrees => Tablet.IsOn && !Phone.IsOn;
+
     /// <summary>[skarm] helskarm och storlek.</summary>
     public static bool Fullscreen { get; private set; } = Tablet.IsOn;
-    public static int Scale { get; private set; } = Tablet.IsOn ? 115 : 100;
+    public static int Scale { get; private set; } = Phone.IsOn ? 180 : Tablet.IsOn ? 115 : 100;
 
     /// <summary>
-    /// [platta] latta_bilder och matare finns bara på en surfplatta: bilderna i halva upplösningen (LightPictures) och raden som
-    /// säger hur fort det går (FrameMeter). På en dator är båda av.
+    /// [platta] kartans_bilder och matare finns bara på en surfplatta: figurerna och marken i halva upplösningen (LightPictures)
+    /// och raden som säger hur fort det går (FrameMeter). Båda är av från början. Bara den som har valt Lätta har det i filen, så att
+    /// ett nytt förval når alla andra.
     /// </summary>
-    public static bool LightPictures { get; private set; } = Tablet.IsOn;
+    public static bool LightPictures { get; private set; }
     public static bool Meter { get; private set; }
 
     /// <summary>[flera] namn och adress, som lobbyn fyller i nästa gång.</summary>
     public static string PlayerName { get; private set; } = "";
     public static string HostAddress { get; private set; } = "";
+
+    /// <summary>Som de står i filen, i samma ordning som FilmAtStart.</summary>
+    private static readonly string[] FilmNames = { "en_gang", "alltid", "aldrig" };
 
     public static event Action? Changed;
 
@@ -64,8 +83,11 @@ public static class Settings
     public static bool ReadLightPictures()
     {
         var file = new ConfigFile();
-        return Tablet.IsOn && (file.Load(Path) != Error.Ok || file.GetValue("platta", "latta_bilder", true).AsBool());
+        return Tablet.IsOn && file.Load(Path) == Error.Ok && ChoseLight(file);
     }
+
+    /// <summary>Det gamla namnet, latta_bilder, läses inte: där stod ja på varje platta utan att någon hade valt det.</summary>
+    private static bool ChoseLight(ConfigFile file) => file.GetValue("platta", "kartans_bilder", "").AsString() == "latta";
 
     public static void Load(Window? window)
     {
@@ -75,11 +97,14 @@ public static class Settings
         {
             Chatter = file.GetValue("spel", "prat", Chatter).AsBool();
             NewVersions = file.GetValue("spel", "nya_versioner", NewVersions).AsBool();
+            Film = Array.IndexOf(FilmNames, file.GetValue("spel", "filmen", "").AsString()) is var film and >= 0 ? (FilmAtStart)film : FilmAtStart.Once;
+            FilmSeen = file.GetValue("spel", "filmen_sedd", FilmSeen).AsBool();
             Fullscreen = file.GetValue("skarm", "helskarm", Fullscreen).AsBool();
             Scale = file.GetValue("skarm", "storlek", Scale).AsInt32();
-            if (Array.IndexOf(Scales, Scale) < 0) Scale = 100;
+            if (Array.IndexOf(Scales, Scale) < 0) Scale = Phone.IsOn ? 180 : 100;
             LargeText = file.GetValue("skarm", "stor_text", LargeText).AsBool();
             DayAndNight = file.GetValue("skarm", "dygn", DayAndNight).AsBool();
+            LivelyTrees = HasOwnTrees ? file.GetValue("platta", "traden", "").AsString() != "enkelt" : file.GetValue("skarm", "levande_trad", LivelyTrees).AsBool();
             MapSpeed = file.GetValue("karta", "fart", MapSpeed).AsInt32();
             if (Array.IndexOf(MapSpeeds, MapSpeed) < 0) MapSpeed = 100;
             EdgeScroll = file.GetValue("karta", "rulla", EdgeScroll).AsBool();
@@ -87,13 +112,16 @@ public static class Settings
             HostAddress = file.GetValue("flera", "adress", "").AsString();
             if (Tablet.IsOn)
             {
-                LightPictures = file.GetValue("platta", "latta_bilder", LightPictures).AsBool();
+                LightPictures = ChoseLight(file);
                 Meter = file.GetValue("platta", "matare", Meter).AsBool();
-                // En platta har inget fönster att gå ur, och ingen utgåva att fråga efter.
-                (Fullscreen, NewVersions) = (true, false);
+                // En platta har inget fönster att gå ur.
+                Fullscreen = true;
+                // Ett eget namn: innan apk:n låg bland utgåvorna skrevs nej i nya_versioner på varje platta, utan att någon hade valt det.
+                NewVersions = file.GetValue("platta", "nya_versioner", true).AsBool();
             }
         }
         Daylight.Still = !DayAndNight;
+        Wind.LivelyTrees = LivelyTrees;
         ApplyWindow();
     }
 
@@ -116,6 +144,8 @@ public static class Settings
 
     public static void SetChatter(bool on) => Store(() => Chatter = on);
     public static void SetNewVersions(bool on) => Store(() => NewVersions = on);
+    public static void SetFilm(FilmAtStart when) => Store(() => Film = when);
+    public static void SetFilmSeen() => Store(() => FilmSeen = true);
     public static void SetFullscreen(bool on) => Store(() => Fullscreen = on, window: true);
     public static void SetScale(int percent) => Store(() => Scale = percent, window: true);
     public static void SetLargeText(bool on) => Store(() => LargeText = on);
@@ -123,6 +153,12 @@ public static class Settings
     {
         Daylight.Still = !on;
         Store(() => DayAndNight = on);
+    }
+
+    public static void SetLivelyTrees(bool on)
+    {
+        Wind.LivelyTrees = on;
+        Store(() => LivelyTrees = on);
     }
 
     public static void SetMapSpeed(int percent) => Store(() => MapSpeed = percent);
@@ -139,18 +175,26 @@ public static class Settings
         var file = new ConfigFile();
         file.SetValue("spel", "prat", Chatter);
         file.SetValue("spel", "nya_versioner", NewVersions);
+        if (!Tablet.IsOn)
+        {
+            file.SetValue("spel", "filmen", FilmNames[(int)Film]);
+            file.SetValue("spel", "filmen_sedd", FilmSeen);
+        }
         file.SetValue("skarm", "helskarm", Fullscreen);
         file.SetValue("skarm", "storlek", Scale);
         file.SetValue("skarm", "stor_text", LargeText);
         file.SetValue("skarm", "dygn", DayAndNight);
+        if (!HasOwnTrees) file.SetValue("skarm", "levande_trad", LivelyTrees);
+        else if (!LivelyTrees) file.SetValue("platta", "traden", "enkelt");
         file.SetValue("karta", "fart", MapSpeed);
         file.SetValue("karta", "rulla", EdgeScroll);
         file.SetValue("flera", "namn", PlayerName);
         file.SetValue("flera", "adress", HostAddress);
         if (Tablet.IsOn)
         {
-            file.SetValue("platta", "latta_bilder", LightPictures);
+            if (LightPictures) file.SetValue("platta", "kartans_bilder", "latta");
             file.SetValue("platta", "matare", Meter);
+            file.SetValue("platta", "nya_versioner", NewVersions);
         }
         file.Save(Path);
         if (window) ApplyWindow();

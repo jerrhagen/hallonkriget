@@ -23,7 +23,7 @@ namespace Hallonkriget.Game.View;
 public sealed partial class Secrets : Node2D
 {
     private readonly Hud _hud;
-    private readonly List<Secret> _all;
+    private readonly List<Secret> _all = new();
     private readonly Dictionary<int, Pastime> _pastimes = new();
     private readonly string[] _wanted;
     private float _started;
@@ -63,6 +63,22 @@ public sealed partial class Secrets : Node2D
         return p.X < size.X - 300 || p.Y > 120 && p.Y < size.Y - 250;
     }
 
+    /// <summary>En plats i bild (Lay) som den ligger på skärmen, och tillbaka.</summary>
+    public Rect2 OnScreen(Rect2 at) => GetCanvasTransform() * at;
+    public Vector2 FromScreen(Vector2 at) => GetCanvasTransform().AffineInverse() * at;
+
+    /// <summary>Ligger platsen i den mellersta tredjedelen av det som syns av kartan, i båda leden?</summary>
+    public bool IsInTheMiddle(Vector2 at) => _seen.GrowIndividual(-_seen.Size.X / 3, -_seen.Size.Y / 3, -_seen.Size.X / 3, -_seen.Size.Y / 3).HasPoint(at);
+
+    /// <summary>Är rutan på skärmen fri från knappar, lappar och bubblor, och innanför kartans kanter?</summary>
+    public bool IsFree(Rect2 at) => OnScreen(_seen).Encloses(at) && !_hud.OverMap.Any(o => o.Intersects(at));
+
+    /// <summary>Finns det något annat att läsa: ett råd, en rad från berättaren, loggen, en ruta eller menyn?</summary>
+    public bool HasWords => _hud.HasWords;
+
+    /// <summary>Spelaren har varken något att läsa eller något för sig, och tittar bara på gården.</summary>
+    public bool HasNothingElse => !_hud.HasWords && !_hud.HasHandsFull;
+
     /// <summary>Hur länge kameran har stått still, i sekunder.</summary>
     public float Still { get; private set; }
 
@@ -84,19 +100,30 @@ public sealed partial class Secrets : Node2D
         Today = args.TryGetValue("datum", out var date) && Almanac.Parse(date, Almanac.Today.Year) is { } pretended ? pretended : args.Count == 0 && !Regi.Active ? Almanac.Today : Almanac.Ordinary;
         Paths = new Pathfinder(State.Map);
         _wanted = args.TryGetValue("gomt", out var names) ? names.Split(',', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>();
-        _all = new List<Secret>
+        // Var och en för sig: går en sönder finns de andra kvar (Ornaments).
+        foreach (var make in new Func<Secret>[]
         {
             // Det man klickar på
-            new PetSecret(this), new YardSecret(this), new ScarecrowSecret(this), new WeathercockSecret(this), new WellSecret(this), new LaundrySecret(this), new MillSecret(this),
+            () => new PetSecret(this), () => new YardSecret(this), () => new ScarecrowSecret(this), () => new WeathercockSecret(this), () => new WellSecret(this), () => new LaundrySecret(this), () => new MillSecret(this),
             // Sommaren 1958
-            new RadioSecret(this), new SatelliteSecret(this), new DairyTruckSecret(this), new AdvertSecret(this), new AeroplaneSecret(this),
+            () => new RadioSecret(this), () => new SatelliteSecret(this), () => new DairyTruckSecret(this), () => new AdvertSecret(this), () => new AeroplaneSecret(this),
             // Det sällsynta
-            new ElkSecret(this), new LakeSecret(this), new SkvaderSecret(this), new HatSecret(this),
+            () => new ElkSecret(this), () => new LakeSecret(this), () => new SkvaderSecret(this), () => new HatSecret(this),
             // För den som har spelat förr
-            new LabourerSecret(this), new CrabSecret(this),
+            () => new LabourerSecret(this), () => new CrabSecret(this),
             // Årets dagar
-            new MidsummerSecret(this), new ChristmasSecret(this), new CrayfishSecret(this), new DayOfWarSecret(this), new LuciaSecret(this),
-        };
+            () => new MidsummerSecret(this), () => new ChristmasSecret(this), () => new CrayfishSecret(this), () => new DayOfWarSecret(this), () => new LuciaSecret(this),
+        })
+        {
+            try
+            {
+                _all.Add(make());
+            }
+            catch (Exception why)
+            {
+                Ornaments.Broke("gomt", why);
+            }
+        }
         // En film som någon ska titta på får inte avslöja något. Startas matchen från menyn eller lobbyn når argumenten inte hit.
         if (args.ContainsKey("utan-gomt") || Arguments.Parse().ContainsKey("utan-gomt")) _all.Clear();
         foreach (string name in _wanted)
@@ -116,24 +143,27 @@ public sealed partial class Secrets : Node2D
     private void OnTick()
     {
         _pastimes.Clear();
-        foreach (var s in _all) s.Tick();
+        foreach (var s in _all) Ornaments.Let(s.Name, s, 0, static (it, _) => it.Tick());
     }
 
     public override void _Process(double delta)
     {
         var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
         Zoom = GetCanvasTransform().X.Length();
-        view = view.GrowIndividual(-Hud.PanelWidth / Zoom, 0, 0, 0);
+        view = view.GrowIndividual(-Hud.MapLeft / Zoom, 0, 0, 0);
         Still = view.GetCenter().DistanceTo(_seen.GetCenter()) < 3 && Mathf.IsEqualApprox(view.Size.X, _seen.Size.X) ? Still + (float)delta : 0;
         (_seen, View) = (view, Lay.Reach(view));
         float seconds = Mathf.Min((float)delta, 0.25f) * Match.Speed;
-        foreach (var s in _all) s.Show(seconds);
+        foreach (var s in _all) Ornaments.Let(s.Name, s, seconds, static (it, t) => it.Show(t));
         // En sekund in, så att kameran står där den ska.
         if (_wanted.Length == 0 || _started > 1 || (_started += (float)delta) <= 1) return;
         foreach (string name in _wanted) Force(name);
     }
 
-    public void Force(string name) => Find(name)?.Force();
+    public void Force(string name)
+    {
+        if (Find(name) is { } s) Ornaments.Let(s.Name, s, 0, static (it, _) => it.Force());
+    }
 
     /// <summary>Början av namnet räcker: alg är algen.</summary>
     private Secret? Find(string name) => _all.Find(s => s.Name.StartsWith(name));
@@ -141,14 +171,14 @@ public sealed partial class Secrets : Node2D
     /// <summary>Ett klick på kartan, utan verktyg i handen.</summary>
     public void Click(Vector2 at)
     {
-        foreach (var s in _all) s.Click(at);
+        foreach (var s in _all) Ornaments.Let(s.Name, s, at, static (it, p) => it.Click(p));
     }
 
     /// <summary>Raden vid musen, eller null.</summary>
     public (string Name, string Text)? HintAt(Vector2 at)
     {
         foreach (var s in _all)
-            if (s.HintAt(at) is { } key) return Texts.Hints[key];
+            if (Ornaments.Ask(s.Name, s, (at, Texts.Hints), static (it, w) => it.HintAt(w.at) is { } key ? w.Hints[key] : ((string, string)?)null) is { } hint) return hint;
         return null;
     }
 
@@ -156,9 +186,12 @@ public sealed partial class Secrets : Node2D
     public Sight? Sight(Vector2 from, bool fights)
     {
         foreach (var s in _all)
-            if (s.SightFrom(from, fights) is { } sight) return sight;
+            if (Ornaments.Ask(s.Name, s, (from, fights), static (it, w) => it.SightFrom(w.from, w.fights)) is { } sight) return sight;
         return null;
     }
+
+    /// <summary>De gömda texterna som syns just nu och var, i bild (Lay).</summary>
+    public IEnumerable<(string Name, Rect2 At)> Words => _all.Where(s => s.Words is not null).Select(s => (s.Name, s.Words!.Value));
 
     /// <summary>Den som kör förbi och ska ha en vinkning, eller null.</summary>
     public Vector2? Greeted
@@ -166,7 +199,7 @@ public sealed partial class Secrets : Node2D
         get
         {
             foreach (var s in _all)
-                if (s.Greeted is { } at) return at;
+                if (Ornaments.Ask(s.Name, s, 0, static (it, _) => it.Greeted) is { } at) return at;
             return null;
         }
     }
@@ -180,8 +213,8 @@ public sealed partial class Secrets : Node2D
     public Pastime? PastimeOf(int person) => _pastimes.GetValueOrDefault(person);
     public void Occupy(int person, Pastime with) => _pastimes.TryAdd(person, with);
 
-    /// <summary>En rad i loggen, bredvid kriget. aloud: berättaren säger den också.</summary>
-    public void Report(string line, TilePoint? at = null, bool aloud = false) => _hud.Report(line, at, aloud);
+    /// <summary>En rad i loggen, bredvid kriget. Berättaren säger den inte: det som ligger över kartan ska vara sådant man har nytta av.</summary>
+    public void Report(string line, TilePoint? at = null) => _hud.Report(line, at);
 
     public string ClockNow => _hud.ClockNow();
 

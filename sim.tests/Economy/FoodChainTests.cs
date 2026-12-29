@@ -55,7 +55,7 @@ public class FoodChainTests
         farm.Command(CommandType.SelectRecipe, farm.State.Buildings.Last(b => b.Def.Id == "koket").Id, 1);
 
         var picker = farm.State.Buildings.Single(b => b.Def.Id == "barplockarstugan");
-        farm.Command(CommandType.SelectRecipe, picker.Id, 0); // hallon, inte kårt
+        farm.Command(CommandType.SelectRecipe, picker.Id, 0); // hallon, inte kart
 
         var shop = farm.State.Buildings.Single(b => b.Def.Id == "lanthandeln");
         int coffeeForWood = Array.FindIndex(shop.Def.Recipes,

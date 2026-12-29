@@ -35,9 +35,9 @@ DJUR = [("går", "ga", 2), ("väntar", "vila", 0), ("tar sats", "{slag}", 3), ("
 FAGEL = [("går", "ga", 1), ("väntar", "vila", 0), ("betar", "ata", 8), ("tar sats", "sla", 2), ("väser", "sla", 5), ("igen", "ga", 4)]
 RORELSER = [
     ("t_rafsbrigaden", "Krattkompaniet", VAPEN), ("t_hogaffelgardet", "Dörrvakten", VAPEN), ("t_slangbellepojkarna", "Gummibandet", SKYTT), ("t_slangbellepojkarna_2", "", SKYTT),
-    ("gas_marten", "Mårtensgässen", FAGEL), ("t_kaffedrangen", "Kaffepysslingen", KAFFE),
+    ("gas_marten", "Gåsskvadronen", FAGEL), ("t_kaffedrangen", "Kaffepysslingen", KAFFE),
     ("s_rafsbrigaden", "Räfsbrigaden", VAPEN), ("s_hogaffelgardet", "Högaffelgardet", VAPEN), ("s_slangbellepojkarna", "Slangbellepojkarna", SKYTT),
-    ("gas_parad", "Gåsskvadronen", FAGEL), ("s_kaffedrangen", "Kaffepigan", KAFFE),
+    ("gas_parad", "Vita divisionen", FAGEL), ("s_kaffedrangen", "Kaffepigan", KAFFE),
     ("rosa", "Rosa", [("går", "ga", 2), ("vägrar", "vagra", 4), ("sänker", "stanga", 3), ("stångas", "stanga", 6)]),
     ("angpiskan", "Ångpiskan", DJUR), ("hoskrindan", "Höskrindan", [("går", "ga", 3), ("väntar", "vila", 13), ("spänner", "sla", 6), ("skjuter", "sla", 9)]),
     ("cykelkaren", "Cykelkåren", [("cyklar", "ga", 3), ("stormar", "storma", 10), ("väntar", "vila", 10), ("kör på", "sla", 6)]),

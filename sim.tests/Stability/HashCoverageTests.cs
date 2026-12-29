@@ -48,6 +48,9 @@ public class HashCoverageTests(ITestOutputHelper output)
         ["GameState._standing"] = "vem som står på varje ruta: räknas om i början av varje tick (NoteStandingSoldiers, ScratchTests)",
         ["GameState._leaving"] = "de som tas bort i slutet av ticket; tom mellan två tick (Inspector kontrollerar det)",
         ["GameState._meter"] = "den som mäter tiden åt prestandaproven: tittar bara på, och sparas inte ([NotSaved])",
+        ["GameState.Sight"] = "valet Sikt: ändras inte under matchen, och står i reprisfilen. Det valet ger, ögonen, står i summan",
+        ["Eyes.WordsPerRow"] = "följer av kartans bredd",
+        ["GameState._lit"] = "arbetsminne när ett lags sikt räknas ut: nollställs före varje användning, och sparas inte ([NotSaved])",
         ["GameState._ownBuildings"] = "husen per ägare: följer av husen, som aldrig byter ägare och aldrig försvinner",
         ["GameState._limited"] = "varorna som har en gräns: följer av speldatan",
         ["GameState._sending"] = "arbetsminne när överskottet bärs undan: töms före varje användning (MoveSurplusToStorage)",
@@ -113,7 +116,7 @@ public class HashCoverageTests(ITestOutputHelper output)
         for (int i = 0; i < 2; i++)
         {
             var players = new[] { new PlayerSetup(i == 0 ? Faction.Torpet : Faction.Storgarden, true), new PlayerSetup(i == 0 ? Faction.Storgarden : Faction.Torpet, true, null, Difficulty.Hard) };
-            var state = GameState.NewMatch(MatchSetup.OnMap((ulong)(41 + i), map, TestData.Game, players) with { Start = i == 0 ? MatchStart.Quick : MatchStart.Normal });
+            var state = GameState.NewMatch(MatchSetup.OnMap((ulong)(41 + i), map, TestData.Game, players) with { Start = i == 0 ? MatchStart.Quick : MatchStart.Normal, Sight = i == 0 ? SightRule.Seen : SightRule.All, Places = PlaceRule.Places });
             var random = new RandomCommands((ulong)(77 + i), percent: 8);
             for (int t = 0; t < 50 * 600 && state.Winner < 0; t++)
             {
@@ -121,6 +124,14 @@ public class HashCoverageTests(ITestOutputHelper output)
                 if (t % (4 * 600) == 4 * 600 - 1) yield return state;
             }
         }
+
+        // Algot bygger en vedslunga och går sedan hem sur med något i fickan. Det händer sällan just när de andra matcherna stannar.
+        var field = GameState.NewMatch(new MatchSetup(5, 80, 40, new[] { new PlayerSetup(Faction.Torpet, false, new TilePoint(5, 12)), new PlayerSetup(Faction.Storgarden, false, new TilePoint(65, 12)) }, TestData.Game));
+        field.Tick(Array.Empty<Command>());
+        field.Players[0].Pocket = 0;
+        field.Tick(new[] { new Command(field.TickCount, 0, CommandType.UseAbility, TestData.Game.Heroes.Abilities.Single(a => a.Kind == TrickKind.Sling).Index) });
+        field.HurtForTest(field.HeroOf(0)!, 1000);
+        yield return field;
 
         var missions = TestData.Game.Campaign.Missions;
         foreach (var mission in missions.Where(m => m.Events.Length > 0).TakeLast(2))
@@ -249,6 +260,7 @@ public class HashCoverageTests(ITestOutputHelper output)
 
         private object? OtherDef(object def)
         {
+            if (def is PlaceDef) return state.Data.Places!.Kinds.First(k => !ReferenceEquals(k, def));
             foreach (var property in typeof(GameData).GetProperties())
                 if (property.GetValue(state.Data) is IEnumerable items && property.PropertyType != typeof(string))
                     foreach (object? item in items)

@@ -2,16 +2,27 @@
   "om": "Snickaren arbetar och bärarna hämtar",
   "match": {
     "karta": "grannarna",
-    "fro": 1958,
+    "fro": 7,
     "dator": true,
-    "spola": 20
+    "spola": 20,
+    "timme": 10,
+    "regn": 0
   },
-  "motiv": "arbete:snickarboden",
+  "motiv": "arbete:snickarboden:2:rafsa",
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -0.4, 0.6, 1.8],
-      [4, 0.2, 0.7, 2.0]
+      [0, 0.45, 0, 1.9],
+      [4, 0.42, 0, 2.04]
     ]
+  },
+  "staende": {
+    "kamera": {
+      "jamn": true,
+      "bana": [
+        [0, 0, -0.75, 2.7],
+        [4, 0.05, -0.7, 3.0]
+      ]
+    }
   }
 }

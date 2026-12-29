@@ -32,7 +32,6 @@ if __name__ == "__main__":
 
 from PIL import Image
 
-from husmatt import hel
 from goods.pensel import Ikon, blanda, ljus, oval
 from svglib import Canvas, densify, ellipse_points, smooth_path
 
@@ -178,29 +177,33 @@ KVALL = {"himmel": ("#a9b9bd", "#e4cfa6", "#f0bd7c"), "moln": "#f7dfb4", "kulle"
 DAG = {"himmel": ("#c9d8d3", "#dfe2cf", "#f0dfae"), "moln": "#fbf5e6", "kulle": "#b7bf80", "ang": "ang", "dis": "#efe3c2"}
 
 
+def _hall(ljus_: dict) -> Image.Image:
+    """Molnen och gårdarna på håll, med bilderbokens hus: de står i gräset, utan den trampade tomten."""
+    from berattelse import natur
+    from berattelse.scen import ZOOM as SCEN
+    from berattelse.scen import Scen
+    k = ZOOM / SCEN         # våra enheter till scenens
+    with Scen("slutscen", 58, skugga=(.35, .10, .30)) as s:
+        s.bild = Image.new("RGBA", s.bild.size)
+        with s.duk() as c:
+            for x, y, m in ((112, 62, .62), (366, 40, .8), (560, 76, .5), (724, 46, .62)):
+                natur.moln(c, x * k, y * k, m * k, ljus_["moln"], blanda(ljus_["moln"], "#b9bcb8", .6))
+        for namn, x, y, bredd in (("mangardsbyggnaden_storgarden", 730, 210, 104), ("ladugarden_storgarden", 612, 204, 66), ("stugan_torpet", 112, 214, 92), ("honshuset_torpet", 28, 224, 42)):
+            s.hus_bort(namn, x * k, y * k, bredd * k, dis=.14, disfarg=ljus_["dis"], gras=(blanda(ljus_["kulle"], "#5f7639", .35), blanda(ljus_["kulle"], "#5f7639", .6)))
+        return s.bild.crop((0, 0, W * ZOOM, H * ZOOM))
+
+
 def bakgrund(ljus_: dict) -> Image.Image:
     """Himlen och gårdarna på håll, ängen och snåret. Husen är spelets egna bilder, förminskade."""
     c = Canvas(W, H, seed=1958, fx=1.5)
     a, b, d = ljus_["himmel"]
     c.raw(f'<defs><linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{a}"/><stop offset=".55" stop-color="{b}"/>'
           f'<stop offset="1" stop-color="{d}"/></linearGradient></defs><rect width="{W}" height="190" fill="url(#himmel)"/>')
-    for x, y, s in ((110, 60, 1.0), (366, 34, 1.3), (560, 74, .9), (724, 40, 1.1)):
-        for dx, dy, rx, ry in ((-26, 3, 22, 7), (4, -4, 30, 11), (34, 4, 20, 6)):
-            c.wash(ellipse_points(x + dx * s, y + dy * s, rx * s, ry * s), ljus_["moln"], opacity=.8, wet=.9, solid=False)
     _granar(c, 168)
     _kulle(c, 176, 10, ljus_["kulle"], .4)
     bild = _bilden(c.to_svg())
 
-    for namn, x, y, bredd in (("stugan_torpet", 60, 226, 104), ("honshuset_torpet", 2, 236, 52), ("mangardsbyggnaden_storgarden", 664, 226, 128),
-                              ("kvarnen_storgarden", 588, 218, 54)):
-        hus = hel(namn)
-        hus = hus.crop(hus.getbbox())
-        hus = hus.resize((bredd * ZOOM, round(hus.height * bredd * ZOOM / hus.width)), Image.Resampling.LANCZOS)
-        # Luften emellan bleker dem lite.
-        dis = Image.new("RGBA", hus.size, ljus_["dis"])
-        dis.putalpha(hus.getchannel("A").point(lambda a: int(a * .22)))
-        hus.alpha_composite(dis)
-        bild.alpha_composite(hus, (x * ZOOM, y * ZOOM - hus.height))
+    bild.alpha_composite(_hall(ljus_))
 
     c = Ikon(77, W, H, fx=.9)
     _kulle(c, 246, 6, ljus_["ang"], 2.4)
@@ -218,6 +221,8 @@ def muren() -> Image.Image:
     c.glaze([(-10, FOT - 6), (W + 10, FOT - 6), (W + 10, FOT + 16), (-10, FOT + 16)], "skugga", .5, 5)
     farger = ["granit", "#b0a89c", "#98938c", "#aaa08f", "#8f9290"]
     r = c.rng
+    # Mellan stenarna är det mörkt, så att inget bakom muren syns genom den
+    _yta(c, [(-10, MUR - 2), (W + 10, MUR - 2), (W + 10, FOT + 2), (-10, FOT + 2)], "#5d584d", .3)
     # Tre skift: det bakre krönet, sedan framsidan uppifrån och ner. Hällarna överst är platta.
     for y, ry, lo, hi in ((MUR - 6, 9, 26, 40), (FOT - 42, 15, 17, 27), (FOT - 15, 17, 19, 31)):
         x = -12.0
@@ -301,34 +306,6 @@ def _haller(p, t: float) -> None:
     na(p, "B", *langs(p, 9))
 
 
-def _sitter(p, t: float) -> None:
-    """Katten sitter: bakdelen i marken, frambenen raka och svansen runt."""
-    p.lagg("kropp", -34, 0, 6)
-    for k in ("ben1", "ben2"):
-        p.vrid(k, 34)
-    for k in ("ben3", "ben4"):
-        p.vrid(k, -38)
-        p.vrid(k + "u", 72)
-        p.skala(k + "u", 1, .6)
-    p.vrid("huvud", 32)
-    p.vrid("svans", -36)
-
-
-def _ligger(p, t: float) -> None:
-    """Ligger platt med hakan mot tassarna."""
-    ner = 13 if p.sk.namn == "sixten" else 17
-    p.lagg("kropp", 0, 0, ner)
-    for k, v in (("ben1", -70), ("ben2", -64), ("ben3", -58), ("ben4", -52)):
-        p.vrid(k, v)
-        p.vrid(k + "u", -20 if k in ("ben1", "ben2") else -34)
-    p.vrid("huvud", 14)
-    p.lagg("huvud", 0, 3, 9 if p.sk.namn == "sixten" else 13)
-    p.vrid("svans", -52 if p.sk.namn == "sixten" else -28)
-    # Hundens skallstreck hör till skällandet, inte till den som ligger.
-    if "skall" in p.v:
-        p.skala("skall", 0.01, 0.01)
-
-
 @contextmanager
 def _utklippt(rigg, delar: dict, rorelser: dict):
     """Delarna ritas om i dubbel storlek mot spelets ark, utan skugga, och med slutscenens egna rörelser."""
@@ -392,12 +369,10 @@ def folket(lager: str) -> Image.Image:
 
 
 def djuren() -> Image.Image:
-    from animals import djur
-    from people.docka import Rorelse
-    egna = {"slut_sitter": Rorelse(_sitter, 1, vyer=("sida",)), "slut_ligger": Rorelse(_ligger, 1, vyer=("sida",))}
-    with _utklippt(djur.RIGG, {}, {"sixten": egna, "hund": egna}):
-        stora = _ark(djur.RIGG, [("sixten", "slut_sitter", 0, False), ("sixten", "slut_ligger", 0, False), ("major", "sitta", 0, True), ("major", "slut_ligger", 0, True)],
-                     DJURRUTA, DJURFOT, 1.15)
+    from animals import djur, sittande
+    with sittande.inlagda(), _utklippt(djur.RIGG, {}, {}):
+        stora = _ark(djur.RIGG, [("sixten_stor", "vila", 0, False), ("sixten_sover", "vila", 0, False), ("major_stor", "vila", 0, True), ("major_ligger", "sova", 0, True)],
+                     DJURRUTA, DJURFOT, 1.0)
         faglar = _ark(djur.RIGG, [("gas_marten", "vila", 0, False), ("gas_marten_3", "ata", 10, False), ("honschocktruppen", "vila", 0, False), ("honschocktruppen", "ata", 8, False),
                                    ("gas_parad", "vila", 0, False), ("gas_parad", "ata", 10, False)],
                       DJURRUTA, DJURFOT, .85)

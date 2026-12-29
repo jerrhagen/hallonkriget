@@ -10,15 +10,28 @@ namespace Hallonkriget.Game.Ui;
 /// Pratet under en match mot andra, nere till vänster på kartan. En rad syns en stund och bleknar sedan. Enter öppnar fältet
 /// och visar det som har sagts, Enter igen skickar och Escape stänger. Med lag väljer man bredvid fältet, eller med Tab, om alla
 /// ska se det eller bara laget. En rad om en plats på kartan går att klicka på.
+///
+/// Med fingrarna visar Skriv först färdiga rader att trycka på: skärmtangentbordet täcker halva kartan, och kommer fram när man
+/// trycker i fältet.
 /// </summary>
 public partial class ChatBox : VBoxContainer
 {
     private const float Wide = 380;
     private const int FadeMs = 1500, Few = 5, Many = 10;
 
+    /// <summary>Det man oftast hinner säga i en match: till laget, och till alla.</summary>
+    private static readonly string[] ToMates = { "Hjälp!", "Jag anfaller nu", "Vänta på mig", "Håll snåret", "Jag behöver mat", "Jag behöver brädor", "Bra!", "Strax tillbaka" };
+
+    /// <summary>Till den man delar gård med: vem som gör vad.</summary>
+    private static readonly string[] ToFarm = { "Jag sköter armén", "Jag sköter bygget", "Kan du ta armén?", "Jag anfaller nu", "Hjälp!", "Vänta på mig", "Bra!", "Strax tillbaka" };
+    private static readonly string[] ToAll = { "Hej!", "Vänta lite", "Nu kör vi", "Bra spelat", "Strax tillbaka", "Tack för matchen" };
+
     private readonly Hud _hud;
     private readonly VBoxContainer _lines = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly HBoxContainer _buttons = new(), _entry = new();
+
+    /// <summary>De färdiga raderna. Finns bara på plattan.</summary>
+    private readonly HFlowContainer? _ready = Tablet.IsOn ? new() { Visible = false } : null;
     private readonly List<(Talk.Line Line, Control Strip)> _strips = new();
     private LineEdit _field = null!;
     private Button _whom = null!, _point = null!;
@@ -35,19 +48,17 @@ public partial class ChatBox : VBoxContainer
 
     private bool IsOpen => _entry.Visible;
 
+    internal void Place() => (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (Hud.MapLeft + 8, Hud.MapLeft + 8 + Wide, -8, -8);
+
     public override void _Ready()
     {
         (AnchorTop, AnchorBottom) = (1, 1);
-        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (Hud.PanelWidth + 8, Hud.PanelWidth + 8 + Wide, -8, -8);
+        Place();
         GrowVertical = GrowDirection.Begin;
         AddThemeConstantOverride("separation", 6);
         _lines.AddThemeConstantOverride("separation", 2);
 
-        _field = ChatLog.Field("", text =>
-        {
-            if (text.Trim() != "") (_hud.Match as NetMatch)?.Session.Say(text, _team && HasMates);
-            Close();
-        }).Fill();
+        _field = ChatLog.Field("", Say).Fill();
         _field.GuiInput += e =>
         {
             if (e is not InputEventKey { Pressed: true, Keycode: Key.Escape or Key.Tab } key) return;
@@ -59,17 +70,28 @@ public partial class ChatBox : VBoxContainer
         _whom.CustomMinimumSize = new Vector2(84, 34);
         _whom.OnPress(() => Choose(!_team));
         _entry.With(_whom, _field);
+        if (Tablet.IsOn)
+        {
+            // Escape finns inte, och fältet ska gå att träffa.
+            _whom.CustomMinimumSize = _field.CustomMinimumSize = new Vector2(84, Phone.Tall(44));
+            _entry.AddChild(new IconButton(Icons.Symbol("stang"), Phone.Tall(44)) { IconSize = 24 }.OnPress(() => Close()));
+        }
         _entry.Visible = false;
 
         var write = MenuParts.Button("Skriv", 30);
         _point = MenuParts.Button("Peka", 30);
-        foreach (var b in new[] { write, _point }) b.CustomMinimumSize = new Vector2(76, 30);
+        foreach (var b in new[] { write, _point }) b.CustomMinimumSize = Tablet.IsOn ? new Vector2(84, Phone.Tall(44)) : new Vector2(76, 30);
         write.OnPress(Open);
         _point.OnPress(() => _hud.Tools.Toggle(MapTools.Tool.Point));
         _hud.Card.Explain(write, c => c.Title("Skriv till de andra (Enter)"));
-        _hud.Card.Explain(_point, c => c.Title("Peka på kartan (E)").Line($"{(HasMates ? "Laget" : "Alla")} ser platsen och ditt namn. Hos en fiende betyder det anfall här, på din egen mark hjälp, och annars titta här."));
+        _hud.Card.Explain(_point, c => c.Title("Peka på kartan (E)").Line($"{(HasTeam ? "Laget" : HasMates ? "De på din gård" : "Alla")} ser platsen och ditt namn. Hos en fiende betyder det anfall här, {(HasMates && !HasTeam ? "" : "på din egen mark hjälp, ")}och annars titta här."));
         _buttons.With(write, _point);
         this.With(_lines, _entry, _buttons);
+        if (_ready is not null)
+        {
+            AddChild(_ready);
+            MoveChild(_ready, _entry.GetIndex());
+        }
 
         _talk = NetGame.Talk;
         foreach (var line in _talk.Lines) Add(line);
@@ -78,19 +100,43 @@ public partial class ChatBox : VBoxContainer
 
     public override void _ExitTree() => _talk.Added -= Add;
 
-    private bool HasMates => _hud.State.Players.Any(p => _hud.State.AreTeammates(p.Id, _hud.Me));
+    private bool HasTeam => _hud.State.Players.Any(p => _hud.State.AreTeammates(p.Id, _hud.Me));
+
+    /// <summary>Finns det några på vår sida: ett lag, eller någon på samma gård?</summary>
+    private bool HasMates => HasTeam || _hud.Match is NetMatch { Mates.Count: > 0 };
 
     private void Choose(bool team)
     {
         _team = team;
-        _whom.Text = team ? "Laget" : "Alla";
-        _field.PlaceholderText = team ? "Skriv till laget" : "Skriv till alla";
-        _field.GrabFocus();
+        _whom.Text = !team ? "Alla" : HasTeam ? "Laget" : "Gården";
+        _field.PlaceholderText = !team ? "Skriv till alla" : HasTeam ? "Skriv till laget" : "Skriv till gården";
+        if (_ready is not null) _ready.Visible = Tablet.Fingers;
+        if (_ready is null || !Tablet.Fingers)
+        {
+            _field.GrabFocus();
+            return;
+        }
+        _ready.Clear();
+        foreach (string line in !team ? ToAll : HasTeam ? ToMates : ToFarm)
+        {
+            var key = MenuParts.Button(line, Phone.Tall(44));
+            key.CustomMinimumSize = new Vector2(GetThemeDefaultFont().GetStringSize(line, HorizontalAlignment.Left, -1, Style.TextSize).X + 24, Phone.Tall(44));
+            _ready.AddChild(key.OnPress(() => Say(line)));
+        }
+    }
+
+    private void Say(string text)
+    {
+        if (text.Trim() != "") (_hud.Match as NetMatch)?.Session.Say(text, _team && HasMates);
+        Close();
     }
 
     public void Open()
     {
         if (_hud.Match is not NetMatch) return;
+        // Lådan och pratet får inte plats bredvid varandra på en telefon.
+        _hud.SetDrawer(false);
+        if (Phone.IsOn) PhoneSheet.Enlarge(_entry); // storleken kan ha ändrats sedan matchen började
         (_entry.Visible, _buttons.Visible, _whom.Visible) = (true, false, HasMates);
         Choose(HasMates && _team);
     }
@@ -101,6 +147,7 @@ public partial class ChatBox : VBoxContainer
         _field.ReleaseFocus();
         _field.Clear();
         (_entry.Visible, _buttons.Visible) = (false, true);
+        if (_ready is not null) _ready.Visible = false;
         return open;
     }
 
@@ -154,7 +201,10 @@ public partial class ChatBox : VBoxContainer
         Visible = _hud.Match is NetMatch;
         if (!Visible) return;
         // Medan matchen avgörs syns bara kartan och det någon säger.
-        _buttons.Visible = !IsOpen && !_hud.IsDeciding;
+        // Bredvid lådan på en telefon ryms inte både knapparna och berättarens rad.
+        _buttons.Visible = !IsOpen && !_hud.IsDeciding && !(Phone.IsOn && _hud.DrawerOpen);
+        // En telefon är så låg att bara fältet och ett par rader syns ovanför tangentbordet. Då är det de andras rader man vill se.
+        if (Phone.IsOn && _ready is not null) _ready.Visible = IsOpen && Tablet.Fingers && !ScreenKeyboard.IsUp;
         MenuParts.SetChosen(_point, _hud.Tools.Current == MapTools.Tool.Point);
         Fade();
     }

@@ -116,7 +116,7 @@ public sealed record Shortage(ShortageKind Kind, int Material, Building House, i
     }
 
     /// <summary>Huset där varan ligger färdig utan att någon är på väg efter den. Ett förråd som håller den kvar bara om den inte finns någon annanstans.</summary>
-    private static Building? Lies(GameState s, byte owner, int good)
+    internal static Building? Lies(GameState s, byte owner, int good)
     {
         Building? held = null;
         foreach (var b in s.Buildings)
@@ -132,9 +132,14 @@ public sealed record Shortage(ShortageKind Kind, int Material, Building House, i
     private static Shortage? Unmoved(GameState s, byte owner, int material, Building house, int good)
     {
         if (house.IsHeld(good)) return new(ShortageKind.HeldBack, material, house, good);
+        return HasIdleCarrier(s, owner) ? null : new(ShortageKind.NotFetched, material, house, good);
+    }
+
+    internal static bool HasIdleCarrier(GameState s, byte owner)
+    {
         foreach (var p in s.People)
-            if (p.Owner == owner && p.Role == PersonRole.Carrier && p.Job == PersonJob.Idle) return null;
-        return new(ShortageKind.NotFetched, material, house, good);
+            if (p.Owner == owner && p.Role == PersonRole.Carrier && p.Job == PersonJob.Idle) return true;
+        return false;
     }
 
     /// <summary>Husen som gör varan och har någon som gör den.</summary>
@@ -151,7 +156,7 @@ public sealed record Shortage(ShortageKind Kind, int Material, Building House, i
         return found;
     }
 
-    private static bool IsDry(GameState s, Building b, Recipe r) => (r.Gather ?? b.Def.Gather) is { } g && b.CurrentRecipe < 0 && !s.HasSource(b, g);
+    internal static bool IsDry(GameState s, Building b, Recipe r) => (r.Gather ?? b.Def.Gather) is { } g && b.CurrentRecipe < 0 && !s.HasSource(b, g);
 
     private static bool IsOpen(Building b) => b.Stage == BuildingStage.Done && !b.IsTaken;
 }

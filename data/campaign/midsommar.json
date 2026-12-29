@@ -11,14 +11,14 @@
     "På Torpet reses majstången av den personal som finns att tillgå. Algot leder arbetet. På andra sidan dalen, på Storgården, har Holger dukat för två."
   ],
   "task": [
-    "Bordet ska stå dukat innan någon sätter sig. Till det krävs tolv ägg och sex knäckebröd. Hönorna är beredda. Hönshuset är det inte."
+    "Bordet ska stå dukat innan någon sätter sig. Till det krävs tolv ägg och sex knäckebröd. Hönorna finns redan på gården. Hönshuset återstår att bygga."
   ],
   "after": {
     "kind": "dagbok",
     "title": "Sixtens dagbok, midsommardagen",
     "text": [
-      "Tolv ägg. Sex knäckebröd. Algot spelade fiol till klockan tio, sedan spelade fiolen Algot.",
-      "Holger på Storgården stannade vid grinden och sade att det såg trevligt ut. Han höll ena handen på ryggen hela tiden. Algot sade att det var trevligt. Sedan gick Holger hem. Jag har skrivit upp det."
+      "Tolv ägg. Sex knäckebröd. Algot spelade fiol till klockan tio. Sedan somnade han på bänken.",
+      "Holger på Storgården stannade vid grinden och sade att det såg trevligt ut. Han höll ena handen på ryggen hela tiden. Algot sade att det var trevligt. Sedan gick Holger hem igen."
     ]
   },
   "start": {
@@ -47,9 +47,9 @@
     { "make": "knackebrod", "count": 6, "text": "Sex knäckebröd till midsommarbordet" }
   ],
   "events": [
-    { "when": { "built": "honshuset" }, "say": "Hönsen har flyttat in. De har ännu inte uttalat sig." },
+    { "when": { "built": "honshuset" }, "say": "Hönsen har flyttat in. Den första värpningen väntas inom kort." },
     { "when": { "made": { "agg": 1 } }, "say": "Det första ägget är lagt. Elva återstår." },
-    { "when": { "made": { "agg": 12 } }, "say": "Tolv ägg ligger i förrådet. Hönorna har fått ledigt, men stannar kvar." },
-    { "when": { "made": { "knackebrod": 6 } }, "say": "Brödet är bakat. Det är hårt, som det ska vara." }
+    { "when": { "made": { "agg": 12 } }, "say": "Tolv ägg ligger i förrådet. Till midsommarbordet behövs inte fler." },
+    { "when": { "made": { "knackebrod": 6 } }, "say": "Brödet är bakat och klart att dukas fram." }
   ]
 }

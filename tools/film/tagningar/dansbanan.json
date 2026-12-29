@@ -1,0 +1,18 @@
+{
+  "om": "Kvällen före slaget: en liten skärmytsling vid dansbanan, och vimpeln byts från Storgårdens till Torpets medan spelmannen spelar",
+  "scen": "strid",
+  "match": {
+    "visa": "film_dansbanan",
+    "tick": 10,
+    "timme": 22.1,
+    "regn": 0
+  },
+  "motiv": "rutan:33,25",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, -1.0, -0.15, 1.36],
+      [7, -0.85, -0.15, 1.44]
+    ]
+  }
+}

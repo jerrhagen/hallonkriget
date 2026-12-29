@@ -10,7 +10,7 @@ varying vec2 ruta;
 
 void vertex() {
 	ruta = vec2(VERTEX.x, VERTEX.y + COLOR.g * 255.0) / 128.0;
-	if (COLOR.r > 0.0) VERTEX.x += COLOR.r * 17.0 * stra(VERTEX, 2.9);
+	if (COLOR.r > 0.0) VERTEX.x += COLOR.r * 26.0 * stra(VERTEX, 2.9);
 	COLOR = vec4(1.0);
 }
 

@@ -77,6 +77,9 @@ public sealed class Waiting
 
     public bool IsDemolishing(Building b) => b.Stage == BuildingStage.Demolishing || Of(CommandType.Demolish).Any(g => g.A == b.Id);
 
+    /// <summary>Har spelaren tryckt på den knappen, utan att det har hänt än?</summary>
+    public bool IsUsing(HeroTricks.Slot slot) => slot.IsPocket ? Of(CommandType.UsePocket).Any() : Of(CommandType.UseAbility).Any(g => g.A == slot.Index);
+
     public IEnumerable<TilePoint> Traps => Of(CommandType.PlaceTrap).Select(g => new TilePoint(g.A, g.B));
 
     /// <summary>Rutorna som ett väntande hus tar: huset, dörren och åkern.</summary>
@@ -135,8 +138,11 @@ public sealed class Waiting
     /// Spärrad från början, tills den första som skjuter den kommer till logen (katapultens ved). Den släpper av sig själv,
     /// så det är ingen spärr att visa.
     /// </summary>
-    public bool OpensByItself(Building b, int good) =>
-        b.Def.Barracks && b.Def.Blocked.Contains(good) && b.IsBlocked(good) && !b.IsLockChosen(good) && !Of(CommandType.BlockGood).Any(g => g.A == b.Id && g.B == good);
+    public bool OpensByItself(Building b, int good) => b.Def.Barracks && IsLockedFromStart(b, good);
+
+    /// <summary>Spärrad från början, och ingen har rört låset: då vet spelaren inte varför (kaffet på kafferepet).</summary>
+    public bool IsLockedFromStart(Building b, int good) =>
+        b.Def.Blocked.Contains(good) && b.IsBlocked(good) && !b.IsLockChosen(good) && !Of(CommandType.BlockGood).Any(g => g.A == b.Id && g.B == good);
 
     /// <summary>Förrådet lämnar inte ut varan.</summary>
     public bool IsHeld(Building b, int good)
@@ -161,7 +167,31 @@ public sealed class Waiting
     /// <summary>Så mycket av varan är på väg att lastas till en lagkamrat.</summary>
     public int Sending(int good) => Of(CommandType.SendGoods).Where(g => g.B == good).Sum(g => g.C);
 
-    public bool IsFeeding(Group g) => Of(CommandType.FeedGroup).Any(c => c.A == g.Id);
+    /// <summary>Rutan gruppen har fått order att gå till, också i paus, eller null när den gör något annat.</summary>
+    public TilePoint? GoesTo(Group g)
+    {
+        TilePoint? to = g.Order == GroupOrder.Move ? g.Anchor : null;
+        foreach (var c in _given)
+        {
+            if (c.A != g.Id) continue;
+            if (c.Type == CommandType.MoveGroup) to = new TilePoint(c.B, c.C);
+            else if (c.Type is CommandType.HaltGroup or CommandType.AttackGroup or CommandType.AttackBuilding) to = null;
+        }
+        return to;
+    }
+
+    /// <summary>Pågår en matning som går att ångra? Det sista spelaren tryckte gäller, också i paus.</summary>
+    public bool IsBeingFed(Group g)
+    {
+        bool fed = State.IsBeingFed(g.Owner, g.Id);
+        foreach (var c in _given)
+        {
+            if (c.A != g.Id) continue;
+            if (c.Type == CommandType.FeedGroup) fed = true;
+            else if (c.Type == CommandType.CancelFeeding) fed = false;
+        }
+        return fed;
+    }
 
     public bool IsStorming(Group g) => Of(CommandType.StormGroup).Any(c => c.A == g.Id);
 

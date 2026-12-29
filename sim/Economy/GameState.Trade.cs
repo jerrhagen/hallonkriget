@@ -30,11 +30,14 @@ public sealed partial class GameState
     {
         int leave = Data.Trade.LeaveOf(good);
         if (leave == 0 || !shop.Def.IsTrade) return 0;
-        foreach (var b in _buildings)
-            if (b.Owner == shop.Owner && b != shop && b.Stage == BuildingStage.Done && !b.IsTaken && !b.Def.IsStorage && !b.Def.IsTrade
-                && (b.Def.Worker is null || b.WorkerId >= 0) && b.Uses(good)) return leave;
+        foreach (var b in _buildings) if (LeavesFor(shop, b, good)) return leave;
         return 0;
     }
+
+    /// <summary>Är det här ett av husen som handlaren lämnar det sista åt?</summary>
+    internal bool LeavesFor(Building shop, Building b, int good) =>
+        Data.Trade.LeaveOf(good) > 0 && b.Owner == shop.Owner && b != shop && b.Stage == BuildingStage.Done && !b.IsTaken && !b.Def.IsStorage && !b.Def.IsTrade
+            && (b.Def.Worker is null || b.WorkerId >= 0) && b.Uses(good);
 
     /// <summary>Så mycket till av betalningen får handlaren hämta just nu.</summary>
     private int TradeRoom(Building shop, int good) =>
@@ -81,7 +84,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Så många byten räcker det till: det som är i handeln eller på väg dit, och det han får hämta.</summary>
-    private int TimesPaid(Building shop, int recipe)
+    internal int TimesPaid(Building shop, int recipe)
     {
         int times = int.MaxValue;
         foreach (var a in shop.Def.Recipes[recipe].In)

@@ -22,19 +22,38 @@ public partial class Effects : Node2D
     private struct Bit
     {
         public EffectSprite Sprite;
+
+        /// <summary>Arket när bilden inte är en av effekternas (PlaceArt).</summary>
+        public Texture2D? Sheet;
         public Vector2 At, Velocity;
         public float Height, Rise, Gravity, Rotation, Spin, From, To, Age, Life, Alpha;
         public bool Flip;
         public Color Tone;
+
+        /// <summary>Sägs till när en bit som väntar (Age under noll) börjar synas.</summary>
+        public Action? Begins;
     }
 
     private sealed class Shot
     {
         public EffectSprite Sprite = null!;
+        public Texture2D? Sheet;
         public Vector2 From, To;
         public float StartHeight, EndHeight, Arc, Age, Time, Scale, Spin;
         public Action? Landed;
+
+        /// <summary>Skjuts ut ur vedmangeln: utdraget och utan att snurra i början, med streck efter sig.</summary>
+        public bool Flung;
+
+        /// <summary>Dit siktar det när det lämnar mangeln.</summary>
+        public Vector2 Via;
+
+        /// <summary>Hur det låg i bild när det slutade vara utdraget: därifrån börjar det snurra.</summary>
+        public float Turned;
     }
+
+    /// <summary>Så länge är ett vedträ ur mangeln utdraget, i sekunder, och så långt.</summary>
+    private const float Stretched = 0.2f, Longest = 74;
 
     private readonly List<Bit> _bits = new();
     private readonly List<Shot> _shots = new();
@@ -55,6 +74,9 @@ public partial class Effects : Node2D
     }
 
     private float R(float a, float b) => _random.RandfRange(a, b);
+
+    /// <summary>Det som händer där ingen av de egna ser får ingen bild.</summary>
+    public Eyesight? Eyes { get; init; }
 
     // ---- Det vyn ber om ----
 
@@ -77,6 +99,46 @@ public partial class Effects : Node2D
             Time = time, Scale = scale, Spin = to.X < from.X ? -spin : spin, Landed = landed,
         });
         return time;
+    }
+
+    /// <summary>Ett vedträ ur vedmangeln, som alltid lämnar den åt det håll utkastet står (way) och sedan viker av mot målet. Det har full fart redan när det syns, så det går fortare och flackare än ett som kastas.</summary>
+    public void Fling(Vector2 from, Vector2 way, float height, Vector2 to, float endHeight, Action landed)
+    {
+        float distance = from.DistanceTo(to), time = Mathf.Max(0.22f, distance / 1050);
+        _shots.Add(new Shot
+        {
+            Sprite = EffectArt.Get("ved"), From = from, To = to, StartHeight = height, EndHeight = endHeight, Arc = distance * 0.1f, Time = time, Scale = 1.15f,
+            Spin = to.X < from.X ? -15 : 15, Landed = landed, Flung = true,
+Via = from + way * distance * 0.5f * Mathf.Lerp(0.5f, 1, Mathf.Clamp((to - from).Dot(way) / Mathf.Max(1, distance), 0, 1)),
+        });
+    }
+
+    /// <summary>Punkten på marken under skottet.</summary>
+    private static Vector2 Under(Shot s, float t) => s.Flung ? s.From.Lerp(s.Via, t).Lerp(s.Via.Lerp(s.To, t), t) : s.From.Lerp(s.To, t);
+
+    /// <summary>Var ett skott är i bild så långt på väg (0 till 1).</summary>
+    private static Vector2 Along(Shot s, float t) => Lay.Point(Under(s, t), Mathf.Lerp(s.StartHeight, s.EndHeight, t) + 4 * s.Arc * t * (1 - t));
+
+    /// <summary>De första bildrutorna ur mangeln: vedträet utdraget längs sin väg, aldrig bakom valsarna, och tre streck efter det.</summary>
+    private void DrawFlung(Shot s, float t)
+    {
+        float old = s.Age / Stretched, wide = s.Sprite.Target.Size.X * s.Scale;
+        var start = Along(s, 0);
+        var way = (Along(s, Mathf.Min(1, t + 0.05f)) - Along(s, t)).Normalized();
+        var head = Along(s, t) + way * wide * 0.5f;
+        float gone = (head - start).Dot(way), length = Mathf.Min(gone, Mathf.Lerp(Longest, wide, Mathf.Min(1, old)));
+        var middle = head - way * length * 0.5f;
+        for (int i = -1; i <= 1; i++)
+        {
+            float ends = length + 5, starts = Mathf.Min(gone, ends + (i == 0 ? 62 : 44) * (1 - old * 0.6f));
+            if (starts <= ends) continue;
+            var aside = way.Orthogonal() * i * 6.5f;
+            DrawSetTransformMatrix(Transform2D.Identity);
+            DrawLine(head - way * starts + aside, head - way * ends + aside, new Color(0.17f, 0.13f, 0.1f, 0.75f * (1 - old * old)), 2.2f, true);
+        }
+        float drawn = length / wide;
+        s.Turned = way.X < 0 ? way.Angle() + Mathf.Pi : way.Angle();
+        Put(s.Sprite, middle, s.Turned, new Vector2(s.Scale * drawn, s.Scale * (drawn < 1 ? 0.6f + 0.4f * drawn : 1 / Mathf.Sqrt(drawn))), Colors.White, s.Sheet);
     }
 
     /// <summary>Salthagelskottet: en rökpuff vid pipan och en skur av små korn.</summary>
@@ -138,7 +200,7 @@ public partial class Effects : Node2D
     /// <summary>En kart som ramlar ur trädet.</summary>
     public void Drop(Vector2 at, float height) => Add("kart", at, height, new Vector2(R(-6, 6), 0), 0, 300, 0.7f, 0.7f, R(1.6f, 2.4f), 1, R(-4, 4));
 
-    /// <summary>Ringen på vattnet runt flötet.</summary>
+    /// <summary>En ring i ett kar vid ett hus, ovanpå husets bild. Det som ligger på en tjärn är Afloat.</summary>
     public void Ripple(Vector2 at, float size = 1) => Add("ring", at, 0, Vector2.Zero, 0, 0, 0.3f * size, 1 * size, 1.3f, 0.9f);
 
     /// <summary>En liten puff: röken (exhaust) ur ett övergivet ekipage, dammet när någon hoppar undan.</summary>
@@ -147,7 +209,7 @@ public partial class Effects : Node2D
         Add(exhaust ? Smoky : "damm", at, height, new Vector2(R(-7, 7) + (exhaust ? 44 : 14) * Wind.Push(at), 0), exhaust ? 26 : 10, 0, size * 0.4f, size, exhaust ? 1.3f : 0.6f, exhaust ? 0.95f : 0.8f);
     }
 
-    /// <summary>Strecken där räfsan eller kårten träffar.</summary>
+    /// <summary>Strecken där räfsan eller karten träffar.</summary>
     public void Smack(Vector2 at, float height) => Add("smack", at, height, Vector2.Zero, 0, 0, 0.75f, 1.05f, 0.24f, 1, 0, R(-0.6f, 0.6f));
 
     /// <summary>Ett läte åt ett håll: "vas" från gåsen, "skall" från hunden.</summary>
@@ -160,9 +222,48 @@ public partial class Effects : Node2D
 
     public void Steam(Vector2 at, float height) => Add("anga", at, height, new Vector2(16 * Wind.Push(at), 0), 9, 0, 0.6f, 0.95f, 1.6f, 0.9f);
 
+    // ---- Gubbarnas egenskaper (PersonView.Gubben.cs), ur platsernas ark ----
+
+    private void AddLoose(string name, Vector2 at, float height, Vector2 velocity, float rise, float gravity, float from, float to, float life, float wait = 0, float spin = 0, float rotation = 0, bool flip = false, Action? begins = null)
+    {
+        if (_bits.Count >= MaxBits || Eyes is { IsOn: true } eyes && !eyes.Sees(at)) return;
+        _bits.Add(new Bit
+        {
+            Begins = begins, Sprite = PlaceArt.Get(name), Sheet = PlaceArt.Texture, At = at, Height = height, Velocity = velocity, Rise = rise, Gravity = gravity, From = from, To = to,
+            Age = -wait, Life = life, Alpha = 1, Spin = spin, Rotation = rotation, Flip = flip, Tone = Colors.White,
+        });
+    }
+
+    /// <summary>Det som hörs syns: bågarna ur skolklockan och kilarna ur visselpipan, åt det håll den pekar (1 höger, -1 vänster).</summary>
+    public void Call(string name, Vector2 at, float height, float direction, float size = 1, float life = 0.4f) =>
+        AddLoose(name, at, height, new Vector2(46 * direction, 0), 0, 0, 0.7f * size, 1.25f * size, life, flip: direction < 0);
+
+    /// <summary>En påse smällare som landar: stjärnor som går av en efter en, och rött papper. bang sägs till i den bildruta där var och en går av.</summary>
+    public void Crackers(Vector2 at, int count, Action<Vector2> bang)
+    {
+        float wait = 0;
+        for (int i = 0; i < count; i++)
+        {
+            var spot = at + new Vector2(R(-34, 34), R(-16, 16));
+            float height = R(3, 22);
+            AddLoose($"small_{_random.RandiRange(0, 2)}", spot, height, Vector2.Zero, 0, 0, 0.55f, R(0.95f, 1.35f), 0.17f, wait, 0, R(-1, 1), begins: () => bang(spot));
+            for (int k = 0; k < 2; k++)
+                AddLoose($"papper_{_random.RandiRange(0, 1)}", spot, height, new Vector2(R(-60, 60), R(-14, 14)), R(50, 120), 260, 1, 1, R(0.9f, 1.7f), wait, R(-9, 9), R(0, 6));
+            wait += R(0.05f, 0.17f);
+        }
+    }
+
+    /// <summary>Något ur gubbens hand flyger dit och landar. Svarar hur länge det är i luften.</summary>
+    public float Toss(string name, Vector2 from, float height, Vector2 to, Action landed)
+    {
+        float distance = from.DistanceTo(to), time = 0.25f + distance / 420;
+        _shots.Add(new Shot { Sprite = PlaceArt.Get(name), Sheet = PlaceArt.Texture, From = from, To = to, StartHeight = height, Arc = 14 + distance * 0.14f, Time = time, Scale = 1, Spin = 9, Landed = landed });
+        return time;
+    }
+
     private void Add(string name, Vector2 at, float height, Vector2 velocity, float rise, float gravity, float from, float to, float life, float alpha, float spin = 0, float rotation = 0, bool flip = false, float soot = 0)
     {
-        if (_bits.Count >= MaxBits) return;
+        if (_bits.Count >= MaxBits || Eyes is { IsOn: true } eyes && !eyes.Sees(at)) return;
         bool smoke = name == Smoky;
         _bits.Add(new Bit
         {
@@ -194,6 +295,16 @@ public partial class Effects : Node2D
         {
             var b = _bits[i];
             b.Age += seconds;
+            if (b.Age < 0)
+            {
+                _bits[i] = b;
+                continue;
+            }
+            if (b.Begins is { } begins)
+            {
+                b.Begins = null;
+                begins();
+            }
             if (b.Age >= b.Life)
             {
                 _bits.RemoveAt(i);
@@ -225,19 +336,25 @@ public partial class Effects : Node2D
 
         foreach (var b in _bits)
         {
+            if (b.Age < 0) continue;
             float t = b.Age / b.Life, size = Mathf.Lerp(b.From, b.To, Mathf.Sqrt(t));
             float alpha = b.Alpha * (1 - Mathf.SmoothStep(0.55f, 1, t));
-            Put(b.Sprite, Lay.Point(b.At, b.Height), b.Rotation, new Vector2(b.Flip ? -size : size, size), b.Tone with { A = alpha });
+            Put(b.Sprite, Lay.Point(b.At, b.Height), b.Rotation, new Vector2(b.Flip ? -size : size, size), b.Tone with { A = alpha }, b.Sheet);
         }
 
         foreach (var s in _shots)
         {
             float t = s.Age / s.Time;
-            var ground = s.From.Lerp(s.To, t);
+            var ground = Under(s, t);
             float height = Mathf.Lerp(s.StartHeight, s.EndHeight, t) + 4 * s.Arc * t * (1 - t);
             // Skuggan på marken säger hur högt det är.
             Put(EffectArt.Get("dutt"), Lay.Point(ground), 0, new Vector2(0.24f, 0.2f) * s.Scale, new Color(0.2f, 0.17f, 0.12f, 0.3f));
-            Put(s.Sprite, Lay.Point(ground, height), s.Spin * s.Age, new Vector2(s.Scale, s.Scale), Colors.White);
+            if (s.Flung && s.Age < Stretched)
+            {
+                DrawFlung(s, t);
+                continue;
+            }
+            Put(s.Sprite, Lay.Point(ground, height), s.Flung ? s.Turned + s.Spin * (s.Age - Stretched) : s.Spin * s.Age, new Vector2(s.Scale, s.Scale), Colors.White, s.Sheet);
         }
 
         DrawSetTransformMatrix(Transform2D.Identity);
@@ -254,10 +371,11 @@ public partial class Effects : Node2D
         }
     }
 
-    private void Put(EffectSprite sprite, Vector2 at, float rotation, Vector2 scale, Color color)
+    private void Put(EffectSprite sprite, Vector2 at, float rotation, Vector2 scale, Color color, Texture2D? sheet = null)
     {
         DrawSetTransform(at, rotation, scale);
-        EffectArt.Draw(this, sprite, color);
+        if (sheet is null) EffectArt.Draw(this, sprite, color);
+        else DrawTextureRectRegion(sheet, sprite.Target, sprite.Region, color);
     }
 }
 
@@ -294,8 +412,12 @@ public partial class GroundMarks : Node2D
         Add(part.Texture, part.Target, part.Region, lying, seconds);
     }
 
+    /// <summary>Det som hamnar på marken där ingen av de egna ser får ingen bild.</summary>
+    public Eyesight? Eyes { get; init; }
+
     private void Add(Texture2D texture, Rect2 target, Rect2 region, Transform2D at, float seconds)
     {
+        if (Eyes is { IsOn: true } eyes && !eyes.Sees(at.Origin)) return;
         if (_marks.Count >= Most) _marks.RemoveAt(0);
         // Det ligger på marken, där den är: läget räknas på den platta kartan och lyfts efter höjden.
         at.Origin = Lay.Point(at.Origin);

@@ -72,6 +72,7 @@ Bygg ihop flera `House` till ett hus: rita det som ligger bakom eller till väns
 - **Skugga:** `shade` mörknar det som ligger under. Ljuset kommer uppifrån vänster: högra sidan och högra takfallet är mörkare, takfoten kastar skugga på väggen, huset kastar skugga åt höger.
 - **Skevhet:** hela huset vrids av samma mjuka brus (`c.warp`), så fönster och bräder följer med. Rita därför på huset genom `house.front()`, `house.side()` och `house.slopes()` och deras `.at(u, v)`, inte med egna koordinater. Nocken hänger, skorstenen lutar.
 - **Palett:** färger tas ur `art/palette.json` med namn. Falurött, knutvitt, mossgrönt, halmgult, grått trä, granit, tegel. Klara färger bara som små prickar: pelargoner, tvätt, en emaljhink.
+- **Det som växer ihop har en enda kontur.** En stam och dess grenar ritas var för sig med `limb` (svglib), men först läggs bläcket runt alla delarna, ungefär dubbelt så brett, och sedan all färg ovanpå. Då syns linjen bara runt hela trädet. Dras varje gren med sin egen kontur (`ribbon`, `fill`) blir det skarvar tvärs över stammen, och på telefonen går det att zooma in så nära att de syns. Färgen underst ska vara täckande och ha barkens ton, inte papperets, annars lyser det i kanten. Se `_trunk` i `buildings/kafferepet.py` och `_ek` i `terrain/lovtrad.py`.
 
 ## Lägren
 
@@ -104,11 +105,12 @@ Hagar ritas med `props.fence_line(c, a, b)`: de bakre sidorna före djuren, de f
 
 ## Bitarna
 
-Marken i spelet är kuperad, och tomten planas inte i bild. Huset står vågrätt på en egen stenfot (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`), och allt annat på tomten står på marken just där det står. Därför delas varje bild i bitar av tre slag (`art/kit/bitar.py`):
+Marken i spelet är kuperad, och tomten planas inte i bild. Huset står vågrätt på en egen stenfot (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`), och allt annat på tomten står på marken just där det står. Därför delas varje bild i bitar av fyra slag (`art/kit/bitar.py`):
 
 - **hus**: ett hus med allt som sitter på det. Har tomten två hus får vart och ett sin egen grund på sin egen höjd.
 - **sak**: en tunna, en vedstapel, ett staket. En smal sak står på en punkt, en bred (över 34 px) följer marken i sidled.
 - **mark**: gårdsplanen, skuggorna, mattan i en hage. En mjuk bild för sig i 1×, som husets alla utseenden och stommen delar på.
+- **mot** (`c.bit("sak", (x0, y), (x1, y), mot=True)`): en sak som leder upp till ett hus, som hönsens trappa. Foten står på marken och överänden följer huset, så att den lutar mer eller mindre i en backe i stället för att släppa.
 
 Kitets hus, `props` och stängslen vet själva vad de är. Det som en modul ritar för hand hör till huset när det hamnar på det, och är annars en sak för sig. Ska det vara något annat säger man det:
 
@@ -123,6 +125,24 @@ with c.hus("bord", fot=ben, lutar=True): ...  # byggs som ett hus men har ingen 
 - Rita inte en trappa som slutar i luften, och ingen egen hög sockel: foten och trappstenarna vid dörren läggs dit av spelet där de behövs. Ett öppet skjul (`Gate(leaves=0)`) får ingen trappa: det står med öppningen i marknivå. En port man kör in genom gör detsamma med `infart=True`.
 - I spelet, i den brantaste backen: `Vyprov --backe=kvarnen` (`CLAUDE.md`).
 
+### Varor
+
+Det som ser ut som en vara ska vara en: bröden på stången är de bröd som finns, och är det slut är stången tom. Den som ritar säger vilken vara det är, i vilket av husets lager och för hur många den syns:
+
+```python
+for i in range(4):
+    with c.vara("knackebrod", "ut", i + 1): ...    # det tredje brödet syns när det finns minst tre
+with c.vara("brador", "arbete"): ...               # stocken i sågen, medan någon sågar bräder
+```
+
+Lagren är `in` och `ut`, `forrad` för stugan och boden, och `arbete` för det som är halvfärdigt. Rita ett drag i taget från ett och uppåt, högst fem, och rita det som finns bakom också: den tomma hyllan, stången, korgens botten. Varan får en egen bild i arket (`varor` i `husmatt.json`), och spelet lägger det som inte ryms i högen vid dörren (`BuildingView`, `HouseArt.Room`). Ligger varan löst på marken ska den inte ritas alls, för där visar högarna vad som finns. Hinkar är tomma. `props.basket` tar varan som argument, och `logs` och `leaning_boards` lagret.
+
+`python3 art/varuprov.py` listar varorna i alla hus och säger till om någon ligger framför en dörr eller hör till fel hus, och `python3 art/varuprov.py ut.png smedjan` ritar huset tomt och fullt. I spelet: `python3 tools/husark.py --lagen stangd,tva,fullt`.
+
+### Skuggan
+
+Slagskuggan målas aldrig i bilden: spelet räknar den ur solen (`game/View/Shadows.cs`). En sak mäts ur sin egen bild av `art/kit/kast.py` när huset renderas, och blir några skivor (`kast` i `husmatt.json`). Rita det som är runt med foten i mitten av bottnen, som `Pen` gör, så läggs skivan runt den. Husens väggar och tak känner spelet redan, men ett hus som står på stenar, på en bock eller på ett annat tak måste säga hur högt: `House(..., shadow=False, upp=lift)`. Det som sticker upp ur ett hus eller står utanför dess väggar, som bakugnen och silon, säger ritkoden själv med `c.kast(x0, x1, y, hog)` eller `c.kast_pa_taket`. Den lilla mjuka fläcken under en sak (`Pen.shadow`) är där den möter marken och ska vara kvar.
+
 ### Vad som ligger framför vad
 
 Ordningen du ritar i är ordningen i spelet. Varje drag får ett nummer när det läggs på (`Drag` i `art/kit/bitar.py`), och bitarna och de rörliga delarna behåller den ordningen. Det som ritas efter en dörr ligger framför dörren, också när den svänger ut.
@@ -131,7 +151,7 @@ Ordningen du ritar i är ordningen i spelet. Varje drag får ett nummer när det
 - **Portblad som står öppna** (`Gate` med `leaves`) läggs på sist på väggen (`c.sist()`), efter alla fönster.
 - **Lappen.** Det som är målat framför en rörlig del, i samma bit, räknas ut av `art/kit/framfor.py`: delen förs genom hela sin rörelse, och det som då skymmer den blir en liten bild bredvid delen i `_delar.png` (`lapp` i `husmatt.json`). Är det en annan bit står dess nummer i `bakom`. Spelet gömmer delen där (`game/Shaders/bakom.gdshaderinc`). Golvet i en farstu räknas aldrig som framför.
 - **`python3 art/ordning.py`** säger till när något ligger fel: drag i fel ordning, ett fönster på ett portblad, en sak i luften eller ett ark som inte är omritat. Kör den när ett hus har ändrats. `--ark ut.png` visar varje del som har något framför sig.
-- **`python3 tools/husark.py`** fotar alla hus i spelet, med dörren stängd, på glänt och öppen, medan någon går in, om natten, taget och under bygget.
+- **`python3 tools/husark.py`** fotar alla hus i spelet, med dörren stängd, på glänt och öppen, medan någon går in, om natten, taget, med tomma och fulla lager och under bygget. `--skugga` visar skuggorna klockan 9, 12, 16 och 20.
 
 ## Det som rör sig
 
@@ -152,12 +172,12 @@ I en sak med `Pen` heter det `p.part(...)` och fästet står i sakens egna mått
 | `topp` | står på sin fot: buskar, trädkronor, klätterväxter, fågelskrämman | `styrka` |
 | `pendel` | svänger kring fästet, i vinden eller i takt med arbetet | `grader`, `takt` |
 | `snurr`, `vev`, `vindsnurr` | går runt; den sista bara när det blåser | `varv` (sekunder) |
-| `gung`, `folj` | går ner och upp igen, vridet eller rakt; samma `takt` går i takt (brunnens vippa och hink) | `grader`, `dy`, `takt` |
+| `gung`, `folj` | går ner och upp igen, vridet, eller rakt med lite lutning (`grader`); samma `takt` går i takt (brunnens vippa och hink) | `grader`, `dy`, `takt` |
 | `skjut`, `gradda`, `blas`, `kast` | fram och tillbaka: stocken, brödspaden, bälgen, katapultens arm | `dx`, `grader`, `takt` |
 | `glod` | glöd och eld: släckt när ingen eldar | |
 | `flojel` | vindflöjel | |
 
-När: `alltid`, `arbete` (någon är där och arbetar) eller `eld` (det eldas). Källorna är `span`, `flis`, `gnistor`, `svets`, `anga`, `mjol`, `avgas`, `rok`, `bubblor`, `ringar`, `flugor`, `bin` och `fjaril`; `bord` betyder när det finns mat på bordet.
+När: `alltid`, `arbete` (någon är där och arbetar), `eld` (det eldas) eller `vila` med rörelsen `ligger` (syns bara när ingen är där: yxan i kubben). En del som någon håller i (`game/View/WorkPlaces.cs`) går i takt med handen och bara då. Källorna är `span`, `flis`, `gnistor`, `svets`, `anga`, `mjol`, `avgas`, `rok`, `bubblor`, `ringar`, `flugor`, `bin` och `fjaril`; `bord` betyder när det finns mat på bordet.
 
 Dörren (`Door`) och stängda portar (`Gate(leaves=1)`) blir delar av sig själva. Bara den vid dörrutan öppnas; resten läggs tillbaka i bilden.
 
@@ -262,6 +282,19 @@ Det som går på kartan syns från sidan, framifrån, bakifrån och snett därem
 - **Ett ekipage är en modell** (`art/animals/modell.py`): ge varje del en plats framåt, åt sidan och uppåt, och låt samma kod rita alla vinklarna. Marken lutar 0,42, så ett steg bort från oss är knappt hälften så långt i bild som ett steg åt sidan. Plåt som buktar ritas med `bage`, hjulen med `hjulben`, och ordningen räknas ut av hur nära oss delen är (`ordna`). Bilden från sidan är ritad för hand, och den första vinkeln, tio grader, ska vara så lik den att bytet inte syns. Titta på hela varvet med `python3 art/animals/vyark.py traktorn --varv --ror=ga,sla`.
 - **Den som sitter på eller kör** hör till ekipaget och har samma vy. Armar som pekar mot en förkortas; annars ser de ut att stå rakt ut.
 - **Bara från sidan** är det som är för litet eller för snabbt för att hinna synas (haren, kråkan, svalan, grodan), och det som har sin form från sidan: sittandet, sömnen, hönans hugg och hundens skall.
+
+## De stora bilderna
+
+Startbilden, bilderboken, tidningens foton och slutscenen visar figurerna fem till tio gånger så stora som på kartan. Det som duger i den lilla skalan duger inte där. Bilderna sätts ihop i `art/berattelse/scen.py`, och listan över vad som har varit fel står i `docs/granskning/bilderna.md`.
+
+- **Ett djur som sitter, ligger eller nosar** tas ur `art/animals/sittande.py` (`sixten_stor`, `sixten_sover`, `major_stor`, `major_ligger`, `major_nosar`), inte ur spelets rigg. Låret är en del av kroppen, och tassarna står i samma linje.
+- **En hand som håller i något** får `s.grepp(...)` ovanpå, så att fingrarna ligger runt skaftet. Handen förs till saken med `F_vid` och `B_vid`.
+- **Den som sitter** får `pose(stol=True, …)`, och stolen är `sitshojd(kroppens mått, skala)` hög. Fötterna står på golvet.
+- **Ett hus långt bort** ritas med `s.hus_bort`, som ställer det i gräset med skugga. Tona aldrig ett hus tomt mot dimma: då svävar det.
+- **Allt på marken har en skugga** där det står (`T.markskugga` för saker), och mat står på bordet, inte på duken framför.
+- **Sidan i spelet visar inte hela bilden.** Av de 720 raderna syns ungefär 115 till 645, för texten täcker den nedre kanten och en lång text skjuter upp bilden. Skorstenar, flaggor, månen och tassar ska ligga däremellan. Titta på sidan i spelet också: `--berattelse=gassen --sida=fore`, och på telefonen (`--telefon --resolution 2424x1080 --kanter=173,0`) och plattan (`--surfplatta --resolution 2000x1200`). I sidled klipps ingenting.
+- **Tidningens foton är utsnitt ur bilden efter uppdraget** (`UTSNITT` i `art/berattelse/tidning.py`). Ändras bilden ska utsnittet ses över och `python3 art/render.py berattelse.tidning` köras. Utsnittet ska gå att förstå utan resten: den vars hus är bortskuret ser ut att höra till det hus som är kvar. Då ritas fotot utan den figuren (`EGNA` i samma fil).
+- **En figur i spelets rigg har en ram.** Det som sticker ut långt, som en lans, klipps av den. Rita då bäraren för sig.
 
 ## Den lilla skalan
 

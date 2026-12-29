@@ -42,6 +42,7 @@ public class AdvisorTests
         {
             Assert.Equal(kinds, l.Warnings.Count);
             Assert.True(l.Chatter.Count >= 10);
+            Assert.InRange(l.Quiet.Length, 20, 90);
         });
     }
 
@@ -89,7 +90,7 @@ public class AdvisorTests
         p.MoodTimer = 1;
         var said = Run(farm, advisor, 20);
         var r = Assert.Single(said, r => r.Warning == WarningKind.GaveUp);
-        Assert.Contains("En gav upp", r.Text);
+        Assert.Contains("gick hem", r.Text);
         Assert.Equal(1, farm.State.Players[0].GaveUp);
     }
 
@@ -187,7 +188,7 @@ public class AdvisorTests
         });
         var r = Assert.Single(said, r => r.Warning == WarningKind.LowCoffeeSaturday);
         Assert.True(r.Tick >= saturday + Advisor.Grace);
-        Assert.Equal("Vi har två kaffe kvar och det är lördag. Jag säger inget mer.", r.Text);
+        Assert.Equal("Vi har två kaffe kvar, och det är lördag. I morgon har Lanthandeln stängt. Köp mer i dag.", r.Text);
     }
 
     [Fact]
@@ -222,6 +223,26 @@ public class AdvisorTests
         SetMood(farm, 25);
         var said = Run(farm, advisor, Advisor.Grace + 100);
         Assert.Contains(said, r => r.Warning == WarningKind.NoTable);
+    }
+
+    [Fact]
+    public void AWarningIsNeverHeldBackButTheChatterIs()
+    {
+        var hungry = new Farm(start: new TilePoint(5, 5));
+        var advisor = new Advisor(Lines(), 0) { HoldsBack = true };
+        SetMood(hungry, 25);
+        var said = Run(hungry, advisor, Advisor.Grace + 100);
+        Assert.InRange(Assert.Single(said, r => r.Warning == WarningKind.NoTable).Tick, Advisor.Grace, Advisor.Grace + 100);
+        // Också varningen som sägs om när det har gått tre minuter.
+        Assert.Single(Run(hungry, advisor, Advisor.BubbleInterval + 20, () => SetMood(hungry, 25)), r => r.Warning == WarningKind.NoTable);
+
+        var calm = new Farm(start: new TilePoint(5, 5));
+        for (int i = 0; i < 10; i++) calm.Home.TakeOutput(calm.G("brador"));
+        var talking = new Advisor(Lines(), 0) { HoldsBack = true };
+        void Happy() => SetMood(calm, 100);
+        Assert.Empty(Run(calm, talking, Advisor.BubbleInterval + 100, Happy));
+        talking.HoldsBack = false;
+        Assert.Single(Run(calm, talking, 20, Happy));
     }
 
     /// <summary>Granskningen: samma sak tjugo gånger, också medan gården togs. Det sägs två gånger tills det har varit borta en stund.</summary>

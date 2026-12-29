@@ -26,6 +26,9 @@ public enum ScoutState : byte
 
     /// <summary>Under stugan. Kommer fram när den känner för det.</summary>
     Hiding,
+
+    /// <summary>Major springer med på Holgers visselpipa, med hundarna ur kojorna, och biter soldaterna där.</summary>
+    Charging,
 }
 
 /// <summary>
@@ -75,6 +78,9 @@ public sealed class Scout
 
     /// <summary>När datorn skickar den nästa gång, eller noll innan den har bestämt sig.</summary>
     internal int NextErrand;
+
+    /// <summary>Till vilket tick varje lag ser den (Eyes.Side), eller null när ingen har gjort det. Se sim/Sight.</summary>
+    internal int[]? SeenUntil { get; set; }
 
     internal readonly List<TilePoint> Path = new();
     internal int PathIndex;

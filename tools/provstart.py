@@ -4,7 +4,7 @@ Packar upp ett färdigt paket och startar spelet i det, som den gör som just ha
     python tools/provstart.py bygge/Hallonkriget-0.9.0-linux.tar.gz --namn=linux --ut=prov/
 
 Samma prov på alla system, i GitHub Actions och för hand. Programmet ligger i en mapp med mellanslag och å i namnet, har en tom
-användarmapp, och får inte veta var någon .NET är installerad. Det startar två gånger utan fönster: en match mot datorn
+användarmapp, är på svenska, och får inte veta var någon .NET är installerad. Det startar två gånger utan fönster: en match mot datorn
 spolas fem minuter, och ljudet spelas in, vilket avslutar spelet. Den andra gången finns användarmappen redan.
 Resultatet skrivs i prov-<namn>.json med paketets kontrollsumma, så att tools/utgava.py kan se att det är samma paket som
 läggs upp. I GitHub Actions sätts utdatan "provat" till ja så fort en maskin har kört provet, hur det än gick.
@@ -51,6 +51,8 @@ def clean_environment(user: Path) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("DOTNET", "GODOT", "NUGET"))}
     path = next(k for k in env if k.upper() == "PATH")
     env[path] = os.pathsep.join(p for p in env[path].split(os.pathsep) if "dotnet" not in p.lower())
+    # På svenska, som hos en kompis. Windows läser språket någon annanstans (.github/actions/prova).
+    env["LC_ALL"] = env["LANG"] = "sv_SE.UTF-8"
     if sys.platform == "win32":
         folders = {"APPDATA": user / "Roaming", "LOCALAPPDATA": user / "Local"}
     elif sys.platform == "darwin":
@@ -90,6 +92,8 @@ def play(program: Path, env: dict[str, str], runner: list[str], room: Path) -> s
     reader.join(10)
     text = "\n".join(line for _, line in lines)
     print("\n".join(f"    {when:5.1f} {line}" for when, line in lines[-25:]))
+    # Språket som spelet såg: utan svenska säger provet inget om det som bara går sönder där.
+    print("    " + next((line for _, line in lines if line.startswith("Hallonkriget ")), "spelet säger inte vad det är"))
     saved = f", ljudet sparat efter {sound.stat().st_mtime - clock:.1f}" if sound.exists() else ""
     print(f"    {ended:.1f} s, kod {code}{saved}", flush=True)
     if code is None:

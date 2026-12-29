@@ -23,7 +23,7 @@ using Replay = Hallonkriget.Sim.Replay.Replay;
 ///   dotnet run --project sim.cli -c Release -- prestanda start                    speldatan och en ny match i ett nytt program
 ///   dotnet run --project sim.cli -c Release -- prestanda summor > fore.txt        kontrollsummor ur 25 matcher och uppdrag, för att se att inget har ändrats
 ///
-/// --fro=7 väljer frö och --varv=3 hur många gånger matchen spelas. Varje tick räknas med sitt bästa varv: matchen är
+/// --sikt=ser mäter ticken med valet Bara det man ser. --fro=7 väljer frö och --varv=3 hur många gånger matchen spelas. Varje tick räknas med sitt bästa varv: matchen är
 /// densamma varje gång, så det som skiljer är vad datorn gjorde vid sidan av. Allt går på en tråd och med samma
 /// skräpsamlare som i spelet.
 /// </summary>
@@ -46,7 +46,7 @@ public static class Performance
         if (what == "start-inne") StartInside(dataDir, Word(1, "hallonbacken"));
         if (what == "ladda-inne") LoadInside(data, Word(1, ""));
         if (what is "allt" or "strid") Battle(data, Map("slatten"), what == "allt" ? 60 : int.Parse(Word(1, "60")), laps);
-        if (what is "allt" or "tick") Ticks(data, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), what == "allt" ? 120 : int.Parse(Word(2, "120")), seed, laps);
+        if (what is "allt" or "tick") Ticks(data, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), what == "allt" ? 120 : int.Parse(Word(2, "120")), seed, laps, Tournament.Sight(args), Tournament.Places(args));
         if (what is "allt" or "ladda") SaveAndLoad(data, dataDir, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), seed, what == "allt" ? 120 : int.Parse(Word(2, "120")));
         if (what == "summor") Checksums(data, Map, name => File.ReadAllText(Path.Combine(dataDir, name)), int.Parse(Word(1, "3")), int.Parse(Word(2, "90")));
         return 0;
@@ -73,7 +73,7 @@ public static class Performance
 
     // ---- Ticken ----
 
-    private static readonly string[] PartNames = { "kommandon", "folk", "spejare", "produktion", "leveranser", "humör", "strid", "snåret", "dator", "uppdrag" };
+    private static readonly string[] PartNames = { "kommandon", "folk", "spejare", "produktion", "leveranser", "humör", "strid", "platserna", "snåret", "dator", "uppdrag", "sikt" };
 
     /// <summary>Tar tid på delarna av ett tick. Sökvägarna ligger inne i de andra delarna och räknas för sig också.</summary>
     private sealed class Meter : ITickMeter
@@ -169,7 +169,7 @@ public static class Performance
     private static string Size(GameState s) =>
         $"{s.People.Count} personer, {s.Buildings.Count} hus, {s.Groups.Count} grupper ({s.Groups.Count(g => !g.IsEmpty)} levande), {s.Deliveries.Count} leveranser";
 
-    private static void Ticks(GameData data, MapDef map, int minutes, ulong seed, int laps)
+    private static void Ticks(GameData data, MapDef map, int minutes, ulong seed, int laps, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
     {
         int ticks = minutes * 60 * GameState.TicksPerSecond;
         var costs = new Costs(ticks);
@@ -178,7 +178,7 @@ public static class Performance
         long hashed = long.MaxValue;
         for (int lap = 0; lap < laps; lap++)
         {
-            var state = GameState.NewMatch(Computers(map, data, seed));
+            var state = GameState.NewMatch(Computers(map, data, seed) with { Sight = sight, Places = places });
             var meter = new Meter();
             state.Meter = meter;
             for (int i = 0; i < ticks; i++)
@@ -248,7 +248,7 @@ public static class Performance
     {
         string file = File.ReadAllText(Path.Combine(dataDir, "radgivare.json"));
         var faction = state.Players[0].Faction;
-        return new Advisor(AdvisorLines.Parse(file, faction), 0) { Lessons = Lesson.ParseMatch(file, faction, state.Data, state.Start), Firsts = new FirstTimes(file, faction, 0) };
+        return new Advisor(AdvisorLines.Parse(file, faction), 0) { Lessons = Lesson.ParseMatch(file, faction, state.Data, state.Start, places: state.PlaceRule), Firsts = new FirstTimes(file, faction, 0) };
     }
 
     /// <summary>

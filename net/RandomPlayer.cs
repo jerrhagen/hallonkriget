@@ -69,7 +69,7 @@ public sealed class RandomPlayer(byte player, ulong seed)
     /// <summary>Allt annat som går att klicka på. Rivningen är sällsynt, annars står inget kvar.</summary>
     private void PlayRarely(GameState state, List<Building> own, Building some, List<Sim.Military.Group> groups, TilePoint near, Action<CommandType, int, int, int> submit)
     {
-        switch (_rng.Next(13))
+        switch (_rng.Next(15))
         {
             case 0 when _rng.Chance(30): submit(CommandType.Demolish, some.Id, 0, 0); return;
             case 0: submit(CommandType.SendScout, near.X, near.Y, _rng.Range(-1, state.Buildings.Count - 1)); return;
@@ -77,6 +77,9 @@ public sealed class RandomPlayer(byte player, ulong seed)
             case 2: submit(CommandType.SetPriority, some.Id, _rng.Range(0, 2), 0); return;
             case 3: submit(CommandType.HoldGood, own[0].Id, _rng.Next(state.Data.Goods.Count), _rng.Range(0, 1)); return;
             case 4: submit(CommandType.CancelTraining, (own.Find(b => b.Def.School is not null) ?? some).Id, _rng.Range(0, 3), 0); return;
+            // Också grannens egenskaper och en ficka som är tom: det ska inte hända något då.
+            case 5: submit(CommandType.UseAbility, _rng.Next(state.Data.Heroes.Abilities.Length), 0, 0); return;
+            case 6: submit(CommandType.UsePocket, 0, 0, 0); return;
         }
         if (groups.Count == 0) return;
         int group = groups[_rng.Next(groups.Count)].Id, other = _rng.Next(state.Groups.Count);
@@ -88,7 +91,7 @@ public sealed class RandomPlayer(byte player, ulong seed)
             case 3: submit(CommandType.SplitGroup, group, 0, 0); break;
             case 4: submit(CommandType.MergeGroups, group, other, 0); break;
             case 5: submit(CommandType.HaltGroup, group, 0, 0); break;
-            case 6: submit(CommandType.FeedGroup, group, 0, 0); break;
+            case 6: submit(state.IsBeingFed(own[0].Owner, group) ? CommandType.CancelFeeding : CommandType.FeedGroup, group, 0, 0); break;
             case 7: submit(CommandType.StormGroup, group, 0, 0); break;
             default: submit(CommandType.MoveGroup, group, _rng.Next(state.MapWidth), _rng.Next(state.MapHeight)); break;
         }

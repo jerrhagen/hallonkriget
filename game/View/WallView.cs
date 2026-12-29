@@ -30,6 +30,9 @@ public partial class WallView : Node2D
 
     private readonly WorldView _world;
 
+    /// <summary>Hur mycket som är byggt av den, som det syns för den som tittar (Eyesight).</summary>
+    private int _work;
+
     public WallView(Building building, GameState state, WorldView world)
     {
         Building = building;
@@ -37,7 +40,8 @@ public partial class WallView : Node2D
         _state = state;
         _kind = building.Def.Id == "staket" ? "staket" : "mur";
         _variant = new TileRandom(building.Origin.X, building.Origin.Y, 9).Next() < 0.5f ? 0 : 1;
-        (_damage, _stage) = (building.Damage, building.Stage);
+        var look = world.Eyes.Of(building);
+        (_damage, _stage, _work) = (look.Damage, look.Stage, look.WorkDone);
         _rubble = EffectArt.Pick(_kind == "staket" ? "brador" : "stenar", _variant * 0.6f);
         Name = $"{building.Def.Id}_{building.Id}";
         Position = WorldView.TileCenter(building.Origin);
@@ -94,9 +98,13 @@ public partial class WallView : Node2D
     /// <summary>Allt utseendet beror på i ett tal, så att bilden bara ritas om när något har ändrats.</summary>
     public void Sync()
     {
-        if (_state.TickCount >= _holdUntil) (_damage, _stage) = (Building.Damage, Building.Stage);
+        // En mur som revs medan den byggdes rasar från så långt som den hade kommit (WorldView.ClearDemolished), inte som en hel
+        if (Building.Demolished && _stage == BuildingStage.Construction) return;
+        var now = _world.Eyes.Of(Building);
+        if (_state.TickCount >= _holdUntil) (_damage, _stage) = (now.Damage, now.Stage);
+        _work = now.WorkDone;
         int broken = _stage == BuildingStage.Ruined ? 4 : _stage == BuildingStage.Done ? Broken : 0;
-        if (broken > _broken && _look >= 0) Tumble(_world, 3 + 4 * (broken - _broken));
+        if (broken > _broken && _look >= 0 && !_world.Eyes.IsNews(Building.Origin)) Tumble(_world, 3 + 4 * (broken - _broken));
         _broken = broken;
         int look = (int)_stage * 256 + broken * 32 + (_stage == BuildingStage.Construction ? (int)(Built * 14) * 8192 : 0);
         for (int i = 0; i < Order.Length; i++)
@@ -109,7 +117,10 @@ public partial class WallView : Node2D
     private int _broken;
 
     /// <summary>Hur mycket av muren som är lagt, 0 till 1.</summary>
-    private float Built => Building.Def.BuildTicks == 0 ? 0 : Building.WorkDone / (float)Building.Def.BuildTicks;
+    private float Built => Building.Def.BuildTicks == 0 ? 0 : _work / (float)Building.Def.BuildTicks;
+
+    /// <summary>Hur mycket som finns att riva: allt av en färdig mur, och det som är lagt av en som byggs.</summary>
+    public float Laid => _stage == BuildingStage.Construction ? Built : 1;
 
     /// <summary>Stenar eller spjälor rasar ur muren.</summary>
     public void Tumble(WorldView world, int count = 9)
@@ -122,9 +133,10 @@ public partial class WallView : Node2D
     private bool Joins(int dx, int dy)
     {
         var p = new TilePoint(Building.Origin.X + dx, Building.Origin.Y + dy);
-        if (!_state.Map.Inside(p) || _state.Map.OccupantAt(p) is not (> 0 and var id)) return false;
+        var map = _world.Eyes.Map;
+        if (!map.Inside(p) || map.OccupantAt(p) is not (> 0 and var id)) return false;
         var other = _state.Buildings[id - 1];
-        return other.Def.IsWall && other.Stage == BuildingStage.Done;
+        return other.Def.IsWall && _world.Eyes.Of(other).Stage == BuildingStage.Done;
     }
 
     public override void _Draw()

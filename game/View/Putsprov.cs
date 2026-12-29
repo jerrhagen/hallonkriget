@@ -16,7 +16,8 @@ namespace Hallonkriget.Game.View;
 ///
 ///     godot --path game --fixed-fps 60 res://View/Putsprov.tscn -- --yrke=skogshuggare --jobb=arbetar --ark=ut.png
 ///
-/// --jobb=arbetar|gar|bygger, --lager=torpet|storgarden, --karta=grannarna, --spola=40 (minuter), --bilder=12, --var=5 (bildrutor mellan
+/// --timme=13 låser ljuset (förvalet är klockan ett på dagen).
+/// --jobb=arbetar|gar|bygger|stig|lagar, --lager=torpet|storgarden, --karta=grannarna, --spola=40 (minuter), --bilder=12, --var=5 (bildrutor mellan
 /// bilderna), --ruta=200x160 (pixlar per bild), --kolumner=6, --zoom=2, --vantar=0 (bildrutor efter att hen hittats),
 /// Den som arbetar visas från början av arbetet, med --slutet från strax innan det är klart.
 /// </summary>
@@ -40,6 +41,7 @@ public partial class Putsprov : Node2D
             var a = arg.TrimStart('-').Split('=', 2);
             _args[a[0]] = a.Length > 1 ? a[1] : "";
         }
+        Daylight.Read(_args.ContainsKey("timme") ? _args : new Dictionary<string, string>(_args) { ["timme"] = "13" });
         var data = GameFiles.LoadData();
         var faction = Arg("lager", "torpet") == "storgarden" ? Faction.Storgarden : Faction.Torpet;
         _match = new MatchChoice(Arg("karta", "grannarna"), faction, Difficulty.Normal, ulong.Parse(Arg("fro", "1")), MatchChoice.Everyone).StartPosed(data, computer: true, System.Array.Empty<byte>());
@@ -58,6 +60,8 @@ public partial class Putsprov : Node2D
         {
             "gar" => p.IsMoving && p.StepTotal > 0 && (Arg("led", "") switch { "snett" => p.From.X != p.Tile.X && p.From.Y != p.Tile.Y, "ner" => p.Tile.Y > p.From.Y && p.Tile.X == p.From.X, "upp" => p.Tile.Y < p.From.Y && p.Tile.X == p.From.X, _ => p.From.Y == p.Tile.Y }),
             "bygger" => p.Job == PersonJob.Building,
+            "stig" => p.Job == PersonJob.Treading,
+            "lagar" => p.Job == PersonJob.Repairing,
             _ => p.Job == PersonJob.Gathering && (_args.ContainsKey("slutet") ? p.Timer < 25 : !_before.Contains(p.Id)),
         };
     }
@@ -83,13 +87,13 @@ public partial class Putsprov : Node2D
                 return;
             }
             GD.Print($"{_world.ViewOf(_who.Id)?.Figure} på {_who.Tile}, {_who.Job}");
-            _wait = Math.Max(_wait, 3);
+            _wait = Math.Max(_wait, 24);
         }
-        if (_wait == 3)
+        if (_wait > 0)
         {
             var ahead = Arg("jobb", "") == "gar" ? new Vector2(_who.Tile.X - _who.From.X, _who.Tile.Y - _who.From.Y) * 40 : Vector2.Zero;
-            _camera.Position = _world.ViewOf(_who.Id)!.Position + ahead - new Vector2(0, float.Parse(Arg("upp", "14"), CultureInfo.InvariantCulture));
-            GD.Print($"timer {_who.Timer} {_who.Job}");
+            _camera.Position = Lay.Point(_world.ViewOf(_who.Id)!.Position) + ahead - new Vector2(0, float.Parse(Arg("upp", "14"), CultureInfo.InvariantCulture));
+            if (_wait == 1) GD.Print($"timer {_who.Timer} {_who.Job}");
         }
         _match.Update(delta);
         if (--_wait > 0 || _frame++ % _every != 0) return;

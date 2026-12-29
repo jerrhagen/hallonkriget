@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.People;
@@ -45,6 +46,10 @@ public static class PersonTexts
 
     /// <summary>"i köket", "på åkern".</summary>
     public static string In(BuildingDef house) => $"{Prepositions.GetValueOrDefault(house.Id, "i")} {NarratorLines.Small(house.Name)}";
+
+    /// <summary>"4 abborrar", "1 räfsa", "1 bräda", "3 kaffe".</summary>
+    public static string Amount(GoodDef good, int count) =>
+        good.Id == "brador" && count == 1 ? "1 bräda" : $"{count} {(!Countable.TryGetValue(good.Id, out var name) ? good.Name.ToLowerInvariant() : count == 1 ? name.One[(name.One.IndexOf(' ') + 1)..] : name.Many)}";
 
     /// <summary>"brädor", "en räfsa", "räfsor".</summary>
     public static string Goods(GameData data, int good, int count) => Countable.TryGetValue(data.Goods[good].Id, out var form)
@@ -131,9 +136,11 @@ public static class PersonTexts
             case PersonJob.Eating:
                 return "Sitter vid kafferepet och äter.";
             case PersonJob.ToHome:
-                return p.Unit >= 0 && state.Data.Units[p.Unit].Hero ? "Går hem." : "Har gett upp för i dag. Går hem och vilar.";
+                string rest = $"Har gett upp. Går hem och vilar i {WentHome.Minutes(state.Data.Mood.RestTicks)}, och";
+                return p.Unit >= 0 && state.Data.Units[p.Unit].Hero ? "Går hem." : p.Role == PersonRole.Recruit ? $"{rest} kan sedan rustas i Logen." : $"{rest} sedan är det arbete igen.";
             case PersonJob.Resting:
-                return "Vilar hemma. Kommer tillbaka på gott humör.";
+                string left = WentHome.Minutes(p.Timer);
+                return p.Unit >= 0 ? $"Vilar hemma. Tillbaka om {left}." : p.Role == PersonRole.Recruit ? $"Vilar hemma. Kan rustas i Logen om {left}." : $"Vilar hemma. Arbetar igen om {left}.";
             case PersonJob.InBarracks:
                 return "Väntar i logen på sin utrustning.";
             case PersonJob.Soldiering:
@@ -164,27 +171,23 @@ public static class PersonTexts
     public static Building? Workplace(GameState state, Person p) =>
         p.Role == PersonRole.Worker ? state.Buildings.FirstOrDefault(b => b.WorkerId == p.Id && b.Stage != BuildingStage.Ruined && !b.Demolished) : null;
 
-    /// <summary>
-    /// Huset hen sover i. Reglerna räknar bara sängarna, så här fylls husen i tur och ordning: den som kom först har den
-    /// första sängen. Husbonden bor i sitt eget hus. Null för djuren, och för den som inte har fått någon säng.
-    /// </summary>
-    public static Building? Home(GameState state, Person p)
-    {
-        var unit = p.Unit >= 0 ? state.Data.Units[p.Unit] : null;
-        var houses = state.Buildings.Where(b => b.Owner == p.Owner && b.Stage == BuildingStage.Done && !b.IsTaken && b.Def.Beds > 0).ToList();
-        if (unit is { Hero: true }) return houses.FirstOrDefault(b => !b.Def.Buildable);
-        if (!SleepsInBed(state, p)) return null;
-        int before = state.People.Count(q => q.Owner == p.Owner && q.Id < p.Id && SleepsInBed(state, q));
-        foreach (var b in houses)
-        {
-            if (before < b.Def.Beds) return b;
-            before -= b.Def.Beds;
-        }
-        return null;
-    }
+    /// <summary>Vad som händer när humöret tar slut. Det är inte samma sak för den som arbetar, en soldat och ett djur (GameState.GiveUp).</summary>
+    public static string AtZero(UnitDef? unit) => unit is null ? "Den som når noll ger upp, går hem och vilar. Yrket finns kvar."
+        : unit.Hero ? "Vid noll går husbonden hem och vilar."
+        : unit.Recruits > 0 ? "Den som når noll ger upp, går hem och är sedan rekryt igen." : "Ett djur som når noll går hem och kommer inte ut igen.";
 
-    /// <summary>Folk sover i sängar. Fåglarna och husbonden räknas inte in i befolkningen.</summary>
-    public static bool SleepsInBed(GameState state, Person p) => p.Unit < 0 || state.Data.Units[p.Unit] is { Recruits: > 0, Hero: false };
+    /// <summary>
+    /// Den som huset väntar på: arbetaren därifrån har gett upp och vilar, eller ska just gå hem och göra det. Efter att någon har haft
+    /// huset är platsen ledig så länge, och då är det den första med yrket som inte har något annat hus. Annars null.
+    /// </summary>
+    public static Person? Awaited(GameState state, Building house)
+    {
+        static bool Rests(Person p) => p.Job is PersonJob.ToHome or PersonJob.Resting;
+        if (house.WorkerId >= 0) return house.HasWorker ? null : state.People.FirstOrDefault(p => p.Id == house.WorkerId && Rests(p));
+        if (house.Def.Worker is not { } trade || house.Stage != BuildingStage.Done || house.IsTaken) return null;
+        int before = state.Buildings.Count(b => b.Owner == house.Owner && b.Id < house.Id && b.Def.Worker == trade && b.WorkerId < 0 && b.Stage == BuildingStage.Done && !b.IsTaken);
+        return state.People.Where(p => p.Owner == house.Owner && p.Role == PersonRole.Worker && p.Profession == trade && Rests(p) && Workplace(state, p) is null).ElementAtOrDefault(before);
+    }
 
     /// <summary>Minuterna tills hen blir hungrig, eller 0 när hen är det. Null för den som aldrig blir det.</summary>
     public static int? MinutesToHunger(GameState state, Person p)

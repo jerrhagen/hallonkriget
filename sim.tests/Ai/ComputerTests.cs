@@ -67,16 +67,51 @@ public class ComputerTests
         Assert.Equal(a.Hash(), b.Hash());
     }
 
+    /// <summary>
+    /// Den som får vara i fred av spelaren tar inget hus före minut 75. Till snåret går den när sylten är klar, och har ingen stoppat
+    /// den där är matchen slut innan dess.
+    /// </summary>
     [Fact]
     public void AnEasyComputerDoesNotAttackFirstBeforeMinuteSeventyFive()
     {
-        var s = Match(3, Difficulty.Easy);
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game,
+            new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Easy)));
         RunMinutes(s, 75);
-        Assert.Equal(-1, s.Winner);
-        Assert.All(s.Players, p => Assert.Equal(0, p.BuildingsTaken));
-        // Stabilitetsgranskningen: lätt mot lätt tog aldrig slut. Nu gör den det.
-        while (s.Winner < 0 && s.TickCount < 200 * 600) s.Tick(Array.Empty<Command>());
+        Assert.True(s.Winner < 0 || s.WonAtThicket);
+        Assert.Equal(0, s.Players[1].BuildingsTaken);
+    }
+
+    /// <summary>Stabilitetsgranskningen: lätt mot lätt tog aldrig slut. Nu gör den det.</summary>
+    [Fact]
+    public void TwoEasyComputersFinishTheMatch()
+    {
+        var s = Match(3, Difficulty.Easy);
+        RunMinutes(s, 200);
         Assert.True(s.Winner >= 0, "matchen tar aldrig slut");
+    }
+
+    /// <summary>
+    /// Sjätte speltestet (Grannarna, lätt, snabbstart, frö 903): grannen hade tio burkar från minut 28, gick aldrig till snåret och kom
+    /// med hela armén minut 78. Nu väntar en lätt dator en stund, ställer dit några få och kan vinna där.
+    /// </summary>
+    [Fact]
+    public void AnEasyComputerWithItsJamGoesToTheThicketInTheEnd()
+    {
+        var setup = MatchSetup.OnMap(903, TestData.Map("grannarna"), TestData.Game,
+            new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Easy)) with { Start = MatchStart.Quick };
+        var s = GameState.NewMatch(setup);
+        int wait = TestData.Game.Computer!.Easy.GuardWait;
+        while (s.JarsMade(1) < TestData.Game.Thicket!.Jars && s.TickCount < 60 * 600) s.Tick(Array.Empty<Command>());
+        int jam = s.TickCount;
+        while (s.TickCount < jam + wait)
+        {
+            s.Tick(Array.Empty<Command>());
+            Assert.NotEqual(1, s.ThicketHolder);
+        }
+        while (s.ThicketHolder != 1 && s.TickCount < jam + wait + 5 * 600) s.Tick(Array.Empty<Command>());
+        Assert.Equal(1, s.ThicketHolder);
+        RunMinutes(s, 3);
+        Assert.InRange(s.People.Count(p => p.Owner == 1 && p.Role == PersonRole.Soldier && s.IsAtThicket(p.Tile)), 1, 5);
     }
 
     // ---- Vad gården gör: samma regel för alla hus med flera recept ----

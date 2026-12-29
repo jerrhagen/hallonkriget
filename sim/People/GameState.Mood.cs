@@ -135,6 +135,7 @@ public sealed partial class GameState
         var table = FindTable(p);
         if (table is null || !WalkTo(p, table.Entrance)) return false;
         p.Job = PersonJob.ToEat;
+        p.MealTrip = MealTrip.None;
         p.Target = table.Id;
         p.Timer = 0;
         if (table.Id < _guests.Count) _guests[table.Id]++;
@@ -178,6 +179,7 @@ public sealed partial class GameState
         }
 
         p.MealDue = false;
+        p.MealTrip = MealTrip.None;
         p.Plate = 0;
         int best = TakePortion(p, table);
         if (best < 0)
@@ -237,6 +239,7 @@ public sealed partial class GameState
     {
         p.Mood = 0;
         p.MealDue = false;
+        p.MealTrip = MealTrip.None;
         _players[p.Owner].GaveUp++;
         Emit(new GameEvent(GameEventKind.GaveUp, p.Owner, p.Id, At: p.Tile, Unit: p.Unit));
         if (p.Role == PersonRole.Soldier) SoldierGivesUp(p);
@@ -286,7 +289,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Stugan eller mangårdsbyggnaden.</summary>
-    private Building? HomeOf(byte owner)
+    internal Building? HomeOf(byte owner)
     {
         foreach (var b in _buildings)
             if (b.Owner == owner && !b.Def.Buildable && b.Def.IsStorage) return b;

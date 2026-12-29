@@ -129,10 +129,12 @@ def bratte(farg="halmgult", kulle=15, bredd=30, band="mossa_rod", platt=False, f
         else:
             k = [(-14.5 + dx, y0, 1), (-14 + dx, top + 6), (-7 + dx, top), (1 + dx, top + 1.5), (8 + dx, top), (14 + dx, top + 6), (14.5 + dx, y0, 1)]
         def axet(x, s):
-            c.strek([(x, y0 - 2), (x + s * 5, top - 4), (x + s * 9, top - 14)], 1.1, "#a27a2c")
+            # Strået måste synas på håll: var det tunnare svävade axet ovanför hatten
+            c.strek([(x, y0 - 2), (x + s * 4, top - 1), (x + s * 8, top - 11)], 3.0)
+            c.strek([(x, y0 - 2), (x + s * 4, top - 1), (x + s * 8, top - 11)], 1.5, "#d2a647")
             for i in range(4):
                 for q in (-1, 1):
-                    c.form(oval(x + s * (5.4 + i) + q * 2, top - 5 - i * 3.2, 1.5, 2.6, q * 0.5), "halmgult", 0.7, skugga=0)
+                    c.form(oval(x + s * (4.6 + i) + q * 2, top - 2.5 - i * 3.2, 1.6, 2.6, q * 0.5), "halmgult", 0.7, skugga=0)
 
         def fjadern(x):
             c.form([(x, y0 - 2), (x - 5, top - 2), (x - 11, top - 14), (x - 1, top - 9), (x + 3, y0 - 6)], fjader, 1.2, skugga=0.1)

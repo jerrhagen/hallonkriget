@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Sim;
@@ -44,8 +45,11 @@ public sealed class FarmLife
 
     public void Advance(float seconds, Rect2 view, float zoom)
     {
-        Wind.Follow(_world.Match);
-        Wind.Advance(seconds);
+        Ornaments.Let("vinden", _world.Match, seconds, static (match, s) =>
+        {
+            Wind.Follow(match);
+            Wind.Advance(s);
+        });
         _ways.Advance(seconds, State.TickCount);
         _debris.Advance(seconds);
         Critters.Advance(seconds, view, zoom);
@@ -54,7 +58,11 @@ public sealed class FarmLife
             // Rivs huset medan någon står i dörren försvinner hen med det
             bool here = GodotObject.IsInstanceValid(_entering[i]);
             if (here && _entering[i].Advance(seconds)) continue;
-            if (here) _entering[i].QueueFree();
+            if (here)
+            {
+                _entering[i].StepOut();
+                _entering[i].QueueFree();
+            }
             _entering.RemoveAt(i);
         }
         for (int i = _heaps.Count - 1; i >= 0; i--)
@@ -87,7 +95,7 @@ public sealed class FarmLife
     public void Tick()
     {
         _crew.Forget(State.TickCount);
-        _ways.Tick(State);
+        _ways.Tick(State, _world.Eyes);
     }
 
     /// <summary>Krattas gruset på rutan ut just nu?</summary>
@@ -115,15 +123,29 @@ public sealed class FarmLife
 
     // ---- Dörrarna ----
 
+    /// <summary>
+    /// PersonView tar vid när DoorWalk säger till, och aldrig på klockan: då syns hen två gånger i samma bild, en gång i dörren och en
+    /// på trappan. Tiden är bara till för den vars dörr försvann, och så här mycket längre än den tar.
+    /// </summary>
+    private const float Late = 0.4f;
+
     /// <summary>Någon gick in på (entered) eller ut ur rutan vid en dörr, eller lämnade något där.</summary>
     public void AtDoor(PersonView v, bool entered, bool left)
     {
-        if (HouseAt(v.Person.Tile) is not { DoorSill: { } sill } house) return;
+        if (HouseAt(v.Person.Tile) is not { } house || !_world.Eyes.Sees(house.Building)) return;
+        if (left && house.BenchOf(v.Person.Id) is { } bench)
+        {
+            // Hen stod redan ute vid sitt arbete och går därifrån
+            v.ComeFrom(bench, 0, 0);
+            return;
+        }
+        if (house.DoorSill is not { } sill) return;
         house.OpenDoor();
         if (entered)
         {
             // Simuleringen är klar med hen vid dörrutan. I bild går hen de sista stegen in.
             var walk = new DoorWalk(v.Figure, v.Position, sill.At, sill.Up, house) { Person = v.Person.Id };
+            v.GoIn(walk);
             _entering.Add(walk);
             _objects.AddChild(walk);
         }
@@ -133,12 +155,13 @@ public sealed class FarmLife
             if (shows && _entering.Find(w => GodotObject.IsInstanceValid(w) && w.Person == v.Person.Id && !w.IsLeaving) is { } same)
             {
                 // Den som bara lämnar av något är ute igen i nästa tick, medan hen ännu är på väg in i bild. Hen vänder innanför dörren.
-                v.ComeFrom(sill.At + new Vector2(0, 4), sill.Up, same.TurnBack());
+                v.ComeFrom(sill.At + new Vector2(0, 4), sill.Up, same.TurnBack() + Late);
+                same.IsOut = v.StepOut;
                 return;
             }
-            v.ComeFrom(sill.At + new Vector2(0, 4), sill.Up, shows ? DoorWalk.OutTime : 0);
+            v.ComeFrom(sill.At + new Vector2(0, 4), sill.Up, shows ? DoorWalk.OutTime + Late : 0);
             if (!shows) return;
-            var walk = new DoorWalk(v.Figure, v.Position, sill.At, sill.Up, house, isLeaving: true) { Person = v.Person.Id };
+            var walk = new DoorWalk(v.Figure, v.Position, sill.At, sill.Up, house, isLeaving: true) { Person = v.Person.Id, IsOut = v.StepOut };
             _entering.Add(walk);
             _objects.AddChild(walk);
         }
@@ -158,7 +181,10 @@ public sealed class FarmLife
     // ---- Det som rasar ----
 
     /// <summary>name är "brada", "panna" eller "sten".</summary>
-    public void Drop(string name, Vector2 ground, float height, Vector2 velocity) => _debris.Drop(name, ground, height, velocity);
+    public void Drop(string name, Vector2 ground, float height, Vector2 velocity)
+    {
+        if (_world.Eyes.Sees(ground)) _debris.Drop(name, ground, height, velocity);
+    }
 
     /// <summary>En skur av bitar ur något som just gick sönder.</summary>
     public void Burst(string name, Vector2 ground, float height, int count)
@@ -245,6 +271,18 @@ public partial class DoorWalk : Node2D, Lay.ILiftsItself
 
     /// <summary>Vem det är, så att samma person inte ritas två gånger i dörren.</summary>
     public int Person { get; init; } = -1;
+
+    /// <summary>Den som ska synas i stället när hen är ute på trappan.</summary>
+    public Action<Klippdocka>? IsOut { get; set; }
+
+    public void StepOut() => IsOut?.Invoke(_doll);
+
+    /// <summary>Vänd som hen redan var, så att det hen bär inte byter sida på tröskeln.</summary>
+    public void FaceLike(Klippdocka doll)
+    {
+        _doll.FaceLike(doll);
+        _doll.Face(_sill - _at);
+    }
 
     /// <summary>På väg ut, eller på väg in för att vända.</summary>
     public bool IsLeaving => _out || _turns;

@@ -11,7 +11,7 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// En person, i samma ruta som ett valt hus: vem det är, vad hen gör och är på väg, vad hen bär, humöret och hungern, och
-/// var hen arbetar och bor. Kikaren följer personen med kameran, och ett klick på ett hus öppnar det. Det går inte att ge
+/// var hen arbetar. Kikaren följer personen med kameran, och ett klick på ett hus öppnar det. Det går inte att ge
 /// order här: folket sköter sig självt. Namnen kommer ur PersonNames och orden ur PersonTexts.
 /// </summary>
 public partial class PersonPage : Page
@@ -26,7 +26,7 @@ public partial class PersonPage : Page
     private GameState State => Hud.State;
 
     protected override string Shape() => Hud.SelectedPerson is not { } p ? "" :
-        $"{p.Id}/{p.Role}/{p.Unit}/{PersonTexts.Workplace(State, p)?.Id}/{PersonTexts.Home(State, p)?.Id}";
+        $"{p.Id}/{p.Role}/{p.Unit}/{PersonTexts.Workplace(State, p)?.Id}";
 
     protected override void Build()
     {
@@ -65,7 +65,7 @@ public partial class PersonPage : Page
         percent.CustomMinimumSize = new Vector2(30, 0);
         percent.HorizontalAlignment = HorizontalAlignment.Right;
         var moodLine = Line("Humör", Row(6).Fill().With(mood, percent));
-        Hud.Card.Explain(moodLine, c => c.Title("Humör").Line("Sjunker hela tiden. Mat höjer det. Den som når noll ger upp och går hem."));
+        Hud.Card.Explain(moodLine, c => c.Title("Humör").Line("Sjunker hela tiden. Mat höjer det. " + PersonTexts.AtZero(p.Unit < 0 ? null : Hud.Data.Units[p.Unit])));
         rows.AddChild(moodLine);
         Live(() =>
         {
@@ -97,8 +97,6 @@ public partial class PersonPage : Page
 
         if (p.Group >= 0) rows.AddChild(Line("Grupp", ToGroup(p)));
         if (p.Role == PersonRole.Worker) rows.AddChild(Line("Arbetar", ToHouse(PersonTexts.Workplace(State, p), "Inget hus än")));
-        if (PersonTexts.SleepsInBed(State, p) || p.Unit >= 0 && Hud.Data.Units[p.Unit].Hero)
-            rows.AddChild(Line("Bor", ToHouse(PersonTexts.Home(State, p), "Ingen egen säng")));
     }
 
     private void AddHeader(Person p)
@@ -119,7 +117,7 @@ public partial class PersonPage : Page
     /// <summary>Kikaren: kameran följer personen tills man flyttar kartan själv.</summary>
     public static IconButton FollowButton(Hud hud, Person p)
     {
-        var b = new IconButton(Icons.Symbol("folj"), 44, Style.BigButton) { IconSize = 32, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var b = new IconButton(Icons.Symbol("folj"), Phone.Tall(44), Style.BigButton) { IconSize = Tablet.IsOn ? 22 : 32, Caption = Tablet.IsOn ? "Följ" : "", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         b.OnPress(() => hud.Follow(hud.Followed == p ? null : p));
         hud.Card.Explain(b, c => c.Title("Följ med kameran").Line("Tills du flyttar kartan själv."));
         b.TreeEntered += () => b.SetChosen(hud.Followed == p);
@@ -132,7 +130,7 @@ public partial class PersonPage : Page
 
     private IconButton CloseButton()
     {
-        var close = new IconButton(Icons.Symbol("stang"), 32) { IconSize = 20, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        var close = new IconButton(Icons.Symbol("stang"), Phone.Tall(32)) { IconSize = 20, SizeFlagsVertical = SizeFlags.ShrinkBegin };
         close.OnPress(Hud.CloseBuilding);
         Hud.Card.Explain(close, c => c.Title("Stäng (Esc)"));
         return close;
@@ -171,7 +169,7 @@ public partial class PersonPage : Page
 
     private static Button Named(Control? picture, string name, Action press)
     {
-        var b = new Button { CustomMinimumSize = new Vector2(0, 38), FocusMode = FocusModeEnum.None };
+        var b = new Button { CustomMinimumSize = new Vector2(0, Phone.Tall(38)), FocusMode = FocusModeEnum.None };
         b.OnPress(press);
         var row = Row(6);
         row.MouseFilter = MouseFilterEnum.Ignore;

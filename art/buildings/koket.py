@@ -48,24 +48,21 @@ def draw(faction: str, frame: bool):
         px, py = front.at(u, 17)
         ribbon(c, [(px, py), front.at(u, 5)], 3, "#b98d55", ink=0.8)
     px, py = front.at(33, 21)
-    g.pancakes(c, px, py, s=1.15, n=8)
+    g.pancakes(c, px, py, s=1.15)
     c.kalla("anga", (px, py - 14))
-    for i, u in enumerate((66, 79, 92)):
+    for i, u in enumerate((62, 75, 88, 101)):
         px, py = front.at(u, 21)
-        g.jam_jar(c, px, py, s=1.05, cloth=("mossa_rod", "bla_farg", "#f1e9d6")[i] if c.torpet else "#f1e9d6")
+        with c.vara("sylt", "ut", i + 1):
+            g.jam_jar(c, px, py, s=1.0, cloth=("mossa_rod", "bla_farg", "#f1e9d6", "mossa_rod")[i] if c.torpet else "#f1e9d6")
     if c.torpet:
         roof = house.slopes()[1][1]
         props.patch(c, roof, 150, 40, 24, 19, "rost", 0.12)
         props.roof_ladder(c, roof, 76, 0, roof.h * 0.92, w=11)
         props.weeds(c, 42, y + 8, n=5)
         g.small_door(c, *front.at(118, 0), s=0.72)
-    # Gården: syltkoket, hallonen, äggen och mjölken
+    # Gården: syltkoket. Hallonen, äggen, mjölken och veden lägger spelet dit när de kommer
     g.jam_pot(c, 62, b - 20, s=1.12)
-    props.crate(c, 112, b - 14, contents="hallon", s=0.95)
-    props.milk_can(c, 214, y + 8, s=0.95)
-    props.basket(c, 236, b - 34, fill_color="agg", s=0.9)
     if c.torpet:
-        props.split_wood(c, 26, b - 12, n=5, spread=10, s=0.9)
         props.bush(c, 226, y - 10, r=14, berries="hallon")
     else:
         props.flower_pot(c, 130, y + 9, s=0.8)

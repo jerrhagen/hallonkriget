@@ -23,3 +23,10 @@ art/out/
 Thumbs.db
 __pycache__/
 bygge/
+
+# Nyckeln till plattans apk (docs/utgavor.md). Repot är publikt
+*.p12
+*.keystore
+*.jks
+losenord.txt
+hallonkriget.txt

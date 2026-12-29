@@ -4,6 +4,7 @@ using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Sight;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.View;
@@ -39,9 +40,12 @@ public partial class BuildSite : Node2D
     private readonly float[] _steps = new float[BuildProgress.Steps];
     private readonly List<Node2D> _doors = new();
     private readonly Node2D? _scaffold, _ladder;
-    private readonly Sprite2D? _wood, _stone;
+    private Sprite2D? _wood, _stone;
     private readonly float _eave;
-    private readonly bool _breaking;
+    private bool _breaking;
+
+    /// <summary>Så långt hade bygget kommit när det revs, huset och marken under det. Null för allt annat.</summary>
+    private (float Done, float Levelled)? _undone;
     private readonly RandomNumberGenerator _random = new() { Seed = 1958 };
     private float _raised, _clock, _nextBit;
     private float _seenDone = -1, _seenLevelled = -1, _seenFoot = -1;
@@ -53,7 +57,10 @@ public partial class BuildSite : Node2D
     private const float FootShare = 0.42f, LowFootShare = 0.25f;
 
     /// <summary>Hur stor del av grunden som är lagd på ojämn mark, 0 till 1. Hela tiden 1 när marken var jämn nog från början.</summary>
-    private float Levelled => _building.GroundWorkTotal == 0 ? 1 : 1 - _building.GroundWork / (float)_building.GroundWorkTotal;
+    private float Levelled => _building.GroundWorkTotal == 0 ? 1 : 1 - (_progress.Remembered?.GroundWork ?? _building.GroundWork) / (float)_building.GroundWorkTotal;
+
+    /// <summary>Bygget som någon såg det sist, eller null medan det syns.</summary>
+    public HouseMemory? Remembered { set => _progress.Remembered = value; }
 
     /// <summary>Hur högt över marken man står på ställningen.</summary>
     private float Deck => _eave - 34;
@@ -61,14 +68,14 @@ public partial class BuildSite : Node2D
     /// <summary>Husets framkant.</summary>
     private float Edge => -_art.Foot;
 
-    /// <summary>collapses: någon har brutit sig igenom huset, och CollapseTo säger hur mycket som står kvar.</summary>
-    public BuildSite(Building building, GameData data, WorldView world, HouseArt art, HouseStand stand, Node2D flat, bool collapses = false)
+    /// <summary>collapses: någon har brutit sig igenom huset, och CollapseTo säger hur mycket som står kvar. remembered: ingen ser bygget nu, och så här såg det ut sist.</summary>
+    public BuildSite(Building building, GameData data, WorldView world, HouseArt art, HouseStand stand, Node2D flat, bool collapses = false, HouseMemory? remembered = null)
     {
         (_building, _world, _art, _stand) = (building, world, art, stand);
-        _breaking = collapses || building.Stage == BuildingStage.Demolishing;
+        _breaking = collapses || (remembered?.Stage ?? building.Stage) == BuildingStage.Demolishing;
         _shape = art.Shapes.Length > 0 ? art.Shapes[0] : null;
         bool chimney = art.Smoke.Length > 0;
-        _progress = new BuildProgress(building, data, chimney, art.StoneWalls);
+        _progress = new BuildProgress(building, data, chimney, art.StoneWalls) { Remembered = remembered };
         YSortEnabled = true;
         _random.Seed = (ulong)building.Id;
 
@@ -95,17 +102,28 @@ public partial class BuildSite : Node2D
                 AddChild(_ladder = Ladder(s));
             }
         }
-        if (_breaking)
-        {
-            float width = building.Def.Width * T;
-            AddChild(_wood = Heap("rasvirke", new Vector2(width * 0.40f, Edge + 26)));
-            AddChild(_stone = Heap("rassten", new Vector2(width * 0.72f, Edge + 20)));
-        }
+        if (_breaking) AddHeaps();
         if (collapses) CollapseTo(1);
         else Sync();
         _raised = WantsScaffold ? 1 : 0;
         RaiseScaffold(0);
     }
+
+    private void AddHeaps()
+    {
+        AddChild(_wood = Heap("rasvirke", new Vector2(Width * 0.40f, Edge + 26)));
+        AddChild(_stone = Heap("rassten", new Vector2(Width * 0.72f, Edge + 20)));
+    }
+
+    /// <summary>Bygget revs innan det var klart. Det som står faller, från där det var (CollapseTo).</summary>
+    public void Undo()
+    {
+        (_undone, _breaking) = ((_progress.Done, _seenLevelled), true);
+        AddHeaps();
+    }
+
+    /// <summary>Står något rest på grunden?</summary>
+    public bool Stands => _steps[(int)BuildStep.Frame] > 0;
 
     /// <summary>
     /// Stommen och det färdiga huset, bit för bit i den ordning de ligger bakom varandra: varje hus för sig med sitt eget
@@ -128,7 +146,7 @@ public partial class BuildSite : Node2D
                 _things.Add((Add(whole, _stand.Picture(done, new[] { thing }, whole.GetSize()), HouseLight.Unlit), when));
                 // Det som rör sig på saken kommer med den: trädets krona och tvätten på linan
                 foreach (var p in _art.Parts)
-                    if (!p.IsDoor && p.Bit == Array.IndexOf(done.Bits, thing)) _things.Add((Hang(p), when));
+                    if (!p.IsDoor && p.Ware is null && p.Bit == Array.IndexOf(done.Bits, thing)) _things.Add((Hang(p), when));
             }
             if (house == houses) break;
             HouseBit raw = Array.Find(frame.Bits, b => b.House == house) ?? frame.Bits[0], ready = Array.Find(done.Bits, b => b.House == house)!;
@@ -183,7 +201,7 @@ public partial class BuildSite : Node2D
             int seen = 0;
             foreach (var b in look.Bits)
                 if (b.IsHouse) seen++;
-                else if (!b.IsGround && seen == house) found.Add(b);
+                else if (!b.IsGround && b.Ware is null && seen == house) found.Add(b);      // varorna kommer när huset är klart
             return found;
         }
     }
@@ -251,7 +269,7 @@ public partial class BuildSite : Node2D
     /// <summary>Någon är uppe på ställningen, taket eller stegen just nu. Så länge står de kvar.</summary>
     public void Climbed(int tick) => _climbedAt = tick;
 
-    private bool WantsScaffold => _shape is not null && !_breaking && (_world.Match.State.TickCount - _climbedAt < 3 || _steps[(int)BuildStep.Frame] >= 0.75f && (_steps[(int)BuildStep.Roof] < 1 || _steps[(int)BuildStep.Chimney] < 1)) && _building.Stage == BuildingStage.Construction;
+    private bool WantsScaffold => _shape is not null && !_breaking && (_world.Match.State.TickCount - _climbedAt < 3 || _steps[(int)BuildStep.Frame] >= 0.75f && (_steps[(int)BuildStep.Roof] < 1 || _steps[(int)BuildStep.Chimney] < 1));
 
     /// <summary>Hur mycket av huset som skuggar, 0 till 1: väggarna och sedan taket. Grunden och den glesa stommen släpper igenom ljuset.</summary>
     public float Shade => 0.6f * _steps[(int)BuildStep.Walls] + 0.4f * _steps[(int)BuildStep.Roof];
@@ -263,23 +281,29 @@ public partial class BuildSite : Node2D
         ShowProgress();
     }
 
-    /// <summary>Raset: så här mycket av huset står kvar, 1 till 0.</summary>
+    /// <summary>Raset: så här mycket står kvar av huset, eller av det som var byggt, 1 till 0.</summary>
     public void CollapseTo(float left)
     {
-        _progress.Backwards(Mathf.Clamp(left, 0, 1));
+        left = Mathf.Clamp(left, 0, 1);
+        if (_undone is { } was) _progress.TakeDown(was.Done * left);
+        else _progress.Backwards(left);
+        _left = left;
         ShowProgress();
     }
 
+    private float _left = 1;
+
     private void ShowProgress()
     {
-        float levelled = _breaking ? 1 : Levelled;
+        // Rivs ett bygge går marken sist, när det som stod på den är nere
+        float levelled = _undone is { } was ? was.Levelled * Mathf.Min(1, was.Done > 0 ? 3 * _left : _left) : _breaking ? 1 : Levelled;
         if (_seenDone == _progress.Done && _seenLevelled == levelled) return;
         if (_breaking && _seenDone > 0) Tumble();
         (_seenDone, _seenLevelled) = (_progress.Done, levelled);
         for (int i = 0; i < _steps.Length; i++) _steps[i] = _progress[i];
         // Ett bygge på ojämn mark börjar med grunden, och resten av skedet är det som ligger på den.
         float share = _building.GroundWorkTotal > 0 ? FootShare : _foot is not null ? LowFootShare : 0;
-        if (!_breaking && _building.GroundWorkTotal > 0) _steps[0] = share * levelled + (1 - share) * _steps[0];
+        if ((!_breaking || _undone is not null) && _building.GroundWorkTotal > 0) _steps[0] = share * levelled + (1 - share) * _steps[0];
         // Ett skede som huset inte har följer med det före, så att inget i bilden hoppar fram.
         if (_art.Smoke.Length == 0) _steps[5] = _steps[4];
         Begun = _steps[0];
@@ -301,7 +325,7 @@ public partial class BuildSite : Node2D
             if (d is HousePart door && d.Visible) door.BehindWhatStands(_art, inside);
         }
         if (_wood is null || _stone is null) return;
-        float gone = 1 - _progress.Done;
+        float gone = (_undone?.Done ?? 1) - _progress.Done;
         Grow(_wood, Mathf.SmoothStep(0.10f, 0.75f, gone));
         Grow(_stone, Mathf.SmoothStep(0.35f, 1.0f, gone));
     }
@@ -351,7 +375,7 @@ public partial class BuildSite : Node2D
     private void RaiseScaffold(float seconds)
     {
         if (_scaffold is null || _ladder is null) return;
-        _raised = Mathf.MoveToward(_raised, WantsScaffold ? 1 : 0, seconds * 0.9f);
+        _raised = Mathf.MoveToward(_raised, WantsScaffold ? 1 : 0, seconds * (_undone is null ? 0.9f : 1.6f));
         _scaffold.Visible = _ladder.Visible = _raised > 0.02f;
         // Benen reses ett i taget, sedan läggs plankan på
         int n = _scaffold.GetChildCount();
@@ -389,6 +413,8 @@ public partial class BuildSite : Node2D
     /// <summary>Något lossnar och faller: brädor och pannor, och damm där det slår i.</summary>
     private void Fall()
     {
+        // Av ett bygge som bara har kommit till grunden finns inget som kan falla
+        if (_undone is not null && _progress.Now == BuildStep.Ground) return;
         var (ground, height) = Loose();
         string what = _progress.Now switch
         {

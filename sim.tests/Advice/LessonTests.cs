@@ -52,6 +52,76 @@ public class LessonTests
         Assert.Single(said, r => r.Text == "Tre minuter.");
     }
 
+    [Fact]
+    public void AnAdviceThatIsRepeatedLetsAWarningBeReadFirst()
+    {
+        // En sekund efter varningen om bagaren utan vatten kom rådet om rekryterna en gång till och tog bubblan.
+        var s = Empty();
+        var advisor = Teacher(Two);
+        Assert.Single(Listen(s, advisor, Advisor.LessonRepeat - 20));
+        int warned = s.TickCount;
+        advisor.Interrupt(warned);
+        var again = Listen(s, advisor, Advisor.LessonPause + 50).First(r => r.Text == "Bygg brunnen.");
+        Assert.True(again.Tick - warned >= Advisor.LessonPause);
+    }
+
+    private static readonly Lesson AfterAMinute = new(new[] { new MissionCondition(ConditionKind.Minute, -1, 1) }, Array.Empty<MissionCondition>(), "En minut.");
+
+    [Fact]
+    public void AnAdviceIsNotNewBecauseSomethingElseWasSaidInBetween()
+    {
+        // På telefonen kom rådet om brödet två gånger på 25 sekunder i nästan varje match: en rad emellan gjorde det nytt.
+        var advisor = Teacher(new[] { AfterAMinute, Two[0] });
+        var s = Empty();
+        var said = Listen(s, advisor, Advisor.LessonRepeat + 50);
+        Assert.Equal(new[] { "Bygg brunnen.", "En minut." }, said.Select(r => r.Text));
+        // Det gäller ändå igen, och syns i ringen.
+        Assert.Equal("Bygg brunnen.", advisor.Current?.Text);
+    }
+
+    [Fact]
+    public void AnAdviceThatWasNotSaidAloudMakesTheNextOneComeAsSoonAsBefore()
+    {
+        // Upprepningen räknas också när den inte hörs. När den väntade på sin tur kom nästa råd senare, och den låtsade nybörjaren
+        // förlorade oftare.
+        var last = new Lesson(Array.Empty<MissionCondition>(), Two[1].Until, "Sedan det sista.");
+        var said = Listen(Empty(), Teacher(new[] { AfterAMinute, Two[0], last }), 3 * Advisor.LessonRepeat);
+        Assert.Equal(new[] { "Bygg brunnen.", "En minut.", "Sedan det sista." }, said.Take(3).Select(r => r.Text));
+        Assert.InRange(said[2].Tick - said[1].Tick, Advisor.LessonRepeat, Advisor.LessonRepeat + Advisor.OncePause + 20);
+    }
+
+    [Fact]
+    public void AnAdviceThatHadToWaitIsPointedOutAgainWithoutBeingSaid()
+    {
+        // Ett råd som går före blev följt med en gång. Då gäller det förra igen, och syns i ringen, men det sägs inte.
+        var s = Empty();
+        var well = TestData.Game.Building("brunnen").Index;
+        var urgent = new Lesson(AfterAMinute.After, new[] { new MissionCondition(ConditionKind.Placed, well, 1) }, "Bråttom.");
+        var later = new Lesson(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Placed, well, 2) }, "Bygg två.");
+        var advisor = Teacher(new[] { urgent, later });
+        Assert.Equal(new[] { "Bygg två.", "Bråttom." }, Listen(s, advisor, 620).Select(r => r.Text));
+        s.Give(CommandType.PlaceBuilding, well, 12, 12);
+        Assert.Empty(Listen(s, advisor, 150));
+        Assert.Equal(later, advisor.Current);
+    }
+
+    [Fact]
+    public void AnAdviceThatIsHeldBackComesWhenTheMapIsFree()
+    {
+        // På telefonen väntar råden tills det förra har varit borta en stund. Det som väntar är inte sagt och inte borta.
+        var s = Empty();
+        var advisor = Teacher(Two);
+        advisor.HoldsBack = true;
+        Assert.Empty(Listen(s, advisor, 300));
+        advisor.HoldsBack = false;
+        Assert.Equal("Bygg brunnen.", Assert.Single(Listen(s, advisor, 20)).Text);
+        // Följs det medan nästa hålls inne är det följt ändå.
+        advisor.HoldsBack = true;
+        s.Give(CommandType.PlaceBuilding, TestData.Game.Building("brunnen").Index, 12, 12);
+        Assert.Empty(Listen(s, advisor, Advisor.LessonRepeat + 50));
+        Assert.Null(advisor.Current);
+    }
+
     /// <summary>
     /// Speltestet: efter en laddning sades råden en gång till. Den som laddar spelar upp reprisen, och en rådgivare som
     /// lyssnar under tiden minns allt: den säger samma saker härefter som den som var med från början.
@@ -128,6 +198,25 @@ public class LessonTests
         foreach (var p in s.PathHome(b)) s.Give(CommandType.PlanPath, p.X, p.Y);
         s.Run(1);
         Assert.True(advice.IsFollowed(s, 0));
+    }
+
+    /// <summary>Dörren på ängen får ingen stig, så ingen ska be om en. Nästa sågbod kan få en, och då kommer rådet tillbaka.</summary>
+    [Fact]
+    public void NobodyAsksForAPathThatCannotBeLaid()
+    {
+        var s = Sawmill();
+        int mill = TestData.Game.Building("sagboden").Index;
+        var advice = Lesson.Parse("""{ "uppdrag": { "a": [ { "efter": { "placed": "sagboden" }, "stig_till": "sagboden", "text": "Dra en stig." } ] } }""", "a", TestData.Game)[0];
+        s.Give(CommandType.PlaceBuilding, mill, 12, 12);
+        s.Run(1);
+        Assert.True(advice.IsDue(s, 0) && !advice.IsFollowed(s, 0));
+        s.Map.SetTerrain(s.Buildings.Single(x => x.Def.Index == mill).Entrance, Terrain.Meadow);
+        Assert.True(Roads.IsOutOfReach(s, 0, mill));
+        Assert.Empty(Listen(s, Teacher(new[] { advice }), Advisor.LessonRepeat + 50));
+        s.Give(CommandType.PlaceBuilding, mill, 16, 12);
+        s.Run(1);
+        Assert.False(Roads.IsOutOfReach(s, 0, mill));
+        Assert.False(advice.IsFollowed(s, 0));
     }
 
     /// <summary>
@@ -299,6 +388,27 @@ public class LessonTests
         Assert.True(carriers.IsDue(s, 0));
     }
 
+    /// <summary>
+    /// Mejeribilens kaffe räknades som att handlaren hade köpt det, så Major bad aldrig om kaffe mot ved. Den som följde honom hade
+    /// verktyg i mängd och inget kaffe åt rekryterna vid minut 32, och vann 25 av 100 på Skogstjärnen mot 46 för den som följde Sixten. Med rådet är det 41 mot 39 (regelversion 29).
+    /// </summary>
+    [Fact]
+    public void TheCoffeeFromTheDairyIsNotTheCoffeeFromTheShop()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var advice = Lesson.ParseMatch(TestData.Read("radgivare.json"), Faction.Storgarden, TestData.Game).Single(l => l.Text.StartsWith("Byt nu till kaffe"));
+        for (int x = 0; x < 30; x++) farm.State.Map.SetTerrain(new TilePoint(x, 2), Terrain.Road);
+        var shop = farm.PlaceDone("lanthandeln", 10, 3);
+        int Trade(string good) => Array.FindIndex(shop.Def.Recipes, r => r.Out[0].Good == farm.G(good) && r.In[0].Good == farm.G("ved"));
+        farm.State.Players[0].Produced[farm.G("kaffe")] = 5;
+        farm.State.Players[0].Produced[farm.G("verktyg")] = 1;
+        shop.SelectRecipe(Trade("verktyg"));
+        Assert.True(advice.IsDue(farm.State, 0));
+        Assert.False(advice.IsFollowed(farm.State, 0));
+        shop.SelectRecipe(Trade("kaffe"));
+        Assert.True(advice.IsFollowed(farm.State, 0));
+    }
+
     /// <summary>Femte speltestet: rådet att ta grannens bod kom när tolv hade rustats, och då var två kvar.</summary>
     [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
     public void NobodyIsToldToTakeTheStoreWithTwoMen(Faction me)
@@ -329,6 +439,56 @@ public class LessonTests
         Assert.False(second.IsFollowed(s, 0));
         s.Players[0].Equipped[bearer] = 2;
         Assert.True(second.IsFollowed(s, 0));
+    }
+
+    /// <summary>
+    /// Sjunde speltestet: "klicka på Logen och beställ, ett klick för varje man" sades fast fem redan stod i kön. Den som har beställt behöver
+    /// inte höra det, men rådet gäller tills de är rustade, så att det nästa inte kommer för tidigt.
+    /// </summary>
+    [Theory, InlineData(0), InlineData(3), InlineData(4)]
+    public void NobodyIsToldToOrderWhatIsOrdered(int ordered)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, false)));
+        var rakes = TestData.Game.Unit("rafsbrigaden");
+        var advice = new Lesson([], [new MissionCondition(ConditionKind.Equipped, rakes.Index, 4)], "Beställ.");
+        var next = new Lesson([new MissionCondition(ConditionKind.Equipped, rakes.Index, 4)], [new MissionCondition(ConditionKind.Placed, TestData.Game.Building("koket").Index, 1)], "Köket.");
+        var barn = s.PlaceForTest(0, TestData.Game.Building("logen"), new TilePoint(20, 32));
+        barn.CompleteAtOnce([]);
+        if (ordered > 0) s.Give(CommandType.OrderUnits, barn.Id, rakes.Index, ordered);
+        s.Run(1);
+        var advisor = Teacher([advice, next]);
+        var said = Listen(s, advisor, 2 * Advisor.LessonRepeat).Where(r => r.Warning is null).Select(r => r.Text).ToList();
+        Assert.Equal(ordered == 4 ? 0 : 2, said.Count(t => t == "Beställ."));
+        Assert.DoesNotContain("Köket.", said);
+        Assert.Same(advice, advisor.Current);
+        // Bubblan och ringen följer Pointed. I åttonde speltestet stod rådet kvar i bubblan fast ingen hade sagt det.
+        Assert.Same(ordered == 4 ? null : advice, advisor.Pointed);
+
+        s.Players[0].Equipped[rakes.Index] = 4;
+        Assert.Contains("Köket.", Listen(s, advisor, Advisor.LessonRepeat).Select(r => r.Text));
+    }
+
+    /// <summary>
+    /// Sjunde speltestet: "anfallsmål: grannens bod, samtliga på en gång" sades medan vi stod i snåret och klockan gick för oss. Den som
+    /// lydde hade gått ifrån en seger.
+    /// </summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void NobodyIsSentAwayWhileTheClockRunsForUs(Faction me)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (me, false), (me == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, false)));
+        var attack = Lesson.ParseMatch(TestData.Read("radgivare.json"), me, TestData.Game).Single(l => l.Text.Contains("har förlorat"));
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 12, new TilePoint(47, 19));
+        s.Run(20);
+        Assert.Equal(0, s.ThicketHolder);
+        Assert.True(attack.IsDue(s, 0), "utan sylt går ingen klocka");
+        s.Players[0].Produced[TestData.Game.GoodIndex("sylt")] = 1;
+        Assert.False(attack.IsDue(s, 0));
+
+        // Åttonde speltestet: grannen kliver in i ringen, klockan stannar, och i samma stund kom rådet. Då behövs alla där de står.
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 5, new TilePoint(47, 23));
+        s.Run(1 * GameState.TicksPerSecond);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+        Assert.False(attack.IsDue(s, 0), "de slåss om snåret");
     }
 
     [Fact]
@@ -419,7 +579,7 @@ public class LessonTests
         while (!GameClock.IsSunday(s.Clock))
         {
             s.Tick(plan.Next(s));
-            if (advisor.Update(s) is { } r && r.Text.Contains("I morgon är lanthandeln stängd")) said++;
+            if (advisor.Update(s) is { } r && r.Text.Contains("I morgon är Lanthandeln stängd")) said++;
         }
         Assert.Equal(1, said);
     }

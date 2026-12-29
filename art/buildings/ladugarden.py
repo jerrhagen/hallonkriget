@@ -8,10 +8,12 @@ ONLY_2X = True
 
 
 def _bas(c, s, u0, u1, v0, v1):
-    """Båset innanför porten: krubba med hö och en bom."""
+    """Båset innanför porten: krubba för höet och en bom."""
     x, y = s.at(u0, v0 + 6)
     w = u1 - u0
-    hotapp(c, x + w * 0.5, y - 14, w=w * 0.8, h=15)
+    for i, (u, bred, h) in enumerate(((0.30, 0.46, 13), (0.68, 0.48, 15))):
+        with c.vara("ho", "in", i + 1):
+            hotapp(c, x + w * u, y - 14, w=w * bred, h=h)
     p = props.Pen(c, x, y)
     p.fill([(2, -4), (w - 2, -4), (w - 2, -17), (2, -17)], "#8a7355", width=1.0)
     for u in (0.2, 0.5, 0.8):
@@ -31,7 +33,7 @@ def draw(faction: str, frame: bool):
                   roof={"torpet": "plat", "storgarden": "tegel"}, base=6, overhang=10, corners=False,
                   openings=[Window(30, 22, 26, 20, panes=(2, 2)), Gate(98, 62, 64, leaves=2, inside=_bas),
                             Window(158, 22, 26, 20, panes=(2, 2)), Window(198, 22, 26, 20, panes=(2, 2)),
-                            Hatch(179, 60, 26, 24, hay=True), Hatch(30, 62, 20, 20, open=False),
+                            Hatch(179, 60, 26, 24, hay=("ho", "in", 3)), Hatch(30, 62, 20, 20, open=False),
                             Window(64, 24, 40, 20, panes=(2, 2), wall="side")])
     house.render(c)
     if frame:
@@ -40,6 +42,8 @@ def draw(faction: str, frame: bool):
     with c.pa(house.front()), c.skede(liv.SKORSTEN, 0.6):
         huv(c, house.ridge(0.28), s=1.0)
         huv(c, house.ridge(0.70), s=1.0)
+        for x, y1 in (house.ridge(0.28), house.ridge(0.70)):
+            c.kast_pa_taket(house, x - 9, x + 9, y1 - 26, djup=18)
     if c.torpet:
         fall = house.slopes()[1][1]
         props.patch(c, fall, 70, 40, 30, 24, "gratt_tra", 0.08)
@@ -48,7 +52,7 @@ def draw(faction: str, frame: bool):
         props.wheel(c, 366, y - 4, s=1.2)
         props.ladder(c, 259, y + 4, h=66, lean=4, w=13)     # upp till höluckan
     vattenho(c, 258, y + 25, w=54)
-    mjolkpall(c, 74, b - 34, w=70, cans=4 if c.torpet else 3)
+    mjolkpall(c, 74, b - 34, w=80)
     godselstack(c, 330, b - 22, w=74)
     c.kalla("flugor", (330, b - 58), "alltid")
     props.wheelbarrow(c, 258, b - 16, load="#6b4d30", s=0.95)

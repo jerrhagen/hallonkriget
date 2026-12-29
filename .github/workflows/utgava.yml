@@ -8,6 +8,12 @@ name: Utgåva
 # På en annan gren görs allt utom utkastet, så att flödet går att prova.
 on:
   workflow_dispatch:
+    inputs:
+      android:
+        description: Ska apk:n till surfplattan och telefonen följa med? (docs/utgavor.md, Surfplattan)
+        type: choice
+        options: [ja, nej]
+        default: ja
   push:
     tags: ['v*']
 
@@ -55,6 +61,12 @@ jobs:
     needs: kontroll
     if: ${{ needs.kontroll.outputs.ny == 'ja' }}
     uses: ./.github/workflows/export.yml
+    with:
+      vad: ${{ inputs.android == 'nej' && 'datorerna' || 'allt' }}
+    # Ett flöde som startar ett annat ger det inga hemligheter av sig självt.
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
 
   utkast:
     # always(): programmen kan vara klara och provade fast körningen är röd (se export.yml). "samla" avgör vad som duger.
@@ -87,7 +99,7 @@ jobs:
       - name: Samla filerna och skriv texten
         run: |
           mkdir -p paket prov
-          python3 tools/utgava.py samla paket prov ut
+          python3 tools/utgava.py samla paket prov ut ${{ inputs.android == 'nej' && 'utan-android' || '' }}
           cat ut/text.md >> "$GITHUB_STEP_SUMMARY"
       - name: Lägg upp utkastet
         if: ${{ github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch }}
@@ -100,7 +112,16 @@ jobs:
           case "$(gh release view "$TAGG" --json isDraft --jq .isDraft 2> /dev/null || echo finns-inte)" in
             finns-inte) gh release create "$TAGG" ut/filer/* --draft --target "$GITHUB_SHA" --title "Hallonkriget ${TAGG#v}" --notes-file ut/text.md ;;
             true) gh release edit "$TAGG" --draft --target "$GITHUB_SHA" --title "Hallonkriget ${TAGG#v}" --notes-file ut/text.md
-                  gh release upload "$TAGG" ut/filer/* --clobber ;;
+                  gh release upload "$TAGG" ut/filer/* --clobber
+                  # En fil från en tidigare körning får inte ligga kvar: den är ett annat bygge än de andra.
+                  gh release view "$TAGG" --json assets --jq '.assets[].name' | while read -r namn; do
+                    [ -f "ut/filer/$namn" ] || gh release delete-asset "$TAGG" "$namn" --yes
+                  done ;;
             *) echo "::error::$TAGG är redan publicerad och ändras inte"; exit 1 ;;
           esac
           echo "::notice::Utkastet är klart. Läs igenom det och tryck på Publish release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases"
+      # Utkastet finns då ändå, så att det går att läsa och prova, men det säger överst att det inte ska ges ut.
+      - name: Är Android med?
+        if: ${{ inputs.android != 'nej' }}
+        run: |
+          ls ut/filer/*-android.apk || { echo "::error::Android fattas i utkastet, så ge inte ut det. Varför står överst i utkastet. Gör om enligt docs/utgavor.md, Surfplattan"; exit 1; }

@@ -30,6 +30,9 @@ public sealed record PartSpec(string Name, string Motion, string When, Rect2 Reg
     /// <summary>Numren på de andra bitarna av huset som ligger framför delen, som en korvställning. Räknas ut av art/kit/framfor.py.</summary>
     public int[] InFront { get; private init; } = Array.Empty<int>();
 
+    /// <summary>Delen är en vara, som korven på sin krok. Null för det som alltid är där.</summary>
+    public Ware? Ware { get; private init; }
+
     public bool IsDoor => Motion == "dorr";
     public bool IsSoft => Motion is "hang" or "vaj" or "topp";
 
@@ -43,13 +46,13 @@ public sealed record PartSpec(string Name, string Motion, string When, Rect2 Reg
         if (e.TryGetProperty("lapp", out var l) && look is not null && bit >= 0 && bit < look.Bits.Length)
         {
             float L(int i) => l[i].GetSingle();
-            cover = look.Bits[bit] with { Sheet = new Rect2(L(0), L(1), L(2), L(3)), At = new Vector2(L(4), -L(5)) };
+            cover = look.Bits[bit] with { Ware = null, Goods = Array.Empty<HouseBit>(), Sheet = new Rect2(L(0), L(1), L(2), L(3)), At = new Vector2(L(4), -L(5)) };
         }
         return new PartSpec(e.GetProperty("namn").GetString()!, e.GetProperty("ror").GetString()!, e.GetProperty("nar").GetString()!,
             new Rect2(a[0].GetSingle() * 2, a[1].GetSingle() * 2, size * 2), new Rect2(HouseArt.Spot(e.GetProperty("vid")), size), HouseArt.Spot(e.GetProperty("faste")))
         {
             Degrees = N("grader", 0), Pace = N("takt", N("varv", 2)), Strength = N("styrka", 1), Width = N("bredd", 0),
-            Shift = new Vector2(N("dx", 0), N("dy", 0)), Way = (int)N("at_hall", 1), Bit = bit,
+            Shift = new Vector2(N("dx", 0), N("dy", 0)), Way = (int)N("at_hall", 1), Bit = bit, Ware = Ware.Read(e),
             Cover = cover, InFront = e.TryGetProperty("bakom", out var f) ? f.EnumerateArray().Select(n => n.GetInt32()).ToArray() : Array.Empty<int>(),
         };
     }
@@ -172,10 +175,44 @@ public partial class HousePart : Node2D
 
     private float _whirl;
 
+    private float? _hand;
+    private bool _fed;
+
+    /// <summary>
+    /// Någon håller i delen, och den går så många varv som handen har gått (Workman). power är hur fast greppet är, 0 till 1. Null: den är
+    /// släppt och stannar mjukt.
+    /// </summary>
+    public void InHand(float? rounds, float power)
+    {
+        _hand = rounds;
+        if (rounds is not null) _power = power;
+        _hangsFrom?.InHand(rounds, power);
+    }
+
+    private HousePart? _hangsFrom;
+
+    /// <summary>
+    /// Delen hänger i en annan, som brunnens stång i vippans ände. Den följer med precis dit änden går, och den som håller i den ena för
+    /// båda. Gick de efter var sin klocka lossnade stången.
+    /// </summary>
+    public void HangFrom(HousePart other) => _hangsFrom = other;
+
+    /// <summary>Det som matas in i sågen: så många pixlar fram, och lika mycket av andra änden är borta.</summary>
+    public void Feed(float pixels)
+    {
+        _fed = true;
+        Position = _home + new Vector2(pixels, 0);
+        ((Sprite2D)_picture).RegionRect = _spec.Region with { Size = new Vector2(Mathf.Max(2, _spec.Region.Size.X - pixels * 2), _spec.Region.Size.Y) };
+        TellPlace();
+    }
+
+    /// <summary>En punkt på delen, i husets mått där delen är stilla, dit den har flyttat sig nu. Räknat från nodens förälder.</summary>
+    public Vector2 Carried(Vector2 at) => Transform * (at - _spec.Pivot);
+
     /// <summary>on: det som delen hör till är i gång. clock är husets egen klocka, så att vippan och hinken går i takt. open är hur öppen dörren är.</summary>
     public void Advance(float seconds, float clock, bool on, float open, float wind)
     {
-        if (_spec.IsSoft) return;
+        if (_spec.IsSoft || _fed) return;
         if (_behind is null)
         {
             Move(seconds, clock, on, open, wind);
@@ -188,11 +225,14 @@ public partial class HousePart : Node2D
 
     private void Move(float seconds, float clock, bool on, float open, float wind)
     {
-        _power = Mathf.MoveToward(_power, on ? 1 : 0, seconds * 0.8f);
-        float beat = clock / Mathf.Max(0.05f, _spec.Pace), wave = Mathf.Sin(beat * Mathf.Tau);
+        if (_hand is null) _power = Mathf.MoveToward(_power, on ? 1 : 0, seconds * 0.8f);
+        float beat = _hand ?? clock / Mathf.Max(0.05f, _spec.Pace), wave = Mathf.Sin(beat * Mathf.Tau);
         float half = 0.5f - 0.5f * Mathf.Cos(beat * Mathf.Tau);          // 0 till 1 och tillbaka
         switch (_spec.Motion)
         {
+            case "snurr" or "vev" when _hand is { } rounds:
+                Rotation = _angle = rounds * Mathf.Tau;
+                break;
             case "snurr" or "vev":
                 if (_power <= 0) return;
                 Rotation = _angle = Mathf.PosMod(_angle + seconds * _power * Mathf.Tau / _spec.Pace, Mathf.Tau);
@@ -208,7 +248,8 @@ public partial class HousePart : Node2D
                 Rotation = Mathf.DegToRad(_spec.Degrees) * half * _power;
                 break;
             case "folj":
-                Position = _home + _spec.Shift * half * _power;
+                Position = _hangsFrom?.Carried(_spec.Pivot) ?? _home + _spec.Shift * half * _power;
+                Rotation = Mathf.DegToRad(_spec.Degrees) * half * _power;
                 break;
             case "skjut":
                 // Sakta fram och fort tillbaka

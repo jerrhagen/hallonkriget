@@ -19,6 +19,25 @@ public static class Roads
         return false;
     }
 
+    /// <summary>
+    /// Har spelaren hus av det här slaget, men inget där det går att dra en stig till dörren? I åttonde speltestet hamnade sågbodens dörr
+    /// på ängen, och Major bad om stigen dit gång på gång.
+    /// </summary>
+    public static bool IsOutOfReach(GameState s, byte player, int def)
+    {
+        bool any = false;
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != player || b.Def.Index != def || b.Stage is not (BuildingStage.Construction or BuildingStage.Done)) continue;
+            if (CanReachDoor(s.Map, b.Entrance)) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    /// <summary>Går det att dra en stig fram till dörren, eller finns den redan? Inte på ängen, i skogen eller på stenig mark.</summary>
+    public static bool CanReachDoor(GameMap map, TilePoint door) => map.CanLayPath(door) || IsPath(map, door);
+
     /// <summary>Går det att gå på stig från husets dörr till ett av gårdens förråd?</summary>
     public static bool Reaches(GameState s, Building from)
     {

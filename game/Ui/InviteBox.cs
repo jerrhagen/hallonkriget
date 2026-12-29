@@ -13,7 +13,7 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class InviteBox : VBoxContainer
 {
-    private const float Wide = 290;
+    private static readonly float Wide = Phone.IsOn ? 560 : 290;
 
     private readonly int _port;
     private readonly Action _help;
@@ -68,12 +68,14 @@ public partial class InviteBox : VBoxContainer
         var top = new HBoxContainer();
         top.AddChild(Style.Heading("Bjud in").Fill());
         // Går det bra behöver ingen hjälpen, men den ska gå att hitta.
-        var help = MenuParts.Button(color == Style.Red ? "Vad gör jag?" : "Hjälp", 30);
-        help.CustomMinimumSize = new Vector2(color == Style.Red ? 118 : 74, 30);
+        var help = MenuParts.Button(color == Style.Red ? "Vad gör jag?" : "Hjälp");
+        help.CustomMinimumSize = new Vector2(color == Style.Red ? 118 : 74, Phone.Tall(30));
         this.With(top.With(help.OnPress(_help)), Style.Wrapped(Style.Text(text, Style.SmallSize, color), Wide));
 
+        if (Tablet.IsOn) AddChild(Style.Wrapped(Style.Small("En surfplatta eller telefon i samma hem behöver ingen inbjudan: den ser din match under Flera spelare."), Wide));
+
         string invitation = Invitation(_port);
-        var copy = MenuParts.Button("Kopiera inbjudan", 38);
+        var copy = MenuParts.Button("Kopiera inbjudan", Phone.Tall(38));
         copy.Disabled = invitation == "" || router == RouterPort.Reply.Asking;
         AddChild(copy.OnPress(() => Copy(InviteBox.Invitation(_port), "Kopierad. Klistra in den i er chatt.")));
 
@@ -91,8 +93,8 @@ public partial class InviteBox : VBoxContainer
         var row = new HBoxContainer();
         var name = Style.Small(label);
         name.CustomMinimumSize = new Vector2(92, 0);
-        var copy = MenuParts.Button("Kopiera", 28);
-        copy.CustomMinimumSize = new Vector2(76, 28);
+        var copy = MenuParts.Button("Kopiera");
+        copy.CustomMinimumSize = new Vector2(76, Phone.Tall(28));
         copy.AddThemeFontSizeOverride("font_size", Style.SmallSize);
         AddChild(row.With(name, Style.Text(whole).Fill(), copy.OnPress(() => Copy(whole, "Adressen är kopierad."))));
     }
@@ -120,14 +122,14 @@ public partial class InviteBox : VBoxContainer
 /// </summary>
 public partial class InviteHelp : VBoxContainer
 {
-    private const float Wide = 580;
+    private static readonly float Wide = Phone.IsOn ? 560 : 580;
 
     public InviteHelp(int port, Action close)
     {
         AddThemeConstantOverride("separation", 10);
         var top = new HBoxContainer();
-        var back = MenuParts.Button("Tillbaka", 32);
-        back.CustomMinimumSize = new Vector2(100, 32);
+        var back = MenuParts.Button("Tillbaka");
+        back.CustomMinimumSize = new Vector2(100, Phone.Tall(32));
         this.With(top.With(Style.Heading("När de andra inte kommer in").Fill(), back.OnPress(close)));
 
         void Step(string title, string text) => this.With(Style.Text(title), Style.Wrapped(Style.Small(text), Wide));
@@ -136,7 +138,7 @@ public partial class InviteHelp : VBoxContainer
         Step("2. Använd ett privat nät", "Tailscale och ZeroTier är gratis program som får era datorer att tro att de står i samma hem. Alla installerar samma, och ni går med i samma nät. Kopiera sedan en ny inbjudan här. Det fungerar också när bredbandsleverantören är den som stänger.");
         Step("3. Öppna porten själv", $"Logga in på routern, oftast 192.168.1.1 eller 192.168.0.1 i webbläsaren. Leta efter Port forwarding eller Portvidarebefordran och lägg till port {port}, UDP, till {home}. Slå på UPnP om det finns, så sköter spelet det nästa gång.");
         this.With(Style.Wrapped(Style.Text("Skriv sedan din adress utifrån här, så kommer den med i inbjudan. Den står i routern som WAN eller extern IP.", Style.SmallSize, Style.Faded), Wide));
-        var field = new LineEdit { Text = InviteBox.TypedAddress, PlaceholderText = "till exempel 81.224.13.7", MaxLength = 40, CustomMinimumSize = new Vector2(240, 34) };
+        var field = new LineEdit { Text = InviteBox.TypedAddress, PlaceholderText = "till exempel 81.224.13.7", MaxLength = 40, CustomMinimumSize = new Vector2(240, Phone.Tall(34)) };
         var note = Style.Small("");
         void Check()
         {

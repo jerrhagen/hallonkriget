@@ -31,6 +31,12 @@ runs:
         for mapp in "/c/Program Files/dotnet" /usr/share/dotnet /usr/lib/dotnet /usr/local/share/dotnet "$HOME/.dotnet"; do
           if [ -d "$mapp" ]; then $flytta "$mapp" "$mapp-undan" || echo "::warning::$mapp gick inte att gömma"; fi
         done
+    - name: Ställ Windows på svenska
+      # Som hos en kompis. Siffror och minustecken ser annorlunda ut där. Linux och Mac får det av tools/provstart.py. Vad spelet
+      # såg för språk står i loggen nedanför.
+      if: runner.os == 'Windows'
+      shell: bash
+      run: powershell -NoProfile -Command "Set-Culture sv-SE"
     - name: Starta spelet
       id: prov
       shell: bash

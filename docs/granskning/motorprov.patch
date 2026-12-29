@@ -1,0 +1,150 @@
+diff --git a/core/object/object.h b/core/object/object.h
+index 16d8e19..aaae213 100644
+--- a/core/object/object.h
++++ b/core/object/object.h
+@@ -679,6 +679,7 @@ private:
+ protected:
+ 	StringName _translation_domain;
+ 
++	bool has_hk_bindings() const { return _instance_bindings != nullptr; }
+ 	_FORCE_INLINE_ bool _instance_binding_reference(bool p_reference) {
+ 		bool can_die = true;
+ 		if (_instance_bindings) {
+diff --git a/core/object/ref_counted.cpp b/core/object/ref_counted.cpp
+index 1a43c1e..d2bd665 100644
+--- a/core/object/ref_counted.cpp
++++ b/core/object/ref_counted.cpp
+@@ -29,6 +29,32 @@
+ /**************************************************************************/
+ 
+ #include "ref_counted.h"
++#include "core/os/thread.h"
++#include <pthread.h>
++#include <execinfo.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
++#include <atomic>
++
++int hk_gap() { static int v = getenv("HK_GAP") ? atoi(getenv("HK_GAP")) : 0; return v; }
++int hk_late() { static int v = getenv("HK_LATE") ? atoi(getenv("HK_LATE")) : 0; return v; }
++static int hk_file() { static FILE *f = getenv("HK_LOG") ? fopen(getenv("HK_LOG"), "a") : stderr; return fileno(f); }
++
++void hk_report(const char *p_kind, const Object *p_object, const char *p_more) {
++	static std::atomic<int> told{ 0 };
++	if (told.fetch_add(1) > 4000) return;
++	char name[32] = "?";
++	pthread_getname_np(pthread_self(), name, sizeof name);
++	void *at[48];
++	int n = backtrace(at, 48);
++	char line[4096];
++	int len = snprintf(line, sizeof line, "HK %s|%s|%s%s|%s|", p_kind, p_object ? String(p_object->get_class_name()).utf8().get_data() : "?", Thread::is_main_thread() ? "MAIN " : "", name, p_more ? p_more : "");
++	for (int i = 1; i < n && len < 4000; i++) len += snprintf(line + len, sizeof line - len, " %p", at[i]);
++	line[len++] = '\n';
++	if (write(hk_file(), line, len) < 0) {}
++}
+ 
+ #include "core/object/script_language.h"
+ 
+@@ -74,8 +100,12 @@ bool RefCounted::reference() {
+ }
+ 
+ bool RefCounted::unreference() {
++	hk_inside.increment();
+ 	uint32_t rc_val = refcount.unrefval();
+ 	bool die = rc_val == 0;
++	if (rc_val == 1 && hk_late() > 0 && !Thread::is_main_thread() && has_hk_bindings()) {
++		usleep(hk_late());
++	}
+ 
+ 	if (rc_val <= 1 /* higher is not relevant */) {
+ 		if (get_script_instance()) {
+@@ -90,6 +120,15 @@ bool RefCounted::unreference() {
+ 		die = die && binding_ret;
+ 	}
+ 
++	if (hk_inside.decrement() > 0 && die) {
++		// Utan omslag i C# är det ofarligt: då rör ingen av dem objektet efter räkningen.
++		if (has_hk_bindings()) {
++			hk_report("SLAPPS_AV_TVA", this, nullptr);
++		}
++		for (int i = 0; i < 100000 && hk_inside.get() > 0; i++) {
++			usleep(10);
++		}
++	}
+ 	return die;
+ }
+ 
+diff --git a/core/object/ref_counted.h b/core/object/ref_counted.h
+index 927e457..489ccb9 100644
+--- a/core/object/ref_counted.h
++++ b/core/object/ref_counted.h
+@@ -38,6 +38,9 @@ class RefCounted : public Object {
+ 	GDCLASS(RefCounted, Object);
+ 	SafeRefCount refcount;
+ 	SafeRefCount refcount_init;
++public:
++	SafeNumeric<uint32_t> hk_inside;
++private:
+ 
+ protected:
+ 	static void _bind_methods();
+diff --git a/modules/mono/csharp_script.cpp b/modules/mono/csharp_script.cpp
+index 76c3ca3..24cba16 100644
+--- a/modules/mono/csharp_script.cpp
++++ b/modules/mono/csharp_script.cpp
+@@ -29,6 +29,7 @@
+ /**************************************************************************/
+ 
+ #include "csharp_script.h"
++#include <unistd.h>
+ 
+ #include "godotsharp_dirs.h"
+ #include "managed_callable.h"
+@@ -1179,6 +1180,9 @@ RBMap<Object *, CSharpScriptBinding>::Element *CSharpLanguage::insert_script_bin
+ 	return script_bindings.insert(p_object, p_script_binding);
+ }
+ 
++extern int hk_gap();
++extern void hk_report(const char *p_kind, const Object *p_object, const char *p_more);
++
+ void *CSharpLanguage::_instance_binding_create_callback(void *, void *p_instance) {
+ 	CSharpLanguage *csharp_lang = CSharpLanguage::get_singleton();
+ 
+@@ -1240,11 +1244,22 @@ GDExtensionBool CSharpLanguage::_instance_binding_reference_callback(void *p_tok
+ 
+ 	CSharpScriptBinding &script_binding = ((RBMap<Object *, CSharpScriptBinding>::Element *)p_binding)->get();
+ 
++	if (!script_binding.owner) {
++		Object *hk = ((RBMap<Object *, CSharpScriptBinding>::Element *)p_binding)->key();
++		Resource *hk_res = Object::cast_to<Resource>(hk);
++		hk_report(p_reference ? "INGEN_AGARE_TAR" : "INGEN_AGARE_SLAPPER", hk, hk_res ? hk_res->get_path().utf8().get_data() : "");
++		return Object::cast_to<RefCounted>(hk)->get_reference_count() == 0;
++	}
+ 	RefCounted *rc_owner = Object::cast_to<RefCounted>(script_binding.owner);
+ 
+-#ifdef DEBUG_ENABLED
+-	CRASH_COND(!rc_owner);
+-#endif
++	if (!rc_owner) {
++		hk_report("DOD_AGARE", nullptr, "");
++		return false;
++	}
++	if (hk_gap() < 0 && !Thread::is_main_thread()) {
++		Resource *hk_res = Object::cast_to<Resource>(rc_owner);
++		hk_report(p_reference ? "ANNAN_TRAD_TAR" : "ANNAN_TRAD_SLAPPER", rc_owner, hk_res ? hk_res->get_path().utf8().get_data() : "");
++	}
+ 
+ 	MonoGCHandleData &gchandle = script_binding.gchandle;
+ 
+@@ -1323,6 +1338,9 @@ void *CSharpLanguage::get_instance_binding_with_setup(Object *p_object) {
+ 		CSharpScriptBinding &script_binding = ((RBMap<Object *, CSharpScriptBinding>::Element *)binding)->value();
+ 
+ 		if (!script_binding.inited) {
++			if (hk_gap() > 0) {
++				usleep(hk_gap());
++			}
+ 			MutexLock lock(CSharpLanguage::get_singleton()->get_language_bind_mutex());
+ 
+ 			if (!script_binding.inited) { // Another thread may have set it up

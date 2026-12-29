@@ -103,6 +103,21 @@ public enum PauseKind : byte
 
     /// <summary>Det är fullt vid kafferepet, och hen väntar på en plats.</summary>
     FullTable,
+
+    /// <summary>Står på led för Algots skolklocka, och slår inte. Ett slag väcker ingen ur det.</summary>
+    LinedUp,
+}
+
+/// <summary>Gick soldaten till kafferepet för att spelaren sa det, eller har den blivit tillbakakallad?</summary>
+public enum MealTrip : byte
+{
+    None,
+
+    /// <summary>Skickad till kafferepet med Mata. Gäller tills hen sätter sig, och bara så länge hen är på väg (PersonJob.ToEat).</summary>
+    Sent,
+
+    /// <summary>Spelaren ångrade Mata. Hen går först till sin plats i gruppen, också när kafferepet ligger närmare och hen är trött.</summary>
+    CalledBack,
 }
 
 /// <summary>
@@ -164,6 +179,12 @@ public sealed class Person
     /// <summary>Tick tills soldaten har hämtat andan efter en stormning: så länge går hen långsammare och har sämre försvar.</summary>
     public int WindedTicks { get; internal set; }
 
+    /// <summary>Språnget är på Holgers visselpipa. Då blir ingen andfådd efteråt.</summary>
+    public bool OnSignal { get; internal set; }
+
+    /// <summary>Tick kvar av dragspelet: så länge går personen fortare.</summary>
+    public int HurryTicks { get; internal set; }
+
     /// <summary>Hur många som slåss med eller är på väg mot soldaten. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
     internal int Pursuers { get; set; }
 
@@ -172,6 +193,9 @@ public sealed class Person
 
     /// <summary>Spelaren har sagt att gruppen ska matas, och soldaten har inte ätit än.</summary>
     public bool MealDue { get; internal set; }
+
+    /// <summary>Skickad till kafferepet av spelaren, eller tillbakakallad därifrån.</summary>
+    public MealTrip MealTrip { get; internal set; }
 
     /// <summary>Det hen har ätit under måltiden: en bit per rad i food.json. En portion av varje sort.</summary>
     internal int Plate { get; set; }
@@ -255,6 +279,9 @@ public sealed class Person
     /// <summary>Till det här ticket är suggan mätt på potatis, eller hönan utsövd.</summary>
     public int SatedUntil { get; internal set; }
 
+    /// <summary>Till vilket tick varje lag ser personen (Eyes.Side), eller null när ingen har gjort det. Se sim/Sight.</summary>
+    internal int[]? SeenUntil { get; set; }
+
     internal readonly List<TilePoint> Path = new();
     internal int PathIndex;
 
@@ -329,11 +356,15 @@ public sealed class Person
         h.Add(LastStepAt);
         h.Add(StormTicks);
         h.Add(WindedTicks);
+        h.Add(OnSignal);
+        h.Add(HurryTicks);
         h.Add(Breach);
         h.Add(BreachTo.X);
         h.Add(BreachTo.Y);
         h.Add(CoffeeDue);
         h.Add(MealDue);
+        // Bara när det finns något att säga: en match där ingen har matat en grupp har samma summa som förut.
+        if (MealTrip != MealTrip.None) h.Add((byte)MealTrip);
         h.Add(Plate);
         h.Add(TrayCoffee);
         h.Add(TraySurrogate);

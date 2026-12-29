@@ -39,6 +39,7 @@ public sealed partial class GameState
     private void MoveDroppedFromUnder(Building b)
     {
         if (b.Def.IsWall) return;
+        MoveLostThingsFromUnder(b);
         for (int i = _dropped.Count - 1; i >= 0; i--)
         {
             var d = _dropped[i];

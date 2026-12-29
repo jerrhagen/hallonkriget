@@ -13,6 +13,7 @@ using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
+using Hallonkriget.Sim.Places;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -21,13 +22,19 @@ namespace Hallonkriget.Game.Ui;
 /// minikartan överst och under den fyra flikar; ett valt hus ersätter flikens innehåll. Delarna:
 ///
 ///     Minimap, TopBar, GameMenu, Card               de fasta delarna och rutan med förklaringar
+///     Hud.Phone                                     telefonen: panelen som en låda och minikartan bakom en knapp
 ///     Narrator, NewsPanel, NarratorLines            berättaren, loggen och texterna i data/berattaren.json
 ///     BuildPage, StockPage, PeoplePage, ArmyPage    flikarna
+///     IdleSheet, Bottlenecks                        bladet i förrådsfliken om husen som har stått still, och räkningen bakom det
+///     FarmPage, FarmBooks                           Hela gården: husens tid, varornas väg och kurvorna, och räkningen bakom det
 ///     BuildingPage                                  ett valt hus
+///     Idleness                                      varför ett hus inte arbetar, för husets sida och för bladet
 ///     PersonPage, PersonNames, PersonTexts          en vald person: vem det är och vad hen gör (namnen i data/namn.json)
 ///     MapTools, MapOverlay                          det man gör på kartan
+///     MapTools.Fingers, HandBar                     samma sak med fingrarna på en surfplatta, och knapparna som hör till
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
+///     Staffing                                      de egna husen som står utan arbetare, och vilka som har en elev på väg
 ///     ReplayBar                                     i en repris: farten, tiden och vems ögon man ser med
 ///     NetSign, PlayersNote, GiftBox, ChatBox        mot andra: förbindelsen, vilka som är med, varor till en lagkamrat, pratet
 ///     MapMarks, Farms                               namnen vid arméerna och det någon pekar på, och vad gårdarna kallas
@@ -41,8 +48,8 @@ namespace Hallonkriget.Game.Ui;
 ///     RecipeRow, TradeButton                        ett recept på en rad, och ett byte i handeln
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
-/// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages, LobbyPage och MenuWidgets dess sidor
-/// (Inställningar och Ladda används också i GameMenu), Settings, SaveFiles och MatchChoice det de
+/// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuFit hur glest dess rader står, MenuPages, LobbyPage och MenuWidgets dess sidor
+/// (Inställningar och Ladda används också i GameMenu), PhoneSheet samma sidor på en telefon, Settings, SaveFiles och MatchChoice det de
 /// läser och ger ifrån sig. CampaignTable och TableArt är kampanjens kartbord. Storybook är berättelsen mellan uppdragen, med
 /// NewspaperPage och CreditsPage, Typeface som sätter dem, NewspaperWriter som skriver tidningen och CampaignLog som minns hur det gick.
 ///
@@ -55,15 +62,33 @@ public partial class Hud : CanvasLayer
     /// <summary>Panelens bredd i enheter (fönstret är 720 enheter högt).</summary>
     public const float PanelWidth = 288;
 
-    /// <summary>Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns.</summary>
     /// <summary>Hur långt ner berättarens papper når, eller 0 när det inte syns.</summary>
     public float NarratorBottom => _narrator is { Visible: true } n ? n.Position.Y + n.Size.Y : 0;
 
-    public float CornerWidth => _thicket is { Visible: true } note ? note.Size.X + 12 : _players is { Visible: true } names ? names.Size.X + 12 : 0;
+    /// <summary>
+    /// Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns. På en telefon slutar den oftast ovanför
+    /// berättarens rad, och då tar den ingenting från den.
+    /// </summary>
+    public float CornerWidth => CornerNote is { } note && !(Phone.IsOn && note.End.Y <= Narrator.Top) ? note.Size.X + 12 : 0;
+
+    /// <summary>Lappen uppe till höger, om hallonsnåret eller om alla gårdarna, med den om platsen under, eller null när ingen av dem syns.</summary>
+    public Rect2? CornerNote => _placeNote is { Visible: true } place ? TopNote?.Merge(place.GetRect()) ?? place.GetRect() : TopNote;
+
+    private Rect2? TopNote => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null)?.GetRect();
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
     public float CornerTop(float width) =>
-        _bar.GetViewportRect().Size.X - width - 16 < _bar.Position.X + _bar.Size.X ? _bar.Size.Y + 4 : 8;
+        _bar.GetViewportRect().Size.X - Phone.Right - width - 16 < _bar.Position.X + _bar.Size.X ? _bar.Size.Y + 4 : 8;
+
+    /// <summary>Var en lapp till i hörnet börjar: under den om snåret eller spelarna, när den finns.</summary>
+    public float UnderCornerNote(float width) =>
+        TopNote is { } note ? note.End.Y + 4 : CornerTop(width);
+
+    /// <summary>Hur långt ner raden överst når vid x på skärmen, eller noll bredvid den.</summary>
+    public float BarBottom(float x) => x > _bar.Position.X - 30 && x < _bar.Position.X + _bar.Size.X + 30 ? _bar.Position.Y + _bar.Size.Y : 0;
+
+    /// <summary>Är Algot eller Holger bland de valda?</summary>
+    public bool HeroSelected => _selectedGroups.Any(id => State.Groups[id] is { IsEmpty: false } g && Data.Units[g.Unit].Hero);
 
     /// <summary>Bredden inuti panelens ram.</summary>
     public const float InnerWidth = 252;
@@ -85,13 +110,38 @@ public partial class Hud : CanvasLayer
     private GameMenu _menu = null!;
     private Narrator _narrator = null!;
     private NewsPanel _news = null!;
+    private PauseSign _pause = null!;
     private NetSign _notice = null!;
     private PlayersNote _players = null!;
     private GiftBox _gift = null!;
     private ChatBox _chat = null!;
     private GoalNote _goals = null!;
     private ThicketNote _thicket = null!;
+    /// <summary>Är bara Algot eller Holger vald, och inga andra?</summary>
+    public bool HeroAlone => HeroSelected && _selectedGroups.All(id => State.Groups[id] is var g && (g.IsEmpty || Data.Units[g.Unit].Hero));
+
+    /// <summary>Kan någon av de valda ta ett hus? Algot, Holger och kaffedrängen gör det inte.</summary>
+    public bool TakesHouses => _selectedGroups.Any(id => State.Groups[id] is { IsEmpty: false } g && Data.Units[g.Unit] is { Hero: false, Server: false });
+
+    /// <summary>Slåss någon av de valda? Kaffedrängen gör det inte.</summary>
+    public bool CanFight => new GroupOrders(this, GroupOrders.Chosen(this)).CanFight;
+
+    public string TakesNoHouses => $"{(HeroSelected ? Catalog.HeroName(Data, Faction) : Catalog.UnitName(Data.Units[State.Groups[_selectedGroups[0]].Unit], Faction))} tar inga hus. Det gör folket.";
+
+    private PlaceNote _placeNote = null!;
     private MapOverlay? _overlay;
+
+    /// <summary>Finns det något utlagt som ett tryck tar bort, med verktyget man har i handen?</summary>
+    public bool HasLaidOut => Tools.Current switch
+    {
+        MapTools.Tool.Path => _overlay is { HasPlannedPaths: true } || Waiting.Paths.Any(),
+        MapTools.Tool.Gravel => State.GravelSites.Any(g => g.Owner == Me) || Waiting.Gravel.Any(),
+        MapTools.Tool.Build when Tools.Placing is { IsWall: true } wall => MyBuildings.Any(b => b.Def == wall && b.Stage == BuildingStage.Construction),
+        _ => false,
+    };
+
+    /// <summary>Knapparna till det man har i handen, när man spelar med fingrarna. Null på en dator.</summary>
+    public HandBar? Hand { get; private set; }
     private EndMoment? _moment;
     private Action? _putBack;
     private EndScene? _end;
@@ -105,6 +155,15 @@ public partial class Hud : CanvasLayer
     public MapTools Tools { get; }
     public Card Card { get; }
     public Waiting Waiting { get; } = new();
+    public PlaceWatch PlaceWatch { get; }
+
+    /// <summary>De egna husen som har stått still, sedan gränssnittet kopplades till matchen.</summary>
+    public Bottlenecks Bottlenecks { get; } = new();
+
+    /// <summary>Vad som har gjorts och gått åt på gården, och kurvorna över matchen.</summary>
+    public FarmBooks Books { get; } = new();
+    public HeroTricks Tricks { get; }
+    public HeroHome Home { get; }
 
     /// <summary>Namnen och pekningarna på kartan, när flera spelar.</summary>
     public MapMarks? Marks { get; private set; }
@@ -117,6 +176,23 @@ public partial class Hud : CanvasLayer
 
     public Tab Current { get; private set; }
     public int SelectedBuilding { get; private set; } = -1;
+
+    /// <summary>
+    /// Så långt ser utkiken man har valt, medan vedkastaren är på plats, och så långt kommer den man håller i att se när den har fått en:
+    /// mitten och radien i rutor. Den räknas från väggen, som i sim/Sight. Null för alla andra hus, och när allt syns.
+    /// </summary>
+    public (Vector2 Middle, float Far)? LookoutRing
+    {
+        get
+        {
+            if (!Eyes.IsOn) return null;
+            if (Tools.Current == MapTools.Tool.Build && Tools.Placing is { } def) return Tools.Shows ? Ring(def, MapTools.OriginFor(def, Tools.Hover)) : null;
+            return SelectedBuilding >= 0 && State.Buildings[SelectedBuilding] is { IsTaken: false } b && !State.AreEnemies(b.Owner, Me) && Eyes.IsLookingOut(b) ? Ring(b.Def, b.Origin) : null;
+
+            (Vector2, float)? Ring(BuildingDef d, TilePoint at) =>
+                Eyes.Lookout(d) is > 0 and var far ? (new Vector2(at.X + d.Width / 2f, at.Y + d.Height / 2f), far + Mathf.Max(d.Width, d.Height) / 2f) : null;
+        }
+    }
 
     /// <summary>Den som visas på personens sida, eller null.</summary>
     public Sim.People.Person? SelectedPerson { get; private set; }
@@ -135,9 +211,17 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Spara till och ladda från en fil; sätts av scenen, liksom det som lämnar matchen.</summary>
     public Action<string>? SaveRequested, LoadRequested;
+    /// <summary>
+    /// Kartan ska gå så många gånger närmare, kring en punkt på skärmen, och flytta sig så långt på marken. Scenen har kameran och låter
+    /// den glida dit.
+    /// </summary>
+    public Action<float, Vector2, Vector2>? ViewRequested;
     /// <summary>I en repris: hoppa till ett tick, och se med någon annans ögon. Scenen byter då gården mot en ny.</summary>
     public Action<int>? JumpRequested;
-    public Action<byte>? EyesRequested;
+    public Action<int>? EyesRequested;
+
+    /// <summary>I en repris: tillbaka till listan över dem.</summary>
+    public Action? ReplaysRequested;
 
     /// <summary>En repris: allt går att titta på och inget går att ändra.</summary>
     public bool IsReplay => Match is ReplayMatch;
@@ -146,6 +230,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Det berättaren säger, för den som spelar genom Regi.cs.</summary>
     public event Action<string>? Spoken;
+
+    /// <summary>Det som syns för den som spelar. Allt om någon annans gård ska frågas här.</summary>
+    public Eyesight Eyes => World.Eyes;
 
     /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
     public Func<Lesson?>? Advice;
@@ -159,8 +246,8 @@ public partial class Hud : CanvasLayer
     /// <summary>Huset som varningen gäller, eller -1.</summary>
     public Func<int>? WarnsAbout;
 
-    /// <summary>Huset i kedjan som ett bygge hänger på, medan rådgivaren talar om det.</summary>
-    public Building? WarnedHouse => Warns?.Invoke() == WarningKind.SiteWaits && WarnsAbout?.Invoke() is >= 0 and var id ? State.Buildings[id] : null;
+    /// <summary>Huset i kedjan som ett bygge eller ett annat hus hänger på, eller det som tar handelns ved, medan rådgivaren talar om det.</summary>
+    public Building? WarnedHouse => Warns?.Invoke() is WarningKind.SiteWaits or WarningKind.HouseWaits or WarningKind.TradeWaits && WarnsAbout?.Invoke() is >= 0 and var id ? State.Buildings[id] : null;
 
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
@@ -182,6 +269,9 @@ public partial class Hud : CanvasLayer
 
     public bool NewsOpen => _news.Visible;
 
+    /// <summary>Loggen, från menyn på en telefon. På en dator har den sin knapp i raden överst.</summary>
+    public void ToggleNews() => _news.Toggle();
+
     /// <summary>Kameran visar uppdragets mål och är på väg hem.</summary>
     public OpeningView? Opening { get; set; }
     public bool IsOpening => IsInstanceValid(Opening);
@@ -195,6 +285,9 @@ public partial class Hud : CanvasLayer
         Tools = new MapTools(this);
         Tools.Changed += RefreshSoon;
         Card = new Card(this);
+        PlaceWatch = new PlaceWatch(this);
+        Tricks = new HeroTricks(this);
+        Home = new HeroHome(this);
     }
 
     /// <summary>Kopplar gränssnittet till en match. Görs om när ett sparat spel laddas.</summary>
@@ -208,6 +301,13 @@ public partial class Hud : CanvasLayer
         Follow(null);
         _selectedGroups.Clear();
         Waiting.Attach(match);
+        PlaceWatch.Attach(match);
+        if (_counted is not null) _counted.Ticked -= CountIdle;
+        Bottlenecks.Clear();
+        Books.Clear();
+        _counted = match;
+        match.Ticked += CountIdle;
+        Tricks.Attach(match);
         Tools.Reset();
         CloseEnd();
         _watching = false;
@@ -219,12 +319,26 @@ public partial class Hud : CanvasLayer
         if (_minimap is null) BuildLayout();
         if (IsReplay && Current == Tab.Build) Current = Tab.Stock;
         _gift.Close();
+        SetDrawer(false);
         _minimap!.Attach();
         _narrator.Attach();
         foreach (var page in _pages.Values) page.Reset();
         _buildingPage.Reset();
         _personPage.Reset();
         ShowTab(Current);
+    }
+
+    private IMatch? _counted;
+
+    /// <summary>
+    /// När det är avgjort, eller vi är ute, stannar räkningen, så att Hela gården på slutscenen visar matchen som den var. Mot andra går den
+    /// annars vidare bakom.
+    /// </summary>
+    private void CountIdle()
+    {
+        if (State.Winner >= 0 || Player.Defeated || State.Mission is { Outcome: not MissionOutcome.Ongoing }) return;
+        Bottlenecks.Update(State, Me);
+        Books.Update(State, Me);
     }
 
     private void BuildLayout()
@@ -234,17 +348,23 @@ public partial class Hud : CanvasLayer
         AddChild(root);
 
         _minimap = new Minimap(this) { Name = "Minikarta", Size = new Vector2(PanelWidth, MapHeight) };
-        root.AddChild(_minimap);
+        if (!Phone.IsOn) root.AddChild(_minimap);
 
-        var panel = new PanelContainer { Name = "Panel", OffsetTop = MapHeight - 4, OffsetRight = PanelWidth, AnchorBottom = 1 };
+        var panel = new PanelContainer { Name = "Panel", OffsetTop = Phone.IsOn ? 0 : MapHeight - 4, OffsetRight = PanelWidth, AnchorBottom = 1 };
+        _panel = panel;
         root.AddChild(panel);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 8);
         panel.AddChild(column);
 
-        var tabs = new HBoxContainer();
-        tabs.AddThemeConstantOverride("separation", -1);
-        column.AddChild(tabs);
+        BoxContainer tabs;
+        if (Phone.IsOn) BuildPhone(root, (VBoxContainer)(tabs = new VBoxContainer { Name = "Flikar" }));
+        else
+        {
+            tabs = new HBoxContainer();
+            tabs.AddThemeConstantOverride("separation", -1);
+            column.AddChild(tabs);
+        }
         AddTab(tabs, Tab.Build, "bygg", "Bygg", "F1", new BuildPage(this));
         AddTab(tabs, Tab.Stock, "forrad", "Förråd", "F2", new StockPage(this));
         AddTab(tabs, Tab.People, "folk", "Folk", "F3", new PeoplePage(this));
@@ -252,7 +372,7 @@ public partial class Hud : CanvasLayer
 
         _scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         var stack = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill }.Fill();
-        _scroll.Rolling(stack).GetVScrollBar().CustomMinimumSize = new Vector2(14, 0);
+        _scroll.Rolling(stack);
         // Arméflikens lista fyller det som blir över på höjden.
         stack.GetParent<Control>().SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         column.AddChild(new Fitted(_scroll, stack) { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
@@ -265,30 +385,45 @@ public partial class Hud : CanvasLayer
         _narrator = new Narrator(this) { Name = "Berattare" };
         _narrator.Spoken += line => Spoken?.Invoke(line);
         _news = new NewsPanel(this, _narrator) { Name = "Logg" };
-        _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(PanelWidth, 0) };
+        _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(MapLeft, 0) };
         _notice = new NetSign(this) { Name = "Besked" };
         _gift = new GiftBox(this) { Name = "Lass" };
         _players = new PlayersNote(this, _gift) { Name = "Spelare" };
         _chat = new ChatBox(this) { Name = "Prat" };
         _goals = new GoalNote(this) { Name = "Mal" };
         _thicket = new ThicketNote(this) { Name = "Snaret" };
+        _placeNote = new PlaceNote(this) { Name = "Platsen" };
         _overMap.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _overMap.With(new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _players, _gift, _chat);
+        _pause = new PauseSign(this) { Name = "Paus" };
+        _overMap.With(_pause, _goals, _thicket, _players, _placeNote, _gift, _chat);
         // Bara i en repris: annars blir delarna som den aldrig lägger ut kvar i minnet efter varje match.
         if (Match is ReplayMatch) _overMap.AddChild(new ReplayBar(this) { Name = "Repris" });
+        if (Tablet.IsOn) _overMap.AddChild(Hand = new HandBar(this) { Name = "Handen" });
         _overMap.With(_narrator, _news, _bar, _notice, new MapHint(this) { Name = "Varfor" });
         root.With(_overMap, _menu, Card);
+        if (_mapSheet is not null)
+        {
+            // Över allt som hör till kartan, men under flikarna: de går att trycka på medan den är framme.
+            root.AddChild(_mapSheet);
+            root.MoveChild(_mapSheet, _overMap.GetIndex() + 1);
+            root.MoveChild(_rail, _mapSheet.GetIndex() + 1);
+            Phone.Measure(GetViewport());
+            PlacePhone();
+        }
 
         GetTree().Root.SizeChanged += OnWindowResized;
         Settings.Changed += OnWindowResized;
     }
 
-    private void AddTab(HBoxContainer tabs, Tab tab, string symbol, string name, string key, Page page)
+    private void AddTab(BoxContainer tabs, Tab tab, string symbol, string name, string key, Page page)
     {
         // Folket på Storgården är inga pysslingar.
-        var b = new IconButton(tab == Tab.People ? Icons.Symbol(symbol, Faction) : Icons.Symbol(symbol), 52, Style.TabButton) { IconSize = 38 }.Fill();
-        b.OnPress(() => ShowTab(tab));
-        Card.Explain(b, c => c.Title($"{name} ({key})"));
+        string picture = tab == Tab.People ? Icons.Symbol(symbol, Faction) : Icons.Symbol(symbol);
+        var b = Phone.IsOn ? new IconButton(picture, RailKey, Style.BigButton) { IconSize = 38, Caption = name }
+            : new IconButton(picture, 52, Style.TabButton) { IconSize = Tablet.IsOn ? 31 : 38, Caption = Tablet.IsOn ? name : "" }.Fill();
+        b.OnPress(() => PressTab(tab));
+        // På en telefon står namnet redan på knappen, och lappen skulle ligga över kartan.
+        if (!Phone.IsOn) Card.Explain(b, c => c.Title($"{name} ({key})"));
         tabs.AddChild(b);
         _tabButtons[tab] = b;
         // Byggfliken är bara till för den som spelar.
@@ -331,6 +466,7 @@ public partial class Hud : CanvasLayer
     {
         if (Match is null || IsDeciding) return;
         ShowPointer();
+        KeepPhone();
         _overMap.Visible = !Reading;
         _refresh -= delta;
         if (_refresh > 0) return;
@@ -351,16 +487,18 @@ public partial class Hud : CanvasLayer
         _goals.Refresh();
         _thicket.Refresh();
         _players.Refresh();
+        _placeNote.Refresh();
         _gift.Refresh();
         Approaching = Lookout.Approaching(State, Me);
-        _minimap.Refresh();
+        if (_mapSheet is null || MapOpen) _minimap.Refresh();
+        CircleMap();
         SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
         CircleTab();
-        if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
+        if (SelectedBuilding >= 0 && !Eyes.Of(State.Buildings[SelectedBuilding]).Stands) CloseBuilding();
         // Den som har gått hem för gott finns inte att titta på.
         if (Followed is { } followed && !State.People.Contains(followed)) Follow(null);
         if (SelectedSoldier is { } soldier && (!_selectedGroups.Contains(soldier.Group) || !State.People.Contains(soldier))) SelectedSoldier = null;
-        if (SelectedPerson is { } person && !State.People.Contains(person)) CloseBuilding();
+        if (SelectedPerson is { } person && (!State.People.Contains(person) || !Eyes.Sees(person))) CloseBuilding();
         if (SelectedPerson is not null) _personPage.Refresh();
         else if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
@@ -525,8 +663,8 @@ public partial class Hud : CanvasLayer
         if (group >= 0) World.Answer(State.Groups[group], VoiceMood.Ordered);
     }
 
-    /// <summary>En rad som bara står i loggen. aloud: berättaren säger den också.</summary>
-    public void Report(string line, TilePoint? at, bool aloud = false) => _narrator.Report(line, at, aloud);
+    /// <summary>En rad som bara står i loggen.</summary>
+    public void Report(string line, TilePoint? at) => _narrator.Report(line, at);
 
     /// <summary>Klockan som berättaren säger den: "14.10".</summary>
     public string ClockNow() => Catalog.Clock(State.Clock).Split(' ')[1].Replace(':', '.');
@@ -559,6 +697,9 @@ public partial class Hud : CanvasLayer
         DropGroup();
         World.SetSelected(id);
         ShowPages();
+        SetDrawer(true);
+        var (corner, def) = (State.Buildings[id].Origin, State.Buildings[id].Def);
+        Uncover(new Vector2(corner.X + def.Width / 2f, corner.Y + def.Height / 2f) * WorldView.Tile, def.Width * WorldView.Tile / 2f);
     }
 
     /// <summary>Öppnar huset med rivknappen redan tryckt en gång.</summary>
@@ -571,6 +712,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Stänger det valda huset eller personen och visar fliken igen.</summary>
     public void CloseBuilding()
     {
+        SetDrawer(false);
         if (SelectedBuilding < 0 && SelectedPerson is null) return;
         if (SelectedPerson == Followed) Follow(null);
         ShowTab(Current);
@@ -594,6 +736,8 @@ public partial class Hud : CanvasLayer
         World.SelectedPerson = SelectedPerson = p;
         World.Answer(p, VoiceMood.Picked);
         ShowPages();
+        SetDrawer(true);
+        if (World.PositionOf(p) is { } at) Uncover(at, WorldView.Tile / 2f);
     }
 
     private void ForgetPerson()
@@ -616,6 +760,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Flyttar kameran mjukt efter den som följs. Är hen inomhus står den över huset.</summary>
     public void KeepUp(double delta)
     {
+        SlideAside((float)delta);
         if (Followed is not { } p) return;
         var at = World.PositionOf(p) ?? WorldView.TileCenter(p.Tile);
         Camera.Position = Camera.Position.Lerp(Beside(at), 1 - Mathf.Exp(-6 * (float)delta));
@@ -626,9 +771,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>
     /// Väljer grupperna och öppnar arméfliken, eller släpper alla när det inte är någon. Den man klickade på svarar, annars
-    /// ledaren för den grupp som kom till sist.
+    /// ledaren för den grupp som kom till sist. Med ticking samlar man ihop dem i arméflikens lista, och den ligger kvar som den är.
     /// </summary>
-    public void SelectGroups(IEnumerable<int> ids, Sim.People.Person? clicked = null)
+    public void SelectGroups(IEnumerable<int> ids, Sim.People.Person? clicked = null, bool ticking = false)
     {
         var wanted = ids.Where(id => id >= 0 && id < State.Groups.Count && !State.Groups[id].IsEmpty).Distinct().ToList();
         ShowTab(Tab.Army);
@@ -638,6 +783,17 @@ public partial class Hud : CanvasLayer
         else if (wanted.Except(_selectedGroups).Any()) World.Answer(State.Groups[wanted[^1]], VoiceMood.Picked);
         _selectedGroups.Clear();
         _selectedGroups.AddRange(wanted);
+        Ticking = ticking && wanted.Count > 0;
+        RefreshSoon();
+    }
+
+    /// <summary>Grupperna samlas ihop i arméflikens lista, en i taget. Deras sida väntar så länge, annars flyttar den listan under fingret.</summary>
+    public bool Ticking { get; private set; }
+
+    /// <summary>De är hopsamlade: arméfliken visar sidan om dem.</summary>
+    public void DoneTicking()
+    {
+        Ticking = false;
         RefreshSoon();
     }
 
@@ -671,13 +827,16 @@ public partial class Hud : CanvasLayer
         bool building = SelectedBuilding >= 0 || SelectedPerson is not null;
         _buildingPage.Visible = SelectedBuilding >= 0;
         _personPage.Visible = SelectedPerson is not null;
-        foreach (var (tab, page) in _pages)
-        {
-            page.Visible = !building && tab == Current;
-            _tabButtons[tab].SetChosen(!building && tab == Current);
-        }
+        foreach (var (tab, page) in _pages) page.Visible = !building && tab == Current;
+        MarkTabs();
         _scroll.ScrollVertical = 0;
         RefreshSoon();
+    }
+
+    private void MarkTabs()
+    {
+        bool shows = DrawerOpen && SelectedBuilding < 0 && SelectedPerson is null;
+        foreach (var (tab, button) in _tabButtons) button.SetChosen(shows && tab == Current);
     }
 
     // ---- Gårdsboken ----
@@ -685,10 +844,22 @@ public partial class Hud : CanvasLayer
     /// <summary>Ligger boken uppe?</summary>
     public bool Reading => _menu.Reading;
 
+    /// <summary>Öppnar menyn, som Escape när inget är valt.</summary>
+    public void OpenMenu()
+    {
+        if (!Blocked) _menu.Open();
+    }
+
     /// <summary>Slår upp en sida i Gårdsboken. Spelet står still så länge.</summary>
     public void OpenBook(BookTopic? topic)
     {
         if (!Blocked) _menu.OpenBook(topic);
+    }
+
+    /// <summary>Översikten över hela gården (FarmPage).</summary>
+    public void OpenFarm()
+    {
+        if (!Blocked) _menu.OpenFarm();
     }
 
     /// <summary>Det B slår upp: det musen pekar på, i panelen eller på kartan, annars det valda huset. Null är där man var sist.</summary>
@@ -713,7 +884,8 @@ public partial class Hud : CanvasLayer
         if (Tools.Current != MapTools.Tool.None) Tools.Use(MapTools.Tool.None);
         else if (_selectedGroups.Count > 0) SelectGroups(Array.Empty<int>());
         else if (ScoutSelected) DropScout();
-        else if (SelectedBuilding >= 0 || SelectedPerson is not null) CloseBuilding();
+        else if (SelectedBuilding < 0 && SelectedPerson is null && Current == Tab.Stock && (!Phone.IsOn || DrawerOpen) && ((StockPage)_pages[Tab.Stock]).CloseSheet()) return true;
+        else if (SelectedBuilding >= 0 || SelectedPerson is not null || Phone.IsOn && DrawerOpen) CloseBuilding();
         else return false;
         return true;
     }
@@ -721,8 +893,16 @@ public partial class Hud : CanvasLayer
     /// <summary>Escape: stänger det som ligger överst, annars avbryter, och öppnar menyn när det inte finns något att avbryta.</summary>
     public void Escape()
     {
-        if (IsDeciding || _end is not null || _missionEnd is not null) return;
+        if (IsDeciding) return;
+        if (Ended)
+        {
+            _end?.PutAwayFarm();
+            _missionEnd?.PutAwayFarm();
+            return;
+        }
         if (_menu.Visible) _menu.Back();
+        else if (MapOpen) ShowMap(false);
+        else if (Card.IsHeld) Card.PutAway();
         else if (_gift.Close()) return;
         else if (_news.Visible) _news.Toggle();
         else if (!Cancel()) _menu.Open();
@@ -737,6 +917,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Ber rådet om att huset ska turas om? Det gör man med ett klick till på det valda receptet.</summary>
     public bool ShouldTakeTurns(Building b) =>
         Advice?.Invoke() is { Turns: >= 0 } advice && b.Def.Index == advice.Turns && !MyBuildings.Any(o => o.Def.Index == advice.Turns && Waiting.Recipe(o) < 0);
+
+    /// <summary>Platsen som rådet säger att gubben ska gå till, tills han är på väg dit.</summary>
+    public Place? PlaceInAdvice => Advice?.Invoke() is { } advice && advice.PlaceOf(State, Me) is { } place && !advice.IsFollowed(State, Me) ? place : null;
 
     /// <summary>Husen på kartan som rådet säger att man ska klicka på: där något ska väljas eller beställas.</summary>
     public IEnumerable<Building> AdvisedHouses()
@@ -829,9 +1012,16 @@ public partial class Hud : CanvasLayer
             return (who, person.Owner == Me ? PersonTexts.Doing(State, person) : PersonTexts.Odd(State, person) is { } odd ? $"{this.Whose(person.Owner)}. {odd}" : this.Whose(person.Owner), Style.Faded);
         }
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
+        if (State.LostThings.FirstOrDefault(l => l.Tile == Tools.Hover) is { } thing && Eyes.Sees(thing.Tile))
+            return (Data.Heroes.Pocket[thing.Thing].Name, "Ligger på marken. Den som kommer först av gubbarna, Sixten och Major tar det.", Style.Faded);
+        if (State.Slings.FirstOrDefault(s => s.Tile == Tools.Hover) is { } sling && Eyes.Sees(sling.Tile))
+            return (Data.Heroes.Abilities.First(t => t.Kind == Sim.Data.TrickKind.Sling).Name, $"{(sling.Owner == Me ? "Vår" : this.Whose(sling.Owner))}. {GroupStatus.Seconds((sling.Until - State.TickCount + GameState.TicksPerSecond - 1) / GameState.TicksPerSecond)} kvar.", Style.Faded);
+        if (Tools.HoveredHouse is null && State.Places.FirstOrDefault(p => Alarms.Apart(p.Tile, Tools.Hover) <= 1) is { } place)
+            return (place.Def.Name, $"{(place.Flag == Sim.Map.GameMap.NoOwner ? "Ingen har tagit den." : place.Flag == Me ? "Vår vimpel." : $"{this.Whose(place.Flag)} vimpel.")} {Catalog.Describe(Data, place.Def, Faction, shortly: true)}", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
-        return (b.Def.Name, _buildingPage.Stakes(b) is { Length: > 0 } stakes ? $"{status}. {stakes}" : status, color);
+        string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), _selectedGroups.Count > 0 && !TakesHouses && Tools.EnemyHouseAt(Tools.Hover) is not null ? TakesNoHouses : _buildingPage.Stakes(b) }.Where(line => line.Length > 0));
+        return (b.Def.Name, more.Length > 0 ? $"{status}. {more}" : status, color);
     }
 
     /// <summary>Sixten eller Major under musen. Långt ifrån behöver man inte pricka dem på pixeln.</summary>
@@ -851,11 +1041,14 @@ public partial class Hud : CanvasLayer
     /// <summary>Handlar rådet om att grusa en stig?</summary>
     public bool IsGravelAdvised => Advice?.Invoke() is { } advice && advice.Until.Any(c => c.Kind == ConditionKind.Gravel && !State.Meets(Me, c));
 
-    /// <summary>Ligger det rådet handlar om på en annan flik är fliken inringad.</summary>
+    /// <summary>
+    /// Ligger det rådet handlar om på en annan flik är fliken inringad. På en telefon går lådan in när man har valt ett hus eller ett
+    /// verktyg. Då är det på kartan man ska trycka, inte på fliken en gång till.
+    /// </summary>
     private void CircleTab()
     {
         Tab? wanted = null;
-        if (Advice?.Invoke() is { } advice)
+        if (!(Phone.IsOn && Tools.Current != MapTools.Tool.None) && Advice?.Invoke() is { } advice)
         {
             if (advice.PathTo >= 0) wanted = Tab.Build;
             else if (advice.Recruits > 0) wanted = Tab.People;
@@ -863,7 +1056,7 @@ public partial class Hud : CanvasLayer
                 if (wanted is null && !State.Meets(Me, c) && !IsGiven(c))
                     wanted = c.Kind switch { ConditionKind.Placed or ConditionKind.Gravel => Tab.Build, ConditionKind.Profession => Tab.People, ConditionKind.Traps => Tab.Army, ConditionKind.Blocked => Tab.Stock, _ => null };
         }
-        foreach (var (tab, button) in _tabButtons) button.Circled = tab == wanted && !(SelectedBuilding < 0 ? tab == Current : tab == Tab.People && State.Buildings[SelectedBuilding].Def.School is not null);
+        foreach (var (tab, button) in _tabButtons) button.Circled = tab == wanted && !(SelectedBuilding < 0 ? tab == Current && DrawerOpen : tab == Tab.People && State.Buildings[SelectedBuilding].Def.School is not null);
     }
 
     // ---- Det sidorna behöver ----
@@ -882,6 +1075,10 @@ public partial class Hud : CanvasLayer
 
     public IEnumerable<Building> MyBuildings => State.Buildings.Where(b => b.Owner == Me && b.Stage != BuildingStage.Ruined);
 
+    /// <summary>De egna husen utan arbetare, och om någon är på väg dit.</summary>
+    public List<(Building House, bool IsComing)> Vacant() =>
+        Staffing.Vacant(State, Me, MyBuildings.Where(b => b.Def.School is not null).SelectMany(b => Waiting.Queue(b).Select(trade => (b, trade))));
+
     public IEnumerable<Group> MyGroups => State.Groups.Where(g => g.Owner == Me && !g.IsEmpty);
 
     /// <summary>Finns huset i den här matchen: går det att bygga, eller står det redan på gården?</summary>
@@ -897,13 +1094,10 @@ public partial class Hud : CanvasLayer
         Data.Buildings.Any(b => InPlay(b) && b.Recipes.Any(r => Catalog.AllowedFor(r, Faction) && r.Out.Any(a => a.Good == good)));
 
     /// <summary>Hur mycket av varan som ligger i stugan och bodarna.</summary>
-    public int InStorage(int good)
-    {
-        int n = 0;
-        foreach (var b in State.Buildings)
-            if (b.Owner == Me && b.Def.IsStorage && b.Stage == BuildingStage.Done) n += b.OutputCount(good);
-        return n;
-    }
+    public int InStorage(int good) => Idleness.InStorage(State, Me, good);
+
+    /// <summary>Finns varan ingenstans på gården, varken i ett förråd eller färdig vid ett hus?</summary>
+    public bool IsGone(int good) => !State.Buildings.Any(b => b.Owner == Me && !b.IsTaken && b.OutputCount(good) > 0);
 
     /// <summary>
     /// Har gården med varan att göra än: ligger den i ett förråd, eller finns ett hus som gör den eller gör något av den? De
@@ -947,16 +1141,22 @@ public partial class Hud : CanvasLayer
     {
         var at = GetViewport().GetCanvasTransform() * Lay.Point(world);
         var screen = GetViewport().GetVisibleRect().Size;
-        return at.X > PanelWidth && at.X < screen.X && at.Y > 0 && at.Y < screen.Y;
+        return at.X > MapLeft && at.X < screen.X && at.Y > 0 && at.Y < screen.Y;
     }
+
+    /// <summary>Punkten på marken under en punkt på skärmen, och tvärtom, med kameran där den är nu.</summary>
+    public Vector2 GroundAt(Vector2 screen) => Lay.Ground(Camera.Position + (screen - ScreenSize / 2) / Camera.Zoom.X);
+    public Vector2 OnScreen(Vector2 ground) => (Lay.Point(ground) - Camera.Position) * Camera.Zoom.X + ScreenSize / 2;
+    public Vector2 ScreenSize => GetViewport().GetVisibleRect().Size;
 
     /// <summary>En annan vy av kartan: minikartan har flyttat kameran.</summary>
     public void LookAt(Vector2 world)
     {
         Follow(null);
+        LetMapBe();
         Camera.Position = Beside(world);
     }
 
     /// <summary>Kamerans plats när punkten ska vara mitt i det som syns bredvid panelen.</summary>
-    private Vector2 Beside(Vector2 world) => Lay.Point(world) - new Vector2(PanelWidth / 2 / Camera.Zoom.X, 0);
+    private Vector2 Beside(Vector2 world) => Lay.Point(world) - new Vector2(MapLeft / 2 / Camera.Zoom.X, 0);
 }

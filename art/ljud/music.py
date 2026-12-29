@@ -9,6 +9,7 @@ import numpy as np
 
 import instruments as ins
 from dsp import hz, lowpass, mix_in, mix_wrapped, room, seeded_rng
+from recordings import clip
 from tunes import BASS, CHORDS, FIFTH, GANGLAT, GANGLAT_DARK, POLSKA, SCHOTTIS, VALS, VISA
 
 SR = 44100
@@ -196,6 +197,31 @@ def vals():
 def schottis():
     return farm("schottis", SCHOTTIS, "schottis", [("A", 1, 0, 0, 1), ("A", .8, 1, 0, 1), ("B", 0, 1, 1, .9), ("B", .9, 1, 1, 1),
                                                     ("A", 1, 0, 1, 1), ("B", .9, 1, 1, 1)])
+
+
+def dansbanan():
+    """
+    Schottisen på ett ensamt dragspel, som någon spelar den ute: bas och ackord i vänsterhanden, och foten i brädorna. Den går i 144,
+    så att fyra slag är ett varv av figurens rörelse (spelar_dragspel i art/people/gubbarna.py).
+    """
+    rng = seeded_rng("dansbanan")
+    tune = replace(SCHOTTIS, bpm=144)
+    part_len = tune.bars("A") * tune.beats * tune.beat
+    secs = 2 * part_len
+    n = int(round(secs * SR))
+    lead, bass, chop, foot = (np.zeros(n) for _ in range(4))
+    knock = lowpass(clip("trabit_4", 0, .2, SR, hp=70, fade_in=.0005, fade_out=.1, speed=.5), 1200, SR)
+    for i, part in enumerate("AB"):
+        accordion_line(lead, perform(tune.melody(part), i * part_len, tune, "schottis", rng, 1), rng, mix_wrapped, octave=.35)
+        for k, c in enumerate(tune.chords(part)):
+            s = i * part_len + k * tune.beat + rng.normal(0, .005)
+            if k % 2 == 0:
+                mix_wrapped(bass, lowpass(squeeze().note(hz(BASS[c] + 12), tune.beat * .7, rng), 1500, SR), s, SR, rng.uniform(.9, 1.05))
+                mix_wrapped(foot, knock, s, SR, rng.uniform(.8, 1.1))
+            else:
+                for pc in CHORDS[c]:
+                    mix_wrapped(chop, squeeze().note(hz(57 + (pc - 57) % 12), tune.beat * .4, rng, release=.04), s, SR, rng.uniform(.9, 1.05))
+    return finish(norm(lead) * .85 + norm(bass) * .3 + norm(chop) * .22 + norm(foot) * .16, .16, rng, secs, True)
 
 
 def visa():

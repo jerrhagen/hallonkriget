@@ -167,26 +167,26 @@
     { "take": "boden", "text": "Ta Storgårdens bod" }
   ],
   "events": [
-    { "minute": 2, "say": "Algot står i fält. Det är första gången sedan beredskapen, och då var det i köket." },
+    { "minute": 2, "say": "Algot står i fält, för första gången sedan beredskapen." },
     {
       "minute": 12,
-      "say": "Storgårdens drängar är på marsch över gränsen. De sjunger, och de sjunger bra.",
+      "say": "Storgårdens drängar är på marsch över gränsen. De sjunger flerstämmigt.",
       "wave": [{ "unit": "rafsbrigaden", "count": 8, "at": [66, 30], "targets": ["boden"] }]
     },
     {
       "minute": 17,
-      "say": "Kavalleriet är ute. Himlen är klar och marken är det inte.",
+      "say": "Kavalleriet är ute. Dammet står högt över vägen.",
       "wave": [{ "unit": "flaskkavalleriet", "count": 5, "at": [66, 30], "targets": ["boden"] }]
     },
     {
       "minute": 25,
-      "say": "Holger har satt sig på traktorn. Han har inte sagt vart han ska, men den går åt vårt håll.",
+      "say": "Holger har satt sig på traktorn. Färden går åt vårt håll.",
       "wave": [
         { "unit": "traktorn", "count": 1, "at": [66, 30], "targets": ["boden", "stugan"] },
         { "unit": "flaskkavalleriet", "count": 5, "at": [66, 33], "targets": ["boden", "stugan"] },
         { "unit": "hogaffelgardet", "count": 5, "at": [66, 27], "targets": ["stugan", "boden"] }
       ]
     },
-    { "when": { "equipped": "vedkatapulten" }, "say": "Vedkatapulten rullar ut ur logen. Folket står bakom den, vilket är rätt sida." }
+    { "when": { "equipped": "vedkatapulten" }, "say": "Vedkatapulten rullar ut ur logen. Folket har ställt upp sig bakom den." }
   ]
 }

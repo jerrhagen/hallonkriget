@@ -16,10 +16,11 @@ namespace Hallonkriget.Game;
 /// bild var tredje bildruta till fil_000.png och framåt.
 /// --klicka=x,y;x,y klickar och --peka=x,y håller musen där (i enheter, fönstret är 720 högt). I listan
 /// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, v90 en väntan på
-/// 90 bildrutor och ett ord en tangent (Escape, Space). @24,12 i stället för x,y är en ruta på kartan, p före
+/// 90 bildrutor och ett ord en tangent (Escape, Space). x,y-x,y_ drar och håller kvar knappen. @24,12 i stället för x,y är en ruta på kartan, p före
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
-/// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
+/// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. ner:h300,200 och
+/// upp:h300,200 håller och släpper högerknappen medan annat händer (utan h den vänstra). Med --tatt går det ett steg i varje bildruta.
 /// Fingrar, med --surfplatta (Fingers.cs): f300,400 är ett tryck, f300,400-500,400 ett drag, och ~40 efter den första punkten
 /// håller fingret stilla i 40 bildrutor först (f300,400~40 är alltså ett högerklick). nyp:640,360*2 är två fingrar som går isär
 /// till dubbla avståndet, och nyp:640,360-500,300*1 två som flyttar kartan.
@@ -27,6 +28,17 @@ namespace Hallonkriget.Game;
 /// ingen i bild flyttar sig kameran först.
 /// gomt:algen får något gömt att hända (View/Gomt/Secrets.cs).
 /// bokprov bläddrar igenom hela Gårdsboken, när den är uppslagen, och skriver vilka sidor som är för breda.
+/// knapp:Svår trycker på knappen med den texten på menyns blad.
+/// valprov trycker på alla val på menyns blad, när det är framme, och skriver vilka som gör att något flyttar sig (Valprov.cs).
+/// siktprov skriver hur många av grannens hus man inte ser, och om något av dem visar det man inte borde veta (Siktprov.cs).
+/// menyprov mäter huvudmenyn i alla storlekar och skriver om något hamnar utanför fönstret (Menyprov.cs).
+/// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
+/// smatt mäter det som syns och går att trycka på, i millimeter på en telefon, och skriver vad som är mindre än ett finger (TooSmall.cs).
+/// stigprov lägger ut stig, grus och gärdsgård, trycker bort en ruta och drar över den igen, i gång och i paus (TakeBackTrial.cs).
+/// gubben:tom tar skotten från Algot eller Holger, gubben:hem trycker på Hem, gubben:slut låter honom ge upp, och gubben skriver vad
+/// knappen och raden om honom säger (HomeTrial.cs).
+/// trupp:rafsbrigaden,8,30,20 ställer upp så många på rutan, med ett femte tal åt en annan gård, och valda skriver vad som är valt (ArmyTrial.cs).
+/// rutprov trycker på varje hus i byggfliken och skriver var rutan om huset skymmer platsen eller knapparna (HouseCardTrial.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -189,7 +201,7 @@ public partial class Regi : Node
     private bool IsHurrying()
     {
         if (_until == 0) return false;
-        if (Gard.Open is { IsDeciding: false, Match: var match } && match.Speed > 0 && match.State.TickCount < _until) return true;
+        if (Gard.Open is { IsDeciding: false, Match: var match } && match.Speed > 0 && match.State.TickCount < _until && match is not Net.ReplayMatch { AtEnd: true }) return true;
         _until = 0;
         Engine.TimeScale = 1;
         return false;
@@ -222,6 +234,8 @@ public partial class Regi : Node
     private void LeafThrough(BookPage book)
     {
         int pages = 0, wide = 0;
+        // Bredden är densamma om ingenting ritas, och då tar det tjugo sekunder också i ett stort fönster.
+        _steps.Enqueue(() => RenderingServer.RenderLoopEnabled = false);
         foreach (var topic in book.Topics())
         {
             _steps.Enqueue(() => book.Open(topic));
@@ -235,7 +249,11 @@ public partial class Regi : Node
                 GD.Print($"Gårdsboken: {topic.Tab} {topic.Index} är {book.TooWide:F0} för bred");
             });
         }
-        _steps.Enqueue(() => GD.Print($"Gårdsboken: {pages} sidor, {wide} för breda"));
+        _steps.Enqueue(() =>
+        {
+            RenderingServer.RenderLoopEnabled = true;
+            GD.Print($"Gårdsboken: {pages} sidor, {wide} för breda. Bladet är {book.CustomMinimumSize.X:F0} brett");
+        });
     }
 
     private void Prepare(string step)
@@ -279,7 +297,23 @@ public partial class Regi : Node
         {
             int turns = int.Parse(step[5..], CultureInfo.InvariantCulture);
             for (int i = 0; i < Math.Abs(turns); i++)
-                _steps.Enqueue(() => Press(new Vector2(780, 360), turns > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, true));
+                _steps.Enqueue(() =>
+                {
+                    // Ett hack på hjulet är ett tryck och ett släpp, som från en riktig mus.
+                    foreach (bool down in new[] { true, false }) Press(new Vector2(780, 360), turns > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, down);
+                });
+            return;
+        }
+        if (step.StartsWith("ner:") || step.StartsWith("upp:"))
+        {
+            // En musknapp som hålls medan annat händer: ner:h300,200 och upp:h300,200 är höger, utan h vänster.
+            var held = step[4] == 'h' ? MouseButton.Right : MouseButton.Left;
+            _steps.Enqueue(() =>
+            {
+                var at = Point(step[4..].TrimStart('h'));
+                Move(at);
+                Press(at, held, step[0] == 'n');
+            });
             return;
         }
         if (step.StartsWith("titta@"))
@@ -317,10 +351,74 @@ public partial class Regi : Node
             _steps.Enqueue(() => _heard.Add(Measure()));
             return;
         }
+        if (step.StartsWith("grepp:"))
+        {
+            var (times, seed) = (int.Parse(step[6..].Split('*')[0]), int.Parse(step[6..].Split('*')[1]));
+            _steps.Enqueue(() => GetTree().Root.AddChild(new GripTrial(times, seed)));
+            return;
+        }
+        if (step == "smatt")
+        {
+            // En bildruta till: en flik som just har trycks fram har inte ställt upp sig än.
+            _steps.Enqueue(() => { });
+            _steps.Enqueue(() => TooSmall.Print(GetTree().Root));
+            return;
+        }
+        if (step.StartsWith("gubben"))
+        {
+            _steps.Enqueue(() => HomeTrial.Do(step));
+            return;
+        }
+        if (step == "valda" || step.StartsWith("trupp:"))
+        {
+            _steps.Enqueue(() => ArmyTrial.Do(step));
+            return;
+        }
+        if (step == "stigprov")
+        {
+            TakeBackTrial.Queue(_steps);
+            return;
+        }
+        if (step == "rutprov")
+        {
+            HouseCardTrial.Queue(_steps, GetTree().Root);
+            return;
+        }
+        if (step == "losa")
+        {
+            // Motorn skriver själv i loggen vilka de är (tools/slumpklick.py läser dem där).
+            _steps.Enqueue(Node.PrintOrphanNodes);
+            return;
+        }
         if (step == "bokprov")
         {
             _steps.Enqueue(() => { });
             if (BookPage.Current is { } book) LeafThrough(book);
+            return;
+        }
+        if (step == "valprov")
+        {
+            Valprov.Queue(_steps, GetTree().Root);
+            return;
+        }
+        if (step == "siktprov")
+        {
+            _steps.Enqueue(() => { if (Gard.Open is { } farm) Siktprov.Print(farm.World); });
+            return;
+        }
+        if (step == "menyprov")
+        {
+            Menyprov.Queue(_steps, GetTree().Root);
+            return;
+        }
+        if (step.StartsWith("knapp:"))
+        {
+            _steps.Enqueue(() => Valprov.Press(GetTree().Root, step[6..]));
+            return;
+        }
+        if (step == "slapp")
+        {
+            _steps.Enqueue(() => Touch(0, _resting, false));
             return;
         }
         if (step == "slut")
@@ -357,7 +455,9 @@ public partial class Regi : Node
         var button = step[0] == 'h' ? MouseButton.Right : MouseButton.Left;
         var points = Array.Empty<Vector2>();
         bool shift = step[0] == 's';
-        var texts = step.TrimStart('h', 's').Split('-');
+        // Med _ efter hålls knappen kvar, som fingret: upp:x,y släpper den.
+        bool stays = step.EndsWith('_');
+        var texts = step.TrimStart('h', 's').TrimEnd('_').Split('-');
         // Rutorna på kartan räknas om först när steget spelas: kameran kan ha flyttat sig.
         _steps.Enqueue(() => { points = texts.Select(Point).ToArray(); Move(points[0]); Press(points[0], button, true, shift); });
         if (texts.Length > 1)
@@ -365,13 +465,17 @@ public partial class Regi : Node
             _steps.Enqueue(() => Move(points[0].Lerp(points[1], 0.5f), button));
             _steps.Enqueue(() => Move(points[1], button));
         }
-        _steps.Enqueue(() => Press(points[^1], button, false, shift));
+        if (!stays) _steps.Enqueue(() => Press(points[^1], button, false, shift));
     }
 
-    /// <summary>Ett finger: 300,400~40-500,400 trycker ner, håller 40 bildrutor och drar.</summary>
+    /// <summary>
+    /// Ett finger: 300,400~40-500,400 trycker ner, håller 40 bildrutor och drar. Med _ sist ligger det kvar tills steget slapp, så
+    /// att det går att ta en bild så länge.
+    /// </summary>
     private void Finger(string step)
     {
-        var ends = step.Split('-');
+        bool stays = step.EndsWith('_');
+        var ends = step.TrimEnd('_').Split('-');
         var start = ends[0].Split('~');
         var from = Vector2.Zero;
         _steps.Enqueue(() => { from = Point(start[0]); Touch(0, from, true); });
@@ -382,8 +486,14 @@ public partial class Regi : Node
                 float part = i / 4f;
                 _steps.Enqueue(() => Slide(0, from.Lerp(Point(ends[1]), part)));
             }
-        _steps.Enqueue(() => Touch(0, ends.Length > 1 ? Point(ends[1]) : from, false));
+        _steps.Enqueue(() =>
+        {
+            _resting = ends.Length > 1 ? Point(ends[1]) : from;
+            if (!stays) Touch(0, _resting, false);
+        });
     }
+
+    private Vector2 _resting;
 
     /// <summary>Två fingrar: 640,360-500,300*2 flyttar mitten dit och gör det dubbelt så långt mellan dem.</summary>
     private void Pinch(string step)

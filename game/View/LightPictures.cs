@@ -7,43 +7,43 @@ using Godot;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Lätta bilder, för en surfplatta: allt som ritas på kartan läses i halva upplösningen och tar en fjärdedel av minnet.
+/// Lätta bilder, ett val på en surfplatta: figurerna och markens mönster läses i halva upplösningen och tar en fjärdedel
+/// av minnet. Husen, träden och det andra på kartan har två punkter per enhet i sina filer och är alltid hela: med en punkt syns
+/// det direkt att de är suddiga. Figurerna har nästan fem, så hälften av dem är fortfarande skarpare än huset bredvid. Marken är
+/// målad mjukt. Från början är allt helt också på en platta (Arons beslut, 27 december 2026).
 ///
 /// Godots bildfil (.ctex) har bilden i alla storlekar, var och en packad för sig: full, halv, fjärdedel och så vidare. Här läses
 /// filen från den halva och nedåt, så den största packas aldrig upp. Det finns bara en uppsättning bilder i spelet, och de är
-/// precis likadana. För resten av spelet är bilden dessutom lika stor som förut (SetSizeOverride): alla mått i husmatt.json,
-/// riggarna och arken gäller. Bara en skuggare som frågar textureSize får det riktiga svaret, så den ska få måttet av den som
-/// ger den bilden (BuildSite, HousePart).
+/// precis likadana. För resten av spelet är bilden dessutom lika stor som förut (SetSizeOverride): alla mått i riggarna gäller.
+/// Bara en skuggare som frågar textureSize får det riktiga svaret, så den ska få måttet av den som ger den bilden.
 ///
 /// På datorn är det avstängt, och då används ingenting härifrån. --latta-bilder slår på det, och --latta-bilder=nej av.
 /// </summary>
 public static class LightPictures
 {
-    /// <summary>Det som ritas på kartan. Gränssnittet, berättelsen och varornas ikoner är till för att läsas och är inte många.</summary>
-    private static readonly string[] Folders = { "buildings", "terrain", "people", "animals", "gomt", "liv", "effekter", "effects", "vilt" };
+    /// <summary>Figurernas ark. Markens mönster läses av GroundPatterns.</summary>
+    private static readonly string[] Figures = { "people/", "animals/", "vilt/", "gomt/figurer" };
 
     public static bool On { get; private set; }
+
+    /// <summary>Som valet heter under Inställningar, för loggen och mätaren.</summary>
+    public static string Named => On ? "lätta" : "fulla";
 
     /// <summary>Bestäms en gång, innan den första bilden läses. Den som ändrar inställningen får starta om spelet.</summary>
     public static void Decide(Dictionary<string, string> args, bool setting) =>
         On = args.TryGetValue("latta-bilder", out var wanted) ? wanted != "nej" : setting;
 
-    /// <summary>Ska filen läsas lätt? Tidkartorna och bruset är siffror och inga bilder, och de går inte att halvera.</summary>
-    public static bool Covers(string path) =>
-        On && !path.EndsWith("_tid.png", StringComparison.Ordinal) && !path.EndsWith("mark_brus.png", StringComparison.Ordinal)
-        && Folders.Any(f => path.StartsWith($"res://art/{f}/", StringComparison.Ordinal));
+    /// <summary>Ska filen läsas lätt?</summary>
+    public static bool Covers(string path) => On && Figures.Any(f => path.StartsWith("res://art/" + f, StringComparison.Ordinal));
 
     /// <summary>En bild på väg in: det som är målat, och hur stor den är för den som frågar.</summary>
     public sealed record Half(Image Image, Vector2I Size);
 
     /// <summary>Börjar läsa filen på en annan tråd.</summary>
-    public static Task<Half?> Begin(string path) => Task.Run(() => Read(path, 1));
+    public static Task<Half?> Begin(string path) => Background.Run(() => Read(path, 1));
 
     /// <summary>Ett lager i en bildstapel (GroundPatterns), lätt eller fullt.</summary>
-    public static Task<Half?> BeginLayer(string path) => Task.Run(() => Read(path, On ? 1 : 0));
-
-    /// <summary>Hela bilden utan de mindre storlekarna, för den som ska räkna om den till en ikon.</summary>
-    public static Task<Half?> BeginWhole(string path) => Task.Run(() => Read(path, 0, only: true));
+    public static Task<Half?> BeginLayer(string path) => Background.Run(() => Read(path, On ? 1 : 0));
 
     /// <summary>Gör en bild av det som är läst. På huvudtråden. Null: filen har inga mindre storlekar, och läses som vanligt.</summary>
     public static Texture2D? Finish(Task<Half?> reading)
@@ -59,7 +59,7 @@ public static class LightPictures
     /// Läser Godots bildfil utan de skip största storlekarna. Formatet är CompressedTexture2D i Godot 4.4: GST2, sju tal, och
     /// sedan en WebP per storlek med sin längd före.
     /// </summary>
-    private static Half? Read(string path, int skip, bool only = false)
+    private static Half? Read(string path, int skip)
     {
         var import = new ConfigFile();
         if (import.Load(path + ".import") != Error.Ok) return null;
@@ -74,7 +74,7 @@ public static class LightPictures
         int width = file.Get16(), height = file.Get16();
         int smaller = (int)file.Get32();
         file.Get32(); // formatet, som ändå kan ha ändrats när bilden packades
-        if (!only && smaller <= skip) return null;
+        if (smaller <= skip) return null;
 
         var parts = new List<byte[]>();
         var format = Image.Format.Max;
@@ -88,7 +88,6 @@ public static class LightPictures
             }
             var image = new Image();
             if (image.LoadWebpFromBuffer(file.GetBuffer(length)) != Error.Ok) return null;
-            if (only) return new Half(image, size);
             // En liten bild kan ha packats utan genomskinlighet när ingen bildpunkt längre är genomskinlig.
             if (format == Image.Format.Max) format = image.GetFormat();
             else if (image.GetFormat() != format) image.Convert(format);

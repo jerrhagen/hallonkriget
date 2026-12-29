@@ -20,6 +20,12 @@ public sealed record MatchSetup(ulong Seed, int MapWidth, int MapHeight, IReadOn
     /// <summary>Hur matchen går att vinna. I ett uppdrag är det målen som avgör.</summary>
     public VictoryRule Victory { get; init; }
 
+    /// <summary>Vad var och en ser. I ett uppdrag syns alltid allt, vad som än står här.</summary>
+    public SightRule Sight { get; init; }
+
+    /// <summary>Slåss gårdarna om platserna på kartan? I ett uppdrag finns inga, vad som än står här.</summary>
+    public PlaceRule Places { get; init; }
+
     /// <summary>En match på kartan, med spelarna på kartans startplatser i tur och ordning.</summary>
     public static MatchSetup OnMap(ulong seed, MapDef map, GameData data, params (Faction Faction, bool IsComputer)[] players)
     {
@@ -71,6 +77,25 @@ public enum VictoryRule : byte
 {
     ThicketOrStores,
     StoresOnly,
+}
+
+/// <summary>
+/// Vad en spelare ser (sim/Sight). All: hela kartan och alla på den. Seen: folk bara medan någon av de egna ser dem, och hus och
+/// stigar som de såg ut när någon av de egna såg dem sist. Kartan och husen från början syns alltid.
+/// </summary>
+public enum SightRule : byte
+{
+    All,
+    Seen,
+}
+
+/// <summary>
+/// Platserna på kartan (sim/Places). None: de finns inte. Places: Algot och Holger tar dem, och de ger gården något varje dag.
+/// </summary>
+public enum PlaceRule : byte
+{
+    None,
+    Places,
 }
 
 /// <summary>Datorspelarens svårighetsgrad, designdokumentet (Datorspelaren).</summary>

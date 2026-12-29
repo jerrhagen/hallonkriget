@@ -62,6 +62,8 @@ public static class Goals
 /// <summary>
 /// Målen under ett uppdrag: en lapp uppe till höger med en ikon och ett tal per mål, och tiden som är kvar.
 /// Ett klarat mål får en bock. Hela meningen står i rutan när man pekar.
+///
+/// På en telefon står bara det första målet som är kvar, och tiden om den är knapp, tills man trycker på lappen (Fold).
 /// </summary>
 public partial class GoalNote : PanelContainer
 {
@@ -72,13 +74,16 @@ public partial class GoalNote : PanelContainer
 
     private readonly Hud _hud;
     private readonly VBoxContainer _rows = new();
-    private readonly List<(GoalDef Goal, Label Count, IconView Tick)> _goals = new();
+    private readonly List<(GoalDef Goal, Control Row, Label Count, IconView Tick)> _goals = new();
+    private readonly Fold _fold;
     private Label? _time;
+    private readonly List<Control> _timeRows = new();
     private Mission? _shown;
 
     public GoalNote(Hud hud)
     {
         _hud = hud;
+        _fold = Fold.On(this, Refresh);
         Visible = false;
         (AnchorLeft, AnchorRight) = (1, 1);
         GrowHorizontal = GrowDirection.Begin;
@@ -105,7 +110,7 @@ public partial class GoalNote : PanelContainer
                 if (m.Goals[i] is { Kind: GoalKind.Clear } g && _hud.State.Progress(i) is { Met: false } cleared && _hud.Data.Buildings.FirstOrDefault(b => b.Gather is { PerTile: > 0 } x && (int)x.Terrain == g.Index) is { Gather: { } gather } house)
                     c.Line($"{cleared.Done} av {cleared.Need} rutor är röjda. En ruta är {gather.PerTile} turer. {house.Name} gör en tur på {house.Recipes[0].Ticks / GameState.TicksPerSecond} sekunder, och fler bodar gör flera på en gång.");
             if (m.TimeLimit > 0) c.Line($"{Goals.Clock(_hud.State.Mission!.TimeLeft(_hud.State.TickCount))} av {Goals.Clock(m.TimeLimit)} är kvar.");
-        });
+        }, onlyHeld: true);
     }
 
     /// <summary>Varför tiden går eller står still på platsen som ska hållas.</summary>
@@ -120,6 +125,7 @@ public partial class GoalNote : PanelContainer
     {
         _rows.Clear();
         _goals.Clear();
+        _timeRows.Clear();
         _time = null;
         foreach (var g in mission.Goals)
         {
@@ -130,7 +136,7 @@ public partial class GoalNote : PanelContainer
             count.CustomMinimumSize = new Vector2(66, 0);
             var tick = new IconView(Icons.Symbol("klart"), 20);
             _rows.AddChild(row.With(Goals.Picture(_hud.Data, g, 28), count, tick));
-            _goals.Add((g, count, tick));
+            _goals.Add((g, row, count, tick));
         }
         if (mission.TimeLimit > 0)
         {
@@ -138,7 +144,8 @@ public partial class GoalNote : PanelContainer
             row.AddThemeConstantOverride("separation", 8);
             var time = _time = Style.Text("").Fill();
             time.HorizontalAlignment = HorizontalAlignment.Right;
-            _rows.With(Style.Divider(), row.With(new IconView(Icons.Symbol("klocka"), 24), time, new Control { CustomMinimumSize = new Vector2(20, 0), MouseFilter = MouseFilterEnum.Ignore }));
+            _timeRows.AddRange(new Control[] { Style.Divider(), row.With(new IconView(Icons.Symbol("klocka"), 24), time, new Control { CustomMinimumSize = new Vector2(20, 0), MouseFilter = MouseFilterEnum.Ignore }) });
+            foreach (var part in _timeRows) _rows.AddChild(part);
         }
         Fit();
     }
@@ -162,23 +169,38 @@ public partial class GoalNote : PanelContainer
             Build(mission);
         }
         else Fit();
+        int next = _fold.IsOpen ? -1 : Next();
         for (int i = 0; i < _goals.Count; i++)
         {
-            var (goal, count, tick) = _goals[i];
+            var (goal, row, count, tick) = _goals[i];
             var p = _hud.State.Progress(i);
+            row.Visible = next < 0 || i == next;
             count.Text = Goals.Count(_hud.State, i);
             count.AddThemeColorOverride("font_color", p.Failed ? Style.Red : goal.Kind == GoalKind.Hold && !p.Met && _hud.State.IsHeld(goal) ? Style.Green : Style.Ink);
             tick.Alpha = p.Met ? 1 : 0;
         }
         int left = _hud.State.Mission!.TimeLeft(_hud.State.TickCount);
+        foreach (var part in _timeRows) part.Visible = next < 0 || left < Late;
         if (left < 0 || _time is null) return;
         _time.Text = Goals.Clock(left);
         _time.AddThemeColorOverride("font_color", left < Late ? Style.Red : Style.Ink);
     }
 
+    /// <summary>Målet som är kvar att göra. Det som bara ska stå kvar räknas som klart så länge det gör det, så det kommer sist.</summary>
+    private int Next()
+    {
+        int first = _goals.FindIndex(g => g.Goal.Kind != GoalKind.Keep && !_hud.State.Progress(_goals.IndexOf(g)).Met);
+        return first < 0 ? 0 : first;
+    }
+
     /// <summary>Lappen tar bara emot musen för rutan med förklaringen. Ett klick går vidare till kartan.</summary>
     public override void _GuiInput(InputEvent e)
     {
+        if (Phone.IsOn && e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
+        {
+            if (!_fold.Press()) _fold.Close();
+            Refresh();
+        }
         if (e is InputEventMouseButton) GetViewport().SetInputAsHandled();
     }
 }

@@ -98,9 +98,19 @@ public partial class Smoke : Node2D
     {
         if (Burning == burning) return;
         Burning = burning;
-        if (burning && already)
-            for (int i = 0; i < 28; i++) Move(_fire.Life / 28);
+        if (burning && already) Safely(_fire.Life, static (smoke, life) =>
+        {
+            for (int i = 0; i < 28; i++) smoke.Move(life / 28);
+        });
         QueueRedraw();
+    }
+
+    /// <summary>Går röken sönder är den borta tills nästa gård öppnas, och huset står kvar (Ornaments).</summary>
+    private void Safely(float with, Action<Smoke, float> how)
+    {
+        const string name = "roken";
+        Ornaments.Let(name, this, with, how);
+        if (Ornaments.IsBroken(name)) Hide();
     }
 
     public void Advance(float seconds)
@@ -114,7 +124,7 @@ public partial class Smoke : Node2D
     {
         if (Burning || _puffs.Count > 0)
         {
-            Move(Mathf.Min(_clock, 0.5f));
+            Safely(Mathf.Min(_clock, 0.5f), static (smoke, seconds) => smoke.Move(seconds));
             QueueRedraw();
         }
         _clock = 0;

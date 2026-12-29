@@ -46,6 +46,9 @@ public enum UseKind : byte
 /// <summary>Något varan går till. House är huset den bärs till när det är ett bestämt.</summary>
 public sealed record Use(UseKind Kind, BuildingDef? House, UnitDef? Unit, Recipe? Recipe, int Count);
 
+/// <summary>Enheter som hör ihop. Camp är gården som är ensam om dem, eller null när båda har dem.</summary>
+public sealed record UnitGroup(string Title, Faction? Camp, UnitDef[] Units);
+
 /// <summary>
 /// Var varje vara kommer ifrån och vart den går, räknat ur recepten, maten, Lillstugan, logen och byggkostnaderna. Inget läger
 /// (null) betyder båda gårdarna.
@@ -63,6 +66,48 @@ public static class Links
         _ when unit.NameIn(Faction.Torpet) == unit.NameIn(Faction.Storgarden) => new (Faction?, string)[] { (null, unit.NameIn(Faction.Torpet)) },
         _ => new (Faction?, string)[] { (Faction.Torpet, unit.NameIn(Faction.Torpet)), (Faction.Storgarden, unit.NameIn(Faction.Storgarden)) },
     };
+
+    /// <summary>Gårdarna där något finns, med den egna först.</summary>
+    public static IReadOnlyList<Faction> Camps(FactionRule rule, Faction? own) => rule switch
+    {
+        FactionRule.Torpet => new[] { Faction.Torpet },
+        FactionRule.Storgarden => new[] { Faction.Storgarden },
+        _ => own == Faction.Storgarden ? new[] { Faction.Storgarden, Faction.Torpet } : new[] { Faction.Torpet, Faction.Storgarden },
+    };
+
+    /// <summary>
+    /// Armén efter gård: det som båda har, det som bara den egna har, det som bara grannen har, och sist det som vaktar och
+    /// byggs som ett hus. Utan egen gård kommer Torpet först.
+    /// </summary>
+    public static IReadOnlyList<UnitGroup> Army(GameData data, Faction? own)
+    {
+        var groups = new List<UnitGroup>();
+        void Add(string title, Faction? camp, FactionRule? rule)
+        {
+            var units = new List<UnitDef>();
+            foreach (var u in data.Units)
+                if (rule is null ? u.Fixed is not null : u.Fixed is null && u.Faction == rule) units.Add(u);
+            if (units.Count > 0) groups.Add(new UnitGroup(title, camp, units.ToArray()));
+        }
+        Add("Båda gårdarna", null, FactionRule.Both);
+        foreach (var camp in Camps(FactionRule.Both, own))
+            if (camp == Faction.Torpet) Add("Bara på Torpet", camp, FactionRule.Torpet);
+            else Add("Bara på Storgården", camp, FactionRule.Storgarden);
+        Add("Vaktar gården", null, null);
+        return groups;
+    }
+
+    /// <summary>Gården som är ensam om varan: den enda som både kan få tag i den och har nytta av den. Annars båda.</summary>
+    public static FactionRule Owner(GameData data, int good)
+    {
+        bool Has(Faction f) => IsUseful(data, good, f) && Sources(data, good, f).Count > 0;
+        return (Has(Faction.Torpet), Has(Faction.Storgarden)) switch
+        {
+            (true, false) => FactionRule.Torpet,
+            (false, true) => FactionRule.Storgarden,
+            _ => FactionRule.Both,
+        };
+    }
 
     public static bool Allowed(FactionRule rule, Faction? faction) => faction switch
     {
@@ -158,13 +203,14 @@ public static class Links
         return null;
     }
 
-    /// <summary>Slagen som behövs för att den andra ska ge upp, framifrån och utan medalj. Noll när den aldrig slår.</summary>
-    public static int StrikesToBeat(UnitDef attacker, UnitDef defender)
+    /// <summary>Slagen som behövs för att den andra ska ge upp, framifrån och utan medalj. Noll när den aldrig slår. moodPercent är humöret som är kvar.</summary>
+    public static int StrikesToBeat(UnitDef attacker, UnitDef defender, int moodPercent = 100)
     {
-        if (attacker.HitOneIn > 0) return 1;
+        // Salthagelbössan tar allt med en träff, utom från den andra gubben (GameState.Combat).
+        if (attacker.HitOneIn > 0 && !defender.Hero) return 1;
         if (attacker.Attack <= 0) return 0;
-        int damage = attacker.Attack > defender.Defence ? attacker.Attack - defender.Defence : 1;
-        return (defender.Mood + damage - 1) / damage;
+        int damage = attacker.HitOneIn > 0 ? attacker.HeroHit : attacker.Attack > defender.Defence ? attacker.Attack - defender.Defence : 1;
+        return (defender.Mood * moodPercent / 100 + damage - 1) / damage;
     }
 
     private static BuildingDef? Fixed(GameData data, UnitDef unit) => unit.Fixed is { } id ? data.Building(id) : null;

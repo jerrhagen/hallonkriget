@@ -9,8 +9,10 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class IconButton : Button
 {
+    private const int CaptionSize = 13;
+
     private string? _path;
-    private string _mark = "";
+    private string _mark = "", _caption = "";
     private Color _markColor = Style.Ink;
     private bool _dim, _bright, _circled;
     private Control? _picture;
@@ -34,6 +36,9 @@ public partial class IconButton : Button
         return b;
     }
 
+    /// <summary>Namnet under ikonen, där det inte går att peka för att få veta vad den är: på en surfplatta.</summary>
+    public string Caption { get => _caption; set => Set(ref _caption, value); }
+
     public string? Path { get => _path; set => Set(ref _path, value); }
     public string Mark { get => _mark; set => Set(ref _mark, value); }
 
@@ -47,6 +52,9 @@ public partial class IconButton : Button
 
     /// <summary>Så långt från mitten ikonen står, när något annat ska få plats bredvid.</summary>
     public Vector2 Shift { get; init; }
+
+    /// <summary>Hur blekt namnet är på en avstängd knapp. Säger det vad som fattas ska det gå att läsa.</summary>
+    public float CaptionDim { get; init; } = Style.Dim;
 
     /// <summary>Hur blek. En avstängd knapp är alltid lika blek.</summary>
     public float DimTo { get; init; } = Style.Dim;
@@ -89,6 +97,14 @@ public partial class IconButton : Button
     public override void _Draw()
     {
         var inner = Inner();
+        if (Caption != "")
+        {
+            var font = GetThemeDefaultFont();
+            int size = CaptionSize;
+            while (size > 9 && font.GetStringSize(Caption, HorizontalAlignment.Left, -1, size).X > Size.X - 8) size--;
+            DrawString(font, new Vector2(0, inner.End.Y - 1), Caption, HorizontalAlignment.Center, Size.X, size, new Color(Style.Ink, Disabled ? CaptionDim : 1));
+            inner.Size -= new Vector2(0, CaptionSize - 1);
+        }
         float alpha = Disabled && !_bright ? Style.Dim : _dim ? DimTo : 1;
         var at = inner.GetCenter() - Vector2.One * IconSize / 2 + Shift;
         if (_picture is not null)
@@ -158,6 +174,7 @@ public partial class Meter : TextureProgressBar
 /// <summary>
 /// Rutan för panelens sidor. Får sidan inte plats på höjden, som när gränssnittet är stort, rullar den. Den ritas då så
 /// mycket mindre som rullisten är bred, så att raderna får plats bredvid den. Annars har allt samma mått på alla sidor.
+/// På en telefon är listen bara ett streck i lådans kant, och då behöver inget krympa.
 /// </summary>
 public partial class Fitted : Control
 {
@@ -174,11 +191,14 @@ public partial class Fitted : Control
         AddChild(scroll);
     }
 
+    /// <summary>Så mycket bredare än rutan är sidan. Då syns varken högerkanten eller rullisten, och det ska aldrig hända på en telefon.</summary>
+    public float Outside => Mathf.Max(0, _scroll.GetCombinedMinimumSize().X * _scroll.Scale.X - Size.X);
+
     public override void _Process(double delta)
     {
         float needed = _content.GetCombinedMinimumSize().Y;
         // Lite för hög får krympa in: då behövs ingen rullist.
-        float scale = needed <= Size.Y ? 1 : Mathf.Max(Size.Y / needed, Beside);
+        float scale = needed <= Size.Y || Phone.IsOn ? 1 : Mathf.Max(Size.Y / needed, Beside);
         if (Mathf.IsEqualApprox(_scroll.Scale.X, scale) && _scroll.Size.IsEqualApprox(Size / scale)) return;
         _scroll.Scale = Vector2.One * scale;
         _scroll.Size = Size / scale;
@@ -253,13 +273,16 @@ public static class ControlExtensions
         return button;
     }
 
+    /// <summary>Rullistens bredd. På en telefon rullar man med fingret, och listen visar bara var man är.</summary>
+    public static readonly int BarWidth = Phone.IsOn ? 5 : 14;
+
     /// <summary>Lägger listan i rutan. När den rullar får den luft till höger: rullisten ligger annars ovanpå raderna.</summary>
     public static ScrollContainer Rolling(this ScrollContainer scroll, Control list)
     {
         var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Pass }.Fill();
         var bar = scroll.GetVScrollBar();
-        bar.CustomMinimumSize = new Vector2(14, 0);
-        void Fit() => margin.AddThemeConstantOverride("margin_right", bar.Visible ? 17 : 0);
+        bar.CustomMinimumSize = new Vector2(BarWidth, 0);
+        void Fit() => margin.AddThemeConstantOverride("margin_right", bar.Visible ? BarWidth + 3 : 0);
         bar.VisibilityChanged += Fit;
         Fit();
         return scroll.With(margin.With(list));
@@ -275,13 +298,17 @@ public static class ControlExtensions
 /// <summary>En vara i ett rutnät: ikonen, antalet och ett lås om varan är spärrad. I ett förråd har den en pil per spärr.</summary>
 public partial class GoodCell : Button
 {
-    public const float Width = 60, Height = 36;
+    public const float Width = 60;
+    public static float Height => Phone.Tall(36);
 
     public float IconSize { get; init; } = 28;
     public int FontSize { get; init; } = Style.TextSize;
 
     private readonly string? _path;
     private readonly bool _pressable;
+
+    /// <summary>Händer det något när man trycker på den, mer än att rutan med förklaringen kommer?</summary>
+    public bool IsPressable => _pressable;
     private string _count = "";
     private bool _locked, _short, _empty, _notIn, _notOut, _circled;
 

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Webbläsaren får bara hämta det som ligger bredvid sidan, aldrig något från en annan server. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>Hallonkriget</title>
+<!--om android-->
+<meta name="description" content="Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Gårdsbyggarstrategi i realtid, gratis till Windows, Mac, Linux och Android.">
+<!--slut-->
+<!--om ingen android-->
+<meta name="description" content="Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Gårdsbyggarstrategi i realtid, gratis till Windows, Mac och Linux.">
+<!--slut-->
+<meta name="theme-color" content="#fbf5e6">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:title" content="Hallonkriget">
+<meta property="og:description" content="Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll. Se filmen och hämta spelet.">
+<meta property="og:url" content="{sidan}">
+<meta property="og:image" content="{sidan}bilder/dela.jpg">
+<link rel="canonical" href="{sidan}">
+<link rel="icon" type="image/png" sizes="64x64" href="bilder/ikon-64.png">
+<link rel="apple-touch-icon" href="bilder/ikon-180.png">
+<link rel="stylesheet" href="stil.css">
+<script src="sida.js" defer></script>
+</head>
+<body>
+
+<header>
+  <h1><img src="bilder/topp.webp" width="1302" height="725" alt="Hallonkriget"></h1>
+  <p class="genre">Ett värdekedjebaserat grannkrig i småländsk bilderboksidyll</p>
+  <!--om utgåva-->
+  <p><a class="knapp stor" id="genvag" href="#hamta">Hämta spelet</a></p>
+  <!--slut-->
+</header>
+
+<main>
+
+<section aria-label="Filmen">
+  <figure class="film">
+    <video controls playsinline preload="none" poster="bilder/filmen.jpg" width="1280" height="720" aria-label="Filmen om Hallonkriget">
+      <source src="filmen.mp4" type="video/mp4">
+      <a href="filmen.mp4">Hämta filmen</a>
+    </video>
+  </figure>
+</section>
+
+<section>
+  <h2>Om spelet</h2>
+  <p>Hallonkriget är gårdsbyggarstrategi i realtid. Du sköter Torpet eller Storgården i Småland sommaren 1958. Du lägger stigar och bygger hus, och folket hugger, sågar, bakar och bär varje vara dit den behövs. När gården går runt rustar du med räfsor, höns och suggor för att vinna hallonsnåret på gränsen till grannen.</p>
+  <p>Ute på kartan ligger Kvarndammen, Hållplatsen, Dansbanan och Jakttornet. Skicka dit Algot eller Holger, så hissar han gårdens vimpel. Då kommer det fisk, kaffe eller dans därifrån en gång om dagen, och uppe i Jakttornet skjuter han längre.</p>
+  <p>Det finns en kampanj med tio uppdrag och matcher mot datorn. Över nätet kan upp till åtta spela tillsammans på fyra gårdar, och den som vill delar gård med någon. Det är ett hobbyprojekt, och spelet är gratis.</p>
+  <div class="bilder">
+    <figure>
+      <a href="bilder/bygga.jpg"><img src="bilder/bygga.jpg" width="1280" height="720" loading="lazy" alt="Spelet med panelen till vänster: minikartan, flikarna och husen som går att bygga."></a>
+      <figcaption>Husen väljer du i panelen till vänster. På Torpet är det katten Sixten som ger råd.</figcaption>
+    </figure>
+    <figure>
+      <a href="bilder/kvallen.jpg"><img src="bilder/kvallen.jpg" width="1280" height="720" loading="lazy" alt="Torpet i skymningen, med ljus i fönstren och folk som bär varor på grusvägen."></a>
+      <figcaption>På Torpet gör småfolket allt arbete. När det skymmer tänds fönstren och lyktorna.</figcaption>
+    </figure>
+    <figure>
+      <a href="bilder/storgarden.jpg"><img src="bilder/storgarden.jpg" width="1280" height="720" loading="lazy" alt="Storgården från ovan: ett vitt boningshus, ladugård, kvarn och ett dukat bord under äppelträdet."></a>
+      <figcaption>På Storgården arbetar drängar och pigor. Där ger hunden Major råd.</figcaption>
+    </figure>
+    <figure>
+      <a href="bilder/dansbanan.jpg"><img src="bilder/dansbanan.jpg" width="1280" height="720" loading="lazy" alt="Dansbanan i kvällsljus, med lyktor, lövade stolpar och en röd vimpel. Algot står bredvid."></a>
+      <figcaption>Algot har hissat Torpets vimpel på Dansbanan. Klockan sju på kvällen är det dans.</figcaption>
+    </figure>
+    <figure>
+      <a href="bilder/striden.jpg"><img src="bilder/striden.jpg" width="1280" height="720" loading="lazy" alt="Torpets och Storgårdens folk slåss med räfsor bredvid hallonsnåret."></a>
+      <figcaption>Vid hallonsnåret möts gårdarna med räfsor. Den som tappar humöret går hem och vilar.</figcaption>
+    </figure>
+    <figure>
+      <a href="bilder/mangeln.jpg"><img src="bilder/mangeln.jpg" width="1280" height="720" loading="lazy" alt="Algot vid Vedmangeln, en stor mangel laddad med vedträn, och Storgårdens räfsbrigad på väg mot honom."></a>
+      <figcaption>Algot har byggt Vedmangeln. Den skjuter ut vedträn mellan valsarna tills stenen är nere eller någon välter den.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="hamta">
+  <h2>Hämta spelet</h2>
+  <!--om ingen utgåva-->
+  <p class="besked">Spelet går att hämta här när den första utgåvan är ute.</p>
+  <!--slut-->
+  <!--om utgåva-->
+  <p>Version {version}. <a href="{nytt}">Vad som är nytt</a></p>
+  <ul class="system">
+    <li data-system="windows">
+      <a class="knapp" href="{windows.adress}"><b>Windows</b> <span>Windows 10 eller 11</span> <span>{windows.storlek}</span></a>
+    </li>
+    <li data-system="mac">
+      <a class="knapp" href="{mac.adress}"><b>Mac</b> <span>macOS 11 eller nyare</span> <span>{mac.storlek}</span></a>
+    </li>
+    <li data-system="linux">
+      <a class="knapp" href="{linux.adress}"><b>Linux</b> <span>också Steam Deck</span> <span>{linux.storlek}</span></a>
+    </li>
+    <!--om android-->
+    <li data-system="android">
+      <a class="knapp" href="{android.adress}"><b>Android</b> <span>surfplatta och telefon</span> <span>{android.storlek}</span></a>
+    </li>
+    <!--slut-->
+  </ul>
+  <!--om android-->
+  <p>Spelet är gjort för en dator med mus. På en surfplatta eller telefon med Android spelar du med fingrarna. Det behövs minst 4 GB minne, och på en äldre kan det gå långsamt. Till iPhone och iPad finns det inte.</p>
+  <!--slut-->
+  <!--om ingen android-->
+  <p>Spelet är gjort för en dator med mus. Till surfplattor och telefoner finns det inget att hämta än.</p>
+  <!--slut-->
+  <!--slut-->
+</section>
+
+<!--om utgåva-->
+<section>
+  <h2>Så här startar du det</h2>
+  <p>Första gången varnar datorn. Det gör den för alla program vars utgivare inte har betalat Microsoft eller Apple för att bli godkänd. Du går förbi varningen en gång för varje version.</p>
+
+  <details id="starta-windows" open>
+    <summary>Windows</summary>
+    <ol>
+      <li>Högerklicka på filen du har hämtat, välj <b>Extrahera alla...</b> och sedan <b>Extrahera</b>.</li>
+      <li>Öppna mappen Hallonkriget som kom fram och dubbelklicka på <b>Hallonkriget</b>, den med hallonet.</li>
+      <li>Säger Windows <b>Windows skyddade datorn</b>: klicka på <b>Mer information</b> och sedan på <b>Kör ändå</b>.</li>
+    </ol>
+  </details>
+
+  <details id="starta-mac" open>
+    <summary>Mac</summary>
+    <ol>
+      <li>Dubbelklicka på filen, om den inte redan är uppackad, och dra <b>Hallonkriget</b> till mappen Program.</li>
+      <li>Dubbelklicka på Hallonkriget. Din Mac säger att det inte har öppnats. Klicka på <b>Klar</b>.</li>
+      <li>Öppna <b>Systeminställningar</b>, välj <b>Integritet och säkerhet</b> och rulla ner till Säkerhet. Klicka på <b>Öppna ändå</b>.</li>
+      <li>Klicka på <b>Öppna ändå</b> en gång till och skriv lösenordet till din Mac.</li>
+    </ol>
+  </details>
+
+  <details id="starta-linux" open>
+    <summary>Linux och Steam Deck</summary>
+    <ol>
+      <li>Packa upp filen och starta <b>Hallonkriget.x86_64</b> i mappen som kom fram.</li>
+      <li>På Steam Deck gör du det i skrivbordsläget. Högerklicka sedan på filen och välj <b>Add to Steam</b>, så finns spelet i spelläget också.</li>
+    </ol>
+  </details>
+
+  <!--om android-->
+  <details id="starta-android" open>
+    <summary>Android</summary>
+    <ol>
+      <li>Öppna appen <b>Filer</b> (den kan också heta Files), gå till <b>Nedladdningar</b> och tryck på filen.</li>
+      <li>Android säger att du inte får installera okända appar därifrån. Tryck på <b>Inställningar</b>, slå på <b>Tillåt från den här källan</b> och tryck på bakåtpilen.</li>
+      <li>Tryck på <b>Installera</b>. Kommer en varning från Play Protect: tryck på <b>Mer information</b> och sedan <b>Installera ändå</b>.</li>
+      <li>Hallonkriget ligger nu bland apparna.</li>
+    </ol>
+  </details>
+  <!--slut-->
+
+  <p>Går det inte, eller vill ni spela tillsammans? Det står i <a href="{repo}/blob/main/docs/installera.md">den långa beskrivningen</a>.</p>
+</section>
+<!--slut-->
+
+<section>
+  <h2>Mer om spelet</h2>
+  <ul class="lankar">
+    <li><a href="hallonkriget-handbok.pdf">Handboken</a> (pdf): husen, varorna, folket, armén och de första tio minuterna.</li>
+    <li><a href="{repo}">Koden på GitHub</a>.</li>
+    <li>Licenser: <a href="{repo}/blob/main/art/ljud/KALLOR.md">ljuden</a> och <a href="{repo}/tree/main/game/Ui/typsnitt">typsnitten</a>.</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

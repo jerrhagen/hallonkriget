@@ -1,0 +1,21 @@
+{
+  "om": "Logen på Torpet: de går in som pysslingar och kommer ut med räfsa och hjälm",
+  "scen": "strid",
+  "match": { "visa": "film_logen", "timme": 7, "tick": 30, "regn": 0 },
+  "motiv": "rutan:20.5,26",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, 1.39, -1.22, 1.25],
+      [5, 1.42, -1.27, 1.32]
+    ]
+  },
+  "staende": {
+    "kamera": {
+      "bana": [
+        [0, 1.05, -0.2, 1.85],
+        [4, 1.2, -0.05, 2]
+      ]
+    }
+  }
+}

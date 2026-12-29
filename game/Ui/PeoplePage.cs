@@ -27,7 +27,7 @@ public partial class PeoplePage : Page
         var moodRow = Row(6).Fill();
         moodRow.MouseFilter = MouseFilterEnum.Stop;
         moodRow.With(Style.Small("Humör"), mood, percent);
-        Hud.Card.Explain(moodRow, c => c.Title("Humör i snitt").Line("Sjunker hela tiden. Mat på kafferepet höjer det. Den som når noll ger upp och går hem."));
+        Hud.Card.Explain(moodRow, c => c.Title("Humör i snitt").Line("Sjunker hela tiden. Mat på kafferepet höjer det. Den som når noll ger upp, går hem och vilar. Yrket finns kvar."));
         AddChild(top.With(beds, new Control { CustomMinimumSize = new Vector2(6, 0) }, moodRow));
 
         var school = new SchoolView(Hud, only: null);

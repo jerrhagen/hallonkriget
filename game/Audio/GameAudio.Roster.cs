@@ -81,8 +81,9 @@ public partial class GameAudio
 
     private bool Say(Person p, Vector2 at, VoiceMood mood, float floor, float quieter = 0)
     {
-        if (!VoicesOn || _mouth.Playing || _clock < _silentUntil) return false;
-        string name = Voices.Sound(World!.Match.State, p, mood);
+        // Medan filmen hoppar i matchen finns ingen gård att höra något från (Filmning.cs).
+        if (World is not { } world || !VoicesOn || _mouth.Playing || _clock < _silentUntil) return false;
+        string name = Voices.Sound(world.Match.State, p, mood);
         if (_bank.PickFresh(name) is not { } stream) return false;
         _mouth.Stream = stream;
         _mouth.VolumeDb = Mathf.Max(GainAt(at), floor) - quieter + (float)_random.NextDouble() - 0.5f;
@@ -130,6 +131,7 @@ public partial class GameAudio
 
     private bool Shout(string name, Vector2 at, float quieter, float pitch)
     {
+        if (!IsInSight(at)) return false;
         // Ropen delar spelare med gårdens ljud, så reglaget för rösterna räknas in här.
         float gain = GainAt(at) - quieter + VoiceBoost + Mathf.LinearToDb(_voiceVolume * _voiceVolume);
         return gain > Inaudible && PlayAt(new SoundSource(name, at, SoundKind.Combat), gain, pitch);

@@ -1,0 +1,18 @@
+{
+  "om": "Storgårdens loge: drängarna kommer ut med högaffel, kastrullock och stickad mössa",
+  "scen": "strid",
+  "match": {
+    "visa": "film_logen_grannen",
+    "timme": 7,
+    "tick": 45,
+    "regn": 0
+  },
+  "motiv": "rutan:74.5,26",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, 1, -1.03, 1.28],
+      [5, 1.03, -1.08, 1.33]
+    ]
+  }
+}

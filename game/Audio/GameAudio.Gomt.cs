@@ -14,7 +14,7 @@ public partial class GameAudio
     public Vector2? Aeroplane { get; set; }
 
     /// <summary>Spelas det musik just nu? Då är radion tyst: två låtar på en gång är ingen.</summary>
-    public bool HasMusic => _music.Playing is not null;
+    public bool HasMusic => _music.Playing is not null || _dance is { Playing: true };
 
     /// <summary>Ett ljud från en plats på kartan. quieter är i dB, och pitch höjer eller sänker tonen.</summary>
     public void PlayFrom(string name, Vector2 at, float quieter = 0, float pitch = 1)

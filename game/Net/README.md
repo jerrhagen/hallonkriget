@@ -6,12 +6,13 @@ Spelets sida av multiplayer. Logiken ligger i `net/`; här finns ENet, matchen s
 |---|---|
 | `IMatch.cs` | Det spelscenen, vyn och gränssnittet använder av en match |
 | `LocalMatch.cs` | En match på den här datorn |
-| `NetMatch.cs` | En match mot andra. `Situation` säger vad som är fel just nu, och `Marked` att någon har pekat på kartan |
+| `NetMatch.cs` | En match mot andra. `Situation` säger vad som är fel just nu, och `Marked` att någon har pekat på kartan. `LocalPlayer` är gården och `LocalSeat` platsen (`net/README.md`, Platser och gårdar); det den som delar gård med en gör kommer i `Picked` och `MateOrdered` och ritas av `game/Ui/MapMarks.Mates.cs` |
 | `ReplayMatch.cs` | En sparad match att titta på |
 | `NetGame.cs` | Vägen in: `Host`, `Join`, `Update`, tillbaka till en match eller lobbyn, och texter när det tar slut |
 | `Talk.cs` | Pratet från lobbyn till lobbyn igen, med det spelet själv säger om de andra |
 | `EnetTransport.cs` | Transporten med `ENetConnection`, port 7958 (UDP): en pålitlig kanal och en snabb. Den som blir värd mitt i matchen öppnar 7958 plus sitt spelarnummer (`EnetHeirs`) |
 | `RouterPort.cs`, `OwnAddresses.cs` | Porten i routern med UPnP, och datorns egna adresser |
+| `HomeSearch.cs`, `EnetCall.cs` | En platta letar efter värdar i samma hem. Värden märker ingenting och behöver inget nytt |
 | `Natprov.tscn`, `natprov.py`, `storning.py` | Provet mellan processer, och en dålig ledning att lägga emellan |
 
 ## Så används det
@@ -23,6 +24,7 @@ ClientSession guest = NetGame.Join(data, "Kalle", Invite.Read(rad).Places);   //
 
 session.LobbyChanged += ...;   // session.Lobby.Slots: namn, läger, människa eller dator, klar
 guest.Choose(Faction.Storgarden, ready: true);
+session.Sit("Aron");           // dela gård med Aron; Sit("") tar en egen igen
 host.SetMap(map); host.SetFaction(f); host.AddComputer(f, svårighet); host.Remove(plats);
 if (host.CanStart) host.Start(seed);
 
@@ -58,11 +60,13 @@ godot --path game -- --lobby=127.0.0.1 --namn=Kalle
 
 ## Provet
 
-Två Godot-processer utan fönster spelar mot varandra över localhost och klickar på måfå:
+Två Godot-processer utan fönster spelar mot varandra över localhost och klickar på måfå (i `delad` och `deladdod` delar några av dem gård):
 
 ```
 python game/Net/natprov.py                        # 3 minuter i normal fart
 python game/Net/natprov.py --fall alla --takt 4   # alla fallen, klockan fyra gånger så fort
+python game/Net/natprov.py --fall fyra --sikt     # värden väljer Bara det man ser, och alla ska få det
+python game/Net/natprov.py --platser              # värden väljer platserna på kartan, och alla ska få det
 ```
 
 Fallen står överst i `natprov.py`. Med `--mot mapp` möts två versioner av spelet i stället: mappen är en byggd kopia av repot från en annan tid. `storning` och `avbrott` är de som liknar en riktig kväll: fyra spelare där var gäst har sin egen dåliga ledning genom `storning.py`, 100–300 ms åt vart håll, i oordning och med 3 procent förluster. Skriptet jämför kontrollsumman var tionde tick och sedan repriserna med `jamfor`, och svarar med 0 om allt gick bra. Projektet ska vara importerat och byggt (se `CLAUDE.md`), och `--godot` eller `GODOT` pekar ut Godot om det inte ligger på standardplatsen. Testerna i `net.tests/` prövar samma saker i minnet, med fyra spelare, fördröjning och omkastning.

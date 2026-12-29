@@ -81,6 +81,9 @@ public static class Daylight
     public static float? FixedHour { get; set; }
     public static float? FixedRain { get; set; }
 
+    /// <summary>Hela marken i ett molns skugga (1) eller inget moln någonstans (0), för den som mäter (--molnskugga=1, tools/siktkant.py).</summary>
+    public static float? FixedCloud { get; private set; }
+
     /// <summary>
     /// Så många gånger fortare dygnet går än matchen (--dygnsfart=5). Folket arbetar i sin vanliga takt medan ljuset, vädret och
     /// bakgrundsljudet hinner runt på ett par minuter: för en film, eller för att höra ett helt dygn. Med --timme=2 börjar det då.
@@ -112,7 +115,9 @@ public static class Daylight
             if (hour == "dag") Still = true;
             else FixedHour = Number(hour);
         }
+        Ornaments.Read(args);
         if (args.TryGetValue("regn", out var rain)) FixedRain = Number(rain);
+        if (args.TryGetValue("molnskugga", out var cloud)) FixedCloud = Number(cloud);
         if (args.TryGetValue("dygnsfart", out var pace)) Pace = Number(pace);
         if (args.TryGetValue("skur", out var shower) && Array.ConvertAll(shower.Split(','), Number) is [var from, var length, var strength])
         {
@@ -152,8 +157,15 @@ public static class Daylight
     /// <summary>Regnbågen just nu (Storm.Bow).</summary>
     public static (float Strength, float Sun) Bow { get; private set; }
 
-    /// <summary>Matchen som syns. Utan match (menyns bild) är det dag.</summary>
+    /// <summary>Matchen som syns. Utan match (menyns bild) är det dag, och det är det också om vädret går sönder (Ornaments).</summary>
     public static void Follow(IMatch? match, double delta = 0)
+    {
+        const string name = "vadret";
+        if (match is not null) Ornaments.Let(name, match, delta, static (m, d) => Shine(m, d));
+        if (match is null || Ornaments.IsBroken(name)) Shine(null, delta);
+    }
+
+    private static void Shine(IMatch? match, double delta)
     {
         if (match is null)
         {

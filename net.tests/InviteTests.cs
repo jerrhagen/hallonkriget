@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Hallonkriget.Net.Tests;
 
 /// <summary>Inbjudan som klistras in i en chatt, och det som folk faktiskt klistrar tillbaka.</summary>
@@ -24,6 +26,31 @@ public class InviteTests
         }
         Assert.Equal(new[] { new Place("81.224.13.7", 7977) }, Invite.Read(Invite.Write(new[] { "81.224.13.7", "fe80::1", "81.224.13.7", "inte en adress" }, 7977)).Places);
         Assert.Equal("", Invite.Write(new[] { "::1" }, 7958));
+    }
+
+    /// <summary>En inbjudan från en svensk dator går att läsa på en engelsk och tvärtom, och koden är densamma. På turkiska är i och I inte samma bokstav.</summary>
+    [Fact]
+    public void ACodeIsTheSameInEveryLanguage()
+    {
+        var before = CultureInfo.CurrentCulture;
+        Assert.Equal("\u22121", $"{-1}");
+        var wanted = Three.Select(a => new Place(a, 7960)).ToArray();
+        string code = Invite.Write(Three, 7960);
+        try
+        {
+            foreach (string language in new[] { "", "en-US", "tr-TR", "th-TH", "fa-IR" })
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(language);
+                Assert.Equal(code, Invite.Write(Three, 7960));
+                Assert.Equal(wanted, Invite.Read(code).Places);
+                Assert.Equal(wanted, Invite.Read(code.ToLowerInvariant()).Places);
+                Assert.Equal(new[] { new Place("81.2.3.4", 7960) }, Invite.Read(new Place("81.2.3.4", 7960).ToString()).Places);
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
     }
 
     [Fact]

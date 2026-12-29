@@ -112,7 +112,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Det bärarna kan hämta av varan någonstans på gården, utom i huset except.</summary>
-    private int Offered(byte player, int good, Building? except)
+    internal int Offered(byte player, int good, Building? except)
     {
         int n = 0;
         foreach (var b in _buildings)

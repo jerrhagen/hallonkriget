@@ -31,7 +31,7 @@ def draw(faction: str, frame: bool):
         c.kalla("bubblor", (112, y - 58), "alltid")
         c.kalla("flugor", (126, y - 78), "alltid")
         trag(c, 78, y - 22, w=78)
-        props.bucket(c, 134, y - 20, s=0.95, water=False)
+        props.bucket(c, 182, y - 50, s=0.95, water=False)
         with c.own_rng("stank"):              # stänk på väggen
             for _ in range(22):
                 p = hus.front().at(c.rng.uniform(4, 130), abs(c.rng.gauss(0, 7)))
@@ -48,7 +48,6 @@ def draw(faction: str, frame: bool):
         props.lumber(c, 92, y - 34, w=72, n=4)
         props.bucket(c, 218, b - 12, s=0.85)
         return c
-    props.crate(c, 226, y + 8, contents="#c9a35e")
     if c.torpet:
         props.weeds(c, 26, y + 7, n=5)
     return c

@@ -254,7 +254,7 @@ public partial class PersonView : Node2D
         _offset = _wagon.Now.At - sim;
         _shuffling = _wagon.Rolls;
         _doll.Face(_wagon.Was.Way);
-        if (Person.Inside || _wagon.Skids && skidded)
+        if (Person.Inside || _wagon.Skids && skidded || !_world.Eyes.Sees(Person.Tile))
         {
             _rut!.Lift();
             return;
@@ -350,6 +350,19 @@ public partial class PersonView : Node2D
     {
         // Den som klev i en råttfälla gjorde det mitt på rutan.
         if (_caught || _hopUntil > state.TickCount) return Vector2.Zero;
+        if (_hoists is { } place)
+        {
+            _world.Places.Reserve(Person.Id, AtLine(place), Half, Height);
+            return AtLine(place) - sim;
+        }
+        if (StandsBack) return OutOfItsWay * new Vector2(_mangleSide, 1);
+        if (_work is not null)
+        {
+            if (Person.Job == PersonJob.Gathering) return _work.At - sim;
+            // Det sista steget dit går direkt till platsen, och inte över rutans mitt
+            float done = Person.StepTotal <= 0 ? 1 : Mathf.Min(1, Person.StepProgress / (float)Person.StepTotal);
+            return (_world.Life.Offset(Person, sim, _to) ?? _spread).Lerp(_work.At - WorldView.TileCenter(Person.Tile), done);
+        }
         // Stigen och bygget bestämmer var hen går (FarmLife)
         if (_world.Life.Offset(Person, sim, _to) is { } led)
         {
@@ -358,7 +371,6 @@ public partial class PersonView : Node2D
             _world.Places.Reserve(Person.Id, _world.Life.Goal(Person.Id) ?? sim + led, _world.Life.Swings(Person.Id) ? Half + 30 : Half, Height);
             return led;
         }
-        if (_work is not null) return _work.At - sim;
         if (Person.Job == PersonJob.Eating) return _world.Places.Seat(Person.Id, state.Buildings[Person.Target], Half, Height) - sim;
         if (Person.Role == PersonRole.Soldier && Person.Job == PersonJob.Soldiering)
         {
@@ -551,6 +563,18 @@ public partial class PersonView : Node2D
         _from = _to = Position = _drawn = sill;
     }
 
+    /// <summary>De sista stegen in går DoorWalk.</summary>
+    public void GoIn(DoorWalk walk) => walk.FaceLike(_doll);
+
+    /// <summary>DoorWalk är framme på trappan, och hen ritas här igen i samma bildruta.</summary>
+    public void StepOut(Klippdocka door)
+    {
+        if (_inside <= 0 || !IsInstanceValid(this)) return;
+        _inside = 0;
+        _doll.FaceLike(door);
+        Modulate = Colors.White;
+    }
+
     /// <summary>Lämnade nyss det hen bar.</summary>
     public bool DroppedOff { get; private set; }
 
@@ -563,18 +587,21 @@ public partial class PersonView : Node2D
         if (snap) UpdateFigure(state);
         if (Person.IsMoving || _stoodAt != Person.Tile) (_stoodSince, _stoodAt) = (snap ? state.TickCount - 60 * Second : state.TickCount, Person.Tile);
         bool stepping = Person.StepProgress < Person.StepTotal;
-        if (Person.Job != PersonJob.Gathering)
+        bool nearly = Person.Job == PersonJob.ToField && Person.Tile == Person.TargetTile && FieldWork.HasSomethingInTheWay(state.Map.TerrainAt(Person.Tile));
+        if (Person.Job != PersonJob.Gathering && !nearly)
         {
             if (_work is not null) _world.LookAt(_work.Tile);
+            if (_work is { Caught: true }) _doll.EndOnce();
             _work = null;
         }
         else _work ??= new FieldWork(Person, _world, big: state.Players[Person.Owner].Faction == Faction.Storgarden);
-        if (_work?.Tick(state.TickCount) is { } once)
+        if (!nearly && _work?.Tick(state.TickCount) is { } once)
         {
             _doll.PlayOnce(once);
             if (once == "napp") Audio.GameAudio.Hear("plask", Position, Audio.SoundKind.Work);
         }
         Cycle(state, snap);
+        SyncHero();
         var wanted = WantedOffset(state, sim);
         bool quitting = Quitting && !snap;
         if (snap)
@@ -603,9 +630,10 @@ public partial class PersonView : Node2D
         _from = snap ? sim + _offset : _to;
         _to = sim + _offset;
         if (snap) Position = _drawn = _to;
+        if (snap && _world.Landmarks.Count > 0 && _world.IsHero(Person)) _climbed = _world.TowerFloor(Person);
         if (snap || (!quitting && _offset.DistanceTo(wanted) < 12)) Late = false;
         // Den som gav upp går hela vägen hem i bild, fast simuleringen redan har låtit hen gå in.
-        Visible = !Person.Inside || Late;
+        Visible = (!Person.Inside || Late) && _world.Eyes.Sees(Person);
 
         _watches = null;
         UpdateFigure(state);
@@ -658,6 +686,8 @@ public partial class PersonView : Node2D
         if (!snap)
         {
             CutShort(stepping || walking && !fighting);
+            if (_due is not null && !_doll.Striking) TakesHold();
+            if (!stepping && !walking) StartWinding();
             SwingInTime();
             Celebrate(state, group, walking);
         }
@@ -755,6 +785,12 @@ public partial class PersonView : Node2D
         _strikes++;
         _struckAt = state.TickCount;
         _struckFrame = Engine.GetProcessFrames();
+        if (IsWinding)
+        {
+            // Han släpper inte veven för det
+            TakeEffect();
+            return;
+        }
         if (WaitsToStrike(state)) return;
         if (_swung && _art is null) Reserve(state.TickCount);
         // Ansatsen började i tid (SwingInTime), så nu träffar det. Annars börjar slaget först nu.
@@ -772,6 +808,7 @@ public partial class PersonView : Node2D
         if (PerformNow()) return;
         _art = null;
         if (Hen && Person.Shots == 0 && _doll.Can("nyps")) _doll.PlayOnce("nyps");
+        else if (Canes) _doll.PlayOnce("kappslag");
         else _doll.Strike(Variant);
         // Slaget som började i tid har redan fått sin plats (Reserve)
         if (!_swung) Busy(_doll.Motion);
@@ -782,7 +819,7 @@ public partial class PersonView : Node2D
         var hit = _onHit;
         _onHit = null;
         TimeTheHit(hit is not null);
-        if (hit is not null && LaunchSound(_data.Units[Person.Unit].Id) is { } launch) Audio.GameAudio.Hear(launch, Position, Audio.SoundKind.Combat);
+        if (hit is not null && !Canes && LaunchSound(_data.Units[Person.Unit].Id) is { } launch) Audio.GameAudio.Hear(launch, Position, Audio.SoundKind.Combat);
         hit?.Invoke();
     }
 
@@ -806,7 +843,7 @@ public partial class PersonView : Node2D
     /// </summary>
     private void SwingInTime()
     {
-        if (Person.Unit < 0 || Person.StrikeTimer <= 0 || _swung || Quitting || Bestrides || _wagon is { IsBike: true }) return;
+        if (Person.Unit < 0 || Person.StrikeTimer <= 0 || _swung || Quitting || Bestrides || IsWinding || _wagon is { IsBike: true }) return;
         if (Person.Foe < 0 && Person.FoeBuilding < 0 || Person.StepProgress < Person.StepTotal) return;
         var u = _data.Units[Person.Unit];
         var art = Plan(u);
@@ -1035,6 +1072,7 @@ public partial class PersonView : Node2D
     /// <summary>En soldat är vänd dit reglerna säger: mot sin fiende, annars dit gruppen är vänd.</summary>
     private void FaceStanding(GameState state, Group? group)
     {
+        if (FaceAsHero(state)) return;
         if (_work is not null) Face(new Vector2(_work.Side, 0));
         if (Person.Job == PersonJob.Eating)
         {
@@ -1095,6 +1133,9 @@ public partial class PersonView : Node2D
             return;
         }
         if (Quitting) return;
+        // Dragspelet sitter i benen: en not då och då om den som går fortare
+        if (Person.HurryTicks > 0 && walking && (state.TickCount + Person.Id * 7) % 24 == 0) _world.Effects.Float("not", _to, Tall + 4);
+        if (HeroMotion(state, walking)) return;
         // Räfsan är fälld tills hen har klivit av
         if (_couched)
         {
@@ -1214,10 +1255,10 @@ public partial class PersonView : Node2D
 
     private string StormMotion => _doll.HasShield ? "storma_lock" : "storma";
 
-    /// <summary>Slaget i språng tog: den träffade flyger bakåt i en dammsky.</summary>
+    /// <summary>Slaget i språng tog: den träffade flyger bakåt i en dammsky. Den som sprang kan ha gett upp i samma tick och är då ingen soldat.</summary>
     public void Shocked(PersonView by)
     {
-        _world.Effects.Thud(Position, _data.Units[by.Person.Unit].Vehicle ? 1.3f : 0.8f, splinters: false);
+        _world.Effects.Thud(Position, by.Person.Unit >= 0 && _data.Units[by.Person.Unit].Vehicle ? 1.3f : 0.8f, splinters: false);
         Audio.GameAudio.Hear("tung", Position, Audio.SoundKind.Combat);
         Flinch((Position - by.Position).Normalized() * 20 * Mathf.Max(Sway, 0.3f));
         if (Person.Unit >= 0) _doll.Gesture("rycka", atOnce: true);
@@ -1251,6 +1292,10 @@ public partial class PersonView : Node2D
             case PauseKind.Treat:
                 _doll.Play(_doll.Can("ata") ? "ata" : "vagra");
                 if (beat % 8 == 0) _world.Effects.Seeds(_to + Ahead(26), 6, Heading);
+                break;
+            case PauseKind.LinedUp:
+                if (_doll.Can("pa_led")) _doll.Play("pa_led");
+                else _doll.Rest();
                 break;
             case PauseKind.Nap:
                 _doll.Play("sova");
@@ -1288,6 +1333,18 @@ public partial class PersonView : Node2D
         return way.Normalized() * Mathf.Clamp(way.Length() - WeaponReach, 0, Birds ? 10 : 30) * swing;
     }
 
+    private float _climbed;
+
+    /// <summary>Gubben i jakttornet står på golvet där uppe (Landmark). Han är uppe på en halv sekund, och nere lika fort när han ska gå.</summary>
+    private void ClimbTower(float seconds)
+    {
+        if (_world.Landmarks.Count == 0 || !_world.IsHero(Person)) return;
+        float floor = _world.TowerFloor(Person);
+        if (floor <= 0 && _climbed <= 0) return;
+        _climbed = Mathf.MoveToward(_climbed, floor, seconds * 260);
+        _lift += _climbed;
+    }
+
     /// <summary>zoom är kamerans: flaggan ritas större i världen när kartan ses på långt håll.</summary>
     public void Interpolate(float alpha, float seconds, float zoom, Rect2 view)
     {
@@ -1310,6 +1367,7 @@ public partial class PersonView : Node2D
         _drawn = Position;
         // Uppe på ställningen: fötterna sorteras på marken men ritas högre upp
         _lift = _world.Life.LiftOf(Person.Id, alpha);
+        ClimbTower(seconds);
         if (_sill is { } sill)
         {
             float down = Position.DistanceTo(sill.At) / Stairs;
@@ -1326,6 +1384,7 @@ public partial class PersonView : Node2D
         }
         else if (at != _dollAt) _doll.Position = _dollAt = at;
         if (_exhaust is not null || _wagon is { IsBike: false }) Fume(seconds);
+        if (_hoists is not null) HoldLine();
         if (_flag is not null && _near) PlaceFlag(_flag, seconds, zoom);
     }
 

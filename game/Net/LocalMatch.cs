@@ -44,6 +44,9 @@ public sealed class LocalMatch : IMatch
     /// <summary>En datorspelare som spelar en byggordning åt någon, till exempel i en visning.</summary>
     public BuildOrderPlayer? Autopilot { get; set; }
 
+    /// <summary>En låtsad nybörjare som gör det Sixten säger, för den som mäter hur en första match blir (TextPressure).</summary>
+    public AdvicePlayer? Newcomer { get; set; }
+
     /// <summary>Likadant i ett uppdrag, med dess spelplan.</summary>
     public MissionPlanPlayer? MissionPilot { get; set; }
 
@@ -63,11 +66,11 @@ public sealed class LocalMatch : IMatch
     /// En ny match mot så många grannar som sägs, högst så många som kartan rymmer. De spelas av datorn med
     /// den svårighetsgrad som anges.
     /// </summary>
-    public LocalMatch(GameData data, MapDef map, ulong seed, Faction faction, Difficulty opponent = Difficulty.Normal, int neighbours = 1, MatchStart start = MatchStart.Normal, VictoryRule victory = VictoryRule.ThicketOrStores)
+    public LocalMatch(GameData data, MapDef map, ulong seed, Faction faction, Difficulty opponent = Difficulty.Normal, int neighbours = 1, MatchStart start = MatchStart.Normal, VictoryRule victory = VictoryRule.ThicketOrStores, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
     {
         Data = data;
         LocalPlayer = 0;
-        var setup = MatchSetup.OnMap(seed, map, data, Players(map, faction, opponent, neighbours, computer: false)) with { Start = start, Victory = victory };
+        var setup = MatchSetup.OnMap(seed, map, data, Players(map, faction, opponent, neighbours, computer: false)) with { Start = start, Victory = victory, Sight = sight, Places = places };
         State = GameState.NewMatch(setup);
         Replay = SimReplay.For(setup);
         Memory = new MatchMemory(State, LocalPlayer);
@@ -128,6 +131,7 @@ public sealed class LocalMatch : IMatch
         foreach (var c in _pending) _tickCommands.Add(c with { Tick = State.TickCount });
         _pending.Clear();
         if (Autopilot is not null) _tickCommands.AddRange(Autopilot.Next(State));
+        if (Newcomer is not null) _tickCommands.AddRange(Newcomer.Next(State));
         if (MissionPilot is not null) _tickCommands.AddRange(MissionPilot.Next(State));
         Replay.Record(State.TickCount, _tickCommands);
         State.Tick(_tickCommands);
@@ -146,9 +150,12 @@ public sealed class LocalMatch : IMatch
     public Func<byte[]> Pack() => SaveFile.Take(Replay, Advisor is { } a ? new SaveFile.Moment(State, Memory, a) : null);
 
     /// <summary>Läser en sparfil: ögonblicksbilden om den går att använda, annars spelas matchen upp till där den sparades.</summary>
-    public static LocalMatch Load(string path, GameData data)
+    public static LocalMatch Load(string path, GameData data) => Read(File.ReadAllBytes(path), data);
+
+    /// <summary>Som Load, med det som skulle ha stått i filen.</summary>
+    public static LocalMatch Read(byte[] file, GameData data)
     {
-        var (replay, moment) = SaveFile.Read(File.ReadAllBytes(path), data);
+        var (replay, moment) = SaveFile.Read(file, data);
         if (moment is not null)
         {
             moment.Advisor.Chatter = Settings.Chatter; // kan ha ändrats sedan dess

@@ -1,6 +1,7 @@
 using System;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Sight;
 
 namespace Hallonkriget.Game.View;
 
@@ -20,6 +21,9 @@ public sealed class BuildProgress
     private static readonly float[] Weight = { 0.62f, 0.17f, 0.15f, 0.22f, 0.20f, 0.38f, 0.08f, 0.23f };
 
     private readonly Building _building;
+
+    /// <summary>Bygget som det såg ut när någon såg det sist, eller null när det syns nu (Eyesight).</summary>
+    public HouseMemory? Remembered { get; set; }
     private readonly int _stone, _wood, _units;
     private readonly bool[] _ofStone = new bool[Steps];
     private readonly float[] _size = new float[Steps];
@@ -67,8 +71,8 @@ public sealed class BuildProgress
     /// <summary>Läser av bygget och lägger det nya arbetet på det första skedet som har material.</summary>
     public void Update()
     {
-        float done = _building.Def.BuildTicks == 0 ? 1 : _building.WorkDone / (float)_building.Def.BuildTicks;
-        if (_building.Stage == BuildingStage.Demolishing || done < _seen)
+        float done = _building.Def.BuildTicks == 0 ? 1 : (Remembered?.WorkDone ?? _building.WorkDone) / (float)_building.Def.BuildTicks;
+        if ((Remembered?.Stage ?? _building.Stage) == BuildingStage.Demolishing || done < _seen)
         {
             Backwards(done);
             return;
@@ -117,6 +121,27 @@ public sealed class BuildProgress
         float sum = 0;
         for (int i = 0; i < Steps; i++) if (_ofStone[i] == stone) sum += _spent[i];
         return sum;
+    }
+
+    /// <summary>
+    /// Ett bygge som rivs innan det är klart, från där det står: det sista först. Ett skede som väntar på material är kvar som det var, i
+    /// stället för att fyllas på som av Backwards.
+    /// </summary>
+    public void TakeDown(float done)
+    {
+        float off = _seen - done;
+        _seen = done;
+        for (int i = Steps - 1; i >= 0; i--)
+        {
+            float loose = Math.Clamp(off, 0, _spent[i]);
+            _spent[i] -= loose;
+            off -= loose;
+            if (_spent[i] > 0)
+            {
+                Now = (BuildStep)i;
+                break;
+            }
+        }
     }
 
     /// <summary>Ett hus som rivs är ett bygge baklänges, det sista först.</summary>

@@ -18,6 +18,12 @@ public sealed class Watchdog
     /// <summary>Så länge får någon stå på samma ruta med samma jobb.</summary>
     private const int StillFor = 5 * Minute;
 
+    /// <summary>
+    /// Den som står vid en fiendes dörr väntar på klockan där, och varje ny försvarare låter den börja om. Går den, eller har den
+    /// gått de senaste två minuterna, får gruppen stå så här länge. I 300 matcher höll den längsta belägringen på i knappt 16 minuter.
+    /// </summary>
+    private const int BesiegeFor = 20 * Minute, ClockFor = 2 * Minute;
+
     /// <summary>Så länge får ett hus vänta på en vara som finns medan en bärare är ledig.</summary>
     private const int WaitFor = 90 * Second;
 
@@ -30,6 +36,7 @@ public sealed class Watchdog
     private readonly Dictionary<int, (TilePoint Tile, PersonJob Job, int Target, int Since)> _still = new();
     private readonly Dictionary<(int Building, int Good), int> _waiting = new();
     private readonly Dictionary<int, (TilePoint At, GroupOrder Order, int Since)> _groups = new();
+    private readonly Dictionary<int, int> _clocks = new();
     private readonly Dictionary<int, (int To, int Turns, int Since)> _deliveries = new();
     private readonly Dictionary<int, (int Work, int Since)> _sites = new();
     private readonly (int Made, int Since)[] _farms;
@@ -240,13 +247,15 @@ public sealed class Watchdog
         {
             if (g.IsEmpty || s.Players[g.Owner].Defeated) continue;
             var at = s.GroupMiddle(g);
+            if (IsTakingAHouse(g)) _clocks[g.Id] = s.TickCount;
             bool busy = g.Order == GroupOrder.Idle || g.Members.Any(m => s.People.First(p => p.Id == m) is { } p && (p.Foe >= 0 || p.FoeBuilding >= 0 || p.CombatTicks > 0 || (s.Data.Units[p.Unit].Fuel is not null && p.Fuel == 0)));
             if (busy || !_groups.TryGetValue(g.Id, out var was) || GameState.Chebyshev(was.At, at) > 1 || was.Order != g.Order)
             {
                 _groups[g.Id] = (at, g.Order, s.TickCount);
                 continue;
             }
-            if (s.TickCount - was.Since < StillFor) continue;
+            bool besieges = _clocks.TryGetValue(g.Id, out int ran) && s.TickCount - ran < ClockFor;
+            if (s.TickCount - was.Since < (besieges ? BesiegeFor : StillFor)) continue;
             string target = g.Order switch
             {
                 GroupOrder.AttackBuilding => Name(s.Buildings[g.Target]) + $" {s.Buildings[g.Target].Stage}",
@@ -256,6 +265,11 @@ public sealed class Watchdog
             Say("grupp", $"grupp {g.Id} ({g.Members.Count} {s.Data.Units[g.Unit].Id}) hos {g.Owner} har stått vid ({at.X},{at.Y}) i fem minuter med {g.Order} mot ({g.Anchor.X},{g.Anchor.Y}) {target}", $"{g.Id}/{g.Order}");
         }
     }
+
+    /// <summary>Någon i gruppen står vid dörren till huset den ska ta, och klockan där går för deras gård.</summary>
+    private bool IsTakingAHouse(Group g) =>
+        g.Order == GroupOrder.AttackBuilding && _state.Buildings[g.Target] is { IsTaken: false, CaptureTicks: > 0 } b && b.CaptureBy == g.Owner
+        && g.Members.Any(m => _state.People.First(p => p.Id == m) is { Inside: false } p && GameState.Chebyshev(p.Tile, b.Entrance) <= 1);
 
     private void LookAtFarms()
     {

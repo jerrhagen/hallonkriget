@@ -1,0 +1,344 @@
+{
+ "rubrik": "Boken, före och efter",
+ "ingress": "Stil A, rak och varm: säger vad saken är och vad den gör. Inga skämt.",
+ "rader": [
+  "Hela Gårdsboken och handboken är omskrivna. Här är sjutton ställen ur dem.",
+  "Överst står texten som den var, och under den som den är nu. Talen är desamma som i spelet i dag.",
+  "Sixtens tio råd längst bak i handboken är inte ändrade än. De hör till Sixten och Major, som får sin egen stil i nästa omgång."
+ ],
+ "kort": [
+  {
+   "slag": "Hus",
+   "namn": "Boden",
+   "bild": "hus:boden_torpet",
+   "fore": [
+    "Förråd för allt. Rymmer 200 varor, och på loftet finns tio sängar.",
+    "Ställ den mitt i arbetet. Kortare väg är lika bra som fler bärare."
+   ],
+   "efter": [
+    "Förråd för alla slags varor. Rymmer 200 varor, och på loftet finns tio sängar.",
+    "Bygg den mitt på gården. Kortare väg gör lika stor nytta som fler bärare."
+   ]
+  },
+  {
+   "slag": "Hus",
+   "namn": "Lanthandeln",
+   "bild": "hus:lanthandeln_torpet",
+   "fore": [
+    "Byter det gården gör mot kaffe och verktyg, och på Storgården också mot bensin och cyklar. Handlaren gör inget byte förrän du har valt ett.",
+    "Stängt på söndagar."
+   ],
+   "efter": [
+    "Här byter handlaren gårdens varor mot kaffe och verktyg. På Storgården går det också att köpa bensin och cyklar.",
+    "Handlaren köper ingenting förrän du har valt ett byte. Stängt på söndagar."
+   ]
+  },
+  {
+   "slag": "Hus",
+   "namn": "Stickstugan",
+   "bild": "hus:stickstugan_torpet",
+   "fore": [
+    "Stickar mössor av ull.",
+    "Den som bär högaffel går inte ut barhuvad. Det gör inte ryttarna heller."
+   ],
+   "efter": [
+    "Stickar mössor av ull.",
+    "Alla som bär högaffel ska ha en mössa, och ryttarna i Fläskkavalleriet också."
+   ]
+  },
+  {
+   "slag": "Hus",
+   "namn": "Mjölkpallen",
+   "bild": "hus:mjolkpallen_storgarden",
+   "fore": [
+    "Mejeribilen kommer klockan åtta på morgonen, tar högst tio kannor mjölk och lämnar en kopp kaffe för varje.",
+    "Storgården har en från början. Bilen kommer inte på söndagen, och väntar inte."
+   ],
+   "efter": [
+    "Mejeribilen kommer klockan åtta på morgonen, tar högst tio kannor mjölk och lämnar en kopp kaffe för varje.",
+    "Storgården har en från början. Mjölken måste stå på pallen när bilen kommer. På söndagen kommer den inte."
+   ]
+  },
+  {
+   "slag": "Varor",
+   "namn": "Till bygget",
+   "bild": "vara:jarn",
+   "fore": [
+    "#Timmer",
+    "Ett fällt träd. Allt börjar med det.",
+    "#Brädor",
+    "Går åt till nästan varje hus. Tar slut först.",
+    "#Järn",
+    "Allt som är hårt på gården."
+   ],
+   "efter": [
+    "#Timmer",
+    "Fällda träd från skogen. Sågas till brädor eller klyvs till ved.",
+    "#Brädor",
+    "Sågas av timmer. Till nästan alla byggen, och till verktyg och vapen.",
+    "#Järn",
+    "Smält skrot. Till verktyg, högafflar, kastrullock och maskiner."
+   ]
+  },
+  {
+   "slag": "Varor",
+   "namn": "Till armén",
+   "bild": "vara:slangbella",
+   "fore": [
+    "#Högaffel",
+    "Det bästa vapnet.",
+    "#Slangbella",
+    "Når längre än en räfsa.",
+    "#Höna",
+    "Tar värvning i grupp.",
+    "#Gås",
+    "Behöver ingen utbildning."
+   ],
+   "efter": [
+    "#Högaffel",
+    "Smids av järn och en bräda. Till Dörrvakten och Högaffelgardet.",
+    "#Slangbella",
+    "Av trä och läder. Till Gummibandet och Slangbellepojkarna.",
+    "#Höna",
+    "Från hönshuset. Till chocktruppen.",
+    "#Gås",
+    "Från gåshagen. Till Mårtensgässen och Gåsskvadronen."
+   ]
+  },
+  {
+   "slag": "Varor",
+   "namn": "På bordet",
+   "bild": "vara:korv",
+   "fore": [
+    "#Korv",
+    "Mättar bra. Hundar är av samma åsikt.",
+    "#Knäckebröd",
+    "Vardagsmat. Håller länge och märks när det tar slut.",
+    "#Kaffe",
+    "Lär upp folk och håller ihop en armé.",
+    "#Surrogatkaffe",
+    "Rostad säd. Den som får det säger inget."
+   ],
+   "efter": [
+    "#Korv",
+    "Mättar bättre än knäckebröd. Hundarna äter den också.",
+    "#Knäckebröd",
+    "Gårdens vardagsmat. Bakas av mjöl, vatten och ved.",
+    "#Kaffe",
+    "Till varje elev i Lillstugan och till soldaterna på rasten.",
+    "#Surrogatkaffe",
+    "Rostad säd. Två koppar räknas som en kopp kaffe."
+   ]
+  },
+  {
+   "slag": "Folk",
+   "namn": "De som bär och väntar",
+   "bild": "folk:barare",
+   "fore": [
+    "#Bärare",
+    "Bär allt som ska någonstans. De blir aldrig för många.",
+    "#Rekryt",
+    "Går till logen och väntar på något att hålla i."
+   ],
+   "efter": [
+    "#Bärare",
+    "Bär varorna mellan husen och ut till byggena. Ligger det högar utanför husen räcker bärarna inte till, och då behövs det fler.",
+    "#Rekryt",
+    "Går till logen och väntar på sin utrustning."
+   ]
+  },
+  {
+   "slag": "Folk",
+   "namn": "Ute på gården",
+   "bild": "folk:gasvaktare",
+   "fore": [
+    "#Gåsvaktare",
+    "Matar gässen och håller avstånd.",
+    "#Fiskare",
+    "Står vid stranden.",
+    "#Handlare",
+    "Sköter bytena i lanthandeln. En av de första som ska läras upp."
+   ],
+   "efter": [
+    "#Gåsvaktare",
+    "Sköter gåshagen och fodrar gässen med säd. Fem gäss räcker till en skvadron.",
+    "#Fiskare",
+    "Fiskar abborre från stranden.",
+    "#Handlare",
+    "Sköter bytena i Lanthandeln. Lär upp en tidigt, så att gården får kaffe."
+   ]
+  },
+  {
+   "slag": "Förband",
+   "namn": "Krattkompaniet och Räfsbrigaden",
+   "bild": "par:t_rafsbrigaden,s_rafsbrigaden",
+   "fore": [
+    "Billigast och snabbast att rusta. En rekryt och en räfsa.",
+    "#Krattkompaniet",
+    "Hjälmen är det som fanns: en kaffekopp, en tesil, locket till sockerskålen. Inga två är lika, och ingen har bytt.",
+    "#Räfsbrigaden",
+    "Uppbådet. De kommer i sina egna kläder men har fått samma mössa, samma armbindel och samma räfsa, mot kvitto.",
+    "#Bra till",
+    "Bra när de är många, när de går runt och när de stormar.",
+    "Orkar inte länge mot högafflar."
+   ],
+   "efter": [
+    "Billigast och snabbast att rusta. Det räcker med en rekryt och en räfsa.",
+    "#Krattkompaniet",
+    "Som hjälm har de det som fanns i köket: en kaffekopp, en tesil eller locket till sockerskålen.",
+    "#Räfsbrigaden",
+    "De kommer i sina egna kläder och får likadana mössor, armbindlar och räfsor.",
+    "#Bra till",
+    "Starka när de är många, när de går runt fienden och när de stormar.",
+    "Klarar sig inte länge mot högafflar."
+   ]
+  },
+  {
+   "slag": "Förband",
+   "namn": "Mårtensgässen och Gåsskvadronen",
+   "bild": "enhet:gas_marten,gas_parad",
+   "fore": [
+    "Fem gäss. Fiender inom två rutor tappar humöret av dem hela tiden.",
+    "#Mårtensgässen",
+    "Gårdens egna gäss. Den som var närmast har såssnipan på huvudet. Den var dukad åt henne.",
+    "#Gåsskvadronen",
+    "Vita prydnadsgäss med sidenband. De går i takt, och de har första pris i det.",
+    "#Bra till",
+    "Snabba. Skrämmer bort bärare och arbetare.",
+    "Tål lite, och kan inte ta hus."
+   ],
+   "efter": [
+    "Fem gäss. Fiender inom två rutor tappar humör så länge gässen är nära.",
+    "#Mårtensgässen",
+    "Gårdens egna gäss, som var tänkta till Mårtensafton. En av dem har såssnipan som hjälm.",
+    "#Gåsskvadronen",
+    "Vita prydnadsgäss med sidenband. De fick första pris på lantbruksutställningen.",
+    "#Bra till",
+    "Snabba. Skicka dem mot grannens bärare och arbetare.",
+    "Tål lite, och kan inte ta hus."
+   ]
+  },
+  {
+   "slag": "Förband",
+   "namn": "Fläskkavalleriet",
+   "bild": "enhet:flaskkavalleriet",
+   "fore": [
+    "En dräng med lans på en sugga. Rider sönder gärdsgårdar.",
+    "Drängar till sugga, med lans. Suggorna svänger inte för någon, utom för potatis.",
+    "Snabbt, och stormar hårdast av alla. Gå runt och ta skyttarna.",
+    "Suggan stannar om det finns potatis i närheten."
+   ],
+   "efter": [
+    "Drängar med lans som rider på suggor. Rider sönder gärdsgårdar.",
+    "Suggorna är stora, välfödda och svåra att styra.",
+    "Snabba, och stormar hårdast av alla. Gå runt fronten och ta skyttarna.",
+    "Suggan stannar och äter om det finns potatis i närheten."
+   ]
+  },
+  {
+   "slag": "Förband",
+   "namn": "Höskrindan",
+   "bild": "enhet:hoskrindan",
+   "fore": [
+    "Brunte drar två pojkar med slangbella på ett hölass. Skjuter sex rutor.",
+    "Hästen heter Brunte. Han har halmhatt och egen armbindel, och är den ende i uppbådet som inte har frågat vad det gäller. Kusken följde med hästen.",
+    "Bakom fronten, och snabbt någon annanstans när det blir trångt.",
+    "Kommer inte fram i myr. Gården får bara ha en ute."
+   ],
+   "efter": [
+    "Hästen Brunte drar två pojkar med slangbella på ett hölass. Skjuter sex rutor.",
+    "Brunte har halmhatt och egen armbindel. Kusken följde med från samma gård.",
+    "Ställ den bakom fronten, och flytta den när fienden kommer nära.",
+    "Kommer inte fram i myr. Gården får bara ha en ute."
+   ]
+  },
+  {
+   "slag": "Handboken",
+   "namn": "Vad som har hänt",
+   "bild": "",
+   "fore": [
+    "Mellan Torpet och Storgården växer ett hallonsnår. Det står exakt på tomtgränsen, och där har det alltid stått.",
+    "Den 14 juli 1958 plockade Algot på Torpet hallon till Sixtens födelsedagspannkakor. Holger på Storgården hävdade att han plockade på fel sida om snåret. Algot hänvisade till skifteskartan från 1889. Holger hänvisade till att han är ordförande i kommunalnämnden. Major bet Sixten i svansen. Sixten förklarade krig.",
+    "Sedan dess har båda gårdarna rustat. Det sågas, bakas, smids och stickas från morgon till kväll, och över landsvägen hälsar man inte längre.",
+    "Den här boken är till för den som ska sköta en av gårdarna. Den talar om vad husen gör, vad folket äter, hur en armé ställs upp och hur kriget tar slut. Läs om De första tio minuterna innan du börjar. Resten kan läsas efter hand."
+   ],
+   "efter": [
+    "Mellan Torpet och Storgården växer ett hallonsnår, mitt på gränsen mellan gårdarna.",
+    "Den 14 juli 1958 plockade Algot på Torpet hallon till pannkakorna på Sixtens födelsedag. Holger på Storgården sade att han stod på fel sida om gränsen. Algot visade skifteskartan från 1889. Holger svarade att han är ordförande i kommunalnämnden. Samtidigt bet hunden Major katten Sixten i svansen, och Sixten förklarade krig.",
+    "Sedan dess rustar båda gårdarna. Det sågas, bakas, smids och stickas från morgon till kväll.",
+    "Den här boken är till för dig som ska sköta en av gårdarna. Här står vad husen gör, vad folket äter, hur du ställer upp en armé och hur du vinner. Läs De första tio minuterna innan du börjar. Resten kan du slå upp när du behöver det."
+   ]
+  },
+  {
+   "slag": "Handboken",
+   "namn": "Krigets regler",
+   "bild": "folk:hemgang",
+   "fore": [
+    "Reglerna gäller båda gårdarna. De har aldrig skrivits ner förut, eftersom alla känner till dem.",
+    "#Ingen skadas",
+    "Man slår med räfsa, och den som blir slagen blir på sämre humör. Den som tappar allt sitt humör ger upp, lägger ifrån sig verktyget och går hem. Efter tre minuters vila arbetar hen igen. En soldat kommer tillbaka som rekryt, utan sina saker och utan medalj, och får rustas på nytt i logen. Djuren går hem till sitt hus och stannar där.",
+    "#Allt görs på gården",
+    "Räfsan är en gran som har sågats och snickrats. Mössan har varit ett får. Bara kaffe, verktyg, bensin och cyklar får köpas, och det görs i lanthandeln.",
+    "#Kaffet är heligt",
+    "Var tionde minut sätter sig soldaterna och dricker kaffe, också mitt i ett anfall. På söndagen mellan klockan tio och tolv är det kyrktid. Då slår ingen människa en annan, och inga hus tas. Gäss är inte troende."
+   ],
+   "efter": [
+    "Reglerna är desamma för båda gårdarna.",
+    "#Humöret",
+    "Varje slag sänker humöret. De som inte har något humör kvar ger upp och går hem. Efter tre minuters vila arbetar de igen. En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Djur som ger upp går hem till sitt hus och kommer inte ut igen.",
+    "#Allt görs på gården",
+    "En räfsa börjar som en gran, och en mössa som ull på ett får. Det mesta måste du alltså göra själv. I Lanthandeln går det att köpa kaffe, verktyg, bensin och cyklar.",
+    "#Kafferast och kyrktid",
+    "Var tionde minut sätter sig soldaterna och dricker kaffe, också mitt i ett anfall. På söndagen mellan klockan tio och tolv är det kyrktid. Då slåss inga soldater, och inga hus kan tas. Djuren slåss som vanligt."
+   ]
+  },
+  {
+   "slag": "Handboken",
+   "namn": "Försvaret",
+   "bild": "",
+   "fore": [
+    "Grannen kommer. Frågan är vad som står i vägen.",
+    "När en fientlig armé bryter upp säger berättaren till, och Sixten eller Major räknar hur många de är. Följ ringen på minikartan och ställ alla på ett ställe.",
+    "Gärdsgård av sten tål 60, staket av brädor 30. Räfsor och gäss kommer inte förbi. Suggor, traktorer, Rosa, vedkatapulten och ångpiskan slår sönder dem.",
+    "Vedtraven har en vedkastare som når fem rutor. Den tiger när veden är slut.",
+    "Hunden i kojan biter den som kommer inom två rutor, och vill ha korv.",
+    "Råttfällor läggs ut från fliken Armé, högst tio. Den som kliver i en tappar 15 i humör.",
+    "Bygg inte in dig. Bärarna måste också fram."
+   ],
+   "efter": [
+    "Murar, vedtravar och hundar uppehåller grannen medan din armé hinner fram.",
+    "När grannens armé bryter upp säger berättaren till. En ring på minikartan visar var de går. Samla alla soldater på ett ställe.",
+    "Gärdsgård av sten tål 60, staket av brädor 30. Räfsor och gäss kommer inte förbi. Suggor, traktorer, Rosa, vedkatapulten och ångpiskan slår sönder dem.",
+    "I vedtraven står en vedkastare som når fem rutor, så länge det finns ved.",
+    "Hunden i kojan biter den som kommer inom två rutor. Den äter korv.",
+    "Råttfällor läggs ut från fliken Armé, högst tio. Den som kliver i en tappar 15 i humör.",
+    "Lämna en öppning åt dina egna bärare."
+   ]
+  },
+  {
+   "slag": "Handboken",
+   "namn": "Personerna",
+   "bild": "djur:sixten_sitter",
+   "fore": [
+    "#Algot",
+    "Änkling, uppfinnare och före detta småskollärare. Hans verkstad är full av saker som nästan fungerar. Kan gå i fält med salthagelbössan om det måste vara så.",
+    "#Sixten",
+    "Läser tidningen och anser sig vara gårdens stabschef. Ger råd när de behövs, och ibland annars. Äter helst abborre, även andras.",
+    "#Holger",
+    "Ordförande i kommunalnämnden och i jaktvårdsföreningen. Har traktor, visselpipa och en egen uppfattning om var gränsen går.",
+    "#Major",
+    "Jakthund. Anser sig vara gårdens polis och rapporterar därefter. Ser allvarligt på katter, pysslingar och oordning."
+   ],
+   "efter": [
+    "#Algot",
+    "Änkling, uppfinnare och före detta småskollärare. Bor på Torpet med Sixten och pysslingarna. Ritar vedkatapulten och ångpiskan, och kan själv gå i fält med salthagelbössan.",
+    "#Sixten",
+    "Algots katt. Läser tidningen och ser sig som gårdens stabschef. Ger dig råd när du spelar Torpet. Tycker bäst om abborre.",
+    "#Holger",
+    "Ordförande i kommunalnämnden och i jaktvårdsföreningen. Har bygdens första traktor, och kan själv gå i fält med salthagelbössan.",
+    "#Major",
+    "Holgers jakthund. Ser sig som gårdens polis och rapporterar allt han ser. Ger dig råd när du spelar Storgården."
+   ]
+  }
+ ]
+}

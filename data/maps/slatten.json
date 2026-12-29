@@ -1,12 +1,18 @@
 {
   "id": "slatten",
   "name": "Slätten",
-  "about": "Öppet åt alla håll och ont om skog. Den som hugger måste plantera.",
+  "about": "Öppet åt alla håll och ont om skog. Skogshuggarna planterar nytt, men en gran tar tid på sig.",
   "size": [96, 64],
   "symmetry": "mirror",
   "starts": [[12, 26]],
   "territories": [[0, 0, 47, 63]],
   "thicket": [39, 13, 56, 28],
+  "places": [
+    { "place": "hallplatsen", "at": [29, 36] },
+    { "place": "dansbanan", "at": [77, 15] },
+    { "place": "jakttornet", "at": [12, 10] },
+    { "place": "jakttornet", "at": [69, 53] }
+  ],
   "heights": {
     "base": 24,
     "rolling": 6,

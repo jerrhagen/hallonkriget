@@ -14,6 +14,15 @@ public sealed class CameraGlide
     /// <summary>Sekunder till ungefär två tredjedelar av vägen: ta fart, bromsa, zooma och rulla ut.</summary>
     private const float Starts = 0.045f, Stops = 0.085f, Zooms = 0.06f, Rolls = 0.13f;
 
+    /// <summary>Samma för den som kastar iväg kartan med ett finger: den rullar längre, som listor och kartor gör på en platta.</summary>
+    public const float Flick = 0.3f;
+
+    /// <summary>
+    /// Är bildrutan längre än så går det inte att veta hur fort fingret gick när det släppte: det kan ha legat still sist i den. Då
+    /// stannar kartan där fingret släppte den. Annars kastades den iväg, upp till en halv skärm, när spelet hackade till.
+    /// </summary>
+    private const float TooLongToThrow = 0.05f;
+
     /// <summary>0,5 är normal zoom (64 px per ruta på skärmen), 2 är närmast.</summary>
     public const float Farthest = 0.2f, Nearest = 2.0f;
 
@@ -22,9 +31,10 @@ public sealed class CameraGlide
     // I skärmens enheter per sekund, så att farten är lika på alla avstånd.
     private Vector2 _speed, _dragged;
     private float? _zoomTo;
-    private Vector2 _around;
+    private Vector2 _around, _shift;
     private float _zoomed;
     private bool _held, _rolls;
+    private float _rollFor = Rolls;
     private Vector2 _left;
 
     /// <summary>Utan mjukhet, för den som spelar genom Regi.cs: allt är framme med en gång.</summary>
@@ -36,6 +46,7 @@ public sealed class CameraGlide
     public void Advance(float seconds, Vector2 pan, float full)
     {
         // En lång bildruta, när något laddas, ska inte kasta iväg kameran.
+        bool blind = seconds > TooLongToThrow && _rollFor == Flick;
         seconds = Mathf.Min(seconds, 0.1f);
         // Minikartan eller hemknappen har ställt kameran någon annanstans: där ska den stå.
         if (_camera.Position != _left) _speed = Vector2.Zero;
@@ -43,19 +54,27 @@ public sealed class CameraGlide
         if (_held)
         {
             // Farten i handen just nu, för den som släpper mitt i ett drag
-            if (seconds > 0) _speed = _speed.Lerp(_dragged / seconds, 1 - Mathf.Exp(-seconds / 0.04f));
+            if (blind) _speed = Vector2.Zero;
+            else if (seconds > 0) _speed = _speed.Lerp(_dragged / seconds, 1 - Mathf.Exp(-seconds / 0.04f));
             (_dragged, _rolls) = (Vector2.Zero, true);
         }
         else
         {
             if (want != Vector2.Zero) _rolls = false;
-            float pace = want != Vector2.Zero ? Starts : _rolls ? Rolls : Stops;
+            float pace = want != Vector2.Zero ? Starts : _rolls ? _rollFor : Stops;
             float keep = AtOnce ? 0 : Mathf.Exp(-seconds / pace);
             // Vägen under bildrutan är exakt, så att kartan går lika långt i 30 som i 144 bilder i sekunden.
             var way = want * seconds + (_speed - want) * (AtOnce ? 0 : pace * (1 - keep));
             _speed = want + (_speed - want) * keep;
             if (want == Vector2.Zero && _speed.LengthSquared() < 9) _speed = Vector2.Zero;
             _camera.Position += way / _camera.Zoom.X;
+        }
+        if (_held || want != Vector2.Zero) _shift = Vector2.Zero;
+        if (_shift != Vector2.Zero)
+        {
+            var step = _shift.Length() < 1 ? _shift : _shift * (1 - Mathf.Exp(-seconds / Zooms));
+            _camera.Position += step;
+            _shift -= step;
         }
         if (_zoomTo is not { } to) return;
         // Någon annan har ställt om zoomen under tiden: då gäller den.
@@ -77,15 +96,18 @@ public sealed class CameraGlide
         _dragged -= by;
     }
 
-    public void Hold(bool held)
+    /// <summary>roll är hur länge kartan rullar när man släpper den.</summary>
+    public void Hold(bool held, float roll = Rolls)
     {
         if (held == _held) return;
-        _held = held;
+        (_held, _rollFor) = (held, roll);
         _dragged = Vector2.Zero;
         // Den som håller kartan stilla innan hen släpper vill ha den där.
         if (held || AtOnce || _speed.Length() < 90) _speed = Vector2.Zero;
         else _speed = _speed.LimitLength(2400);
     }
+
+    public void Stop() => _speed = Vector2.Zero;
 
     /// <summary>Zoomar mot punkten, räknat från skärmens mitt. Flera steg i rad läggs ihop.</summary>
     public void ZoomBy(float factor, Vector2 around)
@@ -97,10 +119,22 @@ public sealed class CameraGlide
         _zoomTo = null;
     }
 
+    /// <summary>
+    /// Zoomar som ZoomBy och glider samtidigt så här långt på marken. Räknas från där kameran är nu, också om den redan var på väg
+    /// någonstans. Den som själv tar i kartan avbryter det.
+    /// </summary>
+    public void Move(float factor, Vector2 around, Vector2 aside)
+    {
+        _zoomTo = null;
+        ZoomBy(factor, around);
+        if (AtOnce) _camera.Position += aside;
+        else _shift = aside;
+    }
+
     /// <summary>Nyper kartan med två fingrar: den följer dem exakt, kring punkten mellan dem (räknat från skärmens mitt).</summary>
     public void Pinch(float factor, Vector2 around)
     {
-        (_zoomTo, _around) = (null, around);
+        (_zoomTo, _around, _shift) = (null, around, Vector2.Zero);
         SetZoom(Mathf.Clamp(_camera.Zoom.X * factor, Farthest, Nearest));
         _left = _camera.Position;
     }

@@ -36,7 +36,7 @@ public partial class BookPage : Sheet
     private readonly Dictionary<BookTab, Button> _tabs = new();
     private readonly Dictionary<BookTopic, Button> _entries = new();
     private readonly Stack<BookTopic> _way = new();
-    private readonly Button _back = MenuParts.Button("Tillbaka", 32);
+    private readonly Button _back = MenuParts.Button("Tillbaka", Phone.Tall(32));
     private readonly VBoxContainer _index = new();
     private readonly VBoxContainer _article = new();
     private readonly ScrollContainer _indexScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -61,14 +61,20 @@ public partial class BookPage : Sheet
     {
         // På en stor skärm är boken lika stor som i det lilla fönstret; med stort gränssnitt blir den det som får plats.
         var room = GetViewportRect().Size;
-        CustomMinimumSize = new Vector2(Mathf.Min(Widest, room.X - Hud.PanelWidth - 16), Mathf.Min(Tallest, room.Y - 20));
-        _cell = CustomMinimumSize.X > 900 ? 42 : 36;
+        // På en telefon ligger ingen panel bredvid medan man läser, och bladet står mitt på skärmen, fritt från kameran.
+        float beside = Phone.IsOn ? 2 * Mathf.Max(Phone.Left, Phone.Right) : Hud.PanelWidth;
+        CustomMinimumSize = new Vector2(Mathf.Min(Widest, room.X - beside - 16), Mathf.Min(Tallest, room.Y - 20));
+        _cell = Phone.Tall(CustomMinimumSize.X > 900 ? 42 : 36);
         bool narrow = CustomMinimumSize.X < 760;
-        if (narrow) (_columns, _gap) = (6, 12);
+        // En telefon i 16:9 med det största gränssnittet. Då tar flikarna och knapparna hela raden överst.
+        bool tiny = CustomMinimumSize.X < 670;
+        if (narrow) (_columns, _gap) = (tiny ? 5 : 6, 12);
+        // Listan är lika bred på telefonen, med färre och större bilder i rad.
+        if (Phone.IsOn) _columns = tiny ? 4 : narrow ? 5 : 6;
 
         var top = (HBoxContainer)Rows.GetChild(0);
         // Bladets eget namn är skrivet med spelets vanliga bokstäver.
-        var name = BookText.Title("Gårdsboken").Fill();
+        var name = BookText.Title(tiny ? "" : "Gårdsboken").Fill();
         top.GetChild(0).Free();
         top.With(name);
         top.MoveChild(name, 0);
@@ -76,8 +82,8 @@ public partial class BookPage : Sheet
         tabs.AddThemeConstantOverride("separation", 3);
         foreach (var (tab, label) in new[] { (BookTab.Houses, "Hus"), (BookTab.Goods, "Varor"), (BookTab.Folk, "Folk"), (BookTab.Army, "Armé"), (BookTab.Advice, "Råd") })
         {
-            var b = MenuParts.Button(label, 32);
-            b.CustomMinimumSize = new Vector2(narrow ? 72 : 84, 32);
+            var b = MenuParts.Button(label, Phone.Tall(32));
+            b.CustomMinimumSize = new Vector2(narrow ? 72 : 84, Phone.Tall(32));
             b.OnPress(() => Open(First(tab)));
             tabs.AddChild(_tabs[tab] = b);
         }
@@ -88,7 +94,7 @@ public partial class BookPage : Sheet
         // Tillbaka tar sin plats också när det inte finns något att gå tillbaka till, så att inget flyttar sig.
         _back.OnPress(() => Show(_way.Pop()));
 
-        float index = _columns * (_cell + 3) - 3 + 17;
+        float index = _columns * (_cell + 3) - 3 + ControlExtensions.BarWidth + 3;
         _indexScroll.CustomMinimumSize = new Vector2(index, 0);
         _index.AddThemeConstantOverride("separation", 4);
         _article.AddThemeConstantOverride("separation", 12);
@@ -123,7 +129,7 @@ public partial class BookPage : Sheet
         foreach (var (tab, b) in _tabs) MenuParts.SetChosen(b, tab == topic.Tab);
         foreach (var (entry, b) in _entries) MenuParts.SetChosen(b, entry == topic);
         _article.Clear();
-        float width = CustomMinimumSize.X - 36 - _indexScroll.CustomMinimumSize.X - _gap - 17;
+        float width = CustomMinimumSize.X - 36 - _indexScroll.CustomMinimumSize.X - _gap - ControlExtensions.BarWidth - 3;
         new BookArticle(this, _data, Read(_data), _faction, _article, width).Write(topic);
         _articleScroll.ScrollVertical = 0;
     }
@@ -163,27 +169,30 @@ public partial class BookPage : Sheet
         switch (tab)
         {
             case BookTab.Houses:
-                foreach (var g in book.HouseGroups) Group(g.Title, g.Items.Select(i => HouseButton(_data.Buildings[i], _cell)));
+                foreach (var g in book.HouseGroups) Group(g.Title, g.Items.Select(i => Marked(HouseButton(_data.Buildings[i], _cell), _data.Buildings[i].Faction)));
                 break;
             case BookTab.Goods:
-                foreach (var g in book.GoodGroups) Group(g.Title, g.Items.Select(i => GoodButton(i, _cell)));
+                foreach (var g in book.GoodGroups) Group(g.Title, g.Items.Select(i => Marked(GoodButton(i, _cell), Links.Owner(_data, i))));
                 break;
             case BookTab.Folk:
                 // Yrkena står i samma ordning som husen de arbetar i.
                 Group("Överallt", _data.Professions.Where(p => p.Role != PersonRole.Worker).Select(p => FolkButton(p, _cell)));
                 foreach (var g in book.HouseGroups)
-                    Group(g.Title, g.Items.Select(i => _data.Buildings[i].Worker).Where(w => w is not null).Distinct().Select(w => FolkButton(_data.Professions[_data.ProfessionIndex(w!)], _cell)));
+                    Group(g.Title, g.Items.Select(i => _data.Buildings[i].Worker).Where(w => w is not null).Distinct().Select(w => _data.Professions[_data.ProfessionIndex(w!)])
+                        .Select(p => Marked(FolkButton(p, _cell), Links.Workplace(_data, p)?.Faction ?? FactionRule.Both)));
                 break;
             case BookTab.Army:
-                const int across = 4;
-                float side = _columns * (_cell + 3) / across - 3;
-                Group("Går i fält", _data.Units.Where(u => u.Fixed is null).Select(u => UnitButton(u, side)), across);
-                Group("Vaktar gården", _data.Units.Where(u => u.Fixed is not null).Select(u => UnitButton(u, side)), across);
+                // Det båda gårdarna har visas med bådas figurer i samma ruta, två rutor i rad.
+                // Är rutorna inte högre än så syns alla sex raderna utan att rulla.
+                float full = _columns * (_cell + 3), high = Mathf.Min(78, full / 4 - 3);
+                foreach (var g in Links.Army(_data, _faction))
+                    if (g.Camp is { } camp) Group(g.Title, g.Units.Select(u => UnitButton(u, high)), 4, camp);
+                    else Group(g.Title, g.Units.Select(u => PairButton(u, new Vector2(full / 2 - 3, high))), 2);
                 break;
             default:
                 foreach (var (topic, title) in BookTopic.Pages(book))
                 {
-                    var b = new Button { ThemeTypeVariation = Style.FlatButton, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 31) };
+                    var b = new Button { ThemeTypeVariation = Style.FlatButton, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, Phone.Tall(31)) };
                     b.Containing(BookText.Text(title), 10);
                     b.OnPress(() => Open(topic));
                     _entries[topic] = b;
@@ -192,10 +201,38 @@ public partial class BookPage : Sheet
                 _index.AddThemeConstantOverride("separation", 1);
                 return;
         }
+        if (tab != BookTab.Army) Legend();
         _index.AddThemeConstantOverride("separation", 4);
     }
 
-    private void Group(string title, IEnumerable<(BookTopic Topic, IconButton Button)> entries, int columns = 0)
+    /// <summary>Ett märke i hörnet på det som bara den ena gården har.</summary>
+    private static (BookTopic Topic, IconButton Button) Marked((BookTopic Topic, IconButton Button) entry, FactionRule rule)
+    {
+        if (rule == FactionRule.Both) return entry;
+        var mark = new FarmMark(rule == FactionRule.Torpet ? Faction.Torpet : Faction.Storgarden);
+        (mark.AnchorLeft, mark.AnchorRight) = (1, 1);
+        (mark.OffsetLeft, mark.OffsetTop, mark.OffsetRight, mark.OffsetBottom) = (-15, 3, -3, 15);
+        entry.Button.AddChild(mark);
+        return entry;
+    }
+
+    /// <summary>Under bilderna: vilket märke som är vilken gård.</summary>
+    private void Legend()
+    {
+        var rows = new HFlowContainer();
+        rows.AddThemeConstantOverride("h_separation", 18);
+        foreach (var camp in Links.Camps(FactionRule.Both, _faction)) rows.AddChild(Only(camp));
+        _index.With(new Control { CustomMinimumSize = new Vector2(0, 6) }, rows);
+    }
+
+    private static HBoxContainer Only(Faction camp)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
+        return row.With(new FarmMark(camp) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, BookText.Small("Bara på " + Catalog.Name(camp)));
+    }
+
+    private void Group(string title, IEnumerable<(BookTopic Topic, IconButton Button)> entries, int columns = 0, Faction? camp = null)
     {
         var grid = new GridContainer { Columns = columns > 0 ? columns : _columns };
         foreach (var (topic, button) in entries)
@@ -204,7 +241,7 @@ public partial class BookPage : Sheet
             grid.AddChild(button);
         }
         if (_index.GetChildCount() > 0) _index.AddChild(new Control { CustomMinimumSize = new Vector2(0, 2) });
-        _index.With(BookText.Small(title), grid);
+        _index.With(camp is { } only ? Only(only) : BookText.Small(title), grid);
     }
 
     // ---- Knapparna, som sidorna och kedjorna också använder ----
@@ -235,6 +272,23 @@ public partial class BookPage : Sheet
         return Linked(BookTopic.Of(unit), name, IconButton.WithPicture(Icons.Unit(_data, unit, Side(unit.Faction), side - 10), side));
     }
 
+    /// <summary>En enhet som båda gårdarna har: bådas figurer bredvid varandra, den egna först, och båda namnen när man pekar.</summary>
+    private (BookTopic Topic, IconButton Button) PairButton(UnitDef unit, Vector2 size)
+    {
+        var pair = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
+        pair.AddThemeConstantOverride("separation", 4);
+        float each = Mathf.Min(size.Y - 8, size.X / 2 - 8);
+        foreach (var camp in Links.Camps(unit.Faction, _faction))
+            pair.AddChild(unit.Fixed is { } house ? new IconView(Picture(_data.Building(house), camp), each) : Icons.Unit(_data, unit, camp, each));
+        pair.CustomMinimumSize = new Vector2(each * 2 + 4, each);
+        var b = IconButton.WithPicture(pair, size.Y);
+        b.CustomMinimumSize = size;
+        return Linked(BookTopic.Of(unit), Both(unit), b);
+    }
+
+    /// <summary>Enhetens namn på båda gårdarna, det egna först: "Krattkompaniet och Räfsbrigaden".</summary>
+    public string Both(UnitDef unit) => string.Join(" och ", Links.Camps(unit.Faction, _faction).Select(f => unit.NameIn(f)).Distinct());
+
     /// <summary>Lägret där yrket finns: uppfinnaren bara på Torpet.</summary>
     public Faction SideOf(ProfessionDef profession) => Links.Workplace(_data, profession) is { } house ? Side(house.Faction) : _faction ?? Faction.Torpet;
 
@@ -259,5 +313,25 @@ public partial class BookPage : Sheet
         if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.B }) return;
         GetViewport().SetInputAsHandled();
         _close();
+    }
+}
+
+/// <summary>Gårdens märke i Gårdsboken: en prick i färgen på gårdens tak, röd för Torpet och blå för Storgården.</summary>
+public partial class FarmMark : Control
+{
+    private static readonly Color Torpet = new("b5452f"), Storgarden = new("55799c");
+    private readonly Color _color;
+
+    public FarmMark(Faction camp)
+    {
+        _color = camp == Faction.Torpet ? Torpet : Storgarden;
+        CustomMinimumSize = new Vector2(12, 12);
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    public override void _Draw()
+    {
+        DrawCircle(Size / 2, 6, Style.Ink, antialiased: true);
+        DrawCircle(Size / 2, 4.6f, _color, antialiased: true);
     }
 }

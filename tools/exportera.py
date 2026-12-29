@@ -3,7 +3,7 @@ Exporterar spelet till Windows, Mac och Linux med Godot.
 
     python tools/exportera.py                # alla tre
     python tools/exportera.py windows        # bara Windows
-    python tools/exportera.py android        # till en surfplatta (docs/installera.md); aldrig med om man inte ber om den
+    python tools/exportera.py android        # till en surfplatta (docs/installera.md); görs bara när man ber om den
     python tools/exportera.py emulator       # samma, till en Android-emulator på en vanlig dator
 
 Paketen hamnar i bygge/ med versionen i namnet: Hallonkriget-0.9.0-windows.zip, -mac.zip och -linux.tar.gz. Mac-programmet
@@ -16,14 +16,16 @@ Spelet packar upp den till användarmappen vid start, se game/View/GameFiles.cs.
 Handboken (docs/handbok) läggs bredvid programmet i paketen för Windows och Linux. Till Mac kommer den med utgåvan
 (tools/utgava.py). Är den äldre än speldatan säger exporten till: bygg om den med tools/handbok.py och checka in den.
 
-Till Android blir det en apk, Hallonkriget-0.9.0-android.apk. Den ska vara signerad med en nyckel, och finns ingen i
-GODOT_ANDROID_KEYSTORE_RELEASE_PATH (med _USER och _PASSWORD) görs en ny för varje bygge och kastas sedan. Android byter bara ut
-ett program mot ett med samma nyckel, så den som har en äldre apk måste ta bort den först. Kräver Java och Androids byggverktyg:
-ANDROID_HOME är mappen med platform-tools och build-tools.
+Till Android blir det en apk, Hallonkriget-0.9.0-android.apk. Den ska vara signerad med en nyckel. Android byter bara ut ett
+program mot ett med samma nyckel, så den fasta används när den finns: ANDROID_KEYSTORE_BASE64 är nyckelfilen som text och
+ANDROID_KEYSTORE_PASSWORD lösenordet (docs/utgavor.md, Nyckeln till apk:n). Finns de inte görs en ny nyckel för varje bygge och
+kastas sedan, och då måste den som har en äldre apk ta bort den först. Kräver Java och Androids byggverktyg: ANDROID_HOME är
+mappen med platform-tools och build-tools.
 
 Kräver Godot 4.4.1 .NET och dess exportmallar (Editor > Hantera exportmallar). GODOT pekar ut Godot
 om den inte ligger på standardplatsen. I GitHub Actions görs allt detta av .github/workflows/export.yml.
 """
+import base64
 import io
 import json
 import os
@@ -52,9 +54,10 @@ TARGETS = {
     "mac": ("macOS", OUT / "mac" / "Hallonkriget.zip"),
     "linux": ("Linux", OUT / "linux" / "Hallonkriget.x86_64"),
 }
-# Surfplattan är ett prov och ingår inte i en utgåva, så den görs bara när någon ber om den.
+# Apk:n kräver Java och Androids byggverktyg, så den görs bara när någon ber om den.
 PRESETS = ROOT / "game" / "export_presets.cfg"
 TABLETS = {"android": "arm64-v8a", "emulator": "x86_64"}
+KEY_FILE, KEY_WORD, KEY_ALIAS = "ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "hallonkriget"
 # Så stora paketen får bli, i MB. De var 160-207 den 24 december 2026; det som gör dem större än så här ska vara menat.
 LARGEST = {"windows": 200, "mac": 250, "linux": 200, "android": 220, "emulator": 220}
 START = {
@@ -101,6 +104,18 @@ def export(target: str) -> bool:
     return True
 
 
+def tablet_preset(before: str, cpu: str, version: str) -> str:
+    """
+    Mallen (export_presets.cfg) för en processor och en version. Android går efter version/code och inte efter namnet: 0.9.1 blir 901 och
+    1.0.0 blir 10000, så att en äldre utgåva inte går att lägga över en nyare. Två byggen av samma version kan byta plats som man vill.
+    """
+    big, middle, small = (int(n) for n in version.split("."))
+    assert middle < 100 and small < 100
+    made, codes = re.subn(r"^version/code=\d+$", f"version/code={big * 10000 + middle * 100 + small}", before, flags=re.M)
+    assert codes == 1 and all(f"architectures/{known}=" in before for known in TABLETS.values())
+    return re.sub(r"architectures/(\S+?)=\w+", lambda m: f"architectures/{m[1]}={'true' if m[1] == cpu else 'false'}", made)
+
+
 def export_tablet(target: str) -> bool:
     """En apk för processorn i TABLETS. Den ligger färdig i bygge/, en enda fil."""
     cpu = TABLETS[target]
@@ -113,12 +128,14 @@ def export_tablet(target: str) -> bool:
     out.unlink(missing_ok=True)
     print(f"Exporterar Android ({cpu}) ...", flush=True)
     before = PRESETS.read_text(encoding="utf-8")
-    # Mallen är plattans. Emulatorn har en annan processor.
-    for known in TABLETS.values():
-        assert f"architectures/{known}=" in before
-    presets = re.sub(r"architectures/(\S+?)=\w+", lambda m: f"architectures/{m[1]}={'true' if m[1] == cpu else 'false'}", before)
+    presets = tablet_preset(before, cpu, version())
     with tempfile.TemporaryDirectory() as room:
-        env = os.environ | signing_key(Path(room))
+        try:
+            called, key = signing_key(Path(room))
+        except BadKey as wrong:
+            print(f"::error::Android: {wrong} Ingen apk är gjord.", flush=True)
+            return False
+        env = {k: v for k, v in os.environ.items() if k not in (KEY_FILE, KEY_WORD)} | key
         if sys.platform == "linux":
             # Godot läser var Java och byggverktygen ligger ur redigerarens inställningar, och en ny inställningsfil får dem härifrån.
             java = os.environ.get("JAVA_HOME") or str(Path(os.path.realpath(shutil.which("java") or "")).parent.parent)
@@ -143,20 +160,54 @@ def export_tablet(target: str) -> bool:
         useless.unlink()
     size = out.stat().st_size // (1024 * 1024)
     print(f"  {out} ({size} MB)")
+    print(f"  Signerad med {called}. Certifikatets SHA-256: {certificate(out, Path(sdk))}", flush=True)
     if size > LARGEST[target]:
         print(f"::warning::{out.name} är {size} MB och ska vara högst {LARGEST[target]} (docs/beslut.md, Prestanda).", flush=True)
     return True
 
 
-def signing_key(room: Path) -> dict[str, str]:
-    """Nyckeln som apk:n signeras med: den som någon har gett, eller en ny som ligger i room och försvinner med den."""
+class BadKey(Exception):
+    """Den fasta nyckeln är given men duger inte. Då ska bygget falla: en tillfällig i stället skulle ingen märka förrän plattan säger nej."""
+
+
+def signing_key(room: Path) -> tuple[str, dict[str, str]]:
+    """Nyckeln som apk:n signeras med, vad den heter i loggen och var Godot hittar den. Filen ligger i room och försvinner med den."""
     name = "GODOT_ANDROID_KEYSTORE_RELEASE_"
     if os.environ.get(name + "PATH"):
-        return {}
-    key, word = room / "nyckel.keystore", secrets.token_urlsafe(16)
-    subprocess.run(["keytool", "-genkeypair", "-keystore", str(key), "-alias", "hallonkriget", "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000",
-                    "-storepass", word, "-keypass", word, "-dname", "CN=Hallonkriget"], check=True, capture_output=True)
-    return {name + "PATH": str(key), name + "USER": "hallonkriget", name + "PASSWORD": word}
+        return "nyckeln i " + name + "PATH", {}
+    # Det som är inklistrat för hand kan ha fått en radbrytning med sig.
+    fixed, word = "".join(os.environ.get(KEY_FILE, "").split()), os.environ.get(KEY_WORD, "").strip()
+    key = room / "nyckel.keystore"
+    if not fixed and not word:
+        word = secrets.token_urlsafe(16)
+        subprocess.run(["keytool", "-genkeypair", "-keystore", str(key), "-alias", KEY_ALIAS, "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000",
+                        "-storepass", word, "-keypass", word, "-dname", "CN=Hallonkriget"], check=True, capture_output=True)
+        called = "en tillfällig nyckel"
+    else:
+        if not fixed or not word:
+            raise BadKey(f"{KEY_WORD if fixed else KEY_FILE} saknas, men {KEY_FILE if fixed else KEY_WORD} finns. Bägge behövs.")
+        try:
+            key.write_bytes(base64.b64decode(fixed, validate=True))
+        except ValueError:
+            raise BadKey(f"{KEY_FILE} går inte att packa upp: det är inte hel base64. Klistra in hela filen igen, på en rad.") from None
+        key.chmod(0o600)
+        # Lösenordet går genom miljön, så att det varken syns i en lista över program eller i ett fel.
+        looked = subprocess.run(["keytool", "-list", "-keystore", str(key), "-storetype", "PKCS12", "-alias", KEY_ALIAS, "-storepass:env", KEY_WORD],
+                                env=os.environ | {KEY_WORD: word}, capture_output=True)
+        if looked.returncode != 0:
+            raise BadKey(f"{KEY_FILE} går inte att öppna med {KEY_WORD}, eller så finns inget som heter {KEY_ALIAS} i den. Det ska vara en PKCS12-fil.")
+        called = "den fasta nyckeln"
+    return called, {name + "PATH": str(key), name + "USER": KEY_ALIAS, name + "PASSWORD": word}
+
+
+def certificate(out: Path, sdk: Path) -> str:
+    """Fingeravtrycket (SHA-256) av det som apk:n är signerad med, skrivet som keytool skriver det. Tomt när signaturen inte gäller."""
+    signer = max((sdk / "build-tools").glob("*/apksigner*"), default=None, key=lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)])
+    if not signer:
+        return ""
+    said = subprocess.run([str(signer), "verify", "--print-certs", str(out)], capture_output=True, text=True)
+    found = re.search(r"certificate SHA-256 digest: ([0-9a-f]{64})", said.stdout)
+    return ":".join(re.findall("..", found[1])).upper() if said.returncode == 0 and found else ""
 
 
 def check_tablet(out: Path, cpu: str, sdk: Path) -> str:
@@ -172,8 +223,7 @@ def check_tablet(out: Path, cpu: str, sdk: Path) -> str:
                 return f"{file} saknas"
     if others := {n.split("/")[1] for n in names if n.startswith("lib/")} - {cpu}:
         return f"den har också kod för {', '.join(sorted(others))}"
-    signer = max((sdk / "build-tools").glob("*/apksigner*"), default=None, key=lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)])
-    if signer and subprocess.run([str(signer), "verify", str(out)], capture_output=True).returncode != 0:
+    if not certificate(out, sdk):
         return "signaturen gäller inte"
     return ""
 

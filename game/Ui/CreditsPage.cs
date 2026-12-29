@@ -32,10 +32,24 @@ public partial class CreditsPage : Control
         place.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(place);
         var rows = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        // En telefon är för låg för allt under varandra: rollerna till vänster, och till höger det som står efter dem.
+        var after = rows;
+        if (Phone.IsOn)
+        {
+            (place.OffsetLeft, place.OffsetRight, place.OffsetBottom) = (Phone.Left, -Phone.Right, -30);
+            after = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(272, 0) };
+            after.AddThemeConstantOverride("separation", 8);
+        }
         // I ett lågt fönster med stort gränssnitt står raderna tätare.
         bool low = GetViewport().GetVisibleRect().Size.Y < 680;
         rows.AddThemeConstantOverride("separation", low ? 6 : 12);
-        place.AddChild(rows);
+        if (Phone.IsOn)
+        {
+            var side = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            side.AddThemeConstantOverride("separation", 20);
+            place.AddChild(side.With(rows, after));
+        }
+        else place.AddChild(rows);
 
         rows.AddChild(Middle(Typeface.Text("Grannfejden 1958", low ? 34 : 42, Typeface.Cut.Bold, Light)));
         rows.AddChild(Middle(Typeface.Text("De medverkande", 18, Typeface.Cut.Italic, Dim)));
@@ -47,21 +61,22 @@ public partial class CreditsPage : Control
             var name = Typeface.Text(c.Title, 19, Typeface.Cut.Regular, Light);
             name.HorizontalAlignment = HorizontalAlignment.Right;
             // Lika breda spalter, så att mitten av skylten är mellan dem.
-            name.CustomMinimumSize = new Vector2(400, 0);
+            name.CustomMinimumSize = new Vector2(Phone.IsOn ? 130 : 400, 0);
             var role = Typeface.Text(c.Text, 19, Typeface.Cut.Italic, Dim);
-            role.CustomMinimumSize = new Vector2(400, 0);
+            role.CustomMinimumSize = new Vector2(Phone.IsOn ? 290 : 400, 0);
             cast.With(name, role);
         }
         rows.AddChild(cast);
 
-        rows.AddChild(Figures());
+        after.AddChild(Figures());
         foreach (var c in _credits.Where(c => c.Kind != "roll"))
         {
             var text = Typeface.Text(c.Text, c.Kind == "liten" ? 14 : 18, Typeface.Cut.Regular, c.Kind == "liten" ? Dim : Light);
+            if (Phone.IsOn) text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             Typeface.Lead(text, c.Kind == "liten" ? 14 : 18, c.Kind == "liten" ? 18 : 24);
-            rows.AddChild(Middle(text));
+            after.AddChild(Middle(text));
         }
-        rows.AddChild(Middle(Typeface.Text("Slut", low ? 24 : 30, Typeface.Cut.Bold, Light)));
+        after.AddChild(Middle(Typeface.Text("Slut", low ? 24 : 30, Typeface.Cut.Bold, Light)));
     }
 
     private static Label Middle(Label label)
@@ -78,7 +93,7 @@ public partial class CreditsPage : Control
         foreach (var who in Cast)
             row.AddChild(new TextureRect
             {
-                Texture = TableArt.Piece(who), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = new Vector2(54, 76), MouseFilter = MouseFilterEnum.Ignore,
+                Texture = TableArt.Piece(who), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = Phone.IsOn ? new Vector2(25, 35) : new Vector2(54, 76), MouseFilter = MouseFilterEnum.Ignore,
             });
         return row;
     }

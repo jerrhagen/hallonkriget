@@ -4,22 +4,37 @@
     python tools/slumpklick.py uppdrag --klick 20000 --fro 2  uppdragen i kampanjen, ett nytt för varje omstart
     python tools/slumpklick.py meny                           huvudmenyn, och det man hamnar i därifrån
     python tools/slumpklick.py slut                           slutscenerna och sidorna efter uppdragen
+    python tools/slumpklick.py sidor                          ingen slump: varje sida i menyn, flikarna och boken en gång, med repriser
+                                                              och sparade spel på plats (tre minuter)
+    python tools/slumpklick.py pynt                           ingen slump: allt som bara är pynt går sönder med flit, och gården ska gå ändå
+                                                              (Ornaments.cs, tio sekunder)
+    python tools/slumpklick.py grepp                          tar plattan varje grepp? Sexhundra tryck och drag med ett och två fingrar, i allt
+                                                              från 60 bilder i sekunden till en på sex sekunder (två minuter; --telefon)
     python tools/slumpklick.py match --surfplatta             som på en surfplatta, med fingrar i hälften av stegen
+    python tools/slumpklick.py match --telefon                likadant i en telefons storlek, med kameran i ena kanten i vartannat spel
+    python tools/slumpklick.py match --sikt                   med regeln Bara det man ser (sim/Sight/README.md)
+    python tools/slumpklick.py match --platser                med platserna: Algot och Holger skickas till dem och får trycka på det de kan
 
 Spelet körs utan fönster och går så fort datorn hinner (--fonster visar det). Klicken går genom Regi (tools/spela.py),
 så riktiga sparfiler rörs inte. Efter varje omgång provas att spelet går att få igång igen med Escape. Svarar med 0 om
-allt gick bra. Kräver $GODOT.
+allt gick bra. Flera kan köras samtidigt: varje körning har sin egen mapp, som ligger kvar bara om något gick fel (--mapp väljer
+en). Kräver $GODOT.
 """
 import argparse
+import json
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
-import tempfile
+import threading
 import time
 from collections import Counter
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+
+import processer
 
 MISSIONS = ["midsommar", "stenbacken", "prasten", "skrothogen", "gassen", "kalla_natter", "hallonsnaret", "flaskkavalleriet", "kaffebrist", "mobilisering"]
 MAPS = ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"]
@@ -42,14 +57,15 @@ class Game:
             (room / name).unlink(missing_ok=True)
         home = room / "anvandare"
         home.mkdir(exist_ok=True)
-        env = os.environ | {"APPDATA": str(home), "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home)}
+        # På svenska, som hos dem som spelar: där är minustecknet ett annat, och det har stoppat hela gården en gång. På Linux räcker variabeln.
+        env = os.environ | {"LC_ALL": "sv_SE.UTF-8", "APPDATA": str(home), "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home)}
         project = Path(__file__).resolve().parent.parent / "game"
-        command = [os.environ["GODOT"], "--path", str(project), "--resolution", "1280x720", "--audio-driver", "Dummy", "--disable-vsync"]
+        command = [os.environ["GODOT"], "--path", str(project), "--resolution", "1616x720" if "--telefon" in args else "1280x720", "--audio-driver", "Dummy", "--disable-vsync"]
         # Fingrarna räknar tiden de ligger stilla, så där ska en bildruta vara lika lång hur fort det än går.
-        command += ([] if window else ["--headless"]) + (["--fixed-fps", "60"] if "--surfplatta" in args else []) + ["--", f"--spela={room}"] + ([] if window else ["--tatt"]) + args
+        command += ([] if window else ["--headless"]) + (["--fixed-fps", "60"] if {"--surfplatta", "--telefon"} & set(args) else []) + ["--", f"--spela={room}"] + ([] if window else ["--tatt"]) + args
         self.log = room / "logg.txt"
         self.out = open(self.log, "w", encoding="utf-8")
-        self.process = subprocess.Popen(command, env=env, stdout=self.out, stderr=self.out, stdin=subprocess.DEVNULL)
+        self.process = processer.start(command, env=env, stdout=self.out, stderr=self.out, stdin=subprocess.DEVNULL)
 
     def play(self, steps, seconds=300):
         """Spelar stegen. Svarar det spelet säger, eller None om det avslutades."""
@@ -62,35 +78,63 @@ class Game:
         while time.monotonic() < end:
             if self.process.poll() is not None:
                 return None
-            if not order.exists() and answer.exists():
-                return answer.read_text(encoding="utf-8")
+            if not order.exists() and (said := processer.answer(answer)):
+                return said
             time.sleep(0.01)
         raise Stuck(f"spelet svarar inte på {seconds} s")
 
     def close(self):
-        if self.process.poll() is None:
-            self.process.kill()
-        self.process.wait()
+        processer.stop(self.process)
         self.out.close()
 
     def errors(self):
-        text = self.log.read_text(encoding="utf-8", errors="replace")
-        # Godots låtsasritare utan fönster klagar ibland på en bild som redan är borta. Det händer inte med fönster.
-        real = re.sub(r"ERROR: Parameter \"t\" is null\.\s+at: texture_\w+ \(servers/rendering/dummy[^\n]*\n", "", text)
-        # Samma sak när två trådar läser var sin fil: låtsasritarens register har inget lås, och båda får samma plats. Den riktiga
-        # ritarens register har det (docs/granskning/stabilitet.md).
-        if not self.window:
-            real = re.sub(r"ERROR: (Initializing already initialized RID|Attempting to initialize the wrong RID|Parameter \"mem\" is null\.)\n\s+at: \w+ \(\./core/templates/rid_owner\.h:\d+\)\n", "", real)
-        # Det som alltid ligger kvar när spelet stängs: teckensnitt, stilar och bilder som hålls i minnet hela tiden.
-        real = re.sub(r"(WARNING: ObjectDB instances leaked|ERROR: \d+ resources still in use) at exit.*\n\s+at: .*\n", "", real)
-        real = re.sub(r"ERROR: \d+ RID allocations of type .* were leaked at exit\.\n", "", real)
-        return [m.start() for m in WRONG.finditer(real)], real
+        return faults(self.log.read_text(encoding="utf-8", errors="replace"), self.window)
+
+
+def faults(text, window=False):
+    """Felen i det spelet skrev, och texten utan det som alltid står där."""
+    # Godots låtsasritare utan fönster klagar ibland på en bild som redan är borta. Det händer inte med fönster.
+    real = re.sub(r"ERROR: Parameter \"t\" is null\.\s+at: texture_\w+ \(servers/rendering/dummy[^\n]*\n", "", text)
+    # Samma sak när två trådar läser var sin fil: låtsasritarens register har inget lås, och båda får samma plats. Den riktiga
+    # ritarens register har det (docs/granskning/stabilitet.md).
+    if not window:
+        real = re.sub(r"ERROR: (Initializing already initialized RID|Attempting to initialize the wrong RID|Parameter \"mem\" is null\.)\n\s+at: \w+ \(\./core/templates/rid_owner\.h:\d+\)\n", "", real)
+        # Utan fönster finns inget urklipp, och på plattan och telefonen är Klistra in en knapp.
+        real = re.sub(r"ERROR: Clipboard is not supported by this display server\.\n\s+at: .*\n", "", real)
+    # Det som alltid ligger kvar när spelet stängs: teckensnitt, stilar och bilder som hålls i minnet hela tiden.
+    real = re.sub(r"(WARNING: ObjectDB instances leaked|ERROR: \d+ resources still in use) at exit.*\n\s+at: .*\n", "", real)
+    real = re.sub(r"ERROR: \d+ RID allocations of type .* were leaked at exit\.\n", "", real)
+    return [m.start() for m in WRONG.finditer(real)], real
+
+
+def strays(game):
+    """Noderna som inte är med i trädet just nu: nummer och vad det är."""
+    read = game.log.stat().st_size
+    if game.play(["losa", "v1"]) is None:
+        return {}
+    with open(game.log, "rb") as log:
+        log.seek(read)
+        new = log.read().decode("utf-8", errors="replace")
+    # I en repris väntar rådgivaren utanför trädet tills gården stängs (Gard._ExitTree).
+    return {id: f"{kind} {name}".strip() for id, name, kind in re.findall(r"^(\d+) - Stray Node: (.*) \(Type: (\w+)\)", new, re.M) if name != "Radgivare"}
 
 
 def orphans(game):
-    """Så många noder som är skapade men aldrig utlagda. De städas aldrig bort med det de hör till."""
-    found = re.search(r"losa (\d+)", game.play(["matt"]) or "")
-    return int(found[1]) if found else 0
+    """
+    Det som är skapat men aldrig utlagt, som "Panel" eller "Label Rubrik". Det städas aldrig bort med det det hör till. En sida som
+    ritas om lyfter ut det gamla och frigör det när bildrutan är slut, så bara samma nod två gånger i rad är glömd.
+    """
+    first = strays(game)
+    return sorted(what for id, what in (strays(game) if first else {}).items() if id in first)
+
+
+def tells(line):
+    """Säger raden från siktprov att något hus visar det man inte har sett?"""
+    return not re.search(r"\b0 visar det man inte vet$", line.strip())
+
+
+def forgotten(left):
+    return f"{len(left)} noder ligger kvar i minnet utan att vara med i trädet: " + ", ".join(f"{n} {what}" for what, n in Counter(left).items())
 
 
 def step(rng, mode):
@@ -124,17 +168,44 @@ def step(rng, mode):
     return rng.choice(KEYS)
 
 
-def finger(rng, plain):
-    """Samma steg på en surfplatta: gränssnittet är 15 procent större, och hälften av stegen görs med fingrarna."""
-    smaller = re.sub(r"\d+(?=[,-]|$)", lambda m: str(round(int(m[0]) / 1.15)), plain) if re.match(r"[hsp]?\d+,", plain) else plain
-    if rng.random() < 0.5:
+def hero(rng, args, phone):
+    """Med platserna: gubben väljs, går till en plats, eller använder det han kan. Kartan flyttar sig dit ibland."""
+    where = next(a.split("=")[1] for a in args if a.startswith("--karta="))
+    spots = json.loads((Path(__file__).resolve().parent.parent / f"data/maps/{where}.json").read_text(encoding="utf-8")).get("places", [])
+    x, y = rng.choice(spots)["at"] if spots else (rng.randint(4, 60), rng.randint(4, 40))
+    x, y = x + rng.randint(-2, 2), y + rng.randint(-2, 2)
+    return rng.choice([f"folk:gubben;v3;h@{x},{y};t{rng.randint(3, 25)}", f"titta@{x},{y};v2;p@{x},{y};v3", "folk:gubben;v3", "Z", "X", "C"] + (["f735,360", "f640,360", "f590,360"] if phone else ["58,562", "143,562"]))
+
+
+def finger(rng, plain, phone=False):
+    """
+    Samma steg på en surfplatta: gränssnittet är 15 procent större, och hälften av stegen görs med fingrarna. En telefon är 898 gånger
+    400 enheter (en Pixel 9), och där är alla steg fingrar.
+    """
+    if phone:
+        plain = re.sub(r"(\d+),(\d+)", lambda m: f"{round(int(m[1]) * 898 / 1280)},{round(int(m[2]) * 400 / 720)}", plain) if re.match(r"[hsp]?\d+,", plain) else plain
+        # Flikarna till vänster, raden överst, orderna vid tummen och bocken har var sin plats, som slumpen sällan träffar.
+        if rng.random() < 0.2:
+            return f"f{rng.choice([36, 74])},{rng.choice([60, 130, 200, 270, 340])}"
+        if rng.random() < 0.08:
+            return rng.choice(["f735,360", "f640,360", "f590,360", "f504,33", "f250,33", "f300,33"])
+    smaller = re.sub(r"\d+(?=[,-]|$)", lambda m: str(round(int(m[0]) / 1.15)), plain) if not phone and re.match(r"[hsp]?\d+,", plain) else plain
+    wide, high = (780, 360) if phone else (1100, 660)
+    if not phone and rng.random() < 0.5:
         return smaller
     if rng.random() < 0.06:
-        x, y = rng.randint(260, 1100), rng.randint(40, 600)
+        x, y = rng.randint(260, wide), rng.randint(40, high - 60)
         return f"nyp:{x},{y}-{max(0, x + rng.randint(-200, 200))},{max(0, y + rng.randint(-150, 150))}*{rng.choice([0.4, 0.8, 1, 1.5, 2.5])}"
+    if not phone and rng.random() < 0.12:
+        # Knapparna till det man har i handen (HandBar.cs): krysset eller bocken i raden, och ångra.
+        return rng.choice(["f944,620", "f944,620", "f879,621"])
     if not (found := re.match(r"([hs]?)(\d+,\d+)(-\d+,\d+)?$", smaller)):
         return smaller
-    # Ett högerklick är ett finger som ligger kvar, ibland så kort att det blir ett tryck i stället.
+    if rng.random() < 0.05:
+        # Något händer medan fingret ligger kvar: tiden går, en tangent, eller två fingrar till.
+        meanwhile = rng.choice(["v20", "t2", "Escape", "Space", f"nyp:{rng.randint(300, wide - 200)},{rng.randint(60, high - 160)}*1.4"])
+        return f"f{found[2]}~{rng.choice([2, 28])}-{rng.randint(290, wide)},{rng.randint(10, high)}_;{meanwhile};slapp"
+    # Ett finger som ligger kvar siktar en order eller drar en ruta. Ibland är det så kort att det blir ett tryck i stället.
     held = f"~{rng.choice([10, 26, 28, 40])}" if found[1] == "h" else ""
     return "f" + found[2] + held + (found[3] or "")
 
@@ -186,40 +257,208 @@ def weather(rng, turn):
     return [] if turn % 3 == 0 else [f"--timme={rng.choice([5, 13, 21.5, 23, 2])}", f"--regn={rng.choice([0, 0.5, 1])}"]
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut"])
-    parser.add_argument("--klick", type=int, default=10000)
-    parser.add_argument("--fro", type=int, default=1)
-    parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
-    parser.add_argument("--fonster", action="store_true")
-    parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
-    parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
-    parser.add_argument("--surfplatta", action="store_true", help="fingrar, större gränssnitt och lätta bilder")
-    parser.add_argument("--mapp", default=str(Path(tempfile.gettempdir()) / "hallonkriget-slump"))
-    opts = parser.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
+def pretend(opts, turn=0):
+    """Plattan eller telefonen, som spelet låtsas vara."""
+    return (["--surfplatta"] if opts.surfplatta else []) + (["--telefon"] + ([["--kanter=115,0"], [], ["--kanter=0,115"], []][turn % 4]) if opts.telefon else [])
+
+
+class NewRelease(BaseHTTPRequestHandler):
+    """Svarar som GitHub när det finns en nyare version, så att raden om den syns i menyn."""
+
+    def do_GET(self):
+        answer = b'{"tag_name": "v99.0.0", "assets": [{"name": "Hallonkriget-99.0.0-android.apk"}]}'  # plattan kräver att apk:n finns
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(answer)))  # utan den räknar Godot svaret som avbrutet
+        self.end_headers()
+        self.wfile.write(answer)
+
+    def log_message(self, *_):
+        pass
+
+
+def tour(opts, folder):
+    """Varje sida en gång. Först en match som sparas och en som tar slut, så att listorna över sparade spel och repriser inte är tomma."""
+    farm = ["--karta=grannarna", "--snabbstart", "--spola=5"]
+    stops = [(farm, ["F5", "v5"]), (["--karta=grannarna", "--fro=9172", "--snabbstart", "--spola=60"], ["v5"])]
+    stops += [([f"--meny={page}"], ["v5"]) for page in ("nytt", "ladda", "repriser", "flera", "installningar", "boken")]
+    # Alla val på Nytt spel i alla kombinationer: bladet ska ligga still (game/Scenes/Valprov.cs).
+    stops += [(["--meny=nytt"], ["v5", "valprov"])]
+    if opts.telefon:
+        # Allt man trycker på ska gå att träffa med ett finger, och ingen sida får vara bredare än lådan (docs/surfplatta.md, Telefonen).
+        tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Tack till")}
+        stops += [([f"--meny={page}", *more], ["v5", "smatt"] + [s for tab in tabs.get(page, ()) for s in (f"knapp:{tab}", "smatt")])
+                  for size in ([], ["--storlek=160"], ["--storlek=200"]) for page, more in (("", size), ("nytt", size), ("ladda", size), ("repriser", size), ("installningar", size), ("kampanj", ["--klarade=4", *size]))]
+        # Storgårdens loge har enheten som behöver mest. Med storleken Liten är rutorna minst.
+        stops += [(["--lobby=vard", "--namn=Aron", "--storlek=160"], ["v5", "smatt"] + [s for tab in ("Karta", "Regler", "Bjud in", "Prata") for s in (f"knapp:{tab}", "smatt")])]
+        stops += [(farm + [f"--valj={house}", "--storlek=160"] + more, ["v20", "smatt"]) for house, more in (("lillstugan", []), ("stugan", []), ("lanthandeln", []), ("logen", ["--lager=storgarden"]))]
+        stops += [(farm + [f"--flik={tab}", "--storlek=160"], ["v20", "smatt"]) for tab in ("bygg", "forrad", "folk", "arme")]
+    # Hela huvudmenyn ska rymmas i alla storlekar (game/Scenes/Menyprov.cs), också med allt framme: en match med ett långt namn att fortsätta,
+    # raden om att spelet stängdes oväntat, filmen och en ny version. Matchen sparas av steget före.
+    server = HTTPServer(("127.0.0.1", 0), NewRelease)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    long_name = ["--karta=skogstjarnen", "--lager=storgarden", "--snabbstart", "--bara-bodarna"]
+    whole = (["--meny", f"--utgavor=http://127.0.0.1:{server.server_port}/"], ["v200", "menyprov"])
+    stops += [(long_name, ["F5", "v5"]), whole]
+    stops += [(["--meny=kampanj", "--klarade=4"], ["v5"]), (["--lobby=vard", "--namn=Aron"], ["v5"])]
+    stops += [(["--berattelse=gassen", f"--sida={page}"], ["v5"]) for page in ("fore", "efter", "tidning")] + [(["--berattelse=epilog"], ["v5"])]
+    stops += [(farm + [f"--flik={tab}"], ["v5"] + (["v20", "smatt"] if opts.telefon else [])) for tab in ("bygg", "forrad", "folk", "arme")]
+    # Bladet om husen som står still: tomt, med rader i, och sedan huset på den första raden och tillbaka.
+    still = ["v5", "knapp:Hus som står still", "v20"] + (["smatt"] if opts.telefon else [])
+    stops += [(farm + ["--flik=forrad", "--utan-papper"], still + ["Escape", "t240"] + still + ["f206,95" if opts.telefon else "140,325", "v10", "Escape", "v5"])]
+    # Hela gården: de tre flikarna, tomma och efter en stund, valet, och ett klick på det översta huset.
+    whole = [s for tab in ("Husen", "Varorna", "Kurvor") for s in (f"knapp:{tab}", "v10", *(["smatt"] if opts.telefon else []))]
+    show = ["knapp:Hela gården", "v10"]
+    stops += [(farm + ["--flik=forrad", "--utan-papper", *size], ["v5", *show, *whole, "Escape", "v10", "t240", *show, *whole, "valprov", "knapp:Hela matchen", "knapp:Husen", "v5", "f400,110" if opts.telefon else "700,122", "v20", "Escape", "v5"])
+              for size in ([], ["--storlek=160"] if opts.telefon else ["--storlek=115"])]
+    stops += [(farm + [f"--valj={house}"], ["v5"]) for house in ("lillstugan", "lanthandeln", "logen", "stugan", "!stugan", "folk:barare", "folk:!barare")]
+    stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
+    # Med Bara det man ser får grannens hus inte visa vad som finns i dem (game/Scenes/Siktprov.cs): i en ny match, efter en stund, när
+    # Sixten har varit där och när matchen har laddats. Den laddas också medan han är där: då väntar husen han ser på att ställas dit, ett i
+    # varje bildruta, och får inte räknas som sedda än. På telefonen sitter porträttet någon annanstans, så där går han inte.
+    visit = [] if opts.surfplatta or opts.telefon else ["p1220,655", "v5", "1220,655", "v5", "h@74,28", "t40", "siktprov", "F5", "v5", "F9"] + ["siktprov"] * 12 + ["1", "t60", "siktprov"]
+    stops += [(farm + ["--sikt=ser"], ["v5", "siktprov", "t60", "siktprov", *visit, "F5", "v5", "F9", "v60", "siktprov"])]
+    # Hela gården på slutscenen: fram och tillbaka, med krysset och med Escape.
+    after = ["knapp:Statistik", "v5", *whole, "knapp:Husen", "v5", "f400,110" if opts.telefon else "640,122", "v5"]
+    stops += [(farm + ["--utan-papper", f"--slut={end}"], ["v30", *after, "Escape", "v5", *after, "Escape", "v5", "knapp:Dagboken", "v5", "knapp:Tillbaka", "v5"]) for end in ("forlust", "ute")]
+    stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
+    room = folder / "sidor"
+    # Varje gång från början, så att det blir samma sak som förra gången.
+    shutil.rmtree(room, ignore_errors=True)
+    kept = room / "anvandare/godot/app_userdata/Hallonkriget"
+    bad = 0
+    for args, steps in stops:
+        # På telefonen får raden om att det stängdes oväntat inte plats med de andra. Då går menyn att rulla.
+        if (args, steps) == whole and not opts.telefon:
+            (kept / "spara/pagar.txt").write_text("0")  # som när spelet har stängts oväntat (AutoSaves.Mark)
+        game, trouble = Game(room, args + pretend(opts), opts.fonster), None
+        try:
+            if game.play(steps) is None:
+                trouble = f"spelet dog med {game.process.returncode}"
+            elif left := orphans(game):
+                trouble = forgotten(left)
+        except Stuck as e:
+            trouble = str(e)
+        game.close()
+        found, text = game.errors()
+        if found:
+            trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
+        if "menyprov" in steps:
+            wanted = ["Fortsätt", "Hämta"] + ([] if opts.surfplatta or opts.telefon else ["Journalfilmen"])  # plattan och telefonen har ingen film
+            seen = re.search(r"^Menyprov: \d+ storlekar, (\d+) saker utanför fönstret. Knapparna är (.*)", text, re.M)
+            if not seen or seen[1] != "0" or not set(wanted) <= set(seen[2].strip().split(", ")):
+                trouble = (trouble or f"huvudmenyn ryms inte, eller {', '.join(wanted)} är inte med") + ":\n" + "\n".join(re.findall(r"^Menyprov: .*", text, re.M))
+        if "valprov" in steps and not re.search(r"^Valprov: \d+ sätt att välja, 0 val flyttar något", text, re.M):
+            trouble = (trouble or "något flyttar sig när man väljer") + ":\n" + "\n".join(re.findall(r"^Valprov: .*", text, re.M))
+        # Det ska finnas något att avslöja varje gång, annars säger provet ingenting.
+        looks = re.findall(r"^Siktprov: .*", text, re.M)
+        if len(looks) < steps.count("siktprov") or any("varor i 0 av" in line or tells(line) for line in looks):
+            trouble = (trouble or "grannens hus visar det man inte har sett, eller hade ingenting att visa") + ":\n" + "\n".join(looks)
+        if looks and visit and not any(re.search(r"[1-9]\d* av grannens syns men väntar", line) for line in looks):
+            trouble = (trouble or "siktprovet kom aldrig åt grannens hus medan de väntar på att ställas dit") + ":\n" + "\n".join(looks)
+        # En flik som provet inte hittar är en flik som ingen har mätt.
+        if absent := re.findall(r"^Knappen .* finns inte på bladet", text, re.M):
+            trouble = (trouble or "provet hittade inte det som skulle tryckas på") + ":\n" + "\n".join(absent)
+        measured = re.findall(r"^Smått, summa: (\d+)", text, re.M)
+        if len(measured) < steps.count("smatt") or any(int(n) for n in measured):
+            trouble = (trouble or "något är för litet att trycka på") + ":\n" + "\n".join(re.findall(r"^Smått.*", text, re.M))
+        if trouble:
+            bad += 1
+            processer.keep(folder)
+            (folder / f"fel_sidor_{bad}.txt").write_text(f"{args}\n{trouble}\n\nLoggen:\n{text}", encoding="utf-8")
+        print(f"{'FEL ' if trouble else 'bra '} {' '.join(args)}" + (f": {trouble}" if trouble else ""), flush=True)
+        if (args, steps) == stops[1]:
+            replays = list(kept.glob("repriser/*.hkr"))
+            # Musen vilar lite varstans över gården. I sjunde speltestet kom det ett fel i varje bildruta när den låg still på ett hus i en repris.
+            rest = [step for x in range(340, 1200, 140) for y in range(120, 700, 140) for step in (f"p{x},{y}", "v30")]
+            big = ["smatt"] if opts.telefon else []
+            stops += [([f"--titta={file}"], ["v5"] + rest + big + ["Escape", "v5"] + big) for file in replays[:1]]
+            if not replays or not list(kept.glob("spara/*")):
+                bad += 1
+                processer.keep(folder)
+                print("FEL  ingen match blev sparad eller ingen repris, så listorna är tomma", flush=True)
+    print(f"{len(stops)} sidor, {bad} med fel" + (f". Allt i {folder}" if bad else ""))
+    return 1 if bad else 0
+
+
+def ornaments(opts, folder):
+    """Pyntet går sönder med flit. Gården ska öppnas och gå ändå, och varje fel ska stå i loggen så att de andra lägena räknar det."""
+    bad = 0
+    for what, wanted in (("allt", {"bilen", "djuren", "fisken", "nattfjarilarna", "regnet", "regnbagen", "roken", "vadret", "vinden"}), ("gomt", {"gomt"})):
+        room = folder / f"pynt_{what}"
+        game, trouble = Game(room, ["--karta=grannarna", "--snabbstart", "--spola=5", f"--trasigt={what}"] + pretend(opts), opts.fonster), []
+        try:
+            # Utan en öppen gård svarar spelet inte med någon klocka.
+            answer = game.play(["v5"])
+            if answer is None or number(can_go_on(game, answer) or "") is None:
+                trouble.append("gården öppnades inte")
+        except Stuck as e:
+            trouble.append(str(e))
+        game.close()
+        found, text = game.errors()
+        said = set(re.findall(r"^Pyntet (\S+) gick sönder", text, re.M))
+        if missing := wanted - said:
+            trouble.append("det här gick inte sönder, eller sades inte till: " + ", ".join(sorted(missing)))
+        if len(found) < len(said):
+            trouble.append("alla fel räknades inte")
+        rest = re.sub(r"^Pyntet .*\n(\s+at .*\n)*", "", text, flags=re.M)
+        if other := WRONG.search(rest):
+            trouble.append("något annat gick sönder:\n" + rest[max(0, other.start() - 200):other.start() + 1500])
+        if trouble:
+            bad += 1
+            processer.keep(folder)
+        print(f"{'FEL ' if trouble else 'bra '} --trasigt={what}: {len(said)} saker gick sönder" + "".join(f"\n     {t}" for t in trouble), flush=True)
+    print(f"{bad} av 2 med fel" + (f". Allt i {folder}" if bad else ""))
+    return 1 if bad else 0
+
+
+def grips(opts, folder):
+    """Kartan ska ha gått lika långt som fingrarna varje gång (GripTrial.cs). Den rullar ut som i en match, så det går inte genom samtalet i Game."""
+    env = os.environ | {"LC_ALL": "sv_SE.UTF-8", "APPDATA": str(folder), "XDG_DATA_HOME": str(folder), "XDG_CONFIG_HOME": str(folder)}
+    project = Path(__file__).resolve().parent.parent / "game"
+    made = bad = 0
+    # Efter hundrafemtio grepp har så mycket speltid gått att grannen snart kommer och avgör matchen.
+    for seed in range(opts.fro, opts.fro + 4):
+        command = [os.environ["GODOT"], "--headless", "--path", str(project), "--resolution", "1616x720" if opts.telefon else "1280x720", "--audio-driver", "Dummy", "--fixed-fps", "60",
+                   "--", "--karta=grannarna", "--fro=13", "--utan-gomt", f"--klicka=v10;grepp:150*{seed}"] + (pretend(opts) if opts.telefon else ["--surfplatta", "--storlek=115"])
+        result = processer.run(command, 600, env=env)
+        found, text = faults(result.stdout + result.stderr)
+        count = re.search(r"^Grepp: (\d+) gjorda, (\d+) tappade, (\d+) där", text, re.M)
+        for line in re.findall(r"^Greppet .*", text, re.M):
+            print("     " + line)
+        made += int(count[1]) if count else 0
+        bad += int(count[2]) + int(count[3]) if count else 1
+        if found:
+            bad += 1
+            print("     något gick sönder:\n" + text[max(0, found[0] - 200):found[0] + 1500])
+        print(f"frö {seed}: " + (f"{count[1]} grepp, {count[2]} tappade och {count[3]} där kartan stod fel" if count else "provet blev aldrig klart:\n" + text[-1500:]), flush=True)
+    print(f"{made} grepp, {bad} fel")
+    return 1 if bad else 0
+
+
+def click(opts, folder):
     rng = random.Random(opts.fro)
-    room = Path(opts.mapp) / f"{opts.lage}{opts.fro}"
+    room = folder / f"{opts.lage}{opts.fro}"
     done = turn = bad = quits = 0
     seen = Counter()
     while done < opts.klick:
         args = start_args(opts.lage, rng, turn + opts.fro - 1)
         if opts.lag:
             args = ["--karta=hallonbacken", f"--lag={rng.choice(['1,1,2,2', '1,2,1,2', '1,2,2,1'])}"] + [a for a in args if not a.startswith("--karta")]
-        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else []) + (["--surfplatta"] if opts.surfplatta else [])
+        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else []) + (["--sikt=ser"] if opts.sikt else []) + (["--platser"] if opts.platser else []) + pretend(opts, turn)
         game = Game(room, args, opts.fonster)
         history, trouble, here = [], None, 0
         try:
             game.play(["v5"])
             while here < opts.per_spel and done < opts.klick:
                 steps = [step(rng, opts.lage) for _ in range(40)]
-                if opts.surfplatta:
-                    steps = [finger(rng, s) for s in steps]
+                if opts.surfplatta or opts.telefon:
+                    steps = [finger(rng, s, opts.telefon) for s in steps]
+                if opts.platser:
+                    steps = [hero(rng, args, opts.telefon) if rng.random() < 0.08 else s for s in steps]
                 history = (history + steps)[-400:]
                 here += len(steps)
                 done += len(steps)
-                answer = game.play(steps)
+                answer = game.play(steps + (["siktprov"] if opts.sikt else []))
                 seen[place(answer)] += 1
                 if answer is not None and opts.lage != "meny":
                     answer = can_go_on(game, answer)
@@ -230,10 +469,11 @@ def main():
                     break
                 if game.errors()[0]:
                     break
-                # I en repris väntar rådgivaren utanför trädet tills gården stängs. En panel som ritas om lyfter ut det gamla och
-                # frigör det när bildrutan är slut, så bara det som finns kvar när man frågar igen är glömt.
-                if orphans(game) > 1 and (left := orphans(game)) > 1:
-                    trouble = f"{left} noder ligger kvar i minnet utan att vara med i trädet. Node.PrintOrphanNodes() säger vilka"
+                if left := orphans(game):
+                    trouble = forgotten(left)
+                    break
+                if opts.sikt and (told := [line for line in re.findall(r"^Siktprov: .*", game.log.read_text(encoding="utf-8", errors="replace"), re.M) if tells(line)]):
+                    trouble = "grannens hus visar det man inte har sett: " + told[0]
                     break
         except Stuck as e:
             trouble = str(e)
@@ -243,7 +483,8 @@ def main():
             trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
         if trouble:
             bad += 1
-            keep = room.parent / f"fel_{opts.lage}{opts.fro}_{turn}.txt"
+            processer.keep(folder)
+            keep = folder / f"fel_{opts.lage}{opts.fro}_{turn}.txt"
             keep.write_text(f"{args}\n{trouble}\n\nDe sista stegen:\n{';'.join(history)}\n\nLoggen:\n{text}", encoding="utf-8")
             print(f"FEL i spel {turn} ({' '.join(args)}) efter {here} steg: {trouble[:700]}\n  Allt i {keep}", flush=True)
         else:
@@ -251,6 +492,26 @@ def main():
         turn += 1
     print(f"{done} steg i {turn} spel, {quits} avslutade med knappen, {bad} med fel. Efter omgångarna var spelet i: {dict(seen)}")
     return 1 if bad else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut", "sidor", "pynt", "grepp"])
+    parser.add_argument("--klick", type=int, default=10000)
+    parser.add_argument("--fro", type=int, default=1)
+    parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
+    parser.add_argument("--fonster", action="store_true")
+    parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
+    parser.add_argument("--sikt", action="store_true", help="regeln Bara det man ser, i match")
+    parser.add_argument("--platser", action="store_true", help="med platserna på kartan, i match")
+    parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
+    parser.add_argument("--surfplatta", action="store_true", help="fingrar, större gränssnitt och lätta bilder")
+    parser.add_argument("--telefon", action="store_true", help="fingrar i alla steg, i en telefons storlek")
+    parser.add_argument("--mapp", help="där spelet har sina filer, i stället för en ny mapp som tas bort")
+    opts = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    with processer.room("slump", opts.mapp) as folder:
+        return {"sidor": tour, "pynt": ornaments, "grepp": grips}.get(opts.lage, click)(opts, folder)
 
 
 if __name__ == "__main__":

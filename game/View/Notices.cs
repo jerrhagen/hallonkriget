@@ -74,10 +74,18 @@ public sealed class Notices
     private float RainNow()
     {
         if (Daylight.FixedRain is { } locked) return locked;
-        if (Daylight.Still || Daylight.FixedHour is not null) return 0;
+        if (Daylight.Still || Daylight.FixedHour is not null || Ornaments.IsBroken("vadret")) return 0;
         if (Daylight.Pace != 1) return Daylight.Rain;
         var state = _match.State;
-        return Weather.At(_match.Replay.Seed, Weather.HoursOf(state.Clock, 0), (int)Weather.HoursOf(state.ClockStart, 0.5f)).Rain;
+        try
+        {
+            return Weather.At(_match.Replay.Seed, Weather.HoursOf(state.Clock, 0), (int)Weather.HoursOf(state.ClockStart, 0.5f)).Rain;
+        }
+        catch (Exception why)
+        {
+            Ornaments.Broke("vadret", why);
+            return 0;
+        }
     }
 
     /// <summary>Den närmaste striden, om den är så nära att den syns.</summary>
