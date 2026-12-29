@@ -259,6 +259,7 @@ public partial class GameAudio : Node
 
     public override void _Ready()
     {
+        if (Foreground.IsNeeded) AddChild(new Foreground());
         _bank = new SoundBank(_random);
         LoadSettings();
         ApplyVolumes();

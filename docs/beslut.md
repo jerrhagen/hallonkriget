@@ -18,6 +18,14 @@ Aron, efter att ha spelat på telefonen: rösterna på bärarna och de andra är
 - **Inga nya inspelningar.** Det är samma sju personer ur MoTT. `art/ljud/tone.py` flyttar tonen och kroppens klang var för sig, så att en röst kan bli ljusare utan att låta som ett band som går för fort.
 - **Vad det kostar:** 293 filer i stället för 104. De skrivs i halva takten, så i repot blir det 10,5 MB i stället för 8,4.
 
+## 2026-12-29: Tyst när spelet inte är framme (Android)
+
+Aron: "när jag startar appen ... och ångrat mig och direkt gått bakåt/bytt app så har ett fågelkvitter fastnat, trots att jag är i annan app, och går jag tillbaka till appen var den nog bara svart och spelade fågelkvitter."
+
+- **Två hål i motorn,** inte i spelet: beskedet att spelet har lämnats kastas innan något är ritat, och en yta som försvann och kom tillbaka under samma långa bildruta märks aldrig. Hur, och vad som är kvar: [surfplatta.md](surfplatta.md#den-som-lämnar-spelet-medan-det-startar).
+- **Spelet hjälper motorn** (`game/Scenes/Foreground.cs`) i stället för att vi bygger om den. Bara på Android: på en dator läggs noden aldrig till, och ett fönster som tappar fokus låter som förut.
+- **Provet visar först felen.** `surfplatta_prov.py starten --bada` startar spelet utan hjälpen också, så att det syns att provet hittar dem.
+
 ## 2026-12-29: Sixten och Major i arméfliken, och Skicka vid porträttet
 
 Aron: "En sista grej ... det är Sixtens styrning. Han finns ju inte under armé, kanske med all rätt då han är en mer fri varelse, men den där lilla tassikonen, är den verkligen logisk, sammanhängande och intuitiv? Känns ju som att om vi ska ändra något med den är det nu." I bild: `docs/granskning/skicka/`.
