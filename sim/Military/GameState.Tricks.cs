@@ -55,7 +55,8 @@ public sealed partial class GameState
         if (ready == HeroTrick.Empty) return TrickAnswer.Empty;
         if (ready > TickCount) return TrickAnswer.Cooling;
         if (hero.Pause == PauseKind.LinedUp) return TrickAnswer.InLine;
-        return t.FillAtHome || HasInStore(player, t.Cost) ? Helps(hero, t) : TrickAnswer.CannotPay;
+        // På ett slagfält finns inget förråd: där har han med sig det som går åt till en gång.
+        return t.FillAtHome || IsBattlefield || HasInStore(player, t.Cost) ? Helps(hero, t) : TrickAnswer.CannotPay;
     }
 
     /// <summary>Tick tills egenskapen går att använda igen. Noll när den är redo, när den är tom och när den inte finns.</summary>
@@ -113,9 +114,10 @@ public sealed partial class GameState
         var t = Data.Heroes.Abilities[ability];
         var hero = HeroOf(player)!;
         if (Perform(hero, t) is not (> 0 and var count)) return;
-        if (!t.FillAtHome) TakeFromStore(player, t.Cost);
+        bool once = t.FillAtHome || (IsBattlefield && t.Cost.Length > 0);
+        if (!once) TakeFromStore(player, t.Cost);
         // En vedslunga åt gången: den nya får vänta tills den gamla är borta.
-        _players[player].AbilityReadyAt[ability] = t.FillAtHome ? HeroTrick.Empty : TickCount + IntMath.Max(t.CooldownTicks, t.Kind == TrickKind.Sling ? t.Ticks : 0);
+        _players[player].AbilityReadyAt[ability] = once ? HeroTrick.Empty : TickCount + IntMath.Max(t.CooldownTicks, t.Kind == TrickKind.Sling ? t.Ticks : 0);
         Emit(new GameEvent(GameEventKind.AbilityUsed, player, Person: hero.Id, At: hero.Tile, Count: count, Trick: ability));
     }
 

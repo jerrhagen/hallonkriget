@@ -798,9 +798,9 @@ public sealed partial class GameState
         BurnFuel(p, u);
     }
 
-    private static void BurnFuel(Person p, UnitDef u)
+    private void BurnFuel(Person p, UnitDef u)
     {
-        if (u.Fuel is not null && p.Fuel > 0) p.Fuel--;
+        if (u.Fuel is not null && p.Fuel > 0 && !IsBattlefield) p.Fuel--;
     }
 
     /// <summary>Traktorn tankar i en egen loge inom tre rutor, en dunk i taget, högst tre dunkar.</summary>

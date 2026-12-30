@@ -112,11 +112,12 @@ public class SaveMidBattleTests(ITestOutputHelper output)
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
+    [InlineData(3)]
     public void AMatchLoadedFromItsSnapshotAgainAndAgainIsTheSameMatch(int which)
     {
         if (LongMatchTests.Rounds == 0 && which == 2) return;
         int minutes = LongMatchTests.Rounds > 0 ? 90 : 40;
-        var (mapId, index) = which == 2 ? ("hallonbacken", 5) : LongMatchTests.MatchesWithFighting(minutes, 2000)[which];
+        var (mapId, index) = which == 3 ? ("stora_slaget", 3) : which == 2 ? ("hallonbacken", 5) : LongMatchTests.MatchesWithFighting(minutes, 2000)[which];
         var map = TestData.Map(mapId);
         var alone = LongMatchTests.Match(map, index, Difficulty.Hard);
         var loaded = LongMatchTests.Match(map, index, Difficulty.Hard);
@@ -134,6 +135,6 @@ public class SaveMidBattleTests(ITestOutputHelper output)
             loads++;
         }
         output.WriteLine($"{mapId} {index}: {loads} laddningar, strid i {fights} tick");
-        Assert.True(loads > 100 && fights > 1000, $"{loads} laddningar och strid i {fights} tick: provet prövade för lite");
+        Assert.True(which == 3 ? loads > 10 && fights > 500 : loads > 100 && fights > 1000, $"{loads} laddningar och strid i {fights} tick: provet prövade för lite");
     }
 }

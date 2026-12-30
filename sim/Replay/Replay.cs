@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Hallonkriget.Sim.Battlefield;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
@@ -15,7 +16,7 @@ namespace Hallonkriget.Sim.Replay;
 /// Sparfiler är reprisfiler: att ladda är att spela upp kommandona till sista ticket.
 ///
 /// Formatet: "HKREPRIS", formatversion, regelversion, spelets version, datans kontrollsumma, fröet, uppdragets id, hur matchen börjar och går att vinna, vad man ser, platserna,
-/// uppsättningen (kartan med sina höjder, spelarna), kommandona med CommandCodec, kontrollsummorna och sista ticket. Heltal som zigzag-varint. De fyra första ändras
+/// uppsättningen (kartan med sina höjder och arméer, spelarna), kommandona med CommandCodec, kontrollsummorna och sista ticket. Heltal som zigzag-varint. De fyra första ändras
 /// aldrig, så att varje version av spelet kan säga vilken version en fil kommer från (ReplayHeader).
 /// </summary>
 public sealed class Replay
@@ -26,16 +27,16 @@ public sealed class Replay
     /// Filformatets version. Höjs när filens uppbyggnad ändras. 3: uppdragets id efter fröet. 4: hur matchen börjar efter det. 5: spelets
     /// version efter regelversionen. 6: hur matchen går att vinna efter hur den börjar, och snåret efter tomterna. 7: lag, namn och färger.
     /// 8: kartans höjder efter snåret. 9: vad spelarna ser efter hur matchen går att vinna. 10: valet av platser efter det, och kartans platser
-    /// efter höjderna. Filer från format 2 går att läsa.
+    /// efter höjderna. 11: arméerna på ett slagfält efter platserna. Filer från format 2 går att läsa.
     /// </summary>
-    public const int FormatVersion = 10;
-    private const int WithoutMission = 2, WithoutStart = 3, WithoutVersion = 4, WithoutVictory = 5, WithoutTeams = 6, WithoutHeights = 7, WithoutSight = 8, WithoutPlaces = 9;
+    public const int FormatVersion = 11;
+    private const int WithoutMission = 2, WithoutStart = 3, WithoutVersion = 4, WithoutVictory = 5, WithoutTeams = 6, WithoutHeights = 7, WithoutSight = 8, WithoutPlaces = 9, WithoutArmies = 10;
 
     /// <summary>
     /// Reglernas version. Höjs med flit när en ändring i simuleringen gör att gamla repriser spelas
     /// upp annorlunda. Reprisregressionen kräver att sparade repriser med samma version stämmer.
     /// </summary>
-    public const int RulesVersion = 38;
+    public const int RulesVersion = 39;
 
     /// <summary>Så här ofta sparas en kontrollsumma, i tick, om inget annat sägs.</summary>
     public const int ChecksumInterval = 100;
@@ -236,6 +237,20 @@ public sealed class Replay
                 WritePoint(stream, p.At);
             }
         }
+        if (format > WithoutArmies)
+        {
+            CommandCodec.WriteVarInt(stream, Map.Troops.Length);
+            foreach (var t in Map.Troops)
+            {
+                stream.WriteByte(t.Start);
+                stream.WriteByte((byte)t.Faction);
+                WriteString(stream, t.Unit);
+                CommandCodec.WriteVarInt(stream, t.Count);
+                WritePoint(stream, t.At);
+                stream.WriteByte((byte)t.Facing);
+                CommandCodec.WriteVarInt(stream, t.Columns);
+            }
+        }
 
         CommandCodec.WriteVarInt(stream, Players.Count);
         foreach (var p in Players)
@@ -326,6 +341,15 @@ public sealed class Replay
         var places = new MapPlace[format > WithoutPlaces ? ReadCount(stream) : 0];
         if (places.Length > MapDef.MaxPlaces) throw new InvalidDataException($"Reprisfilens karta har {places.Length} platser");
         for (int i = 0; i < places.Length; i++) places[i] = new MapPlace(ReadString(stream), OnMap(ReadPoint(stream)));
+        var troops = new Troop[format > WithoutArmies ? ReadCount(stream) : 0];
+        if (troops.Length > MapDef.MaxTroops) throw new InvalidDataException($"Reprisfilens karta har {troops.Length} grupper");
+        for (int i = 0; i < troops.Length; i++)
+        {
+            byte at = CommandCodec.ReadByte(stream), camp = CommandCodec.ReadByte(stream);
+            var troop = new Troop(at, (Faction)camp, ReadString(stream), CommandCodec.ReadVarInt(stream), OnMap(ReadPoint(stream)), CommandCodec.ReadByte(stream), CommandCodec.ReadVarInt(stream));
+            if (at >= starts.Length || camp > (byte)Faction.Storgarden || troop.Facing > 7 || troop.Count is < 1 or > 100 || troop.Columns is < 1 or > 100) throw new InvalidDataException($"Gruppen {i} i reprisfilen går inte att ställa ut");
+            troops[i] = troop;
+        }
 
         var players = new List<PlayerSetup>();
         int playerCount = ReadCount(stream);
@@ -346,7 +370,7 @@ public sealed class Replay
         for (int i = 0; i < colors.Length; i++) colors[i] = CommandCodec.ReadByte(stream);
         if (names.Length > playerCount || colors.Length > playerCount) throw new InvalidDataException("Fler namn än spelare i reprisfilen");
 
-        var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories, Thicket = thicket, Heights = heights, Places = places }, players, fingerprint, rules)
+        var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories, Thicket = thicket, Heights = heights, Places = places, Troops = troops }, players, fingerprint, rules)
         {
             MissionId = mission, Start = start, Victory = victory, Sight = sight, Places = held, Version = version, Names = names, Colors = colors,
         };

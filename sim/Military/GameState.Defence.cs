@@ -429,6 +429,11 @@ public sealed partial class GameState
     private void CheckVictory()
     {
         if (Winner >= 0) return;
+        if (IsBattlefield)
+        {
+            CheckLastStanding();
+            return;
+        }
         int last = -1;
         bool manySides = false;
         foreach (var player in _players)

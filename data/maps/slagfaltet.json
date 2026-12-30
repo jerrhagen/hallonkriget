@@ -1,0 +1,60 @@
+{
+  "id": "slagfaltet",
+  "name": "Slagfältet",
+  "about": "Öppen mark utan gårdar. Arméerna står uppställda från början, och den som har folk kvar på planen till sist har vunnit.",
+  "size": [88, 56],
+  "symmetry": "mirror",
+  "starts": [[1, 28]],
+  "heights": {
+    "base": 24,
+    "rolling": 5,
+    "seed": 11,
+    "features": [
+    { "hill": [30, 13, 9, 7], "height": 26 },
+    { "hill": [44, 30, 12, 8], "height": 12, "symmetry": "none" },
+    { "ridge": [[-6, 53], [20, 55], [44, 53], [70, 56], [94, 53]], "width": 8, "height": 16, "symmetry": "none" },
+    { "hollow": [44, 8, 7, 6], "depth": 8, "symmetry": "none" }
+    ]
+  },
+  "terrain": [
+    { "terrain": "meadow", "ellipse": [32, 40, 7, 4], "rough": 4, "symmetry": "none" },
+    { "terrain": "meadow", "ellipse": [58, 38, 8, 3], "rough": 4, "seed": 3, "symmetry": "none" },
+    { "terrain": "meadow", "ellipse": [46, 21, 6, 3], "rough": 3, "seed": 5, "symmetry": "none" },
+    { "terrain": "forest", "ellipse": [8, 1, 12, 3], "rough": 2, "seed": 1, "symmetry": "none" },
+    { "terrain": "forest", "ellipse": [79, 1, 12, 3], "rough": 2, "seed": 2, "symmetry": "none" },
+    { "terrain": "forest", "ellipse": [14, 55, 16, 3], "rough": 2, "seed": 3, "symmetry": "none" },
+    { "terrain": "forest", "ellipse": [74, 55, 16, 3], "rough": 2, "seed": 4, "symmetry": "none" },
+    { "terrain": "water", "band": [[40, -3], [42, 3], [45, 7]], "width": 2, "symmetry": "none" },
+    { "terrain": "water", "ellipse": [44, 9, 4, 3], "rough": 2, "seed": 8, "symmetry": "none" },
+    { "terrain": "forest", "ellipse": [44, 45, 6, 4], "rough": 3, "seed": 6, "symmetry": "none" },
+    { "terrain": "stony", "ellipse": [28, 11, 3, 2], "rough": 2 },
+    { "terrain": "forest", "ellipse": [29, 46, 3, 2], "rough": 2 }
+  ],
+  "armies": {
+    "torpet": [
+      { "unit": "rafsbrigaden", "count": 18, "at": [20, 18], "facing": 2, "columns": 9 },
+      { "unit": "hogaffelgardet", "count": 14, "at": [20, 28], "facing": 2, "columns": 7 },
+      { "unit": "rafsbrigaden", "count": 18, "at": [20, 38], "facing": 2, "columns": 9 },
+      { "unit": "honschocktruppen", "count": 10, "at": [16, 18], "facing": 2, "columns": 5 },
+      { "unit": "slangbellepojkarna", "count": 14, "at": [16, 28], "facing": 2, "columns": 7 },
+      { "unit": "gasskvadronen", "count": 10, "at": [16, 38], "facing": 2, "columns": 5 },
+      { "unit": "vedkatapulten", "count": 1, "at": [12, 22], "facing": 2, "columns": 1 },
+      { "unit": "gubben", "count": 1, "at": [12, 28], "facing": 2, "columns": 1 },
+      { "unit": "vedkatapulten", "count": 1, "at": [12, 34], "facing": 2, "columns": 1 },
+      { "unit": "rosa", "count": 1, "at": [20, 11], "facing": 2, "columns": 1 },
+      { "unit": "angpiskan", "count": 1, "at": [20, 45], "facing": 2, "columns": 1 }
+    ],
+    "storgarden": [
+      { "unit": "rafsbrigaden", "count": 18, "at": [20, 18], "facing": 2, "columns": 9 },
+      { "unit": "hogaffelgardet", "count": 14, "at": [20, 28], "facing": 2, "columns": 7 },
+      { "unit": "rafsbrigaden", "count": 18, "at": [20, 38], "facing": 2, "columns": 9 },
+      { "unit": "flaskkavalleriet", "count": 12, "at": [16, 18], "facing": 2, "columns": 6 },
+      { "unit": "slangbellepojkarna", "count": 12, "at": [16, 28], "facing": 2, "columns": 6 },
+      { "unit": "gasskvadronen", "count": 12, "at": [16, 38], "facing": 2, "columns": 6 },
+      { "unit": "cykelkaren", "count": 12, "at": [12, 38], "facing": 2, "columns": 6 },
+      { "unit": "gubben", "count": 1, "at": [12, 28], "facing": 2, "columns": 1 },
+      { "unit": "hoskrindan", "count": 1, "at": [12, 18], "facing": 2, "columns": 1 },
+      { "unit": "traktorn", "count": 1, "at": [20, 11], "facing": 2, "columns": 1 }
+    ]
+  }
+}

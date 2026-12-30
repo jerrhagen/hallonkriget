@@ -241,5 +241,9 @@ public sealed partial class GameState
     }
 
     /// <summary>För tester: ett slag utan någon som slår.</summary>
-    internal void HurtForTest(Person p, int damage) => Hurt(p, damage, null);
+    internal void HurtForTest(Person p, int damage)
+    {
+        Hurt(p, damage, null);
+        RemoveLeavers();
+    }
 }

@@ -155,12 +155,13 @@ public sealed partial class GameState
         return false;
     }
 
-    /// <summary>Folk som inte blir hungrigt: en grannes gård som ingen sköter.</summary>
-    private bool IsFed(byte owner) => SideOf(owner) is { Fed: true };
+    /// <summary>Folk som inte blir hungrigt: en grannes gård som ingen sköter, och alla på ett slagfält.</summary>
+    private bool IsFed(byte owner) => IsBattlefield || SideOf(owner) is { Fed: true };
 
     /// <summary>Dit den som ger upp går när hen inte har något hem på kartan: ut där hen kom in.</summary>
     private TilePoint? WayOut(Person p)
     {
+        if (Battle is { } field) return field.Exits[p.Owner];
         if (Mission is null || p.Owner != MissionNeighbour) return null;
         TilePoint? best = null;
         int bestDistance = int.MaxValue;
