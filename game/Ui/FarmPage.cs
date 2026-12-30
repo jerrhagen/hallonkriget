@@ -410,13 +410,15 @@ public partial class FarmPage : Sheet
             return p => which.Sum(g => p.Stored[g]);
         }
         Curve Good(string id) => new(data.Goods[data.GoodIndex(id)].Name, Icons.Good(data, data.GoodIndex(id)), Stored(id));
-        var coffee = new[] { "kaffe", "surrogatkaffe" };
+        // Surrogatet är en egen vara bland Varorna. Den gård som kan rosta det dricker båda, och då säger namnet att båda är räknade.
+        int surrogate = data.GoodIndex("surrogatkaffe");
+        bool roasts = data.Buildings.Any(b => _hud.InPlay(b) && b.Recipes.Any(r => r.Out.Any(o => o.Good == surrogate)));
         _curves.AddRange(new[]
         {
             new Curve("Folk", Icons.Symbol("folk", _hud.Faction), p => p.People),
             new Curve("Soldater", Icons.Symbol("arme"), p => p.Soldiers),
-            new Curve("Mat", Icons.Symbol("mata"), Stored(data.Foods.Select(f => data.Goods[f.Good].Id).Except(coffee).ToArray())),
-            new Curve("Kaffe", Icons.Good(data, data.GoodIndex("kaffe")), Stored(coffee)),
+            new Curve("Mat", Icons.Symbol("mata"), Stored(data.Foods.Select(f => data.Goods[f.Good].Id).Where(id => id != "kaffe").ToArray())),
+            roasts ? new Curve("Kaffe och surrogat", Icons.Good(data, data.GoodIndex("kaffe")), Stored("kaffe", "surrogatkaffe")) : Good("kaffe"),
             Good("timmer"), Good("brador"), Good("ved"), Good("verktyg"),
         });
         var grid = new GridContainer { Columns = 4 };
