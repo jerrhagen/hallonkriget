@@ -56,13 +56,10 @@ public partial class ArmyPage : Page
         // Medan man samlar ihop grupper ligger listan kvar som den är, och sidan om dem kommer sedan.
         var chosen = Hud.Ticking ? new List<Group>() : Chosen;
         Control? person = null;
-        // I ett lågt fönster, och med fingrarnas större knappar, rullar den man klickade på med listan i stället för att tränga undan den.
-        bool inList = Low || Tablet.Fingers;
         if (chosen.Count > 0)
         {
             BuildHeader(chosen);
             if (chosen.Count == 1 && Hud.SelectedSoldier is { } soldier && !Hud.Data.Units[soldier.Unit].Hero) person = SoldierRow(soldier);
-            if (person is not null && !inList) AddChild(person);
             BuildCommands(chosen);
             if (!Tablet.Fingers && chosen.Any(g => Hud.Data.Units[g.Unit].Hero)) BuildTricks();
             AddChild(Style.Divider());
@@ -74,9 +71,9 @@ public partial class ArmyPage : Page
         bool endsList = Low && chosen.Count > 0;
         var list = new VBoxContainer().Fill();
         list.AddThemeConstantOverride("separation", 3);
-        if (person is not null && inList) list.AddChild(person);
+        // Den man klickade på rullar med listan i stället för att tränga undan den, och då ligger orderna stilla.
+        if (person is not null) list.AddChild(person);
         Control? first = null, touched = null;
-        if (Hud.Pet is not null) list.AddChild(PetRow());
         // Husbonden står före de andra, där hans grupp brukar stå, också när han vilar.
         if (Hud.Home.Away is not null) list.AddChild(AwayRow());
         foreach (var g in Hud.MyGroups)
@@ -89,8 +86,12 @@ public partial class ArmyPage : Page
         if (!Hud.MyGroups.Any()) list.AddChild(Style.Wrapped(Style.Small(Hud.IsField ? "Ingen är kvar på fältet." : "Inga soldater. Rekryter får utrustning i logen."), Hud.InnerWidth - 20));
         if (endsList && Bottom() is { } ends) list.AddChild(ends);
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        AddChild(scroll.Rolling(list));
-        KeepPlace(scroll, person is not null && inList ? person : first, touched);
+        // Sixten eller Major ligger ovanför det som rullar: listan går till den valda gruppen, men honom ska man alltid hitta.
+        var rows = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        rows.AddThemeConstantOverride("separation", 3);
+        if (Hud.Pet is not null) rows.AddChild(PetRow());
+        AddChild(rows.With(scroll.Rolling(list)));
+        KeepPlace(scroll, person ?? first, touched);
         // Med musen är det skift som samlar ihop dem, och när den släpps är det klart.
         if (!Tablet.Fingers) Live(() => { if (Hud.Ticking && !Input.IsKeyPressed(Key.Shift)) Hud.DoneTicking(); });
 

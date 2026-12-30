@@ -77,8 +77,8 @@ public sealed partial class Mascots
         if (State.ScoutOf(k.Pet.Player) is not { State: ScoutState.Hiding } s || Home(k.Pet.Player, evenTaken: true) is not { } home) return null;
         int left = s.Timer / Second + 1;
         return k.Pet.IsCat
-            ? new MascotPost($"goms{home.Id}", HidingPlace(home), home.Entrance, MascotPose.Peek, $"Under stugan. Kommer fram om {left} sekunder, av egen vilja.")
-            : Yardside(home, $"skams{home.Id}", 96, 24, MascotPose.Sleep, $"Ligger och låtsas sova. Är i tjänst igen om {left} sekunder.", -1);
+            ? new MascotPost($"goms{home.Id}", HidingPlace(home), home.Entrance, MascotPose.Peek, $"Under stugan. Kommer fram om {left} sekunder.")
+            : Yardside(home, $"skams{home.Id}", 96, 24, MascotPose.Sleep, $"Låtsas sova. Är i tjänst igen om {left} sekunder.", -1);
     }
 
     /// <summary>Är den ute på ett ärende eller gömd? Då sitter den inte vid snåret och stirrar.</summary>

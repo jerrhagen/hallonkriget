@@ -45,7 +45,6 @@ Inkommet den 29 december, före den första utgåvan: att ångra Mata (regelvers
 
 ## Känt och inte rättat
 
-- **En varning när spelet stängs,** ungefär två gånger av tio i proven: "resources still in use". Det är ljud som spelas just när programmet avslutas. Den märks inte i spelet. Orsaken är inte hittad; ett försök att tysta ljuden först hjälpte inte.
 - **Gården startade inte, en gång av ungefär 140 starter i proven utan fönster:** bilden med stigarnas brus var tom när matchen startade (`MarkField.cs`). Nu ritas stigarna utan brus i det fallet och spelet skriver en rad i loggen, men orsaken är inte hittad. Står raden "Markens brus gick inte att läsa" i en logg från en riktig dator eller telefon är det värt att leta vidare.
 - **En krasch i motorns ljudtråd,** en gång i slumpklicken på telefonen utan fönster, inte upprepad på 92 försök med samma frö (`docs/granskning/stabilitet.md`).
 - **Ljudet på telefonen när appen lämnas under starten:** Aron har flera gånger lämnat appen medan den första startbilden visades, och då har fågelkvittret fortsatt i en annan app och skärmen varit svart när han kom tillbaka. En session letade efter orsaken den 29 december. Står rättningen inte i `CHANGELOG.md` är felet kvar: stäng appen helt och starta om.
