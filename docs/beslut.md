@@ -2,6 +2,14 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-30: Det nya trädet i filmen (F8)
+
+Kafferepets träd ritades om den 29 december (#260), och i filmen om spelet syntes den gamla stammen nära i ett klipp.
+
+- **Bara `bordet` är omspelad,** 18,8 till 22,3 sekunder, med samma kamera och längd. Trädets stam är det enda som skiljer: bordet är dukat som förut.
+- **Resten är förra filmen, orörd.** Biten 11,6 till 28,3 sekunder (mellan två nyckelbilder) är packad på nytt och inlagd i den gamla filen. Alla andra bildrutor och hela ljudet är desamma.
+- **Trädet skymtar litet** i `torpet` och `omstallningen`. Där syns inga skarvar, så de är kvar. De korta filmerna och journalfilmen visar det inte nära.
+
 ## 2026-12-29: Rösten hör till slaget
 
 Aron, efter att ha spelat på telefonen: rösterna på bärarna och de andra är "väldigt låg[a] och lite tråkiga och enformiga", småfolket borde ha en ljusare röst, och på Storgården borde kvinnor och män låta olika. Enheter av samma typ ska däremot låta lika, "så att man lär [sig] höra vilken enhet man klickar på". Bara ljud och vy: `sim/`, `net/` och `data/` är orörda. Det ersätter det som står om vem som har vilken röst i avsnittet om F40.
