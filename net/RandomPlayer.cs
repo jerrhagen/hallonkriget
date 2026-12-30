@@ -9,6 +9,7 @@ namespace Hallonkriget.Net;
 /// <summary>
 /// En spelare som klickar på måfå, för att pröva multiplayer: bygger hus där det går, planerar stigar,
 /// utbildar folk, byter recept, river, spärrar och leder grupper, och ger ibland order som inte går att utföra.
+/// På ett slagfält leder den bara sin armé.
 /// </summary>
 public sealed class RandomPlayer(byte player, ulong seed)
 {
@@ -22,6 +23,7 @@ public sealed class RandomPlayer(byte player, ulong seed)
     {
         if (!_rng.Chance(Percent)) return;
         var own = state.Buildings.Where(b => b.Owner == player).ToList();
+        if (state.IsBattlefield) PlayBattle(state, submit);
         if (own.Count == 0) return;
         var home = own[0].Entrance;
         var near = new TilePoint(home.X + _rng.Range(-14, 14), home.Y + _rng.Range(-14, 14));
@@ -63,6 +65,43 @@ public sealed class RandomPlayer(byte player, ulong seed)
             var group = groups[_rng.Next(groups.Count)];
             if (kind < 97) submit(CommandType.MoveGroup, group.Id, near.X, near.Y);
             else submit(CommandType.TurnGroup, group.Id, _rng.Range(0, 7), 0);
+        }
+    }
+
+    /// <summary>
+    /// Armén på ett slagfält: flyttar, anfaller, ställer om och delar grupper, och gubben gör det han kan. En av tio är något som
+    /// bara går på en gård, och då ska ingenting hända.
+    /// </summary>
+    private void PlayBattle(GameState state, Action<CommandType, int, int, int> submit)
+    {
+        var groups = state.Groups.Where(g => g.Owner == player && !g.IsEmpty).ToList();
+        if (groups.Count == 0) return;
+        int group = groups[_rng.Next(groups.Count)].Id, other = _rng.Next(state.Groups.Count);
+        var near = new TilePoint(_rng.Range(-2, state.MapWidth + 1), _rng.Range(-2, state.MapHeight + 1));
+        switch (_rng.Next(20))
+        {
+            case < 6: submit(CommandType.AttackGroup, group, other, 0); break;
+            case < 10: submit(CommandType.MoveGroup, group, near.X, near.Y); break;
+            case 10: submit(CommandType.TurnGroup, group, _rng.Range(0, 7), 0); break;
+            case 11: submit(CommandType.SetFormation, group, _rng.Range(1, 12), 0); break;
+            case 12: submit(CommandType.SplitGroup, group, 0, 0); break;
+            case 13: submit(CommandType.MergeGroups, group, other, 0); break;
+            case 14: submit(CommandType.HaltGroup, group, 0, 0); break;
+            case 15: submit(CommandType.StormGroup, group, 0, 0); break;
+            case 16: submit(CommandType.UseAbility, _rng.Next(state.Data.Heroes.Abilities.Length), 0, 0); break;
+            case 17: submit(CommandType.UsePocket, 0, 0, 0); break;
+            default:
+                var (type, a, b, c) = _rng.Next(6) switch
+                {
+                    0 => (CommandType.PlaceBuilding, _rng.Next(state.Data.Buildings.Count), near.X, near.Y),
+                    1 => (CommandType.PlanPath, near.X, near.Y, 0),
+                    2 => (CommandType.PlaceTrap, near.X, near.Y, 0),
+                    3 => (CommandType.AttackBuilding, group, 0, 0),
+                    4 => (CommandType.FeedGroup, group, 0, 0),
+                    _ => (CommandType.SendScout, near.X, near.Y, -1),
+                };
+                submit(type, a, b, c);
+                break;
         }
     }
 

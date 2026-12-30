@@ -24,6 +24,9 @@ public static class TestData
 
     public static MapDef Neighbours => MapDef.Parse(Read(Path.Combine("maps", "grannarna.json")));
 
+    /// <summary>Slagfältet, eller Stora slaget för fler än två: arméer och inga gårdar (sim/Battlefield).</summary>
+    public static MapDef Battlefield(int players) => MapDef.Parse(Read(Path.Combine("maps", players > 2 ? "stora_slaget.json" : "slagfaltet.json")));
+
     public static MapDef FourFarms
     {
         get
