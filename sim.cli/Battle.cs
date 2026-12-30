@@ -59,7 +59,9 @@ public static class Battle
 
         if (show) return 0;
         Console.WriteLine($"{map.Id}: {matches} slag, {armies} arméer{(teams ? " i två lag" : "")}, {Tournament.Name(level)}");
-        for (int k = 0; k < armies; k++) Console.WriteLine($"  Startplats {k + 1} ({map.Starts[k].X},{map.Starts[k].Y}): {Tournament.Percent(results.Count(r => r.Winner == k), matches)}");
+        // Ett lag vinner tillsammans, och Winner är bara den av dem som har det högsta numret.
+        if (teams) for (int k = 0; k < 2; k++) Console.WriteLine($"  Startplats {k + 1} och {k + 3}: {Tournament.Percent(results.Count(r => r.Winner >= 0 && r.Winner % 2 == k), matches)}");
+        else for (int k = 0; k < armies; k++) Console.WriteLine($"  Startplats {k + 1} ({map.Starts[k].X},{map.Starts[k].Y}): {Tournament.Percent(results.Count(r => r.Winner == k), matches)}");
         foreach (var f in new[] { Faction.Torpet, Faction.Storgarden })
         {
             var won = results.Where(r => r.Winner >= 0 && r.Camps[r.Winner] == f).ToList();
