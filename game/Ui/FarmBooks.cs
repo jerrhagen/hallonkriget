@@ -155,7 +155,10 @@ public sealed class FarmBooks
             if (p.Job == PersonJob.Idle) carriers.Idle++;
         }
         _last = now;
-        if (_points.Count == 0 || now - _points[^1].Second >= Step) _points.Add(Take(s, player, now));
+        // Den sista punkten är alltid den här sekunden, så att kurvan slutar på samma tal som varorna. Var tionde sekund får den ligga kvar.
+        var point = Take(s, player, now);
+        if (_points.Count > 1 && now - _points[^2].Second <= Step) _points[^1] = point;
+        else _points.Add(point);
     }
 
     private static void Add(int[][] recent, int[] all, int now, int good, int count)
