@@ -2,6 +2,12 @@
 
 Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten följer med till utgåvan på GitHub.
 
+## 0.9.2
+
+- **Sixten och Major i arméfliken.** Raden ligger kvar överst också när du har valt en grupp, och orderknapparna ligger still när du klickar på en soldat. Ringen kring den du har valt följer med upp på vedtraven.
+- **Kurvorna i Hela gården och Statistik visar samma tal som tabellen.** På Torpet heter kaffets kurva Kaffe och surrogat, för båda är räknade.
+- **Spelet stänger rent.** Ibland blev ett ljud kvar hos motorn när spelet stängdes. Nu väntar spelet tills det är släppt.
+
 ## 0.9.1
 
 - **Rösterna.** Varje slag av folk och soldater har sin egen röst, så att det går att höra vem man klickade på. Småfolket på Torpet låter ljusare, och kvinnor och män låter olika.
