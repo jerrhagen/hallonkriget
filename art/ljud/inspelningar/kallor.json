@@ -2540,28 +2540,6 @@
   "till": "rösterna"
  },
  {
-  "fil": "rost/00m_b08.flac",
-  "titel": "MoTT, Speech/00/00M_B08.wav, främre mikrofonen",
-  "upphov": "Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti",
-  "licens": "CC BY 4.0",
-  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
-  "sida": "https://zenodo.org/records/14929531",
-  "hamtad": "Speech.zip",
-  "byte": 266474,
-  "till": "rösterna"
- },
- {
-  "fil": "rost/01f_b00.flac",
-  "titel": "MoTT, Speech/01/01F_B00.wav, främre mikrofonen",
-  "upphov": "Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti",
-  "licens": "CC BY 4.0",
-  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
-  "sida": "https://zenodo.org/records/14929531",
-  "hamtad": "Speech.zip",
-  "byte": 315956,
-  "till": "rösterna"
- },
- {
   "fil": "rost/01f_b01.flac",
   "titel": "MoTT, Speech/01/01F_B01.wav, främre mikrofonen",
   "upphov": "Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti",
@@ -2581,17 +2559,6 @@
   "sida": "https://zenodo.org/records/14929531",
   "hamtad": "Speech.zip",
   "byte": 198242,
-  "till": "rösterna"
- },
- {
-  "fil": "rost/01f_b03.flac",
-  "titel": "MoTT, Speech/01/01F_B03.wav, främre mikrofonen",
-  "upphov": "Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti",
-  "licens": "CC BY 4.0",
-  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
-  "sida": "https://zenodo.org/records/14929531",
-  "hamtad": "Speech.zip",
-  "byte": 182714,
   "till": "rösterna"
  },
  {
@@ -2680,17 +2647,6 @@
   "sida": "https://zenodo.org/records/14929531",
   "hamtad": "Speech.zip",
   "byte": 356426,
-  "till": "rösterna"
- },
- {
-  "fil": "rost/02m_b06.flac",
-  "titel": "MoTT, Speech/02/02M_B06.wav, främre mikrofonen",
-  "upphov": "Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti",
-  "licens": "CC BY 4.0",
-  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
-  "sida": "https://zenodo.org/records/14929531",
-  "hamtad": "Speech.zip",
-  "byte": 187316,
   "till": "rösterna"
  },
  {
@@ -2823,17 +2779,6 @@
   "sida": "https://zenodo.org/records/14929531",
   "hamtad": "Speech.zip",
   "byte": 361508,
-  "till": "rösterna"
- },
- {
-  "fil": "rost/06f_b03.flac",
-  "titel": "MoTT, Speech/06/06F_B03.wav, främre mikrofonen",
-  "upphov": "Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti",
-  "licens": "CC BY 4.0",
-  "licensadress": "https://creativecommons.org/licenses/by/4.0/",
-  "sida": "https://zenodo.org/records/14929531",
-  "hamtad": "Speech.zip",
-  "byte": 435818,
   "till": "rösterna"
  },
  {
