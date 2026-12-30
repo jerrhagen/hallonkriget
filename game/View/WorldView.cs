@@ -352,7 +352,7 @@ public partial class WorldView : Node2D
             if (MatesPick.Count > 0 && !selected && p.Person.Group >= 0 && MatesPick.Contains(p.Person.Group)) _underfoot.Mates.Add((Lay.Point(p.Position), p.FootWidth));
         }
         foreach (var m in Mascots.All)
-            if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
+            if (m.ShowRing(ScoutSelected && m.Player == _match.LocalPlayer, zoom)) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
         _underfoot.Show(zoom);
         _slopes.Show(zoom, near);
         foreach (var place in _landmarks) place.Advance(seconds, zoom, near);

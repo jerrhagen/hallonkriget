@@ -43,6 +43,8 @@ public partial class Mascot : Node2D
     /// <summary>Den som ska längre än så här lunkar.</summary>
     private const float LongWay = WorldView.Tile * 9;
 
+    /// <summary>Kritringen när den valda ligger högt upp: på marken låg den en bit nedanför, eller under taket.</summary>
+    private readonly PerchRing _ring = new() { Visible = false };
     private readonly Klippdocka _doll;
     private readonly GameMap _map;
     private readonly Pathfinder _finder;
@@ -60,6 +62,7 @@ public partial class Mascot : Node2D
         Name = $"{(IsCat ? "Sixten" : "Major")}_{player}";
         _doll = new Klippdocka(IsCat ? "sixten" : "major") { Scale = Vector2.One * (IsCat ? CatScale : DogScale) };
         _doll.SetPhase(player * 0.31f);
+        AddChild(_ring);
         AddChild(_doll);
         Visible = false;
     }
@@ -340,6 +343,15 @@ public partial class Mascot : Node2D
         _doll.Advance(seconds, moved / _doll.Scale.X);
     }
 
+    /// <summary>Svarar ja när ringen ska ritas på marken som soldaternas. Uppe på något ritas den här i stället, under tassarna.</summary>
+    public bool ShowRing(bool chosen, float zoom)
+    {
+        bool high = _doll.Position.Y < 0;
+        _ring.Visible = chosen && high;
+        if (_ring.Visible) _ring.Put(_doll.Position, Underfoot.Thick(zoom));
+        return chosen && !high && Visible;
+    }
+
     private void Pose()
     {
         var (figure, motion) = (IsCat, _stuck ? MascotPose.Sit : Post!.Pose) switch
@@ -369,4 +381,22 @@ public partial class Mascot : Node2D
     private bool _barks;
 
     private void Figure(string name) => _doll.SetFigure(name);
+}
+
+/// <summary>Ringen kring den som ligger på en vedtrave, ett bord eller ett tak.</summary>
+public sealed partial class PerchRing : Node2D
+{
+    private float _thick;
+
+    public PerchRing() => (Name, Material) = ("Ring", Daylight.Untouched);
+
+    public void Put(Vector2 at, float thick)
+    {
+        Position = at;
+        if (thick == _thick) return;
+        _thick = thick;
+        QueueRedraw();
+    }
+
+    public override void _Draw() => Underfoot.Circle(this, Vector2.Zero, 30, _thick);
 }
