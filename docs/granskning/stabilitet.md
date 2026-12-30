@@ -80,7 +80,7 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 
 Kraschen i ljudtråden ovanför hände mitt i ett spel och inte när det stängdes, så den är fortfarande inte förklarad.
 
-Vid varje avslut säger motorn också "ObjectDB instances leaked at exit". Det är inte ljudet: det är 24 små `RefCounted`, alltid lika många, både före och efter. Lika många bilder beställs i förväg av `WarmStart` och `DollLibrary` med `LoadThreadedRequest` och hämtas sedan med `GD.Load`, så troligen är det kvittona på beställningarna som ligger kvar. Det är inte visat, och ett litet prov utanför spelet gav inget sådant. De växer inte under spelet, och koden är orörd.
+Vid varje avslut säger motorn också "ObjectDB instances leaked at exit". Det är inte ljudet. Det är 24 små `RefCounted`, alltid lika många, och de växer inte under spelet: kvittona på de 24 bilder som `WarmStart` och `DollLibrary` beställer i förväg med `LoadThreadedRequest` och som `Pictures.Keep` sedan hämtar med `GD.Load`. I ett litet prov utanför spelet blev ett kvitto kvar för varje bild som hämtades så, och inget när den hämtades med `LoadThreadedGet`, som `HousePictures` gör. Det märks inte i spelet, och inläsningen är känslig, så koden är orörd. Ska den ändras: låt `Keep` hämta en beställd bild med `LoadThreadedGet`, och kör `slumpklick.py match --skrap 40` en halvtimme efteråt.
 
 ---
 
