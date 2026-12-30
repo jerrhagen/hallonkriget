@@ -13,7 +13,10 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public sealed class PersonNames
 {
-    /// <summary>De yrken på Storgården som har en kvinna på bilden. Yrket ändras aldrig, inte heller när man blir soldat. Kaffepigan är också en.</summary>
+    /// <summary>
+    /// De yrken på Storgården som har en kvinna på bilden, och på Torpet en pyssling i kjol. Yrket ändras aldrig, inte heller när man
+    /// blir soldat. Kaffepigan är också en.
+    /// </summary>
     private static readonly HashSet<string> Women = new() { "honsvakterska", "ladugardspiga", "kokerska", "stickerska", "barplockare" };
 
     private readonly Dictionary<string, string[]> _lists = new();
@@ -41,6 +44,9 @@ public sealed class PersonNames
     /// <summary>Är det en kvinna på bilden? Gäller Storgården; Torpets folk är pysslingar.</summary>
     public static bool IsWoman(GameState state, Person p) =>
         state.Players[p.Owner].Faction != Faction.Torpet && (Women.Contains(p.Profession) || p.Unit >= 0 && state.Data.Units[p.Unit].Server);
+
+    /// <summary>Är yrket ritat med kjol och förkläde? På Torpet är det en pyssling som är det.</summary>
+    public static bool WearsSkirt(string profession) => Women.Contains(profession);
 
     /// <summary>När alla namn är upptagna kommer Lill-Kotte.</summary>
     private string Lap(string list, string before, int number) => Pick(before, number / _lists[list].Length) + Pick(list, number);

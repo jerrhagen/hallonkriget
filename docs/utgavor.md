@@ -61,7 +61,7 @@ Annars blir körningen röd. **Utkastet läggs upp ändå, men överst står "Ge
 - **Provet föll:** se efter i loggen för `surfplatta` om det var spelet eller provet. Tryck på Re-run failed jobs. Går det igenom då får utkastet apk:n och en ny text. Faller det igen: rätta felet och kör hela flödet igen.
 - **Fel nyckel:** se Nyckeln till apk:n nedan, och kör sedan hela flödet igen.
 
-Flödet tar ungefär en halvtimme, för provet i emulatorn tar 20 till 25 minuter. En tagg gör som valet ja.
+Flödet tar ungefär tre kvart, för provet i emulatorn tar 35 till 45 minuter. En tagg gör som valet ja.
 
 **Export** (Actions, Run workflow) gör apk:n utan en utgåva, när någon ber om det. Under `vad` väljer man allt, bara datorerna eller bara plattan. Jobbet `surfplatta` bygger `Hallonkriget-0.9.0-android.apk`, och samma spel för en vanlig datorprocessor som det startar i en Android-emulator: menyn, en gård, fingrar, mus, hemknappen och en match mot en dator (`tools/surfplatta_prov.py`). Hur det gick skrivs i `prov-android.json`, som utgåvan går på. Provet föll om jobbet är rött, men apk:n ligger ändå under Artifacts.
 

@@ -67,6 +67,7 @@ public partial class Regi : Node
     private bool _playing;
     private Gard? _listening;
     private readonly Pekare? _pointer;
+    private readonly bool _filming;
     private readonly int _every = 5;
     private int _wait = 30, _pause, _filmed, _frame, _filmFrame, _until;
     private readonly bool _rests, _sparing;
@@ -88,7 +89,8 @@ public partial class Regi : Node
 
     public Regi(Dictionary<string, string> args)
     {
-        if (args.ContainsKey("film")) AddChild(new Filmning(args) { Name = "Filmning" });
+        _filming = args.ContainsKey("film");
+        if (_filming) AddChild(new Filmning(args) { Name = "Filmning" });
         if (args.ContainsKey("pekare")) AddChild(_pointer = new Pekare { Name = "Pekare" });
         // En trailer är ingen match att spara en repris av.
         Posed = args.ContainsKey("skarmbild") || args.ContainsKey("film");
@@ -330,8 +332,9 @@ public partial class Regi : Node
             {
                 if (Gard.Open is not { } farm) return;
                 var view = GetViewport().GetCanvasTransform();
-                // Panelen täcker vänster kant, och raden med varor överkanten.
-                who ??= farm.Everyone(step).FirstOrDefault(p => farm.World.PersonPoint(p) is { } spot && new Rect2(420, 110, 780, 520).HasPoint(view * spot));
+                // Panelen täcker vänster kant, och raden med varor överkanten. I en film finns ingen av dem.
+                var clear = _filming ? new Rect2(30, 40, 1220, 660) : new Rect2(420, 110, 780, 520);
+                who ??= farm.Everyone(step).FirstOrDefault(p => farm.World.PersonPoint(p) is { } spot && clear.HasPoint(view * spot));
                 // Är ingen i bild tittar vi dit någon är, och musen hittar fram i nästa steg.
                 if (who is null && farm.Everyone(step).Select(farm.World.PositionOf).FirstOrDefault(p => p is not null) is { } away) farm.LookAt(away);
                 if (who is not null && farm.World.PersonPoint(who) is { } now) Move(at = view * now);

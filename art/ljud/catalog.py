@@ -82,7 +82,7 @@ def files():
                    effects.SR, target, False, name in LOOPS)
     for name, lines in voices.variants().items():
         for v in range(len(lines)):
-            yield (FOLDER / "effects" / f"{name}_{v + 1}.wav", lambda name=name, v=v: voices.make(name, seeded_rng(f"{name}{v}"), v), voices.SR,
+            yield (FOLDER / "effects" / f"{name}_{v + 1}.wav", lambda name=name, v=v: voices.make(name, seeded_rng(f"{name}{v}"), v), voices.OUT,
                    VOICES[name.rsplit("_", 1)[1]], False, False)
     for folder, module, entries in (("background", background, BACKGROUND), ("music", music, MUSIC)):
         for name, (target, loop) in entries.items():
