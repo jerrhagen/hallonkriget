@@ -37,10 +37,20 @@ public partial class Underfoot : Node2D
     {
         _dab = Mathf.Clamp((DabFrom - zoom) / (DabFrom - DabFull), 0, 1);
         // Kritan blir inte tunnare på skärmen när man zoomar ut.
-        _thick = Mathf.Clamp(0.55f / zoom, 1, 2.5f);
+        _thick = Thick(zoom);
         bool any = _feet.Count > 0 || Mates.Count > 0;
         if (any || _drew) QueueRedraw();
         _drew = any;
+    }
+
+    public static float Thick(float zoom) => Mathf.Clamp(0.55f / zoom, 1, 2.5f);
+
+    /// <summary>Hela ringen kring en figurs fötter.</summary>
+    public static void Circle(CanvasItem on, Vector2 at, float width, float thick)
+    {
+        var line = new Vector2[Ring.Length];
+        for (int i = 0; i < line.Length; i++) line[i] = at + Ring[i] * width * (1 + (thick - 1) * 0.4f);
+        ChalkRing.Stroke(on, line, thick * 0.75f);
     }
 
     /// <summary>En ring dragen med krita för hand: lite ojämn, och ändarna går om varandra.</summary>
@@ -68,10 +78,7 @@ public partial class Underfoot : Node2D
         DrawSetTransformMatrix(Transform2D.Identity);
         foreach (var (at, width, _, selected) in _feet)
         {
-            if (!selected) continue;
-            var line = new Vector2[Ring.Length];
-            for (int i = 0; i < line.Length; i++) line[i] = at + Ring[i] * width * (1 + (_thick - 1) * 0.4f);
-            ChalkRing.Stroke(this, line, _thick * 0.75f);
+            if (selected) Circle(this, at, width, _thick);
         }
         foreach (var (at, width) in Mates)
             for (int d = 0; d < 5; d++)
