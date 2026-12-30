@@ -71,6 +71,17 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 
 **En krasch i motorns ljudtråd, inte förklarad (29 december).** Ett slumpklick på telefonen utan fönster (`match --platser --telefon`, frö 9326) dog efter 1 120 steg med `signal 11` och raden om `/root`, men utan `rc_owner`. I stacken finns bara motorn, och adresserna ligger vid `servers/audio_server.cpp`: tråden som blandar ljudet. Med samma frö dog sedan inget av 46 spel på grenen och inget av 46 på main, så det går inte att säga om den är gammal. Grenen ändrade inget i ljudet. Kommer den igen: jämför stacken (`0x38efc6c`, `0x393ef8f`, `0x4c85aa1` i 4.4.1 för Linux) och se vad som slutade spela just då.
 
+**Ljud som blev kvar när spelet stängdes (30 december, rättat).** Ungefär en gång av fyra skrev spelet "resources still in use at exit" i proven utan fönster. Det som var kvar var de uppspelningar som lät när spelet stängdes: bakgrundens slingor, musiken och ibland ett läte. Spelarna stannade och släppte sina ljud i `GameAudio._ExitTree`, men motorn håller en egen lista över det som låter, och den töms bara av tråden som blandar ljudet, nästa gång den går ett varv. Utan fönster går den ett varv ungefär var nittionde millisekund, så det var en kapplöpning med resten av avslutet. Därför hjälpte det inte att tysta ljuden först. Nu väntar `GameAudio.LetTheMixerFinish` in ett helt varv, högst 0,4 sekunder. Det gäller alla plattformar och alla vägar ut, för det är där ljudet lämnar trädet.
+
+| 30 avslut av varje | Före | Efter |
+| --- | --- | --- |
+| En match (`--klicka="v60;slut"`) | 9 | 0 |
+| Bokprovet | 6 | 0 |
+
+Kraschen i ljudtråden ovanför hände mitt i ett spel och inte när det stängdes, så den är fortfarande inte förklarad.
+
+Vid varje avslut säger motorn också "ObjectDB instances leaked at exit". Det är inte ljudet: det är 24 små `RefCounted`, alltid lika många, både före och efter. Lika många bilder beställs i förväg av `WarmStart` och `DollLibrary` med `LoadThreadedRequest` och hämtas sedan med `GD.Load`, så troligen är det kvittona på beställningarna som ligger kvar. Det är inte visat, och ett litet prov utanför spelet gav inget sådant. De växer inte under spelet, och koden är orörd.
+
 ---
 
 # Håller spelet i längden? (F7, 24 december 2026)

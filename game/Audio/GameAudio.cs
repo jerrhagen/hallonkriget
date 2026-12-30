@@ -244,8 +244,31 @@ public partial class GameAudio : Node
             if (child is AudioStreamPlayer plain) (plain.Playing, plain.Stream) = (false, null);
             if (child is AudioStreamPlayer2D placed) (placed.Playing, placed.Stream) = (false, null);
         }
+        LetTheMixerFinish();
         if (_dirty) SaveSettings();
         if (Instance == this) Instance = null;
+    }
+
+    // I millisekunder. Står ljudet still, som när en telefon har lagt spelet åt sidan, kommer det aldrig något varv att vänta på.
+    private const int LongestGoodbye = 400;
+
+    /// <summary>
+    /// En spelare som stannar släpper inte sitt ljud själv. Det gör motorns tråd som blandar ljudet, nästa gång den går ett varv, och
+    /// stängs motorn innan dess blir ljudet kvar ("resources still in use at exit"). Därför väntar spelet in ett helt varv när det
+    /// stängs: några hundradelar med ljudkort, och högst två tiondelar utan fönster, där varven är långa.
+    /// </summary>
+    private static void LetTheMixerFinish()
+    {
+        ulong until = Time.GetTicksMsec() + LongestGoodbye;
+        double before = AudioServer.GetTimeSinceLastMix();
+        // Det första varvet kan ha börjat innan spelarna stannade. När det andra börjar är ett helt varv klart.
+        for (int rounds = 0; rounds < 2 && Time.GetTicksMsec() < until;)
+        {
+            OS.DelayMsec(1);
+            double since = AudioServer.GetTimeSinceLastMix();
+            if (since < before) rounds++;
+            before = since;
+        }
     }
 
     private static void AddBus(string name, string send)
