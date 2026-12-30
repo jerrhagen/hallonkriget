@@ -268,8 +268,18 @@ public partial class MapPicker : HBoxContainer
         if (changed is null) names.With(Style.Heading("Karta"), Style.Text(chosen?.Name ?? MapInfo.NameOf(map)), Players(map.Length > 0 ? chosen : null));
         else
         {
+            // På en telefon står de i två spalter: sju rader krymper bladet så att knapparna blir för små för ett finger.
+            int rows = Phone.IsOn ? (maps.Count + 1) / 2 : maps.Count;
+            var columns = new HBoxContainer();
+            columns.AddThemeConstantOverride("separation", 6);
+            VBoxContainer? column = null;
             foreach (var info in maps)
             {
+                if (_buttons.Count % rows == 0)
+                {
+                    columns.AddChild(column = new VBoxContainer().Fill());
+                    column.AddThemeConstantOverride("separation", 4);
+                }
                 // På en dator är raderna lite lägre, så att alla kartorna får plats bredvid bilden.
                 var b = MenuParts.Button("", Tablet.IsOn ? Phone.Tall(34) : 28);
                 b.Disabled = info.Map.Starts.Length < needs;
@@ -278,8 +288,9 @@ public partial class MapPicker : HBoxContainer
                 b.OnPress(() => { Show(info); changed(info); });
                 b.AddToGroup(Valprov.Group);
                 _buttons[info.Map.Id] = b;
-                names.AddChild(b);
+                column!.AddChild(b);
             }
+            names.AddChild(columns);
         }
         var right = new VBoxContainer();
         right.AddThemeConstantOverride("separation", 6);

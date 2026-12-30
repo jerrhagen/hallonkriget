@@ -37,7 +37,7 @@
       { "unit": "hogaffelgardet", "count": 10, "at": [20, 23], "facing": 2, "columns": 5 },
       { "unit": "rafsbrigaden", "count": 14, "at": [20, 30], "facing": 2, "columns": 7 },
       { "unit": "honschocktruppen", "count": 10, "at": [16, 16], "facing": 2, "columns": 5 },
-      { "unit": "slangbellepojkarna", "count": 9, "at": [16, 23], "facing": 2, "columns": 3 },
+      { "unit": "slangbellepojkarna", "count": 10, "at": [16, 23], "facing": 2, "columns": 5 },
       { "unit": "gasskvadronen", "count": 7, "at": [16, 30], "facing": 2, "columns": 7 },
       { "unit": "vedkatapulten", "count": 1, "at": [12, 18], "facing": 2, "columns": 1 },
       { "unit": "gubben", "count": 1, "at": [11, 23], "facing": 2, "columns": 1 },

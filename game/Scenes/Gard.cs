@@ -123,7 +123,8 @@ public partial class Gard : Node2D
 
         _camera = new Camera2D { Name = "Kamera" };
         AddChild(_camera);
-        _camera.Zoom = Vector2.One * (View?.Zoom ?? 0.5f);
+        // På ett slagfält syns leden på en gång.
+        _camera.Zoom = Vector2.One * (View?.Zoom ?? (_match.State.IsBattlefield ? 0.35f : 0.5f));
         ShowHome();
         if (View is { } view) _camera.Position = view.At;
         if (Args.TryGetValue("kamera", out var cam))
