@@ -137,9 +137,14 @@ public sealed class NarratorLines
 
     private static readonly string[] Quarters = { "norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst" };
 
-    /// <summary>Väderstrecket till platsen, sett från gårdens stuga.</summary>
+    /// <summary>Väderstrecket till platsen, sett från gårdens stuga, eller från arméns mitt på ett slagfält.</summary>
     public static string QuarterOf(GameState state, TilePoint at, byte me)
     {
+        if (state.IsBattlefield)
+        {
+            var army = state.People.Where(p => p.Owner == me && p.Group >= 0).ToList();
+            if (army.Count > 0) return Quarters[Hallonkriget.Sim.Military.Group.DirectionTo(new TilePoint((int)army.Average(p => p.Tile.X), (int)army.Average(p => p.Tile.Y)), at, 2)];
+        }
         foreach (var b in state.Buildings)
             if (b.Owner == me && b.Def.StartPeople.Length > 0) return Quarters[Hallonkriget.Sim.Military.Group.DirectionTo(b.Entrance, at, 2)];
         return Quarters[2];

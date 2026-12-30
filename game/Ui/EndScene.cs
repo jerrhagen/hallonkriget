@@ -55,6 +55,9 @@ public partial class EndScene : CanvasLayer
 
     private bool _showsFarm;
 
+    /// <summary>Statistiken handlar om husen och varorna, så efter ett slagfält finns den inte.</summary>
+    private (string, Action)? Statistics => _hud.IsField ? null : ("Statistik", ShowFarm);
+
     /// <summary>Statistiken: bladet Hela gården, för den som vill se i lugn och ro hur det gick till.</summary>
     private void ShowFarm()
     {
@@ -89,7 +92,7 @@ public partial class EndScene : CanvasLayer
         _place.AddChild(new PanelContainer().With(rows));
         rows.With(new EndPicture(_hud.Faction, !Decided ? null : Won, left), text);
         if (WhatDecided(EndPicture.Wide - 120) is { } word) rows.AddChild(word);
-        rows.AddChild(Buttons(("Dagboken", ShowDiary), ("Statistik", ShowFarm)));
+        rows.AddChild(Buttons(("Dagboken", ShowDiary), Statistics));
     }
 
     /// <summary>
@@ -102,7 +105,7 @@ public partial class EndScene : CanvasLayer
         var panel = new PanelContainer();
         _place.AddChild(panel);
         var room = PhoneRoom() - panel.GetThemeStylebox("panel").GetMinimumSize();
-        var buttons = Buttons(("Dagboken", ShowDiary), ("Statistik", ShowFarm));
+        var buttons = Buttons(("Dagboken", ShowDiary), Statistics);
         var needed = buttons.GetCombinedMinimumSize();
         var size = picture.CustomMinimumSize;
         float wide = Mathf.Min(Mathf.Max(room.X * share, needed.X), (room.Y - under - Phone.Finger) * size.X / size.Y);
@@ -239,7 +242,7 @@ public partial class EndScene : CanvasLayer
     private string Story(EndPicture.Left left)
     {
         var state = _hud.State;
-        if (!Decided) return _lines.Say("slut_ute", 0, ("tid_slut", DiaryWriter.LengthOf(_hud.Player.Defeated ? _hud.Player.DefeatedAt : state.TickCount)));
+        if (!Decided) return _lines.Say(_hud.IsField ? "slut_falt_ute" : "slut_ute", 0, ("tid_slut", DiaryWriter.LengthOf(_hud.Player.Defeated ? _hud.Player.DefeatedAt : state.TickCount)));
         bool won = Won;
         // Med flera grannar räcker inte lägret som namn: två av dem kan ha samma som vi. Mot andra har de riktiga namn.
         string other = state.Players.Count == 2 ? _hud.NameOf(1 - _hud.Me) ?? Catalog.Name(state.Players[1 - _hud.Me].Faction)
@@ -249,13 +252,14 @@ public partial class EndScene : CanvasLayer
         int berries = _hud.Data.GoodIndex("hallon");
         var parts = new[]
         {
-            _lines.Say((state.WonAtThicket ? "slut_snaret" : "slut") + side, 0, ("tid_slut", DiaryWriter.LengthOf(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : Farms.Genitive(other)),
+            _lines.Say((_hud.IsField ? "slut_falt" : state.WonAtThicket ? "slut_snaret" : "slut") + side, 0, ("tid_slut", DiaryWriter.LengthOf(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : Farms.Genitive(other)),
                 ("burkar", NarratorLines.Word(state.JarsMade(_winner)))),
             _lines.Count("slut_hem", men),
             _lines.Count("slut_djur", animals),
             left.Men.Count == 0 && left.Birds > 0 ? _lines.Count("slut_bara_faglar" + side, left.Birds) : _lines.Count("slut_koppar" + side, left.Men.Count),
             left.Men.Count > 0 ? _lines.Count("slut_faglar" + side, left.Birds) : "",
-            _lines.Say(state.WonAtThicket ? "slut_sist_snaret" : state.Players.Any(p => p.Produced[berries] > 0) ? "slut_sist" : "slut_sist_kvar", 0),
+            // På ett slagfält växer inga hallon.
+            _hud.IsField ? "" : _lines.Say(state.WonAtThicket ? "slut_sist_snaret" : state.Players.Any(p => p.Produced[berries] > 0) ? "slut_sist" : "slut_sist_kvar", 0),
         };
         return string.Join(" ", parts.Where(p => p != ""));
     }

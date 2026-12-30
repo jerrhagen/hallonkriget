@@ -88,6 +88,21 @@ public static class Catalog
         ? "Alla får en gård som redan går runt. En match tar en dryg halvtimme."
         : "Från en stuga och två hus. En match tar ungefär en timme.";
 
+    /// <summary>I stället för raderna om starten och snåret, när kartan är ett slagfält.</summary>
+    public const string OnTheField = "Den sista som har någon kvar på fältet. Arméerna står uppställda från början, och ingen kan skaffa fler soldater.";
+
+    /// <summary>Samma sak i lobbyn, på en rad.</summary>
+    public const string OnTheFieldShort = "Arméerna står uppställda från början. Den sista som har någon kvar på fältet vinner.";
+
+    /// <summary>Raden om datorn på ett slagfält.</summary>
+    public static string OnField(Difficulty difficulty) =>
+        $"Grannen går till anfall efter ungefär {NarratorLines.Word(GameState.BattleWaitTicks(difficulty) / (60 * GameState.TicksPerSecond))} minuter.";
+
+    /// <summary>Vad som skiljer lägrens arméer på ett slagfält.</summary>
+    public static string OnField(Faction faction) => faction == Faction.Torpet
+        ? "Har hönschocktrupper, två vedkatapulter, en ångpiska och en sadlad ko."
+        : "Har fläskkavalleri, en cykelkår, en höskrinda och en traktor.";
+
     /// <summary>Raden om hur matchen går att vinna.</summary>
     public static string Describe(GameData data, VictoryRule victory) => victory == VictoryRule.StoresOnly
         ? "Ta alla grannens förråd."

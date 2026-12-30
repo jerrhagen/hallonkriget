@@ -23,8 +23,8 @@ public sealed partial class GameState
     /// <summary>Den som tar över en armé mitt i en match ser sig om så länge först.</summary>
     private const int LookAroundTicks = 10 * TicksPerSecond;
 
-    /// <summary>Så länge står datorn uppställd, räknat från matchens början.</summary>
-    internal static int BattleWaitTicks(Difficulty d) => TicksPerSecond * d switch
+    /// <summary>Så länge står datorn uppställd, räknat från matchens början, på en tiondel när.</summary>
+    public static int BattleWaitTicks(Difficulty d) => TicksPerSecond * d switch
     {
         Difficulty.Easy => 240,
         Difficulty.Hard => 120,

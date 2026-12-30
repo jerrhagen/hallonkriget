@@ -52,6 +52,10 @@
     "Grannens folk har lämnat gården och går hitåt från {riktning}. De går i takt.",
     "Främmande folk har siktats i {riktning}. Marschen går mot vår gård."
   ],
+  "anfall_pa_vag_falt": [
+    "Grannens armé har brutit upp och går hitåt från {riktning}. De går i takt.",
+    "Damm syns i {riktning}. Grannens led är på marsch mot våra."
+  ],
   "anfall_pa_vag_djur": [
     "Fåglar på väg hitåt från {riktning}. De går i led."
   ],
@@ -138,6 +142,16 @@
   "spelare_ute": [
     "{Namn} har inga förråd kvar och har dragit sig ur kriget.",
     "{Namn} är ute ur kriget. Striden fortsätter utan den gården."
+  ],
+  "spelare_ute_falt": [
+    "{Namn} har ingen kvar på fältet. Slaget fortsätter.",
+    "Den sista från {namn} har gått av planen. Slaget fortsätter."
+  ],
+  "lagkamrat_ute_falt": [
+    "{Namn} har ingen kvar på fältet. Vi fortsätter striden i bådas namn."
+  ],
+  "granne_ute_falt": [
+    "En av de andra arméerna har ingen kvar på fältet. Slaget fortsätter."
   ],
   "lagkamrat_ute": [
     "{Namn} har inga förråd kvar. Vi fortsätter striden i bådas namn.",
@@ -289,6 +303,10 @@
     "{tid}, {plats}. Den sista av de andra gårdarna har inga förråd kvar."
   ],
 
+  "avgorandet_andra_man": [
+    "{tid}, {plats}. Den sista soldaten i de andra arméerna har gått hem. Striderna har upphört."
+  ],
+
   "avgorandet_snaret_vinst": [
     "{tid}, vid hallonsnåret. Endast vårt folk står kvar, och sylten är inburen. Snåret är vårt."
   ],
@@ -306,6 +324,15 @@
   ],
   "slut_forlust": [
     "Hallonkriget är över, och vi förlorade. Efter {tid_slut} är vårt sista förråd i {fiendens} händer."
+  ],
+  "slut_falt_vinst": [
+    "Slaget är över, och vi vann. Efter {tid_slut} har {fiende} ingen kvar på fältet."
+  ],
+  "slut_falt_forlust": [
+    "Slaget är över, och vi förlorade. Efter {tid_slut} har vi ingen kvar på fältet."
+  ],
+  "slut_falt_ute": [
+    "Vår sista soldat har gått av planen, efter {tid_slut}. Slaget går vidare utan oss."
   ],
   "slut_ute": [
     "Vårt sista förråd är taget, efter {tid_slut}. Kriget går vidare utan oss."

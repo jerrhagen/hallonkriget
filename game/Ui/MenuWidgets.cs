@@ -142,6 +142,43 @@ public partial class ChoiceLine<[MustBeVariant] T> : MarginContainer where T : n
     }
 }
 
+/// <summary>
+/// Reglerna som inte betyder något på en del kartor. Då syns en rubrik och en rad i stället på samma plats, eller ingenting, och
+/// platsen är lika stor hela tiden, så att bladet ligger still när man väljer karta.
+/// </summary>
+public partial class Covered : MarginContainer
+{
+    private readonly Control _rules;
+    private readonly VBoxContainer _instead = new() { MouseFilter = MouseFilterEnum.Ignore };
+
+    public Covered(Control rules, string heading = "", string words = "", float width = 0)
+    {
+        _rules = rules;
+        _instead.AddThemeConstantOverride("separation", 6);
+        if (heading.Length > 0) _instead.AddChild(Style.Heading(heading));
+        if (words.Length > 0) _instead.AddChild(width > 0 ? Style.Wrapped(Style.Small(words), width) : Style.Small(words));
+        this.With(rules, _instead);
+        IsCovered = false;
+    }
+
+    public bool IsCovered
+    {
+        set
+        {
+            (_rules.Modulate, _instead.Modulate) = value ? (Colors.Transparent, Colors.White) : (Colors.White, Colors.Transparent);
+            // Det som inte syns ska inte heller gå att trycka på, varken med musen eller tangenterna.
+            _instead.MouseFilter = value ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+            Reach(_rules, value ? FocusModeEnum.None : FocusModeEnum.All);
+        }
+    }
+
+    private static void Reach(Node part, FocusModeEnum focus)
+    {
+        if (part is Button b) b.FocusMode = focus;
+        foreach (var child in part.GetChildren()) Reach(child, focus);
+    }
+}
+
 /// <summary>En volym: mätaren går att dra i, och knapparna ändrar den ett steg.</summary>
 public partial class Volume : HBoxContainer
 {
@@ -233,10 +270,11 @@ public partial class MapPicker : HBoxContainer
         {
             foreach (var info in maps)
             {
-                var b = MenuParts.Button("", Phone.Tall(34));
+                // På en dator är raderna lite lägre, så att alla kartorna får plats bredvid bilden.
+                var b = MenuParts.Button("", Tablet.IsOn ? Phone.Tall(34) : 28);
                 b.Disabled = info.Map.Starts.Length < needs;
                 var ink = b.Disabled ? Style.Faded : Style.Ink;
-                b.Containing(new HBoxContainer().With(Style.Text(info.Name, color: ink).Fill(), Style.Text($"{info.Map.Starts.Length} gårdar", Style.SmallSize, Style.Faded)), 8);
+                b.Containing(new HBoxContainer().With(Style.Text(info.Name, color: ink).Fill(), Style.Text(Sides(info), Style.SmallSize, Style.Faded)), 8);
                 b.OnPress(() => { Show(info); changed(info); });
                 b.AddToGroup(Valprov.Group);
                 _buttons[info.Map.Id] = b;
@@ -251,7 +289,9 @@ public partial class MapPicker : HBoxContainer
         if ((chosen ?? (changed is null ? null : maps.FirstOrDefault())) is { } first) Show(first);
     }
 
-    private static Label Players(MapInfo? info) => Style.Small(info is null ? "" : $"{info.Map.Starts.Length} gårdar");
+    private static Label Players(MapInfo? info) => Style.Small(info is null ? "" : Sides(info));
+
+    private static string Sides(MapInfo info) => $"{info.Map.Starts.Length} {(info.Map.IsBattlefield ? "arméer" : "gårdar")}";
 
     private void Show(MapInfo info)
     {

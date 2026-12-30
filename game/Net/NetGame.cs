@@ -64,9 +64,12 @@ public static class NetGame
         var transport = EnetTransport.Host(port);
         Router = Regi.Active ? RouterPort.Pretend(Regi.Router, "81.224.13.7") : router ? RouterPort.Open(port) : null;
         transport.Along = Router;
-        var room = new HostSession(transport, data, name, map, faction)
+        HostSession? room = null;
+        room = new HostSession(transport, data, name, map, faction)
         {
-            RoomFor = farms => Ui.MapInfo.ForMatch().Where(m => m.Map.Starts.Length >= farms).OrderBy(m => m.Map.Starts.Length).FirstOrDefault()?.Map,
+            // Den som har valt ett slagfält får ett större slagfält, och den som har valt en karta med gårdar får en med gårdar.
+            RoomFor = farms => Ui.MapInfo.ForMatch().Where(m => m.Map.Starts.Length >= farms)
+                .OrderBy(m => m.Map.IsBattlefield != Ui.MapInfo.IsField(room?.Lobby.MapId)).ThenBy(m => m.Map.Starts.Length).FirstOrDefault()?.Map,
         };
         return Begin(room);
     }

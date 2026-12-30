@@ -115,7 +115,7 @@ public sealed partial class MapTools
 
     public void Use(Tool tool)
     {
-        if (_hud.IsReplay) tool = Tool.None;
+        if (_hud.IsReplay || _hud.IsField && tool is Tool.Build or Tool.Path or Tool.Gravel or Tool.Demolish or Tool.Trap) tool = Tool.None;
         Current = tool;
         if (tool != Tool.Build) Placing = null;
         _leftFrom = null;

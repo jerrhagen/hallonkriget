@@ -112,8 +112,7 @@ public partial class Gard : Node2D
         if (local is not null && Args.ContainsKey("textmatt"))
             local.Newcomer = new Hallonkriget.Sim.Ai.AdvicePlayer(data, GameFiles.ReadText("radgivare.json"), local.State.Players[0].Faction, 0, local.State.Start, local.State.HasThicketVictory, places: local.State.PlaceRule)
                 { Hand = int.Parse(Args.GetValueOrDefault("hand", "6")) * GameState.TicksPerSecond, Breath = Phone.IsOn ? Hallonkriget.Sim.Advice.Advisor.PhoneBreath : 0 };
-        // Råd om vad man borde bygga hör inte hemma i en repris.
-        if (Watched is null) _advisor.Attach(_match);
+        if (Advises) _advisor.Attach(_match);
         if (local is not null && Args.TryGetValue("spola", out var minutes))
             local.FastForward((int)(float.Parse(minutes, CultureInfo.InvariantCulture) * 60 * GameState.TicksPerSecond));
         if (local is not null) Motiv.From(Args)?.Await(local);
@@ -168,7 +167,7 @@ public partial class Gard : Node2D
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
         // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.
-        if (Watched is null) (_hud.Taken, _hud.Bubble) = (() => _advisor.Taken, () => _advisor.Bubble);
+        if (Advises) (_hud.Taken, _hud.Bubble) = (() => _advisor.Taken, () => _advisor.Bubble);
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _advisor.Dropped = _hud.DropScout;
@@ -181,7 +180,7 @@ public partial class Gard : Node2D
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
         _world.Mascots.Wish = Args.GetValueOrDefault("gor");
         AddSecrets();
-        if (Watched is null) AddChild(_advisor);
+        if (Advises) AddChild(_advisor);
         _advisor.Spoken += line => Spoken?.Invoke(line);
         if (Args.TryGetValue("valj", out var sel)) Choose(sel);
         if (Args.TryGetValue("flik", out var tab))
@@ -243,7 +242,7 @@ public partial class Gard : Node2D
         if (_replay is null && _match.IsNetwork && !Regi.Posed) ReplayFiles.Keep(_match, _replayFile);
         // Så att de andra slipper vänta på den som har gått.
         (_match as NetMatch)?.Dispose();
-        // I en repris läggs rådgivaren aldrig ut, och då städas han inte bort med gården.
+        // I en repris och på ett slagfält läggs rådgivaren aldrig ut, och då städas han inte bort med gården.
         if (_advisor.GetParent() is null) _advisor.QueueFree();
     }
 
@@ -275,7 +274,7 @@ public partial class Gard : Node2D
         _match = match;
         _world.Attach(match);
         _hud.Attach(match, _world, _camera);
-        _advisor.Attach(match);
+        if (Advises) _advisor.Attach(match);
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
         AddSecrets();
         _world.ShowFirst();
@@ -397,7 +396,7 @@ public partial class Gard : Node2D
         // Vi har varit borta så länge att matchen räknas om från början.
         if (_match is NetMatch { Next: { } again }) Replace(again);
         SaveByItself();
-        if (Watched is null) _advisor.Visible = !_hud.IsDeciding;
+        if (Advises) _advisor.Visible = !_hud.IsDeciding;
         if (_replay is null && _match.State.Winner >= 0 && !Regi.Posed) _replay = ReplayFiles.Keep(_match, _replayFile) ?? "";
 
         var pan = Vector2.Zero;
@@ -619,11 +618,19 @@ public partial class Gard : Node2D
         _match.Speed = 0;
     }
 
-    /// <summary>Den egna gården mitt i det som syns bredvid panelen.</summary>
+    /// <summary>Råd om vad man borde bygga hör inte hemma i en repris, och på ett slagfält finns inget att bygga.</summary>
+    private bool Advises => Watched is null && !_match.State.IsBattlefield;
+
+    /// <summary>Den egna gården mitt i det som syns bredvid panelen. På ett slagfält den egna armén.</summary>
     private void ShowHome()
     {
-        var home = _match.State.Buildings.First(b => b.Owner == _match.LocalPlayer);
-        var middle = new Vector2(home.Origin.X + home.Def.Width / 2f, home.Origin.Y + home.Def.Height / 2f) * WorldView.Tile;
+        Vector2 middle;
+        if (_match.State.IsBattlefield) middle = Field.MiddleOf(_match.State, _match.LocalPlayer);
+        else
+        {
+            var home = _match.State.Buildings.First(b => b.Owner == _match.LocalPlayer);
+            middle = new Vector2(home.Origin.X + home.Def.Width / 2f, home.Origin.Y + home.Def.Height / 2f) * WorldView.Tile;
+        }
         _camera.Position = Lay.Point(middle) - new Vector2(Hud.MapLeft / 2 / _camera.Zoom.X, 0);
     }
 
