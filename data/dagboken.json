@@ -60,7 +60,7 @@
       "alla": "Alla gick hem."
     },
     "storsta_platsen": {
-      "vi": "Vi stod kvar. Då kom jag ner från taket.",
+      "vi": "Vi stod kvar. Då kom jag fram igen.",
       "de": "De stod kvar. Jag låg platt i gräset tills det blev tyst.",
       "bada": "Sedan stod alla kvar och pustade.",
       "ingen": "När jag kom dit var det tomt, och jag lade mig där gräset var nertrampat."
@@ -319,7 +319,7 @@
       "{Nar}. Den första soldaten är i tjänst. Vi gick första ronden tillsammans."
     ],
     "uppstallning": [
-      "{Nar}. Uppställning på fältet. Våra: {vi_siffror}. Deras: {de_siffror}. Jag inspekterade leden, ett i taget."
+      "{Nar}. Uppställning på fältet. Våra: {vi_siffror}. Deras: {de_siffror}. Jag inspekterade varje led."
     ],
     "inget_byggt": [
       "Byggen: inga. Brädorna ligger kvar där de låg."

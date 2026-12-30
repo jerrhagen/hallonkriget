@@ -2,6 +2,22 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-30: Slagfältet, regelversion 39
+
+Aron, den 28 december: "en bana utan stad där man bara möts för stor strid till sista man. Två till fyra stora arméer med blandade enheter prydligt uppställda en bra bit ifrån varandra så att man själv har tid att ställa upp och arrangera så som man vill, innan striden börjar." Reglerna står i `sim/Battlefield/README.md`, och bilderna ligger i `docs/granskning/slagfaltet/`.
+
+- **Kartan säger att det är ett slagfält,** inget nytt val. Två kartor: Slagfältet för två arméer och Stora slaget för fyra. De står sist bland kartorna i Nytt spel och i lobbyn. Arméerna står i kartans fil. Valen Start, Så vinner man och Platser gäller inte där, och då står det i stället hur man vinner. Sikt gäller som vanligt.
+- **Arméerna:** på Slagfältet har Torpet 89 och Storgården 101, på Stora slaget 67 och 64. Räfsor, högafflar, slangbellor och gäss har båda. Torpet har dessutom höns, två vedkatapulter, Rosa och Ångpiskan, och Storgården fläskkavalleri, cyklister, höskrindan och traktorn. De är olika många men lika starka: {MATNING}
+- **Sista man:** en armé är ute när den inte har någon kvar som slåss, också djur, maskiner och gubben räknas. Lag vinner tillsammans. Tar de sista slut i samma ögonblick lottas segern, så inget slag blir oavgjort.
+- **Den som ger upp går av planen,** till kanten där armén kom in, och försvinner där.
+- **Hungern och kafferasterna är avstängda,** hellre än kaffedrängar med brickor. Då finns det inget att sköta utom striden, och humöret säger bara hur det går för gruppen. Bensinen räcker hela slaget.
+- **Algot och Holger är med,** för de är lägrens ansikten och har något eget att göra. De har sina skott och slår sedan med käppen. Vedmangeln och termosen kostar varor och går att göra en gång, skolklockan och visselpipan som vanligt. Hem finns inte.
+- **Ingen kan hämta fler skott.** Slangbellorna slår för hand när de har skjutit slut, och en vedkatapult utan ved går av planen.
+- **Sixten och Major är inte med.** De springer mellan gårdar.
+- **Datorn står still i ungefär fyra, tre eller två minuter** (lätt, normal, svår), och går till anfall direkt om någon kommer inom fjorton rutor. Sedan slutar den inte förrän det är avgjort. Den ordnar inte om sina led: de står redan som de ska.
+- **I spelet:** bara arméfliken, utan flikrad på datorn. Överst står hur många som är kvar på varje sida, och med Bara det man ser bara de egna. H visar armén. Rådgivaren är inte med, för alla hans råd handlar om en gård. Berättaren säger till när den andra armén bryter upp. Slutscenen och dagboken har egna rader, och Statistik finns inte, för den handlar om husen.
+- **Regelversion 39.** Vanliga matcher ger samma summor som förut. Nätets protokoll är oförändrat (10): olika regler säger redan nej till varandra i lobbyn.
+
 ## 2026-12-29: Rösten hör till slaget
 
 Aron, efter att ha spelat på telefonen: rösterna på bärarna och de andra är "väldigt låg[a] och lite tråkiga och enformiga", småfolket borde ha en ljusare röst, och på Storgården borde kvinnor och män låta olika. Enheter av samma typ ska däremot låta lika, "så att man lär [sig] höra vilken enhet man klickar på". Bara ljud och vy: `sim/`, `net/` och `data/` är orörda. Det ersätter det som står om vem som har vilken röst i avsnittet om F40.

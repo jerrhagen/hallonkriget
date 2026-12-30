@@ -1,7 +1,7 @@
 {
   "id": "slagfaltet",
   "name": "Slagfältet",
-  "about": "Öppen mark utan gårdar. Arméerna står uppställda från början, och den som har folk kvar på planen till sist har vunnit.",
+  "about": "Öppen mark utan gårdar, med en kulle mitt emellan arméerna, en bäck i norr och en dunge i söder.",
   "size": [88, 56],
   "symmetry": "mirror",
   "starts": [[1, 28]],
@@ -26,7 +26,7 @@
     { "terrain": "forest", "ellipse": [74, 55, 16, 3], "rough": 2, "seed": 4, "symmetry": "none" },
     { "terrain": "water", "band": [[40, -3], [42, 3], [45, 7]], "width": 2, "symmetry": "none" },
     { "terrain": "water", "ellipse": [44, 9, 4, 3], "rough": 2, "seed": 8, "symmetry": "none" },
-    { "terrain": "forest", "ellipse": [44, 45, 6, 4], "rough": 3, "seed": 6, "symmetry": "none" },
+    { "terrain": "forest", "ellipse": [44, 51, 6, 3], "rough": 3, "seed": 6, "symmetry": "none" },
     { "terrain": "stony", "ellipse": [28, 11, 3, 2], "rough": 2 },
     { "terrain": "forest", "ellipse": [29, 46, 3, 2], "rough": 2 }
   ],
@@ -37,7 +37,7 @@
       { "unit": "rafsbrigaden", "count": 18, "at": [20, 38], "facing": 2, "columns": 9 },
       { "unit": "honschocktruppen", "count": 10, "at": [16, 18], "facing": 2, "columns": 5 },
       { "unit": "slangbellepojkarna", "count": 14, "at": [16, 28], "facing": 2, "columns": 7 },
-      { "unit": "gasskvadronen", "count": 10, "at": [16, 38], "facing": 2, "columns": 5 },
+      { "unit": "gasskvadronen", "count": 12, "at": [16, 38], "facing": 2, "columns": 6 },
       { "unit": "vedkatapulten", "count": 1, "at": [12, 22], "facing": 2, "columns": 1 },
       { "unit": "gubben", "count": 1, "at": [12, 28], "facing": 2, "columns": 1 },
       { "unit": "vedkatapulten", "count": 1, "at": [12, 34], "facing": 2, "columns": 1 },
@@ -51,7 +51,7 @@
       { "unit": "flaskkavalleriet", "count": 12, "at": [16, 18], "facing": 2, "columns": 6 },
       { "unit": "slangbellepojkarna", "count": 12, "at": [16, 28], "facing": 2, "columns": 6 },
       { "unit": "gasskvadronen", "count": 12, "at": [16, 38], "facing": 2, "columns": 6 },
-      { "unit": "cykelkaren", "count": 12, "at": [12, 38], "facing": 2, "columns": 6 },
+      { "unit": "cykelkaren", "count": 10, "at": [12, 38], "facing": 2, "columns": 5 },
       { "unit": "gubben", "count": 1, "at": [12, 28], "facing": 2, "columns": 1 },
       { "unit": "hoskrindan", "count": 1, "at": [12, 18], "facing": 2, "columns": 1 },
       { "unit": "traktorn", "count": 1, "at": [20, 11], "facing": 2, "columns": 1 }

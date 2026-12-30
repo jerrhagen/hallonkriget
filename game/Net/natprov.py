@@ -128,7 +128,7 @@ def compare_replays(a, b):
 
 def run_without_host(case, opts, folder):
     """Värden försvinner efter en tredjedel. Gästerna ska mötas hos den första av dem och spela klart, lika."""
-    opts = argparse.Namespace(**{**vars(opts), "karta": "hallonbacken"})
+    opts = argparse.Namespace(**{**vars(opts), "karta": for_four(opts.karta)})
     last = opts.minuter * 600
     playtime = opts.minuter * 60 / opts.takt
     slack = 60
@@ -167,9 +167,14 @@ def run_without_host(case, opts, folder):
             p.close()
 
 
+def for_four(karta):
+    """Kartan för fyra: hallonbacken, eller Stora slaget när provet går på ett slagfält."""
+    return "stora_slaget" if karta in ("slagfaltet", "stora_slaget") else "hallonbacken"
+
+
 def run_four(opts, folder, line=None, cut=0):
     """Fyra processer på kartan för fyra, alla klickar på måfå hela tiden. line: (kortast, längst, procent borta) för gästernas ledningar."""
-    opts = argparse.Namespace(**{**vars(opts), "karta": "hallonbacken"})
+    opts = argparse.Namespace(**{**vars(opts), "karta": for_four(opts.karta)})
     last = opts.minuter * 600
     slack = 60
     host = Peer(opts, folder, "vard", "vard", spelare=4)

@@ -1,7 +1,7 @@
 {
   "id": "stora_slaget",
   "name": "Stora slaget",
-  "about": "En öppen hed utan gårdar, med en armé i varje hörn. Den som har folk kvar på planen till sist har vunnit.",
+  "about": "En öppen hed utan gårdar, med en armé i varje hörn. Mitt på ligger en kulle, och en bäck på var sida.",
   "size": [78, 104],
   "symmetry": "mirror_both",
   "starts": [[1, 22]],

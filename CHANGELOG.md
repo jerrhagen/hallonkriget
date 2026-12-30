@@ -2,6 +2,10 @@
 
 Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten följer med till utgåvan på GitHub.
 
+## 0.9.2
+
+- **Slagfältet.** Två kartor utan gårdar, där arméerna står uppställda från början och möts till sista man: Slagfältet för två och Stora slaget för fyra. Ordna leden som du vill ha dem innan striden börjar. Den sista som har någon kvar på fältet har vunnit. Välj någon av dem bland kartorna i Nytt spel, mot datorn, eller i lobbyn, mot varandra eller i lag. Gårdsboken har en sida om det.
+
 ## 0.9.1
 
 - **Rösterna.** Varje slag av folk och soldater har sin egen röst, så att det går att höra vem man klickade på. Småfolket på Torpet låter ljusare, och kvinnor och män låter olika.
