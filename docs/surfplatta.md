@@ -2,7 +2,7 @@
 
 Samma spel på en surfplatta med Android, tänkt för en Lenovo Tab P11 Plus och för en familj med fler spelare än datorer. Det började som ett prov med mus (F42), och nu görs styrningen om för fingrar del för del (F44). Sedan den 27 december hör plattan och telefonen till den första utgåvan (Arons beslut). Hur man installerar det står i [installera.md](installera.md), och varför det är gjort så här i [beslut.md](beslut.md) under F42. Den som vill ändra något själv börjar med [Rätta ett litet fel själv](#rätta-ett-litet-fel-själv).
 
-**Ingen har kört det på en riktig platta än.** På en riktig telefon, en Pixel 9, går det sedan den 27 december 2026. Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
+**På en riktig platta går det, men långsamt.** Aron körde 0.9.1 på sin Lenovo Tab P11 Plus den 31 december 2026: 8 bilder i sekunden i menyn och 6–7 i en match. Grafikkretsen hinner troligen inte med marken (`docs/granskning/slutgranskning/prestanda.md`). På en riktig telefon, en Pixel 9, går det sedan den 27 december 2026. Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
 
 ## Vad som skiljer sig
 
@@ -25,6 +25,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | Ljudet och bilden när spelet lämnas | Tyst när spelet inte är framme, också för den som ångrar sig medan det startar, och aldrig kvar på svart skärm: [Den som lämnar spelet medan det startar](#den-som-lämnar-spelet-medan-det-startar) | `Scenes/Foreground.cs` |
 | Frågan om ny version | Bara en utgåva som har en apk räknas, och Hämta öppnar [webbsidan](https://jerrhagen.github.io/hallonkriget/) i stället för GitHub | `Ui/NewVersion.cs` |
 | Mätaren | Några rader längst ner: bilder i sekunden och minne, och under dem om spelet är i läget dator, platta eller telefon och varför, vad som styr, språket och bygget. Slås på under Inställningar | `Ui/FrameMeter.cs` |
+| Prova vad som tynger | En knapp i Inställningar (på telefonen fliken Prova) för den som ska mäta på en riktig platta: marken i halv upplösning eller i enkla färger, och utan skuggor, växter, folk eller papper. Hela kartan i färre punkter är inget prov utan inställningen Kartans upplösning, och proven gör samma sak i varje steg av den. Var och en ändrar en enda sak, gäller direkt och sparas aldrig. Mätaren syns så länge något är på, och säger hur lång en bildruta är och hur mycket av den som är spelets kod, ritningen på processorn och väntan på grafikkretsen. `--prova=halvmark,mark,ljus,vaxt,folk,papper` slår på dem från början | `Ui/WeightTrials.cs`, `Ui/FrameMeter.cs`, `View/GroundCopy.cs` |
 
 ## Den som lämnar spelet medan det startar
 
@@ -41,14 +42,14 @@ Provet är `starten` i `tools/surfplatta_prov.py`, och det ingår i `prova`. I A
 
 ## Bilderna och minnet
 
-Bildminnet i MB med telefonens skärm, 2424 gånger 1080, mätt den 27 december 2026, innan platserna och deras bilder fanns. På en platta är det lika till på några få MB när.
+Bildminnet i MB med telefonens skärm, 2424 gånger 1080, mätt den 31 december 2026. På en platta är det lika till på några få MB när. Lätta förut är från den 27 december.
 
 | | Lätta förut | Lätta | Fulla |
 | --- | --- | --- | --- |
 | Huvudmenyn | 109 | 185 | 359 |
-| Två gårdar, 40 minuter | 163 | 318 | 493 |
-| Fyra gårdar, en timme | 173 | 354 | 529 |
-| Fyra gårdar, två timmar | 177 | 376 | 551 |
+| Två gårdar, 40 minuter | 163 | 330 | 505 |
+| Fyra gårdar, en timme | 173 | 370 | 544 |
+| Fyra gårdar, två timmar | 177 | 394 | 568 |
 
 Förut halverades allt på kartan. Husen och träden är ritade med två punkter per enhet, och med en syntes det redan utan att zooma att de var suddiga. Folket och djuren har nästan fem, så hälften av dem är skarpare än huset de står vid. Därför såg bärarna och vedtravarna skarpa ut bredvid suddiga hus.
 
