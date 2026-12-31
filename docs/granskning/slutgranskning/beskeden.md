@@ -6,19 +6,20 @@ Spelaren får veta saker från fyra håll: berättaren överst, Sixten eller Maj
 
 `--textmatt` lät en låtsad nybörjare spela. Kameran tittar på det egna huset, på gården och på det som byggs, tjugo sekunder var, och ingen klickar bort något. Krig är när någon av våra slåss, någon står vid en av våra dörrar eller en armé är på väg, och femton sekunder efter det. Varje rad fick det slag som den har i ordningen nedan.
 
-| Match | Lugn, rader i minuten | Krig, rader i minuten | Rader som krävde något nu | Annat som kom medan de syntes | Två texter på en gång |
-|---|---|---|---|---|---|
-| Vanlig start, 15 min på grannarna | 1,3 | inget krig | 0 av 19 | 0 | 4 s |
-| Snabbstart, normal, 29 min | 1,7 | 4,5 | 9 av 69 | 5 | 116 s |
-| Minut 28 till 44, normal | 1,8 | 5,7 | 0 av 38 | 0 | 60 s |
-| Slätten, svår, 25 min | 1,8 | 5,3 | 0 av 56 | 0 | 96 s |
-| Bara bodarna, 30 min, gården tas | 0,9 | 8,3 | 27 av 60 | 5 | 133 s |
-| Slätten, svår, på telefonen | 1,5 | 9,5 | 22 av 70 | 6 | 123 s |
+| Match | Lugn, rader i minuten | Krig, rader i minuten | Rader som krävde något nu | Annat som kom medan de syntes | Två texter på en gång | Samma sak från två håll inom tio sekunder |
+|---|---|---|---|---|---|---|
+| Vanlig start, 15 min på grannarna | 1,3 | inget krig | 0 av 20 | 0 | 4 s | 0 |
+| Snabbstart, normal, 29 min | 1,9 | 4,5 | 9 av 72 | 1 | 116 s | 9 |
+| Minut 28 till 44, normal | 2,0 | 5,7 | 0 av 41 | 0 | 60 s | 5 |
+| Slätten, svår, 25 min | 1,8 | 5,3 | 0 av 56 | 0 | 96 s | 5 |
+| Bara bodarna, 30 min, gården tas | 0,9 | 8,3 | 27 av 60 | 3 | 133 s | 9 |
+| Slätten, svår, på telefonen | 1,5 | 9,5 | 22 av 70 | 2 | 123 s | 13 |
 
-- I krig kommer raderna två och en halv till nio gånger så tätt som i lugn.
+- I krig kommer raderna ungefär två och en halv till nio gånger så tätt som i lugn.
 - Tätast i snabbstarten: tolv rader på 75 sekunder om snåret och bärplockarstugan. Tre av dem sade att striden var över och att grannen stod kvar.
 - "Tre minuter kvar" vid grannens klocka syntes i åtta sekunder, precis som raden om hunden.
 - Att en grupp eller Algot snart ger upp sade ingen rad alls.
+- Sixten och berättaren sade samma sak tätt efter varandra 41 gånger. Sessionen som spelade som ny räknade elva på fyrtio rader (`docs/granskning/spelupplevelsen.md`).
 
 ## Ordningen
 
@@ -44,7 +45,12 @@ Spelaren får veta saker från fyra håll: berättaren överst, Sixten eller Maj
 - Ljudet är vällingklockan, som redan var det enda ljudet som betyder skynda dig.
 - En repris har inga larm. Där säger berättaren sina rader som förut.
 
-**Hörnet.** Rådgivaren förklarar varje slags larm en gång per match, tillsammans med larmet. Sedan räcker larmet. Vad en strid betyder förklaras högst varannan minut. Den som klickar på Sixten eller Major får alltid svar.
+**En händelse sägs en gång.** Berättaren eller larmet säger vad som händer. Sixten eller Major säger vad man kan göra åt det femton sekunder senare, och bara om ingen grupp har fått en order sedan dess.
+- Varje slags larm förklaras en gång per match. Vart en armé går säger bara larmet, för där har hörnet inget eget att säga.
+- Vad en strid betyder sägs högst var tredje minut, så länge samma gård står i snåret. Att de står i snåret räknas ihop, vare sig det är rådet eller striden som säger det.
+- Det som både berättaren och Sixten talar om första gången (hunden, stölden, klockorna) sägs av den som hinner först. Den andras rad står i loggen.
+
+**Samma råd kommer högst var tredje minut** (`AdviceBook.cs`). Det som avbröts innan det gick att läsa får komma tillbaka tidigare. Ringen runt det som rådet pekar på är kvar hela tiden, och den som klickar på Sixten eller Major får alltid svar.
 
 **Lapparna** uppe till höger visar läget och kommer inte och går. De är som förut, och larmen ligger bredvid dem.
 
@@ -54,20 +60,22 @@ Spelaren får veta saker från fyra håll: berättaren överst, Sixten eller Maj
 
 Samma matcher, med samma frö.
 
-| Match | Krig, rader i minuten | Larm syntes | Besked eller småprat som kom medan ett larm syntes | Småprat inom en halv minut från ett larm | Två texter på en gång |
-|---|---|---|---|---|---|
-| Vanlig start, 15 min | inget krig | 0 s | 0 | 0 | 0 s (4) |
-| Snabbstart, normal | 3,3 (4,5) | 8 rader, 325 s (9, 73 s) | 0 (5) | 0 (1) | 35 s (116) |
-| Minut 28 till 44 | 4,9 (5,7) | 2 rader, 12 s (0) | 0 | 0 | 21 s (60) |
-| Slätten, svår | 4,7 (5,3) | 2 rader, 12 s (0) | 0 | 0 | 33 s (96) |
-| Bara bodarna | 6,3 (8,3) | 21 rader, 188 s (27, 163 s) | se nedan (5) | 0 (2) | 50 s (133) |
-| Slätten, svår, telefonen | 6,8 (9,5) | 17 rader, 131 s (22, 116 s) | 0 (6) | 0 (1) | 28 s (123) |
+| Match | Krig, rader i minuten | Larm syntes | Besked eller småprat som kom medan ett larm syntes | Småprat inom en halv minut från ett larm | Två texter på en gång | Samma sak från två håll inom tio sekunder | Inom trettio |
+|---|---|---|---|---|---|---|---|
+| Vanlig start, 15 min | inget krig | 0 s | 0 | 0 | 0 s (4) | 0 | 0 |
+| Snabbstart, normal | 2,8 (4,5) | 8 rader, 321 s (9, 73 s) | 0 (1) | 0 (1) | 32 s (116) | 0 (9) | 3 (12) |
+| Minut 28 till 44 | 4,9 (5,7) | 2 rader, 12 s (0) | 0 | 0 | 15 s (60) | 0 (5) | 1 (6) |
+| Slätten, svår | 4,0 (5,3) | 2 rader, 12 s (0) | 0 | 0 | 20 s (96) | 0 (5) | 2 (5) |
+| Bara bodarna | 5,8 (8,3) | 19 rader, 193 s (27, 163 s) | 0 (3) | 0 (2) | 29 s (133) | 0 (9) | 3 (12) |
+| Slätten, svår, telefonen | 7,0 (9,5) | 15 rader, 140 s (22, 116 s) | 0 (2) | 0 (1) | 2 s (123) | 0 (13) | 2 (17) |
 
-Före står inom parentes. LUCKA
+Före står inom parentes.
 
-- De 325 sekunderna är mest snårets sista fyra minuter, som den låtsade spelaren aldrig gick till. Ett klick hade räckt.
-- I lugn är det som förut: 1,2 till 1,8 rader i minuten i alla matcher utom Bara bodarna, som har 0,9 både före och efter.
-- De första femton minuterna av en vanlig match har samma rader på samma sekunder. En är borta: att grannens hund jagades av gården tio och en halv minut in, strax efter ett råd. Den står i loggen.
+- **Dubbletterna** räknas så här: en rad från Sixten eller Major och en från berättaren eller larmen om samma snår, hus, armé, hund eller strid, den ena inom så många sekunder från den andra. Att en strid börjar räknas inte som samma sak som rådet om snåret. De som är kvar inom trettio sekunder är nästan alla det han säger efter femton sekunder när ingen har gett en order.
+- **Samma råd inom tre minuter:** två gånger i de sex matcherna, femton gånger förut. Båda gångerna hade en varning tagit rådets plats innan det gick att läsa.
+- De 321 sekunderna är mest snårets sista fyra minuter, som den låtsade spelaren aldrig gick till. Ett klick hade räckt.
+- I lugn är det ungefär som förut: 0,9 till 1,7 rader i minuten, mot 0,9 till 2,0.
+- De första femton minuterna av en vanlig match har samma råd på samma sekunder som förut, på datorn. På telefonen kommer två av dem två sekunder tidigare. Två rader är borta. Den ena är ett råd om brödet som kom tillbaka innan tre minuter hade gått. Den andra är att grannens hund jagades av gården medan ett råd lästes, och den står i loggen.
 - `sim.cli nyborjare 100 normal --karta=slatten` skriver samma siffror på varje rad, före och efter.
 
 ## Bilder
@@ -77,6 +85,10 @@ Före står inom parentes. LUCKA
 | Larm | ![](bilder/beskeden_dator_larm.jpg) | ![](bilder/beskeden_telefon_larm.jpg) |
 | Besked | ![](bilder/beskeden_dator_besked.jpg) | ![](bilder/beskeden_telefon_besked.jpg) |
 | Småprat | ![](bilder/beskeden_dator_smaprat.jpg) | ![](bilder/beskeden_telefon_smaprat.jpg) |
+
+Larmet säger vad som händer. Har ingen fått en order på femton sekunder säger Sixten vad man kan göra:
+
+![](bilder/beskeden_dator_larm_sedan.jpg)
 
 Tre larm samtidigt på datorn, och en vald grupp på telefonen, där orderna ligger fria nere vid tummen (båda med låtsade larm, `--larm=hus,arme,grupp`):
 
@@ -97,5 +109,5 @@ PROVAT
 $GODOT --headless --path game --fixed-fps 10 -- --textmatt=30 --snabbstart --karta=grannarna --svarighet=normal --peka=800,400
 xvfb-run -a $GODOT --path game --rendering-driver opengl3 --fixed-fps 10 -- --textmatt=14 --snabbstart --karta=grannarna --textbilder=/tmp/bilder   # en bild av varje ny text
 xvfb-run -a $GODOT --path game --rendering-driver opengl3 -- --karta=grannarna --larm=hus,arme,grupp --skarmbild=/tmp/larm.png --vanta=60
-dotnet test sim.tests -c Release --filter "AttentionTests|AlarmBookTests"
+dotnet test sim.tests -c Release --filter "AttentionTests|AlarmBookTests|AdviceBookTests"
 ```

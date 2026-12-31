@@ -170,7 +170,7 @@ public partial class Gard : Node2D
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
         // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.
-        if (Advises) (_hud.Taken, _hud.Bubble, _hud.BubbleWeight) = (() => _advisor.Taken, () => _advisor.Bubble, () => _advisor.Shown);
+        if (Advises) (_hud.Taken, _hud.Bubble, _hud.BubbleWeight, _hud.BubbleText) = (() => _advisor.Taken, () => _advisor.Bubble, () => _advisor.Shown, () => _advisor.Text);
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _advisor.Dropped = _hud.DropScout;

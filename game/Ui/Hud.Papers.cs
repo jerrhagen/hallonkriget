@@ -28,6 +28,9 @@ public partial class Hud
 
     public System.Func<Weight>? BubbleWeight;
 
+    /// <summary>Det som står i bubblan nu.</summary>
+    public System.Func<string>? BubbleText;
+
     /// <summary>Finns det något att läsa just nu: en lapp, loggen, en ruta, Gårdsboken eller menyn?</summary>
     public bool HasWords => Blocked || Reading || IsOpening || NewsOpen || Card.Visible || MapOpen || Papers.Any();
 

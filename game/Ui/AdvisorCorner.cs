@@ -134,6 +134,9 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Så många får vänta på en gång.</summary>
     private const int MostWaiting = 2;
 
+    /// <summary>Det som står i bubblan nu, för den som mäter (TextPressure).</summary>
+    public string Text => _text.Text;
+
     /// <summary>Slaget av det som står i bubblan: varningen eller pratet han sade sist, annars rådet som väntar.</summary>
     public Weight Shown => _last is null || _text.Text != Tablet.Words(_last.Text) ? Weight.News : WeightOf(_last);
 

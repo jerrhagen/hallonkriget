@@ -116,7 +116,7 @@ public partial class TextPressure : Node
     private string TextOf(string name) => name switch
     {
         "berättaren" => _said.FindLast(l => l.Contains("Berättaren:")) ?? "",
-        "rådgivaren" => _said.FindLast(l => !l.Contains("Berättaren:") && !l.Contains("Larm:")) ?? "",
+        "rådgivaren" => _hud.BubbleText?.Invoke() ?? "",
         "larm" => _hud.AlarmText,
         _ => _hud.World.Secrets?.Texts is null ? "" : name,
     };
