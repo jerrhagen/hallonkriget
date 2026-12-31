@@ -246,6 +246,25 @@ public class BrokenPeerTests(ITestOutputHelper output)
         Table.AssertSame(table.Seats, Math.Min(table.Seats[0].Ticks, table.Seats[1].Ticks) / 10 * 10);
     }
 
+    /// <summary>
+    /// Gästen gör sina listor färdiga för hela försprånget på en gång och skickar dem. Sa värden att försprånget var elva dygn blev
+    /// det miljontals listor, och spelet stod stilla medan minnet fylldes. En riktig värd går aldrig över MaxLeadMs.
+    /// </summary>
+    [Theory, InlineData(NetSession.MaxLeadMs, false), InlineData(NetSession.MaxLeadMs + 1, true), InlineData(1_000_000, true), InlineData(-1, true)]
+    public void AGuestDoesNotBelieveInAnUnreasonableLead(int leadMs, bool refuses)
+    {
+        var table = Table.Playing(2, seed: 22);
+        table.Run(3_000);
+        var guest = table.Seats[1];
+        int before = guest.Session.Game!.NextStep;
+        // Numret är högre än något som värden själv hinner till.
+        table.Seats[0].Transport.Send(1, NetCodec.Encode(new Status(1_000, leadMs, -1, 0, -1, -1, Array.Empty<PlayerLink>()) { Round = table.Host.Lobby.Round }));
+        table.Run(200);
+        Assert.Equal(refuses, guest.Session.Phase == SessionPhase.Ended);
+        if (refuses) Assert.Equal(GoodbyeReason.BadMessage, guest.Session.EndReason);
+        Assert.InRange(guest.Session.Game?.NextCommandTick ?? before, before, before + 20);
+    }
+
     [Fact]
     public void ABrokenHostDoesNotBringAGuestDown()
     {

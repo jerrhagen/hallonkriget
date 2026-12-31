@@ -338,6 +338,8 @@ public sealed class ClientSession : NetSession
                 if (m.Round == Round) OnPong(m);
                 break;
             case Hallonkriget.Net.Status m:
+                // Vi gör listor färdiga för hela försprånget på en gång. Ett orimligt långt blir miljontals, och spelet står medan minnet fylls.
+                if (m.LeadMs is < 0 or > MaxLeadMs) throw new InvalidDataException("Orimligt försprång");
                 // En ny värd börjar om på sin numrering, men då har vi fått en ny StartMatch emellan.
                 if (m.Round == Round && m.Revision > Status.Revision) SetStatus(m);
                 break;
