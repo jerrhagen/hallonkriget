@@ -21,29 +21,21 @@ public sealed class StakedOut
     public readonly record struct Roads(int PathTurn, float PathAlpha, IReadOnlyCollection<TilePoint> Paths, int GravelTurn, float GravelAlpha, IReadOnlyCollection<TilePoint> Gravel, IReadOnlyCollection<TilePoint> Removed,
         IReadOnlyCollection<(BuildingDef Def, TilePoint Origin)> Walls, IReadOnlyCollection<Building> Razed);
 
-    private readonly Rid _item = RenderingServer.CanvasItemCreate();
-    private readonly InkBatch _ink = new();
+    private readonly KeptInk _kept;
+    private readonly InkBatch _ink;
     private Roads _shown;
 
-    public StakedOut(CanvasItem under)
-    {
-        RenderingServer.CanvasItemSetParent(_item, under.GetCanvasItem());
-        RenderingServer.CanvasItemSetDrawBehindParent(_item, true);
-        RenderingServer.CanvasItemSetUseParentMaterial(_item, true);
-        // Efter noderna som ligger där
-        RenderingServer.CanvasItemSetDrawIndex(_item, 1000);
-        RenderingServer.CanvasItemSetDefaultTextureFilter(_item, RenderingServer.CanvasItemTextureFilter.LinearWithMipmaps);
-        RenderingServer.CanvasItemSetDefaultTextureRepeat(_item, RenderingServer.CanvasItemTextureRepeat.Enabled);
-    }
+    /// <summary>Efter noderna som ligger där.</summary>
+    public StakedOut(CanvasItem under) => _ink = (_kept = new KeptInk(under, 1000)).Ink;
 
-    public void Free() => RenderingServer.FreeRid(_item);
+    public void Free() => _kept.Free();
 
     /// <summary>planned och gravel är rutorna som simuleringen vet om. Det som väntar i paus är det i roads.</summary>
     public void Show(Roads roads, IReadOnlyCollection<TilePoint> planned, IReadOnlyCollection<TilePoint> gravel)
     {
         if (roads == _shown) return;
         _shown = roads;
-        RenderingServer.CanvasItemClear(_item);
+        _kept.Clear();
         foreach (var (def, origin) in roads.Walls) Wall(def, origin);
         Strings(planned, roads.PathAlpha, pegs: false);
         Strings(roads.Paths, 1, pegs: true);
@@ -53,16 +45,16 @@ public sealed class StakedOut
         foreach (var p in roads.Removed) Chalk.Cross(_ink, Lay.Point(WorldView.TileCenter(p)), Chalk.Red);
         foreach (var b in roads.Razed)
             if (b.Stage != BuildingStage.Demolishing) Chalk.Around(_ink, MapOverlay.Footprint(b.Def, b.Origin), Chalk.Red, 8);
-        _ink.Leave(_item);
+        _kept.Leave();
     }
 
     /// <summary>En ruta gärdsgård eller staket som väntar: utstakad som ett hus, och genomskinlig.</summary>
     private void Wall(BuildingDef def, TilePoint origin)
     {
         MapOverlay.Stake(_ink, def, origin);
-        _ink.Leave(_item);
+        _kept.Leave();
         var s = WallLook(def);
-        RenderingServer.CanvasItemAddTextureRectRegion(_item, WallPlace(s, origin), s.Texture.GetRid(), s.Region, new Color(1, 1, 1, 0.75f));
+        RenderingServer.CanvasItemAddTextureRectRegion(_kept.Item, WallPlace(s, origin), s.Texture.GetRid(), s.Region, new Color(1, 1, 1, 0.75f));
     }
 
     public static TerrainSprite WallLook(BuildingDef def) => TerrainArt.Get(def.Id == "staket" ? "staket_bygge" : "mur_bygge");
@@ -93,9 +85,9 @@ public sealed class StakedOut
                     Chalk.String(_ink, at, Peg(q), alpha);
             if (!pegs) continue;
             // Pinnen är en bild och ligger ovanpå de snören som redan är dragna
-            _ink.Leave(_item);
+            _kept.Leave();
             var s = Chalk.PegLook(p.X + p.Y);
-            RenderingServer.CanvasItemAddTextureRectRegion(_item, new Rect2(at + new Vector2(0, PegTall) - s.Foot, s.Size), s.Texture.GetRid(), s.Region, new Color(1, 1, 1, alpha));
+            RenderingServer.CanvasItemAddTextureRectRegion(_kept.Item, new Rect2(at + new Vector2(0, PegTall) - s.Foot, s.Size), s.Texture.GetRid(), s.Region, new Color(1, 1, 1, alpha));
         }
     }
 

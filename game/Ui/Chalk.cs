@@ -36,7 +36,7 @@ public static class Chalk
         One.Show(on);
     }
 
-    private static void Line(InkBatch on, Vector2 a, Vector2 b, Color color, float thick, bool dashed)
+    public static void Line(InkBatch on, Vector2 a, Vector2 b, Color color, float thick, bool dashed)
     {
         int n = Mathf.Max(2, Mathf.RoundToInt(a.DistanceTo(b) / 15));
         var side = (b - a).Orthogonal().Normalized();
@@ -99,14 +99,19 @@ public static class Chalk
     /// <summary>En streckad cirkel på marken kring middle: så långt når det. Den följer marken över kullarna (Lay).</summary>
     public static void Circle(CanvasItem on, Vector2 middle, float radius, Color color, float thick = 5)
     {
+        Circle(One, middle, radius, color, thick);
+        One.Show(on);
+    }
+
+    public static void Circle(InkBatch on, Vector2 middle, float radius, Color color, float thick = 5)
+    {
         int n = Mathf.Max(24, Mathf.RoundToInt(radius * Mathf.Tau / 34));
         Vector2 At(int i)
         {
             float angle = Mathf.Tau * i / n;
             return Lay.Point(middle + Vector2.FromAngle(angle) * (radius + 3 * Mathf.Sin(angle * 7 + 1)));
         }
-        for (int i = 0; i < n; i += 2) Line(One, At(i), At(i + 1), color, thick, dashed: false);
-        One.Show(on);
+        for (int i = 0; i < n; i += 2) Line(on, At(i), At(i + 1), color, thick, dashed: false);
     }
 
     /// <summary>Ett snöre mellan två pinnar. Det hänger lite.</summary>

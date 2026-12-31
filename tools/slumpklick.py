@@ -11,8 +11,9 @@
     python tools/slumpklick.py grepp                          tar plattan varje grepp? Sexhundra tryck och drag med ett och två fingrar, i allt
                                                               från 60 bilder i sekunden till en på sex sekunder (två minuter; --telefon)
     python tools/slumpklick.py vag                            ingen slump: hur många ting ritar motorn när vägar, gärdsgårdar och staket på 160
-                                                              rutor dras och rivs, många hus väntar eller rivs och hela armén är vald? Faller vid
-                                                              en fjärdedel av det den tål (två minuter; på Linux med xvfb)
+                                                              rutor dras och rivs, många hus väntar eller rivs, hela armén är vald eller
+                                                              slåss vid snåret? Faller vid
+                                                              en fjärdedel av det den tål (tre minuter; på Linux med xvfb)
     python tools/slumpklick.py match --surfplatta             som på en surfplatta, med fingrar i hälften av stegen
     python tools/slumpklick.py match --telefon                likadant i en telefons storlek, med kameran i ena kanten i vartannat spel
     python tools/slumpklick.py match --sikt                   med regeln Bara det man ser (sim/Sight/README.md)
@@ -462,7 +463,7 @@ def road(opts, folder):
     Motorn kraschar när en bildruta ritar precis så många ting som bufferten rymmer (item_buffer_size). Ett mjukt streck är ett par
     dussin, så det som ritas ruta för ruta eller sak för sak kom dit: åttio rutor grus i paus gav 32 370 av 32 768, åttio rutor gärdsgård 99 836
     och arton väntande bodar 44 344. Här görs det spelaren kan göra mest av: väg, grus, gärdsgård och staket dras och rivs, många hus
-    väntar eller ska rivas, hela armén är vald. Det ska vara högst en fjärdedel. Räknas ur bilder som ritas på riktigt (tider:rita i FrameTimes.cs).
+    väntar eller ska rivas, hela armén är vald, och snåret är i bild med en grupp vald eller en strid i det. Det ska vara högst en fjärdedel. Räknas ur bilder som ritas på riktigt (tider:rita i FrameTimes.cs).
     """
     project = Path(__file__).resolve().parent.parent / "game"
     most = int(re.search(r"item_buffer_size=(\d+)", (project / "project.godot").read_text(encoding="utf-8"))[1]) // 4
@@ -488,6 +489,10 @@ def road(opts, folder):
         "huset i handen": (["--snabbstart", "--bygga=skogshuggarkojan", "--mus=31,34"], count("huset i handen")),
         "hus rivs": (["--snabbstart"], f"{count('tomt')}{razed}{count('husen rivs i paus')}"),
         "armén": ([], f"Space;{army};v12;Space;v3;{count('armén')}@20,22-@42,38;v3;{count('armén vald')}"),
+        # Strecket runt snåret är framme så fort en grupp är vald, och när någon står i det
+        "snåret": (["--kamera=47,21"], f"{count('tomt')}Space;trupp:rafsbrigaden,9,46,28;v12;Space;v3;titta@47,21;v3;@41,27-@51,30;v3;valda;{count('snåret, en grupp vald')}"),
+        "snåret för fyra": (["--karta=hallonbacken", "--kamera=66,70"], f"{count('tomt')}Space;trupp:rafsbrigaden,9,66,70;v12;Space;v3;titta@66,70;v3;@60,67-@72,73;v3;valda;{count('snåret för fyra, en grupp vald')}"),
+        "striden": (["--kamera=47,21"], "Space;" + ";".join(f"trupp:rafsbrigaden,16,{x},{y},{side}" for side, x in ((0, 44), (1, 51)) for y in (13, 15, 17, 19, 21, 23)) + f";v12;Space;v3;titta@47,21;v3;@41,17-@47,25;v3;valda;Space;v60;titta@47,21;v3;{count('strid vid snåret')}"),
         "räckvidden": (["--platser"], f"{count('tomt')}Tab;v10;titta@28,42;v10;{count('gubben vald')}"),
     }
     bad = False
@@ -496,18 +501,18 @@ def road(opts, folder):
         env = os.environ | {"LC_ALL": "sv_SE.UTF-8", "APPDATA": str(room), "XDG_DATA_HOME": str(room), "XDG_CONFIG_HOME": str(room)}
         screen = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"]
         result = processer.run([*screen, os.environ["GODOT"], "--path", str(project), "--rendering-driver", "opengl3", "--resolution", "1280x720", "--audio-driver", "Dummy", "--fixed-fps", "60",
-                                "--", "--karta=grannarna", "--fro=1958", "--spola=6", "--dator", "--utan-gomt", "--timme=12", "--regn=0", "--zoom=0.35", "--kamera=31,34", *extra,
+                                "--", *([] if any(a.startswith("--karta") for a in extra) else ["--karta=grannarna"]), "--fro=1958", "--spola=6", "--dator", "--utan-gomt", "--timme=12", "--regn=0", "--zoom=0.35", *([] if any(a.startswith("--kamera") for a in extra) else ["--kamera=31,34"]), *extra,
                                 f"--klicka=tider:varm;v10;Space;v3;{steps}tider:slut;v1;slut"], 300, env=env)
         found, text = faults(result.stdout + result.stderr, window=True)
         things = {name: int(number) for name, number in re.findall(r"^TIDER rita:([^:]+): .*; ting (\d+)", text, re.M)}
         for name, number in things.items():
             bad |= number > most
             print(f"{'FEL ' if number > most else 'bra '} {name}: {number} ting, gränsen är {most}")
-        if len(things) != steps.count("tider:rita:") or found:
+        if len(things) != steps.count("tider:rita:") or found or "Valda: ingen" in text:
             bad = True
             print(f"FEL  {run} blev aldrig klart, eller något gick sönder:\n" + (text[max(0, found[0] - 200):found[0] + 1500] if found else text[-1500:]))
         # Kom det aldrig ut säger provet ingenting. De andra är för få ting för att märkas när de ritas som de ska.
-        elif run in ("väg", "gärdsgård", "lång gärdsgård", "staket", "långt staket", "hus") and max(things.values()) < things["tomt"] + 60 or things.get("armén", 9999) < 3000:
+        elif run in ("väg", "gärdsgård", "lång gärdsgård", "staket", "långt staket", "hus") and max(things.values()) < things["tomt"] + 60 or things.get("armén", 9999) < 3000 or things.get("strid vid snåret", 9999) < 3000:
             bad = True
             print(f"FEL  {run}: det kom aldrig ut på kartan")
     return 1 if bad else 0
