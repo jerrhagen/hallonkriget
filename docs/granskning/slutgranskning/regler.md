@@ -116,3 +116,14 @@ Efter rättningarna 11–14, som bara rör `net/`:
 | `HALLON_LANGKORNING=20`, resten av `BrokenPeerTests`: 400 matcher med en trasig gäst, 4 000 med en trasig värd | Inget fel |
 | `natprov.py --fall alla` | Alla tretton godkända |
 | `ChaosTests` i 40 varv med en räknare i `Gather` (före 13 och 14) | Alla övertaganden som kom med en hel gästs historia låg i det första steget som saknades. Den nya kontrollen nekade inget helt spel |
+
+Efter rättningarna 17–19, som bara rör `net/` och beskedet i spelet:
+
+| Körning | Före | Efter |
+|---|---|---|
+| `dotnet test -c Release` | | 1 979 och 185 av alla, inget fel |
+| `natprov.py --fall alla`, utan och med `--platser` | Alla tretton godkända, båda | Alla tretton godkända, båda |
+| `HALLON_LANGKORNING=40`, `ChaosTests` | 11 av 11 | 11 av 11 |
+| `tools/internetprov.py`, åtta fall | Alla som väntat | Alla som väntat |
+| `HALLON_LANGKORNING=40`, `ABrokenHistoryDoesNotStopTheOthers`: 3 081 trasiga historier | 90 matcher stannade med besked | 95 stannade med besked. Ingen hel spelare blev stående eller utkastad. Det en annan säger om en gäst går nu före det gästen säger själv, så en påhittad historia får rätt lite oftare |
+| `HALLON_LANGKORNING=20`, resten av `BrokenPeerTests` | Inget fel | Inget fel |
