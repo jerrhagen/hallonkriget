@@ -120,13 +120,13 @@ public partial class Hud : CanvasLayer
     /// <summary>Är bara Algot eller Holger vald, och inga andra?</summary>
     public bool HeroAlone => HeroSelected && _selectedGroups.All(id => State.Groups[id] is var g && (g.IsEmpty || Data.Units[g.Unit].Hero));
 
-    /// <summary>Kan någon av de valda ta ett hus? Algot, Holger och kaffedrängen gör det inte.</summary>
-    public bool TakesHouses => _selectedGroups.Any(id => State.Groups[id] is { IsEmpty: false } g && Data.Units[g.Unit] is { Hero: false, Server: false });
+    /// <summary>Kan någon av de valda ta ett hus? Algot, Holger och kaffedrängen gör det inte, och inte vakten från start innan logen står.</summary>
+    public bool TakesHouses => !State.HasOnlyTheWatch(Me) && _selectedGroups.Any(id => State.Groups[id] is { IsEmpty: false } g && Data.Units[g.Unit] is { Hero: false, Server: false });
 
     /// <summary>Slåss någon av de valda? Kaffedrängen gör det inte.</summary>
     public bool CanFight => new GroupOrders(this, GroupOrders.Chosen(this)).CanFight;
 
-    public string TakesNoHouses => $"{(HeroSelected ? Catalog.HeroName(Data, Faction) : Catalog.UnitName(Data.Units[State.Groups[_selectedGroups[0]].Unit], Faction))} tar inga hus. Det gör folket.";
+    public string TakesNoHouses => State.HasOnlyTheWatch(Me) && !HeroAlone ? "Vakten tar inga hus. Det gör de som rustas i logen." : $"{(HeroSelected ? Catalog.HeroName(Data, Faction) : Catalog.UnitName(Data.Units[State.Groups[_selectedGroups[0]].Unit], Faction))} tar inga hus. Det gör folket.";
 
     private PlaceNote _placeNote = null!;
     private MapOverlay? _overlay;
