@@ -13,6 +13,15 @@ public partial class PersonView
 {
     private const string Lowered = "beredd_falld_lock";
 
+    /// <summary>Ska gaffeln vara fälld det här ticket?</summary>
+    private bool _lowers;
+
+    /// <summary>
+    /// Den som redan har fällt gaffeln står kvar på sin fläck tills det smäller. Annars skulle ledet flytta sig till stridens platser
+    /// (BattleOrder), och resa gafflarna, just när den som stormar är framme.
+    /// </summary>
+    private bool HoldsGround => _lowers && _doll.Playing == Lowered;
+
     /// <summary>
     /// Ska gaffeln vara fälld? Beror bara på simuleringen och på vad den som tittar ser: en fiende som inte syns får inte röjas av att
     /// gaffeln åker ner.

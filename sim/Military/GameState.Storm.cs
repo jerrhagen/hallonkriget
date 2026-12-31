@@ -117,9 +117,9 @@ public sealed partial class GameState
 
     /// <summary>
     /// Står soldaten så att en stormning framifrån får högafflarna emot sig? Bilden visar det med den fällda gaffeln (PersonView), och
-    /// IsMetByForks frågar samma sak när någon kommer springande, så att de aldrig säger olika. Frågan ändrar ingenting.
+    /// IsMetByForks frågar samma sak när någon kommer springande, så att de aldrig säger olika. Den som redan måttar mot en som är på väg fram i språng är fortfarande beredd på den. Frågan ändrar ingenting.
     /// </summary>
-    public bool IsBraced(Person p) => IsBraced(p, against: null);
+    public bool IsBraced(Person p) => IsBraced(p, against: p.Foe >= 0 && FindPerson(p.Foe) is { StormTicks: > 0 } comes ? comes : null);
 
     /// <summary>against: den som kommer springande. Den som redan slåss med någon annan har inte tid, men med just den går det bra.</summary>
     private bool IsBraced(Person p, Person? against) =>

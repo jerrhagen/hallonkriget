@@ -297,12 +297,12 @@ public class StormTests
         if (now == "motståndaren är borta") other.Tile = new TilePoint(40, 20);
         if (now == "i strid med den som stormar") (guard.Foe, guard.CombatTicks) = (man.Id, 20);
         man.Tile = new TilePoint(24, 20);
+        man.StormTicks = 10;
 
         ulong before = farm.State.Hash();
         bool asked = farm.State.IsBraced(guard);
         Assert.Equal(before, farm.State.Hash());
-        // Den som redan slåss har gaffeln till det, och syns inte ta emot. Kommer just den i språng tar hen ändå emot.
-        Assert.Equal(braced && now != "i strid med den som stormar", asked);
+        Assert.Equal(braced, asked);
         int mood = man.Mood;
         Assert.Equal(braced, farm.State.IsMetByForks(man, guard));
         Assert.Equal(braced, man.Mood < mood);
@@ -335,12 +335,12 @@ public class StormTests
         Assert.False(farm.State.IsBraced(guard));
         farm.RunUntil(() => farm.State.IsBraced(guard), 100, "gardet står");
         farm.Command(CommandType.StormGroup, man.Group);
-        while (man.StormTicks > 0 && Apart(man, guard) > 1)
+        // Också medan gardet måttar mot den som tar det sista steget
+        while (man.Mood == 60)
         {
             Assert.True(farm.State.IsBraced(guard));
             farm.Run(1);
         }
-        farm.RunUntil(() => man.Mood < 60, 20, "mötet");
         Assert.Equal(90, guard.Mood);
         Assert.False(farm.State.IsBraced(guard), "nu slåss gardet");
     }
