@@ -34,7 +34,7 @@ public sealed partial class GameState
     /// </summary>
     public bool ComesBack(Person? p = null)
     {
-        if (Data.Places is not { } rules) return false;
+        if (Data.Places is not { } rules || p is not null && !(p.Unit >= 0 && Data.Units[p.Unit].Gang)) return false;
         if (p is { Job: PersonJob.Resting }) return TickCount + p.Timer < rules.GangReturnTicks;
         // Vägen är ungefärlig, och hellre några sekunder för mycket än ett löfte som inte hålls.
         int walk = p is not null && HomeOf(p.Owner) is { } home ? WalkTicks(p, home.Entrance) + 10 * TicksPerSecond : 0;

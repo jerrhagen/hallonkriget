@@ -196,6 +196,8 @@ public class GangTests
         var s = Match("grannarna");
         s.Run(minute * Minute);
         var p = Of(s, 0)[0];
+        // Frågan gäller bara gänget: gubben kommer alltid ut igen, och en bärare har ett annat svar (PersonTexts.Doing).
+        Assert.DoesNotContain(s.People, o => o.Unit != Unit.Index && s.ComesBack(o));
         string Now() => PersonTexts.Doing(s, p);
         var atZero = PersonTexts.AtZero(s, Unit, p);
         Assert.Equal(back, atZero.Contains("tillbaka"));
