@@ -492,7 +492,7 @@ class Hafte:
         rader = rader[:rader.index("# Det platserna ger")]
         kamrater = next(u for u in self.d["units"] if u["gang"])
         om_dem = [r for r in rader if kamrater["names"][0]["name"] in r]
-        return (self.kapitel("platserna") + f'<figure>{self.foto("platsen_dansbanan", "height:42mm", 86, ruta=(0, 20, 100, 72))}<figcaption>Algot hissar vimpeln vid Dansbanan.</figcaption></figure>'
+        return (self.kapitel("platserna") + f'<figure>{self.foto("platsen_dansbanan", "height:42mm", 86, ruta=(0, 25, 100, 77))}<figcaption>Algot hissar vimpeln vid Dansbanan.</figcaption></figure>'
                 f'<div style="margin:4mm 0">{self.stycken([r for r in rader if r not in om_dem])}</div>'
                 f'<div class="trupper tatt">{self.en_trupp(kamrater)}<div class="trupp"><h2>Gubbens kamrater</h2>{self.stycken(om_dem)}</div></div>')
 
