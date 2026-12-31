@@ -2,7 +2,7 @@
 
 31 december 2026, version 0.9.2. Aron bad om en session som tar ett steg tillbaka och tittar på hela spelupplevelsen. Sex andra sessioner granskar detaljerna i dag. Det här handlar om det som blir kvar när alla detaljer är rätt.
 
-Jag har spelat som någon som aldrig har sett spelet, klick för klick genom gränssnittet: menyn, början av kampanjen, en match från tom gård, tre med snabbstart (en av dem till slutet, en förlust vid snåret efter 38 minuter), en match som datorn spelade till slutet, och Slagfältet fyra gånger. Allt på en dator, i ett fönster som är 720 högt. Tre saker ska du veta om mig som provspelare. Jag kan inte höra, bara läsa vilka ljud som spelas. Jag är klumpig med musen på samma sätt som en nybörjare. Och jag har spelat få matcher och förlorat alla, så där jag gissar säger jag det.
+Jag har spelat som någon som aldrig har sett spelet, klick för klick genom gränssnittet: menyn, början av kampanjen, en match från tom gård, tre med snabbstart (en av dem till slutet, en förlust vid snåret efter 38 minuter), en match som datorn spelade till slutet, och Slagfältet fem gånger. Allt på en dator, i ett fönster som är 720 högt. Tre saker ska du veta om mig som provspelare. Jag kan inte höra, bara läsa vilka ljud som spelas. Jag är klumpig med musen på samma sätt som en nybörjare. Och jag har spelat få matcher och förlorat nästan alla, så där jag gissar säger jag det.
 
 En äldre granskning med nästan samma namn finns i `helheten.md`. Den handlar om hur bilderna hänger ihop och är en annan sak.
 
@@ -12,7 +12,7 @@ En äldre granskning med nästan samma namn finns i `helheten.md`. Den handlar o
 
 **Tre saker håller tillbaka upplevelsen.**
 
-1. **Kriget kommer sent, och varje strid är över på en minut.** I en vanlig match mellan två datorer på normal finns ingen soldat före minut 30. Det första anfallet kommer minut 47 och matchen är slut minut 60. På lätt kommer det första anfallet minut 75. Själva striden går sedan mycket fort: 90 man mot 99 på Slagfältet var avgjort på en och en halv minut, alla fyra gångerna. Likadant vid snåret: sexton mot ett tjugotal var över på en minut. Det spelet heter efter är alltså den sista fjärdedelen av en timme, och i den är själva striderna korta ögonblick. De kommer när den som spelar har minst övning och mest att hålla reda på, och efter en förlorad strid ska alla rustas om från början. Med snabbstart började bråket vid snåret redan minut 13, och det var den bästa matchen jag spelade.
+1. **Kriget kommer sent, och varje strid är över på en minut.** I en vanlig match mellan två datorer på normal finns ingen soldat före minut 30. Det första anfallet kommer minut 47 och matchen är slut minut 60. På lätt kommer det första anfallet minut 75. Själva striden går sedan mycket fort: 90 man mot 99 på Slagfältet var avgjort på en och en halv minut fyra gånger av fem, och på två och en halv den femte. Likadant vid snåret: sexton mot ett tjugotal var över på en minut. Det spelet heter efter är alltså den sista fjärdedelen av en timme, och i den är själva striderna korta ögonblick. De kommer när den som spelar har minst övning och mest att hålla reda på, och efter en förlorad strid ska alla rustas om från början. Med snabbstart började bråket vid snåret redan minut 13, och det var den bästa matchen jag spelade.
 
 2. **Man ger order från ett avstånd där man inte ser det man styr.** För att få plats med en grupp och dit den ska måste man zooma ut. Då är figurerna små prickar på röda och blå plattor, och det går inte att se vilka som är räfsor och vilka som är högafflar. Längst ut ryms inte ens hela den egna armén på Slagfältet. Det som är spelets själ, pysslingar med räfsor mot drängar med kastrullock, syns bara nära, och där ger ingen order. Jag tror att det är det här Arons bror menar med att trupperna är svåra att styra. Orderna går fram direkt. Men man kan inte läsa läget, och slaget är över innan man hinner rätta sig.
 
@@ -23,7 +23,7 @@ En äldre granskning med nästan samma namn finns i `helheten.md`. Den handlar o
 1. *I dag:* Lätt är förvalt i Nytt spel i stället för Normal. Gjort, som en egen commit som går att ta eller lämna. Och ett råd till den som ska spela första gången: Lätt med Snabbstart.
 2. *En vecka:* Kartbordet. Zoomar man ut förbi gränsen blir bilden en karta med träpjäser, där man ser allt och kan ge order.
 3. *En vecka:* Morgontidningen. Varje morgon klockan sex en liten sida om gårdagen, med berättarens röst. Larmen får en egen ruta som ser ut som larm.
-4. *En vecka, och reglerna:* Längre strider som går att läsa. Prova först bara på Slagfältet, och låt Lätt betyda något där.
+4. *En vecka, och reglerna:* Längre strider som går att läsa. Prova först bara på Slagfältet.
 5. *Det stora:* Låt kriget börja smått och tidigt. Fyra man från start, något att bråka om från minut fem, och den som går hem får behålla räfsan.
 
 Varför, vad det kostar och vad som är gissningar står längst ner.
@@ -86,7 +86,7 @@ Tiderna är speltid i minuter och sekunder.
 - 11:17 Tre saker på en gång: snickaren fattas, stigarna är fulla och stugan är full.
 - 16:00 De första sex soldaterna går ut ur Logen. Med en färdig gård tog det alltså sexton minuter till den första soldaten, för en som gör som Sixten säger men är långsam. När jag kunde vägen tog det elva minuter till tretton man.
 - 17:10 De står i snåret. "Hallonsnåret är i våra händer."
-- 18:08 till 22:18 Ingenting händer. Soldaterna står. Humöret går från 85 till 20 procent, kafferasten kommer och går utan kaffe, och raden säger "Trötta och hungriga. Mata dem." Grannen har under tiden kokat fyra burkar sylt. Jag hade ingen bärplockarstuga.
+- 18:08 till 22:18 Ingenting händer. Soldaterna står. Humöret går från 85 till 20 procent, kafferasten kommer och går utan kaffe, och raden säger "Trötta och hungriga. Mata dem." Grannen har under tiden kokat fyra burkar sylt. Jag hade ingen bärplockarstuga. (Sedan dess har en hungrig grupp fått en lapp med röd kant i listan, i `main` samma dag.)
 - 25:50 De har ätit och är tillbaka. Ingen strid än. Här tröttnade jag.
 
 Logen och gruppens order ser ut så här. Raderna i Logen har inga namn, och "6/1" betyder att sex finns och en behövs. Orderna är tio bilder utan ord. Allt förklaras när man pekar, men det är mycket att peka på.
@@ -124,18 +124,22 @@ Tre saker tog jag med mig. Det var roligt från minut 17, trots att jag förlora
 - Minut 47 till 58: fyrtio rader text. En bärare möter en hund, Sixten stjäl en stock, kyrkklockorna ringer, logen anfalls, kafferepet tas nästan, snåret byter ägare tre gånger. Varje rad är bra. Tillsammans är de för många för att någon ska kunna svara på dem.
 - Dagboken efteråt: "Den första soldaten ryckte in på fredagsförmiddagen." Kriget varade i sex dagar, och det var på den femte.
 
-### Slagfältet, fyra gånger på lätt
+### Slagfältet, fem gånger på lätt
 
 - Första gången, som Torpet: jag drog en ruta och högerklickade bort mot grannen. Rosa och Ångpiskan hamnade utanför rutan och stod kvar hela slaget. Armén gick ur bild, för kameran följer inte med. 89 av mina gick hem, 71 av hans.
 - Andra gången stod jag kvar och lät honom komma. Mina grupper slogs en i taget, och de bakom stod stilla och såg på. Alla gick hem.
 - Tredje gången valde jag alla elva grupper och gav order om anfall. Alla gick hem.
 - Fjärde gången samma sak som Storgården. Alla 99 gick hem.
-- Varje slag tog mellan 75 och 90 sekunder från det första slaget till den sista som gick.
+- Vart och ett av de fyra slagen tog mellan 75 och 90 sekunder från det första slaget till den sista som gick.
 - Längst ut ser man ungefär fyrtio rutor i bredd. Arméerna står längre ifrån varandra än så. Bilden nedan är tagen mitt emellan dem, så långt ut det går: ingen av dem syns.
 
 ![Slagfältet så långt ut det går, mitt emellan arméerna](spelupplevelsen/04-langst-ut.jpg)
 
-Fyra förluster av fyra på lätt säger mer om mig än om balansen, som är mätt dator mot dator. Men det är så en ny spelare möter läget. Så vitt jag kan läsa i beslutet betyder Lätt på Slagfältet bara att grannen väntar längre innan han går, ungefär fyra minuter. Dygnet är åtta och en halv minut långt och börjar klockan sex, så när han kommer fram är klockan tio på kvällen. De tre gånger jag lät honom komma gick slaget i mörker.
+Medan jag spelade vägdes Slagfältets dator om i `main` (beslutet Slagfälten vägda om, samma dag). I den version jag hade var Lätt i själva verket starkare än Normal, för Lätt stormade aldrig. Det förklarar en del av de fyra förlusterna.
+
+- Femte gången, i den nya versionen, med samma enkla order som den tredje: 78 av mina gick hem och 94 av hans. Jag hade tio kvar och han fem när striden stannade av. Slaget varade i två och en halv minut, nästan dubbelt så länge som de andra. Lätt gick alltså att slå med den enklaste ordern, en gång av en.
+
+På lätt väntar grannen i ungefär fyra minuter innan han går. Dygnet är åtta och en halv minut långt och börjar klockan sex, så när han kommer fram är klockan tio på kvällen. De fyra gånger jag lät honom komma gick slaget i mörker.
 
 ### Det jag inte kunde prova
 
@@ -202,9 +206,9 @@ Hallonkriget har redan en klocka som ingen annan har: dygnet, veckan, kafferaste
 *Varför jag tror det:* fyrtio rader på elva minuter. Texterna, tidningens stil och minnet av matchen (`MatchMemory`) finns redan.
 *Kostnad och risk:* en vecka. Mot andra spelare kan tiden inte stå stilla, så där blir den en knapp som lyser. Risken är att någon missar något roligt som i dag dyker upp direkt. Det är en gissning att folk läser en tidning i ett spel, men dagboken och slutscenen tyder på att det är här spelet är starkast.
 
-**6. Längre strider, först på Slagfältet.** Slagfältet har redan egna regler (ingen hunger, ingen kafferast). Låt humöret där räcka dubbelt så länge, så att ett slag varar tre minuter i stället för en och en halv. Låt Lätt betyda att grannens armé är en fjärdedel mindre. Och gör de två sakerna som står i `truppstyrning.md`: en grupp utan order hjälper den som slåss bredvid, och den som får order att gå slipper slag i ryggen de första sekunderna.
+**6. Längre strider, först på Slagfältet.** Slagfältet har redan egna regler (ingen hunger, ingen kafferast). Låt humöret där räcka dubbelt så länge, så att ett slag varar tre till fem minuter i stället för en och en halv till två och en halv. Och gör de två sakerna som står i `truppstyrning.md`: en grupp utan order hjälper den som slåss bredvid, och den som får order att gå slipper slag i ryggen de första sekunderna.
 *Vad spelaren märker:* man hinner se vad som händer, flytta en grupp och se att det hjälpte. Det är skillnaden mellan att titta på ett slag och att föra det.
-*Varför jag tror det:* fyra slag av fyra var över innan jag hann ge en andra order. I alla strategispel jag känner till är det tiden en strid varar som avgör hur mycket spelaren kan styra.
+*Varför jag tror det:* fyra slag av fem var över innan jag hann ge en andra order. Det femte varade i två och en halv minut, och två och en halv minut är fortfarande kort för nittio man. I alla strategispel jag känner till är det tiden en strid varar som avgör hur mycket spelaren kan styra.
 *Kostnad och risk:* ändrar reglerna, så balansen på Slagfältet ska mätas om (`slaget slagfaltet 400`). Vanliga matcher rörs inte. Blir det bra där är nästa fråga om samma sak ska gälla överallt. Det är ett större beslut, för då tar belägringar längre tid.
 
 **7. Närbilden som ett vykort.** När berättaren säger något som går att se (den första kafferasten, kyrkklockorna, ett hus som tas, en strid som börjar) visas en liten levande bild av platsen bredvid raden i några sekunder. Ett klick flyttar kameran dit.
@@ -243,4 +247,4 @@ För den som granskar detaljerna:
 - När ett hus inte gick att ställa ut bytte Sixten ämne till bärplockarstugan i stället för att upprepa rådet om Snickarboden.
 - Efter ett klick på gruppens rad i arméfliken stod kameran kvar där den var. Enligt beslutet om tangenterna flyttar Tab den. På Slagfältet gick armén ur bild efter den första ordern, och jag fick leta upp den.
 - Sin egen armé är röd också när man spelar Storgården, som i allt annat är blå och grå. Det är följdriktigt, men jag hajade till.
-- På Slagfältet på lätt står slaget klockan tio på kvällen, se ovan. Då är det som mörkast när man behöver se som bäst. Ljuset är bara bild, så det går att låta dagen stå kvar på Slagfältet utan att röra reglerna (`--timme=dag` gör det redan i proven).
+- På Slagfältet på lätt står slaget klockan tio på kvällen, se ovan, också i den nya versionen. Då är det som mörkast när man behöver se som bäst. Ljuset är bara bild, så det går att låta dagen stå kvar på Slagfältet utan att röra reglerna (`--timme=dag` gör det redan i proven).
