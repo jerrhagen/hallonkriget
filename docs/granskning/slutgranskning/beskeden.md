@@ -101,13 +101,13 @@ Surfplattan:
 
 ## Provat
 
-På grenen efter att `main` (d9da589) hade slagits ihop, 31 december. Allt nedan slutade med 0 fel.
+På grenen efter att `main` (d1a5836) hade slagits ihop, 31 december. Allt nedan slutade med 0 fel.
 
-- `dotnet test -c Release`: 1 793 och 139 godkända. Bygget är utan varningar.
+- `dotnet test -c Release`: 1 806 och 149 godkända. Bygget är utan varningar.
 - `slumpklick.py match --klick 4000 --platser` på datorn och med `--telefon`, `--klick 3000 --slagfalt`, `--klick 3000 --platser --surfplatta` och `--klick 3000 --platser --sikt`.
 - `slumpklick.py uppdrag`, `sidor` (53), `sidor --telefon` (80) och `pynt`.
 - Skärmbilder av en händelselös match mot `main`: 6 av 6 lika punkt för punkt (datorn med gården, förrådet, armén och loggen, surfplattan och telefonen).
-- `matspelet.py ny timme --mot` `main`: gränssnittets och ritningens tid per bildruta är 0,86 till 1,04 av den förut, minnet detsamma.
+- `matspelet.py ny timme --mot` `main` (d9da589, en sammanslagning tidigare): gränssnittets och ritningens tid per bildruta är 0,86 till 1,04 av den förut, minnet detsamma.
 - Klick på larmet, R och ett finger flyttar kameran dit, och raden går bort. Larmraden på telefonen är minst 7,1 mm hög.
 
 Inte provat: på en riktig telefon eller platta, och med en människa som spelar.
