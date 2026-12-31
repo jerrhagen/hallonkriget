@@ -219,16 +219,23 @@ def run_four(opts, folder, line=None, cut=0):
             p.close()
 
 
-def wrong_about_farms(text):
+def wrong_about_farms(texts):
     """
-    Beskedet i deladdod, om det säger fel om vad som händer när tiden är ute. Datorn tar över bara när alla på en gård är borta, och
-    annars går matchen vidare. Den nya värden nämner inte den gamla, som är borta för gott.
+    Det första av en spelares besked i deladdod som säger fel om vad som händer när tiden är ute, eller None. Datorn tar över bara när
+    alla på en gård är borta, och annars går matchen vidare. Har spelaren märkt att den gamla värden är död räknas den som borta, också
+    när beskedet inte nämner den: matchen kan ha dess listor och bara vänta på de andra.
     """
-    if not (said := re.search(r"Väntar på (.*?)\. (Datorn tar över|Matchen går vidare)", text)):
-        return None
-    away = set(said[1].split(" och ")) | ({"vard"} if "Du är värd nu" in text else set())
-    empty = any(farm <= away for farm in ({"vard", "gast2"}, {"gast", "gast3"}))
-    return None if empty == (said[2] == "Datorn tar över") else text
+    dead = set()
+    for text in texts:
+        if any(sign in text for sign in ("vard är borta", "Du är värd nu")):
+            dead = {"vard"}
+        if not (said := re.search(r"Väntar på (.*?)\. (Datorn tar över|Matchen går vidare)", text)):
+            continue
+        away = set(said[1].split(" och ")) | dead
+        empty = any(farm <= away for farm in ({"vard", "gast2"}, {"gast", "gast3"}))
+        if empty != (said[2] == "Datorn tar över"):
+            return text
+    return None
 
 
 def run_shared(case, opts, folder):
@@ -265,8 +272,8 @@ def run_shared(case, opts, folder):
         if dies:
             if [len(p.lines("VARD")) for p in peers].count(1) != 1:
                 raise Failure("en gäst och ingen annan ska bli värd")
-            for text in (" ".join(l) for p in peers for l in p.lines("BESKED")):
-                if (fault := wrong_about_farms(text)):
+            for p in peers:
+                if (fault := wrong_about_farms([" ".join(l) for l in p.lines("BESKED")])):
                     raise Failure(f"spelet sa fel om vad som händer med gården: {fault}")
             keeper = next(p for p in peers if p.label == "gast2")
             told += f". Värden försvann vid tick {keeper.lines('OVERTAG')[0][2]} och gast2 skötte gården"
