@@ -166,6 +166,17 @@ public class NothingIsLostTests
         Assert.Single(corner.Said);
     }
 
+    /// <summary>
+    /// Gubbens gäng slåss från början av matchen. Hörnet och rådgivaren frågar samma regel om vem som gör att råden väntar, annars tystnar det ena
+    /// när det andra talar (LookoutTests.OnlyTheGangFightsWithoutHoldingBackTheAdvice).
+    /// </summary>
+    [Fact]
+    public void TheCornerAsksTheSameRuleAsTheAdvisor()
+    {
+        Assert.All(TestData.Game.Units, u => Assert.Equal(!u.Gang, Advisor.HoldsAdvice(u)));
+        Assert.Contains("Advisor.HoldsAdvice(", Source().Single(f => f.Name == "Hud.cs").Text);
+    }
+
     /// <summary>Pratet om regnet går samma väg: inte i en strid, och inte förrän det har varit lugnt en stund.</summary>
     [Fact]
     public void SmallTalkWaitsUntilTheFightHasBeenOverForAWhile()
