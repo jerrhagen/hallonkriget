@@ -597,7 +597,7 @@ class Hafte:
                 f'<div style="margin-top:4mm">{self.stycken(self.fingrarna()[0])}</div>')
 
     def platta2(self) -> str:
-        return (self.fortsatt(self.kap["platta"]["title"]) + f'<figure>{self.foto("plattan_armen", "height:68mm", 86)}<figcaption>Krattkompaniet är valt, och orderna ligger vid högra tummen.</figcaption></figure>'
+        return (self.fortsatt(self.kap["platta"]["title"]) + f'<figure>{self.foto("plattan_armen", "height:65mm", 86)}<figcaption>Krattkompaniet är valt, och orderna ligger vid högra tummen.</figcaption></figure>'
                 f'<div style="margin-top:4mm">{self.stycken(self.fingrarna()[1])}</div>')
 
     def telefonen(self) -> str:
