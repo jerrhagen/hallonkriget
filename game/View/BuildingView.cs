@@ -615,6 +615,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         if (_life is not null) _life.Taken = IsTaken;
         _house.SelfModulate = tone;
         if (_vanes is not null) _vanes.Tone = tone;
+        if (_stool is not null) _stool.Modulate = tone;
     }
 
     /// <summary>
