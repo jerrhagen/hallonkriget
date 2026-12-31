@@ -143,7 +143,17 @@ Med den nya gränsen är skärmbilden med hela gränssnittet lika på varje punk
 
 ## Så är det provat
 
-PROVLISTA2
+Andra omgången, med gränsen 0,20, de ensammas tecken och larmen:
+
+- `dotnet test -c Release`: 1 979 i `sim.tests` och 173 i `net.tests`, alla gröna. Bygget: 0 varningar.
+- `slumpklick.py match`: 25 000 klick med platser på datorn, 13 000 på slagfälten, 16 000 på telefonen, 10 000 på plattan och 10 000 med Bara det man ser. `sidor` 58 och `sidor --telefon` 85 sidor, som båda innehåller `overblick`, `grepp --telefon` 600 grepp, `pynt` och `vag`. Det som står nedan rättades på vägen. Datorn, slagfälten, telefonen, `sidor` och `pynt` är omkörda efter den sista rättningen, utan fel. Plattan, Bara det man ser, `grepp`, `vag` och hela `dotnet test` gick strax före den.
+- `overblick` provar nu också att inget tecken ligger under ett larm eller lappen om snåret, och att ett tryck på den egna Sixten eller Major väljer honom. `siktprov` letar efter tecken för Sixten och Major hos en granne som ingen ser.
+
+Det proven hittade:
+
+- Höskrindans första bild blev kvar i minnet när den fick sin bredare.
+- Sixten och Major fick tecken på slagfälten, där de bara sitter vid sidan av.
+- En larmrad som bröts på två rader var högre än skärmen de första 13 bildrutorna (1 044 punkter, nu 133). Felet är från #295. På telefonen gick knapparna vid ett husbygge sönder av det, och tecknen hade hoppat ut ur bild.
 
 Första omgången, före #286: hela listan kördes efter gallringen, med allt till och med #294 inne (744e4cc). `dotnet test` och plattans klick gick på 54bea5b, och därefter har varken `sim/`, `net/` eller `data/` ändrats:
 
