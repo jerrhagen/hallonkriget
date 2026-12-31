@@ -27,6 +27,37 @@ Aron, på frågan om slangbellorna ska lyda en order att gå direkt när ingen f
 - **Uppdragen vinns som förut,** 30 av 30. Spelplanerna för Fläskkavalleriet kommer, Kaffebrist och Mobilisering skickar grupper mitt i striden, och där går det lite annorlunda: några fler av de egna ger upp i Kaffebrist, och vinsten kommer på samma minut eller strax efter.
 - **I bild:** `docs/granskning/dra-sig-ur/skytten_lyder.jpg`, fjorton slangbellor: de skjuter, får order att gå, är på väg, och är framme och skjuter igen. En hade en fiende intill sig och blev kvar.
 
+## 2026-12-31: Slutgranskningen och dagens beslut
+
+Den sista dagen gick sju sessioner igenom spelet var för sig (reglerna och nätet, gränssnittet, rörelserna, husen, texterna, prestandan och helheten), och varje ändring fick en egen granskare som provade den sammanslagen med `main` innan den gick in (`docs/granskning/granskare.md`). Rapporterna ligger i `docs/granskning/slutgranskning/` och helhetens i `docs/granskning/spelupplevelsen.md`. Det som är kvar står i `docs/overlamning.md`.
+
+**Arons beslut den 31 december.**
+- Normal förblir förvald svårighet.
+- Sixtens och Majors andra meningar är kvar som de är: "De kan vara kvar så."
+- Reträtt är en egen order, och en vanlig order att gå är som förut för den som är låst i närstrid.
+- Ingen regel om att soldater behåller räfsan: "ändrar ganska mycket".
+- Ett litet gäng från början, i stället för vanliga enheter: "Typ deras kompisgäng, och något man kan slå av eller på likt platserna". Det heter Kortlaget på Torpet och Jaktlaget på Storgården och följer valet Platser. Mätt med fyra datorer på Hallonbacken blev fler matcher oavgjorda med gänget, och den styrande sessionen ville därför ha det bara när två gårdar möts. Aron: "Har svårt att se varför det inte skulle funka med fyra mänskliga spelare, och känns lite konstigt att det inte finns där" för att man är fler. Gänget är med i alla matcher med gårdar.
+- Skytten lyder en order att gå: "Ja, skytten ska lyda order att gå direkt, alternativt om det ska vara ytterligare en tid ut eller något men kanske onödigt med olika regler?" Den enkla regeln valdes.
+- Prestandan på plattan: "om vi kan bygga det utan att det påverkar spelet negativt på något sätt vill jag att vi sätter igång ASAP".
+
+**Kartans upplösning.** Världen kan ritas i 3/4, 2/3 eller hälften av skärmens punkter i sidled och höjdled och förstoras, medan gränssnittet är skarpt (`game/View/WorldSurface.cs`). Full är förvalet på datorn, plattan och telefonen, och då är allt som förut, punkt för punkt. Plattans förval ändras i `Tablet.WorldPoints` när någon har mätt på en riktig platta. Ytan ritar samma duk som skärmen i stället för att världen flyttas in i den: då hör kameran, musen och fingrarna kvar till skärmen.
+
+**Proven under Inställningar** (Prova vad som tynger, och Mätaren) finns bara på platta och telefon och sparas aldrig. Pappret som färdig bild är prövat och inte taget: det gav inget mätbart och tar 10 MB.
+
+**Planerade vägar ligger på en egen yta** (`game/Ui/StakedOut.cs`) och ritas om bara när en ruta ändras. Det som blir längre med vägen ritas i ett svep med `InkBatch`, som ritar motorns egna linjer hörn för hörn (`Stroke`, `Chain`). `python tools/slumpklick.py vag` faller om en väg på 160 rutor ger mer än en fjärdedel av det motorn tål. Före ändringen ritade 80 rutor grus i paus 32 370 ting, och motorn kraschar vid 32 768.
+
+**Mät trängsel i en varm match.** Med 120 bildrutors uppvärmning kostade den dubbelt så mycket som med 1 500, och vinsten av en rättning såg ut som en fjärdedel när den var nästan ingen.
+
+**Striden på slagfälten är tre, fyra minuter lång.** Alla har tre gånger så mycket humör och skott som i en vanlig match (`data/slagfalt.json`). Mer humör valdes framför svagare slag, för då slår och rör sig alla som de brukar. På lätt börjar datorns soldater med 70 procent av humöret. Det är dag hela slaget, och vädret går som vanligt. Talen ingår bara i slagfältens kontrollsumma, så andra matcher, repriser och sparfiler är desamma. Stormningens extra slag är inte uppräknat, så stormningen är värd mindre på ett slagfält än hemma: se `docs/overlamning.md`.
+
+**Allt som rör sig, slutgranskat.** Fyra fel är rättade, och det som står kvar syns bara om man letar: `docs/granskning/slutgranskning/rorelser.md`. Kafferepets sjätte plats får sin pall av vyn (`BuildingView.Stool`), så husets bild behövde inte ritas om. Ett arbetsställe som har något i vägen anger en punkt att gå om (`Bench.Around`).
+
+**Texterna.** Lanthandeln och Lillstugan behåller stor bokstav också i text som koden sätter ihop. Skriv "gäss och höns", inte "djuren", om det som bara gäller enheter utan folk.
+
+**Gränssnittet.** På plattan rullar Välj alla och Fälla med armélistan när en grupp är vald, som på telefonen.
+
+**Handboken byggs om en gång, sist.** När många grenar bygger om `docs/handbok/` samma dag krockar de i html och pdf varje gång en går in. Grenarna tar då mains filer, och den som slår ihop bygger om häftet när allt är inne.
+
 ## 2026-12-31: Reträtt
 
 Arons bror hade svårt att styra trupperna. Mätt: tio krattor mot tio krattor som får order att gå därifrån efter två, sex och tolv sekunder får undan 3, 1 och 1. Det var så det var tänkt: under Strid, Sammanstötning, säger designdokumentet att en grupp inte kan dras tillbaka när den låst sig. Det första försöket ändrade den regeln, så att en vanlig order att gå fick loss dem. Det valdes bort för Arons idé:
