@@ -162,13 +162,23 @@ public class SuccessionTests
             table.Run(rng.Range(5_000, 15_000));
             var lost = table.Seats[rng.Range(2, table.Seats.Count - 1)];
             int seat = lost.Session.You;
-            table.Network.Cut(lost.Transport, 200, blocked: true);
-            table.RunUntil(() => !table.Host.Game!.IsHuman(seat), 40_000, "överlämnad");
+            // Ibland är det spelet som har hängt sig, och ibland trycker någon på knappen med detsamma.
+            bool hung = rng.Chance(40), pressed = rng.Chance(40);
+            if (hung) lost.Frozen = true;
+            else table.Network.Cut(lost.Transport, 200, blocked: true);
+            if (pressed)
+            {
+                table.RunUntil(() => table.Host.StalledMs > 0, 8_000, "stilla");
+                table.Run(rng.Range(0, 200));
+                table.Host.Request(Wish.LetComputer);
+            }
+            table.RunUntil(() => !table.Host.Game!.IsHuman(seat), 70_000, "överlämnad");
             table.Run(rng.Range(0, 250));
             if (rng.Chance(70)) table.Host.Dispose();
             else table.Network.Kill(table.Seats[0].Transport);
             table.Seats.RemoveAt(0);
             table.Network.Unblock(lost.Transport);
+            lost.Frozen = false;
             var knows = table.Seats.Where(s => s != lost).Select(s => s.Session.Game!.IsHuman(seat)).ToList();
             if (knows.Distinct().Count() > 1) Interlocked.Increment(ref split);
             table.Run(140_000);

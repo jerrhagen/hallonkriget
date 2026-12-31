@@ -51,7 +51,7 @@ public sealed class ClientSession : NetSession
     /// </summary>
     private int _gatheringTo = -1;
 
-    protected override bool IsGathering => Game is { } game && game.NextStep <= _gatheringTo && _gone.Any(game.IsHuman);
+    protected override bool IsGathering => Game is { } game && game.NextStep <= _gatheringTo && _gone.Any(p => p < game.SeatCount && game.IsHuman(p));
 
     /// <summary>
     /// Den nya värden nämner bara dem den väntar på, inte den förra värden, vars listor ofta är de som saknas här. Vilka det är vet vi
@@ -479,7 +479,8 @@ public sealed class ClientSession : NetSession
             // Våra listor före det här steget har värden redan, och de kommer med historien.
             game.SealFrom(m.OwnFrom);
             Round = m.Round;
-            HostSeat = m.Host;
+            if (newMatch) (_gatheringTo, HostSeat) = (-1, m.Host);
+            else MoveTo(m);
             (_line, Heir) = (null, -1);
             _clock.Clear();
             SetStatus(Status with { Revision = 0 });
@@ -501,9 +502,7 @@ public sealed class ClientSession : NetSession
         if (m.Host != HostSeat)
         {
             // En ny värd behöver allt vi har hört, från alla: den gamla kan ha hunnit skicka till oss men inte dit.
-            if (!_gone.Contains(HostSeat)) _gone.Add(HostSeat);
-            _gatheringTo = Game.NextStep + Lockstep.MaxStepsAhead;
-            HostSeat = m.Host;
+            MoveTo(m);
             (_line, Heir) = (null, -1);
             // Den förra värdens nedräkningar gäller inte här.
             SetStatus(Status with { Revision = 0, ResumeInMs = -1, PatienceMs = -1 });
@@ -515,6 +514,16 @@ public sealed class ClientSession : NetSession
         // Vi har varit borta: värden kan sakna listor vi redan har gjort.
         foreach (var batch in Game.OwnBatchesFrom(m.OwnFrom)) Send(ITransport.HostPeer, batch with { Round = Round });
         ReadEarly();
+    }
+
+    /// <summary>Är det en ny värd samlar den in de andra, från steget där den står.</summary>
+    private void MoveTo(StartMatch m)
+    {
+        if (m.Host == HostSeat) return;
+        if (!_gone.Contains(HostSeat)) _gone.Add(HostSeat);
+        _gone.Remove(m.Host);
+        _gatheringTo = m.Step + Lockstep.MaxStepsAhead;
+        HostSeat = m.Host;
     }
 
     /// <summary>Det som kom innan vi visste hur matchen fortsätter.</summary>

@@ -374,6 +374,7 @@ public sealed partial class HostSession : NetSession
         foreach (var seat in _seats) seat.Slot = seat.Slot with { Ready = seat == host || seat.IsComputer };
         HostSeat = 0;
         _gathering = false;
+        _held.Clear();
         StopSearch();
         EnterLobbyAgain((byte)(Round + 1));
         PublishLobby();
@@ -738,6 +739,8 @@ public sealed partial class HostSession : NetSession
         if (!_gathering || _seats[player].Gathered) return;
         var game = Game!;
         if (history.Players != game.SeatCount || history.FirstStep + history.Steps.Count > game.NextStep + 2 * Lockstep.MaxStepsAhead) throw new InvalidDataException("Historien är från en annan match");
+        // Vet den redan att den gamla värden lämnade över dess egen gård? Då fanns alla dess listor före det hos den värden, och gäller.
+        bool isOver = history.Steps.Any(s => s[player]?.Any(c => c.Type == CommandType.ComputerTakeover) == true);
         for (int i = 0; i < history.Steps.Count; i++)
         {
             int step = history.FirstStep + i;
@@ -748,7 +751,7 @@ public sealed partial class HostSession : NetSession
                 // saknades (TakeOver), och stegen före har gästen också. Längre fram blir det ett hål som ingen fyller, som i Accept.
                 bool takeover = commands.Any(c => c.Type == CommandType.ComputerTakeover);
                 if (takeover && !(game.IsHuman(p) && game.FirstMissing(p) == step)) throw new InvalidDataException("Så lämnar ingen värd över en gård");
-                if (p == player && !takeover)
+                if (p == player && !isOver)
                 {
                     _held.TryAdd((p, step), commands);
                     continue;
