@@ -1,5 +1,6 @@
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Net.Tests;
@@ -11,6 +12,7 @@ namespace Hallonkriget.Net.Tests;
 public class SharedFarmTests
 {
     private const int Minute = 600;
+    private static int Rounds => int.TryParse(Environment.GetEnvironmentVariable("HALLON_LANGKORNING"), out int n) ? n : 1;
 
     // ---- Lobbyn ----
 
@@ -539,6 +541,59 @@ public class SharedFarmTests
         Assert.All(table.Seats, s => Assert.Equal(new[] { 2 }, s.Session.WaitingFor));
         Assert.All(table.Seats, s => Assert.False(s.Session.FarmsGoOn));
         table.RunUntil(() => table.Seats.All(s => s.State.Players[0].IsComputer), 40_000, "datorn har gården");
+    }
+
+    /// <summary>
+    /// Värden dör, och ibland någon till, med gårdarna delade på måfå. Medan den nya värden väntar in de andra ska den och gästerna
+    /// säga samma sak: vem de väntar på, och vad som händer när tiden är ute.
+    /// </summary>
+    [Fact]
+    public void EveryoneHearsTheSameWhileTheNewHostWaits()
+    {
+        var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
+        int compared = 0;
+        Parallel.For(0, Math.Max(1, Rounds) * 40, i =>
+        {
+            // Frön som ligger intill varandra börjar likadant.
+            var rng = new Rng((ulong)(i + 1) * 0x9E3779B97F4A7C15);
+            int players = rng.Range(3, 6);
+            int count = rng.Range(2, Math.Min(players, 4));
+            var farms = Enumerable.Range(0, players).Select(p => p < count ? p : rng.Next(count)).ToArray();
+            var table = Table.Playing(players, (ulong)(300 + i), minDelay: 10, maxDelay: rng.Range(40, 200), farms: farms);
+            table.Run(rng.Range(5_000, 15_000));
+            var gone = table.Seats.Skip(2).Where(_ => rng.Chance(45)).ToList();
+            void Lose(Seat seat)
+            {
+                table.Network.Cut(seat.Transport, 300, blocked: true);
+                table.Seats.Remove(seat);
+                table.Run(rng.Range(0, 400));
+            }
+            // Den som försvinner efter värden har skickat fler listor än den, och då är det värdens som saknas först.
+            var after = gone.Where(_ => rng.Chance(50)).ToList();
+            foreach (var seat in gone.Except(after)) Lose(seat);
+            if (rng.Chance(50)) table.Network.Kill(table.Seats[0].Transport);
+            else table.Host.Dispose();
+            table.Seats.RemoveAt(0);
+            foreach (var seat in after) Lose(seat);
+            string? before = null;
+            for (int t = 0; t < 90_000; t += 240)
+            {
+                table.Run(240);
+                if (!table.Seats[0].Session.IsHost || table.Host.GatheringFor.Count == 0 || table.Seats.Any(s => !s.Session.Connected || s.Session.PatienceLeftMs < 0))
+                {
+                    before = null;
+                    continue;
+                }
+                var said = table.Seats.Select(s => $"väntar på {string.Join(",", s.Session.Awaited)}, {(s.Session.FarmsGoOn ? "går vidare" : "datorn tar")}").ToList();
+                if (said.Count > 1) Interlocked.Increment(ref compared);
+                // Ett nytt besked är en stund på väg till gästerna.
+                string? differs = said.Distinct().Count() > 1 ? string.Join(" | ", said) : null;
+                if (differs is not null && differs == before) wrong.Add($"{i}: gårdar {string.Join("", farms)}, borta {string.Join(",", gone.Select(s => s.Session.Game?.LocalSeat))}: {differs}");
+                before = differs;
+            }
+        });
+        Assert.True(compared > 100, $"bara {compared} jämförelser");
+        Assert.True(wrong.IsEmpty, $"{wrong.Count} av {compared}:\n{string.Join("\n", wrong.Distinct().Order().Take(12))}");
     }
 
     /// <summary>Värden delar gård och går, eller dör. Den andra sköter gården, och den som står på tur blir värd.</summary>

@@ -46,6 +46,30 @@ public sealed class ClientSession : NetSession
     private Search? _search;
 
     /// <summary>
+    /// Till det här steget samlar en ny värd kanske in de andra: den kommer inte förbi det sista som den förra värden hann skicka
+    /// förrän alla är där, och det är som mest ett försprång fram. -1 hos en värd som har varit det hela tiden.
+    /// </summary>
+    private int _gatheringTo = -1;
+
+    protected override bool IsGathering => Game is { } game && game.NextStep <= _gatheringTo && _gone.Any(game.IsHuman);
+
+    /// <summary>
+    /// Den nya värden nämner bara dem den väntar på, inte den förra värden, vars listor ofta är de som saknas här. Vilka det är vet vi
+    /// av vad den säger om allas förbindelser, och av vilka vi själva har letat efter förgäves.
+    /// </summary>
+    public override IReadOnlyList<int> Awaited
+    {
+        get
+        {
+            var waiting = WaitingFor;
+            if (waiting.Count == 0 || !IsGathering) return waiting;
+            var coming = Enumerable.Range(0, Game!.SeatCount).Where(p => p != HostSeat && Game.IsHuman(p) && IsGone(p) && !_gone.Contains(p)).ToList();
+            if (coming.Count > 0) return coming;
+            return waiting.Where(_gone.Contains).ToList() is { Count: > 0 } lost ? lost : waiting;
+        }
+    }
+
+    /// <summary>
     /// Väntar på beskedet om hur matchen fortsätter: vi har precis anslutit igen, eller så har datorn tagit över. Listor som
     /// hinner före sparas till dess.
     /// </summary>
@@ -477,9 +501,12 @@ public sealed class ClientSession : NetSession
         if (m.Host != HostSeat)
         {
             // En ny värd behöver allt vi har hört, från alla: den gamla kan ha hunnit skicka till oss men inte dit.
+            if (!_gone.Contains(HostSeat)) _gone.Add(HostSeat);
+            _gatheringTo = Game.NextStep + Lockstep.MaxStepsAhead;
             HostSeat = m.Host;
             (_line, Heir) = (null, -1);
-            SetStatus(Status with { Revision = 0 });
+            // Den förra värdens nedräkningar gäller inte här.
+            SetStatus(Status with { Revision = 0, ResumeInMs = -1, PatienceMs = -1 });
             Game.ForgetEarlyChecksums();
             Send(ITransport.HostPeer, (Game.HistoryFrom(m.Step, int.MaxValue).FirstOrDefault() ?? new History(m.Step, Game.SeatCount, Array.Empty<Command[]?[]>())) with { Round = Round });
             ReadEarly();

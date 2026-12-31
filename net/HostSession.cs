@@ -711,7 +711,10 @@ public sealed partial class HostSession : NetSession
     /// <summary>Spelarna som en ny värd fortfarande väntar på, eller ingen.</summary>
     public IReadOnlyList<int> GatheringFor => _gathering ? _gatheringFor.Where(p => !_seats[p].Gathered).ToList() : Array.Empty<int>();
 
-    protected override IReadOnlyList<int> Awaited => GatheringFor is { Count: > 0 } coming ? coming : WaitingFor;
+    /// <summary>Den som hann hit och försvann igen är också borta, och det vet gästerna.</summary>
+    public override IReadOnlyList<int> Awaited => GatheringFor.Count > 0 ? _gatheringFor.Where(p => !_seats[p].Gathered || LinkOf(p).State == LinkState.Gone).ToList() : WaitingFor;
+
+    protected override bool IsGathering => _gathering;
 
     /// <summary>
     /// En spelare har kommit och skickar allt den har hört från alla. Den gamla värden kan ha hunnit skicka en lista till

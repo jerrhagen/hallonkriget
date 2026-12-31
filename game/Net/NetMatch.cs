@@ -258,8 +258,8 @@ public sealed class NetMatch : IMatch, IDisposable
             }
             if (Session is HostSession { Alone: true })
                 return (Trouble.Alone, "Ingen av de andra svarar.", "Troligen är det ditt internet som är borta, och de andra spelar vidare. Spelet letar efter dem och går tillbaka dit så fort det går.");
-            if (Session is HostSession { GatheringFor: { Count: > 0 } coming })
-                return (Trouble.Gathering, "Du är värd nu.", $"Väntar på {string.Join(" och ", coming.Select(NameOf))}.{Left()}");
+            if (Session is HostSession { GatheringFor.Count: > 0 })
+                return (Trouble.Gathering, "Du är värd nu.", $"Väntar på {string.Join(" och ", Session.Awaited.Select(NameOf))}.{Left()}");
             if (Session is ClientSession { Heir: >= 0 and var heir }) return (Trouble.Lost, $"{NameOf(Session.HostSeat)} är borta.", $"{NameOf(heir)} blir värd. Ansluter dit.");
             if (!Session.Connected) return (Trouble.Lost, $"Tappade kontakten med {NameOf(Session.HostSeat)}.", "Försöker igen.");
             if (Session.CatchingUp || !_game.IsHuman(LocalSeat))
@@ -274,7 +274,7 @@ public sealed class NetMatch : IMatch, IDisposable
             }
             if (Session.StalledMs >= ShowWaitAfterMs)
             {
-                var missing = Session.WaitingFor;
+                var missing = Session.Awaited;
                 var link = missing.Count == 1 && missing[0] < Session.Status.Players.Count ? Session.Status.Players[missing[0]] : default;
                 string who = string.Join(" och ", missing.Select(NameOf));
                 return link.State == LinkState.CatchingUp ? (Trouble.Waiting, $"{who} är tillbaka och räknar ikapp, {link.Progress / 10} %.", "") : (Trouble.Waiting, $"Väntar på {who}.", Left().Trim());
