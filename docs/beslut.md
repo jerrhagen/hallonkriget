@@ -2,6 +2,10 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-31: Den fällda gaffeln
+
+Aron frågade om stilla högafflar hålls framåt som pikar, och skrev sedan: "Sen nya håll inne för vapen såsom högaffeln hade varit nice ikväll! Försök!" Regeln fanns, och nu visar bilden den: ett garde som tar emot en stormning (Högaffelgardet och Dörrvakten) håller gaffeln fälld framåt när en fiende som spelaren ser är inom stormningens räckvidd. Bilden och regeln ställer samma fråga (`GameState.IsBraced`), så de säger aldrig olika. Den som har fällt gaffeln står kvar på sin plats i bild tills det smäller. Hemma, utan fiende i närheten, står gardet som förut. Med Bara det man ser fälls gaffeln först när fienden syns. Ångpiskan har ingen egen hållning. Reglerna är orörda: kontrollsummorna är lika. Sett i provet: från sidan hinner gardet ofta vända sig mot den första som kommer och tar emot just den, och bara resten slår in i ledet. Så var regeln redan.
+
 ## 2026-12-31: Gubbens kamrater
 
 En session som spelade som ny tyckte att kriget kom sent. Aron valde att platserna ska vara det tidiga kriget, och ville ha "en liten enhet med 3-5 gubbar som mer eller mindre blir obetydlig senare i spelet, men gör att man har något att kommendera runt från start".
