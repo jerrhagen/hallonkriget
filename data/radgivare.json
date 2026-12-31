@@ -693,7 +693,7 @@
       { "tills": { "placed": "honshuset" }, "text": "Nu Hönshuset. Hönorna får säd från åkern och lägger ägg. Vi behöver tolv, för jag har räknat gästerna." },
       { "tills": { "placed": "bagarstugan" }, "text": "Sist Bagarstugan. Den behöver mjöl, vatten och ved. Mjölet kommer från kvarnen, som redan står här." },
       { "tills": { "built": { "honshuset": 1, "bagarstugan": 1, "kafferepet": 1, "vedboden": 1, "skogshuggarkojan": 1 } }, "text": "Hantlangarna bygger så fort brädorna kommer fram. Klicka på ett hus för att se vad det väntar på." },
-      { "tills": { "made": { "agg": 1 } }, "text": "Nu arbetar folket, och jag har lagt mig i gräset. Tvåan på tangentbordet får tiden att gå fortare, mellanslag får den att stanna." },
+      { "tills": { "made": { "agg": 1 } }, "text": "Nu arbetar folket, och jag har lagt mig i gräset. F på tangentbordet får tiden att gå fortare, mellanslag får den att stanna." },
       { "efter": { "made": { "agg": 6 } }, "text": "Det ligger sex ägg i korgen. Jag har luktat på vart och ett. Sex till, så räcker det till alla." }
     ],
     "prasten": [

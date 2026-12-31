@@ -9,11 +9,18 @@ namespace Hallonkriget.Game;
 /// <summary>
 /// En armé att prova arméfliken och orderna vid tummen med, utan att vänta på logen (stegen trupp och valda i Regi.cs):
 /// --klicka="trupp:rafsbrigaden,8,30,20;trupp:rafsbrigaden,6,36,20,1;f400,200;valda;slut". Enheten, hur många, rutan och vems (den egna gårdens om
-/// inget sägs). valda skriver vad som är valt och om lådan är ute.
+/// inget sägs). valda skriver vad som är valt, om lådan är ute, rutan mitt i bilden, verktyget och farten.
 /// </summary>
 public static class ArmyTrial
 {
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+
+    private static string Middle(Gard farm)
+    {
+        var size = farm.GetViewportRect().Size;
+        var at = farm.GroundAt(new Vector2((Ui.Hud.MapLeft + size.X) / 2, size.Y / 2)) / View.WorldView.Tile;
+        return $"{(int)at.X},{(int)at.Y}";
+    }
 
     public static void Do(string step)
     {
@@ -22,7 +29,7 @@ public static class ArmyTrial
         if (step == "valda")
         {
             var groups = farm.SelectedGroups.Select(id => state.Groups[id]).Select(g => $"{g.Members.Count} {state.Data.Units[g.Unit].Id} ({g.Order} {g.Anchor.X},{g.Anchor.Y})").ToList();
-            GD.Print($"Valda: {(groups.Count == 0 ? "ingen" : string.Join(", ", groups))}. Lådan är {(farm.DrawerOpen ? "ute" : "inne")}.");
+            GD.Print($"Valda: {(groups.Count == 0 ? "ingen" : string.Join(", ", groups))}. Lådan är {(farm.DrawerOpen ? "ute" : "inne")}. Mitt i bilden: {Middle(farm)}. Verktyg: {farm.Tools.Current}. Fart: {farm.Match.Speed}.");
             return;
         }
         var parts = step["trupp:".Length..].Split(',');

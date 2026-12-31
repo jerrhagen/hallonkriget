@@ -50,7 +50,7 @@ public partial class TopBar : PanelContainer
 
         var speeds = _speedRow;
         speeds.AddThemeConstantOverride("separation", Between);
-        foreach (var (speed, symbol, name) in new[] { (0, "paus", Tablet.Say("Paus (mellanslag)", "Paus")), (1, "hastighet_1", "Vanlig fart (1)"), (2, "hastighet_2", "Dubbel fart (2)") })
+        foreach (var (speed, symbol, name) in new[] { (0, "paus", Tablet.Say("Paus (mellanslag)", "Paus")), (1, "hastighet_1", Tablet.Say("Vanlig fart (F)", "Vanlig fart")), (2, "hastighet_2", Tablet.Say("Dubbel fart (F)", "Dubbel fart")) })
         {
             if (Phone.IsOn && speed == 1) continue;
             var b = new IconButton(Icons.Symbol(symbol), Key) { IconSize = Sign };
