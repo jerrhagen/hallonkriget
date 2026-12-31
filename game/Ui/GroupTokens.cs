@@ -185,7 +185,7 @@ public sealed partial class GroupTokens : Control
             token.Members.Add(p.Id);
         }
         foreach (var pet in _hud.World.Mascots.All)
-            if (pet is { Visible: true, Post: not null } && !_tokens.ContainsKey(KeyOf(pet))) _tokens[KeyOf(pet)] = Make(pet);
+            if (IsOut(pet) && !_tokens.ContainsKey(KeyOf(pet))) _tokens[KeyOf(pet)] = Make(pet);
         foreach (var t in _tokens.Values.Where(t => t.Pet is null && t.Members.Count == 0).ToList())
         {
             t.Icon.QueueFree();
@@ -194,6 +194,9 @@ public sealed partial class GroupTokens : Control
         foreach (var t in _tokens.Values)
             if (t.Pet is null) Read(t);
     }
+
+    /// <summary>Är Sixten eller Major där och går att skicka? På ett slagfält sitter de bara vid sidan av och ser på, och får inget tecken.</summary>
+    private bool IsOut(Mascot pet) => pet is { Visible: true, Post: not null } && State.ScoutOf(pet.Player) is not null;
 
     /// <summary>Under noll, och inte −1: det är ingen grupp alls.</summary>
     private static int KeyOf(Mascot pet) => -2 - pet.Player;
@@ -262,7 +265,7 @@ public sealed partial class GroupTokens : Control
             int n = 0;
             foreach (int id in t.Members)
                 if (_hud.World.PositionOf(id) is { } feet) (sum, n) = (sum + feet, n + 1);
-            if (t.Pet is { Visible: true } pet) (sum, n) = (pet.Position, 1);
+            if (t.Pet is { } pet && IsOut(pet)) (sum, n) = (pet.Position, 1);
             t.OnScreen = n > 0 && screen.HasPoint(t.Home = _hud.OnScreen(sum / Math.Max(1, n)));
             t.Icon.Visible = t.OnScreen;
             if (!t.OnScreen) t.Placed = false;
