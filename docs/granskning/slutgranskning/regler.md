@@ -15,10 +15,10 @@ Graderna: **kraschar eller hänger**, **fel resultat** (reglerna gör något ann
 | 3 | **En trasig värd fick gästens spel att hänga och fylla minnet.** Värden säger hur långt försprång alla ska ha, och gästen gör sina listor färdiga för hela försprånget på en gång. Sa värden elva dygn blev det miljontals listor. Värden går aldrig över en sekund, så det krävs ett trasigt eller ändrat spel hos den. Nu vägrar gästen och lämnar matchen. Hittat av det slumpade provet med trasiga värdar, som fastnade i tre fall av 1 600 | `net/ClientSession.cs:342` | Hänger | `AGuestDoesNotBelieveInAnUnreasonableLead` |
 | 4 | **Den som hette som någon annan kom inte tillbaka till sin gård.** Den andra Kalle får heta "Kalle 2" i matchen, men spelet säger fortfarande "Kalle" när det har startats om. Värden jämförde hela namnet och svarade att matchen redan är igång. Samma sak för en gäst som heter som värden. Gården gick till datorn efter trettio sekunder | `net/HostSession.cs:581` | Fel resultat | `TheSecondWithTheSameNameAlsoGetsTheFarmBack` |
 | 5 | **Den som startade om spelet mitt i en match kunde inte välja i nästa lobby.** Valen numreras, och värden hör bara på ett högre nummer än det senaste. Det omstartade spelet började om från ett, så läger, färg och Klar tog inte förrän efter lika många tryck som förra gången | `net/ClientSession.cs:411` | Fel resultat | `TheOneWhoRestartedTheGameCanChooseInTheNextLobby` |
-| 6 | **Halt flyttade grupperna för gården i öster.** Den gården ställer upp spegelvänt, med ledaren på andra flanken, men Halt räknade som om ledaren stod på samma flank som i väster. Fem man i bredd klev fyra rutor åt sidan när de skulle stå stilla | `sim/Military/GameState.Military.cs:347` | Fel resultat | `AHaltedGroupStaysOnBothSidesOfTheMap` |
-| 7 | **En ny stormning av att dela gruppen.** Vilan efter en stormning och kaffepausen stod bara på den gamla gruppen. Den halva som delades av kunde storma igen direkt och slapp stå still på rasten, och en sammanslagning tappade den andra gruppens vila. Datorn delar och slår också ihop | `sim/Military/GameState.Military.cs:365` och `:382` | Fel resultat | `SplittingAGroupDoesNotGiveItANewStorm`, `MergingAGroupDoesNotGiveItANewStorm` |
+| 6 | **Halt flyttade grupperna för gården i öster.** Den gården ställer upp spegelvänt, med ledaren på andra flanken, men Halt räknade som om ledaren stod på samma flank som i väster. Fem man i bredd klev fyra rutor åt sidan när de skulle stå stilla | `sim/Military/GameState.Military.cs:351` | Fel resultat | `AHaltedGroupStaysOnBothSidesOfTheMap` |
+| 7 | **En ny stormning av att dela gruppen.** Vilan efter en stormning och kaffepausen stod bara på den gamla gruppen. Den halva som delades av kunde storma igen direkt och slapp stå still på rasten, och en sammanslagning tappade den andra gruppens vila. Datorn delar och slår också ihop | `sim/Military/GameState.Military.cs:369` och `:388` | Fel resultat | `SplittingAGroupDoesNotGiveItANewStorm`, `MergingAGroupDoesNotGiveItANewStorm` |
 | 8 | **En hundkoja i den enda vägen gick inte att slå sig igenom.** Den som är instängd slår sönder det som står i vägen. Mot en koja gick bara hunden hem, och kojan stod kvar: efter tio minuter var gruppen fortfarande inte igenom | `sim/Military/GameState.Defence.cs:113` | Hänger (för gruppen) | `AKennelInTheOnlyWayIsBrokenDown` |
-| 9 | **Lagkamratens gäss skrämde ens eget folk.** Gässen, traktorn och hunden tar humör av fiender i närheten. Koden frågade om ägaren var en annan, inte om det var en fiende | `sim/Military/GameState.Combat.cs:190` | Fel resultat | `TheGeeseOfATeammateScareNobody` |
+| 9 | **Lagkamratens gäss skrämde ens eget folk.** Gässen, traktorn och hunden tar humör av fiender i närheten. Koden frågade om ägaren var en annan, inte om det var en fiende | `sim/Military/GameState.Combat.cs:193` | Fel resultat | `TheGeeseOfATeammateScareNobody` |
 | 10 | **En lagkamrat som fick kaffe hölls kvar.** Fiender som blir bjudna på rasten står kvar en halv minut och tackar. Det gällde också lagkamrater. De får fortfarande kaffet, men kan gå när rasten är slut | `sim/Humor/GameState.Humor.cs:221` | Fel resultat | `ATeammateWhoIsGivenCoffeeIsNotHeldThere` |
 | 11 | **Samma stopp som 2, fast hos en ny värd.** När värden har försvunnit berättar gästerna för den nya vad de har hört. Den tog emot allt, också ett `ComputerTakeover` längre fram, i gästens eget namn eller i den gamla värdens, och matchen stod för gott. Det kräver ett ändrat spel och ett värdbyte. Ett riktigt övertagande kan också komma den vägen, om den gamla värden hann göra det innan den försvann, men det ligger alltid i det första steget som saknas. Nu tas bara det emot | `net/HostSession.cs:723` | Hänger | `AGuestCannotStopTheMatchAtANewHost`, `ABrokenHistoryDoesNotStopTheOthers`, och `WhatTheOldHostHandedOverStandsAtTheNewHost` för det riktiga |
 | 12 | **Kalle 2 kunde få Kalles gård.** Är båda borta och Kalle 2 kommer tillbaka först säger spelet bara "Kalle", och den fick den förstas gård. Värden minns nu adressen de kom från och ger var och en sin | `net/HostSession.cs:581` | Fel resultat | `BothWithTheSameNameGetTheirOwnFarmBack` |
@@ -65,8 +65,8 @@ Det som är mest värt att titta på står först. Inget av det stör en vanlig 
 
 ### Osäkert om det är ett fel
 
-- **Gruppen kliver åt sidan efter en strid.** `HaltAfterFight` (`sim/Military/GameState.Military.cs:497`) ställer upp gruppen där ledaren står, fast ledaren står på flanken. Knappen Halt räknar om det till mitten. Det kan vara meningen, för efter en strid står de ändå huller om buller, och datorns matcher är mätta med det.
-- **Den delade halvan ställs alltid på samma sida**, också för gården i öster som annars är spegelvänd (`SplitGroup`, `:359`). Det syns knappt.
+- **Gruppen kliver åt sidan efter en strid.** `HaltAfterFight` (`sim/Military/GameState.Military.cs:506`) ställer upp gruppen där ledaren står, fast ledaren står på flanken. Knappen Halt räknar om det till mitten. Det kan vara meningen, för efter en strid står de ändå huller om buller, och datorns matcher är mätta med det.
+- **Den delade halvan ställs alltid på samma sida**, också för gården i öster som annars är spegelvänd (`SplitGroup`, `:363`). Det syns knappt.
 
 ## Letat efter utan att hitta något
 
@@ -98,3 +98,13 @@ Läst: hela `net/` och `sim/`, utom början av `sim/Data/GameData.cs` (beskrivni
 | `BrokenPeerTests`, trasiga gäster: 600 matcher, 10 906 trasiga meddelanden | grenen | Inget fel |
 | `BrokenPeerTests`, trasiga värdar: 3 000 matcher som inte hade spelats förut | grenen | Inget fel |
 | `natprov.py --fall alla`: riktiga spel mot varandra, tretton fall | grenen | Alla godkända |
+
+Efter rättningarna 11–14, som bara rör `net/`:
+
+| Körning | Resultat |
+|---|---|
+| `HALLON_LANGKORNING=40`, `ABrokenHistoryDoesNotStopTheOthers`: 3 081 trasiga historier | Ingen hel spelare blev stående eller utkastad. 90 matcher stannade med besked, för historien sa något annat i en hel spelares namn |
+| `HALLON_LANGKORNING=40`, `ChaosTests` | 11 av 11 |
+| `HALLON_LANGKORNING=20`, resten av `BrokenPeerTests`: 400 matcher med en trasig gäst, 4 000 med en trasig värd | Inget fel |
+| `natprov.py --fall alla` | Alla tretton godkända |
+| `ChaosTests` i 40 varv med en räknare i `Gather` (före 13 och 14) | Alla övertaganden som kom med en hel gästs historia låg i det första steget som saknades. Den nya kontrollen nekade inget helt spel |
