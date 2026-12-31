@@ -602,6 +602,12 @@ public sealed partial class GameState
         }
 
         p.FoeBuilding = -1;
+        if (leaves && IsTurningToLeave(p))
+        {
+            StopWalking(p);
+            p.Facing = g.Facing;
+            return;
+        }
         if (!leaves && BuildingFoeInReach(p, u) is { } wall)
         {
             p.FoeBuilding = wall.Id;

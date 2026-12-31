@@ -69,7 +69,9 @@ public sealed partial class GameState
                     Emit(new GameEvent(GameEventKind.Shock, p.Owner, p.Id, foe.Id, At: foe.Tile));
                 }
                 Emit(new GameEvent(GameEventKind.Strike, p.Owner, p.Id, foe.Id, At: foe.Tile));
-                Hurt(foe, Damage(p, attack, foe, flank: true), p);
+                int damage = Damage(p, attack, foe, flank: true);
+                CaughtLeaving(foe);
+                Hurt(foe, damage, p);
                 if (storm && u.Pushes) Push(p, foe, u.Storm);
                 // Den som just fick ett slag av sin motståndare hinner inte slå i samma ögonblick: de slår varannan gång.
                 if (foe.Foe == p.Id && foe.StrikeTimer <= SwingTicks) foe.StrikeTimer = SwingTicks + 1;
@@ -218,7 +220,7 @@ public sealed partial class GameState
         _players[p.Owner].SoldiersLost++;
         if (u.Hero)
         {
-            p.StormTicks = p.WindedTicks = 0;
+            p.StormTicks = p.WindedTicks = p.LeavesUntil = 0;
             p.OnSignal = false;
             HeroLeaves(p);
             return;
@@ -236,7 +238,7 @@ public sealed partial class GameState
         p.Fuel = 0;
         p.Clashes = 0;
         p.Medal = false;
-        p.StormTicks = p.WindedTicks = 0;
+        p.StormTicks = p.WindedTicks = p.LeavesUntil = 0;
         p.OnSignal = false;
     }
 

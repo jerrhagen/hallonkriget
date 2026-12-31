@@ -169,6 +169,9 @@ public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int M
     /// <summary>Stormningens regler. Utan dem stormar ingen.</summary>
     public StormRules Storm { get; init; } = new(0, 100, 0, 100, 0, 0, 0, 0);
 
+    /// <summary>Att dra sig ur en strid. Utan reglerna stannar den som har en fiende intill sig och slåss.</summary>
+    public LeaveRules Leave { get; init; } = new(0, 0, 0);
+
     public static readonly CombatRules Default = new(20, 6, 20, 10, 150, 200, 3, 200, 20);
 }
 
@@ -178,6 +181,12 @@ public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int M
 /// det man tappar av att springa in i en gärdsgård.
 /// </summary>
 public sealed record StormRules(int Ticks, int SpeedPercent, int WindedTicks, int WindedSpeedPercent, int WindedDefence, int Reach, int RestTicks, int CrashMood);
+
+/// <summary>
+/// Att dra sig ur en strid: så länge tar det att vända sig om, så länge går de sedan utan att stanna för den som står intill, och så länge
+/// dröjer det innan den som blev träffad eller hann undan kan göra om det.
+/// </summary>
+public sealed record LeaveRules(int TurnTicks, int Ticks, int RestTicks);
 
 /// <summary>
 /// En stridsenhet från units.json. Attack och Defence är humör per slag, Mood enhetens max.
@@ -992,6 +1001,13 @@ public sealed class GameData
             if (combat.Storm.Ticks <= 0 || combat.Storm.SpeedPercent < 100 || combat.Storm.WindedSpeedPercent is < 1 or > 100 || combat.Storm.RestTicks < combat.Storm.Ticks)
                 throw new GameDataException("units.json: stormningens siffror går inte ihop");
         }
+        if (r.TryGetProperty("leave", out var lv))
+        {
+            int Of(string name) => lv.GetProperty(name).GetInt32();
+            combat = combat with { Leave = new LeaveRules(Of("turn_tenths") * GameState.TicksPerSecond / 10, Of("seconds") * GameState.TicksPerSecond, Of("rest_seconds") * GameState.TicksPerSecond) };
+            if (combat.Leave.TurnTicks < 0 || combat.Leave.Ticks <= combat.Leave.TurnTicks || combat.Leave.RestTicks < 0)
+                throw new GameDataException("units.json: siffrorna för att dra sig ur en strid går inte ihop");
+        }
         // ChaseOutTicks: hönsen vid en dörr räknas i jämna sådana tider, så noll vore en division med noll.
         if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0
             || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1 || combat.HouseStrength < 1 || combat.CaptureTicks < 1
@@ -1238,7 +1254,7 @@ public sealed class GameData
         h.Add(Combat.SurrogateMood);
         h.Add(Combat.HouseStrength);
         foreach (int n in new[] { Combat.Storm.Ticks, Combat.Storm.SpeedPercent, Combat.Storm.WindedTicks, Combat.Storm.WindedSpeedPercent, Combat.Storm.WindedDefence,
-            Combat.Storm.Reach, Combat.Storm.RestTicks, Combat.Storm.CrashMood }) h.Add(n);
+            Combat.Storm.Reach, Combat.Storm.RestTicks, Combat.Storm.CrashMood, Combat.Leave.TurnTicks, Combat.Leave.Ticks, Combat.Leave.RestTicks }) h.Add(n);
         foreach (int n in Combat.GearEnough) h.Add(n);
         Trade.AddToHash(ref h);
         h.Add(Computer is not null);

@@ -9,7 +9,7 @@ public enum GroupOrder : byte
     /// <summary>Står i formation på sin plats. Fiender inom synhåll anfalls, men jagas inte längre bort än CombatRules.HoldRadius.</summary>
     Idle,
 
-    /// <summary>Marscherar till Anchor och struntar i fiender som inte står intill.</summary>
+    /// <summary>Marscherar till Anchor och struntar i fiender som inte står intill. Gavs ordern mitt i en strid drar de sig ur den (GameState.Leave.cs).</summary>
     Move,
 
     /// <summary>Anfaller gruppen Target, tills den är slagen eller har flytt mer än CombatRules.ChaseRadius.</summary>

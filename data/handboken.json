@@ -136,6 +136,8 @@
         "Ett slag från sidan eller bakifrån tar dubbelt så mycket humör, och den som redan slåss med någon har ryggen bar. Håll därför kvar fienden med en grupp och gå runt med en annan. Skott tar lika mycket från alla håll.",
         "# Storma",
         "Räfsor, högafflar, ryttare och cyklister kan storma, med knappen bredvid Anfall i fliken Armé. De springer i {ord:units.rules.storm.seconds} sekunder, och första slaget tar mycket hårdare. Sedan är de andfådda i {ord:units.rules.storm.winded_seconds}. Vänta tills fienden är nära. Storma inte rakt på högafflar som står stilla, för de stoppar den som kommer springande.",
+        "# Dra sig ur",
+        "En grupp som får order att gå medan den slåss vänder ryggen till och går. Den som blir slagen innan den har hunnit vända sig om stannar och slåss vidare, och kan försöka igen efter {ord:units.rules.leave.rest_seconds} sekunder. Ryttare hinner ifatt den som går.",
         "# Medaljen",
         "Den som har klarat {ord:units.rules.medal_after} sammanstötningar får medalj och slår hårdare.",
         "# Mat och kafferast",

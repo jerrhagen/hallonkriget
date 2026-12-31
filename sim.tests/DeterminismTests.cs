@@ -49,8 +49,9 @@ public class DeterminismTests
     // och när hus fick prioritet och förråd spärrar (O4), och när gården i öster började räkna spegelvänt (K1c),
     // och när stigar gick att grusa (F0), och när soldaterna blev hungriga i andel av sitt humör och marscherna fick en gemensam väg (O8),
     // och när kartorna fick höjder och marken jämnas före ett bygge (F16), och när gubbarna fick egenskaper och en ficka, och sedan käppen, vilan hemma och jakttornet, och
-    // sist skolklockan, vedslungan, visselpipan, smällarna och dragspelet (F53), och när det tog en minut att ta ett hus (F55).
-    private const ulong GoldenHash = 2782536400175415121UL;
+    // sist skolklockan, vedslungan, visselpipan, smällarna och dragspelet (F53), och när det tog en minut att ta ett hus (F55), och när en
+    // grupp kunde dra sig ur en strid.
+    private const ulong GoldenHash = 9881005049561104199UL;
 
     [Fact]
     public void ReplayThroughByteFormatGivesSameHash()
