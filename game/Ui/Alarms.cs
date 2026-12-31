@@ -43,7 +43,10 @@ public static class Alarms
 
     /// <summary>Våra hus med en fiende vid dörren och ingen som försvarar.</summary>
     public static IEnumerable<Building> Threatened(Hud hud) =>
-        hud.State.Buildings.Where(b => b.Owner == hud.Me && Danger(hud, b) is { } danger && danger.Ticks >= PassingTicks);
+        hud.State.Buildings.Where(b => b.Owner == hud.Me && IsThreatened(hud, b));
+
+    /// <summary>Har någon stått vid dörren så länge att det inte är någon som går förbi?</summary>
+    public static bool IsThreatened(Hud hud, Building b) => Danger(hud, b) is { } danger && danger.Ticks >= PassingTicks;
 
     /// <summary>Våra hus med djur på trappan: ingen tar dem, men folket där inne ger sig snart av.</summary>
     public static bool IsBesieged(Building b) => !b.IsTaken && b.HasWorker && b.SiegeBy != GameMap.NoOwner && b.SiegeTicks >= PassingTicks;
