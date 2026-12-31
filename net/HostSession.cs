@@ -329,7 +329,7 @@ public sealed partial class HostSession : NetSession
         var players = farms.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty, s.Slot.Team)).ToArray();
         var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory, Sight = _sight, Places = _places };
         var names = _seats.Select(s => s.Slot.Name).ToArray();
-        var replay = new Replay(seed, _map, setup.Players, Data.FingerprintFor(null, _sight, _places))
+        var replay = new Replay(seed, _map, setup.Players, Data.FingerprintFor(null, _sight, _places, _map.IsBattlefield))
         {
             Start = _start, Victory = _victory, Sight = _sight, Places = _places, Colors = farms.Select(s => s.Slot.Color).ToArray(),
             // En gård heter som alla som sitter på den.

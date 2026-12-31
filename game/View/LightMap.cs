@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using Hallonkriget.Game.Ui;
 
 namespace Hallonkriget.Game.View;
 
@@ -47,14 +48,31 @@ public sealed partial class LightMap : SubViewport
         AddChild(Ground);
     }
 
+    /// <summary>Kartan står still och inget faller på marken: ett prov på en platta (WeightTrials).</summary>
+    private void Rest(bool rest)
+    {
+        if (rest == _resting) return;
+        _resting = rest;
+        RenderTargetUpdateMode = rest ? UpdateMode.Disabled : UpdateMode.Always;
+        if (rest) Clear();
+        else RenderingServer.GlobalShaderParameterSet("kast", GetTexture());
+    }
+    private bool _resting;
+
+    /// <summary>Den som finns just nu, för mätaren. Tom i menyn.</summary>
+    public static Rid Open { get; private set; }
+
     public override void _EnterTree()
     {
         RenderingServer.FramePreDraw += Prepare;
         RenderingServer.GlobalShaderParameterSet("kast", GetTexture());
+        Open = GetViewportRid();
+        WeightTrials.Follow(this, () => Rest(WeightTrials.Is(WeightTrials.Trial.NoLight)));
     }
 
     public override void _ExitTree()
     {
+        if (Open == GetViewportRid()) Open = default;
         RenderingServer.FramePreDraw -= Prepare;
         Clear();
     }
@@ -80,15 +98,15 @@ public sealed partial class LightMap : SubViewport
     {
         // Molnen går med vinden. Skuggaren varvar bilden efter 64 och 23 rutor.
         _clouds.SetShaderParameter("drev", Wind.Drifted);
-        // Knappt halva skärmens upplösning räcker: marken gör själv kanten skarp.
-        var window = GetParent().GetViewport().GetVisibleRect().Size * GetParent().GetViewport().GetFinalTransform().X.X;
+        // Knappt halva upplösningen marken ritas i räcker: marken gör själv kanten skarp.
+        var window = GetParent().GetViewport().GetVisibleRect().Size * GetParent().GetViewport().GetFinalTransform().X.X * WorldSurface.Share;
         var size = new Vector2I(Mathf.Clamp(Mathf.RoundToInt(window.X * 0.7f / 64) * 64, 640, 1408), Mathf.Clamp(Mathf.RoundToInt(window.Y * 0.8f / 64) * 64, 448, 1088));
         if (Size != size) Size = size;
     }
 
     private void Prepare()
     {
-        if (!IsInsideTree()) return;
+        if (!IsInsideTree() || _resting) return;
         const float tile = WorldView.Tile;
         var seen = _seen();
         var from = (seen.Position / tile).Floor() - Vector2.One;

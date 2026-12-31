@@ -17,8 +17,7 @@ public sealed class InkBatch
     /// <summary>Motorns mjuka kant utanför formen, i gränssnittets mått. Det som är smalare än en enhet får en smalare.</summary>
     private const float Soft = 1.25f;
 
-    // Fält som återanvänds, för motorn vill ha hela fält och minikartan ritas om tio gånger i sekunden. Det som är över i slutet
-    // blir trekanter där alla hörn är samma punkt, och de syns inte.
+    // Fält som återanvänds, för minikartan ritas om tio gånger i sekunden. Motorn får bara så mycket av dem som är ritat.
     private Vector2[] _points = new Vector2[64];
     private Color[] _colors = new Color[64];
     private int[] _corners = new int[384];
@@ -51,17 +50,29 @@ public sealed class InkBatch
         Triangle(a, c, d);
     }
 
+    /// <summary>Hållen runt en cirkel med så många hörn. Minikartan har hundratals prickar, och de har bara ett par storlekar.</summary>
+    private static readonly Vector2[]?[] Rounds = new Vector2[MostSides + 1][];
+    private const int MostSides = 48;
+
+    private static Vector2[] Round(int sides)
+    {
+        var round = new Vector2[sides];
+        for (int i = 0; i < sides; i++) round[i] = Vector2.FromAngle(i * Mathf.Tau / sides);
+        return round;
+    }
+
     /// <summary>En fylld cirkel.</summary>
     public void Disc(Vector2 at, float radius, Color color)
     {
         // På minikartan är de några punkter stora. Fler hörn än så syns inte.
-        int sides = Mathf.Clamp((int)(radius * 5) + 10, 12, 48);
+        int sides = Mathf.Clamp((int)(radius * 5) + 10, 12, MostSides);
         var clear = new Color(color, 0);
         float outer = radius + Edge(radius);
         int middle = Point(at, color), first = middle + 1;
+        var round = Rounds[sides] ??= Round(sides);
         for (int i = 0; i < sides; i++)
         {
-            var way = Vector2.FromAngle(i * Mathf.Tau / sides);
+            var way = round[i];
             Point(at + way * radius, color);
             Point(at + way * outer, clear);
         }
@@ -136,6 +147,75 @@ public sealed class InkBatch
         }
     }
 
+    // ---- Precis som motorn ----
+    //
+    // Motorns egna linjer, hörn för hörn, så att det som byter till ett svep blir likadant i varje punkt.
+
+    /// <summary>Motorns DrawLine med antialiased.</summary>
+    public void Stroke(Vector2 from, Vector2 to, Color color, float width)
+    {
+        color = new Color(Short(color.R), Short(color.G), Short(color.B), Short(color.A));
+        var clear = new Color(color, 0);
+        Vector2 side = (from - to).Orthogonal().Normalized(), t = side * width * 0.5f, soft = side * Edge(width), end = (from - to).Normalized() * Edge(width);
+        int first = _pointCount;
+        Point(from + t, color);
+        Point(from - t, color);
+        Point(to - t, color);
+        Point(to + t, color);
+        Point(from + t + soft + end, clear);
+        Point(from - t - soft + end, clear);
+        Point(to - t - soft - end, clear);
+        Point(to + t + soft - end, clear);
+        Quad(first, first + 1, first + 2, first + 3);
+        Quad(first, first + 4, first + 7, first + 3);
+        Quad(first + 1, first + 5, first + 6, first + 2);
+        Quad(first, first + 4, first + 5, first + 1);
+        Quad(first + 3, first + 7, first + 6, first + 2);
+
+        // Så exakt har motorn färgen på en linje: sexton bitar, och resten av talet borta.
+        static float Short(float x) => BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(x) & ~0x1fff);
+    }
+
+    /// <summary>Motorns DrawPolyline med antialiased, för en linje som inte är sluten.</summary>
+    public void Chain(Vector2[] points, Color color, float width)
+    {
+        var clear = new Color(color, 0);
+        float edge = Edge(width);
+        int n = points.Length, first = _pointCount;
+        var before = (points[1] - points[0]).Normalized();
+        for (int i = 0; i < n; i++)
+        {
+            var way = i == n - 1 ? before : (points[i + 1] - points[i]).Normalized();
+            // Mitt emellan de två bitarna, och längre i ett hörn
+            var side = (before - way).Normalized();
+            if (side.IsZeroApprox()) side = way.Orthogonal();
+            else side *= Mathf.Clamp(1 / Mathf.Sin(Mathf.Atan2(side.Cross(before), side.Dot(before))), -3, 3);
+            Vector2 half = side * (width * 0.5f), soft = side * edge, end = i == 0 ? -way * edge : i == n - 1 ? way * edge : Vector2.Zero;
+            Point(points[i] + half, color);
+            Point(points[i] - half, color);
+            Point(points[i] + half + soft + end, clear);
+            Point(points[i] - half - soft + end, clear);
+            before = way;
+        }
+        Strip(0, 1);
+        Strip(0, 2);
+        Strip(1, 3);
+        foreach (int i in stackalloc[] { first, first + (n - 1) * 4 })
+        {
+            Triangle(i + 2, i, i + 3);
+            Triangle(i, i + 1, i + 3);
+        }
+
+        void Strip(int a, int b)
+        {
+            for (int i = first; i < first + (n - 1) * 4; i += 4)
+            {
+                Triangle(i + a, i + b, i + 4 + a);
+                Triangle(i + b, i + 4 + a, i + 4 + b);
+            }
+        }
+    }
+
     /// <summary>En trekant eller en annan form utan bukter, med skarp kant.</summary>
     public void Shape(ReadOnlySpan<Vector2> points, Color color)
     {
@@ -145,13 +225,31 @@ public sealed class InkBatch
     }
 
     /// <summary>Ritar allt på on, som måste vara mitt i sin _Draw, och börjar om från början.</summary>
-    public void Show(CanvasItem on)
+    public void Show(CanvasItem on) => Leave(on.GetCanvasItem());
+
+    /// <summary>
+    /// Det ritade som en form, och börjar om från början. För det som ska synas på många ställen på en gång: motorn har kvar hörnen, och
+    /// ett svep får den på nytt i varje bildruta.
+    /// </summary>
+    public ArrayMesh Form()
+    {
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = _points[.._pointCount];
+        arrays[(int)Mesh.ArrayType.Color] = _colors[.._pointCount];
+        arrays[(int)Mesh.ArrayType.Index] = _corners[.._cornerCount];
+        var form = new ArrayMesh();
+        form.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        _pointCount = _cornerCount = 0;
+        return form;
+    }
+
+    /// <summary>Lägger allt på en rityta, också en som får ligga kvar, och börjar om från början.</summary>
+    public void Leave(Rid item)
     {
         if (_cornerCount > 0)
-        {
-            Array.Clear(_corners, _cornerCount, _corners.Length - _cornerCount);
-            RenderingServer.CanvasItemAddTriangleArray(on.GetCanvasItem(), _corners, _points, _colors);
-        }
+            RenderingServer.CanvasItemAddTriangleArray(item, new ReadOnlySpan<int>(_corners, 0, _cornerCount), new ReadOnlySpan<Vector2>(_points, 0, _pointCount), new ReadOnlySpan<Color>(_colors, 0, _pointCount),
+                default, default, default, default, -1);
         _pointCount = _cornerCount = 0;
     }
 }

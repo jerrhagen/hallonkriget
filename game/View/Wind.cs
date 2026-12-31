@@ -68,7 +68,7 @@ public static class Wind
             ulong seed = _seed = match.Replay.Seed;
             double hours = Daylight.Total;
             float hour = Daylight.Hour;
-            if (Daylight.Still)
+            if (Daylight.StaysDay)
             {
                 // Alltid dag: vinden går från förmiddag till eftermiddag, som ljudet, men det blir aldrig en stilla natt.
                 hours = Weather.HoursOf(match.State.Clock, 0);

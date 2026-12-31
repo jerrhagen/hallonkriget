@@ -210,7 +210,11 @@ public sealed partial class GameState
         Mission?.AddToHash(ref h);
         AddParcelsToHash(ref h);
         AddPlacesToHash(ref h);
-        Battle?.AddToHash(ref h);
+        if (Battle is not null)
+        {
+            Battle.AddToHash(ref h);
+            Data.Battlefield.AddToHash(ref h);
+        }
     }
 
     private void ApplyCommands(IReadOnlyList<Command> commands)
@@ -254,7 +258,11 @@ public sealed partial class GameState
                     OrderUnits(c.Player, c.A, c.B, c.C);
                     break;
                 case CommandType.MoveGroup:
-                    if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop) MoveGroup(c.Player, c.A, stop);
+                    if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop)
+                    {
+                        MoveGroup(c.Player, c.A, stop);
+                        sent.AtOnce = true;
+                    }
                     break;
                 case CommandType.AttackGroup:
                     if (CanAimAtGroup(c.Player, c.B)) AttackGroup(c.Player, c.A, c.B);

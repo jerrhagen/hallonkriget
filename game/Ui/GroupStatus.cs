@@ -20,7 +20,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     public enum Kind { OutOfFuel, OutOfShots, NoCoffeeCame, WaitsForCoffee, Hungry, Fights, WaitsForFood, Eats, Rests, Takes, Attacks, Moves, Stands }
 
     /// <summary>Under så här många procent av sitt humör är en stillastående grupp nära att ge upp.</summary>
-    private const int HungryBelow = 35;
+    public const int HungryBelow = 35;
 
     public Color Color => What <= Kind.Fights ? Style.Red : Style.Faded;
 
@@ -68,14 +68,14 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         bool tired = IsTired(hud, g);
         if (members.Any(p => p.StormTicks > 0)) return new(Kind.Fights, "Stormar.", Icons.Symbol("storma"));
         if (members.Any(p => p.RetreatTicks > 0)) return new(Kind.Fights, "Reträtt.", Icons.Symbol("retratt"));
-        if (members.Any(p => p.CombatTicks > 0))
+        // Den som skjuter och får order att gå slutar på en gång, och är inte i strid medan den går.
+        bool walksOff = unit.IsRanged && g is { AtOnce: true, Order: GroupOrder.Move } && members.All(p => p.Foe < 0);
+        if (members.Any(p => p.CombatTicks > 0) && !walksOff)
         {
             if (tired) return new(Kind.Fights, "I strid. De ger snart upp.", Icons.Symbol("varning")) { GivesUp = true };
             if (members.Count(p => p.WindedTicks > 0) * 2 > members.Count) return new(Kind.Fights, "I strid. Andfådda.", attack);
-            var locks = hud.Locks.Of(g);
-            // Den som skjuter står still för att den vill det, tills någon ber gruppen gå.
-            string stays = locks.InMelee != "" ? locks.InMelee + "." : locks.Shooting > 0 && hud.Waiting.GoesTo(g) is not null ? "Skjuter först. Går sedan." : "";
-            return new(Kind.Fights, stays == "" ? "I strid." : stays, attack) { IsLocked = stays != "" };
+            string locked = hud.Locks.Of(g).Word;
+            return locked == "" ? new(Kind.Fights, "I strid.", attack) : new(Kind.Fights, locked + ".", attack) { IsLocked = true };
         }
         if (g.StillUntil > hud.State.TickCount)
         {

@@ -52,6 +52,12 @@ public static class HousePictures
         return Loaded[path] = Asked.Contains(path) ? (Texture2D)ResourceLoader.LoadThreadedGet(path) : GD.Load<Texture2D>(path);
     }
 
+    /// <summary>När spelet stängs: hämtar det som är på väg in, för det som är bett om måste hämtas (Farewell).</summary>
+    public static void FinishReading()
+    {
+        foreach (string path in Asked.Where(p => !Loaded.ContainsKey(p)).ToArray()) Loaded[path] = (Texture2D)ResourceLoader.LoadThreadedGet(path);
+    }
+
     /// <summary>Finns bilden här, eller är den på väg in?</summary>
     public static bool Holds(string path) => Asked.Contains(path) || Loaded.ContainsKey(path);
 

@@ -136,7 +136,7 @@ public sealed partial class GameState
         {
             bool hit = Rng.Next(u.HitOneIn) == 0;
             Emit(new GameEvent(GameEventKind.Shot, p.Owner, p.Id, hit ? foe.Id : -1, At: foe.Tile));
-            if (hit) Hurt(foe, IsHero(foe) ? u.HeroHit : foe.Mood, p);
+            if (hit) Hurt(foe, IsHero(foe) ? OnField(u.HeroHit) : foe.Mood, p);
             return;
         }
         bool hitAny = false;

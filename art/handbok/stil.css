@@ -212,8 +212,10 @@ td .bild { width: 7mm; height: 7mm; }
 .bredvid { display: grid; grid-template-columns: 1.13fr 1fr; gap: 5mm; }
 .bredvid .tangent { grid-template-columns: 25.5mm 1fr; }
 .bredvid > div + div .tangent { grid-template-columns: 21mm 1fr; }
-.greppen .tangent { padding: .2mm 0; }
+.greppen .tangent { padding: .4mm 0; }
 .greppen h2 { margin-top: 2.2mm !important; }
+.greppen .bredvid { grid-template-columns: 1fr 1fr; }
+.greppen .bredvid .tangent, .greppen .bredvid > div + div .tangent { grid-template-columns: 24mm 1fr; }
 
 /* På skärmen ligger häftet uppslaget */
 @media screen {

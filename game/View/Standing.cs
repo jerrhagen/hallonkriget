@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.View;
@@ -56,6 +57,7 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
         _waits = new bool[map.TileCount];
         Name = "Staende";
         YSortEnabled = true;
+        WeightTrials.Follow(this, () => Visible = !WeightTrials.Is(WeightTrials.Trial.NoPlants));
         _across = (map.Width + Chunk - 1) / Chunk;
         _tiles = new List<Sprite2D>?[map.TileCount];
         _chunks = new Node2D[_across * ((map.Height + Chunk - 1) / Chunk)];
@@ -152,8 +154,14 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
     public int CastVersion(Rect2 area)
     {
         int sum = 17;
-        for (int i = 0; i < _chunks.Length; i++)
-            if (Near(i, area)) sum = sum * 31 + i * 1009 + _version[i];
+        // Bara bitarna kring området prövas: det här frågas i varje bildruta, och en stor karta har över tusen.
+        const float size = Chunk * WorldView.Tile;
+        int down = _chunks.Length / _across;
+        int left = Math.Clamp((int)(area.Position.X / size) - 1, 0, _across), right = Math.Clamp((int)(area.End.X / size) + 2, 0, _across);
+        int top = Math.Clamp((int)(area.Position.Y / size) - 1, 0, down), low = Math.Clamp((int)(area.End.Y / size) + 2, 0, down);
+        for (int y = top; y < low; y++)
+        for (int x = left; x < right; x++)
+            if (y * _across + x is var i && Near(i, area)) sum = sum * 31 + i * 1009 + _version[i];
         return sum;
     }
 

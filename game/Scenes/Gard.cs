@@ -17,7 +17,7 @@ namespace Hallonkriget.Game;
 /// Styrning: pilar, WASD eller musen mot skärmens kant flyttar kartan, mellersta musknappen drar den och
 /// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, ett drag väljer
 /// alla grupper i rutan, och högerklick ger de valda grupperna order eller avbryter. Escape avbryter och
-/// öppnar menyn när inget är valt. Q är stigverktyget, G grusvägen och F1–F4 flikarna. Mellanslag pausar, F växlar mellan vanlig och
+/// öppnar menyn när inget är valt. Q är stigverktyget, G grusvägen, F1–F4 flikarna och F6 logen. Mellanslag pausar, F växlar mellan vanlig och
 /// dubbel fart, och plus och minus zoomar. F5 sparar och F9 laddar snabbsparet. Siffrorna, Tab, R och tangenterna för gruppens order står i GroupKeys.cs. Mot andra: Enter skriver, och E (eller Alt och ett klick) pekar på kartan.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
@@ -27,6 +27,7 @@ namespace Hallonkriget.Game;
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish, och --gor=varv går runt huset), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// --textmatt=15 låter en låtsad nybörjare spela så många minuter och räknar texten som kommer av sig själv (TextPressure.cs).
+/// --larm=hus,arme,grupp låtsas att de larmen pågår (AlarmBar.cs).
 /// --autospar=10 sparar av sig självt var tionde sekund, också när Regi spelar.
 /// </summary>
 public partial class Gard : Node2D
@@ -165,10 +166,11 @@ public partial class Gard : Node2D
         _advisor.Busy = () => _hud.SeesFight;
         _advisor.Crowded = () => _hud.Papers.Any();
         _advisor.Commands = () => Phone.IsOn && _hud.SelectedGroups.Count > 0;
+        (_advisor.Order, _advisor.Missed) = (() => _hud.Order, _hud.Missed);
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
         // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.
-        if (Advises) (_hud.Taken, _hud.Bubble) = (() => _advisor.Taken, () => _advisor.Bubble);
+        if (Advises) (_hud.Taken, _hud.Bubble, _hud.BubbleWeight, _hud.BubbleText) = (() => _advisor.Taken, () => _advisor.Bubble, () => _advisor.Shown, () => _advisor.Text);
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _advisor.Dropped = _hud.DropScout;
@@ -202,7 +204,7 @@ public partial class Gard : Node2D
 
         if (Args.ContainsKey("provspara")) TrySaveAndLoad();
         if (Args.TryGetValue("textmatt", out var measured))
-            AddChild(new TextPressure(this, _hud, float.Parse(measured, CultureInfo.InvariantCulture), cam is null ? float.Parse(Args.GetValueOrDefault("nara", "1.3"), CultureInfo.InvariantCulture) : null));
+            AddChild(new TextPressure(this, _hud, float.Parse(measured, CultureInfo.InvariantCulture), cam is null ? float.Parse(Args.GetValueOrDefault("nara", "1.3"), CultureInfo.InvariantCulture) : null, Args.GetValueOrDefault("textbilder")));
         // Skärmbilder och prov ska inte lämna sparfiler efter sig.
         if (Arguments.Parse().TryGetValue("autospar", out var often)) StartAutoSaves(double.Parse(often, CultureInfo.InvariantCulture));
         else if (!Regi.Active) StartAutoSaves(AutoSaves.Every);
@@ -212,6 +214,7 @@ public partial class Gard : Node2D
         if (Args.TryGetValue("hastighet", out var speed)) _match.Speed = int.Parse(speed);
         if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end switch { "forlust" => 1, "ute" => EndScene.Undecided, _ => 0 });
         if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
+        if (Args.TryGetValue("larm", out var alarms)) _hud.PretendAlarms(alarms.Split(','));
         if (Args.TryGetValue("bok", out var page)) _hud.OpenBook(BookTopic.Named(data, BookPage.Read(data), page));
         Open = this;
         SaveFiles.Photograph = TakePicture;
@@ -487,6 +490,9 @@ public partial class Gard : Node2D
             if (GetViewport().GuiGetFocusOwner() is not (LineEdit or TextEdit))
             {
                 _hud.Keys.Press(key);
+                // Fältet tar inte hand om de här själv, och panelen ska inte byta sida under den som skriver.
+                if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
+                if (key.Keycode == ArmyPage.LodgeKey) _hud.OpenLodge();
             }
             if (key.Keycode == Key.F12) _paper.Visible = !_paper.Visible;
             if (key.Keycode == Key.Escape) _hud.Escape();
@@ -496,7 +502,6 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
             _hud.Tricks.Press(key.Keycode);
             if (key.Keycode == HeroHome.Key) _hud.Home.Go();
-            if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
             if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
             if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
             if (key.Keycode == Key.F5 && _match is LocalMatch) Save(SaveFiles.Quick);
@@ -644,7 +649,7 @@ public partial class Gard : Node2D
         const float edge = 3;
         var window = GetWindow();
         if (_dragging || !window.HasFocus() || !_mouseInside || (Tablet.IsOn && !Tablet.HasMouse)) return Vector2.Zero;
-        var at = window.GetMousePosition();
+        var at = Pointer.At(window);
         var size = GetViewportRect().Size;
         return new Vector2(at.X >= size.X - edge ? 1 : at.X <= edge ? -1 : 0, at.Y >= size.Y - edge ? 1 : at.Y <= edge ? -1 : 0);
     }
@@ -696,6 +701,7 @@ public partial class Gard : Node2D
         material.SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _paper.AddChild(rect);
+        _paper.AddChild(WeightTrials.AsPaper(rect));
+        _world.Paper = _paper;
     }
 }
