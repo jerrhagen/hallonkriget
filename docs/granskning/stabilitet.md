@@ -59,7 +59,7 @@ Fyra spel gick samtidigt. Ett enda avslut som går bra säger inget: låt minst 
 ## Uteslutet, och kvar att veta
 
 - **Ljudets mixer, ritaren och en `SubViewport`** är inte med i spåret, och inget av det ändrades. Bilder på väg in är inte heller orsaken: motorn väntar själv in alla läsningar innan den stänger av C# (`ResourceLoader::clear_thread_load_tasks`).
-- **Fyra spel hängde sig samtidigt på main** (kod 124, efter 200 sekunder) när allt var stängt och loggen färdig. De var alla i samma omgång om fyra, medan ett bygge gick bredvid. Det kom inte igen i 42 nya försök på main med gdb redo, så det är inte förklarat. Med rättningen har det inte hänt.
+- **Fyra spel hängde sig samtidigt på main** (kod 124, efter 200 sekunder) när loggen redan var färdig, och ett av dem hade kraschat som ovan. De var alla i samma omgång om fyra, medan ett bygge gick bredvid. Det kom inte igen i 42 nya försök på main med gdb redo, och inte i de 120 avsluten på main efter det, så det är inte förklarat. Med rättningen har det inte hänt.
 - **Den tomma brusbilden** (`MarkField`) hör inte hit, för den kommer när matchen startar. Den troliga orsaken, som inte är visad: utan fönster har motorns låtsasritare inget lås på sitt bildregister (`RID_PtrOwner` utan `THREAD_SAFE` i `servers/rendering/dummy`), så en fråga medan andra bilder läses kan få ett tomt svar. Den riktiga ritaren har låset. Det är samma sak som i `HouseArt.AddParts` längre ner.
 - **Kraschen i ljudtråden** hände mitt i ett spel och har inte kommit igen. Inget här förklarar den.
 - **På en riktig telefon är rättningen inte provad.** Android har en annan .NET, och vägen utan `TryStartNoGCRegion` är bara provad på Linux.
