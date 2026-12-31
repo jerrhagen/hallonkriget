@@ -837,11 +837,10 @@ public partial class Hud : CanvasLayer
     private (List<int> Groups, Sim.People.Person? Soldier, bool Scout)? _back;
 
     /// <summary>
-    /// Den egna logen där en ny beställning blir klar fortast: den med flest rekryter över när kön har fått sina, och är det lika den med
-    /// kortast kö. Null när gården inte har någon färdig, och i en repris, där det inte går att beställa något.
+    /// Den egna logen där en ny beställning kan bli av först (LodgeChoice). Null när gården inte har någon färdig, och i en repris, där
+    /// det inte går att beställa något.
     /// </summary>
-    public Building? Lodge => IsReplay ? null : MyBuildings.Where(IsLodge).MinBy(b =>
-        (Waiting.Orders(b).Sum(o => o.Count * Data.Units[o.Unit].Recruits) - Waiting.Recruits(b), Waiting.Orders(b).Sum(o => o.Count), b.Id));
+    public Building? Lodge => IsReplay ? null : LodgeChoice.Best(State, Me, Waiting.Orders, Waiting.Recruits, Waiting.Gear);
 
     private static bool IsLodge(Building b) => b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken;
 
