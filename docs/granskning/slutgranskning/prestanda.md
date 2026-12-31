@@ -151,14 +151,14 @@ Vad som går att göra åt dem:
 
 **Topparna** är en bildruta där ett tick räknas, minikartan ritas om och vyn läser det nya tillståndet på en gång: 9–18 ms på mätdatorn i den dyraste av hundra. Att ett tick ibland tar 6–8 ms hamnar ovanpå det.
 
-**Skräp:** 31 kB per bildruta i en ny match och omkring 80 efter två timmar. Det mesta är texter och listor i skyltarna och gruppernas läge.
+**Skräp:** 31 kB per bildruta i en ny match och omkring 80 efter två timmar. Vad det består av är inte mätt.
 
 ### Ritningen
 
 | Vy | Ritanrop | Ting |
 | --- | --- | --- |
 | Huvudmenyn | 94 | 398 |
-| Ny match, 0,7 | 589, efter 314 | 1 263, efter 988 |
+| Ny match, 0,7 | 356 och 589, efter 255 och 314 (två omgångar) | 1 040 och 1 263, efter 939 och 988 |
 | En timme, 0,2 | 1 623 | 5 222 |
 | Två timmar, 0,2 | 1 730 | 5 456 |
 | Stora slaget, 0,35 | 316 | 2 015 |
@@ -192,7 +192,7 @@ Hela bildrutan, `tools/matspelet.py --mot`, spelets kod och omritning ihop, mede
 | Två timmar, 0,2 | 8,7 / 18,0 | 7,0 / 15,3 |
 | Huvudmenyn | 0,3 / 0,7 | 0,4 / 1,2 |
 
-Läs de här talen försiktigt. Alla utom den första raden är bästa av två varv, och datorn delas med andra. Den nya matchen gav först 3,9 mot 5,2, alltså åt fel håll, och med fyra varv 3,3 mot 2,8. Stoppuren per del är säkrare, och de säger omkring en halv millisekund. Vinsten efter en timme är troligen mindre än tabellen säger. Menyns skillnad är en tiondel och ligger i bruset.
+Läs de här talen försiktigt. Alla utom den första raden är bästa av två varv, och datorn delas med andra. Den nya matchen gav först 3,9 mot 5,2, alltså åt fel håll, och med fyra varv 3,3 mot 2,8. Stoppuren per del är säkrare, och de säger omkring en halv millisekund. Vinsten efter en timme är alltså troligen mindre än tabellen säger. Menyns skillnad är en tiondel och ligger i bruset.
 
 **Prövat och inte taget:** en tabell över vinklar i `InkBatch`, grupperna räknade en gång per tick (20 µs), och skyltar utanför bilden. Ingen av dem gav något som gick att mäta.
 
@@ -234,7 +234,7 @@ I MB, med platserna och deras bilder i spelet men inte valda i matchen:
 
 Det är 12–18 MB mer än den 27 december. Lätta sparar 174 MB jämnt. Målet är 600 efter två timmar (`docs/beslut.md`). Aron läste av 356 MB i menyn på plattan, så talen stämmer där.
 
-Lätta bilder gör inte spelet fortare på plattan. Aron provade det, och det är väntat: marken läser lika många punkter hur stora bilderna än är.
+Lätta bilder gör inte spelet fortare på plattan. Aron ställde ner allt och såg ingen skillnad, och det är väntat: marken läser lika många punkter hur stora bilderna än är.
 
 ## Kvar, i den ordning jag skulle ta det
 
