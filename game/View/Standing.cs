@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.View;
@@ -56,6 +57,7 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
         _waits = new bool[map.TileCount];
         Name = "Staende";
         YSortEnabled = true;
+        WeightTrials.Follow(this, () => Visible = !WeightTrials.Is(WeightTrials.Trial.NoPlants));
         _across = (map.Width + Chunk - 1) / Chunk;
         _tiles = new List<Sprite2D>?[map.TileCount];
         _chunks = new Node2D[_across * ((map.Height + Chunk - 1) / Chunk)];

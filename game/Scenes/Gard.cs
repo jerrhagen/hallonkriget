@@ -696,6 +696,6 @@ public partial class Gard : Node2D
         material.SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _paper.AddChild(rect);
+        _paper.AddChild(WeightTrials.AsPaper(rect));
     }
 }

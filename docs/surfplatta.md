@@ -24,6 +24,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | Ljudet och bilden när spelet lämnas | Tyst när spelet inte är framme, också för den som ångrar sig medan det startar, och aldrig kvar på svart skärm: [Den som lämnar spelet medan det startar](#den-som-lämnar-spelet-medan-det-startar) | `Scenes/Foreground.cs` |
 | Frågan om ny version | Bara en utgåva som har en apk räknas, och Hämta öppnar [webbsidan](https://jerrhagen.github.io/hallonkriget/) i stället för GitHub | `Ui/NewVersion.cs` |
 | Mätaren | Några rader längst ner: bilder i sekunden och minne, och under dem om spelet är i läget dator, platta eller telefon och varför, vad som styr, språket och bygget. Slås på under Inställningar | `Ui/FrameMeter.cs` |
+| Prova vad som tynger | En knapp i Inställningar (på telefonen fliken Prova) för den som ska mäta på en riktig platta: halv upplösning, marken i halv upplösning eller i enkla färger, och utan skuggor, växter, folk eller papper. Var och en ändrar en enda sak, gäller direkt och sparas aldrig. Mätaren syns så länge något är på, och säger hur lång en bildruta är och hur mycket av den som är spelets kod, ritningen på processorn och väntan på grafikkretsen. `--prova=halv,halvmark,mark,ljus,vaxt,folk,papper` slår på dem från början | `Ui/WeightTrials.cs`, `Ui/FrameMeter.cs`, `View/GroundCopy.cs` |
 
 ## Den som lämnar spelet medan det startar
 

@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using Hallonkriget.Game.Ui;
 
 namespace Hallonkriget.Game.View;
 
@@ -42,6 +43,7 @@ public sealed partial class Unseen : MeshInstance2D, Lay.IDrawsWholeMap
         material.SetShaderParameter("styrka", eyes.Shade);
         Material = material;
         Mesh = relief.Surface(Mathf.CeilToInt(ForestWall.Painted + 1));
+        WeightTrials.Follow(this, () => Visible = !WeightTrials.Is(WeightTrials.Trial.NoLight));
     }
 
     /// <summary>Efter varje tick: något kan ha kommit i sikte eller gått ur det.</summary>
