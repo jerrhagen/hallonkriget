@@ -15,8 +15,15 @@ public sealed record HouseText(string Text, string Advice);
 /// <summary>Texten om en enhet: vad den är, vad den är bra på och vad den ska akta sig för.</summary>
 public sealed record UnitText(string Text, string Strong, string Weak);
 
-/// <summary>En rubrik med text: en person, en del av skärmen, ett steg eller ett råd. Id kan vara tomt.</summary>
-public sealed record Entry(string Id, string Title, string Text, string Role = "");
+/// <summary>
+/// En rubrik med text: en person, en del av skärmen, ett steg eller ett råd. Id kan vara tomt. Places är det som bara gäller när
+/// platserna är med, och tomt för de flesta.
+/// </summary>
+public sealed record Entry(string Id, string Title, string Text, string Role = "", string Places = "")
+{
+    /// <summary>Texten som den ska stå i en match med eller utan platser. Det tryckta häftet har allt.</summary>
+    public string Read(bool withPlaces) => withPlaces && Places.Length > 0 ? $"{Text} {Places}" : Text;
+}
 
 /// <summary>En rad om en tangent, ett klick eller ett grepp.</summary>
 public sealed record KeyLine(string Key, string Text);
@@ -137,7 +144,7 @@ public sealed class Book
         List<Entry> Entries(string key, string id, string title)
         {
             var list = new List<Entry>();
-            foreach (var e in root.GetProperty(key).EnumerateArray()) list.Add(new Entry(Text(e, id), Text(e, title), Text(e, "text"), key == "personer" ? Text(e, "titel") : ""));
+            foreach (var e in root.GetProperty(key).EnumerateArray()) list.Add(new Entry(Text(e, id), Text(e, title), Text(e, "text"), key == "personer" ? Text(e, "titel") : "", Text(e, "platser")));
             return list;
         }
 

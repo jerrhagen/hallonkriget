@@ -183,7 +183,7 @@ public sealed partial class GameState
             y += p.Tile.Y;
             n++;
         }
-        return n == 0 ? g.Anchor : new TilePoint((2 * x + (g.Mirrored ? n : n - 1)) / (2 * n), (2 * y + n) / (2 * n));
+        return n == 0 ? g.Anchor : new TilePoint((2 * x + (g.FromTheEast ? n : n - 1)) / (2 * n), (2 * y + n) / (2 * n));
     }
 
     private void RetreatGroup(byte player, int id)

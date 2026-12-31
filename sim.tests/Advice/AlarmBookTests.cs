@@ -124,6 +124,77 @@ public class AlarmBookTests
         Assert.False(_book.Any);
     }
 
+    /// <summary>Kommer ett larm till medan ett ligger kvar är bara det nya något att säga. Förut kom det gamla en gång till på köpet.</summary>
+    [Fact]
+    public void AnAlarmIsToldOnceAlsoWhenOthersComeAfterIt()
+    {
+        var hero = new Alarm(AlarmKind.Hero, "gubben", There, "Algot ger snart upp");
+        var group = new Alarm(AlarmKind.Group, "grupp1", There, "gruppen");
+        var told = new List<string>();
+        void Go(int seconds, params Alarm[] now)
+        {
+            for (int i = 0; i < seconds; i++)
+            {
+                _book.Update(1, now, _ => false);
+                told.AddRange(_book.Untold(3).Select(a => a.Text));
+            }
+        }
+        Go(3, hero);
+        Go(3, hero, group);
+        Go(3, hero, group, House);
+        Assert.Equal(new[] { "Algot ger snart upp", "gruppen", "huset" }, told);
+        // Humöret pendlar kring gränsen: det är samma larm, och det kommer inte igen.
+        for (int i = 0; i < 10; i++)
+        {
+            Go(4);
+            Go(4, hero);
+        }
+        Assert.Equal(3, told.Count);
+        Go((int)AlarmBook.Fresh + 1);
+        Go(1, hero);
+        Assert.Equal("Algot ger snart upp", told[^1]);
+        Assert.Equal(4, told.Count);
+    }
+
+    /// <summary>På telefonen finns en rad. Det andra larmet berättas när det får den, och inte det första en gång till.</summary>
+    [Fact]
+    public void AnAlarmWithoutARowIsToldWhenItGetsOne()
+    {
+        var group = new Alarm(AlarmKind.Group, "grupp1", There, "gruppen");
+        _book.Update(1, new[] { House }, _ => false);
+        Assert.Equal("huset", Assert.Single(_book.Untold(1)).Text);
+        _book.Update(1, new[] { House, group }, _ => false);
+        Assert.Empty(_book.Untold(1));
+        Run((int)AlarmBook.Least, false, group);
+        Assert.Equal("gruppen", Assert.Single(_book.Untold(1)).Text);
+    }
+
+    /// <summary>Klockan ringer när någon ställer sig vid dörren. Då ska det stå på raden, och inte att de är på väg dit.</summary>
+    [Fact]
+    public void TheDoorTakesThePlaceOfTheMarchToTheSameHouse()
+    {
+        var march = new Alarm(AlarmKind.Army, "arme1", There, "på marsch mot huset", House: 3);
+        var door = House with { House = 3 };
+        Assert.False(_book.IsExpected(3));
+        Run(1, false, march);
+        Assert.True(_book.IsExpected(3));
+        Assert.False(_book.IsExpected(4));
+        // Marschen har bara synts i en sekund, men den är inte sann längre.
+        Assert.Equal(1, Run(1, false, door));
+        Assert.Equal("huset", Assert.Single(_book.Rows).Alarm.Text);
+        Assert.Equal(new[] { "huset" }, _book.Untold(3).Select(a => a.Text));
+        // En armé mot ett annat hus är ett annat larm.
+        Run(1, false, door, march with { Key = "arme2", House = 4 });
+        Assert.Equal(2, _book.Rows.Count);
+        // Och det lättare larmet tar aldrig det tyngres plats.
+        Run(3, false, door, march with { Key = "arme3" });
+        Assert.Equal("huset", _book.Rows[0].Alarm.Text);
+        Assert.DoesNotContain(_book.Rows, r => r.Alarm.Key == "arme3");
+        // När det var länge sedan de var på väg kan det vara någon som går förbi.
+        Run((int)AlarmBook.Fresh + 1, false);
+        Assert.False(_book.IsExpected(3));
+    }
+
     [Fact]
     public void ANewMatchStartsQuiet()
     {

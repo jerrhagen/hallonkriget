@@ -1,9 +1,11 @@
 {
-  "_kommentar": "Platserna som Algot och Holger slåss om (docs/beslut.md, F53), i en match där valet Platser är på. Var de ligger står i places i kartans fil. take_seconds: så länge står gubben där innan han hissar gårdens vimpel. take_radius: så nära, i rutor. clear_radius: så nära får ingen fiende stå. room: så många rutor runt platsen går inte att bygga på. Varje plats: sight är hur långt vimpeln ser när valet Sikt är Bara det man ser. hour: klockslaget då den betalar, en gång om dagen, och closed_sundays att den är stängd på söndagen. gift och mood: det gården får, varor till förrådet och humör till alla. pocket: det gubben själv får i fickan om han står där just då, ett id i gubbarna.json. tower: gubben når range rutor därifrån och får ett nytt skott var reload_seconds. Talen ingår i kontrollsumman bara i en match där valet är på.",
+  "_kommentar": "Platserna som Algot och Holger slåss om (docs/beslut.md, F53), i en match där valet Platser är på. Var de ligger står i places i kartans fil. take_seconds: så länge står gubben där innan han hissar gårdens vimpel. take_radius: så nära, i rutor. clear_radius: så nära får ingen fiende stå. room: så många rutor runt platsen går inte att bygga på. gang: så många är gubbens kompisgäng, som finns från start på varje gård (ganget i units.json). gang_returns_minutes: fram till den minuten går den i gänget som har gett upp och vilat ut igen, och sedan stannar den hemma. Varje plats: sight är hur långt vimpeln ser när valet Sikt är Bara det man ser. hour: klockslaget då den betalar, en gång om dagen, och closed_sundays att den är stängd på söndagen. gift och mood: det gården får, varor till förrådet och humör till alla. pocket: det gubben själv får i fickan om han står där just då, ett id i gubbarna.json. tower: gubben når range rutor därifrån och får ett nytt skott var reload_seconds. Talen ingår i kontrollsumman bara i en match där valet är på.",
   "take_seconds": 20,
   "take_radius": 2,
   "clear_radius": 6,
   "room": 1,
+  "gang": 4,
+  "gang_returns_minutes": 30,
   "places": [
     { "id": "kvarndammen", "name": "Kvarndammen", "sight": 6, "hour": 5, "gift": { "abborre": 4 }, "pocket": "rokt_abborre" },
     { "id": "hallplatsen", "name": "Hållplatsen", "sight": 6, "hour": 9, "closed_sundays": true, "gift": { "kaffe": 3 }, "pocket": "smallare" },

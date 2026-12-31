@@ -107,8 +107,8 @@ public static class Voices
     {
         if (p.Pause is PauseKind.FullTable or PauseKind.CatOnTable || p.Job == PersonJob.ToHome) return true;
         var unit = p.Unit >= 0 ? state.Data.Units[p.Unit] : null;
-        // Husbonden äter hemma. Gränsen är en andel av fullt humör, som i kärnan.
-        if (unit is not { Hero: true } && p.Mood * state.Data.Mood.Max <= state.Data.Mood.EatAt * state.MaxMood(p)) return true;
+        // Husbonden och hans gäng äter hemma. Gränsen är en andel av fullt humör, som i kärnan.
+        if (unit is not { Household: true } && p.Mood * state.Data.Mood.Max <= state.Data.Mood.EatAt * state.MaxMood(p)) return true;
         return p.Job == PersonJob.AtWork && PersonTexts.Workplace(state, p) is { } house && HasRunOut(house);
     }
 

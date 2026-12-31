@@ -30,7 +30,7 @@ VYER = ("sida", "f45", "fram", "b45", "bak")
 
 def rutor(figur: str, rorelse: str, vy: str):
     """Poserna för "vila_fri+kli_f": gesten ovanpå viloläget, som i Klippdocka."""
-    rigg = folk.RIGG
+    rigg = folk.riggen(figur)
     sk = rigg.figurer[figur].skelett
     under, _, over = rorelse.partition("+")
     if not over:
@@ -53,7 +53,7 @@ def mat(figur: str, rorelse: str, vy: str) -> tuple[float, float, int]:
         q = [tuple(SKALA * v for v in p.punkt(ben)) for p in poser]
         fart = max(fart, max(math.dist(a, b) for a, b in zip(q, q[1:])) * 12)
         fram = max(fram, max(x if vy == "sida" else abs(x) for x, _ in q))
-        if vy == "sida" and ben == "verktyg" and folk.RIGG.figurer[figur].hall == "axel":
+        if vy == "sida" and ben == "verktyg" and folk.riggen(figur).figurer[figur].hall == "axel":
             # Skaftet sticker ut framför den som har det på axeln
             fram = max(fram, max(SKALA * p.punkt(ben, 0, 42 if p.sk.matt.namn == "pyssling" else 54)[0] for p in poser))
         for axel in (0, 1):
@@ -64,8 +64,8 @@ def mat(figur: str, rorelse: str, vy: str) -> tuple[float, float, int]:
 
 def gester(figur: str) -> list[str]:
     """Gesterna Fidgets kan välja åt figuren, ovanpå figurens viloläge."""
-    f = folk.RIGG.figurer[figur]
-    ror = folk.RIGG.rorelser[f.skelett]
+    f = folk.riggen(figur).figurer[figur]
+    ror = folk.riggen(figur).rorelser[f.skelett]
     vila = f"vila_{f.hall}" if f"vila_{f.hall}" in ror else "vila"
     las = "andra" in f.delar["sida"]
     ut = []
@@ -94,10 +94,10 @@ def ark(ut: str) -> None:
         for r in gester(figur):
             if figur not in ("s_barare", "t_barare_2") and r.partition("+")[2] not in ("samtal", "lyssna", "luta", "luta_lock", "vikt"):
                 continue
-            n = folk.RIGG.rorelser[folk.RIGG.figurer[figur].skelett][r.partition("+")[2]].bilder
+            n = folk.riggen(figur).rorelser[folk.riggen(figur).figurer[figur].skelett][r.partition("+")[2]].bilder
             im = Image.new("RGBA", (8 * 74 + 96, 136 if figur[0] == "s" else 104), "#96a45f")
             for i in range(8):
-                satt_ihop(folk.RIGG, figur, "sida", r, round(i * (n - 1) / 7), zoom=SKALA * 2, fot=((132 + i * 74) / SKALA / 2, (im.height - 9) / SKALA / 2), bakgrund=im)
+                satt_ihop(folk.riggen(figur), figur, "sida", r, round(i * (n - 1) / 7), zoom=SKALA * 2, fot=((132 + i * 74) / SKALA / 2, (im.height - 9) / SKALA / 2), bakgrund=im)
             ImageDraw.Draw(im).text((4, 4), f"{figur}\n{r.partition('+')[2]}\n{n / 12:.1f} s", fill="#3b342b")
             rader.append(im.convert("RGB"))
     kol, plats = [[], [], []], sum(r.height for r in rader) / 3
@@ -114,10 +114,10 @@ def ark(ut: str) -> None:
 
 def _mat_figur(figur: str) -> tuple[int, list[str]]:
     """Alla gester på en kropp, från alla håll: hur många som mättes, och vilka som går över gränsen."""
-    f, matta, over = folk.RIGG.figurer[figur], 0, []
+    f, matta, over = folk.riggen(figur).figurer[figur], 0, []
     for r in gester(figur):
         for vy in VYER:
-            if vy not in folk.RIGG.rorelser[f.skelett][r.partition("+")[2]].vyer or vy not in f.delar:
+            if vy not in folk.riggen(figur).rorelser[f.skelett][r.partition("+")[2]].vyer or vy not in f.delar:
                 continue
             m = mat(figur, r, vy)
             matta += 1
@@ -137,7 +137,7 @@ def main() -> int:
         visa("t_rafsbrigaden", ["rafsslag"])
         return 0
     kroppar = {}
-    for figur, f in folk.RIGG.figurer.items():
+    for figur, f in (folk.RIGG.figurer | folk.GANGET.figurer).items():
         kroppar.setdefault((f.skelett, f.hall, "andra" in f.delar["sida"]), figur)
     over, matta = [], 0
     with ProcessPoolExecutor() as alla:

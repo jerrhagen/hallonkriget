@@ -114,7 +114,7 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
         var sides = _matches.Normal.Concat(_matches.Quick).SelectMany(m => m.Sides).ToList();
         var houses = data.Buildings.Where(b => sides.All(s => s.Built[b.Index] == 0)).Select(b => b.Id);
         var goods = data.Goods.Where(g => sides.All(s => s.Produced[g.Index] == 0)).Select(g => g.Id);
-        var units = data.Units.Where(u => !u.Hero && u.Fixed is null && sides.All(s => s.Equipped[u.Index] == 0)).Select(u => u.Id);
+        var units = data.Units.Where(u => !u.Household && u.Fixed is null && sides.All(s => s.Equipped[u.Index] == 0)).Select(u => u.Id);
         Assert.Empty(houses.Concat(goods).Concat(units));
     }
 

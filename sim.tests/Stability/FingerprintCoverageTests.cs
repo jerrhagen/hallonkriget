@@ -34,7 +34,48 @@ public class FingerprintCoverageTests(ITestOutputHelper output)
     {
         var texts = Files.ToDictionary(f => f, f => TestData.Read(f));
         Assert.Equal(TestData.Game.Fingerprint, Parse(f => texts[f]).Fingerprint);
+        // Gänget finns bara i en match med platser, och dess tal prövas i EveryNumberAboutTheGang.
+        texts["units.json"] = Units(u => u["gang"] is null);
         Check(Files, texts, read => Parse(read).Fingerprint, NotRules);
+    }
+
+    /// <summary>units.json med bara de enheter som which svarar ja på.</summary>
+    private static string Units(Func<JsonNode, bool> which)
+    {
+        var root = JsonNode.Parse(TestData.Read("units.json"))!;
+        var units = root["units"]!.AsArray();
+        for (int i = units.Count - 1; i >= 0; i--)
+            if (!which(units[i]!)) units.RemoveAt(i);
+        // Namnen på gårdarna är inte regler, och de får inte nämna en enhet som inte finns.
+        root.AsObject().Remove("camps");
+        return root.ToJsonString();
+    }
+
+    /// <summary>Gängets tal står i summan för en match med platser, och bara där: utan platser är matchen densamma vad som än står där.</summary>
+    [Fact]
+    public void EveryNumberAboutTheGangChangesThePlacesFingerprint()
+    {
+        var other = Files.ToDictionary(f => f, f => TestData.Read(f));
+        var files = new[] { "gang.json" };
+        var whole = JsonNode.Parse(other["units.json"])!;
+        int at = whole["units"]!.AsArray().Count - 1;
+        var texts = new Dictionary<string, string> { [files[0]] = whole["units"]![at]!.ToJsonString() };
+        GameData With(string gang)
+        {
+            var root = JsonNode.Parse(other["units.json"])!;
+            root["units"]![at] = JsonNode.Parse(gang);
+            string units = root.ToJsonString();
+            string Read(string f) => f == "units.json" ? units : other[f];
+            return GameData.Parse(Read(Files[0]), Read(Files[1]), Read(Files[2]), Read(Files[3]), Read(Files[4]), units, Read(Files[6]), Read(Files[7]), Read(Files[8]), Read(Files[9]), Read(Files[10]),
+                heroesJson: Read(Files[11]), placesJson: TestData.Read("platser.json"));
+        }
+        ulong plain = TestData.Game.Fingerprint;
+        Check(files, texts, read =>
+        {
+            var data = With(read(files[0]));
+            if (data.Units[^1].Gang) Assert.Equal(plain, data.Fingerprint);
+            return data.FingerprintFor(null, SightRule.All, PlaceRule.Places);
+        }, new Dictionary<string, string>());
     }
 
     /// <summary>
