@@ -7,6 +7,7 @@ räknas ut i förväg till en rigg i JSON. Godot (`game/View/Klippdocka.cs`) spe
 ```
 python art/render.py folk            # game/art/people/folk@2x.png, folk_kant.png och folk_rig.json (tre minuter kallt, en halv med varm cache)
 python art/render.py djur            # game/art/animals/djur@2x.png, djur_kant.png och djur_rig.json
+python art/render.py ganget          # gubbens kamrater: ganget@2x.png, ganget_kant.png och ganget_rig.json (några sekunder)
 python art/people/ritark.py          # docs/stilprov/figurer-ritark.jpg och figurer-rorelser.jpg
 godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|match
 ```
@@ -34,8 +35,9 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `pa_ekipage_egna.py` | De egna rörelserna hos dem som sitter på eller sköter ett ekipage |
 | `gester.py` | Småsakerna i väntan (prata och lyssna, klia sig, gäspa, titta på molnen, luta sig mot räfsan), det folk gör när de märker något (regnet, en strid, ett taget hus, ett färdigt) och ryckningen när man får ett slag. Läggs ovanpå viloläget |
 | `vantark.py` | Mäter småsakerna på alla kroppar, så att ingen av dem ser ut som ett slag, och ritar dem på ark |
-| `bara_rorelser.py` | Skriver om rörelserna i `folk_rig.json` utan att röra arken. Räcker när ingen del är omritad. `bara_rorelser.py djur` gör detsamma med djurens och ekipagens `djur_rig.json` |
+| `bara_rorelser.py` | Skriver om rörelserna i `folk_rig.json` utan att röra arken. Räcker när ingen del är omritad. `bara_rorelser.py djur` gör detsamma med djurens och ekipagens `djur_rig.json`, och `ganget` med kamraternas |
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar och Algot), `s_` Storgården (människor) |
+| `ganget.py` | Arket med gubbens kamrater (`KAMRATER` i `folk.py`). De är bara med i matcher med platser, och spelet läser arket först när någon av dem ska synas. I filen står bara de rörelser som folkets rigg saknar för samma kropp |
 | `vinklar.py` | De fem hållen (`sida`, `f45`, `fram`, `b45`, `bak`), och hur en punkt framåt, åt höger och i höjdled hamnar i bild (`bild`, `runt`) |
 | `halvkropp.py` | Kropparna, kjolarna, skorna och ansiktena snett framifrån och snett bakifrån. Bålen är rund (`Bal`): så djup som från sidan och så bred som framifrån |
 | `halvprofil.py` | Skelettet och rörelserna snett. `ur_sidan` tar hur långt fram och hur högt ur sidovyn och hur långt åt sidan ur framvyn, och `koppla` ger de två vyerna till varje rörelse som finns både från sidan och framifrån |

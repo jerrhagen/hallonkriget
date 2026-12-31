@@ -86,10 +86,10 @@ public static class DollLibrary
 
     public static bool Has(string figure) => Figures.ContainsKey(figure) || ReadGang(figure) && Figures.ContainsKey(figure);
 
-    /// <summary>Kamraterna ska vara med i matchen: läs dem medan gården läses, så att det inte hackar när de går ut.</summary>
-    public static void ReadGang() => ReadGang("t_ganget");
-
-    /// <summary>Läser kamraternas ark om figuren är en av dem. Svarar om det lästes nu. Bara på huvudtråden.</summary>
+    /// <summary>
+    /// Läser kamraternas ark om figuren är en av dem. Svarar om det lästes nu. Bara på huvudtråden. De finns från start, så det sker
+    /// medan gården läses in och inte mitt i matchen.
+    /// </summary>
     private static bool ReadGang(string figure)
     {
         if (_gangIsRead || !figure.Contains("_ganget", StringComparison.Ordinal)) return false;

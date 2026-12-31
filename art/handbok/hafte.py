@@ -721,7 +721,7 @@ SIDOR = [
 
 def _hall(figur: str) -> str:
     from people import folk
-    f = folk.RIGG.figurer.get(figur)
+    f = folk.riggen(figur).figurer.get(figur)
     return "vila_" + f.hall if f else "vila"
 
 

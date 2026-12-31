@@ -54,10 +54,15 @@ public class CampArmiesTests
     public void EveryLookIsDrawn()
     {
         var drawn = new HashSet<string>();
-        foreach (var rig in new[] { "people/folk_rig.json", "animals/djur_rig.json" })
+        foreach (var rig in new[] { "people/folk_rig.json", "people/ganget_rig.json", "animals/djur_rig.json" })
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(ArchitectureTests.RepoRoot(), "game", "art", rig)));
-            foreach (var f in doc.RootElement.GetProperty("figurer").EnumerateObject()) drawn.Add(f.Name);
+            foreach (var f in doc.RootElement.GetProperty("figurer").EnumerateObject())
+            {
+                drawn.Add(f.Name);
+                // Gubbens kamrater har ett eget ark: den som spelar utan platser ska inte ha deras bilder i minnet (DollLibrary).
+                Assert.Equal(rig.Contains("ganget"), f.Name.Contains("_ganget"));
+            }
         }
         foreach (var u in TestData.Game.Units.Where(u => u.Fixed is null))
             foreach (var look in new[] { Faction.Torpet, Faction.Storgarden }.Where(u.AllowedFor).Select(u.LookOf))

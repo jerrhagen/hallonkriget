@@ -555,4 +555,3 @@ _samla()
 def bygg(mapp) -> None:
     """Anropas av art/render.py."""
     RIGG.skriv(mapp)
-    GANGET.skriv(mapp)

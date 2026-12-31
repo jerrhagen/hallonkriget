@@ -23,8 +23,9 @@ Gänget följer valet **Platser**. Utan platser är spelet exakt som förut.
 - De går, slåss och stormar som andra soldater, men är svagare.
 - De räknas inte vid husen: de tar inga, försvarar inga och tar inga tillbaka. De räknas inte i hallonsnåret heller.
 - De äter inte, dricker inget kaffe och tar inga sängar. Gårdens resurser från start är oförändrade.
-- Den som ger upp vilar hemma, som gubben, och går sedan ut igen. Från minut 30 stannar den hemma i stället. Spelet säger det på personens sida, och Sixten och Major säger det efter slaget. Talet står i `data/platser.json` (`gang_returns_minutes`).
+- Den som ger upp vilar hemma i tre minuter, som gubben, och går sedan ut igen. Från minut 30 stannar den hemma i stället. Den som ger upp från ungefär 26:30 hinner alltså inte ut igen. Personens sida räknar med det, och Sixten och Major gör det efter slaget. Talet står i `data/platser.json` (`gang_returns_minutes`).
 - Datorn tar med dem när gubben går till en plats, tills gården har fått sina första soldater. Sedan är de hemma. De skickas aldrig mot en gård.
+- En människa kan skicka dem mot grannens gård och störa folket som arbetar. Då larmar spelet, som för en armé: "Fyra man på marsch hit från norr, framme om en minut."
 
 ![Ett möte efter fem minuter på Slätten](bilder/kamraterna_mots.jpg)
 
@@ -193,6 +194,7 @@ Allt blev noll fel.
 
 - **Utan platser är allt exakt som i `main`:** alla 25 kontrollsummor.
 - **På slagfältet är allt exakt som i `main`:** 200 slag, rad för rad.
+- **Datorns bild utan platser är exakt som i `main`:** 0 punkter skiljer på gården, med gubben vald, i arméfliken, i folkfliken och i två bilder till. Bildminnet är 366 MB i båda, och ritanropen är lika många.
 - Hela testsviten på reglerna som de är nu, och ett test som säger att också tre och fyra gårdar har sina gäng.
 - En match med fyra gårdar och platser, slumpklicken i en match, Gårdsboken på datorn och telefonen, två spelare över nätet med platser, och sidorna på datorn.
 - Uppdragen (30 vunna, rad för rad som förut), långkörningarna (`NothingGetsStuck` med 14, varuräkningen och sparning mitt i strid med 4), fyra spelare över nätet och slumpklicken i uppdragen. De är körda tidigare i dag, innan gränsen vid minut 30 kom in.
@@ -203,4 +205,6 @@ Tabellerna är mätta på reglerna som de är nu, utom raderna i "Felet jag hitt
 
 - Ingen människa har spelat med dem än. Mätningarna säger att balansen håller, inte att det är roligt. Det gäller mest med fyra gårdar.
 - På Slätten kan de första mötas efter två minuter på normal, om båda går raka vägen. Det går bara att förlora mötet, inte något hus.
-- Bilden med allt folk har vuxit med 1,6 MB, eftersom det är åtta nya figurer.
+- **Lönar det sig för mycket att störa grannens arbetare med gänget?** Det har jag inte mätt, för min låtsade nybörjare och datorn gör det aldrig. Granskaren har provat det mot en som följer råden. Efter 25 minuter hade den som blev störd 16,8 färdiga hus i stället för 20 på Slätten, och 16,3 på Grannarna. Gubben ensam ger redan 17,5 och 18,4. Inget hus togs.
+- Några äldre råd, och raderna från Sixten och Major när inget händer, talar om Holger för Torpet och Algot för Storgården, också när grannen har samma gård som man själv. De nya råden säger grannen. De gamla är inte ändrade.
+- De åtta nya figurerna gör spelet ungefär 2 MB större att hämta. De ligger på ett eget ark som bara läses när kamraterna är med.
