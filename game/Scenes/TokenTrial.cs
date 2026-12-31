@@ -228,7 +228,8 @@ public sealed class TokenTrial
             var state = Farm.Match.State;
             var taken = Farm.Tokens.All.Select(t => t.Box.Grow(40)).Concat(Farm.Papers).ToList();
             var size = Farm.GetViewportRect().Size;
-            for (float y = 120; y < size.Y - 120; y += 23)
+            // Inte högst upp: där kan berättarens remsa komma fram mellan siktet och trycket.
+            for (float y = 200; y < size.Y - 120; y += 23)
             for (float x = Ui.Hud.MapLeft + 60; x < size.X - 120; x += 31)
             {
                 var (at, tile) = (new Vector2(x, y), WorldView.TileAt(Farm.GroundAt(new Vector2(x, y))));
