@@ -72,15 +72,17 @@ public sealed partial class HandBar : Control
         hud.Card.Explain(_storm, c =>
         {
             c.Title("Storma").Line(GroupOrders.StormText);
-            if (_storm.Disabled) c.Line(Orders.WhyNoStorm(), Style.Red);
+            if (!Orders.CanStorm) c.Line(Orders.WhyNoStorm(), Style.Red);
         });
         hud.Card.Explain(_retreat, c =>
         {
             c.Title("Reträtt").Line(Orders.RetreatText);
-            if (_retreat.Disabled) c.Line(Orders.WhyNoRetreat(), Style.Red);
+            if (!Orders.CanRetreat) c.Line(Orders.WhyNoRetreat(), Style.Red);
         });
         hud.Card.Explain(_halt, c => c.Title("Halt").Line("Stannar på stället."));
     }
+
+    private readonly OrderSwap _swap = new();
 
     private GroupOrders Orders => new(_hud, GroupOrders.Chosen(_hud));
 
@@ -173,12 +175,13 @@ public sealed partial class HandBar : Control
             // Så länge gruppen har låst sig ligger Reträtt på Stormas plats, och hos den som skjuter jämt.
             bool back = gives && orders.ShowsRetreat;
             (_attack.Visible, _storm.Visible, _retreat.Visible, _halt.Visible) = (gives && orders.CanFight, gives && !back && orders.EverStorms, back, gives);
+            bool held = _swap.Holds(_hud, back);
             if (groups)
             {
                 _attack.SetChosen(tools.Current == MapTools.Tool.Attack);
-                _storm.Disabled = !orders.CanStorm;
+                _storm.Disabled = held || !orders.CanStorm;
                 _storm.SetChosen(orders.IsStorming);
-                _retreat.Disabled = !orders.CanRetreat;
+                _retreat.Disabled = held || !orders.CanRetreat;
                 _retreat.SetChosen(orders.IsRetreating);
             }
             _undo.Visible = _done.Visible = tools.Draws;

@@ -50,6 +50,8 @@ public partial class ArmyPage : Page
     /// <summary>Knapparna till de valda grupperna som har en tangent.</summary>
     private readonly Dictionary<Key, IconButton> _keyed = new();
 
+    private readonly OrderSwap _swap = new();
+
     /// <summary>
     /// En tangent gör det som knappen gör, om den finns och går att trycka på. Sidan kan ligga en bildruta efter det som är valt, och medan
     /// man samlar ihop grupper finns knapparna inte än.
@@ -57,6 +59,7 @@ public partial class ArmyPage : Page
     public void Press(Key key)
     {
         if (Hud.Ticking) Hud.DoneTicking();
+        _swap.Release();
         Refresh();
         if (_keyed.GetValueOrDefault(key) is { Disabled: false, Visible: true } b) b.EmitSignal(BaseButton.SignalName.Pressed);
     }
@@ -618,7 +621,7 @@ public partial class ArmyPage : Page
             Hud.Card.Explain(storm, c =>
             {
                 c.Title(WithKey("Storma", Key.Y)).Line(GroupOrders.StormText);
-                if (storm.Disabled) c.Line(orders.WhyNoStorm(), Style.Red);
+                if (!orders.CanStorm) c.Line(orders.WhyNoStorm(), Style.Red);
             });
         }
         // Så länge gruppen har låst sig ligger Reträtt på samma plats, så att inget flyttar sig. Hos den som skjuter ligger den där jämt.
@@ -629,7 +632,7 @@ public partial class ArmyPage : Page
             Hud.Card.Explain(retreat, c =>
             {
                 c.Title(WithKey("Reträtt", Key.Backspace)).Line(orders.RetreatText);
-                if (retreat.Disabled) c.Line(orders.WhyNoRetreat(), Style.Red);
+                if (!orders.CanRetreat) c.Line(orders.WhyNoRetreat(), Style.Red);
             });
         }
         var march = Add("ga", "Gå", Key.U, Tablet.Point("Högerklicka på marken. Dra för att välja åt vilket håll de ska stå.", "Tryck på marken. Håll kvar fingret tills ringen är hel och dra, så väljer du åt vilket håll de ska stå."), () => Hud.Tools.Toggle(MapTools.Tool.March));
@@ -659,16 +662,17 @@ public partial class ArmyPage : Page
         {
             attack?.SetChosen(Hud.Tools.Current == MapTools.Tool.Attack);
             march.SetChosen(Hud.Tools.Current == MapTools.Tool.March);
+            bool back = retreat is not null && orders.ShowsRetreat, held = _swap.Holds(Hud, back);
             if (storm is not null)
             {
-                storm.Disabled = !orders.CanStorm;
+                storm.Disabled = held || !orders.CanStorm;
                 storm.SetChosen(orders.IsStorming);
             }
             if (retreat is not null)
             {
-                retreat.Visible = orders.ShowsRetreat;
+                retreat.Visible = back;
                 if ((storm ?? empty) is { } place) place.Visible = !retreat.Visible;
-                retreat.Disabled = !orders.CanRetreat;
+                retreat.Disabled = held || !orders.CanRetreat;
                 retreat.SetChosen(orders.IsRetreating);
             }
             if (deeper is not null) deeper.Disabled = chosen.All(g => Width(g) <= 1);
