@@ -467,8 +467,8 @@ class Hafte:
                 f'<div class="spalter" style="font-size:8.8pt;line-height:11pt">{self.stycken(k["lines"])}</div>')
 
     def striden(self) -> str:
-        return (self.kapitel("striden") + f'<div class="spalter">{self.stycken(self.kap["striden"]["lines"])}</div>'
-                f'<figure style="margin-top:5mm">{self.foto("strid", "height:22mm", ruta=(0, 30, 100, 64))}<figcaption>Fläskkavalleriet stormar. Krattkompaniet står kvar.</figcaption></figure>')
+        return (self.kapitel("striden") + f'<div class="spalter" style="font-size:9pt;line-height:11.2pt">{self.stycken(self.kap["striden"]["lines"])}</div>'
+                f'<figure style="margin-top:3mm">{self.foto("strid", "height:19mm", ruta=(0, 30, 100, 64))}<figcaption>Fläskkavalleriet stormar. Krattkompaniet står kvar.</figcaption></figure>')
 
     def lagren(self) -> str:
         """En spalt per gård: vad som skiljer den från den andra, en bild, och vilka som går ut i dess armé (berättelserna i units.json)."""
@@ -597,7 +597,7 @@ class Hafte:
                 f'<div style="margin-top:4mm">{self.stycken(self.fingrarna()[0])}</div>')
 
     def platta2(self) -> str:
-        return (self.fortsatt(self.kap["platta"]["title"]) + f'<figure>{self.foto("plattan_armen", "height:68mm", 86)}<figcaption>Krattkompaniet är valt, och orderna ligger vid högra tummen.</figcaption></figure>'
+        return (self.fortsatt(self.kap["platta"]["title"]) + f'<figure>{self.foto("plattan_armen", "height:65mm;object-position:bottom", 86)}<figcaption>Krattkompaniet är valt, och orderna ligger vid högra tummen.</figcaption></figure>'
                 f'<div style="margin-top:4mm">{self.stycken(self.fingrarna()[1])}</div>')
 
     def telefonen(self) -> str:
@@ -620,13 +620,15 @@ class Hafte:
             f'<h2 style="color:var(--rott);font-size:12.1pt;margin:3.6mm 0 1mm">{g["title"]}</h2>' + "".join(f'<div class="tangent"><b>{html.escape(l["key"])}</b><span>{self.text(l["text"])}</span></div>' for l in g["lines"]) for g in self.d[grupper] if bara(g["title"]))
 
     def greppen(self) -> str:
-        return self.rubrik("Med fingrarna", "Det viktigaste på en sida, för platta och telefon.") + f'<div class="greppen">{self.tabellen("gestures")}</div>'
+        return self.rubrik("Med fingrarna", "Det viktigaste på en sida, för platta och telefon.") + self.i_spalter("greppen", "gestures", GREPP)
 
     def tangenterna(self) -> str:
-        return self.rubrik("Tangenter och klick", "Lägg häftet med den här sidan uppåt bredvid tangentbordet.") + (
-            # De sista tabellerna står i två spalter, annars ryms inte alla på bladet.
-            f'<div class="tangenterna">{self.tabellen("keys", lambda t: not any(t in s for s in SPALTER))}<div class="bredvid">'
-            + "".join(f'<div>{self.tabellen("keys", lambda t, s=s: t in s)}</div>' for s in SPALTER) + "</div></div>")
+        return self.rubrik("Tangenter och klick", "Lägg häftet med den här sidan uppåt bredvid tangentbordet.") + self.i_spalter("tangenterna", "keys", SPALTER)
+
+    def i_spalter(self, klass: str, grupper: str, spalter) -> str:
+        """Tabellerna under varandra och de sista i två spalter, annars ryms inte alla på bladet."""
+        return (f'<div class="{klass}">{self.tabellen(grupper, lambda t: not any(t in s for s in spalter))}<div class="bredvid">'
+                + "".join(f'<div>{self.tabellen(grupper, lambda t, s=s: t in s)}</div>' for s in spalter) + "</div></div>")
 
     # --- ihopsättningen -------------------------------------------------------------------------
 
@@ -667,6 +669,7 @@ def _grupp(i):
 
 # Tangenternas tabeller i två spalter, längst ner på baksidan.
 SPALTER = (("Kartan", "Tiden"), ("Arbetet",))
+GREPP = (("Panelen",), ("På telefonen",))
 
 SIDOR = [
     Sida(Hafte.omslag, klass="omslag"),

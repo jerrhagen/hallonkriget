@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim.Map;
 using static Hallonkriget.Game.View.WorldView;
 
@@ -65,8 +66,8 @@ public sealed class ForestWall
         foreach (var (key, (standing, low)) in _pieces)
         {
             var layer = key.Before ? _before : _behind;
-            if (low.Count > 0) layer.AddChild(LowMesh(low));
-            if (standing.Count > 0) layer.AddChild(TreeMesh(standing));
+            if (low.Count > 0) layer.AddChild(WeightTrials.AsPlant(LowMesh(low)));
+            if (standing.Count > 0) layer.AddChild(WeightTrials.AsPlant(TreeMesh(standing)));
         }
         _pieces.Clear();
     }

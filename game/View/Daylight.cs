@@ -77,6 +77,14 @@ public static class Daylight
     /// </summary>
     public static bool Still { get; set; }
 
+    /// <summary>
+    /// Är det dag jämt? Så är det också på ett slagfält, vad spelaren än har valt: slaget börjar sent på dygnet och blir annars
+    /// avgjort mitt i natten. Där går vädret som vanligt, med regn och moln. Klockan och reglerna är desamma.
+    /// </summary>
+    public static bool StaysDay => Still || _field;
+
+    private static bool _field;
+
     /// <summary>Den som granskar låser timmen (--timme=21.5) och regnet (--regn=1).</summary>
     public static float? FixedHour { get; set; }
     public static float? FixedRain { get; set; }
@@ -167,6 +175,8 @@ public static class Daylight
 
     private static void Shine(IMatch? match, double delta)
     {
+        // Den som har låst timmen eller filmar ett dygn ser det också på ett slagfält.
+        _field = match is { State.IsBattlefield: true } && FixedHour is null && Pace == 1;
         if (match is null)
         {
             Storm.Rest();
@@ -183,7 +193,7 @@ public static class Daylight
         // En tiondels sekund är en halv minut på dygnet. Oftare än så syns det inte, utom när det blixtrar.
         if (Math.Abs(hours - _shown) < 0.004 && _shownStill == Still && _shownBolt == Storm.Light && FixedHour is null && FixedRain is null) return;
         (_shown, _shownStill, _shownBolt) = (hours, Still, Storm.Light);
-        Bow = Still || (FixedHour ?? FixedRain) is not null ? default : Storm.Bow(match.Replay.Seed, hours, start);
+        Bow = StaysDay || (FixedHour ?? FixedRain) is not null ? default : Storm.Bow(match.Replay.Seed, hours, start);
         if (Still)
         {
             Show(Plain, Sun.Standing, default, 0);
@@ -191,7 +201,8 @@ public static class Daylight
         }
         var sky = FixedHour is null ? Weather.At(match.Replay.Seed, hours, start) : Weather.Fair;
         if (FixedRain is { } rain) sky = new Weather.Sky(rain > 0 ? 1 : Weather.Fair.Clouds, rain, rain, rain, rain);
-        Show(LookAt(FixedHour ?? (float)(hours % 24)), SunAt(FixedHour ?? (float)(hours % 24)), sky, hours);
+        if (_field) Show(Plain, Sun.Standing, sky, hours);
+        else Show(LookAt(FixedHour ?? (float)(hours % 24)), SunAt(FixedHour ?? (float)(hours % 24)), sky, hours);
     }
 
     /// <summary>Raden för en timme, mellan de två som ligger på var sin sida.</summary>

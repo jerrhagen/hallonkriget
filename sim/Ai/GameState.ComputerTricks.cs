@@ -34,7 +34,7 @@ public sealed partial class GameState
     internal bool IsTheMoment(HeroLevel level, Person hero, HeroTrick t) => t.Kind switch
     {
         // Folket är slitet, och så många soldater står här som får nytta av allt.
-        TrickKind.Cheer => Around(hero, t.Radius, p => p.Owner == hero.Owner && p.Mood > 0 && MaxMood(p) - p.Mood >= t.Mood) >= level.Tired && AverageAround(hero, t.Radius) <= TiredPercent,
+        TrickKind.Cheer => Around(hero, t.Radius, p => p.Owner == hero.Owner && p.Mood > 0 && MaxMood(p) - p.Mood >= OnField(t.Mood)) >= level.Tired && AverageAround(hero, t.Radius) <= TiredPercent,
 
         // Han är låg, och äter i stället för att gå hem. Hemma får han humöret tillbaka ändå.
         TrickKind.Eat => !IsAtHome(hero) && hero.Mood * 100 < MaxMood(hero) * level.HomePercent,

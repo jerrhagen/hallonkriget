@@ -20,10 +20,10 @@ public sealed partial class GameState
     private int RangeOf(Person p, UnitDef u) => u.Hero && TowerOf(p) is { } tower ? tower.Def.TowerRange : u.Range;
 
     /// <summary>
-    /// Går gubben dit spelaren har sagt? Då slåss han inte på vägen: han är den enda i spelet som alltid lyder. De andra stannar för en
-    /// fiende som står i vägen.
+    /// Går soldaten dit spelaren har sagt, utan att slåss på vägen? Gubben är den enda i spelet som alltid lyder. De andra stannar för en
+    /// fiende som står i vägen, utom i en reträtt (GameState.Retreat.cs).
     /// </summary>
-    private bool WalksAway(Person p) => p.Group >= 0 && _groups[p.Group].Order == GroupOrder.Move && IsHero(p);
+    private bool WalksAway(Person p) => p.Group >= 0 && _groups[p.Group].Order == GroupOrder.Move && (IsHero(p) || p.RetreatTicks > 0);
 
     /// <summary>
     /// Går gubben hem och laddar om av sig själv? Bara när skotten är slut och stugan är nära, som för de andra som skjuter, och aldrig

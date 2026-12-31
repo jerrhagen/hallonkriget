@@ -210,7 +210,11 @@ public sealed partial class GameState
         Mission?.AddToHash(ref h);
         AddParcelsToHash(ref h);
         AddPlacesToHash(ref h);
-        Battle?.AddToHash(ref h);
+        if (Battle is not null)
+        {
+            Battle.AddToHash(ref h);
+            Data.Battlefield.AddToHash(ref h);
+        }
     }
 
     private void ApplyCommands(IReadOnlyList<Command> commands)
@@ -303,6 +307,9 @@ public sealed partial class GameState
                     break;
                 case CommandType.StormGroup:
                     StormGroup(c.Player, c.A);
+                    break;
+                case CommandType.RetreatGroup:
+                    RetreatGroup(c.Player, c.A);
                     break;
                 case CommandType.FeedGroup:
                     FeedGroup(c.Player, c.A);
