@@ -52,6 +52,7 @@ UPPSTALLNING = {
     "flaskkavalleriet": [("flaskkavalleriet", "ga", 2, False), ("flaskkavalleriet", "sla", 5, False)],
     "traktorn": [("traktorn", "ga", 0, False)],
     "gubben": [("t_gubben", "skjut_bossa", 6, False), ("s_gubben", "skjut_bossa", 6, False)],
+    "ganget": [("t_ganget", "vila_vapen", 0, False), ("t_ganget_4", "rafsslag", 0, False), ("t_ganget_2", "vila_vapen", 0, False), ("s_ganget_3", "vila_vapen", 0, False), ("s_ganget", "rafsslag", 6, False), ("s_ganget_2", "vila_vapen", 0, False)],
     "rosa": [("rosa", "ga", 2, False)],
     "angpiskan": [("angpiskan", "sla", 5, False)],
     "hoskrindan": [("hoskrindan", "sla", 9, False)],

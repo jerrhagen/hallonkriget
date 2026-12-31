@@ -239,10 +239,10 @@ public class PlaceTests
         var s = With("dansbanan");
         s.Places[0].Flag = 0;
         RunToPayment(s);
-        foreach (var p in s.People) p.Mood = 50;
+        foreach (var p in s.People) p.Mood = 40;
         s.Tick(None);
-        Assert.All(s.People.Where(p => p.Owner == 0), p => Assert.InRange(p.Mood, 52, 53));
-        Assert.All(s.People.Where(p => p.Owner == 1), p => Assert.InRange(p.Mood, 49, 50));
+        Assert.All(s.People.Where(p => p.Owner == 0), p => Assert.InRange(p.Mood, 42, 43));
+        Assert.All(s.People.Where(p => p.Owner == 1), p => Assert.InRange(p.Mood, 39, 40));
     }
 
     [Fact]

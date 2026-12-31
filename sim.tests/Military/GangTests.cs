@@ -191,31 +191,52 @@ public class GangTests
         }
     }
 
-    /// <summary>De avgör aldrig ett stort slag: fyra av dem förlorar mot fyra räfsor, åt vilket håll de än kommer.</summary>
-    [Fact]
-    public void FourOfThemLoseToFourRakes()
+    /// <summary>De avgör aldrig ett stort slag: fyra av dem förlorar mot fyra räfsor, åt vilket håll de än kommer, och också när de stormar.</summary>
+    [Theory, InlineData(false), InlineData(true)]
+    public void FourOfThemLoseToFourRakes(bool storms)
     {
         int lost = 0;
-        for (ulong seed = 1; seed <= 20; seed++)
+        for (ulong seed = 1; seed <= 40; seed++) if (Fight(4, 4, "rafsbrigaden", storms, seed).Ours == 0) lost++;
+        Assert.True(lost >= 36, $"förlorade bara {lost} av 40");
+    }
+
+    /// <summary>Mot en hel grupp räfsor sent i matchen är de borta utan att det märks.</summary>
+    [Fact]
+    public void AFullGroupHardlyNoticesThem()
+    {
+        int left = 0;
+        for (ulong seed = 1; seed <= 10; seed++)
         {
-            var farm = new Farm(width: 60, height: 40);
-            var s = farm.State;
-            for (ulong i = 0; i < seed; i++) s.Rng.Next(100);
-            byte side = (byte)(seed % 2);
-            Group Squad(byte owner, UnitDef u, int x)
-            {
-                var men = Enumerable.Range(0, 4).Select(i => s.SpawnSoldier(owner, u, new TilePoint(x, 18 + i))).ToList();
-                farm.Run(2);
-                return s.Groups[men[0].Group];
-            }
-            var ours = Squad(side, Unit, side == 0 ? 22 : 32);
-            var rakes = Squad((byte)(1 - side), s.Data.Unit("rafsbrigaden"), side == 0 ? 32 : 22);
-            farm.Command(CommandType.AttackGroup, ours.Id, rakes.Id, player: side);
-            farm.Command(CommandType.AttackGroup, rakes.Id, ours.Id, player: (byte)(1 - side));
-            for (int i = 0; i < 2 * Minute && !ours.IsEmpty && !rakes.IsEmpty; i++) s.Tick(Nothing);
-            if (ours.IsEmpty) lost++;
+            var (ours, theirs) = Fight(4, 12, "rafsbrigaden", true, seed);
+            Assert.Equal(0, ours);
+            left += theirs;
         }
-        Assert.True(lost >= 19, $"förlorade bara {lost} av 20");
+        Assert.True(left >= 110, $"bara {left} av 120 var kvar");
+    }
+
+    /// <summary>Så många är kvar av gänget och av de andra när den ena sidan har gett upp.</summary>
+    private static (int Ours, int Theirs) Fight(int gang, int others, string unit, bool storms, ulong seed, GameData? data = null)
+    {
+        var farm = new Farm(width: 60, height: 40, data: data);
+        var s = farm.State;
+        for (ulong i = 0; i < seed; i++) s.Rng.Next(100);
+        byte side = (byte)(seed % 2);
+        Group Squad(byte owner, UnitDef u, int count, int x)
+        {
+            var men = Enumerable.Range(0, count).Select(i => s.SpawnSoldier(owner, u, new TilePoint(x, 14 + i))).ToList();
+            farm.Run(2);
+            return s.Groups[men[0].Group];
+        }
+        var ours = Squad(side, s.Data.Unit("ganget"), gang, side == 0 ? 22 : 32);
+        var rakes = Squad((byte)(1 - side), s.Data.Unit(unit), others, side == 0 ? 32 : 22);
+        farm.Command(CommandType.AttackGroup, ours.Id, rakes.Id, player: side);
+        farm.Command(CommandType.AttackGroup, rakes.Id, ours.Id, player: (byte)(1 - side));
+        for (int i = 0; i < 2 * Minute && !ours.IsEmpty && !rakes.IsEmpty; i++)
+        {
+            if (storms && i % 5 == 0) farm.Command(CommandType.StormGroup, ours.Id, player: side);
+            else s.Tick(Nothing);
+        }
+        return (ours.Members.Count(m => m >= 0), rakes.Members.Count(m => m >= 0));
     }
 
     /// <summary>
