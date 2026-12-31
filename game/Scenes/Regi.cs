@@ -34,6 +34,7 @@ namespace Hallonkriget.Game;
 /// menyprov mäter huvudmenyn i alla storlekar och skriver om något hamnar utanför fönstret (Menyprov.cs).
 /// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
 /// smatt mäter det som syns och går att trycka på, i millimeter på en telefon, och skriver vad som är mindre än ett finger (TooSmall.cs).
+/// overblick zoomar så långt ut det går och provar varje grupps tecken där, med riktiga klick eller fingrar (TokenTrial.cs), och overblick:minikartan bara orderna på minikartan.
 /// stigprov lägger ut stig, grus och gärdsgård, trycker bort en ruta och drar över den igen, i gång och i paus (TakeBackTrial.cs).
 /// gubben:tom tar skotten från Algot eller Holger, gubben:hem trycker på Hem, gubben:slut låter honom ge upp, och gubben skriver vad
 /// knappen och raden om honom säger (HomeTrial.cs).
@@ -424,7 +425,12 @@ public partial class Regi : Node
         }
         if (step == "siktprov")
         {
-            _steps.Enqueue(() => { if (Gard.Open is { } farm) Siktprov.Print(farm.World); });
+            _steps.Enqueue(() => { if (Gard.Open is { } farm) Siktprov.Print(farm.World, farm.Tokens); });
+            return;
+        }
+        if (step is "overblick" or "overblick:minikartan")
+        {
+            TokenTrial.Queue(_steps, Prepare, minimapOnly: step != "overblick");
             return;
         }
         if (step == "menyprov")

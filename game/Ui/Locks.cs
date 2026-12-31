@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
@@ -8,7 +10,8 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Vilka i en grupp som inte går fast gruppen får order att gå. Vem som är låst säger simuleringen (GameState.IsLocked); här räknas de
 /// bara. Raden om gruppen, ordet över den, krysset på kartan och knappen Reträtt frågar alla här, också om gruppen kan göra reträtt:
-/// båda svaren kostar, och gäller hela ticken.
+/// båda svaren kostar, och gäller hela ticken. Ringen på gruppens tecken på långt håll (GroupTokens) frågar också här. Av andras grupper
+/// räknas bara de som syns, och bara när den som håller dem kvar också gör det.
 /// </summary>
 public sealed class Locks
 {
@@ -59,13 +62,22 @@ public sealed class Locks
 
     private Count Look(Group g)
     {
+        bool mine = g.Owner == _hud.Me;
         int locked = 0, all = 0;
         foreach (var p in GroupStatus.Members(_hud, g))
         {
-            if (p.Job != PersonJob.Soldiering) continue;
+            if (p.Job != PersonJob.Soldiering || !mine && !_hud.Eyes.Sees(p)) continue;
             all++;
-            if (_hud.State.IsLocked(p)) locked++;
+            if (_hud.State.IsLocked(p) && (mine || SeesHolder(p))) locked++;
         }
         return new(locked, all);
+    }
+
+    /// <summary>Syns någon som kan vara den som håller kvar grannens soldat?</summary>
+    private bool SeesHolder(Person p)
+    {
+        int far = Math.Max(2, _hud.Data.Units[p.Unit].Reach);
+        return !_hud.Eyes.IsOn || _hud.State.People.Any(q => !q.Inside && _hud.State.AreEnemies(q.Owner, p.Owner)
+            && Math.Max(Math.Abs(p.Tile.X - q.Tile.X), Math.Abs(p.Tile.Y - q.Tile.Y)) <= far && _hud.Eyes.Sees(q));
     }
 }
