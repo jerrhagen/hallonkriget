@@ -196,6 +196,17 @@ Hela bildrutan, `tools/matspelet.py --mot`, spelets kod och omritning ihop, mede
 
 Läs de här talen försiktigt. Alla utom den första raden är bästa av två varv, och datorn delas med andra. Den nya matchen gav först 3,9 mot 5,2, alltså åt fel håll, och med fyra varv 3,3 mot 2,8. Stoppuren per del är säkrare, och de säger omkring en halv millisekund. Vinsten efter en timme är alltså troligen mindre än tabellen säger. Menyns skillnad är en tiondel och ligger i bruset.
 
+**Efter att #290 (prestandan på datorn) gick in** är skillnaden mindre, för den tog en del av samma sak. Snörena och högarnas skuggor är nu som i #290. Mätt mot main `c33f637`, bästa av tre varv, på en snabbare mätdator än ovan:
+
+| Vy | Före, ms | Efter, ms |
+| --- | --- | --- |
+| Ny match, 0,7 | 1,8 / 7,5 | 1,6 / 6,7 |
+| En timme, 1,7 | 3,8 / 9,8 | 2,6 / 7,1 |
+| En timme, 1,0 | 2,5 / 6,6 | 2,2 / 6,6 |
+| En timme, 0,2 | 3,2 / 6,5 | 3,1 / 6,5 |
+
+På långt håll är det alltså ingen skillnad kvar. Den andra raden är troligen till en del brus: main hade en enda bildruta på 152 ms där.
+
 **Prövat och inte taget:** en tabell över vinklar i `InkBatch`, grupperna räknade en gång per tick (20 µs), och skyltar utanför bilden. Ingen av dem gav något som gick att mäta.
 
 ## Paketen
