@@ -103,6 +103,8 @@ Surfplattan:
 
 På grenen efter att `main` (226078b, med Reträtten och kartans upplösning) hade slagits ihop, 31 december. Allt nedan slutade med 0 fel.
 
+Efteråt kom fem steg till in i `main`. Efter #282, #289, #290 och #294 kördes slumpklicken om (utom `uppdrag` och `--sikt`) och 323 av testerna. Efter #285, som krockade i `PauseSign.cs`, kördes 2 000 klick på datorn och 2 000 på telefonen, och paustecknet sågs under larmen på båda.
+
 - `dotnet test -c Release`: 1 839 och 149 godkända. Bygget är utan varningar.
 - `slumpklick.py match --klick 4000 --platser` på datorn och med `--telefon`, `--klick 3000 --slagfalt`, `--klick 3000 --platser --surfplatta` och `--klick 3000 --platser --sikt`.
 - `slumpklick.py uppdrag`, `sidor` (53), `sidor --telefon` (80) och `pynt`.
