@@ -5,6 +5,9 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 ## 0.9.2
 
 - **Slagfältet.** Två kartor utan gårdar, där arméerna står uppställda från början och möts till sista man: Slagfältet för två och Stora slaget för fyra. Ordna leden som du vill ha dem innan striden börjar. Den sista som har någon kvar på fältet har vunnit. Välj någon av dem bland kartorna i Nytt spel, mot datorn, eller i lobbyn, mot varandra eller i lag. Gårdsboken har en sida om det.
+- **Sixten och Major i arméfliken.** Raden ligger kvar överst också när du har valt en grupp, och orderknapparna ligger still när du klickar på en soldat. Ringen kring den du har valt följer med upp på vedtraven.
+- **Kurvorna i Hela gården och Statistik visar samma tal som tabellen.** På Torpet heter kaffets kurva Kaffe och surrogat, för båda är räknade.
+- **Spelet stänger rent.** Ibland blev ett ljud kvar hos motorn när spelet stängdes. Nu väntar spelet tills det är släppt.
 
 ## 0.9.1
 

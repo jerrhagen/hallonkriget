@@ -244,13 +244,30 @@ public class FarmBooksTests
         Assert.InRange(_books.Points.Count, 6, 7);
         Assert.Equal(_farm.State.Population(0), _books.Points[^1].People);
         Run(10 * Minute);
-        Assert.InRange(_books.Curve(whole: false).Count, 60, 61);
+        Assert.InRange(_books.Curve(whole: false).Count, 60, 62);
         Assert.True(_books.Curve(whole: true).Count > 65);
         // En laddad match börjar från tomt.
         var early = new Farm(width: 60, height: 40, start: new TilePoint(5, 5));
         early.Run(5);
         _books.Update(early.State, 0);
         Assert.Single(_books.Points);
+    }
+
+    /// <summary>Kurvan slutar på samma tal som tabellen visar, också mellan två punkter.</summary>
+    [Fact]
+    public void TheCurveEndsWhereTheTableStands()
+    {
+        var shed = _farm.PlaceDone("boden", 26, 14);
+        int stone = _farm.G("sten");
+        for (int second = 1; second <= 35; second++)
+        {
+            shed.AddByHand(stone);
+            _farm.Run(GameState.TicksPerSecond);
+            _books.Update(_farm.State, 0);
+            Assert.Equal(_books.Flows(_farm.State, 0, true, _stops, new[] { stone })[0].Stored, _books.Curve(whole: true)[^1].Stored[stone]);
+        }
+        Assert.InRange(_books.Points.Count, 4, 5);
+        Assert.Equal(FarmBooks.Step, _books.Points[2].Second - _books.Points[1].Second);
     }
 
     /// <summary>Förråden är fulla när allt i dem tillsammans fyller dem, också om det är ont om någon vara.</summary>
