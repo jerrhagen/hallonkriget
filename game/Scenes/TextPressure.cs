@@ -75,8 +75,9 @@ public partial class TextPressure : Node
         if (war) _war += delta;
         if (war && seen.Count > 1) _warTwo += delta;
         bool alarm = seen.Any(p => _hud.WeightOf(p.Name) == Weight.Alarm);
-        double since = _sinceAlarm;
-        _sinceAlarm = alarm ? 0 : _sinceAlarm + delta;
+        // En rad som tar platsen i samma bildruta som larmet försvinner kom efter det, och inte medan det syntes.
+        double since = alarm ? _sinceAlarm : _sinceAlarm + delta;
+        _sinceAlarm = alarm ? 0 : since;
         if (alarm) _alarmed += delta;
         foreach (var (name, at) in seen)
         {
