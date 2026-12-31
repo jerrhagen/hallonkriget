@@ -100,7 +100,16 @@ Normal mot normal, 200 matcher per karta, med platser.
 | Skogstjärnen | 53,5 | 51,5 |
 | Myrbacken | 51 | 48,5 |
 
-Kravet var 45 till 55, eller inte sämre än utan gäng. Slätten är lika sned som utan gäng. Skogstjärnen ligger strax utanför, nu åt Torpets håll i stället för Storgårdens. Med 200 matcher kan en siffra hamna sju från den rätta, så jag mäter de två kartorna med 400 nya frön var, med och utan gäng.
+Kravet var 45 till 55, eller inte sämre än utan gäng. Med 200 matcher kan en siffra hamna sju från den rätta. Därför körde jag 400 matcher till på de två kartor som såg sneda ut, med samma nya frön med och utan gäng. Så här blir alla 600:
+
+| Av 600 matcher vinner | Före | Efter |
+|---|---|---|
+| Torpet på Slätten | 56,5 | 57,5 |
+| Torpet på Skogstjärnen | 50,4 | 53 |
+| Startplats 1 på Slätten | 44,2 | 52,8 |
+| Startplats 1 på Skogstjärnen | 53,7 | 50,5 |
+
+Slätten lutar alltså lite åt Torpet, med och utan gäng. Det är inget som gänget har gjort.
 
 **Matchens längd, och första slaget i hälften av matcherna**
 
