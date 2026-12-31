@@ -55,11 +55,13 @@ Tecken som skulle hamna på varandra skjuts isär åt det håll grupperna står,
 | inzoomning | ritade ting före | efter | ritanrop före | efter | spelets egen tid per bildruta före | efter |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1,7 | 1 154 | 1 154 | 225 | 225 | 6,1 ms | 5,9 ms |
-| 1,0 | 1 365 | 1 365 | 260 | 260 | 4,7 ms | 4,0 ms |
-| 0,2 (gamla gränsen) | 5 114 | 5 129 | 1 524 | 1 514 | 6,5 ms | 6,6 ms |
+| 1,0 | 1 365 | 1 365 | 260 | 260 | 4,2 ms | 4,4 ms |
+| 0,2 (gamla gränsen) | 5 303 | 5 324 | 1 734 | 1 730 | 5,0 ms | 5,2 ms |
 | 0,15 | 6 277 | 6 297 | 1 961 | 1 956 | 5,3 ms | 5,4 ms |
 | 0,1 | 9 783 | 7 373 | 2 887 | 1 948 | 5,2 ms | 5,1 ms |
 | 0,044 (hela kartan) | 29 685 | 15 313 | 10 120 | 4 676 | 9,1 ms | 8,5 ms |
+
+De tre första raderna är den bästa av tre varv, de andra ett varv. På de gamla avstånden är skillnaden högst 0,2 ms åt endera hållet, och två mätningar av samma bygge skilde sig mer än så (4,7 och 4,2 ms på 1,0).
 
 Motorn kraschar vid 32 768 ting i en bildruta, så utan gallringen hade hela Hallonbacken legat farligt nära. Nu är det mindre än hälften. Bildernas minne är detsamma.
 
@@ -71,7 +73,12 @@ Skärmbilder före och efter på 0,8, 0,4 och 0,32 (Slagfältet i strid) och 0,4
 
 ## Så är det provat
 
-PROV
+Hela listan kördes klockan 07:05 till 07:22 UTC på 63000d3, före rutan vid musen om grannens grupper och före #284:
+
+- `dotnet test -c Release`: 1 747 i `sim.tests` och 139 i `net.tests`, alla gröna. Bygget: 0 varningar.
+- `slumpklick.py match`: 4 000 klick med platser på datorn och på telefonen, 4 000 på slagfälten på båda, 3 000 på plattan och 2 500 med Bara det man ser. 0 fel.
+- `sidor` 57 och `sidor --telefon` 84 sidor, `grepp --telefon` 600 grepp, `pynt`: 0 fel.
+- `overblick` på plattan (Slagfältet): 0 fel av 41 prov.
 
 Ett nytt prov, steget `overblick` i `--klicka` (`game/Scenes/TokenTrial.cs`), zoomar längst ut och klickar på varje tecken, ringar in alla, ger order på mark och på fiendens tecken, och mäter om något är för litet, ligger på ett annat eller visar en grupp som ingen ser. Det ingår i `slumpklick.py sidor`, och slumpklicken rullar nu ibland hela vägen ut. `siktprov` letar också efter tecken för grupper som ingen ser.
 
