@@ -2,6 +2,17 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-31: Slagfälten vägda om
+
+Den styrande sessionen mätte dator mot dator efter att Slagfältet hade kommit in: med två arméer på Stora slaget vann Torpet 67 av 100, och på Slagfältet vann en svår dator bara 35 av 100 mot en normal. Min mätning i det förra steget hade bara provat Stora slaget med fyra arméer och aldrig nivåerna mot varandra.
+
+- **Felet var att storma.** I en stor strid löser den som stormar upp sina led och blir andfådd. Lätt stormade aldrig, och slog därför normal 60 gånger av 100. Hur det går till att storma är oförändrat, för det delas med vanliga matcher.
+- **Svår** stormar inte på ett slagfält. Är det långt till fienden stannar den på vägen, ordnar leden och går sedan till anfall med alla på en gång. Den vinner nu 66 av 100 mot normal på Slagfältet och 60 på Stora slaget (200 slag var, ±7).
+- **Lätt** ger nya order en gång i minuten i stället för varje sekund. Normal vinner 57 och 55 av 100 mot lätt. Att låta några grupper komma efter gjorde lätt svagare, men gav ett av lägren åtta slag av tio.
+- **Normal** är oförändrad, och väntetiderna likaså.
+- **Stora slaget:** Storgården har en slangbellepojke och en cyklist till, 66 i stället för 64, och Torpet är kvar på 68. Med två arméer vinner Torpet 50 av 100 på normal (1 200 slag, ±3), med fyra 45 (1 020 slag, ±3). På svår med fyra vinner Torpet 40 (240 slag, ±6). Slagfältets arméer är orörda: 50 av 100 på normal (800 slag).
+- **Regelversionen är kvar på 39,** för den är inte utgiven. Kontrollsummorna på slagfälten är nya, i vanliga matcher är de desamma.
+
 ## 2026-12-31: Trupperna från tangentbordet
 
 Arons bror har spelat 0.9.1 på en dator. Arons sammanfattning: "det negativa jag snappat upp är typ att det är svårt att på en överblick av allt som händer överallt, och att det är lite svårt att styra och kontrollera trupperna". Bara vy: `sim/` och `net/` är orörda. Koden ligger i `game/Ui/GroupKeys.cs`.
@@ -12,6 +23,7 @@ Arons bror har spelat 0.9.1 på en dator. Arons sammanfattning: "det negativa ja
 - **R** visar det som är inringat på minikartan, ett ställe per tryck: först det man inte har sett. Det valda är valt ändå, så ett högerklick skickar dit dem.
 - **Var sin plats också där det är trångt.** Flera grupper på ett klick har länge ställt sig bredvid varandra (`sim/Military/Lineup.cs`), men den vars plats var ett träd, ett hus eller vatten fick rutan man klickade på, och där stod det redan någon. Med fem grupper blev det en hög vid 17 procent av alla klick på Grannarna innan någon har byggt, och på gården står det hus i vägen också. Nu tar den närmaste lediga ruta som man kommer till, utan att gå förbi dem bredvid (`game/Ui/StandingRoom.cs`). Det räknas ut där klicket blir order, så en ensam grupp, datorn och reglerna är som förut.
 - **Ett kryss där var och en ska stå** så länge gruppen är vald och på väg, och ett rött hos den som anfalls. Svaret på en order var ett enda kryss i en dryg sekund, lika stort på marken hur långt ifrån man än tittade: på slagfältens avstånd var det 13 punkter brett. Nu blir det aldrig mindre på skärmen än i den närhet en match börjar i (`MapOverlay.DrawGoals`).
+- **Hungern syns innan det är för sent.** Gränsen är den som raden om gruppen redan hade, 35 procent av humöret (`GroupStatus.IsTired`). I listan såg en utsvulten grupp ut som en som satt och åt, samma skål, så nu ligger den på en lapp med röd kant som skylten på kartan. Uteblivet kaffe gick före hungern i en minut eller mer, mitt i den stund då gruppen borde matas. I strid går det inte att mata, och då är skylten en varning. En order att anfalla får muttret till svar (rösten fanns) och ett ord över gruppen, en gång per order. Inget hindras, och bara egna grupper räknas.
 - **Efter Dela har båda halvorna siffran.** Och Anfall eller Gå som väntar på ett klick släpps när man väljer en annan grupp, också med musen. Med ett finger är det som förut, för där är trycket på kartan själva ordern.
 - **Gruppens order har var sin tangent:** T anfall, Y storma, U gå, N halt, J och K vänder, O och P rader, L dela, I slå ihop, M mata. Den står i knappens ruta och gör precis det knappen gör.
 
@@ -20,14 +32,14 @@ Arons bror har spelat 0.9.1 på en dator. Arons sammanfattning: "det negativa ja
 Aron, den 28 december: "en bana utan stad där man bara möts för stor strid till sista man. Två till fyra stora arméer med blandade enheter prydligt uppställda en bra bit ifrån varandra så att man själv har tid att ställa upp och arrangera så som man vill, innan striden börjar." Reglerna står i `sim/Battlefield/README.md`, och bilderna ligger i `docs/granskning/slagfaltet/`.
 
 - **Kartan säger att det är ett slagfält,** inget nytt val. Två kartor: Slagfältet för två arméer och Stora slaget för fyra. De står sist bland kartorna i Nytt spel och i lobbyn. Arméerna står i kartans fil. Valen Start, Så vinner man och Platser gäller inte där, och då står det i stället hur man vinner. Sikt gäller som vanligt.
-- **Arméerna:** på Slagfältet har Torpet 91 och Storgården 99, på Stora slaget 68 och 64. Räfsor, högafflar, slangbellor och gäss har båda. Torpet har dessutom höns, två vedkatapulter, Rosa och Ångpiskan, och Storgården fläskkavalleri, cyklister, höskrindan och traktorn. De är olika många men lika starka: dator mot dator på normal vinner Torpet 52 av 100 på båda kartorna (240 och 180 slag), och startplatserna 49 till 51 och 22 till 28. Två mot två på Stora slaget blev 48 mot 52 (240 slag). På svår vinner Torpet 53 och 54, på lätt 41 och 48. Inget slag har blivit oavgjort. Ett slag tar fem till sju minuter.
+- **Arméerna:** på Slagfältet har Torpet 91 och Storgården 99, på Stora slaget 68 och 64 (66 sedan den 31 december). Räfsor, högafflar, slangbellor och gäss har båda. Torpet har dessutom höns, två vedkatapulter, Rosa och Ångpiskan, och Storgården fläskkavalleri, cyklister, höskrindan och traktorn. De är olika många men lika starka: dator mot dator på normal vinner Torpet 52 av 100 på båda kartorna (240 och 180 slag), och startplatserna 49 till 51 och 22 till 28. Två mot två på Stora slaget blev 48 mot 52 (240 slag). På svår vinner Torpet 53 och 54, på lätt 41 och 48. Inget slag har blivit oavgjort. Ett slag tar fem till sju minuter.
 - **Sista man:** en armé är ute när den inte har någon kvar som slåss, också djur, maskiner och gubben räknas. Lag vinner tillsammans. Tar de sista slut i samma ögonblick lottas segern, så inget slag blir oavgjort.
 - **Den som ger upp går av planen,** till kanten där armén kom in, och försvinner där.
 - **Hungern och kafferasterna är avstängda,** hellre än kaffedrängar med brickor. Då finns det inget att sköta utom striden, och humöret säger bara hur det går för gruppen. Bensinen räcker hela slaget.
 - **Algot och Holger är med,** för de är lägrens ansikten och har något eget att göra. De har sina skott och slår sedan med käppen. Vedmangeln och termosen kostar varor och går att göra en gång, skolklockan och visselpipan som vanligt. Hem finns inte.
 - **Ingen kan hämta fler skott.** Slangbellorna slår för hand när de har skjutit slut, och en vedkatapult utan ved går av planen.
 - **Sixten och Major är inte med.** De springer mellan gårdar.
-- **Datorn står still i ungefär fyra, tre eller två minuter** (lätt, normal, svår), och går till anfall direkt om någon kommer inom fjorton rutor. Sedan slutar den inte förrän det är avgjort. Den ordnar inte om sina led: de står redan som de ska.
+- **Datorn står still i ungefär fyra, tre eller två minuter** (lätt, normal, svår), och går till anfall direkt om någon kommer inom fjorton rutor. Sedan slutar den inte förrän det är avgjort. Den ordnar inte om sina led: de står redan som de ska. (Ändrat den 31 december: svår gör det på vägen.)
 - **I spelet:** bara arméfliken, utan flikrad på datorn. Överst står hur många som är kvar på varje sida, och med Bara det man ser bara de egna. H visar armén. Rådgivaren är inte med, för alla hans råd handlar om en gård. Berättaren säger till när den andra armén bryter upp. Slutscenen och dagboken har egna rader, och Statistik finns inte, för den handlar om husen.
 - **Regelversion 39.** Vanliga matcher ger samma summor som förut. Nätets protokoll är oförändrat (10): olika regler säger redan nej till varandra i lobbyn.
 

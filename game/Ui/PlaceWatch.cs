@@ -36,6 +36,9 @@ public sealed class PlaceWatch
 
         /// <summary>Ett kort ord bredvid, eller tomt.</summary>
         public string Text { get; init; } = "";
+
+        /// <summary>Ordet ensamt, så högt att gruppens skylt syns under det.</summary>
+        public bool Above { get; init; }
     }
 
     private readonly Hud _hud;
