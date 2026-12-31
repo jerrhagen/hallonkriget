@@ -104,6 +104,7 @@ public partial class Hud : CanvasLayer
     private readonly PersonNames _names = PersonNames.Parse(GameFiles.ReadText("namn.json"));
     private ScrollContainer _scroll = null!;
     private Minimap _minimap = null!;
+    public Minimap Minimap => _minimap;
     private TopBar _bar = null!;
 
     /// <summary>Allt som ligger över kartan. Går undan medan Gårdsboken är uppe, för den tar samma plats.</summary>

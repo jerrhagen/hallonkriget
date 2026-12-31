@@ -494,13 +494,25 @@ public sealed partial class MapTools
         if ((facing >= 0 || !Attack(tile, from)) && State.Map.Inside(tile)) March(tile, facing);
     }
 
-    /// <summary>Högerklick på minikartan: samma order som på kartan, till grupperna eller den katt eller hund som är vald.</summary>
-    public void OrderTo(Vector2 world)
+    /// <summary>
+    /// En order till platsen, till grupperna eller den katt eller hund som är vald: ett finger på kartan, eller ett högerklick på
+    /// minikartan. Där pekar man på marken, och då räknas inte gruppernas tecken, som är många rutor breda och kan ligga en bit från gruppen.
+    /// </summary>
+    public void OrderTo(Vector2 world, bool onMinimap = false)
     {
         var tile = WorldView.TileAt(world);
         if (_hud.IsReplay || Current != Tool.None) return;
         if (_hud.ScoutSelected) SendScout(tile);
-        else if (_hud.SelectedGroups.Count > 0 && !Attack(tile, world) && State.Map.Inside(tile)) March(tile, -1);
+        else if (_hud.SelectedGroups.Count > 0 && !Attack(tile, world, onMinimap: onMinimap) && State.Map.Inside(tile)) March(tile, -1);
+    }
+
+    /// <summary>Att peka för de andra på minikartan. Också där är det platsen som gäller.</summary>
+    public void PointOnMinimap(Vector2 world)
+    {
+        var tile = WorldView.TileAt(world);
+        if (Current != Tool.Point || !State.Map.Inside(tile)) return;
+        _hud.Marks?.Point(tile, world, onMinimap: true);
+        Use(Tool.None);
     }
 
     private void UseTool(TilePoint tile, Vector2 world, bool shift)
@@ -706,16 +718,16 @@ public sealed partial class MapTools
     /// högerklickar på grannen i hallonsnåret vill ha snåret: de går dit och stannar, i stället för att följa efter hen
     /// (sim/Advice/ThicketOrders.cs). Chase är knappen Anfall, och då följer de efter en bit.
     /// </summary>
-    private bool Attack(TilePoint tile, Vector2 world, bool chase = false)
+    private bool Attack(TilePoint tile, Vector2 world, bool chase = false, bool onMinimap = false)
     {
-        if (!_hud.TakesHouses && EnemyHouseAt(tile) is { } door && TargetAt(tile, world) is null)
+        if (!_hud.TakesHouses && EnemyHouseAt(tile) is { } door && TargetAt(tile, world, onMinimap) is null)
         {
             // Med musen står det vid pekaren. Med fingrarna finns ingen rad där.
             if (Tablet.Fingers) _hud.Notify(_hud.TakesNoHouses);
             March(door.Entrance, -1);
             return true;
         }
-        if (TargetAt(tile, world) is not { } target) return false;
+        if (TargetAt(tile, world, onMinimap) is not { } target) return false;
         var stays = new List<Group>();
         foreach (int id in _hud.SelectedGroups)
         {
@@ -736,10 +748,11 @@ public sealed partial class MapTools
     public Building? EnemyHouseAt(TilePoint tile) =>
         BuildingAt(tile) is { } b && State.AreEnemies(b.Owner, _hud.Me) && !(b.IsTaken && _hud.IsOurSide(b.TakenBy)) ? b : null;
 
-    /// <summary>Fiendegruppen eller fiendehuset under musen, det som ett högerklick skulle anfalla.</summary>
-    public (int Group, int Building)? TargetAt(TilePoint tile, Vector2 world)
+    /// <summary>Fiendegruppen eller fiendehuset under musen, det som ett högerklick skulle anfalla. På minikartan räknas bara de som står på platsen.</summary>
+    public (int Group, int Building)? TargetAt(TilePoint tile, Vector2 world, bool onMinimap = false)
     {
-        var under = Tablet.Fingers ? EnemyNear(world) : _hud.Tokens.PersonAt(world) ?? _hud.World.PersonAt(world);
+        var under = onMinimap ? Tablet.Fingers ? _hud.World.PersonNear(world, Near, IsEnemy)?.Person : _hud.World.PersonAt(world)
+            : Tablet.Fingers ? EnemyNear(world) : _hud.Tokens.PersonAt(world) ?? _hud.World.PersonAt(world);
         if (under is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me) && _hud.CanFight) return (enemy.Group, -1);
         if (_hud.TakesHouses && EnemyHouseAt(tile) is { } b) return (-1, b.Id);
         return null;

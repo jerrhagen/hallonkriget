@@ -63,19 +63,19 @@ public sealed partial class MapMarks : Node2D
     public static string TextOf(MarkKind kind) => kind switch { MarkKind.Attack => "Anfall här", MarkKind.Help => "Hjälp här", _ => "Titta här" };
 
     /// <summary>Vad det betyder att peka där.</summary>
-    public MarkKind KindAt(TilePoint tile, Vector2 world)
+    public MarkKind KindAt(TilePoint tile, Vector2 world, bool onMinimap = false)
     {
         var s = _hud.State;
-        int owner = (_hud.Tokens.PersonAt(world) ?? _hud.World.PersonAt(world))?.Owner ?? (_hud.Tools.BuildingAt(tile)?.Owner ?? _hud.Eyes.Map.OwnerAt(tile));
+        int owner = ((onMinimap ? null : _hud.Tokens.PersonAt(world)) ?? _hud.World.PersonAt(world))?.Owner ?? (_hud.Tools.BuildingAt(tile)?.Owner ?? _hud.Eyes.Map.OwnerAt(tile));
         if (owner == GameMap.NoOwner) return MarkKind.Look;
         // Den som bara har någon på samma gård att peka för står redan där, så det finns ingen att kalla på.
         if (owner == _hud.Me) return SharesFarm && !s.Players.Any(p => s.AreTeammates(p.Id, _hud.Me)) ? MarkKind.Look : MarkKind.Help;
         return s.AreEnemies(owner, _hud.Me) ? MarkKind.Attack : MarkKind.Look;
     }
 
-    public void Point(TilePoint tile, Vector2 world)
+    public void Point(TilePoint tile, Vector2 world, bool onMinimap = false)
     {
-        if (_hud.State.Map.Inside(tile)) _match?.Session.Point(KindAt(tile, world), tile.X, tile.Y);
+        if (_hud.State.Map.Inside(tile)) _match?.Session.Point(KindAt(tile, world, onMinimap), tile.X, tile.Y);
     }
 
     private void Add(Mark mark)

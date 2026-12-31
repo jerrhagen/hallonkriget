@@ -40,6 +40,8 @@ Tecken som skulle hamna på varandra skjuts isär åt det håll grupperna står,
 
 **Orderna går som vanligt på tecknen:** klick, ruta, högerklick på mark och på fiender, kryssen där grupperna ska stå, siffrorna, Tab och R. Den fiende man pekar på med en grupp vald får en röd ram. R och ett andra tryck på siffran flyttar kameran, och det syns inte när hela kartan redan är i bild, så då får platsen en röd ring. Längst ut räknar rutan bara tecknen: den som ringar in tre tecken får de tre.
 
+**På minikartan** gäller ordern platsen, aldrig ett tecken som råkar täcka den på den stora kartan. Där räknas bara de som står på punkten, som förut.
+
 **Vad grannen har** står i rutan vid musen när man pekar på en av grannens grupper, på tecknet eller på en figur: "Räfsbrigaden, 18. Grannens. På gott humör." Orden följer stapelns färger: *På gott humör*, *Humöret har sjunkit* och *Ger snart upp*.
 
 **Med Bara det man ser** har en främmande grupp ett tecken bara medan någon av oss ser den, och antalet och humöret räknas på dem som syns. Rutan vid musen och personens sida räknade förut alla i gruppen, också dem som ingen såg. Det är rättat.
@@ -80,7 +82,7 @@ Hela listan kördes på slutkoden, 21e910e, med #279, #281 och #284 inne:
 - `sidor` 57 och `sidor --telefon` 84 sidor, `grepp --telefon` 600 grepp, `pynt`: 0 fel.
 - `overblick` på plattan (Slagfältet), före #281: 0 fel av 41 prov.
 
-Ett nytt prov, steget `overblick` i `--klicka` (`game/Scenes/TokenTrial.cs`), zoomar längst ut och klickar på varje tecken, ringar in alla, ger order på mark och på fiendens tecken, och mäter om något är för litet, ligger på ett annat eller visar en grupp som ingen ser. Det ingår i `slumpklick.py sidor`, och slumpklicken rullar nu ibland hela vägen ut. `siktprov` letar också efter tecken för grupper som ingen ser.
+Ett nytt prov, steget `overblick` i `--klicka` (`game/Scenes/TokenTrial.cs`), zoomar längst ut och klickar på varje tecken, ringar in alla, ger order på mark och på fiendens tecken, och mäter om något är för litet, ligger på ett annat eller visar en grupp som ingen ser. Sist kommer femton högerklick på minikartan, som ska ge samma order som utan tecken (`overblick:minikartan` är bara de). Det ingår i `slumpklick.py sidor`, och slumpklicken rullar nu ibland hela vägen ut. `siktprov` letar också efter tecken för grupper som ingen ser.
 
 ## Kvar
 

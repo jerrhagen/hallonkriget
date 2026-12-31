@@ -379,6 +379,9 @@ def tour(opts, folder):
             trouble = (trouble or "siktprovet kom aldrig åt grannens hus medan de väntar på att ställas dit") + ":\n" + "\n".join(looks)
         if "overblick" in steps and not re.search(r"^Överblicken, summa: 0 fel av [1-9]\d+ prov, [1-9]", text, re.M):
             trouble = (trouble or "tecknen längst ut gör inte som de ska") + ":\n" + "\n".join(re.findall(r"^Överblicken.*", text, re.M))
+        # Med fingrarna finns ingen minikarta att högerklicka på.
+        if "overblick" in steps and "Överblicken, summa" in text and (given := re.search(r"^Överblicken: (\d+) order på minikartan", text, re.M)) and int(given[1]) < 8:
+            trouble = trouble or f"bara {given[1]} av femton order på minikartan gick att pröva"
         # En flik som provet inte hittar är en flik som ingen har mätt.
         if absent := re.findall(r"^Knappen .* finns inte på bladet", text, re.M):
             trouble = (trouble or "provet hittade inte det som skulle tryckas på") + ":\n" + "\n".join(absent)

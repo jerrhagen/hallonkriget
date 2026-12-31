@@ -564,6 +564,7 @@ public partial class Gard : Node2D
 
     public MapTools Tools => _hud.Tools;
     public GroupTokens Tokens => _hud.Tokens;
+    public Minimap Minimap => _hud.Minimap;
     public void SelectGroup(int id) => _hud.SelectGroup(id);
 
     /// <summary>Det som ligger över kartan och tar emot tryck.</summary>

@@ -13,6 +13,7 @@ namespace Hallonkriget.Game;
 /// Går det att styra trupperna längst ut? Steget overblick (Regi.cs) zoomar så långt ut det går och provar varje tecken på kartan
 /// (Ui/GroupTokens.cs) med riktiga klick, eller med fingrar när spelet är en platta: ett tryck på ett eget tecken ska välja gruppen, en
 /// ruta runt alla ska välja alla, en order på gräset ska få dem att gå och en order på en fiendes tecken ska få dem att anfalla just den.
+/// En order på minikartan gäller platsen och aldrig ett tecken.
 /// Det säger också om tecknen är mindre än ett finger, om de ligger på varandra, och om något visar en grupp som ingen av oss ser.
 /// Behöver egna grupper på kartan, och helst någon annans.
 /// </summary>
@@ -24,12 +25,14 @@ public sealed class TokenTrial
     private readonly List<string> _wrong = new();
     private int _tried;
 
-    private TokenTrial(Queue<Action> steps, Action<string> todo) => (_steps, _do) = (steps, todo);
+    private readonly bool _minimapOnly;
 
-    /// <summary>todo lägger ett steg sist i kön, skrivet som i --klicka.</summary>
-    public static void Queue(Queue<Action> steps, Action<string> todo)
+    private TokenTrial(Queue<Action> steps, Action<string> todo, bool minimapOnly) => (_steps, _do, _minimapOnly) = (steps, todo, minimapOnly);
+
+    /// <summary>todo lägger ett steg sist i kön, skrivet som i --klicka. minimapOnly är det korta provet, bara orderna på minikartan.</summary>
+    public static void Queue(Queue<Action> steps, Action<string> todo, bool minimapOnly = false)
     {
-        var trial = new TokenTrial(steps, todo);
+        var trial = new TokenTrial(steps, todo, minimapOnly);
         steps.Enqueue(trial.Begin);
     }
 
@@ -66,10 +69,14 @@ public sealed class TokenTrial
             var state = Farm.Match.State;
             var mine = Free().Where(t => state.Groups[t.Group].Owner == Farm.Match.LocalPlayer).ToList();
             var foes = Free().Where(t => state.AreEnemies(state.Groups[t.Group].Owner, Farm.Match.LocalPlayer)).ToList();
-            foreach (var (group, _) in mine) Pick(group);
-            if (!Fingers) Surround(mine);
-            foreach (var (group, _) in foes.Take(6)) Attack(group);
-            if (mine.Count > 0) Walk(mine[0].Group);
+            if (!_minimapOnly)
+            {
+                foreach (var (group, _) in mine) Pick(group);
+                if (!Fingers) Surround(mine);
+                foreach (var (group, _) in foes.Take(6)) Attack(group);
+                if (mine.Count > 0) Walk(mine[0].Group);
+            }
+            if (!Fingers) Minimap(mine);
             _jobs.Enqueue(() => End(mine.Count, foes.Count));
         });
         _steps.Enqueue(Run);
@@ -174,9 +181,67 @@ public sealed class TokenTrial
         });
     });
 
+    /// <summary>
+    /// Högerklick på minikartan är order till platsen, också där ett tecken täcker den på den stora kartan: femton punkter, först marken
+    /// under tecknen, sedan några av fienderna och sist ett rutnät. Den som står på punkten ska anfallas, och annars ska de gå.
+    /// </summary>
+    private void Minimap(List<(int Group, Rect2 Box)> mine)
+    {
+        var state = Farm.Match.State;
+        int group = mine.Select(t => t.Group).Where(g => state.Data.Units[state.Groups[g].Unit] is { Server: false, Hero: false }).DefaultIfEmpty(-1).First();
+        if (group < 0) return;
+        for (int i = 0; i < 15; i++)
+        {
+            int n = i;
+            // Tecknen flyttar sig med grupperna, så punkten räknas när det är dess tur.
+            _jobs.Enqueue(() =>
+            {
+                var under = Farm.Tokens.All.OrderBy(t => state.Groups[t.Group].Owner == Farm.Match.LocalPlayer).Select(t => Farm.GroundAt(t.Box.GetCenter())).Take(7).ToList();
+                // Någon i var och en av fiendens grupper, mitt på kroppen
+                var foes = state.People.Where(p => p.Group >= 0 && state.AreEnemies(p.Owner, Farm.Match.LocalPlayer) && Farm.World.Eyes.Sees(p)).GroupBy(p => p.Group).Take(4)
+                    .Select(g => Farm.World.PersonPoint(g.First())).OfType<Vector2>().Select(Lay.Ground);
+                under.AddRange(foes);
+                OnMinimap(group, n < under.Count ? under[n] : new Vector2((n % 3 + 1) * state.Map.Width / 4f, (n / 3 + 1) * state.Map.Height / 6f) * WorldView.Tile);
+            });
+        }
+    }
+
+    private void OnMinimap(int group, Vector2 point)
+    {
+        var state = Farm.Match.State;
+        var at = Farm.Minimap.OnScreen(point).Round();
+        var ground = Farm.Minimap.GroundAt(at);
+        var tile = WorldView.TileAt(ground);
+        if (!state.Map.Inside(tile) || state.Groups[group].IsEmpty || Farm.Tools.EnemyHouseAt(tile) is not null) return;
+        Farm.SelectGroup(group);
+        Wait(2);
+        int before = -1;
+        _steps.Enqueue(() => before = Foe());
+        Order(at);
+        _steps.Enqueue(() =>
+        {
+            // Har någon hunnit gå in på punkten eller ut ur den säger ordern inget.
+            if (Foe() is var foe && foe != before) return;
+            Wait(12);
+            _steps.Enqueue(() =>
+            {
+                var mine = state.Groups[group];
+                if (mine.IsEmpty || foe >= 0 && (state.Groups[foe].IsEmpty || state.IsAtThicket(state.GroupCenter(state.Groups[foe])))) return;
+                _onMinimap++;
+                if (foe >= 0) _onFoes++;
+                Check(foe >= 0 ? mine.Order == GroupOrder.AttackGroup && mine.Target == foe : mine.Order != GroupOrder.AttackGroup, $"minikartan vid {tile} gav {mine.Order} {mine.Target}, och där står {(foe < 0 ? "ingen fiende" : $"grupp {foe}")}");
+            });
+        });
+
+        int Foe() => Farm.World.PersonAt(ground) is { Role: Sim.People.PersonRole.Soldier, Group: >= 0 } p && state.AreEnemies(p.Owner, Farm.Match.LocalPlayer) ? p.Group : -1;
+    }
+
+    private int _onMinimap, _onFoes;
+
     private void End(int mine, int foes)
     {
         foreach (string wrong in _wrong) GD.Print($"Överblicken: {wrong}");
+        if (!Fingers) GD.Print($"Överblicken: {_onMinimap} order på minikartan, {_onFoes} av dem på en fiende");
         GD.Print($"Överblicken, summa: {_wrong.Count} fel av {_tried} prov, {mine} egna tecken och {foes} av fiendens");
     }
 }
