@@ -329,9 +329,7 @@ public sealed partial class MapOverlay : Node2D
             var feet = Lay.Point(ground);
             float side = Pen(28);
             var box = new Rect2(feet + new Vector2(-side / 2, -FlagTop - side), side, side);
-            var paper = new[] { box.Position + new Vector2(0, side * 0.05f), new Vector2(box.End.X, box.Position.Y), box.End - new Vector2(side * 0.04f, 0), new Vector2(box.Position.X + side * 0.03f, box.End.Y - side * 0.03f) };
-            DrawColoredPolygon(paper, Style.PaperLight);
-            DrawPolyline(paper.Append(paper[0]).ToArray(), status.What <= GroupStatus.Kind.Hungry ? Bad : Style.Ink, Pen(1.8f), true);
+            Icons.Note(this, box, status.What <= GroupStatus.Kind.Hungry || status.GivesUp ? Bad : Style.Ink, Pen(1.8f));
             DrawTextureRect(Pictures.Get(status.Icon), box.Grow(-Pen(3.5f)), false);
         }
     }
