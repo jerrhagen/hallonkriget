@@ -343,7 +343,7 @@ public partial class SettingsPage : Sheet
                 (FilmAtStart.Once, "En gång"), (FilmAtStart.Always, "Varje gång"), (FilmAtStart.Never, "Aldrig"))
                 { TooltipText = "Journalfilmen spelas av sig själv första gången spelet startas. Sedan finns den i huvudmenyn." }));
         // På plattan står det som går att ställa ner bredvid vartannat, med när man ska göra det.
-        if (Tablet.IsOn) Rows.With(Style.Divider(), scale, text, light, points, screen, trees, Style.Small("Hackar spelet? Välj Lätta och Enkelt."));
+        if (Tablet.IsOn) Rows.With(Style.Divider(), scale, text, light, points, screen, trees, Style.Small("Hackar spelet? Sänk kartans upplösning först. Välj sedan Lätta och Enkelt."));
         else Rows.With(Style.Divider(), screen, scale, text, light, trees, points);
         Rows.With(Style.Divider(), speed, edge, Style.Divider(), credits);
     }
