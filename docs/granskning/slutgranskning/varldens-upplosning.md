@@ -71,3 +71,43 @@ Antalet minskar inte mer för att skärmen ändå ska fyllas av förstoringen, g
 
 Fyra gånger så fort är taket i Halv, om världen vore allt som kostar. Plattans krets kan väga markens skuggare tyngre eller lättare än den här datorn. Troligen räcker inte upplösningen ensam till trettio bilder i sekunden i en match: då behöver markens skuggare också bli lättare.
 
+
+### En tom gräsmatta, så nära det går
+
+Aron fick 9 till 10 bilder i sekunden där på plattan. Nästan ingenting syns utom marken, så den vyn visar vad själva marken kostar. Allt som fyller skärmen och hör till världen (marken, ljuset ur ljuskartan, tonen över gården, skuggan över det osedda, regnet) ritas på den lilla ytan. Det som är kvar i skärmens alla punkter är förstoringen med pappret, gränssnittet och kopian till fönstret.
+
+### Tillsammans med den målade marken
+
+`claude/malad-mark` målar marken en gång och läser den sedan. De två grenarna slogs ihop i en arbetskopia (den versionen är 5553df6). Det gav inga konflikter. Tiden att rita i plattans storlek, på samma dator utan grafikkort, ett varv:
+
+| | Full | 2/3 | Halv |
+|---|---|---|---|
+| Tom gräsmatta | 248 ms | 134 | 104 |
+| ... med målad mark | 103 | 89 | 72 |
+| Match | 264 | 169 | 129 |
+| ... med målad mark | 130 | 105 | 86 |
+| Menyn | 223 | 136 | 101 |
+| ... med målad mark | 102 | 77 | 63 |
+
+Den målade marken ger mest i Full, och upplösningen ger en bit till ovanpå. Bilderna är så gott som desamma med och utan den i alla tre stegen: 0,2 av 255 i snitt i dag, natt med regn, gräsmatta och Bara det man ser, och högst 14 i en enskild punkt. Medan kartan rör sig skiljer marken högst 2.
+
+## Vad som är provat
+
+- **Full mot main:** åtta vyer (menyn, dag, natt i regn, Bara det man ser, ett slagfält, plattan, telefonen och kartan för fyra) är lika i varje punkt. Fyra av dem är jämförda igen efter den sista sammanslagningen med main.
+- **`matspelet.py meny ny --mot` main, Full:** samma ritanrop, noder och bilder i minnet, och samma tid (0,99 till 1,00).
+- **Slumpklick i Full och i Halv, utan fel:** match, telefon, slagfält, platta med `--skrap 40`, menyn, sidorna på dator och telefon, och pynt. Greppen: 600 i vardera, 0 fel. 3/4 och 2/3 är provade med 2 000 klick i en match.
+- **Slumpklick med fönster i Halv**, där det verkligen ritas: menyn och en match. Med den målade marken också i 2/3.
+- **Byte mitt i en match:** Full till Halv ger samma bild som att börja i Halv, och tillbaka igen samma som Full.
+- **`dotnet test -c Release`:** sim 1 747 och net 139, alla gröna.
+
+## Vad som inte är provat
+
+- **En riktig platta, en telefon eller ett riktigt grafikkort.** Alla tider kommer från en dator som ritar utan grafikkort. De säger något om förhållandet mellan stegen, inte hur fort det går på plattan.
+- **Androids emulator.** Exporten av fd373c79 gick igenom, men sessionen som gjorde det här fick inte hämta bilderna från GitHubs lagring och har inte sett dem.
+- **Flera spelare mellan processer.** Ingenting i `sim/` eller `net/` är ändrat.
+
+## Vad som återstår
+
+- **Mät på plattan** (Inställningar, Kartans upplösning) i Full, 2/3 och Halv, helst på den tomma gräsmattan. Förvalet på plattan och telefonen är Full tills dess, och står på ett ställe: `Tablet.WorldPoints`.
+- Räcker 2/3 är det steget att välja: det är svårt att se skillnaden mot Full.
+- Kritringarna, flaggorna och molnen över den som är sur blir mjukare i de lägre stegen. De kan bli skarpa om de flyttas till ett eget lager ovanpå, men då syns de framför husen.
