@@ -73,12 +73,12 @@ Skärmbilder före och efter på 0,8, 0,4 och 0,32 (Slagfältet i strid) och 0,4
 
 ## Så är det provat
 
-Hela listan kördes klockan 07:05 till 07:22 UTC på 63000d3, före rutan vid musen om grannens grupper och före #284:
+Hela listan kördes på 353ab47, efter #281 och #284 men före #279:
 
 - `dotnet test -c Release`: 1 747 i `sim.tests` och 139 i `net.tests`, alla gröna. Bygget: 0 varningar.
 - `slumpklick.py match`: 4 000 klick med platser på datorn och på telefonen, 4 000 på slagfälten på båda, 3 000 på plattan och 2 500 med Bara det man ser. 0 fel.
 - `sidor` 57 och `sidor --telefon` 84 sidor, `grepp --telefon` 600 grepp, `pynt`: 0 fel.
-- `overblick` på plattan (Slagfältet): 0 fel av 41 prov.
+- `overblick` på plattan (Slagfältet), före #281: 0 fel av 41 prov.
 
 Ett nytt prov, steget `overblick` i `--klicka` (`game/Scenes/TokenTrial.cs`), zoomar längst ut och klickar på varje tecken, ringar in alla, ger order på mark och på fiendens tecken, och mäter om något är för litet, ligger på ett annat eller visar en grupp som ingen ser. Det ingår i `slumpklick.py sidor`, och slumpklicken rullar nu ibland hela vägen ut. `siktprov` letar också efter tecken för grupper som ingen ser.
 
