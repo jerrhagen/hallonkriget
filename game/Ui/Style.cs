@@ -159,6 +159,17 @@ public static class Style
         return box;
     }
 
+    /// <summary>Larmets ram: samma papper som berättarens, i rödpennans färg. Ingenting annat i spelet ser ut så.</summary>
+    public static StyleBox Alarm(bool pointedAt)
+    {
+        var box = Nine("pratbubbla");
+        box.ModulateColor = pointedAt ? new Color("c8442f") : Pencil;
+        return box;
+    }
+
+    /// <summary>Texten på larmets ram.</summary>
+    public static readonly Color OnAlarm = PaperLight;
+
     // ---- Typsnitten ----
 
     private static readonly Dictionary<string, Font> Fonts = new();

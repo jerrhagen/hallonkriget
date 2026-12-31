@@ -22,6 +22,7 @@ config/icon="res://art/ui/ikon.png"
 [autoload]
 
 GameAudio="*res://Audio/GameAudio.cs"
+Farewell="*res://Scenes/Farewell.cs"
 
 [display]
 

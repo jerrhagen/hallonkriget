@@ -140,9 +140,10 @@ public sealed class GroupKeys
 
     // ---- Dit det brinner ----
 
-    /// <summary>Det ställe som R inte har visat än, annars det som det var längst sedan man såg. Det man har valt är valt ändå.</summary>
+    /// <summary>Till larmet som syns överst, det viktigaste först. Annars: det ställe som R inte har visat än, annars det som det var längst sedan man såg. Det man har valt är valt ändå.</summary>
     private void ShowAlarm()
     {
+        if (_hud.FollowAlarm()) return;
         var places = Alarms.Places(_hud);
         if (places.Count == 0) return;
         _shown.RemoveAll(s => places.All(p => Alarms.Apart(p, s) > SamePlace));
