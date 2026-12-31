@@ -140,7 +140,7 @@ public class PlaceLessonTests
     /// <summary>Grannen kan ha samma läger som vi, eller vara flera. Då finns det ingen som heter så som i det andra lägret.</summary>
     [Theory]
     [InlineData(Faction.Torpet, "Holger", "Jaktlaget", "Storgården")]
-    [InlineData(Faction.Storgarden, "Algot", "Kortlaget", "katt")]
+    [InlineData(Faction.Storgarden, "Algot", "Kortgänget", "katt")]
     public void TheAdviceAboutTheGangDoesNotGuessWhoTheNeighbourIs(Faction faction, params string[] theirs) =>
         Assert.All(Of(faction).Where(l => l.TakePlace >= 0 || l.NextPlace), l => Assert.All(theirs, name => Assert.DoesNotContain(name, l.Text)));
 

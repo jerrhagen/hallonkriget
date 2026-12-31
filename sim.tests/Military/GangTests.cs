@@ -13,7 +13,7 @@ using Hallonkriget.Sim.Tests.Campaign;
 namespace Hallonkriget.Sim.Tests.Military;
 
 /// <summary>
-/// Kortlaget och Jaktlaget, Algots och Holgers kamrater (gang i data/units.json): finns från start i en match med platser, tar inga hus,
+/// Kortgänget och Jaktlaget, Algots och Holgers kamrater (gang i data/units.json): finns från start i en match med platser, tar inga hus,
 /// räknas inte vid husen eller i snåret, och i början av matchen kommer de tillbaka när de har vilat. Datorns går med gubben till platserna och aldrig till grannens gård.
 /// </summary>
 public class GangTests
