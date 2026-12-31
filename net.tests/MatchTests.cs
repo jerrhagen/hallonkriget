@@ -182,15 +182,15 @@ public class MatchTests
     /// Heter två likadant blir den andra "Kalle 2" i lobbyn. Den som startade om spelet säger ändå bara Kalle, och ska få sin
     /// egen plats fast den första Kalle, eller värden, sitter kvar på sin.
     /// </summary>
-    [Theory, InlineData("Kalle"), InlineData("Värden")]
-    public void TheSecondWithTheSameNameAlsoGetsTheFarmBack(string name)
+    [Theory, InlineData("Kalle", "Kalle 2"), InlineData("Värden", "Värden 2"), InlineData("Kalle med ett långt n", "Kalle med ett lång 2")]
+    public void TheSecondWithTheSameNameAlsoGetsTheFarmBack(string name, string numbered)
     {
         var table = new Table(98, TestData.FourFarms);
-        table.Join("Kalle");
+        table.Join(name == "Värden" ? "Kalle" : name);
         table.Run(1000);
         table.Join(name);
         table.Run(1000);
-        Assert.Equal(name + " 2", table.Host.Lobby.Slots[2].Name);
+        Assert.Equal(numbered, table.Host.Lobby.Slots[2].Name);
         foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose(Sim.Faction.Torpet, ready: true);
         table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
         Assert.True(table.Host.Start(98));
@@ -242,39 +242,51 @@ public class MatchTests
         Table.AssertSame(table.Seats, stopped / 10 * 10);
     }
 
+    public static TheoryData<string, int> NamesAndOrders()
+    {
+        var all = new TheoryData<string, int>();
+        foreach (int length in new[] { 5, 18, 19, 20 })
+            foreach (int first in new[] { 0, 2, 3 }) all.Add("Kalle och Lisa hemma"[..length], first);
+        return all;
+    }
+
     /// <summary>
     /// Kalle och Kalle 2 sitter bakom samma router när värden går, och en tredje blir värd. Den nya värden känner inte deras nummer, bara
-    /// namnen. Den ena kommer fram och är sedan tyst en stund, och då kommer den andra. Var och en ska till sin egen gård: ingen får den
-    /// andras, och ingen får hej då.
+    /// namnen. Båda kommer samtidigt, eller så kommer den ena fram (first) och är sedan tyst en stund, och då kommer den andra. Var och en
+    /// ska till sin egen gård: ingen får den andras, och ingen får hej då. Ett namn får vara 20 tecken, och där ska tvåan få plats.
     /// </summary>
-    [Theory, InlineData(2), InlineData(3)]
-    public void TwoWithTheSameNameAndAddressKeepTheirFarmsAtANewHost(int first)
+    [Theory, MemberData(nameof(NamesAndOrders))]
+    public void TwoWithTheSameNameAndAddressKeepTheirFarmsAtANewHost(string name, int first)
     {
         var table = new Table(97, TestData.FourFarms);
         table.Join("Spelare 1");
         table.Run(1000);
-        var kalle = table.Join("Kalle");
+        var kalle = table.Join(name);
         table.Run(1000);
-        table.Join("Kalle", sameMachineAs: kalle);
+        table.Join(name, sameMachineAs: kalle);
         table.Run(1000);
         foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose(Sim.Faction.Torpet, ready: true);
         table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
-        Assert.Equal("Kalle 2", table.Host.Lobby.Slots[3].Name);
+        Assert.EndsWith(" 2", table.Host.Lobby.Slots[3].Name);
         Assert.True(table.Host.Start(97));
         table.Run(20_000);
-        var (one, two) = (table.Seats[first], table.Seats[5 - first]);
-        two.Frozen = true;
+        var both = table.Seats.Skip(2).ToArray();
+        var (one, two) = first == 3 ? (both[1], both[0]) : (both[0], both[1]);
+        two.Frozen = first > 0;
         table.Host.Dispose();
         table.Seats.RemoveAt(0);
-        table.RunUntil(() => table.Seats[0].Session.IsHost && !table.Host.GatheringFor.Contains(first), 10_000, "framme, den första");
-        one.Frozen = true;
-        table.Run(4_000);
-        two.Frozen = false;
-        table.Run(3_000);
-        one.Frozen = false;
+        if (first > 0)
+        {
+            table.RunUntil(() => table.Seats[0].Session.IsHost && !table.Host.GatheringFor.Contains(first), 10_000, "framme, den första");
+            one.Frozen = true;
+            table.Run(4_000);
+            two.Frozen = false;
+            table.Run(3_000);
+            one.Frozen = false;
+        }
         int until = table.Seats.Max(s => s.Ticks) + 300;
         table.RunUntil(() => table.Seats.All(s => s.Ticks >= until), 90_000, "igång igen");
-        Assert.Equal(new[] { first, 5 - first }, new[] { one.Session.Game!.LocalSeat, two.Session.Game!.LocalSeat }.Select(s => (int)s));
+        Assert.Equal(new[] { 2, 3 }, both.Select(s => (int)s.Session.Game!.LocalSeat));
         Assert.All(table.Seats, s => Assert.Equal(new[] { 0 }, s.TakenOverAt.Keys));
         Table.AssertSame(table.Seats, until / 10 * 10);
     }

@@ -70,6 +70,7 @@ public sealed partial class GameState
                 }
                 Emit(new GameEvent(GameEventKind.Strike, p.Owner, p.Id, foe.Id, At: foe.Tile));
                 int damage = Damage(p, attack, foe, flank: true);
+                if (storm) damage = OnField(damage);
                 // Upphunnen: den som var på väg bort måste stanna och slåss.
                 EndRetreat(foe);
                 Hurt(foe, damage, p);
