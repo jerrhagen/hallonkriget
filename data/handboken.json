@@ -262,10 +262,10 @@
         "# Ställ upp leden",
         "Det är långt mellan arméerna, så du hinner ordna leden som du vill ha dem. Välj en grupp, högerklicka på platsen och dra åt det håll den ska stå. Datorn står still i ungefär {ord:regel.slagfalt_latt} minuter på lätt, {ord:regel.slagfalt_normal} på normal och {ord:regel.slagfalt_svar} på svår. Går någon nära innan dess anfaller den direkt.",
         "# Den sista som är kvar",
-        "Den som når noll i humör ger upp och går av planen. En armé som inte har någon kvar är ute, och den sista som har någon kvar har vunnit. I lag vinner ni tillsammans, och det räcker att en av er har någon kvar. Överst på skärmen står hur många som är kvar på varje sida.",
+        "Den som når noll i humör ger upp och går av planen. En armé som inte har någon kvar är ute, och den sista som har någon kvar har vunnit. Alla har {ord:regel.slagfalt_ork} gånger så mycket humör som hemma på gården, så att du hinner se vad som händer och flytta en grupp. På lätt är datorns soldater trötta redan från början. I lag vinner ni tillsammans, och det räcker att en av er har någon kvar. Överst på skärmen står hur många som är kvar på varje sida.",
         "# Skotten och maten",
         "- Ingen blir hungrig, och det är inga kafferaster.",
-        "- Det går inte att hämta fler skott. Den som har skjutit slut slår för hand, och en vedkatapult utan ved går av planen.",
+        "- De som skjuter har {ord:regel.slagfalt_ork} gånger så många skott med sig, men det går inte att hämta fler. Den som har skjutit slut slår för hand, och en vedkatapult utan ved går av planen.",
         "- Maskinerna har bensin till hela slaget.",
         "- Algot och Holger är med, men de kan inte gå hem och ladda. Vedmangeln och termosen går att använda en gång var. Skolklockan och visselpipan fungerar som vanligt.",
         "Sixten och Major stannar hemma."
@@ -595,11 +595,12 @@
     ] },
     { "titel": "Arbetet", "rader": [
       ["F1 F2 F3 F4", "Bygg, Förråd, Folk, Armé"],
+      ["F6", "Logens beställningar"],
       ["Q", "Stig. Ett klick på en utlagd ruta tar bort den"],
       ["G", "Grusväg"],
       ["Z X", "Algots eller Holgers egenskaper"],
-      ["C", "Det Algot eller Holger har i fickan"],
-      ["V", "Skickar hem Algot eller Holger"],
+      ["C", "Det som ligger i fickan"],
+      ["V", "Skickar hem gubben"],
       ["B", "Gårdsboken. Pekar du på något slås det upp"],
       ["Skift och klick", "På ett hus i byggfliken: slår upp det i Gårdsboken"]
     ] },

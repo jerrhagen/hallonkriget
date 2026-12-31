@@ -17,7 +17,7 @@ namespace Hallonkriget.Game;
 /// Styrning: pilar, WASD eller musen mot skärmens kant flyttar kartan, mellersta musknappen drar den och
 /// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, ett drag väljer
 /// alla grupper i rutan, och högerklick ger de valda grupperna order eller avbryter. Escape avbryter och
-/// öppnar menyn när inget är valt. Q är stigverktyget, G grusvägen och F1–F4 flikarna. Mellanslag pausar, F växlar mellan vanlig och
+/// öppnar menyn när inget är valt. Q är stigverktyget, G grusvägen, F1–F4 flikarna och F6 logen. Mellanslag pausar, F växlar mellan vanlig och
 /// dubbel fart, och plus och minus zoomar. F5 sparar och F9 laddar snabbsparet. Siffrorna, Tab, R och tangenterna för gruppens order står i GroupKeys.cs. Mot andra: Enter skriver, och E (eller Alt och ett klick) pekar på kartan.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
@@ -489,6 +489,9 @@ public partial class Gard : Node2D
             if (GetViewport().GuiGetFocusOwner() is not (LineEdit or TextEdit))
             {
                 _hud.Keys.Press(key);
+                // Fältet tar inte hand om de här själv, och panelen ska inte byta sida under den som skriver.
+                if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
+                if (key.Keycode == ArmyPage.LodgeKey) _hud.OpenLodge();
             }
             if (key.Keycode == Key.F12) _paper.Visible = !_paper.Visible;
             if (key.Keycode == Key.Escape) _hud.Escape();
@@ -498,7 +501,6 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
             _hud.Tricks.Press(key.Keycode);
             if (key.Keycode == HeroHome.Key) _hud.Home.Go();
-            if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
             if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
             if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
             if (key.Keycode == Key.F5 && _match is LocalMatch) Save(SaveFiles.Quick);
@@ -652,7 +654,7 @@ public partial class Gard : Node2D
         const float edge = 3;
         var window = GetWindow();
         if (_dragging || !window.HasFocus() || !_mouseInside || (Tablet.IsOn && !Tablet.HasMouse)) return Vector2.Zero;
-        var at = window.GetMousePosition();
+        var at = Pointer.At(window);
         var size = GetViewportRect().Size;
         return new Vector2(at.X >= size.X - edge ? 1 : at.X <= edge ? -1 : 0, at.Y >= size.Y - edge ? 1 : at.Y <= edge ? -1 : 0);
     }
@@ -704,7 +706,7 @@ public partial class Gard : Node2D
         material.SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _paper.AddChild(rect);
+        _paper.AddChild(WeightTrials.AsPaper(rect));
         _world.Paper = _paper;
     }
 }

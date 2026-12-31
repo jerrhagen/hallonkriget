@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.Ui;
 
 namespace Hallonkriget.Game.View;
 
@@ -78,6 +79,7 @@ public partial class Klippdocka : Node2D
     {
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         SetFigure(figure);
+        WeightTrials.AsPerson(this);
     }
 
     public DollFigure Figure => _figure;
@@ -89,7 +91,16 @@ public partial class Klippdocka : Node2D
     public static bool Tiny { get; set; }
 
     /// <summary>Står utanför kartan, som en ikon: ingen ytterkontur hur långt ut kartan än är zoomad.</summary>
-    public bool Plain { get; init; }
+    public bool Plain
+    {
+        get => _plain;
+        init
+        {
+            _plain = value;
+            if (value) WeightTrials.AsUsual(this);
+        }
+    }
+    private readonly bool _plain;
 
     /// <summary>Ett vilt djur: ingen ytterkontur på långt håll, så att det inte ser ut som någon att räkna med.</summary>
     public bool Quiet { get; init; }

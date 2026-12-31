@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using Hallonkriget.Game.Ui;
 
 namespace Hallonkriget.Game.View;
 
@@ -47,14 +48,31 @@ public sealed partial class LightMap : SubViewport
         AddChild(Ground);
     }
 
+    /// <summary>Kartan står still och inget faller på marken: ett prov på en platta (WeightTrials).</summary>
+    private void Rest(bool rest)
+    {
+        if (rest == _resting) return;
+        _resting = rest;
+        RenderTargetUpdateMode = rest ? UpdateMode.Disabled : UpdateMode.Always;
+        if (rest) Clear();
+        else RenderingServer.GlobalShaderParameterSet("kast", GetTexture());
+    }
+    private bool _resting;
+
+    /// <summary>Den som finns just nu, för mätaren. Tom i menyn.</summary>
+    public static Rid Open { get; private set; }
+
     public override void _EnterTree()
     {
         RenderingServer.FramePreDraw += Prepare;
         RenderingServer.GlobalShaderParameterSet("kast", GetTexture());
+        Open = GetViewportRid();
+        WeightTrials.Follow(this, () => Rest(WeightTrials.Is(WeightTrials.Trial.NoLight)));
     }
 
     public override void _ExitTree()
     {
+        if (Open == GetViewportRid()) Open = default;
         RenderingServer.FramePreDraw -= Prepare;
         Clear();
     }
@@ -88,7 +106,7 @@ public sealed partial class LightMap : SubViewport
 
     private void Prepare()
     {
-        if (!IsInsideTree()) return;
+        if (!IsInsideTree() || _resting) return;
         const float tile = WorldView.Tile;
         var seen = _seen();
         var from = (seen.Position / tile).Floor() - Vector2.One;
