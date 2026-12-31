@@ -129,7 +129,7 @@ public static class WorkPlaces
         ["kvarnen"] = new[]
         {
             new Bench("mata", -1, 54) { OnHouse = true, X = 207, Tool = "sadhink", Thing = "sadkar", ThingAt = P(186, 50) },
-            new Bench("knyta", 1, 44) { X = 206, Shorter = 5, Tool = "", Thing = "mjolsack", ThingAt = P(224, 43) },
+            new Bench("knyta", -1, 54) { OnHouse = true, X = 207, Shorter = 5, Tool = "", Thing = "mjolsack", ThingAt = P(189, 53) },
         },
         ["brunnen"] = new[] { new Bench("hissa", 1, 66) { OnHouse = true, Part = "hink", Shaft = (P(82, 165), P(78, 104)), HandOverHand = 94, Tool = "", Behind = true, Higher = 3 } },
         ["rosteriet"] = new[] { new Bench("veva_rost", -1, 22) { Part = "vev", Shaft = (P(54.7f, 34.7f), P(54.7f, 34.7f)), Round = true, Tool = "", Away = -1 } },
