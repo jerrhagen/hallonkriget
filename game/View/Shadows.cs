@@ -230,6 +230,10 @@ public sealed class Shadows
             if (h.IsReady && h.Art is { } art)
                 foreach (var body in art.Bodies)
                     if (!art.Look.Bits[body.Bit].IsHouse) AddBody(body, h.Position, 1);
+        // Pallen vid kafferepet finns inte i husets bild (BuildingView.Stool)
+        foreach (var h in _world.Houses)
+            if (h.IsReady && h.Building.Def.Table > 0)
+                AddBox(h.Position + Places.StoolSeat + Places.StoolFoot - new Vector2(Places.StoolSize.X / 2, 0), Places.StoolSize.X, Places.StoolSize.Y, Places.StoolSize.Z);
         foreach (var place in _world.Landmarks)
             foreach (var body in place.Art.Bodies)
                 if (!place.Art.Look.Bits[body.Bit].IsHouse) AddBody(body, place.Position, 1);

@@ -10,6 +10,8 @@
                                                               (Ornaments.cs, tio sekunder)
     python tools/slumpklick.py grepp                          tar plattan varje grepp? Sexhundra tryck och drag med ett och två fingrar, i allt
                                                               från 60 bilder i sekunden till en på sex sekunder (två minuter; --telefon)
+    python tools/slumpklick.py vag                            ingen slump: hur många ting ritar motorn med en väg på 160 rutor i paus: stig,
+                                                              grus och bort igen? Faller vid en fjärdedel av det den tål (en halv minut; på Linux med xvfb)
     python tools/slumpklick.py match --surfplatta             som på en surfplatta, med fingrar i hälften av stegen
     python tools/slumpklick.py match --telefon                likadant i en telefons storlek, med kameran i ena kanten i vartannat spel
     python tools/slumpklick.py match --sikt                   med regeln Bara det man ser (sim/Sight/README.md)
@@ -463,6 +465,37 @@ def grips(opts, folder):
     return 1 if bad else 0
 
 
+def road(opts, folder):
+    """
+    Motorn kraschar när en bildruta ritar precis så många ting som bufferten rymmer (item_buffer_size). En lång väg som väntar i paus är
+    det som har varit närmast: åttio rutor grus gav 32 370 av 32 768. Här läggs 160 rutor stig, sedan lika mycket grus, och sist
+    rivs alltihop. Det ska vara högst en fjärdedel. Räknas ur bilder som ritas på riktigt (tider:rita i FrameTimes.cs).
+    """
+    env = os.environ | {"LC_ALL": "sv_SE.UTF-8", "APPDATA": str(folder), "XDG_DATA_HOME": str(folder), "XDG_CONFIG_HOME": str(folder)}
+    project = Path(__file__).resolve().parent.parent / "game"
+    most = int(re.search(r"item_buffer_size=(\d+)", (project / "project.godot").read_text(encoding="utf-8"))[1]) // 4
+    rows = [f"@{x},{y}" for y in range(30, 38) for x in ((24, 43) if y % 2 == 0 else (43, 24))]
+    drag = "dra:" + "-".join(rows) + "*320_"
+    screen = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"]
+    # Kofoten har ingen tangent, så det första klicket är på dess knapp
+    steps = f"tider:varm;v10;Space;tider:rita:utan väg;v2;tider:a;Q;{drag};tider:rita:stig;v2;tider:b;upp:{rows[-1]};v5;G;{drag};tider:rita:grus;v2;tider:c;upp:{rows[-1]};v5;240,270;v5;{drag};tider:rita:bort;v2;tider:slut;v1;slut"
+    result = processer.run([*screen, os.environ["GODOT"], "--path", str(project), "--rendering-driver", "opengl3", "--resolution", "1280x720", "--audio-driver", "Dummy", "--fixed-fps", "60",
+                            "--", "--karta=grannarna", "--fro=1958", "--spola=6", "--dator", "--utan-gomt", "--timme=12", "--regn=0", "--zoom=0.35", "--kamera=31,34", f"--klicka={steps}"], 300, env=env)
+    found, text = faults(result.stdout + result.stderr, window=True)
+    things = {name: int(count) for name, count in re.findall(r"^TIDER rita:([^:]+): .*; ting (\d+)", text, re.M)}
+    bad = len(things) != 4 or bool(found)
+    for name, count in things.items():
+        bad |= count > most
+        print(f"{'FEL ' if count > most else 'bra '} {name}: {count} ting, gränsen är {most}")
+    # Kom vägen aldrig dit säger provet ingenting
+    if len(things) == 4 and things["stig"] < things["utan väg"] + 100:
+        bad = True
+        print("FEL  vägen lades aldrig ut")
+    if len(things) != 4 or found:
+        print("provet blev aldrig klart, eller något gick sönder:\n" + (text[max(0, found[0] - 200):found[0] + 1500] if found else text[-1500:]))
+    return 1 if bad else 0
+
+
 def click(opts, folder):
     rng = random.Random(opts.fro)
     room = folder / f"{opts.lage}{opts.fro}"
@@ -524,7 +557,7 @@ def click(opts, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut", "sidor", "pynt", "grepp"])
+    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut", "sidor", "pynt", "grepp", "vag"])
     parser.add_argument("--klick", type=int, default=10000)
     parser.add_argument("--fro", type=int, default=1)
     parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
@@ -541,7 +574,7 @@ def main():
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     with processer.room("slump", opts.mapp) as folder:
-        return {"sidor": tour, "pynt": ornaments, "grepp": grips}.get(opts.lage, click)(opts, folder)
+        return {"sidor": tour, "pynt": ornaments, "grepp": grips, "vag": road}.get(opts.lage, click)(opts, folder)
 
 
 if __name__ == "__main__":

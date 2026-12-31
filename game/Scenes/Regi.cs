@@ -40,6 +40,8 @@ namespace Hallonkriget.Game;
 /// knappen och raden om honom säger (HomeTrial.cs).
 /// trupp:rafsbrigaden,8,30,20 ställer upp så många på rutan, med ett femte tal åt en annan gård, och valda skriver vad som är valt och var kameran är (ArmyTrial.cs).
 /// rutprov trycker på varje hus i byggfliken och skriver var rutan om huset skymmer platsen eller knapparna (HouseCardTrial.cs).
+/// dra:@13,33-@32,33-@32,35*240 drar långsamt genom punkterna, en bit i varje steg (240 steg), och släpper. Med _ sist hålls knappen kvar.
+/// tider:namn börjar en mätning av vad varje bildruta kostar och skriver den förra, tider:slut skriver den sista (FrameTimes.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -324,6 +326,16 @@ public partial class Regi : Node
             });
             return;
         }
+        if (step.StartsWith("tider:"))
+        {
+            _steps.Enqueue(() => FrameTimes.Start(GetTree().Root, step[6..]));
+            return;
+        }
+        if (step.StartsWith("dra:"))
+        {
+            DragSlowly(step[4..]);
+            return;
+        }
         if (step.StartsWith("titta@"))
         {
             _steps.Enqueue(() => Gard.Open?.LookAt(Tile(step[6..])));
@@ -511,6 +523,34 @@ public partial class Regi : Node
             _resting = ends.Length > 1 ? Point(ends[1]) : from;
             if (!stays) Touch(0, _resting, false);
         });
+    }
+
+    /// <summary>Ett drag med musen som går lika fort hela vägen: @13,33-@32,33*240 är 240 små rörelser, som från en hand.</summary>
+    private void DragSlowly(string step)
+    {
+        bool stays = step.EndsWith('_');
+        var parts = step.TrimEnd('_').Split('*');
+        var texts = parts[0].Split('-');
+        int moves = int.Parse(parts[1], CultureInfo.InvariantCulture);
+        Vector2 At(float along)
+        {
+            var points = texts.Select(Point).ToArray();
+            float left = along * points.Zip(points.Skip(1), (a, b) => a.DistanceTo(b)).Sum();
+            for (int i = 1; i < points.Length; i++)
+            {
+                float leg = points[i - 1].DistanceTo(points[i]);
+                if (left <= leg && leg > 0) return points[i - 1].Lerp(points[i], left / leg);
+                left -= leg;
+            }
+            return points[^1];
+        }
+        _steps.Enqueue(() => { Move(At(0)); Press(At(0), MouseButton.Left, true); });
+        for (int i = 1; i <= moves; i++)
+        {
+            float along = i / (float)moves;
+            _steps.Enqueue(() => Move(At(along), MouseButton.Left));
+        }
+        if (!stays) _steps.Enqueue(() => Press(At(1), MouseButton.Left, false));
     }
 
     private Vector2 _resting;
