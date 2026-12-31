@@ -17,8 +17,7 @@ public sealed class InkBatch : IPen
     /// <summary>Motorns mjuka kant utanför formen, i gränssnittets mått. Det som är smalare än en enhet får en smalare.</summary>
     private const float Soft = 1.25f;
 
-    // Fält som återanvänds, för motorn vill ha hela fält och minikartan ritas om tio gånger i sekunden. Det som är över i slutet
-    // blir trekanter där alla hörn är samma punkt, och de syns inte.
+    // Fält som återanvänds, för minikartan ritas om tio gånger i sekunden. Motorn får bara så mycket av dem som är ritat.
     private Vector2[] _points = new Vector2[64];
     private Color[] _colors = new Color[64];
     private int[] _corners = new int[384];
@@ -226,20 +225,14 @@ public sealed class InkBatch : IPen
     }
 
     /// <summary>Ritar allt på on, som måste vara mitt i sin _Draw, och börjar om från början.</summary>
-    public void Show(CanvasItem on)
-    {
-        if (_cornerCount > 0)
-        {
-            Array.Clear(_corners, _cornerCount, _corners.Length - _cornerCount);
-            RenderingServer.CanvasItemAddTriangleArray(on.GetCanvasItem(), _corners, _points, _colors);
-        }
-        _pointCount = _cornerCount = 0;
-    }
+    public void Show(CanvasItem on) => Leave(on.GetCanvasItem());
 
-    /// <summary>Lägger allt på en rityta som får ligga kvar, bara så många hörn som det är, och börjar om från början.</summary>
+    /// <summary>Lägger allt på en rityta, också en som får ligga kvar, och börjar om från början.</summary>
     public void Leave(Rid item)
     {
-        if (_cornerCount > 0) RenderingServer.CanvasItemAddTriangleArray(item, _corners[.._cornerCount], _points[.._pointCount], _colors[.._pointCount]);
+        if (_cornerCount > 0)
+            RenderingServer.CanvasItemAddTriangleArray(item, new ReadOnlySpan<int>(_corners, 0, _cornerCount), new ReadOnlySpan<Vector2>(_points, 0, _pointCount), new ReadOnlySpan<Color>(_colors, 0, _pointCount),
+                default, default, default, default, -1);
         _pointCount = _cornerCount = 0;
     }
 }

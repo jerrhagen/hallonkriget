@@ -404,12 +404,15 @@ public partial class Workman : Node2D
         _halves.Modulate = new Color(1, 1, 1, Mathf.Clamp(_split / 0.4f, 0, 1));
     }
 
+    private bool _present = true;
+
     /// <summary>Visar eller gömmer hen och det som hör till arbetet.</summary>
     public bool Present
     {
-        get => Doll.Visible;
+        get => _present;
         set
         {
+            _present = value;
             Doll.Visible = value;
             foreach (var p in _props) p.Visible = value && !_things.ContainsValue(p) && p != _halves && p != _loaf;
             if (!value) Leave();
