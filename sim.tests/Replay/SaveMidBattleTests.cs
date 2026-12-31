@@ -17,13 +17,13 @@ public class SaveMidBattleTests(ITestOutputHelper output)
 {
     /// <summary>
     /// Matcher att leta i. Balansen ändras, så vilka som hamnar där är inte givet: två räcker. Klockan vid snåret går först när någon har
-    /// kokat sylt, och det hinner sällan en gård där någon trycker på allt: tio matcher av 240 duger sedan
-    /// gubbarna fick sina egenskaper (F53).
+    /// kokat sylt, och det hinner sällan en gård där någon trycker på allt. De här är utvalda ur 240 (fyra kartor, index 0 till 59) sedan en
+    /// grupp kunde dra sig ur en strid: då dög 33 av dem, och de som når dit tidigast står här.
     /// </summary>
     private static readonly (string Map, int Index)[] Candidates =
     {
-        ("skogstjarnen", 41), ("myrbacken", 36), ("skogstjarnen", 9), ("slatten", 18), ("skogstjarnen", 38), ("grannarna", 7), ("skogstjarnen", 43), ("myrbacken", 35),
-        ("skogstjarnen", 53), ("skogstjarnen", 22),
+        ("skogstjarnen", 4), ("skogstjarnen", 46), ("myrbacken", 40), ("slatten", 33), ("myrbacken", 8), ("skogstjarnen", 2), ("myrbacken", 38), ("skogstjarnen", 49),
+        ("skogstjarnen", 19), ("grannarna", 14),
     };
 
     [Fact]

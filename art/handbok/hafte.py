@@ -467,7 +467,7 @@ class Hafte:
                 f'<div class="spalter" style="font-size:8.8pt;line-height:11pt">{self.stycken(k["lines"])}</div>')
 
     def striden(self) -> str:
-        return (self.kapitel("striden") + f'<div class="spalter">{self.stycken(self.kap["striden"]["lines"])}</div>'
+        return (self.kapitel("striden") + f'<div class="spalter" style="font-size:9pt;line-height:11.2pt">{self.stycken(self.kap["striden"]["lines"])}</div>'
                 f'<figure style="margin-top:5mm">{self.foto("strid", "height:22mm", ruta=(0, 30, 100, 64))}<figcaption>Fläskkavalleriet stormar. Krattkompaniet står kvar.</figcaption></figure>')
 
     def lagren(self) -> str:

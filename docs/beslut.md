@@ -2,6 +2,31 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-31: Att dra sig ur en strid (försök, gäller om Aron säger ja)
+
+Arons bror hade svårt att styra trupperna. Mätt: tio krattor mot tio krattor som får order att gå därifrån efter två, sex och tolv sekunder får undan 3, 1 och 1.
+
+**Det här ändrar något som designdokumentet fastslår.** Under Strid, Sammanstötning, står det: "En grupp kan inte dras tillbaka när den låst sig, bara de bakre raderna lyder order. … Allt detta är KaM." Det var alltså inget fel. Dokumentet är inte ändrat: säger Aron ja ska den meningen skrivas om.
+
+- **Orsaken var inte slagen i ryggen.** Av 120 till 150 slag efter ordern kom bara 6 till 13 från sidan eller bakifrån. Den som har en fiende intill sig stod kvar och slogs vad ordern än sade. Att bara ta bort den dubbla skadan hade därför inte hjälpt.
+- **Regeln:** en grupp som får order att gå, och där någon har en fiende intill sig, vänder ryggen till och går. Det tar en halv sekund att vända sig om, och slagen i ryggen tar dubbelt som vanligt. Den som träffas då stannar och slåss vidare, och kan försöka igen efter tjugo sekunder. De andra går i högst femton sekunder utan att stanna för den som står intill. Siffrorna står i `rules.leave` i `data/units.json`, koden i `sim/Military/GameState.Leave.cs`.
+- **Så många av tio kommer undan** (order efter 2, 6 och 12 sekunder, 100 strider per tal, före och efter):
+
+| Tio … mot … | Före | Efter |
+| --- | --- | --- |
+| krattor mot tio krattor | 3,0 / 1,3 / 1,4 | 6,8 / 6,2 / 6,1 |
+| högafflar mot tio högafflar | 3,9 / 3,0 / 2,8 | 7,4 / 7,1 / 7,1 |
+| krattor mot tio högafflar | 3,5 / 0 / 0 | 8,3 / 7,7 / 6,9 |
+| krattor mot sex suggor | 2,9 / 0,1 / 0 | 6,6 / 5,3 / 4,4 |
+| krattor mot tio suggor | 2,4 / 0 / 0 | 5,5 / 3,6 / 2,1 |
+| högafflar mot tio krattor (de vinner om de står kvar) | 9,9 / 10 / 10 | 9,1 / 9,4 / 9,7 |
+
+- **Att klicka om och om igen hjälper inte,** för den som blev kvar måste vila först. Utan vilan kom nio av tio undan för den som klickade en gång i sekunden.
+- **Prövat och inte valt:** att alla går i ett visst antal sekunder utan att kunna stoppas. Är fienden lika snabb följer den ett steg bakom utan att hinna slå, så allt hängde på om tiden räckte: med nio sekunder kom 2 av 10 undan (order efter sex sekunder), med tolv kom alla.
+- **Bara spelarens order,** alltså kommandona, också mot andra och i repriser. Datorn drar sig ur närstrider ibland, till exempel när den kallar hem vakten från snåret, men dess grupper stannar som förut. Med regeln också för datorn vann Torpet 43,5 procent i stället för 47 på grannarna, och 46,5 i stället för 51,5 med platserna, och snåret avgjorde 36,5 procent av matcherna i stället för 50 (200 matcher var, så vinstandelarna kan vara slump). Det går inte att ställa om datorn i dag. Ska den också få göra det räcker det att flytta anropet av `LeaveTheFight` in i `MoveGroup`, och sedan mäta om.
+- **Datorns matcher är desamma som förut.** `prestanda summor` ger lika summor med och utan regeln i alla 25 raderna. Mot den förra versionen ser alla summor olika ut, för speldatan och soldaten har fått nya fält. Regelversionen är kvar på 39, som inte är utgiven.
+- **Gubben** lyder alltid, som förut. **Den som skjuter** och inte har någon fiende intill sig stannar och skjuter som förut.
+
 ## 2026-12-30: Slagfältet, regelversion 39
 
 Aron, den 28 december: "en bana utan stad där man bara möts för stor strid till sista man. Två till fyra stora arméer med blandade enheter prydligt uppställda en bra bit ifrån varandra så att man själv har tid att ställa upp och arrangera så som man vill, innan striden börjar." Reglerna står i `sim/Battlefield/README.md`, och bilderna ligger i `docs/granskning/slagfaltet/`.
