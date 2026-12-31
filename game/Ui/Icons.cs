@@ -133,6 +133,16 @@ public static class Icons
         on.DrawTextureRect(texture, new Rect2(corner, size), false, new Color(1, 1, 1, alpha));
     }
 
+    /// <summary>En lapp lite på sned: skylten vid en grupps flagga, och ikonen i listan när det är bråttom.</summary>
+    public static void Note(CanvasItem on, Rect2 box, Color edge, float thick)
+    {
+        float side = box.Size.X;
+        var paper = new[] { box.Position + new Vector2(0, side * 0.05f), new Vector2(box.End.X, box.Position.Y), box.End - new Vector2(side * 0.04f, 0), new Vector2(box.Position.X + side * 0.03f, box.End.Y - side * 0.03f), Vector2.Zero };
+        paper[4] = paper[0];
+        on.DrawColoredPolygon(paper[..4], Style.PaperLight);
+        on.DrawPolyline(paper, edge, thick, true);
+    }
+
     // ---- Figurer ----
 
     /// <summary>Klippdockan för ett yrke i lägret. Alla yrken har inte en figur i båda lägren.</summary>
@@ -195,7 +205,26 @@ public partial class IconView : Control
         }
     }
 
-    public override void _Draw() => Icons.Draw(this, _path, new Rect2(Vector2.Zero, Size), _alpha);
+    /// <summary>Ligger ikonen på en lapp med röd kant, som skylten på kartan när det är bråttom?</summary>
+    public bool Urgent
+    {
+        get => _urgent;
+        set
+        {
+            if (_urgent == value) return;
+            _urgent = value;
+            QueueRedraw();
+        }
+    }
+
+    private bool _urgent;
+
+    public override void _Draw()
+    {
+        var box = new Rect2(Vector2.Zero, Size);
+        if (_urgent) Icons.Note(this, box.Grow(2), Style.Red, 1.8f);
+        Icons.Draw(this, _path, _urgent ? box.Grow(-1.5f) : box, _alpha);
+    }
 }
 
 /// <summary>

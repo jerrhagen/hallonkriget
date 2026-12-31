@@ -117,7 +117,7 @@ public sealed partial class MapOverlay
         if (sign.Text != "")
         {
             var font = Style.FontOf("");
-            var under = new Vector2(-font.GetStringSize(sign.Text, HorizontalAlignment.Left, -1, Style.SmallSize).X / 2, middle.Y + radius + 15);
+            var under = new Vector2(-font.GetStringSize(sign.Text, HorizontalAlignment.Left, -1, Style.SmallSize).X / 2, sign.Above ? middle.Y : middle.Y + radius + 15);
             _beneath.DrawStringOutline(font, under, sign.Text, HorizontalAlignment.Left, -1, Style.SmallSize, 6, new Color(Style.PaperLight, alpha));
             _beneath.DrawString(font, under, sign.Text, HorizontalAlignment.Left, -1, Style.SmallSize, new Color(Style.Ink, alpha));
         }

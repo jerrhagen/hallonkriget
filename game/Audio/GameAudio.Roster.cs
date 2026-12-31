@@ -60,7 +60,7 @@ public partial class GameAudio
         string body = BodyOf(state.Data, p);
         if (Speaks(body, mood) && audio.Say(p, at, audio.MoodOf(p, mood), AnswerFloor)) return;
         // En grupp som bara väljs är tyst när rösterna är avstängda.
-        if (audio.VoicesOn || p.Group < 0 || mood == VoiceMood.Ordered) Hear(body, at, own: true);
+        if (audio.VoicesOn || p.Group < 0 || mood != VoiceMood.Picked) Hear(body, at, own: true);
     }
 
     /// <summary>Den som har något att klaga på gör det, och det gör den som blir petad på för femte gången också.</summary>
@@ -139,5 +139,5 @@ public partial class GameAudio
     }
 
     /// <summary>Hönsen, gässen, suggorna, Rosa och Brunte har redan läten, och på en order plingar cyklisten.</summary>
-    private static bool Speaks(string body, VoiceMood mood) => body is "trasko" or "skaft" || body == "cykelklocka" && mood != VoiceMood.Ordered;
+    private static bool Speaks(string body, VoiceMood mood) => body is "trasko" or "skaft" || body == "cykelklocka" && mood == VoiceMood.Picked;
 }
