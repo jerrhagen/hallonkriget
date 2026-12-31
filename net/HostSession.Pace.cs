@@ -111,6 +111,27 @@ public sealed partial class HostSession
 
     // ---- Den som saknas ----
 
+    /// <summary>
+    /// De som är borta från gården tillsammans med den som saknas, och den själv. Sitter ingen kvar där går de på samma gång, annars
+    /// skulle matchen vänta en gång till på den vars listor råkade räcka några steg längre. Sitter någon kvar går bara den som saknas.
+    /// </summary>
+    private List<int> GoingWith(int player)
+    {
+        var missing = Game!.Missing();
+        var mates = Game.MatesOf(player).Where(Game.IsHuman).ToList();
+        return mates.All(p => missing.Contains(p) || LinkOf(p).State == LinkState.Gone) ? mates.Prepend(player).ToList() : new List<int> { player };
+    }
+
+    /// <summary>
+    /// Så länge väntar vi till på den som saknas. Är alla på gården borta får den som försvann sist också sin tid. Den som inte saknas än
+    /// har vi väntat på sedan den hördes av sist.
+    /// </summary>
+    private long PatienceLeft(int player)
+    {
+        var missing = Game!.Missing();
+        return GoingWith(player).Max(p => PatienceFor(_seats[p]) - (missing.Contains(p) ? StalledMs : Now - Math.Max(StalledSince, _seats[p].LastHeard)));
+    }
+
     private int PatienceFor(Seat seat) => (seat.Peer >= 0 && Now - seat.LastHeard < QuietMs ? CatchUpPatienceMs : PatienceMs) + _extraPatience;
 
     /// <summary>Så länge väntar vi till på den som har kortast tid kvar, eller -1 när vi inte väntar.</summary>
@@ -120,7 +141,7 @@ public sealed partial class HostSession
         if (_gathering) return GatheringFor.Count == 0 || Alone ? -1 : (int)Math.Max(0, PatienceMs + _extraPatience - (Now - _gatheringSince));
         if (StalledSince < 0) return -1;
         var missing = Game!.Missing().Where(p => p != HostSeat).ToList();
-        return missing.Count == 0 ? -1 : (int)Math.Max(0, missing.Min(p => PatienceFor(_seats[p])) - StalledMs);
+        return missing.Count == 0 ? -1 : (int)Math.Max(0, missing.Min(PatienceLeft));
     }
 
     /// <summary>
@@ -135,7 +156,12 @@ public sealed partial class HostSession
             return;
         }
         foreach (int player in Game!.Missing())
-            if (player != HostSeat && StalledMs >= PatienceFor(_seats[player])) TakeOver(player);
+            if (player != HostSeat && PatienceLeft(player) <= 0) TakeOverWithMates(player);
+    }
+
+    private void TakeOverWithMates(int player)
+    {
+        foreach (int p in GoingWith(player)) TakeOver(p);
     }
 
     /// <summary>
@@ -202,7 +228,7 @@ public sealed partial class HostSession
                 break;
             case Wish.LetComputer when StalledSince >= 0:
                 foreach (int p in Game!.Missing())
-                    if (p != HostSeat) TakeOver(p);
+                    if (p != HostSeat) TakeOverWithMates(p);
                 break;
             default:
                 return;
