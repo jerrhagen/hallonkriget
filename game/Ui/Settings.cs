@@ -116,7 +116,8 @@ public static class Settings
             Fullscreen = file.GetValue("skarm", "helskarm", Fullscreen).AsBool();
             Scale = file.GetValue("skarm", "storlek", Scale).AsInt32();
             if (Array.IndexOf(Scales, Scale) < 0) Scale = Phone.IsOn ? 180 : 100;
-            if (AskedPoints is null) WorldPoints = file.GetValue("skarm", "kartans_upplosning", WorldPoints).AsInt32();
+            // En skärmbild från kommandoraden har alla punkter, vad spelaren än har valt, om den inte ber om annat.
+            if (AskedPoints is null && window is not null) WorldPoints = file.GetValue("skarm", "kartans_upplosning", WorldPoints).AsInt32();
             if (Array.IndexOf(WorldShares, WorldPoints) < 0) WorldPoints = Tablet.WorldPoints;
             LargeText = file.GetValue("skarm", "stor_text", LargeText).AsBool();
             DayAndNight = file.GetValue("skarm", "dygn", DayAndNight).AsBool();
