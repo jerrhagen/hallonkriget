@@ -166,6 +166,7 @@ public partial class Hud : CanvasLayer
     public HeroTricks Tricks { get; }
     public HeroHome Home { get; }
     public GroupKeys Keys { get; }
+    public Locks Locks { get; }
 
     /// <summary>Namnen och pekningarna på kartan, när flera spelar.</summary>
     public MapMarks? Marks { get; private set; }
@@ -298,6 +299,7 @@ public partial class Hud : CanvasLayer
         Card = new Card(this);
         PlaceWatch = new PlaceWatch(this);
         Tokens = new GroupTokens(this);
+        Locks = new Locks(this);
         Tricks = new HeroTricks(this);
         Home = new HeroHome(this);
         Keys = new GroupKeys(this);
@@ -307,6 +309,7 @@ public partial class Hud : CanvasLayer
     public void Attach(IMatch match, WorldView world, Camera2D camera)
     {
         _objected.Clear();
+        _refused.Clear();
         (Match, World, Camera) = (match, world, camera);
         // Vyn ritar kritringarna och läser samma lista som sidorna.
         World.SelectedGroups = _selectedGroups;
@@ -441,6 +444,7 @@ public partial class Hud : CanvasLayer
         string picture = tab == Tab.People ? Icons.Symbol(symbol, Faction) : Icons.Symbol(symbol);
         var b = Phone.IsOn ? new IconButton(picture, RailKey, Style.BigButton) { IconSize = 38, Caption = name }
             : new IconButton(picture, 52, Style.TabButton) { IconSize = Tablet.IsOn ? 31 : 38, Caption = Tablet.IsOn ? name : "" }.Fill();
+        b.KeyName = key;
         b.OnPress(() => PressTab(tab));
         // På en telefon står namnet redan på knappen, och lappen skulle ligga över kartan.
         if (!Phone.IsOn) Card.Explain(b, c => c.Title($"{name} ({key})"));
@@ -680,6 +684,7 @@ public partial class Hud : CanvasLayer
     public void Answered(int group)
     {
         if (group >= 0) _objected.Remove(group);
+        _refused.Remove(group);
         Answer(group, VoiceMood.Ordered);
     }
 
@@ -689,6 +694,7 @@ public partial class Hud : CanvasLayer
     /// </summary>
     public void AnsweredAttack(int group, int foe, int house)
     {
+        _refused.Remove(group);
         var g = State.Groups[group];
         if (Data.Units[g.Unit].Server || !GroupStatus.IsTired(this, g))
         {
@@ -701,6 +707,29 @@ public partial class Hud : CanvasLayer
         Answer(group, again ? VoiceMood.Ordered : VoiceMood.Grumbling);
         if (!again) PlaceWatch.Show(new PlaceWatch.Sign(g.Members[0], State.GroupCenter(g), "", Style.PaperLight) { Text = GroupStatus.TiredWord(this), Above = true });
     }
+
+    /// <summary>
+    /// En order att gå till rutan. Den som är låst i närstrid stannar vad ordern än säger, och den som skjuter går sedan. Då muttrar gruppen
+    /// och det står ett ord över den, en gång per order. Den som klickar runt i en strid får det inte för varje klick.
+    /// </summary>
+    public void AnsweredMove(int group, TilePoint to)
+    {
+        var g = State.Groups[group];
+        if (Locks.Of(g).Word is not { Length: > 0 } word)
+        {
+            Answered(group);
+            return;
+        }
+        _objected.Remove(group);
+        bool again = _refused.TryGetValue(group, out var last) && (last.To == to && g.Order == GroupOrder.Move || State.TickCount - last.Tick < 3 * GameState.TicksPerSecond);
+        // Tiden räknas från när ordet kom, så att den som fortsätter klicka får se det igen.
+        _refused[group] = (to, again ? last.Tick : State.TickCount);
+        Answer(group, again ? VoiceMood.Ordered : VoiceMood.Grumbling);
+        if (!again) PlaceWatch.Show(new PlaceWatch.Sign(g.Members[0], State.GroupCenter(g), "", Style.PaperLight) { Text = word, Above = true });
+    }
+
+    /// <summary>Vart de låsta grupperna senast fick order att gå, och när de fick ordet över sig.</summary>
+    private readonly Dictionary<int, (TilePoint To, int Tick)> _refused = new();
 
     /// <summary>Vad de trötta grupperna senast fick order att anfalla, och när.</summary>
     private readonly Dictionary<int, (int Group, int House, int Tick)> _objected = new();

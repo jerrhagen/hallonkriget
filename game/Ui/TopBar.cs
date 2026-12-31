@@ -53,7 +53,7 @@ public partial class TopBar : PanelContainer
         foreach (var (speed, symbol, name) in new[] { (0, "paus", Tablet.Say("Paus (mellanslag)", "Paus")), (1, "hastighet_1", Tablet.Say("Vanlig fart (F)", "Vanlig fart")), (2, "hastighet_2", Tablet.Say("Dubbel fart (F)", "Dubbel fart")) })
         {
             if (Phone.IsOn && speed == 1) continue;
-            var b = new IconButton(Icons.Symbol(symbol), Key) { IconSize = Sign };
+            var b = new IconButton(Icons.Symbol(symbol), Key) { IconSize = Sign, KeyName = speed == 2 ? nameof(Godot.Key.F) : "" };
             // Mot andra gäller pausen alla, och det finns bara en fart.
             b.OnPress(() =>
             {

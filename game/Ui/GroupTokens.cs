@@ -18,7 +18,7 @@ namespace Hallonkriget.Game.Ui;
 /// - bilden är förbandet, som i arméfliken, och siffran hur många det är
 /// - stapeln är humöret, och under en tredjedel är hela lappen röd: de ger snart upp
 /// - spetsen utanför ramen är hållet gruppen står åt
-/// - den lilla rundeln uppe till höger är vad de gör: slåss, går, väntar på kaffe. Röd är den när de är låsta i närstrid
+/// - den lilla rundeln uppe till höger är vad de gör: slåss, går, väntar på kaffe. Röd ring har den när någon av dem är låst i närstrid (Locks)
 /// - siffran uppe till vänster är tangenten som väljer gruppen (GroupKeys)
 ///
 /// Tecken som skulle hamna på varandra skjuts isär, och då går ett streck till platsen. De behåller ordningen de står i på marken, så
@@ -188,14 +188,11 @@ public sealed partial class GroupTokens : Control
         t.Dying = t.Mood < GroupStatus.HungryBelow && (_hud.IsField || !_hud.Data.Units[g.Unit].Hero);
         t.Facing = g.Facing;
         t.Numbers = t.Mine ? _hud.Keys.NumbersOf(g.Id).Replace('\n', ' ') : "";
-        t.Locked = members.Count(IsLocked) * 3 >= members.Count;
+        t.Locked = _hud.Locks.Of(g).Locked > 0;
         t.Doing = t.Mine ? DoingOf(GroupStatus.Of(_hud, g)) : DoingOf(members);
         float text = t.Count == "" ? 0 : Style.FontOf("").GetStringSize(t.Count, HorizontalAlignment.Left, -1, Style.TextSize).X + 4;
         t.Size = new Vector2(Mathf.Max(Phone.Tall(0), Pad * 2 + Picture + text), Tall);
     }
-
-    /// <summary>Står de intill varandra, den här och motståndaren? Då går det inte att ta sig därifrån hur som helst.</summary>
-    private bool IsLocked(Person p) => p.Foe >= 0 && _soldiers.TryGetValue(p.Foe, out var foe) && Alarms.Apart(p.Tile, foe.Tile) <= 1;
 
     private static string? DoingOf(GroupStatus status) => status.What == GroupStatus.Kind.Stands ? null : status.Icon;
 

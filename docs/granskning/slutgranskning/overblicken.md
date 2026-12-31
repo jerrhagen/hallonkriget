@@ -29,7 +29,7 @@ I en närstrid låg vimplarna dessutom på varandra.
 - vilket förband det är och hur många, som i arméfliken
 - humöret, med samma stapel och färger som i arméfliken. Hela tecknet blir rött när de snart ger upp
 - åt vilket håll de står: spetsen utanför ramen
-- vad de gör: rundeln uppe till höger. De egna visar samma ikon som i arméfliken (kaffe, mat, skott, på väg, i strid), grannens bara det som syns på figurerna. Ringen är röd när minst en tredjedel är låsta i närstrid
+- vad de gör: rundeln uppe till höger. De egna visar samma ikon som i arméfliken (kaffe, mat, skott, på väg, i strid), grannens bara det som syns på figurerna. Ringen är röd när någon av dem är låst i närstrid, efter samma regel som raden i arméfliken (`game/Ui/Locks.cs`)
 - vilken siffra som väljer den, om den är sparad
 
 Tecken som skulle hamna på varandra skjuts isär åt det håll grupperna står, och ett streck går till platsen. De växer fram ur gruppen på en femtedels sekund när kameran passerar 0,3 (0,36 på telefonen) och krymper tillbaka vid 0,315 (0,38). De går undan medan man bygger eller lägger stig.
