@@ -173,6 +173,9 @@ Granskningen av vägen hittade samma fel i gärdsgården: 80 rutor i paus gav 99
 | 18 bodar som väntar i paus | 44 390 | 890 |
 | Husen i en färdig gård ska rivas, i paus | 19 837 | 793 |
 | Alla 24 grupperna valda, 216 personer | 17 442 | 5 157 |
+| En grupp vald och hallonsnåret i bild (grannarna) | 11 978 | 882 |
+| Detsamma på hallonbacken, där snåret är större | 17 486 | 1 494 |
+| 192 soldater slåss i snåret, de egna valda | 16 487 | 5 196 |
 | Algot vald, med valet Platser | 18 051 | 722 |
 | Skogshuggarkojan i handen, med cirkel och kryss | 10 138 | 892 |
 
@@ -180,6 +183,7 @@ Staketet ger samma tal som gärdsgården, på en enhet när. Av de 5 157 är 5 0
 
 - **Kritan** (`Chalk`) ritar alltid i ett svep. Det gäller också det som skrivs i framtiden.
 - **Gärdsgårdar och staket som väntar**, och ramen runt det som ska rivas, ligger på vägarnas yta (`StakedOut`) och ritas om bara när något ändras.
+- **Strecket runt hallonsnåret** är framme så fort en grupp är vald eller någon håller snåret, alltså i vanligt spel. Det ligger också på en egen yta (`KeptInk`) och ritas om när det byter färg eller tjocklek.
 - **Ringarna under valda soldater** (`Underfoot`) är en form som ställs ut under var och en. Ett svep räckte inte: då fick motorn alla hörn på nytt i varje bildruta, och det blev 1,3 ms dyrare än förut.
 
 Tid för en bildruta i en varm match, medel i ms, utan ritandet som i resten av rapporten:
@@ -196,9 +200,19 @@ Tid för en bildruta i en varm match, medel i ms, utan ritandet som i resten av 
 
 De tre sista ser dyrare ut, men här är ritandet avstängt, och det är där tusentals ting kostar. Med ritandet på, i ett litet fönster så att bildpunkterna inte väger, är de billigare: huset i handen 21,0 mot 18,0 ms, räckvidden 20,9 mot 16,3 och bodarna 33,8 mot 23,1. Varje tal är en enda körning, i en dator utan grafikkort.
 
-**Bilden:** kritan skiljer sig med högst 1 steg av 255, som förut. Ringarna under soldaterna skiljer sig med högst 4, utom två punkter i en bild på långt håll (8 till 47). Fötternas bredd avrundas till en åttondels enhet, och en form sparar sina färger med åtta bitar. En skillnad till: en gärdsgård som väntar ligger nu alltid ovanpå ett hus som väntar, också om huset gavs sist.
+**Det som märks i vanligt spel** är en vald grupp med snåret i bild. Medel av fem varv, växelvis, i en varm match medan spelet går:
 
-Provet `slumpklick.py vag` gör allt i den första tabellen och tar två minuter. Det räknar ting och ser inte om något saknas i bild. Ett första försök med ringarna gav bra tal medan alla ringar försvann på nära håll, och det syntes bara när bilderna jämfördes.
+| | Före | Efter |
+|---|---|---|
+| Koden, utan ritandet | 1,84 ms | 1,32 ms |
+| Detsamma i de bildrutor där simuleringen går ett steg | 3,07 ms | 2,46 ms |
+| Med ritandet på, i ett litet fönster | 24,3 ms | 20,4 ms |
+
+Utan någon vald grupp är det lika före och efter: 1,17 ms. Strecket kostade alltså 0,7 ms i koden och ungefär 4 ms när det också ritades, och nu omkring 0,2 i koden. Det kan vara en del av det Arons bror kände, men bara när han hade soldater valda nära snåret.
+
+**Bilden:** kritan skiljer sig med högst 1 steg av 255, som förut. Snårets streck är jämfört på dagen, natten, i regn, med Bara det man ser, i telefonens storlek och i alla tre färgerna. Ringarna under soldaterna skiljer sig med högst 4, utom två punkter i en bild på långt håll (8 till 47). Fötternas bredd avrundas till en åttondels enhet, och en form sparar sina färger med åtta bitar. En skillnad till: en gärdsgård som väntar ligger nu alltid ovanpå ett hus som väntar, också om huset gavs sist.
+
+Provet `slumpklick.py vag` gör allt i den första tabellen och tar tre minuter. Det räknar ting och ser inte om något saknas i bild. Ett första försök med ringarna gav bra tal medan alla ringar försvann på nära håll, och det syntes bara när bilderna jämfördes.
 
 Det som ligger närmast gränsen nu är figurerna själva, omkring tjugo ting var. 432 stycken gav drygt 10 000, så det skulle krävas omkring 1 400 i bild på en gång.
 
@@ -232,6 +246,7 @@ En omgång av `sidor` och `slagfalt` gick sönder på vägen, för att jag byggd
 
 Andra steget är provat för sig:
 
-- `dotnet build` utan varningar. `dotnet test -c Release`: 1 793 tester i simuleringen och 149 i nätet, alla gröna, körda strax innan `main` med #282, #288, #289, #290 och #294 slogs ihop. `sim/`, `net/` och `data/` är orörda här.
-- Efter sammanslagningen: `vag`, `pynt`, `sidor`, `match --klick 4000 --platser` på datorn och med `--telefon`, `match --klick 3000 --platser --surfplatta` och `match --klick 3000 --slagfalt`. 0 fel. Elva bilder är jämförda mot `main` vid samma tillfälle.
-- Tiderna är mätta före sammanslagningen.
+- `dotnet build` utan varningar.
+- `dotnet test -c Release`: 1 793 tester i simuleringen och 149 i nätet, alla gröna, körda innan `main` med #282, #285 och #287–#294 slogs ihop. `sim/`, `net/` och `data/` är orörda här.
+- Efter sista sammanslagningen: `vag`, `pynt`, `sidor`, `match --klick 4000 --platser` på datorn och med `--telefon`, `match --klick 3000 --platser --surfplatta` och `match --klick 3000 --slagfalt`. 0 fel.
+- Tiderna och bilderna är från strax före den sista sammanslagningen (#287).
