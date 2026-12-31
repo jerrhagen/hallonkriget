@@ -142,7 +142,7 @@ public sealed partial class MapTools
             if (Draws) EndStroke();
             return true;
         }
-        if (!State.Map.Inside(Hover))
+        if (!State.Map.Inside(Hover) && _hud.Tokens.PersonNear(at, Near, _ => true) is null)
         {
             // Dit går ingen. Då var det inte en order, och Sixten släpps.
             _hud.DropScout();
@@ -217,7 +217,7 @@ public sealed partial class MapTools
             return;
         }
         // Ett eget hus kan Sixten ha något att göra vid, men en grupp har det inte.
-        bool house = State.Map.OccupantAt(Hover) is > 0 and var id && State.Buildings[id - 1] is { Def.IsWall: false } b && b.Owner == _hud.Me && !b.IsTaken;
+        bool house = State.Map.Inside(Hover) && State.Map.OccupantAt(Hover) is > 0 and var id && State.Buildings[id - 1] is { Def.IsWall: false } b && b.Owner == _hud.Me && !b.IsTaken;
         if (enemy is null && house && !_hud.ScoutSelected) _hud.SelectBuilding(BuildingAt(Hover)!.Id);
         else
         {

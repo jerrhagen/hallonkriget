@@ -563,6 +563,11 @@ public partial class Gard : Node2D
     public bool TakesFingers => !_hud.Blocked && !_hud.Reading && !_hud.IsOpening;
 
     public MapTools Tools => _hud.Tools;
+    public GroupTokens Tokens => _hud.Tokens;
+    public void SelectGroup(int id) => _hud.SelectGroup(id);
+
+    /// <summary>Det som ligger över kartan och tar emot tryck.</summary>
+    public IEnumerable<Rect2> Papers => _hud.OverMap;
     public HeroHome Home => _hud.Home;
     public IReadOnlyList<int> SelectedGroups => _hud.SelectedGroups;
     public bool DrawerOpen => _hud.DrawerOpen;

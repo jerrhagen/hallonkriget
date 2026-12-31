@@ -490,17 +490,17 @@ public sealed partial class MapTools
         int facing = Aim?.Facing ?? -1;
         _rightFrom = null;
         var tile = WorldView.TileAt(from);
-        if (!State.Map.Inside(tile)) return;
-        if (facing >= 0 || !Attack(tile, from)) March(tile, facing);
+        // Ett tecken vid kartans kant kan sticka ut utanför den.
+        if ((facing >= 0 || !Attack(tile, from)) && State.Map.Inside(tile)) March(tile, facing);
     }
 
     /// <summary>Högerklick på minikartan: samma order som på kartan, till grupperna eller den katt eller hund som är vald.</summary>
     public void OrderTo(Vector2 world)
     {
         var tile = WorldView.TileAt(world);
-        if (_hud.IsReplay || Current != Tool.None || !State.Map.Inside(tile)) return;
+        if (_hud.IsReplay || Current != Tool.None) return;
         if (_hud.ScoutSelected) SendScout(tile);
-        else if (_hud.SelectedGroups.Count > 0 && !Attack(tile, world)) March(tile, -1);
+        else if (_hud.SelectedGroups.Count > 0 && !Attack(tile, world) && State.Map.Inside(tile)) March(tile, -1);
     }
 
     private void UseTool(TilePoint tile, Vector2 world, bool shift)
@@ -579,15 +579,16 @@ public sealed partial class MapTools
 
     private void Select(TilePoint tile, Vector2 world, bool shift)
     {
-        if (!State.Map.Inside(tile)) return;
         var person = PersonUnder();
+        if (person is null && !State.Map.Inside(tile)) return;
         if (person is { Group: >= 0 } own && own.Owner == _hud.Me)
         {
             if (shift) _hud.SelectGroups(_hud.SelectedGroups.Append(own.Group));
             else _hud.SelectPerson(own.Id);
             return;
         }
-        if (_hud.MascotAt(world) is { } mascot && mascot.Player == _hud.Me)
+        // Ett tecken ligger ovanpå allt på kartan, också Sixten.
+        if (_hud.Tokens.PersonAt(world) is null && _hud.MascotAt(world) is { } mascot && mascot.Player == _hud.Me)
         {
             _hud.SelectScout();
             return;
@@ -603,14 +604,16 @@ public sealed partial class MapTools
     private void SelectIn(Rect2 box, bool shift)
     {
         var found = new List<int>(shift ? _hud.SelectedGroups : Array.Empty<int>());
+        // På långt håll drar man rutan runt tecknen, och de kan ligga en bit från gruppen. Längst ut är det bara de som räknas: där är
+        // figurerna några punkter, och den som ringar in tre tecken ska ha de tre.
+        found.AddRange(_hud.Tokens.In(box).Except(found).ToList());
+        bool figures = !_hud.Tokens.Rules || Overview.Thinning(_hud.Camera.Zoom.X) == 0;
         foreach (var p in State.People)
         {
-            if (p.Owner != _hud.Me || p.Group < 0 || found.Contains(p.Group)) continue;
+            if (!figures || p.Owner != _hud.Me || p.Group < 0 || found.Contains(p.Group)) continue;
             // Mitt på kroppen, inte fötterna.
             if (_hud.World.PositionOf(p) is { } feet && box.HasPoint(feet - new Vector2(0, WorldView.Tile * 0.2f))) found.Add(p.Group);
         }
-        // På långt håll drar man rutan runt tecknen, och de kan ligga en bit från gruppen.
-        found.AddRange(_hud.Tokens.In(box).Except(found).ToList());
         if (found.Count > 0) _hud.SelectGroups(found);
     }
 

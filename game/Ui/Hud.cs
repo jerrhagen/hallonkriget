@@ -1035,7 +1035,7 @@ public partial class Hud : CanvasLayer
             var now = GroupStatus.Of(this, g);
             return (who, odd ?? now.Text, now.Color);
         }
-        if (MascotAt(Tools.Mouse) is { } mascot) return (mascot.Called, mascot.Doing, Style.Faded);
+        if (Tokens.PersonAt(Tools.Mouse) is null && MascotAt(Tools.Mouse) is { } mascot) return (mascot.Called, mascot.Doing, Style.Faded);
         if (World.Secrets?.HintAt(Tools.Mouse) is { } secret) return (secret.Name, secret.Text, Style.Faded);
         if (person is { Unit: < 0 })
         {

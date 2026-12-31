@@ -27,6 +27,7 @@ VIEWS = {
     "meny": (["--meny"], []),
     "ny": (LONG, [0.7]),
     "timme": (LONG + ["--spola=60"], [1.7, 1.0, 0.2]),
+    "hela": (LONG + ["--spola=60"], [0.2, 0.15, 0.1, 0.044]),  # så långt ut kameran går: hela kartan för fyra (View/Overview.cs)
     "sent": (LONG + ["--spola=120"], [1.7, 0.2]),
 }
 PARTS = {

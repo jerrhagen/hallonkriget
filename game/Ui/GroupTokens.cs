@@ -24,6 +24,8 @@ namespace Hallonkriget.Game.Ui;
 /// Tecken som skulle hamna på varandra skjuts isär, och då går ett streck till platsen. De behåller ordningen de står i på marken, så
 /// de egna blir kvar på sin sida av striden.
 ///
+/// När kameran passerar gränsen växer de fram ur gruppen, eller krymper ihop i den, och vimplarna bleknar under tiden.
+///
 /// Tecknen går att klicka på och dra en ruta runt som figurerna (MapTools frågar här). En fiendes tecken finns bara medan någon av oss
 /// ser gruppen, och räknar bara dem vi ser (Eyesight).
 /// </summary>
@@ -34,8 +36,8 @@ public sealed partial class GroupTokens : Control
 
     private const float Pad = 5, Picture = 28, Bar = 5;
 
-    /// <summary>Luften mellan två lappar. På höjden ska spetsen och rundeln få plats.</summary>
-    private static readonly Vector2 Gap = new(6, 10);
+    /// <summary>Luften mellan två lappar. Spetsen och rundeln ska få plats.</summary>
+    private static readonly Vector2 Gap = new(11, 10);
 
     /// <summary>Så här ofta, i sekunder, läses det som inte följer bilden: hur många, humöret och vad de gör.</summary>
     private const double Every = 0.2;
@@ -69,7 +71,13 @@ public sealed partial class GroupTokens : Control
     private readonly InkBatch _ink = new();
     private double _look;
     private int _lookedAt = -1, _aimed = -1;
-    private bool _drew;
+    private bool _drew, _wanted;
+
+    /// <summary>Så många sekunder tar det för tecknen att växa fram.</summary>
+    private const float Grows = 0.22f;
+
+    /// <summary>Hur långt de har kommit, 0 till 1. Under noll: en ny match, och då är de framme från början.</summary>
+    private float _grown = -1;
 
     public GroupTokens(Hud hud)
     {
@@ -96,12 +104,15 @@ public sealed partial class GroupTokens : Control
         foreach (var t in _tokens.Values) t.Icon.QueueFree();
         _tokens.Clear();
         _placed.Clear();
-        (_lookedAt, _look, Share) = (-1, 0, 0);
+        (_lookedAt, _look, Share, _grown) = (-1, 0, 0, -1);
     }
 
     public override void _Process(double delta)
     {
-        Share = IsVisibleInTree() ? Overview.Share(_hud.Camera.Zoom.X) : 0;
+        _wanted = Overview.ShowsTokens(_hud.Camera.Zoom.X, _wanted);
+        _grown = _grown < 0 ? _wanted ? 1 : 0 : Mathf.MoveToward(_grown, _wanted ? 1 : 0, (float)delta / Grows);
+        // Göms gränssnittet (en film, slutet) är det figurerna och vimplarna som ska synas.
+        Share = IsVisibleInTree() ? Mathf.SmoothStep(0, 1, _grown) : 0;
         _hud.World.TokenShare = Share;
         if (Share <= 0)
         {
@@ -116,7 +127,6 @@ public sealed partial class GroupTokens : Control
         }
         _drew = true;
         _icons.Visible = true;
-        Modulate = new Color(1, 1, 1, Share);
         if ((_look -= delta) <= 0 || _lookedAt < 0 || State.TickCount < _lookedAt) Look();
         Place((float)delta);
         _aimed = Rules && _hud.Tools.Shows && (_hud.Tools.Current == MapTools.Tool.Attack || _hud.Tools.Current == MapTools.Tool.None && _hud.SelectedGroups.Count > 0)
@@ -218,7 +228,8 @@ public sealed partial class GroupTokens : Control
         {
             t.Shown = t.Placed ? t.Shown.Lerp(t.Aside, follow) : t.Aside;
             t.Placed = true;
-            t.Icon.Position = PictureAt(t);
+            t.Icon.Position = t.Middle + (PictureAt(t) - t.Middle) * Share;
+            t.Icon.Scale = Vector2.One * Share;
         }
     }
 
@@ -290,11 +301,20 @@ public sealed partial class GroupTokens : Control
     public override void _Draw()
     {
         if (!_drew) return;
-        foreach (var t in _placed) DrawStem(t);
-        foreach (var t in _placed) DrawPlate(t);
-        foreach (var t in _placed) DrawNose(t);
-        foreach (var t in _placed) DrawBadge(t);
+        Each(DrawStem);
+        Each(DrawPlate);
+        Each(DrawNose);
+        Each(DrawBadge);
         _ink.Show(this);
+
+        void Each(Action<Token> draw)
+        {
+            foreach (var t in _placed)
+            {
+                _ink.Grown = (t.Middle, Share);
+                draw(t);
+            }
+        }
     }
 
     /// <summary>Strecket från lappen till platsen där gruppen står.</summary>
@@ -382,6 +402,7 @@ public sealed partial class GroupTokens : Control
         var font = Style.FontOf("");
         foreach (var t in _placed)
         {
+            _front.DrawSetTransform(t.Middle * (1 - Share), 0, Vector2.One * Share);
             if (t.Count != "")
                 _front.DrawString(font, PictureAt(t) + new Vector2(Picture + 2, Picture * 0.5f + Style.TextSize * 0.36f), t.Count, HorizontalAlignment.Left, -1, Style.TextSize, Style.Ink);
             if (t.Numbers != "")

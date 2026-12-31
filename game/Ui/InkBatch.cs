@@ -24,6 +24,9 @@ public sealed class InkBatch
     private int[] _corners = new int[384];
     private int _pointCount, _cornerCount;
 
+    /// <summary>Det som läggs till nu ritas så här stort kring den punkten. En skala på ett är som vanligt.</summary>
+    public (Vector2 About, float Scale) Grown { get; set; } = (Vector2.Zero, 1);
+
     private static float Edge(float width) => width < 1 ? Soft * width : Soft;
 
     private int Point(Vector2 at, Color color)
@@ -33,7 +36,7 @@ public sealed class InkBatch
             Array.Resize(ref _points, _pointCount * 2);
             Array.Resize(ref _colors, _pointCount * 2);
         }
-        (_points[_pointCount], _colors[_pointCount]) = (at, color);
+        (_points[_pointCount], _colors[_pointCount]) = (Grown.Scale == 1 ? at : Grown.About + (at - Grown.About) * Grown.Scale, color);
         return _pointCount++;
     }
 
