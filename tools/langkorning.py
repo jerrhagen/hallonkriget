@@ -43,7 +43,7 @@ def measure(opts, folder):
         game = Game(folder, ["--dator", f"--karta={opts.karta}", f"--fro={opts.fro}", *(opts.med or ["--svarighet=svar"])], opts.fonster)
         for minute in range(0, opts.minuter + 1, 10):
             show(game, f"minut {minute}")
-            answer = game.play(["2", "t600"], seconds=1200)
+            answer = game.play(["fart:2", "t600"], seconds=1200)
             if answer is not None and ", slutet" in answer.splitlines()[0]:
                 show(game, "slutet")
                 break

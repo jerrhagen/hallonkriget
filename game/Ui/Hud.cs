@@ -164,6 +164,7 @@ public partial class Hud : CanvasLayer
     public FarmBooks Books { get; } = new();
     public HeroTricks Tricks { get; }
     public HeroHome Home { get; }
+    public GroupKeys Keys { get; }
 
     /// <summary>Namnen och pekningarna på kartan, när flera spelar.</summary>
     public MapMarks? Marks { get; private set; }
@@ -294,6 +295,7 @@ public partial class Hud : CanvasLayer
         PlaceWatch = new PlaceWatch(this);
         Tricks = new HeroTricks(this);
         Home = new HeroHome(this);
+        Keys = new GroupKeys(this);
     }
 
     /// <summary>Kopplar gränssnittet till en match. Görs om när ett sparat spel laddas.</summary>
@@ -488,6 +490,7 @@ public partial class Hud : CanvasLayer
     {
         // En grupp kan ha gått hem eller gått in i en annan.
         _selectedGroups.RemoveAll(id => State.Groups[id].IsEmpty || State.Groups[id].Owner != Me);
+        Keys.Refresh();
         _bar.Refresh();
         _news.Refresh();
         _notice.Refresh();
@@ -789,6 +792,9 @@ public partial class Hud : CanvasLayer
         if (wanted.Count > 0) DropScout();
         if (clicked is not null) World.Answer(clicked, VoiceMood.Picked);
         else if (wanted.Except(_selectedGroups).Any()) World.Answer(State.Groups[wanted[^1]], VoiceMood.Picked);
+        // Anfall eller Gå som väntar på ett klick gällde de förra. Låg den kvar skulle nästa högerklick bara avbryta den. Med ett finger är
+        // trycket på kartan själva ordern, och där är den som förut.
+        if (!Tablet.Fingers && Tools.Current is MapTools.Tool.March or MapTools.Tool.Attack && !wanted.ToHashSet().SetEquals(_selectedGroups)) Tools.Use(MapTools.Tool.None);
         _selectedGroups.Clear();
         _selectedGroups.AddRange(wanted);
         Ticking = ticking && wanted.Count > 0;
@@ -797,6 +803,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Grupperna samlas ihop i arméflikens lista, en i taget. Deras sida väntar så länge, annars flyttar den listan under fingret.</summary>
     public bool Ticking { get; private set; }
+
+    /// <summary>En tangent till de valda grupperna: samma sak som knappen i arméfliken där den står.</summary>
+    public void PressOrder(Key key) => ((ArmyPage)_pages[Tab.Army]).Press(key);
 
     /// <summary>De är hopsamlade: arméfliken visar sidan om dem.</summary>
     public void DoneTicking()
@@ -1156,6 +1165,9 @@ public partial class Hud : CanvasLayer
         var screen = GetViewport().GetVisibleRect().Size;
         return at.X > MapLeft && at.X < screen.X && at.Y > 0 && at.Y < screen.Y;
     }
+
+    /// <summary>Syns platsen när kameran är där den just ställdes? Sees frågar bilden som den ritades sist.</summary>
+    public bool Shows(Vector2 world) => new Rect2(MapLeft, 0, ScreenSize.X - MapLeft, ScreenSize.Y).HasPoint(OnScreen(world));
 
     /// <summary>Punkten på marken under en punkt på skärmen, och tvärtom, med kameran där den är nu.</summary>
     public Vector2 GroundAt(Vector2 screen) => Lay.Ground(Camera.Position + (screen - ScreenSize / 2) / Camera.Zoom.X);

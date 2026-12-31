@@ -1,0 +1,32 @@
+# Hur trupperna känns att styra
+
+31 december 2026. Arons bror sade inget bestämt om 0.9.1, mer att det kändes svårt att styra och kontrollera trupperna. Det här är en halvtimmes match mot datorn på lätt (`--karta=grannarna --snabbstart`, dubbel fart) med mus och tangenter, och mätningar i simuleringen. Matchen började alltså med en färdig gård och inte från en tom.
+
+## Svaren
+
+| Fråga | Svar |
+| --- | --- |
+| Hur länge dröjer det innan en grupp rör sig? | En tiondels sekund. Alla går samtidigt, också tre grupper med tjugo i varje och när de ska vända. |
+| Syns det var man klickade? | För dåligt. **Rättat:** krysset var 13 punkter brett på slagfältens avstånd och borta efter en dryg sekund. |
+| Syns det vart de är på väg? | Nej. **Rättat:** ett kryss för varje vald grupp tills den är framme, och ett rött hos den som anfalls (`truppstyrning/vart_de_gar.jpg`, före till vänster och efter till höger). |
+| Gör de det man väntar sig när de kommer fram? | Oftast. De slåss med den som står inom sex rutor och låter den som står längre bort vara. Flera grupper hamnade i en hög där det var trångt. **Rättat** (`truppstyrning/bredvid_varandra.jpg`). |
+| Syns det vad som är valt? | Ja: ringar under folket, rutan i listan och en ring på minikartan. |
+| Ser man egna och grannens på minikartan? | Ja, röda prickar och svarta kryss, och flaggor för grupperna. |
+| Vet man när något händer utanför bild? | Ja: berättaren säger till, stället ringas in på minikartan och R går dit. |
+
+## Kvar i vyn
+
+- Med en grupp vald och fönstret 720 högt syns bara ungefär två rader av listan över grupper.
+- Grupper som skickas dit där egna redan står blandas med dem. Platserna räknas bara mellan dem som får samma order.
+- R visar stället men säger inte vilken grupp som är där.
+- Står två grupper tätt kan den enas skylt täcka den andras siffra.
+- Siffrorna följer inte med i sparfilen.
+
+## Det som kräver en regeländring
+
+Ett förslag per rad. Inget av det är gjort.
+
+- **Det går knappt att dra sig ur en strid.** Tio krattor mot tio krattor som får order att gå därifrån två, sex eller tolv sekunder in: tre av tio kommer undan. Mot högafflar en eller ingen efter sex sekunder. Förslag: den som har fått order att gå får inga slag i ryggen de första två sekunderna.
+- **En grupp står still bredvid en annan grupps strid.** Förslag: en grupp utan order hjälper en egen grupp som slåss inom sex rutor.
+- **Slangbellorna går hem över hela kartan när de har skjutit slut** och skiljs från dem de är sparade med. Förslag: de ställer sig bakom gruppen de kom med och går hem först när spelaren säger till.
+- **Hungern avgör striden, och det märks för sent.** I snåret gick tretton man hem utan att grannen förlorade någon. De två största grupperna som var kvar mitt i striden hade 32 och 20 procents humör, och kaffet hade inte räckt. Förslag: grupper under en tredjedel säger ifrån när de får order att anfalla. Det går kanske att göra bara i vyn.

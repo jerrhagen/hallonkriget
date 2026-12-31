@@ -16,8 +16,8 @@ namespace Hallonkriget.Game;
 /// bild var tredje bildruta till fil_000.png och framåt.
 /// --klicka=x,y;x,y klickar och --peka=x,y håller musen där (i enheter, fönstret är 720 högt). I listan
 /// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, v90 en väntan på
-/// 90 bildrutor och ett ord en tangent (Escape, Space). x,y-x,y_ drar och håller kvar knappen. @24,12 i stället för x,y är en ruta på kartan, p före
-/// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
+/// 90 bildrutor och ett ord en tangent (Escape, Space, Ctrl+1, Shift+Tab). x,y-x,y_ drar och håller kvar knappen. @24,12 i stället för x,y är en ruta på kartan, p före
+/// punkten flyttar musen utan att klicka, fart:2 är dubbel fart (0 är paus), t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. ner:h300,200 och
 /// upp:h300,200 håller och släpper högerknappen medan annat händer (utan h den vänstra). Med --tatt går det ett steg i varje bildruta.
@@ -37,7 +37,7 @@ namespace Hallonkriget.Game;
 /// stigprov lägger ut stig, grus och gärdsgård, trycker bort en ruta och drar över den igen, i gång och i paus (TakeBackTrial.cs).
 /// gubben:tom tar skotten från Algot eller Holger, gubben:hem trycker på Hem, gubben:slut låter honom ge upp, och gubben skriver vad
 /// knappen och raden om honom säger (HomeTrial.cs).
-/// trupp:rafsbrigaden,8,30,20 ställer upp så många på rutan, med ett femte tal åt en annan gård, och valda skriver vad som är valt (ArmyTrial.cs).
+/// trupp:rafsbrigaden,8,30,20 ställer upp så många på rutan, med ett femte tal åt en annan gård, och valda skriver vad som är valt och var kameran är (ArmyTrial.cs).
 /// rutprov trycker på varje hus i byggfliken och skriver var rutan om huset skymmer platsen eller knapparna (HouseCardTrial.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
@@ -277,6 +277,11 @@ public partial class Regi : Node
             _steps.Enqueue(() => { Save(step[5..]); _drawing = false; });
             return;
         }
+        if (step.StartsWith("fart:"))
+        {
+            _steps.Enqueue(() => { if (Gard.Open is { } farm) farm.Match.Speed = int.Parse(step[5..]); });
+            return;
+        }
         if (step.StartsWith("gomt:"))
         {
             _steps.Enqueue(() => Gard.Open?.World.Secrets?.Force(step[5..]));
@@ -448,10 +453,16 @@ public partial class Regi : Node
         // Tangenterna 1 och 2 är inga punkter: de saknar komma.
         if (!step.Contains(',') || (char.IsLetter(step[0]) && !(step[0] is 'h' or 's' && isPoint)))
         {
-            var key = OS.FindKeycodeFromString(step);
+            var whole = (long)OS.FindKeycodeFromString(step);
+            var key = (Key)(whole & (long)KeyModifierMask.CodeMask);
+            bool Holds(KeyModifierMask mask) => (whole & (long)mask) != 0;
             _steps.Enqueue(() =>
             {
-                foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = down });
+                foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey
+                {
+                    Keycode = key, PhysicalKeycode = key, Pressed = down,
+                    CtrlPressed = Holds(KeyModifierMask.MaskCtrl), ShiftPressed = Holds(KeyModifierMask.MaskShift), AltPressed = Holds(KeyModifierMask.MaskAlt),
+                });
             });
             return;
         }
