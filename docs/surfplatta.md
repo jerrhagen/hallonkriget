@@ -51,6 +51,8 @@ Bildminnet i MB med telefonens skärm, 2424 gånger 1080, mätt den 27 december 
 
 Förut halverades allt på kartan. Husen och träden är ritade med två punkter per enhet, och med en syntes det redan utan att zooma att de var suddiga. Folket och djuren har nästan fem, så hälften av dem är skarpare än huset de står vid. Därför såg bärarna och vedtravarna skarpa ut bredvid suddiga hus.
 
+Sedan den 31 december 2026 målas marken en gång och läses sedan (`docs/granskning/slutgranskning/malad-mark.md`). Det är 46 MB till i plattans storlek, och ungefär 25 till i regn och dis. Talen i tabellen är utan det.
+
 **Räcker 4 GB?** Ja. Med den längsta matchen (fyra gårdar, två timmar), hela bilder och Googles tjänster igång var 1 092 av 3 624 MB lediga i en emulator med 4 GB. Spelet självt tog 511 MB och bilderna 552. Det gick fortfarande när provet hade tagit 1 800 MB till, som var så långt det prövade. Emulatorn ritar på datorns sida, så provet lägger bildernas vikt i plattans minne som slump. En riktig platta har egna appar igång och kan ha mindre ledigt. Provet körs för hand i Actions (`gh workflow run export.yml -f vad=minnet`) och tar ungefär en kvart. Kör det när bilderna har blivit fler eller större.
 
 ## Med mus
