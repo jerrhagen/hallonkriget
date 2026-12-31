@@ -36,6 +36,9 @@ public class BrokenPeerTests(ITestOutputHelper output)
         /// <summary>Bara sådant som går att läsa och kommer från rätt plats, så att den trasiga får vara kvar länge.</summary>
         public bool Polite { get; init; }
 
+        /// <summary>Ändrar det som gästen berättar för en ny värd om stegen den har hört.</summary>
+        public Func<History, History>? InHistory { get; init; }
+
         /// <summary>Skickar värdens sorters meddelanden också.</summary>
         public bool AsHost { get; init; }
 
@@ -51,6 +54,11 @@ public class BrokenPeerTests(ITestOutputHelper output)
         {
             if (_sent.Count < 400) _sent.Add(data);
             else _sent[_rng.Next(_sent.Count)] = data;
+            if (InHistory is not null && NetCodec.Decode(data) is History history)
+            {
+                Broken++;
+                return NetCodec.Encode(InHistory(history) with { Round = history.Round });
+            }
             if (!_rng.Chance(Percent)) return data;
             Broken++;
             switch (Polite ? 7 : _rng.Next(8))
@@ -244,6 +252,120 @@ public class BrokenPeerTests(ITestOutputHelper output)
         table.Run(NetSession.PatienceMs + 15_000);
         Assert.True(table.Seats[0].Ticks > step + 50, $"värden står vid {table.Seats[0].Ticks}");
         Table.AssertSame(table.Seats, Math.Min(table.Seats[0].Ticks, table.Seats[1].Ticks) / 10 * 10);
+    }
+
+    /// <summary>Vägen till en ny värd för den som har ett trasigt spel: det är trasigt där också.</summary>
+    private sealed class BrokenHeirs(IHeirs inner, Func<ITransport, ITransport> through) : IHeirs
+    {
+        public ITransport OpenHost(int player) => inner.OpenHost(player);
+        public ITransport ClientTo(string address, int player) => through(inner.ClientTo(address, player));
+    }
+
+    /// <summary>
+    /// En startad match för fyra där den sista har ett helt spel, tills värden försvinner och den ska berätta för en ny värd vad den har
+    /// hört. Då går det genom change.
+    /// </summary>
+    private static Table WithABrokenHistory(ulong seed, int maxDelay, Func<History, History> change)
+    {
+        var table = new Table(seed, TestData.FourFarms) { Network = { MinDelayMs = 10, MaxDelayMs = maxDelay, Reorder = seed % 2 == 0 } };
+        for (int p = 1; p < 3; p++)
+        {
+            table.Join($"Spelare {p}");
+            table.Run(500 + 4 * maxDelay);
+        }
+        var transport = table.Network.CreateClient();
+        var heirs = new BrokenHeirs(table.Network.HeirsFor(transport), t => new BrokenTransport(t, seed) { InHistory = change });
+        table.Seats.Add(new Seat(new ClientSession(transport, TestData.Game, "Trasig", heirs), transport));
+        table.Run(500 + 4 * maxDelay);
+        foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose(Faction.Storgarden, ready: true);
+        table.RunUntil(() => table.Host.CanStart, 10_000, "alla klara");
+        Assert.True(table.Host.Start(seed));
+        for (int p = 0; p < 4; p++) table.Seats[p].Player = new RandomPlayer((byte)p, seed * 7 + (ulong)p);
+        return table;
+    }
+
+    /// <summary>
+    /// Samma sak när värden har försvunnit. Den nya värden tog emot allt som gästen sa att den hade hört, också ett övertagande längre
+    /// fram. Ingen fyllde hålet före det när gästen hade gått, och matchen stod för alltid.
+    /// </summary>
+    [Fact]
+    public void AGuestCannotStopTheMatchAtANewHost()
+    {
+        int step = 0;
+        var table = WithABrokenHistory(24, 60, h =>
+        {
+            step = h.FirstStep + 40;
+            var steps = Enumerable.Range(0, 41).Select(i => i < h.Steps.Count ? h.Steps[i] : new Command[]?[h.Players]).ToArray();
+            steps[40][3] = new[] { new Command(step, 3, CommandType.ComputerTakeover, (int)Difficulty.Normal) };
+            return h with { Steps = steps };
+        });
+        table.Run(10_000);
+        table.Host.Dispose();
+        table.Seats.RemoveAt(0);
+        table.RunUntil(() => step > 0, 10_000, "framme hos den nya värden");
+        table.Run(500);
+        table.Seats[2].Session.Leave();
+        table.Seats.RemoveAt(2);
+        table.Run(NetSession.PatienceMs + 15_000);
+        Assert.True(table.Seats.All(s => s.Ticks > step + 50), $"de andra står vid {table.Seats[0].Ticks} och {table.Seats[1].Ticks}");
+        Table.AssertSame(table.Seats, table.Seats.Min(s => s.Ticks) / 10 * 10);
+    }
+
+    /// <summary>
+    /// Slumpade fel i historien till en ny värd: listor, övertaganden och återkomster som ingen har skickat, mest i den trasigas eget namn
+    /// och i den gamla värdens. De som är kvar ska kunna spela vidare och räkna lika. Säger den trasiga något annat i en hel spelares namn
+    /// än det den själv har räknat med stannar matchen med besked, och det räknas för sig.
+    /// </summary>
+    [Fact]
+    public void ABrokenHistoryDoesNotStopTheOthers()
+    {
+        var wrong = new ConcurrentBag<string>();
+        int told = 0, refused = 0, stopped = 0;
+        Parallel.For(0, Rounds > 0 ? Rounds * 100 : 40, i =>
+        {
+            var rng = new Rng((ulong)(6000 + i));
+            var said = new List<string>();
+            var table = WithABrokenHistory((ulong)(300 + i), rng.Range(20, 200), h =>
+            {
+                Interlocked.Increment(ref told);
+                var steps = Enumerable.Range(0, Math.Max(h.Steps.Count, rng.Range(1, 70))).Select(n => n < h.Steps.Count ? h.Steps[n].ToArray() : new Command[]?[h.Players]).ToArray();
+                for (int n = rng.Range(1, 6); n > 0; n--)
+                {
+                    int at = rng.Next(steps.Length), seat = rng.Chance(60) ? 3 : rng.Chance(80) ? 0 : rng.Next(4), step = h.FirstStep + at;
+                    var type = rng.Chance(50) ? CommandType.ComputerTakeover : rng.Chance(40) ? CommandType.HumanReturns : CommandType.MoveGroup;
+                    steps[at][seat] = rng.Chance(15) ? Array.Empty<Command>() : new[] { new Command(step, (byte)seat, type, type == CommandType.HumanReturns ? rng.Next(4) : 1, 0, 0) };
+                    said.Add($"{type} plats {seat} steg {step}");
+                }
+                return h with { Steps = steps };
+            });
+            try
+            {
+                table.Run(rng.Range(1_000, 8_000));
+                if (rng.Chance(50)) table.Host.Dispose();
+                else table.Network.Kill(table.Seats[0].Transport);
+                table.Seats.RemoveAt(0);
+                var evil = table.Seats[2];
+                table.Run(rng.Range(5_000, 60_000));
+                if (evil.Session.EndReason == GoodbyeReason.BadMessage) Interlocked.Increment(ref refused);
+                evil.Session.Leave();
+                table.Seats.Remove(evil);
+                table.Run(2 * NetSession.PatienceMs + 15_000);
+                int before = table.Seats.Min(s => s.Ticks);
+                table.Run(NetSession.PatienceMs + 15_000);
+                if (table.Seats.Any(s => s.Session.Phase == SessionPhase.Desynced)) Interlocked.Increment(ref stopped);
+                else if (table.Seats.Any(s => s.Session.Phase != SessionPhase.Playing || s.Ticks < before + 100))
+                    wrong.Add($"{i}: står vid {string.Join(", ", table.Seats.Select(s => $"{s.Ticks} ({s.Session.Phase})"))}, förut {before}, efter {string.Join("; ", said)}");
+                else Table.AssertSame(table.Seats, table.Seats.Min(s => s.Ticks) / 10 * 10);
+            }
+            catch (Exception e)
+            {
+                wrong.Add($"{i}: efter {string.Join("; ", said)}: {e}");
+            }
+        });
+        output.WriteLine($"{told} trasiga historier, {refused} fick nej, {stopped} matcher stannade med besked");
+        foreach (var w in wrong.OrderBy(w => w)) output.WriteLine(w);
+        Assert.True(told > 20);
+        Assert.Empty(wrong);
     }
 
     /// <summary>

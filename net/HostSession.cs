@@ -708,9 +708,17 @@ public sealed partial class HostSession : NetSession
         var game = Game!;
         if (history.Players != game.SeatCount || history.FirstStep + history.Steps.Count > game.NextStep + 2 * Lockstep.MaxStepsAhead) throw new InvalidDataException("Historien är från en annan match");
         for (int i = 0; i < history.Steps.Count; i++)
+        {
+            int step = history.FirstStep + i;
             for (int p = 0; p < game.SeatCount; p++)
-                if (history.Steps[i][p] is { } commands && game.AddBatch(p, history.FirstStep + i, commands))
-                    SendToOthers(new StepBatch((byte)p, history.FirstStep + i, commands) { Round = Round }, except: _seats[player].Peer);
+            {
+                if (history.Steps[i][p] is not { } commands || step < game.NextStep || game.HasBatch(p, step)) continue;
+                // Den gamla värden kan ha hunnit lämna en gård till datorn utan att vi fick veta det. Det gjorde den i det första steget som
+                // saknades (TakeOver), och stegen före har gästen också. Längre fram blir det ett hål som ingen fyller, som i Accept.
+                if (commands.Any(c => c.Type == CommandType.ComputerTakeover) && !(game.IsHuman(p) && game.FirstMissing(p) == step)) throw new InvalidDataException("Så lämnar ingen värd över en gård");
+                if (game.AddBatch(p, step, commands)) SendToOthers(new StepBatch((byte)p, step, commands) { Round = Round }, except: _seats[player].Peer);
+            }
+        }
         _seats[player].Gathered = true;
         StopSearch();
         // Har vi suttit ensamma länge ska de andra ändå hinna hit.
