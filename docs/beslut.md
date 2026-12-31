@@ -11,7 +11,7 @@ Den sista dagen gick sju sessioner igenom spelet var för sig (reglerna och nät
 - Sixtens och Majors andra meningar är kvar som de är: "De kan vara kvar så."
 - Reträtt är en egen order, och en vanlig order att gå är som förut för den som är låst i närstrid.
 - Ingen regel om att soldater behåller räfsan: "ändrar ganska mycket".
-- Ett litet gäng från början, i stället för vanliga enheter: "Typ deras kompisgäng, och något man kan slå av eller på likt platserna". Det heter Kortlaget på Torpet och Jaktlaget på Storgården och följer valet Platser.
+- Ett litet gäng från början, i stället för vanliga enheter: "Typ deras kompisgäng, och något man kan slå av eller på likt platserna". Det heter Kortlaget på Torpet och Jaktlaget på Storgården och följer valet Platser. Mätt med fyra datorer på Hallonbacken blev fler matcher oavgjorda med gänget, och den styrande sessionen ville därför ha det bara när två gårdar möts. Aron: "Har svårt att se varför det inte skulle funka med fyra mänskliga spelare, och känns lite konstigt att det inte finns där" för att man är fler. Gänget är med i alla matcher med gårdar.
 - Skytten lyder en order att gå: "Ja, skytten ska lyda order att gå direkt, alternativt om det ska vara ytterligare en tid ut eller något men kanske onödigt med olika regler?" Den enkla regeln valdes.
 - Prestandan på plattan: "om vi kan bygga det utan att det påverkar spelet negativt på något sätt vill jag att vi sätter igång ASAP".
 
