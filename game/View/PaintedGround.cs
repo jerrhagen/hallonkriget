@@ -70,11 +70,13 @@ public sealed partial class PaintedGround : Node
     private readonly List<Rect2I> _runs = new();
     private readonly int[] _bits = new int[48];
 
-    private float _scale;
+    /// <summary>Skärmpunkter per världspixel. Fönstrets mått avrundas var för sig, så talen kan skilja på en tiotusendel mellan sidled och höjdled.</summary>
+    private Vector2 _scale;
     private Vector2 _phase;
     private int _still, _waterSeen = -1;
     private float _dry;
-    private bool _wetNow, _broken, _nudged;
+    private bool _wetNow, _broken, _nudged, _moved;
+    private SubViewport? _eye;
 
     /// <summary>Alla material som målar marken, för den som ger dem ljuset (Sun.Apply).</summary>
     public IEnumerable<ShaderMaterial> Lit => new[] { _rest, _onLand, _onWater };
@@ -157,7 +159,6 @@ public sealed partial class PaintedGround : Node
     /// <summary>Marken i de här rutorna är ny: det som är målat där gäller inte längre.</summary>
     private void Spoil(Rect2 tiles)
     {
-        if (Looks) GD.Print($"andrad {tiles} kamera {_ground.GetCanvasTransform()}");
         // Vid kartans kant fortsätter marken utanför den som i den yttersta rutan.
         var map = new Vector2(_width, _height) / Relief.Split - Vector2.One * 2 * _margin;
         var (from, to) = (tiles.Position, tiles.End);
@@ -243,20 +244,26 @@ public sealed partial class PaintedGround : Node
 
     private void Work()
     {
-        var viewport = _ground.GetViewport();
-        var toScreen = viewport.GetFinalTransform();
+        var window = _ground.GetViewport();
+        var toScreen = window.GetFinalTransform();
+        var points = window.GetVisibleRect().Size * toScreen.Scale;
+        if (Eye() is { } surface)
+        {
+            // Världen ritas på en egen yta (Kartans upplösning): det är dess punkter som gäller.
+            points = surface.Size;
+            toScreen = new Transform2D(0, points / window.GetVisibleRect().Size, 0, Vector2.Zero);
+        }
         var canvas = _ground.GetCanvasTransform();
         var whole = toScreen * canvas * _ground.GetGlobalTransform();
-        float scale = whole.X.X;
-        var window = viewport.GetVisibleRect().Size * toScreen.X.X;
-        var screen = new Vector2I(Mathf.CeilToInt(window.X - 0.01f), Mathf.CeilToInt(window.Y - 0.01f));
-        // En vriden eller tänjd karta finns inte i spelet, men då är en punkt i ytan ingen punkt på skärmen.
-        if (Mathf.Abs(whole.X.Y) > 1e-5f || Mathf.Abs(whole.Y.Y - scale) > scale * 1e-4f || _waterSeen != _field.WaterVersion)
+        var scale = new Vector2(whole.X.X, whole.Y.Y);
+        var screen = new Vector2I(Mathf.CeilToInt(points.X - 0.01f), Mathf.CeilToInt(points.Y - 0.01f));
+        // En vriden karta finns inte i spelet, men då är en punkt i ytan ingen punkt på skärmen.
+        if (Mathf.Abs(whole.X.Y) > 1e-5f || Mathf.Abs(whole.Y.X) > 1e-5f || _moved || _waterSeen != _field.WaterVersion)
         {
             ShowFull();
             return;
         }
-        if (Mathf.Abs(scale - _scale) > scale * 1e-6f)
+        if ((scale - _scale).Abs() is var off && Math.Max(off.X, off.Y) > scale.X * 1e-6f)
         {
             (_scale, _still) = (scale, 0);
             Array.Clear(_have);
@@ -275,7 +282,7 @@ public sealed partial class PaintedGround : Node
         var at = whole.Origin;
         if (Array.TrueForAll(_have, h => h == 0)) _phase = new Vector2(Mathf.PosMod(at.X, 1), Mathf.PosMod(at.Y, 1));
         var corner = -new Vector2I(Mathf.RoundToInt(at.X - _phase.X), Mathf.RoundToInt(at.Y - _phase.Y));
-        Nudge(viewport, canvas, toScreen, _phase - (Vector2)corner - at);
+        Nudge(canvas, toScreen.Scale, _phase - (Vector2)corner - at);
 
         // Rutorna i bild, och vilka av dem som inte är målade
         var (first, last) = (Floor(corner), Floor(corner + screen - Vector2I.One));
@@ -294,6 +301,21 @@ public sealed partial class PaintedGround : Node
         if (now > 0) Paint(now, need);
         Show(count, _missing.Count - now, need, first);
         if (_trial is null && !_tried && _missing.Count == now) BeginTrial(corner, screen);
+    }
+
+    /// <summary>Ytan som världen ritas på i stället för skärmen, om den finns (WorldSurface, med namnet Yta).</summary>
+    private SubViewport? Eye()
+    {
+        var eye = _ground.GetParent()?.GetNodeOrNull<SubViewport>("Yta");
+        _moved = eye != _eye;
+        if (!_moved) return eye;
+        _nudged = false;
+        _eye = eye;
+        // Det målade ska vara färdigt när ögat ritar, och kartan rättas efter att ögat har ställt sig: då måste den här fråga sist.
+        foreach (var surface in _surfaces) RenderingServer.ViewportSetParentViewport(surface.GetViewportRid(), (eye ?? _ground.GetViewport()).GetViewportRid());
+        RenderingServer.FramePreDraw -= Prepare;
+        RenderingServer.FramePreDraw += Prepare;
+        return eye;
     }
 
     private static Vector2I Floor(Vector2I p) => new(Mathf.FloorToInt((float)p.X / Cell), Mathf.FloorToInt((float)p.Y / Cell));
@@ -321,13 +343,13 @@ public sealed partial class PaintedGround : Node
     }
 
     /// <summary>Rättar kartan i bild med så lite, i skärmens punkter, att den ligger på hela punkter i det målade.</summary>
-    private void Nudge(Viewport viewport, Transform2D canvas, Transform2D toScreen, Vector2 by)
+    private void Nudge(Transform2D canvas, Vector2 scale, Vector2 by)
     {
         bool needed = by.LengthSquared() > 1e-6f;
         if (!needed && !_nudged) return;
         _nudged = needed;
-        canvas.Origin += needed ? by / toScreen.X.X : Vector2.Zero;
-        RenderingServer.ViewportSetCanvasTransform(viewport.GetViewportRid(), _ground.GetCanvas(), canvas);
+        canvas.Origin += needed ? by / scale : Vector2.Zero;
+        RenderingServer.ViewportSetCanvasTransform((_eye ?? _ground.GetViewport()).GetViewportRid(), _ground.GetCanvas(), canvas);
     }
 
     /// <summary>Målar de första som saknas, i varje lager de saknas i.</summary>
@@ -397,7 +419,7 @@ public sealed partial class PaintedGround : Node
         RenderingServer.CanvasItemSetCustomRect(clip, true, area);
         var (x, y) = _where[run.Position.Y * _grid.X + run.Position.X];
         var origin = _phase + area.Position - new Vector2(x, y) * Cell;
-        RenderingServer.CanvasItemSetTransform(item, new Transform2D(_scale, 0, 0, _scale, origin.X, origin.Y));
+        RenderingServer.CanvasItemSetTransform(item, new Transform2D(_scale.X, 0, 0, _scale.Y, origin.X, origin.Y));
         RenderingServer.CanvasItemClear(item);
         var seen = new Rect2((area.Position - origin) / _scale, area.Size / _scale);
         foreach (var (mesh, where) in _parts)
@@ -408,7 +430,7 @@ public sealed partial class PaintedGround : Node
 
     private void ShowFull()
     {
-        if (_nudged) Nudge(_ground.GetViewport(), _ground.GetCanvasTransform(), Transform2D.Identity, Vector2.Zero);
+        if (_nudged) Nudge(_ground.GetCanvasTransform(), Vector2.One, Vector2.Zero);
         Choose(full: true, painted: false, _plain);
     }
 
@@ -479,7 +501,7 @@ public sealed partial class PaintedGround : Node
                 var item = RenderingServer.CanvasItemCreate();
                 RenderingServer.CanvasItemSetParent(item, view.FindWorld2D().Canvas);
                 RenderingServer.CanvasItemSetMaterial(item, (i == 0 ? _plain : node.Material).GetRid());
-                RenderingServer.CanvasItemSetTransform(item, new Transform2D(_scale, 0, 0, _scale, _phase.X - from.X, _phase.Y - from.Y));
+                RenderingServer.CanvasItemSetTransform(item, new Transform2D(_scale.X, 0, 0, _scale.Y, _phase.X - from.X, _phase.Y - from.Y));
                 RenderingServer.CanvasItemAddMesh(item, node.Mesh.GetRid());
                 _trialItems.Add(item);
             }
@@ -508,11 +530,6 @@ public sealed partial class PaintedGround : Node
         {
             _looked++;
             _worst = Math.Max(_worst, most);
-            if (clearly > 0 && _looked % 5 == 0)
-            {
-                one.SavePng($"/tmp/claude-0/s/536909330910/scratchpad/syna/{_looked:000}_a.png");
-                other.SavePng($"/tmp/claude-0/s/536909330910/scratchpad/syna/{_looked:000}_b.png");
-            }
             if (clearly > 0 || _looked % 20 == 0)
                 GD.Print($"Synad {_looked} gånger: nu {mean:F2} i snitt och {most} som mest vid {where % _size.X},{where / _size.X}, {clearly} tal skiljer mer än 12. Störst hittills {_worst}, och marken har ändrats {_spoiled} gånger");
             return;

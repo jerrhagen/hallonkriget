@@ -87,7 +87,7 @@ varying vec2 ruta;
 varying vec2 blast; // vinden i gräset: byn som går fram här (0 i lä), och krusningens läge
 
 #if defined(LAGRAD) || defined(RUTAD)
-uniform float skala = 1.0;            // skärmpunkter per världspixel
+uniform vec2 skala = vec2(1.0);       // skärmpunkter per världspixel
 uniform vec2 bildens = vec2(0.0);     // läggs till så att en skärmpunkt är en hel punkt i den målade bilden (PaintedGround.Prepare)
 uniform ivec2 rutor = ivec2(1);       // så många rutor om RUTA punkter rymmer bilden. Den går runt: ruta 0 kommer efter den sista
 uniform int malade[48];               // en bit per ruta: är den målad?
@@ -268,7 +268,12 @@ void fragment() {
 	float grusat = malat1.g;
 	float oppet_gras = malat1.b;
 	float flackar = malat1.a;
-	vec3 l = texture(brus, har / 41.0 + 0.17).rgb;
+	// Så stora fläckar är alltid i full storlek, också på längsta håll, så här är nivån noll. De behövs bara i byn, i det blöta och vid vattnet.
+	vec3 l = vec3(0.0);
+#ifndef VATTEN
+	if (blast.x > 0.03 || dag_sak.a > 0.0)
+#endif
+		l = textureLod(brus, har / 41.0 + 0.17, 0.0).rgb;
 #ifdef VATTEN
 	float k = smoothstep(0.35, 0.65, texture(brus, har / 27.0 + 0.53).g);
 	float tork = texture(brus, har / 9.0 + 0.71).r;
