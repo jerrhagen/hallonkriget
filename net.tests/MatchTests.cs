@@ -178,6 +178,34 @@ public class MatchTests
         Assert.Contains(table.Host.Game!.Replay.Commands, c => c.Player == 1 && c.Tick > stopped + 10);
     }
 
+    /// <summary>
+    /// Heter två likadant blir den andra "Kalle 2" i lobbyn. Den som startade om spelet säger ändå bara Kalle, och ska få sin
+    /// egen plats fast den första Kalle, eller värden, sitter kvar på sin.
+    /// </summary>
+    [Theory, InlineData("Kalle"), InlineData("Värden")]
+    public void TheSecondWithTheSameNameAlsoGetsTheFarmBack(string name)
+    {
+        var table = new Table(98, TestData.FourFarms);
+        table.Join("Kalle");
+        table.Run(1000);
+        table.Join(name);
+        table.Run(1000);
+        Assert.Equal(name + " 2", table.Host.Lobby.Slots[2].Name);
+        foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose(Sim.Faction.Torpet, ready: true);
+        table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
+        Assert.True(table.Host.Start(98));
+        table.Run(20_000);
+        table.Network.Cut(table.Seats[2].Transport, hostNoticesAfterMs: 6_000, blocked: true);
+        table.Seats.RemoveAt(2);
+        table.Run(10_000);
+        int stopped = table.Seats[0].Ticks;
+
+        var back = table.Join(name);
+        table.RunUntil(() => back.Ticks >= stopped, 20_000, "ikapp");
+        Assert.Equal(2, back.Session.Game!.LocalPlayer);
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= stopped + 100), 30_000, "igång igen");
+    }
+
     [Fact]
     public void TheComputerTakesOverAfterThirtySecondsOnTheSameTickForAll()
     {

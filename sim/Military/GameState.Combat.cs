@@ -187,7 +187,7 @@ public sealed partial class GameState
             int worst = 0;
             var from = q.Tile;
             foreach (var (owner, tile, scare) in sources)
-                if (owner != q.Owner && scare.PerSecond > worst && (timid || !scare.TimidOnly) && Chebyshev(tile, q.Tile) <= scare.Radius)
+                if (AreEnemies(owner, q.Owner) && scare.PerSecond > worst && (timid || !scare.TimidOnly) && Chebyshev(tile, q.Tile) <= scare.Radius)
                     (worst, from) = (scare.PerSecond, tile);
             // Hönsen tappar dubbelt. Pysslingarna hör det andra inte bryr sig om (hunden, traktorn), men tappar inte mer än andra.
             if (worst > 0) Hurt(q, q.Unit >= 0 && timid ? worst * 2 : worst, null);
