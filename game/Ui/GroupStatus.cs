@@ -61,11 +61,13 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             return members.Any(p => p.CoffeeDue) ? Coffee(hud, members, then) : new(Kind.Rests, "Rast. Alla har druckit." + then, coffee);
         }
         if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, "Slut på bensin.", Icons.Good(hud.Data, tank.Good));
+        if (hud.IsField && unit.IsRanged && members.All(p => p.Shots == 0)) return new(Kind.OutOfShots, $"Slut på skott. {(unit.Hero ? "Slår med käppen." : "Slår för hand.")}", unit.Ammo is { } used ? Icons.Good(hud.Data, used.Good) : Icons.Symbol("patron"));
         if (unit.IsRanged && members.All(p => p.Shots == 0))
             return new(Kind.OutOfShots, unit.Hero ? HeroWithoutShots(hud.State, members[0]) : IsAmmoLocked(hud, unit) ? $"Slut på skott. Spärrat i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : IsAmmoGone(hud, unit) ? $"Slut på skott. Saknas i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
         if (members.Any(p => p.Job is PersonJob.ToEat or PersonJob.Eating))
             return members.All(p => p.Job is PersonJob.ToEat or PersonJob.Eating) ? new(Kind.Eats, members.All(p => p.Job == PersonJob.Eating) ? "Sitter och äter." : "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
         if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
+        if (hud.IsField && hud.MoodPercent(members) < HungryBelow) return new(Kind.Hungry, "Trötta. De ger snart upp.", Icons.Symbol("varning"));
         if (!unit.Hero && hud.MoodPercent(members) < HungryBelow) return new(Kind.Hungry, "Trötta och hungriga. Mata dem.", food);
         // Det man vill veta om den som bär kaffet är hur mycket det är kvar.
         if (unit.Server && hud.Waiting.Order(g) == GroupOrder.Idle)
@@ -84,6 +86,10 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             _ => new(Kind.Stands, "Står still.", Icons.Symbol("halt")),
         };
     }
+
+    /// <summary>Vad den gör som har skjutit slut på ett slagfält, där det inte finns något att hämta.</summary>
+    public static string OutOnTheField(UnitDef unit) =>
+        unit.Hero ? "Den som har skjutit slut slår med käppen." : unit.Melee > 0 ? "Den som har skjutit slut slår för hand." : "Den som har skjutit slut går av planen.";
 
     /// <summary>Algot eller Holger utan skott: hemma och uppe i tornet fylls de på, och annars slår han med käppen.</summary>
     private static string HeroWithoutShots(GameState state, Person hero) =>

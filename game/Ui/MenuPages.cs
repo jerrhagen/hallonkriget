@@ -15,6 +15,10 @@ public partial class NewGamePage : Sheet
     private readonly MapPicker _maps;
     private readonly VBoxContainer _several = new();
     private readonly Dictionary<Faction, Button> _factions = new();
+    private readonly Dictionary<Faction, ChoiceLine<bool>> _camps = new();
+    private readonly ChoiceColumn<Difficulty> _level;
+    /// <summary>Starten, hur man vinner och platserna. På ett slagfält gäller de inte.</summary>
+    private readonly Covered _begin, _taken;
     /// <summary>Fältet med fröet, bakom Mer på en dator och en platta. På telefonen finns det inte, och då slumpas fröet.</summary>
     private LineEdit? _seed;
     private int _neighbours = 3;
@@ -29,10 +33,10 @@ public partial class NewGamePage : Sheet
     {
         Rows.AddThemeConstantOverride("separation", 10);
         _maps = new MapPicker("", _ => Mark());
-        var difficulty = new ChoiceColumn<Difficulty>("Svårighet", _difficulty, d => _difficulty = d, 258, 84,
+        _level = new ChoiceColumn<Difficulty>("Svårighet", _difficulty, d => _difficulty = d, 258, 84,
             (Difficulty.Easy, "Lätt", "Grannen bygger långsamt och anfaller inte först."),
             (Difficulty.Normal, "Normal", "Grannen anfaller när han har folk nog."),
-            (Difficulty.Hard, "Svår", "Grannen bygger fort, samlar en större styrka och har en reserv hemma."));
+            (Difficulty.Hard, "Svår", "Grannen bygger fort, samlar en större styrka och har en reserv hemma.")) { OnField = Catalog.OnField };
         _several.AddThemeConstantOverride("separation", 6);
         _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
         // Den smalaste telefonen har plats för två spalter på 280.
@@ -45,6 +49,10 @@ public partial class NewGamePage : Sheet
             (SightRule.All, Catalog.Name(SightRule.All), Catalog.Describe(SightRule.All)), (SightRule.Seen, Catalog.Name(SightRule.Seen), Catalog.Describe(SightRule.Seen)));
         var places = new ChoiceColumn<PlaceRule>("Platser", _places, p => _places = p, Phone.IsOn ? half : 247, Phone.IsOn ? button : 122,
             (PlaceRule.Places, Catalog.Name(PlaceRule.Places), Catalog.Describe(PlaceRule.Places)), (PlaceRule.None, Catalog.Name(PlaceRule.None), Catalog.Describe(PlaceRule.None)));
+        var ruled = new HBoxContainer();
+        ruled.AddThemeConstantOverride("separation", Phone.IsOn ? 20 : 16);
+        _begin = new Covered(ruled.With(begin, victory), "Så vinner man", Catalog.OnTheField, 400);
+        _taken = new Covered(places);
         var (torpet, storgarden) = (FactionButton(data, Faction.Torpet), FactionButton(data, Faction.Storgarden));
         var go = MenuParts.Button("Starta", 44);
         go.ThemeTypeVariation = Style.MenuButton;
@@ -58,28 +66,28 @@ public partial class NewGamePage : Sheet
             FillsPlace = true;
             PhoneSheet.Divide(this, go,
                 ("Karta", _maps),
-                ("Gårdar", PhoneSheet.Beside(PhoneSheet.Under(6, torpet, storgarden), PhoneSheet.Under(10, difficulty, _several))),
-                ("Regler", PhoneSheet.Under(12, PhoneSheet.Beside(begin, victory), PhoneSheet.Beside(sight, places))));
+                ("Gårdar", PhoneSheet.Beside(PhoneSheet.Under(6, torpet, storgarden), PhoneSheet.Under(10, _level, _several))),
+                ("Regler", PhoneSheet.Under(12, _begin, PhoneSheet.Beside(sight, _taken))));
             PhoneSheet.Enlarge(this);
         }
-        else LayOnOneSheet(difficulty, begin, victory, sight, places, torpet, storgarden, go);
+        else LayOnOneSheet(sight, torpet, storgarden, go);
         Mark();
     }
 
     /// <summary>Allt på ett blad, på en dator och en platta.</summary>
-    private void LayOnOneSheet(Control difficulty, Control begin, Control victory, Control sight, Control places, Control torpet, Control storgarden, Control go)
+    private void LayOnOneSheet(Control sight, Control torpet, Control storgarden, Control go)
     {
         Rows.AddChild(_maps);
         var settings = new HBoxContainer();
         settings.AddThemeConstantOverride("separation", 20);
         // Platserna står ovanför sikten. Grannarna står emellan, och deras plats är kvar när kartan bara har en.
         var middle = new VBoxContainer().Fill();
-        Rows.AddChild(settings.With(difficulty, middle.With(_several), places));
+        Rows.AddChild(settings.With(_level, middle.With(_several), _taken));
 
         // Sida vid sida: sidan är redan så hög som fönstret.
         var rules = new HBoxContainer();
         rules.AddThemeConstantOverride("separation", 16);
-        Rows.AddChild(rules.With(begin, victory, sight));
+        Rows.AddChild(rules.With(_begin, sight));
 
         var factions = new HBoxContainer();
         factions.AddThemeConstantOverride("separation", 8);
@@ -135,7 +143,7 @@ public partial class NewGamePage : Sheet
         picture.AddChild(new DollIcon(faction == Faction.Torpet ? "t_gubben" : "s_gubben", 56, whole: true) { Position = new Vector2(52, 22) });
         var words = new VBoxContainer();
         words.AddThemeConstantOverride("separation", 0);
-        words.With(Style.Heading(Catalog.Name(faction)), Style.Wrapped(Style.Small(Catalog.Describe(faction)), room - house - 26 - 28));
+        words.With(Style.Heading(Catalog.Name(faction)), _camps[faction] = new(room - house - 26 - 28, new[] { (false, Catalog.Describe(faction)), (true, Catalog.OnField(faction)) }));
         b.Containing(new HBoxContainer().With(picture, words), 8);
         b.OnPress(() => { _faction = faction; Mark(); });
         b.AddToGroup(Valprov.Group);
@@ -147,6 +155,9 @@ public partial class NewGamePage : Sheet
     {
         // På en karta för två finns bara en granne.
         _several.Visible = _maps.Chosen?.Map.Starts.Length > 2;
+        bool field = _maps.Chosen?.Map.IsBattlefield == true;
+        _begin.IsCovered = _taken.IsCovered = _level.IsField = field;
+        foreach (var line in _camps.Values) line.Chosen = field;
         foreach (var (faction, b) in _factions) MenuParts.SetChosen(b, faction == _faction);
     }
 }
@@ -154,12 +165,41 @@ public partial class NewGamePage : Sheet
 /// <summary>Ett val och raden om vad det betyder: hur bra grannen är, hur matchen börjar och hur man vinner den.</summary>
 public partial class ChoiceColumn<[MustBeVariant] T> : VBoxContainer where T : notnull
 {
+    private readonly ChoiceLine<T> _meaning;
+    private readonly MarginContainer _lines = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private readonly T[] _options;
+    private readonly float _width;
+    private ChoiceLine<T>? _onField;
+    private T _chosen;
+
     public ChoiceColumn(string heading, T chosen, Action<T> choose, float width, float button, params (T Value, string Text, string Meaning)[] options)
     {
         CustomMinimumSize = new Vector2(width, 0);
         AddThemeConstantOverride("separation", 6);
-        var meaning = new ChoiceLine<T>(width, options.Select(o => (o.Value, o.Meaning))) { Chosen = chosen };
-        this.With(Style.Heading(heading), new Choice<T>(chosen, value => { meaning.Chosen = value; choose(value); }, button, options.Select(o => (o.Value, o.Text)).ToArray()), meaning);
+        (_width, _chosen, _options) = (width, chosen, options.Select(o => o.Value).ToArray());
+        _meaning = new ChoiceLine<T>(width, options.Select(o => (o.Value, o.Meaning))) { Chosen = chosen };
+        void Choose(T value)
+        {
+            _meaning.Chosen = _chosen = value;
+            if (_onField is not null) _onField.Chosen = value;
+            choose(value);
+        }
+        this.With(Style.Heading(heading), new Choice<T>(chosen, Choose, button, options.Select(o => (o.Value, o.Text)).ToArray()), _lines.With(_meaning));
+    }
+
+    /// <summary>Raderna när kartan är ett slagfält. De ligger på samma plats som de andra.</summary>
+    public Func<T, string> OnField
+    {
+        init => _lines.AddChild(_onField = new ChoiceLine<T>(_width, _options.Select(o => (o, value(o)))) { Chosen = _chosen, Visible = false });
+    }
+
+    public bool IsField
+    {
+        set
+        {
+            if (_onField is null) return;
+            (_meaning.Modulate, _onField.Modulate, _onField.Visible) = value ? (Colors.Transparent, Colors.White, true) : (Colors.White, Colors.Transparent, true);
+        }
     }
 }
 

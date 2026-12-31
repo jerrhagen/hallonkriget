@@ -18,6 +18,7 @@ using Hallonkriget.Sim.Map;
 ///   … --platser=1,3                 bara de startplatserna, som en karta för två
 ///   … 1 --uppstallning=TTSS --visa=5 en enda match, var femte minut från minut 40 (10s: var tionde sekund)
 ///   … --csv=fil                     en rad per gård och match
+///   slagfaltet 400                  en karta med arméer: slaget till sista man (sim/Battlefield)
 ///   … --karta                       bara kartan som text, med det som står när matchen börjar (--snabb för en snabbstart)
 ///   … --bara-bodarna                utan snåret som ett andra sätt att vinna
 ///   … --med-platser                 med platserna som Algot och Holger slåss om (sim/Places)
@@ -108,9 +109,11 @@ public static class StartPositions
         var paths = new Pathfinder(s.Map);
         var way = new List<TilePoint>();
         var list = new List<string>();
+        // Från gårdens dörr, eller på ett slagfält från kanten där armén kom in.
+        var from = map.Starts.Select((at, i) => map.IsBattlefield ? at : s.Buildings[i].Entrance).ToArray();
         for (int a = 0; a < map.Starts.Length; a++)
         for (int b = a + 1; b < map.Starts.Length; b++)
-            list.Add(paths.FindPath(s.Buildings[a].Entrance, s.Buildings[b].Entrance, MoveClass.Foot, way)
+            list.Add(paths.FindPath(from[a], from[b], MoveClass.Foot, way)
                 ? $"{a + 1}–{b + 1} {paths.LastCost * 10 / data.Unit("rafsbrigaden").Speed / GameState.TicksPerSecond} s ({way.Count} rutor)" : $"{a + 1}–{b + 1} ingen väg");
         string all = string.Join(", ", list) + ".";
         if (s.Thicket is not { } t) return all;

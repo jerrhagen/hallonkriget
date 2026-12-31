@@ -227,6 +227,12 @@ public partial class Hud : CanvasLayer
     /// <summary>En repris: allt går att titta på och inget går att ändra.</summary>
     public bool IsReplay => Match is ReplayMatch;
 
+    /// <summary>Ett slagfält: arméer och inga gårdar (sim/Battlefield). Då finns bara arméfliken, och det som handlar om gården är borta.</summary>
+    public bool IsField => State.IsBattlefield;
+
+    /// <summary>Byggfliken är bara till för den som spelar, och på ett slagfält finns inget annat än armén.</summary>
+    private bool Has(Tab tab) => IsField ? tab == Tab.Army : tab != Tab.Build || !IsReplay;
+
     public Action? LeaveRequested, QuitRequested, AgainRequested, LobbyRequested;
 
     /// <summary>Det berättaren säger, för den som spelar genom Regi.cs.</summary>
@@ -319,7 +325,7 @@ public partial class Hud : CanvasLayer
         if (Marks is not null && IsInstanceValid(Marks)) Marks.QueueFree();
         World.AddChild(Marks = new MapMarks(this));
         if (_minimap is null) BuildLayout();
-        if (IsReplay && Current == Tab.Build) Current = Tab.Stock;
+        if (!Has(Current)) Current = IsField ? Tab.Army : Tab.Stock;
         _gift.Close();
         SetDrawer(false);
         _minimap!.Attach();
@@ -366,6 +372,8 @@ public partial class Hud : CanvasLayer
             tabs = new HBoxContainer();
             tabs.AddThemeConstantOverride("separation", -1);
             column.AddChild(tabs);
+            // En enda flik är ingen flik. På telefonen är den knappen till lådan.
+            tabs.Visible = !IsField;
         }
         AddTab(tabs, Tab.Build, "bygg", "Bygg", "F1", new BuildPage(this));
         AddTab(tabs, Tab.Stock, "forrad", "Förråd", "F2", new StockPage(this));
@@ -428,8 +436,7 @@ public partial class Hud : CanvasLayer
         if (!Phone.IsOn) Card.Explain(b, c => c.Title($"{name} ({key})"));
         tabs.AddChild(b);
         _tabButtons[tab] = b;
-        // Byggfliken är bara till för den som spelar.
-        b.Visible = tab != Tab.Build || !IsReplay;
+        b.Visible = Has(tab);
         _pages[tab] = page;
     }
 
@@ -542,7 +549,7 @@ public partial class Hud : CanvasLayer
             return;
         }
         string key = !State.AreEnemies(loser.Id, Me) ? "avgorandet_forlust" : State.HasWon(Me) ? "avgorandet_vinst" : "avgorandet_andra";
-        if (key != "avgorandet_andra" && blow.House is null) key += "_man";
+        if (IsField || key != "avgorandet_andra" && blow.House is null) key += "_man";
         string line = _narrator.Lines.Say(key, blow.Tick / GameState.TicksPerSecond, ("tid", Catalog.Clock(State.ClockAt(blow.Tick)).Split(' ')[1].Replace(':', '.')), ("plats", blow.Place),
             ("vilka", blow.House is { } house ? _narrator.Lines.Units(State, house.Unit, house.Count, house.By) : ""));
         Decide(blow.At, Show);
@@ -678,6 +685,7 @@ public partial class Hud : CanvasLayer
 
     public void ShowTab(Tab tab)
     {
+        if (IsField) tab = Tab.Army;
         Current = tab;
         SelectedBuilding = -1;
         _buildingPage?.ForgetQuestion();
@@ -869,7 +877,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Översikten över hela gården (FarmPage).</summary>
     public void OpenFarm()
     {
-        if (!Blocked) _menu.OpenFarm();
+        if (!Blocked && !IsField) _menu.OpenFarm();
     }
 
     /// <summary>Det B slår upp: det musen pekar på, i panelen eller på kartan, annars det valda huset. Null är där man var sist.</summary>

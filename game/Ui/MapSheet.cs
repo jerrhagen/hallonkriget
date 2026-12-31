@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Map;
@@ -303,6 +304,24 @@ public partial class MapSheet : Control
         on.DrawRect(new Rect2(at + new Vector2(3.4f, 0.6f), new Vector2(2.2f, 2.4f)), Style.PaperLight);
     }
 
+    /// <summary>En armé i menyn: ett led under en vimpel. sideways: de står vända åt höger eller vänster.</summary>
+    public static void Army(CanvasItem on, Vector2 at, Color coat, bool sideways)
+    {
+        for (int row = -2; row <= 2; row++)
+            for (int line = -1; line <= 0; line++)
+            {
+                var step = new Vector2(line * 5f + 2.5f, row * 4.4f);
+                var man = at + (sideways ? step : new Vector2(step.Y, step.X));
+                on.DrawCircle(man, 2.1f, Style.Ink);
+                on.DrawCircle(man, 1.4f, coat);
+            }
+        var foot = at + (sideways ? new Vector2(0, -10) : new Vector2(0, -4));
+        on.DrawLine(foot, foot - new Vector2(0, 11), Style.Ink, 1.3f, true);
+        var flag = new[] { foot - new Vector2(0, 11), foot + new Vector2(8, -8), foot - new Vector2(0, 5) };
+        on.DrawColoredPolygon(flag, coat);
+        on.DrawPolyline(new[] { flag[0], flag[1], flag[2] }, Style.Ink, 1.1f, true);
+    }
+
     /// <summary>Ett litet kryss med blyerts: ett av grannens hus.</summary>
     public static void Cross(InkBatch ink, Vector2 at, Color color, float radius = 1.9f)
     {
@@ -317,6 +336,20 @@ public partial class MapSheet : Control
 /// </summary>
 public partial class MapThumb : Control
 {
+    /// <summary>Mitt i armén på ett slagfält, i rutor. Lägrens arméer står på samma ställe.</summary>
+    private static Vector2 MiddleOf(MapDef map, int start)
+    {
+        var sum = Vector2.Zero;
+        int n = 0;
+        foreach (var troop in map.Troops)
+        {
+            if (troop.Start != start) continue;
+            sum += new Vector2(troop.At.X + 0.5f, troop.At.Y + 0.5f) * troop.Count;
+            n += troop.Count;
+        }
+        return n > 0 ? sum / n : new Vector2(map.Starts[start].X, map.Starts[start].Y);
+    }
+
     /// <summary>own är startplatsen som är spelarens egen. colors är nålarnas färger i lobbyn, där en plats som ingen har är blek.</summary>
     public MapThumb(MapDef map, Vector2 room, int own = 0, IReadOnlyList<Color>? colors = null)
     {
@@ -354,8 +387,10 @@ public partial class MapThumb : Control
             if (map.Thicket is { } t) Write("snåret", new Vector2((t.X0 + t.X1 + 1) / 2f * tile, (t.Y1 + 1) * tile + 13));
             for (int i = 0; i < map.Starts.Length; i++)
             {
+                var color = colors is null ? Minimap.ColorOf(i, own, map.Starts.Length) : i < colors.Count ? colors[i] : new Color(Style.PaperLight, 0.9f);
                 var at = new Vector2(map.Starts[i].X + 1.5f, map.Starts[i].Y + 1.5f) * tile;
-                MapSheet.House(signs, at, colors is null ? Minimap.ColorOf(i, own, map.Starts.Length) : i < colors.Count ? colors[i] : new Color(Style.PaperLight, 0.9f));
+                if (map.IsBattlefield) MapSheet.Army(signs, at = MiddleOf(map, i) * tile, color, map.Troops.First(t => t.Start == i).Facing is 2 or 6);
+                else MapSheet.House(signs, at, color);
                 if (i == own) Write("du", at + new Vector2(0, 21));
             }
         };

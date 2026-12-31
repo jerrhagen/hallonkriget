@@ -101,8 +101,8 @@ public partial class ArmyPage : Page
             if (chosen.Contains(g)) first ??= row;
             if (g.Id == _touched.Group) touched = row;
         }
-        if (!Hud.MyGroups.Any()) list.AddChild(Style.Wrapped(Style.Small("Inga soldater. Rekryter får utrustning i logen."), Hud.InnerWidth - 20));
-        if (endsList) list.AddChild(Bottom());
+        if (!Hud.MyGroups.Any()) list.AddChild(Style.Wrapped(Style.Small(Hud.IsField ? "Ingen är kvar på fältet." : "Inga soldater. Rekryter får utrustning i logen."), Hud.InnerWidth - 20));
+        if (endsList && Bottom() is { } ends) list.AddChild(ends);
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         // Sixten eller Major ligger ovanför det som rullar: listan går till den valda gruppen, men honom ska man alltid hitta.
         var rows = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
@@ -113,16 +113,16 @@ public partial class ArmyPage : Page
         // Med musen är det skift som samlar ihop dem, och när den släpps är det klart.
         if (!Tablet.Fingers) Live(() => { if (Hud.Ticking && !Input.IsKeyPressed(Key.Shift)) Hud.DoneTicking(); });
 
-        if (endsList) return;
+        if (endsList || Bottom() is not { } bottom) return;
         AddChild(Style.Divider());
-        AddChild(Bottom());
+        AddChild(bottom);
     }
 
-    /// <summary>Det som inte hör till någon grupp: fällan, och med fingrarna Välj alla.</summary>
-    private Control Bottom()
+    /// <summary>Det som inte hör till någon grupp: fällan, och med fingrarna Välj alla. På ett slagfält läggs inga fällor.</summary>
+    private Control? Bottom()
     {
-        var trap = TrapButton(Tablet.Fingers ? Named : Low ? Command : Cell);
-        trap.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        var trap = Hud.IsField ? null : TrapButton(Tablet.Fingers ? Named : Low ? Command : Cell);
+        if (trap is not null) trap.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         if (!Tablet.Fingers) return trap;
         // Utan skift och med ett finger är det svårare att samla ihop hela armén.
         var all = new IconButton(Icons.Symbol("folk", Hud.Faction), Named, Style.BigButton) { IconSize = 34, Caption = "Välj alla" };
@@ -134,7 +134,7 @@ public partial class ArmyPage : Page
         // Anfall, Storma och Halt ligger vid tummen. Resten finns på sidan om de valda, och den kommer när man är klar med att kryssa.
         var more = new Button { Text = "Fler order", CustomMinimumSize = new Vector2(0, Named), FocusMode = FocusModeEnum.None, Visible = Hud.Ticking }.Fill();
         more.OnPress(Hud.DoneTicking);
-        return Row(3).With(all, trap, more);
+        return trap is null ? Row(3).With(all, more) : Row(3).With(all, trap, more);
     }
 
     /// <summary>Syns bara listan, utan någon sida om de valda ovanför?</summary>
@@ -457,10 +457,10 @@ public partial class ArmyPage : Page
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var mood = new Meter("gron");
         var moodRow = new VBoxContainer { MouseFilter = MouseFilterEnum.Stop, SizeFlagsVertical = SizeFlags.ShrinkCenter }.Fill();
-        Hud.Card.Explain(moodRow, c => c.Title("Humör").Line("Sjunker av hunger och av strid. " + (alone ? PersonTexts.AtZero(first) : "Den som når noll går hem.")));
+        Hud.Card.Explain(moodRow, c => c.Title("Humör").Line(Hud.IsField ? "Sjunker av strid. " + PersonTexts.OffTheField : "Sjunker av hunger och av strid. " + (alone ? PersonTexts.AtZero(first) : "Den som når noll går hem.")));
         words.With(name, new Control { CustomMinimumSize = new Vector2(0, 4) }, moodRow.With(mood));
-        // Husbonden äter hemma och går inte att mata.
-        bool eats = chosen.Any(g => !Hud.Data.Units[g.Unit].Hero);
+        // Husbonden äter hemma och går inte att mata. På ett slagfält blir ingen hungrig.
+        bool eats = !Hud.IsField && chosen.Any(g => !Hud.Data.Units[g.Unit].Hero);
         AddChild(eats ? head.With(words, FeedButton(chosen)) : head.With(words));
         // Raden står under huvudet, där en hel mening får plats.
         AddChild(status);
@@ -482,8 +482,8 @@ public partial class ArmyPage : Page
         IconCount? shots = null, fuel = null;
         if (alone && first.IsRanged)
             shots = Fact(first.Ammo is { } ammo ? Icons.Good(Hud.Data, ammo.Good) : Icons.Symbol("patron"), "Skott kvar",
-                first.Hero ? "Den som har skjutit slut går hem till stugan och laddar." : "Den som har skjutit slut går till logen och hämtar.");
-        if (alone && first.Fuel is { } tank) fuel = Fact(Icons.Good(Hud.Data, tank.Good), "Bensin kvar", "Går åt när den kör. Tankar vid en egen loge.");
+                Hud.IsField ? $"Räcker hela slaget. {GroupStatus.OutOnTheField(first)}" : first.Hero ? "Den som har skjutit slut går hem till stugan och laddar." : "Den som har skjutit slut går till logen och hämtar.");
+        if (!Hud.IsField && alone && first.Fuel is { } tank) fuel = Fact(Icons.Good(Hud.Data, tank.Good), "Bensin kvar", "Går åt när den kör. Tankar vid en egen loge.");
         var coffee = Fact(Icons.Good(Hud.Data, Hud.Data.GoodIndex("kaffe")), "Kaffe på rasten", "Så många har fått sin kopp. Den som blir utan tappar humöret.");
         var medals = Fact(Icons.Symbol("medalj"), "Medaljer", "Har klarat tre sammanstötningar och slår hårdare.");
 
@@ -658,12 +658,12 @@ public partial class ArmyPage : Page
         });
     }
 
-    /// <summary>Det Algot eller Holger kan göra, fickan och Hem. Med fingrarna ligger de vid tummen (HandBar).</summary>
+    /// <summary>Det Algot eller Holger kan göra, fickan och Hem, som inte finns på ett slagfält. Med fingrarna ligger de vid tummen (HandBar).</summary>
     private void BuildTricks()
     {
         var slots = Hud.Tricks.Slots;
         // Fyra med fickan, annars tre.
-        int count = Math.Max(3, slots.Count + 1);
+        int count = Math.Max(3, slots.Count + (Hud.IsField ? 0 : 1));
         var size = new Vector2((Hud.InnerWidth - 4 * (count - 1)) / count, Command + 6);
         var row = Row(4);
         foreach (var slot in slots)
@@ -672,10 +672,11 @@ public partial class ArmyPage : Page
             row.AddChild(b);
             Live(() => Hud.Tricks.Refresh(b, slot));
         }
+        AddChild(row);
+        if (Hud.IsField) return;
         var home = Hud.Home.Button(size, Command * 0.62f);
         row.AddChild(home);
         Live(() => Hud.Home.Refresh(home));
-        AddChild(row);
     }
 
     /// <summary>Hur många som faktiskt står i bredd: Columns kan vara större än gruppen.</summary>

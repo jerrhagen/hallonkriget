@@ -61,7 +61,9 @@ public sealed partial class GameState
 
         if (setup.Map is { } mapDef && (mapDef.Width != setup.MapWidth || mapDef.Height != setup.MapHeight))
             throw new ArgumentException("Kartans storlek stämmer inte");
-        var state = new GameState(setup.Seed, setup.MapWidth, setup.MapHeight, setup.Data ?? GameData.Empty) { Start = setup.Start, Victory = setup.Victory, Sight = setup.Mission is null ? setup.Sight : SightRule.All, PlaceRule = setup.Mission is null ? setup.Places : PlaceRule.None, Thicket = setup.Map?.Thicket, ClockStart = setup.Mission?.ClockStart ?? GameClock.At(0, GameClock.StartHour) };
+        bool battle = setup.Map is { IsBattlefield: true };
+        if (battle && setup.Mission is not null) throw new ArgumentException("Ett uppdrag spelas inte på ett slagfält");
+        var state = new GameState(setup.Seed, setup.MapWidth, setup.MapHeight, setup.Data ?? GameData.Empty) { Start = battle ? MatchStart.Normal : setup.Start, Victory = setup.Victory, Sight = setup.Mission is null ? setup.Sight : SightRule.All, PlaceRule = setup.Mission is null && !battle ? setup.Places : PlaceRule.None, Thicket = setup.Map?.Thicket, ClockStart = setup.Mission?.ClockStart ?? GameClock.At(0, GameClock.StartHour) };
         setup.Map?.Apply(state.Map);
         for (int i = 0; i < setup.Players.Count; i++)
         {
@@ -72,6 +74,12 @@ public sealed partial class GameState
         setup.Map?.ApplyTerritories(state.Map, setup.Players.Count);
         state.SetUpPlaces(setup.Map);
         if (setup.Mission is { } mission) state.Mission = new Campaign.MissionState(mission);
+        if (battle)
+        {
+            state.SetUpBattlefield(setup.Map!, setup.Players);
+            state.SetUpSight();
+            return state;
+        }
         for (int i = 0; i < setup.Players.Count; i++)
         {
             if (setup.Players[i].Start is not { } start) continue;
@@ -135,6 +143,7 @@ public sealed partial class GameState
         UpdateTricks();
         Meter?.Done(TickPart.Places);
         UpdateThicket();
+        UpdateBattlefield();
         Meter?.Done(TickPart.Thicket);
         RunComputerPlayers();
         Meter?.Done(TickPart.Computers);
@@ -199,6 +208,7 @@ public sealed partial class GameState
         Mission?.AddToHash(ref h);
         AddParcelsToHash(ref h);
         AddPlacesToHash(ref h);
+        Battle?.AddToHash(ref h);
     }
 
     private void ApplyCommands(IReadOnlyList<Command> commands)
@@ -211,6 +221,8 @@ public sealed partial class GameState
             if (c.Player >= _players.Count) continue;
             // Den som är ute ger inga fler order. Datorn får ändå ta över platsen, så att nätspelet slipper vänta på den som går.
             if (_players[c.Player].Defeated && c.Type is not (CommandType.ComputerTakeover or CommandType.HumanReturns)) continue;
+            // På ett slagfält byggs ingenting.
+            if (IsBattlefield && c.Type is CommandType.PlaceBuilding or CommandType.PlanPath or CommandType.PlanGravel or CommandType.PlaceTrap) continue;
 
             switch (c.Type)
             {
@@ -529,7 +541,7 @@ public sealed partial class GameState
     /// Ligger gården i kartans östra halva? Då räknar dess folk spegelvänt: där två rutor eller vägar är lika
     /// bra tar de den östra i stället för den västra. Annars står den ena gården alltid lite bättre till på en speglad karta.
     /// </summary>
-    private bool IsInTheEast(byte player) => HomeOf(player) is { } home && IsInTheEast(home);
+    private bool IsInTheEast(byte player) => Battle is { } field ? 2 * field.Exits[player].X >= MapWidth : HomeOf(player) is { } home && IsInTheEast(home);
 
     private bool IsInTheEast(Building home) => 2 * home.Entrance.X >= MapWidth;
 }

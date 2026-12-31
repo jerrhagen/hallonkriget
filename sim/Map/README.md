@@ -22,6 +22,7 @@ Rutnät, terräng, ägare per ruta, stigar och sökvägar. Se docs/designdokumen
 | `territories` | tomterna som `[x0, y0, x1, y1]`, i samma ordning |
 | `thicket` | platsen runt hallonsnåret som går att vinna matchen på, `[x0, y0, x1, y1]`, sin egen spegelbild så att den är lika långt bort för alla. Alla hallon på en skirmishkarta ska stå i den |
 | `places` | platserna som Algot och Holger slåss om när valet Platser är på: `[{ "place": "jakttornet", "at": [22, 43] }]`, med slaget ur `data/platser.json` och rutan. De speglas aldrig, så varje plats står i filen. Högst sexton. Se Platserna nedan |
+| `armies` | arméerna på ett slagfält, en per läger, se Arméerna nedan. En karta med det här fältet har inga gårdar (`sim/Battlefield`) |
 | `heights` | kartans höjder, se Höjderna nedan. Utan fältet är kartan platt |
 | `terrain` | formerna, i ordning: en senare täcker en tidigare. Allt annat är glänta |
 
@@ -64,6 +65,19 @@ Varje karta för en vanlig match har platser: en i varje fjärdedel, två som be
 - **Lika lång väg räcker inte.** Platserna är olika mycket värda, och det märks på vem som vinner. På Grannarna vann den gård som hade Dansbanan nära sig och Hållplatsen långt bort 57 matcher av 100, fast vägen var lika lång. På Slätten avgjorde det vilka hörn jakttornen stod i. Mät därför alltid med datorn: `startplatser <karta> 400 --med-platser`, och en gång till med andra frön (`--fro=300000`) när läget är valt.
 
 `sim.tests/Places/PlaceMapTests.cs` och `SkirmishMapTests.TheWayToThePlacesIsEquallyLong` kräver det mesta av det här, och `TheComputerBuildsAWorkingFarmAroundThePlaces` att datorn får plats med sin gård ändå. `dotnet run --project sim.cli -c Release -- platserna vagar` skriver hur långt det är, `platserna leta --karta=slatten` föreslår lägen och `platserna prov 200 --karta=slatten` låter gubbarna slåss om dem och säger var de möts (bara för två gårdar). Så här ligger de: `docs/granskning/platserna/`.
+
+## Arméerna
+
+På ett slagfält står arméerna i filen: grupperna i Torpets armé och grupperna i Storgårdens, båda så som de står vid den första startplatsen. De speglas eller vrids till de andra startplatserna med kartans `symmetry`, också åt vilket håll de är vända, och den som sitter där får sitt eget lägers grupper.
+
+```json
+"armies": {
+  "torpet": [ { "unit": "rafsbrigaden", "count": 18, "at": [20, 18], "facing": 2, "columns": 9 }, … ],
+  "storgarden": [ … ]
+}
+```
+
+`unit` är ett id ur `data/units.json` och `count` hur många de är. `at` är mitten av den främsta raden, `facing` hållet (0 är uppåt, 2 åt höger, 4 nedåt och 6 åt vänster) och `columns` hur många som står i bredd. `starts` är rutan vid kartans kant där armén kom in, och dit går den som har gett upp. Ett slagfält har varken `thicket`, `places` eller tomter.
 
 ## Höjderna
 

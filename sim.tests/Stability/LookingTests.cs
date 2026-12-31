@@ -30,11 +30,12 @@ public class LookingTests(ITestOutputHelper output)
     [Theory]
     [InlineData("grannarna", 3)]
     [InlineData("hallonbacken", 4)]
+    [InlineData("slagfaltet", 2)]
     public void AskingTheStateChangesNothing(string mapId, int index)
     {
         // I den vanliga körningen en kvart på den lilla kartan. Med HALLON_LANGKORNING båda kartorna i 35 minuter.
         int minutes = LongMatchTests.Rounds > 0 ? 35 : 15;
-        if (LongMatchTests.Rounds == 0 && mapId != "grannarna") return;
+        if (LongMatchTests.Rounds == 0 && mapId == "hallonbacken") return;
         var map = TestData.Map(mapId);
         var watched = LongMatchTests.Match(map, index, Difficulty.Hard);
         var alone = LongMatchTests.Match(map, index, Difficulty.Hard);

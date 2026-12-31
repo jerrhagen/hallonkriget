@@ -82,7 +82,7 @@ public sealed class HeroTricks
         return AnswerOf(slot) switch
         {
             TrickAnswer.Cooling => $"{SecondsLeft(slot)} s",
-            TrickAnswer.Empty => "Fylls hemma",
+            TrickAnswer.Empty => _hud.IsField ? "Använd" : "Fylls hemma",
             TrickAnswer.CannotPay => $"Fattas {Lacks(trick)}",
             TrickAnswer.HeroAway => "Vilar",
             TrickAnswer.FoeTooNear => "Fiende intill",
@@ -113,16 +113,16 @@ public sealed class HeroTricks
             return;
         }
         c.Title(trick.Name + key).Line(Describe(trick, hero));
-        if (slot.IsPocket) c.Line("Räcker en gång.");
+        if (slot.IsPocket || _hud.IsField && (trick.FillAtHome || trick.Cost.Length > 0)) c.Line("Räcker en gång.");
         else if (trick.FillAtHome) c.Line($"Räcker en gång. Fylls på hemma och kostar {CostOf(trick)}.");
         else if (trick.Cost.Length > 0) c.Line($"Kostar {CostOf(trick)}.");
         else if (trick.CooldownTicks > 0) c.Line($"Går att använda var {trick.CooldownTicks / GameState.TicksPerSecond}:e sekund.");
         switch (AnswerOf(slot))
         {
             case TrickAnswer.Cooling: c.Line($"{NarratorLines.Capital(GroupStatus.Seconds(SecondsLeft(slot)))} kvar.", Style.Red); break;
-            case TrickAnswer.Empty: c.Line($"Tom. {hero} behöver gå hem.", Style.Red); break;
+            case TrickAnswer.Empty: c.Line(_hud.IsField ? "Är redan använd." : $"Tom. {hero} behöver gå hem.", Style.Red); break;
             case TrickAnswer.CannotPay: c.Line($"Det fattas {Lacks(trick)} i förrådet.", Style.Red); break;
-            case TrickAnswer.HeroAway: c.Line($"{hero} är hemma och vilar.", Style.Red); break;
+            case TrickAnswer.HeroAway: c.Line(_hud.IsField ? $"{hero} har gett upp." : $"{hero} är hemma och vilar.", Style.Red); break;
             case TrickAnswer.NobodyNear: c.Line(NoUseInWords(trick, hero), Style.Red); break;
             case TrickAnswer.FoeTooNear: c.Line("En fiende står intill och skulle välta den.", Style.Red); break;
             case TrickAnswer.InLine: c.Line($"{hero} står på led för grannens skolklocka.", Style.Red); break;

@@ -15,7 +15,7 @@ namespace Hallonkriget.Game.Ui;
 /// Algot eller Holger och den egna stugan: knappen Hem bland hans andra knappar (HeroTricks), på en dator också V, och raden i
 /// arméfliken medan han går hem eller vilar. Då är han inte med i någon grupp, och utan raden ser det ut som om han är borta.
 ///
-/// Knappen ger samma order som ett högerklick på stugans dörr.
+/// Knappen ger samma order som ett högerklick på stugans dörr. På ett slagfält finns ingen stuga, och då finns varken knappen eller raden.
 /// </summary>
 public sealed class HeroHome
 {
@@ -86,7 +86,7 @@ public sealed class HeroHome
     // ---- När han vilar ----
 
     /// <summary>Han som har gett upp, medan han går hem eller vilar.</summary>
-    public Person? Away => Hero is { Job: PersonJob.ToHome or PersonJob.Resting } p ? p : null;
+    public Person? Away => !_hud.IsField && Hero is { Job: PersonJob.ToHome or PersonJob.Resting } p ? p : null;
 
     /// <summary>Raden om honom: "Vilar, 2 min kvar".</summary>
     public static string Says(Person p) => p.Job == PersonJob.Resting ? $"Vilar, {RecipeRow.Short(p.Timer)} kvar" : "Går hem";

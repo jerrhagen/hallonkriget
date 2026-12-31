@@ -36,7 +36,7 @@ En ändring av reglerna (allt i `sim/` som ändrar vad som händer) höjer `Rule
 
 ## Till nästa utgåva (Arons önskemål)
 
-- **Slagfältet:** "en bana utan stad där man bara möts för stor strid till sista man. Två till fyra stora arméer med blandade enheter prydligt uppställda en bra bit ifrån varandra så att man själv har tid att ställa upp." Det som behövs: ett eget sätt att vinna (sista man; `CheckVictory` kräver i dag ett förråd, så en gård utan hus blir aldrig utslagen), arméerna ur kartans fil som i uppdragen, hungern avstängd eller kaffedrängar med fulla brickor, gubben utan stuga att ladda om vid, och en dator som kan föra en armé utan gård. Enklast först mot människor, sedan mot datorn.
+- **Slagfältet** finns sedan 0.9.2 (`sim/Battlefield/README.md`, beslutet den 30 december). Att bygga vidare på: datorn ordnar inte om sina led innan den anfaller, rådgivaren säger inget där, och man kan inte välja själv vilka förband som ska vara med.
 - **Hus som slås sönder** som ett eget läge (stycket i beslutet från F55 i `docs/beslut.md`). Aron: "att bara ta dom duger gott", "kanske lägga till det senare som ett eget läge".
 - **Filmens klipp "bordet"** (18,8 till 22,3 sekunder i `docs/trailer/utkast.mp4`, som också är webbsidans film) visar kafferepets träd med de gamla skarvarna i stammen. Det är det enda klippet där det syns. Ta om det när filmen ändå spelas om (`tools/trailer.py`).
 - **Rösterna:** Aron tycker att bärarna och de andra låter låga och enformiga. Varje slag ska ha sin egen röst, småfolket ljusare, och man och kvinna tydligt olika. En session arbetade med det den 29 december; finns det inte i `main` ligger det på sin gren med en film att lyssna på.

@@ -4,6 +4,7 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 
 ## 0.9.2
 
+- **Slagfältet.** Två kartor utan gårdar, där arméerna står uppställda från början och möts till sista man: Slagfältet för två och Stora slaget för fyra. Ordna leden som du vill ha dem innan striden börjar. Den sista som har någon kvar på fältet har vunnit. Välj någon av dem bland kartorna i Nytt spel, mot datorn, eller i lobbyn, mot varandra eller i lag. Gårdsboken har en sida om det.
 - **Trupperna från tangentbordet.** Ctrl och en siffra sparar de valda grupperna, siffran väljer dem, och siffran en gång till visar var de är. Tab går till nästa grupp, och R går dit det brinner. Anfall, Storma, Halt och de andra orderna har var sin tangent, som står i rutan när du pekar på knappen. Farten har flyttat från 1 och 2 till F, som växlar mellan vanlig och dubbel. Alla tangenter står i Gårdsboken, under Råd.
 - **Sixten och Major i arméfliken.** Raden ligger kvar överst också när du har valt en grupp, och orderknapparna ligger still när du klickar på en soldat. Ringen kring den du har valt följer med upp på vedtraven.
 - **Kurvorna i Hela gården och Statistik visar samma tal som tabellen.** På Torpet heter kaffets kurva Kaffe och surrogat, för båda är räknade.

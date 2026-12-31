@@ -58,6 +58,7 @@ public partial class LobbyTable : VBoxContainer
     private void BuildRules()
     {
         var lobby = Lobby;
+        bool field = MapInfo.IsField(lobby.MapId);
         Divide();
         Control start = _host is not null ? new Choice<MatchStart>(lobby.Start, _host.SetStart, 105, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart"))
             : Style.Text(lobby.Start == MatchStart.Quick ? "Snabbstart" : "Vanlig");
@@ -69,6 +70,12 @@ public partial class LobbyTable : VBoxContainer
         rules.AddThemeConstantOverride("separation", 4);
         if (_host is null)
         {
+            if (field)
+            {
+                AddChild(rules.With(new HBoxContainer().With(MenuParts.Line("Sikt", Style.Text(Catalog.Name(lobby.Sight)), 38).Fill(), MenuParts.Line("Vinna", Style.Text("Sista man"), 54).Fill()), Style.Small(Catalog.OnTheFieldShort)));
+                if (lobby.Sight == SightRule.Seen) rules.AddChild(Style.Small(Catalog.Describe(lobby.Sight)));
+                return;
+            }
             // Gästen väljer inget, så allt får plats på en rad. På telefonen hade den nästa hamnat nedanför skärmen.
             AddChild(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Sikt", Style.Text(Catalog.Name(lobby.Sight)), 38).Fill(), MenuParts.Line("Vinna", victory, 54).Fill(), MenuParts.Line("Platser", Style.Text(lobby.Places == PlaceRule.Places ? "Med" : "Utan"), 54)), meaning));
             string more = $"{(lobby.Sight == SightRule.Seen ? Catalog.Describe(lobby.Sight) : "")} {Catalog.Short(lobby.Places)}".Trim();
@@ -80,7 +87,10 @@ public partial class LobbyTable : VBoxContainer
         // Förklaringen har plats för den längsta, så att bladet ligger still när man väljer.
         var seen = new ChoiceLine<SightRule>(352, new[] { SightRule.All, SightRule.Seen }.Select(s => (s, Catalog.Describe(s)))) { Chosen = lobby.Sight }.Fill();
         var taken = new ChoiceLine<PlaceRule>(Phone.IsOn ? 283 : 250, new[] { PlaceRule.Places, PlaceRule.None }.Select(p => (p, Catalog.Short(p)))) { Chosen = lobby.Places };
-        this.With(rules.With(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)), new HBoxContainer().With(MenuParts.Line("Sikt", sight, 50).Fill(), MenuParts.Line("Platser", places, 54)), meaning, new HBoxContainer().With(seen, taken)));
+        // På ett slagfält är det bara sikten som gäller. De andra valen är kvar till nästa karta, och deras plats också.
+        Covered Unless(Control rule, string instead = "") => new(rule, "", instead) { IsCovered = field };
+        this.With(rules.With(Unless(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)), Catalog.OnTheFieldShort),
+            new HBoxContainer().With(MenuParts.Line("Sikt", sight, 50).Fill(), Unless(MenuParts.Line("Platser", places, 54))), Unless(meaning), new HBoxContainer().With(seen, Unless(taken))));
     }
 
     private void BuildSeats()

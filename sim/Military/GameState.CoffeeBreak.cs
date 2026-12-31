@@ -21,7 +21,7 @@ public sealed partial class GameState
     public const int TableReach = 8;
 
     /// <summary>Pågår kafferasten?</summary>
-    public bool IsCoffeeBreak => BreakStarted(TickCount) >= 0;
+    public bool IsCoffeeBreak => !IsBattlefield && BreakStarted(TickCount) >= 0;
 
     /// <summary>Ticket då rasten som pågår började, eller -1.</summary>
     private int BreakStarted(int tick)
@@ -34,10 +34,11 @@ public sealed partial class GameState
 
     /// <summary>
     /// Rasten gäller den som kan rusta en kaffedräng. I kampanjens första strider är han låst, och då finns ingen
-    /// som kan komma med kaffet.
+    /// som kan komma med kaffet. På ett slagfält är det ingen rast.
     /// </summary>
     public bool HasCoffeeBreak(byte player)
     {
+        if (IsBattlefield) return false;
         foreach (var u in Data.Units)
             if (u.Server && u.AllowedFor(_players[player].Faction) && IsUnlocked(player, u)) return true;
         return false;

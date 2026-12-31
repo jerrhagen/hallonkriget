@@ -14,6 +14,7 @@
     python tools/slumpklick.py match --telefon                likadant i en telefons storlek, med kameran i ena kanten i vartannat spel
     python tools/slumpklick.py match --sikt                   med regeln Bara det man ser (sim/Sight/README.md)
     python tools/slumpklick.py match --platser                med platserna: Algot och Holger skickas till dem och får trycka på det de kan
+    python tools/slumpklick.py match --slagfalt               på slagfälten, som inte har några gårdar (sim/Battlefield; går med de andra valen)
 
 Spelet körs utan fönster och går så fort datorn hinner (--fonster visar det). Klicken går genom Regi (tools/spela.py),
 så riktiga sparfiler rörs inte. Efter varje omgång provas att spelet går att få igång igen med Escape. Svarar med 0 om
@@ -38,6 +39,7 @@ import processer
 
 MISSIONS = ["midsommar", "stenbacken", "prasten", "skrothogen", "gassen", "kalla_natter", "hallonsnaret", "flaskkavalleriet", "kaffebrist", "mobilisering"]
 MAPS = ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"]
+FIELDS = ["slagfaltet", "stora_slaget"]  # arméer och inga gårdar
 WRONG = re.compile(r"SCRIPT ERROR|Unhandled|Exception|^\s*ERROR:|USER ERROR|Parameter \"|Condition \"", re.M)
 KEYS = ["Escape", "Escape", "Space", "1", "2", "H", "Q", "G", "B", "F1", "F2", "F3", "F4", "F5", "F9", "Plus", "Minus", "Up", "Down", "W", "A", "Enter", "Tab",
         "Ctrl+1", "Ctrl+2", "Shift+1", "3", "Shift+Tab", "R", "F", "T", "U", "J", "K", "Y", "N", "O", "P", "L", "I", "M"]
@@ -239,16 +241,20 @@ def can_go_on(game, answer):
     raise Stuck("spelet går inte att få igång med Escape: " + answer.splitlines()[0])
 
 
-def start_args(mode, rng, turn):
+def start_args(mode, rng, turn, field=False):
     if mode == "meny":
         return ["--meny", "--klarade=10"]
     if mode == "slut":
         # Vartannat en slutscen, vartannat ett uppdrag som spelas till slut av sin spelplan (eller förloras utan).
         if turn % 2 == 0:
-            return [f"--karta={rng.choice(MAPS)}", f"--spola={rng.choice([2, 20])}", f"--slut={rng.choice(['vinst', 'forlust', 'ute'])}"]
+            return [f"--karta={rng.choice(FIELDS if field else MAPS)}", f"--spola={rng.choice([2, 20])}", f"--slut={rng.choice(['vinst', 'forlust', 'ute'])}"]
         return [f"--uppdrag={MISSIONS[turn // 2 % len(MISSIONS)]}", "--spola=90"] + rng.choice([["--byggordning"], []])
     if mode == "uppdrag":
         return [f"--uppdrag={MISSIONS[turn % len(MISSIONS)]}"]
+    if field:
+        # Efter noll minuter ställer man upp, efter tre och fyra börjar striden.
+        return [f"--karta={FIELDS[turn % len(FIELDS)]}", f"--lager={rng.choice(['torpet', 'storgarden'])}", f"--fro={rng.randint(1, 9999)}",
+                f"--svarighet={rng.choice(['latt', 'normal', 'svar'])}", f"--spola={rng.choice([0, 0, 3, 4])}"]
     return [f"--karta={MAPS[turn % len(MAPS)]}", f"--lager={rng.choice(['torpet', 'storgarden'])}", f"--fro={rng.randint(1, 9999)}",
             f"--svarighet={rng.choice(['latt', 'normal', 'svar'])}", f"--spola={rng.choice([0, 5, 25, 45])}", "--byggordning=brodgarden"] + rng.choice([["--snabbstart"], []])
 
@@ -321,6 +327,15 @@ def tour(opts, folder):
     # Hela gården på slutscenen: fram och tillbaka, med krysset och med Escape.
     after = ["knapp:Statistik", "v5", *whole, "knapp:Husen", "v5", "f400,110" if opts.telefon else "640,122", "v5"]
     stops += [(farm + ["--utan-papper", f"--slut={end}"], ["v30", *after, "Escape", "v5", *after, "Escape", "v5", "knapp:Dagboken", "v5", "knapp:Tillbaka", "v5"]) for end in ("forlust", "ute")]
+    # Ett slagfält: varje tangent och knapp som annars leder till gården, armén, en person, menyn, och de tre sluten med dagboken.
+    field = ["--karta=slagfaltet", "--utan-papper"]
+    keys = ["F1", "F2", "F3", "F4", "Q", "G", "Escape", "H", "V", "Z", "X", "C", "v5"]
+    stops += [(field, ["v5", *keys, "F5", "v5", "B", "v10", "Escape", "Escape", "v5"] + (["smatt"] if opts.telefon else [])),
+              (field + ["--spola=5", "--sikt=ser"], ["v5", *keys]), (field + ["--grupp=0"], ["v10"] + (["smatt"] if opts.telefon else [])),
+              (["--karta=stora_slaget", "--lag=1,2,1,2", "--spola=5"], ["v20", "F9", "v20"])]
+    stops += [(field + [f"--valj={who}"], ["v10", "Escape", "v5"]) for who in ("folk:gubben", "folk:!rafsbrigaden")]
+    stops += [(field + ["--spola=6", f"--slut={end}"], ["v30", "knapp:Dagboken", "v5", "knapp:Tillbaka", "v5"]) for end in ("vinst", "forlust", "ute")]
+    stops += [(field + ["--fro=3", "--spola=20"], ["v60"])]
     stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
     room = folder / "sidor"
     # Varje gång från början, så att det blir samma sak som förra gången.
@@ -442,9 +457,9 @@ def click(opts, folder):
     done = turn = bad = quits = 0
     seen = Counter()
     while done < opts.klick:
-        args = start_args(opts.lage, rng, turn + opts.fro - 1)
+        args = start_args(opts.lage, rng, turn + opts.fro - 1, opts.slagfalt)
         if opts.lag:
-            args = ["--karta=hallonbacken", f"--lag={rng.choice(['1,1,2,2', '1,2,1,2', '1,2,2,1'])}"] + [a for a in args if not a.startswith("--karta")]
+            args = [f"--karta={'stora_slaget' if opts.slagfalt else 'hallonbacken'}", f"--lag={rng.choice(['1,1,2,2', '1,2,1,2', '1,2,2,1'])}"] + [a for a in args if not a.startswith("--karta")]
         args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else []) + (["--sikt=ser"] if opts.sikt else []) + (["--platser"] if opts.platser else []) + pretend(opts, turn)
         game = Game(room, args, opts.fonster)
         history, trouble, here = [], None, 0
@@ -454,7 +469,7 @@ def click(opts, folder):
                 steps = [step(rng, opts.lage) for _ in range(40)]
                 if opts.surfplatta or opts.telefon:
                     steps = [finger(rng, s, opts.telefon) for s in steps]
-                if opts.platser:
+                if opts.platser or opts.slagfalt:
                     steps = [hero(rng, args, opts.telefon) if rng.random() < 0.08 else s for s in steps]
                 history = (history + steps)[-400:]
                 here += len(steps)
@@ -502,9 +517,10 @@ def main():
     parser.add_argument("--fro", type=int, default=1)
     parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
     parser.add_argument("--fonster", action="store_true")
-    parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
+    parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, eller med --slagfalt på Stora slaget, i match")
     parser.add_argument("--sikt", action="store_true", help="regeln Bara det man ser, i match")
     parser.add_argument("--platser", action="store_true", help="med platserna på kartan, i match")
+    parser.add_argument("--slagfalt", action="store_true", help="på slagfälten, i match och slut")
     parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
     parser.add_argument("--surfplatta", action="store_true", help="fingrar, större gränssnitt och lätta bilder")
     parser.add_argument("--telefon", action="store_true", help="fingrar i alla steg, i en telefons storlek")

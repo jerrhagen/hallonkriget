@@ -242,7 +242,7 @@ public partial class Narrator : PanelContainer
     {
         var warning = _lookout.Update(_hud.State, Hallonkriget.Sim.Advice.Lookout.Approaching(_hud.State, _hud.Me));
         if (warning is not { Army: var army } || _hud.Mission is not null) return;
-        if (warning.IsNew) Tell(army.Men == 0 ? "anfall_pa_vag_djur" : "anfall_pa_vag", army.At, ("riktning", NarratorLines.QuarterOf(_hud.State, army.At, _hud.Me)));
+        if (warning.IsNew) Tell(_hud.IsField ? "anfall_pa_vag_falt" : army.Men == 0 ? "anfall_pa_vag_djur" : "anfall_pa_vag", army.At, ("riktning", NarratorLines.QuarterOf(_hud.State, army.At, _hud.Me)));
         else Tell("anfall_mot_hus", _hud.State.Buildings[army.House].Entrance, ("hus", NarratorLines.Small(_hud.State.Buildings[army.House].Def.Name)));
     }
 

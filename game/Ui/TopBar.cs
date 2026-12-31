@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.Net;
 
@@ -71,9 +72,17 @@ public partial class TopBar : PanelContainer
         folk.AddThemeConstantOverride("separation", 12);
         folk.With(_people, _beds);
         _people.Icon.Path = Icons.Symbol("folk", _hud.Faction);
+        // På ett slagfält är det de som är kvar på fältet: våra, och bredvid dem fiendens, om de syns.
+        if (_hud.IsField) _beds.Icon.Path = Icons.Symbol("folk", _hud.State.Players.First(p => _hud.State.AreEnemies(p.Id, _hud.Me)).Faction);
         row.AddChild(folk);
         _hud.Card.Explain(folk, c =>
         {
+            if (_hud.IsField)
+            {
+                c.Title("Kvar på fältet").Line($"Vi är {Field.Left(_hud.State, _hud.Me, true)}.");
+                if (_beds.Visible) c.Line($"Fienden är {Field.Left(_hud.State, _hud.Me, false)}.");
+                return;
+            }
             int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);
             c.Title("Folk och sängar").Line(people >= beds
                 ? $"{people} i folket och {beds} sängar. Alla får bo kvar, men ingen ny kan utbildas förrän det finns en ledig säng. En bod har tio."
@@ -113,6 +122,13 @@ public partial class TopBar : PanelContainer
             _folk.Visible = GetViewportRect().Size.X - Phone.Right - Position.X >= WideOnPhone;
             // En rad som har blivit smalare krymper inte av sig själv, och på en telefon ligger lappen om snåret bredvid.
             if (Size.X > GetCombinedMinimumSize().X) Size = Vector2.Zero;
+        }
+        if (_hud.IsField)
+        {
+            _people.Set(Field.Left(_hud.State, _hud.Me, true).ToString());
+            _beds.Set(Field.Left(_hud.State, _hud.Me, false).ToString());
+            _beds.Visible = !_hud.Eyes.IsOn;
+            return;
         }
         int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);
         _people.Set(people.ToString());

@@ -248,6 +248,14 @@ public sealed class DiaryWriter
     private void Farm(Action<int, int?, bool, string> add, Action<int, int?, bool, Func<Page, string>> addAt)
     {
         var data = _state.Data;
+        if (_memory.ElkAt is { } elk) addAt(78, elk, false, p => _voice.Say("alg", 0, When(p, elk)));
+        // På ett slagfält finns ingen gård att skriva om. Då står det hur många de var från början.
+        if (_state.IsBattlefield)
+        {
+            var (ours, theirs) = (LinedUp(p => !_state.AreEnemies(p.Id, _me.Id)), LinedUp(p => _state.AreEnemies(p.Id, _me.Id)));
+            addAt(90, 0, false, p => _voice.Say("uppstallning", 0, When(p, 0), ("vi", InWords(ours)), ("de", InWords(theirs)), ("vi_siffror", ours.ToString()), ("de_siffror", theirs.ToString())));
+            return;
+        }
         // Det som nästan alltid finns att säga turas om, så att två matcher inte får samma sida.
         int Turn(int line) => (_pick / 3 + line * 5) % 13;
         if (_memory.DryBreaks > 0) add(62 + Math.Min(8, 2 * _memory.DryBreaks), null, false, _voice.Count("utan_kaffe", _memory.DryBreaks, Pick("kaffe")));
@@ -262,7 +270,6 @@ public sealed class DiaryWriter
         int Standing(Func<BuildingDef, bool> kind) => _state.Buildings.Count(b => b.Owner == _me.Id && b.Stage == BuildingStage.Done && !b.Demolished && kind(b.Def));
         if (_memory.Pokes >= ManyPokes) add(84, null, false, _voice.Count("klickad", _memory.Pokes));
         if (Standing(d => d.Id == "honshuset") is >= ManyHenHouses and var hens) add(82, null, false, _voice.Count("honshus", hens));
-        if (_memory.ElkAt is { } elk) addAt(78, elk, false, p => _voice.Say("alg", 0, When(p, elk)));
         if (_state.Mission is null && _state.TickCount >= LongWar && Standing(d => d.Barracks) == 0 && data.Buildings.All(d => !d.Barracks || _memory.BuiltAt(d.Index) < 0)) add(66, null, false, _voice.Say("ingen_loge", 0));
 
         // Kaffet dricks, och räknas för sig.
@@ -272,6 +279,9 @@ public sealed class DiaryWriter
         if (_memory.FirstHouse is null) add(52, null, false, _voice.Say("inget_byggt", 0));
         if (_memory.FirstHouse is { } house) addAt(28, house.Tick, false, p => _voice.Say("forsta_huset", 0, ("hus", NarratorLines.Small(house.Name)), When(p, house.Tick)));
     }
+
+    /// <summary>Så många som stod uppställda på slagfältet: de som är kvar och de som har gått hem.</summary>
+    private int LinedUp(Func<Player, bool> whose) => _state.Players.Where(whose).Sum(p => p.SoldiersLost + _state.FightersLeft(p.Id));
 
     /// <summary>Det dyraste vi skaffade och aldrig använde: en enhet som aldrig slog, eller ett hus där inget gjordes.</summary>
     private string? Unused()
