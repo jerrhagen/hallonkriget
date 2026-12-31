@@ -200,7 +200,7 @@
         "Platserna finns på alla kartor med gårdar. Vill du spela utan dem väljer du Utan vid Platser innan matchen börjar. I kampanjen finns inga.",
         "# Så tar du en plats",
         "Klicka på Algot eller Holger och högerklicka på platsen. När han har stått där i {ord:platser.take_seconds} sekunder, utan någon fiende inom {ord:platser.clear_radius} rutor, hissar han gårdens vimpel. Den hänger kvar när han går.",
-        "Gubben har sina kamrater med sig från start: Kortlaget på Torpet och Jaktlaget på Storgården. De är {ord:platser.gang} på varje gård, och du väljer dem som en vanlig grupp. Skicka dem till platsen tillsammans med gubben, så är han inte ensam när grannen kommer. De kan storma, men de tar inga hus och räknas inte i hallonsnåret.",
+        "Gubben har sina kamrater med sig från start: Kortgänget på Torpet och Jaktlaget på Storgården. De är {ord:platser.gang} på varje gård, och du väljer dem som en vanlig grupp. Skicka dem till platsen tillsammans med gubben, så är han inte ensam när grannen kommer. De kan storma, men de tar inga hus och räknas inte i hallonsnåret.",
         "Vill du ha en plats som är grannens gör du likadant. Då byts vimpeln. Soldater kan inte ta en plats, men så länge de står där kommer grannens gubbe inte åt den.",
         "# Det platserna ger",
         "Gården vars vimpel hänger där får en gåva om dagen, alltid vid samma klockslag:",

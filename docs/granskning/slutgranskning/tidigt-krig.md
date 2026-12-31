@@ -4,17 +4,17 @@
 
 ## Kort svar
 
-**Det håller när två gårdar möts, och med fyra är det bättre än i mitt första försök.** Algot och Holger har fyra kamrater var från start: **Kortlaget** på Torpet och **Jaktlaget** på Storgården. Den som skickar dem till en plats med gubben får på normal sitt första slagsmål efter några minuter i stället för nästan en halvtimme. Den låtsade nybörjaren vinner ungefär lika ofta som förut och förlorar aldrig ett hus före minut 20.
+**Det håller när två gårdar möts, och med fyra är det bättre än i mitt första försök.** Algot och Holger har fyra kamrater var från start: **Kortgänget** på Torpet och **Jaktlaget** på Storgården. Den som skickar dem till en plats med gubben får på normal sitt första slagsmål efter några minuter i stället för nästan en halvtimme. Den låtsade nybörjaren vinner ungefär lika ofta som förut och förlorar aldrig ett hus före minut 20.
 
 **De är med också när tre eller fyra gårdar möts.** Mellan fyra datorer blev för många matcher oavgjorda när gänget kom tillbaka hela matchen. Nu går det ut igen bara fram till minut 30. Då blev 28 av hundra oavgjorda i stället för 39. Utan gäng var det 24,5.
 
 Gänget följer valet **Platser**. Utan platser är spelet exakt som förut.
 
-![Överst Kortlaget, underst Jaktlaget](bilder/kortlaget_och_jaktlaget.jpg)
+![Överst Kortgänget, underst Jaktlaget](bilder/kortgänget_och_jaktlaget.jpg)
 
 ## Det som är bestämt
 
-- **Namnen** är Kortlaget och Jaktlaget. De står i `data/units.json` och nämns i råden, berättarens rader och handboken.
+- **Namnen** är Kortgänget och Jaktlaget. De står i `data/units.json` och nämns i råden, berättarens rader och handboken.
 - **Valet Platser** avgör om de är med, oavsett hur många gårdar som möts. På slagfälten och i uppdragen finns de inte.
 
 ## Vad de gör

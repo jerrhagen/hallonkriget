@@ -32,7 +32,7 @@ I en närstrid låg vimplarna dessutom på varandra.
 - vad de gör: rundeln uppe till höger. De egna visar samma ikon som i arméfliken (kaffe, mat, skott, på väg, i strid), grannens bara det som syns på figurerna. Ringen är röd när någon av dem är låst i närstrid, efter samma regel som raden i arméfliken (`game/Ui/Locks.cs`)
 - vilken siffra som väljer den, om den är sparad
 
-Tecken som skulle hamna på varandra skjuts isär åt det håll grupperna står, och ett streck går till platsen. De växer fram ur gruppen på en femtedels sekund när kameran passerar 0,3 (0,36 på telefonen) och krymper tillbaka vid 0,315 (0,38). De går undan medan man bygger eller lägger stig.
+Tecken som skulle hamna på varandra skjuts isär åt det håll grupperna står, och ett streck går till platsen. De växer fram ur gruppen på en femtedels sekund när kameran passerar 0,3 (0,36 på telefonen) och krymper tillbaka vid 0,315 (0,38). (Ändrat samma kväll på Arons ord: på datorn och plattan är gränsen 0,20 och 0,21, där kameran stannade förut. Se `docs/beslut.md`. Bilderna och talen här är från gränsen 0,30.) De går undan medan man bygger eller lägger stig.
 
 **Kameran går så långt ut att hela kartan ryms.** Gränsen räknas ur kartan och fönstret (`game/View/Overview.cs`) och är aldrig närmare än förut: 0,087 på Slagfältet, 0,08 på Grannarna, 0,053 på Stora slaget och 0,044 på Hallonbacken i ett fönster på 1280 × 720.
 
