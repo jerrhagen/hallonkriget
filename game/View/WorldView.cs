@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Game.Net;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Events;
@@ -58,6 +59,9 @@ public partial class WorldView : Node2D
     public Afloat Afloat { get; private set; } = null!;
     private Fish? _fish;
     private LightMap _light = null!;
+
+    /// <summary>Den mindre ytan världen ritas på när Kartans upplösning inte är Full. Annars null.</summary>
+    private WorldSurface? _surface;
 
     /// <summary>Skuggan över det som ingen av de egna ser. Null när allt syns.</summary>
     private Unseen? _unseen;
@@ -270,10 +274,29 @@ public partial class WorldView : Node2D
         if (_landmarks.Count > 0) _payday = Ornaments.Lay("bussen", this, () => new Payday(this));
         // Djuren frågar det målade fältet var vattnet går, så marken måste vara läst.
         Wild = new Vilt.Wildlife(match, this, _field, _objects);
+        _surface = null;
+        Settings.Changed -= FitSurface;
+        Settings.Changed += FitSurface;
+        FitSurface();
+    }
+
+    private void FitSurface() => _surface = WorldSurface.Fit(_surface, this, _light, _paper, _rain, _rainbow);
+
+    private CanvasLayer? _paper;
+
+    /// <summary>Pappret som ligger över kartan. Ytan lägger på det själv när kartan ritas i färre punkter.</summary>
+    public CanvasLayer? Paper
+    {
+        set
+        {
+            _paper = value;
+            FitSurface();
+        }
     }
 
     public override void _ExitTree()
     {
+        Settings.Changed -= FitSurface;
         if (_match is not null) _match.Ticked -= OnTicked;
         if (Audio.GameAudio.World == this) Audio.GameAudio.World = null;
     }
@@ -322,7 +345,7 @@ public partial class WorldView : Node2D
         float alpha = Mathf.Clamp(_match.Alpha, 0, 1);
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
         float zoom = GetCanvasTransform().X.Length();
-        Klippdocka.WorldZoom = zoom * GetViewport().GetFinalTransform().X.X;
+        Klippdocka.WorldZoom = zoom * GetViewport().GetFinalTransform().X.X * WorldSurface.Share;
         bool dabs = Underfoot.ShowsDabs(zoom);
         // Det som syns, räknat på marken: den som står på en kulle nedanför bildens kant lyfts in i bilden.
         var view = Lay.Reach(GetCanvasTransform().AffineInverse() * GetViewportRect());
@@ -406,9 +429,53 @@ public partial class WorldView : Node2D
 
     public static TilePoint TileAt(Vector2 world) => new(Mathf.FloorToInt(world.X / Tile), Mathf.FloorToInt(world.Y / Tile));
 
+    /// <summary>
+    /// Vem som är på vilken ruta det här ticket: den första i varje ruta, och för var och en nästa i samma ruta, som platser i State.People
+    /// (minus ett är ingen). Den som går vill veta vilka som går bredvid, och att fråga alla på kartan om det kostade kvadraten på hur många de är.
+    /// </summary>
+    private int[] _firstOn = System.Array.Empty<int>(), _nextOn = System.Array.Empty<int>();
+
+    private void FindWhoIsWhere(GameState state)
+    {
+        int tiles = state.Map.Width * state.Map.Height, people = state.People.Count;
+        if (_firstOn.Length != tiles) _firstOn = new int[tiles];
+        if (_nextOn.Length < people) _nextOn = new int[people * 2];
+        System.Array.Fill(_firstOn, -1);
+        // Bakifrån, så att de kommer i samma ordning som i listan
+        for (int i = people - 1; i >= 0; i--)
+        {
+            int tile = state.People[i].Tile.Y * state.Map.Width + state.People[i].Tile.X;
+            (_nextOn[i], _firstOn[tile]) = (_firstOn[tile], i);
+        }
+    }
+
+    /// <summary>Alla som är på rutan, i samma ordning som i State.People, som de stod när ticket hade gått.</summary>
+    public OnTile PeopleOn(TilePoint tile) => new(_match.State.People, _nextOn, _firstOn[tile.Y * _match.State.Map.Width + tile.X]);
+
+    /// <summary>För foreach. Den ligger på stacken: var och en på gården frågar i varje tick, och ett objekt var blir skräp att städa.</summary>
+    public struct OnTile
+    {
+        private readonly IReadOnlyList<Person> _people;
+        private readonly int[] _next;
+        private int _at, _coming;
+
+        public OnTile(IReadOnlyList<Person> people, int[] next, int first) => (_people, _next, _at, _coming) = (people, next, -1, first);
+
+        public readonly OnTile GetEnumerator() => this;
+        public readonly Person Current => _people[_at];
+
+        public bool MoveNext()
+        {
+            if (_coming < 0) return false;
+            (_at, _coming) = (_coming, _next[_coming]);
+            return true;
+        }
+    }
+
     private void SyncAll(bool snap)
     {
         var state = _match.State;
+        FindWhoIsWhere(state);
         if (snap) SyncMap(everything: true);
         Order.Update(state, PersonById, ViewOf, _runaways.Where(r => r.Waits).Select(r => r.Position));
 

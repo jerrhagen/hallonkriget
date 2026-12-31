@@ -74,6 +74,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Lappen uppe till höger, om hallonsnåret eller om alla gårdarna, med den om platsen under, eller null när ingen av dem syns.</summary>
     public Rect2? CornerNote => _placeNote is { Visible: true } place ? TopNote?.Merge(place.GetRect()) ?? place.GetRect() : TopNote;
 
+    /// <summary>Där lappen uppe till höger börjar, från vänster, också den om målen i ett uppdrag. Utan lapp är det skärmens kant.</summary>
+    public float CornerLeft => Mathf.Min(CornerNote?.Position.X ?? ScreenSize.X, _goals is { Visible: true } ? _goals.Position.X : ScreenSize.X);
+
     private Rect2? TopNote => (_thicket is { Visible: true } ? _thicket : _players is { Visible: true } ? _players : (Control?)null)?.GetRect();
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
@@ -305,6 +308,7 @@ public partial class Hud : CanvasLayer
     {
         _objected.Clear();
         _refused.Clear();
+        _back = null;
         (Match, World, Camera) = (match, world, camera);
         // Vyn ritar kritringarna och läser samma lista som sidorna.
         World.SelectedGroups = _selectedGroups;
@@ -745,6 +749,9 @@ public partial class Hud : CanvasLayer
     public void ShowTab(Tab tab)
     {
         if (IsField) tab = Tab.Army;
+        // Logens sida öppnades härifrån, och nu är den stängd: det som var valt är valt igen.
+        var back = tab == Current ? _back : null;
+        _back = null;
         Current = tab;
         SelectedBuilding = -1;
         _buildingPage?.ForgetQuestion();
@@ -754,6 +761,7 @@ public partial class Hud : CanvasLayer
         // Byggflikens verktyg hör till den: den som har gått vidare ska inte råka ställa ut ett hus eller grusa. Fällan hör till arméfliken.
         if (tab != Tab.Build && Tools.Current is MapTools.Tool.Build or MapTools.Tool.Path or MapTools.Tool.Demolish or MapTools.Tool.Gravel) Tools.Use(MapTools.Tool.None);
         if (tab != Tab.Army && Tools.Current == MapTools.Tool.Trap) Tools.Use(MapTools.Tool.None);
+        if (back is { } before) PickAgain(before);
         ShowPages();
     }
 
@@ -761,6 +769,7 @@ public partial class Hud : CanvasLayer
     {
         if (id < 0 || id >= State.Buildings.Count) return;
         SelectedBuilding = id;
+        _back = null;
         _buildingPage?.ForgetQuestion();
         ForgetPerson();
         DropGroup();
@@ -781,10 +790,56 @@ public partial class Hud : CanvasLayer
     /// <summary>Stänger det valda huset eller personen och visar fliken igen.</summary>
     public void CloseBuilding()
     {
-        SetDrawer(false);
+        // Från logens sida kommer man tillbaka till arméfliken, och på en telefon ligger den i lådan.
+        if (_back is null) SetDrawer(false);
         if (SelectedBuilding < 0 && SelectedPerson is null) return;
         if (SelectedPerson == Followed) Follow(null);
         ShowTab(Current);
+    }
+
+    // ---- Logen från arméfliken ----
+
+    /// <summary>Det som var valt när logens sida öppnades med OpenLodge, tills den stängs eller man väljer något annat.</summary>
+    private (List<int> Groups, Sim.People.Person? Soldier, bool Scout)? _back;
+
+    /// <summary>
+    /// Den egna logen där en ny beställning blir klar fortast: den med flest rekryter över när kön har fått sina, och är det lika den med
+    /// kortast kö. Null när gården inte har någon färdig, och i en repris, där det inte går att beställa något.
+    /// </summary>
+    public Building? Lodge => IsReplay ? null : MyBuildings.Where(IsLodge).MinBy(b =>
+        (Waiting.Orders(b).Sum(o => o.Count * Data.Units[o.Unit].Recruits) - Waiting.Recruits(b), Waiting.Orders(b).Sum(o => o.Count), b.Id));
+
+    private static bool IsLodge(Building b) => b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken;
+
+    /// <summary>
+    /// Öppnar logens sida var kameran än står, och den står kvar där. En gång till stänger den, och då är man tillbaka på samma flik med
+    /// samma grupper valda.
+    /// </summary>
+    public void OpenLodge()
+    {
+        if (IsReplay) return;
+        if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding] is var open && open.Owner == Me && IsLodge(open))
+        {
+            CloseBuilding();
+            return;
+        }
+        if (Lodge is not { } lodge) return;
+        // Var redan ett hus eller någon på kartan uppe är det fliken man kommer tillbaka till.
+        var back = (_selectedGroups.ToList(), SelectedSoldier, ScoutSelected);
+        Tools.Use(MapTools.Tool.None);
+        SelectBuilding(lodge.Id);
+        // Ett hus man trycker på får kartan att glida undan för telefonens låda. Den här syns kanske inte ens.
+        LetMapBe();
+        _back = back;
+    }
+
+    /// <summary>Det som är kvar av det som var valt. Ingen svarar: de har redan gjort det.</summary>
+    private void PickAgain((List<int> Groups, Sim.People.Person? Soldier, bool Scout) before)
+    {
+        _selectedGroups.Clear();
+        _selectedGroups.AddRange(before.Groups.Where(id => id < State.Groups.Count && !State.Groups[id].IsEmpty));
+        if (before.Soldier is { } p && State.People.Contains(p) && _selectedGroups.Contains(p.Group)) SelectedSoldier = p;
+        World.ScoutSelected = ScoutSelected = before.Scout && _selectedGroups.Count == 0 && State.CanSendScout(Me);
     }
 
     // ---- Folket ----
@@ -800,6 +855,7 @@ public partial class Hud : CanvasLayer
             return;
         }
         SelectedBuilding = -1;
+        _back = null;
         World.SetSelected(-1);
         DropGroup();
         World.SelectedPerson = SelectedPerson = p;
@@ -845,6 +901,7 @@ public partial class Hud : CanvasLayer
     public void SelectGroups(IEnumerable<int> ids, Sim.People.Person? clicked = null, bool ticking = false)
     {
         var wanted = ids.Where(id => id >= 0 && id < State.Groups.Count && !State.Groups[id].IsEmpty).Distinct().ToList();
+        _back = null;
         ShowTab(Tab.Army);
         // Med Sixten också vald gick varje högerklick till honom, och gruppen fick aldrig sin order.
         if (wanted.Count > 0) DropScout();
@@ -882,6 +939,7 @@ public partial class Hud : CanvasLayer
     {
         if (State.ScoutOf(Me) is null || Player.Defeated) return;
         if (_selectedGroups.Count > 0) SelectGroups(Array.Empty<int>());
+        _back = null;
         CloseBuilding();
         Tools.Use(MapTools.Tool.None);
         World.ScoutSelected = ScoutSelected = true;
@@ -976,7 +1034,7 @@ public partial class Hud : CanvasLayer
         if (IsDeciding) return;
         if (Ended)
         {
-            _end?.PutAwayFarm();
+            _end?.PutAwayPage();
             _missionEnd?.PutAwayFarm();
             return;
         }
