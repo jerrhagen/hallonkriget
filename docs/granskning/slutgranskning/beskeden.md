@@ -143,6 +143,10 @@ Efteråt kom slagfälten (#293) in. Bygget och testerna är körda om efter det,
 
 Inte provat: på en riktig telefon eller platta, och med en människa som spelar.
 
+## Kvar
+
+- **Ett engångsråd som väntar när man sparar är borta efter laddning.** Rådgivaren räknar det som sagt i samma stund som han kommer på det, och kön följer inte med i sparfilen. Det gäller bara den som sparar medan ett larm eller kriget håller rådet inne.
+
 ## Så provas det
 
 ```
