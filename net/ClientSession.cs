@@ -405,6 +405,8 @@ public sealed class ClientSession : NetSession
         // Samma match som vi spelar: en lobby som kom fram sent. Är det nästa match gäller den vad numret än är, för har värden
         // bytts har den nya börjat om på sin numrering.
         if (again ? m.Round == Round : m.Revision <= Lobby.Revision) return;
+        // Den som har startat om spelet börjar om på sin numrering, men värden minns våra val från förut och hör bara på ett senare.
+        _choice = Math.Max(_choice, m.Choice);
         Lobby = again ? m : WithOwnChoice(m);
         HostSeat = 0;
         if (again)

@@ -416,6 +416,33 @@ public class EveningTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Den som har startat om spelet mitt i matchen räknar sina val från början igen, och ändå ska det första hen väljer i nästa lobby gälla.</summary>
+    [Fact]
+    public void TheOneWhoRestartedTheGameCanChooseInTheNextLobby()
+    {
+        var table = Table.Playing(3, seed: 16);
+        table.Run(5_000);
+        // Några val till i en lobby, som någon som bläddrar bland färgerna innan matchen.
+        Assert.True(table.Host.BackToLobby());
+        table.RunUntil(() => table.Seats.All(s => s.Session.Phase == SessionPhase.Lobby), 10_000, "i lobbyn igen");
+        for (byte color = 1; color <= 5; color++) ((ClientSession)table.Seats[2].Session).Choose(Faction.Torpet, ready: false, 0, color);
+        foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose(Faction.Torpet, ready: true);
+        table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
+        Assert.True(table.Host.Start(3));
+        table.Run(5_000);
+
+        table.Seats[2].Session.Leave();
+        table.Seats.RemoveAt(2);
+        table.Run(2_000);
+        var back = table.Join("Spelare 2");
+        table.RunUntil(() => back.Session.Phase == SessionPhase.Playing, 20_000, "tillbaka i matchen");
+        Assert.True(table.Host.BackToLobby());
+        table.RunUntil(() => table.Seats.All(s => s.Session.Phase == SessionPhase.Lobby), 10_000, "i lobbyn igen");
+        foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose(Faction.Storgarden, ready: true);
+        table.RunUntil(() => table.Host.CanStart, 5_000, "alla klara igen");
+        Assert.Equal(Faction.Storgarden, table.Host.Lobby.Slots[2].Faction);
+    }
+
     // ---- Den långa kvällen ----
 
     /// <summary>
