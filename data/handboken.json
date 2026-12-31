@@ -532,7 +532,7 @@
     "gubben": { "text": "Algot eller Holger, med salthagelbössa. Träffar var {ordning:units.gubben.hit_one_in} gång, och den som träffas går hem direkt. Den andra gubben tappar {units.gubben.hero_hit} i humör i stället.", "bra": "Ha honom nära hemmet, där han laddar om.", "akta": "Har {ord:units.gubben.max_shots} skott. Sedan har han bara käppen." },
     "vedtraven": { "text": "En vedkastare står bakom traven och kastar ved på fiender inom {ord:units.vedtraven.range} rutor.", "bra": "Bygg den där vägen är smal.", "akta": "Vedkatapulten når längre." },
     "hundkojan": { "text": "En hund i kedja, som biter fiender inom {ord:units.hundkojan.reach} rutor.", "bra": "Ställ den vid varor som katten brukar ta.", "akta": "Hunden behöver korv för att återhämta sig efter ett slagsmål." },
-    "ganget": { "text": "{Ord:platser.gang} kamrater till gubben, som är med från start när matchen har platser. De kostar varken mat, kaffe eller sängar.", "bra": "Skicka dem med gubben till platserna, och låt dem storma.", "akta": "De tar inga hus och hindrar ingen från att ta ett. De förlorar mot riktiga soldater. Den som ger upp vilar hemma och går sedan ut igen. Från minut {platser.gang_returns_minutes} stannar den hemma." }
+    "ganget": { "text": "{Ord:platser.gang} kamrater till gubben, som är med från start när matchen har platser. De kostar varken mat, kaffe eller sängar.", "bra": "Skicka dem med gubben till platserna, och låt dem storma.", "akta": "De tar inga hus och förlorar mot riktiga soldater. Den som ger upp vilar hemma och går ut igen, fram till minut {platser.gang_returns_minutes}." }
   },
 
   "byt": { "kaffe": "ved" },
