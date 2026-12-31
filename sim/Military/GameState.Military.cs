@@ -209,6 +209,7 @@ public sealed partial class GameState
         g.Facing = Group.DirectionTo(GroupMiddle(g), to, g.Facing);
         g.Anchor = to;
         g.Order = GroupOrder.Move;
+        g.AtOnce = false;
         g.Target = -1;
         JoinMarch(g);
     }
@@ -375,6 +376,8 @@ public sealed partial class GameState
             split.Members.Add(m);
             if (FindPerson(m) is { } p) p.Group = split.Id;
         }
+        // Den som delas på vägen fortsätter gå. Annars är det ingen order att gå, och den som skjuter skjuter klart först.
+        split.AtOnce = g.Order == GroupOrder.Move && g.AtOnce;
         split.Order = GroupOrder.Move;
     }
 
@@ -524,6 +527,8 @@ public sealed partial class GameState
             if (p.Tile == slot) continue;
             // Gubben går hela vägen när han är tillsagd.
             if (p.Foe < 0 || IsHero(p)) return false;
+            // Den som skjuter siktar fortfarande på någon när ordern kommer, men ska gå på en gång, också ett kort stycke.
+            if (g.AtOnce && p.Shots > 0 && Data.Units[p.Unit].IsRanged && !IsLocked(p)) return false;
             if (Chebyshev(p.Tile, slot) > Data.Combat.Sight) behind++;
         }
         return behind * 2 < g.Members.Count || behind == 0;
@@ -604,8 +609,10 @@ public sealed partial class GameState
         bool canMove = u.Fuel is null || p.Fuel > 0 || TryRefuel(p, u);
         // Den som har rast eller har slut på bränsle kommer ingenstans, och slåss hellre än att bara stå där.
         bool leaves = WalksAway(p) && (u.Hero || (canMove && g.StillUntil <= TickCount));
+        int aimedAt = p.Foe;
+        bool goes = !leaves && GoesAtOnce(p, u, g);
 
-        if (leaves) p.Foe = -1;
+        if (leaves || goes) p.Foe = -1;
         else if (u.Attack > 0)
         {
             // Den som står uppe i tornet klättrar inte ner för att komma åt någon.
@@ -624,7 +631,9 @@ public sealed partial class GameState
             p.Facing = (g.Facing + 4) % 8;
             return;
         }
-        if (!leaves && BuildingFoeInReach(p, u) is { } wall)
+        // Den som ska gå på en gång låter hus och stängsel stå, om de inte stänger den enda vägen.
+        bool clear = goes && CanReach(p, PlaceFor(p, g));
+        if (!leaves && !clear && BuildingFoeInReach(p, u) is { } wall)
         {
             p.FoeBuilding = wall.Id;
             StopWalking(p);
@@ -646,7 +655,7 @@ public sealed partial class GameState
         if (p.MealDue && p.Foe < 0 && p.RetreatTicks == 0 && GoForMeal(p)) return;
         if (p.Foe < 0 && p.RetreatTicks == 0 && g.Order != GroupOrder.Move && !u.Household && SoldierWantsFood(p, g) && TryGoEat(p)) return;
 
-        var slot = PlaceOnRoute(g, p) ?? SlotFor(g, g.Members.IndexOf(p.Id), p);
+        var slot = PlaceFor(p, g);
         if (p.Tile == slot)
         {
             EndRetreat(p);
@@ -656,15 +665,37 @@ public sealed partial class GameState
             return;
         }
         // På väg mot en gärdsgård som står i vägen: fortsätt dit.
-        bool towardWall = PathGoal(p) is { } goal && Map.OccupantAt(goal) > 0 && CanHit(p, u, _buildings[Map.OccupantAt(goal) - 1]);
+        bool towardWall = !clear && PathGoal(p) is { } goal && Map.OccupantAt(goal) > 0 && CanHit(p, u, _buildings[Map.OccupantAt(goal) - 1]);
         if (PathGoal(p) != slot && !towardWall && !WalkTo(p, slot) && !WalkToObstacle(p, u, slot))
         {
             StopWalking(p);
             p.MealTrip = MealTrip.None;
+            // Den som inte kommer fram skjuter där den står.
+            if (goes)
+            {
+                p.Foe = aimedAt;
+                FightFromAfar(p, u, mayMove: false);
+            }
             return;
         }
         FollowPath(p, u);
     }
+
+    /// <summary>
+    /// Har den som skjuter fått order att gå av en spelare? Då går den på en gång, fast någon är inom skotthåll, och skjuter igen när den
+    /// är framme. Står någon intill är den låst som alla andra, och slåss med den. Den som arbetar håller bara kvar den som inte har någon
+    /// soldat i sikte, så långt bort som den fortsätter att sikta på någon (CurrentFoe): IsLocked räknar likadant.
+    /// </summary>
+    private bool GoesAtOnce(Person p, UnitDef u, Group g)
+    {
+        if (!g.AtOnce || g.Order != GroupOrder.Move || !u.IsRanged || p.Shots <= 0 || g.StillUntil > TickCount) return false;
+        if (p.Tile == PlaceFor(p, g)) return false;
+        if (FindFoe(p, u, KeepsInSight(u)) is not { } near || Chebyshev(p.Tile, near.Tile) > IntMath.Max(u.Reach, CivilianReach)) return true;
+        p.Foe = near.Id;
+        return false;
+    }
+
+    private TilePoint PlaceFor(Person p, Group g) => PlaceOnRoute(g, p) ?? SlotFor(g, g.Members.IndexOf(p.Id), p);
 
     /// <summary>
     /// Skjuter på den närmaste inom synhåll, från en egen ruta på avstånd. Den som är utan skott gör inget här: hen hämtar nya. Svarar
@@ -873,12 +904,17 @@ public sealed partial class GameState
         return best;
     }
 
+    /// <summary>Så långt bort håller den som skjuter kvar någon den siktar på: lite längre än den ser när den letar.</summary>
+    private int KeepsInSight(UnitDef u) => IntMath.Max(Data.Combat.Sight, u.Range) + SightLinger;
+
+    private const int SightLinger = 2;
+
     /// <summary>Fienden soldaten redan slåss med om hen fortfarande går att nå, annars den närmaste inom synhåll.</summary>
     private Person? CurrentFoe(Person p, UnitDef u)
     {
         int sight = IntMath.Max(p.StormTicks > 0 ? Storming.Reach : Data.Combat.Sight, RangeOf(p, u));
         if (p.Foe >= 0 && FindPerson(p.Foe) is { } old && IsTarget(p, old) && !LetsGo(p, u, old)
-            && Chebyshev(p.Tile, old.Tile) <= (old.Role == PersonRole.Soldier ? sight + 2 : CivilianReach)) return old;
+            && Chebyshev(p.Tile, old.Tile) <= (old.Role == PersonRole.Soldier ? sight + SightLinger : CivilianReach)) return old;
         if (p.Foe < 0)
         {
             // Att leta är dyrt: var femte gång soldaten står mellan två steg.
