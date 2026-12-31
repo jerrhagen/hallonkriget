@@ -172,7 +172,7 @@ public partial class Mascot : Node2D
     private const float Hurry = 520;
 
     /// <summary>Vad hen gör just nu, till raden vid musen.</summary>
-    public string Doing => Says is { } said ? said : _stuck ? "Sitter här. Det går inte att komma fram." : IsThere || Post!.Going == "" && Post.Doing == "" ? Post!.Doing : Post!.Going != "" ? Post.Going : "På väg. Inget brådskande.";
+    public string Doing => Says is { } said ? said : _stuck ? "Sitter här. Det går inte att komma fram." : IsThere || Post!.Going == "" && Post.Doing == "" ? Post!.Doing : Post!.Going != "" ? Post.Going : "På väg.";
 
     /// <summary>Mitt på figuren som den ritas, för den som pekar på den.</summary>
     public Vector2 Middle => Position - new Vector2(0, _lift + _doll.Figure.Height * _doll.Scale.Y * 0.5f);

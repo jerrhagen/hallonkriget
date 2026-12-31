@@ -255,7 +255,7 @@ public partial class BuildingPage : Page
         });
         Hud.Card.Explain(button, c =>
         {
-            if (_asked == b.Id) c.Title($"Riv {b.Def.Name.ToLowerInvariant()}?").Line("Klicka en gång till.", Style.Red);
+            if (_asked == b.Id) c.Title($"Riv {NarratorLines.Small(b.Def.Name)}?").Line("Klicka en gång till.", Style.Red);
             else c.Title("Riv").Line(b.Stage == BuildingStage.Construction || b.Def.IsWall ? "Försvinner genast. Materialet kommer inte tillbaka."
                 : "Tar en halv minut. Bärarna hinner hämta en del av det som ligger här. Materialet kommer inte tillbaka.");
         });

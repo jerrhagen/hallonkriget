@@ -40,7 +40,7 @@
         "- Står bara dina soldater i snåret går din klocka framåt, och grannens bakåt i halv fart.",
         "- Står bara grannens där går grannens klocka framåt, och din bakåt i halv fart.",
         "- Står båda där, eller ingen, står klockorna still.",
-        "Algot och Holger räknas inte, och inte den som bär kaffet. Djuren kan inte hålla snåret, men så länge de är där går inte grannens klocka.",
+        "Algot och Holger räknas inte, och inte den som bär kaffet. Gäss och höns kan inte hålla snåret, men så länge de är där går inte grannens klocka.",
         "# Så kokar du sylt",
         "Bygg en Bärplockarstuga högst {ord:buildings.barplockarstugan.recipes.0.gathers.radius} rutor från snåret och välj hallon. Bygg sedan Köket och välj sylt. Av {ord:buildings.koket.recipes.1.in.hallon} hallon och {en:buildings.koket.recipes.1.in.ved} ved blir det {ord:buildings.koket.recipes.1.out.sylt} burkar. Medan bara grannens soldater står i snåret får din bärplockare vänta.",
         "# Andra mål",
@@ -53,11 +53,11 @@
       "ingress": "Reglerna är desamma för båda gårdarna.",
       "text": [
         "# Humöret",
-        "Varje slag sänker humöret. De som inte har något humör kvar ger upp och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar de igen, och ingen behöver läras upp på nytt. En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Djur som ger upp går hem till sitt hus och kommer inte ut igen.",
+        "Varje slag sänker humöret. De som inte har något humör kvar ger upp och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar de igen, och ingen behöver läras upp på nytt. En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Gäss och höns som ger upp går hem till sitt hus och kommer inte ut igen.",
         "# Allt görs på gården",
         "En räfsa börjar som en gran, och en mössa som ull på ett får. Det mesta måste du alltså göra själv. I Lanthandeln går det att köpa kaffe, verktyg, bensin och cyklar.",
         "# Kafferast och kyrktid",
-        "Var {ordning:units.rules.coffee_break_minutes} minut sätter sig soldaterna och dricker kaffe, också mitt i ett anfall. På söndagen mellan klockan {ord:humor.church.from_hour} och {ord:humor.church.to_hour} är det kyrktid. Då slåss inga soldater, och inga hus kan tas. Djuren slåss som vanligt."
+        "Var {ordning:units.rules.coffee_break_minutes} minut sätter sig soldaterna och dricker kaffe, också mitt i ett anfall. På söndagen mellan klockan {ord:humor.church.from_hour} och {ord:humor.church.to_hour} är det kyrktid. Då slåss inga soldater, och inga hus kan tas. Gäss, höns och hundar slåss som vanligt."
       ]
     },
     {
@@ -206,8 +206,8 @@
         "- Dansbanan klockan {platser.dansbanan.hour}: {ord:platser.dansbanan.mood} i humör till alla på gården.",
         "Står gubben där själv just då får han också en sak i fickan.",
         "# Jakttornet",
-        "Från jakttornet skjuter gubben längre och oftare. När gårdens vimpel hänger där och han står vid tornet når han {ord:platser.jakttornet.tower.range} rutor i stället för {ord:units.gubben.range}, och får ett nytt skott var {ordning:platser.jakttornet.tower.reload_seconds} sekund. Bara gubben får plats där uppe. Ställ soldater vid foten, för slangbellor och vedkatapulter når honom.",
-        "Med Bara det man ser är vimpeln också en utkik. Från jakttornet syns allt inom {ord:platser.jakttornet.sight} rutor och från de andra platserna inom {ord:platser.kvarndammen.sight}."
+        "Från Jakttornet skjuter gubben längre och oftare. När gårdens vimpel hänger där och han står vid tornet når han {ord:platser.jakttornet.tower.range} rutor i stället för {ord:units.gubben.range}, och får ett nytt skott var {ordning:platser.jakttornet.tower.reload_seconds} sekund. Bara gubben får plats där uppe. Ställ soldater vid foten, för slangbellor och vedkatapulter når honom.",
+        "Med Bara det man ser är vimpeln också en utkik. Från Jakttornet syns allt inom {ord:platser.jakttornet.sight} rutor och från de andra platserna inom {ord:platser.kvarndammen.sight}."
       ]
     },
     {
@@ -239,7 +239,7 @@
         "# Torpet",
         "På Torpet gör pysslingar allt arbete. De bär lite, går fort och är rädda för hundar. Hönshuset och rosteriet står redan när matchen börjar. Båda behöver säd, så bygg en åker tidigt. Senare får du höns med syfingerborgar, kon Rosa med ryttare, vedkatapulter och ångpiskor. Armén har rustat sig med det som fanns hemma.",
         "# Storgården",
-        "På Storgården arbetar drängar och pigor. De bär dubbelt så mycket och går lite långsammare, och var {ordning:minuter:humor.pipe.every_seconds} minut stannar var och en på stigen och röker pipa. Ladugården och mjölkpallen står redan när matchen börjar. Korna behöver hö och vatten, så bygg äng och brunn tidigt. Senare får du suggor att rida på, traktor, höskrinda och cyklar. Armén är folk från granngårdarna."
+        "På Storgården arbetar drängar och pigor. De bär dubbelt så mycket och går lite långsammare, och var {ordning:minuter:humor.pipe.every_seconds} minut stannar varje bärare på stigen och röker pipa. Ladugården och mjölkpallen står redan när matchen börjar. Korna behöver hö och vatten, så bygg äng och brunn tidigt. Senare får du suggor att rida på, traktor, höskrinda och cyklar. Armén är folk från granngårdarna."
       ]
     },
     {
@@ -405,9 +405,9 @@
     "honshuset": { "text": "Hönsen äter säd och värper ägg. På Torpet går det också att föda upp höns till Chockhönsen.", "rad": "Torpet har ett från början i vanliga matcher, men hönsen behöver säd. Ägg går att byta mot kaffe." },
     "gashagen": { "text": "Föder upp gäss på säd. {Ord:units.gasskvadronen.squad} gäss blir en grupp.", "rad": "Gässen behöver inga rekryter och ingen utrustning." },
     "grisstian": { "text": "Föder upp grisar på potatis och hö. Grisarna går till slakteriet. Storgården kan också föda upp suggor att rida på.", "rad": "Behöver en åker som odlar potatis." },
-    "ladugarden": { "text": "Korna äter hö, dricker vatten och ger mjölk, {ord:buildings.ladugarden.recipes.0.out.mjolk} kannor åt gången. Här får också Torpet kon Rosa, och Storgården hästen till höskrindan.", "rad": "Storgården har en från början. På Torpet är det bra att spara plats, för huset är stort." },
+    "ladugarden": { "text": "Korna äter hö, dricker vatten och ger mjölk, {ord:buildings.ladugarden.recipes.0.out.mjolk} kannor åt gången. Här får Torpet också kon Rosa, och Storgården hästen till höskrindan.", "rad": "Storgården har en från början. På Torpet är det bra att spara plats, för huset är stort." },
     "farhagen": { "text": "Fåren äter hö och ger ull till mössorna.", "rad": "Ställ den vid ängen, så blir vägen med höet kort." },
-    "fiskeboden": { "text": "Fiskaren drar upp abborre ur sjön. Fisken kan ätas som den är och bärs direkt till bordet.", "rad": "Det går fortare att få fram fisk än någon annan mat." },
+    "fiskeboden": { "text": "Fiskaren drar upp abborre ur sjön. Fisken kan ätas som den är och bärs direkt till bordet.", "rad": "Fisk är den mat som går fortast att komma igång med." },
     "barplockarstugan": { "text": "Plockar hallon i snåret och kart under plommonträden.", "rad": "Hallonen blir sylt och saft, och karten blir skott till slangbellorna. Den som håller hallonsnåret bestämmer vem som får plocka där." },
     "koket": { "text": "Gräddar pannkakor av mjöl, ägg, mjölk och ved, och kokar sylt på hallon.", "rad": "Välj vad köket ska laga. Tills du har valt får bagaren mjölet först. Med {ord:snaret.jars} burkar sylt kan du vinna vid hallonsnåret." },
     "slakteriet": { "text": "Gör korv och skinn av grisar. En gris ger {ord:buildings.slakteriet.recipes.0.out.korv} korvar och {ord:buildings.slakteriet.recipes.0.out.skinn} skinn.", "rad": "Korven är mat åt både folk och hundar, och går att byta i Lanthandeln." },
@@ -526,7 +526,7 @@
     "angpiskan": { "text": "En brygghuspanna på hjul, med mattpiskor som går runt. Slår hårt mot den som stormar den.", "bra": "Ställ den där suggorna kommer, och låt den stå stilla.", "akta": "Långsam. Ett lass ved räcker i {ord:minuter:units.angpiskan.fuel.seconds} minuter." },
     "hoskrindan": { "text": "Hästen Brunte drar {ord:units.hoskrindan.recruits} pojkar med slangbella på ett hölass. Skjuter {ord:units.hoskrindan.range} rutor.", "bra": "Ställ den bakom fronten, och flytta den när fienden kommer nära.", "akta": "Kommer inte fram i myr. Gården får bara ha {en:units.hoskrindan.most_per_farm} ute." },
     "cykelkaren": { "text": "Folk på prästens cyklar, med räfsa. Snabbast av alla.", "bra": "Cykla runt fronten och ta hus som ingen vaktar.", "akta": "Tål lite, och kommer inte fram i myr." },
-    "gubben": { "text": "Algot eller Holger, med salthagelbössa. Träffar var {ordning:units.gubben.hit_one_in} gång, och den som träffas går hem direkt. Den andra gubben tappar {units.gubben.hero_hit} i humör i stället.", "bra": "Ha honom hemma vid stugan, där han laddar om.", "akta": "Har {ord:units.gubben.max_shots} skott. Sedan har han bara käppen." },
+    "gubben": { "text": "Algot eller Holger, med salthagelbössa. Träffar var {ordning:units.gubben.hit_one_in} gång, och den som träffas går hem direkt. Den andra gubben tappar {units.gubben.hero_hit} i humör i stället.", "bra": "Ha honom nära hemmet, där han laddar om.", "akta": "Har {ord:units.gubben.max_shots} skott. Sedan har han bara käppen." },
     "vedtraven": { "text": "En vedkastare står bakom traven och kastar ved på fiender inom {ord:units.vedtraven.range} rutor.", "bra": "Bygg den där vägen är smal.", "akta": "Vedkatapulten når längre." },
     "hundkojan": { "text": "En hund i kedja, som biter fiender inom {ord:units.hundkojan.reach} rutor.", "bra": "Ställ den vid varor som katten brukar ta.", "akta": "Hunden behöver korv för att återhämta sig efter ett slagsmål." }
   },
@@ -593,7 +593,7 @@
     { "titel": "Arbetet", "rader": [
       ["F1 F2 F3 F4", "Bygg, Förråd, Folk, Armé"],
       ["Q", "Stig. Ett klick på en utlagd ruta tar bort den"],
-      ["G", "Grus"],
+      ["G", "Grusväg"],
       ["Z X", "Algots eller Holgers egenskaper"],
       ["C", "Det Algot eller Holger har i fickan"],
       ["V", "Skickar hem Algot eller Holger"],
@@ -603,6 +603,7 @@
     { "titel": "Tiden", "rader": [
       ["Mellanslag", "Stannar och fortsätter"],
       ["F", "Dubbel fart, och vanlig igen"],
+      ["1 till 4", "Farten i en repris"],
       ["F5 och F9", "Sparar och laddar snabbsparet"],
       ["Escape", "Avbryter, och öppnar menyn"]
     ] }

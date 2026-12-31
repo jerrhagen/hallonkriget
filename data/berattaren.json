@@ -263,7 +263,7 @@
     "{Gubben} har fått låna dragspelet vid {plats}. Lånet gäller för ett tillfälle."
   ],
   "kyrktid": [
-    "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Djuren omfattas inte."
+    "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Gäss och höns omfattas inte."
   ],
   "gast": [
     "Grannens soldat blev bjuden på kaffe av {kaffebararen}. Han har stannat för att tacka och deltar så länge inte i striden."
@@ -392,7 +392,7 @@
   "enhet_rafsbrigaden": { "en": "en man med räfsa", "flera": "{antal} man med räfsa" },
   "enhet_hogaffelgardet_torpet": { "en": "en dörrvakt", "flera": "{antal} dörrvakter" },
   "enhet_hogaffelgardet": { "en": "en man med högaffel", "flera": "{antal} man med högaffel" },
-  "enhet_slangbellepojkarna_torpet": { "en": "en pyssling ur gummibandet", "flera": "{antal} pysslingar ur gummibandet" },
+  "enhet_slangbellepojkarna_torpet": { "en": "en pyssling ur Gummibandet", "flera": "{antal} pysslingar ur Gummibandet" },
   "enhet_slangbellepojkarna": { "en": "en pojke med slangbella", "flera": "{antal} pojkar med slangbella" },
   "enhet_gasskvadronen": { "en": "en gås", "flera": "{antal} gäss" },
   "enhet_kaffedrangen_torpet": { "en": "en kaffepyssling", "flera": "{antal} kaffepysslingar" },
