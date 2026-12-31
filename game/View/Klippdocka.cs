@@ -753,14 +753,16 @@ public partial class Klippdocka : Node2D
         bool flag = _flag is not null && !_figure.Skeleton.Views[0]!.Index.ContainsKey("vimpel");
         bool behind = view is (int)DollView.Front or (int)DollView.F45;
         if (flag && behind) DrawFlag(root * new Transform2D(-0.12f, new Vector2(-Breadth * 0.3f, -_figure.Height * 0.55f)), _flag!.Value);
+        // Den som byter hållning med flit glider dit från den förra (Play), och de som sitter på ekipaget gör det också
+        var left = _once is null ? _glideFrom : null;
         _drawnEdge = Edged;
         if (_drawnEdge)
         {
             _edgePass = true;
-            DrawFigure(_figure, motion, frame, view, root, _good is not null);
+            DrawFigure(_figure, motion, frame, view, root, _good is not null, left, _glideFrame);
             _edgePass = false;
         }
-        DrawFigure(_figure, motion, frame, view, root, _good is not null);
+        DrawFigure(_figure, motion, frame, view, root, _good is not null, left, _glideFrame);
         if (flag && !behind) DrawFlag(root * new Transform2D(-0.12f, new Vector2(-Breadth * 0.3f, -_figure.Height * 0.45f)), _flag!.Value);
         DrawSetTransformMatrix(Transform2D.Identity);
     }
@@ -783,7 +785,7 @@ public partial class Klippdocka : Node2D
         ? a.Lerp(b, t)
         : new Vector2(Mathf.Lerp(Mathf.Abs(a.X), Mathf.Abs(b.X), t) * Mathf.Sign(t < 0.5f ? a.X : b.X), Mathf.Lerp(a.Y, b.Y, t));
 
-    private void DrawFigure(DollFigure figure, DollMotion motion, int frame, int view, Transform2D root, bool carrying)
+    private void DrawFigure(DollFigure figure, DollMotion motion, int frame, int view, Transform2D root, bool carrying, DollMotion? left, int leftFrame)
     {
         var bones = figure.Skeleton.Bones(view, root.Determinant() < 0);
         var pose = motion.Poses[view]![frame];
@@ -797,9 +799,8 @@ public partial class Klippdocka : Node2D
         float sideways = view == 0 ? 1 : Mathf.Abs(Mathf.Cos(DollViews.Angle((DollView)view)));
         float posture = figure == _figure && sideways > 0.1f && motion.Hit < 0 ? Mathf.DegToRad(_posture) * sideways : 0;
 
-        // Den som byter hållning med flit glider dit från den förra (Play)
-        var from = figure == _figure && _once is null ? _glideFrom?.Poses[view] : null;
-        var before = from is null ? default : from[_glideFrame];
+        var from = left?.Poses[view];
+        var before = from is null ? default : from[leftFrame];
         float glided = Mathf.SmoothStep(0, 1, (_glided + 1f) / (Glide + 1));
 
         System.Span<Transform2D> world = stackalloc Transform2D[bones.Rest.Length];
@@ -823,7 +824,7 @@ public partial class Klippdocka : Node2D
             if (inFront != "" && slot.Name.StartsWith("arm") && inFront.Contains(slot.Name[3])) continue;
             if (slot.Name.StartsWith("barn"))
             {
-                DrawChildren(figure, slot.Name, motion, frame, view, bones, world);
+                DrawChildren(figure, slot.Name, motion, frame, view, bones, world, left, leftFrame);
                 continue;
             }
             if (slot.Bone < 0) continue;
@@ -915,19 +916,24 @@ public partial class Klippdocka : Node2D
     /// <summary>Verktygen är ritade för pysslingar. Människornas är större, som i folk.py.</summary>
     private static float ToolScale(DollFigure figure) => figure.Height > 110 ? 1.28f : 1;
 
-    private void DrawChildren(DollFigure figure, string slot, DollMotion motion, int frame, int view, DollBones bones, System.Span<Transform2D> world)
+    private void DrawChildren(DollFigure figure, string slot, DollMotion motion, int frame, int view, DollBones bones, System.Span<Transform2D> world, DollMotion? left, int leftFrame)
     {
         if (_crewless) return;
         foreach (var c in figure.Children)
         {
             if (c.Slot != slot) continue;
             var child = DollLibrary.Get(c.Figure);
-            string name = c.Motions.TryGetValue(motion.Name, out var n) ? n : c.Motions["*"];
-            var childMotion = child.Skeleton.Motions[name];
-            int childFrame = Mathf.Min(frame * childMotion.Frames / motion.Frames, childMotion.Frames - 1);
+            var (childMotion, childFrame) = Theirs(motion, frame);
+            var (childLeft, childLeftFrame) = left is null ? (null, 0) : Theirs(left, leftFrame);
             // Framifrån och bakifrån säger benet precis var den sitter.
             var seat = view == 0 ? world[bones.Index[c.Bone]] * new Transform2D(0, c.Offset) : world[bones.Index[c.Bone]];
-            DrawFigure(child, childMotion, childFrame, ViewOf(child, childMotion, c.Views[view]), seat, false);
+            DrawFigure(child, childMotion, childFrame, ViewOf(child, childMotion, c.Views[view]), seat, false, childLeft, childLeftFrame);
+
+            (DollMotion, int) Theirs(DollMotion whole, int at)
+            {
+                var own = child.Skeleton.Motions[c.Motions.TryGetValue(whole.Name, out var n) ? n : c.Motions["*"]];
+                return (own, Mathf.Min(at * own.Frames / whole.Frames, own.Frames - 1));
+            }
         }
     }
 

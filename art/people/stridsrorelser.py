@@ -135,6 +135,27 @@ def falld(p: Pose, t: float):
         marken(p)
 
 
+# På sin vakt: räfsan lyft ur backen, på snedden framför kroppen. Mellan att stå uppställd (skaftet rakt upp) och att slåss (`beredd`).
+VAKEN = (0.36, 0.40, 24, 8, 17, -2)
+VAKEN_D = {"fram": (0.28, 0.42, 0.97, 33, 15), "bak": (0.40, 0.36, 0.97, 27, 15)}
+
+
+def vaken(p: Pose, t: float):
+    """Har en fiende så nära att det går att storma: brett isär, böjda knän och båda händerna om skaftet. Väger sakta från fot till fot."""
+    g, h = math.sin(TAU * t * 2), math.sin(TAU * t)
+    if p.vy == "sida":
+        hx, hy, vi, lut, kna, huv = VAKEN
+        stall(p, hx + 0.02 * h, hy + 0.015 * g, vi + 2 * h, lut + 2 * h, kna + 2 * g, huv, 0.62, None, 23)
+    else:
+        hx, hy, v, vr, kna = VAKEN_D[p.vy]
+        stall_djup(p, hx, hy + 0.015 * g, v, vr + 2 * h, kna + 2 * g, 0.62)
+        for s, d in (("F", ut_f(p)), ("B", -ut_f(p))):
+            p.vrid(f"ben{s}_o", -d * 12)
+            p.vrid(f"ben{s}_u", d * 8)
+        p.lagg("kropp", 1.4 * h)
+        marken(p)
+
+
 # Språnget: långa kliv, mycket luft och framåtlutad.
 SPRANG = {"pyssling": Takt(1.85, 0.25, 9, 24, 0, 108), "manniska": Takt(1.42, 0.25, 10, 22, 0, 104)}
 
@@ -295,6 +316,8 @@ def strid(m) -> dict[str, Rorelse]:
         ut[f"storma{namn}"] = Rorelse(storma(lock), 12, SPRANG["pyssling" if m.namn == "pyssling" else "manniska"].varv(m), humor="arg", hallen=VAPEN)
     # Bara den som bär lock har högaffel, och bara den tar emot en stormning (braces i data/units.json)
     ut["beredd_falld_lock"] = Rorelse(falld, 24, humor="arg", hallen=("vapen_lock",))
+    # Den som har en fiende inom stormningens räckvidd (storm i data/units.json). Högafflarna fäller i stället gaffeln
+    ut["vaken"] = Rorelse(vaken, 36, hallen=("vapen",))
     ut["andfadd"] = Rorelse(andfadd, 18, humor="ledsen", hallen=VAPEN, fart=12)
     rita, n = slanga(False)
     ut["slanga"] = Rorelse(rita, n, om=False, humor="arg", slag=7, tappar=7, hallen=("vapen", "hand", "hang", "bar", "bricka", "gevar"))

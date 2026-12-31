@@ -164,9 +164,20 @@ def _bokar(p: Pose, t: float) -> None:
     _svansen(14, 3)(p, t)
 
 
+# Suggans krafs när en fiende är nära nog att storma: två drag, och sedan står hon
+VAKEN = ((0, 0.0), (0.08, 1.0), (0.2, -1.0), (0.28, 1.0), (0.4, -1.0), (0.48, 0.0), (1, 0.0))
+
+
+def _vaken(p: Pose, t: float) -> None:
+    skrap = nyckla(t, *VAKEN)
+    p.lagg("huvud", 1.2 * math.sin(TAU * t * 2), 0, 5)
+    fot(p, "ben1", 0.1 * skrap, 0.05 * abs(skrap))
+    _svansen(10, 4)(p, t)
+
+
 def grisens(ror: dict, stor=False) -> None:
     rakt = {"ga": gang(0.15, 0.3, 2.4, 1.2, 1.0, inat=2, nick=1.1, mer=_svansen()), "vila": sta(1.0, 0.6, mer=_svansen()), "ata": beta(13 if not stor else 17, 1.0, mer=_svansen()),
-            "sla": _stoter(7) if not stor else _stoter(8, 6, 0.2), "hotar": _bokar, "galopp": gang(0.2, 0.4, 3.0, 1.6, 4.0, inat=2, nick=2.0, mer=_svansen(14)), "storma": sprang(0.28, 10, 0.4, 0.05, mer=_svansen(16))}
+            "sla": _stoter(7) if not stor else _stoter(8, 6, 0.2), "hotar": _bokar, "vaken": _vaken, "galopp": gang(0.2, 0.4, 3.0, 1.6, 4.0, inat=2, nick=2.0, mer=_svansen(14)), "storma": sprang(0.28, 10, 0.4, 0.05, mer=_svansen(16))}
     for k, r in rakt.items():
         if k in ror:
             ror[k].rita = haller(ror[k].rita, r)

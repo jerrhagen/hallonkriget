@@ -80,6 +80,14 @@ def gester(figur: str) -> list[str]:
     return ut
 
 
+def hallningar(figur: str) -> list[str]:
+    """Hållningarna hos den som har en fiende nära men inte slåss än (PersonView.Falld.cs). De ska inte heller läsas som ett slag."""
+    f = folk.riggen(figur).figurer[figur]
+    if f.hall != "vapen":
+        return []
+    return [n for n in (["beredd_falld_lock"] if "andra" in f.delar["sida"] else ["vaken"]) if n in folk.riggen(figur).rorelser[f.skelett]]
+
+
 def visa(figur: str, rorelser: list[str]) -> None:
     print(f"\n{figur:22}{'sida: px/s':>11}{'fram':>6}{'vänder':>8}{'fram: px/s':>13}{'ut':>5}{'vänder':>8}")
     for r in rorelser:
@@ -115,9 +123,9 @@ def ark(ut: str) -> None:
 def _mat_figur(figur: str) -> tuple[int, list[str]]:
     """Alla gester på en kropp, från alla håll: hur många som mättes, och vilka som går över gränsen."""
     f, matta, over = folk.riggen(figur).figurer[figur], 0, []
-    for r in gester(figur):
+    for r in gester(figur) + hallningar(figur):
         for vy in VYER:
-            if vy not in folk.riggen(figur).rorelser[f.skelett][r.partition("+")[2]].vyer or vy not in f.delar:
+            if vy not in folk.riggen(figur).rorelser[f.skelett][r.partition("+")[2] or r].vyer or vy not in f.delar:
                 continue
             m = mat(figur, r, vy)
             matta += 1

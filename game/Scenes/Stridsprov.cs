@@ -132,7 +132,7 @@ public partial class Stridsprov : Node2D
         var shift = args.GetValueOrDefault("flytta", "0,0").Split(',').Select(Number).ToArray();
         AddChild(_camera = new Camera2D { Zoom = new Vector2(zoom, zoom), Position = WorldView.TileCenter(Middle) + new Vector2(shift[0], shift[1]) * WorldView.Tile });
         // Provet med riktningarna ska stå mitt i bild, hur högt ängen än ligger
-        if (scene.StartsWith("riktningar") || scene.StartsWith("konster") || scene.StartsWith("marker") || scene.StartsWith("tar_emot") || _staged is not null) _camera.Position = Lay.Point(WorldView.TileCenter(Middle)) + new Vector2(shift[0], shift[1] - 0.25f) * WorldView.Tile;
+        if (scene.StartsWith("riktningar") || scene.StartsWith("konster") || scene.StartsWith("marker") || scene.StartsWith("tar_emot") || scene.StartsWith("beredda") || _staged is not null) _camera.Position = Lay.Point(WorldView.TileCenter(Middle)) + new Vector2(shift[0], shift[1] - 0.25f) * WorldView.Tile;
         if (args.ContainsKey("smasaker"))
             Fidgets.Watch = (doll, motion, at) =>
             {

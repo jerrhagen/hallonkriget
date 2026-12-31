@@ -504,6 +504,7 @@ def pa_sig(figur: Figur, plagg: dict, namn: str) -> dict:
 
 def _suggor():
     from animals import boskap
+    from animals.boskap import VAKEN
     s = 1.32
     d = _grisdelar("#dfa593", "#7d5a4c", sugga=True)
     d = _forstora(d, s)
@@ -532,8 +533,17 @@ def _suggor():
         p.skala("ben1", 1, 0.9 - 0.08 * skrap)
         p.vrid("svans", 14 * math.sin(TAU * t * 3))
 
+    def vaken(p: Pose, t: float):
+        """En fiende är nära nog att storma: huvudet sänkt, två krafsningar med framklöven och så en stund stilla."""
+        skrap = nyckla(t, *VAKEN)
+        p.vrid("huvud", 9 + 1.5 * math.sin(TAU * t * 2))
+        p.v["huvud"][2] = 2
+        p.vrid("ben1", -18 * skrap)
+        p.skala("ben1", 1, 0.95 - 0.05 * abs(skrap) if skrap else 1)
+        p.vrid("svans", 10 * math.sin(TAU * t * 4))
+
     ror = {"ga": Rorelse(_gangart(fot, 27, nick=5), 8, 58), "vila": Rorelse(_sta(), 24, fart=8), "ata": Rorelse(_beta(30, 8), 20),
-           "sla": Rorelse(_buffa(13, 14, 0.2), 10, om=False, slag=5), "hotar": Rorelse(bokar, 24), "galopp": Rorelse(galopp, 8, 78),
+           "sla": Rorelse(_buffa(13, 14, 0.2), 10, om=False, slag=5), "hotar": Rorelse(bokar, 24), "vaken": Rorelse(vaken, 48), "galopp": Rorelse(galopp, 8, 78),
            "storma": Rorelse(_sprang(fot, 46, 10), 8, 124)}
     ordn = ["svans", "ben2", "ben4", "kropp", "ben1", "ben3", "sadel", "huvud", "grimma", "barn1"]
     boskap.grisens(ror, stor=True)
@@ -541,7 +551,7 @@ def _suggor():
     f = RIGG.figurer["sugga"]
     delar = pa_sig(f, {"sida": {"sadel": sadel, "grimma": grimma}, "fram": boskap.suggans_sele("fram"), "bak": boskap.suggans_sele("bak")}, "sugga")
     RIGG.figurer["flaskkavalleriet"] = Figur("flaskkavalleriet", "sugga", delar, "", "vila", "sla", 170, [
-        {"plats": "barn1", "ben": "sits", "figur": "s_ryttare", "x": 0, "y": 0, "rorelser": {"*": "rida", "sla": "rida_sla", "hotar": "rida_falld", "vila": "rida_still", "storma": "rida_storma"}}], gang="galopp", skugga=138, skugga_rakt=f.skugga_rakt)
+        {"plats": "barn1", "ben": "sits", "figur": "s_ryttare", "x": 0, "y": 0, "rorelser": {"*": "rida", "sla": "rida_sla", "hotar": "rida_falld", "vila": "rida_still", "storma": "rida_storma", "vaken": "rida_vaken"}}], gang="galopp", skugga=138, skugga_rakt=f.skugga_rakt)
 
 
 def _ko():

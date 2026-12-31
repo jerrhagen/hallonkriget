@@ -11,6 +11,7 @@ from people.rorelser import na, nyckla, rikta
 
 SADEL = 77                      # sadelns höjd: SADEL i art/animals/armedjur.py
 VAPEN = ("vapen",)
+HOG = 0.55                      # så långt fram från toppen står trampan hos den som är färdig att trampa till, i radianer
 
 
 def _blanda(p: Pose, a: Pose, b: Pose, u: float) -> None:
@@ -81,6 +82,7 @@ def rorelser() -> dict[str, Rorelse]:
         "cykla": Rorelse(cykla(13, True), 24, vyer=SIDA, verktyg=""),
         "cykla_storma": Rorelse(cykla(27, True, falld=True), 24, humor="arg", vyer=SIDA),
         "cykla_still": Rorelse(cykla(6, False), 24, vyer=SIDA, verktyg="", fart=8),
+        "cykla_vaken": Rorelse(cykla(25, False, hog=True), 36, vyer=SIDA, verktyg=""),
         "cykla_sla": Rorelse(cykla(27, False, falld=True, stoter=True), 8, om=False, humor="arg", slag=2, vyer=SIDA),
         "kliver_av": Rorelse(kliver_av, 13, om=False, verktyg="", verktyg_till=8, hallen=VAPEN),
         "hoppar_av": Rorelse(hoppar_av, 9, om=False, humor="arg", hallen=VAPEN),
