@@ -43,9 +43,11 @@ Spelaren får veta saker från fyra håll: berättaren överst, Sixten eller Maj
 - En rad byter inte text förrän dess larm är över. Grupp efter grupp i samma slag är ett larm, högst ett på 90 sekunder. Fåglar som går från trappa till trappa likadant.
 - En grupp larmar vid samma gräns som skylten över den (35 procent).
 - Ljudet är varningen. Vällingklockan hör till dörren och ringer i samma stund som någon börjar ta ett hus, som förut. Den hörs högst var trettionde sekund, så ringde den för annat också vore den tyst just då. Strax efter klockan hörs inte varningen.
+- Den som spelar genom `tools/spela.py` får varje larm en gång i listan, när det får en rad. Förut skrevs alla raderna som syntes ut igen varje gång ett nytt larm kom, så samma larm stod två gånger med några sekunders mellanrum. På skärmen var det en enda rad.
 - En repris har inga larm. Där säger berättaren sina rader som förut.
 
 **En händelse sägs en gång.** Berättaren eller larmet säger vad som händer. Sixten eller Major säger vad man kan göra åt det femton sekunder senare, och bara om ingen grupp har fått en order sedan dess.
+- Slåss någon av våra, i bild eller inte, kommer bara det som handlar om striden (`Attention.IsAboutFight`). Råden, pratet och varningarna om gården, som utrustningen i logen, väntar tills den är över. Blir de för gamla står de i loggen, utom råden som bara sägs en gång: de väntar.
 - Varje slags larm förklaras en gång per match. Vart en armé går säger bara larmet, för där har hörnet inget eget att säga.
 - Vad en strid betyder sägs högst var tredje minut, så länge samma gård står i snåret. Att de står i snåret räknas ihop, vare sig det är rådet eller striden som säger det.
 - Det som både berättaren och Sixten talar om första gången (hunden, stölden, klockorna) sägs av den som hinner först. Den andras rad står i loggen.
@@ -147,6 +149,8 @@ Inte provat: på en riktig telefon eller platta, och med en människa som spelar
 ## Kvar
 
 - **Ett engångsråd som väntar när man sparar är borta efter laddning.** Rådgivaren räknar det som sagt i samma stund som han kommer på det, och kön följer inte med i sparfilen. Det gäller bara den som sparar medan ett larm eller kriget håller rådet inne.
+- **När ingen slåss kommer raderna om gården**, också om en armé är på väg och spelaren har varit vid larmet. Då kan rådet om logen fortfarande vara det som hjälper.
+- **Småpratet om regnet kommer i rutan när det är lugnt**, som det andra småpratet: tidigast 30 sekunder efter en strid eller ett larm, och högst en gång på 90 sekunder. Under en strid kommer det inte.
 
 ## Så provas det
 

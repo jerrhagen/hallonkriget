@@ -49,6 +49,9 @@ public sealed class AdvisorTurns
     /// <summary>Syns en strid på skärmen? Då väntar råden och pratet, så att det går att se vem som slår vem.</summary>
     public Func<bool> Busy { get; init; } = () => false;
 
+    /// <summary>Slåss någon av våra, i bild eller inte? Då väntar allt som inte handlar om striden, också varningarna om gården.</summary>
+    public Func<bool> Fights { get; init; } = () => false;
+
     /// <summary>Är en grupp vald på en telefon? Då ligger orderna där bubblan hör hemma.</summary>
     public Func<bool> IsCommanding { get; init; } = () => false;
 
@@ -167,11 +170,12 @@ public sealed class AdvisorTurns
 
     /// <summary>
     /// Får han säga det nu? Syns en strid på skärmen väntar råden och pratet också, och med en grupp vald på en telefon är det likadant. Ett
-    /// råd som bara sägs en gång väntar tills kriget är över: det ska gå att läsa.
+    /// råd som bara sägs en gång väntar tills kriget är över: det ska gå att läsa. Slåss någon av våra kommer bara det som handlar om striden.
     /// </summary>
     private bool May(Waiting w)
     {
         var weight = w.Report ? Weight.News : WeightOf(w.Remark);
+        if (Fights() && !w.Report && !(w.Remark.Warning is { } kind && Attention.IsAboutFight(kind))) return false;
         return _clock >= w.From && !IsJustTold(w.Topic) && Order.May(Voice.Advisor, weight) && (w.Remark.Warning is not null || !Busy() && (w.Report || !IsCommanding()))
             && (!IsAdvice(w.Remark.Text) || MayAdvise(w.Remark.Text)) && !(IsOnce(w.Remark.Text) && _advisor!.IsWar);
     }
