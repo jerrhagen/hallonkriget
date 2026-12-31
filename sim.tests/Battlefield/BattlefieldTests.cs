@@ -93,6 +93,41 @@ public class BattlefieldTests
         TilePoint Turned(TilePoint p, int i) => new(i is 1 or 2 ? def.Width - 1 - p.X : p.X, i is 2 or 3 ? def.Height - 1 - p.Y : p.Y);
     }
 
+    /// <summary>
+    /// Inte bara armén utan varje led: den som är nummer tre i en grupp i norr är nummer tre i samma grupp i söder, på den speglade rutan,
+    /// också när grupperna har vänt sig mot varandra. Förut speglades leden bara mellan öst och väst, och de södra arméerna vann oftare.
+    /// </summary>
+    [Fact]
+    public void EveryLineInTheSouthIsTheMirrorImageOfTheOneInTheNorth()
+    {
+        var def = TestData.Map("stora_slaget");
+        var s = GameState.NewMatch(MatchSetup.OnMap(1, def, TestData.Game, def.Starts.Select(_ => new PlayerSetup(Faction.Storgarden, false)).ToArray()));
+        var armies = Enumerable.Range(0, 4).Select(i => s.Groups.Where(g => g.Owner == i).ToList()).ToArray();
+        Compare();
+        // Mot varandra: de i norr åt söder, och de i söder åt norr.
+        for (byte i = 0; i < 4; i++)
+            foreach (var g in armies[i]) Give(s, i, CommandType.TurnGroup, g.Id, i < 2 ? 4 : 0);
+        Assert.All(armies[0], g => Assert.Equal(4, g.Facing));
+        Assert.All(armies[3], g => Assert.Equal(0, g.Facing));
+        Compare();
+
+        void Compare()
+        {
+            for (int i = 1; i < 4; i++)
+            for (int n = 0; n < armies[0].Count; n++)
+            {
+                var (north, other) = (armies[0][n], armies[i][n]);
+                Assert.Equal((north.Unit, north.Members.Count), (other.Unit, other.Members.Count));
+                for (int k = 0; k < north.Members.Count; k++)
+                {
+                    var t = north.SlotTile(k);
+                    var turned = new TilePoint(i is 1 or 2 ? def.Width - 1 - t.X : t.X, i is 2 or 3 ? def.Height - 1 - t.Y : t.Y);
+                    Assert.True(turned == other.SlotTile(k), $"armé {i}, {s.Data.Units[north.Unit].Id} nummer {k}: {other.SlotTile(k)} i stället för {turned}");
+                }
+            }
+        }
+    }
+
     [Fact]
     public void TheArmyFollowsTheCampAndThePlace()
     {
