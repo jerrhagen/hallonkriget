@@ -12,6 +12,10 @@ namespace Hallonkriget.Game.Ui;
 ///
 /// Line, Cross och String ritar där de blir tillsagda, i bilden: den som anropar lyfter punkterna med Lay.Point.
 /// Around och Circle får rutor och en punkt på marken och lyfter själva, ruta för ruta, så att strecket följer backen.
+///
+/// Allt går i svep. Motorn gör ett par dussin ting av varje mjukt streck och kraschar när en bildruta har för många (item_buffer_size i
+/// project.godot): 29 rutor gärdsgård i paus räckte. Det som får ett CanvasItem ritas i ett svep för sig, och den som ritar många
+/// saker har ett eget och lägger allt i det.
 /// </summary>
 public static class Chalk
 {
@@ -22,10 +26,17 @@ public static class Chalk
     public static readonly Color Green = new("b9cf7c");
     private static readonly Color Ink = new(0.17f, 0.13f, 0.10f);
 
-    /// <summary>Ett kritstreck mellan två punkter. dashed: bara vartannat stycke, för det som är en gräns och inget hinder.</summary>
-    public static void Line(CanvasItem on, Vector2 a, Vector2 b, Color color, float thick = 5, bool dashed = false) => Line(new Brush(on), a, b, color, thick, dashed);
+    /// <summary>Svepet för det som ritas direkt på något. Det är alltid tomt mellan två anrop.</summary>
+    private static readonly InkBatch One = new();
 
-    private static void Line<T>(T on, Vector2 a, Vector2 b, Color color, float thick, bool dashed) where T : IPen
+    /// <summary>Ett kritstreck mellan två punkter. dashed: bara vartannat stycke, för det som är en gräns och inget hinder.</summary>
+    public static void Line(CanvasItem on, Vector2 a, Vector2 b, Color color, float thick = 5, bool dashed = false)
+    {
+        Line(One, a, b, color, thick, dashed);
+        One.Show(on);
+    }
+
+    private static void Line(InkBatch on, Vector2 a, Vector2 b, Color color, float thick, bool dashed)
     {
         int n = Mathf.Max(2, Mathf.RoundToInt(a.DistanceTo(b) / 15));
         var side = (b - a).Orthogonal().Normalized();
@@ -47,18 +58,26 @@ public static class Chalk
     }
 
     /// <summary>Ett kryss: här går det inte.</summary>
-    public static void Cross(CanvasItem on, Vector2 at, Color color, float reach = 34) => Cross(new Brush(on), at, color, reach);
+    public static void Cross(CanvasItem on, Vector2 at, Color color, float reach = 34)
+    {
+        Cross(One, at, color, reach);
+        One.Show(on);
+    }
 
-    public static void Cross<T>(T on, Vector2 at, Color color, float reach = 34) where T : IPen
+    public static void Cross(InkBatch on, Vector2 at, Color color, float reach = 34)
     {
         Line(on, at + new Vector2(-reach, -reach * 0.72f), at + new Vector2(reach, reach * 0.78f), color, 9, dashed: false);
         Line(on, at + new Vector2(reach * 0.94f, -reach * 0.8f), at + new Vector2(-reach * 0.96f, reach * 0.7f), color, 9, dashed: false);
     }
 
     /// <summary>Strecket runt en samling rutor, bara i ytterkanten.</summary>
-    public static void Around(CanvasItem on, IReadOnlyCollection<TilePoint> tiles, Color color, float thick = 5, bool dashed = false) => Around(new Brush(on), tiles, color, thick, dashed);
+    public static void Around(CanvasItem on, IReadOnlyCollection<TilePoint> tiles, Color color, float thick = 5, bool dashed = false)
+    {
+        Around(One, tiles, color, thick, dashed);
+        One.Show(on);
+    }
 
-    public static void Around<T>(T on, IReadOnlyCollection<TilePoint> tiles, Color color, float thick = 5, bool dashed = false) where T : IPen
+    public static void Around(InkBatch on, IReadOnlyCollection<TilePoint> tiles, Color color, float thick = 5, bool dashed = false)
     {
         var inside = tiles as HashSet<TilePoint> ?? new HashSet<TilePoint>(tiles);
         foreach (var p in inside)
@@ -86,13 +105,12 @@ public static class Chalk
             float angle = Mathf.Tau * i / n;
             return Lay.Point(middle + Vector2.FromAngle(angle) * (radius + 3 * Mathf.Sin(angle * 7 + 1)));
         }
-        for (int i = 0; i < n; i += 2) Line(on, At(i), At(i + 1), color, thick);
+        for (int i = 0; i < n; i += 2) Line(One, At(i), At(i + 1), color, thick, dashed: false);
+        One.Show(on);
     }
 
     /// <summary>Ett snöre mellan två pinnar. Det hänger lite.</summary>
-    public static void String(CanvasItem on, Vector2 a, Vector2 b, float alpha = 1) => String(new Brush(on), a, b, alpha);
-
-    public static void String<T>(T on, Vector2 a, Vector2 b, float alpha = 1) where T : IPen
+    public static void String(InkBatch on, Vector2 a, Vector2 b, float alpha = 1)
     {
         const int n = 8;
         var line = new Vector2[n + 1];
@@ -107,18 +125,4 @@ public static class Chalk
 
     /// <summary>En pinne med vitt band. Samma bild som marken får när en stig är planerad.</summary>
     public static TerrainSprite PegLook(int look) => TerrainArt.Pick("pinne", (look & 1) * 0.6f);
-}
-
-/// <summary>Det kritan och snöret ritas med. Motorns egna linjer (Brush), eller ett svep där allt är ett enda ritanrop (InkBatch).</summary>
-public interface IPen
-{
-    void Stroke(Vector2 from, Vector2 to, Color color, float width);
-    void Chain(Vector2[] points, Color color, float width);
-}
-
-/// <summary>Ritar direkt på något som är mitt i sin _Draw.</summary>
-public readonly record struct Brush(CanvasItem On) : IPen
-{
-    public void Stroke(Vector2 from, Vector2 to, Color color, float width) => On.DrawLine(from, to, color, width, true);
-    public void Chain(Vector2[] points, Color color, float width) => On.DrawPolyline(points, color, width, true);
 }

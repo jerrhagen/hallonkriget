@@ -160,6 +160,48 @@ Sexton bilder före och efter, med samma klockslag, väder och frö: mitt i ett 
 
 Bilderna är tagna med en programvara som ritar i stället för ett grafikkort.
 
+## Andra steget: gärdsgården, och allt annat som ritas sak för sak
+
+Granskningen av vägen hittade samma fel i gärdsgården: 80 rutor i paus gav 99 836 ting, tre gånger det motorn tål. Orsaken satt i `Chalk`, som all krita på kartan går genom: varje mjukt streck blir ett par dussin ting. Därför är den rättad där, och inte bara för gärdsgården. Före är som det var när vägen var rättad. Gränsen för motorn är 32 768, och provet faller vid 8 192.
+
+| Vad spelaren gör | Ting före | Ting efter |
+|---|---|---|
+| Gärdsgård, 80 rutor i paus | 99 836 | 917 |
+| Gärdsgård, 160 rutor i paus | 186 750 | 1 035 |
+| Gärdsgård, 80 rutor när spelet går | 6 930 | 813 |
+| Gärdsgård, 160 rutor som ska rivas, i paus | 183 146 | 879 |
+| 18 bodar som väntar i paus | 44 390 | 890 |
+| Husen i en färdig gård ska rivas, i paus | 19 837 | 793 |
+| Alla 24 grupperna valda, 216 personer | 17 442 | 5 157 |
+| Algot vald, med valet Platser | 18 051 | 722 |
+| Skogshuggarkojan i handen, med cirkel och kryss | 10 138 | 892 |
+
+Staketet ger samma tal som gärdsgården, på en enhet när. Av de 5 157 är 5 075 figurerna själva. Tomt på kartan är omkring 730.
+
+- **Kritan** (`Chalk`) ritar alltid i ett svep. Det gäller också det som skrivs i framtiden.
+- **Gärdsgårdar och staket som väntar**, och ramen runt det som ska rivas, ligger på vägarnas yta (`StakedOut`) och ritas om bara när något ändras.
+- **Ringarna under valda soldater** (`Underfoot`) är en form som ställs ut under var och en. Ett svep räckte inte: då fick motorn alla hörn på nytt i varje bildruta, och det blev 1,3 ms dyrare än förut.
+
+Tid för en bildruta i en varm match, medel i ms, utan ritandet som i resten av rapporten:
+
+| | Före | Efter |
+|---|---|---|
+| Gärdsgård 80 rutor, ligger kvar i paus | 3,1 | 1,5 |
+| Gärdsgård 160 rutor, ligger kvar i paus | 5,7 | 1,0 |
+| Medan man drar 160 rutor | 3,6 | 3,4 |
+| 24 grupper valda | 6,2–7,3 | 2,2–2,5 |
+| Huset i handen | 1,4 | 1,7 |
+| Algots räckvidd | 1,6 | 2,2 |
+| 18 bodar väntar | 2,3 | 3,0 |
+
+De tre sista ser dyrare ut, men här är ritandet avstängt, och det är där tusentals ting kostar. Med ritandet på, i ett litet fönster så att bildpunkterna inte väger, är de billigare: huset i handen 21,0 mot 18,0 ms, räckvidden 20,9 mot 16,3 och bodarna 33,8 mot 23,1. Varje tal är en enda körning, i en dator utan grafikkort.
+
+**Bilden:** kritan skiljer sig med högst 1 steg av 255, som förut. Ringarna under soldaterna skiljer sig med högst 4, utom två punkter i en bild på långt håll (8 till 47). Fötternas bredd avrundas till en åttondels enhet, och en form sparar sina färger med åtta bitar. En skillnad till: en gärdsgård som väntar ligger nu alltid ovanpå ett hus som väntar, också om huset gavs sist.
+
+Provet `slumpklick.py vag` gör allt i den första tabellen och tar två minuter. Det räknar ting och ser inte om något saknas i bild. Ett första försök med ringarna gav bra tal medan alla ringar försvann på nära håll, och det syntes bara när bilderna jämfördes.
+
+Det som ligger närmast gränsen nu är figurerna själva, omkring tjugo ting var. 432 stycken gav drygt 10 000, så det skulle krävas omkring 1 400 i bild på en gång.
+
 ## Det som är kvar
 
 En varm match, långt håll, i ett steg av simuleringen (6 ms). Uppskattningarna är mina.

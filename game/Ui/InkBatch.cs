@@ -12,7 +12,7 @@ namespace Hallonkriget.Game.Ui;
 ///     ink.Disc(at, 2, color);
 ///     ink.Show(on);            // i on:s _Draw, sedan är den tom igen
 /// </summary>
-public sealed class InkBatch : IPen
+public sealed class InkBatch
 {
     /// <summary>Motorns mjuka kant utanför formen, i gränssnittets mått. Det som är smalare än en enhet får en smalare.</summary>
     private const float Soft = 1.25f;
@@ -226,6 +226,23 @@ public sealed class InkBatch : IPen
 
     /// <summary>Ritar allt på on, som måste vara mitt i sin _Draw, och börjar om från början.</summary>
     public void Show(CanvasItem on) => Leave(on.GetCanvasItem());
+
+    /// <summary>
+    /// Det ritade som en form, och börjar om från början. För det som ska synas på många ställen på en gång: motorn har kvar hörnen, och
+    /// ett svep får den på nytt i varje bildruta.
+    /// </summary>
+    public ArrayMesh Form()
+    {
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = _points[.._pointCount];
+        arrays[(int)Mesh.ArrayType.Color] = _colors[.._pointCount];
+        arrays[(int)Mesh.ArrayType.Index] = _corners[.._cornerCount];
+        var form = new ArrayMesh();
+        form.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        _pointCount = _cornerCount = 0;
+        return form;
+    }
 
     /// <summary>Lägger allt på en rityta, också en som får ligga kvar, och börjar om från början.</summary>
     public void Leave(Rid item)
