@@ -1,23 +1,25 @@
 # Överlämningen
 
-Skriven den 28 och 29 december 2026 av den styrande sessionen, inför att Arons abonnemang slutar den 1 januari 2027. Därefter går inga sessioner av sig själva. Det här är vad som finns, vad som är provat, vad som inte är det, och hur arbetet tas upp igen: av Aron själv, eller av en ny session som börjar här.
+Skriven den 28 till 31 december 2026 av den styrande sessionen, inför att Arons abonnemang slutar den 1 januari 2027. Därefter går inga sessioner av sig själva. Det här är vad som finns, vad som är provat, vad som inte är det, och hur arbetet tas upp igen: av Aron själv, eller av en ny session som börjar här.
 
 ## Läget
 
-- **Version 0.9.0, regelversion 38, protokoll 10.** Allt som var beställt till den första utgåvan är inne i `main`.
-- **Ett utkast till utgåvan ligger under Releases** med Windows, Mac, Linux, Android, handboken och kontrollsummorna. Bara Aron publicerar (`docs/utgavor.md`, Gången). Webbsidan visar bara publicerade utgåvor och byggs om av sig själv när en publiceras.
-- **Testerna är gröna på Windows, macOS, Linux och Linux på ARM**, och alla fyra paketen är byggda och provstartade på sitt system av GitHubs maskiner.
-- Pulsen (den schemalagda uppgiften Hallonkriget: styrpuls) stängs av den 31 december.
+- **Version 0.9.2, regelversion 39, protokoll 10.** 0.9.1 gavs ut den 29 december och är den första utgåvan. Aron har spelat den på en dator, och hans bror också.
+- **Ett utkast till 0.9.2 ligger under Releases** med Windows, Mac, Linux, Android, handboken och kontrollsummorna. Bara Aron publicerar (`docs/utgavor.md`, Gången). Webbsidan visar bara publicerade utgåvor och byggs om av sig själv när en publiceras, på ungefär tio minuter.
+- **Testerna är gröna på Windows, macOS, Linux och Linux på ARM**, och alla paketen är byggda och provstartade på sitt system av GitHubs maskiner.
+- Pulsen (den schemalagda uppgiften Hallonkriget: styrpuls) är avstängd sedan den 31 december. Inga sessioner går.
 
-## Före publiceringen: det bara en människa kan prova
+## Det bara en människa kan prova
 
-1. **Starta spelet på en dator.** Ingen människa har startat Windows-, Mac- eller Linuxpaketet, och ingen har spelat datorversionen sedan den 24 december. Be någon hämta filen ur utkastet, starta den och spela en kvart mot datorn.
-2. **Telefon mot dator** i samma match, över internet (`docs/installera.md`).
-3. **En riktig platta.** Spelet har bara gått i emulator. Minnesprovet säger att 4 GB räcker med hela bilder; om det hackar finns Lätta bilder och Träden i vinden i inställningarna. Mätaren i inställningarna visar bilder per sekund.
-4. **Två på samma gård:** `docs/granskning/samma-gard/provlista.md`.
-5. **Ett beslut:** Googles krav på registrerade utvecklare för appar utanför Play (`docs/utgavor.md`, Surfplattan).
+1. **Slagfältet** (nytt i 0.9.2) har bara gått i proven: inte på en riktig telefon eller platta, och inte över ett riktigt nät. Bildfarten på Stora slaget, med fyra arméer i bild, är inte mätt på en platta.
+2. **Tangenterna för trupperna** (nya i 0.9.2) är provade med låtsade tangenttryck, inte av en människa vid ett tangentbord.
+3. **Telefon mot dator** i samma match, över internet (`docs/installera.md`).
+4. **En riktig platta.** Spelet har bara gått i emulator och på Arons telefon. Minnesprovet säger att 4 GB räcker med hela bilder; om det hackar finns Lätta bilder och Träden i vinden i inställningarna. Mätaren i inställningarna visar bilder per sekund.
+5. **Två på samma gård:** `docs/granskning/samma-gard/provlista.md`.
+6. **Ljudet på telefonen när appen lämnas under starten** är rättat i 0.9.1 men bara provat i emulator.
+7. **Ett beslut:** Googles krav på registrerade utvecklare för appar utanför Play (`docs/utgavor.md`, Surfplattan).
 
-Står det "Ge inte ut det här utkastet" överst i utkastet: publicera inte, läs varför i `docs/utgavor.md`.
+Står det "Ge inte ut det här utkastet" överst i utkastet: publicera inte, läs varför i `docs/utgavor.md`. Oftast är det Android-provet som inte fick tag i emulatorns systembild, och då räcker Re-run failed jobs.
 
 ## Att rätta ett litet fel efteråt
 
@@ -25,10 +27,10 @@ Utan en session går det så här, också från en telefon:
 
 1. Ändra filen på GitHub i en egen gren och öppna en pull request. Rör ändringen `sim/`, `net/` eller `data/` kör flödet **Tester** av sig självt på alla fyra systemen.
 2. Slå ihop när den är grön.
-3. **En apk att prova:** Actions, **Export**, Run workflow, välj `surfplattan`. Efter ungefär 40 minuter ligger `Hallonkriget-0.9.0-android.apk` under Artifacts. Den är signerad med samma nyckel och installeras över den gamla.
+3. **En apk att prova:** Actions, **Export**, Run workflow, välj `surfplattan`. Efter ungefär 40 minuter ligger `Hallonkriget-0.9.2-android.apk` (med den version som gäller då) under Artifacts. Den är signerad med samma nyckel och installeras över den gamla.
 4. **En ny utgåva:** höj `config/version` i `game/project.godot`, skriv en rad överst i `CHANGELOG.md`, slå ihop, och kör **Utgåva** (Android: ja). Läs utkastet och tryck på Publish release.
 
-GitHub har ont om Mac-maskiner. Blir bara `mac` eller ett `apple`-jobb avbrutet: Re-run failed jobs. Det gick på andra försöket den 28 december.
+GitHub har ont om Mac-maskiner. Blir bara `mac` eller ett `apple`-jobb avbrutet: Re-run failed jobs. Det har gått på andra eller tredje försöket varje gång. Provet på Android tar ungefär 50 minuter.
 
 Med en ny session (eller på egen dator): läs `docs/styrning.md` och `CLAUDE.md`. Innan något som rör `game/View` eller `game/Ui` slås ihop ska `python tools/slumpklick.py match --platser` ha gått minst 4 000 steg, på datorn och med `--telefon`. Det var så de två läckor som kom in under julen hittades. Ändras nätprovet eller provet på Android: kör `python tools/utgava_prov.py`.
 
