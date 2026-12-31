@@ -1,3 +1,63 @@
+# Spelet dog när det stängdes (31 december 2026, rättat)
+
+Efter att hela Gårdsboken hade bläddrats igenom på telefonen dog spelet i vart tredje till vartannat avslut, med kod 134. Allt var sparat då, men på en telefon syns det som att appen "har slutat fungera".
+
+## Vad det var
+
+När alla noder är borta stänger motorn av C# (`CSharpLanguage::finalize`). Den går igenom allt som C# har haft hand om, släpper det på huvudtråden och tömmer sin lista över kopplingarna. **Skräpsamlarens städare** gör samma sak på sin egen tråd, och motorn varken säger till den eller väntar på den. Har den mycket framför sig släpper de två samma saker samtidigt, och listan försvinner under städaren.
+
+Efter Gårdsbokens 158 sidor väntar 17 000 till 60 000 saker på städaren. En vanlig match lämnar så lite efter sig att den hinner klart, och därför syntes felet nästan bara här.
+
+Ett spår med gdb visar det: tråden som dör heter `.NET Finalizer`, och huvudtråden är samtidigt inne i motorns avstängning av C#. Samma kapplöpning ger tre olika slut, beroende på vem som hinner först: `!rc_owner`, `!csharp_lang->script_bindings.is_empty()` och `signal 11` i `pthread_mutex_lock`. Hundratals rader `Leaked unsafe reference to object: <ArrayMesh…>` hör till samma sak: det är det som städaren inte hade hunnit med.
+
+Det är alltså släkt med kraschen 26 december (nedan), men inte samma fel. Där avslutade spelet själv en bild för tidigt. Här är det motorn som stänger av för tidigt.
+
+## Rättningen
+
+`game/Scenes/Farewell.cs`, ett eget autoload så att det gäller varje scen och varje väg ut. När roten har lämnat trädet, i den här ordningen:
+
+1. Det som spelet gör på andra trådar får bli klart (`Background.Finish`, högst en sekund).
+2. Bilder som är beställda hämtas, så att ingen läses längre.
+3. Skräpsamlaren får stå still (`GC.TryStartNoGCRegion`). Där det inte går samlas allt en sista gång i stället; så lär det bli på Android, som har en annan skräpsamlare.
+4. Städaren får bli klar, högst tre sekunder. Huvudtråden tömmer ritarens kö under tiden, eftersom städaren kan behöva den.
+
+Punkt 3 behövs. När motorn släpper noderna blir nästan allt skräp på en gång, och samlas det mitt i avstängningen är städaren igång igen:
+
+| Bokprovet på telefonen, utan fönster | Dog |
+| --- | --- |
+| Utan något av det | 6 av 12 |
+| Bara vänta in städaren | 7 av 16 |
+| Samla allt en sista gång och vänta in städaren | 0 av 16 |
+| Stoppa skräpsamlingen och vänta in städaren | 0 av 16 |
+
+Efter hela Gårdsboken tar avskedet knappt två tiondelar när datorn inte gör något annat.
+
+## Räkningen
+
+@@TABELL@@
+
+`$GODOT --headless --path game --fixed-fps 10 --resolution 2424x1080 -- --karta=grannarna --telefon --bok=stugan --klicka="v5;bokprov;slut"; echo $?`
+
+Fyra spel gick samtidigt. Ett enda avslut som går bra säger inget: låt minst tolv gå.
+
+**Kvittona.** `Pictures` och `HousePictures` hämtar nu allt de har beställt. Raden om ObjectDB kommer ändå kvar ibland, med ett enda litet kvitto. Det är motorns: blir lästråden den sista som släpper kvittot tar den inte bort det (`resource_loader.cpp:489` i 4.4.1). Därför tål slumpklicken raden fortfarande.
+
+## Vakten
+
+- **Slumpklicken stänger spelet som en spelare gör** och faller om det slutar med en annan kod än noll eller inte stängs på en minut. Förut dödade den spelet själv, så ingen såg hur det gick. `sidor` bläddrar också igenom hela Gårdsboken, med och utan `--telefon`.
+- **Steget `skrapslut`** i `--klicka` avslutar med 600 000 saker kvar åt städaren. Utan rättningen dog 8 av 8, med den inget av 12. Slumpklicken i match, uppdrag, meny och slut stänger så.
+- `tools/processer_prov.py` provar att ett spel som säger sig vara klart och sedan slutar med 134 räknas som ett fel.
+
+## Uteslutet, och kvar att veta
+
+- **Ljudets mixer, ritaren och en `SubViewport`** är inte med i spåret, och inget av det ändrades. Bilder på väg in är inte heller orsaken: motorn väntar själv in alla läsningar innan den stänger av C# (`ResourceLoader::clear_thread_load_tasks`).
+- **Fyra spel hängde sig samtidigt på main** (kod 124, efter 200 sekunder) när allt var stängt och loggen färdig. De var alla i samma omgång om fyra, medan ett bygge gick bredvid. Det kom inte igen i 42 nya försök på main med gdb redo, så det är inte förklarat. Med rättningen har det inte hänt.
+- **Den tomma brusbilden** (`MarkField`) hör inte hit, för den kommer när matchen startar. Den troliga orsaken, som inte är visad: utan fönster har motorns låtsasritare inget lås på sitt bildregister (`RID_PtrOwner` utan `THREAD_SAFE` i `servers/rendering/dummy`), så en fråga medan andra bilder läses kan få ett tomt svar. Den riktiga ritaren har låset. Det är samma sak som i `HouseArt.AddParts` längre ner.
+- **Kraschen i ljudtråden** hände mitt i ett spel och har inte kommit igen. Inget här förklarar den.
+- **På en riktig telefon är rättningen inte provad.** Android har en annan .NET, och vägen utan `TryStartNoGCRegion` är bara provad på Linux.
+
+---
+
 # Kraschen "rc_owner is true" (26 december 2026)
 
 Slumpklicket hittade en krasch i själva motorn, en gång av två körningar med samma frö. Den är förklarad, går att få fram när man vill och är rättad.
@@ -80,8 +140,7 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 
 Kraschen i ljudtråden ovanför hände mitt i ett spel och inte när det stängdes, så den är fortfarande inte förklarad.
 
-Vid varje avslut säger motorn också "ObjectDB instances leaked at exit". Det är inte ljudet. Det är 24 små `RefCounted`, alltid lika många, och de växer inte under spelet: kvittona på de 24 bilder som `WarmStart` och `DollLibrary` beställer i förväg med `LoadThreadedRequest` och som `Pictures.Keep` sedan hämtar med `GD.Load`. I ett litet prov utanför spelet blev ett kvitto kvar för varje bild som hämtades så, och inget när den hämtades med `LoadThreadedGet`, som `HousePictures` gör. Det märks inte i spelet, och inläsningen är känslig, så koden är orörd. Ska den ändras: låt `Keep` hämta en beställd bild med `LoadThreadedGet`, och kör `slumpklick.py match --skrap 40` en halvtimme efteråt.
-
+Vid varje avslut sade motorn också "ObjectDB instances leaked at exit". Det var 24 kvitton på bilder som beställdes med `LoadThreadedRequest` och hämtades med `GD.Load`. De hämtas nu med `LoadThreadedGet` (överst i det här dokumentet).
 ---
 
 # Håller spelet i längden? (F7, 24 december 2026)
