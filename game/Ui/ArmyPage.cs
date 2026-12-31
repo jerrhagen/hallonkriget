@@ -546,6 +546,7 @@ public partial class ArmyPage : Page
     {
         var feed = new IconButton(Icons.Symbol("mata"), Cell, Style.BigButton) { IconSize = Tablet.IsOn ? 28 : 36, Caption = Tablet.IsOn ? "Mata" : "", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         _keyed[Key.M] = feed;
+        feed.KeyName = nameof(Key.M);
         bool Fed() => chosen.Any(Hud.Waiting.IsBeingFed);
         feed.OnPress(() =>
         {
@@ -600,6 +601,7 @@ public partial class ArmyPage : Page
         IconButton Add(string symbol, string title, Key key, string line, Action action)
         {
             var b = _keyed[key] = Button(symbol, title);
+            b.KeyName = key.ToString();
             b.OnPress(action);
             Hud.Card.Explain(b, c => c.Title(WithKey(title, key)).Line(line));
             grid.AddChild(b);
