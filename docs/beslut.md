@@ -2,6 +2,14 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-31: Det nya i versionen står på webbsidan
+
+Aron: "Jag tänker att en changelog som är dold men går att expandera är bra att ha direkt på hemsidan, så inte mina otekniska syskon blir rädda av att länkas till GitHub."
+
+- **Vad som är nytt fälls ut på sidan,** ur `CHANGELOG.md`, och länken till GitHub är borta. De äldre versionerna ligger hopfällda under den nyaste. Det som inte är utgivet syns inte.
+- **Det ligger under filerna att hämta,** så att en lång lista aldrig skjuter undan knapparna.
+- Hur det byggs står i `webb/README.md`, och bilden är `docs/granskning/webbsidan/nyheterna.jpg`.
+
 ## 2026-12-31: Den som skjuter lyder
 
 Aron, på frågan om slangbellorna ska lyda en order att gå direkt när ingen fiende står intill: "Ja, skytten ska lyda order att gå direkt, alternativt om det ska vara ytterligare en tid ut eller något men kanske onödigt med olika regler?" Alltså den enkla regeln, utan någon extra tid.
