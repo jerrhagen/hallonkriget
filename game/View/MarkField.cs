@@ -32,6 +32,7 @@ public sealed class MarkField
     private readonly int _w, _h;
     private int _read = -1;
     private readonly byte[][] _data = { Array.Empty<byte>(), Array.Empty<byte>(), Array.Empty<byte>() };
+    private readonly byte[][] _before = new byte[3][];
     private readonly ImageTexture[] _textures = new ImageTexture[3];
     private readonly PathNet _net;
     private readonly ImageTexture _paths;
@@ -46,6 +47,7 @@ public sealed class MarkField
         for (int i = 0; i < 3; i++)
         {
             _data[i] = new byte[width * height * 4];
+            _before[i] = new byte[width * height * 4];
             _textures[i] = ImageTexture.CreateFromImage(ToImage(i));
         }
         _paths = ImageTexture.CreateFromImage(PathImage());
@@ -87,8 +89,17 @@ public sealed class MarkField
         // Träd som fälls och säd som växer ändrar inte marken, och de är nästan alla ändringar.
         if (map.Version == _read) return;
         _read = map.Version;
-        foreach (var d in _data) Array.Clear(d);
-        if (_net.Update(map, isDoorAbove)) _paths.Update(PathImage());
+        for (int i = 0; i < 3; i++)
+        {
+            _data[i].CopyTo(_before[i], 0);
+            Array.Clear(_data[i]);
+        }
+        if (_net.Update(map, isDoorAbove))
+        {
+            _paths.Update(PathImage());
+            // Bruset flyttar punkten högst 0,75 / 2 rutor, och en bildpunkt räcker en åttondel.
+            if (_net.Changed.HasArea()) Changed?.Invoke(_net.Changed.Grow(0.55f));
+        }
         for (int y = 0; y < _h; y++)
         for (int x = 0; x < _w; x++)
         {
@@ -112,7 +123,45 @@ public sealed class MarkField
             if (map.IsTrodden(p)) Set(x, y, Ground.Worn, 1);
         }
         for (int i = 0; i < 3; i++) _textures[i].Update(ToImage(i));
+        Tell();
     }
+
+    /// <summary>
+    /// Säger vilken mark som ser annorlunda ut än förut: rutorna runt varje tal som har ändrats, så långt utjämningen (två rutor) och bruset
+    /// (en halv WARP) når. Den målade marken (PaintedGround) målar om just det. Utan detta skulle en ny stig inte synas där.
+    /// </summary>
+    private void Tell()
+    {
+        bool water = false;
+        var changed = new Rect2();
+        int count = 0;
+        for (int y = 0; y < _h; y++)
+        for (int x = 0; x < _w; x++)
+        {
+            int at = (y * _w + x) * 4;
+            bool same = true;
+            for (int i = 0; i < 3; i++) same &= _data[i].AsSpan(at, 4).SequenceEqual(_before[i].AsSpan(at, 4));
+            if (same) continue;
+            water |= _data[1][at + 3] != _before[1][at + 3];
+            var tile = new Rect2(x, y, 1, 1);
+            changed = count++ == 0 ? tile : changed.Merge(tile);
+            // Några få rutor sägs till var för sig: ett hus i var sin ände av kartan ska inte måla om allt emellan.
+            if (count <= Few) _few[count - 1] = tile;
+        }
+        if (water) WaterVersion++;
+        if (count > Few) Changed?.Invoke(changed.Grow(Reach));
+        else for (int i = 0; i < count; i++) Changed?.Invoke(_few[i].Grow(Reach));
+    }
+
+    private const int Few = 24;
+    private const float Reach = 1.5f + Warp / 2 + 0.05f;
+    private readonly Rect2[] _few = new Rect2[Few];
+
+    /// <summary>Marken har ändrats i de här rutorna.</summary>
+    public event Action<Rect2>? Changed;
+
+    /// <summary>Ändras när vatten har kommit till eller försvunnit, som när kartan läses första gången.</summary>
+    public int WaterVersion { get; private set; }
 
     /// <summary>
     /// En sned väg är en trappa av rutor. Med full vikt på varje ruta blir den bredare än en rak, och

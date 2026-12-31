@@ -92,6 +92,9 @@ public partial class PersonView : Node2D
 
     private GameState State => _world.Match.State;
 
+    /// <summary>För liten för att ritas: kameran står längst ut (Overview.Draws).</summary>
+    public bool LeftOut { get; private set; }
+
     private bool _visible = true, _near = true, _moved;
     private Vector2 _position;
 
@@ -1355,6 +1358,8 @@ public partial class PersonView : Node2D
     {
         // Speltiden i vyn: i dubbel fart går figurerna dubbelt så fort, i paus står de still.
         if (!Visible) return;
+        bool drawn = Overview.Draws(zoom, Person.Id, Person.Group >= 0) || _world.SelectedPerson == Person;
+        if (drawn == LeftOut) Overview.Leave(this, !(LeftOut = !drawn));
         if (_inside > 0 && (_inside -= seconds) <= 0) Modulate = Colors.White;
         var pose = _wagon?.Between(alpha);
         Position = pose?.At ?? _from.Lerp(_to, alpha);
@@ -1416,6 +1421,8 @@ public partial class PersonView : Node2D
             if (_exhaust is not null) MoveChild(_exhaust, 0);
         }
         flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
+        // På långt håll har gruppen ett tecken i stället (Ui/GroupTokens.cs).
+        if (!Mathf.IsEqualApprox(flag.Modulate.A, 1 - _world.TokenShare)) flag.Modulate = new Color(1, 1, 1, 1 - _world.TokenShare);
         flag.Advance(seconds);
     }
 }

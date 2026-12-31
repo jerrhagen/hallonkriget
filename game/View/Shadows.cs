@@ -103,7 +103,7 @@ public sealed class Shadows
         {
             // Provet Utan folk på en platta: skuggan försvinner med den som kastar den
             if (nobody) break;
-            if (!doll.OnScreen || !doll.IsVisibleInTree()) continue;
+            if (!doll.OnScreen || !doll.IsVisibleInTree() || Overview.IsLeftOut(doll.GetParent() as CanvasItem)) continue;
             var at = doll.GlobalPosition;
             if (doll.Aloft > 0)
             {
