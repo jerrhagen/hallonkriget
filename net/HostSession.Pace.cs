@@ -119,7 +119,7 @@ public sealed partial class HostSession
     {
         var missing = Game!.Missing();
         var mates = Game.MatesOf(player).Where(Game.IsHuman).ToList();
-        return mates.All(p => missing.Contains(p) || LinkOf(p).State == LinkState.Gone) ? mates.Prepend(player).ToList() : new List<int> { player };
+        return mates.All(p => p != HostSeat && (missing.Contains(p) || LinkOf(p).State == LinkState.Gone)) ? mates.Prepend(player).ToList() : new List<int> { player };
     }
 
     /// <summary>
