@@ -28,12 +28,28 @@ public sealed partial class GameState
 
     public StormStatus StormStatusOf(byte player, int group)
     {
-        if (OwnGroup(player, group) is not { } g || Data.Units[g.Unit].Storm <= 0 || Storming.Ticks <= 0) return StormStatus.NotThisUnit;
-        if (TickCount < g.StormReadyAt) return StormStatus.Resting;
-        if (g.StillUntil > TickCount) return StormStatus.OnBreak;
-        if (IsChurchTime) return StormStatus.InChurch;
+        if (OwnGroup(player, group) is not { } g) return StormStatus.NotThisUnit;
+        if (RestStatusOf(g) is var rest && rest != StormStatus.Ready) return rest;
         return NearestFoe(g, out bool free) > Storming.Reach ? StormStatus.NoFoeNear : free ? StormStatus.Ready : StormStatus.Locked;
     }
+
+    /// <summary>Hindrar något gruppen från att storma, hur nära fienden än är?</summary>
+    private StormStatus RestStatusOf(Group g)
+    {
+        if (Data.Units[g.Unit].Storm <= 0 || Storming.Ticks <= 0) return StormStatus.NotThisUnit;
+        if (TickCount < g.StormReadyAt) return StormStatus.Resting;
+        if (g.StillUntil > TickCount) return StormStatus.OnBreak;
+        return IsChurchTime ? StormStatus.InChurch : StormStatus.Ready;
+    }
+
+    /// <summary>
+    /// Står soldaten redo att storma, om en fiende kommer nära nog? Bilden visar det med hållningen (PersonView.Falld.cs), och
+    /// StormStatusOf frågar samma sak om gruppen, så att de aldrig säger olika. Hur nära fienden är vet den som frågar: bilden får bara
+    /// räkna dem som syns. Frågan ändrar ingenting.
+    /// </summary>
+    public bool IsPoised(Person p) =>
+        p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Group >= 0 && p.StepProgress >= p.StepTotal && p.StormTicks == 0
+        && p.WindedTicks == 0 && p.Pause != PauseKind.LinedUp && RestStatusOf(_groups[p.Group]) == StormStatus.Ready;
 
     /// <summary>Rutorna till den fiendesoldat som är närmast någon i gruppen. free är sant när någon i gruppen inte har en fiende intill sig.</summary>
     private int NearestFoe(Group g, out bool free)

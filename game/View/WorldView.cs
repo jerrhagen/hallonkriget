@@ -80,6 +80,9 @@ public partial class WorldView : Node2D
     /// <summary>Det som syns för den som tittar: kartan som den ska ritas, och vilka hus och vilket folk som får synas.</summary>
     public Eyesight Eyes { get; private set; } = null!;
 
+    /// <summary>Var soldaterna står i det här ticket.</summary>
+    public Muster Muster { get; } = new();
+
     /// <summary>Var soldaterna står i sina led.</summary>
     public BattleOrder Order { get; private set; } = null!;
 

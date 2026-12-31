@@ -403,7 +403,9 @@ public sealed class DollSheet
 
     public Texture2D Texture { get; private set; } = null!;
 
-    public void Load() => Texture = Pictures.Get(_path);
+    public Rid Rid { get; private set; }
+
+    public void Load() => Rid = (Texture = Pictures.Get(_path)).GetRid();
 }
 
 /// <summary>En bit av atlasen. Target är var den ritas kring sin vridpunkt, i världspixlar.</summary>

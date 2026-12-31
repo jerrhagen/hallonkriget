@@ -10,7 +10,7 @@ import math
 from animals.modell import VINKLAR, Rit, Vinkel, flytta, hall_ihop, hjulben, ritare, rulla, rundad
 from animals.vyer import lagg_till_modell
 from people.docka import Pose
-from people.pa_cykeln import stot
+from people.pa_cykeln import HOG, stot
 from people.dockstil import Duk, ljusare, lurv, morkare, oval, randigt, tvarrandigt
 from people.rorelser import nyckla
 
@@ -405,10 +405,15 @@ def angpiska(rigg, mattpiska) -> None:
         piskar(p, m, t, 1, 1)
         angar(p, t, 0.9, 1.2)
 
+    def tar_emot(p, t, m):
+        piskar(p, m, t, 1, 1)
+        angar(p, t, 0.7, 1.9)
+        p.v["kropp"][0] += 1.6 * m.cos
+
     def sla(p, t, m):
         piskar(p, m, t, 2, 2)
         angar(p, t, 1.8, 1.7)
-    lagg_till_modell(rigg, "angpiskan", HALV, 98, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "hotar": hotar, "sla": sla}, {"barn1": _folkvy(), "barn2": _folkvy()}, ("kropp", (-81, -23, 32)),
+    lagg_till_modell(rigg, "angpiskan", HALV, 98, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "hotar": hotar, "tar_emot": tar_emot, "sla": sla}, {"barn1": _folkvy(), "barn2": _folkvy()}, ("kropp", (-81, -23, 32)),
                     speglade={vy: delar(vy, -1) for vy in VINKLAR}, speglad_sida=({"sits1": -13}, ["barn1", "barn2", "kropp", "svang", "hjul2", "hjul1", "piskor"]))
 
 
@@ -796,6 +801,10 @@ def cykel(rigg) -> None:
     def vila(p, t, m):
         pass
 
+    def vaken(p, t, m):
+        trampar(p, m, HOG)
+        p.v["kropp"][0] = 0.7 * math.sin(TAU * t * 2)
+
     def storma(p, t, m):
         ga(p, t, m)
         p.skala("rafsa", 0.01, 0.01)
@@ -804,5 +813,5 @@ def cykel(rigg) -> None:
         p.v["kropp"][0] = 2.5 * stot(t) * m.cos
         p.skala("rafsa", 0.01, 0.01)
     herr, dam = ({vy: delar(vy, *f) for vy in VINKLAR} for f in (("#33333a", False), ("#5f7f6e", True)))
-    lagg_till_modell(rigg, "cykelkaren", HALV, 50, herr, grund, {"ga": ga, "storma": storma, "vila": vila, "sla": sla}, {"barn1": _folkvy()}, ("kropp", (-56, 0, 58)),
+    lagg_till_modell(rigg, "cykelkaren", HALV, 50, herr, grund, {"ga": ga, "storma": storma, "vila": vila, "vaken": vaken, "sla": sla}, {"barn1": _folkvy()}, ("kropp", (-56, 0, 58)),
                      {"cykelkaren": {}, "cykelkaren_2": {f"{vy}:{k}": dam[vy][0][k][2] for vy in dam for k in ("kropp", "styre")}})

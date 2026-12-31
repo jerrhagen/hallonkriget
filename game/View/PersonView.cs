@@ -311,11 +311,14 @@ public partial class PersonView : Node2D
         _unit = -1;
     }
 
-    /// <summary>Vänder sig. Det på hjul vänder sig genom att rulla, och på fläcken bara när det måste.</summary>
+    /// <summary>
+    /// Vänder sig. Det på hjul vänder sig genom att rulla, och på fläcken bara när det måste. Den som tar emot måste: regeln gäller bara
+    /// framifrån, så nosen ska peka dit gruppen är vänd.
+    /// </summary>
     private void Face(Vector2 way)
     {
         if (_wagon is null) _doll.Face(way);
-        else _wagon.Look(way, now: !_wagon.IsBike && (Person.Foe >= 0 || Person.FoeBuilding >= 0));
+        else _wagon.Look(way, now: !_wagon.IsBike && (Person.Foe >= 0 || Person.FoeBuilding >= 0 || _stance == FullSteam));
     }
 
     /// <summary>Mot den hen ska slå eller skjuta på.</summary>
@@ -613,7 +616,7 @@ public partial class PersonView : Node2D
         }
         Cycle(state, snap);
         SyncHero();
-        _lowers = LowersFork(state);
+        _stance = StanceFor(state);
         var wanted = WantedOffset(state, sim);
         bool quitting = Quitting && !snap;
         if (snap)
@@ -1257,15 +1260,18 @@ public partial class PersonView : Node2D
             case PersonJob.Soldiering when Person.WindedTicks > 0 && _doll.Can("andfadd") && !(Person.Foe >= 0 && FoeIsClose(state)):
                 _doll.Play("andfadd");
                 break;
-            case PersonJob.Soldiering when _lowers:
-                _doll.Play(Lowered, glide: true);
+            case PersonJob.Soldiering when _stance is Lowered or FullSteam:
+                _doll.Play(_stance, glide: true);
                 break;
             // Den som slåss står i gard. I ledet bakom är ungefär varannan det, och de andra väntar.
             case PersonJob.Soldiering when _doll.Figure.Hold == "vapen" && _doll.Can("beredd") && Person.Foe >= 0 && (fighting && FoeIsClose(state) || Person.Id % 2 == 0):
                 _doll.Play(_doll.HasShield ? "beredd_lock" : "beredd");
                 break;
+            case PersonJob.Soldiering when _stance is Alert:
+                _doll.Play(Alert, glide: true);
+                break;
             default:
-                _doll.Rest(glide: _doll.Playing == Lowered);
+                _doll.Rest(glide: LeavesStance);
                 break;
         }
     }

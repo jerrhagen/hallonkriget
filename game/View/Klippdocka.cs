@@ -682,6 +682,7 @@ public partial class Klippdocka : Node2D
     }
 
     private bool _asked;
+    private Rid _item;
 
     private void RedrawIfNew()
     {
@@ -734,6 +735,7 @@ public partial class Klippdocka : Node2D
     public override void _Draw()
     {
         _asked = false;
+        if (!_item.IsValid) _item = GetCanvasItem();
         var motion = _once ?? _motion;
         _drawnMotion = motion;
         int frame = _drawnFrame = Frame();
@@ -753,16 +755,35 @@ public partial class Klippdocka : Node2D
         bool flag = _flag is not null && !_figure.Skeleton.Views[0]!.Index.ContainsKey("vimpel");
         bool behind = view is (int)DollView.Front or (int)DollView.F45;
         if (flag && behind) DrawFlag(root * new Transform2D(-0.12f, new Vector2(-Breadth * 0.3f, -_figure.Height * 0.55f)), _flag!.Value);
+        // Den som byter hållning med flit glider dit från den förra (Play), och de som sitter på ekipaget gör det också
+        var left = _once is null ? _glideFrom : null;
         _drawnEdge = Edged;
+        (_posed, _reuses) = (0, false);
         if (_drawnEdge)
         {
             _edgePass = true;
-            DrawFigure(_figure, motion, frame, view, root, _good is not null);
+            DrawFigure(_figure, motion, frame, view, root, _good is not null, left, _glideFrame);
             _edgePass = false;
+            (_posed, _reuses) = (0, true);
         }
-        DrawFigure(_figure, motion, frame, view, root, _good is not null);
+        DrawFigure(_figure, motion, frame, view, root, _good is not null, left, _glideFrame);
         if (flag && !behind) DrawFlag(root * new Transform2D(-0.12f, new Vector2(-Breadth * 0.3f, -_figure.Height * 0.45f)), _flag!.Value);
         DrawSetTransformMatrix(Transform2D.Identity);
+    }
+
+    /// <summary>
+    /// Var lederna är i figuren som ritas just nu, och i dem som sitter på den. Ytterkonturen och figuren ritas var för sig men i samma
+    /// ordning, så det andra varvet läser det första räknade.
+    /// </summary>
+    private static readonly List<Transform2D[]> Joints = new();
+    private static int _posed;
+    private static bool _reuses;
+
+    private static System.Span<Transform2D> Room(int bones)
+    {
+        if (_posed == Joints.Count) Joints.Add(new Transform2D[bones]);
+        if (Joints[_posed].Length < bones) Joints[_posed] = new Transform2D[bones];
+        return System.MemoryExtensions.AsSpan(Joints[_posed++], 0, bones);
     }
 
     /// <summary>Vyn som går att visa: saknar figuren eller rörelsen den som önskas visas den från sidan.</summary>
@@ -783,7 +804,7 @@ public partial class Klippdocka : Node2D
         ? a.Lerp(b, t)
         : new Vector2(Mathf.Lerp(Mathf.Abs(a.X), Mathf.Abs(b.X), t) * Mathf.Sign(t < 0.5f ? a.X : b.X), Mathf.Lerp(a.Y, b.Y, t));
 
-    private void DrawFigure(DollFigure figure, DollMotion motion, int frame, int view, Transform2D root, bool carrying)
+    private void DrawFigure(DollFigure figure, DollMotion motion, int frame, int view, Transform2D root, bool carrying, DollMotion? left, int leftFrame)
     {
         var bones = figure.Skeleton.Bones(view, root.Determinant() < 0);
         var pose = motion.Poses[view]![frame];
@@ -797,24 +818,25 @@ public partial class Klippdocka : Node2D
         float sideways = view == 0 ? 1 : Mathf.Abs(Mathf.Cos(DollViews.Angle((DollView)view)));
         float posture = figure == _figure && sideways > 0.1f && motion.Hit < 0 ? Mathf.DegToRad(_posture) * sideways : 0;
 
-        // Den som byter hållning med flit glider dit från den förra (Play)
-        var from = figure == _figure && _once is null ? _glideFrom?.Poses[view] : null;
-        var before = from is null ? default : from[_glideFrame];
+        var from = left?.Poses[view];
+        var before = from is null ? default : from[leftFrame];
         float glided = Mathf.SmoothStep(0, 1, (_glided + 1f) / (Glide + 1));
 
-        System.Span<Transform2D> world = stackalloc Transform2D[bones.Rest.Length];
-        foreach (int i in bones.Order)
-        {
-            var b = from is null ? pose[i] : Mix(before[i], pose[i], glided);
-            if (moves is not null && moves[i]) b = Mix(b, gesture[i], weight);
-            float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(_slump * Mathf.Max(0.4f, sideways)) : 0;
-            var joint = bones.Rest[i] + b.Offset;
-            if (hang != 0 && view > 0 && !figure.IsPerson) (hang, joint) = (0, joint + new Vector2(0, _slump * 0.25f));
-            if (posture != 0) hang += bones.Names[i] switch { "kropp" => posture, "huvud" => -posture * 0.7f, _ => 0 };
-            var parent = bones.Parents[i] < 0 ? root : world[bones.Parents[i]];
-            if (_held > 0 && view == 0 && figure == _figure) hang += Reach(bones, i, parent, joint, b.Rotation, world);
-            world[i] = parent * new Transform2D(b.Rotation + hang, b.Scale, 0, joint);
-        }
+        var world = Room(bones.Rest.Length);
+        // Ytterkonturen är redan ritad, och då är lederna uträknade
+        if (!_reuses)
+            foreach (int i in bones.Order)
+            {
+                var b = from is null ? pose[i] : Mix(before[i], pose[i], glided);
+                if (moves is not null && moves[i]) b = Mix(b, gesture[i], weight);
+                float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(_slump * Mathf.Max(0.4f, sideways)) : 0;
+                var joint = bones.Rest[i] + b.Offset;
+                if (hang != 0 && view > 0 && !figure.IsPerson) (hang, joint) = (0, joint + new Vector2(0, _slump * 0.25f));
+                if (posture != 0) hang += bones.Names[i] switch { "kropp" => posture, "huvud" => -posture * 0.7f, _ => 0 };
+                var parent = bones.Parents[i] < 0 ? root : world[bones.Parents[i]];
+                if (_held > 0 && view == 0 && figure == _figure) hang += Reach(bones, i, parent, joint, b.Rotation, world);
+                world[i] = parent * new Transform2D(b.Rotation + hang, b.Scale, 0, joint);
+            }
 
         string mood = over is { Mood: not "" } && weight > 0.5f ? over.Mood : motion.Mood != "" ? motion.Mood : _slump > 0 ? "ledsen" : _happy && figure == _figure ? "lycklig" : "";
         foreach (var slot in motion.Slots[view] ?? bones.Slots)
@@ -823,7 +845,7 @@ public partial class Klippdocka : Node2D
             if (inFront != "" && slot.Name.StartsWith("arm") && inFront.Contains(slot.Name[3])) continue;
             if (slot.Name.StartsWith("barn"))
             {
-                DrawChildren(figure, slot.Name, motion, frame, view, bones, world);
+                DrawChildren(figure, slot.Name, motion, frame, view, bones, world, left, leftFrame);
                 continue;
             }
             if (slot.Bone < 0) continue;
@@ -915,32 +937,41 @@ public partial class Klippdocka : Node2D
     /// <summary>Verktygen är ritade för pysslingar. Människornas är större, som i folk.py.</summary>
     private static float ToolScale(DollFigure figure) => figure.Height > 110 ? 1.28f : 1;
 
-    private void DrawChildren(DollFigure figure, string slot, DollMotion motion, int frame, int view, DollBones bones, System.Span<Transform2D> world)
+    private void DrawChildren(DollFigure figure, string slot, DollMotion motion, int frame, int view, DollBones bones, System.Span<Transform2D> world, DollMotion? left, int leftFrame)
     {
         if (_crewless) return;
         foreach (var c in figure.Children)
         {
             if (c.Slot != slot) continue;
             var child = DollLibrary.Get(c.Figure);
-            string name = c.Motions.TryGetValue(motion.Name, out var n) ? n : c.Motions["*"];
-            var childMotion = child.Skeleton.Motions[name];
-            int childFrame = Mathf.Min(frame * childMotion.Frames / motion.Frames, childMotion.Frames - 1);
+            var (childMotion, childFrame) = Theirs(motion, frame);
+            var (childLeft, childLeftFrame) = left is null ? (null, 0) : Theirs(left, leftFrame);
             // Framifrån och bakifrån säger benet precis var den sitter.
             var seat = view == 0 ? world[bones.Index[c.Bone]] * new Transform2D(0, c.Offset) : world[bones.Index[c.Bone]];
-            DrawFigure(child, childMotion, childFrame, ViewOf(child, childMotion, c.Views[view]), seat, false);
+            DrawFigure(child, childMotion, childFrame, ViewOf(child, childMotion, c.Views[view]), seat, false, childLeft, childLeftFrame);
+
+            (DollMotion, int) Theirs(DollMotion whole, int at)
+            {
+                var own = child.Skeleton.Motions[c.Motions.TryGetValue(whole.Name, out var n) ? n : c.Motions["*"]];
+                return (own, Mathf.Min(at * own.Frames / whole.Frames, own.Frames - 1));
+            }
         }
     }
 
+    /// <summary>
+    /// En bit är två anrop, och hela gården i bild är tiotusentals i sekunden. Därför rakt till motorn: DrawTextureRectRegion går samma väg,
+    /// men frågar först bilden var den ligger.
+    /// </summary>
     private void DrawPiece(Transform2D at, DollPiece piece, Color tone)
     {
-        DrawSetTransformMatrix(at * new Transform2D(0, new Vector2(piece.Scale, piece.Scale), 0, piece.Offset));
+        RenderingServer.CanvasItemAddSetTransform(_item, at * new Transform2D(new Vector2(piece.Scale, 0), new Vector2(0, piece.Scale), piece.Offset));
         DrawPart(piece.Part, tone);
     }
 
     private void DrawPart(DollPart part, Color tone)
     {
-        if (!_edgePass) DrawTextureRectRegion(part.Texture, part.Target, part.Region, tone);
-        else if (part.Edge is { } edge) DrawTextureRectRegion(edge.Texture, edge.Target, edge.Region, Colors.White);
+        if (!_edgePass) RenderingServer.CanvasItemAddTextureRectRegion(_item, part.Target, part.Sheet.Rid, part.Region, tone);
+        else if (part.Edge is { } edge) RenderingServer.CanvasItemAddTextureRectRegion(_item, edge.Target, edge.Sheet.Rid, edge.Region, Colors.White);
     }
 
     /// <summary>Varan vilar med underkanten på mesens hylla eller på axeln. G5:s bilder är 128 px med nederkanten på 122.</summary>

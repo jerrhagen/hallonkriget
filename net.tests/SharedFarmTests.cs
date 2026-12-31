@@ -1,5 +1,6 @@
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Net.Tests;
@@ -11,6 +12,7 @@ namespace Hallonkriget.Net.Tests;
 public class SharedFarmTests
 {
     private const int Minute = 600;
+    private static int Rounds => int.TryParse(Environment.GetEnvironmentVariable("HALLON_LANGKORNING"), out int n) ? n : 1;
 
     // ---- Lobbyn ----
 
@@ -421,8 +423,8 @@ public class SharedFarmTests
         }
         table.Run(28_000);
         Assert.False(table.Host.Game!.State.Players[1].IsComputer);
-        // Den enas sista lista kan ha kommit ett steg längre än den andras, och då väntar matchen en gång till, som med var sin gård.
-        table.RunUntil(() => table.Host.Game!.State.Players[1].IsComputer, 40_000, "datorn har gården");
+        // Den enas sista lista kan ha kommit ett steg längre än den andras. Matchen väntar ändå bara en gång.
+        table.RunUntil(() => table.Host.Game!.State.Players[1].IsComputer, 5_000, "datorn har gården");
         Assert.Equal(new[] { 1, 2 }, table.Seats[0].TakenOverAt.Keys.OrderBy(p => p));
         Assert.Single(table.Host.Game!.Replay.Commands, c => c.Type == CommandType.ComputerTakeover);
 
@@ -437,6 +439,85 @@ public class SharedFarmTests
         table.RunUntil(() => table.Seats.All(s => s.Ticks >= until), 90_000, "en minut till");
         Table.AssertSame(table.Seats, until);
         Assert.True(back.Orders > 0 && other.Orders > 0);
+    }
+
+    /// <summary>
+    /// Två på samma gård försvinner, den andra strax efter den första eller en stund senare, och värden är kvar. Säger spelet att datorn
+    /// tar över gården om så många sekunder ska det också hända då, hos alla. Förut togs den ena över först, och sedan väntade matchen
+    /// en halv minut till på den andra, vars listor räckte några steg längre.
+    /// </summary>
+    [Theory, InlineData(0), InlineData(700), InlineData(9_000), InlineData(24_000)]
+    public void TheComputerTakesTheFarmWhenTheGameSaysSo(int laterMs)
+    {
+        var table = Table.Playing(4, seed: 45, minDelay: 10, maxDelay: 60, farms: new[] { 0, 1, 1, 2 });
+        table.Run(30_000);
+        var gone = table.Seats.Skip(1).Take(2).ToList();
+        for (int i = 0; i < 2; i++)
+        {
+            if (i == 1) table.Run(laterMs);
+            table.Network.Cut(gone[i].Transport, 500, blocked: true);
+            table.Seats.Remove(gone[i]);
+            if (i == 0) table.Run(250);
+        }
+        table.RunUntil(() => table.Host.StalledMs > 1_000, 5_000, "stilla");
+        table.RunUntil(() => table.Seats.All(s => s.Session.PatienceLeftMs >= 0 && !s.Session.FarmsGoOn), 5_000, "beskedet framme");
+        var promised = table.Seats.Select(s => table.Network.Now + s.Session.PatienceLeftMs).ToArray();
+        while (!table.Host.Game!.State.Players[1].IsComputer)
+        {
+            Assert.All(table.Seats, s => Assert.False(s.Session.PatienceLeftMs > 0 && s.Session.FarmsGoOn, "nu säger spelet att matchen går vidare"));
+            Assert.True(table.Network.Now < promised.Max() + 3_000, $"{table.Network.Now - promised.Max()} ms efter det spelet sa, och datorn har inte gården");
+            table.Run(16);
+        }
+        Assert.All(promised, at => Assert.InRange(table.Network.Now - at, -1_000, 1_000));
+        // Ingen fick kortare tid på sig än en halv minut.
+        Assert.True(table.Host.StalledMs == 0 && promised.Min() > 30_000 + laterMs);
+        Assert.Single(table.Host.Game!.Replay.Commands, c => c.Type == CommandType.ComputerTakeover);
+        table.Run(5_000);
+        Table.AssertSame(table.Seats, table.Seats.Min(s => s.Ticks) / 10 * 10);
+    }
+
+    /// <summary>Knappen "Låt datorn ta över" ger datorn gården med ett tryck, vem som än trycker, när båda på den är borta.</summary>
+    [Theory, InlineData(0), InlineData(1)]
+    public void OnePressGivesTheFarmToTheComputer(int who)
+    {
+        var table = Table.Playing(4, seed: 46, minDelay: 10, maxDelay: 60, farms: new[] { 0, 1, 1, 2 });
+        table.Run(30_000);
+        foreach (var seat in table.Seats.Skip(1).Take(2).ToList())
+        {
+            table.Network.Cut(seat.Transport, 500, blocked: true);
+            table.Seats.Remove(seat);
+            table.Run(250);
+        }
+        table.RunUntil(() => table.Seats.All(s => s.Session.PatienceLeftMs >= 0 && s.Session.StalledMs > 1_000 && !s.Session.FarmsGoOn), 8_000, "beskedet framme");
+        table.Seats[who].Session.Request(Wish.LetComputer);
+        table.Run(2_000);
+        Assert.All(table.Seats, s => Assert.True(s.State.Players[1].IsComputer && s.Session.StalledMs == 0));
+        Assert.Single(table.Host.Game!.Replay.Commands, c => c.Type == CommandType.ComputerTakeover);
+    }
+
+    /// <summary>
+    /// Den ena är borta för gott, och den andra tappar kontakten en stund och kommer tillbaka. Den har kvar gården, och matchen väntar
+    /// inte längre på den första när dess halva minut är ute.
+    /// </summary>
+    [Fact]
+    public void WhoComesBackInTimeKeepsTheFarm()
+    {
+        var table = Table.Playing(4, seed: 47, minDelay: 10, maxDelay: 60, farms: new[] { 0, 1, 1, 2 });
+        table.Run(30_000);
+        var (gone, back) = (table.Seats[1], table.Seats[2]);
+        table.Network.Cut(gone.Transport, 500, blocked: true);
+        table.Seats.Remove(gone);
+        table.Run(20_000);
+        table.Network.Cut(back.Transport, 500, blocked: true);
+        table.Run(18_000);
+        Assert.True(table.Host.StalledMs > 30_000);
+        Assert.Empty(table.Seats[0].TakenOverAt);
+        table.Network.Unblock(back.Transport);
+        int until = table.Seats[0].Ticks + 600;
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= until), 75_000, "igång igen");
+        Assert.All(table.Seats, s => Assert.Equal(new[] { 1 }, s.TakenOverAt.Keys));
+        Assert.All(table.Seats, s => Assert.False(s.State.Players[1].IsComputer));
+        Table.AssertSame(table.Seats, until / 10 * 10);
     }
 
     /// <summary>
@@ -460,6 +541,68 @@ public class SharedFarmTests
         Assert.All(table.Seats, s => Assert.Equal(new[] { 2 }, s.Session.WaitingFor));
         Assert.All(table.Seats, s => Assert.False(s.Session.FarmsGoOn));
         table.RunUntil(() => table.Seats.All(s => s.State.Players[0].IsComputer), 40_000, "datorn har gården");
+    }
+
+    /// <summary>
+    /// Värden dör, och ibland någon till, med gårdarna delade på måfå. Medan den nya värden väntar in de andra ska den och gästerna
+    /// säga samma sak: vem de väntar på, och vad som händer när tiden är ute. Den som lämnar under tiden väntar ingen på.
+    /// </summary>
+    [Fact]
+    public void EveryoneHearsTheSameWhileTheNewHostWaits()
+    {
+        var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
+        int compared = 0;
+        Parallel.For(0, Math.Max(1, Rounds) * 40, i =>
+        {
+            // Frön som ligger intill varandra börjar likadant.
+            var rng = new Rng((ulong)(i + 1) * 0x9E3779B97F4A7C15);
+            int players = rng.Range(3, 6);
+            int count = rng.Range(2, Math.Min(players, 4));
+            var farms = Enumerable.Range(0, players).Select(p => p < count ? p : rng.Next(count)).ToArray();
+            var table = Table.Playing(players, (ulong)(300 + i), minDelay: 10, maxDelay: rng.Range(40, 200), farms: farms);
+            table.Run(rng.Range(5_000, 15_000));
+            var gone = table.Seats.Skip(2).Where(_ => rng.Chance(45)).ToList();
+            void Lose(Seat seat)
+            {
+                table.Network.Cut(seat.Transport, 300, blocked: true);
+                table.Seats.Remove(seat);
+                table.Run(rng.Range(0, 400));
+            }
+            // Den som försvinner efter värden har skickat fler listor än den, och då är det värdens som saknas först.
+            var after = gone.Where(_ => rng.Chance(50)).ToList();
+            foreach (var seat in gone.Except(after)) Lose(seat);
+            if (rng.Chance(50)) table.Network.Kill(table.Seats[0].Transport);
+            else table.Host.Dispose();
+            table.Seats.RemoveAt(0);
+            foreach (var seat in after) Lose(seat);
+            string? before = null;
+            // Ibland trycker en gäst Lämna medan den nya värden väntar på någon annan.
+            int leavesAt = table.Seats.Count > 2 && rng.Chance(40) ? rng.Range(0, 25_000) : -1;
+            for (int t = 0; t < 90_000; t += 240)
+            {
+                table.Run(240);
+                if (leavesAt >= 0 && t >= leavesAt && table.Seats[0].Session.IsHost && table.Host.GatheringFor.Count > 0 && table.Seats[^1].Session.Connected)
+                {
+                    table.Seats[^1].Session.Leave();
+                    gone.Add(table.Seats[^1]);
+                    table.Seats.RemoveAt(table.Seats.Count - 1);
+                    leavesAt = -1;
+                }
+                if (!table.Seats[0].Session.IsHost || table.Host.GatheringFor.Count == 0 || table.Seats.Any(s => !s.Session.Connected || s.Session.PatienceLeftMs < 0))
+                {
+                    before = null;
+                    continue;
+                }
+                var said = table.Seats.Select(s => $"väntar på {string.Join(",", s.Session.Awaited)}, {(s.Session.FarmsGoOn ? "går vidare" : "datorn tar")}").ToList();
+                if (said.Count > 1) Interlocked.Increment(ref compared);
+                // Ett nytt besked är en stund på väg till gästerna.
+                string? differs = said.Distinct().Count() > 1 ? string.Join(" | ", said) : null;
+                if (differs is not null && differs == before) wrong.Add($"{i}: gårdar {string.Join("", farms)}, borta {string.Join(",", gone.Select(s => s.Session.Game?.LocalSeat))}: {differs}");
+                before = differs;
+            }
+        });
+        Assert.True(compared > 100, $"bara {compared} jämförelser");
+        Assert.True(wrong.IsEmpty, $"{wrong.Count} av {compared}:\n{string.Join("\n", wrong.Distinct().Order().Take(12))}");
     }
 
     /// <summary>Värden delar gård och går, eller dör. Den andra sköter gården, och den som står på tur blir värd.</summary>
