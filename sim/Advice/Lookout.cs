@@ -60,7 +60,6 @@ public sealed class Lookout
                 if (g.Owner != enemy || !s.IsApproaching(g, player) || !s.Sees(player, g)) continue;
                 groups.Add(g.Id);
                 elsewhere &= s.IsGoingToHeldPlace(g, player);
-                if (s.Data.Units[g.Unit].Retinue) continue;
                 if (s.Data.Units[g.Unit].TakesHouses) men += g.Members.Count;
                 else animals += g.Members.Count;
                 if (g.Members.Count > most) (most, at) = (g.Members.Count, s.GroupCenter(g));

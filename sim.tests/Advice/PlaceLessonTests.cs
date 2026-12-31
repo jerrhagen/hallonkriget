@@ -108,6 +108,38 @@ public class PlaceLessonTests
         Assert.False(advice.IsFollowed(s, 1));
     }
 
+    /// <summary>När den första vimpeln är uppe är det nästa plats: den närmaste som är kvar. Rådet är följt när gubben är på väg dit.</summary>
+    [Theory]
+    [InlineData(Faction.Torpet, 0)]
+    [InlineData(Faction.Storgarden, 1)]
+    public void AfterTheFirstFlagComesTheNextPlace(Faction faction, byte me)
+    {
+        var s = Match(new MapPlace("kvarndammen", Far), new MapPlace("dansbanan", Near), new MapPlace("jakttornet", new TilePoint(50, 20)));
+        s.Run(1);
+        var next = Of(faction).Single(l => l.NextPlace);
+        Assert.False(next.IsDue(s, me));
+        int first = me == 0 ? 1 : 0;
+        Raise(s, first, me);
+        Assert.True(next.IsDue(s, me));
+        Assert.Equal(1 - first, next.PlaceOf(s, me)!.Id);
+        Assert.False(next.IsFollowed(s, me));
+        s.Tick(new[] { new Command(s.TickCount, me, CommandType.MoveGroup, s.HeroOf(me)!.Group, s.Places[1 - first].Tile.X, s.Places[1 - first].Tile.Y) });
+        Assert.True(next.IsFollowed(s, me));
+        Raise(s, 1 - first, me);
+        Assert.True(next.IsFollowed(s, me));
+        Assert.DoesNotContain(Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game), l => l.NextPlace);
+    }
+
+    /// <summary>Den som har ett följe får höra att det ska med. Med räfsor från start i stället säger ingen något om ett följe.</summary>
+    [Theory]
+    [InlineData(Faction.Torpet)]
+    [InlineData(Faction.Storgarden)]
+    public void TheRetinueIsInTheAdviceOnlyWhenThereIsOne(Faction faction)
+    {
+        Assert.All(Of(faction).Where(l => l.TakePlace >= 0 || l.NextPlace), l => Assert.Contains("följet", l.Text));
+        Assert.DoesNotContain(Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.RakeGuard, places: PlaceRule.Places), l => l.Text.Contains("följet"));
+    }
+
     /// <summary>Strax innan platsen ger något ska gubben dit. Inte när han är där, inte när fickan är full, och aldrig efteråt.</summary>
     [Fact]
     public void HeIsSentThereJustBeforeItGives()

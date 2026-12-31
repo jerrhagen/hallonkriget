@@ -96,7 +96,12 @@ public sealed class AdvicePlayer
     /// <summary>Gör nästa sak som rådet ber om. Svarar nej när det bara är att vänta.</summary>
     private bool Follow(GameState s, Lesson lesson, List<Command> commands)
     {
-        if (lesson.PlaceOf(s, _player) is { } place && !lesson.IsFollowed(s, _player)) return Do(s, commands, CommandType.MoveGroup, s.HeroOf(_player)!.Group, place.Tile.X, place.Tile.Y);
+        if (lesson.PlaceOf(s, _player) is { } place && !lesson.IsFollowed(s, _player))
+        {
+            foreach (var g in s.Groups)
+                if (g.Owner == _player && !g.IsEmpty && _data.Units[g.Unit].Retinue) Do(s, commands, CommandType.MoveGroup, g.Id, place.Tile.X, place.Tile.Y + 1);
+            return Do(s, commands, CommandType.MoveGroup, s.HeroOf(_player)!.Group, place.Tile.X, place.Tile.Y);
+        }
         if (lesson.Watch && !lesson.IsFollowed(s, _player)) SendWatch(s, commands);
         if (lesson.Choose >= 0 && Choose(s, lesson.Choose, commands)) return true;
         if (lesson.Turns >= 0)
