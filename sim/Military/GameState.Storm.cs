@@ -130,7 +130,7 @@ public sealed partial class GameState
         foe.CombatTicks = CombatHold;
         foe.StrikeTimer = Data.Combat.StrikeTicks;
         p.StrikeTimer = Data.Combat.StrikeTicks;
-        Hurt(p, Damage(foe, 2 * Data.Units[foe.Unit].Attack + 2, p, flank: false), foe);
+        Hurt(p, OnField(Damage(foe, 2 * Data.Units[foe.Unit].Attack + 2, p, flank: false)), foe);
         return true;
     }
 
@@ -141,7 +141,7 @@ public sealed partial class GameState
         var back = new TilePoint(q.Tile.X + IntMath.Sign(q.Tile.X - by.Tile.X), q.Tile.Y + IntMath.Sign(q.Tile.Y - by.Tile.Y));
         if (!Map.Inside(back) || !Map.IsWalkable(back, MoveClass.Foot) || _soldiersOn[Map.Index(back)] > 0)
         {
-            Hurt(q, storm / 2, by);
+            Hurt(q, OnField(storm / 2), by);
             return;
         }
         int facing = q.Facing;
@@ -170,7 +170,7 @@ public sealed partial class GameState
             TurnTo(p, next);
             EndStorm(p);
             Emit(new GameEvent(GameEventKind.Crash, p.Owner, p.Id, At: p.Tile));
-            Hurt(p, Storming.CrashMood, null);
+            Hurt(p, OnField(Storming.CrashMood), null);
             return true;
         }
         if (!Map.IsWalkable(next, MoveOf(p)) || !WalkTo(p, next)) return false;
