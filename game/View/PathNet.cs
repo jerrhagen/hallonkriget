@@ -51,6 +51,9 @@ public sealed class PathNet
         Field = new byte[n * Fine * Fine * Channels];
     }
 
+    /// <summary>Rutorna där fältet ritades om senast.</summary>
+    public Godot.Rect2 Changed { get; private set; }
+
     /// <summary>Ritar om fältet om någon stig eller dörr har ändrats, och svarar om det gjorde det.</summary>
     public bool Update(GameMap map, Func<TilePoint, bool> isDoorAbove)
     {
@@ -88,11 +91,13 @@ public sealed class PathNet
             if (Main[i] != _before[i] || Gravel[i] != _gravelBefore[i]) Include(i);
         foreach (int door in _doors) if (!_doorsBefore.Contains(door)) Include(door);
         foreach (int door in _doorsBefore) if (!_doors.Contains(door)) Include(door);
+        Changed = default;
         if (x1 < 0) return;
 
         // Ett streck når en ruta åt varje håll och färgar knappt en till.
         (x0, y0, x1, y1) = (Math.Max(0, x0 - 2), Math.Max(0, y0 - 2), Math.Min(_w - 1, x1 + 2), Math.Min(_h - 1, y1 + 2));
         (_clipX0, _clipY0, _clipX1, _clipY1) = (x0 * Fine, y0 * Fine, (x1 + 1) * Fine - 1, (y1 + 1) * Fine - 1);
+        Changed = new Godot.Rect2(x0, y0, x1 + 1 - x0, y1 + 1 - y0);
         for (int y = _clipY0; y <= _clipY1; y++) Array.Clear(Field, (y * _w * Fine + _clipX0) * Channels, (_clipX1 - _clipX0 + 1) * Channels);
         Draw(Main, 0, Half, x0, y0, x1, y1);
         Draw(Gravel, 1, GravelHalf, x0, y0, x1, y1);

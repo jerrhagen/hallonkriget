@@ -333,6 +333,11 @@ class Game:
         found = re.findall(r"Mätare: (.*)", self.log())
         return found[-1] if found else ""
 
+    def ground(self) -> str:
+        """Vad spelet säger om den målade marken (game/View/PaintedGround.cs): hur mycket den skiljer, eller att den inte fungerar här."""
+        found = re.findall(r"(Den målade marken .*)", self.log())
+        return " ".join(line.strip() for line in found) or "Spelet säger inget om den målade marken."
+
 
 def spot(x: float, y: float) -> tuple[int, int]:
     """En punkt i gränssnittets enheter, som i Regi.cs, i skärmens punkter."""
@@ -638,6 +643,7 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     shell(f"rm -rf {FILES}/spara; settings put system pointer_speed {Mouse.SPEED}; settings put secure immersive_mode_confirmations confirmed")
     game.tell(f"Android {shell('getprop ro.build.version.release').strip()}, {shell('wm size').split()[-1]} punkter, {os.path.getsize(apk) / 1e6:.0f} MB apk")
     try_fingers(game)
+    game.tell(f"Som en kompis startar det: {game.ground()}")
     # Matchen den spelade ska inte stå under Fortsätt i menyn här nedanför.
     shell(f"am force-stop {APP}; rm -rf {FILES}/spara")
 
@@ -699,15 +705,36 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     game.go_home(empty)
     try_mouse(game, empty)
 
+    before = game.look()
     shell("input keyevent HOME")
     game.until("att matchen ska sparas när spelet läggs i bakgrunden", lambda: "/spara/lamnad.hkr" in game.log(), 60)
     shell(f"am start -n {APP}/com.godot.game.GodotApp")
     time.sleep(6 * patience)
     game.sound()
-    game.picture("tillbaka-efter-hemknappen")
+    back = game.picture("tillbaka-efter-hemknappen")
+    print(f"    tillbaka-efter-hemknappen: kartan skiljer {differs(before, back, MAP):.1f} mot strax före", flush=True)
     game.tell("Hemknappen sparar matchen, och spelet finns kvar när man kommer tillbaka")
     try_leaving(game)
+    try_ground(game)
     return game.told
+
+
+def try_ground(game: Game) -> None:
+    """
+    Samma gård med marken som förut och med den målade marken: ser den likadan ut, och går det fortare? Emulatorn ritar på processorn, så
+    talen säger bara åt vilket håll det går. Den som inte fungerar här faller inte provet, för då ritar spelet som förut och säger det.
+    """
+    seen = {}
+    for way, name in ("nej", "som förut"), ("ja", "målad"):
+        game.start("--karta=grannarna", "--snabbstart", "--bara-bodarna", "--fro=13", "--timme=dag", f"--malad-mark={way}")
+        game.shown()
+        # Den första minuten är också starten. Den andra är bara gården.
+        game.until("att gården ska ha gått två minuter", lambda: game.log().count("Mätare:") >= 2, 240)
+        game.sound()
+        seen[way] = game.picture(f"marken-{name.replace(' ', '-')}")
+        game.tell(f"Marken {name}: {game.meter().split(' Platta:')[0]}" + (f" {game.ground()}" if way == "ja" else ""))
+    x, y, how = moved(seen["nej"], seen["ja"])
+    game.tell(f"Gården med den målade marken mot som förut: kartan står {x}, {y} enheter isär, och bilderna skiljer {how:.1f} (under 12 är samma gård; folket har hunnit gå)")
 
 
 # ---- Den som ångrar sig medan spelet startar ----
