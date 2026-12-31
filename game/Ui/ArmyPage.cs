@@ -60,8 +60,9 @@ public partial class ArmyPage : Page
     public void Press(Key key)
     {
         if (Hud.Ticking) Hud.DoneTicking();
-        _swap.Release();
         Refresh();
+        // Spärren vid bytet mellan Storma och Reträtt är för den som är på väg att trycka på skärmen. Tangenterna är olika.
+        if (_swap.Release()) Refresh();
         if (_keyed.GetValueOrDefault(key) is { Disabled: false, Visible: true } b) b.EmitSignal(BaseButton.SignalName.Pressed);
     }
 
@@ -90,7 +91,8 @@ public partial class ArmyPage : Page
         // Många grupper rullar för sig, så att kommandona står kvar.
         SizeFlagsVertical = SizeFlags.ExpandFill;
         // I ett lågt fönster behöver listan platsen när en grupp är vald, och då rullar det som annars ligger längst ner med den.
-        bool endsList = Low && chosen.Count > 0;
+        // Med fingrarna är orderknapparna högre, och på en platta syntes annars bara en halv rad av listan.
+        bool endsList = (Low || Tablet.Fingers) && chosen.Count > 0;
         var list = new VBoxContainer().Fill();
         list.AddThemeConstantOverride("separation", 3);
         // Den man klickade på rullar med listan i stället för att tränga undan den, och då ligger orderna stilla.
@@ -134,9 +136,9 @@ public partial class ArmyPage : Page
         var all = new IconButton(Icons.Symbol("folk", Hud.Faction), Named, Style.BigButton) { IconSize = 34, Caption = "Välj alla" };
         all.OnPress(() => Hud.SelectGroups(Fighters().Select(g => g.Id).ToList(), ticking: InList));
         Live(() => all.Disabled = !Fighters().Any());
-        // Den som går runt med kaffet skulle sluta med det, och hjälten har sitt eget att göra.
-        var stays = Hud.Data.Units.Where(u => u.AllowedFor(Hud.Faction) && (u.Hero || u.Server)).Select(u => Catalog.UnitName(u, Hud.Faction));
-        Hud.Card.Explain(all, c => c.Title("Välj alla").Line($"Alla som slåss, men inte {string.Join(" och ", stays)}."));
+        // Den som går runt med kaffet skulle sluta med det, och hjälten och hans gäng har sitt eget att göra.
+        var stays = Hud.Data.Units.Where(u => u.AllowedFor(Hud.Faction) && (u.Household && (!u.Gang || Hud.State.HasGang) || u.Server)).Select(u => Catalog.UnitName(u, Hud.Faction));
+        Hud.Card.Explain(all, c => c.Title("Välj alla").Line($"Alla som slåss, men inte {Sim.Advice.WentHome.Join(stays.Select(s => (s, 1)).ToList(), 3)}."));
         // Anfall, Storma och Halt ligger vid tummen. Resten finns på sidan om de valda, och den kommer när man är klar med att kryssa.
         var more = new Button { Text = "Fler order", CustomMinimumSize = new Vector2(0, Named), FocusMode = FocusModeEnum.None, Visible = Hud.Ticking }.Fill();
         more.OnPress(Hud.DoneTicking);
@@ -180,7 +182,7 @@ public partial class ArmyPage : Page
     /// <summary>Är kaffedrängarna så många att de går att dela eller slå ihop?</summary>
     private bool CanRegroup(List<Group> chosen) => chosen.Any(g => g.Members.Count > 1) || Merges(chosen).Count > 0;
 
-    private IEnumerable<Group> Fighters() => Hud.MyGroups.Where(g => Hud.Data.Units[g.Unit] is { Hero: false, Server: false });
+    private IEnumerable<Group> Fighters() => Hud.MyGroups.Where(g => Hud.Data.Units[g.Unit] is { Household: false, Server: false });
 
     /// <summary>Listan står kvar där den var när sidan görs om, och rullar fram en grupp som just har valts.</summary>
     private void KeepPlace(ScrollContainer scroll, Control? chosen, Control? touched)
@@ -473,7 +475,7 @@ public partial class ArmyPage : Page
         if (alone)
         {
             name.MouseFilter = MouseFilterEnum.Stop;
-            Hud.Card.Explain(name, c => c.Title(Catalog.UnitName(first, Hud.Faction)).About(BookTopic.Of(first)).Line(Catalog.Describe(first, Hud.Faction)).Line(Catalog.Strength(first)));
+            Hud.Card.Explain(name, c => c.Title(Catalog.UnitName(first, Hud.Faction)).About(BookTopic.Of(first)).Line(Catalog.Describe(first, Hud.Faction)).Line(Catalog.Strength(first, Hud.State.OnField(first.Mood))));
         }
         var status = Style.Small("");
         status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -483,10 +485,10 @@ public partial class ArmyPage : Page
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var mood = new Meter("gron");
         var moodRow = new VBoxContainer { MouseFilter = MouseFilterEnum.Stop, SizeFlagsVertical = SizeFlags.ShrinkCenter }.Fill();
-        Hud.Card.Explain(moodRow, c => c.Title("Humör").Line(Hud.IsField ? "Sjunker av strid. " + PersonTexts.OffTheField : "Sjunker av hunger och av strid. " + (alone ? PersonTexts.AtZero(first) : "Den som når noll går hem.")));
+        Hud.Card.Explain(moodRow, c => c.Title("Humör").Line(Hud.IsField ? "Sjunker av strid. " + PersonTexts.OffTheField : "Sjunker av hunger och av strid. " + (alone ? PersonTexts.AtZero(Hud.State, first, Members(chosen[0]).FirstOrDefault()) : "Den som når noll går hem.")));
         words.With(name, new Control { CustomMinimumSize = new Vector2(0, 4) }, moodRow.With(mood));
-        // Husbonden äter hemma och går inte att mata. På ett slagfält blir ingen hungrig.
-        bool eats = !Hud.IsField && chosen.Any(g => !Hud.Data.Units[g.Unit].Hero);
+        // Husbonden och hans gäng äter hemma och går inte att mata. På ett slagfält blir ingen hungrig.
+        bool eats = !Hud.IsField && chosen.Any(g => !Hud.Data.Units[g.Unit].Household);
         AddChild(eats ? head.With(words, FeedButton(chosen)) : head.With(words));
         // Raden står under huvudet, där en hel mening får plats.
         AddChild(status);
@@ -523,7 +525,7 @@ public partial class ArmyPage : Page
             count?.Set(people.Count.ToString());
             if (shots is not null)
             {
-                int left = people.Sum(p => p.Shots), full = people.Count * first.MaxShots;
+                int left = people.Sum(p => p.Shots), full = people.Sum(Hud.State.MaxShots);
                 shots.Set($"{left}/{full}", left * 4 <= full ? Style.Red : Style.Ink);
             }
             if (fuel is not null)
@@ -590,7 +592,7 @@ public partial class ArmyPage : Page
         Hud.Card.Explain(feed, c =>
         {
             // Det är två olika saker för den som håller hallonsnåret. I femte speltestet gick tolv man hem för att äta, och grannen kom.
-            var hungry = chosen.SelectMany(Members).Where(p => p.Mood < Hud.State.MaxMood(p) && !Hud.Data.Units[p.Unit].Hero).ToList();
+            var hungry = chosen.SelectMany(Members).Where(p => p.Mood < Hud.State.MaxMood(p) && !Hud.Data.Units[p.Unit].Household).ToList();
             int walks = hungry.Count(p => !Hud.State.ServerCanFeed(p));
             string server = Hud.Data.Units.First(u => u.Server && u.AllowedFor(Hud.Faction)).NameIn(Hud.Faction);
             c.Title(WithKey("Mata", Key.M));
@@ -604,7 +606,7 @@ public partial class ArmyPage : Page
             else if (walks == 0) c.Line($"{server} går till dem med mat, och de står kvar.");
             else c.Line($"{(walks == hungry.Count ? "De" : walks == 1 ? "En av dem" : $"{walks} av dem")} går själva till kafferepet och kommer sedan tillbaka.{(walks == hungry.Count ? " Under tiden är platsen tom." : "")}")
                 .Line($"{server} kommer till dem när det finns mat att bära ut.");
-            if (feed.Disabled) c.Line(chosen.SelectMany(Members).All(p => p.Mood >= Hud.State.MaxMood(p) || Hud.Data.Units[p.Unit].Hero) ? "Ingen är hungrig." : "Det finns ingen mat.", Style.Red);
+            if (feed.Disabled) c.Line(chosen.SelectMany(Members).All(p => p.Mood >= Hud.State.MaxMood(p) || Hud.Data.Units[p.Unit].Household) ? "Ingen är hungrig." : "Det finns ingen mat.", Style.Red);
         });
         return feed;
     }

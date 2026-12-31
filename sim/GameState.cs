@@ -69,7 +69,7 @@ public sealed partial class GameState
         {
             var p = setup.Players[i];
             state._computers.Add(p.IsComputer ? new ComputerState { Grudges = state.DrawGrudges(setup.Players.Count), Taste = state.DrawTaste() } : null);
-            state._players.Add(new Player((byte)i, p.Faction, p.IsComputer, state.Data.Goods.Count, state.Data.Units.Count, p.Difficulty, p.Team, state.Data.Heroes.Abilities.Length));
+            state._players.Add(new Player((byte)i, p.Faction, p.IsComputer, state.Data.Goods.Count, state.Data.Units.Count, p.Difficulty, p.Team, state.Data.Heroes.Abilities.Length, state.Data.EquippedUnits));
         }
         setup.Map?.ApplyTerritories(state.Map, setup.Players.Count);
         state.SetUpPlaces(setup.Map);
@@ -104,6 +104,7 @@ public sealed partial class GameState
                 for (int k = 0; k < group.Count; k++)
                     state.SpawnProfession((byte)i, state.Data.Professions[group.Profession], home.Entrance).Mood -= state.Data.Mood.StartSpread * seated++;
             if (side?.Hero ?? true) state.SpawnHero((byte)i, home);
+            state.SpawnGang((byte)i, home);
             state.SpawnScout((byte)i, home);
         }
         if (state.Mission is not null) state.SetUpMission();
@@ -210,7 +211,11 @@ public sealed partial class GameState
         Mission?.AddToHash(ref h);
         AddParcelsToHash(ref h);
         AddPlacesToHash(ref h);
-        Battle?.AddToHash(ref h);
+        if (Battle is not null)
+        {
+            Battle.AddToHash(ref h);
+            Data.Battlefield.AddToHash(ref h);
+        }
     }
 
     private void ApplyCommands(IReadOnlyList<Command> commands)
@@ -254,7 +259,11 @@ public sealed partial class GameState
                     OrderUnits(c.Player, c.A, c.B, c.C);
                     break;
                 case CommandType.MoveGroup:
-                    if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop) MoveGroup(c.Player, c.A, stop);
+                    if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop)
+                    {
+                        MoveGroup(c.Player, c.A, stop);
+                        sent.AtOnce = true;
+                    }
                     break;
                 case CommandType.AttackGroup:
                     if (CanAimAtGroup(c.Player, c.B)) AttackGroup(c.Player, c.A, c.B);

@@ -439,6 +439,29 @@ public class SharedFarmTests
         Assert.True(back.Orders > 0 && other.Orders > 0);
     }
 
+    /// <summary>
+    /// Värden och Spelare 2 delar gård, och båda försvinner. Ingen är kvar där, så datorn tar över den när tiden är ute, och det ska
+    /// alla få veta: också när den döda värdens listor räcker längre än den andras, så att matchen bara väntar på Spelare 2.
+    /// </summary>
+    [Fact]
+    public void ADeadHostDoesNotKeepTheFarmGoing()
+    {
+        var table = Table.Playing(4, seed: 44, minDelay: 10, maxDelay: 60, farms: new[] { 0, 1, 0, 1 });
+        table.Run(30_000);
+        var lost = table.Seats[2];
+        lost.Frozen = true;
+        table.RunUntil(() => table.Host.StalledMs > 1_000, 5_000, "stilla");
+        Assert.Equal(new[] { 2 }, table.Host.WaitingFor);
+        Assert.True(table.Host.FarmsGoOn);
+        table.Network.Kill(table.Seats[0].Transport);
+        table.Seats.RemoveAt(0);
+        table.Seats.Remove(lost);
+        table.RunUntil(() => table.Seats[0].Session.IsHost && table.Host.GatheringFor is [2] && table.Seats.All(s => s.Session.PatienceLeftMs >= 0), 60_000, "väntar");
+        Assert.All(table.Seats, s => Assert.Equal(new[] { 2 }, s.Session.WaitingFor));
+        Assert.All(table.Seats, s => Assert.False(s.Session.FarmsGoOn));
+        table.RunUntil(() => table.Seats.All(s => s.State.Players[0].IsComputer), 40_000, "datorn har gården");
+    }
+
     /// <summary>Värden delar gård och går, eller dör. Den andra sköter gården, och den som står på tur blir värd.</summary>
     [Theory]
     [InlineData(41, false)]

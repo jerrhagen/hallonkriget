@@ -28,7 +28,8 @@ public sealed partial class Relief : Node
     private readonly int _cw, _ch;
     private readonly float[] _lift;
 
-    private readonly List<(Node2D Node, Vector2 From)> _following = new();
+    /// <summary>Noden, var dess förälder står och dess rityta, som är densamma så länge noden finns.</summary>
+    private readonly List<(Node2D Node, Vector2 From, Rid Item)> _following = new();
     private readonly HashSet<ulong> _known = new();
 
     /// <summary>Den högsta lyftningen på kartan, i världspixlar: så långt under bildens kant kan något stå och ändå synas.</summary>
@@ -114,7 +115,7 @@ public sealed partial class Relief : Node
     internal void Follow(Node2D node, Vector2 from)
     {
         if (node is Lay.ILiftsItself) return;
-        if (_known.Add(node.GetInstanceId())) _following.Add((node, from));
+        if (_known.Add(node.GetInstanceId())) _following.Add((node, from, node.GetCanvasItem()));
     }
 
     /// <summary>Ställer en nod som står still (Lay.Stand): lyft efter marken under dess Position, och skjuvad efter lutningen över bredden lean.</summary>
@@ -131,25 +132,30 @@ public sealed partial class Relief : Node
         RenderingServer.CanvasItemSetTransform(node.GetCanvasItem(), t);
     }
 
-    /// <summary>Strax innan bilden ritas, när alla har flyttat sig färdigt. Mätaren anropar den själv när den inte ritar.</summary>
+    /// <summary>
+    /// Strax innan bilden ritas, när alla har flyttat sig färdigt. Mätaren anropar den själv när den inte ritar. Den som är gömd, själv
+    /// eller med sitt hus, ritas inte och ställs först när den syns igen: sent i en match är det de flesta, och varje fråga till motorn kostar.
+    /// </summary>
     private void PlaceAll()
     {
         for (int i = _following.Count - 1; i >= 0; i--)
         {
-            var (node, from) = _following[i];
-            if (!IsInstanceValid(node) || node.IsQueuedForDeletion())
+            var (node, from, item) = _following[i];
+            if (!IsInstanceValid(node))
             {
                 _following.RemoveAt(i);
                 continue;
             }
+            // Den som är långt utanför bilden ställs dit när hen kommer in i den, och den som är gömd när den syns igen.
+            if (node is PersonView { IsFar: true } || !node.IsVisibleInTree()) continue;
             var t = node.Transform;
             t.Origin = new Vector2(t.Origin.X, t.Origin.Y - LiftAt(from + t.Origin));
-            RenderingServer.CanvasItemSetTransform(node.GetCanvasItem(), t);
+            RenderingServer.CanvasItemSetTransform(item, t);
         }
         if (_known.Count > _following.Count * 2 + 64)
         {
             _known.Clear();
-            foreach (var (node, _) in _following) _known.Add(node.GetInstanceId());
+            foreach (var (node, _, _) in _following) _known.Add(node.GetInstanceId());
         }
     }
 
@@ -160,16 +166,22 @@ public sealed partial class Relief : Node
     /// Hörnens läge är lyft; UV är läget på marken i rutor, som shadern målar efter. margin rutor utanför kartan
     /// fortsätter marken på kantens höjd, så att målningen kan sluta ojämnt mot pappret.
     /// </summary>
-    public ArrayMesh Surface(int margin)
+    public ArrayMesh Surface(int margin) => SurfaceOf(margin, new Rect2I(0, 0, (_map.Width + 2 * margin) * Split, (_map.Height + 2 * margin) * Split))!;
+
+    /// <summary>
+    /// En del av samma yta: de fyrkanter i nätet som ligger i part och som only säger ja till (x och y i halva rutor från ytans hörn).
+    /// Hörnen är desamma på bråket när, så delarna passar ihop och målas som om de var hela. Null om det inte blev någon.
+    /// </summary>
+    public ArrayMesh? SurfaceOf(int margin, Rect2I part, Func<int, int, bool>? only = null)
     {
         const int split = Split;
-        int w = (_map.Width + 2 * margin) * split + 1, h = (_map.Height + 2 * margin) * split + 1;
+        int w = part.Size.X + 1, h = part.Size.Y + 1;
         var vertices = new Vector2[w * h];
         var uvs = new Vector2[w * h];
         for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++)
         {
-            var tile = new Vector2((float)x / split - margin, (float)y / split - margin);
+            var tile = new Vector2((float)(part.Position.X + x) / split - margin, (float)(part.Position.Y + y) / split - margin);
             var ground = tile * WorldView.Tile;
             vertices[y * w + x] = new Vector2(ground.X, ground.Y - LiftAt(ground));
             uvs[y * w + x] = tile;
@@ -179,10 +191,13 @@ public sealed partial class Relief : Node
         for (int y = 0; y < h - 1; y++)
         for (int x = 0; x < w - 1; x++)
         {
+            if (only is not null && !only(part.Position.X + x, part.Position.Y + y)) continue;
             int i = y * w + x;
             (indices[n], indices[n + 1], indices[n + 2], indices[n + 3], indices[n + 4], indices[n + 5]) = (i, i + 1, i + w + 1, i, i + w + 1, i + w);
             n += 6;
         }
+        if (n == 0) return null;
+        if (n < indices.Length) Array.Resize(ref indices, n);
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = vertices;
@@ -194,7 +209,18 @@ public sealed partial class Relief : Node
     }
 
     /// <summary>I så många delar delas varje ruta åt varje håll i nätet.</summary>
-    private const int Split = 2;
+    public const int Split = 2;
+
+    /// <summary>Hur mycket marken är lyft som minst och som mest i en rektangel av rutor, i världspixlar.</summary>
+    internal (float Least, float Most) LiftIn(Rect2 tiles)
+    {
+        int x0 = Math.Clamp(Mathf.FloorToInt(tiles.Position.X), 0, _cw - 1), x1 = Math.Clamp(Mathf.CeilToInt(tiles.End.X), 0, _cw - 1);
+        int y0 = Math.Clamp(Mathf.FloorToInt(tiles.Position.Y), 0, _ch - 1), y1 = Math.Clamp(Mathf.CeilToInt(tiles.End.Y), 0, _ch - 1);
+        (float least, float most) = (float.MaxValue, 0);
+        for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++) (least, most) = (Mathf.Min(least, _lift[y * _cw + x]), Mathf.Max(most, _lift[y * _cw + x]));
+        return (least, most);
+    }
 
     /// <summary>
     /// Marken som en bild åt shadern, en bildpunkt per hörn. Rött och grönt är hur marken lutar åt höger och nedåt på
@@ -222,6 +248,49 @@ public sealed partial class Relief : Node
             shape[i * 4 + 3] = (Half)near[i];
         }
         return Image.CreateFromData(_cw, _ch, false, Image.Format.Rgbah, MemoryMarshal.AsBytes(shape.AsSpan()).ToArray());
+    }
+
+    /// <summary>
+    /// HeightImage i fine punkter per ruta, redan utjämnad som hojd_i i mark.gdshader gör det, och margin rutor utanför kartan med. Mellan
+    /// punkterna är kurvan så gott som rak, så ett uppslag ger samma svar som de fyra. height är bilden från HeightImage.
+    /// </summary>
+    public Image FineHeightImage(Image height, int fine, int margin)
+    {
+        var from = MemoryMarshal.Cast<byte, Half>(height.GetData()).ToArray();
+        int w = (_map.Width + 2 * margin) * fine, h = (_map.Height + 2 * margin) * fine;
+        // Först i sidled för varje rad i den grova bilden, och sedan i höjdled.
+        var rows = new float[w * _ch * 4];
+        var (at, weight) = Spline(w, _cw);
+        for (int y = 0; y < _ch; y++)
+        for (int x = 0; x < w; x++)
+        for (int k = 0; k < 4; k++)
+        for (int c = 0; c < 4; c++) rows[(y * w + x) * 4 + c] += weight[x * 4 + k] * (float)from[(y * _cw + at[x * 4 + k]) * 4 + c];
+        var to = new Half[w * h * 4];
+        (at, weight) = Spline(h, _ch);
+        for (int y = 0; y < h; y++)
+        for (int i = 0; i < w * 4; i++)
+        {
+            float sum = 0;
+            for (int k = 0; k < 4; k++) sum += weight[y * 4 + k] * rows[at[y * 4 + k] * w * 4 + i];
+            to[y * w * 4 + i] = (Half)sum;
+        }
+        return Image.CreateFromData(w, h, false, Image.Format.Rgbah, MemoryMarshal.AsBytes(to.AsSpan()).ToArray());
+
+        // För varje fin punkt: vilka fyra hörn den vägs ihop av och hur mycket de väger
+        (int[] At, float[] Weight) Spline(int count, int corners)
+        {
+            var (indices, weights) = (new int[count * 4], new float[count * 4]);
+            for (int i = 0; i < count; i++)
+            {
+                float p = (i + 0.5f) / fine - margin;
+                int whole = Mathf.FloorToInt(p);
+                float f = p - whole, f2 = f * f, f3 = f2 * f;
+                float w0 = (1 - 3 * f + 3 * f2 - f3) / 6, w1 = (4 - 6 * f2 + 3 * f3) / 6, w3 = f3 / 6;
+                (weights[i * 4], weights[i * 4 + 1], weights[i * 4 + 2], weights[i * 4 + 3]) = (w0, w1, 1 - w0 - w1 - w3, w3);
+                for (int k = 0; k < 4; k++) indices[i * 4 + k] = Math.Clamp(whole - 1 + k, 0, corners - 1);
+            }
+            return (indices, weights);
+        }
     }
 
     /// <summary>Jämnar ut med vikterna 1, 2, 1 åt varje håll, passes varv. Fyra varv är ungefär en och en halv ruta.</summary>

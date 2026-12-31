@@ -1,23 +1,29 @@
 # Överlämningen
 
-Skriven den 28 och 29 december 2026 av den styrande sessionen, inför att Arons abonnemang slutar den 1 januari 2027. Därefter går inga sessioner av sig själva. Det här är vad som finns, vad som är provat, vad som inte är det, och hur arbetet tas upp igen: av Aron själv, eller av en ny session som börjar här.
+Skriven den 28 till 31 december 2026 av den styrande sessionen, inför att Arons abonnemang slutar den 1 januari 2027. Därefter går inga sessioner av sig själva. Det här är vad som finns, vad som är provat, vad som inte är det, och hur arbetet tas upp igen: av Aron själv, eller av en ny session som börjar här.
 
 ## Läget
 
-- **Version 0.9.0, regelversion 38, protokoll 10.** Allt som var beställt till den första utgåvan är inne i `main`.
-- **Ett utkast till utgåvan ligger under Releases** med Windows, Mac, Linux, Android, handboken och kontrollsummorna. Bara Aron publicerar (`docs/utgavor.md`, Gången). Webbsidan visar bara publicerade utgåvor och byggs om av sig själv när en publiceras.
-- **Testerna är gröna på Windows, macOS, Linux och Linux på ARM**, och alla fyra paketen är byggda och provstartade på sitt system av GitHubs maskiner.
-- Pulsen (den schemalagda uppgiften Hallonkriget: styrpuls) stängs av den 31 december.
+- **Version 0.9.2, regelversion 39, protokoll 10.** 0.9.1 gavs ut den 29 december och är den första utgåvan. Aron har spelat den på en dator, och hans bror också.
+- **Ett utkast till 0.9.2 ligger under Releases** med Windows, Mac, Linux, Android, handboken och kontrollsummorna. Bara Aron publicerar (`docs/utgavor.md`, Gången). Webbsidan visar bara publicerade utgåvor och byggs om av sig själv när en publiceras, på ungefär tio minuter.
+- **Utkastet ska vara byggt av den sista commiten i `main`.** Under den 31 december gick många ändringar in som ändrar reglerna utan att regelversionen höjdes (39 är inte utgiven). Två byggen av 0.9.2 från olika commits släpper in varandra i en match och räknar sedan olika. Jämför därför commiten som står i utkastet med den översta i `main` innan något publiceras, och är de olika: kör flödet **Utgåva** en gång till (Actions, Utgåva, Run workflow, android: ja), vänta en timme och publicera det nya utkastet.
+- **Testerna är gröna på Windows, macOS, Linux och Linux på ARM**, och alla paketen är byggda och provstartade på sitt system av GitHubs maskiner.
+- **Den 31 december** gick sju sessioner igenom hela spelet, och varje ändring fick en egen granskare (`docs/granskning/granskare.md`). Rapporterna ligger i `docs/granskning/slutgranskning/`, och en session som spelade som ny skrev `docs/granskning/spelupplevelsen.md`: läs den först av dem, den säger vad som skaver för den som börjar. Arons beslut från dagen står överst i `docs/beslut.md`.
+- Pulsen (den schemalagda uppgiften Hallonkriget: styrpuls) stängs av när sessionerna slutar. Efter det går ingenting av sig självt.
 
-## Före publiceringen: det bara en människa kan prova
+## Det bara en människa kan prova
 
-1. **Starta spelet på en dator.** Ingen människa har startat Windows-, Mac- eller Linuxpaketet, och ingen har spelat datorversionen sedan den 24 december. Be någon hämta filen ur utkastet, starta den och spela en kvart mot datorn.
-2. **Telefon mot dator** i samma match, över internet (`docs/installera.md`).
-3. **En riktig platta.** Spelet har bara gått i emulator. Minnesprovet säger att 4 GB räcker med hela bilder; om det hackar finns Lätta bilder och Träden i vinden i inställningarna. Mätaren i inställningarna visar bilder per sekund.
-4. **Två på samma gård:** `docs/granskning/samma-gard/provlista.md`.
-5. **Ett beslut:** Googles krav på registrerade utvecklare för appar utanför Play (`docs/utgavor.md`, Surfplattan).
+1. **Slagfältet** (nytt i 0.9.2) har bara gått i proven: inte på en riktig telefon eller platta, och inte över ett riktigt nät. Bildfarten på Stora slaget, med fyra arméer i bild, är inte mätt på en platta.
+2. **Tangenterna för trupperna, Reträtt, skytten som lyder, logens knapp, larmraden, överblicken och gänget** (nya i 0.9.2) är provade med låtsade tangenttryck och klick och av sessioner som spelade genom gränssnittet, inte av en människa. Reträtt (Backsteg) och gänget är det som mest ändrar hur en match känns: spela en match med Platser och säg om de hjälper. Ingen har lyssnat på larmen: vällingklockan ringer när ett hus börjar tas och varningen för de andra larmen. Blir det för mycket ljud när gården anfalls är det `Attention.IsHeard` och `AlarmBar` som avgör vad som hörs.
+3. **Hacket hos Arons bror.** En lång planerad väg ritades om varje bildruta och var nära att krascha spelet; det är rättat och mätt utan grafikkort (3,4 till 1,9 ms per bildruta med 80 rutor väg, och trängsel 5,3 till 4,3). Om det fortfarande är trögt med mycket folk och ingen planerad väg på hans dator är det ritandet på grafikkortet, och då är nästa sak att pröva den målade marken på datorn (`--malad-mark=ja`, om den är inne) och Kartans upplösning.
+4. **Plattans fart.** Barnens platta (Lenovo Tab P11 Plus) gav 8 bilder i sekunden i menyn och 6 till 7 i en match med 0.9.1. I 0.9.2 finns Kartans upplösning och Mätaren med Prova vad som tynger under Inställningar. Ingen har mätt på plattan efter det. Mät Full, 2/3 och Halv på en tom gräsmatta och i en match, och sätt sedan plattans förval i `Tablet.WorldPoints` (`game/Scenes/Tablet.cs`). Kritringar, flaggor och humörmoln blir mjukare i de lägre stegen.
+5. **Telefon mot dator** i samma match, över internet (`docs/installera.md`).
+6. **En riktig platta.** Spelet har bara gått i emulator och på Arons telefon. Minnesprovet säger att 4 GB räcker med hela bilder; om det hackar finns Lätta bilder och Träden i vinden i inställningarna. Mätaren i inställningarna visar bilder per sekund.
+7. **Två på samma gård:** `docs/granskning/samma-gard/provlista.md`.
+8. **Ljudet på telefonen när appen lämnas under starten** är rättat i 0.9.1 men bara provat i emulator.
+9. **Ett beslut:** Googles krav på registrerade utvecklare för appar utanför Play (`docs/utgavor.md`, Surfplattan).
 
-Står det "Ge inte ut det här utkastet" överst i utkastet: publicera inte, läs varför i `docs/utgavor.md`.
+Står det "Ge inte ut det här utkastet" överst i utkastet: publicera inte, läs varför i `docs/utgavor.md`. Oftast är det Android-provet som inte fick tag i emulatorns systembild, och då räcker Re-run failed jobs.
 
 ## Att rätta ett litet fel efteråt
 
@@ -25,35 +31,46 @@ Utan en session går det så här, också från en telefon:
 
 1. Ändra filen på GitHub i en egen gren och öppna en pull request. Rör ändringen `sim/`, `net/` eller `data/` kör flödet **Tester** av sig självt på alla fyra systemen.
 2. Slå ihop när den är grön.
-3. **En apk att prova:** Actions, **Export**, Run workflow, välj `surfplattan`. Efter ungefär 40 minuter ligger `Hallonkriget-0.9.0-android.apk` under Artifacts. Den är signerad med samma nyckel och installeras över den gamla.
+3. **En apk att prova:** Actions, **Export**, Run workflow, välj `surfplattan`. Efter ungefär 40 minuter ligger `Hallonkriget-0.9.2-android.apk` (med den version som gäller då) under Artifacts. Den är signerad med samma nyckel och installeras över den gamla.
 4. **En ny utgåva:** höj `config/version` i `game/project.godot`, skriv en rad överst i `CHANGELOG.md`, slå ihop, och kör **Utgåva** (Android: ja). Läs utkastet och tryck på Publish release.
 
-GitHub har ont om Mac-maskiner. Blir bara `mac` eller ett `apple`-jobb avbrutet: Re-run failed jobs. Det gick på andra försöket den 28 december.
+GitHub har ont om Mac-maskiner. Blir bara `mac` eller ett `apple`-jobb avbrutet: Re-run failed jobs. Det har gått på andra eller tredje försöket varje gång. Provet på Android tar ungefär 50 minuter.
 
 Med en ny session (eller på egen dator): läs `docs/styrning.md` och `CLAUDE.md`. Innan något som rör `game/View` eller `game/Ui` slås ihop ska `python tools/slumpklick.py match --platser` ha gått minst 4 000 steg, på datorn och med `--telefon`. Det var så de två läckor som kom in under julen hittades. Ändras nätprovet eller provet på Android: kör `python tools/utgava_prov.py`.
 
 En ändring av reglerna (allt i `sim/` som ändrar vad som händer) höjer `RulesVersion`. Då går äldre sparfiler och repriser inte att öppna, och spelet säger det. Att spela tillsammans kräver alltid exakt samma version.
 
-## Till nästa utgåva (Arons önskemål)
+## Till nästa utgåva
 
-- **Slagfältet** finns sedan 0.9.2 (`sim/Battlefield/README.md`, beslutet den 30 december). Att bygga vidare på: datorn går alltid rakt på (svår stannar en gång på vägen och ordnar leden) och går aldrig runt, arméerna på Stora slaget är jämna med två men lutar åt Storgården med fyra (55 av 100, på svår 60), rådgivaren säger inget där, och man kan inte välja själv vilka förband som ska vara med.
-- **Hus som slås sönder** som ett eget läge (stycket i beslutet från F55 i `docs/beslut.md`). Aron: "att bara ta dom duger gott", "kanske lägga till det senare som ett eget läge".
-- **Filmens klipp "bordet"** (18,8 till 22,3 sekunder i `docs/trailer/utkast.mp4`, som också är webbsidans film) visar kafferepets träd med de gamla skarvarna i stammen. Det är det enda klippet där det syns. Ta om det när filmen ändå spelas om (`tools/trailer.py`).
-- **Rösterna:** Aron tycker att bärarna och de andra låter låga och enformiga. Varje slag ska ha sin egen röst, småfolket ljusare, och man och kvinna tydligt olika. En session arbetade med det den 29 december; finns det inte i `main` ligger det på sin gren med en film att lyssna på.
+Arons önskemål och det som blev över, det viktigaste först.
 
-Inkommet den 29 december, före den första utgåvan: att ångra Mata (regelversion 38), kafferepets och landskapets trädstammar utan skarvar, statistiksidan Hela gården, och Sixtens och Majors egen rad i arméfliken med knappen Skicka. Struket av Aron: att gubbarnas egenskaper låses upp med hus.
+- **Hur trupperna känns att styra.** Arons bror spelade 0.9.1 på en dator och tyckte att det var svårt att få överblick och att styra trupperna, utan att kunna säga vad. En session spelade och mätte den 31 december: `docs/granskning/truppstyrning.md` har svaren, det som är kvar i vyn och ett förslag per regel som skulle behöva ändras. Det som gjordes i 0.9.2 står i `CHANGELOG.md`.
+- **Slagfälten.** Striderna är tre gånger så långa sedan den 31 december, och stormningens slag, speglingen mellan norr och söder och svår är rättade efteråt. Kvar: suggorna är starkare där än hemma (sex suggor som stormar tjugo räfsor vinner 100 av 100, hemma 51), och tio cyklar mot tio räfsor vinner 50 (hemma 81). En nybörjare som skickar en grupp i taget på lätt vinner 43 av 100 som Torpet och 99 som Storgården på Slagfältet. Två datorer på lätt mot varandra på Stora slaget: Torpet 38. Menyn säger att svår går till anfall efter ungefär två minuter, men på Stora slaget står den två och en halv. Provet för stridens längd på lätt ligger på sin gräns (2,3 minuter): fälls det av nästa ändring, sänk gränsen på lätt till 2,0.
+- **Hallonbacken i vanliga matcher** har samma vridna uppställning i söder som slagfälten hade (en grupps led speglas mellan öst och väst men inte mellan norr och söder), men norr och söder vinner lika ofta: 37 och 39 av 100 på 402 matcher utan platser, och 24 oavgjorda. Det är inte rört, och behöver inte röras för balansens skull.
+- **Gänget** (Kortgänget och Jaktlaget, Arons kompisgäng) finns från början när Platser är valt, på alla gårdar. Det första slaget kommer efter tre minuter i stället för tjugosju. Med fyra datorer på Hallonbacken slutar 28 av 100 matcher oavgjorda efter två timmar mot 24,5 utan gäng, och en startplats vinner dubbelt så ofta som de andra där. Det är mätt dator mot dator, inte med människor. Ingen människa har spelat med gänget. Talen står i `docs/granskning/slutgranskning/tidigt-krig.md`.
+- **Det som helheten såg** (`docs/granskning/spelupplevelsen.md`, med ett tillägg sist efter att den spelade på allt det nya): överblicken och larmen löser det mesta av det den såg. Kvar enligt den: Reträtt räddar bara en del (två av fem kom undan gässen, och en ny spelare väntar sig nog att få hem folket), vägen till en armé är lång och en förlorad strid dyr (Aron sade nej till att soldater behåller räfsan: "ändrar ganska mycket"; fråga igen när Aron har spelat med gänget), ensamma enheter ser likadana ut på långt håll, och en gång syntes den egna lappen men inte grannens mitt i en strid i snåret. Ord under flikarna på datorn är inte gjort (bild i `docs/granskning/truppstyrning/flikarna.jpg`, en rad i `Hud.AddTab`; Aron hade inte svarat).
+
+Inkommet i 0.9.1: rösterna (varje slag av folk och soldater har sin egen) och ljudet som tystnar när spelet lämnas på telefon och platta. I 0.9.2: Slagfältet med längre strider, tangenterna för trupperna och kryssen där grupperna ska stå, Reträtt, logens knapp, raden om den som är låst i närstrid, Kartans upplösning och Mätaren, de långa vägarna som inte tynger spelet, slutgranskningens rättningar, arméflikens puts, det rena avslutet av ljudet, kaffets kurva och filmens omtagna klipp. Struket av Aron: att gubbarnas egenskaper låses upp med hus.
 
 ## Känt och inte rättat
 
 - **Gården startade inte, en gång av ungefär 140 starter i proven utan fönster:** bilden med stigarnas brus var tom när matchen startade (`MarkField.cs`). Nu ritas stigarna utan brus i det fallet och spelet skriver en rad i loggen, men orsaken är inte hittad. Står raden "Markens brus gick inte att läsa" i en logg från en riktig dator eller telefon är det värt att leta vidare.
-- **En krasch i motorns ljudtråd,** en gång i slumpklicken på telefonen utan fönster, inte upprepad på 92 försök med samma frö (`docs/granskning/stabilitet.md`).
-- **Ljudet på telefonen när appen lämnas under starten:** Aron har flera gånger lämnat appen medan den första startbilden visades, och då har fågelkvittret fortsatt i en annan app och skärmen varit svart när han kom tillbaka. En session letade efter orsaken den 29 december. Står rättningen inte i `CHANGELOG.md` är felet kvar: stäng appen helt och starta om.
+- **Spelet väntar in ljudtråden en gång per bildruta** (`GameAudio.LetTheMixerPass`), för att kraschen i motorns ljudtråd inte ska ta en match (ett fel i Godot 4.4.1, `docs/granskning/stabilitet.md`). I vanligt spel kostar det ingenting som går att mäta (0,02 ms i snitt). Men hänger sig datorns ljudsystem står spelet still tills det svarar igen: med ljudservern fryst i tio sekunder stod spelet still i 9,5, och gick sedan vidare av sig självt. På Windows håller motorn samma lås medan ljudkortet byts, så ett byte till hörlurar under spelet bör ge ett hack så länge bytet tar. Det är bara läst i Godots källkod: ingen har provat på Windows, Mac eller en riktig telefon. Ställer det till det: ta bort anropet i `GameAudio._Process` (en rad), så är allt som i 0.9.1, med kraschen kvar.
+- **"malloc(): corrupted top size"** en enda gång, mitt i ett bokprov på telefonen utan fönster med rättningen av avslutet, inte i avslutet. Inte återskapat på över 300 körningar. Okänd orsak.
+- **Ett bygge av 0.9.2 läser inte en sparfil eller repris från ett annat bygge av 0.9.2** om reglerna har ändrats emellan (regelversionen är 39 i båda). Sparfilerna från 0.9.1 berörs inte av det: de har regelversion 38 och får det vanliga beskedet.
+- **Längst utzoomat** (hela kartan i bild, nytt i 0.9.2 om överblicken är inne) ritas mer än förut. `python tools/matspelet.py utzoomat` faller om det går över en tredjedel av vad motorn tål.
+- **"ObjectDB instances leaked at exit"** stod i loggen vid varje avslut före den 31 december. Kvittona på de 24 bilderna hämtas nu på samma sätt som de beställs (`docs/granskning/stabilitet.md`). Står raden kvar i en logg är det något annat som har blivit kvar.
+- **Väntan på ljudet vid avslut** (högst 0,4 sekunder, `GameAudio.LetTheMixerFinish`) är bara provad utan ljudkort och i emulator.
+- **Vedhuggarstugan och stenboden går att bygga där det inte finns skog eller sten inom räckhåll.** Texten blir röd, men bygget går igenom.
+- **På telefonen kan rådets bubbla skymma stugan** i början av en match.
+- **I ett lågt fönster på datorn** (720 högt) syns bara ett par rader av gruppernas lista när en grupp är vald, och raden om den vilande gubben rullar med listan.
+- **Siffrorna på grupperna** (Ctrl och 1 till 9) följer inte med i sparfilen.
 - **En loge går att hålla** om den ställer ut en ny försvarare minst var 55:e sekund, eftersom det tar 60 sekunder att ta ett hus. Det händer inte i datorns matcher (hälften av belägringarna är över på en minut, ingen låser sig).
 - **Vedtraven står tom** ungefär en gång i halvtimmen, i snitt en och en halv minut, när vedkastaren äter. Då ser den som ett vanligt hus. Två travar med var sin vedkastare täcker luckan.
 - **Den som har laddat om går ensam tillbaka** till ett snår som fienden håller.
 - **Orden i listan Hus som står still** för brist på varor och saknad arbetare är provade i test, men bara "har fullt med" är sedd i spelet.
 - **Bildminnets tabell** i `docs/surfplatta.md` är mätt före platsernas bilder.
-- **Ingen människa har spelat mot datorns gubbe** eller en hel match med platserna på en dator.
+- **Ingen människa har spelat mot datorns gubbe** på en dator, så vitt den styrande sessionen vet.
 
 ## Kända skevheter i balansen
 
@@ -65,7 +82,28 @@ Mätta dator mot dator med regelversion 36 och platsernas slutliga lägen; vedtr
 - **Nybörjaren** (som gör som rådgivaren säger) vinner bara vid snåret, och på Grannarna är normal nästan lika lätt som lätt (94 mot 97 av 100).
 - **Svår** vinner mindre över normal på Hallonbacken med platser (74 mot 83).
 
+**Slagfälten**, mätta dator mot dator den 31 december efter #302 (400 till 1 000 slag per tal): normal mot normal vinner Torpet 50 av 100 på Slagfältet och 55 till 56 på Stora slaget (två arméer, fyra med lägren varannan, två mot två). Norr mot söder på Stora slaget: 51 mot 49. Svår vinner över normal i 54 till 57 av 100 som Torpet och 64 som Storgården på Slagfältet, och 54 till 57 och 52 till 57 på Stora slaget. Normal och svår vinner alla slag mot lätt. En låtsad nybörjare på lätt vinner nästan alltid om alla skickas på en gång eller väntar in datorn (72 som Storgården på Stora slaget), och 12 av 100 mot normal om den väntar in datorn. Striden varar drygt tre minuter på Slagfältet och upp till drygt fem på Stora slaget, och inget slag av 470 blev oavgjort. Ingen människa har spelat ett helt slag efter ändringarna.
+
 Mät om med kommandona i `CLAUDE.md` (`dator`, `startplatser`, `nyborjare`, `--med-platser`) när reglerna eller datorn ändras.
+
+## Det som gick in den sista dagen
+
+Allt nedan är inne i `main` och har haft en egen granskare (`docs/granskning/granskare.md`), utom där det står annat. Listan för spelaren står i `CHANGELOG.md`, skälen i `docs/beslut.md`.
+
+Slagfältet med längre strider, tangenterna för trupperna, Reträtt, den fällda gaffeln hos gardet som tar emot en stormning, skytten som lyder en order att gå, logens knapp, raden om den som är låst i närstrid, larmraden och ordningen bland beskeden, överblicken, gänget, Kartans upplösning, Mätaren, den målade marken på platta och telefon, vägarna och kritan som inte tynger spelet, rättningen av kraschen vid avslut, slutgranskningens rättningar (reglerna, nätet, gränssnittet, rörelserna, husen, texterna) och listan över det nya på webbsidan.
+
+Är något fortfarande öppet på GitHub när du läser det här står det som Open under Pull requests, med vad som återstod i sin text.
+
+## Fynd från granskarna som står kvar
+
+- **Avslutet** är rättat men inte provat för hand på en riktig telefon, Windows eller Mac. Importen av bilder utan fönster (`--headless --import`) dog 2 gånger av 38 med rättningen och 0 av 34 utan, med samma slags minnesfel som brusbilden ovan; rättningen körs inte under importen, och skillnaden är för liten för att säga något. Dör importen i ett bygge hos GitHub: kör om jobbet.
+- **Den målade marken** är inte mätt på en riktig platta. Står "Den målade marken fungerar inte här" i loggen har den gamla vägen tagit över, och då är allt som förut men utan vinsten.
+- **En lång mur som dras i paus** ger något tyngre enstaka bildrutor medan man drar (99 av 100 under 14,0 ms mot 10,7 förut), fast snittet är lägre: alla väntande rutor ritas om för varje ny (`StakedOut.Show`). Plattan är inte mätt.
+- **Rådgivaren kan vara tyst i omkring tre minuter** som längst under de första tjugo minuterna i en match med platser (den låtsade nybörjaren, 24 matcher per karta), också sedan gängets småstrider slutade hålla inne råden om gården. Det är längre än någon strid, så det har en orsak till, som inte är undersökt (`docs/granskning/slutgranskning/beskeden.md`, Kvar).
+- **Larmraden** är bred och täcker lapparna för grupper högst upp på kartan så länge ett larm syns.
+- **Nätet:** försvinner två från samma gård och värden är kvar kommer beskedet att datorn tar över gården 30 sekunder för tidigt, och knappen behöver två tryck (`net/NetSession.cs:126`). I ett sällsynt läge får den nya värden och gästerna olika besked (`net/HostSession.cs:714`). Matchen kan räknas isär, med besked, om värden dör några tiondelar efter en överlämning. En gäst med ett ändrat spel kan stoppa en match. Listan står i `docs/granskning/slutgranskning/regler.md`.
+- **Logens knapp (F6)** väljer loge efter rekryter och kö, inte efter utrustning.
+- **Mätverktyget på plattan** (Prova vad som tynger): proven är till för att mäta, inte för att spela med.
 
 ## Idéer som har legat sedan förr
 
@@ -73,4 +111,4 @@ Landsfiskalen den 1 augusti som en klocka för matchen, väder som påverkar och
 
 ## Grenarna
 
-Allt som skulle in är inne. Grenarna `claude/...` på GitHub är sessionernas arbetsgrenar och innehåller inget som saknas i `main`, utom filmer och hörprov som med flit inte ligger i `main` (`claude/f8-filmen`, `claude/f34-hjulspar`). De kan ligga kvar eller tas bort.
+Grenarna `claude/...` på GitHub är sessionernas arbetsgrenar. De innehåller inget som saknas i `main`, utom filmer och hörprov som med flit inte ligger i `main` (`claude/f8-filmen`, `claude/f34-hjulspar`) och det som står under Det som var på väg in. De kan ligga kvar eller tas bort. Under Releases ligger också ett gammalt utkast för 0.9.0, som aldrig gavs ut och kan tas bort.

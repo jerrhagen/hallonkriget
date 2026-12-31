@@ -27,6 +27,7 @@ namespace Hallonkriget.Game;
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish, och --gor=varv går runt huset), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// --textmatt=15 låter en låtsad nybörjare spela så många minuter och räknar texten som kommer av sig själv (TextPressure.cs).
+/// --larm=hus,arme,grupp låtsas att de larmen pågår (AlarmBar.cs).
 /// --autospar=10 sparar av sig självt var tionde sekund, också när Regi spelar.
 /// </summary>
 public partial class Gard : Node2D
@@ -163,12 +164,14 @@ public partial class Gard : Node2D
         _advisor.Covered = () => _hud.Blocked || Phone.IsOn && _hud.Card.Visible;
         _advisor.Away = () => _hud.Reading || _hud.MapOpen || _hud.GiftCoversCorner || _hud.CornerNoteReaches(_advisor.Bubble);
         _advisor.Busy = () => _hud.SeesFight;
+        _advisor.Fights = () => _hud.Fights;
         _advisor.Crowded = () => _hud.Papers.Any();
         _advisor.Commands = () => Phone.IsOn && _hud.SelectedGroups.Count > 0;
+        (_advisor.Order, _advisor.Missed) = (() => _hud.Order, _hud.Missed);
         _advisor.Pointed = () => _hud.Hand is { } hand ? AdvisedPlace.OnScreen(_hud, _advisor).Concat(hand.Taken) : AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
         // I en repris finns inget hörn att hålla sig undan. Utan den skillnaden blev raden vid musen stående där den först kom upp.
-        if (Advises) (_hud.Taken, _hud.Bubble) = (() => _advisor.Taken, () => _advisor.Bubble);
+        if (Advises) (_hud.Taken, _hud.Bubble, _hud.BubbleWeight, _hud.BubbleText) = (() => _advisor.Taken, () => _advisor.Bubble, () => _advisor.Shown, () => _advisor.Text);
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _advisor.Dropped = _hud.DropScout;
@@ -202,7 +205,7 @@ public partial class Gard : Node2D
 
         if (Args.ContainsKey("provspara")) TrySaveAndLoad();
         if (Args.TryGetValue("textmatt", out var measured))
-            AddChild(new TextPressure(this, _hud, float.Parse(measured, CultureInfo.InvariantCulture), cam is null ? float.Parse(Args.GetValueOrDefault("nara", "1.3"), CultureInfo.InvariantCulture) : null));
+            AddChild(new TextPressure(this, _hud, float.Parse(measured, CultureInfo.InvariantCulture), cam is null ? float.Parse(Args.GetValueOrDefault("nara", "1.3"), CultureInfo.InvariantCulture) : null, Args.GetValueOrDefault("textbilder")));
         // Skärmbilder och prov ska inte lämna sparfiler efter sig.
         if (Arguments.Parse().TryGetValue("autospar", out var often)) StartAutoSaves(double.Parse(often, CultureInfo.InvariantCulture));
         else if (!Regi.Active) StartAutoSaves(AutoSaves.Every);
@@ -212,6 +215,7 @@ public partial class Gard : Node2D
         if (Args.TryGetValue("hastighet", out var speed)) _match.Speed = int.Parse(speed);
         if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end switch { "forlust" => 1, "ute" => EndScene.Undecided, _ => 0 });
         if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
+        if (Args.TryGetValue("larm", out var alarms)) _hud.PretendAlarms(alarms.Split(','));
         if (Args.TryGetValue("bok", out var page)) _hud.OpenBook(BookTopic.Named(data, BookPage.Read(data), page));
         Open = this;
         SaveFiles.Photograph = TakePicture;
@@ -419,6 +423,8 @@ public partial class Gard : Node2D
             _hud.LetMapBe();
         }
         _hud.KeepUp(delta);
+        // På telefonen räknas det utan lådan, så att det inte ändras när den öppnas.
+        _glide.Farthest = Overview.Farthest(_match.State.Map, GetViewportRect().Size - new Vector2(Phone.IsOn ? Phone.Left + Phone.Right : Hud.MapLeft, 0));
         _glide.Advance((float)delta, pan, 7 * Settings.MapSpeed);
         var free = _camera.Position;
         // Stängs lådan på telefonen glider kartans kant tillbaka i stället för att hoppa.
@@ -563,6 +569,13 @@ public partial class Gard : Node2D
     public bool TakesFingers => !_hud.Blocked && !_hud.Reading && !_hud.IsOpening;
 
     public MapTools Tools => _hud.Tools;
+    public GroupTokens Tokens => _hud.Tokens;
+    public Minimap Minimap => _hud.Minimap;
+    public void SelectGroup(int id) => _hud.SelectGroup(id);
+
+    /// <summary>Det som ligger över kartan och tar emot tryck.</summary>
+    public IEnumerable<Rect2> Papers => _hud.OverMap;
+    public float BarBottom(float x) => _hud.BarBottom(x);
     public HeroHome Home => _hud.Home;
     public IReadOnlyList<int> SelectedGroups => _hud.SelectedGroups;
     public bool DrawerOpen => _hud.DrawerOpen;
@@ -646,7 +659,7 @@ public partial class Gard : Node2D
         const float edge = 3;
         var window = GetWindow();
         if (_dragging || !window.HasFocus() || !_mouseInside || (Tablet.IsOn && !Tablet.HasMouse)) return Vector2.Zero;
-        var at = window.GetMousePosition();
+        var at = Pointer.At(window);
         var size = GetViewportRect().Size;
         return new Vector2(at.X >= size.X - edge ? 1 : at.X <= edge ? -1 : 0, at.Y >= size.Y - edge ? 1 : at.Y <= edge ? -1 : 0);
     }
@@ -698,6 +711,7 @@ public partial class Gard : Node2D
         material.SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _paper.AddChild(rect);
+        _paper.AddChild(WeightTrials.AsPaper(rect));
+        _world.Paper = _paper;
     }
 }

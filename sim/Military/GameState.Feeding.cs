@@ -66,7 +66,7 @@ public sealed partial class GameState
         return true;
     }
 
-    private bool WantsMeal(Person p) => p.Unit >= 0 && !Data.Units[p.Unit].Hero && p.Mood < MaxMood(p);
+    private bool WantsMeal(Person p) => p.Unit >= 0 && !Data.Units[p.Unit].Household && p.Mood < MaxMood(p);
 
     /// <summary>En dräng i fält med mat på brickan, eller med mat att hämta. Djuren äter inte ur handen.</summary>
     public bool ServerCanFeed(Person guest)

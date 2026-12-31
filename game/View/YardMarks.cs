@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.Ui;
 
 namespace Hallonkriget.Game.View;
 
@@ -51,6 +52,13 @@ public partial class ChalkRing : Node2D, Lay.ILiftsItself
     {
         on.DrawPolyline(line, Ink, 5.5f * thick, true);
         on.DrawPolyline(line, Chalk, 3.2f * thick, true);
+    }
+
+    /// <summary>Detsamma i ett svep, för det som kan bli många ringar på en gång. Linjen får inte vara sluten.</summary>
+    public static void Stroke(InkBatch on, Vector2[] line, float thick = 1)
+    {
+        on.Chain(line, Ink, 5.5f * thick);
+        on.Chain(line, Chalk, 3.2f * thick);
     }
 
     public override void _Draw() => Stroke(this, _line);

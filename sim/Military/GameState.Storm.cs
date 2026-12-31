@@ -116,21 +116,30 @@ public sealed partial class GameState
     }
 
     /// <summary>
+    /// Står soldaten så att en stormning framifrån får högafflarna emot sig? Bilden visar det med den fällda gaffeln (PersonView), och
+    /// IsMetByForks frågar samma sak när någon kommer springande, så att de aldrig säger olika. Den som redan måttar mot en som är på väg fram i språng är fortfarande beredd på den. Frågan ändrar ingenting.
+    /// </summary>
+    public bool IsBraced(Person p) => IsBraced(p, against: p.Foe >= 0 && FindPerson(p.Foe) is { StormTicks: > 0 } comes ? comes : null);
+
+    /// <summary>against: den som kommer springande. Den som redan slåss med någon annan har inte tid, men med just den går det bra.</summary>
+    private bool IsBraced(Person p, Person? against) =>
+        p.Role == PersonRole.Soldier && Data.Units[p.Unit].Braces && p.StepProgress >= p.StepTotal && TickCount - p.LastStepAt >= BraceTicks
+        && p.WindedTicks == 0 && p.Pause != PauseKind.LinedUp
+        && !(p.Foe >= 0 && p.Foe != against?.Id && p.CombatTicks > 0 && FindPerson(p.Foe) is { } other && Chebyshev(other.Tile, p.Tile) <= 1);
+
+    /// <summary>
     /// Fram till fienden i språng. Svarar ja när den andre tog emot med vapnet: då är det den som sprang som får slaget, och hens eget
     /// blir inget av.
     /// </summary>
-    private bool IsMetByForks(Person p, Person foe)
+    internal bool IsMetByForks(Person p, Person foe)
     {
-        if (foe.Role != PersonRole.Soldier || !Data.Units[foe.Unit].Braces || foe.StepProgress < foe.StepTotal || TickCount - foe.LastStepAt < BraceTicks
-            || foe.WindedTicks > 0 || foe.Pause == PauseKind.LinedUp || IsFlanked(foe, p.Tile)) return false;
-        // Den som redan slåss med någon annan har inte tid.
-        if (foe.Foe >= 0 && foe.Foe != p.Id && FindPerson(foe.Foe) is { } other && Chebyshev(other.Tile, foe.Tile) <= 1 && foe.CombatTicks > 0) return false;
+        if (!IsBraced(foe, against: p) || IsFlanked(foe, p.Tile)) return false;
         Emit(new GameEvent(GameEventKind.Crash, p.Owner, p.Id, foe.Id, At: p.Tile));
         Emit(new GameEvent(GameEventKind.Strike, foe.Owner, foe.Id, p.Id, At: p.Tile));
         foe.CombatTicks = CombatHold;
         foe.StrikeTimer = Data.Combat.StrikeTicks;
         p.StrikeTimer = Data.Combat.StrikeTicks;
-        Hurt(p, Damage(foe, 2 * Data.Units[foe.Unit].Attack + 2, p, flank: false), foe);
+        Hurt(p, OnField(Damage(foe, 2 * Data.Units[foe.Unit].Attack + 2, p, flank: false)), foe);
         return true;
     }
 
@@ -141,7 +150,7 @@ public sealed partial class GameState
         var back = new TilePoint(q.Tile.X + IntMath.Sign(q.Tile.X - by.Tile.X), q.Tile.Y + IntMath.Sign(q.Tile.Y - by.Tile.Y));
         if (!Map.Inside(back) || !Map.IsWalkable(back, MoveClass.Foot) || _soldiersOn[Map.Index(back)] > 0)
         {
-            Hurt(q, storm / 2, by);
+            Hurt(q, OnField(storm / 2), by);
             return;
         }
         int facing = q.Facing;
@@ -170,7 +179,7 @@ public sealed partial class GameState
             TurnTo(p, next);
             EndStorm(p);
             Emit(new GameEvent(GameEventKind.Crash, p.Owner, p.Id, At: p.Tile));
-            Hurt(p, Storming.CrashMood, null);
+            Hurt(p, OnField(Storming.CrashMood), null);
             return true;
         }
         if (!Map.IsWalkable(next, MoveOf(p)) || !WalkTo(p, next)) return false;
@@ -183,18 +192,27 @@ public sealed partial class GameState
     /// <summary>
     /// Datorn stormar när den närmaste fienden är tre till fem rutor bort och minst halva gruppen är med, men inte rakt på ett garde som
     /// står och väntar. Aldrig på väg till samlingsplatsen: då skulle marschen bli ett anfall, och gruppen ge sig av utan de andra.
+    /// onlyBusy: bara mot en fiende som redan slåss eller själv kommer i språng.
     /// </summary>
-    internal void StormWhenItPays(byte player)
+    internal void StormWhenItPays(byte player, bool onlyBusy = false)
     {
         foreach (var g in _groups)
         {
             if (g.Owner != player || g.IsEmpty || g.InBattle || g.Order == GroupOrder.Move || !CanStorm(player, g.Id) || NearestFoe(g, out _) is < 3 or > 5) continue;
             if (NearestEnemyOf(g) is not { } enemy || (Data.Units[enemy.Unit].Braces && enemy is { Order: GroupOrder.Idle, InBattle: false })) continue;
+            if (onlyBusy && !enemy.InBattle && !IsStorming(enemy)) continue;
             var at = GroupMiddle(enemy);
             int near = 0;
             foreach (int m in g.Members)
                 if (FindPerson(m) is { } p && Chebyshev(p.Tile, at) <= Storming.Reach) near++;
             if (near * 2 >= g.Members.Count) StormGroup(player, g.Id);
         }
+    }
+
+    private bool IsStorming(Group g)
+    {
+        foreach (int m in g.Members)
+            if (FindPerson(m) is { StormTicks: > 0 }) return true;
+        return false;
     }
 }

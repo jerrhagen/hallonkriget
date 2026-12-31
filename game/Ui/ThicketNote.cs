@@ -83,7 +83,7 @@ public partial class ThicketNote : PanelContainer
         bool ours = false, theirs = false;
         foreach (var p in state.People)
         {
-            if (p.Role != Sim.People.PersonRole.Soldier || p.Inside || p.Unit < 0 || hud.Data.Units[p.Unit] is not { Server: false, Hero: false } || !state.IsAtThicket(p.Tile) || !hud.Eyes.Sees(p)) continue;
+            if (p.Role != Sim.People.PersonRole.Soldier || p.Inside || p.Unit < 0 || hud.Data.Units[p.Unit] is not { Server: false, Household: false } || !state.IsAtThicket(p.Tile) || !hud.Eyes.Sees(p)) continue;
             if (hud.IsOurSide(p.Owner)) ours = true;
             else theirs = true;
         }

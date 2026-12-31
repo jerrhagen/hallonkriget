@@ -1,3 +1,74 @@
+# Spelet dog när det stängdes (31 december 2026, rättat)
+
+Efter att hela Gårdsboken hade bläddrats igenom på telefonen dog spelet i vart tredje till vartannat avslut, med kod 134. Allt var sparat då, men på en telefon syns det som att appen "har slutat fungera".
+
+## Vad det var
+
+När alla noder är borta stänger motorn av C# (`CSharpLanguage::finalize`). Den går igenom allt som C# har haft hand om, släpper det på huvudtråden och tömmer sin lista över kopplingarna. **Skräpsamlarens städare** gör samma sak på sin egen tråd, och motorn varken säger till den eller väntar på den. Har den mycket framför sig släpper de två samma saker samtidigt, och listan försvinner under städaren.
+
+Efter Gårdsbokens 158 sidor väntar 17 000 till 60 000 saker på städaren. En vanlig match lämnar så lite efter sig att den hinner klart, och därför syntes felet nästan bara här.
+
+Ett spår med gdb visar det: tråden som dör heter `.NET Finalizer`, och huvudtråden är samtidigt inne i motorns avstängning av C#. Samma kapplöpning ger tre olika slut, beroende på vem som hinner först: `!rc_owner`, `!csharp_lang->script_bindings.is_empty()` och `signal 11` i `pthread_mutex_lock`. Hundratals rader `Leaked unsafe reference to object: <ArrayMesh…>` hör till samma sak: det är det som städaren inte hade hunnit med.
+
+Det är alltså släkt med kraschen 26 december (nedan), men inte samma fel. Där avslutade spelet själv en bild för tidigt. Här är det motorn som stänger av för tidigt.
+
+## Rättningen
+
+`game/Scenes/Farewell.cs`, ett eget autoload så att det gäller varje scen och varje väg ut. När roten har lämnat trädet, i den här ordningen:
+
+1. Det som spelet gör på andra trådar får bli klart (`Background.Finish`, högst en sekund).
+2. Bilder som är beställda hämtas, så att ingen läses längre.
+3. Skräpsamlaren får stå still (`GC.TryStartNoGCRegion`). Där det inte går samlas allt en sista gång i stället; så lär det bli på Android, som har en annan skräpsamlare.
+4. Städaren får bli klar, högst tre sekunder. Huvudtråden tömmer ritarens kö under tiden, eftersom städaren kan behöva den.
+
+Punkt 3 behövs. När motorn släpper noderna blir nästan allt skräp på en gång, och samlas det mitt i avstängningen är städaren igång igen:
+
+| Bokprovet på telefonen, utan fönster | Dog |
+| --- | --- |
+| Utan något av det | 6 av 12 |
+| Bara vänta in städaren | 7 av 16 |
+| Samla allt en sista gång och vänta in städaren | 0 av 16 |
+| Stoppa skräpsamlingen och vänta in städaren | 0 av 16 |
+
+Efter hela Gårdsboken tar avskedet knappt två tiondelar när datorn inte gör något annat.
+
+## Räkningen
+
+| 30 avslut av varje | Före | Efter |
+| --- | --- | --- |
+| Bokprovet på telefonen, utan fönster | 14 dog (en tidigare omgång: 6) | 0 |
+| Bokprovet på telefonen, med fönster (xvfb) | 14 dog | 0 |
+| Bokprovet på plattan | 0 | 0 |
+| Bokprovet på datorn | 0 | 0 |
+| Bokprovet på telefonen, bara de tio första sidorna | 0 | inte kört |
+
+Gränsen går alltså vid hur mycket som ligger och väntar, inte vid telefonen som sådan: ett slagfält på telefonen, avslutat med knappen Avsluta, har också dött så här på main, och med `skrapslut` (nedan) dör datorns gård.
+
+`$GODOT --headless --path game --fixed-fps 10 --resolution 2424x1080 -- --karta=grannarna --telefon --bok=stugan --klicka="v5;bokprov;slut"; echo $?`
+
+En större omgång senare samma dag, med samma argument: 41 av 100 dog på main och 0 av 100 med rättningen. Med Kartans upplösning på Halv, som ritar världen på en egen `SubViewport`, dog 0 av 30 utan fönster och 0 av 30 med.
+
+Fyra spel gick samtidigt. Ett enda avslut som går bra säger inget: låt minst tolv gå.
+
+**Kvittona.** `Pictures` och `HousePictures` hämtar nu allt de har beställt. Raden om ObjectDB kommer ändå kvar ibland, med ett enda litet kvitto. Det är motorns: blir lästråden den sista som släpper kvittot tar den inte bort det (`resource_loader.cpp:489` i 4.4.1). Därför tål slumpklicken raden fortfarande.
+
+## Vakten
+
+- **Slumpklicken stänger spelet som en spelare gör** och faller om det slutar med en annan kod än noll eller inte stängs på en minut. Förut dödade den spelet själv, så ingen såg hur det gick. `sidor` bläddrar också igenom hela Gårdsboken, med och utan `--telefon`.
+- **Steget `skrapslut`** i `--klicka` avslutar med 600 000 saker kvar åt städaren. Utan rättningen dog 8 av 8, med den inget av 12. Slumpklicken i match, uppdrag, meny och slut stänger så.
+- `tools/processer_prov.py` provar att ett spel som säger sig vara klart och sedan slutar med 134 räknas som ett fel.
+
+## Uteslutet, och kvar att veta
+
+- **Ljudets mixer, ritaren och en `SubViewport`** är inte med i spåret, och inget av det ändrades. Bilder på väg in är inte heller orsaken: motorn väntar själv in alla läsningar innan den stänger av C# (`ResourceLoader::clear_thread_load_tasks`).
+- **Fyra spel hängde sig samtidigt på main** (kod 124, efter 200 sekunder) när loggen redan var färdig, och ett av dem hade kraschat som ovan. De var alla i samma omgång om fyra, medan ett bygge gick bredvid. Det kom inte igen i 42 nya försök på main med gdb redo, och inte i de 120 avsluten på main efter det, så det är inte förklarat. Med rättningen har det inte hänt.
+- **Ett spel dog mitt i boken**, inte i avslutet: `malloc(): corrupted top size` tio sekunder in, en gång när rättningen granskades, utan fönster och utan minnesdump. Det kom inte igen: 0 av 200 på grenen med samma argument (100 här och 100 hos granskaren, med minnesdump påslagen), och på main 0 av 230. En enda gång räcker inte för att säga om det hör till grenen. Den troliga orsaken, inte visad, är låtsasritaren igen: dess bildregister växer med `memrealloc` utan lås, medan flera trådar läser bilder. Det gör main också. Det enda i rättningen som rör en pågående match är kvittona: medan huvudtråden väntar på en beställd bild vid starten tömmer `LoadThreadedGet` ritarens kö, vilket `GD.Load` inte gör. `HousePictures` har alltid hämtat så. Med fönster har registret ett lås. Kommer det igen: slå på minnesdump (`ulimit -c unlimited`) och se efter om det är en lästråd.
+- **Den tomma brusbilden** (`MarkField`) hör inte hit, för den kommer när matchen startar. Den troliga orsaken, som inte är visad: utan fönster har motorns låtsasritare inget lås på sitt bildregister (`RID_PtrOwner` utan `THREAD_SAFE` i `servers/rendering/dummy`), så en fråga medan andra bilder läses kan få ett tomt svar. Den riktiga ritaren har låset. Det är samma sak som i `HouseArt.AddParts` längre ner.
+- **Kraschen i ljudtråden** hände mitt i ett spel och hör inte hit. Den är förklarad och rättad senare samma dag (sök på "ljudtråden är förklarad").
+- **På en riktig telefon är rättningen inte provad.** Android har en annan .NET, och vägen utan `TryStartNoGCRegion` är bara provad på Linux.
+
+---
+
 # Kraschen "rc_owner is true" (26 december 2026)
 
 Slumpklicket hittade en krasch i själva motorn, en gång av två körningar med samma frö. Den är förklarad, går att få fram när man vill och är rättad.
@@ -71,6 +142,38 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 
 **En krasch i motorns ljudtråd, inte förklarad (29 december).** Ett slumpklick på telefonen utan fönster (`match --platser --telefon`, frö 9326) dog efter 1 120 steg med `signal 11` och raden om `/root`, men utan `rc_owner`. I stacken finns bara motorn, och adresserna ligger vid `servers/audio_server.cpp`: tråden som blandar ljudet. Med samma frö dog sedan inget av 46 spel på grenen och inget av 46 på main, så det går inte att säga om den är gammal. Grenen ändrade inget i ljudet. Kommer den igen: jämför stacken (`0x38efc6c`, `0x393ef8f`, `0x4c85aa1` i 4.4.1 för Linux) och se vad som slutade spela just då.
 
+**Kraschen i ljudtråden är förklarad och rättad (31 december).** Den kom minst åtta gånger till, hos granskare med överlastade datorer. Det är ett fel i motorn som spelet kan gå runt.
+
+*Vad det var.* Varje ljud som spelas har en liten lista med sina bussar och volymer (`bus_details` i `servers/audio_server.cpp`). När en volym ändras, och varje gång ett ljud på kartan panoreras om, lägger huvudtråden dit en ny lista och ställer den gamla på kö. Den kastas i den andra bildrutan efter bytet (`AudioServer::update`). Tråden som blandar ljudet läser pekaren till listan och kopierar den sedan (`_mix_step`), utan lås, och ingen frågar om den är klar. Är datorn så upptagen att tråden får stå still mitt i kopian medan två bildrutor går, läser den minne som inte längre är listans. Det är alltså volymerna som utlöser det, inte hur bussarna är uppställda, och spelet ändrar volymer i varje bildruta: musiken, bakgrunden, motorerna och allt som låter från en plats på kartan. Utan fönster är bildrutorna korta, och därför kom det i proven.
+
+*Hur det är visat.* Motorn utan symboler går att läsa som maskinkod (`objdump -d`). `0x393ef08` är stället efter anropet som kopierar ett bussnamn, i en slinga om sex namn, och det är just den listan. `0x38efc6c` från den 29 december är uppslaget av en buss med ett namn ur samma kopia, så det var samma krasch. `0x4c85aa1` är blandningen som kallar på den. `docs/granskning/ljudlucka.c` är ett litet bibliotek som låter tråden sova i tjugo tusendelar just där, i den vanliga motorn. Då kommer samma felspår (`47abd78 393ef08 4c85aa1 3bdd497`) när man vill, både i spelet och i ett tomt Godotprojekt som bara ändrar volymer.
+
+*Rättningen.* `GameAudio.LetTheMixerPass` går först i varje bildruta och väntar tills blandaren är klar med det varv den är i. Mellan bytet av en lista och kastandet ligger alltid en sådan väntan, så när listan kastas kan ingen läsa den längre. Det är inte en mindre lucka utan ingen alls. Frågan den ställer (`AudioServer.GetTimeSinceLastMix`) är bara ett sätt att ta och släppa blandarens lås.
+
+*En sak till på vägen.* `AudioServer.AddBus` lägger in bussen utan lås, medan blandaren kan gå igenom dem. Radions och filmens bussar lades till mitt i spelet. Nu läggs alla till vid starten medan blandaren står still, och därefter ändras bara volymer. När filmen är slut väntar spelet också in blandaren innan den tas bort, för den frågas direkt från den tråden. Ingen krasch har setts av något av det. `MixerTests` vaktar både väntan och bussarna.
+
+| Dator mot dator med snabbstart och platser, 20 sekunders spel, utan fönster | Före | Efter |
+| --- | --- | --- |
+| Vanliga motorn med luckan öppen (`ljudlucka.c`) | 26 av 100 dog | 0 av 100 |
+| Vanliga motorn, last 46–47 på fyra kärnor, 4 × 30 spel varvat | 0 av 120 | 0 av 120 |
+
+Den vanliga motorn dog alltså inte heller före rättningen i det här lastprovet, så den raden visar ingenting om rättningen. Granskarna hade en last omkring 190 och fick 5 av drygt 330. Det som visar rättningen är den översta raden och att en väntan alltid ligger mellan bytet och kastandet.
+
+*Priset.* Väntan är mätt i spelet (dator mot dator, 6 000 bildrutor utan fönster): 0,015 millisekunder i snitt och 0,003 i mitten. Ungefär femtio bildrutor av tre tusen väntar längre än 0,05, och den längsta väntade 2,1. `tools/matspelet.py ny timme` före och efter ger lika många ritanrop, ting, noder och megabyte. I vyn en timme in och närmast inzoomat låg tiderna däremot högre med den nya koden, och där är de mätta om, varvat (kod per bildruta i millisekunder, ritat av processorn):
+
+| | Körningar | Snitt | Spridning |
+| --- | --- | --- | --- |
+| Före | 6 och 8 | 2,00 och 2,00 | 0,13 och 0,16 |
+| Före, samma kod i en annan mapp | 8 | 2,02 | 0,12 |
+| Efter | 6 och 8 | 2,16 och 2,07 | 0,19 och 0,13 |
+| Efter, med väntan borttagen | 8 | 1,90 | 0,18 |
+
+Väntan mätt för sig i samma vy är 0,02 i snitt, och den värsta 2,9. Skillnaden i tabellen är större än så, 0,05 till 0,17, och ligger åt samma håll varje gång, men den är inte större än spridningen mellan två körningar. Räkna med högst två tiondels millisekund av de sexton en bildruta har. På Mac och Android hoppar motorn över ett varv om låset är upptaget just när ljudkortet frågar. Spelet håller det några hundradels mikrosekunder per bildruta, så räknat blir det ett hack på en hundradels sekund ungefär varannan timme. Det är räknat och inte hört: ingen av dem har funnits att prova på.
+
+*Ljudet är lika.* Två inspelningar i filmläget (`--write-movie`, där ljudet blandas i takt med bildrutorna och blir detsamma varje gång) med `--ljudprov --ljudfro=7 --stammar`: en match på tjugo sekunder, och radion i fönstret (`--gomt=radion`). Hela mixen, musiken, rösterna och resten är lika byte för byte före och efter.
+
+*Kvar att veta.* Kopian räknar också upp ett tal i det som namnet pekar på. Pekar det på skräp skriver den i någon annans minne, så kraschen kan ha sett ut som något annat, till exempel `malloc(): corrupted top size` i boken (ovan). Det är en möjlighet och inte visat. Felet finns kvar i Godot 4.5, 4.6 och i motorns huvudgren den 31 december 2026 (läst i källkoden), så väntan ska vara kvar om motorn byts. Den rätta lagningen hör hemma där: `AudioServer::update` ska inte kasta en lista förrän ett helt varv har gått. Adresserna i `ljudlucka.c` gäller bara 4.4.1 för Linux.
+
 **Ljud som blev kvar när spelet stängdes (30 december, rättat).** Ungefär en gång av fyra skrev spelet "resources still in use at exit" i proven utan fönster. Det som var kvar var de uppspelningar som lät när spelet stängdes: bakgrundens slingor, musiken och ibland ett läte. Spelarna stannade och släppte sina ljud i `GameAudio._ExitTree`, men motorn håller en egen lista över det som låter, och den töms bara av tråden som blandar ljudet, nästa gång den går ett varv. Utan fönster går den ett varv ungefär var nittionde millisekund, så det var en kapplöpning med resten av avslutet. Därför hjälpte det inte att tysta ljuden först. Nu väntar `GameAudio.LetTheMixerFinish` in ett helt varv, högst 0,4 sekunder. Det gäller alla plattformar och alla vägar ut, för det är där ljudet lämnar trädet.
 
 | 30 avslut av varje | Före | Efter |
@@ -78,9 +181,9 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 | En match (`--klicka="v60;slut"`) | 9 | 0 |
 | Bokprovet | 6 | 0 |
 
-Kraschen i ljudtråden ovanför hände mitt i ett spel och inte när det stängdes, så den är fortfarande inte förklarad.
+Kraschen i ljudtråden ovanför hände mitt i ett spel och inte när det stängdes. Den var något annat.
 
-Vid varje avslut säger motorn också "ObjectDB instances leaked at exit". Det är inte ljudet. Det är 24 små `RefCounted`, alltid lika många, och de växer inte under spelet: kvittona på de 24 bilder som `WarmStart` och `DollLibrary` beställer i förväg med `LoadThreadedRequest` och som `Pictures.Keep` sedan hämtar med `GD.Load`. I ett litet prov utanför spelet blev ett kvitto kvar för varje bild som hämtades så, och inget när den hämtades med `LoadThreadedGet`, som `HousePictures` gör. Det märks inte i spelet, och inläsningen är känslig, så koden är orörd. Ska den ändras: låt `Keep` hämta en beställd bild med `LoadThreadedGet`, och kör `slumpklick.py match --skrap 40` en halvtimme efteråt.
+Vid varje avslut sade motorn också "ObjectDB instances leaked at exit". Det var 24 kvitton på bilder som beställdes med `LoadThreadedRequest` och hämtades med `GD.Load`. De hämtas nu med `LoadThreadedGet` (överst i det här dokumentet).
 
 ---
 

@@ -135,9 +135,9 @@
         "# Flanken",
         "Ett slag från sidan eller bakifrån tar dubbelt så mycket humör, och den som redan slåss med någon har ryggen bar. Håll därför kvar fienden med en grupp och gå runt med en annan. Skott tar lika mycket från alla håll.",
         "# Storma",
-        "Räfsor, högafflar, ryttare och cyklister kan storma, med knappen bredvid Anfall i fliken Armé. De springer i {ord:units.rules.storm.seconds} sekunder, och första slaget tar mycket hårdare. Sedan är de andfådda i {ord:units.rules.storm.winded_seconds}. Vänta tills fienden är nära. Storma inte rakt på högafflar som står stilla, för de stoppar den som kommer springande.",
+        "Räfsor, högafflar, ryttare och cyklister kan storma, med knappen bredvid Anfall i fliken Armé. De springer i {ord:units.rules.storm.seconds} sekunder, och första slaget tar mycket hårdare. Sedan är de andfådda i {ord:units.rules.storm.winded_seconds}. Vänta tills fienden är nära. Storma inte rakt på fällda högafflar, för de stoppar den som kommer springande.",
         "# Reträtt",
-        "Den som är låst i närstrid lyder inte en order att gå, och inte den som skjuter, så länge någon är inom skotthåll. Reträtt, på Stormas plats, får loss dem: de springer {ord:units.rules.retreat.distance} rutor bakåt och ställer upp sig igen. Den som får ett slag i ryggen blir kvar, och de andra är andfådda.",
+        "Den som har en fiende intill sig är låst och lyder inte en order att gå. De andra går, och skjuter först när de är framme. Reträtt, på Stormas plats, får loss de låsta: gruppen springer {ord:units.rules.retreat.distance} rutor bakåt och ställer upp sig igen. Den som får ett slag i ryggen blir kvar, och de andra är andfådda.",
         "# Medaljen",
         "Den som har klarat {ord:units.rules.medal_after} sammanstötningar får medalj och slår hårdare.",
         "# Mat och kafferast",
@@ -200,6 +200,7 @@
         "Platserna finns på alla kartor med gårdar. Vill du spela utan dem väljer du Utan vid Platser innan matchen börjar. I kampanjen finns inga.",
         "# Så tar du en plats",
         "Klicka på Algot eller Holger och högerklicka på platsen. När han har stått där i {ord:platser.take_seconds} sekunder, utan någon fiende inom {ord:platser.clear_radius} rutor, hissar han gårdens vimpel. Den hänger kvar när han går.",
+        "Gubben har sina kamrater med sig från start: Kortgänget på Torpet och Jaktlaget på Storgården. De är {ord:platser.gang} på varje gård, och du väljer dem som en vanlig grupp. Skicka dem till platsen tillsammans med gubben, så är han inte ensam när grannen kommer. De kan storma, men de tar inga hus och räknas inte i hallonsnåret.",
         "Vill du ha en plats som är grannens gör du likadant. Då byts vimpeln. Soldater kan inte ta en plats, men så länge de står där kommer grannens gubbe inte åt den.",
         "# Det platserna ger",
         "Gården vars vimpel hänger där får en gåva om dagen, alltid vid samma klockslag:",
@@ -260,12 +261,12 @@
       "text": [
         "Slagfältet är för {=två} arméer och Stora slaget för {=fyra}. Välj någon av dem bland kartorna i Nytt spel eller i lobbyn. Alla soldater står uppställda från början, och det kommer inga fler. Torpet och Storgården har olika förband, men arméerna är lika starka.",
         "# Ställ upp leden",
-        "Det är långt mellan arméerna, så du hinner ordna leden som du vill ha dem. Välj en grupp, högerklicka på platsen och dra åt det håll den ska stå. Datorn står still i ungefär {ord:regel.slagfalt_latt} minuter på lätt, {ord:regel.slagfalt_normal} på normal och {ord:regel.slagfalt_svar} på svår. Går någon nära innan dess anfaller den direkt.",
+        "Det är långt mellan arméerna, så du hinner ordna leden som du vill ha dem. Välj en grupp, högerklicka på platsen och dra åt det håll den ska stå. Datorn står still i ungefär {halvminuter:regel.slagfalt_latt} minuter på lätt, {halvminuter:regel.slagfalt_normal} på normal och {halvminuter:regel.slagfalt_svar} på svår. Går någon nära innan dess anfaller den direkt.",
         "# Den sista som är kvar",
-        "Den som når noll i humör ger upp och går av planen. En armé som inte har någon kvar är ute, och den sista som har någon kvar har vunnit. I lag vinner ni tillsammans, och det räcker att en av er har någon kvar. Överst på skärmen står hur många som är kvar på varje sida.",
+        "Den som når noll i humör ger upp och går av planen. En armé som inte har någon kvar är ute, och den sista som har någon kvar har vunnit. Alla har {ord:regel.slagfalt_ork} gånger så mycket humör som hemma på gården, och en stormning tar {ord:regel.slagfalt_ork} gånger så hårt. På lätt är datorns soldater trötta redan från början. I lag vinner ni tillsammans, och det räcker att en av er har någon kvar. Överst på skärmen står hur många som är kvar på varje sida.",
         "# Skotten och maten",
         "- Ingen blir hungrig, och det är inga kafferaster.",
-        "- Det går inte att hämta fler skott. Den som har skjutit slut slår för hand, och en vedkatapult utan ved går av planen.",
+        "- De som skjuter har {ord:regel.slagfalt_ork} gånger så många skott med sig, men det går inte att hämta fler. Den som har skjutit slut slår för hand, och en vedkatapult utan ved går av planen.",
         "- Maskinerna har bensin till hela slaget.",
         "- Algot och Holger är med, men de kan inte gå hem och ladda. Vedmangeln och termosen går att använda en gång var. Skolklockan och visselpipan fungerar som vanligt.",
         "Sixten och Major stannar hemma."
@@ -365,7 +366,7 @@
     { "id": "sagboden", "titel": "Sågboden", "text": "Du börjar med {ord:start.torpet.stock.brador} brädor. Kojan kostar {ord:buildings.skogshuggarkojan.cost.brador} och Sågboden {ord:buildings.sagboden.cost.brador}. Bygg Sågboden nu, så att det kommer nya brädor innan de är slut." },
     { "id": "stigen", "titel": "En stig", "text": "Tryck Q och dra från Sågbodens dörr till stugan. På stigen går alla dubbelt så fort. Tryck Q igen när du är klar." },
     { "id": "veden", "titel": "Ved och sten", "text": "Vedboden klyver timmer till ved. Stenröjarboden ska stå vid den grå, steniga marken. Du har {ord:start.torpet.stock.sten} stenar från början, och de räcker bara till de första husen." },
-    { "id": "maten", "titel": "Kafferepet", "text": "Folk blir hungriga runt minut {ord:regel.forsta_hungriga}, och då ska Kafferepet stå färdigt. Ställ Fiskeboden vid vattnet, så finns det mat på bordet." },
+    { "id": "maten", "titel": "Kafferepet", "text": "Folk blir hungriga runt minut {ord:regel.forsta_hungriga}, och då ska Kafferepet stå färdigt. Ställ Fiskeboden vid vattnet, så finns det mat på bordet.", "platser": "Skicka gubben och hans kamrater till närmaste plats medan du bygger." },
     { "id": "lillstugan", "titel": "Lillstugan och Lanthandeln", "text": "I Lillstugan lär du upp nytt folk. Var och en kostar kaffe, och de flesta ett verktyg. Du har {ord:start.torpet.stock.verktyg} från början. Lär upp en handlare tidigt, och bygg Lanthandeln intill landsvägen." },
     { "id": "handeln", "titel": "Gårdens eget kaffe", "text": "Torpet har ett rosteri som behöver säd: bygg en åker. Storgården har kor som behöver hö och vatten: bygg äng och brunn. I Lanthandeln köper du verktyg för ved, och sedan kaffe." },
     { "id": "brodet", "titel": "Brödet", "text": "Lär upp {=tre} bärare till och bygg en bod mitt på gården. Bygg sedan åker, brunn, kvarn och bagarstuga nära varandra, och lär upp en mjölnare och en bagare. När brödet står på bordet klarar sig gården, och du kan börja rusta en armé." }
@@ -530,7 +531,8 @@
     "cykelkaren": { "text": "Folk på prästens cyklar, med räfsa. Snabbast av alla.", "bra": "Cykla runt fronten och ta hus som ingen vaktar.", "akta": "Tål lite, och kommer inte fram i myr." },
     "gubben": { "text": "Algot eller Holger, med salthagelbössa. Träffar var {ordning:units.gubben.hit_one_in} gång, och den som träffas går hem direkt. Den andra gubben tappar {units.gubben.hero_hit} i humör i stället.", "bra": "Ha honom nära hemmet, där han laddar om.", "akta": "Har {ord:units.gubben.max_shots} skott. Sedan har han bara käppen." },
     "vedtraven": { "text": "En vedkastare står bakom traven och kastar ved på fiender inom {ord:units.vedtraven.range} rutor.", "bra": "Bygg den där vägen är smal.", "akta": "Vedkatapulten når längre." },
-    "hundkojan": { "text": "En hund i kedja, som biter fiender inom {ord:units.hundkojan.reach} rutor.", "bra": "Ställ den vid varor som katten brukar ta.", "akta": "Hunden behöver korv för att återhämta sig efter ett slagsmål." }
+    "hundkojan": { "text": "En hund i kedja, som biter fiender inom {ord:units.hundkojan.reach} rutor.", "bra": "Ställ den vid varor som katten brukar ta.", "akta": "Hunden behöver korv för att återhämta sig efter ett slagsmål." },
+    "ganget": { "text": "{Ord:platser.gang} kamrater till gubben, som är med från start när matchen har platser. De kostar varken mat, kaffe eller sängar.", "bra": "Skicka dem med gubben till platserna, och låt dem storma.", "akta": "De tar inga hus och förlorar mot riktiga soldater. Den som ger upp vilar hemma och går ut igen, fram till minut {platser.gang_returns_minutes}." }
   },
 
   "byt": { "kaffe": "ved" },

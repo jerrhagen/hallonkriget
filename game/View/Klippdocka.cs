@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.Ui;
 
 namespace Hallonkriget.Game.View;
 
@@ -54,6 +55,10 @@ public partial class Klippdocka : Node2D
     private int _onceFrame;
     private DollMotion? _over;
     private int _overFrame, _overLeft;
+
+    /// <summary>Rörelsen och bildrutan som figuren glider ifrån, och så många bildrutor den har glidit. Null när den inte glider.</summary>
+    private DollMotion? _glideFrom;
+    private int _glideFrame, _glided;
     private bool _overAtOnce;
     private float _stride = 1, _posture, _tempo = 1;
     private int _drawnFrame = -1, _drawnOver = -1;
@@ -78,6 +83,7 @@ public partial class Klippdocka : Node2D
     {
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         SetFigure(figure);
+        WeightTrials.AsPerson(this);
     }
 
     public DollFigure Figure => _figure;
@@ -85,8 +91,20 @@ public partial class Klippdocka : Node2D
     /// <summary>Kartans inzoomning i skärmens punkter. Sätts av WorldView varje bildruta.</summary>
     public static float WorldZoom { get; set; } = 1;
 
+    /// <summary>Kartan är så långt bort att konturen är en halv punkt. Den är halva figuren att rita, och på en hel karta är de många.</summary>
+    public static bool Tiny { get; set; }
+
     /// <summary>Står utanför kartan, som en ikon: ingen ytterkontur hur långt ut kartan än är zoomad.</summary>
-    public bool Plain { get; init; }
+    public bool Plain
+    {
+        get => _plain;
+        init
+        {
+            _plain = value;
+            if (value) WeightTrials.AsUsual(this);
+        }
+    }
+    private readonly bool _plain;
 
     /// <summary>Ett vilt djur: ingen ytterkontur på långt håll, så att det inte ser ut som någon att räkna med.</summary>
     public bool Quiet { get; init; }
@@ -94,7 +112,7 @@ public partial class Klippdocka : Node2D
     /// <summary>Så högt över marken den flyger, i världspixlar. Den som är i luften har ingen skugga vid fötterna: den faller på marken (Shadows).</summary>
     public float Aloft { get; set; }
 
-    private bool Edged => !Plain && !Quiet && WorldZoom < EdgeBelow;
+    private bool Edged => !Plain && !Quiet && !Tiny && WorldZoom < EdgeBelow;
 
     /// <summary>Alla dockor på kartan, för den som ritar deras slagskuggor (Shadows).</summary>
     public static IReadOnlyList<Klippdocka> OnMap => Everyone;
@@ -116,6 +134,9 @@ public partial class Klippdocka : Node2D
 
     /// <summary>Rörelsen som visas just nu.</summary>
     public string Motion => (_once ?? _motion).Name;
+
+    /// <summary>Det figuren går tillbaka till när det som spelas en gång är slut.</summary>
+    public string Playing => _motion.Name;
     public bool Striking => _once is not null;
     public bool Mirrored => _mirrored;
     public DollView View => _view;
@@ -145,11 +166,11 @@ public partial class Klippdocka : Node2D
     {
         if (_figure is not null && _figure.Name == figure) return;
         _figure = DollLibrary.Get(figure);
-        _once = _over = null;
+        _once = _over = _glideFrom = null;
         _motion = _figure.Skeleton.Motions[RestName()];
         _drawnFrame = -1;
         _breadth = 0;
-        QueueRedraw();
+        Redraw();
     }
 
     // ---- Arbetet vid huset: händerna håller i något som finns på riktigt ----
@@ -164,7 +185,7 @@ public partial class Klippdocka : Node2D
         if (weight <= 0) (front, back, weight) = (null, null, 0);
         if (Same(front, _handF) && Same(back, _handB) && Mathf.Abs(weight - _held) < 0.02f) return;
         (_handF, _handB, _held) = (front, back, weight);
-        QueueRedraw();
+        Redraw();
 
         static bool Same(Vector2? a, Vector2? b) => a is null == b is null && (a is not { } p || b is not { } q || p.DistanceSquaredTo(q) < 0.09f);
     }
@@ -174,7 +195,7 @@ public partial class Klippdocka : Node2D
     {
         if (!_ownTool && _tool == tool && _other == other) return;
         (_ownTool, _tool, _other) = (false, tool, other);
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Håller det framme också i det som spelas en gång, när den rörelsen inte har ett eget verktyg: gubbens käpp.</summary>
@@ -185,7 +206,7 @@ public partial class Klippdocka : Node2D
     {
         if (_ownTool) return;
         (_ownTool, _tool, _other) = (true, null, null);
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Så många varv har rörelsen gått sedan den började. Det handen håller i rör sig i samma takt.</summary>
@@ -248,7 +269,7 @@ public partial class Klippdocka : Node2D
         var view = DollViews.Nearest(angle, _view);
         if (view == _view && mirrored == _mirrored) return;
         (_view, _mirrored) = (view, mirrored);
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Hållen i kompassen, medurs från höger: höger, snett ner åt höger, ner, och så vidare. _heading är det som syns och _bound det hen vänder sig till.</summary>
@@ -301,7 +322,7 @@ public partial class Klippdocka : Node2D
         _view = heading switch { 0 or 4 => DollView.Side, 1 or 3 => DollView.F45, 2 => DollView.Front, 6 => DollView.Back, _ => DollView.B45 };
         // Rakt mot oss och rakt ifrån oss är hen vänd som hen var.
         if (heading is not (2 or 6)) _mirrored = heading is > 2 and < 6;
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Visar samma sida som en annan docka av samma figur.</summary>
@@ -310,7 +331,7 @@ public partial class Klippdocka : Node2D
         (_heading, _bound) = (other._heading, other._bound);
         (_view, _mirrored) = (other._view, other._mirrored);
         _breadth = 0;
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Blir den som sitter på den: cyklisten som ska kliva av, vänd som cykeln.</summary>
@@ -427,15 +448,16 @@ public partial class Klippdocka : Node2D
 
     /// <summary>Syns figuren på skärmen? Den som inte gör det räknas fram men ritas inte om.</summary>
     public bool OnScreen { get; set; } = true;
-    public void Rest() => Play(RestName());
+    public void Rest(bool glide = false) => Play(RestName(), glide);
     public void Work() => Play(_figure.Skeleton.Motions.ContainsKey(_figure.Work) ? _figure.Work : RestName());
 
-    /// <summary>Byter rörelse. Samma rörelse igen gör ingenting, så det går att anropa varje bildruta. Kan figuren den inte står den still.</summary>
-    public void Play(string motion)
+    /// <summary>Byter rörelse. Samma rörelse igen gör ingenting, så det går att anropa varje bildruta. Kan figuren den inte står den still. glide: lederna glider dit på ett par tiondelar i stället för att byta på en gång.</summary>
+    public void Play(string motion, bool glide = false)
     {
         if (_motion.Name == motion) return;
         if (!_figure.Skeleton.Motions.TryGetValue(motion, out var m)) m = _figure.Skeleton.Motions[RestName()];
         if (m == _motion) return;
+        (_glideFrom, _glideFrame, _glided) = (glide && _once is null ? _motion : null, Frame(), 0);
         // Mellan två gångarter behålls steget
         if (m.Length <= 0 || _motion.Length <= 0) _phase = m.Length > 0 ? _phase : 0;
         _rounds = 0;
@@ -452,14 +474,14 @@ public partial class Klippdocka : Node2D
         _once = m;
         _onceFrame = from;
         _over = null;
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Slutar i förtid med det som spelas en gång: den som ska gå låter bli resten.</summary>
     public void EndOnce()
     {
         _once = null;
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>En rörelse vid namn, för den som behöver veta hur lång den är. Null om figuren inte kan den.</summary>
@@ -504,7 +526,7 @@ public partial class Klippdocka : Node2D
     {
         if (!_figure.Skeleton.Motions.TryGetValue(motion, out var m) || m.Moves[0] is null) return;
         (_over, _overFrame, _overLeft, _overAtOnce) = (m, 0, m.Frames, atOnce);
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Gesten som pågår, eller null.</summary>
@@ -538,7 +560,7 @@ public partial class Klippdocka : Node2D
         _goodCount = count;
         _goodTexture = id is null ? null : GoodTexture(id);
         _goodPart = id is null || _goodTexture is not null ? null : DollLibrary.Part($"vara_{id}") ?? DollLibrary.Part("sack");
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Gruppledarens vimpel i spelarens färg, eller null.</summary>
@@ -546,14 +568,14 @@ public partial class Klippdocka : Node2D
     {
         if (_flag == color) return;
         _flag = color;
-        QueueRedraw();
+        Redraw();
     }
 
     public void SetMedal(bool medal)
     {
         if (_medal == medal) return;
         _medal = medal;
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Hur mycket huvudet hänger, i grader. Den som slokar har också det ledsna ansiktet.</summary>
@@ -596,7 +618,7 @@ public partial class Klippdocka : Node2D
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return;
         field = value;
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>Speltid i sekunder och sträckan figuren har flyttat sig sedan sist, i världspixlar.</summary>
@@ -635,6 +657,11 @@ public partial class Klippdocka : Node2D
                 if (at > before && at <= _onceFrame) Cue?.Invoke(name);
             if (_onceFrame >= _once.Frames) _once = null;
         }
+        if (_glideFrom is not null)
+        {
+            if ((_glided += steps) >= Glide || _once is not null) _glideFrom = null;
+            Redraw();
+        }
         if (_over is not null)
         {
             _overFrame += steps;
@@ -643,9 +670,22 @@ public partial class Klippdocka : Node2D
         RedrawIfNew();
     }
 
+    /// <summary>
+    /// Ber om att ritas om, en gång per bildruta. Den som inte syns blir aldrig ritad och frågar därför bara en gång: motorn ritar om allt
+    /// som blir synligt. Var och en på gården vänder sig i varje tick, också utanför bilden, och ett anrop till motorn är dyrt mot ett fält.
+    /// </summary>
+    private void Redraw()
+    {
+        if (_asked) return;
+        _asked = true;
+        QueueRedraw();
+    }
+
+    private bool _asked;
+
     private void RedrawIfNew()
     {
-        if (OnScreen && (_drawnEdge != Edged || _drawnMotion != (_once ?? _motion) || _drawnFrame != Frame() || _drawnOver != (_over is null ? -1 : _overFrame))) QueueRedraw();
+        if (OnScreen && (_drawnEdge != Edged || _drawnMotion != (_once ?? _motion) || _drawnFrame != Frame() || _drawnOver != (_over is null ? -1 : _overFrame))) Redraw();
     }
 
     private int Frame() => _once is not null ? Mathf.Min(_onceFrame, _once.Frames - 1) : (int)(_phase * _motion.Frames) % _motion.Frames;
@@ -693,6 +733,7 @@ public partial class Klippdocka : Node2D
 
     public override void _Draw()
     {
+        _asked = false;
         var motion = _once ?? _motion;
         _drawnMotion = motion;
         int frame = _drawnFrame = Frame();
@@ -731,6 +772,9 @@ public partial class Klippdocka : Node2D
     /// <summary>Så många bildrutor tar en gest på sig att börja och sluta.</summary>
     private const int Fade = 3;
 
+    /// <summary>Så många bildrutor tar det att glida över i en annan hållning.</summary>
+    private const int Glide = 4;
+
     private static DollBone Mix(in DollBone a, in DollBone b, float t) =>
         t >= 1 ? b : new DollBone(Mathf.LerpAngle(a.Rotation, b.Rotation, t), a.Offset.Lerp(b.Offset, t), Turned(a.Scale, b.Scale, t));
 
@@ -753,10 +797,16 @@ public partial class Klippdocka : Node2D
         float sideways = view == 0 ? 1 : Mathf.Abs(Mathf.Cos(DollViews.Angle((DollView)view)));
         float posture = figure == _figure && sideways > 0.1f && motion.Hit < 0 ? Mathf.DegToRad(_posture) * sideways : 0;
 
+        // Den som byter hållning med flit glider dit från den förra (Play)
+        var from = figure == _figure && _once is null ? _glideFrom?.Poses[view] : null;
+        var before = from is null ? default : from[_glideFrame];
+        float glided = Mathf.SmoothStep(0, 1, (_glided + 1f) / (Glide + 1));
+
         System.Span<Transform2D> world = stackalloc Transform2D[bones.Rest.Length];
         foreach (int i in bones.Order)
         {
-            var b = moves is not null && moves[i] ? Mix(pose[i], gesture[i], weight) : pose[i];
+            var b = from is null ? pose[i] : Mix(before[i], pose[i], glided);
+            if (moves is not null && moves[i]) b = Mix(b, gesture[i], weight);
             float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(_slump * Mathf.Max(0.4f, sideways)) : 0;
             var joint = bones.Rest[i] + b.Offset;
             if (hang != 0 && view > 0 && !figure.IsPerson) (hang, joint) = (0, joint + new Vector2(0, _slump * 0.25f));
@@ -913,7 +963,7 @@ public partial class Klippdocka : Node2D
             _goodTexture = value is not null && ResourceLoader.Exists(path) ? Pictures.Get(path) : null;
             _good = value;
             _goodCount = 1;
-            QueueRedraw();
+            Redraw();
         }
     }
     private string? _mouthful;

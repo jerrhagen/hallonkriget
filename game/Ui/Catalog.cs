@@ -95,8 +95,11 @@ public static class Catalog
     public const string OnTheFieldShort = "Arméerna står uppställda från början. Den sista som har någon kvar på fältet vinner.";
 
     /// <summary>Raden om datorn på ett slagfält.</summary>
-    public static string OnField(Difficulty difficulty) =>
-        $"Grannen går till anfall efter ungefär {NarratorLines.Word(GameState.BattleWaitTicks(difficulty) / (60 * GameState.TicksPerSecond))} minuter.";
+    public static string OnField(Difficulty difficulty)
+    {
+        int seconds = GameState.BattleWaitTicks(difficulty) / GameState.TicksPerSecond;
+        return $"Grannen går till anfall efter ungefär {Hallonkriget.Sim.Handbook.Numbers.HalfMinutes(seconds)} {(seconds % 60 == 0 ? "minuter" : "minut")}.";
+    }
 
     /// <summary>Vad som skiljer lägrens arméer på ett slagfält.</summary>
     public static string OnField(Faction faction) => faction == Faction.Torpet
@@ -235,10 +238,11 @@ public static class Catalog
 
     /// <summary>Vad enheten är bra på, och vad den ska akta sig för. Texten står i data/units.json, en per gård.</summary>
     public static string Describe(UnitDef unit, Faction faction) => unit.LookOf(faction).Line +
-        (unit.Hero ? " Tar inga av grannens hus." : unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men kan inte ta hus.");
+        (unit.Gang ? " Tar inga hus, och hindrar ingen från att ta ett." : unit.Household ? " Tar inga av grannens hus." : unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men kan inte ta hus.");
 
-    public static string Strength(UnitDef u) => u.Server ? "" :
-        $"Anfall {u.Attack}, försvar {u.Defence}, humör {u.Mood}." + (u.IsRanged ? $" Räckvidd {u.Range} rutor." : "");
+    /// <summary>Hur stark enheten är. Mood är humöret i den här matchen (<see cref="GameState.OnField"/>), utan det är det gårdens.</summary>
+    public static string Strength(UnitDef u, int? mood = null) => u.Server ? "" :
+        $"Anfall {u.Attack}, försvar {u.Defence}, humör {mood ?? u.Mood}." + (u.IsRanged ? $" Räckvidd {u.Range} rutor." : "");
 
     /// <summary>"Bagaren", "Kokerskan", "Smeden".</summary>
     public static string Definite(string name) => name + (name[^1] is 'a' or 'e' ? "n" : "en");

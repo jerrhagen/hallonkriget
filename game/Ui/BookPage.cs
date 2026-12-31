@@ -25,7 +25,7 @@ public partial class BookPage : Sheet
     private static Book? _book;
 
     /// <summary>Uppslaget som var framme när boken stängdes.</summary>
-    private static BookTopic _last = new(BookTab.Houses, 0);
+    private static BookTopic? _last;
 
     /// <summary>Handboken, läst en gång.</summary>
     public static Book Read(GameData data) => _book?.Data == data ? _book : _book = Book.Read(data, GameFiles.ReadText);
@@ -50,11 +50,14 @@ public partial class BookPage : Sheet
     private BookTab? _shownTab;
     private BookTopic _topic;
 
-    /// <summary>faction är spelarens läger, eller null i huvudmenyn: då visas det som gäller för båda.</summary>
-    public BookPage(GameData data, Faction? faction, BookTopic? topic, Action close) : base("Gårdsboken", 0, close)
+    /// <summary>Är platserna, och gubbens kamrater, med i matchen? I huvudmenyn är de det, för så börjar valet.</summary>
+    public bool WithPlaces { get; }
+
+    /// <summary>faction är spelarens läger, eller null i huvudmenyn: då visas det som gäller för båda. onField: på ett slagfält finns inga hus, så den som inte har läst något än börjar bland soldaterna. places: är platserna med i matchen? Annars nämns inte gubbens kamrater.</summary>
+    public BookPage(GameData data, Faction? faction, BookTopic? topic, Action close, bool onField = false, bool places = true) : base("Gårdsboken", 0, close)
     {
-        (_data, _faction, _close) = (data, faction, close);
-        _topic = topic ?? _last;
+        (_data, _faction, _close, WithPlaces) = (data, faction, close, places);
+        _topic = topic ?? _last ?? First(onField ? BookTab.Army : BookTab.Houses);
     }
 
     public override void _Ready()
@@ -157,6 +160,9 @@ public partial class BookPage : Sheet
         };
     }
 
+    /// <summary>Finns enheten i en match som den här?</summary>
+    public bool IsHere(UnitDef unit) => WithPlaces || !unit.Gang;
+
     // ---- Bilderna till vänster ----
 
     private void BuildIndex(BookTab tab)
@@ -186,8 +192,8 @@ public partial class BookPage : Sheet
                 // Är rutorna inte högre än så syns alla sex raderna utan att rulla.
                 float full = _columns * (_cell + 3), high = Mathf.Min(78, full / 4 - 3);
                 foreach (var g in Links.Army(_data, _faction))
-                    if (g.Camp is { } camp) Group(g.Title, g.Units.Select(u => UnitButton(u, high)), 4, camp);
-                    else Group(g.Title, g.Units.Select(u => PairButton(u, new Vector2(full / 2 - 3, high))), 2);
+                    if (g.Camp is { } camp) Group(g.Title, g.Units.Where(IsHere).Select(u => UnitButton(u, high)), 4, camp);
+                    else Group(g.Title, g.Units.Where(IsHere).Select(u => PairButton(u, new Vector2(full / 2 - 3, high))), 2);
                 break;
             default:
                 foreach (var (topic, title) in BookTopic.Pages(book))

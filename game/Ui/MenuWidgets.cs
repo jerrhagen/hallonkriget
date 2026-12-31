@@ -106,6 +106,14 @@ public partial class Choice<T> : HBoxContainer where T : notnull
         Mark();
     }
 
+    /// <summary>Den sista knappen får så mycket mer av bredden, och den första lika mycket mindre: för en text som annars går ända ut i ramen.</summary>
+    public Choice<T> WidenLast(float by)
+    {
+        _buttons[0].Button.CustomMinimumSize -= new Vector2(by, 0);
+        _buttons[^1].Button.CustomMinimumSize += new Vector2(by, 0);
+        return this;
+    }
+
     private void Mark()
     {
         foreach (var (value, button) in _buttons) MenuParts.SetChosen(button, value.Equals(Value));

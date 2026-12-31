@@ -56,11 +56,12 @@ public sealed class MemoryNetwork
         return _machines[^1];
     }
 
-    public ITransport CreateClient()
+    /// <summary>En ny klient vid en egen dator, eller vid samma dator som en annan: den som startar om spelet.</summary>
+    public ITransport CreateClient(ITransport? sameMachineAs = null)
     {
-        var machine = NewMachine();
+        var machine = sameMachineAs is Client c ? c.Machine : NewMachine();
         machine.Clients.Add(new Client(this, machine, _host.Machine));
-        return machine.Clients[0];
+        return machine.Clients[^1];
     }
 
     /// <summary>Vägen till en ny värd för den som sitter vid klientens dator.</summary>

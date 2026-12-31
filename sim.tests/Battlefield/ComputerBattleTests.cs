@@ -14,7 +14,7 @@ public class ComputerBattleTests(ITestOutputHelper output)
 {
     private static readonly Command[] None = Array.Empty<Command>();
 
-    private static GameState AgainstHuman(Difficulty level, ulong seed = 1) => GameState.NewMatch(MatchSetup.OnMap(seed, TestData.Map("slagfaltet"), TestData.Game,
+    private static GameState AgainstHuman(Difficulty level, ulong seed = 1, string map = "slagfaltet") => GameState.NewMatch(MatchSetup.OnMap(seed, TestData.Map(map), TestData.Game,
         new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, level)));
 
     private static bool IsAdvancing(GameState s, int player) => s.Computer(player)?.Battle is { Advancing: true };
@@ -67,6 +67,22 @@ public class ComputerBattleTests(ITestOutputHelper output)
         Assert.Single(s.Groups.Where(g => g.Owner == 1 && !g.IsEmpty).Select(g => (g.Order, g.March)).Distinct());
     }
 
+    /// <summary>Är det nära från början har svår ingenstans att marschera. Då står den en halv minut till och går sedan rakt på.</summary>
+    [Fact]
+    public void OnHardItStandsALittleLongerWhenTheEnemyIsNearFromTheStart()
+    {
+        for (ulong seed = 1; seed <= 4; seed++)
+        {
+            var s = AgainstHuman(Difficulty.Hard, seed, "stora_slaget");
+            while (!IsAdvancing(s, 1) && s.TickCount < 1800)
+            {
+                Assert.All(s.Groups.Where(g => g.Owner == 1), g => Assert.Equal(GroupOrder.Idle, g.Order));
+                s.Tick(None);
+            }
+            Assert.InRange(s.TickCount / GameState.TicksPerSecond, 135, 165);
+        }
+    }
+
     /// <summary>
     /// Den svårare datorn är inte sämre än den lättare, på något av fälten. Slagen är få, så gränsen är vid: mät med sim.cli dator 200 svar
     /// normal --karta=slagfaltet när datorn, arméerna eller striden ändras.
@@ -94,6 +110,37 @@ public class ComputerBattleTests(ITestOutputHelper output)
         });
         output.WriteLine($"{mapId}: {harder} vann {won} av {Battles} mot {easier}");
         Assert.InRange(won * 100 / Battles, 45, 100);
+    }
+
+    /// <summary>
+    /// Den som bara skickar grupp efter grupp mot närmaste fiende ska oftast vinna på lätt. Mät med sim.cli slaget slagfaltet 200 latt
+    /// --nyborjare=en när datorn, arméerna eller striden ändras.
+    /// </summary>
+    [Theory]
+    [InlineData("slagfaltet")]
+    [InlineData("stora_slaget")]
+    public void ANewcomerCanWinOnEasy(string mapId)
+    {
+        const int Battles = 24;
+        var map = TestData.Map(mapId);
+        int won = 0;
+        Parallel.For(0, Battles, i =>
+        {
+            byte me = (byte)(i / 2 % 2);
+            var s = GameState.NewMatch(MatchSetup.OnMap((ulong)(900 + i), map, TestData.Game,
+                Enumerable.Range(0, 2).Select(k => new PlayerSetup((Faction)((k + i) % 2), k != me, null, Difficulty.Easy)).ToArray()));
+            while (s.Winner < 0 && s.TickCount < 20 * 600)
+            {
+                // Efter en minut, ett klick var femte sekund: en grupp som inget gör får den närmaste fienden.
+                var g = s.TickCount >= 600 && s.TickCount % 50 == 0 ? s.Groups.FirstOrDefault(x => x.Owner == me && !x.IsEmpty && x.Order == GroupOrder.Idle) : null;
+                var foe = g is null ? null : s.People.Where(p => p.Owner != me && p.Group >= 0 && p.Mood > 0)
+                    .MinBy(p => Math.Max(Math.Abs(p.Tile.X - s.GroupCenter(g).X), Math.Abs(p.Tile.Y - s.GroupCenter(g).Y)));
+                s.Tick(foe is null ? None : new[] { new Command(s.TickCount, me, CommandType.AttackGroup, g!.Id, foe.Group) });
+            }
+            if (s.Winner == me) Interlocked.Increment(ref won);
+        });
+        output.WriteLine($"{mapId}: nybörjaren vann {won} av {Battles} på lätt");
+        Assert.InRange(won * 100 / Battles, 55, 100);
     }
 
     [Fact]
@@ -132,25 +179,32 @@ public class ComputerBattleTests(ITestOutputHelper output)
     /// </summary>
     [Theory]
     [InlineData("slagfaltet", Difficulty.Normal, 48, false)]
-    [InlineData("slagfaltet", Difficulty.Easy, 8, false)]
+    [InlineData("slagfaltet", Difficulty.Easy, 48, false)]
     [InlineData("slagfaltet", Difficulty.Hard, 8, false)]
-    [InlineData("stora_slaget", Difficulty.Normal, 24, false)]
+    [InlineData("stora_slaget", Difficulty.Normal, 48, false)]
     [InlineData("stora_slaget", Difficulty.Hard, 6, true)]
     public void EveryBattleIsDecidedAndTheSidesAreEven(string mapId, Difficulty level, int battles, bool teams)
     {
         var map = TestData.Map(mapId);
         int armies = map.Starts.Length;
-        var won = new ConcurrentBag<(int Place, Faction Camp, int Ticks)>();
+        var won = new ConcurrentBag<(int Place, Faction Camp, int Ticks, int Fight)>();
         Parallel.For(0, battles, i =>
         {
             // Lägren turas om på platserna.
             var players = map.Starts.Select((_, k) => new PlayerSetup((Faction)((k + i) % 2), true, null, level, teams ? (byte)(1 + k / 2) : (byte)0)).ToArray();
             var s = GameState.NewMatch(MatchSetup.OnMap((ulong)(700 + i), map, TestData.Game, players));
-            while (s.Winner < 0 && s.TickCount < 20 * 600) s.Tick(None);
-            won.Add((s.Winner, s.Winner < 0 ? default : s.Players[s.Winner].Faction, s.TickCount));
+            int first = -1;
+            while (s.Winner < 0 && s.TickCount < 20 * 600)
+            {
+                s.Tick(None);
+                if (first < 0 && s.People.Any(p => p.CombatTicks > 0)) first = s.TickCount;
+            }
+            won.Add((s.Winner, s.Winner < 0 ? default : s.Players[s.Winner].Faction, s.TickCount, s.TickCount - first));
         });
-        output.WriteLine($"{mapId}, {level}: {string.Join(", ", Enumerable.Range(0, armies).Select(k => won.Count(w => w.Place == k)))}, Torpet {won.Count(w => w.Camp == Faction.Torpet)} av {battles}, {won.Average(w => w.Ticks) / 600:F1} minuter (längst {won.Max(w => w.Ticks) / 600.0:F1})");
+        output.WriteLine($"{mapId}, {level}: {string.Join(", ", Enumerable.Range(0, armies).Select(k => won.Count(w => w.Place == k)))}, Torpet {won.Count(w => w.Camp == Faction.Torpet)} av {battles}, {won.Average(w => w.Ticks) / 600:F1} minuter (längst {won.Max(w => w.Ticks) / 600.0:F1}), striden {won.Average(w => w.Fight) / 600:F1}");
         Assert.DoesNotContain(won, w => w.Place < 0);
+        // Från det första slaget till sista man: så länge att det går att se vad som händer och hinna göra något åt det. Fyra arméer möts flera gånger.
+        Assert.InRange(won.Average(w => w.Fight) / 600, 2.3, armies == 2 ? 4.5 : 7);
         if (battles < 20) return;
         Assert.InRange(won.Count(w => w.Camp == Faction.Torpet) * 100 / battles, 30, 70);
         for (int k = 0; k < armies; k++) Assert.InRange(won.Count(w => w.Place == k) * 100 / battles, armies == 2 ? 30 : 4, armies == 2 ? 70 : 55);
