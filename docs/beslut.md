@@ -20,6 +20,8 @@ Aron, på frågan om slangbellorna ska lyda en order att gå direkt när ingen f
 - **Den som har skjutit slut** är som förut: den slår för hand och är låst när någon står intill, och katapulten går hem efter ved.
 - **Bara spelarens order.** Datorn flyttar sina grupper utan kommandon, och de skjuter först, som förut. Dess matcher är desamma. Märket på ordern (`Group.AtOnce`) är nytt i tillståndet, så kontrollsummorna är andra än förut. Regelversionen är kvar på 39, som inte är utgiven.
 - **Raden "Skjuter först. Går sedan." är borta,** och den som går sin väg står som på väg och inte som i strid.
+- **Uppdragen vinns som förut,** 30 av 30. Spelplanerna för Fläskkavalleriet kommer, Kaffebrist och Mobilisering skickar grupper mitt i striden, och där går det lite annorlunda: några fler av de egna ger upp i Kaffebrist, och vinsten kommer på samma minut eller strax efter.
+- **I bild:** `docs/granskning/dra-sig-ur/skytten_lyder.jpg`, fjorton slangbellor: de skjuter, får order att gå, är på väg, och är framme och skjuter igen. En hade en fiende intill sig och blev kvar.
 
 ## 2026-12-31: Reträtt
 
