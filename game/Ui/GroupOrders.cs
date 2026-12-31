@@ -77,9 +77,12 @@ public sealed class GroupOrders
 
     /// <summary>
     /// Ligger Reträtt där Storma annars ligger? Ja när någon av dem har en fiende intill sig, och medan de springer. Den som bara har en
-    /// fiende i närheten kan gå, storma eller anfalla, och en vanlig order räcker.
+    /// fiende i närheten kan gå, storma eller anfalla, och en vanlig order räcker. Är flera valda, och någon som inte har låst sig kan
+    /// storma, ligger Storma kvar.
     /// </summary>
-    public bool ShowsRetreat => EverRetreats && _chosen.Any(g => Runs(g) || _hud.State.IsLocked(g));
+    public bool ShowsRetreat => EverRetreats && _chosen.Any(IsBusy) && !_chosen.Any(g => !IsBusy(g) && _hud.State.CanStorm(_hud.Me, g.Id));
+
+    private bool IsBusy(Group g) => Runs(g) || _hud.State.IsLocked(g);
 
     /// <summary>Hör det till någon av dem att göra reträtt? Inte Algot, Holger, kaffedrängen och det som står fast.</summary>
     private bool EverRetreats => _chosen.Any(g => _hud.State.RetreatStatusOf(_hud.Me, g.Id) != RetreatStatus.NotThisUnit);
