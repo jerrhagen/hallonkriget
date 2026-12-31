@@ -23,6 +23,20 @@ public static class Pointer
         [Kind.Crowbar] = ("pekare_kofot", new Vector2(10, 18)),
     };
 
+    private static ulong _asked = ulong.MaxValue;
+    private static Vector2 _at;
+
+    /// <summary>
+    /// Var musen är i fönstret, frågat en gång per bildruta. På Linux går frågan till X-servern och tillbaka (0,2 ms), och både kartans
+    /// kant och raden vid musen vill veta.
+    /// </summary>
+    public static Vector2 At(Window window)
+    {
+        ulong now = Engine.GetProcessFrames();
+        if (_asked != now) (_asked, _at) = (now, window.GetMousePosition());
+        return _at;
+    }
+
     private static Kind? _shown;
     private static int _pixels;
 

@@ -44,7 +44,7 @@ MISSIONS = ["midsommar", "stenbacken", "prasten", "skrothogen", "gassen", "kalla
 MAPS = ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"]
 FIELDS = ["slagfaltet", "stora_slaget"]  # arméer och inga gårdar
 WRONG = re.compile(r"SCRIPT ERROR|Unhandled|Exception|^\s*ERROR:|USER ERROR|Parameter \"|Condition \"", re.M)
-KEYS = ["Escape", "Escape", "Space", "1", "2", "H", "Q", "G", "B", "F1", "F2", "F3", "F4", "F5", "F9", "Plus", "Minus", "Up", "Down", "W", "A", "Enter", "Tab",
+KEYS = ["Escape", "Escape", "Space", "1", "2", "H", "Q", "G", "B", "F1", "F2", "F3", "F4", "F6", "F6", "F5", "F9", "Plus", "Minus", "Up", "Down", "W", "A", "Enter", "Tab",
         "Ctrl+1", "Ctrl+2", "Shift+1", "3", "Shift+Tab", "R", "F", "T", "U", "J", "K", "Y", "N", "O", "P", "L", "I", "M", "Backspace"]
 
 
@@ -309,7 +309,7 @@ def tour(opts, folder):
     stops += [(["--meny=nytt"], ["v5", "valprov"])]
     if opts.telefon:
         # Allt man trycker på ska gå att träffa med ett finger, och ingen sida får vara bredare än lådan (docs/surfplatta.md, Telefonen).
-        tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Tack till")}
+        tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Prova", "Tack till")}
         stops += [([f"--meny={page}", *more], ["v5", "smatt"] + [s for tab in tabs.get(page, ()) for s in (f"knapp:{tab}", "smatt")])
                   for size in ([], ["--storlek=160"], ["--storlek=200"]) for page, more in (("", size), ("nytt", size), ("ladda", size), ("repriser", size), ("installningar", size), ("kampanj", ["--klarade=4", *size]))]
         # Storgårdens loge har enheten som behöver mest. Med storleken Liten är rutorna minst.

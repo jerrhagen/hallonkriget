@@ -32,6 +32,12 @@ public partial class WayWork : Node2D, Lay.IDrawsWholeMap
     private readonly Dictionary<TilePoint, Job> _jobs = new();
     private readonly List<TilePoint> _over = new();
 
+    /// <summary>Så långt utanför bilden ritas arbetet också, i världspixlar, så att det finns där när kameran flyttar sig.</summary>
+    private const float Beyond = 3 * WorldView.Tile;
+
+    /// <summary>Det som syns, räknat på marken, och det som ritades senast.</summary>
+    private Rect2 _view, _drawn;
+
     public WayWork(MarkField field)
     {
         Name = "Vagarbete";
@@ -54,8 +60,11 @@ public partial class WayWork : Node2D, Lay.IDrawsWholeMap
 
     public bool IsSpreading(TilePoint tile) => _jobs.TryGetValue(tile, out var job) && job.Gravel;
 
-    public void Advance(float seconds, int tick)
+    public void Advance(float seconds, int tick, Rect2 view)
     {
+        _view = view;
+        // Bara det som är i närheten av bilden ritas, så när kameran har lämnat det området ritas det om.
+        if (_jobs.Count > 0 && !_drawn.Encloses(view)) QueueRedraw();
         foreach (var (tile, job) in _jobs)
         {
             if (tick - job.SeenAt < 2) continue;
@@ -70,8 +79,10 @@ public partial class WayWork : Node2D, Lay.IDrawsWholeMap
 
     public override void _Draw()
     {
+        _drawn = _view.Grow(Beyond);
         foreach (var (tile, job) in _jobs)
         {
+            if (!_drawn.HasPoint(WorldView.TileCenter(tile))) continue;
             float done = 1 - job.Left / (float)Mathf.Max(1, job.Total), alpha = 1 - job.Fading / Fade;
             var r = new TileRandom(tile.X, tile.Y, job.Gravel ? 71 : 70);
             var tones = job.Gravel ? Stone : Soil;

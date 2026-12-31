@@ -331,12 +331,25 @@ public partial class SettingsPage : Sheet
                 ("Ljud", PhoneSheet.Under(6, sound, music, voices)),
                 ("Bild", PhoneSheet.Under(6, scale, text, screen, light, trees, points)),
                 ("Spelet", PhoneSheet.Under(6, chatter, versions, meter!, speed, edge)),
+                ("Prova", new WeightTrialRows()),
                 ("Tack till", thanks.Rolling(credits.Fill())));
             PhoneSheet.Enlarge(this);
             return;
         }
         // Många rader: de står tätare än på de andra bladen, så att allt får plats även när gränssnittet är stort.
         Rows.AddThemeConstantOverride("separation", 6);
+        if (Tablet.IsOn)
+        {
+            // Proven ligger på ett eget blad i samma ram: de byter plats med inställningarna.
+            var (usual, trials) = (Rows, new VBoxContainer { Visible = false });
+            void Turn(bool to)
+            {
+                foreach (var row in usual.GetChildren().Skip(1).Cast<Control>()) row.Visible = row == trials == to;
+            }
+            trials.AddThemeConstantOverride("separation", 10);
+            trials.With(new WeightTrialRows(), MenuParts.Button("Tillbaka till inställningarna", 34).OnPress(() => Turn(false)));
+            Rows.With(trials, MenuParts.Button("Prova vad som tynger", 34).OnPress(() => Turn(true)));
+        }
         Rows.With(sound, music, voices, Style.Divider(), chatter, versions);
         if (meter is not null) Rows.AddChild(meter);
         // Filmen finns bara på en dator.

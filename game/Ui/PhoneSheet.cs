@@ -45,7 +45,8 @@ public static class PhoneSheet
         {
             int at = buttons.Count;
             var b = MenuParts.Button(name, Phone.Finger);
-            b.CustomMinimumSize = new Vector2(84, b.CustomMinimumSize.Y);
+            // Fem flikar får inte plats i bredd om de är lika breda som fyra: då krymps hela bladet.
+            b.CustomMinimumSize = new Vector2(parts.Length > 4 ? 66 : 84, b.CustomMinimumSize.Y);
             b.AddToGroup(Valprov.Tabs);
             buttons.Add(b.OnPress(() => Show(at)));
             tabs.AddChild(b);
