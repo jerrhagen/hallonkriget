@@ -25,7 +25,7 @@ Gänget följer valet **Platser**. Utan platser är spelet exakt som förut.
 - De äter inte, dricker inget kaffe och tar inga sängar. Gårdens resurser från start är oförändrade.
 - Den som ger upp vilar hemma i tre minuter, som gubben, och går sedan ut igen. Från minut 30 stannar den hemma i stället. Den som ger upp från ungefär 26:30 hinner alltså inte ut igen. Personens sida räknar med det, och Sixten och Major gör det efter slaget. Talet står i `data/platser.json` (`gang_returns_minutes`).
 - Datorn tar med dem när gubben går till en plats, tills gården har fått sina första soldater. Sedan är de hemma. De skickas aldrig mot en gård.
-- En människa kan skicka dem mot grannens gård och störa folket som arbetar. Då larmar spelet, som för en armé: "Fyra man på marsch hit från norr, framme om en minut."
+- En människa kan skicka dem mot grannens gård och störa folket som arbetar. Då larmar spelet, som för en armé: "Fyra man på marsch hit från öster, framme om en minut."
 
 ![Ett möte efter fem minuter på Slätten](bilder/kamraterna_mots.jpg)
 
@@ -194,6 +194,7 @@ Allt blev noll fel.
 
 - **Utan platser är allt exakt som i `main`:** alla 25 kontrollsummor.
 - **På slagfältet är allt exakt som i `main`:** 200 slag, rad för rad.
+- Larmraden när en annan spelares gäng går mot gården, och gängets lapp när man zoomar ut över hela kartan: sedda i spelet.
 - **Datorns bild utan platser är exakt som i `main`:** 0 punkter skiljer på gården, med gubben vald, i arméfliken, i folkfliken och i två bilder till. Bildminnet är 366 MB i båda, och ritanropen är lika många.
 - Hela testsviten på reglerna som de är nu, och ett test som säger att också tre och fyra gårdar har sina gäng.
 - En match med fyra gårdar och platser, slumpklicken i en match, Gårdsboken på datorn och telefonen, två spelare över nätet med platser, och sidorna på datorn.
