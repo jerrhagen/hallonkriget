@@ -36,7 +36,7 @@ public sealed partial class GroupTokens : Control
 
     private const float Pad = 5, Picture = 28, Bar = 5;
 
-    /// <summary>Luften mellan två lappar. Spetsen och rundeln ska få plats.</summary>
+    /// <summary>Luften mellan två lappar. Spetsen och rundeln ska få plats, och tangentens siffra när någon har en.</summary>
     private static readonly Vector2 Gap = new(11, 10);
 
     /// <summary>Så här ofta, i sekunder, läses det som inte följer bilden: hur många, humöret och vad de gör.</summary>
@@ -251,7 +251,7 @@ public sealed partial class GroupTokens : Control
         for (int j = i + 1; j < _placed.Count; j++)
         {
             var (a, b) = (_placed[i], _placed[j]);
-            Vector2 between = b.Home + b.Aside - a.Home - a.Aside, home = b.Home - a.Home, room = (a.Size + b.Size) / 2 + Gap;
+            Vector2 between = b.Home + b.Aside - a.Home - a.Aside, home = b.Home - a.Home, room = (a.Size + b.Size) / 2 + Gap + new Vector2(a.Numbers != "" || b.Numbers != "" ? 8 : 0, 0);
             // Åt det håll de står på marken. Står de på samma ställe avgör numret.
             var way = new Vector2(home.X < -1 ? -1 : 1, home.Y < -1 ? -1 : 1);
             var need = room - between * way;
@@ -362,6 +362,18 @@ public sealed partial class GroupTokens : Control
 
     private void DrawBadge(Token t)
     {
+        if (t.Numbers != "")
+        {
+            // En siffra är en rundel, och flera en avlång lapp.
+            Vector2 left = NumberAt(t), right = left + new Vector2(NumberWide(t) - NumberWide("1"), 0);
+            foreach (var (radius, color) in new[] { (10f, Style.Ink), (8.7f, Style.PaperLight) })
+            {
+                _ink.Disc(left, radius, color);
+                if (right.X - left.X < 1) continue;
+                _ink.Disc(right, radius, color);
+                Fill(new Rect2(left.X, left.Y - radius, right.X - left.X, radius * 2), color);
+            }
+        }
         if (t.Doing is null) return;
         var badge = BadgeAt(t);
         _ink.Disc(badge, 11.5f, Style.Ink);
@@ -385,6 +397,12 @@ public sealed partial class GroupTokens : Control
         _ink.Shape(stackalloc[] { from + side * 10.5f, from + way * 14.5f, from - side * 10.5f }, Style.Ink);
         _ink.Shape(stackalloc[] { from + side * 7.6f, from + way * 11.4f, from - side * 7.6f }, t.Color);
     }
+
+    private static float NumberWide(string text) => Style.FontOf("").GetStringSize(text, HorizontalAlignment.Left, -1, Style.SmallSize).X;
+    private static float NumberWide(Token t) => NumberWide(t.Numbers);
+
+    /// <summary>Mitten av den första siffran, uppe till vänster.</summary>
+    private static Vector2 NumberAt(Token t) => t.Box.Position + new Vector2(1, 3);
 
     private static Vector2 BadgeAt(Token t) => new(t.Box.End.X - 1, t.Box.Position.Y + 2);
 
@@ -416,12 +434,7 @@ public sealed partial class GroupTokens : Control
             _front.DrawSetTransform(t.Middle * (1 - Share), 0, Vector2.One * Share);
             if (t.Count != "")
                 _front.DrawString(font, PictureAt(t) + new Vector2(Picture + 2, Picture * 0.5f + Style.TextSize * 0.36f), t.Count, HorizontalAlignment.Left, -1, Style.TextSize, Style.Ink);
-            if (t.Numbers != "")
-            {
-                var at = t.Box.Position + new Vector2(-4, 7);
-                _front.DrawStringOutline(font, at, t.Numbers, HorizontalAlignment.Left, -1, Style.TextSize, 7, Style.PaperLight);
-                _front.DrawString(font, at, t.Numbers, HorizontalAlignment.Left, -1, Style.TextSize, Style.Red);
-            }
+            if (t.Numbers != "") _front.DrawString(font, NumberAt(t) + new Vector2(-NumberWide("1") / 2, Style.SmallSize * 0.36f), t.Numbers, HorizontalAlignment.Left, -1, Style.SmallSize, Style.Red);
             if (t.Doing is { } doing) Icons.Draw(_front, doing, new Rect2(BadgeAt(t) - Vector2.One * 8.5f, Vector2.One * 17));
         }
         _front.DrawSetTransform(Vector2.Zero);
