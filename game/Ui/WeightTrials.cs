@@ -99,10 +99,11 @@ public partial class WeightTrialRows : VBoxContainer
     public WeightTrialRows()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        AddThemeConstantOverride("separation", 6);
+        // Sex rader och en mening ska få plats på en telefon utan att bladet krymps.
+        AddThemeConstantOverride("separation", Phone.IsOn ? 2 : 6);
         void Row(string name, WeightTrials.Trial t, string usual, string tried) =>
             AddChild(MenuParts.Line(name, new Choice<bool>(WeightTrials.Is(t), on => WeightTrials.Set(t, on), (false, usual), (true, tried))));
-        AddChild(Style.Small("För att mäta med: läs mätaren längst ner. Allt är som vanligt igen när spelet startas om."));
+        AddChild(Style.Small(Phone.IsOn ? "Läs mätaren längst ner. Allt är som vanligt när spelet startas om." : "För att mäta med: läs mätaren längst ner. Allt är som vanligt igen när spelet startas om."));
         Row("Upplösning", WeightTrials.Trial.Coarse, "Hel", "Halv");
         AddChild(MenuParts.Line("Marken", new Choice<int>(WeightTrials.Is(WeightTrials.Trial.PlainGround) ? 2 : WeightTrials.Is(WeightTrials.Trial.HalfGround) ? 1 : 0, how =>
         {
