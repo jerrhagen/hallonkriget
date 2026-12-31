@@ -55,6 +55,9 @@ public sealed partial class HostSession : NetSession
         /// <summary>Anslutningen, eller -1 för värden, datorn och den som tappat kontakten.</summary>
         public int Peer { get; set; } = -1;
 
+        /// <summary>Adressen spelaren senast kom från, eller tom.</summary>
+        public string Address { get; set; } = "";
+
         /// <summary>Numret spelaren visar när hen återansluter.</summary>
         public ulong Token { get; set; }
         public long LastHeard { get; set; }
@@ -553,7 +556,7 @@ public sealed partial class HostSession : NetSession
             MakeRoom();
             _seats.Add(new Seat
             {
-                Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, SmallerSide(), Difficulty.Normal, Ready: false, 0, FreeColor()), Peer = peer, LastHeard = Now,
+                Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, SmallerSide(), Difficulty.Normal, Ready: false, 0, FreeColor()), Peer = peer, LastHeard = Now, Address = Transport.AddressOf(peer),
                 With = FarmCount >= _map.Starts.Length ? _seats[0].Farm : null,
             });
             RefusedVersion = null;
@@ -572,11 +575,13 @@ public sealed partial class HostSession : NetSession
         int player = hello.Token == 0 ? -1 : _seats.FindIndex(s => s.Token == hello.Token);
         if (player < 0)
         {
-            string name = CleanName(hello.Name);
+            string name = CleanName(hello.Name), address = Transport.AddressOf(peer);
             bool IsAway(Seat s) => !s.IsComputer && s != _seats[HostSeat] && (s.Peer < 0 || Now - s.LastHeard > QuietMs);
-            player = _seats.FindIndex(s => IsAway(s) && s.Slot.Name == name);
-            // Den som fick heta "Kalle 2" i lobbyn, för att någon annan redan hette Kalle, säger fortfarande bara Kalle.
-            if (player < 0) player = _seats.FindIndex(s => IsAway(s) && IsNumbered(s.Slot.Name, name));
+            // Den som fick heta "Kalle 2" i lobbyn, för att någon annan redan hette Kalle, säger fortfarande bara Kalle. Är båda borta får den
+            // som kommer sin egen gård om den kommer från samma adress som förut. Annars går det inte att veta, och den första Kalle går före.
+            var own = _seats.Where(s => IsAway(s) && (s.Slot.Name == name || IsNumbered(s.Slot.Name, name)))
+                .OrderByDescending(s => address.Length > 0 && s.Address == address).ThenByDescending(s => s.Slot.Name == name).FirstOrDefault();
+            player = own is null ? -1 : _seats.IndexOf(own);
         }
         if (player < 0 || player == HostSeat || _seats[player].IsComputer)
         {
@@ -587,7 +592,7 @@ public sealed partial class HostSession : NetSession
         // Den gamla anslutningen kan stå kvar en stund innan nätet märker att den är död.
         var seat = _seats[player];
         if (seat.Peer >= 0) Transport.Disconnect(seat.Peer);
-        seat.Peer = peer;
+        (seat.Peer, seat.Address) = (peer, Transport.AddressOf(peer));
         seat.LastHeard = Now;
         _statusDue = true;
         if (!Game!.IsHuman(player))
