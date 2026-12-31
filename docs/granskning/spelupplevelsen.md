@@ -324,3 +324,39 @@ För den som granskar detaljerna:
 - Efter ett klick på gruppens rad i arméfliken stod kameran kvar där den var. Enligt beslutet om tangenterna flyttar Tab den. På Slagfältet gick armén ur bild efter den första ordern, och jag fick leta upp den.
 - Sin egen armé är röd också när man spelar Storgården, som i allt annat är blå och grå. Det är följdriktigt, men jag hajade till.
 - På Slagfältet på lätt står slaget klockan tio på kvällen, se ovan, också i den nya versionen. Då är det som mörkast när man behöver se som bäst. Ljuset är bara bild, så det går att låta dagen stå kvar på Slagfältet utan att röra reglerna (`--timme=dag` gör det redan i proven).
+
+## Tillägg samma eftermiddag: löste det som byggdes det jag såg?
+
+Klockan 14 UTC var mycket av det ovan inne i `main` (857b768): grupperna som lappar på långt håll och hela kartan i bild, larmraden, Reträtt, bokstäverna på knapparna, Logens knapp F6 och längre strider på slagfälten. Den styrande sessionen bad mig spela igen och svara rakt på tre frågor. Jag spelade en match mot datorn på normal som Torpet med snabbstart, till minut 27, och ett slag på Slagfältet på lätt. Det är lite, och jag har fortfarande inte hört något.
+
+### 1. Löser överblicken och beskeden det jag såg?
+
+**Överblicken: ja, till största delen.** På Slagfältet ryms nu hela fältet i bild, och varje förband är en lapp med sitt tecken, antal, humör och håll. Pekar man på en av grannens står det "Högaffelgardet, 14. Grannens. På gott humör." Ett drag valde alla elva grupperna. Det är nästan precis det jag kallade Kartbordet.
+
+![Slagfältet så långt ut det går, nu med lappar](spelupplevelsen/10-slagfaltet-i-bild.jpg)
+
+I matchen tog R mig till larmet, och där syntes läget på en gång: mina fem räfsor mot fjorton räfsor och tio gäss.
+
+![Larmet på gården: fem mot fjorton och tio](spelupplevelsen/11-larmet-pa-garden.jpg)
+
+Två saker fattas. De som är ensamma (Holger, traktorn, en kaffedräng) har lappar som ser likadana ut på håll. Och en gång, mitt i en strid i snåret på mellanavstånd, syntes min lapp men inte grannens, så jag såg inte hur många han hade kvar.
+
+**Beskeden: ja för larmen, inte helt för resten.** Larmet är en röd rad mitt upptill och går inte att ta för något annat. "Femton man och tio gäss på marsch hit från öster, framme om en minut" kom en gång, inte två. Under fyra lugna minuter kom fyra rader. Det som är kvar:
+
+- Sixtens råd om gården kommer fortfarande mitt i striden. "Jag har varit i logen. Där finns utrustning till sex, men inte en enda rekryt" kom medan elva man slogs i snåret, och en liknande rad strax efter larmet om tjugofem på väg.
+- Samma larm kom två gånger med några sekunders mellanrum ("Algot ger snart upp på vår mark").
+- Småpratet om regnet kommer fortfarande i rutan och inte bara i loggen.
+
+### 2. Går det att styra trupperna som en ny spelare väntar sig?
+
+**Gå och anfalla: ja.** Lappen har en pil åt det håll gruppen går, målet får röd kant, och raden säger sådant som "Rast. Alla har druckit. Går sedan", så man förstår varför de inte går genast. Pausens ruta säger nu "Du kan ge order under tiden". F6 öppnar Logen var man än är. Bokstäverna står på knapparna.
+
+**Se vad man går mot: ja.** Jag räknade grannens vakt i snåret på lapparna (sex och tre ensamma), gick dit med elva och vann: ingen av mina gick hem, två av hans. Det var min första vunna strid. På Slagfältet vann jag med 46 kvar. Slaget varade i två minuter mot förut en och en kvart till en och en halv.
+
+**Dra sig ur: bara delvis.** Reträtt finns och gör det texten säger: gruppen springer tio rutor och ställer upp igen, och fienden följer efter. Texten är ärlig ("det ger tid men räddar ingen"). Av mina fem kom två undan gässen. En ny spelare som trycker på Reträtt väntar sig nog att få hem sitt folk. Knappen syns dessutom först när gruppen redan slåss, på Stormas plats.
+
+### 3. Det första som fortfarande skaver
+
+**Vägen till en armé, och priset för en förlorad strid.** Med snabbstart på normal hade jag fem räfsor minut 10 och elva minut 17. De fem första gick jag till snåret med, och alla fem gick hem på en halv minut, innan jag hann göra något. Sedan ska var och en rustas om, en räfsa på tjugo sekunder. Minut 25 kom grannen med fjorton räfsor och tio gäss mot mina fem hemma. Nu ser jag det tydligt, men jag kan inte göra mycket åt det. Det är förslag 10 ovan (fyra man från start, och den som går hem behåller räfsan), och det var inte inne när jag spelade.
+
+Efter det, i den här ordningen: små strider är fortfarande över på under en minut, Sixtens råd under strid, och raderna i Logen som saknar namn.
