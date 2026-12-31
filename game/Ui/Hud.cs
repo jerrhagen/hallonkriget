@@ -102,10 +102,10 @@ public partial class Hud : CanvasLayer
     /// <summary>Hur långt ner raden överst når vid x på skärmen, eller noll bredvid den.</summary>
     public float BarBottom(float x) => x > _bar.Position.X - 30 && x < _bar.Position.X + _bar.Size.X + 30 ? _bar.Position.Y + _bar.Size.Y : 0;
 
-    /// <summary>Hur långt ner det som ligger överst når någonstans mellan två x på skärmen: raden, larmen och lappen om snåret. Noll vid sidan av dem.</summary>
+    /// <summary>Hur långt ner det som ligger överst når någonstans mellan två x på skärmen: raden, larmen och lapparna om snåret och platsen. Noll vid sidan av dem.</summary>
     public float CoverBottom(float left, float right)
     {
-        float corner = TopNote is { } note && right > note.Position.X ? note.End.Y : 0;
+        float corner = CornerNote is { } note && right > note.Position.X ? note.End.Y : 0;
         return Mathf.Max(corner, Mathf.Max(Mathf.Max(BarBottom(left), BarBottom(right)), _alarms.BottomBetween(left, right)));
     }
 

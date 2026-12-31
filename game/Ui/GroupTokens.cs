@@ -285,6 +285,7 @@ public sealed partial class GroupTokens : Control
         foreach (var t in _placed) t.Aside *= keep;
         for (int i = fresh ? 60 : 8; i > 0; i--)
             if (!(PushApart() | StayBelowBar())) break;
+        FindRoom();
         float follow = 1 - Mathf.Exp(-seconds / 0.07f);
         foreach (var t in _placed)
         {
@@ -302,19 +303,83 @@ public sealed partial class GroupTokens : Control
         for (int j = i + 1; j < _placed.Count; j++)
         {
             var (a, b) = (_placed[i], _placed[j]);
-            Vector2 between = b.Home + b.Aside - a.Home - a.Aside, home = b.Home - a.Home, room = (a.Size + b.Size) / 2 + Gap + new Vector2(a.Numbers != "" || b.Numbers != "" ? 8 : 0, 0);
+            if (a.Pet is not null || b.Pet is not null) continue;
+            Vector2 between = b.Home + b.Aside - a.Home - a.Aside, home = b.Home - a.Home, room = RoomBetween(a, b);
             // Åt det håll de står på marken. Står de på samma ställe avgör numret.
             var way = new Vector2(home.X < -1 ? -1 : 1, home.Y < -1 ? -1 : 1);
             var need = room - between * way;
             if (Mathf.Abs(between.X) >= room.X - 0.5f || Mathf.Abs(between.Y) >= room.Y - 0.5f) continue;
             any = true;
             var push = need.X < need.Y ? new Vector2(need.X * way.X, 0) : new Vector2(0, need.Y * way.Y);
-            // Sixten och Major går undan för alla andra.
-            float mine = (a.Pet is null) == (b.Pet is null) ? 0.5f : a.Pet is null ? 0 : 1;
-            a.Aside -= push * mine;
-            b.Aside += push * (1 - mine);
+            a.Aside -= push / 2;
+            b.Aside += push / 2;
         }
         return any;
+    }
+
+    /// <summary>Så långt måste det vara mellan två lappars mitt, i sidled eller på höjden, för att de inte ska röra varandra.</summary>
+    private static Vector2 RoomBetween(Token a, Token b) => (a.Size + b.Size) / 2 + Gap + new Vector2(a.Numbers != "" || b.Numbers != "" ? 8 : 0, 0);
+
+    private const float Near = 240, Farthest = 170;
+    private readonly List<Token> _around = new();
+    private readonly List<float> _across = new(), _down = new();
+
+    /// <summary>
+    /// Sixten och Major går undan för alla andra, och får sin plats sist: den lediga som ligger närmast. De knuffas inte, för den som står
+    /// mellan gubben och larmen kom då ingenstans och blev liggande på gubben. Den plats de har behåller de tills en annan är klart närmare.
+    /// </summary>
+    private void FindRoom()
+    {
+        foreach (var t in _placed)
+        {
+            if (t.Pet is null) continue;
+            var now = t.Home + t.Aside;
+            _around.Clear();
+            foreach (var o in _placed)
+                if (o != t && (o.Pet is null || o.Group > t.Group) && (o.Home + o.Aside - t.Home).Length() < Near) _around.Add(o);
+            (float min, float max) = (t.Home.X < Hud.MapLeft ? float.MinValue : Hud.MapLeft + t.Size.X / 2, t.Home.X > _hud.ScreenSize.X ? float.MaxValue : _hud.ScreenSize.X - t.Size.X / 2);
+            _across.Clear();
+            _across.Add(Mathf.Clamp(t.Home.X, min, max));
+            foreach (var o in _around)
+            {
+                float side = RoomBetween(t, o).X, at = o.Home.X + o.Aside.X;
+                if (at - side >= min) _across.Add(at - side);
+                if (at + side <= max) _across.Add(at + side);
+            }
+            Vector2? best = null;
+            float least = float.MaxValue;
+            foreach (float x in _across)
+            {
+                // Den som lämnar bilden uppåt bryr sig inte om raden, som grupperna.
+                float bar = t.Home.Y < 0 ? 0 : _hud.CoverBottom(x - t.Size.X / 2, x + t.Size.X / 2), top = bar > 0 ? bar + UnderBar + t.Size.Y / 2 : float.MinValue;
+                _down.Clear();
+                _down.Add(Mathf.Max(t.Home.Y, top));
+                foreach (var o in _around)
+                {
+                    float up = RoomBetween(t, o).Y, at = o.Home.Y + o.Aside.Y;
+                    if (at - up >= top) _down.Add(at - up);
+                    if (at + up >= top) _down.Add(at + up);
+                }
+                foreach (float y in _down)
+                {
+                    var here = new Vector2(x, y);
+                    float cost = here.DistanceTo(t.Home) + here.DistanceTo(now) * 0.3f;
+                    if (cost >= least || here.DistanceTo(t.Home) > Farthest || !IsFree(here)) continue;
+                    (best, least) = (here, cost);
+                }
+            }
+            if (best is { } found) t.Aside = found - t.Home;
+
+            bool IsFree(Vector2 here)
+            {
+                foreach (var o in _around)
+                {
+                    Vector2 room = RoomBetween(t, o), apart = (o.Home + o.Aside - here).Abs();
+                    if (apart.X < room.X - 0.5f && apart.Y < room.Y - 0.5f) return false;
+                }
+                return true;
+            }
+        }
     }
 
     /// <summary>
@@ -326,6 +391,7 @@ public sealed partial class GroupTokens : Control
         bool any = false;
         foreach (var t in _placed)
         {
+            if (t.Pet is not null) continue;
             var middle = t.Home + t.Aside;
             float bar = _hud.CoverBottom(middle.X - t.Size.X / 2, middle.X + t.Size.X / 2);
             float down = (bar + UnderBar + t.Size.Y / 2 - middle.Y) * Mathf.Clamp(1 + t.Home.Y / Tall, 0, 1);

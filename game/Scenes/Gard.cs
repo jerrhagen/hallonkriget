@@ -575,6 +575,7 @@ public partial class Gard : Node2D
 
     /// <summary>Det som ligger över kartan och tar emot tryck.</summary>
     public IEnumerable<Rect2> Papers => _hud.OverMap;
+    public bool HasAlarms => _hud.AlarmBottom > 0;
     public float CoverBottom(Rect2 box) => _hud.CoverBottom(box.Position.X, box.End.X);
     public bool ScoutSelected => _hud.ScoutSelected;
     public void DropScout() => _hud.DropScout();

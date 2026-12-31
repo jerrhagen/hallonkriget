@@ -359,7 +359,11 @@ def tour(opts, folder):
     # Längst ut, där varje grupp är ett tecken: går de att välja, ringa in och ge order (game/Scenes/TokenTrial.cs)?
     armies = [f"trupp:rafsbrigaden,{n}" for n in ("8,40,20", "6,42,24", "6,50,20,1", "3,60,30,1")]
     stops += [(["--utan-papper", "--utan-gomt", *place], ["v10", *first, "v10", "overblick"]) for place, first in (
-        (["--karta=slagfaltet", "--spola=3"], []), (["--karta=stora_slaget", "--spola=3", "--sikt=ser"], []), (["--karta=grannarna", "--sikt=ser"], armies), (["--karta=hallonbacken"], armies))]
+        (["--karta=slagfaltet", "--spola=3"], []), (["--karta=stora_slaget", "--spola=3", "--sikt=ser"], []), (["--karta=grannarna", "--sikt=ser"], armies), (["--karta=hallonbacken"], armies),
+        # Larmen skjuter ner tecknen, och de ska ändå inte ligga på varandra.
+        (["--karta=hallonbacken", "--larm=hus,arme,grupp"], armies), (["--karta=grannarna", "--larm=hus,arme"], armies),
+        # Där står Sixten rakt ovanför Algot, och blev liggande på honom när larmen stängde vägen uppåt.
+        (["--karta=hallonbacken", "--larm=hus,arme", "--fro=2", "--spola=2"], ["trupp:rafsbrigaden,6,60,60"]))]
     stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
     room = folder / "sidor"
     # Varje gång från början, så att det blir samma sak som förra gången.

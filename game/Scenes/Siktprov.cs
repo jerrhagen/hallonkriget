@@ -20,6 +20,25 @@ public static class Siktprov
     private static readonly Dictionary<int, (int SeenAt, ulong Wares, int Heaps, Sim.Buildings.BuildingStage? Stage, int TakenBy)> Before = new();
     private static WorldView? _world;
 
+    /// <summary>När var och en av grannens Sixten och Major sågs senast, i tick. Vyn räknar själv, så här räknas det en gång till ur Eyesight.</summary>
+    private static readonly Dictionary<int, int> LastSeen = new();
+    private static WorldView? _followed;
+
+    /// <summary>Ser efter var bildruta (Regi.cs), för den som nyss gick ur sikte får synas en liten stund till.</summary>
+    public static void Follow(WorldView world)
+    {
+        if (_followed != world) LastSeen.Clear();
+        _followed = world;
+        if (!world.Eyes.IsOn) return;
+        var state = world.Match.State;
+        foreach (var pet in world.Mascots.All)
+            if (!LastSeen.ContainsKey(pet.Player) || world.Eyes.Sees(pet.At) || state.ScoutOf(pet.Player) is { IsOut: true } s && world.Eyes.Sees(s)) LastSeen[pet.Player] = state.TickCount;
+    }
+
+    /// <summary>Visas en främmande Sixten eller Major som ingen av oss har sett på en stund?</summary>
+    public static bool IsTelling(WorldView world, Mascot pet) => world.Eyes.IsOn && _followed == world && world.Match.State.AreEnemies(pet.Player, world.Match.LocalPlayer)
+        && LastSeen.TryGetValue(pet.Player, out int seen) && world.Match.State.TickCount - seen > world.Match.Data.Sight!.LingerTicks + 2;
+
     public static void Print(WorldView world, Ui.GroupTokens tokens)
     {
         if (_world != world) Before.Clear();
@@ -47,7 +66,7 @@ public static class Siktprov
         foreach (var (group, _) in tokens.All)
             if (!world.Match.State.People.Any(p => p.Group == group && world.Eyes.Sees(p))) telling.Add($"tecknet för grupp {group}");
         foreach (var (pet, _) in tokens.Pets)
-            if (!pet.Visible) telling.Add($"tecknet för {pet.Called}");
+            if (IsTelling(world, pet)) telling.Add($"tecknet för {pet.Called}");
         GD.Print($"Siktprov: {hidden} hus man inte ser, varor i {stocked} av dem, {known} har synts förut, {queued} av grannens syns men väntar på att ställas dit, {telling.Count} visar det man inte vet{(telling.Count > 0 ? ": " + string.Join(", ", telling) : "")}");
     }
 }
