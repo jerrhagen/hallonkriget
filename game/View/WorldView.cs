@@ -640,7 +640,7 @@ public partial class WorldView : Node2D
                     _caughtAt[e.At] = caught;
                     break;
                 // Djuren tas bort när de ger upp. Här får man se dem springa hem.
-                case GameEventKind.GaveUp when e.Unit >= 0 && _match.Data.Units[e.Unit] is { Recruits: 0, Hero: false } && ViewOf(e.Person) is { Visible: true } animal:
+                case GameEventKind.GaveUp when e.Unit >= 0 && _match.Data.Units[e.Unit] is { Recruits: 0, Household: false } && ViewOf(e.Person) is { Visible: true } animal:
                     RunHome(animal.Figure, animal.Position, e.Player, 190);
                     break;
                 case GameEventKind.Shock when ViewOf(e.Target) is { } shocked && ViewOf(e.Person) is { } runner:

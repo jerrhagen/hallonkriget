@@ -120,10 +120,16 @@ public class PersonTextTests
     public void WhatHappensAtZeroDependsOnWhoItIs()
     {
         var data = TestData.Game;
-        Assert.Contains("Yrket finns kvar", PersonTexts.AtZero(null));
-        Assert.Contains("rekryt igen", PersonTexts.AtZero(data.Unit("rafsbrigaden")));
-        Assert.Contains("kommer inte ut igen", PersonTexts.AtZero(data.Unit("gasskvadronen")));
-        Assert.All(data.Units.Where(u => u.Hero), u => Assert.Contains("vilar", PersonTexts.AtZero(u)));
+        var farm = new Farm();
+        var s = farm.State;
+        Assert.Contains("Yrket finns kvar", PersonTexts.AtZero(s, null));
+        Assert.Contains("rekryt igen", PersonTexts.AtZero(s, data.Unit("rafsbrigaden")));
+        Assert.Contains("kommer inte ut igen", PersonTexts.AtZero(s, data.Unit("gasskvadronen")));
+        Assert.All(data.Units.Where(u => u.Hero), u => Assert.Contains("vilar", PersonTexts.AtZero(s, u)));
+        // Gubbens kamrater går ut igen bara i början av matchen.
+        Assert.Contains("tillbaka", PersonTexts.AtZero(s, data.Unit("ganget")));
+        farm.Run(data.Places!.GangReturnTicks);
+        Assert.Contains("stannar där", PersonTexts.AtZero(s, data.Unit("ganget")));
     }
 
     /// <summary>Huset saknar ingen när den som arbetar där vilar, inte ens om huset var taget en stund och platsen är ledig.</summary>

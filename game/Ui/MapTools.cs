@@ -731,8 +731,8 @@ public sealed partial class MapTools
         var stays = new List<Group>();
         foreach (int id in _hud.SelectedGroups)
         {
-            // Algot och Holger tar inga hus. De följer med till dörren.
-            if (target.Building >= 0 && _hud.Data.Units[State.Groups[id].Unit].Hero) _hud.Submit(CommandType.MoveGroup, id, State.Buildings[target.Building].Entrance.X, State.Buildings[target.Building].Entrance.Y);
+            // Algot, Holger och deras gäng tar inga hus. De följer med till dörren.
+            if (target.Building >= 0 && _hud.Data.Units[State.Groups[id].Unit].Household) _hud.Submit(CommandType.MoveGroup, id, State.Buildings[target.Building].Entrance.X, State.Buildings[target.Building].Entrance.Y);
             else if (!chase && target.Group >= 0 && ThicketOrders.TakesThePlace(State, State.Groups[id], State.Groups[target.Group])) stays.Add(State.Groups[id]);
             // Kaffedrängen slåss inte. Han stannar där han är, i stället för att följa med in i striden.
             else if (!_hud.Data.Units[State.Groups[id].Unit].Server) _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);

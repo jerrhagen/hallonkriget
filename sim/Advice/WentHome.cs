@@ -37,7 +37,7 @@ public sealed class WentHome
         {
             switch (e.Kind)
             {
-                case GameEventKind.GaveUp when e.Player == _player && !(e.Unit >= 0 && s.Data.Units[e.Unit].Hero):
+                case GameEventKind.GaveUp when e.Player == _player && !(e.Unit >= 0 && s.Data.Units[e.Unit].Household):
                     _people.Add((s.TickCount, e.Person, e.Unit >= 0 ? -1 : ProfessionOf(s, e.Person), e.Unit, e.At));
                     break;
                 // Den som blev utkastad ur sitt hus var inte hungrig.

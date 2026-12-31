@@ -43,12 +43,15 @@ public sealed class Battle
     /// <summary>Hur många av OursHome som var gubben. Han sover hemma och kommer ut igen, som varken djuren eller rekryterna.</summary>
     public int HeroesHome { get; internal set; }
 
+    /// <summary>Hur många av OursHome som var ur hans gäng. De vilar hemma och går sedan tillbaka till de andra.</summary>
+    public int GangHome { get; internal set; }
+
     /// <summary>Var den blossade upp igen efter att utgången hade berättats. Dagboken minns var den började.</summary>
     internal string? Again;
 
     /// <summary>Är utgången berättad, och hur många hade gått hem då?</summary>
     internal bool IsTold;
-    internal (int Ours, int Theirs, int OurMen, int OurHeroes) Told;
+    internal (int Ours, int Theirs, int OurMen, int OurHeroes, int OurGang) Told;
 
     /// <summary>
     /// Strider som pågick bredvid varandra, som en: den störstas plats, allas folk, och det sista slagets utgång. Det som redan är berättat
@@ -65,6 +68,7 @@ public sealed class Battle
             one.OursHome += b.OursHome - b.Told.Ours;
             one.TheirsHome += b.TheirsHome - b.Told.Theirs;
             one.HeroesHome += b.HeroesHome - b.Told.OurHeroes;
+            one.GangHome += b.GangHome - b.Told.OurGang;
             one.MenHome.AddRange(b.MenHome.Skip(b.Told.OurMen));
         }
         return one;
@@ -239,7 +243,7 @@ public sealed class MatchMemory
         if (FirstSoldier is null && s.TickCount % GameState.TicksPerSecond == 0)
             foreach (var p in s.People)
             {
-                if (p.Owner != _me || p.Role != PersonRole.Soldier || p.Unit < 0 || s.Data.Units[p.Unit].Hero) continue;
+                if (p.Owner != _me || p.Role != PersonRole.Soldier || p.Unit < 0 || s.Data.Units[p.Unit].Household) continue;
                 FirstSoldier = (s.TickCount, p.Unit);
                 break;
             }
@@ -326,7 +330,7 @@ public sealed class MatchMemory
             // Bärare som blir jagade efteråt gör ingen ny strid. I sjunde speltestet hette det "det har tystnat vid hallonsnåret, ingen gick
             // hem" tre gånger om, och Major sade "oavgjort", medan grannen gick från hus till hus.
             if (!all.TrueForAll(b => b.Again is not null) || one.OursHome + one.TheirsHome > 0) _justEnded.Add(one);
-            foreach (var b in all) (b.IsTold, b.Told) = (true, (b.OursHome, b.TheirsHome, b.MenHome.Count, b.HeroesHome));
+            foreach (var b in all) (b.IsTold, b.Told) = (true, (b.OursHome, b.TheirsHome, b.MenHome.Count, b.HeroesHome, b.GangHome));
         }
     }
 
@@ -345,6 +349,7 @@ public sealed class MatchMemory
             {
                 battle.OursHome++;
                 if (s.Data.Units[e.Unit].Hero) battle.HeroesHome++;
+                else if (s.Data.Units[e.Unit].Gang) battle.GangHome++;
                 else if (s.Data.Units[e.Unit].Recruits > 0) battle.MenHome.Add(e.Unit);
             }
             else battle.TheirsHome++;

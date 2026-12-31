@@ -32,7 +32,10 @@ public struct StateHasher
     /// En array som mest innehåller nollor (lager per vara): bara platserna som inte är noll, och
     /// sedan längden. Samma innehåll ger samma bidrag, och tomma lager kostar nästan ingenting.
     /// </summary>
-    public void AddSparse(int[] values)
+    public void AddSparse(int[] values) => AddSparse(values, values.Length);
+
+    /// <summary>Som om listan hade så många platser: de som står efter, och är noll, ändrar inte summan.</summary>
+    public void AddSparse(int[] values, int count)
     {
         for (int i = 0; i < values.Length; i++)
         {
@@ -40,7 +43,7 @@ public struct StateHasher
             Add(i);
             Add(values[i]);
         }
-        Add(values.Length);
+        Add(count);
     }
 
     public void AddSparse(bool[] values)

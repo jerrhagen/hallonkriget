@@ -126,6 +126,14 @@ ANSIKTEN = {
     "t_slangbellepojkarna": _p(RAG, 0.8, frakn=True, bryn=0.8),
     "t_slangbellepojkarna_2": _p(RAG, 0.98, frakn=True, bryn=1.0),
     "t_kaffedrangen": _p(HO, 0.98, bryn=0.9),
+    "t_ganget": _p("#efe7d6", 1.06, bryn=1.5, glasogon=True),
+    "t_ganget_2": _p(DAMM, 1.02, bryn=1.6),
+    "t_ganget_3": _p(SOT, 1.05, bryn=1.4),
+    "t_ganget_4": _p("#efe7d6", 0.9, harform="flator", bryn=1.0),
+    "s_ganget": Ansikte("potatis", 1.15, har=GRA, skagg=GRA, skaggform="valross", rynkor=2, kind=1.3, rod=0.8, bryn=1.5),
+    "s_ganget_2": Ansikte("lang", 1.15, har=GRA, skaggform="stubb", rynkor=2, haka=0.6, lang=2, kind=-0.7, bryn=1.3),
+    "s_ganget_3": Ansikte("trubb", 1.1, har=VIT, skagg=VIT, skaggform="stort", rynkor=2, kind=0.5, bryn=1.7),
+    "s_ganget_4": Ansikte("krok", 1.1, har=BRUN, skagg=BRUN, skaggform="polis", glasogon=True, rynkor=1, haka=0.4, bryn=1.2),
     "s_kusk": Ansikte("potatis", 1.1, har=VIT, skagg=VIT, skaggform="polis", kind=1.2, rynkor=2, rod=0.85, bryn=1.5),
     "s_cyklist": Ansikte("spets", 1.1, har=GUL, rynkor=0, lang=1, haka=-0.7, bryn=0.7, frakn=True, glasogon=True),
     "s_cyklist_2": Ansikte("trubb", 1.0, har=ROD, skagg=ROD, skaggform="borst", haka=0.5, kind=0.4, bryn=1.2),
@@ -374,8 +382,32 @@ SOLDATER: dict[str, tuple[Soldat, ...]] = {
     "s_kaffedrangen": (Soldat(Sida(_k(PIGKLADD, farg="#4a5f80", kjol="#4a5f80", bindel=True), "hatta", SMAL), "bricka", "bricka", "bjud_bricka"),),
 }
 
+# Gubbens kamrater, som bara är med i matcher med platser
+KAMRATER: dict[str, tuple[Soldat, ...]] = {
+    # Kortlaget: Algots kamrater, var och en i sina egna kläder och med det som stod närmast dörren
+    "t_ganget": (
+        Soldat(Sida(_t("#e6d9b8", rutigt("#8a4a34", 7, 1.8), byxor="#4f5a66", vast="#6b4a3a", knappar="#e0b84a", snore=False, rand=None), "kapsyl", P_RUND), "kratta", "vapen", "rafsslag"),
+        Soldat(Sida(_t("#6d9484", byxor="#5d6d78", skor="stovel", sko="#3f4a52", scarf="#d8ab4e", snore=False), "ulltuss", P_LANG), "herdestav", "vapen", "rafsslag"),
+        Soldat(Sida(_t("#b98d7c", tvarrandigt("#f3ead6", 9, 2.6), byxor="#6d5a45", haklapp=True, hangslen="#6d5a45", snore=False), "notskal", PYSSLING), "spade", "vapen", "rafsslag"),
+        Soldat(Sida(_kl("#8f6d8a", prickigt("#f3ead6", 7, 1.2), forklade="#eee4cc", scarf="#a5553f"), "duk_gul", P_LITEN), "jordhacka", "vapen", "rafsslag")),
+    # Jaktlaget: Holgers kamrater, i det de har på sig när de jagar
+    "s_ganget": (
+        Soldat(Sida(Drakt("#7d8a5a", byxor="#5b5f58", vast="#5a4a34", knappar="#c9a24a", balte="#4a3424", skor="stovel", sko="#3a302a"), "fjallhatt", RUND), "rafsa", "vapen", "rafsslag"),
+        Soldat(Sida(Drakt("#a5553f", rutigt("#5b2a20", 8, 2.4), byxor="#6b5a44", byxliv=True, hangslen="#3f3a35", skor="stovel", sko="#4a3a2c"), "skinnmossa", LANG), "spade", "vapen", "rafsslag"),
+        Soldat(Sida(Drakt("#b8ab92", STICKAT, byxor="#5b4a3a", scarf="#66774a", skor="stovel", sko="#3a3230", rand="ja"), "sloka", BRED), "rafsa", "vapen", "rafsslag"),
+        Soldat(Sida(Drakt("#cfc6b0", byxor="#4f5a48", vast="#66774a", knappar="#d6c9a4", ficka="klocka", strumpa="#b8ab92", skor="kanga", sko="#4a3a2c"), "filthatt_gra", MANNISKA), "herdestav", "vapen", "rafsslag")),
+}
+
 VERKTYG = A.VERKTYG | D.VERKTYG
 RIGG = Rigg("folk", "folk@2x.png")
+# Kamraterna har ett eget ark, som bara läses när de är med. Folkets ark är detsamma vare sig de finns eller inte. Rörelserna som
+# folkets rigg redan har för en kropp skrivs inte en gång till (Rigg.grund).
+GANGET = Rigg("ganget", "ganget@2x.png", grund=RIGG)
+
+
+def riggen(figur: str) -> Rigg:
+    """Riggen som figuren hör till: kamraternas eller folkets."""
+    return GANGET if "_ganget" in figur else RIGG
 
 
 def _drakt_id(d: Drakt, vad: str, *mer, _cache={}) -> str:
@@ -393,6 +425,7 @@ UPPTAGNA = ("hang", "bar", "ok", "vapen", "bricka", "gevar")       # båda händ
 def _bygg(namn: str, m, d: Drakt, ansikte: str, hatt: str, verktyg=None, andra=None, rygg=None, over=None, hals=None, hall="") -> dict:
     """Delarna i alla vyer för en figur. Lika delar delas mellan figurerna."""
     delar = {}
+    rigg = riggen(namn)
     mn = m.typ
     rs = m.r / 17
     liten = m.namn == "pyssling"
@@ -403,49 +436,49 @@ def _bygg(namn: str, m, d: Drakt, ansikte: str, hatt: str, verktyg=None, andra=N
     # Armar och ben är lika i alla vyer (utom skorna)
     ua = {}
     for b, oppen in (("F", not verktyg and hall not in UPPTAGNA), ("B", hall not in UPPTAGNA)):
-        ua[b] = RIGG.del_(f"{mn}_{_drakt_id(d, 'underarm', a.hud, oppen)}", lambda c, oppen=oppen: K.underarm(c, m, d, a.hud, oppen))
-    lar = RIGG.del_(f"{mn}_{_drakt_id(d, 'lar')}", lambda c: K.lar(c, m, d))
+        ua[b] = rigg.del_(f"{mn}_{_drakt_id(d, 'underarm', a.hud, oppen)}", lambda c, oppen=oppen: K.underarm(c, m, d, a.hud, oppen))
+    lar = rigg.del_(f"{mn}_{_drakt_id(d, 'lar')}", lambda c: K.lar(c, m, d))
     for vy in ("sida", "fram", "bak", *SNETT):
         s = {}
         R = halvkropp if vy in SNETT else K
         axel = "sida" if vy == "sida" else "fram"
-        oa = RIGG.del_(f"{mn}_{_drakt_id(d, 'overarm')}_{axel}", lambda c, axel=axel: K.overarm(c, m, d, axel))
-        vad = RIGG.del_(f"{mn}_{_drakt_id(d, 'vad', a.hud)}_{vy}", lambda c, vy=vy, R=R: R.vad(c, m, d, vy, a.hud))
+        oa = rigg.del_(f"{mn}_{_drakt_id(d, 'overarm')}_{axel}", lambda c, axel=axel: K.overarm(c, m, d, axel))
+        vad = rigg.del_(f"{mn}_{_drakt_id(d, 'vad', a.hud)}_{vy}", lambda c, vy=vy, R=R: R.vad(c, m, d, vy, a.hud))
         for b in "FB":
             s[f"arm{b}_o"], s[f"arm{b}_u"] = (oa, 1, 0, 0), (ua[b], 1, 0, 0)
             s[f"ben{b}_o"], s[f"ben{b}_u"] = (lar, 1, 0, 0), (vad, 1, 0, 0)
-        s["kropp"] = (RIGG.del_(f"{namn}_kropp_{vy}", lambda c, vy=vy, R=R: R.kropp(c, m, d, vy, a.hud)), 1, 0, -m.hoft_y)
+        s["kropp"] = (rigg.del_(f"{namn}_kropp_{vy}", lambda c, vy=vy, R=R: R.kropp(c, m, d, vy, a.hud)), 1, 0, -m.hoft_y)
         if d.kjol:
-            s["kjol"] = (RIGG.del_(f"{namn}_kjol_{vy}", lambda c, vy=vy, R=R: R.kjol(c, m, d, vy)), 1, 0, -m.hoft_y)
+            s["kjol"] = (rigg.del_(f"{namn}_kjol_{vy}", lambda c, vy=vy, R=R: R.kjol(c, m, d, vy)), 1, 0, -m.hoft_y)
         hx = {"sida": 1, "f45": C, "b45": C}.get(vy, 0) * (m.huvud[0] - m.hals[0])
         # Bara bärarna får någonsin bära pannkakor.
         humor_i_vyn = ("glad", "ledsen", "arg") + (("lycklig",) if "_barare" in namn else ())
         for humor in humor_i_vyn if not bakifran(vy) else ("glad",):
-            del_ = RIGG.del_(f"huvud_{ansikte}_{vy}" + ("" if humor == "glad" else f"_{humor}"), lambda c, vy=vy, hu=humor, R=R: R.huvud(c, a, vy, hu))
+            del_ = rigg.del_(f"huvud_{ansikte}_{vy}" + ("" if humor == "glad" else f"_{humor}"), lambda c, vy=vy, hu=humor, R=R: R.huvud(c, a, vy, hu))
             s["huvud" if humor == "glad" else f"huvud:{humor}"] = (del_, rs, hx, m.huvud[1] - m.hals[1])
-        s["hatt"] = (RIGG.del_(f"hatt_{hatt}_{vy}", lambda c, vy=vy: HATTAR[hatt](c, vy)), rs * m.hatt, 0, hy)
+        s["hatt"] = (rigg.del_(f"hatt_{hatt}_{vy}", lambda c, vy=vy: HATTAR[hatt](c, vy)), rs * m.hatt, 0, hy)
         if vy == "sida" and hatt.startswith("vante"):
-            s["hatt:ledsen"] = (RIGG.del_(f"hatt_{hatt}_sida_slokar", lambda c: HATTAR[hatt](c, "sida", slokar=True)), rs * m.hatt, 0, hy)
+            s["hatt:ledsen"] = (rigg.del_(f"hatt_{hatt}_sida_slokar", lambda c: HATTAR[hatt](c, "sida", slokar=True)), rs * m.hatt, 0, hy)
         if verktyg:
             del_, rita = (f"{verktyg}_{vy}", D.bricka(vy)) if verktyg == "bricka" else (verktyg, VERKTYG[verktyg])
-            s["verktyg"] = (RIGG.del_(del_, rita, 100), storlek * hangande.get(verktyg, 1), 0, 0)
+            s["verktyg"] = (rigg.del_(del_, rita, 100), storlek * hangande.get(verktyg, 1), 0, 0)
         if andra:
             v = "fram" if vy == "bak" else vy
             del_, rita = (f"{andra}_{v}", D.dorr(*D.DORRAR[andra[5:]], v)) if andra.startswith("dorr_") else (andra, VERKTYG[andra])
-            s["andra"] = (RIGG.del_(del_, rita, 100), storlek * hangande.get(andra, 1), 0, 0)
+            s["andra"] = (rigg.del_(del_, rita, 100), storlek * hangande.get(andra, 1), 0, 0)
         if rygg == "storpanna":
-            s["rygg"] = (RIGG.del_(f"{rygg}_{vy}", D.storpanna(vy), 100), storlek, 0, 0)
+            s["rygg"] = (rigg.del_(f"{rygg}_{vy}", D.storpanna(vy), 100), storlek, 0, 0)
         elif rygg:
             v = "bak" if vy == "fram" else vy
-            s["rygg"] = (RIGG.del_(f"{rygg}_{v}", getattr(A, rygg)(v), 100), storlek * (0.9 if liten else 1), 0, 0)
+            s["rygg"] = (rigg.del_(f"{rygg}_{v}", getattr(A, rygg)(v), 100), storlek * (0.9 if liten else 1), 0, 0)
         if over:
             v = "fram" if vy == "bak" else vy
-            s["over"] = (RIGG.del_(f"{over}_{v}", getattr(A, over)(v), 100), storlek * 0.95, 0, 0)
+            s["over"] = (rigg.del_(f"{over}_{v}", getattr(A, over)(v), 100), storlek * 0.95, 0, 0)
         if hals:
-            s["hals"] = (RIGG.del_(f"{mn}_{hals}_{vy}", getattr(A, hals)(vy, m)), 1, 0, -m.hoft_y)
+            s["hals"] = (rigg.del_(f"{mn}_{hals}_{vy}", getattr(A, hals)(vy, m)), 1, 0, -m.hoft_y)
         if liten and not rygg and not over:
-            s["mes"] = (RIGG.del_(f"mes_{vy}", A.mes(vy), 100), 1, 0, 0)
-            s["rem"] = (RIGG.del_(f"{mn}_rem_{vy}", A.rem(vy, m)), 1, 0, -m.hoft_y)
+            s["mes"] = (rigg.del_(f"mes_{vy}", A.mes(vy), 100), 1, 0, 0)
+            s["rem"] = (rigg.del_(f"{mn}_rem_{vy}", A.rem(vy, m)), 1, 0, -m.hoft_y)
         delar[vy] = s
     return delar
 
@@ -455,7 +488,7 @@ def _figur(namn, m, delar, hall, arbete, slag="hacka", vara=None, **kw):
         for s in delar.values():
             s["vara"] = (vara, 1, 0, 0)
     hojd = -(m.huvud[1] - m.r) + 14
-    RIGG.figurer[namn] = Figur(namn, m.typ, delar, hall, arbete, slag, hojd, skugga=50 if m.namn == "pyssling" else 64, **kw)
+    riggen(namn).figurer[namn] = Figur(namn, m.typ, delar, hall, arbete, slag, hojd, skugga=50 if m.namn == "pyssling" else 64, **kw)
 
 
 def _folk(namn: str, sida: Sida, hall: str, arbete: str, slag: str = "hacka", ansikte: str = "", vara=None, mes=False, **delar) -> None:
@@ -507,6 +540,13 @@ def _samla() -> None:
     RIGG.del_("vara_agg", A.stort_agg, 100)
     for n in ("kopp", "slangbella_spand", "armborst_spand", "sack", "vimpel", "vimpelstang", "medalj", "hammare", "pensel", "lie", "skoppa", "spett", "metspo_ute", "metspo_ute_lang", "metspo_fisk", "pipa", "magnet_tom"):
         RIGG.del_(n, VERKTYG[n], 100)
+
+    # Kamraterna sist: delarnas namn är numrerade i den ordning de kommer (_drakt_id), och folkets ska inte ändras av dem
+    for e, utseenden in KAMRATER.items():
+        for i, d in enumerate(utseenden, start=1):
+            _folk(e if i == 1 else f"{e}_{i}", d.sida, d.hall, d.slag, d.slag, verktyg=d.verktyg, andra=d.andra, rygg=d.rygg)
+    for n in sorted({f.skelett for f in GANGET.figurer.values()}):
+        GANGET.skelett[n], GANGET.rorelser[n] = RIGG.skelett[n], RIGG.rorelser[n]
 
 
 _samla()

@@ -281,7 +281,7 @@ public sealed class BookArticle
     private void Strikes(UnitDef unit)
     {
         Heading("Så många slag eller träffar tar det");
-        var others = _data.Units.Where(u => u.Fixed is null && u != unit).ToList();
+        var others = _data.Units.Where(u => u.Fixed is null && u != unit && _page.IsHere(u)).ToList();
         var whole = StrikeTable(unit, others, others.Count);
         // Knapparna får sina rätta mått först när de sitter på bladet.
         _rows.AddChild(whole);
@@ -357,7 +357,7 @@ public sealed class BookArticle
                 var entries = index == BookTopic.Steps ? _book.Steps : _book.Advice;
                 _rows.AddChild(BookText.Title(index == BookTopic.Steps ? "De första tio minuterna" : "Tio råd från Sixten"));
                 for (int i = 0; i < entries.Count; i++)
-                    _rows.AddChild(Row(10).With(Top(Style.Wrapped(BookText.Title((i + 1).ToString()), 26)), Column(0).With(BookText.Heading(entries[i].Title), index == BookTopic.Tips ? Style.Wrapped(BookText.Hand(entries[i].Text), _width - 40) : Text(entries[i].Text, _width - 40, Style.Faded))));
+                    _rows.AddChild(Row(10).With(Top(Style.Wrapped(BookText.Title((i + 1).ToString()), 26)), Column(0).With(BookText.Heading(entries[i].Title), index == BookTopic.Tips ? Style.Wrapped(BookText.Hand(entries[i].Read(_page.WithPlaces)), _width - 40) : Text(entries[i].Read(_page.WithPlaces), _width - 40, Style.Faded))));
                 break;
             case BookTopic.Keys:
                 _rows.AddChild(BookText.Title(Tablet.Point("Tangenter och klick", "Med fingrarna")));

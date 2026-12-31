@@ -8,6 +8,12 @@ Bara en gårds gubbe tar en plats. Han hissar vimpeln när han har stått inom `
 
 En gång om dagen, vid platsens klockslag, betalar den gården vars vimpel hänger där: varor till förrådet eller humör till alla. Står gubben där just då får han dessutom något i fickan. Vimpeln ser som ett hus gör, så långt platsens `sight` säger. Marken runt en plats går att gå på men inte att bygga på (`BelongsToPlace`).
 
+## Gubbens kamrater
+
+Med platserna följer ett gäng från start: Kortlaget på Torpet och Jaktlaget på Storgården. Hur många de är står i `gang` i `data/platser.json`, och enheten är den sista i `data/units.json` (`"gang": true`). De är gubbens hushåll (`UnitDef.Household`) och lyder samma regler som han: de äter och dricker inget, sover inte i någon säng, räknas inte i snåret, och den som ger upp vilar hemma och går ut igen. Till skillnad från gubben räknas de inte heller vid husen (`Captures`): de tar inga, försvarar inga och tar inga tillbaka. Det går bara ut igen i början av matchen (`GangReturns`, `gang_returns_minutes` i `data/platser.json`): den som har vilat färdigt efter det stannar hemma. Gänget är det tidiga kriget och ska inte avgöra det sena. När det gick ut hela matchen tog anfallen mot en gård aldrig slut, och med fyra datorer på Hallonbacken slutade 38 till 39 matcher av hundra oavgjorda i stället för 25. Tal som bara gäller dem räknas in i kontrollsumman tillsammans med platserna (`GameData.AddPlacesToHash`), så en match utan platser har samma summor som om de inte fanns.
+
+`GameState.HasGang` avgör ensam om de är med. Ska de bli ett eget val, eller alltid finnas, är det den raden som ändras, och `AddPlacesToHash` ska följa med.
+
 ## Frågorna
 
 | Fråga | Svar |
