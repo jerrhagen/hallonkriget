@@ -254,6 +254,23 @@ public class BrokenPeerTests(ITestOutputHelper output)
         Table.AssertSame(table.Seats, Math.Min(table.Seats[0].Ticks, table.Seats[1].Ticks) / 10 * 10);
     }
 
+    /// <summary>
+    /// Alla skickar sina senaste listor flera gånger. En lista som värden redan har är inget skäl att säga hej då, vad som än står i den:
+    /// den kan ha kommit därifrån. En ny lista som ger tillbaka en gård är det fortfarande.
+    /// </summary>
+    [Theory, InlineData(CommandType.HumanReturns, false), InlineData(CommandType.ComputerTakeover, false), InlineData(CommandType.HumanReturns, true), InlineData(CommandType.ComputerTakeover, true)]
+    public void OnlyANewListCanBeAgainstTheRules(CommandType type, bool isNew)
+    {
+        var table = Table.Playing(3, seed: 23);
+        table.Run(3_000);
+        var game = table.Host.Game!;
+        int step = isNew ? game.NextStep + 40 : game.FirstMissing(2) - 1;
+        Assert.Equal(!isNew, game.HasBatch(2, step));
+        table.Seats[2].Transport.Send(ITransport.HostPeer, NetCodec.Encode(new StepBatch(2, step, new[] { new Command(step, 2, type, 1, 0, 0) }) { Round = table.Host.Lobby.Round }));
+        table.Run(500);
+        Assert.Equal(isNew ? SessionPhase.Ended : SessionPhase.Playing, table.Seats[2].Session.Phase);
+    }
+
     /// <summary>Vägen till en ny värd för den som har ett trasigt spel: det är trasigt där också.</summary>
     private sealed class BrokenHeirs(IHeirs inner, Func<ITransport, ITransport> through) : IHeirs
     {
