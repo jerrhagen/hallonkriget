@@ -42,7 +42,7 @@ På en annan gren än main görs allt utom att lägga upp utkastet. Så går fl�
 
 ## Webbsidan
 
-[jerrhagen.github.io/hallonkriget](https://jerrhagen.github.io/hallonkriget/) har en knapp per system, och knapparna leder till filerna i den senaste publicerade utgåvan. När en utgåva publiceras, ändras eller tas bort bygger flödet Webbsidan om sidan. Det tar ett par minuter, och inget behöver göras för hand. Blir det rött ligger den förra sidan kvar: tryck på Re-run jobs, eller kör `gh workflow run webbsidan.yml`.
+[jerrhagen.github.io/hallonkriget](https://jerrhagen.github.io/hallonkriget/) har en knapp per system, och knapparna leder till filerna i den senaste publicerade utgåvan. När en utgåva publiceras, ändras eller tas bort bygger flödet Webbsidan om sidan. Det tar ett par minuter, och inget behöver göras för hand. Det nya i versionen och de äldre versionerna går att fälla ut på sidan, ur `CHANGELOG.md` i main. Blir det rött ligger den förra sidan kvar: tryck på Re-run jobs, eller kör `gh workflow run webbsidan.yml`.
 
 Android får en knapp när utgåvan har en fil som slutar på `-android.apk`, och bara då. Mer om sidan står i [webb/README.md](../webb/README.md).
 
