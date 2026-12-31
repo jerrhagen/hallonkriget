@@ -2,18 +2,36 @@
 // finns var; kubisk utjämning och brus gör om rutorna till mjuka former med trasiga akvarellkanter.
 // Samma utjämning och samma brus räknas i C# av MarkField.cs, så att tuvor och vass hamnar rätt.
 // Ändras WARP, cubic() eller forskjutning här ska MarkField ändras likadant.
+//
+// Filen är också den målade markens (PaintedGround.cs). Det som bara beror på kartan målas då en gång, i skärmens punkter, och läses
+// sedan i varje bildruta. PaintedGround sätter ett av de här orden först i filen; utan något av dem räknas allt varje gång:
+//     MALAR           målar en av bilderna, med ett ord till: FARG är färgen före ljuset, MASK maskerna och VADER det som behövs när det är
+//                     blött eller disigt
+//     LAGRAD          läser bilderna och lägger på ljuset, skuggorna, byn och vädret. Med VATTEN också vattnet, där det finns
+//     RUTAD           räknar allt, men bara i de rutor som inte är målade än
+// Det som räknas är samma rader i alla. Ett nytt lager i målningen ska ligga före raden "Hit är allt målat".
 shader_type canvas_item;
+#ifdef MALAR
+render_mode unshaded, blend_disabled;
+#else
 render_mode unshaded;
+#endif
 
 #include "dygn.gdshaderinc"
 
 #include "vind.gdshaderinc"
 
+#if !defined(LAGRAD) || defined(VATTEN)
+#define RAKNAR
+#endif
+#ifdef RAKNAR
 uniform sampler2D falt_a : repeat_disable, filter_linear; // r äng, g stenig mark, b skog, a myr
 uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, b brant, a vatten
 uniform sampler2D falt_c : repeat_disable, filter_linear; // r hallonsnår och plommon, g åker, b hus, a slitet gräs
 uniform sampler2D falt_stig : repeat_disable, filter_linear; // r stigen, g grusvägen, åtta punkter per ruta (PathNet.cs)
+#endif
 uniform sampler2D brus : repeat_enable, filter_linear_mipmap;
+#ifdef RAKNAR
 // Markens nio mönster är var sin bild. En surfplatta får läsa sexton bilder i en skuggare, och här blir det sjutton: där slår
 // GroundPatterns.cs på STAPEL, och då är de nio lager i en enda.
 #ifdef STAPEL
@@ -44,11 +62,16 @@ uniform sampler2D jord : repeat_enable, filter_linear_mipmap;
 #define MONSTRET(t, p, niva) textureLod(t, p, niva)
 #define MONSTRETS_SIDA(t) float(textureSize(t, 0).x)
 #endif
+#endif
 uniform vec2 karta = vec2(64.0, 48.0);
 uniform float malat = 0.45; // så många rutor utanför kartan är målade; mer än en halv är skogsmark (ForestWall.cs)
 uniform vec2 forskjutning = vec2(0.0); // kartans egen plats i bruset, i rutor (TerrainProps.NoiseShift)
 // Marken i varje hörn i rutnätet, en bildpunkt per hörn: lutning, krökning och höjd (Relief.cs), och ljuset (Sun.cs).
+#ifdef LAGRAD
+uniform sampler2D hojd_fin : repeat_disable, filter_linear; // detsamma, redan utjämnat som i hojd_i: FIN punkter per ruta (Relief.FineHeightImage)
+#else
 uniform sampler2D hojd : repeat_disable, filter_linear;
+#endif
 uniform vec3 ljus = vec3(-0.67, 0.32, 0.67);        // riktningen mot ljuset: x höger, y nedåt på kartan, z upp (sätts av Sun.cs)
 uniform vec3 ljus_farg = vec3(1.16, 1.12, 0.94);    // där marken vetter mot ljuset
 uniform vec3 skugg_farg = vec3(0.62, 0.68, 0.82);   // där den vetter bort
@@ -57,12 +80,38 @@ uniform float ljus_relief = 0.07;                   // lutning per steg höjd oc
 
 const float SKUGGA_I_SKUGGA = 0.62; // så mycket av husets skugga som syns där kullen redan skuggar
 const float WARP = 1.25;
+const float E_VIDD = 1.15; // så stort är e från minst till störst, för den som sparar det i en bild
 const vec3 BLACK = vec3(0.17, 0.13, 0.10);
 
 varying vec2 ruta;
 varying vec2 blast; // vinden i gräset: byn som går fram här (0 i lä), och krusningens läge
 
+#if defined(LAGRAD) || defined(RUTAD)
+uniform vec2 skala = vec2(1.0);       // skärmpunkter per världspixel
+uniform vec2 bildens = vec2(0.0);     // läggs till så att en skärmpunkt är en hel punkt i den målade bilden (PaintedGround.Prepare)
+uniform ivec2 rutor = ivec2(1);       // så många rutor om RUTA punkter rymmer bilden. Den går runt: ruta 0 kommer efter den sista
+uniform int malade[48];               // en bit per ruta: är den målad?
+uniform bool delad = false;           // är några rutor i bild målade och andra inte?
+const int RUTA = 128;
+varying vec2 bildpunkt;
+
+bool ar_malad(ivec2 punkt) {
+	ivec2 r = punkt / RUTA;
+	int i = r.y * rutor.x + r.x;
+	return (malade[i / 32] >> (i % 32) & 1) != 0;
+}
+#endif
+#ifdef LAGRAD
+uniform sampler2D malad0 : repeat_disable, filter_nearest;
+uniform sampler2D malad1 : repeat_disable, filter_nearest;
+uniform sampler2D malad2 : repeat_disable, filter_nearest;
+uniform vec4 fin_plats = vec4(0.0, 0.0, 1.0, 1.0); // var i hojd_fin en ruta ligger: flytta med xy, gånger zw
+#endif
+
 void vertex() {
+#if defined(LAGRAD) || defined(RUTAD)
+	bildpunkt = VERTEX * skala + bildens;
+#endif
 	// Nätets hörn är lyfta efter höjden; UV är läget på marken i rutor (Relief.Surface).
 	ruta = UV;
 	blast = vec2(bolja(UV * 128.0), krusning(UV * 128.0));
@@ -70,6 +119,11 @@ void vertex() {
 
 // Marken i en punkt, mjukt mellan hörnen: lutningen åt höger och nedåt (xy, i steg per ruta), hur den kröker sig (z) och höjden
 // (w, i steg).
+#ifdef LAGRAD
+vec4 hojd_i(vec2 p) {
+	return textureLod(hojd_fin, (p + fin_plats.xy) * fin_plats.zw, 0.0);
+}
+#else
 vec4 hojd_i(vec2 p) {
 	vec2 n = karta + 1.0;
 	vec2 i = floor(p);
@@ -86,6 +140,7 @@ vec4 hojd_i(vec2 p) {
 	return (textureLod(hojd, h0, 0.0) * g0.x + textureLod(hojd, vec2(h1.x, h0.y), 0.0) * g1.x) * g0.y
 		+ (textureLod(hojd, vec2(h0.x, h1.y), 0.0) * g0.x + textureLod(hojd, h1, 0.0) * g1.x) * g1.y;
 }
+#endif
 
 // x: hur mycket ljusare (över noll) eller mörkare (under noll) marken är än plan mark, av sin lutning mot ljuset.
 // y: över noll på ett krön, under noll i en sänka, i steg.
@@ -119,11 +174,13 @@ vec4 falt(sampler2D t, vec4 h, vec4 g) {
 // Två prov ur samma textur, olika stora och förskjutna, blandade i stora fläckar: då syns ingen upprepning.
 // n är texturens nivå för de två. Den räknas ut en gång, för de flesta lagren slås bara upp där de syns, och inne i ett
 // villkor vet grafikkortet inte hur stor en skärmpunkt är.
+#ifdef RAKNAR
 vec3 pigment(MONSTER t, vec2 p, float k, vec2 n) {
 	if (k <= 0.0) return MONSTRET(t, p / 4.0, n.x).rgb;
 	if (k >= 1.0) return MONSTRET(t, p / 5.3 + vec2(0.37, 0.61), n.y).rgb;
 	return mix(MONSTRET(t, p / 4.0, n.x).rgb, MONSTRET(t, p / 5.3 + vec2(0.37, 0.61), n.y).rgb, k);
 }
+#endif
 
 // Bruset i en storlek där kartan har en våg på s rutor. grov är nivån när s är 1.
 vec3 korn(vec2 p, float s, vec2 flytt, float grov) {
@@ -167,19 +224,63 @@ float droppringar(vec2 q, float fas) {
 }
 
 void fragment() {
+#if defined(LAGRAD) || defined(RUTAD)
+	ivec2 plats = ivec2(floor(bildpunkt)) % (rutor * RUTA);
+#endif
 	float punkt = max(fwidth(ruta.x), 0.000001); // rutor per skärmpixel
+#ifdef RUTAD
+	if (ar_malad(plats)) discard;
+#endif
+#ifdef LAGRAD
+	if (delad && !ar_malad(plats)) discard;
+#endif
 	float px = 1.0 / (punkt * 128.0); // skärmpixlar per världspixel
+#ifdef RAKNAR
 	vec2 n = log2(punkt * MONSTRETS_SIDA(gras) / vec2(4.0, 5.3)); // pigmentens nivå
+#endif
 	float grov = log2(punkt * float(textureSize(brus, 0).x));
 	float smal = SLOPE * 0.75 / px; // en kants minsta bredd, som i inside()
 	vec2 har = ruta + forskjutning; // allt som är slump räknas härifrån
+#ifdef RAKNAR
 	vec3 stort = textureLod(brus, har / 16.0, 0.0).rgb - 0.5;
 	vec2 q = ruta + stort.rg * WARP;
 	vec4 h;
 	vec4 g;
 	cubic(q, h, g);
-	vec4 a = falt(falt_a, h, g);
 	vec4 b = falt(falt_b, h, g);
+#endif
+	vec2 kvar = min(ruta, karta - ruta);
+#ifdef LAGRAD
+	vec4 malat0 = texelFetch(malad0, plats, 0);
+	vec4 malat1 = texelFetch(malad1, plats, 0);
+	vec3 col = malat0.rgb;
+#ifdef VATTEN
+	float e = (texture(brus, har / 6.0).b - 0.5) * 0.75 + (texture(brus, har / 2.3 + 0.31).b - 0.5) * 0.4; // strandens tusch är för fin för det sparade
+#else
+	float e = (malat0.a - 0.5) * E_VIDD;
+	// Målningens kant mot pappret är också för fin. Hur stor en skärmpunkt är tas utanför villkoret: inne i det vet grafikkortet inte det.
+	vec2 at_x = dFdx(ruta), at_y = dFdy(ruta);
+	if (min(kvar.x, kvar.y) + malat < 0.75) {
+		e = (textureGrad(brus, har / 6.0, at_x / 6.0, at_y / 6.0).b - 0.5) * 0.75 + (textureGrad(brus, har / 2.3 + 0.31, at_x / 2.3, at_y / 2.3).b - 0.5) * 0.4;
+	}
+#endif
+	float bergm = malat1.r;
+	float grusat = malat1.g;
+	float oppet_gras = malat1.b;
+	float flackar = malat1.a;
+	// Så stora fläckar är alltid i full storlek, också på längsta håll, så här är nivån noll. De behövs bara i byn, i det blöta och vid vattnet.
+	vec3 l = vec3(0.0);
+#ifndef VATTEN
+	if (blast.x > 0.03 || dag_sak.a > 0.0)
+#endif
+		l = textureLod(brus, har / 41.0 + 0.17, 0.0).rgb;
+#ifdef VATTEN
+	float k = smoothstep(0.35, 0.65, texture(brus, har / 27.0 + 0.53).g);
+	float tork = texture(brus, har / 9.0 + 0.71).r;
+	vec3 mark = vec3(0.0);
+#endif
+#else
+	vec4 a = falt(falt_a, h, g);
 	vec4 cq = falt(falt_c, h, g);
 	cubic(ruta + stort.rg * 0.25, h, g);
 	vec4 c = falt(falt_c, h, g);
@@ -190,7 +291,6 @@ void fragment() {
 	float stig = vagar.r;
 
 	// Utanför kartan står skogen. Vägen, vattnet och myren fortsätter ut, men åkrar, gårdar och stigar slutar vid kanten.
-	vec2 kvar = min(ruta, karta - ruta);
 	float ute = smoothstep(0.0, 0.7, -min(kvar.x, kvar.y)) * step(0.5, malat);
 	a.b = max(a.b, ute * (1.0 - clamp(1.6 * max(a.a, max(b.a, landsvag)), 0.0, 1.0)));
 	c.gb *= 1.0 - ute;
@@ -337,11 +437,49 @@ void fragment() {
 		col = mix(col, BLACK, ink(d, px, 1.5) * smoothstep(0.42, 0.58, tork) * 0.50);
 	}
 
+	// Hit är allt målat: det beror bara på kartan och på hur nära man är. Resten ändras med klockan, vädret, vinden och skuggorna.
+	float oppet_gras = smoothstep(0.02, -0.10, bart) * (1.0 - smoothstep(0.24, 0.42, a.b)) * (1.0 - bergm); // där byn syns i gräset
+	float flackar = smoothstep(0.36, 0.64, texture(brus, har / 23.0 + 0.09).g + e * 0.10); // vilken av klockans två laveringar
+#endif
+#if !defined(LAGRAD) && !defined(FARG) && !defined(MASK)
+	float upptrampat = max(max(smoothstep(0.52, 0.64, max(stig, vagar.g)), smoothstep(0.36, 0.46, landsvag)), 0.42 * smoothstep(0.30, 0.75, c.b + e * 0.40)); // gårdsplanen är mest gräs
+	float glest = smoothstep(0.55, 0.30, a.b); // inne i skogen står inga pölar
+	float dimlagt = 0.30 + 0.50 * smoothstep(0.2, 0.7, a.r) + 0.75 * smoothstep(0.1, 0.6, b.a) + 0.55 * smoothstep(0.2, 0.7, a.a); // där diset samlas
+#endif
+#ifdef MALAR
+#ifdef FARG
+	COLOR = vec4(col, e / E_VIDD + 0.5);
+#endif
+#ifdef MASK
+	COLOR = vec4(bergm, grusat, oppet_gras, flackar);
+#endif
+#ifdef VADER
+	COLOR = vec4(upptrampat, glest, (dimlagt - 0.30) / 1.80, 1.0);
+#endif
+#else
+#ifdef LAGRAD
+	float upptrampat = 0.0, glest = 1.0, dimlagt = 0.0;
+	if (dag_sak.a > 0.0 || dag_himmel.a > 0.0) {
+		vec3 malat2 = texelFetch(malad2, plats, 0).rgb;
+		upptrampat = malat2.r;
+		glest = malat2.g;
+		dimlagt = malat2.b * 1.80 + 0.30;
+	}
+#endif
+
 	// Vattnet: fuktig strand, grunt vatten där bottnen syns, djup, och krusningar som andas mot stranden
 	float vatten_har = 0.0; // hur mycket vatten som syns här, för kullarnas ljus
 	float oppet = 0.0; // 0 vid stranden till 1 en bit ut, för det som speglar sig
+#ifdef RAKNAR
+#ifdef LAGRAD
+	float d;
+	float m;
+#endif
 	d = b.a - 0.44 + e * 0.19;
 	if (max(d, d + 0.13 + e * 0.12) > -max(smal, 0.05)) {
+#ifdef LAGRAD
+		mark = pigment(jord, har, k, n);
+#endif
 		float svall = sin(vind_tid * 0.75 + l.g * 23.0 + tork * 5.0); // -1 till 1, olika längs stranden
 		float strand = inside(d + 0.13 + e * 0.12, 0.05, px);
 		col = mix(col, mix(col, mark * vec3(0.72, 0.72, 0.62), 0.75), strand * 0.72);
@@ -363,6 +501,7 @@ void fragment() {
 		col = mix(col, BLACK, ink(d, px, 1.8) * smoothstep(0.34, 0.56, tork) * 0.56);
 		oppet = m * smoothstep(0.06, 0.34, d + e * 0.10);
 	}
+#endif
 
 	// Slagskuggorna och molnens, ur ljuskartan. Kanten vandrar lite med bruset, som när penseln drar, och pigmentet
 	// samlas i den. Hur de läggs på kullens egen skuggsida står vid ljuset, längre ner.
@@ -370,8 +509,6 @@ void fragment() {
 	vec2 steg = 1.0 / (vec2(textureSize(kast, 0)) * kastkarta.zw); // en bildpunkt på ljuskartan, i rutor
 	vec4 k0 = kast_i(darr);
 	vec4 k1 = (k0 * 2.0 + kast_i(darr + vec2(steg.x, 0.0)) + kast_i(darr - vec2(steg.x, 0.0)) + kast_i(darr + vec2(0.0, steg.y)) + kast_i(darr - vec2(0.0, steg.y))) / 6.0;
-	float r = 0.07;
-	float vid = (kast_i(darr + vec2(r, r)).r + kast_i(darr + vec2(-r, r)).r + kast_i(darr + vec2(r, -r)).r + kast_i(darr - vec2(r, r)).r) * 0.25;
 	float skarpt = clamp(dag_sol.w * 1.15, 0.0, 1.0);
 	float slag = smoothstep(0.30, 0.66, k1.r + e * 0.10);
 	float moln = smoothstep(0.08, 0.92, k1.b + e * 0.25);
@@ -386,7 +523,7 @@ void fragment() {
 	float sta = 0.0;
 	float vid_pol = 0.0; // gräset närmast en pöl, som står i vatten
 	if (blot > 0.0) {
-		float trampat = max(max(smoothstep(0.52, 0.64, max(stig, vagar.g)), smoothstep(0.36, 0.46, landsvag)), 0.42 * smoothstep(0.30, 0.75, c.b + e * 0.40)); // gårdsplanen är mest gräs
+		float trampat = upptrampat;
 		float pol = texture(brus, har / vec2(8.4, 4.4) + 0.19).r * 0.82 + texture(brus, har / vec2(2.9, 1.7) + 0.57).g * 0.18;
 		float lagt = pol - clamp(form.y * 0.02, -0.04, 0.10); // högt där vattnet samlas
 		float grans = mix(0.90, mix(0.76, 0.655, trampat), mix(blot * blot, blot, trampat)); // gräset suger upp sina fortare
@@ -402,7 +539,7 @@ void fragment() {
 			col = mix(col, dag_himmel.rgb * vec3(0.90, 0.93, 0.95), glans * (0.30 - 0.09 * dag_blixt) * (1.0 - 0.6 * skymt));
 		}
 		float d2 = lagt - grans;
-		sta = inside(d2, 0.008, px) * (1.0 - vatten_har) * smoothstep(0.55, 0.30, a.b);
+		sta = inside(d2, 0.008, px) * (1.0 - vatten_har) * glest;
 		vid_pol = smoothstep(-0.13, -0.02, d2);
 		vec3 spegel = mix(dag_himmel.rgb, col, 0.42 + 0.34 * skymt + 0.12 * blast.x) * vec3(0.82, 0.89, 0.94) * mix(0.80, 1.05, smoothstep(0.0, 0.07, d2 + e * 0.02));
 		spegel += 0.10 * (1.0 - 0.7 * skymt) * smoothstep(0.010, 0.0, abs(d2 - 0.035));
@@ -429,7 +566,7 @@ void fragment() {
 			float krusat = (sta + 0.7 * vatten_har) * smoothstep(0.03, 0.45, blast.x) * smoothstep(0.38, 0.56, b2.g + 0.10 * blast.x) * smoothstep(0.22, 0.45, px);
 			col *= 1.0 + krusat * (0.10 * smoothstep(0.35, 0.95, -kam) * (1.0 - 0.6 * skymt) - 0.10 * smoothstep(0.35, 0.95, kam));
 		}
-		float graset = smoothstep(0.02, -0.10, bart) * (1.0 - smoothstep(0.24, 0.42, a.b)) * (1.0 - bergm) * (1.0 - vatten_har) * (1.0 - sta) * (1.0 - vid_pol) * (1.0 - 0.7 * blot);
+		float graset = oppet_gras * (1.0 - vatten_har) * (1.0 - sta) * (1.0 - vid_pol) * (1.0 - 0.7 * blot);
 		if (graset > 0.0) {
 			float drag = textureLod(brus, har / vec2(2.6, 0.9) + 0.37, grov - log2(0.9)).g;
 			float vag = sin(blast.y + e * 3.0 + l.b * 7.0); // fronten är bruten, så att den inte blir ett streck tvärs över ängen
@@ -460,7 +597,11 @@ void fragment() {
 	col *= mix(vec3(1.0), skugg_farg, morkt) * mix(vec3(1.0), skugg_farg, dubbelt);
 	// Pigmentet samlas i skuggans kant, där laveringen torkade.
 	col *= 1.0 - 0.07 * rim(-form.x - 0.09 + e * 0.05, 0.16);
-	col *= 1.0 - 0.13 * slag * skarpt * smoothstep(0.02, 0.45, 1.0 - vid);
+	if (slag * skarpt > 0.0) {
+		float r = 0.07;
+		float vid = (kast_i(darr + vec2(r, r)).r + kast_i(darr + vec2(-r, r)).r + kast_i(darr + vec2(r, -r)).r + kast_i(darr - vec2(r, r)).r) * 0.25;
+		col *= 1.0 - 0.13 * slag * skarpt * smoothstep(0.02, 0.45, 1.0 - vid);
+	}
 	col *= 1.0 - 0.02 * dag_sol.w * rim(k1.b + e * 0.45 - 0.25, 0.5);
 	// Krönen torkar och bleks i solen, och i sänkorna står gräset saftigt och mörkt.
 	col *= mix(vec3(1.0), mix(vec3(1.10, 1.07, 0.90), vec3(1.05, 1.04, 1.00), bergm), smoothstep(0.4, 5.0, form.y));
@@ -471,7 +612,7 @@ void fragment() {
 	col *= mix(vec3(1.0), vec3(0.91, 0.985, 1.24), solgult);
 
 	// Klockans färger: två laveringar som flyter i varandra i stora fläckar, och varmt där en lampa lyser.
-	vec3 ton = mix(dag_mark.rgb, dag_mark2.rgb, smoothstep(0.36, 0.64, texture(brus, har / 23.0 + 0.09).g + e * 0.10));
+	vec3 ton = mix(dag_mark.rgb, dag_mark2.rgb, flackar);
 	ton = mix(ton, dag_himmel.rgb * 1.05, vatten_har * 0.35 * dag_mark.a);
 	if (dag_lampa.a > 0.0) {
 		float lampa = smoothstep(0.05, 0.16, k1.g + e * 0.05) * 0.26 + smoothstep(0.26, 0.42, k1.g + e * 0.07) * 0.28 + k1.g * 0.42;
@@ -489,6 +630,7 @@ void fragment() {
 
 	// Det som speglar sig: himlen i breda, vågräta laveringar som driver sakta, starkast i gryningen och skymningen, och mörkt av skogen
 	// som står ovanför. I regnet slås bilden sönder.
+#ifdef RAKNAR
 	if (vatten_har > 0.0) {
 		float drift = vind_tid * 0.0055, hel = 1.0 - 0.60 * dag_mark2.a;
 		float skymning = 4.0 * dag_mark.a * (1.0 - dag_mark.a);
@@ -508,13 +650,16 @@ void fragment() {
 			col = mix(col, min(dag_himmel.rgb * vec3(1.06, 1.05, 1.02), vec3(1.0)), smoothstep(0.565, 0.60, (g1 + g2) * 0.5) * smoothstep(0.44, 0.60, lav) * oppet * lag_sol * (1.0 - trad) * 0.70);
 		}
 	}
+#endif
 
 	// Morgondiset ligger lågt: över vattnet, myren och ängarna och i sänkorna, i slöjor som driver.
 	if (dag_himmel.a > 0.0) {
-		float lagt = 0.30 + 0.50 * smoothstep(0.2, 0.7, a.r) + 0.75 * smoothstep(0.1, 0.6, b.a) + 0.55 * smoothstep(0.2, 0.7, a.a) - 0.10 * form.y;
+		float lagt = dimlagt - 0.10 * form.y;
 		float sloja = smoothstep(0.36, 0.74, k0.a + lagt * 0.20 - 0.08) * clamp(lagt, 0.0, 1.0);
 		// Över öppet vatten är slöjan tunnare: det speglar redan samma himmel, och en hel sjö i dis såg ut som betong.
+#ifdef RAKNAR
 		sloja *= 1.0 - 0.55 * smoothstep(0.1, 0.6, b.a);
+#endif
 		col = mix(col, dag_himmel.rgb, sloja * dag_himmel.a * 0.66);
 	}
 
@@ -523,4 +668,5 @@ void fragment() {
 	float mal = inside(kant, 0.02, px);
 	col *= 1.0 - 0.14 * rim(kant, 0.18);
 	COLOR = vec4(col, mal);
+#endif
 }
