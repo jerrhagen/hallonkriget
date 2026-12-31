@@ -88,6 +88,8 @@ public sealed partial class PaintedGround : Node
     public PaintedGround(GroundView ground, MarkField field, Relief relief, MeshInstance2D full, int margin, Vector2I map, Image heights, Action<ShaderMaterial> fill)
     {
         Name = "Malad_mark";
+        _nearest = Comparer<int>.Create((a, b) => FromMiddle(a) is var one && FromMiddle(b) is var other && one != other ? one.CompareTo(other) : a.CompareTo(b));
+        _inOrder = Comparer<int>.Create((a, b) => (_where[a].Y, _where[a].X).CompareTo((_where[b].Y, _where[b].X)));
         (_ground, _field, _relief, _full, _margin) = (ground, field, relief, full, margin);
         (_width, _height) = ((map.X + 2 * margin) * Relief.Split, (map.Y + 2 * margin) * Relief.Split);
         _plain = (ShaderMaterial)full.Material;
@@ -311,8 +313,14 @@ public sealed partial class PaintedGround : Node
             if (_where[i] != (x, y)) (_where[i], _have[i]) = ((x, y), 0);
             if ((_have[i] & need) != need) _missing.Add(i);
         }
-        // På en platta är en enda tyngre bildruta bättre än flera halvtunga. En dator hinner med, men får dela upp det.
-        int now = Math.Min(_missing.Count, Tablet.IsOn ? int.MaxValue : Math.Max(12, count / 4));
+        // En fjärdedel av bilden åt gången, mitten först, så att ingen bildruta blir mycket tyngre än de var förut. Den gamla vägen ritar resten.
+        int now = Math.Min(_missing.Count, Math.Max(12, count / 4));
+        if (now < _missing.Count)
+        {
+            _middle = (first.X + last.X, first.Y + last.Y);
+            _missing.Sort(_nearest);
+            _missing.Sort(0, now, _inOrder);
+        }
         if (now > 0) Paint(now, need);
         Show(count, _missing.Count - now, need, first);
         if (_trial is null && !_tried && _missing.Count == now) BeginTrial(corner, screen);
@@ -331,6 +339,16 @@ public sealed partial class PaintedGround : Node
         RenderingServer.FramePreDraw -= Prepare;
         RenderingServer.FramePreDraw += Prepare;
         return eye;
+    }
+
+    /// <summary>Rutorna i ordning från bildens mitt, och rad för rad som Join vill ha dem.</summary>
+    private (int X, int Y) _middle;
+    private readonly IComparer<int> _nearest, _inOrder;
+
+    private int FromMiddle(int slot)
+    {
+        var (dx, dy) = (_where[slot].X * 2 - _middle.X, _where[slot].Y * 2 - _middle.Y);
+        return dx * dx + dy * dy;
     }
 
     private static Vector2I Floor(Vector2I p) => new(Mathf.FloorToInt((float)p.X / Cell), Mathf.FloorToInt((float)p.Y / Cell));
