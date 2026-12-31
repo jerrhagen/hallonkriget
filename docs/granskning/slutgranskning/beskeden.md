@@ -101,7 +101,7 @@ Surfplattan:
 
 ## Provat
 
-På grenen efter att `main` (d1a5836) hade slagits ihop, 31 december. Allt nedan slutade med 0 fel.
+På grenen efter att `main` (1e975aa, med Reträtten) hade slagits ihop, 31 december. Allt nedan slutade med 0 fel.
 
 - `dotnet test -c Release`: 1 806 och 149 godkända. Bygget är utan varningar.
 - `slumpklick.py match --klick 4000 --platser` på datorn och med `--telefon`, `--klick 3000 --slagfalt`, `--klick 3000 --platser --surfplatta` och `--klick 3000 --platser --sikt`.

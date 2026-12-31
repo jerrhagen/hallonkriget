@@ -314,8 +314,9 @@ public partial class AdvisorCorner : CanvasLayer
         Say(say);
     }
 
-    /// <summary>Har spelaren gett en grupp en order sedan dess?</summary>
-    private bool HasActed(int tick) => _match!.State.Groups.Any(g => g.Owner == _match.LocalPlayer && !g.IsEmpty && g.OrderedAt >= tick);
+    /// <summary>Har spelaren gett en grupp en order sedan dess? En reträtt är ingen marsch och har sin egen klocka.</summary>
+    private bool HasActed(int tick) => _match!.State.Groups.Any(g => g.Owner == _match.LocalPlayer && !g.IsEmpty
+        && (g.OrderedAt >= tick || g.RetreatReadyAt - _match.State.Data.Combat.Retreat.RestTicks >= tick));
 
     private void Say(Waiting w)
     {
