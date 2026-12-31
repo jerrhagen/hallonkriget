@@ -1058,9 +1058,10 @@ public partial class Hud : CanvasLayer
         if (person is { Group: >= 0 } soldier)
         {
             var g = State.Groups[soldier.Group];
-            string who = Catalog.UnitName(Data.Units[g.Unit], State.Players[g.Owner].Faction) + (g.Members.Count > 1 ? $", {g.Members.Count}" : "");
+            var seen = SeenOf(g);
+            string who = Catalog.UnitName(Data.Units[g.Unit], State.Players[g.Owner].Faction) + (seen.Count > 1 ? $", {seen.Count}" : "");
             string? odd = PersonTexts.Odd(State, soldier);
-            if (g.Owner != Me) return (who, odd is null ? this.Whose(g.Owner) : $"{this.Whose(g.Owner)}. {odd}", Style.Faded);
+            if (g.Owner != Me) return (who, $"{this.Whose(g.Owner)}. {odd ?? GroupStatus.MoodWord(this, g, seen)}", Style.Faded);
             var now = GroupStatus.Of(this, g);
             return (who, odd ?? now.Text, now.Color);
         }
@@ -1083,6 +1084,9 @@ public partial class Hud : CanvasLayer
         string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), _selectedGroups.Count > 0 && !TakesHouses && Tools.EnemyHouseAt(Tools.Hover) is not null ? TakesNoHouses : _buildingPage.Stakes(b) }.Where(line => line.Length > 0));
         return (b.Def.Name, more.Length > 0 ? $"{status}. {more}" : status, color);
     }
+
+    /// <summary>De i gruppen som syns. Av en egen är det alla, och av grannens dem som någon av oss ser.</summary>
+    public IReadOnlyList<Sim.People.Person> SeenOf(Group g) => State.People.Where(p => p.Group == g.Id && p.Unit >= 0 && (g.Owner == Me || Eyes.Sees(p))).ToList();
 
     /// <summary>Sixten eller Major under musen. Långt ifrån behöver man inte pricka dem på pixeln.</summary>
     public Mascot? MascotAt(Vector2 world) => World.Mascots.At(world, Mathf.Max(24, 13 / Camera.Zoom.X));

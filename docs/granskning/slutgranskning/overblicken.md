@@ -40,7 +40,9 @@ Tecken som skulle hamna på varandra skjuts isär åt det håll grupperna står,
 
 **Orderna går som vanligt på tecknen:** klick, ruta, högerklick på mark och på fiender, kryssen där grupperna ska stå, siffrorna, Tab och R. Den fiende man pekar på med en grupp vald får en röd ram. R och ett andra tryck på siffran flyttar kameran, och det syns inte när hela kartan redan är i bild, så då får platsen en röd ring. Längst ut räknar rutan bara tecknen: den som ringar in tre tecken får de tre.
 
-**Med Bara det man ser** har en främmande grupp ett tecken bara medan någon av oss ser den, och antalet och humöret räknas på dem som syns.
+**Vad grannen har** står i rutan vid musen när man pekar på en av grannens grupper, på tecknet eller på en figur: "Räfsbrigaden, 18. Grannens. På gott humör." Orden följer stapelns färger: *På gott humör*, *Humöret har sjunkit* och *Ger snart upp*.
+
+**Med Bara det man ser** har en främmande grupp ett tecken bara medan någon av oss ser den, och antalet och humöret räknas på dem som syns. Rutan vid musen och personens sida räknade förut alla i gruppen, också dem som ingen såg. Det är rättat.
 
 ![Telefonen](bilder/overblicken_telefonen.jpg)
 
@@ -48,7 +50,18 @@ Tecken som skulle hamna på varandra skjuts isär åt det håll grupperna står,
 
 ## Vad det kostar
 
-SIFFROR
+`python tools/matspelet.py timme hela --mot <main>`, Hallonbacken (den största kartan, fyra gårdar, efter en timme), ingenting annat igång. "Före" bortom 0,2 är det gamla spelet med kameran ställd dit, för dit gick det inte att komma:
+
+| inzoomning | ritade ting före | efter | ritanrop före | efter | spelets egen tid per bildruta före | efter |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1,7 | 1 154 | 1 154 | 225 | 225 | 6,1 ms | 5,9 ms |
+| 1,0 | 1 365 | 1 365 | 260 | 260 | 4,7 ms | 4,0 ms |
+| 0,2 (gamla gränsen) | 5 114 | 5 129 | 1 524 | 1 514 | 6,5 ms | 6,6 ms |
+| 0,15 | 6 277 | 6 297 | 1 961 | 1 956 | 5,3 ms | 5,4 ms |
+| 0,1 | 9 783 | 7 373 | 2 887 | 1 948 | 5,2 ms | 5,1 ms |
+| 0,044 (hela kartan) | 29 685 | 15 313 | 10 120 | 4 676 | 9,1 ms | 8,5 ms |
+
+Motorn kraschar vid 32 768 ting i en bildruta, så utan gallringen hade hela Hallonbacken legat farligt nära. Nu är det mindre än hälften. Bildernas minne är detsamma.
 
 Bortom den gamla gränsen gallras det som ändå bara är några punkter högt: vass, högt gräs och buskar, den mörka konturen runt figurerna, och på de största kartorna rader i åkern och vartannat träd i skogen. Hallonen, plommonen, stenen och skrotet står kvar. Kritstrecket runt snåret var ensamt över tiotusen ting på Grannarna och är enklare där ute.
 

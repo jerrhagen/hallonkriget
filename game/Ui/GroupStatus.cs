@@ -38,6 +38,14 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     /// </summary>
     public static bool IsTired(Hud hud, Group g) => !g.IsEmpty && (hud.IsField || !hud.Data.Units[g.Unit].Hero) && hud.MoodPercent(Members(hud, g)) < HungryBelow;
 
+    /// <summary>Hur en främmande grupp mår, som raden vid musen säger det: orden följer stapelns färger, och räknas på dem som syns.</summary>
+    public static string MoodWord(Hud hud, Group g, IReadOnlyList<Person> seen)
+    {
+        int mood = hud.MoodPercent(seen);
+        if (mood < HungryBelow && (hud.IsField || !hud.Data.Units[g.Unit].Hero)) return "Ger snart upp.";
+        return mood > 60 ? "På gott humör." : "Humöret har sjunkit.";
+    }
+
     /// <summary>Det korta ordet över en trött grupp som får order att anfalla. Resten står på sidan om den.</summary>
     public static string TiredWord(Hud hud) => hud.IsField ? "Trötta" : "Trötta och hungriga";
 
