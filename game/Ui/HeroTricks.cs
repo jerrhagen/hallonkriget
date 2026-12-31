@@ -209,6 +209,7 @@ public sealed class HeroTricks
     public IconButton Button(Slot slot, Vector2 size, float icon)
     {
         var b = new IconButton(null, size.Y, Style.BigButton) { IconSize = icon, CaptionDim = 0.85f, CustomMinimumSize = size, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter }.OnPress(() => Use(slot));
+        b.KeyName = Keys[KeyOf(slot)].ToString();
         _hud.Card.Explain(b, c => Explain(slot, c));
         // En avstängd knapp svarar inte på tryck, men den får veta om dem.
         b.GuiInput += e => { if (b.Disabled && e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) Refuse(slot); };
