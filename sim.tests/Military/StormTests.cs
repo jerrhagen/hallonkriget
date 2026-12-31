@@ -345,6 +345,63 @@ public class StormTests
         Assert.False(farm.State.IsBraced(guard), "nu slåss gardet");
     }
 
+    /// <summary>Den som ser ut att vara på sin vakt ska kunna storma. Vilar gruppen, har rast eller har språnget bakom sig står den som vanligt.</summary>
+    [Theory]
+    [InlineData("utvilad", true)]
+    [InlineData("vilar", false)]
+    [InlineData("har rast", false)]
+    [InlineData("andfådd", false)]
+    [InlineData("uppställd i paus", false)]
+    [InlineData("skjuter", false)]
+    public void OnlyThoseWhoMayStormArePoised(string now, bool poised)
+    {
+        var farm = Field();
+        var man = Squad(farm, 0, now == "skjuter" ? "slangbellepojkarna" : "rafsbrigaden", 1, 20, 20, 2)[0];
+        Squad(farm, 1, "rafsbrigaden", 1, 27, 20, 6);
+        farm.Run(1);
+        var g = farm.State.Groups[man.Group];
+        if (now == "vilar") g.StormReadyAt = farm.State.TickCount + 5;
+        if (now == "har rast") g.StillUntil = farm.State.TickCount + 5;
+        if (now == "andfådd") man.WindedTicks = 5;
+        if (now == "uppställd i paus") man.Pause = PauseKind.LinedUp;
+        ulong before = farm.State.Hash();
+        Assert.Equal(poised, farm.State.IsPoised(man));
+        Assert.Equal(before, farm.State.Hash());
+    }
+
+    /// <summary>
+    /// I hela slag mellan datorer: bilden visar hållningen när IsPoised gäller, en fiende är inom räckvidd och ingen står intill
+    /// (PersonView.Falld.cs). Då ska gruppen alltid få storma. Utan frågan om vilan var det fel i de flesta tick.
+    /// </summary>
+    [Theory]
+    [InlineData("slagfaltet", 1958)]
+    [InlineData("slagfaltet", 7)]
+    [InlineData("stora_slaget", 1958)]
+    public void WhoeverLooksReadyMayStorm(string map, ulong seed)
+    {
+        var def = TestData.Map(map);
+        var s = GameState.NewMatch(MatchSetup.OnMap(seed, def, TestData.Game, def.Starts.Select((_, i) => new PlayerSetup((Faction)(i % 2), true)).ToArray()));
+        int shown = 0, wrong = 0, rests = 0;
+        for (int i = 0; i < 3000; i++)
+        {
+            s.Tick(Array.Empty<Command>());
+            foreach (var p in s.People)
+            {
+                if (p.Role != PersonRole.Soldier || p.Group < 0 || s.Data.Units[p.Unit].Storm <= 0) continue;
+                int near = s.People.Where(q => q.Role == PersonRole.Soldier && !q.Inside && q.Job is not (PersonJob.ToHome or PersonJob.Resting) && s.AreEnemies(q.Owner, p.Owner))
+                    .Select(q => Math.Max(Math.Abs(q.Tile.X - p.Tile.X), Math.Abs(q.Tile.Y - p.Tile.Y))).DefaultIfEmpty(int.MaxValue).Min();
+                if (near <= 1 || near > s.Data.Combat.Storm.Reach) continue;
+                if (s.TickCount < s.Groups[p.Group].StormReadyAt) rests++;
+                if (!s.IsPoised(p)) continue;
+                shown++;
+                if (!s.CanStorm(p.Owner, p.Group)) wrong++;
+            }
+        }
+        Assert.Equal(0, wrong);
+        Assert.True(shown > 50, $"hållningen visades bara i {shown} tick");
+        Assert.True(rests > 50, $"ingen vilade nära en fiende ({rests} tick), så provet säger inget");
+    }
+
     /// <summary>En som stormar, och en på (25, 20) som är vänd åt vänster.</summary>
     private static (Farm Farm, Person Man, Person Guard) Face(string unit, TilePoint manAt)
     {

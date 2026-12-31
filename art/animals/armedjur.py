@@ -13,7 +13,7 @@ from animals import snett
 from animals.vyer import haller
 from people.docka import Figur, Pose, Rorelse, Skelett
 from people.dockstil import Duk, ljusare, lurv, morkare, oval, prickigt, randigt, tvarrandigt
-from people.pa_cykeln import stot
+from people.pa_cykeln import HOG, stot
 from people.rorelser import nyckla
 
 TAU = math.tau
@@ -220,11 +220,16 @@ def angpiska(rigg) -> None:
         """Ventilen öppnas: piskorna går två varv och hela vagnen skakar. Hjulen står."""
         gang(8, 1.8, 1.7)(p, t)
 
-    folket = [{"plats": "barn1", "ben": "sits1", "figur": "t_skytt", "x": 4, "y": 2, "rorelser": {"*": "knuffa_still", "ga": "knuffa"}},
+    def tar_emot(p: Pose, t: float):
+        """Full ånga och nosen ner, medan han bakom tar spjärn: den som stormar hit får piskorna emot sig (braces i data/units.json)."""
+        gang(4, 0.7, 1.9)(p, t)
+        p.v["kropp"][0] += 1.6
+
+    folket = [{"plats": "barn1", "ben": "sits1", "figur": "t_skytt", "x": 4, "y": 2, "rorelser": {"*": "knuffa_still", "ga": "knuffa", "tar_emot": "knuffa_spjarn"}},
               {"plats": "barn2", "ben": "sits2", "figur": "t_eldare", "x": 0, "y": 0, "rorelser": {"*": "mata", "sla": "heja"}}]
     _satt(rigg, "angpiskan", delar,
           ["barn2", "kropp", "svang", "hjul2", "hjul1", "piskor", "barn1"],
-          {"ga": Rorelse(ga, 12, TAU * r / 3), "vila": Rorelse(gang(1, 0.4, 0.8), 16), "hotar": Rorelse(gang(4, 0.9, 1.2), 16), "sla": Rorelse(sla, 12, om=False, slag=5)}, 150, 230, -6, folket)
+          {"ga": Rorelse(ga, 12, TAU * r / 3), "vila": Rorelse(gang(1, 0.4, 0.8), 16), "hotar": Rorelse(gang(4, 0.9, 1.2), 16), "tar_emot": Rorelse(tar_emot, 16), "sla": Rorelse(sla, 12, om=False, slag=5)}, 150, 230, -6, folket)
     snett.angpiska(rigg, _mattpiska)
 
 
@@ -467,6 +472,11 @@ def cykel(rigg) -> None:
     def vila(p: Pose, t: float):
         p.vrid("vev", 90)
 
+    def vaken(p: Pose, t: float):
+        """Ena trampan högt, och cykeln vaggar en aning: färdig att trampa till."""
+        p.vrid("vev", math.degrees(HOG))
+        p.v["kropp"][0] = 0.7 * math.sin(TAU * t * 2)
+
     def storma(p: Pose, t: float):
         """Räfsan har hen under armen, så ramen är tom."""
         ga(p, t)
@@ -479,9 +489,9 @@ def cykel(rigg) -> None:
         p.skala("rafsa", 0.01, 0.01)
 
     def barn(figur):
-        return [{"plats": "barn1", "ben": "sits", "figur": figur, "x": 0, "y": 0, "rorelser": {"*": "cykla_still", "ga": "cykla", "storma": "cykla_storma", "sla": "cykla_sla"}}]
+        return [{"plats": "barn1", "ben": "sits", "figur": figur, "x": 0, "y": 0, "rorelser": {"*": "cykla_still", "ga": "cykla", "storma": "cykla_storma", "sla": "cykla_sla", "vaken": "cykla_vaken"}}]
     _satt(rigg, "cykelkaren", delar, ["hjul2", "hjul1", "kropp", "vev", "rafsa", "barn1"],
-          {"ga": Rorelse(ga, 24, varv), "storma": Rorelse(storma, 24, varv), "vila": Rorelse(vila, 24, fart=8), "sla": Rorelse(sla, 8, om=False, slag=2)}, 175, 128, 2,
+          {"ga": Rorelse(ga, 24, varv), "storma": Rorelse(storma, 24, varv), "vila": Rorelse(vila, 24, fart=8), "vaken": Rorelse(vaken, 36), "sla": Rorelse(sla, 8, om=False, slag=2)}, 175, 128, 2,
           varianter={"cykelkaren": ({}, barn("s_cyklist")), "cykelkaren_2": ({"kropp": ram("#5f7f6e", True)}, barn("s_cyklist_2"))})
     snett.cykel(rigg)
 

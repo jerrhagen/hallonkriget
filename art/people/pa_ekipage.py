@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 from people.docka import Pose
-from people.pa_cykeln import stot
+from people.pa_cykeln import HOG, stot
 from people.rorelser import _ben, armlangd, axel, marken, na, nyckla, rikta, sta
 
 TAU = math.tau
@@ -121,6 +121,18 @@ def rida_falld(p: Pose, t: float) -> None:
     p.lagg("kropp", 1.2 * math.sin(TAU * t * 2))
 
 
+def rida_vaken(p: Pose, t: float) -> None:
+    """Lansen halvvägs ner mot oss, eller bort från oss."""
+    g = math.sin(TAU * t * 2)
+    rida(p, 0.0)
+    _framat(p, 0.35)
+    p.lagg("kropp", 1.2 * math.sin(TAU * t))
+    _hand(p, "F", -0.32, 0.46)
+    p.skala("verktyg", 1, 0.72)
+    rikta(p, -ut(p) * (30 + 1.5 * g))
+    _hand(p, "B", 0.42, 0.56)
+
+
 def rida_locka(p: Pose, t: float) -> None:
     """På Rosas rygg. Metspöet och hötappen ritas av Rosa (boskap.py), för de hänger framför hennes mule."""
     fas = TAU * t
@@ -134,12 +146,12 @@ def rida_locka(p: Pose, t: float) -> None:
         _hand(p, s, 0.3, 0.34)
 
 
-def cykla(lut: float, trampar: bool, falld: bool = False, stoter: bool = False):
-    """Höften på sadeln, händerna på styret 11 upp och 15 ut, fötterna på tramporna 50 ner. falld: räfsan under armen, som en lans."""
+def cykla(lut: float, trampar: bool, falld: bool = False, stoter: bool = False, hog: bool = False):
+    """Höften på sadeln, händerna på styret 11 upp och 15 ut, fötterna på tramporna 50 ner. falld: räfsan under armen, som en lans. hog: ena foten på en trampa som står högt, färdig att trampa till."""
     def rita(p: Pose, t: float) -> None:
         m = p.sk.matt
         _sitt(p)
-        fas = TAU * t if trampar else math.pi / 2
+        fas = TAU * t if trampar else HOG if hog else math.pi / 2
         a = stot(t) if stoter else 0
         for (s, u), f in zip(sidor(p), (fas, fas + math.pi)):
             ner = 50 - 9.6 * math.cos(f) + (3 if p.vy == "fram" else -3) * math.sin(f)
@@ -197,6 +209,18 @@ def knuffa_still(p: Pose, t: float) -> None:
     _mot_vagnen(p)
 
 
+def knuffa_spjarn(p: Pose, t: float) -> None:
+    """Tar spjärn mot handtaget: brett isär med benen, djupt ner och huvudet mellan axlarna."""
+    g = math.sin(TAU * t * 2)
+    sta(p, 14, 24 + 1.5 * g)
+    for s, u in sidor(p):
+        p.lagg(f"ben{s}_o", u * 16)
+        p.lagg(f"ben{s}_u", -u * 10)
+    marken(p)
+    _framat(p, 1.05)
+    _mot_vagnen(p)
+
+
 def heja(p: Pose, t: float) -> None:
     a = abs(math.sin(TAU * t))
     sta(p, 10, 6 * (1 - a))
@@ -242,8 +266,8 @@ def skjut_lass(p: Pose, t: float) -> None:
 
 def koppla(rorelser: dict) -> None:
     """Lägger till vyerna fram och bak i rörelserna som är från sidan i rorelser.py."""
-    rakt = {"rida": rida, "rida_still": rida_still, "rida_storma": rida_storma, "rida_sla": rida_sla, "rida_falld": rida_falld, "rida_locka": rida_locka, "kora": kora, "knuffa": knuffa, "knuffa_still": knuffa_still,
-            "heja": heja, "veva": veva, "mata": mata, "skjut_lass": skjut_lass, "cykla": cykla(13, True), "cykla_storma": cykla(27, True, falld=True), "cykla_still": cykla(6, False),
+    rakt = {"rida": rida, "rida_still": rida_still, "rida_storma": rida_storma, "rida_sla": rida_sla, "rida_falld": rida_falld, "rida_vaken": rida_vaken, "rida_locka": rida_locka, "kora": kora, "knuffa": knuffa, "knuffa_still": knuffa_still, "knuffa_spjarn": knuffa_spjarn,
+            "heja": heja, "veva": veva, "mata": mata, "skjut_lass": skjut_lass, "cykla": cykla(13, True), "cykla_storma": cykla(27, True, falld=True), "cykla_still": cykla(6, False), "cykla_vaken": cykla(25, False, hog=True),
             "cykla_sla": cykla(27, False, falld=True, stoter=True)}
 
     def halla(sida, r):

@@ -1126,6 +1126,17 @@ def rida_falld(p: Pose, t: float):
     na_rel(p, "B", 0.68, 0.52)
 
 
+def rida_vaken(p: Pose, t: float):
+    """Fienden är nära nog att storma: lansen halvvägs ner, kortare tyglar och kroppen lite fram. Suggan krafsar under hen."""
+    g = math.sin(TAU * t * 2)
+    rida(p, 0.0)
+    p.vrid("kropp", 11 + g)
+    p.vrid("huvud", -8 - g)
+    na_rel(p, "F", 0.34, 0.46 + 0.02 * g)
+    rikta(p, 50 + 1.5 * g)
+    na_rel(p, "B", 0.6, 0.44)
+
+
 def rida_locka(p: Pose, t: float):
     """På Rosas rygg, med hötappen på metspöet framför mulen."""
     fas = TAU * t
@@ -1155,17 +1166,18 @@ def _pedal(p: Pose, sida: str, x: float, y: float) -> None:
     p.vrid(u, al + be)
 
 
-def cykla(lut: float, trampar: bool, falld: bool = False, stoter: bool = False):
+def cykla(lut: float, trampar: bool, falld: bool = False, stoter: bool = False, hog: bool = False):
     """
     På prästens cykel. Höften är på sadeln, i (0, 0). Vevpartiet sitter 14 fram och 50 ner, och styret 40 fram och 8
     upp (se cykel i armedjur.py). falld: räfsan under armen, rakt fram, och bara ena handen på styret.
+    hog: ena foten på en trampa som står högt, färdig att trampa till.
     """
-    from people.pa_cykeln import stot
+    from people.pa_cykeln import HOG, stot
 
     def rita(p: Pose, t: float):
         m = p.sk.matt
         p.v["rot"][2] = -m.hoft_y
-        fas = TAU * t if trampar else math.pi / 2
+        fas = TAU * t if trampar else HOG if hog else math.pi / 2
         for s, f in (("F", fas), ("B", fas + math.pi)):
             _pedal(p, s, 14 + 9.6 * math.sin(f) - 5, 50 - 9.6 * math.cos(f))
         a = stot(t) if stoter else 0
@@ -1209,6 +1221,20 @@ def knuffa_still(p: Pose, t: float):
     p.vrid("huvud", -6)
     na_rel(p, "F", 0.84, 0.3)
     na_rel(p, "B", 0.88, 0.22)
+
+
+def knuffa_spjarn(p: Pose, t: float):
+    """Tar spjärn mot handtaget med hela tyngden, så att vagnen står kvar när någon kommer springande: ena benet långt bak."""
+    g = math.sin(TAU * t * 2)
+    p.vrid("benF_o", -34)
+    p.vrid("benF_u", 46)
+    p.vrid("benB_o", 40)
+    p.vrid("benB_u", 6)
+    p.vrid("kropp", 33 + 1.5 * g)
+    p.vrid("huvud", -24 - 1.5 * g)
+    marken(p)
+    na_rel(p, "F", 0.8, 0.02)
+    na_rel(p, "B", 0.84, -0.06)
 
 
 def heja(p: Pose, t: float):
@@ -1284,10 +1310,12 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "rida_still": Rorelse(rida_still, 12, vyer=SIDA, fart=8),
         "rida_storma": Rorelse(rida_storma, 8, vyer=SIDA),
         "rida_falld": Rorelse(rida_falld, 24, humor="arg", vyer=SIDA),
+        "rida_vaken": Rorelse(rida_vaken, 48, vyer=SIDA),
         "rida_sla": Rorelse(rida_sla, 10, om=False, humor="arg", slag=5, vyer=SIDA),
         "kora": Rorelse(kora, 8, vyer=SIDA),
         "knuffa": Rorelse(knuffa, n, varv * 0.8, vyer=SIDA),
         "knuffa_still": Rorelse(knuffa_still, 12, vyer=SIDA, fart=8),
+        "knuffa_spjarn": Rorelse(knuffa_spjarn, 16, humor="arg", vyer=SIDA),
         "heja": Rorelse(heja, 8, vyer=SIDA),
     }
     if m.typ in ("manniska", "p_rund"):     # hantlangarnas kroppar
