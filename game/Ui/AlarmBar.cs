@@ -48,6 +48,10 @@ public sealed partial class AlarmBar : VBoxContainer
         GrowHorizontal = GrowDirection.Both;
         OffsetTop = Narrator.Top;
         AddThemeConstantOverride("separation", 2);
+        // En text som bryts vet sin höjd först när den har fått sin bredd: först är den en bokstav bred och högre än skärmen. Rutan krymper så
+        // fort raden har gjort det, och inte först vid nästa uppdatering. Det kan ändå bli en bildruta emellan, så den som läser hur långt ner
+        // raderna når ska tåla ett för stort tal (HandBar.PlaceKeys).
+        MinimumSizeChanged += () => Size = Vector2.Zero;
     }
 
     public override void _Ready()
@@ -112,6 +116,16 @@ public sealed partial class AlarmBar : VBoxContainer
         OffsetLeft = OffsetRight = (Hud.MapLeft - _hud.CornerWidth) / 2;
     }
 
+    /// <summary>Hur långt ner raderna når mellan två x på skärmen. Raderna är olika breda, och bredvid en kort rad är det kartan.</summary>
+    public float BottomBetween(float left, float right)
+    {
+        float bottom = 0;
+        if (!Visible) return bottom;
+        foreach (var row in _rows)
+            if (row.Visible && row.GetGlobalRect() is var r && r.Position.X < right && r.End.X > left) bottom = Mathf.Max(bottom, r.End.Y);
+        return bottom;
+    }
+
     /// <summary>Tar spelaren till det viktigaste larmet som syns. Svarar false när det inte finns något.</summary>
     public bool Follow()
     {
@@ -135,10 +149,10 @@ public sealed partial class AlarmBar : VBoxContainer
     private Alarm Pretend(string key)
     {
         var s = _hud.State;
-        var house = _hud.MyBuildings.First();
+        string house = _hud.MyBuildings.FirstOrDefault()?.Def.Name ?? "Stugan";
         var at = new TilePoint(s.Map.Width / 2, s.Map.Height / 2);
         var kind = key switch { "hus" => AlarmKind.House, "djur" => AlarmKind.Birds, "snaret" => AlarmKind.Thicket, "grupp" => AlarmKind.Group, _ => key.StartsWith("arme") ? AlarmKind.Army : AlarmKind.Hero };
-        return new Alarm(kind, "prov" + key, at, _hud.Lines.Say("larm." + key, 0, ("grannen", _hud.Called(_hud.Me)), ("hus", NarratorLines.Small(house.Def.Name)), ("de", "gässen"),
+        return new Alarm(kind, "prov" + key, at, _hud.Lines.Say("larm." + key, 0, ("grannen", _hud.Called(_hud.Me)), ("hus", NarratorLines.Small(house)), ("de", "gässen"),
             ("vilka", "tjugo man och tio gäss"), ("tid", Advisor.When(80)), ("riktning", NarratorLines.QuarterOf(s, at, _hud.Me)), ("vi", "slangbellepojkarna"),
             ("plats", "vid hallonsnåret"), ("gubben", Catalog.HeroName(_hud.Data, _hud.Faction))), kind is AlarmKind.House or AlarmKind.Thicket ? 47 : -1);
     }

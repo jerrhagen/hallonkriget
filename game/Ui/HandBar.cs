@@ -248,7 +248,7 @@ public sealed partial class HandBar : Control
             bool taken = Phone.IsOn && _hud.CornerNote?.Intersects(new Rect2(at.X, Mathf.Max(above, least.Y), size)) == true;
             at.Y = taken ? Size.Y - size.Y - Edge : above;
         }
-        at = at.Clamp(least, Size - size - Vector2.One * Edge);
+        at = at.Min(Size - size - Vector2.One * Edge).Max(least);
         // Porträttet är det första av det rådgivaren tar, om rådgivaren är där. Bubblan flyttar sig själv.
         foreach (var portrait in _hud.Taken?.Invoke().Take(1) ?? Enumerable.Empty<Rect2>())
         {

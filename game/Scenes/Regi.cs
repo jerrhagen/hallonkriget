@@ -125,6 +125,7 @@ public partial class Regi : Node
     {
         if (_live is not null) Listen();
         PlayMouse();
+        if (Gard.Open is { } seen && !Spel.Loading) Siktprov.Follow(seen.World);
         // Spel väntar på att den första bilden har ritats efter en laddning.
         if (_sparing)
         {
