@@ -798,13 +798,14 @@ public partial class Klippdocka : Node2D
         float posture = figure == _figure && sideways > 0.1f && motion.Hit < 0 ? Mathf.DegToRad(_posture) * sideways : 0;
 
         // Den som byter hållning med flit glider dit från den förra (Play)
-        var before = figure == _figure && _once is null ? _glideFrom?.Poses[view]?[_glideFrame] : null;
+        var from = figure == _figure && _once is null ? _glideFrom?.Poses[view] : null;
+        var before = from is null ? default : from[_glideFrame];
         float glided = Mathf.SmoothStep(0, 1, (_glided + 1f) / (Glide + 1));
 
         System.Span<Transform2D> world = stackalloc Transform2D[bones.Rest.Length];
         foreach (int i in bones.Order)
         {
-            var b = before is null ? pose[i] : Mix(before[i], pose[i], glided);
+            var b = from is null ? pose[i] : Mix(before[i], pose[i], glided);
             if (moves is not null && moves[i]) b = Mix(b, gesture[i], weight);
             float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(_slump * Mathf.Max(0.4f, sideways)) : 0;
             var joint = bones.Rest[i] + b.Offset;
