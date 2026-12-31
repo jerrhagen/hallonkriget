@@ -68,6 +68,9 @@ public partial class IconButton : Button
     /// <summary>Inringad med rödpenna: det är den här rådgivaren talar om.</summary>
     public bool Circled { get => _circled; set => Set(ref _circled, value); }
 
+    /// <summary>Så långt nedanför sin vanliga plats går ringens underkant. Flikarnas ord når ner till kanten, och ringen gick över g:na i Bygg.</summary>
+    public float RingBelow { get; init; }
+
     private void Set<T>(ref T field, T value)
     {
         if (Equals(field, value)) return;
@@ -127,7 +130,8 @@ public partial class IconButton : Button
         top.Draw += () =>
         {
             if (Badge is not null) Icons.Draw(top, Badge, new Rect2(Size.X - BadgeSize - 1, 1, BadgeSize, BadgeSize), Disabled && !_bright ? 0.6f : 1);
-            if (_circled) top.DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One * 2, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
+            var below = new Vector2(0, RingBelow / 2);
+            if (_circled) top.DrawPolyline(Style.PencilRing(Size / 2 + below, Size / 2 - Vector2.One * 2 + below, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
             var font = GetThemeDefaultFont();
             if (KeyName != "" && !Tablet.IsOn)
             {
