@@ -86,7 +86,7 @@ Läst: hela `net/` och `sim/`, utom början av `sim/Data/GameData.cs` (beskrivni
 | `HALLON_LANGKORNING=40`, `ChaosTests` | före rättningarna | 11 av 11 |
 | `HALLON_LANGKORNING=10`, `ChaosTests` | grenen | 11 av 11 |
 | `HALLON_LANGKORNING=6`, vakterna (varuräkning, inspektion, frågor, trasiga sparfiler, arbetsminnet, ögonblicksbilden, främmande kommandon) | före rättningarna | 26 av 26 |
-| `HALLON_LANGKORNING=2`, samma vakter | grenen | Går när det här skrivs |
+| `HALLON_LANGKORNING=2`, samma vakter | grenen | 28 av 28 |
 | `BrokenPeerTests`, trasiga gäster: 600 matcher, 10 906 trasiga meddelanden | grenen | Inget fel |
 | `BrokenPeerTests`, trasiga värdar: 3 000 matcher som inte hade spelats förut | grenen | Inget fel |
 | `natprov.py --fall alla`: riktiga spel mot varandra, tretton fall | grenen | Alla godkända |
