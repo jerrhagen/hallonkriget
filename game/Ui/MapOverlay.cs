@@ -379,7 +379,8 @@ public sealed partial class MapOverlay : Node2D, IStaysSharp
 
     /// <summary>
     /// Vart de valda grupperna är på väg, så länge de går: ett mindre kryss där var och en ska ställa sig, och ett rött hos den
-    /// de anfaller. Krysset efter klicket är borta på en sekund och säger bara var man klickade.
+    /// de anfaller. Krysset efter klicket är borta på en sekund och säger bara var man klickade. Den som är låst i närstrid går ingenstans och
+    /// har inget kryss förrän någon kommer loss, och är det bara en del av gruppen är krysset öppet i mitten (Locks).
     /// </summary>
     private void DrawGoals()
     {
@@ -387,7 +388,12 @@ public sealed partial class MapOverlay : Node2D, IStaysSharp
         {
             var g = _hud.State.Groups[id];
             if (g.IsEmpty) continue;
-            if (_hud.Waiting.GoesTo(g) is { } to) Cross(Lay.Point(WorldView.TileCenter(to)), new Color(Style.PaperLight, 0.85f), MarkSize * 0.7f);
+            if (_hud.Waiting.GoesTo(g) is { } to)
+            {
+                var locks = _hud.Locks.Of(g);
+                // Det öppna krysset har bara armarnas ändar och är större, så att det syns lika bra på långt håll.
+                if (!locks.IsStuck) Cross(Lay.Point(WorldView.TileCenter(to)), new Color(Style.PaperLight, 0.85f), MarkSize * (locks.IsAny ? 1.1f : 0.7f), open: locks.IsAny);
+            }
             else if (Attacked(g) is { } foe) Cross(Lay.Point(foe), new Color(Bad, 0.85f), MarkSize * 0.7f);
         }
     }
@@ -405,11 +411,21 @@ public sealed partial class MapOverlay : Node2D, IStaysSharp
     /// <summary>Kryssen och pilarna är aldrig mindre på skärmen än i den närhet en match börjar i. Långt ifrån var de några få punkter.</summary>
     private float MarkSize => Mathf.Max(1, 0.5f / _hud.Camera.Zoom.X);
 
-    private void Cross(Vector2 at, Color color, float size)
+    private void Cross(Vector2 at, Color color, float size, bool open = false)
     {
         DrawSetTransform(at, 0, new Vector2(size, size * 0.6f));
         foreach (var (from, to) in new[] { (new Vector2(-26, -26), new Vector2(26, 26)), (new Vector2(26, -26), new Vector2(-26, 26)) })
         {
+            if (open)
+            {
+                // Bara armarnas yttersta bitar: mitten är tom.
+                foreach (var end in new[] { from, to })
+                {
+                    DrawLine(end * 0.4f, end, new Color(Style.Ink, color.A), 16);
+                    DrawLine(end * 0.47f, end * 0.94f, color, 9);
+                }
+                continue;
+            }
             DrawLine(from, to, new Color(Style.Ink, color.A), 16);
             DrawLine(from * 0.94f, to * 0.94f, color, 9);
         }

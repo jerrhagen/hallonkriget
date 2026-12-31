@@ -61,6 +61,7 @@ public sealed class HeroHome
     public IconButton Button(Vector2 size, float icon)
     {
         var b = new IconButton(Icons.Symbol("hem"), size.Y, Style.BigButton) { IconSize = icon, CaptionDim = 0.85f, CustomMinimumSize = size, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter }.OnPress(Go);
+        b.KeyName = Key.ToString();
         _hud.Card.Explain(b, Explain);
         Refresh(b);
         return b;
