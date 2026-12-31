@@ -19,6 +19,7 @@ using Replay = Hallonkriget.Sim.Replay.Replay;
 ///   dotnet run --project sim.cli -c Release -- prestanda                          allt nedan, med de vanliga värdena
 ///   dotnet run --project sim.cli -c Release -- prestanda tick hallonbacken 120    tid per tick och per del av ticket, dator mot dator
 ///   dotnet run --project sim.cli -c Release -- prestanda strid 60                 sextio soldater mot sextio
+///   dotnet run --project sim.cli -c Release -- prestanda vag grannarna 80         vad ett tick kostar med så många planerade stigrutor, och utan
 ///   dotnet run --project sim.cli -c Release -- prestanda ladda hallonbacken       spara, ladda och repriskontrollen efter 30, 60 och 120 minuter
 ///   dotnet run --project sim.cli -c Release -- prestanda start                    speldatan och en ny match i ett nytt program
 ///   dotnet run --project sim.cli -c Release -- prestanda summor > fore.txt        kontrollsummor ur 25 matcher och uppdrag, för att se att inget har ändrats
@@ -47,6 +48,7 @@ public static class Performance
         if (what == "ladda-inne") LoadInside(data, Word(1, ""));
         if (what is "allt" or "strid") Battle(data, Map("slatten"), what == "allt" ? 60 : int.Parse(Word(1, "60")), laps);
         if (what is "allt" or "tick") Ticks(data, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), what == "allt" ? 120 : int.Parse(Word(2, "120")), seed, laps, Tournament.Sight(args), Tournament.Places(args));
+        if (what == "vag") Road(data, Map(Word(1, "grannarna")), int.Parse(Word(2, "80")), seed, laps);
         if (what is "allt" or "ladda") SaveAndLoad(data, dataDir, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), seed, what == "allt" ? 120 : int.Parse(Word(2, "120")));
         if (what == "summor") Checksums(data, Map, name => File.ReadAllText(Path.Combine(dataDir, name)), int.Parse(Word(1, "3")), int.Parse(Word(2, "90")));
         return 0;
@@ -203,6 +205,45 @@ public static class Performance
         costs.ShowWorst(12);
         Console.WriteLine($"Hash() när matchen är slut: {Micro(hashed):F0}");
         foreach (var n in notes) Console.WriteLine("  " + n);
+    }
+
+    /// <summary>
+    /// Samma match två gånger, dator mot dator i en halvtimme. I den ena lägger den första gården sedan ut en lång väg, närmast sitt förråd
+    /// först, och en minut till får gå i båda: skillnaden är vad hantlangarna kostar när de letar och går dit.
+    /// </summary>
+    private static void Road(GameData data, MapDef map, int tiles, ulong seed, int laps)
+    {
+        const int Start = 30 * 600, Ticks = 600;
+        Costs without = new(Ticks), with = new(Ticks);
+        string left = "";
+        // Första varvet värmer upp koden
+        for (int lap = 0; lap < laps + 1; lap++)
+        foreach (var (costs, lays) in new[] { (without, false), (with, true) })
+        {
+            var state = GameState.NewMatch(Computers(map, data, seed));
+            var meter = new Meter();
+            for (int i = 0; i < Start; i++) state.Tick(Array.Empty<Command>());
+            state.Meter = meter;
+            var road = new List<Command>();
+            if (lays)
+            {
+                var home = state.Buildings.First(b => b.Owner == 0 && b.Def.IsStorage).Entrance;
+                var free = from y in Enumerable.Range(0, state.Map.Height)
+                           from x in Enumerable.Range(0, state.Map.Width)
+                           let p = new TilePoint(x, y)
+                           where state.Map.CanLayPath(p) && state.Map.PathAt(p) == PathState.None && (state.Map.OwnerAt(p) == GameMap.NoOwner || state.Map.OwnerAt(p) == 0)
+                           orderby Math.Abs(p.X - home.X) + Math.Abs(p.Y - home.Y), y, x
+                           select p;
+                road.AddRange(free.Take(tiles).Select(p => new Command(Start, 0, CommandType.PlanPath, p.X, p.Y)));
+            }
+            var into = lap == 0 ? new Costs(Ticks) : costs;
+            for (int i = 0; i < Ticks; i++) into.Tick(state, meter, i == 0 ? road : Array.Empty<Command>(), i);
+            if (lays) left = $"{road.Count} rutor lagda, {road.Count(c => state.Map.PathAt(new TilePoint(c.A, c.B)) == PathState.Planned)} är kvar att trampa efter en minut";
+        }
+        Console.WriteLine($"En minut på {map.Id} från minut 30, frö {seed}, bästa av {laps} varv, i mikrosekunder. {left}.");
+        Console.WriteLine(Costs.Header);
+        Console.WriteLine(without.Line("utan väg", 0, Ticks));
+        Console.WriteLine(with.Line("med väg", 0, Ticks));
     }
 
     /// <summary>Lika många av fem enheter mot varandra, mitt på en stor karta, tills det har gått tre minuter.</summary>

@@ -203,7 +203,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     }
 
     /// <summary>Fotavtrycket och det som sticker upp ovanför, för att veta om huset syns på skärmen.</summary>
-    private Rect2 Bounds => new Rect2(Position + new Vector2(-T, -(Building.Def.Height + 1.5f) * T),
+    private Rect2 Bounds => new Rect2(_at + new Vector2(-T, -(Building.Def.Height + 1.5f) * T),
         new Vector2(Building.Def.Width + 2, Building.Def.Height + 2) * T).Grow(_dog is null ? 0 : 2 * T);
 
     // ---- När matchen öppnas ----
@@ -615,6 +615,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         if (_life is not null) _life.Taken = IsTaken;
         _house.SelfModulate = tone;
         if (_vanes is not null) _vanes.Tone = tone;
+        if (_stool is not null) _stool.Modulate = tone;
     }
 
     /// <summary>
@@ -1113,7 +1114,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         _onScreen = view.Intersects(Bounds);
         // Det har kunnat bli natt sedan huset syntes senast
         if (_onScreen && !was) Light?.Settle();
-        if (Visible != _onScreen) Visible = _onScreen;
+        // Frågas för varje hus i varje bildruta, så vad motorn fick veta sist står här
+        if (_onScreen != was) Visible = _onScreen;
         if (!_onScreen) return;
         Site?.Advance(seconds);
         if (_stage is not (BuildingStage.Done or BuildingStage.Demolishing)) return;

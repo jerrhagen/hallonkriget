@@ -999,7 +999,7 @@ public partial class Hud : CanvasLayer
         if (IsDeciding) return;
         if (Ended)
         {
-            _end?.PutAwayFarm();
+            _end?.PutAwayPage();
             _missionEnd?.PutAwayFarm();
             return;
         }
