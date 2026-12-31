@@ -384,7 +384,7 @@ SOLDATER: dict[str, tuple[Soldat, ...]] = {
 
 # Gubbens kamrater, som bara är med i matcher med platser
 KAMRATER: dict[str, tuple[Soldat, ...]] = {
-    # Kortlaget: Algots kamrater, var och en i sina egna kläder och med det som stod närmast dörren
+    # Kortgänget: Algots kamrater, var och en i sina egna kläder och med det som stod närmast dörren
     "t_ganget": (
         Soldat(Sida(_t("#e6d9b8", rutigt("#8a4a34", 7, 1.8), byxor="#4f5a66", vast="#6b4a3a", knappar="#e0b84a", snore=False, rand=None), "kapsyl", P_RUND), "kratta", "vapen", "rafsslag"),
         Soldat(Sida(_t("#6d9484", byxor="#5d6d78", skor="stovel", sko="#3f4a52", scarf="#d8ab4e", snore=False), "ulltuss", P_LANG), "herdestav", "vapen", "rafsslag"),

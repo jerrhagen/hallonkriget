@@ -383,6 +383,11 @@ public partial class PersonView : Node2D
             // Rasten tar man där man är, också mitt på vägen.
             bool stands = Person.StepProgress >= Person.StepTotal && (!Person.IsMoving || GroupOf(state) is { } own && own.StillUntil > state.TickCount);
             if (Hen && Person.StepProgress >= Person.StepTotal && Person.Foe >= 0 && _world.ViewOf(Person.Foe) is { } prey) return Flutter(prey) - sim;
+            if (HoldsGround)
+            {
+                _world.Places.Reserve(Person.Id, sim + _offset, Half, Height);
+                return _offset;
+            }
             if (_world.Order.InClash(Person.Id) is { } at) return at - sim;
             if (_world.Order.Pull(Person.Id, sim) is { } pull) return pull;
             // Djuren står inte i givakt.
@@ -608,6 +613,7 @@ public partial class PersonView : Node2D
         }
         Cycle(state, snap);
         SyncHero();
+        _lowers = LowersFork(state);
         var wanted = WantedOffset(state, sim);
         bool quitting = Quitting && !snap;
         if (snap)
@@ -1251,12 +1257,15 @@ public partial class PersonView : Node2D
             case PersonJob.Soldiering when Person.WindedTicks > 0 && _doll.Can("andfadd") && !(Person.Foe >= 0 && FoeIsClose(state)):
                 _doll.Play("andfadd");
                 break;
+            case PersonJob.Soldiering when _lowers:
+                _doll.Play(Lowered, glide: true);
+                break;
             // Den som slåss står i gard. I ledet bakom är ungefär varannan det, och de andra väntar.
             case PersonJob.Soldiering when _doll.Figure.Hold == "vapen" && _doll.Can("beredd") && Person.Foe >= 0 && (fighting && FoeIsClose(state) || Person.Id % 2 == 0):
                 _doll.Play(_doll.HasShield ? "beredd_lock" : "beredd");
                 break;
             default:
-                _doll.Rest();
+                _doll.Rest(glide: _doll.Playing == Lowered);
                 break;
         }
     }

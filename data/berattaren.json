@@ -411,7 +411,7 @@
   "enhet_gasskvadronen": { "en": "en gås", "flera": "{antal} gäss" },
   "enhet_kaffedrangen_torpet": { "en": "en kaffepyssling", "flera": "{antal} kaffepysslingar" },
   "enhet_kaffedrangen": { "en": "en kaffepiga", "flera": "{antal} kaffepigor" },
-  "enhet_ganget_torpet": { "en": "en ur Kortlaget", "flera": "{antal} ur Kortlaget" },
+  "enhet_ganget_torpet": { "en": "en ur Kortgänget", "flera": "{antal} ur Kortgänget" },
   "enhet_ganget": { "en": "en ur Jaktlaget", "flera": "{antal} ur Jaktlaget" },
   "enhet_honschocktruppen": { "en": "en höna", "flera": "{antal} hönor" },
   "enhet_vedkatapulten": { "en": "en vedkatapult", "flera": "{antal} vedkatapulter" },

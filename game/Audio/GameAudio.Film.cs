@@ -14,7 +14,6 @@ public partial class GameAudio
 
     public void PlayFilm(VideoStreamPlayer film)
     {
-        AddBus(FilmBus, "Master");
         film.Bus = FilmBus;
         _filming = true;
         ApplyVolumes();
@@ -24,6 +23,8 @@ public partial class GameAudio
     public void EndFilm()
     {
         if (!_filming) return;
+        // Filmen har lämnat trädet men finns kvar: tråden som blandar ljudet kan vara mitt i att fråga den.
+        LetTheMixerPass();
         _filming = false;
         ApplyVolumes();
         _music.Reset();
