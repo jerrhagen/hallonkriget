@@ -61,7 +61,7 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 
 | Tangent | Utan tangentbord |
 | --- | --- |
-| Mellanslag, 1 och 2 | Knapparna i raden överst |
+| Mellanslag, + och − | Knapparna i raden överst |
 | 3 och 4 i en repris | Knapparna i reprisens rad |
 | F1–F4 | Flikarna |
 | Q, G och kofoten | Knapparna överst i byggfliken |
@@ -72,7 +72,9 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 | Pilar och WASD | Mittenknappen, musen mot kanten, eller minikartan |
 | H | Klicka på gården i minikartan |
 | Z, X och C | Knapparna i arméfliken när Algot eller Holger är vald |
-| + och − | Hjulet |
+| Ctrl och + eller − | Hjulet |
+| 1–9, Tab och tangenterna för gruppens order | Arméfliken |
+| R | Ringarna i minikartan |
 | Skift: fem på en gång | Klicka fem gånger |
 | Skift: lägg till en grupp | Dra en ruta runt grupperna, eller kryssa i dem i arméfliken |
 

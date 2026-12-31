@@ -303,11 +303,12 @@ public partial class ArmyPage : Page
         var order = new IconView(Icons.Symbol("halt"), 26);
         if (!Tablet.Fingers) row.AddChild(Icons.Unit(Hud.Data, unit, Hud.Faction, 36));
         b.AddChild(row.With(count, mood, order));
-        // Siffran som väljer den, i hörnet av knappen. Den ligger för sig, så att inget flyttar sig när den kommer.
+        // Siffran som väljer den, i luften till vänster om bilden. Den ligger för sig, så att inget flyttar sig när den kommer.
         var number = Style.Text("", Style.SmallSize, Style.Red);
         number.MouseFilter = MouseFilterEnum.Ignore;
         number.Position = new Vector2(6, 0);
         number.AddThemeConstantOverride("outline_size", 5);
+        number.AddThemeConstantOverride("line_spacing", -7);
         number.AddThemeColorOverride("font_outline_color", Style.PaperLight);
         b.AddChild(number);
         Hud.Card.Explain(b, c => c.Title(Catalog.UnitName(unit, Hud.Faction)).About(BookTopic.Of(unit)).Line(GroupStatus.Of(Hud, g).Text)

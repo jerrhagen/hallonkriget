@@ -30,8 +30,8 @@ public sealed class GroupKeys
 
     public GroupKeys(Hud hud) => _hud = hud;
 
-    /// <summary>Siffrorna gruppen är sparad under: "2", eller "1 3" när den hör till flera. Tomt när den inte är sparad.</summary>
-    public string NumbersOf(int group) => string.Join(" ", Enumerable.Range(1, 9).Where(n => _saved[n].Contains(group)));
+    /// <summary>Siffrorna gruppen är sparad under, en per rad och högst de tre som får plats. Tomt när den inte är sparad.</summary>
+    public string NumbersOf(int group) => string.Join("\n", Enumerable.Range(1, 9).Where(n => _saved[n].Contains(group)).Take(3));
 
     public void Press(InputEventKey key)
     {

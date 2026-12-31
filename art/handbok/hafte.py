@@ -582,15 +582,18 @@ class Hafte:
         return (self.kapitel("telefonen") + f'<div class="skarm">{self.foto("telefonen", "", 86)}{punkter}</div><div class="delar">{text}'
                 f'<figure style="display:block">{self.foto("telefonen_ladan", "", 86, 62)}<figcaption>Lådan med byggfliken, utdragen.</figcaption></figure></div>')
 
-    def tabellen(self, grupper: str) -> str:
+    def tabellen(self, grupper: str, bara=lambda titel: True) -> str:
         return "".join(
-            f'<h2 style="color:var(--rott);font-size:12.1pt;margin:3.6mm 0 1mm">{g["title"]}</h2>' + "".join(f'<div class="tangent"><b>{html.escape(l["key"])}</b><span>{self.text(l["text"])}</span></div>' for l in g["lines"]) for g in self.d[grupper])
+            f'<h2 style="color:var(--rott);font-size:12.1pt;margin:3.6mm 0 1mm">{g["title"]}</h2>' + "".join(f'<div class="tangent"><b>{html.escape(l["key"])}</b><span>{self.text(l["text"])}</span></div>' for l in g["lines"]) for g in self.d[grupper] if bara(g["title"]))
 
     def greppen(self) -> str:
         return self.rubrik("Med fingrarna", "Det viktigaste på en sida, för platta och telefon.") + f'<div class="greppen">{self.tabellen("gestures")}</div>'
 
     def tangenterna(self) -> str:
-        return self.rubrik("Tangenter och klick", "Lägg häftet med den här sidan uppåt bredvid tangentbordet.") + self.tabellen("keys")
+        return self.rubrik("Tangenter och klick", "Lägg häftet med den här sidan uppåt bredvid tangentbordet.") + (
+            # De sista tabellerna står i två spalter, annars ryms inte alla på bladet.
+            f'<div class="tangenterna">{self.tabellen("keys", lambda t: not any(t in s for s in SPALTER))}<div class="bredvid">'
+            + "".join(f'<div>{self.tabellen("keys", lambda t, s=s: t in s)}</div>' for s in SPALTER) + "</div></div>")
 
     # --- ihopsättningen -------------------------------------------------------------------------
 
@@ -628,6 +631,9 @@ def _kap(id_):
 def _grupp(i):
     return lambda h: h.d["house_groups"][i]["title"]
 
+
+# Tangenternas tabeller i två spalter, längst ner på baksidan.
+SPALTER = (("Kartan", "Tiden"), ("Arbetet",))
 
 SIDOR = [
     Sida(Hafte.omslag, klass="omslag"),
