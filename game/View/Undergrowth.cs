@@ -84,7 +84,7 @@ public sealed class Undergrowth
                 var at = new TilePoint(tile.X + dx, tile.Y + dy);
                 if (!_map.Inside(at) || _map.TerrainAt(at) is var terrain && !Grows(terrain)) continue;
                 for (int i = 0; _standing(at, i) is { } sprite; i++)
-                    if (!Wind.IsStill(sprite.Material) && Lay.Point(sprite.Position) is var foot && foot.Y > feet.Y && Covers(sprite, foot, body, terrain == Terrain.RaspberryThicket)) Note((at, i), p);
+                    if (Lay.Point(sprite.Position) is var foot && foot.Y > feet.Y && !Wind.IsStill(sprite.Material) && Covers(sprite, foot, body, terrain == Terrain.RaspberryThicket)) Note((at, i), p);
             }
         }
         const float T = WorldView.Tile;
