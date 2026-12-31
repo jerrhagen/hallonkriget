@@ -191,7 +191,7 @@ public sealed partial class Mascots
         {
             if (Home(host.Player, evenTaken: true) is not { } home) return null;
             return Yardside(home, $"slut{home.Id}", place == 0 ? -104 : -58, 34, place == 0 ? MascotPose.Sit : MascotPose.SitFront,
-                other is null ? "Sitter på gården. Säger inget." : $"Sitter bredvid {other.Called}. De säger inget.", 1) with { Going = "På väg över till andra sidan." };
+                other is null ? "Sitter på gården. Säger inget." : $"Sitter bredvid {other.Called}. De säger inget.", 1) with { Going = "På väg över till andra sidan. Obeväpnad." };
         }
     }
 
@@ -217,11 +217,11 @@ public sealed partial class Mascots
         {
             bool rough = IsRough(pet.Player, pet.Tile);
             if (Home(pet.Player) is { } home && (best <= CatAlarm || (rough && Apart(home, near?.Tile ?? pet.Tile) <= 12)))
-                return Raise(new MascotPost($"goms{home.Id}", HidingPlace(home), home.Entrance, MascotPose.Peek, "Ligger under stugan och tittar ut.")
-                    { Pace = MascotPace.Run, Going = "Springer hem för att gömma sig." });
+                return Raise(new MascotPost($"goms{home.Id}", HidingPlace(home), home.Entrance, MascotPose.Peek, "Leder försvaret från under stugan.")
+                    { Pace = MascotPace.Run, Going = "Drar sig tillbaka. Det är taktik." });
             // Ute på egen hand: när det blir slagsmål intill, eller någon kommer ända fram, har han något att göra hemma.
             if (rough && Home(pet.Player) is { } safe)
-                return Raise(Steps(safe, "Har sprungit hem, där det är lugnt.") with { Pace = MascotPace.Run, Going = "Springer hem, där det är lugnt." });
+                return Raise(Steps(safe, "Hade ett ärende hemma.") with { Pace = MascotPace.Run, Going = "Kom på att han hade ett ärende hemma." });
         }
         else if (house is not null ? best <= DogAlarm : NearestFoe(pet, 3) is not null)
         {
@@ -231,7 +231,7 @@ public sealed partial class Mascots
             float away = pet.At.DistanceTo(at) / T;
             bool stays = house is null || (k.Alarm is not null && away is > 1.4f and < 7);
             var spot = stays ? pet.Post?.Key == "skall" ? pet.Post.At : pet.At : Guard(house!, at);
-            return Raise(new MascotPost("skall", spot, WorldView.TileAt(spot), MascotPose.Bark, "Skäller på dem som kommer.", at.X < spot.X ? -1 : 1)
+            return Raise(new MascotPost("skall", spot, WorldView.TileAt(spot), MascotPose.Bark, "Skäller. Det är en varning.", at.X < spot.X ? -1 : 1)
                 { Pace = MascotPace.Run, Going = "Rycker ut." });
         }
         if (Now < k.AlarmUntil) return k.Alarm;
@@ -271,7 +271,7 @@ public sealed partial class Mascots
         bool tired = !warning && Now - k.AskedAt > 100 * Second;
         string name = NarratorLines.Small(b.Def.Name);
         var post = Yardside(b, $"rad{b.Id}", -60, 30, tired ? MascotPose.Lie : MascotPose.Sit,
-            tired ? $"Väntar vid {name}. Har lagt sig." : k.Pet.IsCat ? $"Sitter vid {name} och väntar på hjälp." : $"Vaktar {name} tills det är åtgärdat.", 1) with { Going = $"På väg till {name}.", Pace = MascotPace.Trot };
+            tired ? $"Väntar vid {name}. Har lagt sig." : k.Pet.IsCat ? $"Sitter vid {name}. Har sagt vad som behövs." : $"Vaktar {name} tills det är åtgärdat.", 1) with { Going = $"På väg till {name}.", Pace = MascotPace.Trot };
         if (warning) (k.Errand, k.ErrandUntil) = (post, Now + 40 * Second);
         return post;
     }
@@ -296,7 +296,7 @@ public sealed partial class Mascots
         foreach (var p in _soldiers) if (p.Group == group.Id) left = Math.Min(left, p.Tile.X);
         if (left == int.MaxValue || NearestFree(_map, new TilePoint(left - 1, y), 2) is not { } spot) return null;
         return new MascotPost($"rast{group.Id}", WorldView.TileCenter(spot) + new Vector2(16, 6), spot, MascotPose.Sit,
-            k.Pet.IsCat ? "Har rast med de andra." : "Har rast med soldaterna.", 1) { Going = "På väg till rasten.", Pace = MascotPace.Trot };
+            k.Pet.IsCat ? "Har rast med de andra. Från vad är oklart." : "Har rast. Det står i reglementet.", 1) { Going = "På väg till rasten.", Pace = MascotPace.Trot };
     }
 
     // ---- Snåret ----
@@ -324,7 +324,7 @@ public sealed partial class Mascots
     private MascotPost? Stare(Keeper k) => IsStareTime() && CanStare(k) && CanStare(k.Rival!) ? AtThicket(k, MascotPose.Stare, $"Ser på {k.Rival!.Pet.Called}.") : null;
 
     private static MascotPost AtThicket(Keeper k, MascotPose pose, string doing) =>
-        new("snaret", k.Thicket!.Value.At, k.Thicket.Value.Tile, pose, doing, k.Thicket.Value.Look) { Going = "På väg till gränsen för att titta." };
+        new("snaret", k.Thicket!.Value.At, k.Thicket.Value.Tile, pose, doing, k.Thicket.Value.Look) { Going = "På väg till gränsen. Bara för att titta." };
 
     /// <summary>
     /// Katterna och hundarna två och två, närmast först, och var de sitter: på var sin sida om snåret mellan dem, eller på
@@ -426,7 +426,7 @@ public sealed partial class Mascots
             }
         // Den som satt på bordet när någon kom har inte suttit där.
         if (busyTable && TableOf(pet.Player) is { } set)
-            post = Yardside(set, "bredvid", -88, 24, MascotPose.SitFront, "Har hoppat ner från bordet.") with { Going = "Har hoppat ner från bordet." };
+            post = Yardside(set, "bredvid", -88, 24, MascotPose.SitFront, "Har inte suttit på bordet.") with { Going = "Har inte suttit på bordet." };
         (k.Life, k.LifeEnds) = (post, turn + (post.Pose == MascotPose.Sleep ? 2 : 1));
         return post;
 
@@ -446,12 +446,12 @@ public sealed partial class Mascots
 
         void CatDay(Building home)
         {
-            foreach (var store in Mine(home).Where(b => b.Def.IsStorage)) Add(store == home ? 2 : 1.2f, Steps(store, "Sitter på trappan och tittar."));
+            foreach (var store in Mine(home).Where(b => b.Def.IsStorage)) Add(store == home ? 2 : 1.2f, Steps(store, "Sitter på trappan. Det är hans trappa."));
             var shed = Mine(home).FirstOrDefault(b => b.Def.Id == "vedboden");
-            if (shed is not null) Add(3, Spot(shed, "ved", new Vector2(104, -8), 27, MascotPose.Sleep, "Sover på veden.", 1));
-            else Add(1, Yardside(home, "sover", -90, 26, MascotPose.Sleep, "Ligger och sover.", 1));
+            if (shed is not null) Add(3, Spot(shed, "ved", new Vector2(104, -8), 27, MascotPose.Sleep, "Sover på veden. Den ska ändå torka.", 1));
+            else Add(1, Yardside(home, "sover", -90, 26, MascotPose.Sleep, "Sover. Väck honom inte för något mindre än fisk.", 1));
             if (Mine(home).FirstOrDefault(b => b.Def.Id == "honshuset") is { } coop) Add(2.5f, Yardside(coop, "hons", -230, 22, MascotPose.Crouch, "Tittar på hönsen. Har gjort det en stund.", 1));
-            if (TableOf(pet.Player) is { } table && !SomeoneAt(table)) Add(2, Spot(table, "bord", new Vector2(150, -52), 44, MascotPose.SitFront, "Sitter på bordet och letar efter mat."));
+            if (TableOf(pet.Player) is { } table && !SomeoneAt(table)) Add(2, Spot(table, "bord", new Vector2(150, -52), 44, MascotPose.SitFront, "Sitter på bordet. Ingen har sett det."));
             if (PathSpot(home, ref random) is { } path)
                 Add(2.5f, new MascotPost("runda", WorldView.TileCenter(path) + new Vector2(-44, 34), path, MascotPose.Sit, "Sitter vid stigen och räknar bärare.", 1) { Going = "Går en runda. Svansen är uppe." });
         }
@@ -465,7 +465,7 @@ public sealed partial class Mascots
             var corners = new[] { yard.Position, new(yard.End.X, yard.Position.Y), yard.End, new Vector2(yard.Position.X, yard.End.Y) }.OrderByDescending(c => (c - yard.GetCenter()).Dot(toward.Normalized())).Take(2).ToArray();
             int first = random.Chance(0.5f) ? 1 : 0;
             if (NearestFree(_map, Clamp(corners[first]), 5) is { } from && NearestFree(_map, Clamp(corners[1 - first]), 5) is { } to && Apart(from, to) > 3)
-                Add(3.5f, new MascotPost("grans", WorldView.TileCenter(to), to, MascotPose.Sit, "Har gått gränsen. Allt är lugnt.", toward.X < 0 ? -1 : 1) { Round = new[] { from }, Going = "Går gränsen." });
+                Add(3.5f, new MascotPost("grans", WorldView.TileCenter(to), to, MascotPose.Sit, "Har gått gränsen. Allt lugnt, tills vidare.", toward.X < 0 ? -1 : 1) { Round = new[] { from }, Going = "Går gränsen." });
             var post = yard.GetCenter() + toward.Normalized() * Mathf.Max(3, Mathf.Min(yard.Size.X, yard.Size.Y) / 2);
             if (NearestFree(_map, Clamp(post), 5) is { } lookout)
                 Add(2.5f, new MascotPost("spanar", WorldView.TileCenter(lookout), lookout, MascotPose.Stand, "Håller ögonen på grannen.", toward.X < 0 ? -1 : 1) { Going = "På väg till sin post." });
@@ -481,7 +481,7 @@ public sealed partial class Mascots
             Add(4, AtThicket(k, MascotPose.Sit, "Sitter på sin sida.") with { Key = "snaret" });
             Add(1.5f, AtThicket(k, MascotPose.Lie, "Ligger på sin sida.") with { Key = "snaret_ligger" });
             if (NearestFree(_map, new TilePoint(spot.Tile.X, spot.Tile.Y - 4), 2) is { } north && NearestFree(_map, new TilePoint(spot.Tile.X, spot.Tile.Y + 3), 2) is { } south)
-                Add(1.5f, AtThicket(k, MascotPose.Sit, "Har gått gränsen. Allt är lugnt.") with { Key = "snaret_gar", Round = new[] { north, south }, Going = "Går gränsen." });
+                Add(1.5f, AtThicket(k, MascotPose.Sit, "Har gått gränsen. Allt lugnt, tills vidare.") with { Key = "snaret_gar", Round = new[] { north, south }, Going = "Går gränsen." });
         }
     }
 
@@ -489,8 +489,8 @@ public sealed partial class Mascots
     private static MascotPost Behind(Person man)
     {
         var at = WorldView.TileCenter(man.Tile);
-        return new MascotPost($"foljer{man.Id}", at + new Vector2(-46, 12), man.Tile, MascotPose.Stand, "Följer efter en bärare.", 1)
-            { Follows = man.Id, Going = "Följer efter en bärare." };
+        return new MascotPost($"foljer{man.Id}", at + new Vector2(-46, 12), man.Tile, MascotPose.Stand, "Följer efter en bärare. Rutinkontroll.", 1)
+            { Follows = man.Id, Going = "Följer efter en bärare. Rutinkontroll." };
     }
 
     private void KeepFollowing(Keeper k)

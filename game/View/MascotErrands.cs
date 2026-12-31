@@ -48,8 +48,8 @@ public sealed partial class Mascots
         MascotPost Post(MascotPose pose, string doing, Vector2 offset = default, float lift = 0, int look = 0) => new("arende", at + offset, s.Tile, pose, doing, look) { Lift = lift, Going = doing };
         switch (s.State)
         {
-            case ScoutState.Fleeing: return Post(MascotPose.Stand, s.IsCat ? "Springer hem för att gömma sig." : "Springer hem för att vila.");
-            case ScoutState.Chasing: return Post(MascotPose.Stand, $"Jagar {other}.");
+            case ScoutState.Fleeing: return Post(MascotPose.Stand, s.IsCat ? "Drar sig tillbaka. Det är taktik." : "Omgrupperar. Fort.");
+            case ScoutState.Chasing: return Post(MascotPose.Stand, $"Jagar {other}. Allt annat får vänta.");
             case ScoutState.Charging: return Post(MascotPose.Stand, "Har hört visselpipan och springer med de andra.");
             case ScoutState.Returning: return Post(MascotPose.Stand, loot != "" ? $"På väg hem med något i munnen: {loot}." : "På väg hem.");
             case ScoutState.Going: return Post(MascotPose.Stand, house is not null ? $"På väg till {name}." : "På väg dit han blev skickad.");

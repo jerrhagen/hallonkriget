@@ -2,7 +2,7 @@
 
 Allt spelaren läser är läst mot reglerna (`sim/`), talen (`data/`) och stilbeslutet från den 26 december (`docs/beslut.md`). Radnumren är de som gällde före rättningarna (8aaf00a).
 
-**Kort:** elva sakfel, alla rättade. Husens och platsernas namn skrivs lika överallt. Tjugosex torra kvickheter om Sixten, Major och folket är bytta mot raka rader. Tolv förslag väntar på Aron, alla i det gömda (`data/gomt.json`). Inget hus, ingen vara, inget yrke och ingen enhet saknar text i boken.
+**Kort:** elva sakfel, alla rättade. Husens och platsernas namn skrivs lika överallt. Fem torra kvickheter om folket är bytta mot raka rader. Två saker väntar på Aron: raderna om vad Sixten och Major gör, och tolv rader i det gömda (`data/gomt.json`). Inget hus, ingen vara, inget yrke och ingen enhet saknar text i boken.
 
 ## Sakfel
 
@@ -48,12 +48,24 @@ Allt spelaren läser är läst mot reglerna (`sim/`), talen (`data/`) och stilbe
 
 ## Tonen: rättat
 
-Raden under Sixten, Major och folket när man pekar på dem. De nya är lika korta eller kortare.
+Raden om folket på personens sida, och rutan om gäss och höns. De nya är lika korta eller kortare.
 
 | Var | Stod | Nu |
 | --- | --- | --- |
+| `game/Ui/PersonTexts.cs:77` | Röker en pipa. … Han står i vägen. | Röker en pipa på stigen. … |
+| `game/Ui/PersonTexts.cs:78` | Rosa äter hö. Hötappen på metspöet är inte lika intressant längre. | Rosa äter hö. Hon går vidare när hon är klar. |
+| `game/Ui/PersonTexts.cs:79` | Suggan äter potatis. Det går inte att resonera med henne. | Suggan äter potatis. Hon går vidare när hon är klar. |
+| `game/Ui/PersonTexts.cs:80` | Sover på stående fot. På för dåligt humör för att vara vaken. | Sover på stående fot. Humöret är dåligt. |
+| `game/Ui/Catalog.cs:238` | Skrämmer ut folk, men för att ta ett hus krävs det händer. | Skrämmer ut folk, men kan inte ta hus. |
+
+## Tonen: förslag, inte ändrade
+
+**Sixten och Major.** Raderna om vad de gör, som syns när man pekar på dem. De står som förut. Många slutar med en torr andra mening, men det är också rösten som Aron valde för de två den 26 december, och raderna har visats i bild sedan dess. Frågan är om de ska vara kvar eller bli raka.
+
+| Var | Före | Efter |
+| --- | --- | --- |
 | `game/View/MascotErrands.cs:50` | Drar sig tillbaka. Det är taktik. / Omgrupperar. Fort. | Springer hem för att gömma sig. / Springer hem för att vila. |
-| `:51` | Jagar {namn}. Allt annat får vänta. | Jagar {namn}. |
+| `game/View/MascotErrands.cs:51` | Jagar {namn}. Allt annat får vänta. | Jagar {namn}. |
 | `game/View/Mascots.cs:193` | På väg över till andra sidan. Obeväpnad. | På väg över till andra sidan. |
 | `:219`, `:220` | Leder försvaret från under stugan. / Drar sig tillbaka. Det är taktik. | Ligger under stugan och tittar ut. / Springer hem för att gömma sig. |
 | `:223` | Hade ett ärende hemma. / Kom på att han hade ett ärende hemma. | Har sprungit hem, där det är lugnt. / Springer hem, där det är lugnt. |
@@ -68,13 +80,8 @@ Raden under Sixten, Major och folket när man pekar på dem. De nya är lika kor
 | `:467`, `:483` | Har gått gränsen. Allt lugnt, tills vidare. | Har gått gränsen. Allt är lugnt. |
 | `:491`, `:492` | Följer efter en bärare. Rutinkontroll. | Följer efter en bärare. |
 | `game/View/Mascot.cs:175` | På väg. Inget brådskande. | På väg. |
-| `game/Ui/PersonTexts.cs:77` | Röker en pipa. … Han står i vägen. | Röker en pipa på stigen. … |
-| `:78` | Rosa äter hö. Hötappen på metspöet är inte lika intressant längre. | Rosa äter hö. Hon går vidare när hon är klar. |
-| `:79` | Suggan äter potatis. Det går inte att resonera med henne. | Suggan äter potatis. Hon går vidare när hon är klar. |
-| `:80` | Sover på stående fot. På för dåligt humör för att vara vaken. | Sover på stående fot. Humöret är dåligt. |
-| `game/Ui/Catalog.cs:238` | Skrämmer ut folk, men för att ta ett hus krävs det händer. | Skrämmer ut folk, men kan inte ta hus. |
 
-## Tonen: förslag, inte ändrade
+**Det gömda.**
 
 Det gömda har en egen ton, som någon har valt ("fullt allvar", överst i `data/gomt.json`), men många rader slutar med just den torra kvickhet som beslutet tar bort. Därför är de kvar tills Aron har valt. Säg vilka som ska bytas, så byts bara texten.
 
