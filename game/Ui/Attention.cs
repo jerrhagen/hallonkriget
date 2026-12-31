@@ -105,12 +105,13 @@ public sealed class Attention
     public void Stops(Voice voice) => _until[(int)voice] = _clock;
 
     /// <summary>
-    /// Är det här något nytt, eller samma sak som nyss? size är hur stort det var: ett större slag än det som nyss berättades är värt en ny rad.
+    /// Är det här något nytt, eller samma sak som nyss? size är hur stort det var: är det mer än dubbelt så stort som det som nyss
+    /// berättades är det värt en ny rad.
     /// Svaret ja räknas som att det blir sagt.
     /// </summary>
     public bool IsNew(string topic, int size = 0, double after = Again)
     {
-        if (_told.TryGetValue(topic, out var last) && _clock - last.At < after && size <= last.Size) return false;
+        if (_told.TryGetValue(topic, out var last) && _clock - last.At < after && size < 2 * last.Size + 2) return false;
         _told[topic] = (_clock, size);
         return true;
     }
