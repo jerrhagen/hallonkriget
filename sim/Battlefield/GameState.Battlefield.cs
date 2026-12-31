@@ -33,8 +33,9 @@ public sealed partial class GameState
 
     /// <summary>
     /// Så mycket är humöret värt här. På ett slagfält har alla flera gånger så mycket, för att en strid ska ta minuter och inte sekunder.
-    /// Det som bara går att göra en gång räknas upp lika mycket, annars vore det värt mindre än på gården: termosen, vedmangeln, skottet
-    /// mot den andra gubben och att en gubbe går hem. Slagen, det som skrämmer och att storma är som annars, för de hinner bli fler.
+    /// Det som händer en gång eller sällan räknas upp lika mycket, annars vore det värt mindre än på gården: slaget som någon stormar in med
+    /// och det en gaffel ger tillbaka, termosen, vedmangeln, skottet mot den andra gubben och att en gubbe går hem. De vanliga slagen och
+    /// det som skrämmer är som annars, för de hinner bli fler.
     /// </summary>
     public int OnField(int mood) => IsBattlefield ? mood * Data.Battlefield.MoodPercent / 100 : mood;
 
@@ -111,12 +112,24 @@ public sealed partial class GameState
         return g;
     }
 
+    /// <summary>
+    /// Kommer armén från den södra halvan av ett slagfält där någon annan kommer från den norra? Då ställer den upp sig som en spegelbild av
+    /// den norra. Utan det stod dess led åt fel håll, och de södra arméerna vann 56 slag av 100 på Stora slaget.
+    /// </summary>
+    private bool IsInTheSouth(byte player)
+    {
+        if (Battle is not { } field || 2 * field.Exits[player].Y < MapHeight) return false;
+        foreach (var e in field.Exits)
+            if (2 * e.Y < MapHeight) return true;
+        return false;
+    }
+
     /// <summary>Soldaten på plats nummer slot i gruppen.</summary>
     private void PutInLine(Group g, int slot, string map)
     {
         var u = Data.Units[g.Unit];
         var move = u.Vehicle ? MoveClass.Vehicle : MoveClass.Foot;
-        var tile = NearestTile(g.SlotTile(slot), 8, p => Map.IsWalkable(p, move) && PeopleOnTile[Map.Index(p)] == 0, g.Mirrored)
+        var tile = NearestTile(g.SlotTile(slot), 8, p => Map.IsWalkable(p, move) && PeopleOnTile[Map.Index(p)] == 0, g.FromTheEast)
             ?? throw new ArgumentException($"{map}: {u.Id} får inte plats vid {g.Anchor}");
         var p = SpawnPerson(g.Owner, PersonRole.Soldier, tile);
         MakeSoldier(p, u, null);

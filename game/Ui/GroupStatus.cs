@@ -37,9 +37,17 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     public bool IsUrgent => What == Kind.Hungry || GivesUp;
 
     /// <summary>
-    /// Har gruppen så lite humör kvar att den snart går hem? Algot och Holger äter hemma och räknas bara på ett slagfält, där ingen kan äta.
+    /// Har gruppen så lite humör kvar att den snart går hem? Algot, Holger och deras gäng äter hemma och räknas bara på ett slagfält, där ingen kan äta.
     /// </summary>
-    public static bool IsTired(Hud hud, Group g) => !g.IsEmpty && (hud.IsField || !hud.Data.Units[g.Unit].Hero) && hud.MoodPercent(Members(hud, g)) < HungryBelow;
+    public static bool IsTired(Hud hud, Group g) => !g.IsEmpty && (hud.IsField || !hud.Data.Units[g.Unit].Household) && hud.MoodPercent(Members(hud, g)) < HungryBelow;
+
+    /// <summary>Hur en främmande grupp mår, som raden vid musen säger det: orden följer stapelns färger, och räknas på dem som syns.</summary>
+    public static string MoodWord(Hud hud, Group g, IReadOnlyList<Person> seen)
+    {
+        int mood = hud.MoodPercent(seen);
+        if (mood < HungryBelow && (hud.IsField || !hud.Data.Units[g.Unit].Hero)) return "Ger snart upp.";
+        return mood > 60 ? "På gott humör." : "Humöret har sjunkit.";
+    }
 
     /// <summary>Det korta ordet över en trött grupp som får order att anfalla. Resten står på sidan om den.</summary>
     public static string TiredWord(Hud hud) => hud.IsField ? "Trötta" : "Trötta och hungriga";
@@ -97,6 +105,9 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             return members.All(p => p.Job is PersonJob.ToEat or PersonJob.Eating) ? new(Kind.Eats, members.All(p => p.Job == PersonJob.Eating) ? "Sitter och äter." : "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
         if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
         if (tired) return Tired("");
+        // Gänget går inte att mata. Där hemma mår de bra igen av sig själva.
+        if (unit.Gang && hud.Waiting.Order(g) == GroupOrder.Idle && hud.MoodPercent(members) < HungryBelow)
+            return new(Kind.Rests, members.Any(hud.State.IsAtHome) ? "Vilar vid stugan." : "Trötta. Vid stugan vilar de upp sig.", Icons.Symbol("halt"));
         // Det man vill veta om den som bär kaffet är hur mycket det är kvar.
         if (unit.Server && hud.Waiting.Order(g) == GroupOrder.Idle)
         {

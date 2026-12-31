@@ -80,6 +80,11 @@ public sealed class Attention
     public static Weight Of(WarningKind kind) => kind is WarningKind.HouseFalls or WarningKind.ThicketFalls or WarningKind.ArmyComes or WarningKind.ArmyTakes or WarningKind.ArmyToThicket
         ? Weight.Alarm : Weight.News;
 
+    /// <summary>
+    /// Handlar varningen om striden? De andra, som utrustningen i logen, väntar medan någon av våra slåss: då är det striden som ska synas.
+    /// </summary>
+    public static bool IsAboutFight(WarningKind kind) => Of(kind) == Weight.Alarm || kind == WarningKind.ThicketJam;
+
     // ---- Vad raderna handlar om ----
 
     /// <summary>Snåret och striden: där har rådgivaren något att säga om vad man gör.</summary>
@@ -112,7 +117,7 @@ public sealed class Attention
 
     private readonly double[] _until = new double[2];
     private readonly Dictionary<string, (double At, int Size)> _told = new();
-    private double _clock, _trouble = double.NegativeInfinity, _small = double.NegativeInfinity;
+    private double _clock, _trouble = double.NegativeInfinity, _small = double.NegativeInfinity, _alarm = double.NegativeInfinity;
 
     /// <summary>Syns ett larm just nu?</summary>
     public bool AlarmShown { get; private set; }
@@ -125,9 +130,16 @@ public sealed class Attention
     {
         _clock += seconds;
         AlarmShown = alarm;
-        if (!running) (_trouble, _small) = (_trouble + seconds, _small + seconds);
+        if (!running) (_trouble, _small, _alarm) = (_trouble + seconds, _small + seconds, _alarm + seconds);
         if (alarm || trouble) _trouble = _clock;
+        if (alarm) _alarm = _clock;
     }
+
+    /// <summary>
+    /// Ska rådgivarens varning höras, eller bara synas? Larmet har samma ljud, och det ska betyda titta på den röda raden. Därför är han tyst
+    /// när han förklarar ett larm som redan har ljudit, och när en röd rad nyss har synts och han talar om något annat, som logen.
+    /// </summary>
+    public bool IsHeard(WarningKind kind) => _clock - _alarm > (Of(kind) == Weight.Alarm ? Patience + Stale : Calm);
 
     /// <summary>Får rösten säga något av det slaget nu? Ett larm får det alltid. En rad av den andra rösten får först läsas färdigt.</summary>
     public bool May(Voice voice, Weight weight)

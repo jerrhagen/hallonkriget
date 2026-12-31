@@ -34,6 +34,7 @@ namespace Hallonkriget.Game.Ui;
 ///     PersonPage, PersonNames, PersonTexts          en vald person: vem det är och vad hen gör (namnen i data/namn.json)
 ///     MapTools, MapOverlay                          det man gör på kartan
 ///     MapTools.Fingers, HandBar                     samma sak med fingrarna på en surfplatta, och knapparna som hör till
+///     GroupTokens                                   grupperna som tecken på kartan, när kameran står långt ut (View/Overview.cs)
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
 ///     Staffing                                      de egna husen som står utan arbetare, och vilka som har en elev på väg
@@ -117,6 +118,7 @@ public partial class Hud : CanvasLayer
     private readonly PersonNames _names = PersonNames.Parse(GameFiles.ReadText("namn.json"));
     private ScrollContainer _scroll = null!;
     private Minimap _minimap = null!;
+    public Minimap Minimap => _minimap;
     private TopBar _bar = null!;
 
     /// <summary>Allt som ligger över kartan. Går undan medan Gårdsboken är uppe, för den tar samma plats.</summary>
@@ -135,8 +137,8 @@ public partial class Hud : CanvasLayer
     /// <summary>Är bara Algot eller Holger vald, och inga andra?</summary>
     public bool HeroAlone => HeroSelected && _selectedGroups.All(id => State.Groups[id] is var g && (g.IsEmpty || Data.Units[g.Unit].Hero));
 
-    /// <summary>Kan någon av de valda ta ett hus? Algot, Holger och kaffedrängen gör det inte.</summary>
-    public bool TakesHouses => _selectedGroups.Any(id => State.Groups[id] is { IsEmpty: false } g && Data.Units[g.Unit] is { Hero: false, Server: false });
+    /// <summary>Kan någon av de valda ta ett hus? Algot, Holger, deras gäng och kaffedrängen gör det inte.</summary>
+    public bool TakesHouses => _selectedGroups.Any(id => State.Groups[id] is { IsEmpty: false } g && Data.Units[g.Unit] is { Household: false, Server: false });
 
     /// <summary>Slåss någon av de valda? Kaffedrängen gör det inte.</summary>
     public bool CanFight => new GroupOrders(this, GroupOrders.Chosen(this)).CanFight;
@@ -184,6 +186,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Namnen och pekningarna på kartan, när flera spelar.</summary>
     public MapMarks? Marks { get; private set; }
+
+    /// <summary>Gruppernas tecken på långt håll.</summary>
+    public GroupTokens Tokens { get; }
 
     public GameState State => Match.State;
     public GameData Data => Match.Data;
@@ -309,6 +314,7 @@ public partial class Hud : CanvasLayer
         Tools.Changed += RefreshSoon;
         Card = new Card(this);
         PlaceWatch = new PlaceWatch(this);
+        Tokens = new GroupTokens(this);
         Locks = new Locks(this);
         Tricks = new HeroTricks(this);
         Home = new HeroHome(this);
@@ -337,6 +343,7 @@ public partial class Hud : CanvasLayer
         match.Ticked += CountIdle;
         Tricks.Attach(match);
         Tools.Reset();
+        Tokens.Reset();
         CloseEnd();
         _watching = false;
         if (_overlay is not null && IsInstanceValid(_overlay)) _overlay.QueueFree();
@@ -435,6 +442,9 @@ public partial class Hud : CanvasLayer
         if (Tablet.IsOn) _overMap.AddChild(Hand = new HandBar(this) { Name = "Handen" });
         _overMap.With(_narrator, _news, _bar, _notice, new MapHint(this) { Name = "Varfor" }, _alarms);
         root.With(_overMap, _menu, Card);
+        // Tecknen underst, också under panelen: de hör till kartan.
+        root.AddChild(Tokens);
+        root.MoveChild(Tokens, 0);
         if (_mapSheet is not null)
         {
             // Över allt som hör till kartan, men under flikarna: de går att trycka på medan den är framme.
@@ -502,7 +512,7 @@ public partial class Hud : CanvasLayer
         ShowPointer();
         KeepPhone();
         _overMap.Visible = !Reading;
-        Order.Update(delta, _alarms.Visible, _fights || _alarms.Any, Match.Speed > 0);
+        Order.Update(delta, _alarms.Visible, _anyFights || _alarms.Any, Match.Speed > 0);
         _refresh -= delta;
         if (_refresh > 0) return;
         _refresh = RefreshSeconds;
@@ -529,7 +539,8 @@ public partial class Hud : CanvasLayer
         if (_mapSheet is null || MapOpen) _minimap.Refresh();
         CircleMap();
         var fighters = Alarms.Fighters(this).ToList();
-        _fights = fighters.Count > 0;
+        _anyFights = fighters.Count > 0;
+        Fights = fighters.Any(p => p.Unit < 0 || Advisor.HoldsAdvice(Data.Units[p.Unit]));
         SeesFight = fighters.Any(p => World.PositionOf(p) is { } at && Sees(at));
         _alarms.Refresh(fighters);
         CircleTab();
@@ -1031,7 +1042,7 @@ public partial class Hud : CanvasLayer
         // Över panelen pekar musen inte på kartan, fast den ligger bakom.
         if (GetViewport().GuiGetHoveredControl() is null)
         {
-            if (World.PersonAt(Tools.Mouse) is { } p)
+            if ((Tokens.PersonAt(Tools.Mouse) ?? World.PersonAt(Tools.Mouse)) is { } p)
                 return p.Unit >= 0 ? BookTopic.Of(Data.Units[p.Unit]) : Data.Professions.FirstOrDefault(x => x.Role == p.Role && (p.Role != Sim.People.PersonRole.Worker || x.Id == p.Profession)) is { } job ? BookTopic.Of(job) : null;
             if (World.DroppedAt(Tools.Mouse) is { } lost) return BookTopic.Of(Data.Goods[lost.Good]);
             if (Tools.HoveredHouse is { } house) return BookTopic.Of(house.Def);
@@ -1151,8 +1162,11 @@ public partial class Hud : CanvasLayer
     /// <summary>Slåss våra soldater på den del av kartan som syns?</summary>
     public bool SeesFight { get; private set; }
 
-    /// <summary>Slåss någon av våra, i bild eller inte?</summary>
-    private bool _fights;
+    /// <summary>Slåss någon av våra soldater eller gubben, i bild eller inte? Gubbens gäng räknas inte (Advisor.HoldsAdvice).</summary>
+    public bool Fights { get; private set; }
+
+    /// <summary>Också gubbens gäng. Då är det inte lugnt nog för småprat.</summary>
+    private bool _anyFights;
 
     /// <summary>R och ett tryck på larmet: till det viktigaste som syns. Svarar false när inga larm gör det.</summary>
     public bool FollowAlarm() => _alarms.Follow();
@@ -1171,13 +1185,14 @@ public partial class Hud : CanvasLayer
         if (person is { Group: >= 0 } soldier)
         {
             var g = State.Groups[soldier.Group];
-            string who = Catalog.UnitName(Data.Units[g.Unit], State.Players[g.Owner].Faction) + (g.Members.Count > 1 ? $", {g.Members.Count}" : "");
+            var seen = SeenOf(g);
+            string who = Catalog.UnitName(Data.Units[g.Unit], State.Players[g.Owner].Faction) + (seen.Count > 1 ? $", {seen.Count}" : "");
             string? odd = PersonTexts.Odd(State, soldier);
-            if (g.Owner != Me) return (who, odd is null ? this.Whose(g.Owner) : $"{this.Whose(g.Owner)}. {odd}", Style.Faded);
+            if (g.Owner != Me) return (who, $"{this.Whose(g.Owner)}. {odd ?? GroupStatus.MoodWord(this, g, seen)}", Style.Faded);
             var now = GroupStatus.Of(this, g);
             return (who, odd ?? now.Text, now.Color);
         }
-        if (MascotAt(Tools.Mouse) is { } mascot) return (mascot.Called, mascot.Doing, Style.Faded);
+        if (Tokens.PersonAt(Tools.Mouse) is null && MascotAt(Tools.Mouse) is { } mascot) return (mascot.Called, mascot.Doing, Style.Faded);
         if (World.Secrets?.HintAt(Tools.Mouse) is { } secret) return (secret.Name, secret.Text, Style.Faded);
         if (person is { Unit: < 0 })
         {
@@ -1196,6 +1211,9 @@ public partial class Hud : CanvasLayer
         string more = b.Owner == Me ? _buildingPage.Why(b) : string.Join(" ", new[] { _buildingPage.LastSeen(b), _selectedGroups.Count > 0 && !TakesHouses && Tools.EnemyHouseAt(Tools.Hover) is not null ? TakesNoHouses : _buildingPage.Stakes(b) }.Where(line => line.Length > 0));
         return (b.Def.Name, more.Length > 0 ? $"{status}. {more}" : status, color);
     }
+
+    /// <summary>De i gruppen som syns. Av en egen är det alla, och av grannens dem som någon av oss ser.</summary>
+    public IReadOnlyList<Sim.People.Person> SeenOf(Group g) => State.People.Where(p => p.Group == g.Id && p.Unit >= 0 && (g.Owner == Me || Eyes.Sees(p))).ToList();
 
     /// <summary>Sixten eller Major under musen. Långt ifrån behöver man inte pricka dem på pixeln.</summary>
     public Mascot? MascotAt(Vector2 world) => World.Mascots.At(world, Mathf.Max(24, 13 / Camera.Zoom.X));
@@ -1331,6 +1349,13 @@ public partial class Hud : CanvasLayer
         Follow(null);
         LetMapBe();
         Camera.Position = Beside(world);
+    }
+
+    /// <summary>Visar en plats som en tangent har bett om. Syns hela kartan flyttar sig inget, och då får platsen en ring.</summary>
+    public void GoTo(Vector2 world)
+    {
+        LookAt(world);
+        Tokens.Ring(world);
     }
 
     /// <summary>Kamerans plats när punkten ska vara mitt i det som syns bredvid panelen.</summary>

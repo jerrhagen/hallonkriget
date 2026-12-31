@@ -23,6 +23,15 @@ public partial class GameAudio
         if (gain > Inaudible) PlayAt(new SoundSource(name, at, SoundKind.Event), gain, pitch);
     }
 
+    /// <summary>Högtalaren stor som ett tefat.</summary>
+    private static void AddRadioBus()
+    {
+        AddBus(RadioBus, SoundBus);
+        int bus = AudioServer.GetBusIndex(RadioBus);
+        AudioServer.AddBusEffect(bus, new AudioEffectHighPassFilter { CutoffHz = 520 });
+        AudioServer.AddBusEffect(bus, new AudioEffectLowPassFilter { CutoffHz = 2300 });
+    }
+
     /// <summary>
     /// Radion i köksfönstret: gårdens vals genom en högtalare stor som ett tefat. at är fönstret, eller null när den är av.
     /// Anropas varje bildruta.
@@ -31,14 +40,7 @@ public partial class GameAudio
     {
         bool on = at is not null && !HasMusic;
         if (!on && _radio is not { Playing: true }) return;
-        if (_radio is null)
-        {
-            AddBus(RadioBus, SoundBus);
-            int bus = AudioServer.GetBusIndex(RadioBus);
-            AudioServer.AddBusEffect(bus, new AudioEffectHighPassFilter { CutoffHz = 520 });
-            AudioServer.AddBusEffect(bus, new AudioEffectLowPassFilter { CutoffHz = 2300 });
-            AddChild(_radio = new AudioStreamPlayer2D { Bus = RadioBus, Attenuation = 0.0001f, MaxDistance = 100000, AreaMask = 0, VolumeDb = -60, Stream = _bank.Track("music/vals", loop: false) });
-        }
+        if (_radio is null) AddChild(_radio = new AudioStreamPlayer2D { Bus = RadioBus, Attenuation = 0.0001f, MaxDistance = 100000, AreaMask = 0, VolumeDb = -60, Stream = _bank.Track("music/vals", loop: false) });
         if (on && !_radio.Playing)
         {
             // Mitt i låten: den var på innan någon lyssnade.

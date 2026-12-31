@@ -49,8 +49,14 @@ public sealed class AdvisorTurns
     /// <summary>Syns en strid på skärmen? Då väntar råden och pratet, så att det går att se vem som slår vem.</summary>
     public Func<bool> Busy { get; init; } = () => false;
 
+    /// <summary>Slåss någon av våra, i bild eller inte? Då väntar allt som inte handlar om striden, också varningarna om gården.</summary>
+    public Func<bool> Fights { get; init; } = () => false;
+
     /// <summary>Är en grupp vald på en telefon? Då ligger orderna där bubblan hör hemma.</summary>
     public Func<bool> IsCommanding { get; init; } = () => false;
+
+    /// <summary>Ser någon hörnet? När en match spolas fram gör ingen det (--spola), och ingen tid går där.</summary>
+    public Func<bool> IsWatched { get; init; } = () => true;
 
     public bool IsAnyWaiting => _waiting.Count > 0;
 
@@ -71,10 +77,16 @@ public sealed class AdvisorTurns
         if (report)
         {
             // Rådet som kom i samma tick är redan räknat som sagt.
-            if (said is { } lesson && IsOnce(lesson.Text)) Wait(new Waiting(lesson, false, _clock, null, false));
+            if (said is { } lesson && IsOnce(lesson.Text) && IsWatched()) Wait(new Waiting(lesson, false, _clock, null, false));
             said = new Remark(_state!.TickCount, battle!.Text, null);
         }
         if (said is not { } remark) return;
+        // Medan matchen spolas väntar inget på sin tur: det skulle komma fram långt senare, när spelet syns. Det senaste står kvar.
+        if (!IsWatched())
+        {
+            if (remark.Warning is not (WarningKind.ArmyTakes or WarningKind.ArmyToThicket)) Say(remark, report);
+            return;
+        }
         // Han håller redan på att säga det, eller så väntar det på sin tur.
         if (IsAdvice(remark.Text) && (_book.IsStanding(remark.Text) || _waiting.Any(w => w.Remark.Text == remark.Text))) return;
         var weight = report ? Weight.News : WeightOf(remark);
@@ -150,7 +162,7 @@ public sealed class AdvisorTurns
     /// <summary>Något annat tar platsen från det han sade, som hade synts så många sekunder. Ett råd som bara sägs en gång och inte gick att läsa får komma tillbaka.</summary>
     public void Replaced(Remark old, double shown)
     {
-        if (IsOnce(old.Text) && shown < 0.75 * Advisor.ReadingTicks(old.Text) / GameState.TicksPerSecond) _waiting.Insert(0, new Waiting(old, false, _clock, null, false));
+        if (IsWatched() && IsOnce(old.Text) && shown < 0.75 * Advisor.ReadingTicks(old.Text) / GameState.TicksPerSecond) _waiting.Insert(0, new Waiting(old, false, _clock, null, false));
     }
 
     /// <summary>Får rådet som väntar ställa sig i bubblan av sig självt?</summary>
@@ -158,11 +170,12 @@ public sealed class AdvisorTurns
 
     /// <summary>
     /// Får han säga det nu? Syns en strid på skärmen väntar råden och pratet också, och med en grupp vald på en telefon är det likadant. Ett
-    /// råd som bara sägs en gång väntar tills kriget är över: det ska gå att läsa.
+    /// råd som bara sägs en gång väntar tills kriget är över: det ska gå att läsa. Slåss någon av våra kommer bara det som handlar om striden.
     /// </summary>
     private bool May(Waiting w)
     {
         var weight = w.Report ? Weight.News : WeightOf(w.Remark);
+        if (Fights() && !w.Report && !(w.Remark.Warning is { } kind && Attention.IsAboutFight(kind))) return false;
         return _clock >= w.From && !IsJustTold(w.Topic) && Order.May(Voice.Advisor, weight) && (w.Remark.Warning is not null || !Busy() && (w.Report || !IsCommanding()))
             && (!IsAdvice(w.Remark.Text) || MayAdvise(w.Remark.Text)) && !(IsOnce(w.Remark.Text) && _advisor!.IsWar);
     }

@@ -298,6 +298,7 @@ public partial class WorldView : Node2D
     {
         Settings.Changed -= FitSurface;
         if (_match is not null) _match.Ticked -= OnTicked;
+        Klippdocka.Tiny = false;
         if (Audio.GameAudio.World == this) Audio.GameAudio.World = null;
     }
 
@@ -346,12 +347,13 @@ public partial class WorldView : Node2D
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
         float zoom = GetCanvasTransform().X.Length();
         Klippdocka.WorldZoom = zoom * GetViewport().GetFinalTransform().X.X * WorldSurface.Share;
+        Klippdocka.Tiny = Overview.Thinning(zoom) > 0;
         bool dabs = Underfoot.ShowsDabs(zoom);
         // Det som syns, räknat på marken: den som står på en kulle nedanför bildens kant lyfts in i bilden.
         var view = Lay.Reach(GetCanvasTransform().AffineInverse() * GetViewportRect());
         // Lite utanför kanten, så att den som är på väg in redan är ritad.
         var near = view.Grow(Tile);
-        _standing.Show(view);
+        _standing.Show(view, Overview.Thinning(zoom));
         _standing.Fill(FillTime);
         _ground.Show(view);
         if (!ticked) _ground.Fill();
@@ -367,7 +369,7 @@ public partial class WorldView : Node2D
         foreach (var p in _people.Values)
         {
             p.Interpolate(alpha, seconds, zoom, near);
-            if (!p.Visible) continue;
+            if (!p.Visible || p.LeftOut) continue;
             if (p.Gloom > 0) _clouds.Add((Lay.Point(p.Position, p.Tall + 7), 0.32f + 0.5f * p.Gloom));
             bool selected = p.Person == SelectedPerson || p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
@@ -399,7 +401,7 @@ public partial class WorldView : Node2D
                 seen |= b.IsNear(near);
                 b.Sync();
             }
-            b.Animate(seconds, view);
+            b.Animate(seconds, view, zoom);
         }
         FillsInFarAway = placed && !seen;
         Ornaments.Let("fisken", _fish, (seconds, view, zoom), static (it, s) => it!.Advance(s.seconds, s.view, s.zoom));
@@ -638,7 +640,7 @@ public partial class WorldView : Node2D
                     _caughtAt[e.At] = caught;
                     break;
                 // Djuren tas bort när de ger upp. Här får man se dem springa hem.
-                case GameEventKind.GaveUp when e.Unit >= 0 && _match.Data.Units[e.Unit] is { Recruits: 0, Hero: false } && ViewOf(e.Person) is { Visible: true } animal:
+                case GameEventKind.GaveUp when e.Unit >= 0 && _match.Data.Units[e.Unit] is { Recruits: 0, Household: false } && ViewOf(e.Person) is { Visible: true } animal:
                     RunHome(animal.Figure, animal.Position, e.Player, 190);
                     break;
                 case GameEventKind.Shock when ViewOf(e.Target) is { } shocked && ViewOf(e.Person) is { } runner:
@@ -794,6 +796,12 @@ public partial class WorldView : Node2D
 
     /// <summary>Mitt på personen i kartans punkter, där PersonAt hittar hen, eller null när hen är inomhus.</summary>
     public Vector2? PersonPoint(Person p) => ViewOf(p.Id) is { Visible: true } view ? Lay.Point(view.Position - new Vector2(0, view.Tall * 0.45f)) : null;
+
+    /// <summary>
+    /// Hur mycket gruppernas tecken har tagit över på långt håll, 0 till 1 (Ui/GroupTokens.cs). Då bleknar vimplarna, för tecknet säger
+    /// samma sak. Utan gränssnitt finns inga tecken, och då är det noll.
+    /// </summary>
+    public float TokenShare { get; set; }
 
     /// <summary>Den som är vald i panelen och har en kritring under sig, eller null.</summary>
     public Person? SelectedPerson { get; set; }

@@ -878,7 +878,7 @@ public partial class BuildingPage : Page
         var list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 1);
         var recruit = Data.Professions[Data.ProfessionIndex("rekryt")];
-        foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Hero && u.Fixed is null && Hud.State.IsUnlocked(Hud.Me, u)))
+        foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Household && u.Fixed is null && Hud.State.IsUnlocked(Hud.Me, u)))
         {
             // Nio enheter ska få plats utan att rulla.
             var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 32), Phone.Tall(37));

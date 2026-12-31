@@ -255,11 +255,12 @@ public class ComputerHeroTests
         Assert.True(hero.Mood * 100 >= s.MaxMood(hero) * HeroLevel.Normal.FitPercent);
     }
 
+    /// <summary>Med gänget vågar han lite mer än ensam, men de fyra är bara värda två räfsor.</summary>
     [Theory]
-    [InlineData(Difficulty.Easy, 6)]
-    [InlineData(Difficulty.Normal, 6)]
-    [InlineData(Difficulty.Hard, 6)]
-    public void HeDoesNotWalkAloneIntoAnArmy(Difficulty level, int soldiers)
+    [InlineData(Difficulty.Easy, 9)]
+    [InlineData(Difficulty.Normal, 9)]
+    [InlineData(Difficulty.Hard, 9)]
+    public void HeDoesNotWalkIntoAnArmy(Difficulty level, int soldiers)
     {
         var s = Match(level, ("jakttornet", 50, 20));
         Rakes(s, 1, soldiers, 50, 20);

@@ -16,5 +16,5 @@ public static class ThicketOrders
     /// anfaller, och gubben gör som han blir tillsagd.
     /// </summary>
     public static bool TakesThePlace(GameState s, Group own, Group enemy) =>
-        s.HasThicketVictory && !enemy.IsEmpty && s.IsAtThicket(s.GroupCenter(enemy)) && s.Data.Units[own.Unit] is { IsRanged: false, Hero: false };
+        s.HasThicketVictory && !enemy.IsEmpty && s.IsAtThicket(s.GroupCenter(enemy)) && s.Data.Units[own.Unit] is { IsRanged: false, Household: false };
 }

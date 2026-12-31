@@ -83,9 +83,9 @@ public sealed partial class AlarmBar : VBoxContainer
         bool raised = _book.Update(_since, Now(fighters), at => !_hud.Blocked && !_hud.Reading && !_hud.MapOpen && _hud.Sees(WorldView.TileCenter(at)));
         _since = 0;
         ShowRows();
-        if (!raised) return;
-        GameAudio.Instance?.Play(Attention.AlarmSound);
-        if (Visible) Spoken?.Invoke($"{Catalog.ShortClock(_hud.State.Clock)} Larm: {Said}");
+        if (raised) GameAudio.Instance?.Play(Attention.AlarmSound);
+        // Bara det som är nytt. Det som redan stod där har den som läser listan fått en gång.
+        foreach (var alarm in _book.Untold(_rows.Count)) Spoken?.Invoke($"{Catalog.ShortClock(_hud.State.Clock)} Larm: {alarm.Text}");
     }
 
     private void ShowRows()
@@ -151,13 +151,14 @@ public sealed partial class AlarmBar : VBoxContainer
         string Say(string key, params (string, string)[] fill) => _hud.Lines.Say("larm." + key, 0, fill);
         (string, string) House(Building b) => ("hus", NarratorLines.Small(b.Def.Name));
 
-        var threatened = Alarms.Threatened(_hud).ToList();
+        // Var de på väg just dit kommer larmet i samma stund som klockan ringer, och tar marschens plats. Annars kan det vara någon som går förbi.
+        var threatened = _hud.MyBuildings.Where(b => Alarms.IsThreatened(_hud, b) || b.CaptureTicks > 0 && _book.IsExpected(b.Id) && Alarms.Danger(_hud, b) is not null).ToList();
         foreach (var b in threatened)
         {
             var (ticks, limit) = Alarms.Danger(_hud, b)!.Value;
             byte who = b.CaptureTicks > 0 ? b.CaptureBy : b.SiegeBy;
             now.Add(new Alarm(b.Def.IsStorage ? AlarmKind.Store : AlarmKind.House, $"hus{b.Id}", b.Entrance, Say("hus", House(b), ("grannen", _hud.Called(who))),
-                Math.Max(0, limit - ticks) / GameState.TicksPerSecond, b.Def.IsStorage && (limit - ticks) * LastPart <= limit ? 1 : 0));
+                Math.Max(0, limit - ticks) / GameState.TicksPerSecond, b.Def.IsStorage && (limit - ticks) * LastPart <= limit ? 1 : 0, House: b.Id));
         }
         foreach (var b in _hud.MyBuildings.Where(b => Alarms.IsBesieged(b) && Alarms.Danger(_hud, b) is null))
         {
@@ -176,7 +177,7 @@ public sealed partial class AlarmBar : VBoxContainer
             string key = army.House >= 0 ? "arme_hus" : army.ToThicket ? "arme_snaret" : _hud.IsField ? "arme_falt" : "arme";
             var fill = new List<(string, string)> { ("vilka", Advisor.Force(s, army)), ("tid", Advisor.When(army.Seconds)), ("riktning", NarratorLines.QuarterOf(s, army.At, _hud.Me)) };
             if (army.House >= 0) fill.Add(House(s.Buildings[army.House]));
-            now.Add(new Alarm(AlarmKind.Army, $"arme{army.Enemy}", army.At, Say(key, fill.ToArray())));
+            now.Add(new Alarm(AlarmKind.Army, $"arme{army.Enemy}", army.At, Say(key, fill.ToArray()), House: army.House));
         }
         if (s.People.FirstOrDefault(p => p.Owner == _hud.Me && p.Unit >= 0 && _hud.Data.Units[p.Unit].Hero) is { } hero)
         {

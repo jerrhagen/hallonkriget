@@ -85,6 +85,8 @@ public partial class ChainDog : Node2D
             line[i] = a.Lerp(b, t) + new Vector2(Mathf.Sin(t * 9) * 5 * slack, 4 * t * (1 - t) * 26 * Mathf.Min(1, slack * 1.6f)) * loose;
         }
         DrawPolyline(line, Ink, 2.7f, true);
+        // På långt håll är en länk mindre än en punkt
+        if (Klippdocka.Tiny) return;
         for (int i = 0; i + 1 < line.Length; i++) DrawLine(line[i].Lerp(line[i + 1], 0.12f), line[i].Lerp(line[i + 1], 0.88f), Iron, 1.3f, true);
     }
 }

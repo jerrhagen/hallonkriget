@@ -58,6 +58,12 @@ public sealed partial class GameState
         if (_places.Count == 0) return;
         var level = HeroLevel.For(player.Difficulty);
         var state = ai.Hero ??= new ComputerHero();
+        SendHeroOut(player, ai, state, plan, level, home);
+        LeadGang(player.Id, state, level, home);
+    }
+
+    private void SendHeroOut(Player player, ComputerState ai, ComputerHero state, ComputerPlan plan, HeroLevel level, Building home)
+    {
         GuardPlaces(player.Id, ai, state, plan, level, home);
         if (HeroOf(player.Id) is not { Group: >= 0 } hero)
         {
@@ -98,6 +104,38 @@ public sealed partial class GameState
         };
         if (!strayed && g.Order is GroupOrder.Idle or GroupOrder.Move && Chebyshev(g.Anchor, to) <= slack) return;
         MoveGroup(player.Id, g.Id, to);
+    }
+
+    /// <summary>Så många rutor före gubben står gänget, åt grannens håll, och så lite spelar det ingen roll att de står fel.</summary>
+    private const int GangAhead = 2, GangSlack = 2;
+
+    /// <summary>
+    /// Gänget går med gubben till platserna, strax före honom, och hem igen. När han är med armén, sitter i tornet eller vilar står det
+    /// vid stugan: det är till för platserna och de små mötena där. När det gick med honom överallt förlorade den låtsade nybörjaren
+    /// oftare. Den som är trött går hem tills den är pigg, som han. När gården har fått sina första soldater är gängets krig slut, och det
+    /// stannar hemma: då vaktar soldaterna platserna (GuardPlaces).
+    /// </summary>
+    private void LeadGang(byte player, ComputerHero state, HeroLevel level, Building home)
+    {
+        if (!HasGang) return;
+        var his = HeroOf(player) is { Group: >= 0 } hero ? _groups[hero.Group] : null;
+        bool withHim = his is not null && state.Errand is HeroErrand.Visit or HeroErrand.Fight && ArmySize(player) == 0;
+        var rival = EnemyToAttack(player, home) is var enemy && enemy != GameMap.NoOwner ? HomeOf(enemy)!.Entrance : home.Entrance;
+        foreach (var g in _groups)
+        {
+            if (g.Owner != player || g.IsEmpty || !Data.Units[g.Unit].Gang) continue;
+            bool goes = withHim && AverageMood(g) >= (WaitsAtHome(g, home) ? level.FitPercent : level.HomePercent);
+            if (goes && his!.Order == GroupOrder.AttackGroup)
+            {
+                if (g.Order != GroupOrder.AttackGroup || g.Target != his.Target) AttackGroup(player, g.Id, his.Target);
+                continue;
+            }
+            // Den som slåss där gubben är slåss klart.
+            if (goes && g.InBattle && g.Order == GroupOrder.Idle) continue;
+            var to = Towards(goes ? his!.Anchor : Doorstep(home), rival, GangAhead);
+            if (g.Order is GroupOrder.Idle or GroupOrder.Move && Chebyshev(g.Anchor, to) <= GangSlack) continue;
+            MoveGroup(player, g.Id, to);
+        }
     }
 
     /// <summary>Fiendesoldaten som går alldeles bakom honom och slår, medan han själv är på väg någonstans.</summary>
@@ -213,14 +251,16 @@ public sealed partial class GameState
 
     // ---- Striden ----
 
-    /// <summary>De som är emot honom vid rutan, mot honom själv och det egna folket där.</summary>
+    /// <summary>De som är emot honom vid rutan, mot honom själv, det egna folket där och gänget som går med honom dit.</summary>
     private bool Dares(byte player, TilePoint at, int own, HeroLevel level)
     {
         int foes = 0, friends = own;
+        var hero = HasGang ? HeroOf(player) : null;
         foreach (var p in _people)
         {
             if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.Unit < 0 || Data.Units[p.Unit].Server) continue;
-            if (Chebyshev(p.Tile, at) > DangerRadius) continue;
+            bool along = hero is not null && p.Owner == player && Data.Units[p.Unit].Gang && Chebyshev(p.Tile, hero.Tile) <= DangerRadius;
+            if (!along && Chebyshev(p.Tile, at) > DangerRadius) continue;
             if (AreEnemies(p.Owner, player)) foes += WorthOf(p);
             else if (!IsHero(p)) friends += WorthOf(p);
         }
@@ -228,11 +268,12 @@ public sealed partial class GameState
     }
 
     /// <summary>Vad en soldat är värd i strid, räknat som i Worth: en mätt räfsa är hundra.</summary>
-    private int WorthOf(Person p)
+    internal int WorthOf(Person p)
     {
         var u = Data.Units[p.Unit];
         if (u.Hero) return (TowerOf(p) is not null ? TowerRakes : p.Shots > 0 ? HeroRakes : CaneRakes) * Rake * p.Mood / MaxMood(p);
-        return p.Mood * IntMath.Max(u.Attack + u.Defence, u.Scare is { TimidOnly: false } ? 5 : 1) * Rake / 300;
+        // Humöret mot det enheten har hemma på gården: på ett slagfält har alla mer, och gubben räknas i delar av sitt.
+        return p.Mood * u.Mood / MaxMood(p) * IntMath.Max(u.Attack + u.Defence, u.Scare is { TimidOnly: false } ? 5 : 1) * Rake / 300;
     }
 
     /// <summary>
@@ -265,7 +306,7 @@ public sealed partial class GameState
     {
         foreach (var q in _people)
         {
-            if (!AreEnemies(player, q.Owner) || q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering || q.Group < 0 || (!heroes && IsHero(q))) continue;
+            if (!AreEnemies(player, q.Owner) || q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering || q.Group < 0 || (!heroes && IsOfTheHousehold(q))) continue;
             // Den som är på väg till eller från hallonen går förbi samlarnas hus och är inget hot mot gården. Dem tar vakten vid
             // snåret hand om. Den räknas först när den kommer nära stugan, bodarna eller logen, eller har fått order att ta ett hus.
             bool passing = HasThicketVictory && _groups[q.Group].Order != GroupOrder.AttackBuilding;
@@ -448,7 +489,7 @@ public sealed partial class GameState
 
     /// <summary>Har gruppen en egen uppgift, så att den inte hör till armén? Vakterna, och gubben i en match med platser.</summary>
     private bool HasOtherWork(ComputerState ai, Group g) =>
-        ai.Guard.Contains(g.Id) || (ai.Hero is { } hero && (hero.Post.Contains(g.Id) || Data.Units[g.Unit].Hero));
+        ai.Guard.Contains(g.Id) || (ai.Hero is { } hero && (hero.Post.Contains(g.Id) || Data.Units[g.Unit].Household));
 
     /// <summary>På farstukvisten: där får han tillbaka humöret, skotten och det som är tomt.</summary>
     private TilePoint Doorstep(Building home) => new(home.Entrance.X, IntMath.Min(MapHeight - 1, home.Entrance.Y + 2));

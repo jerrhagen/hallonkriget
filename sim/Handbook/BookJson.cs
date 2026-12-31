@@ -152,6 +152,7 @@ public static class BookJson
                 w.WriteNumber("squad", u.Squad);
                 w.WriteBoolean("fixed", u.Fixed is not null);
                 w.WriteBoolean("hero", u.Hero);
+                w.WriteBoolean("gang", u.Gang);
                 w.WriteBoolean("server", u.Server);
                 Amounts(w, "gear", data, u.Gear);
                 w.WriteString("ammo", u.Ammo is { } a ? data.Goods[a.Good].Id : "");
@@ -339,7 +340,7 @@ public static class BookJson
         w.WriteString("id", e.Id);
         w.WriteString("title", e.Title);
         w.WriteString("role", e.Role);
-        w.WriteString("text", e.Text);
+        w.WriteString("text", e.Read(withPlaces: true));
     });
 
     private static void Strings(Utf8JsonWriter w, string name, IReadOnlyList<string> values)

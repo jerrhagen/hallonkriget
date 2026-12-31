@@ -234,6 +234,15 @@ public partial class HouseLife : Node2D
         }
     }
 
+    /// <summary>På långt håll ritas bara dörren och det som är en del av husets bild (Overview.Draws).</summary>
+    public void Thin(float zoom, int id)
+    {
+        foreach (var p in _parts)
+            if (!p.Spec.IsDoor) Overview.Leave(p, Overview.Draws(zoom, id++));
+        foreach (var s in _swarms) Overview.Leave(s, Overview.Draws(zoom, id++));
+        if (_spider is not null) Overview.Leave(_spider, Overview.Draws(zoom, id));
+    }
+
     public bool Taken
     {
         set

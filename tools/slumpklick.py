@@ -183,7 +183,7 @@ def step(rng, mode):
     if kind < 0.77: return "s" + ground()
     if kind < 0.83: return f"{rng.choice(['', 'h'])}{ground()}-{ground()}"
     if kind < 0.86: return "p" + rng.choice([panel, ground])()
-    if kind < 0.88: return f"hjul:{rng.choice([-4, -2, 2, 4])}"
+    if kind < 0.88: return f"hjul:{rng.choice([-12, -4, -2, 2, 4, 8])}"  # tolv är hela vägen ut, där grupperna är tecken
     if kind < 0.90: return "F;t" + str(rng.randint(1, 8))
     return rng.choice(KEYS)
 
@@ -356,6 +356,10 @@ def tour(opts, folder):
     stops += [(field + [f"--valj={who}"], ["v10", "Escape", "v5"]) for who in ("folk:gubben", "folk:!rafsbrigaden")]
     stops += [(field + ["--spola=6", f"--slut={end}"], ["v30", "knapp:Dagboken", "v5", "knapp:Tillbaka", "v5"]) for end in ("vinst", "forlust", "ute")]
     stops += [(field + ["--fro=3", "--spola=20"], ["v60"])]
+    # Längst ut, där varje grupp är ett tecken: går de att välja, ringa in och ge order (game/Scenes/TokenTrial.cs)?
+    armies = [f"trupp:rafsbrigaden,{n}" for n in ("8,40,20", "6,42,24", "6,50,20,1", "3,60,30,1")]
+    stops += [(["--utan-papper", "--utan-gomt", *place], ["v10", *first, "v10", "overblick"]) for place, first in (
+        (["--karta=slagfaltet", "--spola=3"], []), (["--karta=stora_slaget", "--spola=3", "--sikt=ser"], []), (["--karta=grannarna", "--sikt=ser"], armies), (["--karta=hallonbacken"], armies))]
     stops += [(farm, ["Escape", "v5"]), (["--uppdrag=gassen"], ["v5"]), (["--uppdrag=gassen", "--slut=vinst"], ["v30"])]
     room = folder / "sidor"
     # Varje gång från början, så att det blir samma sak som förra gången.
@@ -396,6 +400,11 @@ def tour(opts, folder):
             trouble = (trouble or "grannens hus visar det man inte har sett, eller hade ingenting att visa") + ":\n" + "\n".join(looks)
         if looks and visit and not any(re.search(r"[1-9]\d* av grannens syns men väntar", line) for line in looks):
             trouble = (trouble or "siktprovet kom aldrig åt grannens hus medan de väntar på att ställas dit") + ":\n" + "\n".join(looks)
+        if "overblick" in steps and not re.search(r"^Överblicken, summa: 0 fel av [1-9]\d+ prov, [1-9]", text, re.M):
+            trouble = (trouble or "tecknen längst ut gör inte som de ska") + ":\n" + "\n".join(re.findall(r"^Överblicken.*", text, re.M))
+        # Med fingrarna finns ingen minikarta att högerklicka på.
+        if "overblick" in steps and "Överblicken, summa" in text and (given := re.search(r"^Överblicken: (\d+) order på minikartan", text, re.M)) and int(given[1]) < 8:
+            trouble = trouble or f"bara {given[1]} av femton order på minikartan gick att pröva"
         # En flik som provet inte hittar är en flik som ingen har mätt.
         if absent := re.findall(r"^Knappen .* finns inte på bladet", text, re.M):
             trouble = (trouble or "provet hittade inte det som skulle tryckas på") + ":\n" + "\n".join(absent)

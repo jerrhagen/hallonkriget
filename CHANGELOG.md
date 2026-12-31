@@ -5,6 +5,11 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 ## 0.9.2
 
 - **Slagfältet.** Två kartor utan gårdar, där arméerna står uppställda från början och möts till sista man: Slagfältet för två och Stora slaget för fyra. Ordna leden som du vill ha dem innan striden börjar. Den sista som har någon kvar på fältet har vunnit. Välj någon av dem bland kartorna i Nytt spel, mot datorn, eller i lobbyn, mot varandra eller i lag. Gårdsboken har en sida om det.
+- **Kortgänget och Jaktlaget.** Algot och Holger har fyra kamrater var från start när matchen har platser. Skicka dem till en plats tillsammans med gubben, så är han inte ensam när grannen kommer. De kan storma, men de tar inga hus och är svagare än riktiga soldater. Den som ger upp vilar hemma och går sedan ut igen, fram till minut 30.
+- **Sixten och Major säger vart gubben kan gå härnäst.** När den första vimpeln är uppe ringar de in nästa plats på kartan.
+- **Hela kartan i en bild.** Rulla ut längre än förut, så ryms hela kartan. Där ute blir varje grupp ett tecken som visar förbandet, hur många de är, hur de mår och vad de gör. Tecknen går att klicka på, ringa in och ge order till, också med fingrarna.
+- **Det viktiga syns först.** När något kräver dig nu, som grannen vid en dörr eller en armé på väg, kommer en röd rad överst på kartan. Den ligger kvar tills det är över eller du har varit där, och ett klick på den visar var det är. Hunden och kaffet väntar tills det är lugnt.
+- **Samma sak sägs en gång.** Berättaren säger vad som har hänt. Sixten eller Major säger vad du kan göra åt det, om du inte redan har gjort något. Samma råd kommer högst var tredje minut, och råden om gården väntar medan dina soldater slåss.
 - **Trupperna från tangentbordet.** Ctrl och en siffra sparar de valda grupperna, siffran väljer dem, och siffran en gång till visar var de är. Tab går till nästa grupp, och R går dit det brinner. Anfall, Storma, Halt och de andra orderna har var sin tangent, som står i hörnet på knappen. Farten har flyttat från 1 och 2 till F, som växlar mellan vanlig och dubbel. Alla tangenter står i Gårdsboken, under Råd.
 - **Grupperna får plats bredvid varandra.** Skickar du flera grupper till ett ställe där det är trångt, som hemma på gården eller vid skogen, letar var och en upp en egen plats i närheten. Förut kunde de hamna i en hög på samma ruta.
 - **Man ser vart grupperna är på väg.** Så länge en grupp är vald står det ett kryss där den ska ställa sig, och ett rött hos den som den anfaller. Krysset efter ett klick syns nu också när man tittar på långt håll.
@@ -16,11 +21,16 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 - **Sixten och Major i arméfliken.** Raden ligger kvar överst också när du har valt en grupp, och orderknapparna ligger still när du klickar på en soldat. Ringen kring den du har valt följer med upp på vedtraven.
 - **Kurvorna i Hela gården och Statistik visar samma tal som tabellen.** På Torpet heter kaffets kurva Kaffe och surrogat, för båda är räknade.
 - **Reträtt.** Har en grupp låst sig i en strid ligger det en ny knapp där Storma brukar ligga (Backsteg på tangentbordet). Alla vänder ryggen till, springer tio rutor bort från fienden och ställer upp sig igen. Den som får ett slag i ryggen blir kvar och slåss, och de andra är andfådda när de är framme. Slangbellorna och de andra som skjuter kan göra det så fort en fiende är inom skotthåll. Ge ordern i tid, och ha någon annan att skicka fram: fienden kommer efter, och suggorna hinner ifatt.
+- **Gaffeln sänks.** Högaffelgardet och Dörrvakten fäller gaffeln framåt när de står redo att ta emot en stormning, så att det syns innan någon springer på den.
 - **Slangbellorna går när du säger till.** De och de andra som skjuter stod kvar så länge de hade någon att skjuta på. Nu går de på en gång när de får order att gå, om ingen fiende står intill, och skjuter igen när de är framme.
 - **Slagen på slagfälten varar längre.** Alla orkar tre gånger så mycket där som hemma på gården, och det är dag hela slaget. På lätt är datorns soldater trötta redan från början.
 - **Kartans upplösning.** Går spelet trögt på en platta eller en telefon: sänk Kartans upplösning i Inställningar. Kartan blir lite mjukare, och knappar och text är lika skarpa som förut.
 - **Mätaren.** På en platta och en telefon finns Prova vad som tynger under Inställningar, och mätaren säger var tiden går.
 - **Långa vägar tynger inte spelet.** En lång väg gör inte längre spelet långsammare medan den väntar på att bli trampad, och spelet gör mindre arbete för det som inte syns. Att lägga grus på en mycket lång väg, eller riva den, medan spelet var pausat kunde krascha spelet. Det är rättat.
+- **Spelet går lättare när du har soldater valda,** mest när hallonsnåret är i bild eller hela armén är vald. Att dra eller riva en lång gärdsgård eller ett långt staket, eller ställa ut många hus, medan spelet var pausat kunde krascha spelet. Det är rättat.
+- **Marken ritas snabbare på platta och telefon.**
+- **Spelet kunde krascha när det stängdes,** oftast på telefonen efter en stund i Gårdsboken. Det är rättat.
+- **Två som heter lika hittar hem.** Har båda varit borta får var och en sin egen gård när de kommer tillbaka, också med långa namn och när värden försvinner. Beskedet när någon försvinner säger rätt om datorn tar över gården eller om matchen går vidare.
 - **Smällarna stannar inte matchen.** Använde gubben smällarna när en gås eller höna intill nästan hade gett upp stod matchen still för gott.
 - **Halt står stilla.** Grupperna på gården till höger på kartan tog några steg åt sidan när de fick order om halt.
 - **Det går att komma tillbaka också för den som heter som någon annan.** Två Kalle i samma match får båda tillbaka sin gård om spelet startas om, och den som har startat om kan välja som vanligt i nästa lobby.
@@ -31,6 +41,7 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 - **Texterna är genomgångna.** Boken, råden och rutorna säger rätt om gäss och höns i snåret och i kyrktid, om hur länge man ska stå vid mjölkpallen och om vad Ångpiskan går på. Farten i en repris står bland tangenterna.
 - **Escape stänger dagboken** efter en match, och på en surfplatta syns den valda gruppen i armélistan.
 - **Spelet stänger rent.** Ibland blev ett ljud kvar hos motorn när spelet stängdes. Nu väntar spelet tills det är släppt.
+- **Spelet kunde dö mitt i en match på en mycket upptagen dator.** Det var ljudet som läste något som redan var borta. Det är rättat.
 
 ## 0.9.1
 
