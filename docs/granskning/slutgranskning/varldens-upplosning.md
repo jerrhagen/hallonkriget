@@ -93,7 +93,7 @@ Den målade marken ger mest i Full, och upplösningen ger en bit till ovanpå. B
 
 ## Vad som är provat
 
-- **Full mot main:** åtta vyer (menyn, dag, natt i regn, Bara det man ser, ett slagfält, plattan, telefonen och kartan för fyra) är lika i varje punkt. Fyra av dem är jämförda igen efter den sista sammanslagningen med main.
+- **Full mot main:** åtta vyer (menyn, dag, natt i regn, Bara det man ser, ett slagfält, plattan, telefonen och kartan för fyra) är lika i varje punkt. Sex av dem är jämförda igen efter den sista sammanslagningen med main (8421184).
 - **`matspelet.py meny ny --mot` main, Full:** samma ritanrop, noder och bilder i minnet, och samma tid (0,99 till 1,00).
 - **Slumpklick i Full och i Halv, utan fel:** match, telefon, slagfält, platta med `--skrap 40`, menyn, sidorna på dator och telefon, och pynt. Greppen: 600 i vardera, 0 fel. 3/4 och 2/3 är provade med 2 000 klick i en match.
 - **Slumpklick med fönster i Halv**, där det verkligen ritas: menyn och en match. Med den målade marken också i 2/3.
