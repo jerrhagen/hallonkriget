@@ -66,7 +66,7 @@ def draw(faction: str, frame: bool, vingar: bool = True):
     with c.hus("kvarn"):
         if vingar:
             kvarnvingar(c, *c.nav, VINGLANGD, vinkel=0.38)
-        else:                               # axeln sticker ut och väntar på vingarna
+        elif not frame:                     # axeln sticker ut och väntar på vingarna
             c.fill(ellipse_points(*c.nav, 7, 7, n=14), "#5d4a36", width=1.2)
     if frame:
         site_clutter(c)
@@ -92,8 +92,8 @@ def draw_vingar(faction: str):
 
 
 def utan_vingar(faction: str, frame: bool):
-    """Vingarna snurrar i spelet och ligger i en egen bild. Stommen har sina egna, av bara ribbor."""
-    return draw(faction, frame, vingar=frame)
+    """Vingarna snurrar i spelet och ligger i en egen bild. Stommen har inga: brädväggen som reses skulle gå fram över dem."""
+    return draw(faction, frame, vingar=False)
 
 
 def build() -> dict[str, str]:

@@ -9,7 +9,7 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class IconButton : Button
 {
-    private const int CaptionSize = 13;
+    private const int CaptionSize = 13, KeyNameSize = 14;
 
     private string? _path;
     private string _mark = "", _caption = "";
@@ -41,6 +41,9 @@ public partial class IconButton : Button
 
     public string? Path { get => _path; set => Set(ref _path, value); }
     public string Mark { get => _mark; set => Set(ref _mark, value); }
+
+    /// <summary>Tangenten som gör samma sak, i övre vänstra hörnet. Bara på datorn: plattan och telefonen har inga tangenter att visa.</summary>
+    public string KeyName { get; set; } = "";
 
     /// <summary>En liten bild i övre högra hörnet: huset där yrket arbetar.</summary>
     public string? Badge { get; init; }
@@ -125,8 +128,16 @@ public partial class IconButton : Button
         {
             if (Badge is not null) Icons.Draw(top, Badge, new Rect2(Size.X - BadgeSize - 1, 1, BadgeSize, BadgeSize), Disabled && !_bright ? 0.6f : 1);
             if (_circled) top.DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One * 2, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
-            if (_mark == "") return;
             var font = GetThemeDefaultFont();
+            if (KeyName != "" && !Tablet.IsOn)
+            {
+                // Som siffran vid gruppens bild (ArmyPage), men i bläck: flera av ikonerna har rött i hörnet.
+                var corner = new Vector2(3, 14);
+                float strength = Disabled ? 0.6f : 1;
+                top.DrawStringOutline(font, corner, KeyName, HorizontalAlignment.Left, -1, KeyNameSize, 7, new Color(Style.PaperLight, strength));
+                top.DrawString(font, corner, KeyName, HorizontalAlignment.Left, -1, KeyNameSize, new Color(Style.Ink, strength));
+            }
+            if (_mark == "") return;
             const int size = Style.SmallSize;
             float width = font.GetStringSize(_mark, HorizontalAlignment.Left, -1, size).X;
             var at = new Vector2(Size.X - width - 5, Size.Y - 7);

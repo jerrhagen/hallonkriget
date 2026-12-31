@@ -39,6 +39,8 @@ SMAL = 34
 # Runda kärl och annat som ska stå vågrätt hur brett det än är
 VAGRATA = {"balja", "jattetunna", "kar", "vat", "cooker", "boulder", "bush", "box_ball", "tractor", "crown", "grindstone", "bench_grinder", "roaster",
            "bicycle", "wheelbarrow", "straw_dummy", "skramma", "chopping_block", "stump", "flagpole", "birdhouse", "trad", "lyktor"}
+# Det som växer eller ligger på marken står aldrig på en annan sak, också när något högt råkar skymma det
+VAXER = {"weeds", "stone"}
 
 
 _nr = count()

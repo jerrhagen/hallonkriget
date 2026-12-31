@@ -197,7 +197,7 @@ Stegen, ställningen, kransen, luckorna, högarna efter en rivning och fjärilar
 
 ## Varianter
 
-Ett hus man bygger flera av ska inte vara samma stämpel. `looks` i `kit/building.py` säger hur många utseenden huset har: ett för stugan och mangårdsbyggnaden, tre för dem man har flest av, två för resten. Varianterna heter `<hus>_b` och `<hus>_c` och ritas av samma modul med samma mått och samma stomme. Kitet ändrar takets ton, brädor och pannor, var lapparna sitter, dörrarnas färg och Torpets skorstenar, flyttar och byter kryddorna på gården (`KRYDDOR` i `props.py`) och ställer dit en eller två saker till. Det som säger vad huset är till för står kvar.
+Ett hus man bygger flera av ska inte vara samma stämpel. `looks` i `kit/building.py` säger hur många utseenden huset har: ett för stugan och mangårdsbyggnaden, tre för dem man har flest av, två för resten. Varianterna heter `<hus>_b` och `<hus>_c` och ritas av samma modul med samma mått och samma stomme. Kitet ändrar takets ton, brädor och pannor, var lapparna sitter, dörrarnas färg och Torpets skorstenar, flyttar och byter kryddorna på gården (`KRYDDOR` i `props.py`) och ställer dit en eller två saker till. Det som säger vad huset är till för står kvar. En sak som är en del av en annan, som kvastarna i sin tunna, flyttas och byts bara tillsammans med den. Det som ställs dit extra (`props.krafs`) står alltid på sin egen fot, aldrig på det som råkar ligga bakom i bilden.
 
 Husen spegelvänds inte: ljuset kommer uppifrån vänster i hela bilden, och på 2×2 sitter dörren i högra halvan.
 
@@ -236,7 +236,7 @@ Läs kontaktarket och svara ärligt. Ett nej betyder ett varv till.
 - Fönster högt på långsidans gavel hamnar bakom taket.
 - Alla saker i `props` tar `(c, x, y, s=1, flip=1, rot=0)`, där (x, y) är foten. Slumpen beror på läget: flytta en sak en pixel och den ser lite annorlunda ut, men ingen annan sak ändras. Är du missnöjd med ett tak, byt `seed` på huset (`House(seed="b")`).
 - `props.patch`, `boards_nailed`, `climber` och `roof_ladder` ritar på en yta: `house.front()` eller `house.slopes()[i][1]`. För `gavel` är fall 0 det vänstra och 1 det högra; för `langsida` är 1 det främre.
-- `house.ridge(t)` ger en punkt på nocken, till flöjlar och fåglar. `house.smoke` är skorstenens mynning efter `draw`; `art/husmatt.py` läser den, så röken kommer av sig själv. Ritar huset sin egen skorsten, en hage eller en annan plats för den som arbetar, skriv måtten i `EGNA` i samma fil.
+- `house.ridge(t)` ger en punkt på nocken, till flöjlar och fåglar. `house.smoke` är skorstenens mynning efter `draw`; `art/husmatt.py` läser den, så röken kommer av sig själv. Ritar huset sin egen skorsten, en hage eller en annan plats för den som arbetar, skriv måtten i `EGNA` i samma fil. Där står också `rutor` (fönster som huset har ritat för hand och som ska lysa om natten) och `krok` (var lyktan hänger, med bitens nummer sist), för ett hus som inte är ritat med `House` eller vars lykta annars hamnar illa.
 
 # Figurerna
 
