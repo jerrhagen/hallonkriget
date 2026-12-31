@@ -4,7 +4,7 @@ Mätt den 31 december 2026 mot main `8aaf00a`. Frågan var vad som kostar, och v
 
 ## Kort
 
-1. **På plattan är det marken.** Arons Lenovo Tab P11 Plus (Mali-G76, 2000×1200) gav 8 bilder i sekunden i menyn, 6–7 i en match och 9–10 inzoomad på en tom gräsmatta. Markens skuggare läser bilder omkring 45 gånger i varje skärmpunkt, i varje bildruta. Ritat på processorn i samma upplösning är den 71 procent av menyns bild och 67 av gårdens.
+1. **På plattan är det troligen marken.** Arons Lenovo Tab P11 Plus (Mali-G76, 2000×1200) gav 8 bilder i sekunden i menyn, 6–7 i en match och 9–10 inzoomad på en tom gräsmatta. Markens skuggare läser bilder omkring 45 gånger i varje skärmpunkt, i varje bildruta. Ritat på processorn i samma upplösning är den 71 procent av menyns bild och 67 av gårdens.
 2. **Simuleringen är inget problem.** Ett tick kostar i medel 0,6 ms efter två timmar med fyra gårdar, och får ta 100. Ingenting är ändrat i `sim/`.
 3. **Vyns egen kod kostar 3–8 ms per bildruta** på mätdatorn. Mycket av det var frågor till motorn om sådant som inte syns. En del av dem är borta nu.
 4. **Bildminnet växer till omkring 550 MB** på en timme och stannar där. Målet är 600.
@@ -13,7 +13,7 @@ Mätt den 31 december 2026 mot main `8aaf00a`. Frågan var vad som kostar, och v
 
 Mätdatorn är en molndator med fyra kärnor och **inget grafikkort**: processorn ritar (llvmpipe).
 
-- **Mätt:** allt i mikrosekunder om simuleringen och vyns kod, minnet, antalet ting och anrop. Talen varierar några tiondels millisekunder mellan två körningar.
+- **Mätt:** allt i mikrosekunder om simuleringen och vyns kod, minnet, antalet ting och anrop. Samma kod varierar 10–30 procent mellan två körningar, för datorn delas med andra.
 - **Mätt, men bara som förhållande:** ritningens tid. Den säger vilken skuggare som är tyngst per punkt, inte hur många bilder i sekunden ett grafikkort ger. En Mali är byggd på ett annat sätt.
 - **Slutsats:** allt som sägs om vad plattan vinner. Det avgörs av Arons mätning med proven nedan.
 
@@ -28,7 +28,7 @@ Ritningen i ms per bildruta, 2000×1200, på processorn, det mittersta av tre va
 | Allt som vanligt | 484 | 535 |
 | **Marken i halv upplösning, allt annat skarpt** | **237** | **280** |
 | Marken i enkla färger | 141 | 176 |
-| Allt i halv upplösning | 188 | 207 |
+| Allt i gränssnittets mått, 1113×668 (Upplösning Halv) | 188 | 207 |
 | Utan skuggor och ljuskarta | – | 481 |
 | Ljuskartan med halva sidan (inte ett av proven) | – | 496 |
 
@@ -52,7 +52,7 @@ Räknat i `game/Shaders/mark.gdshader`, för en punkt torrt gräs mitt på dagen
 | Byn i gräset | 0–1 | Ja, när det blåser |
 | **Ihop** | **43–45** | **omkring 34 ändras aldrig eller sällan** |
 
-Till det kommer omkring 25 lager som blandas i tur och ordning. En stig, en strand eller en brant läser fler.
+Till det kommer räkningen: 66 rader ändrar färgen, i tur och ordning. En del av dem hoppas över där markslaget inte finns. En stig, en strand eller en brant läser fler bilder än gräset.
 
 ### Finns det en dold förbättring, och kan processorn hjälpa till?
 
@@ -60,7 +60,7 @@ Ja till det första. Tre fjärdedelar av läsningarna ger samma svar i varje bil
 
 Processorn kan inte måla marken i varje bildruta: 2,4 miljoner punkter är för många. Den har däremot tid över, så den kan bestämma *när* en bit ska målas om och lägga ut arbetet, en bit i taget. Själva målningen görs bäst av grafikkretsen, en gång per bit.
 
-Det snabbaste sättet är att måla marken i färre punkter. `game/View/GroundCopy.cs` gör det redan i provet: samma nät och samma skuggare i en bild med halva sidan, och resten av världen skarp. Det är en fjärdedel så många punkter mark.
+Det som går fortast att bygga är att måla marken i färre punkter. `game/View/GroundCopy.cs` gör det redan i provet: samma nät och samma skuggare i en bild med halva sidan, och resten av världen skarp. Det är en fjärdedel så många punkter mark.
 
 ### Annat som räknas i varje punkt på skärmen
 
