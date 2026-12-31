@@ -93,9 +93,10 @@ public partial class GoodsPile : Node2D
     /// <summary>Lägger högens slagskugga på ljuskartan. near är det av marken som kan synas.</summary>
     public void AddCast(Stamps to, Rect2 near)
     {
+        // Det som inte kräver ett anrop till motorn först: det frågas för varje hög på kartan i varje bildruta
+        if (_count == 0 || !near.HasPoint(_ground) || !IsVisibleInTree()) return;
         // Högen bleknar bort med ett bygge som ångras (BuildingView.Collapse), och skuggan ska inte ligga kvar efter den
         if (Modulate.A < 0.6f) return;
-        if (_count == 0 || !near.HasPoint(_ground) || !IsVisibleInTree()) return;
         float up = _size * (_machine ? 0.62f : _count >= 3 ? 1.0f : 0.72f);
         to.Add(_ground, Vector2.One, new Color(2 * Half * Scale.X, up * Scale.Y, 3, 0));
     }

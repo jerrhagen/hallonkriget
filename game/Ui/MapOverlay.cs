@@ -178,9 +178,13 @@ public sealed partial class MapOverlay : Node2D
     /// </summary>
     private void Strings(IReadOnlyCollection<TilePoint> tiles, float alpha, bool pegs)
     {
+        if (tiles.Count == 0) return;
+        // Snörena som syns, och några rutor till: efter en stor plan är de hundratals, och de ritas i varje bildruta.
+        var near = (GetCanvasTransform().AffineInverse() * GetViewportRect()).Grow(4 * T);
         foreach (var p in tiles)
         {
             var at = Peg(p);
+            if (!near.HasPoint(at)) continue;
             foreach (var (dx, dy) in Ahead)
                 if (new TilePoint(p.X + dx, p.Y + dy) is var q && tiles.Contains(q) && !(dx != 0 && dy != 0 && (tiles.Contains(new TilePoint(p.X + dx, p.Y)) || tiles.Contains(new TilePoint(p.X, p.Y + dy)))))
                     Chalk.String(this, at, Peg(q), alpha);

@@ -27,7 +27,31 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     /// <summary>Står gruppen still, eller är den på väg att göra det, av ett skäl som inte syns på den? Då får den en skylt på kartan.</summary>
     public bool HasSign => What is <= Kind.Hungry or Kind.WaitsForFood or Kind.Eats;
 
-    public static IEnumerable<Person> Members(Hud hud, Group g) => hud.State.People.Where(p => p.Group == g.Id);
+    public static IEnumerable<Person> Members(Hud hud, Group g) => hud.Ranks.Of(hud.State, g);
+
+    /// <summary>
+    /// Vilka som är med i varje grupp, uppslaget en gång per tick. Skylten ovanför varje flagga frågar i varje bildruta, och sent i en
+    /// match är folket flera hundra. Hör till Hud, så att ingen gammal match blir kvar i minnet.
+    /// </summary>
+    public sealed class Ranks
+    {
+        private readonly List<List<Person>> _groups = new();
+        private GameState? _state;
+        private int _tick = -1;
+
+        public IReadOnlyList<Person> Of(GameState state, Group g)
+        {
+            if (_state != state || _tick != state.TickCount)
+            {
+                (_state, _tick) = (state, state.TickCount);
+                foreach (var group in _groups) group.Clear();
+                while (_groups.Count < state.Groups.Count) _groups.Add(new());
+                foreach (var p in state.People)
+                    if (p.Group >= 0) _groups[p.Group].Add(p);
+            }
+            return _groups[g.Id];
+        }
+    }
 
     public static GroupStatus Of(Hud hud, Group g) => Of(hud, new[] { g });
 
@@ -46,7 +70,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     private static GroupStatus One(Hud hud, Group g)
     {
         var unit = hud.Data.Units[g.Unit];
-        var members = Members(hud, g).ToList();
+        var members = hud.Ranks.Of(hud.State, g);
         string coffee = Icons.Good(hud.Data, hud.Data.GoodIndex("kaffe")), food = Icons.Symbol("mata"), attack = Icons.Symbol("anfall");
         if (members.Any(p => p.StormTicks > 0)) return new(Kind.Fights, "Stormar.", Icons.Symbol("storma"));
         if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, members.Count(p => p.WindedTicks > 0) * 2 > members.Count ? "I strid. Andfådda." : "I strid.", attack);
@@ -113,7 +137,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     /// </summary>
     private static string Then(Hud hud, IEnumerable<Group> groups) => groups.All(g => hud.Waiting.Order(g) != GroupOrder.Idle) ? " Går sedan." : "";
 
-    private static GroupStatus Coffee(Hud hud, List<Person> members, string then)
+    private static GroupStatus Coffee(Hud hud, IReadOnlyList<Person> members, string then)
     {
         int waiting = members.Count(p => p.CoffeeDue);
         return new(Kind.WaitsForCoffee, (waiting == members.Count ? "Rast. Väntar på kaffe." : $"Rast. {waiting} väntar på kaffe.") + then, Icons.Good(hud.Data, hud.Data.GoodIndex("kaffe")));
