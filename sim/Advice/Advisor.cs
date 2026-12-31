@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.People;
 
@@ -705,10 +706,16 @@ public sealed class Advisor
     /// <summary>Den som bara går förbi en dörr räknas inte. Så länge ska någon ha stått där.</summary>
     public const int DoorTicks = 6 * GameState.TicksPerSecond;
 
-    /// <summary>Slåss någon av våra? Den som är slagen räknas en stund efteråt av kärnan.</summary>
+    /// <summary>
+    /// Väntar råden om gården medan den här slåss? Det gör de för soldaterna ur logen och för gubben. Gubbens gäng slåss från första stund,
+    /// tidigt och länge, och just då behöver den som är ny råden om gården.
+    /// </summary>
+    public static bool HoldsAdvice(UnitDef unit) => !unit.Gang;
+
+    /// <summary>Slåss någon av våra som räknas (HoldsAdvice)? Den som är slagen räknas en stund efteråt av kärnan.</summary>
     private bool IsFighting(GameState s)
     {
-        foreach (var p in s.People) if (p.Owner == _player && p.Role == PersonRole.Soldier && p.CombatTicks > 0 && p.Foe >= 0) return true;
+        foreach (var p in s.People) if (p.Owner == _player && p.Role == PersonRole.Soldier && p.CombatTicks > 0 && p.Foe >= 0 && (p.Unit < 0 || HoldsAdvice(s.Data.Units[p.Unit]))) return true;
         return false;
     }
 
