@@ -22,9 +22,6 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public sealed partial class AlarmBar : VBoxContainer
 {
-    /// <summary>Under så här många procent av sitt humör ger en grupp i strid snart upp, och gubben likadant.</summary>
-    private const int NearlyGone = 25;
-
     /// <summary>Så nära våra egna i strid är armén framme, och då är den inte på väg längre.</summary>
     private const int Arrived = 8;
 
@@ -185,13 +182,14 @@ public sealed partial class AlarmBar : VBoxContainer
         {
             var name = ("gubben", Catalog.HeroName(_hud.Data, _hud.Faction));
             if (hero.Job is PersonJob.ToHome or PersonJob.Resting) now.Add(new Alarm(AlarmKind.Hero, "gubben", hero.Tile, Say("gubben_nere", name), Stage: 1, Most: HeroSeconds));
-            else if (fighters.Contains(hero) && _hud.MoodPercent(new[] { hero }) < NearlyGone)
+            else if (fighters.Contains(hero) && _hud.MoodPercent(new[] { hero }) < GroupStatus.HungryBelow)
                 now.Add(new Alarm(AlarmKind.Hero, "gubben", hero.Tile, Say("gubben_trott", name, ("plats", NarratorLines.PlaceOf(s, hero.Tile, _hud.Me)))));
         }
         foreach (int id in fighters.Select(p => p.Group).Where(g => g >= 0).Distinct())
         {
             var g = s.Groups[id];
-            if (g.IsEmpty || _hud.Data.Units[g.Unit] is not { Hero: false, Server: false, Recruits: > 0 } unit || _hud.MoodPercent(GroupStatus.Members(_hud, g)) >= NearlyGone) continue;
+            // Samma gräns som skylten över gruppen, så att larmet och kartan säger detsamma.
+            if (_hud.Data.Units[g.Unit] is not { Hero: false, Server: false, Recruits: > 0 } unit || !GroupStatus.IsTired(_hud, g)) continue;
             var at = s.GroupMiddle(g);
             now.Add(new Alarm(AlarmKind.Group, $"grupp{id}", at, Say("grupp", ("vi", NarratorLines.UnitName(unit, _hud.Faction)), ("plats", NarratorLines.PlaceOf(s, at, _hud.Me)))));
         }
