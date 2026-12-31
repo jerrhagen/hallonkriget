@@ -7,7 +7,8 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Vilka i en grupp som inte går fast gruppen får order att gå. Vem som är låst säger simuleringen (GameState.IsLocked); här räknas de
-/// bara. Raden om gruppen, ordet över den, krysset på kartan och knappen Reträtt frågar alla här.
+/// bara. Raden om gruppen, ordet över den, krysset på kartan och knappen Reträtt frågar alla här, också om gruppen kan göra reträtt:
+/// båda svaren kostar, och gäller hela ticken.
 /// </summary>
 public sealed class Locks
 {
@@ -25,6 +26,7 @@ public sealed class Locks
 
     private readonly Hud _hud;
     private readonly Dictionary<int, Count> _counted = new();
+    private readonly Dictionary<int, RetreatStatus> _retreats = new();
     private GameState? _state;
     private int _tick = -1;
 
@@ -33,13 +35,26 @@ public sealed class Locks
     /// <summary>Räknas en gång per tick och grupp: listan, skyltarna och kryssen frågar i varje bildruta.</summary>
     public Count Of(Group g)
     {
-        if (_state != _hud.State || _tick != _hud.State.TickCount)
-        {
-            (_state, _tick) = (_hud.State, _hud.State.TickCount);
-            _counted.Clear();
-        }
+        Forget();
         if (_counted.TryGetValue(g.Id, out var known)) return known;
         return _counted[g.Id] = Look(g);
+    }
+
+    /// <summary>Kan gruppen göra reträtt nu, och annars varför inte? Raden vid tummen frågar i varje bildruta.</summary>
+    public RetreatStatus RetreatOf(Group g)
+    {
+        Forget();
+        if (_retreats.TryGetValue(g.Id, out var known)) return known;
+        return _retreats[g.Id] = _hud.State.RetreatStatusOf(_hud.Me, g.Id);
+    }
+
+    /// <summary>Det som är räknat gäller tills nästa tick, eller tills en annan match visas.</summary>
+    private void Forget()
+    {
+        if (_state == _hud.State && _tick == _hud.State.TickCount) return;
+        (_state, _tick) = (_hud.State, _hud.State.TickCount);
+        _counted.Clear();
+        _retreats.Clear();
     }
 
     private Count Look(Group g)

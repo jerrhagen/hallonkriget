@@ -32,8 +32,9 @@ public sealed partial class GameState
     {
         if (OwnGroup(player, group) is not { } g || Data.Units[g.Unit] is { Hero: true } or { Server: true } or { Fixed: not null } || Retreating.Ticks <= 0) return RetreatStatus.NotThisUnit;
         if (TickCount < g.RetreatReadyAt) return RetreatStatus.Resting;
+        // Kyrktiden håller också grupperna stilla, så den kommer före rasten. Gässen och hönsen går inte dit och slåss vidare.
+        if (IsInChurch(g)) return RetreatStatus.InChurch;
         if (g.StillUntil > TickCount) return RetreatStatus.OnBreak;
-        if (IsChurchTime) return RetreatStatus.InChurch;
         if (!IsLocked(g) && !IsFoeNear(g, RetreatReach(g))) return RetreatStatus.NoFoeNear;
         if (OutOfFuel(g)) return RetreatStatus.NoFuel;
         return RetreatPlace(g, AwayFromTheFoe(g)) is null ? RetreatStatus.NoRoom : RetreatStatus.Ready;
@@ -74,6 +75,14 @@ public sealed partial class GameState
         }
         // Den som slår för hand och redan slåss med någon som arbetar fortsätter med det, också när det kommer soldater.
         return worker && (!seen || !shoots && p.Foe >= 0 && FindPerson(p.Foe) is { } foe && foe.Role != PersonRole.Soldier && IsTarget(p, foe) && Chebyshev(p.Tile, foe.Tile) <= CivilianReach);
+    }
+
+    private bool IsInChurch(Group g)
+    {
+        if (!IsChurchTime) return false;
+        foreach (int m in g.Members)
+            if (FindPerson(m) is { } p && IsInChurch(p)) return true;
+        return false;
     }
 
     /// <summary>Så nära ska fienden vara för att gruppen ska kunna göra reträtt: inom skotthåll för den som skjuter.</summary>

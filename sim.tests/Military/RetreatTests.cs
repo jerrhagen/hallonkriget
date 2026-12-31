@@ -479,6 +479,33 @@ public class RetreatTests(ITestOutputHelper output)
         Assert.Equal(RetreatStatus.NotThisUnit, farm.State.RetreatStatusOf(0, -1));
     }
 
+    /// <summary>
+    /// På söndag förmiddag slår ingen soldat, och då går det inte heller att göra reträtt. Men gässen och hönsen går inte i kyrkan. De
+    /// slåss vidare och kan vara låsta, så för dem är det som vanligt.
+    /// </summary>
+    [Theory]
+    [InlineData("gasskvadronen", true)]
+    [InlineData("honschocktruppen", true)]
+    [InlineData("rafsbrigaden", false)]
+    [InlineData("slangbellepojkarna", false)]
+    [InlineData("flaskkavalleriet", false)]
+    public void OnlyThoseInChurchStayThere(string unit, bool goes)
+    {
+        var farm = new Farm(width: 60, height: 40);
+        while (!farm.State.IsChurchTime) farm.Run(1);
+        var a = farm.State.SpawnSoldier(0, farm.Data.Unit(unit), new TilePoint(28, 20));
+        var b = farm.State.SpawnSoldier(1, farm.Data.Unit("gasskvadronen"), new TilePoint(29, 20));
+        a.Mood = b.Mood = 5000;
+        farm.Run(3);
+        Assert.True(farm.State.IsChurchTime);
+        Assert.Equal(goes ? RetreatStatus.Ready : RetreatStatus.InChurch, Status(farm, a));
+        var from = a.Tile;
+        Retreat(farm, a);
+        Assert.Equal(goes, a.RetreatTicks > 0);
+        farm.Run(60);
+        Assert.True(goes == GameState.Chebyshev(from, a.Tile) >= 3, $"från {from} till {a.Tile}");
+    }
+
     /// <summary>Algot och Holger går därifrån ändå, kaffedrängen slåss inte och det som är uppställt för gott flyttar sig inte.</summary>
     [Fact]
     public void NotForThoseOnTheirOwn()
