@@ -592,6 +592,7 @@
     ] },
     { "titel": "Arbetet", "rader": [
       ["F1 F2 F3 F4", "Bygg, Förråd, Folk, Armé"],
+      ["F6", "Logens beställningar. En gång till: tillbaka"],
       ["Q", "Stig. Ett klick på en utlagd ruta tar bort den"],
       ["G", "Grusväg"],
       ["Z X", "Algots eller Holgers egenskaper"],
@@ -601,7 +602,7 @@
       ["Skift och klick", "På ett hus i byggfliken: slår upp det i Gårdsboken"]
     ] },
     { "titel": "Tiden", "rader": [
-      ["Mellanslag", "Stannar och fortsätter"],
+      ["Mellanslag", "Stannar och fortsätter. Mot datorn går det att ge order under tiden"],
       ["F", "Dubbel fart, och vanlig igen"],
       ["1 till 4", "Farten i en repris"],
       ["F5 och F9", "Snabbsparar och laddar"],

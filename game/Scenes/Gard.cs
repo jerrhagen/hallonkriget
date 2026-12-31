@@ -487,6 +487,9 @@ public partial class Gard : Node2D
             if (GetViewport().GuiGetFocusOwner() is not (LineEdit or TextEdit))
             {
                 _hud.Keys.Press(key);
+                // Fältet tar inte hand om de här själv, och panelen ska inte byta sida under den som skriver.
+                if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
+                if (key.Keycode == ArmyPage.LodgeKey) _hud.OpenLodge();
             }
             if (key.Keycode == Key.F12) _paper.Visible = !_paper.Visible;
             if (key.Keycode == Key.Escape) _hud.Escape();
@@ -496,8 +499,6 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
             _hud.Tricks.Press(key.Keycode);
             if (key.Keycode == HeroHome.Key) _hud.Home.Go();
-            if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.OpenTab((Hud.Tab)(key.Keycode - Key.F1));
-            if (key.Keycode == ArmyPage.LodgeKey) _hud.OpenLodge();
             if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
             if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
             if (key.Keycode == Key.F5 && _match is LocalMatch) Save(SaveFiles.Quick);

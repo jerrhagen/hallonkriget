@@ -802,8 +802,12 @@ public partial class Hud : CanvasLayer
     /// <summary>Det som var valt när logens sida öppnades med OpenLodge, tills den stängs eller man väljer något annat.</summary>
     private (List<int> Groups, Sim.People.Person? Soldier, bool Scout)? _back;
 
-    /// <summary>Den egna logen med kortast kö, eller null när gården inte har någon färdig.</summary>
-    public Building? Lodge => MyBuildings.Where(IsLodge).MinBy(b => (Waiting.Orders(b).Sum(o => o.Count), b.Id));
+    /// <summary>
+    /// Den egna logen där en ny beställning blir klar fortast: den med flest rekryter över när kön har fått sina, och är det lika den med
+    /// kortast kö. Null när gården inte har någon färdig, och i en repris, där det inte går att beställa något.
+    /// </summary>
+    public Building? Lodge => IsReplay ? null : MyBuildings.Where(IsLodge).MinBy(b =>
+        (Waiting.Orders(b).Sum(o => o.Count * Data.Units[o.Unit].Recruits) - Waiting.Recruits(b), Waiting.Orders(b).Sum(o => o.Count), b.Id));
 
     private static bool IsLodge(Building b) => b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken;
 
@@ -813,6 +817,7 @@ public partial class Hud : CanvasLayer
     /// </summary>
     public void OpenLodge()
     {
+        if (IsReplay) return;
         if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding] is var open && open.Owner == Me && IsLodge(open))
         {
             CloseBuilding();

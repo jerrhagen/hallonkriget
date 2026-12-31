@@ -21,7 +21,9 @@ public partial class PauseSign : PanelContainer
         Place();
     }
 
-    internal void Place() => Position = new Vector2(Hud.MapLeft + 10, Tablet.IsOn ? 72 : 58);
+    private static float Top => Tablet.IsOn ? 72 : 58;
+
+    internal void Place() => Position = new Vector2(Hud.MapLeft + 10, Top);
 
     public override void _Ready()
     {
@@ -41,8 +43,8 @@ public partial class PauseSign : PanelContainer
         Visible = _hud.Match is { Speed: 0, IsNetwork: false } && !_hud.IsReplay && !_hud.Blocked && !_hud.NewsOpen && !_hud.IsOpening;
         if (!Visible) return;
         Say(_hud.CornerLeft - Position.X - 6, _hud.Player.Defeated);
-        // På en telefon räcker berättarens rad över hela kartan. Då står lappen under den.
-        if (Phone.IsOn) Position = new Vector2(Position.X, Mathf.Max(72, _hud.NarratorBottom + 4));
+        // Berättarens rad ligger ovanpå och täckte det som står här. Så länge den syns står lappen under den.
+        Position = new Vector2(Position.X, Mathf.Max(Top, _hud.NarratorBottom + 4));
     }
 
     /// <summary>

@@ -14,7 +14,7 @@ namespace Hallonkriget.Game.Ui;
 /// Arméfliken: alla grupper, och överst de valda med humör, skott, bränsle, medaljer, kaffet under rasten
 /// och formationens kommandon. Är flera valda gäller kommandona alla. Algot, Holger och kaffedrängen har bara de order de har nytta av
 /// (IsLoner). Först i listan står Sixten eller Major (PetRow), som inte är någon soldat men skickas härifrån också. Fällan och logen ligger längst ner, vad som än är valt.
-/// Är det lågt eller spelar man med fingrarna står logen först på Sixtens eller Majors rad i stället, för den raden rullar aldrig undan.
+/// Spelar man med fingrarna står logen först på Sixtens eller Majors rad i stället, för den raden rullar aldrig undan.
 /// </summary>
 public partial class ArmyPage : Page
 {
@@ -108,7 +108,7 @@ public partial class ArmyPage : Page
         // Sixten eller Major ligger ovanför det som rullar: listan går till den valda gruppen, men honom ska man alltid hitta.
         var rows = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         rows.AddThemeConstantOverride("separation", 3);
-        var lodge = LodgeInTop ? LodgeButton(Tick) : null;
+        var lodge = Tablet.Fingers ? LodgeButton(Tick) : null;
         if (Hud.Pet is not null) rows.AddChild(PetRow(lodge));
         else if (lodge is not null) rows.AddChild(Row(3).With(lodge));
         AddChild(rows.With(scroll.Rolling(list)));
@@ -126,7 +126,7 @@ public partial class ArmyPage : Page
     {
         var trap = Hud.IsField ? null : TrapButton(Tablet.Fingers ? Named : Low ? Command : Cell);
         if (trap is not null) trap.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        if (!Tablet.Fingers) return !LodgeInTop && LodgeButton(Cell) is { } lodge ? trap is null ? lodge : Row(3).With(trap, lodge) : trap;
+        if (!Tablet.Fingers) return LodgeButton(Low ? Command : Cell) is { } lodge ? trap is null ? lodge : Row(3).With(trap, lodge) : trap;
         // Utan skift och med ett finger är det svårare att samla ihop hela armén.
         var all = new IconButton(Icons.Symbol("folk", Hud.Faction), Named, Style.BigButton) { IconSize = 34, Caption = "Välj alla" };
         all.OnPress(() => Hud.SelectGroups(Fighters().Select(g => g.Id).ToList(), ticking: InList));
@@ -222,9 +222,6 @@ public partial class ArmyPage : Page
 
     /// <summary>Öppnar logen, också från de andra flikarna.</summary>
     public const Key LodgeKey = Key.F6;
-
-    /// <summary>Det som ligger längst ner rullar med listan i ett lågt fönster, och med fingrarna är det fullt där.</summary>
-    private bool LodgeInTop => Low || Tablet.Fingers;
 
     /// <summary>Till logens beställningar, utan att kameran lämnar det man tittar på. Finns inte utan en färdig loge.</summary>
     private IconButton? LodgeButton(float side)
