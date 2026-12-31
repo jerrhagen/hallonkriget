@@ -1138,8 +1138,12 @@ public sealed class ComputerState
         h.Add(AttackedAt);
         h.Add(JamAt);
         h.Add(HasDisturbed);
-        h.Add(OnWatch);
-        h.Add(WatchNext);
+        // Bara i en match med en vakt från start: uppdragens summor är desamma som innan den fanns.
+        if (WatchNext != 0)
+        {
+            h.Add(OnWatch);
+            h.Add(WatchNext);
+        }
         foreach (int g in Grudges) h.Add(g);
         h.Add(Taste);
         Hero?.AddToHash(ref h);
