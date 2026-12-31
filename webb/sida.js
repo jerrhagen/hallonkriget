@@ -10,7 +10,7 @@
     : /Macintosh/.test(om) ? "mac"
     : /Linux/.test(om) ? "linux" : "";
 
-  document.querySelectorAll("details").forEach(function (d) { d.open = d.id === "starta-" + system; });
+  document.querySelectorAll('details[id^="starta-"]').forEach(function (d) { d.open = d.id === "starta-" + system; });
 
   var din = system && document.querySelector('[data-system="' + system + '"]');
   if (din) {

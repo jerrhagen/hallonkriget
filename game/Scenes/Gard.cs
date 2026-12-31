@@ -422,6 +422,8 @@ public partial class Gard : Node2D
             _hud.LetMapBe();
         }
         _hud.KeepUp(delta);
+        // På telefonen räknas det utan lådan, så att det inte ändras när den öppnas.
+        _glide.Farthest = Overview.Farthest(_match.State.Map, GetViewportRect().Size - new Vector2(Phone.IsOn ? Phone.Left + Phone.Right : Hud.MapLeft, 0));
         _glide.Advance((float)delta, pan, 7 * Settings.MapSpeed);
         var free = _camera.Position;
         // Stängs lådan på telefonen glider kartans kant tillbaka i stället för att hoppa.
@@ -566,6 +568,13 @@ public partial class Gard : Node2D
     public bool TakesFingers => !_hud.Blocked && !_hud.Reading && !_hud.IsOpening;
 
     public MapTools Tools => _hud.Tools;
+    public GroupTokens Tokens => _hud.Tokens;
+    public Minimap Minimap => _hud.Minimap;
+    public void SelectGroup(int id) => _hud.SelectGroup(id);
+
+    /// <summary>Det som ligger över kartan och tar emot tryck.</summary>
+    public IEnumerable<Rect2> Papers => _hud.OverMap;
+    public float BarBottom(float x) => _hud.BarBottom(x);
     public HeroHome Home => _hud.Home;
     public IReadOnlyList<int> SelectedGroups => _hud.SelectedGroups;
     public bool DrawerOpen => _hud.DrawerOpen;

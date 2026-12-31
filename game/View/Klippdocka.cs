@@ -87,6 +87,9 @@ public partial class Klippdocka : Node2D
     /// <summary>Kartans inzoomning i skärmens punkter. Sätts av WorldView varje bildruta.</summary>
     public static float WorldZoom { get; set; } = 1;
 
+    /// <summary>Kartan är så långt bort att konturen är en halv punkt. Den är halva figuren att rita, och på en hel karta är de många.</summary>
+    public static bool Tiny { get; set; }
+
     /// <summary>Står utanför kartan, som en ikon: ingen ytterkontur hur långt ut kartan än är zoomad.</summary>
     public bool Plain
     {
@@ -105,7 +108,7 @@ public partial class Klippdocka : Node2D
     /// <summary>Så högt över marken den flyger, i världspixlar. Den som är i luften har ingen skugga vid fötterna: den faller på marken (Shadows).</summary>
     public float Aloft { get; set; }
 
-    private bool Edged => !Plain && !Quiet && WorldZoom < EdgeBelow;
+    private bool Edged => !Plain && !Quiet && !Tiny && WorldZoom < EdgeBelow;
 
     /// <summary>Alla dockor på kartan, för den som ritar deras slagskuggor (Shadows).</summary>
     public static IReadOnlyList<Klippdocka> OnMap => Everyone;

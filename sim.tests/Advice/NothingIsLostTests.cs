@@ -215,6 +215,33 @@ public class NothingIsLostTests
         Assert.Contains("Play(\"varning\")", say[say.IndexOf("private bool Say(", StringComparison.Ordinal)..say.IndexOf("public override void _Ready()", StringComparison.Ordinal)]);
     }
 
+    /// <summary>Larmet och rådgivaren har samma ljud. Det ska betyda titta på den röda raden, och inte komma en gång till när han förklarar den.</summary>
+    [Fact]
+    public void TheAdvisorIsQuietWhenAnAlarmHasJustSounded()
+    {
+        var order = new Attention();
+        void Run(double seconds, bool alarm, bool running = true)
+        {
+            for (double t = 0; t < seconds; t += Frame) order.Update(Frame, alarm, alarm, running);
+        }
+        Run(5, alarm: false);
+        Assert.True(order.IsHeard(WarningKind.GearWithoutRecruits));
+        Assert.True(order.IsHeard(WarningKind.HouseFalls));
+        Run(6, alarm: true);
+        Assert.False(order.IsHeard(WarningKind.GearWithoutRecruits));
+        Assert.False(order.IsHeard(WarningKind.HouseFalls));
+        // I paus blir det inte längre sedan.
+        Run(200, alarm: false, running: false);
+        Assert.False(order.IsHeard(WarningKind.GearWithoutRecruits));
+        // Han förklarar larmet en stund efter att det syntes, och det är fortfarande samma sak.
+        Run(Attention.Calm + 1, alarm: false);
+        Assert.True(order.IsHeard(WarningKind.GearWithoutRecruits));
+        Assert.False(order.IsHeard(WarningKind.HouseFalls));
+        Run(Attention.Patience + Attention.Stale, alarm: false);
+        Assert.True(order.IsHeard(WarningKind.HouseFalls));
+        Assert.Contains("Turn.IsHeard(", Source().Single(f => f.Name == "AdvisorCorner.cs").Text);
+    }
+
     private static IEnumerable<(string Name, string Text)> Source()
     {
         string root = Path.Combine(ArchitectureTests.RepoRoot(), "game");

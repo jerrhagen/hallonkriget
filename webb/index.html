@@ -85,7 +85,7 @@
   <p class="besked">Spelet går att hämta här när den första utgåvan är ute.</p>
   <!--slut-->
   <!--om utgåva-->
-  <p>Version {version}. <a href="{nytt}">Vad som är nytt</a></p>
+  <p>Version {version}.</p>
   <ul class="system">
     <li data-system="windows">
       <a class="knapp" href="{windows.adress}"><b>Windows</b> <span>Windows 10 eller 11</span> <span>{windows.storlek}</span></a>
@@ -107,6 +107,12 @@
   <!--slut-->
   <!--om ingen android-->
   <p>Spelet är gjort för en dator med mus. Till surfplattor och telefoner finns det inget att hämta än.</p>
+  <!--slut-->
+  <!--om nyheter-->
+  <details id="nytt">
+    <summary>Vad som är nytt i version {version}</summary>
+{nyheter}
+  </details>
   <!--slut-->
   <!--slut-->
 </section>

@@ -27,6 +27,7 @@ public partial class GroundView : Node2D
     private int Margin => Mathf.CeilToInt(Painted + 1);
 
     private GameMap _map = null!;
+    private MarkField _field = null!;
     private TerrainProps _props = null!;
     private Relief _relief = null!;
     private MeshInstance2D _painting = null!;
@@ -47,25 +48,22 @@ public partial class GroundView : Node2D
     /// <summary>relief är kartans höjder i vyn. Den som bara visar en bild av en platt karta (menyn) lämnar den tom.</summary>
     public void Attach(GameMap map, MarkField field, TerrainProps props, Relief? relief = null)
     {
-        _map = map;
-        _props = props;
+        (_map, _field, _props) = (map, field, props);
         if (relief is null) AddChild(relief = new Relief(map));
         _relief = relief;
         var material = GroundPatterns.Material();
-        material.SetShaderParameter("falt_a", field.Texture(0));
-        material.SetShaderParameter("falt_b", field.Texture(1));
-        material.SetShaderParameter("falt_c", field.Texture(2));
-        material.SetShaderParameter("falt_stig", field.Paths);
-        material.SetShaderParameter("karta", new Vector2(map.Width, map.Height));
-        material.SetShaderParameter("forskjutning", field.Shift);
-        material.SetShaderParameter("malat", Painted);
-        material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
         // Ytan som shadern målar på: ett nät som följer höjderna, lite större än kartan så att färgen kan sluta ojämnt.
         _material = material;
-        _heights = ImageTexture.CreateFromImage(_relief.HeightImage());
-        material.SetShaderParameter("hojd", _heights);
-        Sun.Apply(material);
+        var heights = _relief.HeightImage();
+        _heights = ImageTexture.CreateFromImage(heights);
+        Fill(material);
         AddChild(_painting = new MeshInstance2D { Name = "Malning", Material = material, Mesh = _relief.Surface(Margin) });
+        if (PaintedGround.IsOn)
+        {
+            _painted = new PaintedGround(this, field, _relief, _painting, Margin, new Vector2I(map.Width, map.Height), heights, Fill);
+            foreach (var node in _painted.Nodes) AddChild(node);
+            AddChild(_painted);
+        }
 
         _cw = (map.Width + Chunk - 1) / Chunk;
         _ch = (map.Height + Chunk - 1) / Chunk;
@@ -100,6 +98,24 @@ public partial class GroundView : Node2D
         _plain ??= new ShaderMaterial { Shader = Pictures.Shader("mark_enkel") };
         foreach (string name in new[] { "falt_a", "falt_b", "falt_c", "falt_stig", "karta", "malat" }) _plain.SetShaderParameter(name, _material.GetShaderParameter(name));
         return _plain;
+    }
+
+    /// <summary>Den målade marken (PaintedGround), när den är på.</summary>
+    private PaintedGround? _painted;
+
+    /// <summary>Allt som markens skuggare vill ha utom mönstren.</summary>
+    private void Fill(ShaderMaterial material)
+    {
+        material.SetShaderParameter("falt_a", _field.Texture(0));
+        material.SetShaderParameter("falt_b", _field.Texture(1));
+        material.SetShaderParameter("falt_c", _field.Texture(2));
+        material.SetShaderParameter("falt_stig", _field.Paths);
+        material.SetShaderParameter("karta", new Vector2(_map.Width, _map.Height));
+        material.SetShaderParameter("forskjutning", _field.Shift);
+        material.SetShaderParameter("malat", Painted);
+        material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
+        material.SetShaderParameter("hojd", _heights);
+        Sun.Apply(material);
     }
 
     /// <summary>Bygger om de bitar som har en ändrad ruta, eller en ändrad granne. Är de många syns de först när Show har räknat dem.</summary>
@@ -179,6 +195,7 @@ public partial class GroundView : Node2D
         {
             _light = Sun.Version;
             Sun.Apply(_material);
+            if (_painted is not null) foreach (var material in _painted.Lit) Sun.Apply(material);
         }
         if (Busy && _waited++ < 3) return;
         _waited = 0;
