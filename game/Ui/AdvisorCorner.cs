@@ -222,8 +222,8 @@ public partial class AdvisorCorner : CanvasLayer
         (_last, _report) = (remark, report);
         _shown = 0;
         _hushed = _asked = false;
-        // Varningen hörs när den syns. Innan hörnet finns i trädet spolas matchen fram.
-        if (remark.Warning is not null && IsInsideTree()) GameAudio.Instance?.Play("varning");
+        // Varningen hörs när den syns, om inte ett larm nyss har låtit likadant. Innan hörnet finns i trädet spolas matchen fram.
+        if (remark.Warning is { } about && IsInsideTree() && Turn.IsHeard(about)) GameAudio.Instance?.Play("varning");
         Spoken?.Invoke($"{Catalog.ShortClock(_match!.State.ClockAt(remark.Tick))} {_advisor!.Name}{(remark.Warning is { } kind ? $" ({kind})" : "")}: {remark.Text}");
         if (IsInsideTree()) Refresh();
         return true;
