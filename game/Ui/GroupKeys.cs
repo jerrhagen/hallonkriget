@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
+using Hallonkriget.Sim;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -27,6 +29,12 @@ public sealed class GroupKeys
 
     private readonly Hud _hud;
     private readonly List<int>[] _saved = Enumerable.Range(0, 10).Select(_ => new List<int>()).ToArray();
+
+    /// <summary>Grupper som just ska delas, den som står sist i var och en och ticket då det sades.</summary>
+    private readonly List<(int Group, int Last, int At)> _splits = new();
+
+    /// <summary>Så många tick får en delning dröja. I en match mot andra är ordern på väg en stund.</summary>
+    private const int SplitWaits = 10 * GameState.TicksPerSecond;
 
     /// <summary>Ställena R har visat, det senaste sist.</summary>
     private readonly List<TilePoint> _shown = new();
@@ -70,22 +78,39 @@ public sealed class GroupKeys
         _hud.RefreshSoon();
     }
 
+    /// <summary>
+    /// Gruppen ska delas. Ordern går fram först i ett senare tick, och då är den nya halvan en grupp för sig: den som stod sist i den
+    /// gamla är med där.
+    /// </summary>
+    public void Splits(Group g)
+    {
+        if (_saved.Any(s => s.Contains(g.Id))) _splits.Add((g.Id, g.Members[^1], _hud.State.TickCount));
+    }
+
+    /// <summary>Den nya halvan får samma siffror som den gamla.</summary>
+    public void Refresh()
+    {
+        if (_splits.Count == 0) return;
+        _splits.RemoveAll(split =>
+        {
+            int now = _hud.State.People.FirstOrDefault(p => p.Id == split.Last)?.Group ?? -1;
+            if (now == split.Group) return _hud.State.TickCount - split.At > SplitWaits;
+            if (now >= 0)
+                foreach (var saved in _saved)
+                    if (saved.Contains(split.Group) && !saved.Contains(now)) saved.Add(now);
+            return true;
+        });
+    }
+
     private void Pick(int digit, bool add)
     {
         _saved[digit].RemoveAll(id => id >= _hud.State.Groups.Count || _hud.State.Groups[id].IsEmpty || _hud.State.Groups[id].Owner != _hud.Me);
         var saved = _saved[digit];
         if (saved.Count == 0) return;
         var now = _hud.SelectedGroups;
-        if (add) Select(now.Union(saved));
+        if (add) _hud.SelectGroups(now.Union(saved).ToList());
         else if (now.Count == saved.Count && now.All(saved.Contains)) LookAt(saved);
-        else Select(saved);
-    }
-
-    /// <summary>Anfall eller Gå som väntar på ett klick gällde de förra. Låg den kvar skulle nästa högerklick bara avbryta den.</summary>
-    private void Select(IEnumerable<int> groups)
-    {
-        if (_hud.Tools.Current is MapTools.Tool.March or MapTools.Tool.Attack) _hud.Tools.Use(MapTools.Tool.None);
-        _hud.SelectGroups(groups.ToList());
+        else _hud.SelectGroups(saved.ToList());
     }
 
     /// <summary>Mitt emellan dem. Står de så långt isär att någon hamnar utanför bilden är det den första man får se.</summary>
@@ -108,7 +133,7 @@ public sealed class GroupKeys
         // Från den sista av de valda framåt, och från den första bakåt.
         int from = chosen.Count == 0 ? (by > 0 ? -1 : 0) : by > 0 ? chosen.Max() : chosen.Min();
         int next = mine[(from + by + mine.Count) % mine.Count];
-        Select(new[] { next });
+        _hud.SelectGroup(next);
         _hud.LookAt(PlaceOf(next));
     }
 

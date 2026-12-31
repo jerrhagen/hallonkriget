@@ -632,7 +632,11 @@ public partial class ArmyPage : Page
         bool regroup = loner ? CanRegroup(chosen) : lines;
         var split = !regroup ? null : Add("dela", "Dela", Key.L, "Hälften blir en egen grupp.", () =>
         {
-            foreach (var g in chosen.Where(g => g.Members.Count > 1 && !Hud.Waiting.IsSplitting(g))) Hud.Submit(CommandType.SplitGroup, g.Id);
+            foreach (var g in chosen.Where(g => g.Members.Count > 1 && !Hud.Waiting.IsSplitting(g)))
+            {
+                Hud.Submit(CommandType.SplitGroup, g.Id);
+                Hud.Keys.Splits(g);
+            }
         });
         var merge = !regroup ? null : Add("sla_ihop", "Slå ihop", Key.I, chosen.Count > 1 ? "De valda av samma slag." : "Med den närmaste gruppen av samma slag.", () =>
         {

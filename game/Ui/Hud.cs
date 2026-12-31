@@ -490,6 +490,7 @@ public partial class Hud : CanvasLayer
     {
         // En grupp kan ha gått hem eller gått in i en annan.
         _selectedGroups.RemoveAll(id => State.Groups[id].IsEmpty || State.Groups[id].Owner != Me);
+        Keys.Refresh();
         _bar.Refresh();
         _news.Refresh();
         _notice.Refresh();
@@ -791,6 +792,9 @@ public partial class Hud : CanvasLayer
         if (wanted.Count > 0) DropScout();
         if (clicked is not null) World.Answer(clicked, VoiceMood.Picked);
         else if (wanted.Except(_selectedGroups).Any()) World.Answer(State.Groups[wanted[^1]], VoiceMood.Picked);
+        // Anfall eller Gå som väntar på ett klick gällde de förra. Låg den kvar skulle nästa högerklick bara avbryta den. Med ett finger är
+        // trycket på kartan själva ordern, och där är den som förut.
+        if (!Tablet.Fingers && Tools.Current is MapTools.Tool.March or MapTools.Tool.Attack && !wanted.ToHashSet().SetEquals(_selectedGroups)) Tools.Use(MapTools.Tool.None);
         _selectedGroups.Clear();
         _selectedGroups.AddRange(wanted);
         Ticking = ticking && wanted.Count > 0;

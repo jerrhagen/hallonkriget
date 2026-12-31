@@ -33,6 +33,8 @@
     <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs;..\game\Ui\WonMatches.cs" LinkBase="Release\Ui" />
     <!-- Texterna när man spelar med fingrarna, i Handbook/. -->
     <Compile Include="..\game\Ui\FingerWords.cs" LinkBase="Handbook\Ui" />
+    <!-- Var grupperna ställer sig när flera skickas till samma ruta. -->
+    <Compile Include="..\game\Ui\StandingRoom.cs" LinkBase="Military\Ui" />
     <!-- Repriserna att titta på. -->
     <Compile Include="..\game\Net\IMatch.cs;..\game\Net\ReplayMatch.cs" LinkBase="Replay\Net" />
     <!-- Och almanackan och texterna till det gömda i vyn, i Gomt/. -->

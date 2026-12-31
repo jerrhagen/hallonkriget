@@ -649,7 +649,8 @@ public sealed partial class MapTools
     /// <summary>
     /// Skickar de valda grupperna till rutan. Flera grupper ställer sig bredvid varandra med rutan i mitten,
     /// i samma ordning som de står, så att de inte korsar varandra. De som skjuter eller bär kaffe går i ett led
-    /// bakom de andra, och är de många blir det flera led (sim/Military/Lineup.cs).
+    /// bakom de andra, och är de många blir det flera led (sim/Military/Lineup.cs). Den vars plats är upptagen av ett träd eller vatten
+    /// får en egen intill (StandingRoom).
     /// </summary>
     private void March(TilePoint to, int facing)
     {
@@ -683,13 +684,10 @@ public sealed partial class MapTools
 
         int Wide(Group g) => Math.Max(1, Math.Min(_hud.Waiting.Columns(g), g.Members.Count));
         bool StaysBehind(Group g) => _hud.Data.Units[g.Unit] is { IsRanged: true } or { Server: true };
-        var places = Lineup.Arrange(groups.Select(g => (Wide(g), (g.Members.Count + Wide(g) - 1) / Wide(g), StaysBehind(g))).ToList());
+        var tiles = StandingRoom.For(State.Map, to, toward, groups.Select(g => (Wide(g), (g.Members.Count + Wide(g) - 1) / Wide(g), StaysBehind(g))).ToList());
         for (int i = 0; i < groups.Count; i++)
         {
-            var (along, behind) = places[i];
-            var tile = new TilePoint(to.X + along * rx - behind * fx, to.Y + along * ry - behind * fy);
-            if (!State.Map.Inside(tile) || !State.Map.IsWalkable(tile, MoveClass.Foot)) tile = to;
-            _hud.Submit(CommandType.MoveGroup, groups[i].Id, tile.X, tile.Y);
+            _hud.Submit(CommandType.MoveGroup, groups[i].Id, tiles[i].X, tiles[i].Y);
             // Utan ett utpekat håll ställer sig en ensam grupp som den går. Flera ska stå på linje.
             if (facing >= 0 || groups.Count > 1) _hud.Submit(CommandType.TurnGroup, groups[i].Id, toward);
         }
