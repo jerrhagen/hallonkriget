@@ -666,8 +666,9 @@ public sealed partial class MapTools
         LineUp(groups, to, facing);
         if (_hud.IsReplay) return;
         OrdersGiven++;
-        _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
-        foreach (var g in groups) _hud.Answered(g.Id);
+        // Står alla låsta i närstrid går ingen dit. Då säger ordet över dem det, och inget kryss.
+        if (groups.Any(g => !_hud.Locks.Of(g).IsStuck)) _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
+        foreach (var g in groups) _hud.AnsweredMove(g.Id, to);
     }
 
     private void LineUp(List<Group> groups, TilePoint to, int facing)

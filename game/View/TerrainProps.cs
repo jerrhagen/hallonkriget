@@ -366,6 +366,9 @@ public sealed class TerrainProps
     }
 
     private static readonly string[] Forgotten = { "hink", "hink_valt", "vagnshjul", "raefsa", "vedklabb", "stovel", "mjolkkanna" };
+    /// <summary>Stöveln är ritad stor nog för tidningens bilder. På kartan ska den passa någons fot.</summary>
+    private const float Boot = 0.62f;
+
     private static readonly string[] Junk = { "hink_valt", "vagnshjul", "stovel", "hink" };
 
     private static string Flower(ref TileRandom r) => r.Next() switch
@@ -431,7 +434,7 @@ public sealed class TerrainProps
     {
         var q = Spot(p, ref r);
         float scale = r.Range(min, max);
-        if (Open(q)) items.Add(new GroundItem(sprite, q * Tile, scale, layer));
+        if (Open(q)) items.Add(new GroundItem(sprite, q * Tile, sprite.Name == "stovel" ? scale * Boot : scale, layer));
     }
 
     // ---- Kanter ----
