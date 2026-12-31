@@ -517,7 +517,11 @@ public sealed partial class HostSession : NetSession
         if (step > game.NextStep + Lockstep.MaxStepsAhead) throw new InvalidDataException("Listan är för långt fram");
         // Bara värden ger tillbaka en gård, och bara i sin egen lista.
         if (commands.Any(c => c.Type == CommandType.HumanReturns)) throw new InvalidDataException("Det bestämmer värden");
-        if (!game.Needed(player, step) || !game.AddBatch(player, step, commands)) return;
+        if (!game.Needed(player, step) || game.HasBatch(player, step)) return;
+        // Bara värden lämnar över en gård till datorn, i det första steget som saknas (TakeOver). Gjorde en gäst det längre fram blev det
+        // ett hål före, som ingen fyllde, och matchen stod för alltid. En lista som vi redan har får innehålla det: då kom den härifrån.
+        if (commands.Any(c => c.Type == CommandType.ComputerTakeover)) throw new InvalidDataException("Det bestämmer värden");
+        if (!game.AddBatch(player, step, commands)) return;
         RecentIsDue();
         SendToOthers(new StepBatch((byte)player, step, commands) { Round = Round }, except: _seats[player].Peer);
     }
