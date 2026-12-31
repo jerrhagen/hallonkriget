@@ -227,7 +227,7 @@ public sealed partial class HandBar : Control
         var below = _hud.OnScreen(middle + new Vector2(0, half + WorldView.Tile));
         var size = new Vector2(KeysWide, Key);
         var at = new Vector2(below.X - size.X / 2, below.Y + 4);
-        var least = new Vector2(Hud.MapLeft + Edge, 72);
+        var least = new Vector2(Hud.MapLeft + Edge, Mathf.Max(72, _hud.AlarmBottom + 4));
         if (at.Y + size.Y > Size.Y - Edge)
         {
             float above = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;

@@ -1044,6 +1044,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Det som står på larmen just nu.</summary>
     public string AlarmText => _alarms.Said;
 
+    /// <summary>Låtsas att de larmen pågår (--larm).</summary>
+    public void PretendAlarms(string[] keys) => _alarms.Pretended = keys;
+
     /// <summary>Vem eller vad som är under musen och hur det är med det, för raden vid musen.</summary>
     public (string Name, string Status, Color Color)? Hovered()
     {

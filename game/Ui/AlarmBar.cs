@@ -132,9 +132,23 @@ public sealed partial class AlarmBar : VBoxContainer
 
     // ---- Lägena ----
 
+    /// <summary>Låtsade larm, för att se raderna utan att vänta på ett krig: --larm=hus,arme,grupp (namnen i data/berattaren.json).</summary>
+    public string[] Pretended { get; set; } = Array.Empty<string>();
+
+    private Alarm Pretend(string key)
+    {
+        var s = _hud.State;
+        var house = _hud.MyBuildings.First();
+        var at = new TilePoint(s.Map.Width / 2, s.Map.Height / 2);
+        var kind = key switch { "hus" => AlarmKind.House, "djur" => AlarmKind.Birds, "snaret" => AlarmKind.Thicket, "grupp" => AlarmKind.Group, _ => key.StartsWith("arme") ? AlarmKind.Army : AlarmKind.Hero };
+        return new Alarm(kind, "prov" + key, at, _hud.Lines.Say("larm." + key, 0, ("grannen", _hud.Called(_hud.Me)), ("hus", NarratorLines.Small(house.Def.Name)), ("de", "gässen"),
+            ("vilka", "tjugo man och tio gäss"), ("tid", Advisor.When(80)), ("riktning", NarratorLines.QuarterOf(s, at, _hud.Me)), ("vi", "slangbellepojkarna"),
+            ("plats", "vid hallonsnåret"), ("gubben", Catalog.HeroName(_hud.Data, _hud.Faction))), kind is AlarmKind.House or AlarmKind.Thicket ? 47 : -1);
+    }
+
     private List<Alarm> Now(IReadOnlyList<Person> fighters)
     {
-        var now = new List<Alarm>();
+        var now = Pretended.Select(Pretend).ToList();
         var s = _hud.State;
         if (_hud.IsReplay || s.Winner >= 0 || s.Players[_hud.Me].Defeated || s.Mission is { Outcome: not Sim.Campaign.MissionOutcome.Ongoing }) return now;
         string Say(string key, params (string, string)[] fill) => _hud.Lines.Say("larm." + key, 0, fill);

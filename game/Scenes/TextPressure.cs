@@ -20,7 +20,7 @@ namespace Hallonkriget.Game;
 /// eller en armé är på väg hit, och femton sekunder efter det. En match med krig: --snabbstart --textmatt=30, eller --spola=30 --textmatt=45.
 ///
 /// --nara=2 tittar så nära det går på huset (1,3 annars), och med --kamera= står kameran där den står. --hand=25 är en spelare som gör en
-/// sak var tjugofemte sekund (6 annars).
+/// sak var tjugofemte sekund (6 annars). --textbilder=mapp sparar en bild varje gång en ny text har kommit upp (kräver ett fönster).
 ///
 ///     $GODOT --headless --path game --fixed-fps 10 -- --textmatt=15 --telefon --karta=grannarna --peka=800,400
 /// </summary>
@@ -48,10 +48,14 @@ public partial class TextPressure : Node
     private double _war, _sinceWar = double.MaxValue, _sinceAlarm = double.MaxValue, _warTwo, _alarmed;
     private double _any, _two, _whole, _quiet, _longestQuiet;
     private int _look = -1;
+    private readonly string? _pictures;
+    private int _picture = -1;
+    private string _name = "";
 
-    /// <summary>close är zoomen vid huset, eller null när kameran ska stå still.</summary>
-    public TextPressure(Gard farm, Hud hud, float minutes, float? close)
+    /// <summary>close är zoomen vid huset, eller null när kameran ska stå still. pictures är mappen som bilderna hamnar i.</summary>
+    public TextPressure(Gard farm, Hud hud, float minutes, float? close, string? pictures = null)
     {
+        _pictures = pictures;
         (_hud, _until, _close, _from) = (hud, (int)(minutes * 60 * GameState.TicksPerSecond), close, hud.Camera.Position);
         Name = "Textmatt";
         farm.Spoken += _said.Add;
@@ -77,7 +81,11 @@ public partial class TextPressure : Node
         foreach (var (name, at) in seen)
         {
             string text = TextOf(name);
-            if (!_now.TryGetValue(name, out var shown) || shown.Text != text) _all.Add(_now[name] = shown = new Shown(name, s.TickCount, text, _hud.WeightOf(name), war, since));
+            if (!_now.TryGetValue(name, out var shown) || shown.Text != text)
+            {
+                _all.Add(_now[name] = shown = new Shown(name, s.TickCount, text, _hud.WeightOf(name), war, since));
+                if (_picture < 0) (_picture, _name) = (5, $"{s.TickCount / 600:00}.{s.TickCount / 10 % 60:00}_{NameOf(shown.Weight)}");
+            }
             shown.Seconds += delta;
             shown.Most = Math.Max(shown.Most, at.Area / map.Area);
         }
@@ -87,10 +95,21 @@ public partial class TextPressure : Node
         if (seen.Count > 1) _two += delta;
         _quiet = seen.Count > 0 ? 0 : _quiet + delta;
         _longestQuiet = Math.Max(_longestQuiet, _quiet);
+        if (_pictures is not null) TakePicture();
         if (s.TickCount < _until && s.Winner < 0) return;
         Print();
         GetTree().Quit();
     }
+
+    /// <summary>Bara de bildrutor som blir en bild ritas, så att det går fort.</summary>
+    private void TakePicture()
+    {
+        if (_picture == 0) GetViewport().GetTexture().GetImage().SavePng(System.IO.Path.Combine(_pictures!, _name + ".png"));
+        if (_picture >= 0) _picture--;
+        RenderingServer.RenderLoopEnabled = _picture is >= 0 and <= 3;
+    }
+
+    private static string NameOf(Weight w) => w switch { Weight.Alarm => "larm", Weight.News => "besked", _ => "småprat" };
 
     /// <summary>Det senaste de sade. Radion och vimpeln säger inte till, men var och en av dem är borta en stund mellan texterna.</summary>
     private string TextOf(string name) => name switch
@@ -123,7 +142,6 @@ public partial class TextPressure : Node
         // "mån 07:12 Sixten: Bygg ..." är inte ord att läsa förrän efter kolonet.
         static string Said(string text) => text.IndexOf(": ", StringComparison.Ordinal) is > 0 and var at ? text[(at + 2)..] : text;
         foreach (var t in _all) GD.Print($"Text: {t.From / 600,2}:{t.From / 10 % 60:00} {t.By} {N(t.Seconds)} s, {N(t.Most * 100)} % av kartan, {NameOf(t.Weight)}{(t.War ? ", krig" : "")}. {Said(t.Text)}");
-        static string NameOf(Weight w) => w switch { Weight.Alarm => "larm", Weight.News => "besked", _ => "småprat" };
         static string Bare(Shown t) => string.Concat(Said(t.Text).Where(c => !char.IsDigit(c)));
         double minutes = _whole / 60;
         foreach (var by in _all.GroupBy(t => t.By).OrderByDescending(g => g.Sum(t => t.Seconds)))

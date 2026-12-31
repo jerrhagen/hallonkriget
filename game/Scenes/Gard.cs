@@ -27,6 +27,7 @@ namespace Hallonkriget.Game;
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish, och --gor=varv går runt huset), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// --textmatt=15 låter en låtsad nybörjare spela så många minuter och räknar texten som kommer av sig själv (TextPressure.cs).
+/// --larm=hus,arme,grupp låtsas att de larmen pågår (AlarmBar.cs).
 /// --autospar=10 sparar av sig självt var tionde sekund, också när Regi spelar.
 /// </summary>
 public partial class Gard : Node2D
@@ -203,7 +204,7 @@ public partial class Gard : Node2D
 
         if (Args.ContainsKey("provspara")) TrySaveAndLoad();
         if (Args.TryGetValue("textmatt", out var measured))
-            AddChild(new TextPressure(this, _hud, float.Parse(measured, CultureInfo.InvariantCulture), cam is null ? float.Parse(Args.GetValueOrDefault("nara", "1.3"), CultureInfo.InvariantCulture) : null));
+            AddChild(new TextPressure(this, _hud, float.Parse(measured, CultureInfo.InvariantCulture), cam is null ? float.Parse(Args.GetValueOrDefault("nara", "1.3"), CultureInfo.InvariantCulture) : null, Args.GetValueOrDefault("textbilder")));
         // Skärmbilder och prov ska inte lämna sparfiler efter sig.
         if (Arguments.Parse().TryGetValue("autospar", out var often)) StartAutoSaves(double.Parse(often, CultureInfo.InvariantCulture));
         else if (!Regi.Active) StartAutoSaves(AutoSaves.Every);
@@ -213,6 +214,7 @@ public partial class Gard : Node2D
         if (Args.TryGetValue("hastighet", out var speed)) _match.Speed = int.Parse(speed);
         if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end switch { "forlust" => 1, "ute" => EndScene.Undecided, _ => 0 });
         if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
+        if (Args.TryGetValue("larm", out var alarms)) _hud.PretendAlarms(alarms.Split(','));
         if (Args.TryGetValue("bok", out var page)) _hud.OpenBook(BookTopic.Named(data, BookPage.Read(data), page));
         Open = this;
         SaveFiles.Photograph = TakePicture;
