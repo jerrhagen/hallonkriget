@@ -280,7 +280,19 @@ public partial class WorldView : Node2D
         FitSurface();
     }
 
-    private void FitSurface() => _surface = WorldSurface.Fit(_surface, this, _light, _rain, _rainbow);
+    private void FitSurface() => _surface = WorldSurface.Fit(_surface, this, _light, _paper, _rain, _rainbow);
+
+    private CanvasLayer? _paper;
+
+    /// <summary>Pappret som ligger över kartan. Ytan lägger på det själv när kartan ritas i färre punkter.</summary>
+    public CanvasLayer? Paper
+    {
+        set
+        {
+            _paper = value;
+            FitSurface();
+        }
+    }
 
     public override void _ExitTree()
     {

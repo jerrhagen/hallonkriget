@@ -29,6 +29,14 @@ public sealed partial class WorldSurface : SubViewport
 
     /// <summary>Den färdiga bilden, förstorad under allt annat på skärmen.</summary>
     private readonly CanvasLayer _picture = new() { Name = "Ytans bild", Layer = -1 };
+    private readonly TextureRect _enlarged;
+
+    /// <summary>
+    /// Pappret som ligger över kartan. Förstoringen lägger på det i samma drag, så att skärmen inte fylls en gång till: lagret ligger kvar och
+    /// säger om pappret är på (F12), men dess bild är gömd så länge ytan finns.
+    /// </summary>
+    private CanvasLayer? _paper;
+    private bool? _papered;
 
     /// <summary>Så stor del av skärmens punkter, åt vart håll, som världen ritas i just nu. 1 är alla.</summary>
     public static float Share => Settings.WorldPoints == 67 ? 2 / 3f : Settings.WorldPoints / 100f;
@@ -40,27 +48,34 @@ public sealed partial class WorldSurface : SubViewport
         (Disable3D, HandleInputLocally, GuiDisableInput) = (true, false, true);
         RenderTargetUpdateMode = UpdateMode.Always;
         RenderTargetClearMode = ClearMode.Always;
-        var rect = new TextureRect
+        _enlarged = new TextureRect
         {
+            Material = new ShaderMaterial { Shader = Pictures.Shader("yta") },
             Texture = GetTexture(), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale,
             TextureFilter = CanvasItem.TextureFilterEnum.Linear, MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _picture.AddChild(rect);
+        ((ShaderMaterial)_enlarged.Material).SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));
+        _enlarged.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _picture.AddChild(_enlarged);
     }
 
     /// <summary>
     /// Ger världen den yta inställningen säger, eller tar bort den hon har. world är noden vars barn är världen, light dess ljuskarta och
-    /// layers det som ligger mot skärmen men hör till världen, som regnet. Svarar ytan, eller null med Full.
+    /// layers det som ligger mot skärmen men hör till världen, som regnet, och paper pappret över den. Svarar ytan, eller null med Full.
     /// </summary>
-    public static WorldSurface? Fit(WorldSurface? now, CanvasItem world, LightMap? light, params CanvasLayer?[] layers)
+    public static WorldSurface? Fit(WorldSurface? now, CanvasItem world, LightMap? light, CanvasLayer? paper, params CanvasLayer?[] layers)
     {
         if (Share < 1)
         {
-            if (now is not null) return now;
+            if (now is not null)
+            {
+                now.Lay(paper);
+                return now;
+            }
             now = new WorldSurface(world, light, layers);
             world.AddChild(now);
             world.AddChild(now._picture);
+            now.Lay(paper);
             return now;
         }
         if (now is null) return null;
@@ -68,6 +83,7 @@ public sealed partial class WorldSurface : SubViewport
         now._screen.CanvasCullMask |= OnSurface;
         world.VisibilityLayer = 1;
         foreach (var child in world.GetChildren()) if (child is CanvasItem item) item.VisibilityLayer = 1;
+        now.Lay(null);
         world.RemoveChild(now._picture);
         world.RemoveChild(now);
         now._picture.QueueFree();
@@ -103,12 +119,33 @@ public sealed partial class WorldSurface : SubViewport
         if (_light is not null && IsInstanceValid(_light)) RenderingServer.ViewportSetParentViewport(_light.GetViewportRid(), _screen.GetViewportRid());
     }
 
+    private void Lay(CanvasLayer? paper)
+    {
+        if (paper == _paper) return;
+        Show(_paper, true);
+        Show(_paper = paper, false);
+
+        static void Show(CanvasLayer? paper, bool shown)
+        {
+            if (paper is not null && IsInstanceValid(paper)) foreach (var child in paper.GetChildren()) if (child is CanvasItem item) item.Visible = shown;
+        }
+    }
+
     private static void Place(Node child)
     {
         if (child is CanvasItem item) item.VisibilityLayer = item is IStaysSharp ? OnScreen : OnSurface;
     }
 
-    public override void _Process(double delta) => Measure();
+    public override void _Process(double delta)
+    {
+        Measure();
+        bool papered = _paper is { Visible: true };
+        if (papered == _papered) return;
+        _papered = papered;
+        ((ShaderMaterial)_enlarged.Material).SetShaderParameter("strength", papered ? 0.9f : 0);
+        ((ShaderMaterial)_enlarged.Material).SetShaderParameter("pigment_noise", papered ? 0.05f : 0);
+        ((ShaderMaterial)_enlarged.Material).SetShaderParameter("vignette", papered ? 0.22f : 0);
+    }
 
     /// <summary>Ytan följer fönstret och inställningen.</summary>
     private void Measure()
