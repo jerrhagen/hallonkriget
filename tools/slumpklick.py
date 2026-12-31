@@ -171,9 +171,11 @@ def step(rng, mode):
     return rng.choice(KEYS)
 
 
-def hero(rng, args, phone):
-    """Med platserna: gubben väljs, går till en plats, eller använder det han kan. Kartan flyttar sig dit ibland."""
-    where = next(a.split("=")[1] for a in args if a.startswith("--karta="))
+def hero(rng, args, phone, plain):
+    """Med platserna: gubben väljs, går till en plats, eller använder det han kan. Kartan flyttar sig dit ibland. Ett uppdrag har ingen karta i argumenten, och då blir det steget plain."""
+    where = next((a.split("=")[1] for a in args if a.startswith("--karta=")), None)
+    if where is None:
+        return plain
     spots = json.loads((Path(__file__).resolve().parent.parent / f"data/maps/{where}.json").read_text(encoding="utf-8")).get("places", [])
     x, y = rng.choice(spots)["at"] if spots else (rng.randint(4, 60), rng.randint(4, 40))
     x, y = x + rng.randint(-2, 2), y + rng.randint(-2, 2)
@@ -470,7 +472,7 @@ def click(opts, folder):
                 if opts.surfplatta or opts.telefon:
                     steps = [finger(rng, s, opts.telefon) for s in steps]
                 if opts.platser or opts.slagfalt:
-                    steps = [hero(rng, args, opts.telefon) if rng.random() < 0.08 else s for s in steps]
+                    steps = [hero(rng, args, opts.telefon, s) if rng.random() < 0.08 else s for s in steps]
                 history = (history + steps)[-400:]
                 here += len(steps)
                 done += len(steps)

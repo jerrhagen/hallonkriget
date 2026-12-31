@@ -322,7 +322,8 @@ public partial class ArmyPage : Page
             count.Text = IsJustOne(g) ? "" : g.Members.Count.ToString();
             mood.SetMood(Hud.MoodPercent(Members(g)));
             // Ikonen säger varför gruppen står still, också utan att man väljer den.
-            order.Path = GroupStatus.Of(Hud, g).Icon;
+            var now = GroupStatus.Of(Hud, g);
+            (order.Path, order.Urgent) = (now.Icon, now.IsUrgent);
             MenuParts.SetChosen(b, Hud.SelectedGroups.Contains(g.Id));
         });
         return Tablet.Fingers ? Row(3).With(Face(g, Tick, 36), b.Fill()) : b;
