@@ -53,11 +53,11 @@ public sealed class AdvicePlayer
 
     private int _quietUntil;
 
-    public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None, bool gang = false)
+    public AdvicePlayer(GameData data, string advice, Faction faction, byte player, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
     {
         _data = data;
         _player = player;
-        _advisor = new Advisor(AdvisorLines.Parse(advice, faction), player) { Lessons = Lesson.ParseMatch(advice, faction, data, start, thicket, sight, places, gang) };
+        _advisor = new Advisor(AdvisorLines.Parse(advice, faction), player) { Lessons = Lesson.ParseMatch(advice, faction, data, start, thicket, sight, places) };
     }
 
     /// <summary>Det rådgivaren har sagt, med ticket.</summary>

@@ -11,8 +11,8 @@ using Hallonkriget.Sim.Tests.Campaign;
 namespace Hallonkriget.Sim.Tests.Military;
 
 /// <summary>
-/// Kortlaget och Jaktlaget, Algots och Holgers kamrater (gang i data/units.json): finns från start när två gårdar möts med platser, tar inga hus,
-/// räknas inte vid husen eller i snåret och kommer tillbaka när de har vilat. Datorns går med gubben till platserna och aldrig till grannens gård.
+/// Kortlaget och Jaktlaget, Algots och Holgers kamrater (gang i data/units.json): finns från start i en match med platser, tar inga hus,
+/// räknas inte vid husen eller i snåret, och i början av matchen kommer de tillbaka när de har vilat. Datorns går med gubben till platserna och aldrig till grannens gård.
 /// </summary>
 public class GangTests
 {
@@ -22,10 +22,10 @@ public class GangTests
 
     private static UnitDef Unit => TestData.Game.Unit("ganget");
 
-    private static GameState Match(string map, bool computer = false, bool places = true, Difficulty level = Difficulty.Normal, ulong seed = 5, MatchStart start = MatchStart.Normal, int farms = 2, GameData? data = null)
+    private static GameState Match(string map, bool computer = false, bool places = true, Difficulty level = Difficulty.Normal, ulong seed = 5, MatchStart start = MatchStart.Normal)
     {
         var def = TestData.Map(map);
-        return GameState.NewMatch(MatchSetup.OnMap(seed, def, data ?? TestData.Game, def.Starts.Take(farms).Select((_, i) => new PlayerSetup((Faction)(i % 2), computer && i > 0, null, level)).ToArray()) with
+        return GameState.NewMatch(MatchSetup.OnMap(seed, def, TestData.Game, def.Starts.Select((_, i) => new PlayerSetup((Faction)(i % 2), computer && i > 0, null, level)).ToArray()) with
         {
             Start = start,
             Places = places ? PlaceRule.Places : PlaceRule.None,
@@ -52,33 +52,6 @@ public class GangTests
                 // Ingen armé och ingen befolkning: gården har samma sängar och samma väg till de första soldaterna som förut.
                 Assert.Equal(0, s.ArmySize(p.Id));
             }
-        }
-    }
-
-    /// <summary>
-    /// Med fler än två gårdar är gubbarna ensamma, och matchen är som om gänget inte fanns i speldatan: samma summor hur många och hur starka
-    /// de än är. Det är antalet gårdar i matchen som räknas, inte kartan: två på Hallonbacken har sina gäng (EveryFarmHasItsOwnFromTheStart).
-    /// </summary>
-    [Theory, InlineData(3), InlineData(4)]
-    public void WithMoreThanTwoFarmsThereIsNoGang(int farms)
-    {
-        var other = GameData.FromFiles(file => file switch
-        {
-            "platser.json" => TestData.Read(file).Replace("\"gang\": 4", "\"gang\": 9"),
-            "units.json" => TestData.Read(file).Replace("\"id\": \"ganget\", \"name\": \"Gänget\", \"faction\": \"both\", \"attack\": 3", "\"id\": \"ganget\", \"name\": \"Gänget\", \"faction\": \"both\", \"attack\": 9"),
-            _ => TestData.Read(file),
-        });
-        Assert.NotEqual(Unit.Attack, other.Unit("ganget").Attack);
-        Assert.Equal(9, other.Places!.Gang);
-        GameState a = Match("hallonbacken", computer: true, farms: farms), b = Match("hallonbacken", computer: true, farms: farms, data: other);
-        Assert.False(a.HasGang);
-        Assert.NotEmpty(a.Places);
-        for (int minute = 0; minute < 8; minute++)
-        {
-            a.Run(Minute);
-            b.Run(Minute);
-            Assert.All(a.Players, p => Assert.Empty(Of(a, p.Id)));
-            Assert.Equal(a.Hash(), b.Hash());
         }
     }
 
@@ -194,26 +167,33 @@ public class GangTests
         Assert.True(home.IsTaken);
     }
 
-    /// <summary>Den som har gett upp går inte ut igen så länge det står en fiendesoldat på gården, men sedan gör den det.</summary>
+    /// <summary>Gänget är till för början av matchen: den som har vilat färdigt sedan stannar hemma, och den som ännu står ute gör som förut.</summary>
     [Fact]
-    public void NobodyComesOutInTheMiddleOfAnAttack()
+    public void LaterTheOneWhoGivesUpStaysAtHome()
     {
         var s = Match("grannarna");
-        s.Run(10);
-        var door = Home(s, 0).Entrance;
-        foreach (var p in Of(s, 0)) s.HurtForTest(p, 1000);
-        var rake = s.SpawnSoldier(1, s.Data.Unit("rafsbrigaden"), new TilePoint(door.X + 6, door.Y + 6));
-        for (int t = 0; t < 6 * Minute; t++)
-        {
-            // Gubben skulle skjuta räfsan, så han står en bit bort.
-            Field.Put(s, s.HeroOf(0)!, new TilePoint(door.X + 25, door.Y + 6));
-            (rake.Tile, rake.Mood) = (new TilePoint(door.X + 6, door.Y + 6), s.MaxMood(rake));
-            s.Tick(Nothing);
-        }
-        Assert.All(Of(s, 0), p => Assert.Equal(PersonJob.Resting, p.Job));
-        s.HurtForTest(rake, 1000);
-        s.Run(5 * Second);
-        Assert.All(Of(s, 0), p => Assert.Equal(PersonJob.Soldiering, p.Job));
+        s.Run(TestData.Game.Places!.GangReturnTicks - 1);
+        Assert.True(s.GangReturns);
+        s.Run(1);
+        Assert.False(s.GangReturns);
+        var own = Of(s, 0);
+        foreach (var p in own.Skip(1)) s.HurtForTest(p, 1000);
+        s.Run(10 * Minute);
+        Assert.Equal(TestData.Game.Places!.Gang, Of(s, 0).Count);
+        Assert.Equal(PersonJob.Soldiering, own[0].Job);
+        Assert.All(own.Skip(1), p => Assert.True(p.Job == PersonJob.Resting && p.Inside && p.Group < 0, $"{p.Job}"));
+    }
+
+    /// <summary>Också när fler än två gårdar möts, och när kartan har fler platser än gårdar.</summary>
+    [Theory, InlineData(3), InlineData(4)]
+    public void ThreeAndFourFarmsHaveTheirsToo(int farms)
+    {
+        var def = TestData.Map("hallonbacken");
+        var players = Enumerable.Range(0, farms).Select(i => new PlayerSetup((Faction)(i % 2), false, null, Difficulty.Normal)).ToArray();
+        var s = GameState.NewMatch(MatchSetup.OnMap(5, def, TestData.Game, players) with { Places = PlaceRule.Places });
+        s.Run(20 * Second);
+        Assert.Equal(farms, s.Players.Count);
+        Assert.All(s.Players, p => Assert.Equal(TestData.Game.Places!.Gang, Of(s, p.Id).Count));
     }
 
     /// <summary>De tar inte grannens hus.</summary>

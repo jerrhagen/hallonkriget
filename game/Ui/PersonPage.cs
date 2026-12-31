@@ -65,7 +65,7 @@ public partial class PersonPage : Page
         percent.CustomMinimumSize = new Vector2(30, 0);
         percent.HorizontalAlignment = HorizontalAlignment.Right;
         var moodLine = Line("Humör", Row(6).Fill().With(mood, percent));
-        Hud.Card.Explain(moodLine, c => c.Title("Humör").Line("Sjunker hela tiden. Mat höjer det. " + PersonTexts.AtZero(p.Unit < 0 ? null : Hud.Data.Units[p.Unit])));
+        Hud.Card.Explain(moodLine, c => c.Title("Humör").Line("Sjunker hela tiden. Mat höjer det. " + PersonTexts.AtZero(Hud.State, p.Unit < 0 ? null : Hud.Data.Units[p.Unit])));
         rows.AddChild(moodLine);
         Live(() =>
         {

@@ -20,20 +20,15 @@ public sealed partial class GameState
         hero.Unit >= 0 && Data.Units[hero.Unit] is { Household: true } u && hero.Job == PersonJob.Soldiering && HomeOf(hero.Owner) is { IsTaken: false } home
         && Chebyshev(hero.Tile, home.Entrance) <= Data.Heroes.HomeRadius * (u.Gang ? 2 : 1);
 
-    /// <summary>Så nära stugans dörr är en fiendesoldat på gården, för den i gänget som ska gå ut.</summary>
-    private const int YardRadius = 15;
-
     /// <summary>
-    /// Den i gänget som har vilat färdigt går inte ut medan det står fiendesoldater på gården. Annars kom de ut igen gång på gång mitt i
-    /// ett anfall, och då tog det aldrig slut: matcherna blev sex minuter längre, och med fyra gårdar slutade nästan hälften oavgjort.
+    /// Går den i gänget som har vilat ut igen? Bara i början av matchen (gang_returns_minutes i data/platser.json): gänget är till för
+    /// de små mötena innan gårdarna har sina soldater. När det gick ut hela matchen tog de sena anfallen aldrig slut, och med fyra
+    /// datorer på hallonbacken slutade nästan fyra matcher av tio oavgjort.
     /// </summary>
-    private bool StaysInside(Person p)
-    {
-        if (p.Unit < 0 || !Data.Units[p.Unit].Gang || HomeOf(p.Owner) is not { } home) return false;
-        foreach (var q in _people)
-            if (q.Role == PersonRole.Soldier && q.Job == PersonJob.Soldiering && AreEnemies(p.Owner, q.Owner) && Chebyshev(q.Tile, home.Entrance) <= YardRadius) return true;
-        return false;
-    }
+    public bool GangReturns => Data.Places is { } rules && TickCount < rules.GangReturnTicks;
+
+    /// <summary>Stannar den här hemma för gott? Den som blir av med stugan går ut som alla andra.</summary>
+    private bool StaysInside(Person p) => p.Unit >= 0 && Data.Units[p.Unit].Gang && !GangReturns && HomeOf(p.Owner) is not null;
 
     /// <summary>Så långt når soldaten. Gubben når längre uppe i sitt jakttorn.</summary>
     private int RangeOf(Person p, UnitDef u) => u.Hero && TowerOf(p) is { } tower ? tower.Def.TowerRange : u.Range;

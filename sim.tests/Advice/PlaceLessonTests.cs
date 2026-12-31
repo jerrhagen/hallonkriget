@@ -17,7 +17,7 @@ public class PlaceLessonTests
     private const int Second = GameState.TicksPerSecond;
     private static readonly TilePoint Near = new(30, 10), Far = new(60, 30);
 
-    private static Lesson[] Of(Faction faction) => Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game, places: PlaceRule.Places, gang: true);
+    private static Lesson[] Of(Faction faction) => Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game, places: PlaceRule.Places);
 
     private static GameState Match(params MapPlace[] places)
     {
@@ -130,6 +130,13 @@ public class PlaceLessonTests
         Assert.DoesNotContain(Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game), l => l.NextPlace);
     }
 
+    /// <summary>Gänget ska med till platserna, och rådet säger vad det heter på gården.</summary>
+    [Theory]
+    [InlineData(Faction.Torpet)]
+    [InlineData(Faction.Storgarden)]
+    public void TheGangIsInTheAdvice(Faction faction) =>
+        Assert.All(Of(faction).Where(l => l.TakePlace >= 0 || l.NextPlace), l => Assert.Contains(TestData.Game.Unit("ganget").NameIn(faction), l.Text));
+
     /// <summary>Strax innan platsen ger något ska gubben dit. Inte när han är där, inte när fickan är full, och aldrig efteråt.</summary>
     [Fact]
     public void HeIsSentThereJustBeforeItGives()
@@ -217,21 +224,6 @@ public class PlaceLessonTests
         Assert.InRange(said.First(l => l.Text == table.Text).Tick - said.First(l => l.Text == take.Text).Tick, Advisor.LessonPause, 30 * Second);
     }
 
-    /// <summary>Råden om platserna nämner kamraterna när de är med, och bara då. I övrigt är det samma råd.</summary>
-    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
-    public void TheAdviceNamesTheGangOnlyWhenItIsThere(Faction faction)
-    {
-        Lesson[] Places(bool gang) => Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game, places: PlaceRule.Places, gang: gang).Where(l => l.TakePlace >= 0 || l.NextPlace).ToArray();
-        static bool Names(Lesson l) => l.Text.Contains("Kortlaget") || l.Text.Contains("Jaktlaget");
-        string own = TestData.Game.Unit("ganget").NameIn(faction);
-        Lesson[] with = Places(true), without = Places(false);
-        Assert.Equal(4, with.Length);
-        Assert.All(with, l => Assert.Contains(own, l.Text));
-        Assert.All(without, l => Assert.False(Names(l), l.Text));
-        Assert.Equal(with.Select(l => (l.TakePlace, l.NextPlace)), without.Select(l => (l.TakePlace, l.NextPlace)));
-        Assert.DoesNotContain(Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game, places: PlaceRule.Places), Names);
-    }
-
     /// <summary>Den som följer råden har en vimpel uppe innan den första gåvan kommer, och något i fickan.</summary>
     [Theory]
     [InlineData(Faction.Torpet, 0)]
@@ -243,7 +235,7 @@ public class PlaceLessonTests
         var foe = new PlayerSetup(faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, true, null, Difficulty.Easy);
         var map = TestData.Map("grannarna") with { Places = new[] { new MapPlace("kvarndammen", new TilePoint(36, 4)), new MapPlace("kvarndammen", new TilePoint(61, 38)) } };
         var s = GameState.NewMatch(MatchSetup.OnMap(400_000, map, data, me == 0 ? player : foe, me == 0 ? foe : player) with { Places = PlaceRule.Places });
-        var newcomer = new AdvicePlayer(data, TestData.Read("radgivare.json"), faction, me, places: PlaceRule.Places, gang: true);
+        var newcomer = new AdvicePlayer(data, TestData.Read("radgivare.json"), faction, me, places: PlaceRule.Places);
         while (s.TickCount < 20 * 60 * Second && s.Players[me].Pocket < 0) s.Tick(newcomer.Next(s));
         Assert.Contains(s.Places, p => p.Flag == me);
         Assert.True(s.Players[me].Pocket >= 0, "fickan är tom efter tjugo minuter");

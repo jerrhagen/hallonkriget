@@ -262,8 +262,8 @@ public sealed class UnitDef
     public bool Hero { get; init; }
 
     /// <summary>
-    /// Gubbens kompisgäng: finns från start när två gårdar möts med platser (GameState.HasGang) och går inte att beställa. Den som ger upp vilar
-    /// hemma och går sedan tillbaka till de andra.
+    /// Gubbens kompisgäng: finns från start i en match med platser (GameState.HasGang) och går inte att beställa. Den som ger upp vilar
+    /// hemma, och i början av matchen går den sedan tillbaka till de andra (GameState.GangReturns).
     /// </summary>
     public bool Gang { get; init; }
 
@@ -579,7 +579,7 @@ public sealed class GameData
         else
         {
             seen?.AddToHash(ref h);
-            if (held is not null) AddPlacesToHash(ref h, true);
+            if (held is not null) AddPlacesToHash(ref h);
             if (battlefield) Battlefield.AddToHash(ref h);
         }
         return h.Value;
@@ -1187,11 +1187,11 @@ public sealed class GameData
     /// <summary>Så många enheter finns i alla matcher: alla utom gänget, som står sist i units.json.</summary>
     internal int EquippedUnits => Units.Count > 0 && Units[^1].Gang ? Units.Count - 1 : Units.Count;
 
-    /// <summary>Reglerna för platserna i en match där valet Platser är på, och gängets tal när det är med (GameState.HasGang).</summary>
-    internal void AddPlacesToHash(ref StateHasher h, bool gang)
+    /// <summary>Reglerna för platserna och gängets tal, i en match där valet Platser är på.</summary>
+    internal void AddPlacesToHash(ref StateHasher h)
     {
-        Places!.AddToHash(ref h, gang);
-        foreach (var u in Units) if (gang && u.Gang) AddUnit(ref h, u);
+        Places!.AddToHash(ref h);
+        foreach (var u in Units) if (u.Gang) AddUnit(ref h, u);
     }
 
     private static void AddUnit(ref StateHasher h, UnitDef u)

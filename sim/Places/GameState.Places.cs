@@ -37,14 +37,10 @@ public sealed partial class GameState
     // ---- Gänget ----
 
     /// <summary>
-    /// Har gubbarna sina kompisar med sig? Bara när två gårdar möts med valet Platser på. Med fyra gårdar blev för många matcher mellan
-    /// datorer oavgjorda (docs/granskning/slutgranskning/tidigt-krig.md). Antalet är matchens gårdar och inte kartans: två på en karta
-    /// för fyra har sina gäng. Utan gäng är matchen och kontrollsumman som om det inte fanns.
+    /// Har gubbarna sina kompisar med sig? Det följer valet Platser, för det är där gänget har något att göra. Ska det bli ett eget val,
+    /// eller alltid vara på, är det här raden att ändra. Kontrollsumman följer också Platser (GameData.AddPlacesToHash).
     /// </summary>
-    public bool HasGang => _places.Count > 0 && GangFor(PlaceRule, _players.Count);
-
-    /// <summary>Regeln om när gänget är med, också för den som frågar innan matchen finns (råden).</summary>
-    public static bool GangFor(PlaceRule places, int farms) => places == PlaceRule.Places && farms == 2;
+    public bool HasGang => _places.Count > 0;
 
     /// <summary>Gänget kommer ut genom dörren och ställer sig bredvid gubben. Det kostar ingenting och äter inget.</summary>
     private void SpawnGang(byte player, Building home)
@@ -193,7 +189,7 @@ public sealed partial class GameState
     private void AddPlacesToHash(ref StateHasher h)
     {
         if (PlaceRule == PlaceRule.None) return;
-        Data.AddPlacesToHash(ref h, HasGang);
+        Data.AddPlacesToHash(ref h);
         h.Add(_places.Count);
         foreach (var p in _places) p.AddToHash(ref h);
     }

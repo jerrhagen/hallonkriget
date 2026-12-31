@@ -28,7 +28,7 @@ public class SaveFileTests
         {
             var state = GameState.NewMatch(setup);
             var faction = state.Players[0].Faction;
-            var lessons = setup.Mission is { } m ? Lesson.Parse(Lines, m.Id, state.Data) : Lesson.ParseMatch(Lines, faction, state.Data, state.Start, places: state.PlaceRule, gang: state.HasGang);
+            var lessons = setup.Mission is { } m ? Lesson.Parse(Lines, m.Id, state.Data) : Lesson.ParseMatch(Lines, faction, state.Data, state.Start, places: state.PlaceRule);
             Moment = new Moment(state, new MatchMemory(state, 0), new Advisor(AdvisorLines.Parse(Lines, faction), 0) { Lessons = lessons, Firsts = new FirstTimes(Lines, faction, 0) });
             Replay = Sim.Replay.Replay.For(setup);
         }

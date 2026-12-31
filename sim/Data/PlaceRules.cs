@@ -43,6 +43,9 @@ public sealed record PlaceRules(int TakeTicks, int TakeRadius, int ClearRadius, 
     /// <summary>Så många är gubbens gäng på varje gård (enheten med gang i units.json). Noll: inget gäng.</summary>
     public int Gang { get; init; }
 
+    /// <summary>Den i gänget som har vilat färdigt före den här ticken går ut igen. Från och med den stannar den hemma (GameState.GangReturns).</summary>
+    public int GangReturnTicks { get; init; }
+
     /// <summary>Slaget med det här id:t, som i places i kartans fil, eller null.</summary>
     public PlaceDef? Find(string id)
     {
@@ -76,17 +79,22 @@ public sealed record PlaceRules(int TakeTicks, int TakeRadius, int ClearRadius, 
             kinds.Add(k);
         }
         int Rule(string name, int most) => root.GetProperty(name).GetInt32() is var n && n >= 0 && n <= most ? n : throw new GameDataException($"{where}: {name} ska vara 0 till {most}");
-        var rules = new PlaceRules(Rule("take_seconds", 600) * GameState.TicksPerSecond, Rule("take_radius", 10), Rule("clear_radius", 40), Rule("room", 5), kinds.ToArray()) { Gang = Rule("gang", 10) };
+        var rules = new PlaceRules(Rule("take_seconds", 600) * GameState.TicksPerSecond, Rule("take_radius", 10), Rule("clear_radius", 40), Rule("room", 5), kinds.ToArray())
+        {
+            Gang = Rule("gang", 10),
+            GangReturnTicks = Rule("gang_returns_minutes", 24 * 60) * 60 * GameState.TicksPerSecond,
+        };
         return rules.TakeTicks > 0 ? rules : throw new GameDataException($"{where}: take_seconds ska vara minst 1");
     }
 
-    internal void AddToHash(ref StateHasher h, bool gang)
+    internal void AddToHash(ref StateHasher h)
     {
         h.Add(TakeTicks);
         h.Add(TakeRadius);
         h.Add(ClearRadius);
         h.Add(Room);
-        if (gang) h.Add(Gang);
+        h.Add(Gang);
+        h.Add(GangReturnTicks);
         h.Add(Kinds.Length);
         foreach (var k in Kinds)
         {

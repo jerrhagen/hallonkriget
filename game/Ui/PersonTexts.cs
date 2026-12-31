@@ -139,8 +139,9 @@ public static class PersonTexts
                 return "Har gett upp och går av planen.";
             case PersonJob.ToHome:
                 string rest = $"Har gett upp. Går hem och vilar i {WentHome.Minutes(state.Data.Mood.RestTicks)}, och";
-                return p.Unit >= 0 && state.Data.Units[p.Unit] is { Household: true } home ? home.Hero ? "Går hem." : "Går hem och vilar en stund." : p.Role == PersonRole.Recruit ? $"{rest} kan sedan rustas i logen." : $"{rest} sedan är det arbete igen.";
+                return p.Unit >= 0 && state.Data.Units[p.Unit] is { Household: true } home ? home.Hero || !state.GangReturns ? "Går hem." : "Går hem och vilar en stund." : p.Role == PersonRole.Recruit ? $"{rest} kan sedan rustas i logen." : $"{rest} sedan är det arbete igen.";
             case PersonJob.Resting:
+                if (p.Unit >= 0 && state.Data.Units[p.Unit].Gang && !state.GangReturns) return "Är hemma och går inte ut mer.";
                 string left = WentHome.Minutes(p.Timer);
                 return p.Unit >= 0 ? $"Vilar hemma. Tillbaka om {left}." : p.Role == PersonRole.Recruit ? $"Vilar hemma. Kan rustas i logen om {left}." : $"Vilar hemma. Arbetar igen om {left}.";
             case PersonJob.InBarracks:
@@ -177,9 +178,9 @@ public static class PersonTexts
     public const string OffTheField = "Den som når noll ger upp och går av planen.";
 
     /// <summary>Vad som händer när humöret tar slut. Det är inte samma sak för den som arbetar, en soldat och ett djur (GameState.GiveUp).</summary>
-    public static string AtZero(UnitDef? unit) => unit is null ? "Den som når noll ger upp, går hem och vilar. Yrket finns kvar."
+    public static string AtZero(GameState state, UnitDef? unit) => unit is null ? "Den som når noll ger upp, går hem och vilar. Yrket finns kvar."
         : unit.Hero ? "Vid noll går husbonden hem och vilar."
-        : unit.Gang ? "Den som når noll går hem, vilar och kommer sedan tillbaka till de andra."
+        : unit.Gang ? state.GangReturns ? "Den som når noll går hem, vilar och kommer sedan tillbaka till de andra." : "Den som når noll går hem och stannar där."
         : unit.Recruits > 0 ? "Den som når noll ger upp, går hem och är sedan rekryt igen." : "Ett djur som når noll går hem och kommer inte ut igen.";
 
     /// <summary>

@@ -159,7 +159,7 @@ public partial class AdvisorCorner : CanvasLayer
     {
         var faction = state.Players[player].Faction;
         string file = File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json"));
-        var lessons = state.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, state.Data) : Lesson.ParseMatch(file, faction, state.Data, state.Start, state.HasThicketVictory, state.Sight, state.PlaceRule, state.HasGang);
+        var lessons = state.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, state.Data) : Lesson.ParseMatch(file, faction, state.Data, state.Start, state.HasThicketVictory, state.Sight, state.PlaceRule);
         return new Advisor(AdvisorLines.Parse(file, faction), player) { Chatter = Settings.Chatter, Lessons = lessons, Firsts = new FirstTimes(file, faction, player) };
     }
 
