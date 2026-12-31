@@ -330,6 +330,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         Borrow(_stage is BuildingStage.Construction or BuildingStage.Demolishing);
         _life?.QueueFree();
         _life = null;
+        _stool?.QueueFree();
+        _stool = null;
         Light = null;
         Site = null;
         _house?.QueueFree();
@@ -369,6 +371,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
                 _house.Material = Light.Material;
                 _life.Stand(this, Light.Material);
                 _life.ShowWares();
+                if (Building.Def.Table > 0) AddChild(_stool = Stool());
                 if (justBuilt && !_firstSync && !WasOutOfSight) Celebrate();
                 break;
             case BuildingStage.Done:
@@ -422,6 +425,18 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     {
         bool shown = _stage == BuildingStage.Done || Site is not null;
         if (shown && _yard is null && _art is not null && (_yard = Yard(_art, Position)) is not null) _flat.AddChild(_yard);
+    }
+
+    private Node2D? _stool;
+
+    /// <summary>Pallen vid bordets sjätte plats, som inte har någon stol i husets bild. Den står bakom den som sitter på den.</summary>
+    private Node2D Stool()
+    {
+        var stool = new Node2D { Position = OnGround(Places.StoolSeat) - new Vector2(0, 0.3f) };
+        var picture = LifeArt.Node(LifeArt.Get("mjolkpall"));
+        picture.Position = Places.StoolFoot;
+        stool.AddChild(picture);
+        return stool;
     }
 
     /// <summary>Huset medan det byggs eller rivs.</summary>
@@ -502,6 +517,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         SendEveryoneAway();
         _life?.QueueFree();
         _life = null;
+        _stool?.QueueFree();
+        _stool = null;
         Light = null;
         foreach (var s in _smoke) s.QueueFree();
         _smoke = Array.Empty<Smoke>();
