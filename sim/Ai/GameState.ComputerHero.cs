@@ -59,7 +59,7 @@ public sealed partial class GameState
         var level = HeroLevel.For(player.Difficulty);
         var state = ai.Hero ??= new ComputerHero();
         SendHeroOut(player, ai, state, plan, level, home);
-        LeadRetinue(player.Id, ai, state, level, home);
+        LeadRetinue(player.Id, state, level, home);
     }
 
     private void SendHeroOut(Player player, ComputerState ai, ComputerHero state, ComputerPlan plan, HeroLevel level, Building home)
@@ -110,14 +110,14 @@ public sealed partial class GameState
     private const int RetinueAhead = 2, RetinueSlack = 2;
 
     /// <summary>
-    /// Följet går med gubben till platserna och hem igen, strax före honom. Med armén går det inte: då och när han vilar står det
-    /// vid stugan. Den som är trött går hem till dess att den är pigg, som han.
+    /// Följet går med gubben till platserna, strax före honom, och hem igen. När han är med armén, sitter i tornet eller vilar står det
+    /// vid stugan: det är till för platserna och de små mötena där. Den som är trött går hem till dess att den är pigg, som han.
     /// </summary>
-    private void LeadRetinue(byte player, ComputerState ai, ComputerHero state, HeroLevel level, Building home)
+    private void LeadRetinue(byte player, ComputerHero state, HeroLevel level, Building home)
     {
         if (!_groups.Exists(g => g.Owner == player && !g.IsEmpty && Data.Units[g.Unit].Retinue)) return;
         var his = HeroOf(player) is { Group: >= 0 } hero ? _groups[hero.Group] : null;
-        bool withHim = his is not null && state.Errand is not (HeroErrand.Army or HeroErrand.Flee or HeroErrand.Rest) && !(ai.Attacking && state.Errand == HeroErrand.Tower);
+        bool withHim = his is not null && state.Errand is HeroErrand.Visit or HeroErrand.Fight;
         var rival = EnemyToAttack(player, home) is var enemy && enemy != GameMap.NoOwner ? HomeOf(enemy)!.Entrance : home.Entrance;
         foreach (var g in _groups)
         {
