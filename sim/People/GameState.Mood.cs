@@ -44,6 +44,11 @@ public sealed partial class GameState
             if (p.Job == PersonJob.Resting)
             {
                 if (--p.Timer > 0) continue;
+                if (StaysInside(p))
+                {
+                    p.Timer = TicksPerSecond;
+                    continue;
+                }
                 if (p.Inside) PeopleOnTile[Map.Index(p.Tile)]++;
                 p.Inside = false;
                 p.Mood = MaxMood(p);

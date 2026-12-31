@@ -316,13 +316,16 @@ public sealed partial class GameState
     ///
     /// Bara människor tar hus, och tar tillbaka dem. Djuren kan stå i vägen för det ena och det andra, och jaga ut folk
     /// (Besiege), men tio gäss blir aldrig ägare till en bod. Gubben försvarar och återtar gårdens hus, men tar inga av grannens.
+    ///
+    /// Gubbens gäng räknas inte alls här. De tar slut men kommer alltid tillbaka, så med dem i räkningen kunde en gård utan soldater ta
+    /// tillbaka sina hus hur många gånger som helst.
     /// </summary>
     private void Captures()
     {
         // Soldaterna letas upp en gång, inte en gång per hus. Ingen blir soldat medan husen gås igenom.
         _inTheField.Clear();
         foreach (var q in _people)
-            if (q.Role == PersonRole.Soldier && q.Job == PersonJob.Soldiering) _inTheField.Add(q);
+            if (q.Role == PersonRole.Soldier && q.Job == PersonJob.Soldiering && !Data.Units[q.Unit].Gang) _inTheField.Add(q);
         foreach (var b in _buildings)
         {
             if (b.Def.IsWall || b.Stage != BuildingStage.Done) continue;

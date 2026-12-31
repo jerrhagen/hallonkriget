@@ -12,7 +12,7 @@ namespace Hallonkriget.Sim.Tests.Military;
 
 /// <summary>
 /// Kortlaget och Jaktlaget, Algots och Holgers kamrater (gang i data/units.json): finns från start i en match med platser, tar inga hus,
-/// räknas inte i snåret och kommer tillbaka när de har vilat. Datorns går med gubben till platserna och aldrig till grannens gård.
+/// räknas inte vid husen eller i snåret och kommer tillbaka när de har vilat. Datorns går med gubben till platserna och aldrig till grannens gård.
 /// </summary>
 public class GangTests
 {
@@ -132,9 +132,66 @@ public class GangTests
         Assert.DoesNotContain(TestData.Game.Units, u => u.Gang && (u.Hero || u.Recruits > 0 || u.Gear.Length > 0));
     }
 
-    /// <summary>Som gubben: de tar inte grannens hus, men tillbaka ett eget.</summary>
+    /// <summary>
+    /// De räknas inte vid husen. De tar inget tillbaka, och de hindrar inte en räfsa vid dörren: den som kommer tillbaka från stugan hur många
+    /// gånger som helst skulle annars hålla de sista husen i evighet.
+    /// </summary>
     [Fact]
-    public void TheyTakeNoneOfTheNeighboursHousesButTheirOwnBack()
+    public void TheyNeitherHoldAHouseNorTakeItBack()
+    {
+        var s = Match("grannarna");
+        s.Run(10);
+        var home = Home(s, 0);
+        var door = home.Entrance;
+        var hero = s.HeroOf(0)!;
+        // Gubben räknas, så han får vara långt borta.
+        void Stand(Person? rake)
+        {
+            Field.Put(s, hero, new TilePoint(door.X + 15, door.Y));
+            foreach (var p in Of(s, 0)) (p.Tile, p.Mood) = (new TilePoint(door.X, door.Y + 2), s.MaxMood(p));
+            if (rake is not null) (rake.Tile, rake.Mood) = (new TilePoint(door.X, door.Y + 1), s.MaxMood(rake));
+        }
+        var rake = s.SpawnSoldier(1, s.Data.Unit("rafsbrigaden"), new TilePoint(door.X, door.Y + 1));
+        for (int t = 0; t < 5 * Minute && !home.IsTaken; t++)
+        {
+            Stand(rake);
+            s.Tick(Nothing);
+        }
+        Assert.True(home.IsTaken);
+        s.HurtForTest(rake, 1000);
+        for (int t = 0; t < 2 * Minute; t++)
+        {
+            Stand(null);
+            s.Tick(Nothing);
+        }
+        Assert.True(home.IsTaken);
+    }
+
+    /// <summary>Den som har gett upp går inte ut igen så länge det står en fiendesoldat på gården, men sedan gör den det.</summary>
+    [Fact]
+    public void NobodyComesOutInTheMiddleOfAnAttack()
+    {
+        var s = Match("grannarna");
+        s.Run(10);
+        var door = Home(s, 0).Entrance;
+        foreach (var p in Of(s, 0)) s.HurtForTest(p, 1000);
+        var rake = s.SpawnSoldier(1, s.Data.Unit("rafsbrigaden"), new TilePoint(door.X + 6, door.Y + 6));
+        for (int t = 0; t < 6 * Minute; t++)
+        {
+            // Gubben skulle skjuta räfsan, så han står en bit bort.
+            Field.Put(s, s.HeroOf(0)!, new TilePoint(door.X + 25, door.Y + 6));
+            (rake.Tile, rake.Mood) = (new TilePoint(door.X + 6, door.Y + 6), s.MaxMood(rake));
+            s.Tick(Nothing);
+        }
+        Assert.All(Of(s, 0), p => Assert.Equal(PersonJob.Resting, p.Job));
+        s.HurtForTest(rake, 1000);
+        s.Run(5 * Second);
+        Assert.All(Of(s, 0), p => Assert.Equal(PersonJob.Soldiering, p.Job));
+    }
+
+    /// <summary>De tar inte grannens hus.</summary>
+    [Fact]
+    public void TheyTakeNoneOfTheNeighboursHouses()
     {
         var s = Match("grannarna");
         s.Run(10);

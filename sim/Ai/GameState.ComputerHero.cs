@@ -112,13 +112,14 @@ public sealed partial class GameState
     /// <summary>
     /// Gänget går med gubben till platserna, strax före honom, och hem igen. När han är med armén, sitter i tornet eller vilar står det
     /// vid stugan: det är till för platserna och de små mötena där. När det gick med honom överallt förlorade den låtsade nybörjaren
-    /// oftare. Den som är trött går hem tills den är pigg, som han.
+    /// oftare. Den som är trött går hem tills den är pigg, som han. När gården har fått sina första soldater är gängets krig slut, och det
+    /// stannar hemma: då vaktar soldaterna platserna (GuardPlaces).
     /// </summary>
     private void LeadGang(byte player, ComputerHero state, HeroLevel level, Building home)
     {
         if (!HasGang) return;
         var his = HeroOf(player) is { Group: >= 0 } hero ? _groups[hero.Group] : null;
-        bool withHim = his is not null && state.Errand is HeroErrand.Visit or HeroErrand.Fight;
+        bool withHim = his is not null && state.Errand is HeroErrand.Visit or HeroErrand.Fight && ArmySize(player) == 0;
         var rival = EnemyToAttack(player, home) is var enemy && enemy != GameMap.NoOwner ? HomeOf(enemy)!.Entrance : home.Entrance;
         foreach (var g in _groups)
         {
