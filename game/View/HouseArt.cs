@@ -53,6 +53,12 @@ public sealed class HouseArt
     /// <summary>Där stallyktan hänger om natten, när den inte får plats på sin vanliga plats vid dörren.</summary>
     public Vector2? Hook { get; private init; }
 
+    /// <summary>Fönstren i ett hus utan husmått (Shapes), som maskinhallen med sitt välvda tak, och biten de sitter på.</summary>
+    public (Rect2 At, int Bit)[] Panes { get; private init; } = Array.Empty<(Rect2, int)>();
+
+    /// <summary>Kroken i ett hus utan husmått. Den har en egen bit, för där finns ingen dörr att fråga.</summary>
+    public OnBit? OwnHook { get; private init; }
+
     /// <summary>Delarna som rör sig: dörren, flaggan, sågklingan ... De ingår inte i Done.</summary>
     public PartSpec[] Parts { get; private init; } = Array.Empty<PartSpec>();
 
@@ -314,7 +320,8 @@ public sealed class HouseArt
         var smoke = Array.Empty<OnBit>();
         Rect2? pen = null;
         Vector2? work = null, hook = null;
-        OnBit? hub = null;
+        OnBit? hub = null, ownHook = null;
+        var panes = Array.Empty<(Rect2, int)>();
         var parts = Array.Empty<PartSpec>();
         var sources = Array.Empty<(string, Vector2, string, int, Ware?)>();
         var shapes = Array.Empty<HouseShape>();
@@ -330,7 +337,8 @@ public sealed class HouseArt
             if (m.TryGetProperty("rok", out var r)) smoke = r.EnumerateArray().Select(Bit).ToArray();
             if (m.TryGetProperty("hage", out var p)) pen = Area(p);
             if (m.TryGetProperty("arbete", out var w)) work = Spot(w);
-            if (m.TryGetProperty("krok", out var h)) hook = Spot(h);
+            if (m.TryGetProperty("krok", out var h)) (hook, ownHook) = (Spot(h), h.GetArrayLength() > 2 ? Bit(h) : null);
+            if (m.TryGetProperty("rutor", out var u)) panes = u.EnumerateArray().Select(e => (Area(e), e[4].GetInt32())).ToArray();
             if (m.TryGetProperty("nav", out var n)) hub = Bit(n);
             if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar", folder)) parts = d.EnumerateArray().Select(p => PartSpec.Read(p, look)).ToArray();
             if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32(), e.GetArrayLength() > 5 ? Ware.Of(e[5]) : null)).ToArray();
@@ -341,7 +349,7 @@ public sealed class HouseArt
         if (look is null) return null;
         return new HouseArt(folder, name, plain, frame is not null && Exists(plain + "_stomme") && Exists(name + "_tid"), hub, look)
         {
-            FrameLook = frame, Foot = foot, Wares = look.Bits.SelectMany(b => b.Goods.Prepend(b)).Select(b => b.Ware).Concat(parts.Select(p => p.Ware)).OfType<Ware>().Distinct().ToArray(), Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, Bodies = bodies, Hanging = hanging, StoneWalls = stone,
+            FrameLook = frame, Foot = foot, Wares = look.Bits.SelectMany(b => b.Goods.Prepend(b)).Select(b => b.Ware).Concat(parts.Select(p => p.Ware)).OfType<Ware>().Distinct().ToArray(), Smoke = smoke, Pen = pen, Work = work, Hook = hook, OwnHook = ownHook, Panes = panes, Parts = parts, Sources = sources, Shapes = shapes, Bodies = bodies, Hanging = hanging, StoneWalls = stone,
         };
     }
 

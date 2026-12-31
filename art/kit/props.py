@@ -74,7 +74,8 @@ def prop(fn):
     def wrapped(c: Sheet, x: float, y: float, s: float = 1.0, flip: int = 1, rot: float = 0.0, **kw):
         c.en_sak()
         do = fn
-        pa_marken = not c.frame and c._skede is None and y > max((h.y + 2 for h in c.houses), default=c.height - 34)
+        # Det som hör till en annan sak (tunnan som kvastarna står i) flyttas och byts inte för sig
+        pa_marken = not c.i_en_sak and not c.frame and c._skede is None and y > max((h.y + 2 for h in c.houses), default=c.height - 34)
         if pa_marken:
             if name in KRYDDOR and not c._vara and (r := c.annan(name, round(x), round(y))):
                 if r.random() < 0.16:
@@ -84,8 +85,12 @@ def prop(fn):
                 x, y = min(c.width - 14, max(14, x + r.uniform(-9, 9))), min(c.height - 5, y + r.uniform(-3, 4))
                 flip = flip if r.random() < 0.5 else -flip
             c.ground_props.append((x, y))
-        with c.sakbit(name, x, y), c.own_rng(name, round(x, 1), round(y, 1)), c.sak():
-            return do(Pen(c, x, y, s, flip, rot), **kw)
+        ute, c.i_en_sak = c.i_en_sak, True
+        try:
+            with c.sakbit(name, x, y), c.own_rng(name, round(x, 1), round(y, 1)), c.sak():
+                return do(Pen(c, x, y, s, flip, rot), **kw)
+        finally:
+            c.i_en_sak = ute
     return wrapped
 
 
@@ -115,7 +120,9 @@ def krafs(c: Sheet) -> None:
         vad, fore = val.pop(), len(c.bitar)
         globals()[vad](c, x, y, s=0.85)
         for b in c.bitar[fore:]:
-            b.krafs = True
+            # Den står på marken, också när bilden av en högre sak räcker upp bakom den. Annars får den den sakens fot, och
+            # skuggan och marken i en backe räknas därifrån
+            b.krafs, b.fot, b.fast = True, [(x, y)], False
         c.krafs.append((vad, x, y))
         kvar -= 1
         if not kvar:
