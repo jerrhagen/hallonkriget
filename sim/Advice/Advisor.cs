@@ -256,7 +256,7 @@ public sealed class Advisor
     private bool _war;
     private int _lastWar = -WarMemory;
     private int _chatterIndex;
-    private int _lastBubble;
+    private int _lastBubble, _beforeInterrupt;
     private readonly WentHome _home; // de som har gett upp sedan han sade något om det senast
     private int _lastFight = -1;
     private int _lastCheck = -CheckInterval;
@@ -317,7 +317,13 @@ public sealed class Advisor
     }
 
     /// <summary>Gränssnittet har låtit honom säga något annat (hur striden gick). Råden och pratet väntar som om han hade sagt det själv.</summary>
-    public void Interrupt(int tick) => _lastBubble = tick;
+    public void Interrupt(int tick) => (_beforeInterrupt, _lastBubble) = (_lastBubble, tick);
+
+    /// <summary>Det andra blev aldrig sagt. Då räknas tystnaden från det som hördes sist: annars började de tre minuterna om för en rad som ingen fick.</summary>
+    public void Withdraw(int tick)
+    {
+        if (_lastBubble == tick) _lastBubble = _beforeInterrupt;
+    }
 
     /// <summary>Huset som varningen gäller, eller -1.</summary>
     public int SubjectOf(WarningKind kind) => kind == WarningKind.HouseWaits ? Standstill?.Look.Id ?? -1 : _subject[(int)kind];
