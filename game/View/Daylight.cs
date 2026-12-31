@@ -68,6 +68,9 @@ public static class Daylight
     /// <summary>Hur det regnar, 0 till 1.</summary>
     public static float Rain => Sky.Rain;
 
+    /// <summary>Hur mycket dis det ligger över marken, 0 till 1.</summary>
+    public static float Mist { get; private set; }
+
     /// <summary>Färgen på allt som ritas utan egen skuggare (WorldView lägger den i en CanvasModulate).</summary>
     public static Color Things { get; private set; } = Colors.White;
 
@@ -247,7 +250,8 @@ public static class Daylight
         Set("dag_folk", people, Mathf.Max(look.Dark, 0.65f * (1 - Mathf.SmoothStep(0.15f, 0.8f, sun.Z))));
         RenderingServer.GlobalShaderParameterSet("dag_sol", new Vector4(Sun.Direction.X, Sun.Direction.Y, Sun.Direction.Z, direct));
         Set("dag_skugga", Sun.Shaded, sky.Clouds);
-        Set("dag_himmel", Lightning(Under(look.Sky, 1), 0.85f), Mathf.Max(look.Mist * (1 - 0.5f * grey), 0.35f * sky.Rain));
+        Mist = Mathf.Max(look.Mist * (1 - 0.5f * grey), 0.35f * sky.Rain);
+        Set("dag_himmel", Lightning(Under(look.Sky, 1), 0.85f), Mist);
         Set("dag_lampa", Lamplight, look.Dark);
 
         // Skenet är svalt och blekt, och drar bara färgen en bit åt sitt håll: det är pappret som lyser igenom, och aldrig en vit ruta.
