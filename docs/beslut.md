@@ -13,6 +13,19 @@ Den styrande sessionen mätte dator mot dator efter att Slagfältet hade kommit 
 - **Stora slaget:** Storgården har en slangbellepojke och en cyklist till, 66 i stället för 64, och Torpet är kvar på 68. Med två arméer vinner Torpet 50 av 100 på normal (1 200 slag, ±3), med fyra 45 (1 020 slag, ±3). På svår med fyra vinner Torpet 40 (240 slag, ±6). Slagfältets arméer är orörda: 50 av 100 på normal (800 slag).
 - **Regelversionen är kvar på 39,** för den är inte utgiven. Kontrollsummorna på slagfälten är nya, i vanliga matcher är de desamma.
 
+## 2026-12-31: Trupperna från tangentbordet
+
+Arons bror har spelat 0.9.1 på en dator. Arons sammanfattning: "det negativa jag snappat upp är typ att det är svårt att på en överblick av allt som händer överallt, och att det är lite svårt att styra och kontrollera trupperna". Bara vy: `sim/` och `net/` är orörda. Koden ligger i `game/Ui/GroupKeys.cs`.
+
+- **Ctrl och 1–9 sparar de valda grupperna,** siffran väljer dem och en gång till visar dem, och skift lägger till. Siffran står vid gruppens bild i arméfliken och vid flaggan på kartan. Det sparade finns bara i vyn och följer inte med i sparfilen.
+- **1 och 2 blev F,** som växlar mellan vanlig och dubbel fart. Farten låg på siffrorna. Plus och minus var tänkta, men de zoomar redan och gör det som förut. I en repris finns inga grupper att välja, så där är 1–4 farten som förut, och F gör detsamma som i en match. Rådgivarens mening om Tvåan säger nu F (`data/radgivare.json`).
+- **Tab** går till nästa grupp i arméflikens ordning och skift och Tab till den förra. Kameran följer med.
+- **R** visar det som är inringat på minikartan, ett ställe per tryck: först det man inte har sett. Det valda är valt ändå, så ett högerklick skickar dit dem.
+- **Var sin plats också där det är trångt.** Flera grupper på ett klick har länge ställt sig bredvid varandra (`sim/Military/Lineup.cs`), men den vars plats var ett träd, ett hus eller vatten fick rutan man klickade på, och där stod det redan någon. Med fem grupper blev det en hög vid 17 procent av alla klick på Grannarna innan någon har byggt, och på gården står det hus i vägen också. Nu tar den närmaste lediga ruta som man kommer till, utan att gå förbi dem bredvid (`game/Ui/StandingRoom.cs`). Det räknas ut där klicket blir order, så en ensam grupp, datorn och reglerna är som förut.
+- **Ett kryss där var och en ska stå** så länge gruppen är vald och på väg, och ett rött hos den som anfalls. Svaret på en order var ett enda kryss i en dryg sekund, lika stort på marken hur långt ifrån man än tittade: på slagfältens avstånd var det 13 punkter brett. Nu blir det aldrig mindre på skärmen än i den närhet en match börjar i (`MapOverlay.DrawGoals`).
+- **Efter Dela har båda halvorna siffran.** Och Anfall eller Gå som väntar på ett klick släpps när man väljer en annan grupp, också med musen. Med ett finger är det som förut, för där är trycket på kartan själva ordern.
+- **Gruppens order har var sin tangent:** T anfall, Y storma, U gå, N halt, J och K vänder, O och P rader, L dela, I slå ihop, M mata. Den står i knappens ruta och gör precis det knappen gör.
+
 ## 2026-12-30: Slagfältet, regelversion 39
 
 Aron, den 28 december: "en bana utan stad där man bara möts för stor strid till sista man. Två till fyra stora arméer med blandade enheter prydligt uppställda en bra bit ifrån varandra så att man själv har tid att ställa upp och arrangera så som man vill, innan striden börjar." Reglerna står i `sim/Battlefield/README.md`, och bilderna ligger i `docs/granskning/slagfaltet/`.

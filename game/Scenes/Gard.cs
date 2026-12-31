@@ -17,8 +17,8 @@ namespace Hallonkriget.Game;
 /// Styrning: pilar, WASD eller musen mot skärmens kant flyttar kartan, mellersta musknappen drar den och
 /// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, ett drag väljer
 /// alla grupper i rutan, och högerklick ger de valda grupperna order eller avbryter. Escape avbryter och
-/// öppnar menyn när inget är valt. Q är stigverktyget, G grusvägen och F1–F4 flikarna. Mellanslag pausar, 1 och 2 väljer
-/// hastighet. F5 sparar och F9 laddar snabbsparet. Mot andra: Enter skriver, och E (eller Alt och ett klick) pekar på kartan.
+/// öppnar menyn när inget är valt. Q är stigverktyget, G grusvägen och F1–F4 flikarna. Mellanslag pausar, F växlar mellan vanlig och
+/// dubbel fart, och plus och minus zoomar. F5 sparar och F9 laddar snabbsparet. Siffrorna, Tab, R och tangenterna för gruppens order står i GroupKeys.cs. Mot andra: Enter skriver, och E (eller Alt och ett klick) pekar på kartan.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
 /// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
@@ -480,11 +480,14 @@ public partial class Gard : Node2D
                 return;
             }
             if (key.Keycode == Key.Space) _hud.TogglePause();
-            if (key.Keycode == Key.Key1) _match.Speed = 1;
-            if (key.Keycode == Key.Key2) _match.Speed = 2;
-            if (_match is ReplayMatch && key.Keycode is Key.Key3 or Key.Key4) _match.Speed = key.Keycode == Key.Key3 ? 4 : 8;
+            if (_match is ReplayMatch && key.Keycode is >= Key.Key1 and <= Key.Key4) _match.Speed = 1 << (int)(key.Keycode - Key.Key1);
             if (key.Keycode is Key.Plus or Key.KpAdd or Key.Equal) ZoomBy(1.25f);
             if (key.Keycode is Key.Minus or Key.KpSubtract) ZoomBy(0.8f);
+            // Den som skriver till de andra menar tecknet.
+            if (GetViewport().GuiGetFocusOwner() is not (LineEdit or TextEdit))
+            {
+                _hud.Keys.Press(key);
+            }
             if (key.Keycode == Key.F12) _paper.Visible = !_paper.Visible;
             if (key.Keycode == Key.Escape) _hud.Escape();
             if (key.Keycode == Key.H) ShowHome();

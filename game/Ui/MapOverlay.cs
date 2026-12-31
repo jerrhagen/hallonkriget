@@ -6,6 +6,7 @@ using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -56,8 +57,10 @@ public sealed partial class MapOverlay : Node2D
             if (army.House >= 0) Circle(_hud.State.Buildings[army.House]);
         foreach (var b in Alarms.Threatened(_hud)) DrawThreat(b);
         DrawSigns();
+        DrawNumbers();
         DrawTrail();
         DrawBox();
+        DrawGoals();
         DrawOrders();
         if (!_hud.Tools.Shows)
         {
@@ -333,6 +336,25 @@ public sealed partial class MapOverlay : Node2D
         }
     }
 
+    /// <summary>Siffran som väljer gruppen (GroupKeys), ovanför flaggan eller bredvid skylten där. Lika stor på skärmen hur man än har zoomat.</summary>
+    private void DrawNumbers()
+    {
+        foreach (var g in _hud.MyGroups)
+        {
+            if (_hud.Keys.NumbersOf(g.Id).Replace('\n', ' ') is not { Length: > 0 } text) continue;
+            if (_hud.State.People.FirstOrDefault(p => p.Id == g.Members[0]) is not { } leader || _hud.World.PositionOf(leader) is not { } ground) continue;
+            bool sign = !_hud.Data.Units[g.Unit].Hero && GroupStatus.Of(_hud, g).HasSign;
+            var font = Style.FontOf("");
+            const int size = Style.TextSize;
+            float width = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+            DrawSetTransform(Lay.Point(ground) - new Vector2(0, FlagTop), 0, Vector2.One * Pen(1));
+            var at = sign ? new Vector2(-18 - width, -8) : new Vector2(-width / 2, -3);
+            DrawStringOutline(font, at, text, HorizontalAlignment.Left, -1, size, 7, Style.PaperLight);
+            DrawString(font, at, text, HorizontalAlignment.Left, -1, size, Style.Red);
+            DrawSetTransform(Vector2.Zero);
+        }
+    }
+
     /// <summary>Röd krita runt huset: det som ska anfallas eller rivas.</summary>
     private void Frame(Building b) => Chalk.Around(this, Footprint(b.Def, b.Origin), Chalk.Red, 8);
 
@@ -351,29 +373,63 @@ public sealed partial class MapOverlay : Node2D
         {
             float alpha = Mathf.Clamp((float)m.Left * 1.6f, 0, 1);
             var at = Lay.Point(WorldView.TileCenter(m.Tile));
-            var color = new Color(m.Attack ? Bad : Style.PaperLight, alpha);
-            DrawSetTransform(at, 0, new Vector2(1, 0.6f));
-            foreach (var (from, to) in new[] { (new Vector2(-26, -26), new Vector2(26, 26)), (new Vector2(26, -26), new Vector2(-26, 26)) })
-            {
-                DrawLine(from, to, new Color(Style.Ink, alpha), 16);
-                DrawLine(from * 0.94f, to * 0.94f, color, 9);
-            }
-            DrawSetTransform(Vector2.Zero);
+            Cross(at, new Color(m.Attack ? Bad : Style.PaperLight, alpha), MarkSize);
             if (m.Facing >= 0) Arrow(at, m.Facing, alpha);
         }
         if (_hud.Tools.Aim is { } aim) Arrow(Lay.Point(WorldView.TileCenter(WorldView.TileAt(aim.From))), aim.Facing, 1);
     }
 
-    private void Arrow(Vector2 at, int facing, float alpha)
+    /// <summary>
+    /// Vart de valda grupperna är på väg, så länge de går: ett mindre kryss där var och en ska ställa sig, och ett rött hos den
+    /// de anfaller. Krysset efter klicket är borta på en sekund och säger bara var man klickade.
+    /// </summary>
+    private void DrawGoals()
     {
-        var (x, y) = Hallonkriget.Sim.Military.Group.Directions[facing];
+        foreach (int id in _hud.SelectedGroups)
+        {
+            var g = _hud.State.Groups[id];
+            if (g.IsEmpty) continue;
+            if (_hud.Waiting.GoesTo(g) is { } to) Cross(Lay.Point(WorldView.TileCenter(to)), new Color(Style.PaperLight, 0.85f), MarkSize * 0.7f);
+            else if (Attacked(g) is { } foe) Cross(Lay.Point(foe), new Color(Bad, 0.85f), MarkSize * 0.7f);
+        }
+    }
+
+    /// <summary>Fötterna hos den som går främst i gruppen som anfalls, eller husets dörr. Null när gruppen inte anfaller, eller när ingen ser fienden.</summary>
+    private Vector2? Attacked(Group g)
+    {
+        // Medan en ny order väntar på sitt tick pekar Target på den förra.
+        if (g.Target < 0 || _hud.Waiting.Order(g) != g.Order) return null;
+        if (g.Order == GroupOrder.AttackBuilding) return WorldView.TileCenter(_hud.State.Buildings[g.Target].Entrance);
+        if (g.Order != GroupOrder.AttackGroup || _hud.State.Groups[g.Target] is not { IsEmpty: false } foe || !_hud.Eyes.Sees(foe)) return null;
+        return _hud.World.PositionOf(foe.Members[0]);
+    }
+
+    /// <summary>Kryssen och pilarna är aldrig mindre på skärmen än i den närhet en match börjar i. Långt ifrån var de några få punkter.</summary>
+    private float MarkSize => Mathf.Max(1, 0.5f / _hud.Camera.Zoom.X);
+
+    private void Cross(Vector2 at, Color color, float size)
+    {
+        DrawSetTransform(at, 0, new Vector2(size, size * 0.6f));
+        foreach (var (from, to) in new[] { (new Vector2(-26, -26), new Vector2(26, 26)), (new Vector2(26, -26), new Vector2(-26, 26)) })
+        {
+            DrawLine(from, to, new Color(Style.Ink, color.A), 16);
+            DrawLine(from * 0.94f, to * 0.94f, color, 9);
+        }
+        DrawSetTransform(Vector2.Zero);
+    }
+
+    private void Arrow(Vector2 place, int facing, float alpha)
+    {
+        var (x, y) = Group.Directions[facing];
         var way = new Vector2(x, y).Normalized();
         var side = way.Orthogonal();
-        Vector2 a = at + way * 50, b = at + way * 118;
+        DrawSetTransform(place, 0, Vector2.One * MarkSize);
+        Vector2 a = way * 50, b = way * 118;
         DrawLine(a, b, new Color(Style.Ink, alpha), 18);
-        DrawColoredPolygon(new[] { b + side * 32, at + way * 164, b - side * 32 }, new Color(Style.Ink, alpha));
+        DrawColoredPolygon(new[] { b + side * 32, way * 164, b - side * 32 }, new Color(Style.Ink, alpha));
         DrawLine(a + way * 4, b + way * 4, new Color(Style.PaperLight, alpha), 10);
-        DrawColoredPolygon(new[] { b + way * 4 + side * 22, at + way * 153, b + way * 4 - side * 22 }, new Color(Style.PaperLight, alpha));
+        DrawColoredPolygon(new[] { b + way * 4 + side * 22, way * 153, b + way * 4 - side * 22 }, new Color(Style.PaperLight, alpha));
+        DrawSetTransform(Vector2.Zero);
     }
 
     /// <summary>Rutan under pekaren: ett kritstreck runt den, eller ett rött kryss där det inte går.</summary>

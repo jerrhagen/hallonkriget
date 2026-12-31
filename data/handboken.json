@@ -351,7 +351,7 @@
     { "id": "minikartan", "titel": "Minikartan", "text": "Klicka för att titta där. Högerklicka för att skicka dit den grupp som är vald. Dina hus är knappnålar och grannens är kryss." },
     { "id": "flikarna", "titel": "Flikarna", "text": "Bygg, Förråd, Folk och Armé. Tangenterna är F1 till F4." },
     { "id": "husen", "titel": "Husen", "text": "Klicka på ett hus och sedan där det ska stå. Peka för att se vad det kostar. Håll skift och klicka för att slå upp det i Gårdsboken." },
-    { "id": "klockan", "titel": "Klockan", "text": "Dag, tid och fart. En vecka går på {regel.vecka_minuter} minuter. Matchen börjar en måndag klockan {ord:regel.start_klockan}. Mellanslag pausar." },
+    { "id": "klockan", "titel": "Klockan", "text": "Dag, tid och fart. En vecka går på {regel.vecka_minuter} minuter. Matchen börjar en måndag klockan {ord:regel.start_klockan}. Mellanslag pausar, och F växlar mellan vanlig och dubbel fart." },
     { "id": "raden", "titel": "Folk och sängar", "text": "Så många arbetar på gården, och så många sängar finns det. Är talen lika går det inte att lära upp fler." },
     { "id": "boken", "titel": "Gårdsboken", "text": "Här står allt som finns i den här boken. Tangenten är B." },
     { "id": "snaret", "titel": "Läget vid snåret", "text": "En rad för varje gård: hur många burkar sylt den har och tiden som är kvar. Klicka för att titta dit." },
@@ -572,6 +572,17 @@
       ["Hjulet", "Närmare eller längre bort"],
       ["Mittenknappen", "Flyttar kartan"]
     ] },
+    { "titel": "Trupperna", "rader": [
+      ["Ctrl och 1 till 9", "Sparar de valda grupperna under siffran"],
+      ["1 till 9", "Väljer dem. En gång till: visar var de är"],
+      ["Skift och 1 till 9", "Lägger till dem till de valda"],
+      ["Tab", "Nästa grupp. Skift och Tab: den förra"],
+      ["R", "Dit det brinner. En gång till: nästa ställe"],
+      ["T Y U", "Med en grupp vald: Anfall, Storma, Gå"],
+      ["J K N", "Vänster om, Höger om, Halt"],
+      ["O P", "Fler rader, Färre rader"],
+      ["L I M", "Dela, Slå ihop, Mata"]
+    ] },
     { "titel": "Kartan", "rader": [
       ["Pilar eller W A S D", "Flyttar kartan"],
       ["H", "Hem till gården"],
@@ -591,7 +602,7 @@
     ] },
     { "titel": "Tiden", "rader": [
       ["Mellanslag", "Stannar och fortsätter"],
-      ["1 och 2", "Vanlig och dubbel fart"],
+      ["F", "Dubbel fart, och vanlig igen"],
       ["F5 och F9", "Sparar och laddar snabbsparet"],
       ["Escape", "Avbryter, och öppnar menyn"]
     ] }
