@@ -343,8 +343,8 @@ Två saker fattas. De som är ensamma (Holger, traktorn, en kaffedräng) har lap
 
 **Beskeden: ja för larmen, inte helt för resten.** Larmet är en röd rad mitt upptill och går inte att ta för något annat. "Femton man och tio gäss på marsch hit från öster, framme om en minut" kom en gång, inte två. Under fyra lugna minuter kom fyra rader. Det som är kvar:
 
-- Sixtens råd om gården kommer fortfarande mitt i striden. "Jag har varit i logen. Där finns utrustning till sex, men inte en enda rekryt" kom medan elva man slogs i snåret, och en liknande rad 43 sekunder efter larmet om tjugofem på väg.
-- Samma larm kom två gånger med tolv sekunders mellanrum ("Algot ger snart upp på vår mark").
+- Sixtens råd om gården kommer fortfarande mitt i striden. "Jag har varit i logen. Där finns utrustning till sex, men inte en enda rekryt" kom medan elva man slogs i snåret, och en liknande rad strax efter larmet om tjugofem på väg.
+- Samma larm kom två gånger med några sekunders mellanrum ("Algot ger snart upp på vår mark").
 - Småpratet om regnet kommer fortfarande i rutan och inte bara i loggen.
 
 ### 2. Går det att styra trupperna som en ny spelare väntar sig?
@@ -357,6 +357,6 @@ Två saker fattas. De som är ensamma (Holger, traktorn, en kaffedräng) har lap
 
 ### 3. Det första som fortfarande skaver
 
-**Vägen till en armé, och priset för en förlorad strid.** Med snabbstart på normal hade jag fem räfsor minut 10 och elva minut 17. De fem första gick jag till snåret med, och alla fem gick hem på fyrtio sekunder, innan jag hann göra något. Sedan ska var och en rustas om, en räfsa på tjugo sekunder. Minut 25 kom grannen med fjorton räfsor och tio gäss mot mina fem hemma. Nu ser jag det tydligt, men jag kan inte göra mycket åt det. Det är förslag 10 ovan (fyra man från start, och den som går hem behåller räfsan), och det var inte inne när jag spelade.
+**Vägen till en armé, och priset för en förlorad strid.** Med snabbstart på normal hade jag fem räfsor minut 10 och elva minut 17. De fem första gick jag till snåret med, och alla fem gick hem på en halv minut, innan jag hann göra något. Sedan ska var och en rustas om, en räfsa på tjugo sekunder. Minut 25 kom grannen med fjorton räfsor och tio gäss mot mina fem hemma. Nu ser jag det tydligt, men jag kan inte göra mycket åt det. Det är förslag 10 ovan (fyra man från start, och den som går hem behåller räfsan), och det var inte inne när jag spelade.
 
 Efter det, i den här ordningen: små strider är fortfarande över på under en minut, Sixtens råd under strid, och raderna i Logen som saknar namn.
