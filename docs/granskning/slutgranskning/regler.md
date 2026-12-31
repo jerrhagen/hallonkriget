@@ -65,6 +65,6 @@ Läst: hela `net/` och `sim/`, utom början av `sim/Data/GameData.cs` (beskrivni
 
 - `RandomCommandTests.AnythingCanBePressedAndSavedWithEveryRule`: slumpade kommandon med platserna, Bara det man ser, lag och slagfälten, som slumptestet inte hade med förut. Lång körning med `HALLON_LANGKORNING=1`: tio matcher på en timme var, inget fel. Vakthunden noterade tre byggen som ingen hade byggt på i tio minuter. De är undersökta: det slumpade trycket ställer ut hus fortare än fyra hantlangare hinner med, och alla fyra arbetar hela tiden.
 - `BrokenSaveTests.ABrokenSaveWithArmiesPlacesAndTeamsIsPlayedOrRefused`: trasiga sparfiler från Stora slaget och från Hallonbacken med lag och platser. 600 filer, varav 45 gick att spela och resten vägrades som de ska.
-- `ABrokenGuestDoesNotBringTheOthersDown` låter nu gästen skicka också det som bara värden får bestämma.
+- `net.tests/BrokenPeerTests.cs` (ny): en gäst eller en värd skickar meddelanden som går att läsa men inte stämmer, och en del som inte går att läsa, till riktiga sessioner. De andra får inte krascha, de ska räkna lika, och de ska kunna spela vidare när den trasiga har gått. Hittade fel 2.
 
 @@LANGA@@

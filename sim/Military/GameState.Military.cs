@@ -343,7 +343,7 @@ public sealed partial class GameState
         var leader = GroupCenter(g);
         var (fx, fy) = Group.Directions[g.Facing];
         int side = (IntMath.Max(1, IntMath.Min(g.Columns, g.Members.Count)) - 1) / 2;
-        // Spegelvänt står hen på den andra flanken.
+        // Spegelvänt står ledaren på den andra flanken.
         if (g.Mirrored) side = -side;
         var middle = new TilePoint(leader.X - side * fy, leader.Y + side * fx);
         g.Anchor = Map.Inside(middle) && Map.IsWalkable(middle, MoveClass.Foot) ? middle : leader;

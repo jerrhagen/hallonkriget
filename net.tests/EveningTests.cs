@@ -416,7 +416,7 @@ public class EveningTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Den som har startat om spelet mitt i matchen räknar sina val från början igen, och ändå ska det första hen väljer i nästa lobby gälla.</summary>
+    /// <summary>Den som har startat om spelet mitt i matchen räknar sina val från början igen, och ändå ska det första valet i nästa lobby gälla.</summary>
     [Fact]
     public void TheOneWhoRestartedTheGameCanChooseInTheNextLobby()
     {
