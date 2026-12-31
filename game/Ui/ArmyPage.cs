@@ -322,7 +322,8 @@ public partial class ArmyPage : Page
             count.Text = IsJustOne(g) ? "" : g.Members.Count.ToString();
             mood.SetMood(Hud.MoodPercent(Members(g)));
             // Ikonen säger varför gruppen står still, också utan att man väljer den.
-            order.Path = GroupStatus.Of(Hud, g).Icon;
+            var now = GroupStatus.Of(Hud, g);
+            (order.Path, order.Urgent) = (now.Icon, now.IsUrgent);
             MenuParts.SetChosen(b, Hud.SelectedGroups.Contains(g.Id));
         });
         return Tablet.Fingers ? Row(3).With(Face(g, Tick, 36), b.Fill()) : b;
@@ -483,7 +484,7 @@ public partial class ArmyPage : Page
         if (alone && first.IsRanged)
             shots = Fact(first.Ammo is { } ammo ? Icons.Good(Hud.Data, ammo.Good) : Icons.Symbol("patron"), "Skott kvar",
                 Hud.IsField ? $"Räcker hela slaget. {GroupStatus.OutOnTheField(first)}" : first.Hero ? "Den som har skjutit slut går hem till stugan och laddar." : "Den som har skjutit slut går till logen och hämtar.");
-        if (!Hud.IsField && alone && first.Fuel is { } tank) fuel = Fact(Icons.Good(Hud.Data, tank.Good), "Bensin kvar", "Går åt när den kör. Tankar vid en egen loge.");
+        if (!Hud.IsField && alone && first.Fuel is { } tank) fuel = Fact(Icons.Good(Hud.Data, tank.Good), $"{Hud.Data.Goods[tank.Good].Name} kvar", "Går åt när den kör. Fylls på vid en egen loge.");
         var coffee = Fact(Icons.Good(Hud.Data, Hud.Data.GoodIndex("kaffe")), "Kaffe på rasten", "Så många har fått sin kopp. Den som blir utan tappar humöret.");
         var medals = Fact(Icons.Symbol("medalj"), "Medaljer", "Har klarat tre sammanstötningar och slår hårdare.");
 

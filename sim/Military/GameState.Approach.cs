@@ -51,10 +51,14 @@ public sealed partial class GameState
         return g.Order == GroupOrder.Move && NearestFarmHouse(player, g.Anchor) is var near && near <= NearFarm && near < NearestFarmHouse(g.Owner, g.Anchor);
     }
 
-    /// <summary>På ett slagfält: ska gruppen slåss med någon av spelarens, eller är den över på spelarens halva? Att ordna sina led är inget anfall.</summary>
+    /// <summary>
+    /// På ett slagfält: ska gruppen slåss med någon av spelarens, eller är den över på spelarens halva? Att ordna sina led är inget anfall.
+    /// En svår dator som går fram för att ordna leden närmare är på väg med hela armén, också de som stannar längst bak.
+    /// </summary>
     private bool IsAdvancing(Group g, byte player)
     {
         if (g.Order == GroupOrder.AttackGroup) return _groups[g.Target] is { IsEmpty: false } o && o.Owner == player;
+        if (g.Order == GroupOrder.Move && Computer(g.Owner)?.Battle is { Advancing: false, LineUpUntil: > 0 }) return true;
         return g.Order == GroupOrder.Move && Chebyshev(g.Anchor, Battle!.Exits[player]) < Chebyshev(g.Anchor, Battle.Exits[g.Owner]);
     }
 

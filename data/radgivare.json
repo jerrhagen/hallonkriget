@@ -23,7 +23,7 @@
       "ho": "Rosa har hittat hö. Nu står hon och tuggar, och pysslingen på ryggen får vänta. Lägg vägen runt ängen och ladugården nästa gång.",
       "bordet": "Det sitter en katt på bordet i vårt kafferep. Det är inte jag. Folket står runt omkring och väntar, och ingen äter förrän han har gått.",
       "bortjagad": "De fick syn på mig, och jag sprang hela vägen hem. Nu ligger jag under stugan i en minut. Soldater och hundar jagar bort mig om jag kommer för nära.",
-      "kyrktid": "Klockorna ringer, och soldaterna har ställt ifrån sig räfsorna. I kyrktid slåss de inte, och inga hus tas. Men gässen slåss som vanligt.",
+      "kyrktid": "Klockorna ringer, och soldaterna har ställt ifrån sig räfsorna. I kyrktid slåss de inte, och inga hus tas. Men gäss och höns slåss som vanligt.",
       "gast": "Kaffepysslingen bjöd en av grannens soldater på en kopp. Soldaten stannade för att tacka. Så länge det pågår blir det inget slagsmål."
     },
     "slaget": {
@@ -317,7 +317,7 @@
       "stulet": "Någon har tagit varor från gården. Jag hittade kattspår hela vägen till grinden. Ställ en soldat eller en hund där, så håller han sig borta. Eller mig, om jag är hemma.",
       "bordet": "Det sitter en katt på vårt bord. Folket står runt omkring med tallrikarna och väntar. Ingen äter förrän han har gått.",
       "bortjagad": "Jag mötte soldater och sprang hem. Nu ligger jag bakom huset och hämtar andan. Om en minut är jag i tjänst igen.",
-      "kyrktid": "Kyrktid. Soldaterna har ställt ifrån sig räfsorna, och inga hus tas förrän klockorna har tystnat. Djuren slåss som vanligt.",
+      "kyrktid": "Kyrktid. Soldaterna har ställt ifrån sig räfsorna, och inga hus tas förrän klockorna har tystnat. Gässen slåss som vanligt.",
       "gast": "Kaffepigan hällde upp en kopp åt fienden också. Nu står han där med mössan i handen och tackar. Så länge slåss han inte."
     },
     "slaget": {
@@ -784,7 +784,7 @@
       { "efter": { "minute": 5 }, "tills": { "equipped": { "hogaffelgardet": 4 } }, "text": "Drängarna kommer längs vägen och ska till rosteriet. Beställ Dörrvakten i Logen. Utrustning till fyra ligger redan där." },
       { "efter": { "minute": 6 }, "tills": { "gone": 1 }, "text": "Ställ alla på ett ställe öster om rosteriet, Dörrvakten längst fram och hönsen bakom. Drängarna kommer minut åtta, och sedan flera gånger till." },
       { "efter": { "gone": 1 }, "turas_om": "snickarboden", "text": "Klicka på Snickarboden, och på räfsan en gång till, så turas den om och gör slangbellor av lädret. Gummibandet når sex rutor. Ställ dem bakom." },
-      { "efter": { "gone": 3 }, "rustade": 14, "tills": { "goal": 2 }, "text": "Nu har Holger inga fler att skicka. Samla minst tjugofem öster om gården. Gå alla på en gång till den inringade pallen, strax efter rasten, och stå där i tjugo sekunder." },
+      { "efter": { "gone": 3 }, "rustade": 14, "tills": { "goal": 2 }, "text": "Nu har Holger inga fler att skicka. Samla minst tjugofem öster om gården. Gå alla på en gång till den inringade pallen, strax efter rasten, och stå där i en minut." },
       { "efter": { "minute": 12 }, "tills": { "placed": "bryggstugan" }, "text": "Bryggstugan gör svagdricka av säd, vatten och ved. Den som har druckit svagdricka arbetar fortare. Vedhuggaren har redan ställt fram sin mugg." }
     ],
     "mobilisering": [
