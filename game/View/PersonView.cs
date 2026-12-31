@@ -311,11 +311,14 @@ public partial class PersonView : Node2D
         _unit = -1;
     }
 
-    /// <summary>Vänder sig. Det på hjul vänder sig genom att rulla, och på fläcken bara när det måste.</summary>
+    /// <summary>
+    /// Vänder sig. Det på hjul vänder sig genom att rulla, och på fläcken bara när det måste. Den som tar emot måste: regeln gäller bara
+    /// framifrån, så nosen ska peka dit gruppen är vänd.
+    /// </summary>
     private void Face(Vector2 way)
     {
         if (_wagon is null) _doll.Face(way);
-        else _wagon.Look(way, now: !_wagon.IsBike && (Person.Foe >= 0 || Person.FoeBuilding >= 0));
+        else _wagon.Look(way, now: !_wagon.IsBike && (Person.Foe >= 0 || Person.FoeBuilding >= 0 || _stance == FullSteam));
     }
 
     /// <summary>Mot den hen ska slå eller skjuta på.</summary>

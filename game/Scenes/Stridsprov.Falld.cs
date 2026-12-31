@@ -76,15 +76,14 @@ public partial class Stridsprov
             if (what == "beredda") Squad((byte)(1 - us), "hogaffelgardet", 1, At(0, 8), South, 1);
             return true;
         }
-        var rakes = Squad(0, "rafsbrigaden", 10, At(-4, -2), East, 5);
-        Squad(0, "hogaffelgardet", 6, At(-4, 2), East, 6);
-        Squad(0, "angpiskan", 1, At(-3, 5), East, 1);
-        var foes = Squad(1, "rafsbrigaden", 10, At(10, -2), West, 5);
-        var pigs = Squad(1, "flaskkavalleriet", 4, At(10, 2), West, 4);
-        var bikes = Squad(1, "cykelkaren", 3, At(10, 5), West, 3);
-        foreach (var g in new[] { foes, pigs, bikes }) Call(State, "MoveGroup", g.Owner, g.Id, new TilePoint(g.Anchor.X - 6, g.Anchor.Y));
-        _later.Add((110, () => { foreach (var g in new[] { foes, pigs, bikes }) Call(State, "StormGroup", g.Owner, g.Id); }));
-        _later.Add((125, () => Call(State, "StormGroup", rakes.Owner, rakes.Id)));
+        // Tätt, så att det går att filma nära: de möts sju rutor isär, och då är också ledet bakom inom räckvidd
+        var rakes = Squad(0, "rafsbrigaden", 6, At(-3, -2), East, 3);
+        Squad(0, "hogaffelgardet", 4, At(-3, 0), East, 4);
+        Squad(0, "angpiskan", 1, At(-3, 2), East, 1);
+        var foes = new[] { Squad(1, "rafsbrigaden", 6, At(9, -2), West, 3), Squad(1, "flaskkavalleriet", 2, At(9, 0), West, 2), Squad(1, "cykelkaren", 2, At(9, 2), West, 2) };
+        foreach (var g in foes) Call(State, "MoveGroup", g.Owner, g.Id, new TilePoint(g.Anchor.X - 5, g.Anchor.Y));
+        _later.Add((95, () => { foreach (var g in foes) Call(State, "StormGroup", g.Owner, g.Id); }));
+        _later.Add((108, () => Call(State, "StormGroup", rakes.Owner, rakes.Id)));
         return true;
     }
 
