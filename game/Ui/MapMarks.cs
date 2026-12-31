@@ -63,19 +63,19 @@ public sealed partial class MapMarks : Node2D, IStaysSharp
     public static string TextOf(MarkKind kind) => kind switch { MarkKind.Attack => "Anfall här", MarkKind.Help => "Hjälp här", _ => "Titta här" };
 
     /// <summary>Vad det betyder att peka där.</summary>
-    public MarkKind KindAt(TilePoint tile, Vector2 world)
+    public MarkKind KindAt(TilePoint tile, Vector2 world, bool onMinimap = false)
     {
         var s = _hud.State;
-        int owner = _hud.World.PersonAt(world)?.Owner ?? (_hud.Tools.BuildingAt(tile)?.Owner ?? _hud.Eyes.Map.OwnerAt(tile));
+        int owner = ((onMinimap ? null : _hud.Tokens.PersonAt(world)) ?? _hud.World.PersonAt(world))?.Owner ?? (_hud.Tools.BuildingAt(tile)?.Owner ?? _hud.Eyes.Map.OwnerAt(tile));
         if (owner == GameMap.NoOwner) return MarkKind.Look;
         // Den som bara har någon på samma gård att peka för står redan där, så det finns ingen att kalla på.
         if (owner == _hud.Me) return SharesFarm && !s.Players.Any(p => s.AreTeammates(p.Id, _hud.Me)) ? MarkKind.Look : MarkKind.Help;
         return s.AreEnemies(owner, _hud.Me) ? MarkKind.Attack : MarkKind.Look;
     }
 
-    public void Point(TilePoint tile, Vector2 world)
+    public void Point(TilePoint tile, Vector2 world, bool onMinimap = false)
     {
-        if (_hud.State.Map.Inside(tile)) _match?.Session.Point(KindAt(tile, world), tile.X, tile.Y);
+        if (_hud.State.Map.Inside(tile)) _match?.Session.Point(KindAt(tile, world, onMinimap), tile.X, tile.Y);
     }
 
     private void Add(Mark mark)
@@ -135,13 +135,14 @@ public sealed partial class MapMarks : Node2D, IStaysSharp
     private void DrawNames()
     {
         if (_hud.NameOf(0) is null) return;
-        var armies = new List<(byte Owner, Vector2 At, int Size)>();
+        var armies = new List<(byte Owner, Vector2 At, int Group)>();
         foreach (var g in _hud.State.Groups.Where(g => g.Owner != _hud.Me && !g.IsEmpty && !_hud.Data.Units[g.Unit].Hero).OrderByDescending(g => g.Members.Count).ThenBy(g => g.Id))
         {
             if (_hud.World.PositionOf(g.Members[0]) is not { } feet || armies.Any(a => a.Owner == g.Owner && a.At.DistanceTo(feet) < Pen(Together))) continue;
-            armies.Add((g.Owner, feet, g.Members.Count));
+            armies.Add((g.Owner, feet, g.Id));
         }
-        foreach (var (owner, at, _) in armies) Label(at - new Vector2(0, 92 + Pen(12)), _hud.Called(owner), ColorOf(owner), Style.SmallSize, 1);
+        foreach (var (owner, at, group) in armies)
+            Label(_hud.Tokens.TopOf(group) is { } top ? _hud.GroundAt(top - new Vector2(0, 16)) : at - new Vector2(0, 92 + Pen(12)), _hud.Called(owner), ColorOf(owner), Style.SmallSize, 1);
     }
 
     /// <summary>En papperslapp med ett streck i spelarens färg, lika stor hur man än har zoomat. at är mitten av underkanten.</summary>

@@ -24,7 +24,10 @@ public sealed class CameraGlide
     private const float TooLongToThrow = 0.05f;
 
     /// <summary>0,5 är normal zoom (64 px per ruta på skärmen), 2 är närmast.</summary>
-    public const float Farthest = 0.2f, Nearest = 2.0f;
+    public const float Nearest = 2.0f;
+
+    /// <summary>Så långt ut det går. Kartans storlek och skärmen avgör (View/Overview.cs), så Gard säger till när de ändras.</summary>
+    public float Farthest { get; set; } = View.Overview.Usual;
 
     private readonly Camera2D _camera;
 
