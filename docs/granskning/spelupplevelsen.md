@@ -2,17 +2,17 @@
 
 31 december 2026, version 0.9.2. Aron bad om en session som tar ett steg tillbaka och tittar på hela spelupplevelsen. Sex andra sessioner granskar detaljerna i dag. Det här handlar om det som blir kvar när alla detaljer är rätt.
 
-Jag har spelat som någon som aldrig har sett spelet, klick för klick genom gränssnittet: menyn, början av kampanjen, en match från tom gård, två med snabbstart, en match som datorn spelade till slutet, och Slagfältet fyra gånger. Allt på en dator, i ett fönster som är 720 högt. Tre saker ska du veta om mig som provspelare. Jag kan inte höra, bara läsa vilka ljud som spelas. Jag är klumpig med musen på samma sätt som en nybörjare. Och jag har spelat få matcher, så där jag gissar säger jag det.
+Jag har spelat som någon som aldrig har sett spelet, klick för klick genom gränssnittet: menyn, början av kampanjen, en match från tom gård, tre med snabbstart (en av dem till slutet, en förlust vid snåret efter 38 minuter), en match som datorn spelade till slutet, och Slagfältet fyra gånger. Allt på en dator, i ett fönster som är 720 högt. Tre saker ska du veta om mig som provspelare. Jag kan inte höra, bara läsa vilka ljud som spelas. Jag är klumpig med musen på samma sätt som en nybörjare. Och jag har spelat få matcher och förlorat alla, så där jag gissar säger jag det.
 
 En äldre granskning med nästan samma namn finns i `helheten.md`. Den handlar om hur bilderna hänger ihop och är en annan sak.
 
 ## Det viktigaste
 
-**Vad spelet är.** En halvtimme av det finaste gårdsbygge jag har sett i ett litet spel, följt av ett krig som kommer sent, går fort och är svårt att se. Bilderna, texterna och tonen är i toppklass. Det är inte där det brister. Det brister i rytmen: var det roliga ligger i tiden, och om spelaren står på rätt ställe när det händer.
+**Vad spelet är.** En halvtimme av mycket fint gårdsbygge, följt av ett krig som kommer sent, där varje strid går fort och är svår att se. När det väl står och väger vid hallonsnåret är det spännande på riktigt. Bilderna, texterna och tonen är i toppklass. Det är inte där det brister. Det brister i rytmen: var det roliga ligger i tiden, och om spelaren står på rätt ställe när det händer.
 
 **Tre saker håller tillbaka upplevelsen.**
 
-1. **Kriget kommer sent och är över på en minut.** I en vanlig match mellan två datorer på normal finns ingen soldat före minut 30. Det första anfallet kommer minut 47 och matchen är slut minut 60. På lätt kommer det första anfallet minut 75. Själva striden går sedan mycket fort: 90 man mot 99 på Slagfältet var avgjort på en och en halv minut, alla fyra gångerna. Det spelet heter efter är alltså några minuter av en timme. De minuterna kommer när den som spelar har minst övning och mest att hålla reda på, och ett förlorat slag kostar tio minuter att bygga upp igen.
+1. **Kriget kommer sent, och varje strid är över på en minut.** I en vanlig match mellan två datorer på normal finns ingen soldat före minut 30. Det första anfallet kommer minut 47 och matchen är slut minut 60. På lätt kommer det första anfallet minut 75. Själva striden går sedan mycket fort: 90 man mot 99 på Slagfältet var avgjort på en och en halv minut, alla fyra gångerna. Likadant vid snåret: sexton mot ett tjugotal var över på en minut. Det spelet heter efter är alltså den sista fjärdedelen av en timme, och i den är själva striderna korta ögonblick. De kommer när den som spelar har minst övning och mest att hålla reda på, och efter en förlorad strid ska alla rustas om från början. Med snabbstart började bråket vid snåret redan minut 13, och det var den bästa matchen jag spelade.
 
 2. **Man ger order från ett avstånd där man inte ser det man styr.** För att få plats med en grupp och dit den ska måste man zooma ut. Då är figurerna små prickar på röda och blå plattor, och det går inte att se vilka som är räfsor och vilka som är högafflar. Längst ut ryms inte ens hela den egna armén på Slagfältet. Det som är spelets själ, pysslingar med räfsor mot drängar med kastrullock, syns bara nära, och där ger ingen order. Jag tror att det är det här Arons bror menar med att trupperna är svåra att styra. Orderna går fram direkt. Men man kan inte läsa läget, och slaget är över innan man hinner rätta sig.
 
@@ -20,7 +20,7 @@ En äldre granskning med nästan samma namn finns i `helheten.md`. Den handlar o
 
 **De fem förslag jag tror mest på.**
 
-1. *I dag:* Lätt är förvalt i Nytt spel i stället för Normal. Gjort, som en egen commit som går att ta eller lämna.
+1. *I dag:* Lätt är förvalt i Nytt spel i stället för Normal. Gjort, som en egen commit som går att ta eller lämna. Och ett råd till den som ska spela första gången: Lätt med Snabbstart.
 2. *En vecka:* Kartbordet. Zoomar man ut förbi gränsen blir bilden en karta med träpjäser, där man ser allt och kan ge order.
 3. *En vecka:* Morgontidningen. Varje morgon klockan sex en liten sida om gårdagen, med berättarens röst. Larmen får en egen ruta som ser ut som larm.
 4. *En vecka, och reglerna:* Längre strider som går att läsa. Prova först bara på Slagfältet, och låt Lätt betyda något där.
@@ -30,7 +30,7 @@ Varför, vad det kostar och vad som är gissningar står längst ner.
 
 ## När spelet är som bäst
 
-Tre ögonblick. Jag räknar också hur ofta en spelare är där.
+Fyra ögonblick. Jag räknar också hur ofta en spelare är där.
 
 **Gården när allt går.** Sexton hus som ryker, bärare på stigarna, natten med tända fönster. Det här är man i nästan hela tiden under den första halvtimmen, och det håller. Den som tycker om att bygga har ett fint spel redan här.
 
@@ -48,7 +48,11 @@ Och så här ser det ut där man står när man ger order:
 
 ![Samma slags strid från det avstånd där man styr](spelupplevelsen/02-slaget-dar-man-styr.jpg)
 
-Den övre bilden såg jag bara två gånger på en hel förmiddag: i provet jag körde för att få se den, och i slutögonblicket, när spelet själv zoomar in på den sista som går hem. Spelet vet alltså redan hur fint det är. Det visar det bara när allt är över.
+Den övre bilden såg jag bara några gånger under hela provspelandet: i provet jag körde för att få se den, och i slutögonblicken, när spelet själv zoomar in. Spelet vet alltså redan hur fint det är. Det visar det bara när allt är över.
+
+**Dragkampen om snåret.** I matchen jag spelade till slutet hade jag tio burkar sylt och åtta man i snåret minut 22, och klockan uppe till höger började gå åt mitt håll. Sedan kom grannen, jag kom tillbaka, han kom tillbaka. Sju strider på tjugo minuter, en klocka som alla förstår, och Sixten som säger "En enda man i snåret stannar klockan." Här var spelet ett krigsspel, och ett bra. Med vanlig start kommer det här först efter fyrtio minuter.
+
+![Snåret är mitt, och klockan går](spelupplevelsen/09-snaret-halls.jpg)
 
 ## Anteckningar från spelandet
 
@@ -56,7 +60,7 @@ Tiderna är speltid i minuter och sekunder.
 
 ### Menyn och kampanjen
 
-- Huvudmenyn är en gård som lever. Kartbordet med träpjäser, blyertspenna och kaffekopp är det bästa första intrycket jag har sett i ett hobbyspel.
+- Huvudmenyn är en gård som lever. Kartbordet med träpjäser, blyertspenna och kaffekopp är ett första intryck som få hobbyspel kommer i närheten av.
 - Midsommar börjar med en bilderbokssida och sedan en sak i taget: kojan, stigen, vedboden. Fem hus i byggfliken och raden "Resten av husen kommer i senare uppdrag". Efter en och en halv minut stod kojan och stigen var trampad. Här förstod jag allt.
 - De fyra första uppdragen handlar om ägg, pannkakor, sten och verktyg. Den första striden kommer i det femte, Gässen. Den som börjar med kampanjen spelar alltså fyra uppdrag, gissningsvis en timme, innan något bråk börjar, i ett spel som heter Hallonkriget.
 
@@ -69,7 +73,7 @@ Tiderna är speltid i minuter och sekunder.
 
 ### Från tom gård, lätt, Grannarna
 
-- 0:00 Byggfliken visar 33 hus och fem verktyg på en gång, utan namn. Sixten ringar in nästa i rött, och det räddar det. Rutan uppe till höger säger "0/10 … 10:00" på två rader. Pekar man på den får man fem meningar om hallonsnåret, med undantag för djur och för Algot och Holger.
+- 0:00 Byggfliken visar 38 små bilder på en gång, utan namn. Sixten ringar in nästa i rött, och det räddar det. Rutan uppe till höger säger "0/10 … 10:00" på två rader. Pekar man på den får man fem meningar om hallonsnåret, med undantag för djur och för Algot och Holger.
 - 1:15 Kojan står. 2:27 Sågboden står, och det regnar.
 - 4:00 Sixten: "Klicka på mig och högerklicka på ett av grannens hus. Då smyger jag dit." Det kom medan han fortfarande väntade på stigen han hade bett om två gånger. Roligt, men fel stund.
 - Att ställa ut ett hus är mycket bra gjort: skogen ritas in med streck, dörren har en pil, och ängen säger rött "Det går inte att bygga på ängen".
@@ -96,6 +100,24 @@ Logen och gruppens order ser ut så här. Raderna i Logen har inga namn, och "6/
 - 11:46 Strid på landsvägen. 12:40 Sju kvar, med 35 procents humör. 13:00 Alla tretton har gått hem. "Av våra gick tretton hem, av deras tre."
 - Sixten efteråt: "Efter vilan är det tretton rekryter som ska rustas på nytt. Nästa gång behöver vi vara fler, eller komma från sidan." Bra sagt. Men jag visste inte före anfallet hur många de var eller vad de hade, och striden var över på 74 sekunder.
 
+### En hel match på lätt med snabbstart, förlust 38:37
+
+- 1:10 Algot hissar vimpeln igen. 4:50 Bärplockarstugan ställs vid snåret, under en regnbåge.
+- 8:40 Fem räfsor står i snåret.
+- 13:30 Holger kommer ensam dit. Mina fem håller. "Ingen gick hem. Platsen är vår." Jag såg det inte, för jag var hemma och letade efter en plats åt Köket.
+- 17:00 "Den första burken är kokt, och tiden vid snåret räknas nu åt vårt håll."
+- 17:30 Grannens vakt kommer. En halv minut senare har mina fem gått hem, och ingen av hans.
+- 21:30 Jag är tillbaka med åtta. Grannens vakt har gått och ätit. 22:26 Tio burkar, och klockan säger 9:00. Nu är det spännande.
+- 25:50 Grannen kommer med ett tjugotal man. Jag har sexton i snåret. En minut senare: "Av våra gick sexton hem, av deras fyra." Jag vet inte varför det gick så illa. Jag visste inte vad han hade.
+- 28:00 Hans klocka säger 8:35. Mina sexton ska sova och sedan rustas om, en räfsa i taget. Han tar bärplockarstugan: "En skriftlig protest har avsänts."
+- 31:30 Algot möter Holger vid sjön och förlorar. "Algot har dragit täcket över huvudet, och jag ligger på hans fötter."
+- 33:00 Sexton nya räfsor går dit. "Av våra gick tolv hem, av deras tretton." Nästan. Varför det gick så mycket bättre den här gången vet jag inte heller.
+- 38:37 "Endast grannens folk står kvar, och grannens sylt är inburen. Snåret är förlorat."
+
+![Slutögonblicket: grannens tio i snåret](spelupplevelsen/08-snaret-forlorat.jpg)
+
+Tre saker tog jag med mig. Det var roligt från minut 17, trots att jag förlorade. Jag sprang hela kriget mellan Logen, där man beställer, och snåret, två skärmar därifrån, och två gånger klickade jag fel för att kameran stod på fel ställe. Och det som fällde mig var inte striderna utan tiden det tog att rusta om efter dem.
+
 ### Datorn spelar en hel match, normal
 
 - Minut 39: en gård med över trettio hus. Vackert, och omöjligt att överblicka på annat sätt än genom listorna.
@@ -119,7 +141,7 @@ Fyra förluster av fyra på lätt säger mer om mig än om balansen, som är mä
 
 - **Ljudet.** Jag läste listan: musiken byter mellan gården, mobiliseringen och striden, och under en minut i kriget spelades ett trettiotal olika ljud från arbetet. Hur det låter kan jag inte säga något om.
 - **Telefonen.** Jag har bara sett en bild. Där har flikarna ord under bilderna (Karta, Bygg, Förråd, Folk, Armé), och den var lättare att läsa än datorns. Datorn skulle må bra av samma ord.
-- **Flera spelare,** och en hel match som jag själv spelar till slutet.
+- **Flera spelare,** och en match som jag vinner.
 
 ## Siffrorna bakom
 
@@ -159,12 +181,12 @@ Hallonkriget har redan en klocka som ingen annan har: dygnet, veckan, kafferaste
 ### En timme i dag
 
 **1. Lätt är förvalt i Nytt spel.** Gjort: en rad i `game/Ui/MenuPages.cs`, som en egen commit.
-*Vad spelaren märker:* den första matchen går att vinna. På Normal kommer grannen med 27 man minut 47, och en ny spelare har då en handfull. På Lätt anfaller han inte först.
-*Varför jag tror det:* Aron har förlorat de matcher han har spelat på telefonen. Jag hade sex soldater efter 26 minuter med snabbstart. Den som har spelat förr byter med ett klick.
+*Vad spelaren märker:* en ärligare chans i den första matchen. På Normal kommer grannen med 27 man minut 47, och en ny spelare har då en handfull. På Lätt anfaller han inte gården först.
+*Varför jag tror det:* Aron har förlorat de matcher han har spelat på telefonen. Jag förlorade själv på Lätt, vid snåret, så Lätt är inte lätt. Men Normal är svårare, och den som har spelat förr byter med ett klick.
 *Kostnad och risk:* ingen kostnad. Den som är van får trycka på Normal. Proven står i pull requesten.
 
-**2. Säg till kompisarna hur de ska börja.** Inte gjort, det är Arons ord. Tre meningar i `docs/installera.md` eller i meddelandet med länken: "Börja med de två första uppdragen i kampanjen, de tar tio minuter var. Spela sedan en match på Lätt med Snabbstart. Vänta med Slagfältet tills du har vunnit en match."
-*Varför:* ordningen man möter saker i avgör mer än något annat, och den kostar ingenting att ändra.
+**2. Säg till kompisarna hur de ska börja.** Inte gjort, det är Arons ord. Tre meningar i `docs/installera.md` eller i meddelandet med länken: "Börja med de två första uppdragen i kampanjen, de tar tio minuter var. Spela sedan en match på Lätt med Snabbstart, och ställ en bärplockarstuga vid hallonsnåret direkt. Vänta med Slagfältet tills du har vunnit en match."
+*Varför:* ordningen man möter saker i avgör mer än något annat, och den kostar ingenting att ändra. Snabbstart med hallonen gav mig bråk vid snåret från minut 13 och en match på 38 minuter. Det var den roligaste.
 
 **3. Sixtens småprat väntar tills grunden står.** Inte gjort: när raderna kommer bestäms i `sim/Advice`, som jag inte ska röra, och proven med den låtsade nybörjaren läser dem. Raden om att stjäla hos grannen (minut 4) och den om regnet kan vänta tills de första tio husen står. Liten ändring, liten risk, men den ska mätas med `nyborjare`.
 
@@ -190,21 +212,23 @@ Hallonkriget har redan en klocka som ingen annan har: dygnet, veckan, kafferaste
 *Varför jag tror det:* slutögonblicket gör redan detta en gång per match, och det är matchens finaste bild.
 *Kostnad och risk:* en vecka. En andra kamera kostar bildrutor, så den ska vara avstängd på telefonen tills det är mätt. Mer osäker än Kartbordet och Morgontidningen.
 
-**8. Ord på det man styr.** Namn på raderna i Logen och i arméfliken, ord under orderknapparna på datorn som telefonen redan har, och en rad om vad förbandet är bra mot när man pekar på det. Två till tre dagar. Liten risk: panelen är smal, så orden måste få plats.
+**8. Logen i arméfliken.** En knapp i arméfliken som öppnar Logens beställningar var kameran än står. Jag fick lämna snåret varje gång jag skulle beställa folk, leta upp Logen och klicka på den. En till två dagar, liten risk. Av de små sakerna är det den här jag saknade mest.
+
+**9. Ord på det man styr.** Namn på raderna i Logen och i arméfliken, ord under flikarna på datorn, som telefonen redan har, och under orderknapparna, och en rad om vad förbandet är bra mot när man pekar på det. Och före en strid: vad grannen har där man tänker gå, sagt med ord. Två till tre dagar. Liten risk: panelen är smal, så orden måste få plats.
 
 ### Det som skulle förändra spelet
 
-**9. Kriget börjar smått och tidigt.** Tre ändringar som hör ihop.
+**10. Kriget börjar smått och tidigt.** Tre ändringar som hör ihop.
 
-- *Fyra man från start.* Varje gård börjar med fyra räfsor och en kaffepanna. Det finns någon att skicka från första minuten.
+- *Fyra man från start.* Varje gård börjar med fyra man med räfsor och någon som bär ut kaffe. Det finns någon att skicka från första minuten.
 - *Något att bråka om från minut fem.* Den som står ensam i snåret får hallon direkt, utan sylt och klocka, och hallon blir pannkakor och humör. Platserna är en början på samma tanke, och de var det roligaste jag gjorde före minut tio.
 - *Den som går hem får behålla räfsan.* I dag kommer den som gick hem tillbaka som rekryt och ska rustas om. Det gör varje förlorad strid dyr, och därför blir striderna få och avgörande. Om den i stället sover i tre minuter och kommer tillbaka med räfsan blir kriget det som berättelsen säger att det är: ingen skadas, den som blir sur går hem och lägger sig, och sedan är det dags igen.
 
 *Vad spelaren märker:* små bråk med fyra mot fyra redan efter fem minuter, där det inte gör något att förlora. Man lär sig styra trupper i lugn takt innan det gäller. Kriget blir en dragkamp om mark, kaffe och humör i stället för ett enda slag.
-*Varför jag tror det:* spelets egen idé, att ingen dör, är som gjord för många små strider som förlåter. I dag används den till få stora som inte gör det.
+*Varför jag tror det:* spelets egen idé, att ingen dör, är som gjord för många små strider som förlåter. I dag används den till få stora som inte gör det. Dragkampen om snåret i min sista match är redan en bit av det här, och den var det bästa jag spelade. Det som avgjorde den var tiden det tog att rusta om sexton man.
 *Kostnad och risk:* det här är en gissning, och den största i dokumentet. Allt i balansen ändras. Risken är matcher som aldrig tar slut, när ingen armé kan krossas. Då måste segern handla om att hålla mark medan grannen sover, och det gör snåret redan. Det avviker också från Knights and Merchants, där en förlorad soldat är förlorad. Jag skulle prova det som ett eget val i Nytt spel, bredvid det vanliga, och mäta hur långa matcherna blir innan något annat bestäms.
 
-**10. Veckan som matchens form.** En match är redan sex dagar. Låt dagarna betyda något som spelaren vet i förväg: tidningen på morgonen säger vad som väntar, lördag kväll avgörs något vid snåret, söndag är det fred. Det ger en ny spelare svar på frågan "när kommer kriget?" och gör att spänningen stiger i steg i stället för att komma som en vägg minut 47. Idén om landsfiskalen som matchens klocka, som har legat sedan förr i `overlamning.md`, är samma tanke.
+**11. Veckan som matchens form.** En match är redan sex dagar. Låt dagarna betyda något som spelaren vet i förväg: tidningen på morgonen säger vad som väntar, lördag kväll avgörs något vid snåret, söndag är det fred. Det ger en ny spelare svar på frågan "när kommer kriget?" och gör att spänningen stiger i steg i stället för att komma som en vägg minut 47. Idén om landsfiskalen som matchens klocka, som har legat sedan förr i `overlamning.md`, är samma tanke.
 *Kostnad och risk:* stor, och det är mer en riktning än ett förslag. Jag nämner den för att klockan är det mest egna spelet har och det som används minst.
 
 ## Vad jag skulle göra
@@ -217,6 +241,6 @@ För den som granskar detaljerna:
 
 - En rekryt står i folkfliken bland yrkena utan ord. Jag hittade den för att Sixten ringade in den.
 - När ett hus inte gick att ställa ut bytte Sixten ämne till bärplockarstugan i stället för att upprepa rådet om Snickarboden.
-- Efter ett klick på gruppens rad i arméfliken stod kameran kvar där den var (Tab flyttar den). På Slagfältet gick armén ur bild efter den första ordern, och jag fick leta upp den.
+- Efter ett klick på gruppens rad i arméfliken stod kameran kvar där den var. Enligt beslutet om tangenterna flyttar Tab den. På Slagfältet gick armén ur bild efter den första ordern, och jag fick leta upp den.
 - Sin egen armé är röd också när man spelar Storgården, som i allt annat är blå och grå. Det är följdriktigt, men jag hajade till.
 - På Slagfältet på lätt står slaget klockan tio på kvällen, se ovan. Då är det som mörkast när man behöver se som bäst. Ljuset är bara bild, så det går att låta dagen stå kvar på Slagfältet utan att röra reglerna (`--timme=dag` gör det redan i proven).
