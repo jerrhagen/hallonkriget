@@ -169,6 +169,32 @@ public class AlarmBookTests
         Assert.Equal("gruppen", Assert.Single(_book.Untold(1)).Text);
     }
 
+    /// <summary>Klockan ringer när någon ställer sig vid dörren. Då ska det stå på raden, och inte att de är på väg dit.</summary>
+    [Fact]
+    public void TheDoorTakesThePlaceOfTheMarchToTheSameHouse()
+    {
+        var march = new Alarm(AlarmKind.Army, "arme1", There, "på marsch mot huset", House: 3);
+        var door = House with { House = 3 };
+        Assert.False(_book.IsExpected(3));
+        Run(1, false, march);
+        Assert.True(_book.IsExpected(3));
+        Assert.False(_book.IsExpected(4));
+        // Marschen har bara synts i en sekund, men den är inte sann längre.
+        Assert.Equal(1, Run(1, false, door));
+        Assert.Equal("huset", Assert.Single(_book.Rows).Alarm.Text);
+        Assert.Equal(new[] { "huset" }, _book.Untold(3).Select(a => a.Text));
+        // En armé mot ett annat hus är ett annat larm.
+        Run(1, false, door, march with { Key = "arme2", House = 4 });
+        Assert.Equal(2, _book.Rows.Count);
+        // Och det lättare larmet tar aldrig det tyngres plats.
+        Run(3, false, door, march with { Key = "arme3" });
+        Assert.Equal("huset", _book.Rows[0].Alarm.Text);
+        Assert.DoesNotContain(_book.Rows, r => r.Alarm.Key == "arme3");
+        // När det var länge sedan de var på väg kan det vara någon som går förbi.
+        Run((int)AlarmBook.Fresh + 1, false);
+        Assert.False(_book.IsExpected(3));
+    }
+
     [Fact]
     public void ANewMatchStartsQuiet()
     {

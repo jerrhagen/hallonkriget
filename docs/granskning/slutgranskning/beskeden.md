@@ -38,6 +38,7 @@ Spelaren får veta saker från fyra håll: berättaren överst, Sixten eller Maj
 **Larmen** (`AlarmBar.cs`, reglerna i `AlarmBook.cs`)
 - En rad per slag, det viktigaste överst: förråd, snåret, hus, fåglar, armé, gubben, grupp. Datorn visar tre rader, telefonen en och hur många det finns till.
 - Hus och snåret räknar ner sin tid i raden.
+- Den som bara går förbi en dörr larmar inte: någon ska ha stått där i sex sekunder. Har det redan larmats om en armé på väg mot just det huset kommer dörrens larm i stället genast, i samma stund som klockan ringer, och tar marschens plats.
 - Ett klick på raden går dit. Det gör R också, som annars fungerar som förut.
 - "Har varit där" är att platsen har varit i bild i tre sekunder. Ett förråd larmar en gång till när en tredjedel av tiden är kvar, och snåret när det är en minut.
 - En rad byter inte text förrän dess larm är över. Grupp efter grupp i samma slag är ett larm, högst ett på 90 sekunder. Fåglar som går från trappa till trappa likadant.
