@@ -80,6 +80,7 @@ public sealed class AdvicePlayer
         }
         if (s.Players[_player].Defeated) return commands;
         if (s.TickCount % LookTicks == 0) LeadArmy(s, commands);
+        if (_storms && s.TickCount % LookTicks == 0) Storm(s, commands);
         if (s.TickCount % Hand != 0) return commands;
         if (_advisor.Current is { } lesson && Follow(s, lesson, commands)) return commands;
         foreach (var kind in _advisor.Active)
@@ -91,11 +92,22 @@ public sealed class AdvicePlayer
     /// <summary>Rådet och varningarna som gäller just nu, för den som undrar vad hen väntar på.</summary>
     public string Doing => $"Råd: {(_advisor.Current is { } l ? l.Text[..System.Math.Min(40, l.Text.Length)] : "inget")}. Varningar: {string.Join(", ", _advisor.Active)}";
 
+    /// <summary>Har rådgivaren sagt att gänget får storma?</summary>
+    private bool _storms;
+
+    /// <summary>Gänget stormar när knappen går att trycka på.</summary>
+    private void Storm(GameState s, List<Command> commands)
+    {
+        foreach (var g in s.Groups)
+            if (g.Owner == _player && !g.IsEmpty && _data.Units[g.Unit].Gang && s.CanStorm(_player, g.Id)) Do(s, commands, CommandType.StormGroup, g.Id);
+    }
+
     // ---- Råden ----
 
     /// <summary>Gör nästa sak som rådet ber om. Svarar nej när det bara är att vänta.</summary>
     private bool Follow(GameState s, Lesson lesson, List<Command> commands)
     {
+        _storms |= lesson.NextPlace;
         if (lesson.PlaceOf(s, _player) is { } place && !lesson.IsFollowed(s, _player))
         {
             foreach (var g in s.Groups)

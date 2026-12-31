@@ -598,7 +598,7 @@
     ]
   },
   "match": {
-    "_om": "Råden i en vanlig match, med samma villkor som i uppdragen: fram till de första bröden och de första soldaterna. start: rådet sägs bara i en match med vanlig start eller snabbstart. snaret: bara när det går att vinna vid hallonsnåret. sikt: bara när valet Sikt är Bara det man ser. snaret_hos_grannen: true när grannens folk står där nu, false när de inte gör det.",
+    "_om": "Råden i en vanlig match, med samma villkor som i uppdragen: fram till de första bröden och de första soldaterna. start: rådet sägs bara i en match med vanlig start eller snabbstart. snaret: bara när det går att vinna vid hallonsnåret. sikt: bara när valet Sikt är Bara det man ser. ta_plats, vid_plats och nasta_plats: bara när platserna är med. nasta_plats: den närmaste som är kvar, när gården har en vimpel uppe. snaret_hos_grannen: true när grannens folk står där nu, false när de inte gör det.",
     "sixten": [
       { "vid_plats": "kvarndammen", "text": "Klockan fem på morgonen lägger de upp fisken på bryggan vid Kvarndammen. Är Algot där själv får han en rökt abborre i fickan. Skicka dit honom nu. Jag följer gärna med." },
       { "vid_plats": "hallplatsen", "text": "Bussen kommer klockan nio på förmiddagen. Står Algot vid Hållplatsen då får han en påse smällare i fickan. Skicka dit honom nu. Själv väntar jag under trappan, för de smäller högt." },
