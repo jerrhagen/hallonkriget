@@ -10,8 +10,8 @@ using Hallonkriget.Sim.Tests.Campaign;
 namespace Hallonkriget.Sim.Tests.Military;
 
 /// <summary>
-/// Vakten från start (guard i data/start.json och data/snabbstart.json): varje gård i en vanlig match har några räfsor från första
-/// sekunden, den som ger upp bär hem sin räfsa, och datorn vaktar snåret med dem i stället för att gå till grannen.
+/// Det andra valet i guard (data/start.json och data/snabbstart.json): vanliga räfsor i stället för gubbens följe (RetinueTests).
+/// Varje gård har några räfsor från första sekunden, och datorn vaktar snåret med dem i stället för att gå till grannen.
 /// </summary>
 public class StartGuardTests
 {
@@ -19,16 +19,18 @@ public class StartGuardTests
 
     private static readonly Command[] Nothing = Array.Empty<Command>();
 
-    private static UnitDef Rakes => TestData.Game.Unit("rafsbrigaden");
+    private static GameData Rules => TestData.RakeGuard;
+
+    private static UnitDef Rakes => Rules.Unit("rafsbrigaden");
 
     private static GameState Match(string map, bool computer = false, MatchStart start = MatchStart.Normal, Difficulty level = Difficulty.Normal, ulong seed = 5, bool first = false)
     {
         var def = TestData.Map(map);
-        return GameState.NewMatch(MatchSetup.OnMap(seed, def, TestData.Game,
+        return GameState.NewMatch(MatchSetup.OnMap(seed, def, Rules,
             def.Starts.Select((_, i) => new PlayerSetup((Faction)(i % 2), computer && (i > 0 || first), null, level)).ToArray()) with { Start = start });
     }
 
-    private static GameState Mission(string id) => GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find(id)!, TestData.Game));
+    private static GameState Mission(string id) => GameState.NewMatch(MatchSetup.ForMission(Rules.Campaign.Find(id)!, Rules));
 
     private static List<Person> Soldiers(GameState s, int player) =>
         s.People.Where(p => p.Owner == player && p.Role == PersonRole.Soldier && p.Unit >= 0 && !s.Data.Units[p.Unit].Hero).ToList();
@@ -68,60 +70,7 @@ public class StartGuardTests
             var s = Match(Path.GetFileNameWithoutExtension(file));
             Assert.All(s.Players, p => Assert.Equal(s.Players.Count > 1 && !s.IsBattlefield ? 4 : 0, p.Watch));
         }
-        foreach (var m in TestData.Game.Campaign.Missions) Assert.All(Mission(m.Id).Players, p => Assert.Equal(0, p.Watch));
-    }
-
-    [Fact]
-    public void TheOneWhoGivesUpTakesTheRakeHome()
-    {
-        var s = Match("grannarna");
-        s.Run(20 * GameState.TicksPerSecond);
-        int rake = s.Data.GoodIndex("rafsa"), made = s.Players[0].Produced[rake];
-        var man = Soldiers(s, 0)[0];
-        s.HurtForTest(man, 1000);
-        Assert.Equal((PersonRole.Recruit, rake), (man.Role, man.Carrying));
-        Assert.Equal(3, s.Players[0].Watch);
-        while (man.Job != PersonJob.Resting && s.TickCount < 3 * Minute) s.Tick(Nothing);
-        // Räfsan ligger i stugan, och den är inte tillverkad en gång till.
-        Assert.Equal((-1, 1, made), (man.Carrying, Home(s, 0).OutputCount(rake), s.Players[0].Produced[rake]));
-
-        // Med en loge behövs det varken en ny rekryt eller en ny räfsa: han går dit själv, och bärarna kommer med räfsan.
-        var logen = s.Data.Building("logen");
-        var spot = s.FindSpot(0, logen, Home(s, 0))!.Value;
-        s.Tick(new[] { new Command(s.TickCount, 0, CommandType.PlaceBuilding, logen.Index, spot.X, spot.Y) });
-        var barn = s.Buildings[^1];
-        barn.CompleteAtOnce(Array.Empty<GoodAmount>());
-        s.Tick(new[] { new Command(s.TickCount, 0, CommandType.OrderUnits, barn.Id, Rakes.Index, 1) });
-        while (man.Role != PersonRole.Soldier && s.TickCount < 15 * Minute)
-        {
-            foreach (var p in s.People) if (p.Owner == 0) p.Mood = s.MaxMood(p);
-            s.Tick(Nothing);
-        }
-        Assert.Equal((PersonRole.Soldier, Rakes.Index), (man.Role, man.Unit));
-        Assert.Equal((0, made), (Home(s, 0).OutputCount(rake), s.Players[0].Produced[rake]));
-    }
-
-    /// <summary>Bara den som har en enda sak i händerna och ingen maskin: resten går fortfarande förlorat.</summary>
-    [Fact]
-    public void OnlyRakesAreKept()
-    {
-        Assert.Equal(new[] { "rafsbrigaden" }, TestData.Game.Units.Where(u => u.KeepsGear).Select(u => u.Id));
-        Assert.All(TestData.Game.Units.Where(u => u.KeepsGear), u => Assert.Equal((1, 1), (u.Gear.Length, u.Recruits)));
-        var s = Match("grannarna");
-        var fork = s.SpawnGroupForTest(0, s.Data.Unit("hogaffelgardet"), 1, new TilePoint(40, 30));
-        var man = s.People.First(p => p.Id == fork.Members[0]);
-        s.HurtForTest(man, 1000);
-        Assert.Equal((PersonRole.Recruit, -1), (man.Role, man.Carrying));
-    }
-
-    [Fact]
-    public void InAMissionTheRakeIsGoneAsBefore()
-    {
-        var s = Mission(TestData.Game.Campaign.Missions[^1].Id);
-        var group = s.SpawnGroupForTest(0, Rakes, 1, new TilePoint(Home(s, 0).Entrance.X, Home(s, 0).Entrance.Y + 2));
-        var man = s.People.First(p => p.Id == group.Members[0]);
-        s.HurtForTest(man, 1000);
-        Assert.Equal((PersonRole.Recruit, -1), (man.Role, man.Carrying));
+        foreach (var m in Rules.Campaign.Missions) Assert.All(Mission(m.Id).Players, p => Assert.Equal(0, p.Watch));
     }
 
     /// <summary>Innan det finns en loge går det inte att rusta någon som bär ut kaffe, och då tar vakten ingen rast. Sedan är det som vanligt.</summary>

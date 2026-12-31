@@ -207,7 +207,7 @@ public sealed partial class GameState
 
     /// <summary>
     /// En soldat som ger upp lämnar sin grupp. Djur går hem till sitt hus och syns inte mer. Den som
-    /// red eller körde blir en rekryt utan utrustning, som först vilar hemma. Gubben kommer tillbaka som gubbe.
+    /// red eller körde blir en rekryt utan utrustning, som först vilar hemma. Gubben kommer tillbaka som gubbe, och följet som följe.
     /// </summary>
     private void SoldierGivesUp(Person p)
     {
@@ -217,11 +217,11 @@ public sealed partial class GameState
         p.CombatTicks = 0;
         _players[p.Owner].SoldiersLost++;
         if (IsFighter(p) && _players[p.Owner].Watch > 0) _players[p.Owner].Watch--;
-        if (u.Hero)
+        if (u.Household)
         {
             p.StormTicks = p.WindedTicks = 0;
             p.OnSignal = false;
-            HeroLeaves(p);
+            if (u.Hero) HeroLeaves(p);
             return;
         }
         if (u.Recruits == 0)
@@ -232,8 +232,6 @@ public sealed partial class GameState
         }
         p.Role = PersonRole.Recruit;
         p.Unit = -1;
-        // Räfsan följer med hem och läggs i stugan, som det en bärare hade i händerna. Uppdragen är räknade utan det.
-        if (u.KeepsGear && Mission is null && !IsBattlefield) (p.Carrying, p.CarryingCount) = (u.Gear[0].Good, u.Gear[0].Count);
         p.Speed = WalkSpeed;
         p.Shots = 0;
         p.Fuel = 0;

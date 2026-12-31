@@ -182,7 +182,7 @@ public sealed partial class GameState
     /// <summary>Folk står med mössan i handen. Djur och maskiner utan folk bryr sig inte.</summary>
     public bool IsInChurch(Person p) => IsChurchTime && IsChurchgoer(p);
 
-    private bool IsChurchgoer(Person p) => p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && Data.Units[p.Unit] is { Server: false } u && (u.Recruits > 0 || u.Hero);
+    private bool IsChurchgoer(Person p) => p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && Data.Units[p.Unit] is { Server: false } u && (u.Recruits > 0 || u.Household);
 
     /// <summary>Grupperna står still så länge klockorna ringer.</summary>
     private void ChurchTime()

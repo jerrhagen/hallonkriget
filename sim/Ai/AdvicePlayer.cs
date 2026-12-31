@@ -352,7 +352,7 @@ public sealed class AdvicePlayer
     {
         if (s.Thicket is not { } place) return;
         foreach (var g in s.Groups)
-            if (g.Owner == _player && !g.IsEmpty && !_data.Units[g.Unit].Hero)
+            if (g.Owner == _player && !g.IsEmpty && !_data.Units[g.Unit].Household)
                 Do(s, commands, CommandType.MoveGroup, g.Id, (place.X0 + place.X1) / 2, (place.Y0 + place.Y1) / 2);
     }
 
@@ -365,7 +365,7 @@ public sealed class AdvicePlayer
         int foes = 0, ours = 0;
         foreach (var p in s.People)
         {
-            if (p.Role != PersonRole.Soldier || p.Unit < 0 || _data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
+            if (p.Role != PersonRole.Soldier || p.Unit < 0 || _data.Units[p.Unit] is { Household: true } or { Server: true }) continue;
             if (p.Owner == _player) ours++;
             else if (s.IsAtThicket(p.Tile) && s.AreEnemies(p.Owner, _player)) foes++;
         }
@@ -381,7 +381,7 @@ public sealed class AdvicePlayer
         int men = 0, away = 0;
         foreach (var p in s.People)
         {
-            if (p.Owner != _player || p.Role != PersonRole.Soldier || p.Group < 0 || _data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
+            if (p.Owner != _player || p.Role != PersonRole.Soldier || p.Group < 0 || _data.Units[p.Unit] is { Household: true } or { Server: true }) continue;
             var g = s.Groups[p.Group];
             if (g.Order != GroupOrder.Idle || !s.IsAtThicket(g.Anchor)) continue;
             men++;
@@ -411,7 +411,7 @@ public sealed class AdvicePlayer
         var going = new List<Group>();
         foreach (var g in s.Groups)
         {
-            if (g.Owner != _player || g.IsEmpty || g.Order is GroupOrder.AttackGroup or GroupOrder.AttackBuilding || _data.Units[g.Unit].Hero) continue;
+            if (g.Owner != _player || g.IsEmpty || g.Order is GroupOrder.AttackGroup or GroupOrder.AttackBuilding || _data.Units[g.Unit].Household) continue;
             if (g.Order == GroupOrder.Move && s.IsAtThicket(g.Anchor)) continue;
             if (g.Order == GroupOrder.Idle && s.IsNearThicket(g.Anchor)) continue;
             going.Add(g);

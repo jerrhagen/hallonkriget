@@ -3,7 +3,7 @@
   "torpet": {
     "people": { "barare": 12, "hantlangare": 4 },
     "stock": { "brador": 12, "sten": 10, "ved": 6, "kaffe": 6, "verktyg": 5 },
-    "guard": { "rafsbrigaden": 4 },
+    "guard": { "foljet": 4 },
     "houses": [
       { "build": "skogshuggarkojan", "stock": { "timmer": 3 } },
       { "build": "sagboden", "in": { "timmer": 3 }, "stock": { "brador": 2 } },
@@ -29,7 +29,7 @@
   "storgarden": {
     "people": { "barare": 14, "hantlangare": 4 },
     "stock": { "brador": 12, "sten": 10, "ved": 6, "kaffe": 6, "verktyg": 5 },
-    "guard": { "rafsbrigaden": 4 },
+    "guard": { "foljet": 4 },
     "houses": [
       { "build": "skogshuggarkojan", "stock": { "timmer": 3 } },
       { "build": "sagboden", "in": { "timmer": 3 }, "stock": { "brador": 2 } },

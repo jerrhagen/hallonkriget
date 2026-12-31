@@ -163,7 +163,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
     {
         int n = 0;
         foreach (var p in s.People)
-            if (p.Owner == player && p.Role == PersonRole.Soldier && p.Unit >= 0 && s.Data.Units[p.Unit] is { Server: false, Hero: false, Recruits: > 0 }) n++;
+            if (p.Owner == player && p.Role == PersonRole.Soldier && p.Unit >= 0 && s.Data.Units[p.Unit] is { Server: false, Household: false, Recruits: > 0 }) n++;
         return n;
     }
 
@@ -196,7 +196,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
 
     /// <summary>Står där och kan hålla snåret: ingen kaffedräng, inga djur och inte gubben själv.</summary>
     private static bool IsInThicket(GameState s, Person p) =>
-        p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && s.Data.Units[p.Unit] is { TakesHouses: true, Hero: false } && s.IsAtThicket(p.Tile);
+        p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && s.Data.Units[p.Unit] is { TakesHouses: true, Household: false } && s.IsAtThicket(p.Tile);
 
     /// <summary>Så mycket humör i snitt ska vakten från start ha när rådet skickar den till snåret, i procent.</summary>
     private const int FedPercent = 75;
@@ -207,7 +207,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
         int mood = 0, most = 0;
         foreach (var p in s.People)
         {
-            if (p.Owner != player || p.Role != PersonRole.Soldier || p.Unit < 0 || s.Data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
+            if (p.Owner != player || p.Role != PersonRole.Soldier || p.Unit < 0 || s.Data.Units[p.Unit] is { Household: true } or { Server: true }) continue;
             mood += p.Mood;
             most += s.MaxMood(p);
         }
@@ -219,7 +219,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
     {
         if (s.Players[player].Watch == 0) return true;
         foreach (var g in s.Groups)
-            if (g.Owner == player && !g.IsEmpty && s.Data.Units[g.Unit] is { Hero: false, Server: false } && s.IsNearThicket(g.Anchor)) return true;
+            if (g.Owner == player && !g.IsEmpty && s.Data.Units[g.Unit] is { Household: false, Server: false } && s.IsNearThicket(g.Anchor)) return true;
         return false;
     }
 

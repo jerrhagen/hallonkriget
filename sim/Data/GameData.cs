@@ -223,8 +223,6 @@ public sealed class UnitDef
     public int MostPerFarm { get; init; }
     public GoodAmount[] Gear { get; init; } = Array.Empty<GoodAmount>();
 
-    /// <summary>Den som ger upp bär hem det första av utrustningen, så att den räcker till en soldat till. Bara i vanliga matcher.</summary>
-    public bool KeepsGear { get; init; }
     public AmmoDef? Ammo { get; init; }
     public int MaxShots { get; init; }
     public ScareDef? Scare { get; init; }
@@ -255,6 +253,18 @@ public sealed class UnitDef
     /// <summary>Gubben: finns från start, en per sida.</summary>
     public bool Hero { get; init; }
 
+    /// <summary>
+    /// Gubbens följe: finns från start i en vanlig match (guard i data/start.json) och går inte att beställa. Den som ger upp vilar
+    /// hemma och kommer tillbaka till de andra.
+    /// </summary>
+    public bool Retinue { get; init; }
+
+    /// <summary>
+    /// Bor i stugan: gubben och hans följe. De är aldrig hungriga, får tillbaka humöret hemma, tar inga av grannens hus och räknas
+    /// varken i armén eller i hallonsnåret.
+    /// </summary>
+    public bool Household => Hero || Retinue;
+
     /// <summary>Gubben: så många tick tar det att ladda om hemma vid stugan, utan att det kostar någon vara. Noll för andra.</summary>
     public int ReloadAtHomeTicks { get; init; }
     public bool ReloadsAtHome => ReloadAtHomeTicks > 0;
@@ -275,9 +285,9 @@ public sealed class UnitDef
 
     /// <summary>
     /// Kan enheten ta ett hus? Det krävs en människa vid dörren: gäss och höns jagar ut folket och står i vägen, men
-    /// ett förråd tar de inte. Gubben tar bara tillbaka gårdens egna (GameState.Defence.cs).
+    /// ett förråd tar de inte. Gubben och följet tar bara tillbaka gårdens egna (GameState.Defence.cs).
     /// </summary>
-    public bool TakesHouses => Recruits > 0 || Hero;
+    public bool TakesHouses => Recruits > 0 || Household;
 
     public bool AllowedFor(Faction faction) => Faction switch
     {
@@ -758,7 +768,7 @@ public sealed class GameData
             var list = new List<int>();
             foreach (var u in units)
             {
-                if (u.Hero || u.Fixed is not null || !which(u)) continue;
+                if (u.Household || u.Fixed is not null || !which(u)) continue;
                 foreach (var a in u.Gear) if (!list.Contains(a.Good)) list.Add(a.Good);
                 if (u.Ammo is { } am && !list.Contains(am.Good)) list.Add(am.Good);
                 if (u.Fuel is { } fu && !list.Contains(fu.Good)) list.Add(fu.Good);
@@ -1044,7 +1054,6 @@ public sealed class GameData
                 Squad = Int("squad", 1),
                 GroupMax = Int("group_max", combat.GroupMax),
                 MostPerFarm = Int("most_per_farm"),
-                KeepsGear = u.TryGetProperty("keeps_gear", out var keeps) && keeps.GetBoolean(),
                 Gear = amounts(u, "gear", id),
                 Ammo = ammo,
                 MaxShots = ammo is null && Int("reload_at_home_seconds") == 0 ? 0 : Int("max_shots", combat.MaxShots),
@@ -1058,6 +1067,7 @@ public sealed class GameData
                 Vehicle = Flag("vehicle"),
                 Server = Flag("server"),
                 Hero = Flag("hero"),
+                Retinue = Flag("retinue"),
                 ReloadAtHomeTicks = Int("reload_at_home_seconds") * GameState.TicksPerSecond,
                 HitOneIn = Int("hit_one_in"),
                 HeroHit = Int("hero_hit"),
@@ -1067,7 +1077,7 @@ public sealed class GameData
             };
             if (unit.Mood <= 0 || unit.Squad <= 0 || unit.GroupMax <= 0 || unit.Recruits < 0 || unit.Attack < 0 || unit.Defence < 0)
                 throw new GameDataException($"{id}: siffrorna går inte ihop");
-            if (unit.Fixed is null && !unit.Hero && unit.Gear.Length == 0 && unit.Recruits == 0)
+            if (unit.Fixed is null && !unit.Household && unit.Gear.Length == 0 && unit.Recruits == 0)
                 throw new GameDataException($"{id}: kostar ingenting i logen");
             // Den som inte sitter i ett hus ska kunna gå, och den som skjuter ska få skott av sin ammunition.
             if (unit.Fixed is null && unit.Speed < 1) throw new GameDataException($"{id}: saknar fart");
@@ -1265,7 +1275,6 @@ public sealed class GameData
             h.Add(u.Squad);
             h.Add(u.GroupMax);
             h.Add(u.MostPerFarm);
-            h.Add(u.KeepsGear);
             AddAmounts(ref h, u.Gear);
             h.Add(u.Ammo?.Good ?? -1);
             h.Add(u.Ammo?.ShotsPerGood ?? 0);
@@ -1283,6 +1292,7 @@ public sealed class GameData
             h.Add(u.Vehicle);
             h.Add(u.Server);
             h.Add(u.Hero);
+            h.Add(u.Retinue);
             h.Add(u.ReloadAtHomeTicks);
             h.Add(u.HitOneIn);
             h.Add(u.HeroHit);

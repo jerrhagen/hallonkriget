@@ -67,9 +67,6 @@ public sealed class GoodsLedger
         public List<Parcel> Parcels = new();
     }
 
-    /// <summary>Följer utrustningen med den som ger upp hem? Inte i uppdragen, och inte på slagfälten.</summary>
-    private bool Keeps(int unit) => unit >= 0 && _s.Data.Units[unit].KeepsGear && _s.Mission is null && !_s.IsBattlefield;
-
     private Snapshot Take()
     {
         var s = _s;
@@ -101,8 +98,6 @@ public sealed class GoodsLedger
         }
         foreach (var p in s.People)
         {
-            // Den som får behålla räfsan har den i handen också när han är soldat: den kommer hem igen när han ger upp.
-            if (Keeps(p.Unit)) foreach (var a in s.Data.Units[p.Unit].Gear) snap.World[a.Good] += a.Count;
             if (p.Carrying >= 0 && p.CarryingCount > 0) snap.World[p.Carrying] += p.CarryingCount;
             snap.Hands[p.Id] = (p.Carrying, p.CarryingCount, p.Job);
             // Brickan följer med den som bär den, också när han har gett upp och är rekryt igen: då blir den stående tills han rustas om.
@@ -178,7 +173,7 @@ public sealed class GoodsLedger
         }
         for (int p = 0; p < s.Players.Count; p++)
         for (int u = 0; u < s.Data.Units.Count; u++)
-            if (!Keeps(u)) foreach (var a in s.Data.Units[u].Gear) spent[a.Good] += (now.Equipped[p][u] - was.Equipped[p][u]) * a.Count;
+            foreach (var a in s.Data.Units[u].Gear) spent[a.Good] += (now.Equipped[p][u] - was.Equipped[p][u]) * a.Count;
         if (s.Data.Gravel is { } gravel)
             foreach (var (tile, stone) in was.Gravel)
             {

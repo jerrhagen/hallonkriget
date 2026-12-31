@@ -76,7 +76,7 @@ public sealed partial class GameState
 
     /// <summary>Soldater ute i fält vid snåret. Kaffedrängen räknas inte: han är där för att servera. Inte gubben heller.</summary>
     private bool GuardsThicket(Person p) =>
-        p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && Data.Units[p.Unit] is { Server: false, Hero: false } && IsAtThicket(p.Tile);
+        p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && Data.Units[p.Unit] is { Server: false, Household: false } && IsAtThicket(p.Tile);
 
     /// <summary>Får gårdens bärplockare plocka i snåret, eller står någon annans soldater där?</summary>
     public bool MayPickInThicket(byte player) => !HasThicketVictory || ThicketHolder == GameMap.NoOwner || !AreEnemies(ThicketHolder, player);

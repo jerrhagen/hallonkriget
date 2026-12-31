@@ -605,7 +605,7 @@ public sealed partial class GameState
         return n;
     }
 
-    /// <summary>Soldater som kan anfalla: inte gubben och inte kaffedrängarna.</summary>
+    /// <summary>Soldater som kan anfalla: inte gubben och hans följe, och inte kaffedrängarna.</summary>
     public int ArmySize(byte player)
     {
         int n = 0;
@@ -620,9 +620,9 @@ public sealed partial class GameState
     /// </summary>
     private int Armed(byte player) => IntMath.Max(0, ArmySize(player) - _players[player].Watch);
 
-    private bool IsFighter(Person p) => p.Unit >= 0 && !Data.Units[p.Unit].Hero && !Data.Units[p.Unit].Server;
+    private bool IsFighter(Person p) => p.Unit >= 0 && !Data.Units[p.Unit].Household && !Data.Units[p.Unit].Server;
 
-    private bool IsFightingGroup(Group g) => !Data.Units[g.Unit].Hero && !Data.Units[g.Unit].Server;
+    private bool IsFightingGroup(Group g) => !Data.Units[g.Unit].Household && !Data.Units[g.Unit].Server;
 
     // ---- Reflex 2: försvar ----
 

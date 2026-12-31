@@ -170,7 +170,7 @@ public sealed partial class GameState
         if (NearestOwn(player.Id, b => b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken) is null) return -1;
         foreach (var u in Data.Units)
         {
-            if (!u.AllowedFor(player.Faction) || u.Hero || u.Fixed is not null) continue;
+            if (!u.AllowedFor(player.Faction) || u.Household || u.Fixed is not null) continue;
             foreach (var a in u.Gear)
                 if (a.Good != u.Fuel?.Good && IsForSale(player.Faction, a.Good) && OnHand(player.Id, a.Good) < stock[a.Good]) return a.Good;
         }

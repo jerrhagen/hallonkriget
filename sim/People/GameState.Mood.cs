@@ -52,7 +52,7 @@ public sealed partial class GameState
                 MakeIdle(p);
                 continue;
             }
-            if (p.Job is PersonJob.ToHome or PersonJob.Eating || IsHero(p) || IsFed(p.Owner) || IsHappy(p)) continue;
+            if (p.Job is PersonJob.ToHome or PersonJob.Eating || IsOfTheHousehold(p) || IsFed(p.Owner) || IsHappy(p)) continue;
             if (--p.MoodTimer > 0) continue;
             p.MoodTimer = MoodTicks(p);
             if (--p.Mood <= 0) GiveUp(p);

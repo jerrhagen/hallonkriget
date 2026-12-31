@@ -152,6 +152,7 @@ public static class BookJson
                 w.WriteNumber("squad", u.Squad);
                 w.WriteBoolean("fixed", u.Fixed is not null);
                 w.WriteBoolean("hero", u.Hero);
+                w.WriteBoolean("retinue", u.Retinue);
                 w.WriteBoolean("server", u.Server);
                 Amounts(w, "gear", data, u.Gear);
                 w.WriteString("ammo", u.Ammo is { } a ? data.Goods[a.Good].Id : "");

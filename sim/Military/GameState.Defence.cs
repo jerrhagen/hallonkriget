@@ -354,7 +354,7 @@ public sealed partial class GameState
                 {
                     enemyNear = true;
                     // Gubben tar platser, och folket tar hus. Annars är matchen slut när den ena gubben har slagit den andra vid stugan.
-                    if (d > 1 || Data.Units[q.Unit].Hero || (takes && HasOnlyTheWatch(q.Owner))) continue;
+                    if (d > 1 || Data.Units[q.Unit].Household || (takes && HasOnlyTheWatch(q.Owner))) continue;
                     if (takes) attacker = q.Owner;
                     else (herd, animal) = (q.Owner, q.Unit);
                 }
@@ -458,7 +458,8 @@ public sealed partial class GameState
                 if (!b.IsTaken) allTaken = false;
             }
             foreach (var p in _people)
-                if (p.Owner == player.Id && p.Role == PersonRole.Soldier && p.Job is PersonJob.Soldiering or PersonJob.Idle or PersonJob.ToEat or PersonJob.Eating)
+                // Gubbens följe kommer alltid tillbaka, så med det i räkningen tog en förlorad match aldrig slut.
+                if (p.Owner == player.Id && p.Role == PersonRole.Soldier && p.Job is PersonJob.Soldiering or PersonJob.Idle or PersonJob.ToEat or PersonJob.Eating && !(p.Unit >= 0 && Data.Units[p.Unit].Retinue))
                 {
                     soldiers = true;
                     break;
