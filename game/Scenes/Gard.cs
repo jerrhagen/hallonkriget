@@ -571,6 +571,7 @@ public partial class Gard : Node2D
 
     /// <summary>Det som ligger över kartan och tar emot tryck.</summary>
     public IEnumerable<Rect2> Papers => _hud.OverMap;
+    public float BarBottom(float x) => _hud.BarBottom(x);
     public HeroHome Home => _hud.Home;
     public IReadOnlyList<int> SelectedGroups => _hud.SelectedGroups;
     public bool DrawerOpen => _hud.DrawerOpen;

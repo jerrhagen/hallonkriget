@@ -39,6 +39,9 @@ public sealed partial class GroupTokens : Control
     /// <summary>Luften mellan två lappar. Spetsen och rundeln ska få plats, och tangentens siffra när någon har en.</summary>
     private static readonly Vector2 Gap = new(11, 10);
 
+    /// <summary>Luften mellan raden överst och en lapp: rundeln i hörnet och spetsen sticker upp ovanför den.</summary>
+    private const float UnderBar = 13;
+
     /// <summary>Så här ofta, i sekunder, läses det som inte följer bilden: hur många, humöret och vad de gör.</summary>
     private const double Every = 0.2;
 
@@ -230,7 +233,7 @@ public sealed partial class GroupTokens : Control
         float keep = Mathf.Exp(-4 * seconds);
         foreach (var t in _placed) t.Aside *= keep;
         for (int i = fresh ? 60 : 8; i > 0; i--)
-            if (!PushApart()) break;
+            if (!(PushApart() | StayBelowBar())) break;
         float follow = 1 - Mathf.Exp(-seconds / 0.07f);
         foreach (var t in _placed)
         {
@@ -257,6 +260,25 @@ public sealed partial class GroupTokens : Control
             var push = need.X < need.Y ? new Vector2(need.X * way.X, 0) : new Vector2(0, need.Y * way.Y);
             a.Aside -= push / 2;
             b.Aside += push / 2;
+        }
+        return any;
+    }
+
+    /// <summary>
+    /// Raden överst får inte ligga över en lapp: den hamnar under raden, och strecket visar var gruppen står. En grupp som lämnar bilden
+    /// uppåt släpper den efter hand, så att lappen inte rycker till när den försvinner.
+    /// </summary>
+    private bool StayBelowBar()
+    {
+        bool any = false;
+        foreach (var t in _placed)
+        {
+            var middle = t.Home + t.Aside;
+            float bar = Mathf.Max(_hud.BarBottom(middle.X - t.Size.X / 2), _hud.BarBottom(middle.X + t.Size.X / 2));
+            float down = (bar + UnderBar + t.Size.Y / 2 - middle.Y) * Mathf.Clamp(1 + t.Home.Y / Tall, 0, 1);
+            if (bar <= 0 || down < 0.5f) continue;
+            t.Aside.Y += down;
+            any = true;
         }
         return any;
     }

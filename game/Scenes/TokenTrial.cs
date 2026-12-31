@@ -14,7 +14,7 @@ namespace Hallonkriget.Game;
 /// (Ui/GroupTokens.cs) med riktiga klick, eller med fingrar när spelet är en platta: ett tryck på ett eget tecken ska välja gruppen, en
 /// ruta runt alla ska välja alla, en order på gräset ska få dem att gå och en order på en fiendes tecken ska få dem att anfalla just den.
 /// En order på minikartan gäller platsen och aldrig ett tecken.
-/// Det säger också om tecknen är mindre än ett finger, om de ligger på varandra, och om något visar en grupp som ingen av oss ser.
+/// Det säger också om tecknen är mindre än ett finger, om de ligger på varandra eller under raden överst, och om något visar en grupp som ingen av oss ser.
 /// Behöver egna grupper på kartan, och helst någon annans.
 /// </summary>
 public sealed class TokenTrial
@@ -102,6 +102,7 @@ public sealed class TokenTrial
         for (int i = 0; i < all.Count; i++)
         for (int j = i + 1; j < all.Count; j++)
             if (all[i].Box.Grow(-3).Intersects(all[j].Box.Grow(-3))) Check(false, $"grupp {all[i].Group} och {all[j].Group} ligger på varandra");
+        foreach (var (group, box) in all) Check(box.Position.Y >= Farm.BarBottom(box.GetCenter().X), $"grupp {group} ligger under raden överst");
         foreach (var (group, _) in all) Check(state.People.Any(p => p.Group == group && Farm.World.Eyes.Sees(p)), $"grupp {group} syns inte men har ett tecken");
         GD.Print($"Överblicken: zoom {zoom:F3}, {all.Count} tecken, de är {all.Select(t => t.Box.Size.Y).DefaultIfEmpty().Min():F0} höga");
     }
