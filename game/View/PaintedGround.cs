@@ -42,6 +42,9 @@ public sealed partial class PaintedGround : Node
     /// <summary>På för plattan och telefonen. På en dator räknas marken som förut tills någon har mätt på ett riktigt grafikkort.</summary>
     public static bool IsOn { get; } = Wanted is null ? Tablet.IsOn : Wanted != "nej";
 
+    /// <summary>Låter den gamla vägen rita så länge det är sant, för den som vill jämföra medan spelet går (en mätare på en platta).</summary>
+    public static bool Off { get; set; }
+
     private readonly GroundView _ground;
     private readonly MarkField _field;
     private readonly Relief _relief;
@@ -250,6 +253,12 @@ public sealed partial class PaintedGround : Node
 
     private void Work()
     {
+        // Den som ger marken ett annat material (ett prov på en platta) ska få se det, och den gamla vägen går att jämföra med medan spelet går.
+        if (Off || _full.Material != _plain)
+        {
+            ShowFull();
+            return;
+        }
         var window = _ground.GetViewport();
         var toScreen = window.GetFinalTransform();
         var points = window.GetVisibleRect().Size * toScreen.Scale;
@@ -438,7 +447,7 @@ public sealed partial class PaintedGround : Node
     private void ShowFull()
     {
         if (_nudged) Nudge(_ground.GetCanvasTransform(), Vector2.One, Vector2.Zero);
-        Choose(full: true, painted: false, _plain);
+        Choose(full: true, painted: false, (ShaderMaterial)_full.Material);
     }
 
     /// <summary>Rakt till motorn: en nod som blir synlig här ritas annars först i nästa bildruta.</summary>
