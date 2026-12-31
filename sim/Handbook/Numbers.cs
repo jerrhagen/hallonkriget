@@ -225,6 +225,7 @@ public sealed class Numbers
         "regel.slagfalt_latt" => GameState.BattleWaitTicks(Difficulty.Easy) / (60 * GameState.TicksPerSecond),
         "regel.slagfalt_normal" => GameState.BattleWaitTicks(Difficulty.Normal) / (60 * GameState.TicksPerSecond),
         "regel.slagfalt_svar" => GameState.BattleWaitTicks(Difficulty.Hard) / (60 * GameState.TicksPerSecond),
+        "regel.slagfalt_ork" => _data.Battlefield.MoodPercent / 100,
         "antal.hus" => CountHouses(),
         "antal.varor" => _data.Goods.Count,
         "antal.yrken" => _data.Professions.Count,

@@ -154,7 +154,7 @@ public sealed partial class GameState
                         StartPause(p, PauseKind.LinedUp, t.Ticks);
                         break;
                     case TrickKind.Cheer:
-                        Cheer(p, t.Mood);
+                        Cheer(p, OnField(t.Mood));
                         break;
                     case TrickKind.Scare:
                         ScareByCrackers(hero, t, p);

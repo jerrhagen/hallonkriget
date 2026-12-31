@@ -468,6 +468,9 @@ public sealed class GameData
     /// </summary>
     public PlaceRules? Places { get; }
 
+    /// <summary>Det som är annorlunda på ett slagfält (sim/Battlefield). Står inte i Fingerprint, av samma skäl som Sight.</summary>
+    public BattlefieldRules Battlefield { get; }
+
     /// <summary>Det Algot och Holger kan göra. Gäller i alla matcher.</summary>
     public HeroRules Heroes { get; }
 
@@ -493,7 +496,7 @@ public sealed class GameData
         Array.Empty<FoodDef>(), MoodRules.Default, Array.Empty<ProfessionDef>(), Array.Empty<UnitDef>(), CombatRules.Default);
 
     private GameData(GoodDef[] goods, BuildingDef[] buildings, FoodDef[] foods, MoodRules mood, ProfessionDef[] professions,
-        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null, HumorRules? humor = null, TradeRules? trade = null, SightRules? sight = null, HeroRules? heroes = null, PlaceRules? places = null)
+        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null, HumorRules? humor = null, TradeRules? trade = null, SightRules? sight = null, HeroRules? heroes = null, PlaceRules? places = null, BattlefieldRules? battlefield = null)
     {
         Humor = humor;
         (_quickTorpet, _quickStorgarden) = (quick?.Torpet, quick?.Storgarden);
@@ -502,6 +505,7 @@ public sealed class GameData
         Sight = sight;
         Heroes = heroes ?? HeroRules.None;
         Places = places;
+        Battlefield = battlefield ?? BattlefieldRules.None;
         Trade = trade ?? TradeRules.Default;
         Gravel = gravel;
         Outdoor = outdoor ?? OutdoorRules.Default;
@@ -550,7 +554,7 @@ public sealed class GameData
         var data = Parse(
             readFile("goods.json"), readFile("buildings.json"),
             readFile("food.json"), readFile("professions.json"), readFile("trade.json"), readFile("units.json"),
-            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"), readFile("humor.json"), readFile("sikt.json"), readFile("gubbarna.json"), readFile("platser.json"), everything);
+            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"), readFile("humor.json"), readFile("sikt.json"), readFile("gubbarna.json"), readFile("platser.json"), readFile("slagfalt.json"), everything);
         data.Campaign = Sim.Campaign.MissionReader.Read(data, readFile);
         return data;
     }
@@ -559,16 +563,16 @@ public sealed class GameData
     public Sim.Campaign.CampaignDef Campaign { get; private set; } = Sim.Campaign.CampaignDef.Empty;
 
     /// <summary>
-    /// Kontrollsumman för en match: speldatan, och uppdraget, siktens tal eller platsernas om de gäller. De ingår inte i
+    /// Kontrollsumman för en match: speldatan, och uppdraget, siktens tal, platsernas eller slagfältets om de gäller. De ingår inte i
     /// Fingerprint, så att en ändring i ett uppdrag bara gör det uppdragets sparfiler och repriser ogiltiga, en ändring i sikt.json
-    /// bara dem där man bara ser det man ser, och en i platser.json bara dem med platser. I ett uppdrag syns alltid allt, och där
-    /// finns inga platser.
+    /// bara dem där man bara ser det man ser, en i platser.json bara dem med platser och en i slagfalt.json bara dem på ett slagfält
+    /// (MapDef.IsBattlefield). I ett uppdrag syns alltid allt, och där finns varken platser eller slagfält.
     /// </summary>
-    public ulong FingerprintFor(Sim.Campaign.Mission? mission, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
+    public ulong FingerprintFor(Sim.Campaign.Mission? mission, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None, bool battlefield = false)
     {
         var seen = sight == SightRule.All ? null : Sight;
         var held = places == PlaceRule.None ? null : Places;
-        if (mission is null && seen is null && held is null) return Fingerprint;
+        if (mission is null && seen is null && held is null && !battlefield) return Fingerprint;
         var h = new StateHasher();
         h.Add(Fingerprint);
         if (mission is not null) h.Add(mission.Fingerprint);
@@ -576,6 +580,7 @@ public sealed class GameData
         {
             seen?.AddToHash(ref h);
             if (held is not null) AddPlacesToHash(ref h, true);
+            if (battlefield) Battlefield.AddToHash(ref h);
         }
         return h.Value;
     }
@@ -619,7 +624,7 @@ public sealed class GameData
     public static GameData Parse(string goodsJson, string buildingsJson,
         string? foodJson = null, string? professionsJson = null, string? tradeJson = null, string? unitsJson = null,
         string? computerJson = null, string? quickStartJson = null, string? startJson = null, string? thicketJson = null, string? humorJson = null,
-        string? sightJson = null, string? heroesJson = null, string? placesJson = null, bool everything = false)
+        string? sightJson = null, string? heroesJson = null, string? placesJson = null, string? battlefieldJson = null, bool everything = false)
     {
         // Det som är avstängt finns inte: ingen regel, ingen datorspelare och ingen kontrollsumma ser det.
         bool IsOff(JsonElement e) => !everything && e.TryGetProperty("off", out var off) && off.GetBoolean();
@@ -982,7 +987,7 @@ public sealed class GameData
             units.ToArray(), combat, computer, outdoor, gravel,
             Farms(quickStartJson, "snabbstart.json"), Farms(startJson, "start.json"), thicketJson is null ? null : ThicketRules.Parse(thicketJson),
             humorJson is null ? null : HumorRules.Parse(humorJson, Good, units), tradeRules, sightJson is null ? null : SightRules.Parse(sightJson, buildings),
-            heroes, placesJson is null ? null : PlaceRules.Parse(placesJson, Amounts, heroes));
+            heroes, placesJson is null ? null : PlaceRules.Parse(placesJson, Amounts, heroes), battlefieldJson is null ? null : BattlefieldRules.Parse(battlefieldJson));
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,

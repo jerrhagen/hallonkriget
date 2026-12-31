@@ -95,7 +95,7 @@ public sealed partial class GameState
                 break;
             }
         Emit(new GameEvent(GameEventKind.SlingThrew, sling.Owner, Target: hit?.Id ?? -1, At: at));
-        if (hit is not null) Hurt(hit, IntMath.Max(1, t.Attack - Data.Units[hit.Unit].Defence), null);
+        if (hit is not null) Hurt(hit, OnField(IntMath.Max(1, t.Attack - Data.Units[hit.Unit].Defence)), null);
     }
 
     // ---- Det han tappade ----
@@ -110,8 +110,8 @@ public sealed partial class GameState
         foreach (var p in _people)
         {
             if (p.Id == hero.Id || p.Inside || Chebyshev(p.Tile, hero.Tile) > rules.LeavesRadius) continue;
-            if (p.Owner == hero.Owner && p.Mood > 0) p.Mood = IntMath.Max(1, p.Mood - rules.LeavesMood);
-            else if (AreEnemies(p.Owner, hero.Owner) && p.Role == PersonRole.Soldier) Cheer(p, rules.LeavesMood);
+            if (p.Owner == hero.Owner && p.Mood > 0) p.Mood = IntMath.Max(1, p.Mood - OnField(rules.LeavesMood));
+            else if (AreEnemies(p.Owner, hero.Owner) && p.Role == PersonRole.Soldier) Cheer(p, OnField(rules.LeavesMood));
         }
         var player = _players[hero.Owner];
         if (player.Pocket < 0) return;

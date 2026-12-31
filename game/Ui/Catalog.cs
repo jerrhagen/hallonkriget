@@ -237,8 +237,9 @@ public static class Catalog
     public static string Describe(UnitDef unit, Faction faction) => unit.LookOf(faction).Line +
         (unit.Gang ? " Tar inga hus, och hindrar ingen från att ta ett." : unit.Household ? " Tar inga av grannens hus." : unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men kan inte ta hus.");
 
-    public static string Strength(UnitDef u) => u.Server ? "" :
-        $"Anfall {u.Attack}, försvar {u.Defence}, humör {u.Mood}." + (u.IsRanged ? $" Räckvidd {u.Range} rutor." : "");
+    /// <summary>Hur stark enheten är. Mood är humöret i den här matchen (<see cref="GameState.OnField"/>), utan det är det gårdens.</summary>
+    public static string Strength(UnitDef u, int? mood = null) => u.Server ? "" :
+        $"Anfall {u.Attack}, försvar {u.Defence}, humör {mood ?? u.Mood}." + (u.IsRanged ? $" Räckvidd {u.Range} rutor." : "");
 
     /// <summary>"Bagaren", "Kokerskan", "Smeden".</summary>
     public static string Definite(string name) => name + (name[^1] is 'a' or 'e' ? "n" : "en");

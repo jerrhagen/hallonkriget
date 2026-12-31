@@ -77,7 +77,8 @@ public class ChaosTests
         var story = new List<string>();
         var cut = new List<(Seat Seat, long Until)>();
         var still = new List<(Seat Seat, long Until)>();
-        long end = network.Now + 5 * 60_000;
+        // Ett slag tar åtta, nio minuter när ingen ger några order, och några av dem ska hinna bli avgjorda.
+        long end = network.Now + (battlefield ? 8 : 5) * 60_000;
         while (network.Now < end)
         {
             table.Run(rng.Range(500, 6000));
