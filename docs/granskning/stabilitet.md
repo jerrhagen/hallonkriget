@@ -159,7 +159,16 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 
 Den vanliga motorn dog alltså inte heller före rättningen i det här lastprovet, så den raden visar ingenting om rättningen. Granskarna hade en last omkring 190 och fick 5 av drygt 330. Det som visar rättningen är den översta raden och att en väntan alltid ligger mellan bytet och kastandet.
 
-*Priset.* Väntan är mätt i spelet (dator mot dator, 6 000 bildrutor utan fönster): 0,015 millisekunder i snitt och 0,003 i mitten. Ungefär femtio bildrutor av tre tusen väntar längre än 0,05, och den längsta väntade 2,1. `tools/matspelet.py ny timme` före och efter ger lika många ritanrop, ting, noder och megabyte. Tiderna svänger åt båda hållen med upp till en tiondel, också för det som ändringen inte rör, och det är brus. På Mac och Android hoppar motorn över ett varv om låset är upptaget just när ljudkortet frågar. Spelet håller det några hundradels mikrosekunder per bildruta, så räknat blir det ett hack på en hundradels sekund ungefär varannan timme. Det är räknat och inte hört: ingen av dem har funnits att prova på.
+*Priset.* Väntan är mätt i spelet (dator mot dator, 6 000 bildrutor utan fönster): 0,015 millisekunder i snitt och 0,003 i mitten. Ungefär femtio bildrutor av tre tusen väntar längre än 0,05, och den längsta väntade 2,1. `tools/matspelet.py ny timme` före och efter ger lika många ritanrop, ting, noder och megabyte. I vyn en timme in och närmast inzoomat låg tiderna däremot högre med den nya koden, och där är de mätta om, varvat (kod per bildruta i millisekunder, ritat av processorn):
+
+| | Körningar | Snitt | Spridning |
+| --- | --- | --- | --- |
+| Före | 6 och 8 | 2,00 och 2,00 | 0,13 och 0,16 |
+| Före, samma kod i en annan mapp | 8 | 2,02 | 0,12 |
+| Efter | 6 och 8 | 2,16 och 2,07 | 0,19 och 0,13 |
+| Efter, med väntan borttagen | 8 | 1,90 | 0,18 |
+
+Väntan mätt för sig i samma vy är 0,02 i snitt, och den värsta 2,9. Skillnaden i tabellen är större än så, 0,05 till 0,17, och ligger åt samma håll varje gång, men den är inte större än spridningen mellan två körningar. Räkna med högst två tiondels millisekund av de sexton en bildruta har. På Mac och Android hoppar motorn över ett varv om låset är upptaget just när ljudkortet frågar. Spelet håller det några hundradels mikrosekunder per bildruta, så räknat blir det ett hack på en hundradels sekund ungefär varannan timme. Det är räknat och inte hört: ingen av dem har funnits att prova på.
 
 *Ljudet är lika.* Två inspelningar i filmläget (`--write-movie`, där ljudet blandas i takt med bildrutorna och blir detsamma varje gång) med `--ljudprov --ljudfro=7 --stammar`: en match på tjugo sekunder, och radion i fönstret (`--gomt=radion`). Hela mixen, musiken, rösterna och resten är lika byte för byte före och efter.
 
