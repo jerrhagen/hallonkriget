@@ -207,7 +207,11 @@ public sealed partial class GroupTokens : Control
         var shape = unit.Hero ? Shape.Hero : unit.GroupMax != 1 ? Shape.Group : Wagon.Of(unit.Id) is not null ? Shape.Wheels : Shape.Alone;
         var icon = shape == Shape.Hero ? new FaceIcon(Icons.Figure(unit, faction), FaceSize) : Icons.Unit(_hud.Data, unit, faction, shape == Shape.Group ? Picture : LonePicture);
         // Skrindan med sin häst är så lång att den blir låg, och får vara bredare.
-        if (shape == Shape.Wheels && icon is DollIcon) icon = Icons.Unit(_hud.Data, unit, faction, LoneSize.X - 4);
+        if (shape == Shape.Wheels && icon is DollIcon)
+        {
+            icon.Free();
+            icon = Icons.Unit(_hud.Data, unit, faction, LoneSize.X - 4);
+        }
         return Make(g.Id, g.Owner, shape, icon);
     }
 
