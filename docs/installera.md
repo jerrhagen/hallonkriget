@@ -149,7 +149,7 @@ Vill du berätta hur det gick: slå på **Mätare** under Inställningar. Då st
 
 ## Handboken
 
-`Handboken.pdf` ligger i spelets mapp på Windows och Linux, och på [sidan där du hämtade spelet](https://github.com/jerrhagen/hallonkriget/releases/latest) för alla. Den är på 36 sidor och går att skriva ut som ett häfte i A5. Hur man spelar med fingrarna står på sidorna 32 till 35. Läs sidorna om de första tio minuterna innan du börjar. Resten går att slå upp i spelet: tryck **B**.
+`Handboken.pdf` ligger i spelets mapp på Windows och Linux, och på [sidan där du hämtade spelet](https://github.com/jerrhagen/hallonkriget/releases/latest) för alla. Den är på 44 sidor och går att skriva ut som ett häfte i A5. Hur man spelar med fingrarna står på sidorna 40 till 43. Läs sidorna om de första tio minuterna innan du börjar. Resten går att slå upp i spelet: tryck **B**.
 
 ## När det kommer en ny version
 
