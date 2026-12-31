@@ -2,7 +2,7 @@
 
 Samma spel på en surfplatta med Android, tänkt för en Lenovo Tab P11 Plus och för en familj med fler spelare än datorer. Det började som ett prov med mus (F42), och nu görs styrningen om för fingrar del för del (F44). Sedan den 27 december hör plattan och telefonen till den första utgåvan (Arons beslut). Hur man installerar det står i [installera.md](installera.md), och varför det är gjort så här i [beslut.md](beslut.md) under F42. Den som vill ändra något själv börjar med [Rätta ett litet fel själv](#rätta-ett-litet-fel-själv).
 
-**Ingen har kört det på en riktig platta än.** På en riktig telefon, en Pixel 9, går det sedan den 27 december 2026. Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
+**På en riktig platta går det, men långsamt.** Aron körde 0.9.1 på sin Lenovo Tab P11 Plus den 31 december 2026: 8 bilder i sekunden i menyn och 6–7 i en match. Grafikkretsen hinner troligen inte med marken (`docs/granskning/slutgranskning/prestanda.md`). På en riktig telefon, en Pixel 9, går det sedan den 27 december 2026. Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
 
 ## Vad som skiljer sig
 
