@@ -4,9 +4,9 @@
 
 ## Kort svar
 
-**Det håller när två gårdar möts, och bara där finns det.** Algot och Holger har fyra kamrater var från start: **Kortlaget** på Torpet och **Jaktlaget** på Storgården. Den som skickar dem till en plats med gubben får på normal sitt första slagsmål efter några minuter i stället för nästan en halvtimme. Den låtsade nybörjaren vinner ungefär lika ofta som förut och förlorar aldrig ett hus före minut 20.
+**Det håller, på alla kartor.** Algot och Holger har fyra kamrater var från start: **Kortlaget** på Torpet och **Jaktlaget** på Storgården. Den som skickar dem till en plats med gubben får på normal sitt första slagsmål efter några minuter i stället för nästan en halvtimme. Den låtsade nybörjaren vinner ungefär lika ofta som förut och förlorar aldrig ett hus före minut 20.
 
-**Med fyra gårdar är matchen som förut.** Där blev för många matcher mellan datorer oavgjorda med gänget. Det är nästa steg, och talen står längre ner. Det enda nya är att rådgivaren också visar nästa plats.
+**De är med också när tre eller fyra gårdar möts.** Mellan fyra datorer blev för många matcher oavgjorda när gänget kom tillbaka hela matchen. Nu går det ut igen bara fram till minut 30, och då är det oavgjorda nere på samma nivå som utan gäng.
 
 Gänget följer valet **Platser**. Utan platser är spelet exakt som förut.
 
@@ -15,7 +15,7 @@ Gänget följer valet **Platser**. Utan platser är spelet exakt som förut.
 ## Det som är bestämt
 
 - **Namnen** är Kortlaget och Jaktlaget. De står i `data/units.json` och nämns i råden, berättarens rader och handboken.
-- **Valet Platser** avgör om de är med, tillsammans med antalet gårdar i matchen. Regeln står på ett ställe (`GameState.HasGang`). Två gårdar på en karta för fyra har sina gäng, och två mot två har inga.
+- **Valet Platser** avgör om de är med, oavsett hur många gårdar som möts. På slagfälten och i uppdragen finns de inte.
 
 ## Vad de gör
 
@@ -23,7 +23,7 @@ Gänget följer valet **Platser**. Utan platser är spelet exakt som förut.
 - De går, slåss och stormar som andra soldater, men är svagare.
 - De räknas inte vid husen: de tar inga, försvarar inga och tar inga tillbaka. De räknas inte i hallonsnåret heller.
 - De äter inte, dricker inget kaffe och tar inga sängar. Gårdens resurser från start är oförändrade.
-- Den som ger upp vilar hemma, som gubben, och går sedan ut igen. Medan det står fiendesoldater på gården stannar den inne.
+- Den som ger upp vilar hemma, som gubben, och går sedan ut igen. Från minut 30 stannar den hemma i stället. Spelet säger det på personens sida, och Sixten och Major säger det efter slaget. Talet står i `data/platser.json` (`gang_returns_minutes`).
 - Datorn tar med dem när gubben går till en plats, tills gården har fått sina första soldater. Sedan är de hemma. De skickas aldrig mot en gård.
 
 ![Ett möte efter fem minuter på Slätten](bilder/kamraterna_mots.jpg)
