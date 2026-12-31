@@ -545,7 +545,7 @@ public class SharedFarmTests
 
     /// <summary>
     /// Värden dör, och ibland någon till, med gårdarna delade på måfå. Medan den nya värden väntar in de andra ska den och gästerna
-    /// säga samma sak: vem de väntar på, och vad som händer när tiden är ute.
+    /// säga samma sak: vem de väntar på, och vad som händer när tiden är ute. Den som lämnar under tiden väntar ingen på.
     /// </summary>
     [Fact]
     public void EveryoneHearsTheSameWhileTheNewHostWaits()
@@ -576,9 +576,18 @@ public class SharedFarmTests
             table.Seats.RemoveAt(0);
             foreach (var seat in after) Lose(seat);
             string? before = null;
+            // Ibland trycker en gäst Lämna medan den nya värden väntar på någon annan.
+            int leavesAt = table.Seats.Count > 2 && rng.Chance(40) ? rng.Range(0, 25_000) : -1;
             for (int t = 0; t < 90_000; t += 240)
             {
                 table.Run(240);
+                if (leavesAt >= 0 && t >= leavesAt && table.Seats[0].Session.IsHost && table.Host.GatheringFor.Count > 0 && table.Seats[^1].Session.Connected)
+                {
+                    table.Seats[^1].Session.Leave();
+                    gone.Add(table.Seats[^1]);
+                    table.Seats.RemoveAt(table.Seats.Count - 1);
+                    leavesAt = -1;
+                }
                 if (!table.Seats[0].Session.IsHost || table.Host.GatheringFor.Count == 0 || table.Seats.Any(s => !s.Session.Connected || s.Session.PatienceLeftMs < 0))
                 {
                     before = null;

@@ -191,6 +191,62 @@ public class SuccessionTests
         Assert.True(wrong.IsEmpty, $"{wrong.Count} av {Rounds * 40}, varav {split} där bara några visste:\n{string.Join("\n", wrong.Order().Take(12))}");
     }
 
+    /// <summary>
+    /// Värden försvinner, och medan den nya värden väntar in de andra trycker en gäst Lämna, eller startar om spelet. Någon annan, som
+    /// kanske är sen, har redan fått dess senaste listor och räknat med dem. De gäller alltså, och datorn tar över först efter dem.
+    /// </summary>
+    [Theory, InlineData(false), InlineData(true)]
+    public void AGuestLeavesWhileTheNewHostWaits(bool restarts)
+    {
+        var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
+        int during = 0;
+        Parallel.For(0, Rounds * 60, i =>
+        {
+            var rng = new Rng((ulong)(i + 1) * 0x9E3779B97F4A7C15);
+            var table = Table.Playing(rng.Range(4, 5), (ulong)(1500 + i), reorder: rng.Chance(50), minDelay: 10, maxDelay: rng.Range(60, 300));
+            table.Run(rng.Range(5_000, 15_000));
+            var late = table.Seats[^1];
+            var goes = table.Seats[rng.Range(2, table.Seats.Count - 2)];
+            int seat = goes.Session.You;
+            bool isLate = rng.Chance(60);
+            if (rng.Chance(70)) table.Host.Dispose();
+            else table.Network.Kill(table.Seats[0].Transport);
+            table.Seats.RemoveAt(0);
+            if (isLate) late.Frozen = true;
+            table.RunUntil(() => table.Seats[0].Session.IsHost && goes.Session.HostSeat == table.Seats[0].Session.You && goes.Session.Connected, 60_000, "framme");
+            table.Run(rng.Range(0, 1_200));
+            if (((HostSession)table.Seats[0].Session).GatheringFor.Count > 0) Interlocked.Increment(ref during);
+            if (restarts) table.Network.Kill(goes.Transport);
+            else goes.Session.Leave();
+            table.Seats.Remove(goes);
+            if (restarts)
+            {
+                table.Run(rng.Range(0, 1_000));
+                // Den som startar om skriver in den nya värdens adress.
+                var heirs = table.Network.HeirsFor(table.Network.CreateClient());
+                var transport = heirs.ClientTo($"dator {table.Seats[0].Session.You}", table.Seats[0].Session.You);
+                table.Seats.Add(new Seat(new ClientSession(transport, TestData.Game, $"Spelare {seat}", heirs), transport));
+            }
+            table.Run(rng.Range(0, 2_000));
+            late.Frozen = false;
+            long stood = 0;
+            for (int t = 0; t < 140_000; t += 100)
+            {
+                table.Run(100);
+                stood = Math.Max(stood, table.Seats[0].Session.StalledMs);
+            }
+            string how = $"{i} ({(isLate ? "någon är sen" : "alla kom")}, plats {seat})";
+            if (table.Seats.Any(s => s.Session.Phase == SessionPhase.Desynced)) wrong.Add($"{how}: isär vid {table.Seats.Max(s => s.Session.DesyncTick)}");
+            else if (table.Seats.Any(s => s.Session.Phase != SessionPhase.Playing)) wrong.Add($"{how}: {string.Join(", ", table.Seats.Select(s => $"{s.Session.Phase} {s.Session.EndReason}"))}");
+            else if (stood > NetSession.PatienceMs + 5_000) wrong.Add($"{how}: matchen stod {stood} ms");
+            else if (!restarts && !table.Host.Game!.State.Players[seat].IsComputer) wrong.Add($"{how}: datorn har inte gården");
+            else if (restarts && table.Seats.Any(s => s.State.Players[seat].IsComputer)) wrong.Add($"{how}: gården är inte tillbaka");
+            else Table.AssertSame(table.Seats, table.Seats.Min(s => s.Ticks) / 10 * 10);
+        });
+        Assert.True(during > 0, "ingen gick medan den nya värden väntade");
+        Assert.True(wrong.IsEmpty, $"{wrong.Count} av {Rounds * 60}, varav {during} medan den nya värden väntade:\n{string.Join("\n", wrong.Order().Take(12))}");
+    }
+
     /// <summary>Värden och nästa på tur försvinner samtidigt: den tredje tar över, och den fjärde hittar dit.</summary>
     [Fact]
     public void WhenTheHeirIsGoneTooTheNextOneTakesOver()

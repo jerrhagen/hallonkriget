@@ -129,7 +129,7 @@ public abstract class NetSession : IDisposable
         {
             var awaited = Awaited;
             var away = IsGathering ? awaited : awaited.Union(WaitingFor).ToList();
-            bool IsLeft(int p) => Game!.IsHuman(p) && !away.Contains(p) && !IsGone(p);
+            bool IsLeft(int p) => Game!.IsHuman(p) && !away.Contains(p) && (p >= Status.Players.Count || Status.Players[p].State is not (LinkState.Gone or LinkState.Computer));
             return awaited.Count > 0 && awaited.All(p => Game!.MatesOf(p).Any(IsLeft));
         }
     }

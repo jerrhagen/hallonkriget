@@ -100,7 +100,7 @@ public sealed partial class HostSession
     private PlayerLink LinkOf(int player)
     {
         var seat = _seats[player];
-        if (seat.IsComputer) return new PlayerLink(LinkState.Computer);
+        if (seat.IsComputer || seat.Left) return new PlayerLink(LinkState.Computer);
         if (player == (Phase == SessionPhase.Lobby ? 0 : HostSeat)) return new PlayerLink(LinkState.Here);
         bool here = seat.Peer >= 0 && Now - seat.LastHeard < QuietMs;
         int done = Position <= 0 ? 1000 : (int)Math.Clamp(seat.Position * 1000L / Position, 0, 1000);
