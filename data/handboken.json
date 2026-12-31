@@ -597,11 +597,12 @@
     ] },
     { "titel": "Arbetet", "rader": [
       ["F1 F2 F3 F4", "Bygg, Förråd, Folk, Armé"],
+      ["F6", "Logens beställningar"],
       ["Q", "Stig. Ett klick på en utlagd ruta tar bort den"],
       ["G", "Grusväg"],
       ["Z X", "Algots eller Holgers egenskaper"],
-      ["C", "Det Algot eller Holger har i fickan"],
-      ["V", "Skickar hem Algot eller Holger"],
+      ["C", "Det som ligger i fickan"],
+      ["V", "Skickar hem gubben"],
       ["B", "Gårdsboken. Pekar du på något slås det upp"],
       ["Skift och klick", "På ett hus i byggfliken: slår upp det i Gårdsboken"]
     ] },
