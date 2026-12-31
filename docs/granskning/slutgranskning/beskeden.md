@@ -26,7 +26,7 @@ Spelaren får veta saker från fyra håll: berättaren överst, Sixten eller Maj
 | Steg | Vad som hör dit | När det syns |
 |---|---|---|
 | **Larm** | Någon står vid dörren till ett förråd eller ett annat hus. Grannen har alla burkarna och högst fyra minuter kvar vid snåret. Fåglar på trappan. En armé på väg. Algot eller Holger ger snart upp eller har gjort det. En grupp i strid ger snart upp. | Genast, i en egen röd rad överst på kartan. Ligger kvar tills läget är över eller spelaren har varit där, minst sex sekunder. |
-| **Besked** | Husen, striderna, snåret, rasten, platserna, uppdragets rader, råden och rådgivarens övriga varningar. | En rad åt gången, vem som än talar. Aldrig medan ett larm syns. Efter 40 sekunder i kö står raden bara i loggen. |
+| **Besked** | Husen, striderna, snåret, rasten, platserna, uppdragets rader, råden och rådgivarens övriga varningar. | En rad åt gången, vem som än talar. Aldrig medan ett larm syns. Efter 40 sekunder i kö står raden bara i loggen. Hur en strid gick, ett taget eller förlorat hus, uppdragets rader och ett råd som bara sägs en gång väntar i stället tills larmet är över. |
 | **Småprat** | Katten, hunden, potatisen, höet, gästerna och det Sixten eller Major har sett. | När det har varit lugnt i 30 sekunder, och högst en gång på 90. Berättarens rad väntar aldrig: är det inte lugnt står den bara i loggen. |
 
 | Det här kommer | medan ett larm syns | medan ett besked läses | under en strid | i lugn |
@@ -42,7 +42,7 @@ Spelaren får veta saker från fyra håll: berättaren överst, Sixten eller Maj
 - "Har varit där" är att platsen har varit i bild i tre sekunder. Ett förråd larmar en gång till när en tredjedel av tiden är kvar, och snåret när det är en minut.
 - En rad byter inte text förrän dess larm är över. Grupp efter grupp i samma slag är ett larm, högst ett på 90 sekunder. Fåglar som går från trappa till trappa likadant.
 - En grupp larmar vid samma gräns som skylten över den (35 procent).
-- Ljudet är vällingklockan, som redan var det enda ljudet som betyder skynda dig.
+- Ljudet är varningen. Vällingklockan hör till dörren och ringer i samma stund som någon börjar ta ett hus, som förut. Den hörs högst var trettionde sekund, så ringde den för annat också vore den tyst just då. Strax efter klockan hörs inte varningen.
 - En repris har inga larm. Där säger berättaren sina rader som förut.
 
 **En händelse sägs en gång.** Berättaren eller larmet säger vad som händer. Sixten eller Major säger vad man kan göra åt det femton sekunder senare, och bara om ingen grupp har fått en order sedan dess.
@@ -56,6 +56,34 @@ Spelaren får veta saker från fyra håll: berättaren överst, Sixten eller Maj
 
 **Texterna.** Ingen befintlig rad är ändrad. Larmen har tio nya korta texter, under `larm` i `data/berattaren.json`.
 
+## Det som får vänta
+
+Köerna är två klasser utan Godot, så att de går att prova: `WaitingLine.cs` (berättaren) och `AdvisorTurns.cs` (Sixten och Major). I paus blir ingenting gammalt.
+
+| Det här kan komma för sent | Vad som händer med det |
+|---|---|
+| Råd som bara sägs en gång | Väntar tills larmet och kriget är över, och kommer tillbaka om något tog platsen innan det gick att läsa |
+| Andra råd | Kommer igen av sig själva så länge de gäller. Ett som inte har synts och inte är följt står i loggen |
+| Hur en strid gick, förlorat och taget hus eller förråd | Väntar tills larmet är över, i den ordning det hände |
+| Uppdragets rader | Väntar hur länge som helst |
+| Svar på något spelaren gjorde, sparandet och beskeden från nätet | Visas genast, också under ett larm |
+| Berättarens övriga besked | Står i loggen från början, och blir bara inte lästa upp efter 40 sekunder |
+| Rådgivarens övriga varningar och prat | Skrivs i loggen när de kastas |
+| Rådgivarens ord om ett larm | Kastas utan rad i loggen när en order har getts eller faran är över. Larmet har redan sagt vad som hände |
+| Det gömda | Går aldrig genom berättaren. Det som ska minnas skrivs direkt i loggen |
+
+När matchen är slut töms kön, och raderna står i loggen. Det som väntar följer inte med i en sparfil.
+
+**Varningens ljud** kommer när raden syns, och inte alls för det hörnet håller inne. Förut hade ljudet en egen rådgivare och hördes också då. Femton minuter av uppdraget Mobilisering utan en enda order, med `--ljudprov --ljudlista`:
+
+| | Vällingklockan, tick | Varningen, tick |
+|---|---|---|
+| `main` (3b50716) | 7471, 7861, 8531, 8831, 9441 | 4940, 6740, 7210, 8110, 9340, 9540 |
+| Grenen före rättningen (3e4ee35) | 7201, 7521, 7861, 8301, 8601 | 4940, 6740, 7360, 8110, 8560 |
+| Grenen nu | 7471, 7861, 8531, 8831, 9441 | 4931, 7201, 7582, 7819, 8060, 8301, 8511, 8793, 9221, 9431 |
+
+Klockan ringer i samma tick som på `main`. Varningen hörs oftare när gården tas, tio gånger mot sex, för nu har också larmen om en armé och om en grupp som snart ger upp ett ljud.
+
 ## Mätningen efter
 
 Samma matcher, med samma frö.
@@ -63,11 +91,11 @@ Samma matcher, med samma frö.
 | Match | Krig, rader i minuten | Larm syntes | Besked eller småprat som kom medan ett larm syntes | Småprat inom en halv minut från ett larm | Två texter på en gång | Samma sak från två håll inom tio sekunder | Inom trettio |
 |---|---|---|---|---|---|---|---|
 | Vanlig start, 15 min | inget krig | 0 s | 0 | 0 | 0 s (4) | 0 | 0 |
-| Snabbstart, normal | 2,8 (4,5) | 8 rader, 321 s (9, 73 s) | 0 (1) | 0 (1) | 32 s (116) | 0 (9) | 3 (12) |
+| Snabbstart, normal | 3,0 (4,5) | 8 rader, 321 s (9, 73 s) | 0 (1) | 0 (1) | 32 s (116) | 0 (9) | 4 (12) |
 | Minut 28 till 44 | 4,9 (5,7) | 2 rader, 12 s (0) | 0 | 0 | 15 s (60) | 0 (5) | 1 (6) |
 | Slätten, svår | 4,0 (5,3) | 2 rader, 12 s (0) | 0 | 0 | 20 s (96) | 0 (5) | 2 (5) |
 | Bara bodarna | 5,8 (8,3) | 19 rader, 193 s (27, 163 s) | 0 (3) | 0 (2) | 29 s (133) | 0 (9) | 3 (12) |
-| Slätten, svår, telefonen | 7,0 (9,5) | 15 rader, 140 s (22, 116 s) | 0 (2) | 0 (1) | 2 s (123) | 0 (13) | 2 (17) |
+| Slätten, svår, telefonen | 7,5 (9,5) | 15 rader, 140 s (22, 116 s) | 0 (2) | 0 (1) | 2 s (123) | 0 (13) | 2 (17) |
 
 Före står inom parentes.
 
@@ -101,16 +129,17 @@ Surfplattan:
 
 ## Provat
 
-På grenen efter att `main` (226078b, med Reträtten och kartans upplösning) hade slagits ihop, 31 december. Allt nedan slutade med 0 fel.
+31 december. Allt nedan slutade med 0 fel, på a6739985 med `main` till och med #287.
 
-Efteråt kom fem steg till in i `main`. Efter #282, #289, #290 och #294 kördes slumpklicken om (utom `uppdrag` och `--sikt`) och 323 av testerna. Efter #285, som krockade i `PauseSign.cs`, kördes 2 000 klick på datorn och 2 000 på telefonen, och paustecknet sågs under larmen på båda.
-
-- `dotnet test -c Release`: 1 839 och 149 godkända. Bygget är utan varningar.
+- `sim.tests` med `dotnet test -c Release`: 1 860 godkända. Bygget är utan varningar.
 - `slumpklick.py match --klick 4000 --platser` på datorn och med `--telefon`, `--klick 3000 --slagfalt`, `--klick 3000 --platser --surfplatta` och `--klick 3000 --platser --sikt`.
 - `slumpklick.py uppdrag`, `sidor` (53), `sidor --telefon` (80) och `pynt`.
-- Skärmbilder av en händelselös match mot `main`: 6 av 6 lika punkt för punkt, jämfört strax före den sista sammanslagningen (datorn med gården, förrådet, armén och loggen, surfplattan och telefonen).
-- `matspelet.py ny timme --mot` `main` (d9da589, en sammanslagning tidigare): gränssnittets och ritningens tid per bildruta är 0,86 till 1,04 av den förut, minnet detsamma.
+- Skärmbilder av en händelselös match mot `main`: 6 av 6 lika punkt för punkt, jämfört vid #276 (datorn med gården, förrådet, armén och loggen, surfplattan och telefonen).
+- `matspelet.py ny timme --mot` `main` (d9da589, vid #279): gränssnittets och ritningens tid per bildruta är 0,86 till 1,04 av den förut, minnet detsamma.
 - Klick på larmet, R och ett finger flyttar kameran dit, och raden går bort. Larmraden på telefonen är minst 7,1 mm hög.
+- Paustecknet, larmen och berättarens rad ligger under varandra och skymmer inte varandra: 1280×720, storlek 115 % och telefonen, i paus med låtsade larm. Simuleringen står still i paus, så inget nytt larm kan komma då.
+
+Efteråt kom slagfälten (#293) in. Bygget och testerna är körda om efter det, men inte slumpklicken.
 
 Inte provat: på en riktig telefon eller platta, och med en människa som spelar.
 
@@ -120,5 +149,5 @@ Inte provat: på en riktig telefon eller platta, och med en människa som spelar
 $GODOT --headless --path game --fixed-fps 10 -- --textmatt=30 --snabbstart --karta=grannarna --svarighet=normal --peka=800,400
 xvfb-run -a $GODOT --path game --rendering-driver opengl3 --fixed-fps 10 -- --textmatt=14 --snabbstart --karta=grannarna --textbilder=/tmp/bilder   # en bild av varje ny text
 xvfb-run -a $GODOT --path game --rendering-driver opengl3 -- --karta=grannarna --larm=hus,arme,grupp --skarmbild=/tmp/larm.png --vanta=60
-dotnet test sim.tests -c Release --filter "AttentionTests|AlarmBookTests|AdviceBookTests"
+dotnet test sim.tests -c Release --filter "AttentionTests|AlarmBookTests|AdviceBookTests|NothingIsLostTests"
 ```

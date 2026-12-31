@@ -120,14 +120,14 @@ public sealed partial class GameState
         p.Role = PersonRole.Soldier;
         p.Unit = u.Index;
         p.Speed = u.Speed;
-        p.Mood = u.Mood;
+        p.Mood = MaxMood(p);
         p.MoodTimer = MoodTicks(p);
         p.Group = -1;
         p.Foe = -1;
         p.Clashes = 0;
         p.Medal = false;
         p.Shots = 0;
-        if (at is null) p.Shots = u.MaxShots;
+        if (at is null) p.Shots = MaxShots(u);
         else TopUpShots(p, u, at);
         if (u.Fuel is { } fuel)
         {

@@ -131,7 +131,7 @@ public partial class GameAudio
 
     private void UpdateTimeOfDay(bool running, double delta)
     {
-        float hour = Daylight.Still
+        float hour = Daylight.StaysDay
             ? Mathf.Clamp((float)(Weather.HoursOf(_listener!.Match.State.Clock, 0) % 24), EarliestInDaylight, LatestInDaylight)
             : Mathf.PosMod(Daylight.Hour, 24);
         _music.Hour = hour;
