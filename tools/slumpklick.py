@@ -44,7 +44,7 @@ MAPS = ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"]
 FIELDS = ["slagfaltet", "stora_slaget"]  # arméer och inga gårdar
 WRONG = re.compile(r"SCRIPT ERROR|Unhandled|Exception|^\s*ERROR:|USER ERROR|Parameter \"|Condition \"", re.M)
 KEYS = ["Escape", "Escape", "Space", "1", "2", "H", "Q", "G", "B", "F1", "F2", "F3", "F4", "F5", "F9", "Plus", "Minus", "Up", "Down", "W", "A", "Enter", "Tab",
-        "Ctrl+1", "Ctrl+2", "Shift+1", "3", "Shift+Tab", "R", "F", "T", "U", "J", "K", "Y", "N", "O", "P", "L", "I", "M"]
+        "Ctrl+1", "Ctrl+2", "Shift+1", "3", "Shift+Tab", "R", "F", "T", "U", "J", "K", "Y", "N", "O", "P", "L", "I", "M", "Backspace"]
 
 
 class Stuck(Exception):
