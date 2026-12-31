@@ -147,12 +147,32 @@ Efteråt kom slagfälten (#293) in. Bygget och testerna är körda om efter det,
 
 Inte provat: på en riktig telefon eller platta, och med en människa som spelar.
 
+## Tystnaden
+
+Rådgivaren kunde vara tyst i över fyra minuter. 24 matcher på tjugo minuter (Slätten och Grannarna, med och utan platser, på datorn och telefonen) och 16 med en långsam spelare (`--hand=25`), sekund för sekund:
+
+- **Tre minuter är meningen.** Den låtsade nybörjaren har följt allt som går att följa, ofta efter en och en halv minut, och husen byggs. Då finns inget nytt råd som gäller, och nästa prat kommer efter tre minuter (`Advisor.BubbleInterval`).
+- **Ett fel gjorde den längre.** Varje gång en strid tog slut började de tre minuterna om, också när raden om striden aldrig kom, för att samma sak nyss var sagd eller spelaren redan hade gett en order. Så var det med 15 av 40. Nu räknas bara den som får en plats, och blir den ändå inte sagd tas det tillbaka (`Advisor.Withdraw`).
+- **Pratet får vänta på berättarens.** Har berättaren småpratat kommer Sixtens eller Majors prat tidigast 90 sekunder senare. Då kan det gå fyra minuter mellan två rader från rådgivaren, men berättaren har sagt något däremellan.
+- **Ett nytt råd som gäller väntar som längst en och en halv minut**, medan det förra inte är gjort. Ett i taget är meningen, och på datorn ligger det förra oftast i bubblan under tiden.
+
+Längsta tystnaden från rådgivaren, i snitt av tre matcher och som mest:
+
+| | Med platser före | efter | Utan platser före | efter |
+| --- | --- | --- | --- | --- |
+| Slätten, datorn | 189 s (238) | 160 s (166) | 212 s (253) | lika |
+| Slätten, telefonen | 189 s (223) | 172 s (173) | 171 s (171) | lika |
+| Grannarna, datorn | 192 s (259) | 161 s (166) | 166 s (166) | lika |
+| Grannarna, telefonen | 166 s (171) | lika | 192 s (240) | lika |
+
+De som är kvar över tre minuter är alla småprat som väntar på berättarens. Rad för rad under de första femton minuterna är 35 av de 40 matcherna lika. I tre har det kommit till en rad småprat, mitt i den långa tystnaden, och i två har en rad flyttat sig. Räknas också berättaren och larmen var det aldrig fritt från text i mer än 171 sekunder, varken före eller efter.
+
 ## Kvar
 
 - **Ett engångsråd som väntar när man sparar är borta efter laddning.** Rådgivaren räknar det som sagt i samma stund som han kommer på det, och kön följer inte med i sparfilen. Det gäller bara den som sparar medan ett larm eller kriget håller rådet inne.
 - **När ingen slåss kommer raderna om gården**, också om en armé är på väg och spelaren har varit vid larmet. Då kan rådet om logen fortfarande vara det som hjälper.
 - **Småpratet om regnet kommer i rutan när det är lugnt**, som det andra småpratet: tidigast 30 sekunder efter en strid eller ett larm, och högst en gång på 90 sekunder. Under en strid kommer det inte.
-- **Gubbens gäng håller inte inne råden.** Med platserna slåss gänget från början av matchen. Rådgivaren och hörnet frågar samma regel (`Advisor.HoldsAdvice`): bara soldaterna ur logen och gubben gör att råden om gården väntar. En låtsad nybörjare, 24 matcher per karta, de första 20 minuterna: hörnet väntar i snitt 86 sekunder på Slätten (128 förut) och 69 på Grannarna (85), och den längsta stunden i ett är som mest 109 och 117 sekunder (243 och 117). Rådgivaren blir ändå tyst i ungefär tre minuter som längst, lika före och efter. Den tystnaden är längre än någon stund av strid i matcherna, så den har en annan orsak också. Den är inte undersökt.
+- **Gubbens gäng håller inte inne råden.** Med platserna slåss gänget från början av matchen. Rådgivaren och hörnet frågar samma regel (`Advisor.HoldsAdvice`): bara soldaterna ur logen och gubben gör att råden om gården väntar. En låtsad nybörjare, 24 matcher per karta, de första 20 minuterna: hörnet väntar i snitt 86 sekunder på Slätten (128 förut) och 69 på Grannarna (85), och den längsta stunden i ett är som mest 109 och 117 sekunder (243 och 117). Varför rådgivaren ändå kan vara tyst i tre minuter står under Tystnaden.
 
 ## Så provas det
 
