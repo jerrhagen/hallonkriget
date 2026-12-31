@@ -28,6 +28,7 @@ public sealed partial class Relief : Node
     private readonly int _cw, _ch;
     private readonly float[] _lift;
 
+    /// <summary>Noden, var dess förälder står och dess rityta, som är densamma så länge noden finns.</summary>
     private readonly List<(Node2D Node, Vector2 From, Rid Item)> _following = new();
     private readonly HashSet<ulong> _known = new();
 
@@ -145,7 +146,8 @@ public sealed partial class Relief : Node
                 _following.RemoveAt(i);
                 continue;
             }
-            if (!node.IsVisibleInTree()) continue;
+            // Den som är långt utanför bilden ställs dit när hen kommer in i den, och den som är gömd när den syns igen.
+            if (node is PersonView { IsFar: true } || !node.IsVisibleInTree()) continue;
             var t = node.Transform;
             t.Origin = new Vector2(t.Origin.X, t.Origin.Y - LiftAt(from + t.Origin));
             RenderingServer.CanvasItemSetTransform(item, t);

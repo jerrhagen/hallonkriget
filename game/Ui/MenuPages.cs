@@ -33,7 +33,7 @@ public partial class NewGamePage : Sheet
     {
         Rows.AddThemeConstantOverride("separation", 10);
         _maps = new MapPicker("", _ => Mark());
-        _level = new ChoiceColumn<Difficulty>("Svårighet", _difficulty, d => _difficulty = d, 258, 84,
+        _level = new ChoiceColumn<Difficulty>("Svårighet", _difficulty, d => _difficulty = d, 258, 84, 0,
             (Difficulty.Easy, "Lätt", "Grannen bygger långsamt och anfaller inte först."),
             (Difficulty.Normal, "Normal", "Grannen anfaller när han har folk nog."),
             (Difficulty.Hard, "Svår", "Grannen bygger fort, samlar en större styrka och har en reserv hemma.")) { OnField = Catalog.OnField };
@@ -41,13 +41,15 @@ public partial class NewGamePage : Sheet
         _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
         // Den smalaste telefonen har plats för två spalter på 280.
         const float half = 280, button = 116;
-        var begin = new ChoiceColumn<MatchStart>("Start", _start, s => _start = s, Phone.IsOn ? half : 187, Phone.IsOn ? button : 92,
+        var begin = new ChoiceColumn<MatchStart>("Start", _start, s => _start = s, Phone.IsOn ? half : 187, Phone.IsOn ? button : 92, 0,
             (MatchStart.Normal, "Vanlig", Catalog.Describe(MatchStart.Normal)), (MatchStart.Quick, "Snabbstart", Catalog.Describe(MatchStart.Quick)));
-        var victory = new ChoiceColumn<VictoryRule>("Så vinner man", _victory, v => _victory = v, Phone.IsOn ? half : 215, Phone.IsOn ? button : 106,
+        var victory = new ChoiceColumn<VictoryRule>("Så vinner man", _victory, v => _victory = v, Phone.IsOn ? half : 215, Phone.IsOn ? button : 106, 0,
             (VictoryRule.ThicketOrStores, "Med hallonen", Catalog.Describe(data, VictoryRule.ThicketOrStores)), (VictoryRule.StoresOnly, "Bara bodarna", Catalog.Describe(data, VictoryRule.StoresOnly)));
-        var sight = new ChoiceColumn<SightRule>("Sikt", _sight, s => _sight = s, Phone.IsOn ? half : 247, Phone.IsOn ? 132 : 122,
+        // Bara det man ser är längst. Platserna står rakt ovanför och delas likadant.
+        float longer = Phone.IsOn ? 0 : 14;
+        var sight = new ChoiceColumn<SightRule>("Sikt", _sight, s => _sight = s, Phone.IsOn ? half : 247, Phone.IsOn ? 132 : 122, longer,
             (SightRule.All, Catalog.Name(SightRule.All), Catalog.Describe(SightRule.All)), (SightRule.Seen, Catalog.Name(SightRule.Seen), Catalog.Describe(SightRule.Seen)));
-        var places = new ChoiceColumn<PlaceRule>("Platser", _places, p => _places = p, Phone.IsOn ? half : 247, Phone.IsOn ? button : 122,
+        var places = new ChoiceColumn<PlaceRule>("Platser", _places, p => _places = p, Phone.IsOn ? half : 247, Phone.IsOn ? button : 122, longer,
             (PlaceRule.Places, Catalog.Name(PlaceRule.Places), Catalog.Describe(PlaceRule.Places)), (PlaceRule.None, Catalog.Name(PlaceRule.None), Catalog.Describe(PlaceRule.None)));
         var ruled = new HBoxContainer();
         ruled.AddThemeConstantOverride("separation", Phone.IsOn ? 20 : 16);
@@ -172,7 +174,7 @@ public partial class ChoiceColumn<[MustBeVariant] T> : VBoxContainer where T : n
     private ChoiceLine<T>? _onField;
     private T _chosen;
 
-    public ChoiceColumn(string heading, T chosen, Action<T> choose, float width, float button, params (T Value, string Text, string Meaning)[] options)
+    public ChoiceColumn(string heading, T chosen, Action<T> choose, float width, float button, float widenLast, params (T Value, string Text, string Meaning)[] options)
     {
         CustomMinimumSize = new Vector2(width, 0);
         AddThemeConstantOverride("separation", 6);
@@ -184,7 +186,7 @@ public partial class ChoiceColumn<[MustBeVariant] T> : VBoxContainer where T : n
             if (_onField is not null) _onField.Chosen = value;
             choose(value);
         }
-        this.With(Style.Heading(heading), new Choice<T>(chosen, Choose, button, options.Select(o => (o.Value, o.Text)).ToArray()), _lines.With(_meaning));
+        this.With(Style.Heading(heading), new Choice<T>(chosen, Choose, button, options.Select(o => (o.Value, o.Text)).ToArray()).WidenLast(widenLast), _lines.With(_meaning));
     }
 
     /// <summary>Raderna när kartan är ett slagfält. De ligger på samma plats som de andra.</summary>

@@ -263,7 +263,7 @@ public partial class Workman : Node2D
 
     private float _shown;
 
-    /// <summary>Dit går hen först, på väg till eller från ett ställe som har något i vägen (Bench.Around).</summary>
+    /// <summary>Punkten som vägen går om, till eller från ett ställe som har något i vägen (Bench.Around). Null när den är passerad.</summary>
     private Vector2? _around;
 
     private void Work(Bench? bench, float seconds, Vector2 goal)
@@ -410,12 +410,15 @@ public partial class Workman : Node2D
         _halves.Modulate = new Color(1, 1, 1, Mathf.Clamp(_split / 0.4f, 0, 1));
     }
 
+    private bool _present = true;
+
     /// <summary>Visar eller gömmer hen och det som hör till arbetet.</summary>
     public bool Present
     {
-        get => Doll.Visible;
+        get => _present;
         set
         {
+            _present = value;
             Doll.Visible = value;
             foreach (var p in _props) p.Visible = value && !_things.ContainsValue(p) && p != _halves && p != _loaf;
             if (!value) Leave();
@@ -427,6 +430,7 @@ public partial class Workman : Node2D
     {
         _at = door;
         _arrived = false;
+        _around = _post.Bench?.Around;
         Place();
     }
 
