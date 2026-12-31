@@ -21,7 +21,7 @@ public sealed partial class GameState
     private bool Hungry(Person p) => p.Mood <= MaxMood(p) * Data.Mood.EatAt / Data.Mood.Max;
 
     /// <summary>Humörets max: 100, eller enhetens för en soldat.</summary>
-    public int MaxMood(Person p) => p.Unit >= 0 ? Data.Units[p.Unit].Mood : Data.Mood.Max;
+    public int MaxMood(Person p) => p.Unit >= 0 ? OnField(Data.Units[p.Unit].Mood) : Data.Mood.Max;
 
     /// <summary>
     /// Tick per humörenhet. Soldater tappar 50 procent fortare än de som arbetar, dubbelt i strid, räknat i andel av fullt

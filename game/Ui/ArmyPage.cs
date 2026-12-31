@@ -475,7 +475,7 @@ public partial class ArmyPage : Page
         if (alone)
         {
             name.MouseFilter = MouseFilterEnum.Stop;
-            Hud.Card.Explain(name, c => c.Title(Catalog.UnitName(first, Hud.Faction)).About(BookTopic.Of(first)).Line(Catalog.Describe(first, Hud.Faction)).Line(Catalog.Strength(first)));
+            Hud.Card.Explain(name, c => c.Title(Catalog.UnitName(first, Hud.Faction)).About(BookTopic.Of(first)).Line(Catalog.Describe(first, Hud.Faction)).Line(Catalog.Strength(first, Hud.State.OnField(first.Mood))));
         }
         var status = Style.Small("");
         status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -525,7 +525,7 @@ public partial class ArmyPage : Page
             count?.Set(people.Count.ToString());
             if (shots is not null)
             {
-                int left = people.Sum(p => p.Shots), full = people.Count * first.MaxShots;
+                int left = people.Sum(p => p.Shots), full = people.Sum(Hud.State.MaxShots);
                 shots.Set($"{left}/{full}", left * 4 <= full ? Style.Red : Style.Ink);
             }
             if (fuel is not null)

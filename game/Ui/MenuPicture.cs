@@ -56,7 +56,7 @@ public partial class MenuPicture : Node2D
         AddChild(_objects);
         var sprites = new List<Sprite2D>();
         foreach (var p in _map.AllTiles()) props.AddStanding(p, sprites);
-        foreach (var s in sprites) _objects.AddChild(s);
+        foreach (var s in sprites) _objects.AddChild(WeightTrials.AsPlant(s));
         foreach (var (id, faction, x, y, size) in _houses) AddHouse(id, faction, x, y, size);
         AddPeople();
         AddPaper();
@@ -185,7 +185,7 @@ public partial class MenuPicture : Node2D
         doll.SetPhase(phase);
         if (motion != "") doll.Play(motion);
         _standing.Add(doll);
-        _objects.AddChild(doll);
+        _objects.AddChild(WeightTrials.AsPerson(doll));
     }
 
     private void Walk(string figure, float start, string? good, params (float X, float Y)[] way)
@@ -194,7 +194,7 @@ public partial class MenuPicture : Node2D
         for (int i = 0; i < way.Length; i++) points[i] = new Vector2(way[i].X, way[i].Y) * Tile;
         var s = new Stroller(new Klippdocka(figure) { Plain = true, Scale = Vector2.One * PersonView.ScaleOf(figure) }, points, good, start);
         _strollers.Add(s);
-        _objects.AddChild(s.Doll);
+        _objects.AddChild(WeightTrials.AsPerson(s.Doll));
     }
 
     /// <summary>Samma papper över bilden som i spelet.</summary>
@@ -206,7 +206,7 @@ public partial class MenuPicture : Node2D
         material.SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        layer.AddChild(rect);
+        layer.AddChild(WeightTrials.AsPaper(rect));
     }
 
     public override void _Process(double delta)

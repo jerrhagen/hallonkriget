@@ -41,6 +41,10 @@ public sealed partial class WorldSurface : SubViewport
     /// <summary>Så stor del av skärmens punkter, åt vart håll, som världen ritas i just nu. 1 är alla.</summary>
     public static float Share => Settings.WorldPoints == 67 ? 2 / 3f : Settings.WorldPoints / 100f;
 
+    /// <summary>Ytan som finns just nu och dess punkter, för mätaren. Tomma med Full.</summary>
+    public static Rid Open { get; private set; }
+    public static Vector2I Points { get; private set; }
+
     private WorldSurface(CanvasItem world, LightMap? light, IEnumerable<CanvasLayer?> layers)
     {
         (_world, _light, Name) = (world, light, "Yta");
@@ -98,7 +102,8 @@ public sealed partial class WorldSurface : SubViewport
         CanvasItemDefaultTextureRepeat = _screen.CanvasItemDefaultTextureRepeat;
         // Skärmen slutar titta på världen, och ytan tittar inte på det skarpa.
         _screen.CanvasCullMask &= ~OnSurface;
-        CanvasCullMask &= ~OnScreen;
+        See();
+        Open = GetViewportRid();
         _world.VisibilityLayer = 1 | OnSurface | OnScreen;
         foreach (var child in _world.GetChildren()) Place(child);
         _world.ChildEnteredTree += Place;
@@ -112,6 +117,7 @@ public sealed partial class WorldSurface : SubViewport
 
     public override void _ExitTree()
     {
+        if (Open == GetViewportRid()) (Open, Points) = (default, default);
         RenderingServer.FramePreDraw -= Follow;
         _world.ChildEnteredTree -= Place;
         // Den som ligger kvar får inte peka på en yta som är borta.
@@ -139,7 +145,8 @@ public sealed partial class WorldSurface : SubViewport
     public override void _Process(double delta)
     {
         Measure();
-        bool papered = _paper is { Visible: true };
+        See();
+        bool papered = _paper is { Visible: true } && !WeightTrials.Is(WeightTrials.Trial.NoPaper);
         if (papered == _papered) return;
         _papered = papered;
         ((ShaderMaterial)_enlarged.Material).SetShaderParameter("strength", papered ? 0.9f : 0);
@@ -147,12 +154,16 @@ public sealed partial class WorldSurface : SubViewport
         ((ShaderMaterial)_enlarged.Material).SetShaderParameter("vignette", papered ? 0.22f : 0);
     }
 
+    /// <summary>Ytan ser det skärmen skulle ha sett, också när ett prov på en platta tar bort något ur bilden (WeightTrials).</summary>
+    private void See() => CanvasCullMask = (_screen.CanvasCullMask | OnSurface) & ~OnScreen;
+
     /// <summary>Ytan följer fönstret och inställningen.</summary>
     private void Measure()
     {
         var points = _screen.GetVisibleRect().Size * _screen.GetFinalTransform().X.X * Share;
         var size = new Vector2I(Math.Max(2, Mathf.RoundToInt(points.X)), Math.Max(2, Mathf.RoundToInt(points.Y)));
         if (Size != size) Size = size;
+        if (Open == GetViewportRid()) Points = size;
     }
 
     /// <summary>Strax innan bilden ritas, när kameran står där den ska: ytan ser precis det skärmen skulle ha sett.</summary>

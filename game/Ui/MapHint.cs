@@ -35,7 +35,7 @@ public partial class MapHint : PanelContainer
         // Raden hör till kartan: ligger panelen, menyn eller Sixten under musen säger den inget.
         // Knappen man just klickade på kan ha försvunnit, och då pekar musen på ingenting fast den är över panelen.
         // Ett finger pekar bara så länge det är nere och en stund efteråt (Fingers.cs).
-        bool onMap = !_hud.Blocked && !_hud.GiftCoversCorner && (Tablet.Fingers ? _hud.Tools.Shows : GetViewport().GuiGetHoveredControl() is null && GetViewport().GetMousePosition().X > Hud.MapLeft);
+        bool onMap = !_hud.Blocked && !_hud.GiftCoversCorner && (Tablet.Fingers ? _hud.Tools.Shows : GetViewport().GuiGetHoveredControl() is null && Pointer.At(GetWindow()).X > Hud.MapLeft);
         _still = onMap && _hud.Tools.Mouse == _at ? _still + delta : 0;
         _at = _hud.Tools.Mouse;
         if (!onMap || !Fill())

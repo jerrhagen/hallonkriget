@@ -297,7 +297,7 @@ def tour(opts, folder):
     stops += [(["--meny=nytt"], ["v5", "valprov"])]
     if opts.telefon:
         # Allt man trycker på ska gå att träffa med ett finger, och ingen sida får vara bredare än lådan (docs/surfplatta.md, Telefonen).
-        tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Tack till")}
+        tabs = {"nytt": ("Gårdar", "Regler"), "installningar": ("Bild", "Spelet", "Prova", "Tack till")}
         stops += [([f"--meny={page}", *more], ["v5", "smatt"] + [s for tab in tabs.get(page, ()) for s in (f"knapp:{tab}", "smatt")])
                   for size in ([], ["--storlek=160"], ["--storlek=200"]) for page, more in (("", size), ("nytt", size), ("ladda", size), ("repriser", size), ("installningar", size), ("kampanj", ["--klarade=4", *size]))]
         # Storgårdens loge har enheten som behöver mest. Med storleken Liten är rutorna minst.
