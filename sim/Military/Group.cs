@@ -65,6 +65,12 @@ public sealed class Group
     /// <summary>Högst så fort går soldaterna medan marschen pågår, eller noll. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
     internal int Pace { get; set; }
 
+    /// <summary>
+    /// Kom ordern att gå från en spelare? Då går den som skjuter på en gång, också med en fiende inom skotthåll (GameState.GoesAtOnce).
+    /// Datorn flyttar sina grupper utan kommandon, och de skjuter först, som förut.
+    /// </summary>
+    public bool AtOnce { get; internal set; }
+
     /// <summary>Tidigast då kan gruppen storma igen.</summary>
     public int StormReadyAt { get; internal set; }
 
@@ -93,8 +99,14 @@ public sealed class Group
     internal int RouteSince { get; set; }
     public TilePoint? NextOnRoute => Order != GroupOrder.Idle && RouteAt < Route.Count ? Route[RouteAt] : null;
 
-    /// <summary>Uppställd spegelvänt, med ledaren på den andra flanken: grupperna från gården i kartans östra halva.</summary>
+    /// <summary>
+    /// Uppställd spegelvänt, med ledaren på den andra flanken: grupperna från gården i kartans östra halva. På ett slagfält med arméer i
+    /// både norr och söder speglas de södra en gång till (GameState.IsInTheSouth).
+    /// </summary>
     public bool Mirrored { get; internal init; }
+
+    /// <summary>Kommer gruppen från kartans östra halva? Av två rutor som är lika bra tar den då den östra.</summary>
+    internal bool FromTheEast { get; init; }
 
     public bool IsEmpty => Members.Count == 0;
 
@@ -160,6 +172,7 @@ public sealed class Group
         h.Add(Anchor.X);
         h.Add(Anchor.Y);
         h.Add((byte)Order);
+        h.Add(AtOnce);
         h.Add(Target);
         h.Add(StillUntil);
         h.Add(StormReadyAt);
@@ -182,5 +195,7 @@ public sealed class Group
         h.Add(RouteBack);
         h.Add(RouteSince);
         h.Add(Mirrored);
+        // Utom på ett slagfält är de alltid lika, och då är summan densamma som när bara den ena fanns.
+        if (FromTheEast != Mirrored) h.Add(FromTheEast);
     }
 }

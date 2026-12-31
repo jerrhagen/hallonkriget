@@ -26,7 +26,7 @@ public sealed partial class GameState
         // Den som slår sönder murar får en order bakom en: då är det muren hen går mot.
         bool breaks = Data.Units[g.Unit].BreaksWalls;
         bool Good(TilePoint t) => Map.IsWalkable(t, MoveOf(from)) && (breaks || CanReach(from, t));
-        return Good(wanted) ? wanted : NearestTile(wanted, StopWithin, Good, g.Mirrored);
+        return Good(wanted) ? wanted : NearestTile(wanted, StopWithin, Good, g.FromTheEast);
     }
 
     /// <summary>En gång i sekunden: den marsch är slut där ingen av dem som inte är framme har någon väg till sin plats.</summary>

@@ -1,4 +1,5 @@
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Net.Tests;
@@ -90,6 +91,28 @@ public class SuccessionTests
         table.Run(25_000);
         Assert.All(left, s => Assert.False(s.Session.IsHost)); // värden kan komma tillbaka
         AssertGoesOn(table, left, stopped + ThreeMinutes, 0);
+    }
+
+    /// <summary>
+    /// Den gamla värden hann lämna en gård till datorn, och bara en av de andra fick veta det. Den kan ha räknat vidare med det, så den
+    /// nya värden ska göra likadant och inte tro att gästen har ett trasigt spel.
+    /// </summary>
+    [Fact]
+    public void WhatTheOldHostHandedOverStandsAtTheNewHost()
+    {
+        var table = Table.Playing(4, seed: 25, minDelay: 10, maxDelay: 60);
+        table.Run(20_000);
+        var gone = table.Seats[3];
+        table.Network.Kill(gone.Transport);
+        table.Seats.Remove(gone);
+        table.Run(3_000);
+        var told = table.Seats[2];
+        int step = told.Session.Game!.FirstMissing(3);
+        Assert.True(told.Session.Game.AddBatch(3, step, new[] { new Command(step, 3, CommandType.ComputerTakeover, (int)Difficulty.Normal) }));
+        table.Host.Dispose();
+        table.Seats.RemoveAt(0);
+        AssertGoesOn(table, table.Seats, step + 600, 0, 3);
+        Assert.All(table.Seats, s => Assert.Equal(step + 1, s.TakenOverAt[3]));
     }
 
     /// <summary>Värden och nästa på tur försvinner samtidigt: den tredje tar över, och den fjärde hittar dit.</summary>

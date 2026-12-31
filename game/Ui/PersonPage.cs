@@ -65,7 +65,7 @@ public partial class PersonPage : Page
         percent.CustomMinimumSize = new Vector2(30, 0);
         percent.HorizontalAlignment = HorizontalAlignment.Right;
         var moodLine = Line("Humör", Row(6).Fill().With(mood, percent));
-        Hud.Card.Explain(moodLine, c => c.Title("Humör").Line("Sjunker hela tiden. Mat höjer det. " + PersonTexts.AtZero(p.Unit < 0 ? null : Hud.Data.Units[p.Unit])));
+        Hud.Card.Explain(moodLine, c => c.Title("Humör").Line("Sjunker hela tiden. Mat höjer det. " + PersonTexts.AtZero(Hud.State, p.Unit < 0 ? null : Hud.Data.Units[p.Unit], p)));
         rows.AddChild(moodLine);
         Live(() =>
         {
@@ -190,7 +190,7 @@ public partial class PersonPage : Page
     {
         string farm = Hud.NameOf(p.Owner) ?? Catalog.Name(State.Players[p.Owner].Faction);
         if (p.Group < 0) return $"Hör till {farm}. Vad som är på gång där får man titta efter.";
-        int count = State.Groups[p.Group].Members.Count;
+        int count = Hud.SeenOf(State.Groups[p.Group]).Count;
         return count > 1 ? $"Hör till {farm}. De är {NarratorLines.Word(count)} i gruppen." : $"Hör till {farm}. Ensam i sin grupp.";
     }
 

@@ -40,8 +40,8 @@ def klipp(figur: str, rorelse: str | None = None, bild: int = 0, vy: str = "sida
         return Image.open(fil).convert("RGBA")
     from animals import djur
     from people import docka, folk
-    rigg = folk.RIGG if figur in folk.RIGG.figurer else djur.RIGG
-    riggar = [folk.RIGG, djur.RIGG]
+    riggar = [folk.RIGG, folk.GANGET, djur.RIGG]
+    rigg = next(r for r in riggar if figur in r.figurer)
     f = rigg.figurer[figur]
     sparat = docka.ZOOM, [r._enstaka for r in riggar], [r.bilder for r in riggar]
     docka.ZOOM = SKARPA

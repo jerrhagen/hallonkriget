@@ -99,7 +99,7 @@ public sealed partial class GameState
         return t.Kind switch
         {
             // Vuxna är de som går, rider eller kör. Gässen och hönsen har aldrig gått i skolan.
-            TrickKind.LineUp => foe && soldier && (Data.Units[p.Unit].Recruits > 0 || IsHero(p)),
+            TrickKind.LineUp => foe && soldier && (Data.Units[p.Unit].Recruits > 0 || IsOfTheHousehold(p)),
             TrickKind.Cheer => p.Owner == hero.Owner && CanCheer(p),
             TrickKind.Charge => p.Owner == hero.Owner && soldier && CanCharge(p),
             TrickKind.Scare => foe && (soldier && (Data.Units[p.Unit].Animal || p.StormTicks > 0) || IsTimidAtWork(p)),
@@ -154,7 +154,7 @@ public sealed partial class GameState
                         StartPause(p, PauseKind.LinedUp, t.Ticks);
                         break;
                     case TrickKind.Cheer:
-                        Cheer(p, t.Mood);
+                        Cheer(p, OnField(t.Mood));
                         break;
                     case TrickKind.Scare:
                         ScareByCrackers(hero, t, p);

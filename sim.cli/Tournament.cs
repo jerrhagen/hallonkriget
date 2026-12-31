@@ -43,7 +43,7 @@ public static class Tournament
     }
 
     /// <summary>Winner är spelarens nummer, eller -1.</summary>
-    public sealed record Result(int Winner, int Minutes, Side[] Sides, bool AtThicket = false, int Swings = 0);
+    public sealed record Result(int Winner, int Minutes, Side[] Sides, WarNotes War, bool AtThicket = false, int Swings = 0, int FirstStrike = -1, int Ticks = 0);
 
     public static void Run(string[] args, string dataDir)
     {
@@ -75,11 +75,11 @@ public static class Tournament
             if (!show && n % 100 == 0) Console.Error.WriteLine($"  {n} klara");
         });
         sw.Stop();
-        Report(data, results, first, second, maxMinutes);
+        Report(data, results, first, second, maxMinutes, map.IsBattlefield);
         Console.WriteLine($"{matches} matcher på {sw.Elapsed.TotalSeconds:F0} s");
     }
 
-    private static void Report(GameData data, Result[] results, Difficulty first, Difficulty second, int maxMinutes)
+    private static void Report(GameData data, Result[] results, Difficulty first, Difficulty second, int maxMinutes, bool battlefield)
     {
         int n = results.Length;
         int Wins(Func<Side, bool> which) => results.Count(r => r.Winner >= 0 && which(r.Sides[r.Winner]));
@@ -92,12 +92,19 @@ public static class Tournament
             Console.WriteLine($"{Name(first)} vann {Percent(Wins(s => s.Difficulty == first), n)}, {Name(second)} {Percent(Wins(s => s.Difficulty == second), n)}. " +
                 $"Som Torpet {Name(first)}: {Percent(Wins(s => s.Difficulty == first && s.Faction == Faction.Torpet), results.Count(r => r.Sides.Any(s => s.Difficulty == first && s.Faction == Faction.Torpet)))}, " +
                 $"som Storgården: {Percent(Wins(s => s.Difficulty == first && s.Faction == Faction.Storgarden), results.Count(r => r.Sides.Any(s => s.Difficulty == first && s.Faction == Faction.Storgarden)))}.");
+        if (battlefield)
+        {
+            // Resten handlar om gårdar.
+            Console.WriteLine(Battle.Lengths(results.Select(r => (r.FirstStrike, r.Ticks))));
+            return;
+        }
         if (decided.Count > 0)
         {
             var lengths = decided.Select(r => r.Minutes).OrderBy(m => m).ToList();
             Console.WriteLine($"Matchlängd när någon vann: snitt {lengths.Average():F0} minuter ({lengths[0]}–{lengths[^1]}), " +
                 $"en fjärdedel under {lengths[lengths.Count / 4]}, en fjärdedel över {lengths[lengths.Count * 3 / 4]}.");
         }
+        WarNotes.Report(results.Select(r => r.War).ToList());
         Thicket(results);
         // Vem gick till anfall först, och hjälpte det?
         var opening = results.Select(r => r.Sides.Where(x => x.AttackMinute >= 0).OrderBy(x => x.AttackTick).FirstOrDefault()).OfType<Side>().ToList();
@@ -190,9 +197,10 @@ public static class Tournament
         var state = GameState.NewMatch(setup);
         var sides = state.Players.Select(p => new Side { Faction = p.Faction, Difficulty = p.Difficulty }).ToArray();
         var heroes = sides.Select(s => s.Hero).ToArray();
+        var war = new WarNotes(state.Players.Count);
         var none = Array.Empty<Command>();
         var lookouts = state.Players.Select(p => new Lookout(p.Id)).ToArray();
-        int minute = 0, swings = 0;
+        int minute = 0, swings = 0, strike = -1;
         byte lastHolder = GameMap.NoOwner;
         while (state.Winner < 0 && minute < maxMinutes)
         {
@@ -200,6 +208,8 @@ public static class Tournament
             {
                 state.Tick(none);
                 HeroNotes.Listen(state, heroes);
+                war.Listen(state);
+                if (strike < 0 && state.IsBattlefield && state.People.Any(p => p.CombatTicks > 0)) strike = state.TickCount;
                 foreach (var q in state.People) if (q.WaitTicks > 0) sides[q.Owner].Waited++;
                 if (t % GameState.TicksPerSecond != 0) continue;
                 foreach (var q in state.People)
@@ -263,7 +273,8 @@ public static class Tournament
                 }
         }
         if (show) ShowEnd(state, minute);
-        return new Result(state.Winner, minute, sides, state.WonAtThicket, swings);
+        war.End();
+        return new Result(state.Winner, minute, sides, war, state.WonAtThicket, swings, strike, state.TickCount);
     }
 
     /// <summary>

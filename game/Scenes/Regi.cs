@@ -34,11 +34,13 @@ namespace Hallonkriget.Game;
 /// menyprov mäter huvudmenyn i alla storlekar och skriver om något hamnar utanför fönstret (Menyprov.cs).
 /// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
 /// smatt mäter det som syns och går att trycka på, i millimeter på en telefon, och skriver vad som är mindre än ett finger (TooSmall.cs).
+/// overblick zoomar så långt ut det går och provar varje grupps tecken där, med riktiga klick eller fingrar (TokenTrial.cs), och overblick:minikartan bara orderna på minikartan.
 /// stigprov lägger ut stig, grus och gärdsgård, trycker bort en ruta och drar över den igen, i gång och i paus (TakeBackTrial.cs).
 /// gubben:tom tar skotten från Algot eller Holger, gubben:hem trycker på Hem, gubben:slut låter honom ge upp, och gubben skriver vad
 /// knappen och raden om honom säger (HomeTrial.cs).
 /// trupp:rafsbrigaden,8,30,20 ställer upp så många på rutan, med ett femte tal åt en annan gård, och valda skriver vad som är valt och var kameran är (ArmyTrial.cs).
 /// rutprov trycker på varje hus i byggfliken och skriver var rutan om huset skymmer platsen eller knapparna (HouseCardTrial.cs).
+/// skrapslut avslutar som slut, med tiotusentals saker kvar åt skräpsamlarens städare: det svåraste avslutet som finns (Farewell.cs).
 /// dra:@13,33-@32,33-@32,35*240 drar långsamt genom punkterna, en bit i varje steg (240 steg), och släpper. Med _ sist hålls knappen kvar.
 /// tider:namn börjar en mätning av vad varje bildruta kostar och skriver den förra, tider:slut skriver den sista (FrameTimes.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
@@ -423,7 +425,12 @@ public partial class Regi : Node
         }
         if (step == "siktprov")
         {
-            _steps.Enqueue(() => { if (Gard.Open is { } farm) Siktprov.Print(farm.World); });
+            _steps.Enqueue(() => { if (Gard.Open is { } farm) Siktprov.Print(farm.World, farm.Tokens); });
+            return;
+        }
+        if (step is "overblick" or "overblick:minikartan")
+        {
+            TokenTrial.Queue(_steps, Prepare, minimapOnly: step != "overblick");
             return;
         }
         if (step == "menyprov")
@@ -444,6 +451,15 @@ public partial class Regi : Node
         if (step == "slut")
         {
             _steps.Enqueue(() => GetTree().Quit());
+            return;
+        }
+        if (step == "skrapslut")
+        {
+            _steps.Enqueue(() =>
+            {
+                SlowCleaner.Litter();
+                GetTree().Quit();
+            });
             return;
         }
         if (step.StartsWith("nyp:"))

@@ -50,7 +50,7 @@ public static class Performance
         if (what is "allt" or "tick") Ticks(data, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), what == "allt" ? 120 : int.Parse(Word(2, "120")), seed, laps, Tournament.Sight(args), Tournament.Places(args));
         if (what == "vag") Road(data, Map(Word(1, "grannarna")), int.Parse(Word(2, "80")), seed, laps);
         if (what is "allt" or "ladda") SaveAndLoad(data, dataDir, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), seed, what == "allt" ? 120 : int.Parse(Word(2, "120")));
-        if (what == "summor") Checksums(data, Map, name => File.ReadAllText(Path.Combine(dataDir, name)), int.Parse(Word(1, "3")), int.Parse(Word(2, "90")));
+        if (what == "summor") Checksums(data, Map, name => File.ReadAllText(Path.Combine(dataDir, name)), int.Parse(Word(1, "3")), int.Parse(Word(2, "90")), Tournament.Places(args));
         return 0;
     }
 
@@ -421,7 +421,7 @@ public static class Performance
     /// spelplaner. Samma utskrift före och efter en ändring betyder att reglerna är desamma: kör, ändra, kör igen och
     /// jämför med diff.
     /// </summary>
-    private static void Checksums(GameData data, Func<string, MapDef> map, Func<string, string> read, int each, int minutes)
+    private static void Checksums(GameData data, Func<string, MapDef> map, Func<string, string> read, int each, int minutes, PlaceRule places)
     {
         var jobs = new List<(string Name, int Minutes, Func<GameState> Start, Func<MissionPlanPlayer?> Plan)>();
         foreach (var m in data.Campaign.Missions)
@@ -432,7 +432,7 @@ public static class Performance
                 int i = k;
                 var level = (Difficulty)((i + 1) % 3);
                 var players = on.Starts.Select((_, n) => new PlayerSetup((n + i) % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true, null, level)).ToArray();
-                jobs.Add(($"{on.Id} {level} {5000 + i}", minutes, () => GameState.NewMatch(MatchSetup.OnMap((ulong)(5000 + i), on, data, players) with { Start = i % 2 == 0 ? MatchStart.Normal : MatchStart.Quick }), () => null));
+                jobs.Add(($"{on.Id} {level} {5000 + i}", minutes, () => GameState.NewMatch(MatchSetup.OnMap((ulong)(5000 + i), on, data, players) with { Start = i % 2 == 0 ? MatchStart.Normal : MatchStart.Quick, Places = places }), () => null));
             }
         var lines = new string[jobs.Count];
         // De längsta först och en i taget till varje tråd, så att ingen blir ensam kvar med en sådan.

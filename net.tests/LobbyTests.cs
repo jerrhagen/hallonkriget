@@ -32,7 +32,7 @@ public class LobbyTests
         throw new InvalidOperationException("Inget svar");
     }
 
-    private static readonly Hello Good = new(NetCodec.ProtocolVersion, Replay.RulesVersion, TestData.Game.FingerprintFor(null, SightRule.Seen, PlaceRule.Places), "Kalle", 0, 0);
+    private static readonly Hello Good = new(NetCodec.ProtocolVersion, Replay.RulesVersion, TestData.Game.FingerprintFor(null, SightRule.Seen, PlaceRule.Places, battlefield: true), "Kalle", 0, 0);
 
     [Fact]
     public void OtherVersionsAndOtherDataAreRefused()

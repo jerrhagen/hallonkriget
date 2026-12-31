@@ -112,7 +112,7 @@ public sealed partial class GameState
     {
         foreach (var u in Data.Units)
         {
-            if (u.Hero || u.Fixed is not null || !u.AllowedFor(_players[player].Faction) || !IsUnlocked(player, u)) continue;
+            if (u.Household || u.Fixed is not null || !u.AllowedFor(_players[player].Faction) || !IsUnlocked(player, u)) continue;
             if (u.Ammo?.Good == good || u.Fuel?.Good == good) return true;
             foreach (var a in u.Gear) if (a.Good == good) return true;
         }

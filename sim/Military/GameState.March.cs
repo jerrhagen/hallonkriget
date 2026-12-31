@@ -91,7 +91,7 @@ public sealed partial class GameState
         }
         foreach (var g in line)
         {
-            if (Data.Units[g.Unit].Recruits > 0) continue;
+            if (Data.Units[g.Unit] is { Recruits: > 0 } or { Gang: true }) continue;
             var behind = new TilePoint(g.Anchor.X - AnimalsBehind * fx, g.Anchor.Y - AnimalsBehind * fy);
             if (Map.Inside(behind) && Map.IsWalkable(behind, MoveClass.Foot)) g.Anchor = behind;
         }
@@ -143,7 +143,7 @@ public sealed partial class GameState
             g.RouteSince = TickCount;
             TurnAlongRoute(g);
             if (g.Order == GroupOrder.Move) continue;
-            bool behind = Data.Units[g.Unit] is { IsRanged: true } or { Recruits: 0 };
+            bool behind = Data.Units[g.Unit] is { IsRanged: true } or { Recruits: 0, Gang: false };
             var taken = behind ? back : front;
             var (fx, fy) = Group.Directions[g.Facing];
             int right = (from.Y - middle.Y) * fx - (from.X - middle.X) * fy;

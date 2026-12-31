@@ -163,9 +163,10 @@ public sealed class Table
         Seats.Add(new Seat(new HostSession(transport, TestData.Game, "Värden", map), transport));
     }
 
-    public Seat Join(string name, int clockRate = 1000)
+    /// <summary>sameMachineAs: någon som har startat om spelet på samma dator.</summary>
+    public Seat Join(string name, int clockRate = 1000, Seat? sameMachineAs = null)
     {
-        var transport = Network.CreateClient();
+        var transport = Network.CreateClient(sameMachineAs?.Transport);
         var seat = new Seat(new ClientSession(transport, TestData.Game, name, Network.HeirsFor(transport)), transport) { ClockRate = clockRate };
         Seats.Add(seat);
         return seat;

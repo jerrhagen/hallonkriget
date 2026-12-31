@@ -1,4 +1,4 @@
-// Provar webbsidan i Chromium: bygger den mot en låtsad GitHub och går igenom den som en besökare. Tar omkring en halv minut.
+// Provar webbsidan i Chromium: bygger den mot en låtsad GitHub och går igenom den som en besökare. Tar omkring en minut.
 //
 //     node webb/prov.js                     # säger vad som är fel, om något är det
 //     node webb/prov.js --bilder mapp/      # och sparar sidan i bild: dator, telefon och liggande telefon
@@ -20,11 +20,43 @@ function ska(sant, vad) { antal++; if (!sant) { fel.push(vad); console.log("  FE
 
 const REPO = "https://github.com/jerrhagen/hallonkriget";
 const fil = (slut, mb) => ({ name: "Hallonkriget-1.2.3-" + slut, size: mb * 1e6, browser_download_url: `${REPO}/releases/download/v1.2.3/Hallonkriget-1.2.3-${slut}` });
+const ANDRINGAR = path.join(ROOT, "CHANGELOG.md");
 const utgava = (...filer) => ({ tag_name: "v1.2.3", published_at: "2027-01-02T10:00:00Z", html_url: `${REPO}/releases/tag/v1.2.3`, assets: [...filer, fil("handbok.pdf", 6), { name: "kontrollsummor.txt", size: 400, browser_download_url: `${REPO}/releases/download/v1.2.3/kontrollsummor.txt` }] });
 const TRE = [fil("windows.zip", 187), fil("mac.zip", 207), fil("linux.tar.gz", 160)];
 
 // Det GitHub svarar på /<fall>. Ett fall som inte finns här svarar 404, som GitHub gör när ingen utgåva är publicerad.
 const SVAR = { alla: utgava(...TRE, fil("android.apk", 210)), datorer: utgava(...TRE), halv: utgava(TRE[0]), annans: utgava(...TRE.map(f => ({ ...f, browser_download_url: "https://example.com/" + f.name }))) };
+// Samma utgåva med en annan version. 1.2.3 står inte i CHANGELOG.md: de andra fallen är sidan utan lista
+const version = v => JSON.parse(JSON.stringify(SVAR.alla).replaceAll("1.2.3", v));
+Object.assign(SVAR, { "v0.9.1": version("0.9.1"), "v0.9.2": version("0.9.2") });
+
+// En påhittad CHANGELOG.md med allt som kan gå sönder på vägen till html
+const KNEPIG = `# Ändringar
+
+Inledningen ska inte med.
+
+## 1.10.0
+
+- **Hemligt.** Inte utgiven än.
+
+## 1.2.3
+
+Ett stycke
+på två rader.
+
+### Under <rubriken>
+
+- **Räfsa & hö.** 3 < 4 <script>alert(1)</script> och \`dotnet test <x> {version}\`.
+  Raden går vidare <!--slut--> här.
+- *Lutat*, 2 * 3 * 4 och **fet \`kod\` i**.
+- Se [hjälpen](https://jerrhagen.github.io/hallonkriget/?a=1&b=2), [koden](https://github.com/jerrhagen/hallonkriget/pull/1), [filen](docs/beslut.md) och [knepet](javascript:alert).
+
+## 1.2.0
+
+## 1.1.0
+
+- Äldst.
+`;
 
 const AGENT = {
   windows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
@@ -72,6 +104,18 @@ const bygg = (ut, ...mer) => new Promise(klar => execFile("python3", [path.join(
       ska(b.kod === 1 && b.text.includes("::error::") && !fs.existsSync(path.join(mapp, namn)), `${namn} stoppar bygget: ${b.kod} ${b.text}`);
     }
 
+    { // Det nya i versionen: ur den riktiga filen, ur en knepig, och när filen fattas
+      fs.writeFileSync(path.join(mapp, "knepig.md"), KNEPIG);
+      for (const [namn, svar, ...mer] of [["v0.9.1", "v0.9.1"], ["v0.9.2", "v0.9.2"], ["knepig", "alla", "--andringar", path.join(mapp, "knepig.md")]]) {
+        const b = await bygg(path.join(mapp, namn), "--svar", `${bas}/github/${svar}`, ...mer);
+        ska(b.kod === 0, `${namn} går att bygga: ${b.text}`);
+      }
+      const b = await bygg(path.join(mapp, "utan-fil"), "--svar", `${bas}/github/alla`, "--andringar", path.join(mapp, "finns-inte.md"));
+      ska(b.kod === 1 && b.text.includes("::error::"), `bygget stoppar när CHANGELOG.md inte finns: ${b.kod} ${b.text}`);
+      const flodet = fs.readFileSync(path.join(ROOT, ".github/workflows/webbsidan.yml"), "utf8");
+      ska(/sparse-checkout: \|[\s\S]*?^ +\/CHANGELOG\.md$/m.test(flodet), "flödet Webbsidan hämtar CHANGELOG.md");
+    }
+
     { // Filmens fil: det som varje telefon kan spela, och registret först, så att den börjar innan allt är hämtat
       const film = fs.readFileSync(path.join(mapp, "alla", "filmen.mp4")), borjan = film.indexOf("moov"), slut = film.indexOf("mdat"), register = film.subarray(borjan, slut > borjan ? slut : undefined);
       ska(borjan > 0 && borjan < slut, "filmens register ligger först i filen (faststart)");
@@ -109,6 +153,51 @@ const bygg = (ut, ...mer) => new Promise(klar => execFile("python3", [path.join(
         await sida.waitForTimeout(2500);    // ringen över filmen försvinner
         await sida.screenshot({ path: path.join(bilder, `${fall === "alla" ? "med" : "utan"}-utgava-${namn}.jpg`), fullPage: true, quality: 62, type: "jpeg" });
       }
+      await plats.close();
+    }
+
+    // Det nya i versionen: hopfällt från början, den utgivna överst, de äldre för sig, och inget som inte är utgivet
+    const rubriker = [...fs.readFileSync(ANDRINGAR, "utf8").matchAll(/^## (\d+\.\d+\.\d+)$/gm)].map(m => m[1]);
+    const punkter = v => fs.readFileSync(ANDRINGAR, "utf8").split(`\n## ${v}\n`)[1].split("\n## ")[0].split("\n").filter(r => r.startsWith("- ")).length;
+    for (const [v, aldre] of [["0.9.1", ["0.9.0"]], ["0.9.2", ["0.9.1", "0.9.0"]]]) for (const [namn, m] of Object.entries(matt)) for (const js of [true, false]) {
+      const vem = `nyheterna i ${v}, ${namn}${js ? "" : " utan JavaScript"}`;
+      const { sida, fragor, plats } = await oppna("v" + v, { ...m, javaScriptEnabled: js, deviceScaleFactor: bilder ? 2 : 1 });
+      const nytt = sida.locator("#nytt"), listan = nytt.locator(":scope > ul"), gamla = nytt.locator(":scope > details");
+      const bild = async vad => { if (bilder && js && namn !== "smal") await nytt.screenshot({ path: path.join(bilder, `nytt-${v}-${vad}-${namn}.jpg`), quality: 62, type: "jpeg" }); };
+      ska((await nytt.count()) === 1 && (await nytt.locator(":scope > summary").innerText()) === `Vad som är nytt i version ${v}`, `${vem}: rubriken säger den utgivna versionen`);
+      ska(!await nytt.evaluate(e => e.open) && !await listan.isVisible() && (await nytt.locator("details[open]").count()) === 0, `${vem}: allt är hopfällt från början`);
+      if (bilder && js && namn !== "smal") await sida.locator("#hamta").screenshot({ path: path.join(bilder, `hamta-${v}-${namn}.jpg`), quality: 62, type: "jpeg" });
+      await nytt.locator(":scope > summary").click();
+      ska(await listan.isVisible() && (await listan.locator("li").count()) === punkter(v), `${vem}: ett tryck visar hela listan`);
+      ska((await gamla.locator("summary").allInnerTexts()).join() === aldre.map(a => "Version " + a).join(), `${vem}: de äldre ligger under, i ordning`);
+      ska((await gamla.locator("li:visible").count()) === 0, `${vem}: de äldre är hopfällda när listan öppnas`);
+      await bild("oppen");
+      for (const [i, a] of aldre.entries()) {
+        await gamla.nth(i).locator("summary").click();
+        ska((await gamla.nth(i).locator("li:visible").count()) === punkter(a), `${vem}: ${a} går att fälla ut`);
+      }
+      const allt = await sida.evaluate(() => document.body.innerText);
+      ska(rubriker.filter(x => !aldre.includes(x) && x !== v).every(x => !allt.includes("Version " + x)) && (v !== "0.9.1" || !allt.includes("Slagfältet")), `${vem}: det som inte är utgivet syns inte`);
+      ska((await nytt.locator("a").count()) === 0, `${vem}: inga länkar bland nyheterna`);
+      ska(await sida.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${vem}: listan får plats på bredden`);
+      ska(bara(fragor).length === 0, `${vem}: hämtar från en annan server: ${bara(fragor)}`);
+      await plats.close();
+    }
+    { // Tecken och markdown blir rätt html
+      const { sida, plats } = await oppna("knepig"), nytt = sida.locator("#nytt");
+      await nytt.locator(":scope > summary").click();
+      const blir = await nytt.evaluate(e => [...e.children].slice(1).map(b => b.outerHTML.replace(/\n/g, "")));
+      ska(JSON.stringify(blir) === JSON.stringify(["<p>Ett stycke på två rader.</p>", "<h3>Under &lt;rubriken&gt;</h3>",
+        "<ul><li><b>Räfsa &amp; hö.</b> 3 &lt; 4 &lt;script&gt;alert(1)&lt;/script&gt; och <code>dotnet test &lt;x&gt; {version}</code>. Raden går vidare &lt;!--slut--&gt; här.</li>" +
+        "<li><i>Lutat</i>, 2 * 3 * 4 och <b>fet <code>kod</code> i</b>.</li>" +
+        '<li>Se <a href="https://jerrhagen.github.io/hallonkriget/?a=1&amp;b=2">hjälpen</a>, koden, filen och knepet.</li></ul>',
+        "<details><summary>Version 1.1.0</summary><ul><li>Äldst.</li></ul></details>"]), `texten blir rätt html: ${blir.join("\n")}`);
+      ska(!(await sida.content()).includes("Hemligt"), "1.10.0 är nyare än 1.2.3 och finns inte i sidan, inte ens dold");
+      await plats.close();
+    }
+    for (const fall of ["alla", "ingen"]) { // Står versionen inte i CHANGELOG.md, eller finns ingen utgåva, blir det ingen lista
+      const { sida, plats } = await oppna(fall);
+      ska((await sida.locator("#nytt").count()) === 0 && !(await text(sida)).includes("Vad som är nytt"), `${fall}: ingen lista`);
       await plats.close();
     }
 

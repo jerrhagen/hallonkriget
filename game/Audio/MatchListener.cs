@@ -42,7 +42,6 @@ public sealed class MatchListener
     private const int CockcrowHour = 5;
 
     private readonly IMatch _match;
-    private readonly Advisor _advisor;
     private readonly List<BuildingStage> _stages = new();
 
     /// <summary>Husen där någon har börjat arbeta. En tomt där inget är gjort städas undan utan ett ljud.</summary>
@@ -73,11 +72,7 @@ public sealed class MatchListener
     public MatchListener(IMatch match)
     {
         _match = match;
-        var faction = match.State.Players[match.LocalPlayer].Faction;
-        var lines = AdvisorLines.Parse(File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json")), faction);
-        // En egen rådgivare som bara läser. Den säger samma sak i samma tick som den i hörnet.
         _held = new int[match.State.Players.Count];
-        _advisor = new Advisor(lines, match.LocalPlayer) { Chatter = false };
         Observe(silent: true);
         match.Ticked += OnTick;
     }
@@ -104,7 +99,7 @@ public sealed class MatchListener
         int hour = View.Daylight.Pace == 1 ? GameClock.Hour(s.Clock) : (int)View.Daylight.Hour;
         if (!silent && hour != _hour && hour == CockcrowHour && HasHens(s)) Announced?.Invoke("tupp");
         _hour = hour;
-        if (_advisor.Update(s) is { Warning: not null } && !silent) Announced?.Invoke("varning");
+        // Varningen hörs när den syns: AdvisorCorner och AlarmBar säger till själva.
 
         while (_strikes.Count > 0 && s.TickCount - _strikes.Peek() > FightWindow) _strikes.Dequeue();
         if (_strikes.Count >= FightStrikes) _fighting = true;
@@ -231,7 +226,7 @@ public sealed class MatchListener
                 case GameEventKind.HouseStrike:
                     if (own || AimsAtLocal(s, e)) CountStrike(s.TickCount);
                     break;
-                case GameEventKind.GaveUp when e.Unit >= 0 && s.Data.Units[e.Unit] is { Recruits: 0, Hero: false } animal:
+                case GameEventKind.GaveUp when e.Unit >= 0 && s.Data.Units[e.Unit] is { Recruits: 0, Household: false } animal:
                     Hear(animal.Timid ? "hona" : "gas", WorldView.TileCenter(e.At), SoundKind.Combat, own);
                     break;
                 case GameEventKind.Barked or GameEventKind.Bit or GameEventKind.DogJoined:
@@ -273,11 +268,11 @@ public sealed class MatchListener
         return null;
     }
 
-    /// <summary>Har spelaren en armé? Gubben räknas inte.</summary>
+    /// <summary>Har spelaren en armé? Gubben och hans gäng räknas inte.</summary>
     private bool HasArmy(GameState s)
     {
         foreach (var p in s.People)
-            if (p.Owner == _match.LocalPlayer && p.Role == PersonRole.Soldier && p.Unit >= 0 && !s.Data.Units[p.Unit].Hero) return true;
+            if (p.Owner == _match.LocalPlayer && p.Role == PersonRole.Soldier && p.Unit >= 0 && !s.Data.Units[p.Unit].Household) return true;
         return false;
     }
 
@@ -339,7 +334,7 @@ public sealed class MatchListener
             {
                 if (Seen(s, p) is { } motion) into.Add(new SoundSource(GameAudio.StrokeOf(motion)!, at, SoundKind.Work, p.Id, motion));
             }
-            else if (p.Role == PersonRole.Soldier && p.Unit >= 0 && s.Data.Units[p.Unit] is var u && u.Recruits == 0 && !u.Hero)
+            else if (p.Role == PersonRole.Soldier && p.Unit >= 0 && s.Data.Units[p.Unit] is var u && u.Recruits == 0 && !u.Household)
                 into.Add(u.Timid ? new SoundSource("hona", at, SoundKind.Animal)
                     : p.Foe >= 0 ? new SoundSource("vas", at, SoundKind.Combat) : new SoundSource("gas", at, SoundKind.Animal));
         }

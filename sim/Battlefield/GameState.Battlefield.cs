@@ -14,6 +14,7 @@ namespace Hallonkriget.Sim;
 /// från en vanlig frågar IsBattlefield, och på en karta med gårdar är svaret nej.
 ///
 ///     Början       arméerna ur kartans fil, i raka led. Inga hus, inget annat folk, ingen Sixten och ingen Major
+///     Orken        alla har flera gånger så mycket humör som på gården, och datorns folk är trötta från början på lätt
 ///     Hungern      ingen blir hungrig, och det är ingen kafferast
 ///     Skotten      var och en har dem som räcker från början, och ingenstans att hämta nya. Bränslet tar inte slut
 ///     Gubben       är med. Det som kostar något ur förrådet kan han göra en gång, och resten som vanligt
@@ -27,6 +28,22 @@ public sealed partial class GameState
 
     /// <summary>Slåss arméerna till sista man, utan gårdar?</summary>
     public bool IsBattlefield => Battle is not null;
+
+    // ---- Orken ----
+
+    /// <summary>
+    /// Så mycket är humöret värt här. På ett slagfält har alla flera gånger så mycket, för att en strid ska ta minuter och inte sekunder.
+    /// Det som händer en gång eller sällan räknas upp lika mycket, annars vore det värt mindre än på gården: slaget som någon stormar in med
+    /// och det en gaffel ger tillbaka, termosen, vedmangeln, skottet mot den andra gubben och att en gubbe går hem. De vanliga slagen och
+    /// det som skrämmer är som annars, för de hinner bli fler.
+    /// </summary>
+    public int OnField(int mood) => IsBattlefield ? mood * Data.Battlefield.MoodPercent / 100 : mood;
+
+    /// <summary>Så många skott bär soldaten som mest.</summary>
+    public int MaxShots(Person p) => p.Unit < 0 ? 0 : MaxShots(Data.Units[p.Unit]);
+
+    /// <summary>Den som träffas av gubbens salthagel ger upp hur mycket humör den än har, så han har inte fler skott än annars.</summary>
+    private int MaxShots(UnitDef u) => u.HitOneIn > 0 ? u.MaxShots : OnField(u.MaxShots);
 
     // ---- Början ----
 
@@ -95,17 +112,30 @@ public sealed partial class GameState
         return g;
     }
 
+    /// <summary>
+    /// Kommer armén från den södra halvan av ett slagfält där någon annan kommer från den norra? Då ställer den upp sig som en spegelbild av
+    /// den norra. Utan det stod dess led åt fel håll, och de södra arméerna vann 56 slag av 100 på Stora slaget.
+    /// </summary>
+    private bool IsInTheSouth(byte player)
+    {
+        if (Battle is not { } field || 2 * field.Exits[player].Y < MapHeight) return false;
+        foreach (var e in field.Exits)
+            if (2 * e.Y < MapHeight) return true;
+        return false;
+    }
+
     /// <summary>Soldaten på plats nummer slot i gruppen.</summary>
     private void PutInLine(Group g, int slot, string map)
     {
         var u = Data.Units[g.Unit];
         var move = u.Vehicle ? MoveClass.Vehicle : MoveClass.Foot;
-        var tile = NearestTile(g.SlotTile(slot), 8, p => Map.IsWalkable(p, move) && PeopleOnTile[Map.Index(p)] == 0, g.Mirrored)
+        var tile = NearestTile(g.SlotTile(slot), 8, p => Map.IsWalkable(p, move) && PeopleOnTile[Map.Index(p)] == 0, g.FromTheEast)
             ?? throw new ArgumentException($"{map}: {u.Id} får inte plats vid {g.Anchor}");
         var p = SpawnPerson(g.Owner, PersonRole.Soldier, tile);
         MakeSoldier(p, u, null);
         // I fält från början: gubben ska finnas redan innan det första ticket.
         p.Job = PersonJob.Soldiering;
+        if (_players[g.Owner] is { IsComputer: true, Difficulty: Difficulty.Easy }) p.Mood = p.Mood * Data.Battlefield.EasyMoodPercent / 100;
         p.Target = -1;
         p.Group = g.Id;
         p.Facing = g.Facing;

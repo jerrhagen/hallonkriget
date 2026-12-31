@@ -286,19 +286,7 @@ public sealed class NetMatch : IMatch, IDisposable
     /// <summary>
     /// Vad som händer när tiden är ute. Sitter någon kvar på gården hos var och en av dem vi väntar på tar datorn inte över något.
     /// </summary>
-    private string Left() => Session.PatienceLeftMs is >= 0 and var ms ? $" {(FarmsGoOn ? "Matchen går vidare" : "Datorn tar över gården")} om {ms / 1000 + 1} s." : "";
-
-    /// <summary>Klarar sig gårdarna utan dem vi väntar på, för att någon annan sitter kvar där?</summary>
-    public bool FarmsGoOn
-    {
-        get
-        {
-            var missing = Session is HostSession { GatheringFor: { Count: > 0 } coming } ? coming : Session.WaitingFor;
-            // En ny värd väntar bara på dem som kan komma. Den förra värden är också borta, och sköter ingen gård.
-            var away = missing.Union(Session.WaitingFor).ToList();
-            return missing.Count > 0 && missing.All(seat => StillOn(seat).Except(away).Any());
-        }
-    }
+    private string Left() => Session.PatienceLeftMs is >= 0 and var ms ? $" {(Session.FarmsGoOn ? "Matchen går vidare" : "Datorn tar över gården")} om {ms / 1000 + 1} s." : "";
 
     public string? Notice => Situation is { Kind: not Trouble.None } s ? $"{s.Text} {s.Detail}".Trim() : null;
 

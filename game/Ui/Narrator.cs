@@ -12,13 +12,22 @@ using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>En rad i loggen: när och var det hände. Front är en rapport om en strid; den skrivs på maskin.</summary>
-public sealed record NewsItem(int Tick, string Text, TilePoint? At, bool Front = false);
+/// <summary>
+/// En rad i loggen: när och var det hände. Front är en rapport om en strid; den skrivs på maskin. Weight är hur bråttom det är och Topic vad
+/// den handlar om, för den som annars skulle säga samma sak (Attention).
+/// </summary>
+public sealed record NewsItem(int Tick, string Text, TilePoint? At, bool Front = false)
+{
+    public Weight Weight { get; init; } = Weight.News;
+    public string? Topic { get; init; }
+}
 
 /// <summary>
 /// Berättarrösten: en rad i journalfilmsstil överst på skärmen när något händer. Den jämför
 /// tillståndet med hur det såg ut tick innan. En rad i taget, och den försvinner av sig själv. Ett klick på
 /// raden flyttar kameran dit det hände. Allt den har sagt finns i News, som loggen (NewsPanel) visar.
+///
+/// När den får säga något avgör ordningen (Attention). Det som är värt ett larm säger larmen (AlarmBar), och då står raden bara i loggen.
 /// </summary>
 public partial class Narrator : PanelContainer
 {
@@ -40,7 +49,9 @@ public partial class Narrator : PanelContainer
 
     private readonly Hud _hud;
     private readonly Label _text = Style.Tale("");
-    private readonly List<NewsItem> _waiting = new();
+    private readonly WaitingLine<NewsItem> _waiting = new();
+
+    private Queued<NewsItem>? _current;
     private readonly List<NewsItem> _news = new();
     private IMatch? _match;
     private NewsItem? _shown;
@@ -64,6 +75,9 @@ public partial class Narrator : PanelContainer
     public event Action<string>? Spoken;
 
     public NarratorLines Lines { get; } = NarratorLines.Parse(GameFiles.ReadText("berattaren.json"));
+
+    /// <summary>Slaget av raden som syns.</summary>
+    public Weight Shown => _shown?.Weight ?? Weight.News;
 
     /// <summary>Det som har hänt, äldst först.</summary>
     public IReadOnlyList<NewsItem> News => _news;
@@ -94,7 +108,7 @@ public partial class Narrator : PanelContainer
         _match.Ticked += OnTick;
         _waiting.Clear();
         _news.Clear();
-        _shown = null;
+        (_shown, _current) = (null, null);
         _left = 0;
         _taken.Clear();
         _threatened.Clear();
@@ -126,7 +140,7 @@ public partial class Narrator : PanelContainer
 
     private Building? FirstHouse() => _hud.MyBuildings.FirstOrDefault(b => b.Def.Buildable && !b.Def.IsWall && b.Stage == BuildingStage.Done);
 
-    private IEnumerable<Person> Soldiers() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.Unit >= 0 && !_hud.Data.Units[p.Unit].Hero);
+    private IEnumerable<Person> Soldiers() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.Unit >= 0 && !_hud.Data.Units[p.Unit].Household);
 
     private IEnumerable<Person> Fighters() => Alarms.Fighters(_hud);
 
@@ -162,7 +176,8 @@ public partial class Narrator : PanelContainer
 
         TellComing();
         foreach (var b in _hud.Match.Memory.JustEnded)
-            if (BattleReport.IsWorthTelling(b)) Add(new NewsItem(tick, BattleReport.Tell(Lines, b, ClockNow()), b.At, Front: true), first: true);
+            if (BattleReport.IsWorthTelling(b))
+                Add(new NewsItem(tick, BattleReport.Tell(Lines, b, ClockNow()), b.At, Front: true) { Topic = BattleReport.IsAtThicket(_hud.State, b) ? Attention.Thicket : Attention.Battle }, quiet: !_hud.Order.IsNew("slag_slut", b.OursHome + b.TheirsHome), first: true, keeps: Attention.Keeps("slag_slut"));
         TellThicket();
         foreach (var b in Alarms.Threatened(_hud))
         {
@@ -226,7 +241,8 @@ public partial class Narrator : PanelContainer
                 if (_hud.State.Players[b.Owner].Defeated && (ours || _hud.State.Winner >= 0)) continue;
                 // Förråden avgör matchen, så där sägs hur många som är kvar.
                 int left = _hud.State.Buildings.Count(o => o.Owner == b.Owner && o.Def.IsStorage && o.Stage == BuildingStage.Done && !o.IsTaken);
-                Add(new NewsItem(tick, Lines.Count(ours ? "forlorat_forrad" : "tagit_forrad", left, name), b.Entrance));
+                string key = ours ? "forlorat_forrad" : "tagit_forrad";
+                Add(new NewsItem(tick, Lines.Count(key, left, name), b.Entrance), keeps: Attention.Keeps(key));
                 continue;
             }
             Tell(ours ? "forlorat_hus" : "tagit_hus", b.Entrance, tick - _lastHouse < HouseTicks, name);
@@ -262,8 +278,11 @@ public partial class Narrator : PanelContainer
             _ when !r.HasJam => $"snaret_tid_utan_sylt_{who}",
             _ => $"snaret_tid_{who}",
         };
+        // Så länge det är lång tid kvar är det ett besked. Sedan säger larmet det.
+        bool late = r.Left <= Hallonkriget.Sim.Advice.Advisor.ThicketLate;
         int seconds = r.Left / GameState.TicksPerSecond, minutes = Math.Max(1, (seconds + 30) / 60);
-        Tell(key, new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2), ("minuter", minutes == 1 ? "en minut" : $"{NarratorLines.Word(minutes)} minuter"));
+        var fill = ("minuter", minutes == 1 ? "en minut" : $"{NarratorLines.Word(minutes)} minuter");
+        Tell(key, new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2), false, late ? Attention.Of(key) : Weight.News, fill);
     }
 
     /// <summary>Hus som djuren har skrämt tomma, och hus som någon har brutit sig igenom.</summary>
@@ -290,7 +309,8 @@ public partial class Narrator : PanelContainer
         for (int i = 0; i < mission.FiredAt.Length; i++)
         {
             if (mission.FiredAt[i] < 0 || !_told.Add(i) || mission.Mission.Events[i] is not { Say.Length: > 0 } e) continue;
-            Add(new NewsItem(_hud.State.TickCount, e.Say, e.Wave.Length > 0 ? e.Wave[0].At : null));
+            // Raden om en våg får stå under larmet om den: den säger vad uppdraget handlar om.
+            Add(new NewsItem(_hud.State.TickCount, e.Say, e.Wave.Length > 0 ? e.Wave[0].At : null), now: e.Wave.Length > 0, keeps: true);
         }
     }
 
@@ -317,8 +337,12 @@ public partial class Narrator : PanelContainer
     private void Tell(string key, TilePoint? at, params (string, string)[] fill) => Tell(key, at, false, fill);
 
     /// <summary>quiet: bara i loggen.</summary>
-    private void Tell(string key, TilePoint? at, bool quiet, params (string, string)[] fill) =>
-        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at, IsFront(key)), quiet);
+    private void Tell(string key, TilePoint? at, bool quiet, params (string, string)[] fill) => Tell(key, at, quiet, Attention.Of(key), fill);
+
+    private void Tell(string key, TilePoint? at, bool quiet, Weight weight, params (string, string)[] fill) =>
+        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at, IsFront(key)) { Weight = weight, Topic = Attention.TopicOf(key) },
+            // Larmet visar det själv, utom i en repris, där det inte finns några.
+            quiet || weight == Weight.Alarm && !_hud.IsReplay, keeps: Attention.Keeps(key));
 
     /// <summary>Raderna om en strid: en rapport från fronten, som börjar med klockslag och plats.</summary>
     private static bool IsFront(string key) => key.StartsWith("sammanstotning") || key.StartsWith("overfall") || key.StartsWith("anfall_");
@@ -326,14 +350,21 @@ public partial class Narrator : PanelContainer
     /// <summary>En rad utifrån. Den hamnar i loggen och sägs inte.</summary>
     public void Report(string line, TilePoint? at) => Add(new NewsItem(_hud.State.TickCount, line, at), quiet: true);
 
-    /// <summary>quiet: bara i loggen. first: går före det som väntar. Hur striden gick ska alltid sägas.</summary>
-    private void Add(NewsItem item, bool quiet = false, bool first = false)
+    /// <summary>En rad från rådgivaren som inte fick plats. Den hamnar i loggen.</summary>
+    public void Missed(int tick, string name, string line) => Add(new NewsItem(tick, $"{name}: {line}", null), quiet: true);
+
+    /// <summary>
+    /// quiet: bara i loggen. first: går före det som väntar, för hur striden gick ska sägas medan man minns den. Småprat väntar aldrig: är det
+    /// inte lugnt när det händer står det bara i loggen.
+    /// </summary>
+    private void Add(NewsItem item, bool quiet = false, bool first = false, bool now = false, bool keeps = false)
     {
         _news.Add(item);
         if (_news.Count > MostNews) _news.RemoveAt(0);
-        // Mer än två i kö hinner bli gammalt.
-        if (first) _waiting.Insert(0, item);
-        else if (!quiet && _waiting.Count < 2) _waiting.Add(item);
+        // Har Sixten eller Major just förklarat samma sak räcker det.
+        quiet |= item.Topic is { } topic && _hud.Order.Since(Voice.Advisor, topic) < Attention.Again && topic is not (Attention.Thicket or Attention.Battle);
+        if (quiet || item.Weight == Weight.SmallTalk && (_left > 0 || _waiting.Line.Count > 0 || !_hud.Order.May(Voice.Narrator, Weight.SmallTalk))) return;
+        _waiting.Add(item, first, now, keeps);
     }
 
     /// <summary>
@@ -343,7 +374,7 @@ public partial class Narrator : PanelContainer
     public void Announce(int tick, string line, TilePoint at)
     {
         _waiting.Clear();
-        Add(new NewsItem(tick, line, at, Front: true));
+        Add(new NewsItem(tick, line, at, Front: true), now: true);
         _left = 0;
     }
 
@@ -359,15 +390,17 @@ public partial class Narrator : PanelContainer
         line = Tablet.Words(line);
         if (_left > 0 && _shown?.Text.Replace('\n', ' ') == line) return;
         // Raden som stod där får komma tillbaka efteråt: den kan ha sagt att det brinner.
-        if (_left > Seconds / 2 && _shown?.At is not null) _waiting.Insert(0, _shown);
-        _waiting.Insert(0, new NewsItem(_hud.State.TickCount, line, null));
+        if (_left > Seconds / 2 && _shown?.At is not null) _waiting.PutBack(_current!);
+        _waiting.PutBack(new Queued<NewsItem>(new NewsItem(_hud.State.TickCount, line, null), 0, Now: true));
         _left = 0;
     }
 
     public override void _Process(double delta)
     {
+        // I paus, och medan telefonens låda ligger över raden, blir ingenting för gammalt.
+        _waiting.Update(delta, _hud.Match.Speed > 0 && !IsCrowded);
         // Loggen ligger på samma ställe och har redan raden.
-        if (_hud.NewsOpen && _waiting.All(n => n.At is not null))
+        if (_hud.NewsOpen && _waiting.Line.All(w => w.Item.At is not null))
         {
             _waiting.Clear();
             _left = 0;
@@ -378,6 +411,14 @@ public partial class Narrator : PanelContainer
             return;
         }
         _left -= delta;
+        // Ett larm kom: raden går undan med en gång, och den som ingen hann läsa kommer tillbaka efteråt.
+        if (_left > 0 && _hud.Order.AlarmShown && _current is { Now: false } cut)
+        {
+            if (_left > Seconds / 2) _waiting.PutBack(cut);
+            _left = 0;
+            _hud.Order.Stops(Voice.Narrator);
+        }
+        if (_left > 0 && !IsAlone) PutUnder();
         // På telefonen kan lådan dras ut medan raden är framme, och då är det mindre plats.
         if (_left > 0 && Phone.IsOn && _shown is not null && (!Visible || _room != Room))
         {
@@ -386,10 +427,10 @@ public partial class Narrator : PanelContainer
             Fit();
         }
         if (_left > 0) return;
-        Visible = _waiting.Count > 0;
-        if (!Visible) return;
-        _shown = _waiting[0];
-        _waiting.RemoveAt(0);
+        _current = _waiting.Take(w => _hud.Order.May(Voice.Narrator, w.Item.Weight));
+        Visible = _current is not null;
+        if (_current is null) return;
+        _shown = _current.Item;
         Spoken?.Invoke($"{Catalog.ShortClock(_hud.State.ClockAt(_shown.Tick))} Berättaren: {_shown.Text}");
         _text.Text = _shown.Text;
         _text.ThemeTypeVariation = _shown.Front ? Style.Report : Style.Story;
@@ -397,6 +438,16 @@ public partial class Narrator : PanelContainer
         Fit();
         // Ett besked läses på ett ögonblick.
         _left = _shown.At is null && _shown.Text.Length < 30 ? Seconds / 3 : Seconds;
+        _hud.Order.Speaks(Voice.Narrator, _shown.Weight, _left);
+        _hud.Order.Tells(Voice.Narrator, _shown.Topic);
+        PutUnder();
+    }
+
+    /// <summary>Under larmen, när de syns samtidigt.</summary>
+    private void PutUnder()
+    {
+        float top = IsAlone || _hud.AlarmBottom == 0 ? Top : _hud.AlarmBottom + 4;
+        if (!Mathf.IsEqualApprox(top, OffsetTop)) (OffsetTop, OffsetBottom) = (top, top + Size.Y);
     }
 
     /// <summary>Så bred får raden vara, och så bred fick den vara när den delades.</summary>
@@ -449,6 +500,7 @@ public partial class Narrator : PanelContainer
         if (e is not InputEventMouseButton { Pressed: true }) return;
         if (_shown?.At is { } at) _hud.LookAt(WorldView.TileCenter(at));
         _left = 0;
+        _hud.Order.Stops(Voice.Narrator);
         AcceptEvent();
     }
 }
@@ -474,7 +526,7 @@ public partial class NewsPanel : PanelContainer
         Place();
     }
 
-    internal void Place() => Position = new Vector2(Hud.MapLeft, 52);
+    internal void Place() => Position = new Vector2(Hud.MapLeft, Mathf.Max(52, _hud.AlarmBottom + 4));
 
     public override void _Ready()
     {
@@ -492,6 +544,8 @@ public partial class NewsPanel : PanelContainer
     public void Refresh()
     {
         if (!Visible) return;
+        // Ett larm får inget ligga på, och det kan komma medan loggen är uppe.
+        Place();
         var newest = _narrator.News.Count > 0 ? _narrator.News[^1] : null;
         if (newest == _newest && _list.GetChildCount() > 0) return;
         _newest = newest;

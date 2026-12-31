@@ -47,8 +47,8 @@ public abstract class NetSession : IDisposable
     protected ITransport Transport { get; private set; }
     protected readonly GameData Data;
 
-    /// <summary>Speldatans kontrollsumma som två spel jämför innan de spelar ihop: allt som kan gälla i en match, också siktens och platsernas tal.</summary>
-    protected static ulong DataSum(GameData data) => data.FingerprintFor(null, SightRule.Seen, PlaceRule.Places);
+    /// <summary>Speldatans kontrollsumma som två spel jämför innan de spelar ihop: allt som kan gälla i en match, också siktens, platsernas och slagfältets tal.</summary>
+    protected static ulong DataSum(GameData data) => data.FingerprintFor(null, SightRule.Seen, PlaceRule.Places, battlefield: true);
     private readonly NeedMeter _need = new();
     private bool _started, _recentDue, _desyncTold;
     private double _accumulator;
@@ -109,6 +109,24 @@ public abstract class NetSession : IDisposable
 
     /// <summary>Spelarna vi väntar på just nu.</summary>
     public IReadOnlyList<int> WaitingFor => StalledSince >= 0 && Game is not null ? Game.Missing() : Array.Empty<int>();
+
+    /// <summary>Spelarna som datorn får ta över efter när tiden är ute: en ny värd väntar på dem som kan komma dit.</summary>
+    protected virtual IReadOnlyList<int> Awaited => WaitingFor;
+
+    /// <summary>
+    /// Sitter någon kvar på gården hos var och en av dem vi väntar på? Då går matchen vidare när tiden är ute, och annars tar datorn över.
+    /// Den som är borta sköter ingen gård, också när matchen inte väntar på den just nu: en död värds listor kan räcka längre än de andras.
+    /// </summary>
+    public bool FarmsGoOn
+    {
+        get
+        {
+            var missing = Awaited;
+            var away = missing.Union(WaitingFor).ToList();
+            bool IsLeft(int p) => Game!.IsHuman(p) && !away.Contains(p) && (p >= Status.Players.Count || Status.Players[p].State != LinkState.Gone);
+            return missing.Count > 0 && missing.All(p => Game!.MatesOf(p).Any(IsLeft));
+        }
+    }
 
     /// <summary>Spelaren som pausade, eller -1.</summary>
     public int PausedBy => Phase == SessionPhase.Playing ? Status.PausedBy : -1;

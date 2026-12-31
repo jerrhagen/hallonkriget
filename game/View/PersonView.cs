@@ -92,6 +92,9 @@ public partial class PersonView : Node2D
 
     private GameState State => _world.Match.State;
 
+    /// <summary>För liten för att ritas: kameran står längst ut (Overview.Draws).</summary>
+    public bool LeftOut { get; private set; }
+
     private bool _visible = true, _near = true, _moved;
     private Vector2 _position;
 
@@ -380,10 +383,15 @@ public partial class PersonView : Node2D
             // Rasten tar man där man är, också mitt på vägen.
             bool stands = Person.StepProgress >= Person.StepTotal && (!Person.IsMoving || GroupOf(state) is { } own && own.StillUntil > state.TickCount);
             if (Hen && Person.StepProgress >= Person.StepTotal && Person.Foe >= 0 && _world.ViewOf(Person.Foe) is { } prey) return Flutter(prey) - sim;
+            if (HoldsGround)
+            {
+                _world.Places.Reserve(Person.Id, sim + _offset, Half, Height);
+                return _offset;
+            }
             if (_world.Order.InClash(Person.Id) is { } at) return at - sim;
             if (_world.Order.Pull(Person.Id, sim) is { } pull) return pull;
             // Djuren står inte i givakt.
-            bool animal = _data.Units[Person.Unit].Recruits == 0 && !_data.Units[Person.Unit].Hero;
+            bool animal = _data.Units[Person.Unit].Recruits == 0 && !_data.Units[Person.Unit].Household;
             var lean = Person.FoeBuilding >= 0 && Person.Foe < 0 && !_data.Units[Person.Unit].IsRanged
                 ? (WorldView.TileCenter(state.Buildings[Person.FoeBuilding].Origin) - WorldView.TileCenter(Person.Tile)) * 0.42f : Vector2.Zero;
             var group = GroupOf(state);
@@ -478,9 +486,9 @@ public partial class PersonView : Node2D
         Face(x < 0.42f ? new Vector2(0, 1) : x < 0.48f ? new Vector2(0, -1) : new Vector2(x < 0.74f ? 1 : -1, 0));
     }
 
-    private bool Birds => Person.Unit >= 0 && _data.Units[Person.Unit] is { Recruits: 0, Hero: false };
+    private bool Birds => Person.Unit >= 0 && _data.Units[Person.Unit] is { Recruits: 0, Household: false };
 
-    private bool Hen => Person.Unit >= 0 && _data.Units[Person.Unit] is { Recruits: 0, Hero: false, Timid: true };
+    private bool Hen => Person.Unit >= 0 && _data.Units[Person.Unit] is { Recruits: 0, Household: false, Timid: true };
 
     /// <summary>
     /// Så mycket flyttar ett slag på den som får det. Det som har hjul står där det står, och ett tungt djur rör sig knappt.
@@ -605,6 +613,7 @@ public partial class PersonView : Node2D
         }
         Cycle(state, snap);
         SyncHero();
+        _lowers = LowersFork(state);
         var wanted = WantedOffset(state, sim);
         bool quitting = Quitting && !snap;
         if (snap)
@@ -1248,12 +1257,15 @@ public partial class PersonView : Node2D
             case PersonJob.Soldiering when Person.WindedTicks > 0 && _doll.Can("andfadd") && !(Person.Foe >= 0 && FoeIsClose(state)):
                 _doll.Play("andfadd");
                 break;
+            case PersonJob.Soldiering when _lowers:
+                _doll.Play(Lowered, glide: true);
+                break;
             // Den som slåss står i gard. I ledet bakom är ungefär varannan det, och de andra väntar.
             case PersonJob.Soldiering when _doll.Figure.Hold == "vapen" && _doll.Can("beredd") && Person.Foe >= 0 && (fighting && FoeIsClose(state) || Person.Id % 2 == 0):
                 _doll.Play(_doll.HasShield ? "beredd_lock" : "beredd");
                 break;
             default:
-                _doll.Rest();
+                _doll.Rest(glide: _doll.Playing == Lowered);
                 break;
         }
     }
@@ -1355,6 +1367,8 @@ public partial class PersonView : Node2D
     {
         // Speltiden i vyn: i dubbel fart går figurerna dubbelt så fort, i paus står de still.
         if (!Visible) return;
+        bool drawn = Overview.Draws(zoom, Person.Id, Person.Group >= 0) || _world.SelectedPerson == Person;
+        if (drawn == LeftOut) Overview.Leave(this, !(LeftOut = !drawn));
         if (_inside > 0 && (_inside -= seconds) <= 0) Modulate = Colors.White;
         var pose = _wagon?.Between(alpha);
         Position = pose?.At ?? _from.Lerp(_to, alpha);
@@ -1416,6 +1430,8 @@ public partial class PersonView : Node2D
             if (_exhaust is not null) MoveChild(_exhaust, 0);
         }
         flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
+        // På långt håll har gruppen ett tecken i stället (Ui/GroupTokens.cs).
+        if (!Mathf.IsEqualApprox(flag.Modulate.A, 1 - _world.TokenShare)) flag.Modulate = new Color(1, 1, 1, 1 - _world.TokenShare);
         flag.Advance(seconds);
     }
 }

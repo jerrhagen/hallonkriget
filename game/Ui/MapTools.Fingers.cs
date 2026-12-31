@@ -88,7 +88,15 @@ public sealed partial class MapTools
     private bool IsSecond(Vector2 at) =>
         Phone.IsOn && _picked is { Group: >= 0, Ago: < Twice } && _hud.SelectedGroups.Contains(_picked.Group) && at.DistanceTo(_picked.At) * _hud.Camera.Zoom.X < Beside;
 
-    private Person? EnemyNear(Vector2 at) => _hud.World.PersonNear(at, Near, IsEnemy)?.Person;
+    /// <summary>Den närmaste av dem som räknas. På långt håll är det gruppernas tecken som gäller, och figurerna bara när inget tecken är närmare.</summary>
+    private (Person Person, float Away)? PersonNear(Vector2 at, float reach, Func<Person, bool> counts)
+    {
+        var sign = _hud.Tokens.PersonNear(at, reach, counts);
+        var figure = _hud.World.PersonNear(at, reach, counts);
+        return sign is { } s && (figure is not { } f || s.Away <= f.Away) ? sign : figure;
+    }
+
+    private Person? EnemyNear(Vector2 at) => PersonNear(at, Near, IsEnemy)?.Person;
 
     private bool IsEnemy(Person p) => p is { Role: PersonRole.Soldier, Group: >= 0 } && State.AreEnemies(p.Owner, _hud.Me);
 
@@ -134,7 +142,7 @@ public sealed partial class MapTools
             if (Draws) EndStroke();
             return true;
         }
-        if (!State.Map.Inside(Hover))
+        if (!State.Map.Inside(Hover) && _hud.Tokens.PersonNear(at, Near, _ => true) is null)
         {
             // Dit går ingen. Då var det inte en order, och Sixten släpps.
             _hud.DropScout();
@@ -159,7 +167,7 @@ public sealed partial class MapTools
             return true;
         }
         var house = BuildingAt(Hover);
-        if (_hud.World.PersonNear(at, house is null ? Near : Near * 0.45f, _ => true) is { } someone) _hud.SelectPerson(someone.Person.Id);
+        if (PersonNear(at, house is null ? Near : Near * 0.45f, _ => true) is { } someone) _hud.SelectPerson(someone.Person.Id);
         else if ((house ?? HouseNear(at)) is { } found) _hud.SelectBuilding(found.Id);
         else
         {
@@ -169,7 +177,7 @@ public sealed partial class MapTools
         return true;
     }
 
-    private (Person Person, float Away)? OwnSoldierNear(Vector2 at) => _hud.World.PersonNear(at, Near, p => p.Group >= 0 && p.Owner == _hud.Me);
+    private (Person Person, float Away)? OwnSoldierNear(Vector2 at) => PersonNear(at, Near, p => p.Group >= 0 && p.Owner == _hud.Me);
 
     private bool OwnScoutNear(Vector2 at) => _hud.MascotAt(at) is { } mascot && mascot.Player == _hud.Me;
 
@@ -195,9 +203,9 @@ public sealed partial class MapTools
     /// </summary>
     private void Order(Vector2 at)
     {
-        var enemy = _hud.World.PersonNear(at, Near, IsEnemy);
+        var enemy = PersonNear(at, Near, IsEnemy);
         // En av de valda blir ensam vald, men är en fiende inom räckhåll var det den man menade: de står tätt i en strid.
-        if (_hud.World.PersonNear(at, enemy?.Away ?? Near, p => p.Group >= 0 && p.Owner == _hud.Me && (enemy is null || !_hud.SelectedGroups.Contains(p.Group))) is { } other)
+        if (PersonNear(at, enemy?.Away ?? Near, p => p.Group >= 0 && p.Owner == _hud.Me && (enemy is null || !_hud.SelectedGroups.Contains(p.Group))) is { } other)
         {
             Picked(other.Person, at);
             return;
@@ -209,7 +217,7 @@ public sealed partial class MapTools
             return;
         }
         // Ett eget hus kan Sixten ha något att göra vid, men en grupp har det inte.
-        bool house = State.Map.OccupantAt(Hover) is > 0 and var id && State.Buildings[id - 1] is { Def.IsWall: false } b && b.Owner == _hud.Me && !b.IsTaken;
+        bool house = State.Map.Inside(Hover) && State.Map.OccupantAt(Hover) is > 0 and var id && State.Buildings[id - 1] is { Def.IsWall: false } b && b.Owner == _hud.Me && !b.IsTaken;
         if (enemy is null && house && !_hud.ScoutSelected) _hud.SelectBuilding(BuildingAt(Hover)!.Id);
         else
         {

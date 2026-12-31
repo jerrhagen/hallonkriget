@@ -167,7 +167,7 @@ public sealed partial class GameState
     /// <summary>En höna som är på för dåligt humör somnar där hon står, om ingen slåss med henne.</summary>
     private bool FallsAsleep(Person p, UnitDef u)
     {
-        if (!u.Timid || Data.Humor?.Nap is not { } rules || p.Foe >= 0 || p.CombatTicks > 0 || p.RetreatTicks > 0 || TickCount < p.SatedUntil || p.Mood * 100 > u.Mood * rules.BelowPercent) return false;
+        if (!u.Timid || Data.Humor?.Nap is not { } rules || p.Foe >= 0 || p.CombatTicks > 0 || p.RetreatTicks > 0 || TickCount < p.SatedUntil || p.Mood * 100 > MaxMood(p) * rules.BelowPercent) return false;
         p.SatedUntil = TickCount + rules.Ticks + rules.AgainTicks;
         StartPause(p, PauseKind.Nap, rules.Ticks);
         Emit(new GameEvent(GameEventKind.FellAsleep, p.Owner, p.Id, At: p.Tile, Unit: p.Unit));
@@ -182,7 +182,7 @@ public sealed partial class GameState
     /// <summary>Folk står med mössan i handen. Djur och maskiner utan folk bryr sig inte.</summary>
     public bool IsInChurch(Person p) => IsChurchTime && IsChurchgoer(p);
 
-    private bool IsChurchgoer(Person p) => p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && Data.Units[p.Unit] is { Server: false } u && (u.Recruits > 0 || u.Hero);
+    private bool IsChurchgoer(Person p) => p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && Data.Units[p.Unit] is { Server: false } u && (u.Recruits > 0 || u.Household);
 
     /// <summary>Grupperna står still så länge klockorna ringer.</summary>
     private void ChurchTime()

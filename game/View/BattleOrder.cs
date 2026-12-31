@@ -125,7 +125,7 @@ public sealed class BattleOrder
             {
                 var u = _data.Units[p.Unit];
                 bool afoot = view(p.Id)?.Afoot == true;
-                var f = new Fighter { Person = p, Home = WorldView.TileCenter(p.Tile), Size = afoot ? OnFoot : SizeOf(u), Still = still, Nimble = afoot || u is { Recruits: > 0, Vehicle: false, GroupMax: not 1 } };
+                var f = new Fighter { Person = p, Home = WorldView.TileCenter(p.Tile), Size = afoot ? OnFoot : SizeOf(u), Still = still, Nimble = afoot || u is { Recruits: > 0, Vehicle: false, GroupMax: not 1 } or { Gang: true } };
                 if (still && view(p.Id)?.Planted is { } at) (f.At, f.Fixed) = (at, true);
                 _fighters.Add(f);
                 _byId[p.Id] = f;
