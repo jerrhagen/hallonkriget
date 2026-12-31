@@ -61,4 +61,57 @@ public sealed class Attention
     /// <summary>Rådgivarens varningar. De om striden handlar om samma sak som ett larm, utom de om logen och om grannens sylt.</summary>
     public static Weight Of(WarningKind kind) => kind is WarningKind.HouseFalls or WarningKind.ThicketFalls or WarningKind.ArmyComes or WarningKind.ArmyTakes or WarningKind.ArmyToThicket
         ? Weight.Alarm : Weight.News;
+
+    // ---- Vem som får tala nu ----
+
+    private readonly double[] _until = new double[2];
+    private readonly Dictionary<string, (double At, int Size)> _told = new();
+    private double _clock, _trouble = double.NegativeInfinity, _small = double.NegativeInfinity;
+
+    /// <summary>Syns ett larm just nu?</summary>
+    public bool AlarmShown { get; private set; }
+
+    /// <summary>
+    /// En bildruta. alarm: ett larm syns. trouble: någon slåss, eller ett läge som är värt ett larm pågår, också sedan spelaren har varit
+    /// där. I paus (running är falskt) hinner man läsa, men det blir inte lugnare av det.
+    /// </summary>
+    public void Update(double seconds, bool alarm, bool trouble, bool running = true)
+    {
+        _clock += seconds;
+        AlarmShown = alarm;
+        if (!running) (_trouble, _small) = (_trouble + seconds, _small + seconds);
+        if (alarm || trouble) _trouble = _clock;
+    }
+
+    /// <summary>Får rösten säga något av det slaget nu? Ett larm får det alltid. En rad av den andra rösten får först läsas färdigt.</summary>
+    public bool May(Voice voice, Weight weight)
+    {
+        if (weight == Weight.Alarm) return true;
+        if (AlarmShown || _until[1 - (int)voice] > _clock) return false;
+        return weight == Weight.News || _clock - _trouble >= Calm && _clock - _small >= Between;
+    }
+
+    /// <summary>Rösten säger något som tar så många sekunder att läsa.</summary>
+    public void Speaks(Voice voice, Weight weight, double seconds)
+    {
+        _until[(int)voice] = _clock + seconds;
+        if (weight == Weight.SmallTalk) _small = _clock;
+    }
+
+    /// <summary>Är raden som rösten sade sist fortfarande ny?</summary>
+    public bool IsSpeaking(Voice voice) => _until[(int)voice] > _clock;
+
+    /// <summary>Raden är bortklickad, eller undanskjuten av ett larm.</summary>
+    public void Stops(Voice voice) => _until[(int)voice] = _clock;
+
+    /// <summary>
+    /// Är det här något nytt, eller samma sak som nyss? size är hur stort det var: ett större slag än det som nyss berättades är värt en ny rad.
+    /// Svaret ja räknas som att det blir sagt.
+    /// </summary>
+    public bool IsNew(string topic, int size = 0, double after = Again)
+    {
+        if (_told.TryGetValue(topic, out var last) && _clock - last.At < after && size <= last.Size) return false;
+        _told[topic] = (_clock, size);
+        return true;
+    }
 }

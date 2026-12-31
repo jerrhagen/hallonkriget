@@ -19,6 +19,10 @@ namespace Hallonkriget.Game.Ui;
 /// inte är följt. Då har han en liten bubbla vid örat, och ett tryck på honom tar fram rådet igen. Ett tryck på bubblan viker undan den.
 /// Nästa råd kommer först när det inte har legat någon text över kartan på en stund. Varningarna väntar aldrig.
 ///
+/// När han får säga något avgör ordningen (Attention), tillsammans med berättaren: ett råd eller en varning väntar tills larmet är över och
+/// berättarens rad är läst, och pratet tills det är lugnt. Det ett larm redan visar förklarar han en gång per match, och sedan räcker larmet.
+/// Det som blir för gammalt medan det väntar står i loggen.
+///
 /// Med en mus väljer klicket på porträttet också honom på kartan. Med fingrarna är det två saker, på en platta och en telefon: porträttet
 /// visar rådet eller lägger undan det, och tassen ovanför, med ordet Skicka, väljer honom och flyttar kameran dit. Den ligger på samma ställe
 /// vare sig han säger något eller inte. Annars kom raden om vart han ska gå (HandBar) varje gång någon bara ville läsa.
@@ -105,6 +109,27 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Bubblan, medan han säger något. Hörnet kan bli tillfrågat innan det har ställts upp: då finns ingen bubbla.</summary>
     public Rect2? Bubble => _bubble is { Visible: true } ? _bubble.GetGlobalRect() : null;
 
+    /// <summary>Vem som får säga vad och när. Sätts av gården.</summary>
+    public System.Func<Attention>? Order { get; set; }
+    private readonly Attention _alone = new();
+    private Attention Turn => Order?.Invoke() ?? _alone;
+
+    /// <summary>En rad som blev för gammal medan den väntade: när, och vad.</summary>
+    public System.Action<int, string>? Missed { get; set; }
+
+    /// <summary>Det som väntar på sin tur, och sedan när på hans egen klocka. Report är hur en strid gick.</summary>
+    private readonly List<(Remark Remark, bool Report, double At)> _waiting = new();
+    private double _clock;
+
+    /// <summary>Larmen han har förklarat.</summary>
+    private readonly HashSet<WarningKind> _explained = new();
+
+    /// <summary>Så många får vänta på en gång.</summary>
+    private const int MostWaiting = 2;
+
+    /// <summary>Vad en strid betyder ändrar sig inte mellan två slag tätt på varandra. Så många sekunder är det mellan förklaringarna.</summary>
+    private const double BetweenReports = 120;
+
     /// <summary>Slaget av det som står i bubblan: varningen eller pratet han sade sist, annars rådet som väntar.</summary>
     public Weight Shown => _last is null || _text.Text != Tablet.Words(_last.Text) ? Weight.News : WeightOf(_last);
 
@@ -151,6 +176,8 @@ public partial class AdvisorCorner : CanvasLayer
         // Rådet som väntade när spelet sparades står kvar i bubblan.
         _last = Advice is { } waiting ? new Remark(match.State.TickCount, waiting.Text, null) : null;
         _hushed = false;
+        _waiting.Clear();
+        _explained.Clear();
         match.Ticked += OnTick;
         if (IsInsideTree()) Refresh();
     }
@@ -182,12 +209,70 @@ public partial class AdvisorCorner : CanvasLayer
             report = true;
         }
         if (said is not { } remark) return;
+        var weight = report ? Weight.News : WeightOf(remark);
+        // Larmet säger att det är bråttom, och han vad man gör åt det. Det räcker att höra en gång.
+        if (weight == Weight.Alarm && !_explained.Add(remark.Warning!.Value)) return;
+        // Samma slag om samma plats blåser upp gång på gång.
+        if (report && !Turn.IsNew("slaget", after: BetweenReports))
+        {
+            Missed?.Invoke(remark.Tick, remark.Text);
+            return;
+        }
+        if (May(remark, report))
+        {
+            Say(remark, report);
+            return;
+        }
+        // Av pratet väntar bara det senaste.
+        if (weight == Weight.SmallTalk) Drop(_waiting.FindIndex(w => WeightOf(w.Remark) == Weight.SmallTalk));
+        _waiting.Add((remark, report, _clock));
+        if (_waiting.Count > MostWaiting) Drop(0);
+    }
+
+    /// <summary>
+    /// Får han säga det nu? Syns en strid på skärmen väntar råden och pratet också, så att det går att se vem som slår vem. Med en grupp vald
+    /// på en telefon är det likadant: där bubblan hör hemma ligger orderna.
+    /// </summary>
+    private bool May(Remark remark, bool report)
+    {
+        var weight = report ? Weight.News : WeightOf(remark);
+        return Turn.May(Voice.Advisor, weight) && (remark.Warning is not null || Busy?.Invoke() != true && (report || !IsCommanding));
+    }
+
+    private void Drop(int at)
+    {
+        if (at < 0) return;
+        var (remark, _, _) = _waiting[at];
+        _waiting.RemoveAt(at);
+        // Ett råd kommer tillbaka av sig självt så länge det gäller.
+        if (remark.Text != Advice?.Text) Missed?.Invoke(remark.Tick, remark.Text);
+    }
+
+    /// <summary>Det som väntar kommer fram när det är dess tur. Pratet blir inte gammalt, men det gör en varning som inte gäller längre.</summary>
+    private void TakeTurns()
+    {
+        for (int i = _waiting.Count - 1; i >= 0; i--)
+        {
+            var (remark, report, at) = _waiting[i];
+            if (!report && WeightOf(remark) == Weight.SmallTalk) continue;
+            if (_clock - at > Attention.Stale || remark.Warning is { } kind && !_advisor!.Active.Contains(kind)) Drop(i);
+        }
+        int next = _waiting.FindIndex(w => May(w.Remark, w.Report));
+        if (next < 0 || Turn.IsSpeaking(Voice.Advisor)) return;
+        var (say, isReport, _) = _waiting[next];
+        _waiting.RemoveAt(next);
+        Say(say, isReport);
+    }
+
+    private void Say(Remark remark, bool report)
+    {
         // Ett råd som spelaren har vikt undan kommer inte tillbaka av sig självt. Ett nytt gör det, och varningarna.
         if (_hushed && remark.Warning is null && remark.Text == _hushedText) return;
         (_last, _report) = (remark, report);
         _shown = 0;
         _hushed = _asked = false;
-        Spoken?.Invoke($"{Catalog.ShortClock(_match.State.ClockAt(remark.Tick))} {_advisor.Name}{(remark.Warning is { } kind ? $" ({kind})" : "")}: {remark.Text}");
+        Turn.Speaks(Voice.Advisor, report ? Weight.News : WeightOf(remark), Advisor.ReadingTicks(remark.Text) / (double)GameState.TicksPerSecond);
+        Spoken?.Invoke($"{Catalog.ShortClock(_match!.State.ClockAt(remark.Tick))} {_advisor!.Name}{(remark.Warning is { } kind ? $" ({kind})" : "")}: {remark.Text}");
         if (IsInsideTree()) Refresh();
     }
 
@@ -263,6 +348,7 @@ public partial class AdvisorCorner : CanvasLayer
     {
         // Den som inte hann läsa får höra det igen.
         _hushed = _bubble.Visible;
+        if (_hushed) Turn.Stops(Voice.Advisor);
         _hushedText = Advice?.Text;
         _asked = !_hushed;
         // Det senaste han sade kan vara prat. Den som klickar vill höra rådet som väntar.
@@ -333,11 +419,15 @@ public partial class AdvisorCorner : CanvasLayer
         {
             if (Crowded?.Invoke() == true || IsCommanding) _free = 0;
             else if (_match.Speed > 0) _free += delta;
-            _advisor!.HoldsBack = _free < Breath;
         }
+        // Medan ett larm syns sägs inga nya råd: de skulle bara vänta och bli gamla.
+        if (_advisor is not null) _advisor.HoldsBack = Turn.AlarmShown || Phone.IsOn && _free < Breath;
+        _clock += delta;
+        if (_match is not null && _advisor is not null && _waiting.Count > 0) TakeTurns();
         if (_last is null || _match is null) return;
         // Det han säger medan rutan om ett hus ligger över bubblan står kvar tills det har gått att läsa.
-        if (_match.Speed > 0 && !(Phone.IsOn && Card?.IsKept == true)) _shown += delta;
+        // Det gäller också det som ett larm har skjutit undan.
+        if (_match.Speed > 0 && !(Phone.IsOn && Card?.IsKept == true) && !IsPushedAside) _shown += delta;
         if (_asked && _shown > BubbleSeconds) _asked = false;
         // Varningen har fått sin tid: då står rådet där igen, om det inte är följt.
         if (Said() != _text.Text || _bubble.Visible != (Said() is not null)) Refresh();
@@ -423,8 +513,11 @@ public partial class AdvisorCorner : CanvasLayer
         _tail.RotationDegrees = beside ? -90 : 0;
     }
 
+    /// <summary>Ett larm syns, och det han sade sist handlar inte om det. Den som frågar honom får ändå svar.</summary>
+    private bool IsPushedAside => Turn.AlarmShown && !_asked && (_last is null || WeightOf(_last) != Weight.Alarm);
+
     /// <summary>Det som ska stå i bubblan just nu, eller null.</summary>
-    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true && (_report || !IsCommanding) || _asked && Tablet.IsOn) ? _last.Text : Busy?.Invoke() == true || Phone.IsOn ? null : _advisor is { IsWar: true } or { HasSaidEnough: true } && !_asked ? null : Advice?.Text;
+    private string? Said() => _hushed || IsPushedAside || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true && (_report || !IsCommanding) || _asked && Tablet.IsOn) ? _last.Text : Busy?.Invoke() == true || Phone.IsOn ? null : _advisor is { IsWar: true } or { HasSaidEnough: true } && !_asked ? null : Advice?.Text;
 
     private void Refresh()
     {

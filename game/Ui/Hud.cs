@@ -23,6 +23,8 @@ namespace Hallonkriget.Game.Ui;
 ///
 ///     Minimap, TopBar, GameMenu, Card               de fasta delarna och rutan med förklaringar
 ///     Hud.Phone                                     telefonen: panelen som en låda och minikartan bakom en knapp
+///     Attention                                     ordningen: larm, besked och småprat, och vem som får tala när
+///     AlarmBar, AlarmBook                           larmen överst: vad som går förlorat nu, och hur länge det syns
 ///     Narrator, NewsPanel, NarratorLines            berättaren, loggen och texterna i data/berattaren.json
 ///     BuildPage, StockPage, PeoplePage, ArmyPage    flikarna
 ///     IdleSheet, Bottlenecks                        bladet i förrådsfliken om husen som har stått still, och räkningen bakom det
@@ -63,7 +65,16 @@ public partial class Hud : CanvasLayer
     public const float PanelWidth = 288;
 
     /// <summary>Hur långt ner berättarens papper når, eller 0 när det inte syns.</summary>
-    public float NarratorBottom => _narrator is { Visible: true } n ? n.Position.Y + n.Size.Y : 0;
+    public float NarratorBottom => _narrator is { Visible: true } n ? Mathf.Max(AlarmBottom, n.Position.Y + n.Size.Y) : AlarmBottom;
+
+    /// <summary>Hur långt ner larmen når, eller 0 när inga syns. Allt annat överst på kartan ligger under dem.</summary>
+    public float AlarmBottom => _alarms is { Visible: true } a ? a.Position.Y + a.Size.Y : 0;
+
+    /// <summary>Vem som får säga vad och när. Berättaren och rådgivaren frågar här.</summary>
+    public Attention Order { get; private set; } = new();
+
+    /// <summary>Berättarens texter, också de på larmen.</summary>
+    public NarratorLines Lines => _narrator.Lines;
 
     /// <summary>
     /// Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns. På en telefon slutar den oftast ovanför
@@ -109,6 +120,7 @@ public partial class Hud : CanvasLayer
     private readonly Control _overMap = new() { Name = "Over kartan", MouseFilter = Control.MouseFilterEnum.Ignore };
     private GameMenu _menu = null!;
     private Narrator _narrator = null!;
+    private AlarmBar _alarms = null!;
     private NewsPanel _news = null!;
     private PauseSign _pause = null!;
     private NetSign _notice = null!;
@@ -329,6 +341,8 @@ public partial class Hud : CanvasLayer
         _gift.Close();
         SetDrawer(false);
         _minimap!.Attach();
+        Order = new Attention();
+        _alarms.Attach();
         _narrator.Attach();
         foreach (var page in _pages.Values) page.Reset();
         _buildingPage.Reset();
@@ -394,6 +408,8 @@ public partial class Hud : CanvasLayer
         _menu = new GameMenu(this) { Name = "Meny" };
         _narrator = new Narrator(this) { Name = "Berattare" };
         _narrator.Spoken += line => Spoken?.Invoke(line);
+        _alarms = new AlarmBar(this) { Name = "Larm" };
+        _alarms.Spoken += line => Spoken?.Invoke(line);
         _news = new NewsPanel(this, _narrator) { Name = "Logg" };
         _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(MapLeft, 0) };
         _notice = new NetSign(this) { Name = "Besked" };
@@ -409,7 +425,7 @@ public partial class Hud : CanvasLayer
         // Bara i en repris: annars blir delarna som den aldrig lägger ut kvar i minnet efter varje match.
         if (Match is ReplayMatch) _overMap.AddChild(new ReplayBar(this) { Name = "Repris" });
         if (Tablet.IsOn) _overMap.AddChild(Hand = new HandBar(this) { Name = "Handen" });
-        _overMap.With(_narrator, _news, _bar, _notice, new MapHint(this) { Name = "Varfor" });
+        _overMap.With(_narrator, _news, _bar, _notice, new MapHint(this) { Name = "Varfor" }, _alarms);
         root.With(_overMap, _menu, Card);
         if (_mapSheet is not null)
         {
@@ -477,6 +493,7 @@ public partial class Hud : CanvasLayer
         ShowPointer();
         KeepPhone();
         _overMap.Visible = !Reading;
+        Order.Update(delta, _alarms.Visible, _fights || _alarms.Any, Match.Speed > 0);
         _refresh -= delta;
         if (_refresh > 0) return;
         _refresh = RefreshSeconds;
@@ -502,7 +519,10 @@ public partial class Hud : CanvasLayer
         Approaching = Lookout.Approaching(State, Me);
         if (_mapSheet is null || MapOpen) _minimap.Refresh();
         CircleMap();
-        SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
+        var fighters = Alarms.Fighters(this).ToList();
+        _fights = fighters.Count > 0;
+        SeesFight = fighters.Any(p => World.PositionOf(p) is { } at && Sees(at));
+        _alarms.Refresh(fighters);
         CircleTab();
         if (SelectedBuilding >= 0 && !Eyes.Of(State.Buildings[SelectedBuilding]).Stands) CloseBuilding();
         // Den som har gått hem för gott finns inte att titta på.
@@ -675,6 +695,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>En rad som bara står i loggen.</summary>
     public void Report(string line, TilePoint? at) => _narrator.Report(line, at);
+
+    /// <summary>En rad från Sixten eller Major som inte fick plats. Den står i loggen.</summary>
+    public void Missed(int tick, string line) => _narrator.Missed(tick, ScoutName, line);
 
     /// <summary>Klockan som berättaren säger den: "14.10".</summary>
     public string ClockNow() => Catalog.Clock(State.Clock).Split(' ')[1].Replace(':', '.');
@@ -1011,6 +1034,15 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Slåss våra soldater på den del av kartan som syns?</summary>
     public bool SeesFight { get; private set; }
+
+    /// <summary>Slåss någon av våra, i bild eller inte?</summary>
+    private bool _fights;
+
+    /// <summary>R och ett tryck på larmet: till det viktigaste som syns. Svarar false när inga larm gör det.</summary>
+    public bool FollowAlarm() => _alarms.Follow();
+
+    /// <summary>Det som står på larmen just nu.</summary>
+    public string AlarmText => _alarms.Said;
 
     /// <summary>Vem eller vad som är under musen och hur det är med det, för raden vid musen.</summary>
     public (string Name, string Status, Color Color)? Hovered()

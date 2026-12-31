@@ -16,6 +16,7 @@ public partial class Hud
         get
         {
             if (!_overMap.IsVisibleInTree()) yield break;
+            if (_alarms.Visible) yield return ("larm", _alarms.GetGlobalRect());
             if (_narrator.Visible) yield return ("berättaren", _narrator.GetGlobalRect());
             if (_notice.Visible) yield return ("besked", _notice.GetGlobalRect());
             if (Bubble?.Invoke() is { } said) yield return ("rådgivaren", said);

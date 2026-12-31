@@ -592,7 +592,7 @@ public sealed class Advisor
     }
 
     /// <summary>"tjugo man och tio gäss".</summary>
-    private static string Force(GameState s, Approach army)
+    public static string Force(GameState s, Approach army)
     {
         string Number(int n) => n < Words.Length ? Words[n] : n.ToString();
         bool geese = false, other = false;
@@ -608,7 +608,8 @@ public sealed class Advisor
         return army.Animals == 0 ? men : army.Men == 0 ? animals : $"{men} och {animals}";
     }
 
-    private static string When(int seconds) => seconds switch { <= 15 => "strax", <= 40 => "om en halv minut", <= 80 => "om en minut", _ => "om ett par minuter" };
+    /// <summary>"om en minut", i hela stycken så att raden inte ändrar sig varje sekund.</summary>
+    public static string When(int seconds) => seconds switch { <= 15 => "strax", <= 40 => "om en halv minut", <= 80 => "om en minut", _ => "om ett par minuter" };
 
     /// <summary>
     /// Det som gäller striden: en armé på väg, husen som någon håller på att ta, och vad som väntar i logen. Rekryterna och
