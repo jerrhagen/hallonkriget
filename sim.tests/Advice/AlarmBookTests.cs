@@ -90,13 +90,27 @@ public class AlarmBookTests
     }
 
     [Fact]
-    public void GroupAfterGroupInTheSameFightIsSaidOnce()
+    public void ARowKeepsItsTextUntilItIsOver()
+    {
+        var other = House with { Key = "hus4", Left = 5, Text = "det andra" };
+        Run(3, false, House);
+        Run(20, false, House, other);
+        Assert.Equal(("huset", 1), (_book.Rows[0].Alarm.Text, _book.Rows[0].More));
+        Run(1, false, other);
+        Assert.Equal(("det andra", 0), (_book.Rows[0].Alarm.Text, _book.Rows[0].More));
+    }
+
+    [Theory]
+    [InlineData(AlarmKind.Group, 1)]
+    [InlineData(AlarmKind.Birds, 1)]
+    [InlineData(AlarmKind.House, 8)]
+    public void GroupAfterGroupInTheSameFightIsSaidOnceButEveryHouseIsItsOwn(AlarmKind kind, int times)
     {
         int raised = 0;
-        for (int i = 0; i < 8; i++) raised += Run(5, false, new Alarm(AlarmKind.Group, $"grupp{i}", There, "gruppen"));
-        Assert.Equal(1, raised);
-        Run((int)AlarmBook.GroupsApart, false);
-        Assert.Equal(1, Run(1, false, new Alarm(AlarmKind.Group, "grupp9", There, "gruppen")));
+        for (int i = 0; i < 8; i++) raised += Run(5, false, new Alarm(kind, $"nummer{i}", There, "texten"));
+        Assert.Equal(times, raised);
+        Run((int)AlarmBook.Apart, false);
+        Assert.Equal(1, Run(1, false, new Alarm(kind, "nummer9", There, "texten")));
     }
 
     [Fact]
