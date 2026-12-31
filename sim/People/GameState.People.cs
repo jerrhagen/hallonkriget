@@ -173,7 +173,7 @@ public sealed partial class GameState
         int speed = p.SpeedBonusTicks > 0 ? p.Speed * (100 + Data.BonusPercent(FoodBonus.Speed)) / 100 : p.Speed;
         speed = HumorSpeed(p, speed);
         if (p.WindedTicks > 0) speed = speed * Storming.WindedSpeedPercent / 100;
-        if (p.StormTicks > 0) return speed * Storming.SpeedPercent / 100;
+        if (p.StormTicks > 0 || p.RetreatTicks > 0) return speed * Storming.SpeedPercent / 100;
         if (p.Group >= 0 && p.Foe < 0 && p.Job == PersonJob.Soldiering && _groups[p.Group].Pace is > 0 and var pace) speed = IntMath.Min(speed, pace);
         // Dragspelet gäller också den som håller takten med andra: annars märktes det inte i en marsch.
         return p.HurryTicks > 0 ? speed * Data.Heroes.HurryPercent / 100 : speed;
