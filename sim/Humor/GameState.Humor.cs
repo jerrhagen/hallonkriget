@@ -127,11 +127,11 @@ public sealed partial class GameState
 
     /// <summary>
     /// En sugga på väg förbi mogen potatis, en låda utanför ett hus eller en potatis på marken stannar och äter, och Rosa gör
-    /// detsamma vid hö. Mitt i en strid eller en stormning har de annat för sig.
+    /// detsamma vid hö. Mitt i en strid, en stormning eller en reträtt har de annat för sig.
     /// </summary>
     private bool StopsToEat(Person p)
     {
-        if (Data.Humor?.TreatFor(p.Unit) is not { } rules || p.Foe >= 0 || p.CombatTicks > 0 || p.StormTicks > 0 || TickCount < p.SatedUntil || p.PathIndex >= p.Path.Count - 1) return false;
+        if (Data.Humor?.TreatFor(p.Unit) is not { } rules || p.Foe >= 0 || p.CombatTicks > 0 || p.StormTicks > 0 || p.RetreatTicks > 0 || TickCount < p.SatedUntil || p.PathIndex >= p.Path.Count - 1) return false;
         int house = -1;
         if (DroppedNear(p.Tile, rules.Radius, rules.Good) is { } found) TakeDropped(found, 1);
         else if (TreatHouse(p.Tile, rules) is { } b) house = b.Id;
@@ -167,7 +167,7 @@ public sealed partial class GameState
     /// <summary>En höna som är på för dåligt humör somnar där hon står, om ingen slåss med henne.</summary>
     private bool FallsAsleep(Person p, UnitDef u)
     {
-        if (!u.Timid || Data.Humor?.Nap is not { } rules || p.Foe >= 0 || p.CombatTicks > 0 || TickCount < p.SatedUntil || p.Mood * 100 > u.Mood * rules.BelowPercent) return false;
+        if (!u.Timid || Data.Humor?.Nap is not { } rules || p.Foe >= 0 || p.CombatTicks > 0 || p.RetreatTicks > 0 || TickCount < p.SatedUntil || p.Mood * 100 > u.Mood * rules.BelowPercent) return false;
         p.SatedUntil = TickCount + rules.Ticks + rules.AgainTicks;
         StartPause(p, PauseKind.Nap, rules.Ticks);
         Emit(new GameEvent(GameEventKind.FellAsleep, p.Owner, p.Id, At: p.Tile, Unit: p.Unit));

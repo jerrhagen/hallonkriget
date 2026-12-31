@@ -70,4 +70,44 @@ public sealed class GroupOrders
             _ => $"Ingen fiende inom {_hud.Data.Combat.Storm.Reach} rutor.",
         };
     }
+
+    // ---- Reträtt ----
+
+    public string RetreatText => $"Springer bort från fienden, {NarratorLines.Word(_hud.Data.Combat.Retreat.Distance)} rutor, och ställer upp sig igen. Den som träffas i ryggen blir kvar och slåss, och efteråt är de andfådda.";
+
+    /// <summary>
+    /// Ligger Reträtt där Storma annars ligger? Ja när någon av dem har en fiende intill sig, och medan de springer. Den som bara har en
+    /// fiende i närheten kan gå, storma eller anfalla, och en vanlig order räcker.
+    /// </summary>
+    public bool ShowsRetreat => EverRetreats && _chosen.Any(g => Runs(g) || _hud.State.IsLocked(g));
+
+    /// <summary>Hör det till någon av dem att göra reträtt? Inte Algot, Holger, kaffedrängen och det som står fast.</summary>
+    private bool EverRetreats => _chosen.Any(g => _hud.State.RetreatStatusOf(_hud.Me, g.Id) != RetreatStatus.NotThisUnit);
+
+    public bool CanRetreat => _chosen.Any(g => _hud.State.CanRetreat(_hud.Me, g.Id));
+
+    public bool IsRetreating => _chosen.Any(Runs);
+
+    private bool Runs(Group g) => _hud.Waiting.IsRetreating(g) || GroupStatus.Members(_hud, g).Any(p => p.RetreatTicks > 0);
+
+    public void Retreat()
+    {
+        foreach (var g in _chosen.Where(g => _hud.State.CanRetreat(_hud.Me, g.Id))) _hud.Submit(CommandType.RetreatGroup, g.Id);
+    }
+
+    /// <summary>Varför ingen av de valda kan göra reträtt.</summary>
+    public string WhyNoRetreat()
+    {
+        var best = _chosen.Select(g => (Group: g, Why: _hud.State.RetreatStatusOf(_hud.Me, g.Id))).Where(x => x.Why != RetreatStatus.NotThisUnit).ToList();
+        if (best.Count == 0) return "De här gör inte reträtt.";
+        return best.Min(x => x.Why) switch
+        {
+            RetreatStatus.Resting => $"Vilar i {GroupStatus.Seconds(Math.Max(1, (best.Where(x => x.Why == RetreatStatus.Resting).Min(x => x.Group.RetreatReadyAt) - _hud.State.TickCount) / GameState.TicksPerSecond))} till.",
+            RetreatStatus.OnBreak => "De har rast.",
+            RetreatStatus.InChurch => "Det är kyrktid.",
+            RetreatStatus.NoFuel => "Slut på bensin.",
+            RetreatStatus.NoRoom => "Det finns ingenstans att springa.",
+            _ => $"Ingen fiende inom {_hud.Data.Combat.Retreat.Reach} rutor.",
+        };
+    }
 }

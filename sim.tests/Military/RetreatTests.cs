@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Events;
@@ -10,8 +9,8 @@ using Xunit.Abstractions;
 namespace Hallonkriget.Sim.Tests.Military;
 
 /// <summary>
-/// Att dra sig ur en strid (GameState.Leave.cs): två grupper slåss, och den ena får order att gå därifrån. Hur många kommer undan, och vad
-/// kostar det? Med HALLON_LANGKORNING=10 går tio gånger fler strider, och tabellen står i utskriften, med och utan regeln.
+/// Reträtten (GameState.Retreat.cs): två grupper slåss, och den ena drar sig ur. Hur många kommer undan, och vad kostar det? Med
+/// HALLON_LANGKORNING=10 går tio gånger fler strider, och tabellen står i utskriften, med en vanlig order att gå och med reträtten.
 /// </summary>
 public class RetreatTests(ITestOutputHelper output)
 {
@@ -22,31 +21,27 @@ public class RetreatTests(ITestOutputHelper output)
 
     private static readonly int Longer = int.TryParse(Environment.GetEnvironmentVariable("HALLON_LANGKORNING"), out int n) ? n : 1;
 
-    private static readonly GameData Rules = TestData.Game;
-
-    /// <summary>Samma speldata utan regeln: den som har en fiende intill sig stannar och slåss vad ordern än säger.</summary>
-    private static readonly GameData Before = GameData.FromFiles(name =>
-    {
-        string text = TestData.Read(name);
-        if (name != "units.json") return text;
-        var json = JsonNode.Parse(text)!;
-        Assert.True(json["rules"]!.AsObject().Remove("leave"));
-        return json.ToJsonString();
-    });
+    private static RetreatRules Rules => TestData.Game.Combat.Retreat;
 
     private static bool Stands(Person p) => p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering;
 
     // ---- En strid ----
 
-    /// <summary>Left var kvar när ordern gavs, Away kom undan, Blows är slagen de fick efter ordern och Back de av dem som kom från sidan eller bakifrån.</summary>
-    private readonly record struct Outcome(double Left, double Away, double Blows, double Back);
+    /// <summary>Go: en vanlig order att gå hem. Retreat: reträtt, och hem så fort de har ställt upp sig. Stay: reträtt, och sedan står de kvar där.</summary>
+    private enum Way { Go, Retreat, Stay }
 
-    /// <summary>Snittet av många strider. Med again ges ordern om en gång i sekunden, som av den som klickar och klickar.</summary>
-    private static Outcome Fight(GameData data, string ours, string theirs, int m, int seconds, int fights, bool again = false)
+    /// <summary>
+    /// Left var kvar när ordern gavs, Loose hade ingen fiende inom två rutor åtta sekunder senare, Away var kvar i fält efter en minut,
+    /// Blows är slagen de fick efter ordern och Back de av dem som kom från sidan eller bakifrån.
+    /// </summary>
+    private readonly record struct Outcome(double Left, double Loose, double Away, double Blows, double Back);
+
+    /// <summary>Snittet av många strider. Med again trycker någon på knappen en gång i sekunden.</summary>
+    private static Outcome Fight(Way way, string ours, string theirs, int m, int seconds, int fights, bool again = false)
     {
         var all = new Outcome[fights];
-        Parallel.For(0, fights, i => all[i] = One(data, ours, theirs, m, seconds, (ulong)i + 1, again));
-        return new Outcome(all.Average(r => r.Left), all.Average(r => r.Away), all.Average(r => r.Blows), all.Average(r => r.Back));
+        Parallel.For(0, fights, i => all[i] = One(way, ours, theirs, m, seconds, (ulong)i + 1, again));
+        return new Outcome(all.Average(r => r.Left), all.Average(r => r.Loose), all.Average(r => r.Away), all.Average(r => r.Blows), all.Average(r => r.Back));
     }
 
     private static List<Person> Squad(GameState s, byte owner, string unit, int count, int x, int y)
@@ -57,36 +52,40 @@ public class RetreatTests(ITestOutputHelper output)
         return list;
     }
 
-    /// <summary>Tio av våra möter m av deras, båda på order att anfalla. Efter några sekunder får våra order att gå hem.</summary>
-    private static Outcome One(GameData data, string ours, string theirs, int m, int seconds, ulong seed, bool again)
+    /// <summary>Tio av våra möter m av deras, båda på order att anfalla. Efter några sekunder drar våra sig ur.</summary>
+    private static Outcome One(Way way, string ours, string theirs, int m, int seconds, ulong seed, bool again)
     {
         // Varannan strid är de som drar sig ur på andra sidan, så att platsen i listan och på kartan inte räknas in.
         byte us = (byte)(seed % 2), foe = (byte)(1 - us);
         var s = GameState.NewMatch(new MatchSetup(seed * 7919, Width, Height, new[]
         {
             new PlayerSetup(Faction.Torpet, false, new TilePoint(3, 5)), new PlayerSetup(Faction.Storgarden, false, new TilePoint(Width - 6, 5)),
-        }, data));
+        }, TestData.Game));
         var place = new Random((int)seed);
         var a = Squad(s, us, ours, 10, us == 0 ? 40 : 50, 18 + place.Next(-1, 2));
         var b = Squad(s, foe, theirs, m, foe == 0 ? 40 : 50, 18 + place.Next(-1, 2));
         void Order(byte player, CommandType type, int x, int y = 0, int z = 0) => s.Tick(new[] { new Command(s.TickCount, player, type, x, y, z) });
-        void GoHome()
+        void Ours(CommandType type, int x = 0, int y = 0)
         {
-            if (a.FirstOrDefault(Stands) is { } one) Order(us, CommandType.MoveGroup, one.Group, us == 0 ? 12 : Width - 13, 19);
+            if (a.FirstOrDefault(Stands) is { } one) Order(us, type, one.Group, x, y);
         }
+        void GoHome() => Ours(CommandType.MoveGroup, us == 0 ? 12 : Width - 13, 19);
         Order(us, CommandType.AttackGroup, a[0].Group, b[0].Group);
         Order(foe, CommandType.AttackGroup, b[0].Group, a[0].Group);
         for (int t = 0; t < 600 && !a.Any(p => p.CombatTicks > 0); t++) s.Tick(Array.Empty<Command>());
         for (int t = 0; t < seconds * GameState.TicksPerSecond; t++) s.Tick(Array.Empty<Command>());
-        int left = a.Count(Stands), blows = 0, back = 0;
+        int left = a.Count(Stands), loose = 0, blows = 0, back = 0;
         var ids = a.ToDictionary(p => p.Id);
-        GoHome();
-        for (int t = 0; t < Later; t++)
+        if (way == Way.Go) GoHome();
+        else Ours(CommandType.RetreatGroup);
+        for (int t = 1; t < Later; t++)
         {
             // Åt vilket håll de är vända nu, innan den som träffas har vänt sig om.
             var facing = a.ToDictionary(p => p.Id, p => p.Facing);
-            if (again && t % 10 == 9 && t < 200) GoHome();
+            if (again && t % 10 == 0 && t < 200) Ours(CommandType.RetreatGroup);
+            else if (way == Way.Retreat && t == 80) GoHome();
             else s.Tick(Array.Empty<Command>());
+            if (t == 80) loose = a.Count(p => Stands(p) && b.All(q => !Stands(q) || GameState.Chebyshev(p.Tile, q.Tile) > 2));
             foreach (var e in s.Events)
             {
                 if (e.Kind != GameEventKind.Strike || !ids.TryGetValue(e.Target, out var hit) || s.People.FirstOrDefault(p => p.Id == e.Person) is not { } by) continue;
@@ -95,7 +94,7 @@ public class RetreatTests(ITestOutputHelper output)
                 if ((by.Tile.X - hit.Tile.X) * fx + (by.Tile.Y - hit.Tile.Y) * fy <= 0) back++;
             }
         }
-        return new Outcome(left, a.Count(Stands), blows, back);
+        return new Outcome(left, loose, a.Count(Stands), blows, back);
     }
 
     // ---- Vad det är värt ----
@@ -112,49 +111,51 @@ public class RetreatTests(ITestOutputHelper output)
         { "rafsbrigaden", "flaskkavalleriet", 10 },
     };
 
-    /// <summary>
-    /// Tio mot tio av samma slag: den som får order att gå räddar mer än hälften, men aldrig alla, vilken sekund ordern än kommer. Utan
-    /// regeln kom tre undan i början och en eller två senare. Samma sak för den som klickar om och om igen.
-    /// </summary>
-    [Theory, InlineData("rafsbrigaden"), InlineData("hogaffelgardet")]
-    public void MostGetAwayFromTheirOwnKind(string unit)
+    /// <summary>Mot samma slags fotfolk kommer de flesta undan i början, och det är mycket fler än med en vanlig order.</summary>
+    [Fact]
+    public void MostGetAwayFromTheirOwnKind()
     {
-        foreach (int seconds in Seconds)
+        foreach (string unit in new[] { "rafsbrigaden", "hogaffelgardet" })
         {
-            var now = Fight(Rules, unit, unit, 10, seconds, 60);
-            Assert.True(now.Away is > 5 and < 8.5, $"efter {seconds} s kom {now.Away:0.0} av 10 undan");
-            Assert.True(Fight(Before, unit, unit, 10, seconds, 30).Away < now.Away - 2, $"efter {seconds} s hjälpte regeln inte");
-            var again = Fight(Rules, unit, unit, 10, seconds, 60, again: true);
-            Assert.True(again.Away < now.Away + 1, $"efter {seconds} s kom {again.Away:0.0} undan med många klick, {now.Away:0.0} med ett");
+            double back = Fight(Way.Retreat, unit, unit, 10, 2, 60).Away, go = Fight(Way.Go, unit, unit, 10, 2, 60).Away;
+            Assert.InRange(back, 5.5, 8.8);
+            Assert.True(back > go + 2, $"{unit}: {back:0.0} av 10 kom undan med reträtten och {go:0.0} med en vanlig order");
         }
     }
 
-    /// <summary>Högafflarna är långsammare än krattorna men slår hårdare: ju längre man väntar, desto fler blir kvar.</summary>
+    /// <summary>Den som väntar får lämna fler efter sig.</summary>
     [Fact]
-    public void WaitingCostsAgainstTheForks()
+    public void WaitingCosts()
     {
-        double soon = Fight(Rules, "rafsbrigaden", "hogaffelgardet", 10, 2, 80).Away, late = Fight(Rules, "rafsbrigaden", "hogaffelgardet", 10, 12, 80).Away;
-        Assert.True(soon is > 6.5 and < 9.5, $"tidigt kom {soon:0.0} av 10 undan");
-        Assert.True(late > 4 && late < soon - 0.7, $"sent kom {late:0.0} av 10 undan, tidigt {soon:0.0}");
+        double early = Fight(Way.Retreat, "rafsbrigaden", "hogaffelgardet", 10, 2, 60).Away, late = Fight(Way.Retreat, "rafsbrigaden", "hogaffelgardet", 10, 12, 60).Away;
+        Assert.True(early > late + 0.5, $"{early:0.0} av 10 efter två sekunder och {late:0.0} efter tolv");
     }
 
     /// <summary>Kavalleriet hinner ifatt: lika många suggor tar de flesta.</summary>
     [Fact]
     public void TheCavalryCatchesUp()
     {
-        double late = Fight(Rules, "rafsbrigaden", "flaskkavalleriet", 10, 6, 80).Away;
-        Assert.True(late < 5, $"{late:0.0} av 10 kom undan från suggorna");
+        double pigs = Fight(Way.Retreat, "rafsbrigaden", "flaskkavalleriet", 10, 6, 60).Away;
+        Assert.True(pigs < 5, $"{pigs:0.0} av 10 kom undan från suggorna");
+    }
+
+    /// <summary>Att trycka på knappen om och om igen ger ingenting: gruppen måste vila emellan.</summary>
+    [Fact]
+    public void PressingAgainAndAgainDoesNotHelp()
+    {
+        double once = Fight(Way.Stay, "rafsbrigaden", "rafsbrigaden", 10, 6, 60).Loose, again = Fight(Way.Stay, "rafsbrigaden", "rafsbrigaden", 10, 6, 60, again: true).Loose;
+        Assert.Equal(once, again);
     }
 
     /// <summary>Tabellen i docs/beslut.md. I den vanliga körningen går bara några strider per rad.</summary>
     [Theory, MemberData(nameof(Pairs))]
     public void Table(string ours, string theirs, int m)
     {
-        foreach (var (data, name) in new[] { (Before, "utan regeln"), (Rules, "med regeln") })
+        foreach (var (way, name) in new[] { (Way.Go, "gå hem"), (Way.Retreat, "reträtt och hem"), (Way.Stay, "reträtt och stå") })
         foreach (int seconds in Seconds)
         {
-            var r = Fight(data, ours, theirs, m, seconds, 10 * Longer);
-            output.WriteLine($"10 {ours} mot {m} {theirs}, {name}, order efter {seconds} s: {r.Left:0.0} kvar då, {r.Away:0.0} kom undan, {r.Blows:0} slag efteråt varav {r.Back:0} i sidan eller ryggen");
+            var r = Fight(way, ours, theirs, m, seconds, 10 * Longer);
+            output.WriteLine($"10 {ours} mot {m} {theirs}, {name}, order efter {seconds} s: {r.Left:0.0} kvar då, {r.Loose:0.0} loss efter åtta sekunder, {r.Away:0.0} kom undan, {r.Blows:0} slag efteråt varav {r.Back:0} i sidan eller ryggen");
             Assert.InRange(r.Away, 0, r.Left);
         }
     }
@@ -162,106 +163,213 @@ public class RetreatTests(ITestOutputHelper output)
     // ---- Hur det går till ----
 
     /// <summary>En av våra och en av deras som slåss. Deras slår inte av sig själv, så att testet bestämmer när slaget kommer.</summary>
-    private static (Farm Farm, Person Ours, Person Theirs) Duel()
+    private static (Farm Farm, Person Ours, Person Theirs) Duel(string ours = "rafsbrigaden")
     {
         var farm = new Farm(width: 60, height: 40);
-        var a = farm.State.SpawnSoldier(0, farm.Data.Unit("rafsbrigaden"), new TilePoint(28, 20));
+        var a = farm.State.SpawnSoldier(0, farm.Data.Unit(ours), new TilePoint(28, 20));
         var b = farm.State.SpawnSoldier(1, farm.Data.Unit("rafsbrigaden"), new TilePoint(31, 20));
+        if (farm.Data.Unit(ours).Fuel is { } fuel) a.Fuel = 5 * fuel.Ticks;
         farm.Run(2);
         farm.Command(CommandType.AttackGroup, a.Group, b.Group);
-        farm.RunUntil(() => a.Foe == b.Id && b.Foe == a.Id && a.StepProgress >= a.StepTotal && b.StepProgress >= b.StepTotal && GameState.Chebyshev(a.Tile, b.Tile) == 1, 200, "de slåss");
-        b.StrikeTimer = 10_000;
+        farm.RunUntil(() => a.Foe == b.Id && b.Foe == a.Id && a.StepProgress >= a.StepTotal && b.StepProgress >= b.StepTotal && GameState.Chebyshev(a.Tile, b.Tile) == 1, 300, "de slåss");
+        b.StrikeTimer = 100_000;
         return (farm, a, b);
     }
 
-    private static int Turning => TestData.Game.Combat.Leave.TurnTicks;
+    private static void Retreat(Farm farm, Person p) => farm.Command(CommandType.RetreatGroup, p.Group);
 
-    /// <summary>Den som får order att gå vänder ryggen till, står kvar så länge det tar och går sedan, med fienden intill sig.</summary>
+    private static RetreatStatus Status(Farm farm, Person p) => farm.State.RetreatStatusOf(p.Owner, p.Group);
+
+    /// <summary>Vänder ryggen till, står kvar så länge det tar, springer rakt bort och ställer upp sig med ansiktet mot fienden, andfådd.</summary>
     [Fact]
-    public void HeTurnsHisBackAndGoes()
+    public void TheyTurnRunAndLineUpAgain()
     {
         var (farm, a, b) = Duel();
-        var (from, foe) = (a.Tile, b.Tile);
-        farm.Command(CommandType.MoveGroup, a.Group, 8, 20);
-        Assert.Equal(6, a.Facing);
+        var from = a.Tile;
+        int toFoe = Group.DirectionTo(a.Tile, b.Tile, -1);
+        // Deras står kvar: här är det bara språnget som provas.
+        farm.State.Groups[b.Group].StillUntil = farm.State.TickCount + 100_000;
+        Retreat(farm, a);
+        Assert.Contains(farm.State.Events, e => e.Kind == GameEventKind.Retreat && e.Target == a.Group && e.Player == 0);
+        Assert.Equal((toFoe + 4) % 8, a.Facing);
         Assert.Equal(-1, a.Foe);
-        farm.Run(Turning - 1);
+        farm.Run(Rules.TurnTicks - 2);
         Assert.Equal(from, a.Tile);
-        farm.Run(20);
-        Assert.True(GameState.Chebyshev(a.Tile, foe) > 1, "soldaten gick inte");
-        farm.RunUntil(() => a.Tile == new TilePoint(8, 20), 400, "framme");
+        var g = farm.State.Groups[a.Group];
+        int ticks = farm.RunUntil(() => a.Tile == g.Anchor && a.StepProgress >= a.StepTotal, 200, "framme");
+        Assert.InRange(GameState.Chebyshev(from, a.Tile), Rules.Distance * 5 / 7, Rules.Distance);
+        // Fortare än den som bara går: samma väg tillbaka tar längre tid, också utan andfåddheten.
+        farm.Run(2);
+        Assert.Equal(toFoe, g.Facing);
+        Assert.Equal(toFoe, a.Facing);
+        Assert.InRange(a.WindedTicks, 1, farm.Data.Combat.Storm.WindedTicks);
+        farm.Run(farm.Data.Combat.Storm.WindedTicks);
+        farm.Command(CommandType.MoveGroup, a.Group, from.X, from.Y);
+        int walk = farm.RunUntil(() => GameState.Chebyshev(a.Tile, from) == 0, 400, "tillbaka");
+        Assert.True(ticks * 4 < walk * 3, $"{ticks} tick i språng och {walk} i vanlig takt");
     }
 
     /// <summary>Den som träffas mitt i vändningen får ett slag i ryggen, stannar och slår tillbaka.</summary>
     [Fact]
-    public void ABlowInTheBackStopsHim()
+    public void ABlowInTheBackStopsTheRunner()
     {
         var (farm, a, b) = Duel();
         int mood = a.Mood;
         b.StrikeTimer = 2;
-        farm.Command(CommandType.MoveGroup, a.Group, 8, 20);
+        Retreat(farm, a);
         farm.Run(3);
         var rake = farm.Data.Units[a.Unit];
         Assert.Equal(mood - 2 * (rake.Attack - rake.Defence), a.Mood);
         farm.Run(10);
+        Assert.Equal(0, a.RetreatTicks);
         Assert.Equal(b.Id, a.Foe);
         Assert.Equal(1, GameState.Chebyshev(a.Tile, b.Tile));
     }
 
-    /// <summary>Den som blev kvar kan försöka igen först efter en vila.</summary>
+    /// <summary>En vanlig order att gå får ingen loss: den som har en fiende intill sig stannar och slåss, som i designdokumentet.</summary>
     [Fact]
-    public void HeCanNotTryAgainAtOnce()
+    public void AnOrderToGoLeavesThemThere()
     {
         var (farm, a, b) = Duel();
-        b.StrikeTimer = 2;
+        var from = a.Tile;
         farm.Command(CommandType.MoveGroup, a.Group, 8, 20);
-        farm.Run(3);
-        b.StrikeTimer = 10_000;
-        var stood = a.Tile;
-        int rest = farm.Data.Combat.Leave.RestTicks;
-        for (int t = 0; t < rest - 10; t += 5)
-        {
-            // Ingen av dem får vinna under tiden.
-            (a.Mood, b.Mood) = (60, 60);
-            farm.Command(CommandType.MoveGroup, a.Group, 8, 20);
-            farm.Run(4);
-            Assert.Equal(stood, a.Tile);
-        }
-        (a.Mood, b.Mood) = (60, 60);
-        farm.Run(15);
-        farm.Command(CommandType.MoveGroup, a.Group, 8, 20);
-        farm.Run(Turning + 15);
-        Assert.NotEqual(stood, a.Tile);
+        farm.Run(60);
+        Assert.Equal(from, a.Tile);
+        Assert.Equal(b.Id, a.Foe);
+        Assert.Equal(0, a.RetreatTicks);
     }
 
-    /// <summary>Under kafferasten går ingen någonstans, och då slåss de med den som står intill i stället för att vända ryggen till.</summary>
+    /// <summary>Gruppen vilar innan den kan göra om det, och den som delar den eller slår ihop den kommer inte förbi vilan.</summary>
     [Fact]
-    public void OnTheirBreakTheyFightOn()
+    public void TheyRestBeforeTheyCanDoItAgain()
     {
+        var farm = new Farm(width: 60, height: 40);
+        var us = Enumerable.Range(0, 4).Select(i => farm.State.SpawnSoldier(0, farm.Data.Unit("rafsbrigaden"), new TilePoint(28, 18 + i))).ToList();
+        farm.State.SpawnSoldier(1, farm.Data.Unit("rafsbrigaden"), new TilePoint(30, 20));
+        farm.Run(2);
+        var g = farm.State.Groups[us[0].Group];
+        Assert.Equal(RetreatStatus.Ready, farm.State.RetreatStatusOf(0, g.Id));
+        farm.Command(CommandType.RetreatGroup, g.Id);
+        Assert.Equal(RetreatStatus.Resting, farm.State.RetreatStatusOf(0, g.Id));
+        Assert.Equal(StormStatus.Resting, farm.State.StormStatusOf(0, g.Id));
+        farm.Command(CommandType.SplitGroup, g.Id);
+        var other = farm.State.Groups[us.Select(p => p.Group).First(id => id != g.Id)];
+        Assert.Equal(RetreatStatus.Resting, farm.State.RetreatStatusOf(0, other.Id));
+        Assert.Equal(g.RetreatReadyAt, other.RetreatReadyAt);
+
+        var fresh = farm.State.SpawnSoldier(0, farm.Data.Unit("rafsbrigaden"), new TilePoint(20, 24));
+        farm.Run(1);
+        Assert.Equal(0, farm.State.Groups[fresh.Group].RetreatReadyAt);
+        farm.Command(CommandType.MergeGroups, fresh.Group, g.Id);
+        Assert.Equal(other.RetreatReadyAt, farm.State.Groups[fresh.Group].RetreatReadyAt);
+        farm.Run(Rules.RestTicks);
+        Assert.NotEqual(RetreatStatus.Resting, farm.State.RetreatStatusOf(0, other.Id));
+    }
+
+    /// <summary>En ny order gäller i stället, och den som har hunnit springa är andfådd ändå.</summary>
+    [Fact]
+    public void ANewOrderEndsIt()
+    {
+        foreach (var type in new[] { CommandType.MoveGroup, CommandType.AttackGroup, CommandType.HaltGroup })
+        {
+            var (farm, a, b) = Duel();
+            farm.State.Groups[b.Group].StillUntil = farm.State.TickCount + 100_000;
+            Retreat(farm, a);
+            farm.Run(Rules.TurnTicks + 10);
+            Assert.True(a.RetreatTicks > 0);
+            var (x, y) = type switch { CommandType.MoveGroup => (10, 10), CommandType.AttackGroup => (b.Group, 0), _ => (0, 0) };
+            farm.Command(type, a.Group, x, y);
+            Assert.Equal(0, a.RetreatTicks);
+            Assert.True(a.WindedTicks > 0, $"{type}: inte andfådd");
+        }
+    }
+
+    /// <summary>Under rasten, utan bensin och utan någon fiende i närheten går det inte, och då händer ingenting.</summary>
+    [Fact]
+    public void WhenItCanNotBeDoneNothingHappens()
+    {
+        void Stays(Farm farm, Person p, RetreatStatus why)
+        {
+            Assert.Equal(why, Status(farm, p));
+            Retreat(farm, p);
+            Assert.Equal(0, p.RetreatTicks);
+            Assert.Equal(0, farm.State.Groups[p.Group].RetreatReadyAt);
+            Assert.DoesNotContain(farm.State.Events, e => e.Kind == GameEventKind.Retreat);
+        }
         var (farm, a, b) = Duel();
         farm.State.Groups[a.Group].StillUntil = farm.State.TickCount + 100;
-        farm.Command(CommandType.MoveGroup, a.Group, 8, 20);
-        farm.Run(10);
+        Stays(farm, a, RetreatStatus.OnBreak);
+        farm.Run(5);
         Assert.Equal(b.Id, a.Foe);
-        Assert.Equal(Group.DirectionTo(a.Tile, b.Tile, -1), a.Facing);
-    }
 
-    /// <summary>En order att anfalla är ingen order att gå: då slåss de som förut. Och den som marscherar förbi en fiende utan att ha varit i strid stannar.</summary>
-    [Fact]
-    public void OnlyAnOrderToGoLetsThemLeave()
-    {
-        var (farm, a, b) = Duel();
-        farm.Command(CommandType.AttackGroup, a.Group, b.Group);
-        farm.Run(10);
-        Assert.Equal(0, a.LeavesUntil);
-        Assert.Equal(b.Id, a.Foe);
+        (farm, a, _) = Duel("traktorn");
+        Assert.Equal(RetreatStatus.Ready, Status(farm, a));
+        a.Fuel = 0;
+        Stays(farm, a, RetreatStatus.NoFuel);
 
         farm = new Farm(width: 60, height: 40);
-        var walker = farm.State.SpawnSoldier(0, farm.Data.Unit("rafsbrigaden"), new TilePoint(20, 18));
-        var guard = farm.State.SpawnSoldier(1, farm.Data.Unit("hogaffelgardet"), new TilePoint(30, 18));
-        farm.Run(60);
-        farm.Command(CommandType.MoveGroup, walker.Group, 45, guard.Tile.Y);
-        farm.RunUntil(() => walker.Foe == guard.Id && walker.CombatTicks > 0, 300, "soldaten stannar för vakten");
-        Assert.Equal(0, walker.LeavesUntil);
+        a = farm.State.SpawnSoldier(0, farm.Data.Unit("rafsbrigaden"), new TilePoint(20, 20));
+        b = farm.State.SpawnSoldier(1, farm.Data.Unit("rafsbrigaden"), new TilePoint(20 + Rules.Reach + 3, 20));
+        farm.Run(1);
+        Stays(farm, a, RetreatStatus.NoFoeNear);
+        // Grannens grupper lyder inte.
+        Assert.Equal(RetreatStatus.NotThisUnit, farm.State.RetreatStatusOf(0, b.Group));
+        Assert.Equal(RetreatStatus.NotThisUnit, farm.State.RetreatStatusOf(0, 999));
+        Assert.Equal(RetreatStatus.NotThisUnit, farm.State.RetreatStatusOf(0, -1));
+    }
+
+    /// <summary>Algot och Holger går därifrån ändå, kaffedrängen slåss inte och det som är uppställt för gott flyttar sig inte.</summary>
+    [Fact]
+    public void NotForThoseOnTheirOwn()
+    {
+        foreach (var u in TestData.Game.Units.Where(u => u.Hero || u.Server || u.Fixed is not null))
+        {
+            var farm = new Farm(width: 60, height: 40);
+            var p = farm.State.SpawnSoldier(0, u, new TilePoint(28, 20));
+            farm.State.SpawnSoldier(1, farm.Data.Unit("rafsbrigaden"), new TilePoint(30, 20));
+            farm.Run(1);
+            Assert.True(RetreatStatus.NotThisUnit == Status(farm, p), u.Id);
+        }
+    }
+
+    /// <summary>Är det vatten bakom dem springer de snett, och är det vatten åt alla håll blir de kvar.</summary>
+    [Fact]
+    public void WaterBehindThem()
+    {
+        var (farm, a, b) = Duel();
+        int away = a.Tile.X < b.Tile.X ? -1 : 1;
+        for (int y = 0; y < 40; y++) farm.State.Map.SetTerrain(new TilePoint(a.Tile.X + away * 3, y), Terrain.Water);
+        // En sjö tre rutor bort, från kant till kant: inte ens snett går det.
+        Assert.Equal(RetreatStatus.NoRoom, Status(farm, a));
+        // En tjärn: snett går det.
+        (farm, a, b) = Duel();
+        away = a.Tile.X < b.Tile.X ? -1 : 1;
+        for (int y = -1; y <= 1; y++) farm.State.Map.SetTerrain(new TilePoint(a.Tile.X + away * 3, a.Tile.Y + y), Terrain.Water);
+        var from = a.Tile;
+        farm.State.Groups[b.Group].StillUntil = farm.State.TickCount + 100_000;
+        Assert.Equal(RetreatStatus.Ready, Status(farm, a));
+        Retreat(farm, a);
+        var place = farm.State.Groups[a.Group].Anchor;
+        Assert.True(place.Y != from.Y && (place.X - from.X) * away > 0, $"från {from} till {place}");
+        farm.RunUntil(() => a.Tile == place, 300, "framme snett bakåt");
+    }
+
+    /// <summary>En match som sparas mitt i språnget är samma match när den laddas.</summary>
+    [Fact]
+    public void ASaveMidRetreatIsTheSameMatch()
+    {
+        var (farm, a, b) = Duel();
+        b.StrikeTimer = 20;
+        Retreat(farm, a);
+        farm.Run(Rules.TurnTicks + 4);
+        Assert.True(a.RetreatTicks > 0);
+        var loaded = Sim.Replay.Snapshot.Read<GameState>(Sim.Replay.Snapshot.Write(farm.State, farm.Data), farm.Data);
+        Assert.Equal(farm.State.Hash(), loaded.Hash());
+        for (int t = 0; t < 600; t++)
+        {
+            farm.State.Tick(Array.Empty<Command>());
+            loaded.Tick(Array.Empty<Command>());
+            Assert.True(farm.State.Hash() == loaded.Hash(), $"olika efter {t} tick");
+        }
     }
 }

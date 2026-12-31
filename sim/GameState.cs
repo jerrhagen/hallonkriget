@@ -252,11 +252,7 @@ public sealed partial class GameState
                     OrderUnits(c.Player, c.A, c.B, c.C);
                     break;
                 case CommandType.MoveGroup:
-                    if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop)
-                    {
-                        LeaveTheFight(sent);
-                        MoveGroup(c.Player, c.A, stop);
-                    }
+                    if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop) MoveGroup(c.Player, c.A, stop);
                     break;
                 case CommandType.AttackGroup:
                     if (CanAimAtGroup(c.Player, c.B)) AttackGroup(c.Player, c.A, c.B);
@@ -305,6 +301,9 @@ public sealed partial class GameState
                     break;
                 case CommandType.StormGroup:
                     StormGroup(c.Player, c.A);
+                    break;
+                case CommandType.RetreatGroup:
+                    RetreatGroup(c.Player, c.A);
                     break;
                 case CommandType.FeedGroup:
                     FeedGroup(c.Player, c.A);

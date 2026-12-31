@@ -2,32 +2,33 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
-## 2026-12-31: Att dra sig ur en strid (försök, gäller om Aron säger ja)
+## 2026-12-31: Reträtt
 
-Arons bror hade svårt att styra trupperna. Mätt: tio krattor mot tio krattor som får order att gå därifrån efter två, sex och tolv sekunder får undan 3, 1 och 1.
+Arons bror hade svårt att styra trupperna. Mätt: tio krattor mot tio krattor som får order att gå därifrån efter två, sex och tolv sekunder får undan 3, 1 och 1. Det var så det var tänkt: under Strid, Sammanstötning, säger designdokumentet att en grupp inte kan dras tillbaka när den låst sig. Det första försöket ändrade den regeln, så att en vanlig order att gå fick loss dem. Det valdes bort för Arons idé:
 
-**Det här ändrar något som designdokumentet fastslår.** Under Strid, Sammanstötning, står det: "En grupp kan inte dras tillbaka när den låst sig, bara de bakre raderna lyder order. … Allt detta är KaM." Det var alltså inget fel. Dokumentet är inte ändrat: säger Aron ja ska den meningen skrivas om.
+"Angående regeln, skulle man kunna tänka sig en ny knapp med "reträtt" eller "bakåt", som gör att alla springer "bakåt" från fienden likt en omvänd charge, för att den gruppera sig igen? Då drar man sig ur striden så gott det går, kanske hamnar lite huller om buller för att några springer snett etc, men får möjlighet att dra sig ur en situation där man är "sax mot sten" för att kanske kunna omgruppera, få fram annat förband etc. Risken är ju att man blir jagad och huggen i ryggen i ännu mer utspridd formaigon och åker på ännu mer stryk"
 
-- **Orsaken var inte slagen i ryggen.** Av 120 till 150 slag efter ordern kom bara 6 till 13 från sidan eller bakifrån. Den som har en fiende intill sig stod kvar och slogs vad ordern än sade. Att bara ta bort den dubbla skadan hade därför inte hjälpt.
-- **Regeln:** en grupp som får order att gå, och där någon har en fiende intill sig, vänder ryggen till och går. Det tar en halv sekund att vända sig om, och slagen i ryggen tar dubbelt som vanligt. Den som träffas då stannar och slåss vidare, och kan försöka igen efter tjugo sekunder. De andra går i högst femton sekunder utan att stanna för den som står intill. Siffrorna står i `rules.leave` i `data/units.json`, koden i `sim/Military/GameState.Leave.cs`.
-- **Så många av tio kommer undan** (order efter 2, 6 och 12 sekunder, 100 strider per tal, före och efter):
+- **En egen order,** `RetreatGroup`. Alla vänder ryggen till, springer tio rutor rakt bort från fienden, var och en för sig, och ställer upp sig igen med ansiktet mot den. Farten är stormningens, i högst sex sekunder. Är det vatten eller en gärdsgård bakom dem springer de snett bakåt, och går inte det heller är knappen blek. Hållet räknas ut en gång, när ordern ges. Koden ligger i `sim/Military/GameState.Retreat.cs` och siffrorna i `rules.retreat` i `data/units.json`.
+- **Det kostar.** Det tar en halv sekund att vända sig om, och slagen i ryggen är dubbla. Den som träffas stannar och slåss vidare. Den som är snabbare hinner ifatt. Efteråt är de andfådda i åtta sekunder som efter en stormning, och gruppen vilar i fyrtio innan den kan göra om det, också om man delar den eller slår ihop den.
+- **En vanlig order att gå är som förut.** Meningen i designdokumentet gäller, och har fått ett tillägg om reträtten.
+- **Så många av tio kommer undan** (order efter 2, 6 och 12 sekunder, 100 strider per tal; med reträtten får de sedan order att gå hem när de har ställt upp sig):
 
-| Tio … mot … | Före | Efter |
+| Tio … mot … | Order att gå | Reträtt |
 | --- | --- | --- |
-| krattor mot tio krattor | 3,0 / 1,3 / 1,4 | 6,8 / 6,2 / 6,1 |
-| högafflar mot tio högafflar | 3,9 / 3,0 / 2,8 | 7,4 / 7,1 / 7,1 |
-| krattor mot tio högafflar | 3,5 / 0 / 0 | 8,3 / 7,7 / 6,9 |
-| krattor mot sex suggor | 2,9 / 0,1 / 0 | 6,6 / 5,3 / 4,4 |
-| krattor mot tio suggor | 2,4 / 0 / 0 | 5,5 / 3,6 / 2,1 |
-| högafflar mot tio krattor (de vinner om de står kvar) | 9,9 / 10 / 10 | 9,1 / 9,4 / 9,7 |
+| krattor mot tio krattor | 3,0 / 1,3 / 1,4 | 6,6 / 5,0 / 4,9 |
+| högafflar mot tio högafflar | 3,9 / 3,0 / 2,8 | 7,6 / 7,2 / 6,8 |
+| krattor mot tio högafflar | 3,5 / 0 / 0 | 8,9 / 7,6 / 6,9 |
+| krattor mot sex suggor | 2,9 / 0,1 / 0 | 5,6 / 4,9 / 4,3 |
+| krattor mot tio suggor | 2,4 / 0 / 0 | 4,0 / 3,4 / 2,2 |
+| högafflar mot tio krattor (de vinner om de står kvar) | 9,9 / 10 / 10 | 9,0 / 9,4 / 9,6 |
 
-- **Att klicka om och om igen hjälper inte,** för den som blev kvar måste vila först. Utan vilan kom nio av tio krattor undan från tio andra för den som klickade en gång i sekunden.
-- **Prövat och inte valt:** att alla går i ett visst antal sekunder utan att kunna stoppas. Är fienden lika snabb följer den ett steg bakom utan att hinna slå, så allt hängde på om tiden räckte: med nio sekunder kom 2,5 av 10 krattor undan (order efter sex sekunder), med tolv 9,9.
-- **Bara spelarens order,** alltså kommandona, också mot andra och i repriser. Datorn drar sig ur närstrider ibland, till exempel när den kallar hem vakten från snåret, men dess grupper stannar som förut. Med regeln också för datorn vann Torpet 43,5 procent i stället för 47 på grannarna, och 46,5 i stället för 51,5 med platserna, och på grannarna avgjorde snåret 36,5 procent av matcherna i stället för 50. Det är 200 matcher var, så vinstandelarna kan vara slump. Det går inte att ställa om datorn i dag. Ska den också få göra det räcker det att flytta anropet av `LeaveTheFight` in i `MoveGroup`, och sedan mäta om.
-- **Datorns matcher är desamma som förut.** `prestanda summor` ger lika summor med och utan regeln i alla 25 raderna. Mot den förra versionen ser alla summor olika ut, för speldatan och soldaten har fått nya fält. Regelversionen är kvar på 39, som inte är utgiven.
-- **Gubben** lyder alltid, som förut. **En grupp som skjuter på håll,** utan någon fiende intill sig, stannar och skjuter som förut. **Den som har rast, eller är på ett fordon utan bränsle,** kommer ingenstans, och slåss vidare i stället för att vända ryggen till.
-- **Den låtsade nybörjaren** vinner lika ofta: 79 procent på normal, förut 79,5 (200 matcher). Alla uppdragen vinns med sina spelplaner, 30 av 30.
-- **I bild:** `docs/granskning/dra-sig-ur/slagfaltet.jpg`, tio krattor som får order att gå efter sju sekunder: när ordern ges, två och åtta sekunder senare. Två blev kvar. Den sista rutan visar också att det gäller att gå långt nog: de som stannade nio rutor bort blev upphunna.
+- **Reträtten räddar ingen ensam.** Fienden kommer efter, och den som bara står kvar där de ställde upp sig förlorar striden som förut. Den ger några sekunder till att skicka fram någon annan eller gå vidare.
+- **Avståndet och tiden är provade.** Med nio rutor och fem sekunder kom 5,8 / 4,3 / 4,1 krattor undan från tio andra. Med tolv rutor och sju sekunder hann inte ens suggorna ifatt: 6,0 / 6,0 / 5,0 av tio kom undan.
+- **Knappen** ligger på Stormas plats så länge en fiende är intill gruppen, i arméfliken och vid tummen, så inget flyttar sig. Den som aldrig stormar har en tom plats där, och får också den. Tangenten är Backsteg, för alla bokstäver är tagna. Rutan säger hur länge gruppen vilar. Algot, Holger, kaffedrängen och det som sitter i vedtraven och hundkojan har den inte.
+- **Det går inte** under kafferasten, i kyrktiden eller med ett fordon utan bensin.
+- **Datorn använder den inte,** så dess matcher är desamma som förut. Det gick att se i det första försöket vad det annars gör: med regeln också för datorn avgjorde snåret 36,5 procent av matcherna på grannarna i stället för 50.
+- **Kommandot är nytt** i repriser, sparfiler och nätet (nummer 32). Regelversionen är kvar på 39, som inte är utgiven, och nätets protokoll på 10: olika regler säger redan nej till varandra i lobbyn.
+- **I bild:** `docs/granskning/dra-sig-ur/retratten.jpg`, tio krattor mot tio: när ordern ges, två och fem sekunder senare. En blev kvar.
 
 ## 2026-12-31: Trupperna från tangentbordet
 

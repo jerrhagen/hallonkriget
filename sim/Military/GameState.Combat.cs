@@ -70,7 +70,8 @@ public sealed partial class GameState
                 }
                 Emit(new GameEvent(GameEventKind.Strike, p.Owner, p.Id, foe.Id, At: foe.Tile));
                 int damage = Damage(p, attack, foe, flank: true);
-                CaughtLeaving(foe);
+                // Upphunnen: den som var på väg bort måste stanna och slåss.
+                EndRetreat(foe);
                 Hurt(foe, damage, p);
                 if (storm && u.Pushes) Push(p, foe, u.Storm);
                 // Den som just fick ett slag av sin motståndare hinner inte slå i samma ögonblick: de slår varannan gång.
@@ -220,7 +221,7 @@ public sealed partial class GameState
         _players[p.Owner].SoldiersLost++;
         if (u.Hero)
         {
-            p.StormTicks = p.WindedTicks = p.LeavesUntil = 0;
+            p.StormTicks = p.WindedTicks = p.RetreatTicks = 0;
             p.OnSignal = false;
             HeroLeaves(p);
             return;
@@ -238,7 +239,7 @@ public sealed partial class GameState
         p.Fuel = 0;
         p.Clashes = 0;
         p.Medal = false;
-        p.StormTicks = p.WindedTicks = p.LeavesUntil = 0;
+        p.StormTicks = p.WindedTicks = p.RetreatTicks = 0;
         p.OnSignal = false;
     }
 

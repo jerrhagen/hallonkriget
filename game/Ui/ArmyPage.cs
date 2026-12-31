@@ -58,11 +58,11 @@ public partial class ArmyPage : Page
     {
         if (Hud.Ticking) Hud.DoneTicking();
         Refresh();
-        if (_keyed.GetValueOrDefault(key) is { Disabled: false } b) b.EmitSignal(BaseButton.SignalName.Pressed);
+        if (_keyed.GetValueOrDefault(key) is { Disabled: false, Visible: true } b) b.EmitSignal(BaseButton.SignalName.Pressed);
     }
 
     /// <summary>Knappens namn i rutan, med tangenten inom parentes. En surfplatta har inga tangenter att visa.</summary>
-    private static string WithKey(string title, Key key) => Tablet.IsOn ? title : $"{title} ({key})";
+    private static string WithKey(string title, Key key) => Tablet.IsOn ? title : $"{title} ({(key == Key.Backspace ? "Backsteg" : key)})";
 
     private List<Group> Chosen => GroupOrders.Chosen(Hud);
 
@@ -583,7 +583,7 @@ public partial class ArmyPage : Page
     }
 
     /// <summary>
-    /// Med fingrarna ligger Anfall, Storma och Halt vid tummen (HandBar), och de som är kvar här är större och har sitt namn på sig.
+    /// Med fingrarna ligger Anfall, Storma (eller Reträtt) och Halt vid tummen (HandBar), och de som är kvar här är större och har sitt namn på sig.
     /// </summary>
     private void BuildCommands(List<Group> chosen)
     {
@@ -606,10 +606,11 @@ public partial class ArmyPage : Page
         }
         void Order(CommandType type, Func<Group, int>? a = null) => orders.Give(type, a);
 
-        IconButton? attack = null, storm = null;
+        IconButton? attack = null, storm = null, retreat = null;
+        Control? empty = null;
         if (!fingers && orders.CanFight) attack = Add("anfall", "Anfall", Key.T, orders.AttackText(), () => Hud.Tools.Toggle(MapTools.Tool.Attack));
         // Den som aldrig stormar har en tom plats, så att Gå och de andra ligger där de brukar.
-        if (!fingers && !loner && !orders.EverStorms) grid.AddChild(new Control { CustomMinimumSize = new Vector2(Command, 0), MouseFilter = MouseFilterEnum.Ignore });
+        if (!fingers && !loner && !orders.EverStorms) grid.AddChild(empty = new Control { CustomMinimumSize = new Vector2(Command, 0), MouseFilter = MouseFilterEnum.Ignore });
         if (!fingers && !loner && orders.EverStorms)
         {
             storm = Add("storma", "Storma", Key.Y, "", orders.Storm);
@@ -617,6 +618,17 @@ public partial class ArmyPage : Page
             {
                 c.Title(WithKey("Storma", Key.Y)).Line(GroupOrders.StormText);
                 if (storm.Disabled) c.Line(orders.WhyNoStorm(), Style.Red);
+            });
+        }
+        // Så länge gruppen är i närstrid ligger Reträtt på samma plats, så att inget flyttar sig.
+        if (!fingers && !loner)
+        {
+            retreat = Add("retratt", "Reträtt", Key.Backspace, "", orders.Retreat);
+            retreat.Visible = false;
+            Hud.Card.Explain(retreat, c =>
+            {
+                c.Title(WithKey("Reträtt", Key.Backspace)).Line(orders.RetreatText);
+                if (retreat.Disabled) c.Line(orders.WhyNoRetreat(), Style.Red);
             });
         }
         var march = Add("ga", "Gå", Key.U, Tablet.Point("Högerklicka på marken. Dra för att välja åt vilket håll de ska stå.", "Tryck på marken. Håll kvar fingret tills ringen är hel och dra, så väljer du åt vilket håll de ska stå."), () => Hud.Tools.Toggle(MapTools.Tool.March));
@@ -650,6 +662,13 @@ public partial class ArmyPage : Page
             {
                 storm.Disabled = !orders.CanStorm;
                 storm.SetChosen(orders.IsStorming);
+            }
+            if (retreat is not null)
+            {
+                retreat.Visible = orders.ShowsRetreat;
+                if ((storm ?? empty) is { } place) place.Visible = !retreat.Visible;
+                retreat.Disabled = !orders.CanRetreat;
+                retreat.SetChosen(orders.IsRetreating);
             }
             if (deeper is not null) deeper.Disabled = chosen.All(g => Width(g) <= 1);
             if (wider is not null) wider.Disabled = chosen.All(g => Width(g) >= g.Members.Count);

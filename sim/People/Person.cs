@@ -179,11 +179,8 @@ public sealed class Person
     /// <summary>Tick tills soldaten har hämtat andan efter en stormning: så länge går hen långsammare och har sämre försvar.</summary>
     public int WindedTicks { get; internal set; }
 
-    /// <summary>
-    /// Fram till det ticket går soldaten sin väg ur en strid, i stället för att stanna för den som står intill (GameState.Leave.cs). Ligger
-    /// det bakåt i tiden är det då soldaten blev upphunnen eller var framme. Noll: har aldrig dragit sig ur en strid.
-    /// </summary>
-    public int LeavesUntil { get; internal set; }
+    /// <summary>Tick kvar av reträtten: först vänder sig soldaten om, och sedan springer den bort utan att stanna för den som står intill.</summary>
+    public int RetreatTicks { get; internal set; }
 
     /// <summary>Språnget är på Holgers visselpipa. Då blir ingen andfådd efteråt.</summary>
     public bool OnSignal { get; internal set; }
@@ -362,7 +359,7 @@ public sealed class Person
         h.Add(LastStepAt);
         h.Add(StormTicks);
         h.Add(WindedTicks);
-        h.Add(LeavesUntil);
+        h.Add(RetreatTicks);
         h.Add(OnSignal);
         h.Add(HurryTicks);
         h.Add(Breach);
