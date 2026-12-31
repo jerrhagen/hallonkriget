@@ -28,9 +28,9 @@
 
 ## Det som kräver en regeländring
 
-Ett förslag per rad. Det första är löst på ett annat sätt, med en egen order (Reträtt, se `docs/beslut.md`). De andra är inte gjorda.
+Ett förslag per rad. Det första är löst på ett annat sätt, med en egen order (Reträtt), och det andra är gjort som det står (båda i `docs/beslut.md`, 31 december 2026). De andra är inte gjorda.
 
 - **Det går knappt att dra sig ur en strid.** Tio krattor mot tio krattor som får order att gå därifrån två, sex eller tolv sekunder in: tre av tio kommer undan. Mot högafflar en eller ingen efter sex sekunder. Förslag: den som har fått order att gå får inga slag i ryggen de första två sekunderna.
-- **Den som skjuter går inte sin väg** så länge en fiende är inom skotthåll. Av 400 slangbellor som fick order att gå gick ingen. Det syns nu på raden, men de står kvar. Förslag: en order att gå gäller på en gång för den som inte har någon intill sig.
+- **Den som skjuter går inte sin väg** så länge en fiende är inom skotthåll. Av 400 slangbellor som fick order att gå gick ingen. Förslag: en order att gå gäller på en gång för den som inte har någon intill sig.
 - **En grupp står still bredvid en annan grupps strid.** Förslag: en grupp utan order hjälper en egen grupp som slåss inom sex rutor.
 - **Slangbellorna går hem över hela kartan när de har skjutit slut** och skiljs från dem de är sparade med. Förslag: de ställer sig bakom gruppen de kom med och går hem först när spelaren säger till.
