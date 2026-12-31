@@ -380,10 +380,47 @@ public class RetreatTests(ITestOutputHelper output)
         var fresh = farm.State.SpawnSoldier(0, farm.Data.Unit("rafsbrigaden"), new TilePoint(20, 24));
         farm.Run(1);
         Assert.Equal(0, farm.State.Groups[fresh.Group].RetreatReadyAt);
+        int storm = g.StormReadyAt;
+        Assert.True(storm > farm.State.TickCount);
         farm.Command(CommandType.MergeGroups, fresh.Group, g.Id);
         Assert.Equal(other.RetreatReadyAt, farm.State.Groups[fresh.Group].RetreatReadyAt);
+        // Inte heller stormningens vila, som reträtten ger, går att slippa på det sättet.
+        Assert.Equal(storm, farm.State.Groups[fresh.Group].StormReadyAt);
+        Assert.Equal(StormStatus.Resting, farm.State.StormStatusOf(0, fresh.Group));
         farm.Run(Rules.RestTicks);
         Assert.NotEqual(RetreatStatus.Resting, farm.State.RetreatStatusOf(0, other.Id));
+    }
+
+    /// <summary>Den som är hungrig går till bordet först när reträtten är slut, också när den snabba hinner fram långt innan tiden är ute.</summary>
+    [Theory]
+    [InlineData("rafsbrigaden", 1)]
+    [InlineData("rafsbrigaden", 6)]
+    [InlineData("flaskkavalleriet", 1)]
+    [InlineData("flaskkavalleriet", 6)]
+    [InlineData("cykelkaren", 6)]
+    public void TheHungryLineUpBeforeTheyEat(string unit, int count)
+    {
+        var farm = new Farm(width: 60, height: 40);
+        var us = Enumerable.Range(0, count).Select(i => farm.State.SpawnSoldier(0, farm.Data.Unit(unit), new TilePoint(28, 20 - count / 2 + i))).ToList();
+        var b = farm.State.SpawnSoldier(1, farm.Data.Unit("rafsbrigaden"), new TilePoint(30, 20));
+        farm.Run(2);
+        farm.State.Groups[b.Group].StillUntil = 100_000;
+        farm.Put(farm.PlaceDone("kafferepet", 16, 25), "knackebrod", 10);
+        foreach (var p in us) p.Mood = farm.Data.Units[p.Unit].Mood / 3;
+        Retreat(farm, us[0]);
+        Assert.All(us, p => Assert.True(p.RetreatTicks > 0));
+        bool ate = false;
+        for (int t = 0; t < 400; t++)
+        {
+            farm.Run(1);
+            foreach (var p in us)
+            {
+                bool eats = p.Job is PersonJob.ToEat or PersonJob.Eating;
+                ate |= eats;
+                Assert.False(eats && p.RetreatTicks > 0, $"{p.Id} går och äter mitt i reträtten, efter {t} tick");
+            }
+        }
+        Assert.True(ate, "ingen gick och åt");
     }
 
     /// <summary>En ny order gäller i stället, och den som har hunnit springa är andfådd ändå.</summary>

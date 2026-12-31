@@ -380,7 +380,8 @@ public sealed partial class GameState
     {
         if (id == other || OwnGroup(player, id) is not { } g || OwnGroup(player, other) is not { } o || o.Unit != g.Unit) return;
         int max = Data.Units[g.Unit].GroupMax;
-        g.RetreatReadyAt = IntMath.Max(g.RetreatReadyAt, o.RetreatReadyAt);
+        if (g.Members.Count < max && IntMath.Max(g.RetreatReadyAt, o.RetreatReadyAt) is var rested && rested > TickCount)
+            (g.RetreatReadyAt, g.StormReadyAt) = (rested, IntMath.Max(g.StormReadyAt, o.StormReadyAt));
         while (o.Members.Count > 0 && g.Members.Count < max)
         {
             int m = o.Members[0];
@@ -636,7 +637,7 @@ public sealed partial class GameState
         }
 
         if (p.MealDue && p.Foe < 0 && p.RetreatTicks == 0 && GoForMeal(p)) return;
-        if (p.Foe < 0 && g.Order != GroupOrder.Move && !u.Hero && SoldierWantsFood(p, g) && TryGoEat(p)) return;
+        if (p.Foe < 0 && p.RetreatTicks == 0 && g.Order != GroupOrder.Move && !u.Hero && SoldierWantsFood(p, g) && TryGoEat(p)) return;
 
         var slot = PlaceOnRoute(g, p) ?? SlotFor(g, g.Members.IndexOf(p.Id), p);
         if (p.Tile == slot)
