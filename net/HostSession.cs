@@ -409,6 +409,10 @@ public sealed partial class HostSession : NetSession
         return unique;
     }
 
+    /// <summary>Är unique det namn som UniqueName gav någon som ville heta wanted?</summary>
+    private static bool IsNumbered(string unique, string wanted) =>
+        unique.Length > wanted.Length + 1 && unique.StartsWith(wanted + " ", StringComparison.Ordinal) && unique.AsSpan(wanted.Length + 1).IndexOfAnyExceptInRange('0', '9') < 0;
+
     // ---- Anslutningarna ----
 
     protected override void OnConnected(int peer)
@@ -517,7 +521,11 @@ public sealed partial class HostSession : NetSession
         if (step > game.NextStep + Lockstep.MaxStepsAhead) throw new InvalidDataException("Listan är för långt fram");
         // Bara värden ger tillbaka en gård, och bara i sin egen lista.
         if (commands.Any(c => c.Type == CommandType.HumanReturns)) throw new InvalidDataException("Det bestämmer värden");
-        if (!game.Needed(player, step) || !game.AddBatch(player, step, commands)) return;
+        if (!game.Needed(player, step) || game.HasBatch(player, step)) return;
+        // Bara värden lämnar över en gård till datorn, i det första steget som saknas (TakeOver). Gjorde en gäst det längre fram blev det
+        // ett hål före, som ingen fyllde, och matchen stod för alltid. En lista som vi redan har får innehålla det: då kom den härifrån.
+        if (commands.Any(c => c.Type == CommandType.ComputerTakeover)) throw new InvalidDataException("Det bestämmer värden");
+        if (!game.AddBatch(player, step, commands)) return;
         RecentIsDue();
         SendToOthers(new StepBatch((byte)player, step, commands) { Round = Round }, except: _seats[player].Peer);
     }
@@ -565,7 +573,10 @@ public sealed partial class HostSession : NetSession
         if (player < 0)
         {
             string name = CleanName(hello.Name);
-            player = _seats.FindIndex(s => !s.IsComputer && s.Slot.Name == name && (s.Peer < 0 || Now - s.LastHeard > QuietMs));
+            bool IsAway(Seat s) => !s.IsComputer && s != _seats[HostSeat] && (s.Peer < 0 || Now - s.LastHeard > QuietMs);
+            player = _seats.FindIndex(s => IsAway(s) && s.Slot.Name == name);
+            // Den som fick heta "Kalle 2" i lobbyn, för att någon annan redan hette Kalle, säger fortfarande bara Kalle.
+            if (player < 0) player = _seats.FindIndex(s => IsAway(s) && IsNumbered(s.Slot.Name, name));
         }
         if (player < 0 || player == HostSeat || _seats[player].IsComputer)
         {

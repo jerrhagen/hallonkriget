@@ -16,5 +16,5 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(TEXTURE, UV) * ton;
-	COLOR = vec4(pa_marken(t.rgb, plats.xy), dorrjord(t.a, plats.w, plats.z));
+	COLOR = vec4(pa_marken_i(t.rgb, kast_mjukt(plats.xy)), dorrjord(t.a, plats.w, plats.z));
 }
