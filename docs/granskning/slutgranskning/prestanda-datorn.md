@@ -216,6 +216,73 @@ Provet `slumpklick.py vag` gör allt i den första tabellen och tar tre minuter.
 
 Det som ligger närmast gränsen nu är figurerna själva, omkring tjugo ting var. 432 stycken gav drygt 10 000, så det skulle krävas omkring 1 400 i bild på en gång.
 
+## Tredje steget: muren medan man drar, och torpet fullt av folk
+
+Mätt den 31 december på kvällen, mot `main` vid `5df343ff`.
+
+### Muren
+
+Granskningen av andra steget hittade en skevhet: en lång mur i paus var billig när den låg där, men tyngre medan man drog. Allt som väntade ritades om för varje ny ruta. Nu har varje slag sin egen yta (`game/Ui/StakedOut.cs`), och murarna, kryssen och det som ska rivas läggs till ett och ett. Allt ritas om först när något försvinner eller byter plats.
+
+160 rutor gärdsgård i paus, medan man drar, i ms. Medel av fem varv, växelvis:
+
+| | Före andra steget | Efter andra steget | Nu |
+|---|---|---|---|
+| medel | 4,9 | 4,1 | 2,6 |
+| 99 av 100 bildrutor under | 9,0 | 11,0 | 6,6 |
+| den värsta | 11,4 | 12,3 | 10,2 |
+
+Att dra 160 rutor väg, och sedan grus på den, är ungefär som på `main` (tre varv): 99 av 100 under 5,4 ms för vägen mot 6,0, och 6,4 för gruset mot 6,7.
+
+### Torpet fullt av folk
+
+En sen match på `grannarna` (frö 8, 95 minuter, 115 egna och 107 hos grannen) med 72 räfsare till runt husen: 187 egna, 294 på kartan. Matchen går i vanlig fart. Räfsarna står still och de andra arbetar och går. Medel av fem varv, växelvis, utan ritandet:
+
+| | Före | Nu |
+|---|---|---|
+| `--zoom=0.25`, hela torpet i bild | 3,89 | 3,29 |
+| samma, bildrutor med ett steg i simuleringen | 5,93 | 5,01 |
+| samma, 99 av 100 under | 8,7 | 7,8 |
+| `--zoom=0.35` | 3,58 | 3,30 |
+| samma, bildrutor med ett steg i simuleringen | 5,43 | 4,94 |
+| samma, 99 av 100 under | 7,9 | 8,0 |
+| `--zoom=1`, nära (fyra varv efter) | 2,80 | 2,86 |
+
+Med hela torpet i bild är alltså en bildruta 15 procent lättare. Nära, där bara några få syns, går det inte att mäta någon skillnad, och de tyngsta bildrutorna på 0,35 är som förut. Det som är rättat:
+
+- **Figurens leder räknades två gånger** på långt håll, en gång för ytterkonturen och en för figuren (`game/View/Klippdocka.cs`). Nu en gång. Vad just det ger har jag inte kunnat mäta för sig.
+- **Figurens bitar gick en omväg till motorn.** De går nu rakt till den, med samma anrop som motorn själv gjorde. Omkring 45 figurer ritas om i varje bildruta i den här vyn, och tiden för dem gick från 1,36 till 1,06 ms (två varv).
+- **Minikartans soldater** ritades om tio gånger i sekunden också när ingen hade gått. Nu bara när någon har bytt ruta eller en annan grupp är vald. Det kostade 0,5 ms i ett steg. I den här matchen går det nästan alltid någon, och då är det 0,4; står alla still är det 0.
+
+```
+xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path game --audio-driver Dummy --rendering-driver opengl3 --fixed-fps 60 --resolution 1280x720 -- \
+  --utan-gomt --karta=grannarna --fro=8 --spola=95 --bara-bodarna --dator --lager=torpet --kamera=20,27 --zoom=0.25 --timme=12 --regn=0 --tatt \
+  --klicka="tider:varm;trupp:rafsbrigaden,9,10,22;trupp:rafsbrigaden,9,16,22;…;v1200;tider:folk;v900;tider:slut;v1;slut"
+```
+
+Räfsarna ställs på kolumnerna 10, 16, 22 och 28, på raderna 22 och 34.
+
+**Bilden är lika punkt för punkt** i fjorton bilder mot `main`: torpet på fyra avstånd, natt i regn, strid, Bara det man ser, murar, staket, väg och grus i paus, en mur som ligger kvar medan en ny dras, en mur och en väg som rivs, och torpet på telefonen. En telefonbild ska tas utan `tider:`: mätstegen stänger av ritandet, och då hinner den målade marken aldrig målas.
+
+### Det som är kvar per person
+
+Tiderna är ur samma match med hela torpet i bild. Vad det skulle ge är min uppskattning.
+
+| Vad | Kostar | Vad det skulle ge | Varför det inte är gjort |
+|---|---|---|---|
+| Ritanropen: 1 386 i en bildruta, varav de 72 räfsarna 248 (3,4 var). Figurens ytterkontur ligger i en egen bild, och därför börjar ett nytt anrop två gånger för var och en | Går inte att mäta här, grafikkortet betalar | Troligen mest av allt på en gammal dator | Ytterkonturen måste in i samma ark som figuren: nya bilder, och hur de läses in |
+| Ting: 5 829 i bild, varav räfsarna 26 var | Långt under motorns 32 768 | Lite | Bitarna i ett svep per figur blir ett eget anrop var, och kan bli sämre |
+| Figurerna som ritas om (`Klippdocka._Draw`), omkring 45 i varje bildruta | 1,06 ms | Lite till | Resten är motorns egna anrop, två per bit |
+| Folket räknas om (`PersonView.Sync`), 294 personer | 0,95 ms per steg | Lite: 3 µs var | Hela figurernas logik |
+| Växterna som viker undan (`Undergrowth.Tick`) | 0,86 ms per steg | Hälften | Den som står still kan få sitt förra svar, men då måste växterna säga till när de byts |
+| Slagskuggorna (`Shadows.Draw`) | 0,3 ms och 9 kB skräp i varje bildruta | Hälften | Utspritt på många små frågor |
+| Skräpsamlaren: 46 kB skräp i varje bildruta | 4 till 6 ms, var tredje sekund | Färre stopp, inte kortare | Ingen enskild syndare: folket 5 kB, skuggorna 9, husen 5, gränssnittet 6 |
+| Husen, ljudet och stigens slitage | 0,23, 0,12 och 0,10 ms | Inget | Behövs inte |
+
+Namnskyltar över folket finns inte, så de kostar inget.
+
+Tredje steget är provat: `dotnet build` utan varningar, `dotnet test -c Release` (1 979 tester i simuleringen och 173 i nätet), och `slumpklick.py` `vag`, `pynt`, `sidor`, `match --klick 4000 --platser` på datorn och med `--telefon`, `--klick 3000 --platser --surfplatta`, `--klick 3000 --slagfalt`, `--klick 2000 --sikt` och `--klick 2000 --skrap 40`. 0 fel. `sim/`, `net/` och `data/` är orörda.
+
 ## Det som är kvar
 
 En varm match, långt håll, i ett steg av simuleringen (6 ms). Uppskattningarna är mina.
@@ -223,9 +290,9 @@ En varm match, långt håll, i ett steg av simuleringen (6 ms). Uppskattningarna
 | Vad | Kostar | Vad det skulle ge | Risk |
 |---|---|---|---|
 | Allt folk räknas om, 431 personer (`PersonView.Sync`) | 1,2 ms | Lite: det är 3 µs var | Medel, det är hela figurernas logik |
-| Dockorna som syns ritas med två anrop till motorn per bit (`DrawPiece` i `game/View/Klippdocka.cs`), omkring 34 i varje bildruta | 0,85 ms, i varje bildruta | Kanske hälften, om bitarna läggs i ett svep per docka | Kanterna kan bli annorlunda på allt folk |
+| (Delvis rättat i tredje steget) Dockorna som syns ritas med två anrop till motorn per bit (`DrawPiece` i `game/View/Klippdocka.cs`), omkring 34 i varje bildruta | 0,85 ms, i varje bildruta | Kanske hälften, om bitarna läggs i ett svep per docka | Kanterna kan bli annorlunda på allt folk |
 | Växterna som viker undan (`Undergrowth.Tick`) | 0,55 ms | Hälften | Liten |
-| Minikartans prickar | 0,33 ms | Lite | Liten |
+| Minikartans prickar (rättat i tredje steget) | 0,33 ms | Lite | Liten |
 | Slagskuggorna (`game/View/Shadows.cs`) | 0,3 ms, i varje bildruta | Hälften | Liten |
 
 Vill man veta mer om trängseln är nästa steg inte mer kod, utan en mätning på en riktig dator med ett svagt grafikkort. `--matare` och mätstegen här går att köra där också.

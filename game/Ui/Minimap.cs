@@ -115,6 +115,8 @@ public partial class Minimap : Control
             MoveChild(_shade, 1);
         }
         (_lookedAt, _groundLook, _houseLook, _drawnTick, _drawnView) = (-1, 0, 0, -1, default);
+        LookForSoldiers();
+        _soldiers.QueueRedraw();
         _shaded = false;
         Refresh();
     }
@@ -163,7 +165,7 @@ public partial class Minimap : Control
         if (_drawnTick != State.TickCount)
         {
             _drawnTick = State.TickCount;
-            _soldiers.QueueRedraw();
+            if (LookForSoldiers()) _soldiers.QueueRedraw();
         }
         bool busy = _places.Count > 0 || _hud.Marks?.Places.Any() == true;
         if (busy || _pulse > 0)
@@ -268,32 +270,46 @@ public partial class Minimap : Control
             on.DrawPolyline(Style.PencilRing(OnPaper(p.X + 0.5f, p.Y + 0.5f), Vector2.One * 9), Style.Pencil, 1.8f, true);
     }
 
+    private List<(TilePoint At, byte Owner)> _dots = new(), _dotsBefore = new();
+    private List<(TilePoint At, byte Owner, bool Chosen)> _pennants = new(), _pennantsBefore = new();
+
+    /// <summary>Har någon soldat bytt ruta, eller har en annan grupp valts? En armé som står still behöver inte ritas om tio gånger i sekunden.</summary>
+    private bool LookForSoldiers()
+    {
+        (_dots, _dotsBefore, _pennants, _pennantsBefore) = (_dotsBefore, _dots, _pennantsBefore, _pennants);
+        _dots.Clear();
+        _pennants.Clear();
+        foreach (var p in State.People)
+            if (p.Role == PersonRole.Soldier && !p.Inside && _hud.Eyes.Sees(p)) _dots.Add((p.Tile, p.Owner));
+        foreach (var g in State.Groups)
+            if (!g.IsEmpty && _hud.Eyes.Sees(g)) _pennants.Add((State.GroupCenter(g), g.Owner, _hud.SelectedGroups.Contains(g.Id)));
+        return !_dots.SequenceEqual(_dotsBefore) || !_pennants.SequenceEqual(_pennantsBefore);
+    }
+
     private void DrawSoldiers(Control on)
     {
         int players = State.Players.Count;
-        foreach (var p in State.People)
+        foreach (var (tile, owner) in _dots)
         {
-            if (p.Role != PersonRole.Soldier || p.Inside || !_hud.Eyes.Sees(p)) continue;
-            var at = OnPaper(p.Tile.X + 0.5f, p.Tile.Y + 0.5f);
+            var at = OnPaper(tile.X + 0.5f, tile.Y + 0.5f);
             _ink.Disc(at, 1.7f, Style.PaperLight);
-            _ink.Disc(at, 1.1f, ColorOf(p.Owner, _hud.Me, players));
+            _ink.Disc(at, 1.1f, ColorOf(owner, _hud.Me, players));
         }
-        foreach (var g in State.Groups)
+        foreach (var (tile, owner, chosen) in _pennants)
         {
-            if (g.IsEmpty || !_hud.Eyes.Sees(g)) continue;
-            var tile = State.GroupCenter(g);
             var foot = OnPaper(tile.X + 0.5f, tile.Y + 0.5f);
             var top = foot - new Vector2(0, 9.5f);
-            if (_hud.SelectedGroups.Contains(g.Id))
+            var color = ColorOf(owner, _hud.Me, players);
+            if (chosen)
             {
                 // Den valda gruppen syns här, också när kameran tittar någon annanstans: det är den som ett högerklick skickar.
                 _ink.Disc(foot, 4.6f, Style.Ink);
                 _ink.Disc(foot, 3.8f, Style.PaperLight);
-                _ink.Disc(foot, 2f, ColorOf(g.Owner, _hud.Me, players));
+                _ink.Disc(foot, 2f, color);
             }
             _ink.Line(foot, top, Style.Ink, 0.5f);
             var cloth = new[] { top, top + new Vector2(7.5f, 2.3f), top + new Vector2(0, 4.6f) };
-            _ink.Shape(cloth, ColorOf(g.Owner, _hud.Me, players));
+            _ink.Shape(cloth, color);
             _ink.Line(cloth, Style.Ink, 0.3f);
         }
         _ink.Show(on);
