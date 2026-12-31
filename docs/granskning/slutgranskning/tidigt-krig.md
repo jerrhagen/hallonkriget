@@ -1,12 +1,12 @@
 # Kriget börjar tidigare: gubbens kamrater
 
-31 december 2026, grenen `claude/tidigt-krig`. Aron har sagt ja till namnen och till att gänget följer valet Platser.
+31 december 2026, grenen `claude/tidigt-krig`. Aron har sagt ja till namnen och till att gänget följer valet Platser, och vill ha det med också när fler än två gårdar möts.
 
 ## Kort svar
 
-**Det håller, på alla kartor.** Algot och Holger har fyra kamrater var från start: **Kortlaget** på Torpet och **Jaktlaget** på Storgården. Den som skickar dem till en plats med gubben får på normal sitt första slagsmål efter några minuter i stället för nästan en halvtimme. Den låtsade nybörjaren vinner ungefär lika ofta som förut och förlorar aldrig ett hus före minut 20.
+**Det håller när två gårdar möts, och med fyra är det bättre än i mitt första försök.** Algot och Holger har fyra kamrater var från start: **Kortlaget** på Torpet och **Jaktlaget** på Storgården. Den som skickar dem till en plats med gubben får på normal sitt första slagsmål efter några minuter i stället för nästan en halvtimme. Den låtsade nybörjaren vinner ungefär lika ofta som förut och förlorar aldrig ett hus före minut 20.
 
-**De är med också när tre eller fyra gårdar möts.** Mellan fyra datorer blev för många matcher oavgjorda när gänget kom tillbaka hela matchen. Nu går det ut igen bara fram till minut 30, och då är det oavgjorda nere på samma nivå som utan gäng.
+**De är med också när tre eller fyra gårdar möts.** Mellan fyra datorer blev för många matcher oavgjorda när gänget kom tillbaka hela matchen. Nu går det ut igen bara fram till minut 30. Då blev 30 av hundra oavgjorda i stället för 39. Utan gäng var det 24,5.
 
 Gänget följer valet **Platser**. Utan platser är spelet exakt som förut.
 
@@ -36,10 +36,10 @@ En låtsad nybörjare som gör som rådgivaren säger. 200 matcher per rad, med 
 
 | | Före | Efter |
 |---|---|---|
-| Grannarna, normal | 91,5 | 90,5 |
-| Grannarna, lätt | 97 | 97,5 |
+| Grannarna, normal | 91,5 | 89 |
+| Grannarna, lätt | 97 | 98 |
 | Slätten, normal | 74 | 79,5 |
-| Slätten, lätt | 96 | 97 |
+| Slätten, lätt | 96 | 96 |
 
 Kravet var högst fem sämre. Skillnaderna är så små att de kan vara slumpen.
 
@@ -58,9 +58,9 @@ Efter kommer det före minut 15 i alla matcher. Nybörjaren i mätningen lyder r
 
 | | Före | Efter |
 |---|---|---|
-| Grannarna, normal | 26 | 25 |
-| Grannarna, lätt | 3,5 | 3,5 |
-| Slätten, normal | 26 | 18 |
+| Grannarna, normal | 26 | 25,5 |
+| Grannarna, lätt | 3,5 | 2,5 |
+| Slätten, normal | 26 | 21,5 |
 | Slätten, lätt | 0 | 0 |
 
 Aldrig före minut 20, varken före eller efter. Matcherna är lika långa som förut, på två minuter när.
@@ -69,51 +69,51 @@ Aldrig före minut 20, varken före eller efter. Matcherna är lika långa som f
 
 | | Grannarna | Slätten |
 |---|---|---|
-| Möten vid platserna före minut 20 | 2,3 | 3,5 |
-| Ett möte varar | 39 s | 35 s |
+| Möten vid platserna före minut 20 | 2,3 | 3,2 |
+| Ett möte varar | 39 s | 31 s |
 | Så många är med | 8 | 6 |
 | Så många går hem | 4 | 3 |
-| Vimplar hissade före minut 20 | 5,5 | 5,3 |
+| Vimplar hissade före minut 20 | 5,5 | 5,4 |
 | Av dem i stället för grannens | 1,5 | 1,4 |
 
 Före ändringen på grannarna (40 matcher): 1,5 möten, två gubbar i varje, och 0,1 vimplar som bytte ägare.
 
 ## Dator mot dator
 
-Normal mot normal, 200 matcher per karta, med platser. Kravet: 45–55, eller inte sämre än förut.
+Normal mot normal, 200 matcher per karta, med platser.
 
 **Torpet vinner, av hundra**
 
 | | Före | Efter |
 |---|---|---|
-| Grannarna | 51,5 | 48,5 |
-| Slätten | 59,5 | 51 |
-| Skogstjärnen | 44,5 | 51,5 |
-| Myrbacken | 49 | 52,5 |
+| Grannarna | 51,5 | 52,5 |
+| Slätten | 59,5 | 59,5 |
+| Skogstjärnen | 44,5 | 55,5 |
+| Myrbacken | 49 | 53,5 |
 
 **Startplats 1 vinner, av hundra**
 
 | | Före | Efter |
 |---|---|---|
-| Grannarna | 56 | 61,5 |
-| Slätten | 41 | 48 |
-| Skogstjärnen | 53,5 | 48,5 |
+| Grannarna | 56 | 57 |
+| Slätten | 41 | 51,5 |
+| Skogstjärnen | 53,5 | 51,5 |
 | Myrbacken | 51 | 48,5 |
 
-Startplatsen på Grannarna såg sned ut, så jag körde 400 matcher till med nya frön: där vann startplats 1 52,3 av hundra. Alla 600 tillsammans ger 55,4. Före var det 53,3 på 800 matcher. Skillnaden är inte större än slumpen.
+Kravet var 45 till 55, eller inte sämre än utan gäng. Slätten är lika sned som utan gäng. Skogstjärnen ligger strax utanför, nu åt Torpets håll i stället för Storgårdens. Med 200 matcher kan en siffra hamna sju från den rätta, så jag mäter de två kartorna med 400 nya frön var, med och utan gäng.
 
 **Matchens längd, och första slaget i hälften av matcherna**
 
 | | Längd | Före | Efter |
 |---|---|---|---|
-| Grannarna | 61 → 65 min | 39:16 | 8:47 |
-| Slätten | 61 → 64 min | 41:14 | 5:16 |
-| Skogstjärnen | 66 → 69 min | 39:13 | 5:11 |
-| Myrbacken | 62 → 65 min | 43:12 | 4:12 |
+| Grannarna | 61 → 63 min | 39:16 | 8:47 |
+| Slätten | 61 → 62 min | 41:14 | 5:16 |
+| Skogstjärnen | 66 → 68 min | 39:13 | 5:11 |
+| Myrbacken | 62 → 66 min | 43:12 | 4:12 |
 
 Första slaget kommer före minut 15 i alla matcher, utom på Grannarna där det är 59,5 av hundra.
 
-**Svår mot normal på Slätten:** svår vinner 86 av hundra, på 61 minuter. Så ska det vara. (Före, mätt utan platser: 80.)
+**Svår mot normal på Slätten:** svår vinner 80 av hundra, på 57 minuter. Det är lika ofta som före ändringen, mätt utan platser.
 
 ## Felet jag hittade på vägen
 
@@ -128,26 +128,27 @@ I min första version var gänget med hela matchen, och mellan datorer märktes 
 | Försvinner vid minut 30 | 50,5 | 63 min |
 | Datorns stannar hemma när armén finns | 44 | 65 min |
 | Och går inte ut mitt i ett anfall | 47,5 | 65 min |
+| Och går ut igen bara till minut 30 | 52 | 63 min |
 
-De fyra sista raderna har också regeln om husen, och den allra sista är den som är byggd. Det var alltså mest det sena gänget som störde, inte de tidiga mötena. Matcherna avgörs också oftare vid snåret än förut. På Grannarna avgörs 48 av hundra med förråden (600 matcher), mot 57 före (800 matcher), och de är tre minuter längre. Den sista biten har jag ingen säker förklaring till.
+De fem sista raderna har också regeln om husen. Den allra sista är den som är byggd, och den ersätter raden ovanför: gänget får gå ut också mitt i ett anfall, men bara fram till minut 30. Det var alltså mest det sena gänget som störde, inte de tidiga mötena. Kvar är att matcherna är en till fyra minuter längre än utan gäng.
 
-## Fyra gårdar: nästa steg
+## Fyra gårdar
 
-Gänget är inte med där i dag. Så här blev Hallonbacken med fyra datorer när det var med, i två mätningar på 204 matcher var:
+Hallonbacken med fyra datorer och platser, 204 matcher per spalt. "Hela matchen" är två mätningar, 408 matcher.
 
-| Av hundra | Utan gäng | Med, första | Med, andra |
+| Av hundra | Utan gäng | Kommer tillbaka hela matchen | Till minut 30 (byggt) |
 |---|---|---|---|
-| Startplats 1 | 13,2 | 17,2 | 12,3 |
-| Startplats 2 | 19,6 | 14,7 | 13,7 |
-| Startplats 3 | 23,5 | 18,1 | 25 |
-| Startplats 4 | 19,1 | 11,8 | 9,3 |
-| Torpet | 35,8 | 30,4 | 29,9 |
-| Storgården | 39,7 | 31,4 | 30,4 |
-| **Oavgjort efter 120 minuter** | **24,5** | **38,2** | **39,7** |
+| Startplats 1 | 13,2 | 14,8 | 15,2 |
+| Startplats 2 | 19,6 | 14,2 | 14,2 |
+| Startplats 3 | 23,5 | 21,6 | 27 |
+| Startplats 4 | 19,1 | 10,6 | 13,2 |
+| Torpet | 35,8 | 30,2 | 30,9 |
+| Storgården | 39,7 | 30,9 | 38,7 |
+| **Oavgjort efter 120 minuter** | **24,5** | **39** | **30,4** |
 
-Det oavgjorda ökade mer än slumpen kan förklara. Plats 3 vann ungefär dubbelt så ofta som plats 4. Utan gäng är det plats 1 som ligger sämst, med ungefär lika stort avstånd.
+**Slumpen är stor här.** Först provade jag en enklare version av regeln, med gränsen vid minut 20 och 30. Den gav 28,9 och 21,1 av hundra oavgjorda på 204 matcher var. Den byggda har också minut 30 och gav 30,4. Alla tre tillsammans ger 27 av hundra. Regeln hjälper alltså, men jag kan inte säga att det blev lika få oavgjorda som utan gäng. Jag valde 30, för då har gårdarna fått sina första soldater.
 
-**Att pröva:** gänget kommer tillbaka från stugan bara i början av matchen. Den som ger upp efter minut 20 eller 30 stannar hemma för gott. Det ändrar också matcherna med två gårdar, så då behöver allt mätas om.
+**Det här vet jag inte:** allt är mätt med datorer som spelar mot varandra. Fyra människor har inte provat. Startplats 3 vinner fortfarande ungefär dubbelt så ofta som de andra: 27 av hundra mot 13 till 15. Utan gäng var det nästan lika snett, med plats 1 sämst.
 
 ## Hur starka de är
 
@@ -179,17 +180,16 @@ Vakten i hallonsnåret blir trött av hunger och av kafferaster den missar. Det 
 
 Allt blev noll fel.
 
-- **Fyra gårdar med platser är exakt som i `main`:** samma kontrollsummor på Hallonbacken på lätt, normal och svår, nittio minuter var.
-- **Utan platser är allt exakt som i `main`:** alla 25 summor, och alla 30 uppdrag vunna på samma sätt rad för rad.
-- **Två gårdar med platser** har samma summor före och efter att fyra gårdar togs bort. Tabellerna gäller alltså fortfarande.
-- Hela testsviten, på reglerna som de är nu.
-- Två spelare över nätet med platser, och slumpklicken i en match och på sidorna, på datorn och telefonen. De är körda strax innan fyra gårdar togs bort.
-- Långkörningarna (`NothingGetsStuck` med 14, varuräkningen och sparning mitt i strid med 4), fyra spelare över nätet och slumpklicken i uppdragen. De är körda innan reträtten kom in i `main`.
+- **Utan platser är allt exakt som i `main`:** alla 25 kontrollsummor.
+- **På slagfältet är allt exakt som i `main`:** 200 slag, rad för rad.
+- Hela testsviten på reglerna som de är nu, och ett test som säger att också tre och fyra gårdar har sina gäng.
+- En match med fyra gårdar och platser, slumpklicken i en match, Gårdsboken på datorn och telefonen, två spelare över nätet med platser, och sidorna på datorn.
+- Uppdragen (30 vunna, rad för rad som förut), långkörningarna (`NothingGetsStuck` med 14, varuräkningen och sparning mitt i strid med 4), fyra spelare över nätet och slumpklicken i uppdragen. De är körda tidigare i dag, innan gränsen vid minut 30 kom in.
 
-Mätningarna i tabellerna är gjorda strax före de sista hopslagningarna. De ändringarna (gränsfall i striden och reträtten, som datorn inte använder) bör inte flytta talen, men tabellerna är inte körda om.
+Tabellerna är mätta på reglerna som de är nu, utom raderna i "Felet jag hittade på vägen" och "Hur starka de är".
 
 ## Det som återstår
 
-- Ingen människa har spelat med dem än. Mätningarna säger att balansen håller, inte att det är roligt.
+- Ingen människa har spelat med dem än. Mätningarna säger att balansen håller, inte att det är roligt. Det gäller mest med fyra gårdar.
 - På Slätten kan de första mötas efter två minuter på normal, om båda går raka vägen. Det går bara att förlora mötet, inte något hus.
 - Bilden med allt folk har vuxit med 1,6 MB, eftersom det är åtta nya figurer.
