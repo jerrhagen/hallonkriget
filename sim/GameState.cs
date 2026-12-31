@@ -122,6 +122,8 @@ public sealed partial class GameState
     {
         _events.Clear();
         ApplyCommands(commands);
+        // Smällarna är ett kommando, och en gås utan humör går hem av dem. Hon har ingen grupp längre och får inte vara med när folket går.
+        RemoveLeavers();
         Meter?.Done(TickPart.Commands);
         // Bärarna och de som arbetar ute frågar efter gårdens utrustning innan produktionen har räknat den. Utan den här
         // räkningen svarade förra tickets, och den står inte i Hash().
@@ -301,6 +303,9 @@ public sealed partial class GameState
                     break;
                 case CommandType.StormGroup:
                     StormGroup(c.Player, c.A);
+                    break;
+                case CommandType.RetreatGroup:
+                    RetreatGroup(c.Player, c.A);
                     break;
                 case CommandType.FeedGroup:
                     FeedGroup(c.Player, c.A);

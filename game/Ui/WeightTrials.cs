@@ -12,16 +12,18 @@ namespace Hallonkriget.Game.Ui;
 /// startar är allt som vanligt. På en dator finns de inte, och ingenting här gör något där.
 ///
 /// Det som bara ska försvinna ur bilden göms med ritytans mask (CanvasCullMask): noderna och simuleringen vet inte om det, så
-/// skillnaden i mätaren är bara vad det kostar att rita. --prova=halv,mark,halvmark,ljus,vaxt,folk,papper slår på dem från början.
+/// skillnaden i mätaren är bara vad det kostar att rita. Masken har fler ägare: ritas kartan i färre punkter (WorldSurface) tittar
+/// skärmen inte på världen alls, så här ändras bara de egna lagren. --prova=mark,halvmark,ljus,vaxt,folk,papper slår på dem från början.
+/// Färre punkter för hela kartan är ingen av dem: det är inställningen Kartans upplösning.
 /// </summary>
 public static class WeightTrials
 {
-    public enum Trial { Coarse, PlainGround, NoLight, NoPlants, NoPeople, NoPaper, HalfGround }
+    public enum Trial { PlainGround, NoLight, NoPlants, NoPeople, NoPaper, HalfGround }
 
     /// <summary>Namnet på kommandoraden, och vad proven heter i mätaren.</summary>
     private static readonly (string Key, string Name)[] Names =
     {
-        ("halv", "halv upplösning"), ("mark", "enkel mark"), ("ljus", "utan skuggor"), ("vaxt", "utan växter"), ("folk", "utan folk"), ("papper", "utan papper"), ("halvmark", "marken i halv upplösning"),
+        ("mark", "enkel mark"), ("ljus", "utan skuggor"), ("vaxt", "utan växter"), ("folk", "utan folk"), ("papper", "utan papper"), ("halvmark", "marken i halv upplösning"),
     };
 
     /// <summary>Lagren som masken kan ta bort. Allt annat ligger i det första.</summary>
@@ -54,20 +56,11 @@ public static class WeightTrials
         Apply();
     }
 
-    /// <summary>
-    /// Så många punkter som ritas, bredd och höjd: fönstrets, eller gränssnittets mått med provet Halv upplösning. Gränssnittets mått
-    /// gånger skalan duger inte, för det är avrundat till hela enheter.
-    /// </summary>
-    public static Vector2I Points(Window window) => Is(Trial.Coarse) ? (Vector2I)window.GetVisibleRect().Size : window.Size;
-
     private static void Apply()
     {
         Any = On.Contains(true);
         var window = ((SceneTree)Engine.GetMainLoop()).Root;
-        // Så ritas allt i gränssnittets egna mått, 626 rader på en platta i stället för 1200, och förstoras sedan till skärmen.
-        // Ingenting flyttar sig, och fingrarna räknas om av fönstret.
-        window.ContentScaleMode = Is(Trial.Coarse) ? Window.ContentScaleModeEnum.Viewport : Window.ContentScaleModeEnum.CanvasItems;
-        window.CanvasCullMask = uint.MaxValue & ~((Is(Trial.NoPlants) ? Plants : 0) | (Is(Trial.NoPeople) ? People : 0) | (Is(Trial.NoPaper) ? Paper : 0));
+        window.CanvasCullMask = (window.CanvasCullMask | Plants | People | Paper) & ~((Is(Trial.NoPlants) ? Plants : 0) | (Is(Trial.NoPeople) ? People : 0) | (Is(Trial.NoPaper) ? Paper : 0));
         Changed?.Invoke();
     }
 
@@ -99,12 +92,11 @@ public partial class WeightTrialRows : VBoxContainer
     public WeightTrialRows()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        // Sex rader och en mening ska få plats på en telefon utan att bladet krymps.
+        // Raderna och en mening ska få plats på en telefon utan att bladet krymps.
         AddThemeConstantOverride("separation", Phone.IsOn ? 2 : 6);
         void Row(string name, WeightTrials.Trial t, string usual, string tried) =>
             AddChild(MenuParts.Line(name, new Choice<bool>(WeightTrials.Is(t), on => WeightTrials.Set(t, on), (false, usual), (true, tried))));
         AddChild(Style.Small(Phone.IsOn ? "Läs mätaren längst ner. Allt är som vanligt när spelet startas om." : "För att mäta med: läs mätaren längst ner. Allt är som vanligt igen när spelet startas om."));
-        Row("Upplösning", WeightTrials.Trial.Coarse, "Hel", "Halv");
         AddChild(MenuParts.Line("Marken", new Choice<int>(WeightTrials.Is(WeightTrials.Trial.PlainGround) ? 2 : WeightTrials.Is(WeightTrials.Trial.HalfGround) ? 1 : 0, how =>
         {
             WeightTrials.Set(WeightTrials.Trial.HalfGround, how == 1);

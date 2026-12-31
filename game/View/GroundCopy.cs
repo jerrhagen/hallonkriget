@@ -1,5 +1,4 @@
 using Godot;
-using Hallonkriget.Game.Ui;
 
 namespace Hallonkriget.Game.View;
 
@@ -18,7 +17,7 @@ public sealed partial class GroundCopy : SubViewport
     /// <summary>Det som visar bilden på skärmen.</summary>
     public ShaderMaterial Shown { get; } = new() { Shader = Pictures.Shader("mark_kopia") };
 
-    /// <summary>shown är marken som den ligger i världen, painted det den målas med, och share hur stor del av skärmens punkter åt varje håll.</summary>
+    /// <summary>shown är marken som den ligger i världen, painted det den målas med, och share hur stor del av skärmens punkter åt varje håll, av dem kartan har.</summary>
     public GroundCopy(MeshInstance2D shown, Material painted, float share)
     {
         (_shown, _share) = (shown, share);
@@ -35,21 +34,31 @@ public sealed partial class GroundCopy : SubViewport
         RenderingServer.FramePreDraw += Prepare;
     }
 
-    public override void _ExitTree() => RenderingServer.FramePreDraw -= Prepare;
+    public override void _ExitTree()
+    {
+        RenderingServer.FramePreDraw -= Prepare;
+        if (LightMap.Open.IsValid) RenderingServer.ViewportSetParentViewport(LightMap.Open, Above);
+    }
+
+    /// <summary>Den som visar marken: kartans egen yta, eller skärmen.</summary>
+    private Rid Above => WorldSurface.Open.IsValid ? WorldSurface.Open : ((SceneTree)Engine.GetMainLoop()).Root.GetViewportRid();
 
     public override void _Process(double delta) => Fit();
 
     private void Fit()
     {
-        var size = (Vector2I)((Vector2)WeightTrials.Points(_shown.GetWindow()) * _share).Ceil();
+        var size = (Vector2I)((Vector2)_shown.GetWindow().Size * _share * WorldSurface.Share).Ceil();
         if (Size != size) Size = size;
     }
 
     private void Prepare()
     {
         if (!IsInsideTree() || !_shown.IsInsideTree()) return;
+        // Motorn ritar en yta före sin förälder: först ljuskartan, sedan den här bilden, sedan den som visar den.
+        RenderingServer.ViewportSetParentViewport(GetViewportRid(), Above);
+        if (LightMap.Open.IsValid) RenderingServer.ViewportSetParentViewport(LightMap.Open, GetViewportRid());
         // Från marken i världen till bildens punkter. Kartan vrids aldrig, så en skala och ett hörn räcker.
-        float points = _shown.GetViewport().GetFinalTransform().X.X * _share;
+        float points = _shown.GetViewport().GetFinalTransform().X.X * _share * WorldSurface.Share;
         var place = _shown.GetGlobalTransformWithCanvas();
         var (scale, corner) = (new Vector2(place.X.X, place.Y.Y) * points, place.Origin * points);
         RenderingServer.ViewportSetCanvasTransform(GetViewportRid(), FindWorld2D().Canvas, new Transform2D(new Vector2(scale.X, 0), new Vector2(0, scale.Y), corner));

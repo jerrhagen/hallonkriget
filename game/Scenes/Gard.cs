@@ -697,5 +697,6 @@ public partial class Gard : Node2D
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _paper.AddChild(WeightTrials.AsPaper(rect));
+        _world.Paper = _paper;
     }
 }

@@ -67,16 +67,19 @@ public sealed partial class FrameMeter : CanvasLayer
     private string Where(double seconds)
     {
         double whole = seconds * 1000 / _frames, code = _code / _frames, drawing = _drawing / _frames;
-        var size = WeightTrials.Points(GetWindow());
+        var size = GetWindow().Size;
+        string world = WorldSurface.Points is { X: > 0 } points ? $", och kartan i {points.X} x {points.Y}" : "";
         double Of(Performance.Monitor m) => Performance.GetMonitor(m);
         string map = _map > 0 ? $" (ljuskartan {_map / _frames:F0})" : "";
         double gpu = RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid());
+        if (WorldSurface.Open.IsValid) gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(WorldSurface.Open);
+        if (_measured.IsValid && _measured == LightMap.Open) gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(_measured);
         return $"En bildruta {whole:F0} ms: spelets kod {code:F0}, ritning på processorn {drawing:F0}{map}, väntan {Math.Max(0, whole - code - drawing):F0}.{(gpu > 0 ? $" Grafikkretsen {gpu:F0}." : "")}\n"
-            + $"Ritar {size.X} x {size.Y} punkter, {Of(Performance.Monitor.RenderTotalObjectsInFrame):F0} ting i {Of(Performance.Monitor.RenderTotalDrawCallsInFrame):F0} anrop. {RenderingServer.GetVideoAdapterName()}, {RenderingServer.GetVideoAdapterApiVersion()}."
+            + $"Ritar {size.X} x {size.Y} punkter{world}, {Of(Performance.Monitor.RenderTotalObjectsInFrame):F0} ting i {Of(Performance.Monitor.RenderTotalDrawCallsInFrame):F0} anrop. {RenderingServer.GetVideoAdapterName()}, {RenderingServer.GetVideoAdapterApiVersion()}."
             + (WeightTrials.Named is { Length: > 0 } tried ? $"\nProv: {tried}." : "");
     }
 
-    /// <summary>Motorn mäter ritningen av ljuskartan och rotvyn så länge mätaren syns. En gård som öppnas har en ny ljuskarta.</summary>
+    /// <summary>Motorn mäter ritningen av ljuskartan, kartans yta och rotvyn så länge mätaren syns. En gård som öppnas har en ny ljuskarta.</summary>
     private void MeasureViews()
     {
         // Sist i kön igen, så att det gården gör strax före ritningen räknas till koden.
@@ -84,6 +87,7 @@ public sealed partial class FrameMeter : CanvasLayer
         RenderingServer.FramePreDraw += Draw;
         RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), Visible);
         if (Visible && LightMap.Open.IsValid) RenderingServer.ViewportSetMeasureRenderTime(LightMap.Open, true);
+        if (WorldSurface.Open.IsValid) RenderingServer.ViewportSetMeasureRenderTime(WorldSurface.Open, Visible);
         _measured = Visible ? LightMap.Open : default;
     }
 
@@ -116,7 +120,7 @@ public sealed partial class FrameMeter : CanvasLayer
     }
 
     /// <summary>Vilket läge spelet är i och varför, vad som styr, och vilket bygge det är: det som behövs för att hitta ett fel på en apparat som ingen annan har.</summary>
-    private static string About(string between) => $"{Tablet.Mode}. {(Tablet.Fingers ? "Fingrarna" : "Musen")} styr. Bilderna är {View.LightPictures.Named}. Språk {Language.OfDevice}.{between}Version {GameVersion.Current}, bygge {Tablet.Build}.{Edges()}";
+    private static string About(string between) => $"{Tablet.Mode}. {(Tablet.Fingers ? "Fingrarna" : "Musen")} styr. Bilderna är {View.LightPictures.Named}, kartan har {Settings.WorldPoints} % av punkterna åt vart håll. Språk {Language.OfDevice}.{between}Version {GameVersion.Current}, bygge {Tablet.Build}.{Edges()}";
 
     /// <summary>Hur mycket av skärmen som en kamera eller ett runt hörn tar, om något. Telefonens gränssnitt räknar med det (Phone.cs).</summary>
     private static string Edges()

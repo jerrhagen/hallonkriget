@@ -98,9 +98,8 @@ public sealed partial class LightMap : SubViewport
     {
         // Molnen går med vinden. Skuggaren varvar bilden efter 64 och 23 rutor.
         _clouds.SetShaderParameter("drev", Wind.Drifted);
-        // Knappt halva skärmens upplösning räcker: marken gör själv kanten skarp.
-        var window = GetParent().GetViewport().GetVisibleRect().Size * GetParent().GetViewport().GetFinalTransform().X.X;
-        if (WeightTrials.Is(WeightTrials.Trial.Coarse)) window /= 2;
+        // Knappt halva upplösningen marken ritas i räcker: marken gör själv kanten skarp.
+        var window = GetParent().GetViewport().GetVisibleRect().Size * GetParent().GetViewport().GetFinalTransform().X.X * WorldSurface.Share;
         var size = new Vector2I(Mathf.Clamp(Mathf.RoundToInt(window.X * 0.7f / 64) * 64, 640, 1408), Mathf.Clamp(Mathf.RoundToInt(window.Y * 0.8f / 64) * 64, 448, 1088));
         if (Size != size) Size = size;
     }

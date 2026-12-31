@@ -205,6 +205,7 @@ public sealed partial class GameState
     private void MoveGroup(byte player, int id, TilePoint to)
     {
         if (OwnGroup(player, id) is not { } g || !Map.Inside(to)) return;
+        EndRetreat(g);
         g.Facing = Group.DirectionTo(GroupMiddle(g), to, g.Facing);
         g.Anchor = to;
         g.Order = GroupOrder.Move;
@@ -222,6 +223,7 @@ public sealed partial class GameState
 
     private void StartAttack(Group g, Group target)
     {
+        EndRetreat(g);
         g.Order = GroupOrder.AttackGroup;
         g.Target = target.Id;
         g.OrderedFrom = GroupMiddle(g);
@@ -277,6 +279,7 @@ public sealed partial class GameState
         if (OwnGroup(player, id) is not { } g || building < 0 || building >= _buildings.Count) return;
         var b = _buildings[building];
         if (!AreEnemies(player, b.Owner)) return;
+        EndRetreat(g);
         g.Order = GroupOrder.AttackBuilding;
         g.Target = building;
         JoinMarch(g);
@@ -339,10 +342,13 @@ public sealed partial class GameState
     private void HaltGroup(byte player, int id)
     {
         if (OwnGroup(player, id) is not { } g) return;
+        EndRetreat(g);
         // Ledaren står längst ut på flanken. Med ankaret där skulle hela gruppen kliva åt sidan.
         var leader = GroupCenter(g);
         var (fx, fy) = Group.Directions[g.Facing];
         int side = (IntMath.Max(1, IntMath.Min(g.Columns, g.Members.Count)) - 1) / 2;
+        // Spegelvänt står ledaren på den andra flanken.
+        if (g.Mirrored) side = -side;
         var middle = new TilePoint(leader.X - side * fy, leader.Y + side * fx);
         g.Anchor = Map.Inside(middle) && Map.IsWalkable(middle, MoveClass.Foot) ? middle : leader;
         g.Order = GroupOrder.Idle;
@@ -359,6 +365,8 @@ public sealed partial class GameState
         if (!Map.Inside(anchor)) anchor = g.Anchor;
         var split = NewGroup(g.Owner, g.Unit, anchor, g.Facing);
         split.Columns = g.Columns;
+        // Rasten och vilan efter en stormning eller en reträtt följer med. Annars slapp den halva man delade av dem.
+        (split.StillUntil, split.StormReadyAt, split.RetreatReadyAt) = (g.StillUntil, g.StormReadyAt, g.RetreatReadyAt);
         int keep = (g.Members.Count + 1) / 2;
         while (g.Members.Count > keep)
         {
@@ -375,6 +383,12 @@ public sealed partial class GameState
     {
         if (id == other || OwnGroup(player, id) is not { } g || OwnGroup(player, other) is not { } o || o.Unit != g.Unit) return;
         int max = Data.Units[g.Unit].GroupMax;
+        if (g.Members.Count < max)
+        {
+            g.StillUntil = IntMath.Max(g.StillUntil, o.StillUntil);
+            g.StormReadyAt = IntMath.Max(g.StormReadyAt, o.StormReadyAt);
+            g.RetreatReadyAt = IntMath.Max(g.RetreatReadyAt, o.RetreatReadyAt);
+        }
         while (o.Members.Count > 0 && g.Members.Count < max)
         {
             int m = o.Members[0];
@@ -587,7 +601,9 @@ public sealed partial class GameState
 
         if (StopsToEat(p) || FallsAsleep(p, u)) return;
         var g = _groups[p.Group];
-        bool canMove = u.Fuel is null || p.Fuel > 0 || TryRefuel(p, u), leaves = WalksAway(p);
+        bool canMove = u.Fuel is null || p.Fuel > 0 || TryRefuel(p, u);
+        // Den som har rast eller har slut på bränsle kommer ingenstans, och slåss hellre än att bara stå där.
+        bool leaves = WalksAway(p) && (u.Hero || (canMove && g.StillUntil <= TickCount));
 
         if (leaves) p.Foe = -1;
         else if (u.Attack > 0)
@@ -602,6 +618,12 @@ public sealed partial class GameState
         }
 
         p.FoeBuilding = -1;
+        if (leaves && IsTurningToRetreat(p))
+        {
+            StopWalking(p);
+            p.Facing = (g.Facing + 4) % 8;
+            return;
+        }
         if (!leaves && BuildingFoeInReach(p, u) is { } wall)
         {
             p.FoeBuilding = wall.Id;
@@ -615,18 +637,19 @@ public sealed partial class GameState
             return;
         }
 
-        if (WantsAmmo(p, u, g))
+        if (p.RetreatTicks == 0 && WantsAmmo(p, u, g))
         {
             GoForAmmo(p, u);
             return;
         }
 
-        if (p.MealDue && p.Foe < 0 && GoForMeal(p)) return;
-        if (p.Foe < 0 && g.Order != GroupOrder.Move && !u.Hero && SoldierWantsFood(p, g) && TryGoEat(p)) return;
+        if (p.MealDue && p.Foe < 0 && p.RetreatTicks == 0 && GoForMeal(p)) return;
+        if (p.Foe < 0 && p.RetreatTicks == 0 && g.Order != GroupOrder.Move && !u.Hero && SoldierWantsFood(p, g) && TryGoEat(p)) return;
 
         var slot = PlaceOnRoute(g, p) ?? SlotFor(g, g.Members.IndexOf(p.Id), p);
         if (p.Tile == slot)
         {
+            EndRetreat(p);
             StopWalking(p);
             p.Facing = g.Facing;
             p.MealTrip = MealTrip.None;

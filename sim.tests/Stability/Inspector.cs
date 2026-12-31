@@ -155,6 +155,7 @@ public sealed class Inspector
             if (p.PathIndex < 0 || (p.Path.Count > 0 && p.PathIndex >= p.Path.Count)) Say($"{Name(p)} är på steg {p.PathIndex} av {p.Path.Count}", $"väg{p.Id}");
             if (p.Facing is < 0 or > 7) Say($"{Name(p)} är vänd åt håll {p.Facing}", $"håll{p.Id}");
             if (p.StormTicks < 0 || p.WindedTicks < 0 || (p.StormTicks > 0 && p.Role != PersonRole.Soldier)) Say($"{Name(p)} stormar i {p.StormTicks} tick och är andfådd i {p.WindedTicks}", $"storm{p.Id}");
+            if (p.RetreatTicks < 0 || (p.RetreatTicks > 0 && (p.StormTicks > 0 || p.Role != PersonRole.Soldier))) Say($"{Name(p)} har {p.RetreatTicks} tick kvar av reträtten och {p.StormTicks} av stormningen", $"reträtt{p.Id}");
             if (p.Mood < 0 || p.Mood > s.MaxMood(p)) Say($"{Name(p)} har humöret {p.Mood} av {s.MaxMood(p)}", $"humör{p.Id}");
             // Måltiden: den som äter sitter vid ett bord som finns, med en portion framför sig, och har bara ätit det som finns att äta.
             if (p.Job == PersonJob.Eating && p.Target >= 0 && p.Target < s.Buildings.Count)

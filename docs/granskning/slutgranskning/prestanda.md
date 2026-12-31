@@ -28,9 +28,11 @@ Ritningen i ms per bildruta, 2000×1200, på processorn, det mittersta av tre va
 | Allt som vanligt | 484 | 535 |
 | **Marken i halv upplösning, allt annat skarpt** | **237** | **280** |
 | Marken i enkla färger | 141 | 176 |
-| Allt i gränssnittets mått, 1113×668 (Upplösning Halv) | 188 | 207 |
+| Allt i gränssnittets mått, 1113×668 | 188 | 207 |
 | Utan skuggor och ljuskarta | – | 481 |
 | Ljuskartan med halva sidan (inte ett av proven) | – | 496 |
+
+Raden "Allt i gränssnittets mått" var ett prov som är borttaget: inställningen Kartans upplösning (`game/View/WorldSurface.cs`) gör samma sak bättre, med gränssnittet skarpt. Proven går att köra i varje steg av den.
 
 Pappret provades i menyn i tre varv för sig: 485 med, 473–490 utan. Det går inte att mäta här. Växterna och folket mättes bara en gång, och skillnaden är mindre än bruset.
 

@@ -69,7 +69,10 @@ public sealed partial class GameState
                     Emit(new GameEvent(GameEventKind.Shock, p.Owner, p.Id, foe.Id, At: foe.Tile));
                 }
                 Emit(new GameEvent(GameEventKind.Strike, p.Owner, p.Id, foe.Id, At: foe.Tile));
-                Hurt(foe, Damage(p, attack, foe, flank: true), p);
+                int damage = Damage(p, attack, foe, flank: true);
+                // Upphunnen: den som var på väg bort måste stanna och slåss.
+                EndRetreat(foe);
+                Hurt(foe, damage, p);
                 if (storm && u.Pushes) Push(p, foe, u.Storm);
                 // Den som just fick ett slag av sin motståndare hinner inte slå i samma ögonblick: de slår varannan gång.
                 if (foe.Foe == p.Id && foe.StrikeTimer <= SwingTicks) foe.StrikeTimer = SwingTicks + 1;
@@ -187,7 +190,7 @@ public sealed partial class GameState
             int worst = 0;
             var from = q.Tile;
             foreach (var (owner, tile, scare) in sources)
-                if (owner != q.Owner && scare.PerSecond > worst && (timid || !scare.TimidOnly) && Chebyshev(tile, q.Tile) <= scare.Radius)
+                if (AreEnemies(owner, q.Owner) && scare.PerSecond > worst && (timid || !scare.TimidOnly) && Chebyshev(tile, q.Tile) <= scare.Radius)
                     (worst, from) = (scare.PerSecond, tile);
             // Hönsen tappar dubbelt. Pysslingarna hör det andra inte bryr sig om (hunden, traktorn), men tappar inte mer än andra.
             if (worst > 0) Hurt(q, q.Unit >= 0 && timid ? worst * 2 : worst, null);
@@ -218,7 +221,7 @@ public sealed partial class GameState
         _players[p.Owner].SoldiersLost++;
         if (u.Hero)
         {
-            p.StormTicks = p.WindedTicks = 0;
+            p.StormTicks = p.WindedTicks = p.RetreatTicks = 0;
             p.OnSignal = false;
             HeroLeaves(p);
             return;
@@ -236,7 +239,7 @@ public sealed partial class GameState
         p.Fuel = 0;
         p.Clashes = 0;
         p.Medal = false;
-        p.StormTicks = p.WindedTicks = 0;
+        p.StormTicks = p.WindedTicks = p.RetreatTicks = 0;
         p.OnSignal = false;
     }
 

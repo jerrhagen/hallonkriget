@@ -311,6 +311,9 @@ public partial class SettingsPage : Sheet
             { TooltipText = "Morgon, kväll och ljus sommarnatt, och en skur ibland. Alltid dag är samma klara ljus hela tiden." });
         var trees = MenuParts.Line("Träden i vinden", new Choice<bool>(Settings.LivelyTrees, Settings.SetLivelyTrees, (true, "Löv för löv"), (false, "Enkelt"))
             { TooltipText = "Löven vänder sig och grenarna gungar när det blåser. Enkelt är lättare för en långsam dator eller surfplatta: då gungar trädet i ett stycke." });
+        var points = MenuParts.Line("Kartans upplösning", new Choice<int>(Settings.WorldPoints, Settings.SetWorldPoints,
+            (Settings.WorldShares[0], "Full"), (Settings.WorldShares[1], "3/4"), (Settings.WorldShares[2], "2/3"), (Settings.WorldShares[3], "Halv"))
+            { TooltipText = "Hackar spelet? Kartan ritas i färre punkter och blir lite mjukare, och spelet går fortare. Texten och knapparna är lika skarpa." });
         var speed = MenuParts.Line("Kartans fart", new Choice<int>(Settings.MapSpeed, Settings.SetMapSpeed,
             (Settings.MapSpeeds[0], "Långsam"), (Settings.MapSpeeds[1], "Vanlig"), (Settings.MapSpeeds[2], "Snabb")));
         var edge = MenuParts.Line("Musen mot kanten", new Choice<bool>(Settings.EdgeScroll, Settings.SetEdgeScroll, (true, "Rullar"), (false, "Av")));
@@ -324,7 +327,7 @@ public partial class SettingsPage : Sheet
             var thanks = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
             PhoneSheet.Divide(this, null,
                 ("Ljud", PhoneSheet.Under(6, sound, music, voices)),
-                ("Bild", PhoneSheet.Under(6, scale, text, screen, light, trees)),
+                ("Bild", PhoneSheet.Under(6, scale, text, screen, light, trees, points)),
                 ("Spelet", PhoneSheet.Under(6, chatter, versions, meter!, speed, edge)),
                 ("Prova", new WeightTrialRows()),
                 ("Tack till", thanks.Rolling(credits.Fill())));
@@ -353,8 +356,8 @@ public partial class SettingsPage : Sheet
                 (FilmAtStart.Once, "En gång"), (FilmAtStart.Always, "Varje gång"), (FilmAtStart.Never, "Aldrig"))
                 { TooltipText = "Journalfilmen spelas av sig själv första gången spelet startas. Sedan finns den i huvudmenyn." }));
         // På plattan står det som går att ställa ner bredvid vartannat, med när man ska göra det.
-        if (Tablet.IsOn) Rows.With(Style.Divider(), scale, text, light, screen, trees, Style.Small("Hackar spelet? Välj Lätta och Enkelt."));
-        else Rows.With(Style.Divider(), screen, scale, text, light, trees);
+        if (Tablet.IsOn) Rows.With(Style.Divider(), scale, text, light, points, screen, trees, Style.Small("Hackar spelet? Sänk kartans upplösning först. Välj sedan Lätta och Enkelt."));
+        else Rows.With(Style.Divider(), screen, scale, text, light, trees, points);
         Rows.With(Style.Divider(), speed, edge, Style.Divider(), credits);
     }
 }

@@ -2,6 +2,41 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-31: Reträtt
+
+Arons bror hade svårt att styra trupperna. Mätt: tio krattor mot tio krattor som får order att gå därifrån efter två, sex och tolv sekunder får undan 3, 1 och 1. Det var så det var tänkt: under Strid, Sammanstötning, säger designdokumentet att en grupp inte kan dras tillbaka när den låst sig. Det första försöket ändrade den regeln, så att en vanlig order att gå fick loss dem. Det valdes bort för Arons idé:
+
+"Angående regeln, skulle man kunna tänka sig en ny knapp med "reträtt" eller "bakåt", som gör att alla springer "bakåt" från fienden likt en omvänd charge, för att den gruppera sig igen? Då drar man sig ur striden så gott det går, kanske hamnar lite huller om buller för att några springer snett etc, men får möjlighet att dra sig ur en situation där man är "sax mot sten" för att kanske kunna omgruppera, få fram annat förband etc. Risken är ju att man blir jagad och huggen i ryggen i ännu mer utspridd formaigon och åker på ännu mer stryk"
+
+- **En egen order,** `RetreatGroup`. Alla vänder ryggen till, springer tio rutor rakt bort från fienden, var och en för sig, och ställer upp sig igen med ansiktet mot den. Farten är stormningens, i högst sex sekunder. Är det vatten eller en gärdsgård bakom dem springer de snett bakåt, och går inte det heller är knappen blek. Hållet räknas ut en gång, när ordern ges. Koden ligger i `sim/Military/GameState.Retreat.cs` och siffrorna i `rules.retreat` i `data/units.json`.
+- **Det kostar.** Det tar en halv sekund att vända sig om, och slagen i ryggen är dubbla. Den som träffas stannar och slåss vidare. Den som är snabbare hinner ifatt. Efteråt är de andfådda i åtta sekunder som efter en stormning, och gruppen vilar i fyrtio innan den kan göra om det, också om man delar den eller slår ihop den.
+- **En vanlig order att gå är som förut.** Meningen i designdokumentet gäller, och har fått ett tillägg om reträtten.
+- **Så många av tio kommer undan** (order efter 2, 6 och 12 sekunder, 100 strider per tal; med reträtten får de sedan order att gå hem när de har ställt upp sig):
+
+| Tio … mot … | Order att gå | Reträtt |
+| --- | --- | --- |
+| krattor mot tio krattor | 3,0 / 1,3 / 1,4 | 6,6 / 5,0 / 4,9 |
+| högafflar mot tio högafflar | 3,9 / 3,0 / 2,8 | 7,6 / 7,2 / 6,8 |
+| krattor mot tio högafflar | 3,5 / 0 / 0 | 8,9 / 7,6 / 6,9 |
+| krattor mot sex suggor | 2,9 / 0,1 / 0 | 5,6 / 4,9 / 4,3 |
+| krattor mot tio suggor | 2,4 / 0 / 0 | 4,0 / 3,4 / 2,2 |
+| högafflar mot tio krattor (de vinner om de står kvar) | 9,9 / 10 / 10 | 9,0 / 9,4 / 9,6 |
+| slangbellor mot tio krattor | 1,3 / 1,3 / 1,3 | 3,5 / 2,5 / 2,0 |
+| slangbellor mot sex suggor | 0,9 / 0,9 / 0,9 | 1,3 / 0,3 / 0,8 |
+| slangbellor mot tio suggor | 0 / 0 / 0 | 0,1 / 0 / 0,4 |
+
+- **Den som skjuter gör också reträtt,** så fort en fiende är inom skotthåll och inte först när någon står intill. På en vanlig order går den nämligen inte så länge den har någon att skjuta på. Den slutar skjuta, vänder och springer på samma villkor som de andra. Av tio slangbellor mot tio krattor är 8,6 / 7,3 / 5,8 loss åtta sekunder efter ordern, mot 0,4 / 0,1 / 0,5 med en vanlig order att gå. Men får de sedan order att gå hem stannar de och skjuter igen när krattorna är inom sex rutor, och därför kommer så få undan i tabellen. Provat i en kopia: går de hem utan att stanna och skjuta blir det 8,5 / 7,2 / 5,3 mot krattorna och 7,3 / 5,8 / 4,8 mot sex suggor. Regeln för en vanlig order är inte ändrad, för det är Arons fråga. Tills vidare behöver de någon framför sig.
+- **Det går inte att trycka fel i bytet.** När knappen byter mellan Storma och Reträtt är den nya dämpad i en halv sekund och tar inte emot något, med mus eller finger (`OrderSwap` i `game/Ui/GroupOrders.cs`). Den som väljer en annan grupp får dess knapp direkt, och tangenterna är olika: Y gör aldrig reträtt och Backsteg stormar aldrig.
+- **Hos den som skjuter ligger Reträtt framme jämt,** och hos traktorn och de andra som aldrig stormar, grå när ingen är nära nog. Annars hade knapparna vid tummen flyttat sig varje gång en fiende kom eller gick.
+- **Är gruppen låst går det att göra reträtt.** Vem som är låst, och av vad, avgörs på ett enda ställe (`GameState.HoldOf`). Knappen, raden om gruppen, ordet över den och krysset på kartan frågar alla där. En arbetare intill låser också, om ingen soldat är i sikte, och då finns Reträtt också där. Ett test ställer varje slags förband framför soldater och arbetare på alla avstånd och ser att den som sägs vara låst står kvar och att alla andra går. Vilan, rasten och kyrktiden gäller som förut.
+- **Reträtten räddar ingen ensam.** Fienden kommer efter, och den som bara står kvar där de ställde upp sig förlorar striden som förut. Den ger några sekunder till att skicka fram någon annan eller gå vidare.
+- **Avståndet och tiden är provade.** Med nio rutor och fem sekunder kom 5,8 / 4,3 / 4,1 krattor undan från tio andra. Med tolv rutor och sju sekunder hann inte ens suggorna ifatt: 6,0 / 6,0 / 5,0 av tio kom undan.
+- **Knappen** ligger på Stormas plats så länge gruppen är låst (`GameState.IsLocked`), i arméfliken och vid tummen, så inget flyttar sig. Är flera grupper valda, och någon som inte har låst sig kan storma, ligger Storma kvar. En grupp där bara de främsta slogs kunde förut storma med resten; det går inte längre från knappen. Tangenten är Backsteg, för alla bokstäver är tagna. Den står i rutan och inte på knappen, för ordet ryms inte i hörnet. Rutan säger hur länge gruppen vilar. Algot, Holger, kaffedrängen och det som sitter i vedtraven och hundkojan har den inte.
+- **Det går inte** under kafferasten, i kyrktiden eller med ett fordon utan bensin.
+- **Datorn använder den inte,** så dess matcher är desamma som förut. Det gick att se i det första försöket vad det annars gör: med regeln också för datorn avgjorde snåret 36,5 procent av matcherna på grannarna i stället för 50.
+- **Kommandot är nytt** i repriser, sparfiler och nätet (nummer 32). Regelversionen är kvar på 39, som inte är utgiven, och nätets protokoll på 10: olika regler säger redan nej till varandra i lobbyn.
+- **I bild:** `docs/granskning/dra-sig-ur/retratten.jpg`, tio krattor mot tio: när ordern ges, två och fem sekunder senare. En blev kvar.
+
 ## 2026-12-31: Slagfälten vägda om
 
 Den styrande sessionen mätte dator mot dator efter att Slagfältet hade kommit in: med två arméer på Stora slaget vann Torpet 67 av 100, och på Slagfältet vann en svår dator bara 35 av 100 mot en normal. Min mätning i det förra steget hade bara provat Stora slaget med fyra arméer och aldrig nivåerna mot varandra.
@@ -27,7 +62,7 @@ Arons bror har spelat 0.9.1 på en dator. Arons sammanfattning: "det negativa ja
 - **Efter Dela har båda halvorna siffran.** Och Anfall eller Gå som väntar på ett klick släpps när man väljer en annan grupp, också med musen. Med ett finger är det som förut, för där är trycket på kartan själva ordern.
 - **Gruppens order har var sin tangent:** T anfall, Y storma, U gå, N halt, J och K vänder, O och P rader, L dela, I slå ihop, M mata. Den gör precis det knappen gör.
 - **Bokstaven står på knappen,** i övre vänstra hörnet (`IconButton.KeyName`), för Aron frågade hur man ska lära sig dem. Förut stod den bara i rutan när man pekade och i Gårdsboken. Den finns på orderna, Mata, gubbens knappar, flikarna och dubbel fart. Den är i bläck och inte röd som gruppens siffra, för mössorna på Fler rader och Dela är röda i just det hörnet. Plattan och telefonen har inga tangenter att visa och är lika punkt för punkt.
-- **Låst i närstrid syns** (`game/Ui/Locks.cs`). Mätt i simuleringen: av räfsor och högafflar som fick order att gå stod alla 886 som hade en fiende intill sig kvar, och 310 av de 314 andra gick. En arbetare intill låser också, men vedkatapulten når ingen som står så nära och går. Därför räknas det per soldat, och raden säger Låsta i närstrid eller En del är låsta i närstrid. Får gruppen order att gå muttrar den och ordet står över den, högst en gång var tredje sekund, för den som klickar runt i en strid ska inte få det för varje klick. Krysset kommer inte när alla är låsta, och är öppet i mitten när bara en del går.
+- **Låst i närstrid syns** (`game/Ui/Locks.cs`). Mätt i simuleringen: av räfsor och högafflar som fick order att gå stod alla 886 som hade en fiende intill sig kvar, och 310 av de 314 andra gick. En arbetare intill låser också, när ingen soldat är i sikte, men vedkatapulten når ingen som står så nära och går. Därför räknas det per soldat, och raden säger Låsta i närstrid eller En del är låsta i närstrid. Får gruppen order att gå muttrar den och ordet står över den, högst en gång var tredje sekund, för den som klickar runt i en strid ska inte få det för varje klick. Krysset kommer inte när alla är låsta, och är öppet i mitten när bara en del går.
 - **Den som skjuter går inte heller** så länge en fiende är inom skotthåll: av 400 slangbellor som fick order att gå gick ingen. Då står det Skjuter först. Går sedan. Regeln är inte ändrad.
 
 ## 2026-12-30: Slagfältet, regelversion 39
