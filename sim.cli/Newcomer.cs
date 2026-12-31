@@ -17,6 +17,7 @@ using Hallonkriget.Sim.People;
 /// Med --sikt=ser säger råden att en vedtrave ska stå vid landsvägen, halvvägs till grannen, och där byggs den. --utkik ställer den så många rutor hemifrån (0: ingen).
 /// Med --telefon kommer råden i telefonens takt: först när det förra har varit borta i tio sekunder.
 /// --hus=20,20 provar andra tider för att ta ett hus (Taking.cs), och --utan-arme låter nybörjaren bygga vidare utan att någonsin rusta en soldat.
+/// --rusning=5 skickar vakten från start rakt på grannens stuga minut fem, och --med-gubben tar med gubben också: går det att vinna så?
 /// Med --med-platser står det också vad datorns gubbe gör (HeroNotes).
 /// </summary>
 public static class Newcomer
@@ -53,16 +54,18 @@ public static class Newcomer
         int breath = args.Contains("--telefon") ? Advisor.PhoneBreath : 0;
 
         bool unarmed = args.Contains("--utan-arme");
+        int rush = int.Parse(Tournament.Option(args, "rusning") ?? "-1");
+        bool withHero = args.Contains("--med-gubben");
 
         var data = Tournament.DataWith(args, dataDir);
         var sight = Tournament.Sight(args);
         var places = Tournament.Places(args);
         string advice = File.ReadAllText(Path.Combine(dataDir, "radgivare.json"));
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}{Tournament.SightName(sight, data)}{Tournament.PlacesName(places)}{Tournament.HousesName(args, data)}{(unarmed ? ", utan en enda soldat" : "")}");
+        Console.WriteLine($"{matches} matcher på {map.Id}: den som följer råden mot en {Tournament.Name(level)} dator{(start == MatchStart.Quick ? ", snabbstart" : "")}{(breath > 0 ? ", råden i telefonens takt" : "")}{Tournament.SightName(sight, data)}{Tournament.PlacesName(places)}{Tournament.HousesName(args, data)}{(unarmed ? ", utan en enda soldat" : "")}{(rush >= 0 ? $", vakten rusar minut {rush}{(withHero ? " med gubben" : "")}" : "")}");
         var sw = Stopwatch.StartNew();
         var all = new Notes[matches];
-        Parallel.For(0, matches, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, sight, places, utkik, unarmed));
+        Parallel.For(0, matches, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => all[i] = Play(data, advice, map, seedFrom + i, level, start, breath, show && matches == 1, sight, places, utkik, unarmed, rush, withHero));
 
         foreach (var group in all.GroupBy(_ => "Båda lägren").Concat(all.GroupBy(n => n.Faction.ToString()).OrderByDescending(g => g.Key)))
         {
@@ -91,7 +94,7 @@ public static class Newcomer
         return 0;
     }
 
-    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show, SightRule sight, PlaceRule places, int? utkik, bool unarmed)
+    private static Notes Play(GameData data, string advice, MapDef map, int index, Difficulty level, MatchStart start, int breath, bool show, SightRule sight, PlaceRule places, int? utkik, bool unarmed, int rush, bool withHero)
     {
         var ours = index % 2 == 0 ? Faction.Torpet : Faction.Storgarden;
         // Nybörjaren är alltid spelare noll, och kartans platser byts varannan omgång om två.
@@ -118,6 +121,7 @@ public static class Newcomer
                     foreach (var c in commands.Where(c => c.Type != Hallonkriget.Sim.Commands.CommandType.PlanPath)) Console.WriteLine($"{Time(c.Tick)}    {c.Type} {Name(data, s, c)}");
                 }
                 if (unarmed) commands.RemoveAll(c => c.Type is Hallonkriget.Sim.Commands.CommandType.OrderUnits or Hallonkriget.Sim.Commands.CommandType.Equip);
+                if (rush >= 0 && s.TickCount >= rush * 600 && s.TickCount < (rush + 10) * 600) Rush(s, me, commands, withHero);
                 s.Tick(commands);
                 HeroNotes.Listen(s, heroes);
                 notes.War.Listen(s);
@@ -168,6 +172,21 @@ public static class Newcomer
         notes.AtThicket = s.WonAtThicket;
         notes.End = s.TickCount / GameState.TicksPerSecond;
         return notes;
+    }
+
+    /// <summary>Den som inte följer råden utan går rakt på grannens stuga med det som står vid dörren. En ny order var femte sekund räcker.</summary>
+    private static void Rush(GameState s, byte me, List<Hallonkriget.Sim.Commands.Command> commands, bool withHero)
+    {
+        commands.RemoveAll(c => c.Type == Hallonkriget.Sim.Commands.CommandType.MoveGroup);
+        if (s.TickCount % 50 != 0) return;
+        var home = s.Buildings.First(b => b.Owner != me);
+        if (home.IsTaken) return;
+        foreach (var g in s.Groups)
+        {
+            if (g.Owner != me || g.IsEmpty || (g.Order == GroupOrder.AttackBuilding && g.Target == home.Id)) continue;
+            if (!withHero && s.HeroOf(me)?.Group == g.Id) continue;
+            commands.Add(new Hallonkriget.Sim.Commands.Command(s.TickCount, me, Hallonkriget.Sim.Commands.CommandType.AttackBuilding, g.Id, home.Id));
+        }
     }
 
     /// <summary>
