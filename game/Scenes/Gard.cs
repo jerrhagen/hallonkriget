@@ -644,7 +644,7 @@ public partial class Gard : Node2D
         const float edge = 3;
         var window = GetWindow();
         if (_dragging || !window.HasFocus() || !_mouseInside || (Tablet.IsOn && !Tablet.HasMouse)) return Vector2.Zero;
-        var at = window.GetMousePosition();
+        var at = Pointer.At(window);
         var size = GetViewportRect().Size;
         return new Vector2(at.X >= size.X - edge ? 1 : at.X <= edge ? -1 : 0, at.Y >= size.Y - edge ? 1 : at.Y <= edge ? -1 : 0);
     }

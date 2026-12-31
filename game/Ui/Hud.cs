@@ -1101,9 +1101,6 @@ public partial class Hud : CanvasLayer
     public List<(Building House, bool IsComing)> Vacant() =>
         Staffing.Vacant(State, Me, MyBuildings.Where(b => b.Def.School is not null).SelectMany(b => Waiting.Queue(b).Select(trade => (b, trade))));
 
-    /// <summary>Folket i varje grupp just nu (GroupStatus.Members).</summary>
-    internal GroupStatus.Ranks Ranks { get; } = new();
-
     public IEnumerable<Group> MyGroups => State.Groups.Where(g => g.Owner == Me && !g.IsEmpty);
 
     /// <summary>Finns huset i den här matchen: går det att bygga, eller står det redan på gården?</summary>

@@ -132,8 +132,8 @@ public sealed partial class Relief : Node
     }
 
     /// <summary>
-    /// Strax innan bilden ritas, när alla har flyttat sig färdigt. Mätaren anropar den själv när den inte ritar. Den som är gömd ritas
-    /// inte och ställs först när den syns igen: sent i en match är det de flesta, och varje fråga till motorn kostar.
+    /// Strax innan bilden ritas, när alla har flyttat sig färdigt. Mätaren anropar den själv när den inte ritar. Den som är gömd, själv
+    /// eller med sitt hus, ritas inte och ställs först när den syns igen: sent i en match är det de flesta, och varje fråga till motorn kostar.
     /// </summary>
     private void PlaceAll()
     {
@@ -145,7 +145,7 @@ public sealed partial class Relief : Node
                 _following.RemoveAt(i);
                 continue;
             }
-            if (!node.Visible) continue;
+            if (!node.IsVisibleInTree()) continue;
             var t = node.Transform;
             t.Origin = new Vector2(t.Origin.X, t.Origin.Y - LiftAt(from + t.Origin));
             RenderingServer.CanvasItemSetTransform(item, t);

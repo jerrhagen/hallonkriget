@@ -24,18 +24,6 @@ public sealed class InkBatch
     private int[] _corners = new int[384];
     private int _pointCount, _cornerCount;
 
-    /// <summary>Hållen till hörnen i en cirkel med så många hörn. De är desamma för varje prick, och på Stora slaget är prickarna femhundra.</summary>
-    private static Vector2[] Ways(int sides)
-    {
-        if (Known[sides] is { } known) return known;
-        var ways = new Vector2[sides];
-        for (int i = 0; i < sides; i++) ways[i] = Vector2.FromAngle(i * Mathf.Tau / sides);
-        return Known[sides] = ways;
-    }
-
-    private const int MostSides = 48;
-    private static readonly Vector2[]?[] Known = new Vector2[MostSides + 1][];
-
     private static float Edge(float width) => width < 1 ? Soft * width : Soft;
 
     private int Point(Vector2 at, Color color)
@@ -67,12 +55,13 @@ public sealed class InkBatch
     public void Disc(Vector2 at, float radius, Color color)
     {
         // På minikartan är de några punkter stora. Fler hörn än så syns inte.
-        int sides = Mathf.Clamp((int)(radius * 5) + 10, 12, MostSides);
+        int sides = Mathf.Clamp((int)(radius * 5) + 10, 12, 48);
         var clear = new Color(color, 0);
         float outer = radius + Edge(radius);
         int middle = Point(at, color), first = middle + 1;
-        foreach (var way in Ways(sides))
+        for (int i = 0; i < sides; i++)
         {
+            var way = Vector2.FromAngle(i * Mathf.Tau / sides);
             Point(at + way * radius, color);
             Point(at + way * outer, clear);
         }
