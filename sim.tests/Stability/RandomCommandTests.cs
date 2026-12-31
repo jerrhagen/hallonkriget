@@ -26,6 +26,24 @@ public class RandomCommandTests(ITestOutputHelper output)
     [Fact]
     public void AnythingCanBePressedAndSavedInAMatch() => Play("match", OnMap, LongMatchTests.Rounds > 0 ? LongMatchTests.Rounds * 5 : 3, plan: null);
 
+    /// <summary>
+    /// Med allt som går att välja till: platserna och gubbarnas egenskaper, bara det man ser, lag och hallonsnåret, på varannan
+    /// karta en gård och på varannan ett slagfält.
+    /// </summary>
+    private static MatchSetup WithEveryRule(int i)
+    {
+        var map = TestData.Map(i % 2 == 1 ? (i % 4 == 1 ? "slagfaltet" : "stora_slaget") : Maps[i / 2 % Maps.Length]);
+        bool teams = map.Starts.Length > 2 && i % 3 != 0;
+        var players = map.Starts.Select((_, p) => new PlayerSetup((p + i / 2) % 2 == 0 ? Faction.Torpet : Faction.Storgarden, (p + i / 2) % 3 != 0, null, (Difficulty)(i / 2 % 3), teams ? (byte)(p / 2 + 1) : (byte)0)).ToArray();
+        return MatchSetup.OnMap((ulong)(900 + i), map, TestData.Game, players) with
+        {
+            Start = MatchStart.Quick, Sight = i % 5 < 2 ? SightRule.Seen : SightRule.All, Places = PlaceRule.Places,
+        };
+    }
+
+    [Fact]
+    public void AnythingCanBePressedAndSavedWithEveryRule() => Play("regler", WithEveryRule, LongMatchTests.Rounds > 0 ? LongMatchTests.Rounds * 10 : 4, plan: null);
+
     [Fact]
     public void AnythingCanBePressedAndSavedInAMission()
     {

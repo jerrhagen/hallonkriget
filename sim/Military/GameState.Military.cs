@@ -347,6 +347,8 @@ public sealed partial class GameState
         var leader = GroupCenter(g);
         var (fx, fy) = Group.Directions[g.Facing];
         int side = (IntMath.Max(1, IntMath.Min(g.Columns, g.Members.Count)) - 1) / 2;
+        // Spegelvänt står ledaren på den andra flanken.
+        if (g.Mirrored) side = -side;
         var middle = new TilePoint(leader.X - side * fy, leader.Y + side * fx);
         g.Anchor = Map.Inside(middle) && Map.IsWalkable(middle, MoveClass.Foot) ? middle : leader;
         g.Order = GroupOrder.Idle;
@@ -363,7 +365,8 @@ public sealed partial class GameState
         if (!Map.Inside(anchor)) anchor = g.Anchor;
         var split = NewGroup(g.Owner, g.Unit, anchor, g.Facing);
         split.Columns = g.Columns;
-        if (g.RetreatReadyAt > TickCount) (split.RetreatReadyAt, split.StormReadyAt) = (g.RetreatReadyAt, g.StormReadyAt);
+        // Rasten och vilan efter en stormning eller en reträtt följer med. Annars slapp den halva man delade av dem.
+        (split.StillUntil, split.StormReadyAt, split.RetreatReadyAt) = (g.StillUntil, g.StormReadyAt, g.RetreatReadyAt);
         int keep = (g.Members.Count + 1) / 2;
         while (g.Members.Count > keep)
         {
@@ -380,8 +383,12 @@ public sealed partial class GameState
     {
         if (id == other || OwnGroup(player, id) is not { } g || OwnGroup(player, other) is not { } o || o.Unit != g.Unit) return;
         int max = Data.Units[g.Unit].GroupMax;
-        if (g.Members.Count < max && IntMath.Max(g.RetreatReadyAt, o.RetreatReadyAt) is var rested && rested > TickCount)
-            (g.RetreatReadyAt, g.StormReadyAt) = (rested, IntMath.Max(g.StormReadyAt, o.StormReadyAt));
+        if (g.Members.Count < max)
+        {
+            g.StillUntil = IntMath.Max(g.StillUntil, o.StillUntil);
+            g.StormReadyAt = IntMath.Max(g.StormReadyAt, o.StormReadyAt);
+            g.RetreatReadyAt = IntMath.Max(g.RetreatReadyAt, o.RetreatReadyAt);
+        }
         while (o.Members.Count > 0 && g.Members.Count < max)
         {
             int m = o.Members[0];
