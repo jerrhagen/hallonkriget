@@ -409,6 +409,10 @@ public sealed partial class HostSession : NetSession
         return unique;
     }
 
+    /// <summary>Är unique det namn som UniqueName gav någon som ville heta wanted?</summary>
+    private static bool IsNumbered(string unique, string wanted) =>
+        unique.Length > wanted.Length + 1 && unique.StartsWith(wanted + " ", StringComparison.Ordinal) && unique.AsSpan(wanted.Length + 1).IndexOfAnyExceptInRange('0', '9') < 0;
+
     // ---- Anslutningarna ----
 
     protected override void OnConnected(int peer)
@@ -569,7 +573,10 @@ public sealed partial class HostSession : NetSession
         if (player < 0)
         {
             string name = CleanName(hello.Name);
-            player = _seats.FindIndex(s => !s.IsComputer && s.Slot.Name == name && (s.Peer < 0 || Now - s.LastHeard > QuietMs));
+            bool IsAway(Seat s) => !s.IsComputer && s != _seats[HostSeat] && (s.Peer < 0 || Now - s.LastHeard > QuietMs);
+            player = _seats.FindIndex(s => IsAway(s) && s.Slot.Name == name);
+            // Den som fick heta "Kalle 2" i lobbyn, för att någon annan redan hette Kalle, säger fortfarande bara Kalle.
+            if (player < 0) player = _seats.FindIndex(s => IsAway(s) && IsNumbered(s.Slot.Name, name));
         }
         if (player < 0 || player == HostSeat || _seats[player].IsComputer)
         {
