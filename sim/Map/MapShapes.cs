@@ -212,6 +212,16 @@ internal static class MapPainter
         return p;
     }
 
+    /// <summary>Hållet (Group.Facing: 0 är norr, sedan medurs i åttondelar) speglat eller vridet till kopia nummer copy.</summary>
+    public static int TurnFacing(int facing, int copy, MapSymmetry s)
+    {
+        if (s == MapSymmetry.HalfTurn) return (facing + 4 * copy) % 8;
+        if (s == MapSymmetry.QuarterTurn) return (facing + 2 * copy) % 8;
+        if (s == MapSymmetry.None) return facing;
+        if (copy is 1 or 2) facing = (8 - facing) % 8;
+        return copy is 2 or 3 ? (12 - facing) % 8 : facing;
+    }
+
     public static TilePoint TurnStart(TilePoint start, int copy, MapSymmetry s, int width, int height)
     {
         const int middle = HouseSize / 2;

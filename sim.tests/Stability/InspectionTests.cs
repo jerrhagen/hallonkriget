@@ -48,6 +48,19 @@ public class InspectionTests(ITestOutputHelper output)
         });
     }
 
+    /// <summary>Slagfälten, där inget av gårdens hus finns: spelaren trycker på allt, också på det som inte går där.</summary>
+    [Fact]
+    public void TheStateHoldsTogetherOnABattlefield()
+    {
+        Run(Enumerable.Range(0, Math.Max(4, 4 * LongMatchTests.Rounds)).ToList(), i =>
+        {
+            string map = i % 2 == 0 ? "slagfaltet" : "stora_slaget";
+            var state = LongMatchTests.Match(TestData.Map(map), i, (Difficulty)(i % 3));
+            var random = i % 4 == 0 ? null : new RandomCommands((ulong)(500 + i), percent: i % 4 == 3 ? 40 : 6);
+            return ($"{map} {i}", state, () => random?.Next(state, _ => true) ?? new List<Command>(), 25 * 600);
+        });
+    }
+
     [Fact]
     public void TheStateHoldsTogetherInAMission()
     {

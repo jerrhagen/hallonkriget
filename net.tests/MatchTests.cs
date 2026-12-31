@@ -32,6 +32,25 @@ public class MatchTests
         Assert.Equal(table.Seats[0].Hashes[TenMinutes], Replay.FromBytes(bytes).Play(TestData.Game, TenMinutes).Hash());
     }
 
+    /// <summary>Två människor och två datorer på Stora slaget, tills det är avgjort. Alla ser samma vinnare i samma tick.</summary>
+    [Fact]
+    public void ABattlefieldIsPlayedToTheLastMan()
+    {
+        var table = Table.Playing(2, seed: 1958, map: TestData.Battlefield(4), reorder: true, minDelay: 20, maxDelay: 140, computers: 2);
+        var won = new int[2];
+        for (int i = 0; i < 2; i++)
+        {
+            int at = i;
+            table.Seats[i].AfterTick = s => { if (won[at] == 0 && s.Winner >= 0) won[at] = s.TickCount; };
+        }
+        table.RunUntil(() => won.All(t => t > 0), 30 * 60_000, "avgjort");
+        Assert.All(table.Seats, s => Assert.True(s.State.IsBattlefield));
+        Assert.Equal(won[0], won[1]);
+        Assert.Equal(table.Seats[0].State.Winner, table.Seats[1].State.Winner);
+        Table.AssertSame(table.Seats, won[0] / 10 * 10);
+        Assert.All(table.Seats, s => Assert.Equal(-1, s.Session.DesyncTick));
+    }
+
     [Fact]
     public void AMatchKeepsNormalSpeed()
     {

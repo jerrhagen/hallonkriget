@@ -11,12 +11,13 @@ public partial class Narrator
 
     private void TellOut()
     {
+        string how = _hud.IsField ? "_falt" : "";
         foreach (byte gone in Out().Where(_out.Add).ToList())
         {
             // När den sista är ute tar slutscenen vid.
             if (_hud.State.Winner >= 0) continue;
-            if (_hud.NameOf(gone) is { } name) Tell(_hud.State.AreTeammates(gone, _hud.Me) ? "lagkamrat_ute" : "spelare_ute", null, ("namn", name));
-            else Tell("granne_ute", null);
+            if (_hud.NameOf(gone) is { } name) Tell(_hud.State.AreTeammates(gone, _hud.Me) ? $"lagkamrat_ute{how}" : $"spelare_ute{how}", null, ("namn", name));
+            else Tell($"granne_ute{how}", null);
         }
     }
 

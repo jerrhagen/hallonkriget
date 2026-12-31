@@ -34,6 +34,16 @@ public class ChaosTests
             Assert.True(happened.Contains(what), $"aldrig: {what}");
     }
 
+    /// <summary>Samma sak på ett slagfält, där det inte finns något hus att räkna från. Två eller tre människor och en dator.</summary>
+    [Fact]
+    public void WhateverHappensAlsoOnABattlefield()
+    {
+        var happened = new System.Collections.Concurrent.ConcurrentBag<string>();
+        Parallel.For(0, 12 * Rounds, i => Play((ulong)(i + 1), happened, battlefield: true));
+        foreach (var what in new[] { "avbrott", "gick", "värden dog", "ny värd", "datorn tog över", "två tillsammans", "någon vann slaget" })
+            Assert.True(happened.Contains(what), $"aldrig: {what}");
+    }
+
     /// <summary>
     /// Matcher som har gått fel förut. 61: en lista hann före beskedet att börja om. 559: klockan började om vid en överlämning.
     /// 605: gården hade lämnats tillbaka en gång tidigare. 1092: en summa från en spelare som datorn just hade ersatt. 2684: ensam kvar.
@@ -56,13 +66,13 @@ public class ChaosTests
         return farms;
     }
 
-    private static void Play(ulong seed, System.Collections.Concurrent.ConcurrentBag<string> happened, bool shared = false)
+    private static void Play(ulong seed, System.Collections.Concurrent.ConcurrentBag<string> happened, bool shared = false, bool battlefield = false)
     {
         var rng = new Rng(seed * 0x9E3779B97F4A7C15UL);
-        int players = shared ? rng.Range(3, 6) : rng.Range(2, 4);
+        int players = shared ? rng.Range(3, 6) : battlefield ? rng.Range(2, 3) : rng.Range(2, 4);
         var farms = shared ? SomeShare(players, new Rng(seed + 77)) : null;
-        var table = Table.Playing(players, seed, reorder: rng.Chance(70), minDelay: 10, maxDelay: rng.Range(30, 200),
-            farms: farms, computers: farms?.Max() == 0 ? 1 : 0);
+        var table = Table.Playing(players, seed, battlefield ? TestData.Battlefield(players) : null, reorder: rng.Chance(70), minDelay: 10, maxDelay: rng.Range(30, 200),
+            farms: farms, computers: farms?.Max() == 0 || battlefield && players == 3 ? 1 : 0);
         var network = table.Network;
         var story = new List<string>();
         var cut = new List<(Seat Seat, long Until)>();
@@ -145,6 +155,7 @@ public class ChaosTests
             if (group.Key != 0) happened.Add("ny värd");
             if (group.First().TakenOverAt.Count > 0) happened.Add("datorn tog över");
             if (group.Count() > 1) happened.Add("två tillsammans");
+            if (group.First().State.Winner >= 0) happened.Add("någon vann slaget");
             // Datorn har en gård bara när ingen som sitter på den är kvar i matchen.
             var game = group.First().Session.Game!;
             foreach (int farm in game.Farms.Distinct().Where(f => !game.Replay.Players[f].IsComputer))

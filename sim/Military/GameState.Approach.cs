@@ -25,6 +25,7 @@ public sealed partial class GameState
     internal bool IsApproaching(Group g, byte player)
     {
         if (g.IsEmpty || !AreEnemies(g.Owner, player) || Data.Units[g.Unit].Server) return false;
+        if (IsBattlefield) return IsAdvancing(g, player);
         // Med platser på kartan är gubben ute och går jämt, ofta förbi någons gård. Det är inget anfall förrän han ska ta ett hus.
         if (PlaceRule == PlaceRule.Places && Data.Units[g.Unit].Hero && g.Order != GroupOrder.AttackBuilding) return false;
         // Den som ska till hallonsnåret är inte på väg till gården, fast bärplockarens stuga står alldeles intill.
@@ -48,6 +49,13 @@ public sealed partial class GameState
             return (HasMarchedOut(g, home) || WaitsForTheSlow(g, ai, home)) && EnemyBuildingToTake(g.Owner, home) is { } target && target.Owner == player;
         if (IsGoingToHeldPlace(g, player)) return true;
         return g.Order == GroupOrder.Move && NearestFarmHouse(player, g.Anchor) is var near && near <= NearFarm && near < NearestFarmHouse(g.Owner, g.Anchor);
+    }
+
+    /// <summary>På ett slagfält: ska gruppen slåss med någon av spelarens, eller är den över på spelarens halva? Att ordna sina led är inget anfall.</summary>
+    private bool IsAdvancing(Group g, byte player)
+    {
+        if (g.Order == GroupOrder.AttackGroup) return _groups[g.Target] is { IsEmpty: false } o && o.Owner == player;
+        return g.Order == GroupOrder.Move && Chebyshev(g.Anchor, Battle!.Exits[player]) < Chebyshev(g.Anchor, Battle.Exits[g.Owner]);
     }
 
     private bool IsWave(Group g) => Mission is { } m && m.Waves.Exists(w => w.Group == g.Id);
@@ -79,7 +87,7 @@ public sealed partial class GameState
     internal int SecondsAway(Group g, byte player)
     {
         var at = GroupCenter(g);
-        int tiles = g.Order == GroupOrder.AttackBuilding ? Chebyshev(at, _buildings[g.Target].Entrance) : IsGoingToHeldPlace(g, player) ? Chebyshev(at, g.Anchor) : NearestFarmHouse(player, at);
+        int tiles = IsBattlefield ? Chebyshev(at, g.Order == GroupOrder.AttackGroup ? GroupCenter(_groups[g.Target]) : g.Anchor) : g.Order == GroupOrder.AttackBuilding ? Chebyshev(at, _buildings[g.Target].Entrance) : IsGoingToHeldPlace(g, player) ? Chebyshev(at, g.Anchor) : NearestFarmHouse(player, at);
         // Ingen går rakt fram hela vägen.
         return tiles * 5 / 4 * TerrainRules.StepCost(Terrain.Clearing, MoveClass.Foot) * Pathfinder.Straight * 10 / (IntMath.Max(1, Data.Units[g.Unit].Speed) * TicksPerSecond);
     }

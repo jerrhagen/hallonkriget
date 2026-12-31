@@ -83,7 +83,7 @@ public partial class PlayersNote : PanelContainer
         _grid.Clear();
         _farms.Clear();
         _gaps.Clear();
-        bool thicket = State.HasThicketVictory, mates = State.Players.Any(p => State.AreTeammates(p.Id, _hud.Me)) && _hud.Match is NetMatch;
+        bool thicket = State.HasThicketVictory, mates = State.Players.Any(p => State.AreTeammates(p.Id, _hud.Me)) && _hud.Match is NetMatch && !_hud.IsField;
         _grid.Columns = _columns = 3 + (mates ? 1 : 0) + (thicket ? 4 : 0);
         Player? before = null;
         foreach (var (p, person, onFarm) in InOrder(_hud).SelectMany(p => PeopleOn(p.Id).Select((person, i) => (p, person, i))))
@@ -236,9 +236,9 @@ public partial class PlayersNote : PanelContainer
     {
         c.Title(name);
         string camp = Catalog.Name(State.Players[player].Faction);
-        c.Line(player == _hud.Me ? $"{camp}. {(seat < 0 || IsUs(seat) ? "Det är du." : "Ni delar gård.")}" : State.AreTeammates(player, _hud.Me) ? $"{camp}. Ni är i samma lag." : $"{camp}.");
+        c.Line(player == _hud.Me ? $"{camp}. {(seat < 0 || IsUs(seat) ? "Det är du." : _hud.IsField ? "Ni delar armé." : "Ni delar gård.")}" : State.AreTeammates(player, _hud.Me) ? $"{camp}. Ni är i samma lag." : $"{camp}.");
         var others = PeopleOn(player).Where(p => p.Name != name).Select(p => p.Name).ToList();
-        if (player != _hud.Me && others.Count > 0) c.Line($"Delar gård med {Farms.Listed(others)}.");
+        if (player != _hud.Me && others.Count > 0) c.Line($"Delar {(_hud.IsField ? "armé" : "gård")} med {Farms.Listed(others)}.");
         if (_hud.Match is NetMatch net && LinkOf(seat) is { } link)
         {
             string host = net.Session.HostSeat == seat ? " Värd för matchen." : "";
@@ -246,10 +246,10 @@ public partial class PlayersNote : PanelContainer
             else if (host != "") c.Line(host.Trim());
             if (link.State == LinkState.Gone) c.Line("Har tappat kontakten.", Style.Red);
             if (link.State == LinkState.CatchingUp) c.Line("Är tillbaka och räknar ikapp.");
-            if (link.State == LinkState.Computer) c.Line(HasKeeper(player) ? "Är borta." : "Datorn sköter gården.");
+            if (link.State == LinkState.Computer) c.Line(HasKeeper(player) ? "Är borta." : _hud.IsField ? "Datorn för armén." : "Datorn sköter gården.");
         }
-        if (State.Players[player].Defeated) c.Line("Har inga förråd kvar.");
-        c.Line("Klicka för att se gården.");
+        if (State.Players[player].Defeated) c.Line(_hud.IsField ? "Har ingen kvar på fältet." : "Har inga förråd kvar.");
+        c.Line(_hud.IsField ? "Klicka för att se armén." : "Klicka för att se gården.");
     }
 
     public void Refresh()
@@ -277,6 +277,11 @@ public partial class PlayersNote : PanelContainer
 
     private void LookAtFarm(byte player)
     {
+        if (_hud.IsField)
+        {
+            _hud.LookAt(Field.MiddleOf(State, player, _hud.Eyes.Sees));
+            return;
+        }
         var home = State.Buildings.FirstOrDefault(b => b.Owner == player && b.Def.IsStorage && b.Stage != BuildingStage.Ruined) ?? State.Buildings.FirstOrDefault(b => b.Owner == player);
         if (home is not null) _hud.LookAt(WorldView.TileCenter(home.Entrance));
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Hallonkriget.Sim.Data;
@@ -207,6 +208,17 @@ public static class BookJson
                     foreach (var (name, n) in new[] { ("x0", t.X0), ("y0", t.Y0), ("x1", t.X1), ("y1", t.Y1) }) w.WriteNumber(name, n);
                     w.WriteEndObject();
                 }
+                // På ett slagfält ritas arméerna i stället för husen. Vartannat läger, som när en match börjar.
+                if (map.IsBattlefield) List(w, "armies", map.Troops.Where(t => (int)t.Faction == t.Start % 2).ToList(), t =>
+                {
+                    foreach (var (name, n) in new[] { ("start", t.Start), ("x", t.At.X), ("y", t.At.Y), ("count", t.Count), ("columns", t.Columns), ("facing", t.Facing) }) w.WriteNumber(name, n);
+                });
+                if (map.IsBattlefield) List(w, "muster", map.Troops.Where(t => t.Start == 0).GroupBy(t => (t.Faction, t.Unit)).ToList(), g =>
+                {
+                    w.WriteString("faction", g.Key.Faction == Faction.Torpet ? "torpet" : "storgarden");
+                    w.WriteString("unit", g.Key.Unit);
+                    w.WriteNumber("count", g.Sum(t => t.Count));
+                });
                 if (map.Places.Length > 0) List(w, "places", map.Places, p => { w.WriteString("place", p.Kind); w.WriteNumber("x", p.At.X); w.WriteNumber("y", p.At.Y); });
                 Strings(w, "rows", Rows(map));
                 if (map.Heights.Length > 0) Strings(w, "heights", Heights(map));

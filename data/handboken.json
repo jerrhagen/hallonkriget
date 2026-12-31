@@ -195,7 +195,7 @@
       "titel": "Platserna",
       "ingress": "Några ställen på kartan ger gården något, och det är bara Algot och Holger som kan ta dem.",
       "text": [
-        "Platserna finns på alla kartor. Vill du spela utan dem väljer du Utan vid Platser innan matchen börjar. I kampanjen finns inga.",
+        "Platserna finns på alla kartor med gårdar. Vill du spela utan dem väljer du Utan vid Platser innan matchen börjar. I kampanjen finns inga.",
         "# Så tar du en plats",
         "Klicka på Algot eller Holger och högerklicka på platsen. När han har stått där i {ord:platser.take_seconds} sekunder, utan någon fiende inom {ord:platser.clear_radius} rutor, hissar han gårdens vimpel. Den hänger kvar när han går.",
         "Vill du ha en plats som är grannens gör du likadant. Då byts vimpeln. Soldater kan inte ta en plats, men så länge de står där kommer grannens gubbe inte åt den.",
@@ -247,8 +247,26 @@
       "titel": "Kartorna",
       "ingress": "{Ord:antal.kartor} kartor för match mot datorn eller mot varandra.",
       "text": [
-        "På varje karta har gårdarna lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match ungefär en timme. Med snabbstart står gården redan färdig, och då räcker {=fyrtio} minuter. Hallonsnåret växer mitt emellan gårdarna, och ringen visar platsen som ska hållas. Över berg i dagen går det inte att gå.",
-        "Skogstjärnen är den svåraste av kartorna för {=två}. Hallonbacken är för {=fyra} gårdar, och där tar matcherna längre tid."
+        "Gårdarna på en karta har lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match ungefär en timme. Med snabbstart står gården redan färdig, och då räcker {=fyrtio} minuter. Hallonsnåret växer mitt emellan gårdarna, och ringen visar platsen som ska hållas. Över berg i dagen går det inte att gå.",
+        "Skogstjärnen är den svåraste av kartorna för {=två}. Hallonbacken är för {=fyra} gårdar, och där tar matcherna längre tid. På Slagfältet och Stora slaget finns inga gårdar, bara arméer."
+      ]
+    },
+    {
+      "id": "slagfaltet",
+      "titel": "Slagfältet",
+      "ingress": "{=Två} av kartorna har inga gårdar. Där möts arméerna till sista man.",
+      "text": [
+        "Slagfältet är för {=två} arméer och Stora slaget för {=fyra}. Välj någon av dem bland kartorna i Nytt spel eller i lobbyn. Alla soldater står uppställda från början, och det kommer inga fler. Torpet och Storgården har olika förband, men arméerna är lika starka.",
+        "# Ställ upp leden",
+        "Det är långt mellan arméerna, så du hinner ordna leden som du vill ha dem. Välj en grupp, högerklicka på platsen och dra åt det håll den ska stå. Datorn står still i ungefär {ord:regel.slagfalt_latt} minuter på lätt, {ord:regel.slagfalt_normal} på normal och {ord:regel.slagfalt_svar} på svår. Går någon nära innan dess anfaller den direkt.",
+        "# Den sista som är kvar",
+        "Den som når noll i humör ger upp och går av planen. En armé som inte har någon kvar är ute, och den sista som har någon kvar har vunnit. I lag vinner ni tillsammans, och det räcker att en av er har någon kvar. Överst på skärmen står hur många som är kvar på varje sida.",
+        "# Skotten och maten",
+        "- Ingen blir hungrig, och det är inga kafferaster.",
+        "- Det går inte att hämta fler skott. Den som har skjutit slut slår för hand, och en vedkatapult utan ved går av planen.",
+        "- Maskinerna har bensin till hela slaget.",
+        "- Algot och Holger är med, men de kan inte gå hem och ladda. Vedmangeln och termosen går att använda en gång var. Skolklockan och visselpipan fungerar som vanligt.",
+        "Sixten och Major stannar hemma."
       ]
     },
     {
@@ -529,7 +547,7 @@
     { "id": "kavalleriet", "titel": "Vad kavalleriet kräver", "enhet": "flaskkavalleriet", "text": "Den här kedjan är längst av alla på gården. Börja med grisstian." }
   ],
 
-  "kartor": ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"],
+  "kartor": ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken", "slagfaltet", "stora_slaget"],
 
   "rad": [
     { "rubrik": "Bygg kafferepet i tid", "text": "I våras glömde vi det. Hantlangarna satt på marken och tittade på mig." },

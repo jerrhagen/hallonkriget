@@ -43,6 +43,11 @@ public sealed partial class GameState
         foreach (var player in _players)
         {
             if (!player.IsComputer || player.Defeated || !IsTurnOf(player, ThinkTicks)) continue;
+            if (IsBattlefield)
+            {
+                PlayBattle(player, _computers[player.Id]!);
+                continue;
+            }
             if (HomeOf(player.Id) is not { } home) continue;
             var ai = _computers[player.Id]!;
             var level = plan.For(player.Difficulty);
@@ -1082,6 +1087,9 @@ public sealed class ComputerState
     /// <summary>Gubben och vakten vid platserna, eller null i en match som inte har några (GameState.ComputerHero.cs).</summary>
     public ComputerHero? Hero { get; internal set; }
 
+    /// <summary>Armén på ett slagfält, eller null i en match med gårdar (sim/Battlefield/GameState.ComputerBattle.cs).</summary>
+    public Battlefield.ComputerBattle? Battle { get; internal set; }
+
     /// <summary>Finns steget redan på gården? Då räknas huset av, och steget ska hoppas över.</summary>
     internal bool TakeInherited(int building)
     {
@@ -1121,5 +1129,6 @@ public sealed class ComputerState
         foreach (int g in Grudges) h.Add(g);
         h.Add(Taste);
         Hero?.AddToHash(ref h);
+        Battle?.AddToHash(ref h);
     }
 }

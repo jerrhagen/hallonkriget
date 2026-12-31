@@ -133,6 +133,14 @@ public class HashCoverageTests(ITestOutputHelper output)
         field.HurtForTest(field.HeroOf(0)!, 1000);
         yield return field;
 
+        // Ett slagfält, medan datorerna står uppställda och medan de slåss.
+        var battle = LongMatchTests.Match(TestData.Map("slagfaltet"), 1, Difficulty.Normal);
+        for (int t = 0; t < 2400; t++)
+        {
+            battle.Tick(Array.Empty<Command>());
+            if (t is 100 or 2399) yield return battle;
+        }
+
         var missions = TestData.Game.Campaign.Missions;
         foreach (var mission in missions.Where(m => m.Events.Length > 0).TakeLast(2))
         {

@@ -1,0 +1,58 @@
+{
+  "id": "stora_slaget",
+  "name": "Stora slaget",
+  "about": "En öppen hed utan gårdar, med en armé i varje hörn. Mitt på ligger en kulle, och en bäck på var sida.",
+  "size": [78, 104],
+  "symmetry": "mirror_both",
+  "starts": [[1, 22]],
+  "heights": {
+    "base": 24,
+    "rolling": 5,
+    "seed": 7,
+    "features": [
+    { "hill": [38, 50, 12, 10], "height": 20, "symmetry": "none" },
+    { "hill": [28, 7, 7, 5], "height": 18 },
+    { "hollow": [12, 52, 9, 5], "depth": 7, "symmetry": "none" },
+    { "hollow": [66, 51, 9, 5], "depth": 7, "symmetry": "none" }
+    ]
+  },
+  "terrain": [
+    { "terrain": "meadow", "ellipse": [35, 30, 8, 3], "rough": 4, "seed": 2, "symmetry": "none" },
+    { "terrain": "meadow", "ellipse": [44, 74, 8, 4], "rough": 4, "seed": 5, "symmetry": "none" },
+    { "terrain": "meadow", "ellipse": [28, 60, 5, 3], "rough": 3, "seed": 7, "symmetry": "none" },
+    { "terrain": "stony", "ellipse": [51, 42, 3, 2], "rough": 2, "seed": 3, "symmetry": "none" },
+    { "terrain": "stony", "ellipse": [27, 63, 3, 2], "rough": 2, "seed": 4, "symmetry": "none" },
+    { "terrain": "water", "band": [[-4, 50], [6, 53], [14, 51]], "width": 2, "symmetry": "none" },
+    { "terrain": "water", "ellipse": [16, 52, 4, 3], "rough": 2, "seed": 1, "symmetry": "none" },
+    { "terrain": "water", "band": [[82, 53], [72, 50], [64, 52]], "width": 2, "symmetry": "none" },
+    { "terrain": "water", "ellipse": [61, 51, 4, 3], "rough": 2, "seed": 6, "symmetry": "none" },
+    { "terrain": "forest", "ellipse": [39, 9, 5, 4], "rough": 3, "seed": 1, "symmetry": "none" },
+    { "terrain": "forest", "ellipse": [38, 94, 5, 4], "rough": 3, "seed": 2, "symmetry": "none" },
+    { "terrain": "forest", "ellipse": [6, 0, 14, 3], "rough": 2 },
+    { "terrain": "forest", "ellipse": [26, 38, 3, 2], "rough": 2 }
+  ],
+  "armies": {
+    "torpet": [
+      { "unit": "rafsbrigaden", "count": 14, "at": [20, 16], "facing": 2, "columns": 7 },
+      { "unit": "hogaffelgardet", "count": 10, "at": [20, 23], "facing": 2, "columns": 5 },
+      { "unit": "rafsbrigaden", "count": 14, "at": [20, 30], "facing": 2, "columns": 7 },
+      { "unit": "honschocktruppen", "count": 10, "at": [16, 16], "facing": 2, "columns": 5 },
+      { "unit": "slangbellepojkarna", "count": 10, "at": [16, 23], "facing": 2, "columns": 5 },
+      { "unit": "gasskvadronen", "count": 7, "at": [16, 30], "facing": 2, "columns": 7 },
+      { "unit": "vedkatapulten", "count": 1, "at": [12, 18], "facing": 2, "columns": 1 },
+      { "unit": "gubben", "count": 1, "at": [11, 23], "facing": 2, "columns": 1 },
+      { "unit": "rosa", "count": 1, "at": [12, 28], "facing": 2, "columns": 1 }
+    ],
+    "storgarden": [
+      { "unit": "rafsbrigaden", "count": 14, "at": [20, 16], "facing": 2, "columns": 7 },
+      { "unit": "hogaffelgardet", "count": 10, "at": [20, 23], "facing": 2, "columns": 5 },
+      { "unit": "rafsbrigaden", "count": 14, "at": [20, 30], "facing": 2, "columns": 7 },
+      { "unit": "flaskkavalleriet", "count": 5, "at": [16, 16], "facing": 2, "columns": 5 },
+      { "unit": "slangbellepojkarna", "count": 9, "at": [16, 23], "facing": 2, "columns": 3 },
+      { "unit": "gasskvadronen", "count": 5, "at": [16, 30], "facing": 2, "columns": 5 },
+      { "unit": "cykelkaren", "count": 5, "at": [12, 16], "facing": 2, "columns": 5 },
+      { "unit": "gubben", "count": 1, "at": [11, 23], "facing": 2, "columns": 1 },
+      { "unit": "traktorn", "count": 1, "at": [12, 30], "facing": 2, "columns": 1 }
+    ]
+  }
+}

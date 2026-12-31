@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.Json;
+using Hallonkriget.Sim.Battlefield;
 using Hallonkriget.Sim.Data;
 
 namespace Hallonkriget.Sim.Map;
@@ -39,6 +40,12 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
     /// <summary>Platserna som Algot och Holger slåss om, i en match där valet Platser är på (sim/Places). Tomt på en karta utan platser.</summary>
     public MapPlace[] Places { get; init; } = System.Array.Empty<MapPlace>();
 
+    /// <summary>Arméerna som står uppställda från början. Med dem är kartan ett slagfält (sim/Battlefield). Tomt på en karta med gårdar.</summary>
+    public Troop[] Troops { get; init; } = System.Array.Empty<Troop>();
+
+    /// <summary>En karta utan gårdar, där arméerna slåss till sista man.</summary>
+    public bool IsBattlefield => Troops.Length > 0;
+
     /// <summary>Namnet som visas, med å, ä och ö. Tomt om filen inte har något. Följer inte med i reprisfilerna.</summary>
     public string Name { get; init; } = "";
 
@@ -55,11 +62,12 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
         var symmetry = ParseSymmetry(root, id, w, h) ?? MapSymmetry.None;
         int copies = MapPainter.Copies(symmetry);
 
-        // Med symmetri står bara den första gårdens startplats och tomt i filen.
+        // Med symmetri står bara den första gårdens startplats och tomt i filen. På ett slagfält är startplatsen en ruta och inte ett hus.
+        bool field = root.TryGetProperty("armies", out _);
         var starts = new List<TilePoint>();
         foreach (var s in root.GetProperty("starts").EnumerateArray())
         for (int copy = 0; copy < copies; copy++)
-            starts.Add(MapPainter.TurnStart(new TilePoint(s[0].GetInt32(), s[1].GetInt32()), copy, symmetry, w, h));
+            starts.Add(new TilePoint(s[0].GetInt32(), s[1].GetInt32()) is var at && field ? MapPainter.Turn(at, copy, symmetry, w, h) : MapPainter.TurnStart(at, copy, symmetry, w, h));
 
         var areas = new List<TerrainArea>();
         var shapes = new List<MapShape>();
@@ -107,6 +115,7 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
             Territories = territories.ToArray(),
             Thicket = root.TryGetProperty("thicket", out var th) ? ParseRect(th, Terrain.RaspberryThicket, id, w, h, "snåret") : null,
             Places = ParsePlaces(root, id, w, h),
+            Troops = ParseArmies(root, id, symmetry, w, h),
             Name = Text(root, "name"),
             About = Text(root, "about"),
         };
@@ -131,6 +140,36 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
         if (places.Count > MaxPlaces) throw new GameDataException($"{id}: högst {MaxPlaces} platser");
         return places.ToArray();
     }
+
+    /// <summary>
+    /// Arméerna i filen, en per läger, som den första startplatsens ser ut: { "torpet": [{ "unit": "rafsbrigaden", "count": 20, "at": [20, 28],
+    /// "facing": 2, "columns": 10 }], "storgarden": [...] }. De andra startplatserna får samma grupper, speglade eller vridna med kartan.
+    /// </summary>
+    private static Troop[] ParseArmies(JsonElement root, string id, MapSymmetry symmetry, int w, int h)
+    {
+        if (!root.TryGetProperty("armies", out var armies)) return System.Array.Empty<Troop>();
+        var troops = new List<Troop>();
+        foreach (var faction in new[] { Faction.Torpet, Faction.Storgarden })
+        {
+            if (!armies.TryGetProperty(faction == Faction.Torpet ? "torpet" : "storgarden", out var army) || army.GetArrayLength() == 0)
+                throw new GameDataException($"{id}: båda lägren ska ha en armé");
+            foreach (var e in army.EnumerateArray())
+            {
+                string unit = e.GetProperty("unit").GetString() ?? "";
+                int count = e.TryGetProperty("count", out var c) ? c.GetInt32() : 1, facing = e.GetProperty("facing").GetInt32();
+                int columns = e.TryGetProperty("columns", out var cs) ? cs.GetInt32() : 5;
+                var at = new TilePoint(e.GetProperty("at")[0].GetInt32(), e.GetProperty("at")[1].GetInt32());
+                if (unit.Length == 0 || count < 1 || columns < 1 || facing is < 0 or > 7 || at.X < 0 || at.Y < 0 || at.X >= w || at.Y >= h) throw new GameDataException($"{id}: gruppen {unit} vid {at} går inte att ställa ut");
+                for (int copy = 0; copy < MapPainter.Copies(symmetry); copy++)
+                    troops.Add(new Troop((byte)copy, faction, unit, count, MapPainter.Turn(at, copy, symmetry, w, h), MapPainter.TurnFacing(facing, copy, symmetry), columns));
+            }
+        }
+        if (troops.Count > MaxTroops) throw new GameDataException($"{id}: högst {MaxTroops} grupper");
+        return troops.ToArray();
+    }
+
+    /// <summary>Så många grupper ryms i en fil, alla startplatser och läger inräknade.</summary>
+    public const int MaxTroops = 256;
 
     /// <summary>Fler platser än så håller ingen reda på.</summary>
     public const int MaxPlaces = 16;

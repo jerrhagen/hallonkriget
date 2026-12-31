@@ -21,8 +21,9 @@ YTOR = {"s": ("#cfc6b4", .9), "ä": ("#cdcf84", .9), "m": ("#c4bd8c", 1.1), "g":
 LJUS = (-0.85, -0.5)
 
 
-def rita(rader: list[str], hem: list[dict], bredd: int, snaret: dict | None = None, hojder: list[str] | None = None) -> Image.Image:
-    """hojder: en rad per rad av hörn och ett tecken per hörn, '0' och uppåt för var fjärde steg (sim.cli -- handbok)."""
+def rita(rader: list[str], hem: list[dict], bredd: int, snaret: dict | None = None, hojder: list[str] | None = None, armeer: list[dict] | None = None) -> Image.Image:
+    """hojder: en rad per rad av hörn och ett tecken per hörn, '0' och uppåt för var fjärde steg (sim.cli -- handbok).
+    armeer: grupperna på ett slagfält, som ritas led för led i stället för husen."""
     w, h = len(rader[0]), len(rader)
     im = Image.new("RGB", (w * R, h * R), GRAS)
     fro = random.Random(1958)
@@ -46,13 +47,15 @@ def rita(rader: list[str], hem: list[dict], bredd: int, snaret: dict | None = No
         im = _skugga(im, rader, hojder)
     d = ImageDraw.Draw(im)
     # Tomtgränsen, när gårdarna ligger mitt emot varandra.
-    if len(hem) == 2 and hem[0]["y"] == hem[1]["y"]:
+    if not armeer and len(hem) == 2 and hem[0]["y"] == hem[1]["y"]:
         for y in range(0, h * R, 3 * R):
             d.line([(w * R // 2, y), (w * R // 2, y + 1.7 * R)], fill=ROTT, width=R // 3)
     # Platsen som ska hållas för att vinna, som ringen på spelets minikarta.
     if snaret:
         d.ellipse([snaret["x0"] * R, snaret["y0"] * R, (snaret["x1"] + 1) * R, (snaret["y1"] + 1) * R], outline=ROTT, width=round(R * .55 * max(1, w / 96)))
-    for i, s in enumerate(hem):
+    for t in armeer or []:
+        _led(d, t)
+    for i, s in enumerate([] if armeer else hem):
         _hus(d, (s["x"] + 1.5) * R, (s["y"] + 1.5) * R, 2.6 * R * max(1, w / 96), ROTT if i % 2 == 0 else BLACK)
     im = im.resize((bredd, round(bredd * h / w)), Image.LANCZOS)
     ImageDraw.Draw(im).rectangle((0, 0, im.width - 1, im.height - 1), outline=BLACK, width=max(1, bredd // 320))
@@ -111,6 +114,21 @@ def _monster(d: ImageDraw.ImageDraw, tecken: str, rader: list[str], fro: random.
                 for k in range(2):
                     a, b = px + fro.uniform(-6, 6), py + fro.uniform(-6, 5)
                     d.line([(a, b - 5), (a + fro.uniform(-2, 2), b + 6)], fill="#6f675c", width=2)
+
+
+HALL = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))     # som Group.Directions
+
+
+def _led(d: ImageDraw.ImageDraw, t: dict) -> None:
+    """En grupp på ett slagfält: en prick för var och en, på led, och en ensam maskin som en större."""
+    fx, fy = HALL[t["facing"]]
+    r = R * (.42 if t["count"] > 1 else .95)
+    for i in range(t["count"]):
+        rad, plats = divmod(i, t["columns"])
+        at = plats - (t["columns"] - 1) / 2
+        x, y = (t["x"] + .5 - fx * rad - fy * at) * R, (t["y"] + .5 - fy * rad + fx * at) * R
+        d.ellipse((x - r - 3, y - r - 3, x + r + 3, y + r + 3), fill=KRAM)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=ROTT if t["start"] % 2 == 0 else BLACK)
 
 
 def _hus(d: ImageDraw.ImageDraw, x: float, y: float, s: float, farg: str) -> None:

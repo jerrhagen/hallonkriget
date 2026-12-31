@@ -45,8 +45,8 @@ public sealed partial class GameState
             }
             _slings.RemoveAt(i);
             var t = SlingRules(sling.Owner);
-            // Den som blir av med sin får bygga en ny direkt, om det finns ved.
-            _players[sling.Owner].AbilityReadyAt[t.Index] = TickCount;
+            // Den som blir av med sin får bygga en ny direkt, om det finns ved. På ett slagfält gör det inte det.
+            if (!IsBattlefield) _players[sling.Owner].AbilityReadyAt[t.Index] = TickCount;
             Emit(new GameEvent(GameEventKind.SlingDown, sling.Owner, by, At: sling.Tile));
         }
     }

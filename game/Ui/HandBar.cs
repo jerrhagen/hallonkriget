@@ -211,9 +211,10 @@ public sealed partial class HandBar : Control
                 _tricks.Add((slot, button));
                 _hero.AddChild(button);
             }
-            _hero.AddChild(_home = _hud.Home.Button(Vector2.One * Key, 34));
+            _home = null;
+            if (!_hud.IsField) _hero.AddChild(_home = _hud.Home.Button(Vector2.One * Key, 34));
         }
-        _hud.Home.Refresh(_home!);
+        if (_home is not null) _hud.Home.Refresh(_home);
         foreach (var (slot, button) in _tricks) _hud.Tricks.Refresh(button, slot);
     }
 

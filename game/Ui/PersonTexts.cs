@@ -135,6 +135,8 @@ public static class PersonTexts
                 return "Går till kafferepet för att äta.";
             case PersonJob.Eating:
                 return "Sitter vid kafferepet och äter.";
+            case PersonJob.ToHome or PersonJob.Resting when state.IsBattlefield:
+                return "Har gett upp och går av planen.";
             case PersonJob.ToHome:
                 string rest = $"Har gett upp. Går hem och vilar i {WentHome.Minutes(state.Data.Mood.RestTicks)}, och";
                 return p.Unit >= 0 && state.Data.Units[p.Unit].Hero ? "Går hem." : p.Role == PersonRole.Recruit ? $"{rest} kan sedan rustas i Logen." : $"{rest} sedan är det arbete igen.";
@@ -170,6 +172,9 @@ public static class PersonTexts
     /// <summary>Huset hen arbetar i, eller null för den som inte har något.</summary>
     public static Building? Workplace(GameState state, Person p) =>
         p.Role == PersonRole.Worker ? state.Buildings.FirstOrDefault(b => b.WorkerId == p.Id && b.Stage != BuildingStage.Ruined && !b.Demolished) : null;
+
+    /// <summary>Humöret på ett slagfält, där det inte finns något hem att gå till.</summary>
+    public const string OffTheField = "Den som når noll ger upp och går av planen.";
 
     /// <summary>Vad som händer när humöret tar slut. Det är inte samma sak för den som arbetar, en soldat och ett djur (GameState.GiveUp).</summary>
     public static string AtZero(UnitDef? unit) => unit is null ? "Den som når noll ger upp, går hem och vilar. Yrket finns kvar."

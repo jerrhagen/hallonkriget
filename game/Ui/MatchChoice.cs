@@ -68,7 +68,7 @@ public sealed record MapInfo(string Name, MapDef Map)
     private static List<MapInfo>? _all;
 
     /// <summary>
-    /// Kartorna med minst två startplatser: de för två först, sedan i bokstavsordning. En karta som inte går att
+    /// Kartorna med minst två startplatser: de för två först, sedan i bokstavsordning, och slagfälten sist. En karta som inte går att
     /// läsa hoppas över. Filerna läses en gång.
     /// </summary>
     public static IReadOnlyList<MapInfo> ForMatch() => _all ??= Read();
@@ -88,8 +88,11 @@ public sealed record MapInfo(string Name, MapDef Map)
                 Godot.GD.PrintErr($"Kartan {path} går inte att läsa: {ex.Message}");
             }
         }
-        return list.OrderBy(m => m.Map.Starts.Length).ThenBy(m => m.Name, StringComparer.Ordinal).ToList();
+        return list.OrderBy(m => m.Map.IsBattlefield).ThenBy(m => m.Map.Starts.Length).ThenBy(m => m.Name, StringComparer.Ordinal).ToList();
     }
+
+    /// <summary>Är kartan ett slagfält, med arméer och inga gårdar?</summary>
+    public static bool IsField(string? id) => ForMatch().Any(m => m.Map.Id == id && m.Map.IsBattlefield);
 
     /// <summary>Namnet på en karta som kommer från en sparfil eller en lobby, där bara id:t finns.</summary>
     public static string NameOf(string id) => ForMatch().FirstOrDefault(m => m.Map.Id == id)?.Name ?? Pretty(id);
