@@ -236,6 +236,55 @@ public class BattlefieldTests
         Assert.All(near, p => Assert.Equal(before[p.Id] + thermos.Mood * s.Data.Battlefield.MoodPercent / 100, p.Mood));
     }
 
+    /// <summary>
+    /// Den som stormar slår en gång i språnget, och det slaget tar lika stor del av den andres humör som på gården. Annars vore räfsorna,
+    /// suggorna och cyklarna värda mindre mot de andra på ett slagfält.
+    /// </summary>
+    [Theory]
+    [InlineData("rafsbrigaden", 0)]
+    [InlineData("flaskkavalleriet", 1)]
+    [InlineData("cykelkaren", 1)]
+    public void ToStormIsWorthAsMuchAsAtHome(string unit, byte owner)
+    {
+        int home = StormStrike(new Farm(width: 60, height: 40).State, unit, owner);
+        var field = Start();
+        int here = StormStrike(field, unit, owner);
+        Assert.Equal(home * field.Data.Battlefield.MoodPercent / 100, here);
+    }
+
+    /// <summary>Hur mycket humör det tar när en ensam soldat stormar en ensam räfsa, på en bit av kartan där ingen annan är.</summary>
+    private static int StormStrike(GameState s, string unit, byte owner)
+    {
+        foreach (var p in Army(s, 0).Concat(Army(s, 1)).ToList()) s.HurtForTest(p, 100_000);
+        int y = s.MapHeight / 2, x = s.MapWidth / 2;
+        Person One(byte of, string id, int at, int facing) =>
+            s.SpawnSoldierIn(s.NewGroupForTest(of, s.Data.Unit(id), new TilePoint(at, y), facing, 1), s.Data.Unit(id));
+        var man = One(owner, unit, x - 3, 2);
+        var foe = One((byte)(1 - owner), "rafsbrigaden", x + 2, 6);
+        s.Groups[foe.Group].StillUntil = 100_000;
+        s.Tick(new[] { new Command(s.TickCount, owner, CommandType.AttackGroup, man.Group, foe.Group) });
+        s.Tick(new[] { new Command(s.TickCount, owner, CommandType.StormGroup, man.Group) });
+        Assert.True(man.StormTicks > 0, "stormar inte");
+        int before = foe.Mood;
+        for (int i = 0; i < 200 && foe.Mood == before; i++) s.Tick(None);
+        return before - foe.Mood;
+    }
+
+    /// <summary>Datorns gubbe räknar en utvilad soldat lika högt på ett slagfält som på gården, mot sig själv.</summary>
+    [Fact]
+    public void TheComputersHeroCountsTheOthersAsAtHome()
+    {
+        var field = Start();
+        var home = new Farm(width: 60, height: 40).State;
+        foreach (var id in new[] { "rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "gubben" })
+        {
+            var u = field.Data.Unit(id);
+            var there = home.SpawnSoldierIn(home.NewGroupForTest(0, u, new TilePoint(20, 20), 2, 1), u);
+            var here = field.People.First(p => p.Unit == u.Index);
+            Assert.Equal(home.WorthOf(there), field.WorthOf(here));
+        }
+    }
+
     // ---- Medan det pågår ----
 
     [Fact]
