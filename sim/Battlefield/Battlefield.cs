@@ -35,8 +35,11 @@ public sealed class BattleState
 /// <summary>Det datorn kommer ihåg på ett slagfält.</summary>
 public sealed class ComputerBattle
 {
-    /// <summary>Då går armén till anfall, om ingen fiende har kommit nära före det.</summary>
+    /// <summary>Då bryter armén upp, om ingen fiende har kommit nära före det. När den har gått till anfall: då den gjorde det.</summary>
     public int AdvanceAt { get; internal set; }
+
+    /// <summary>Svår stannar på vägen och ordnar leden. Så länge väntar den på att alla ska vara framme, eller noll.</summary>
+    public int LineUpUntil { get; internal set; }
 
     /// <summary>Armén har gått till anfall, och slutar inte förrän ingen fiende är kvar.</summary>
     public bool Advancing { get; internal set; }
@@ -44,6 +47,7 @@ public sealed class ComputerBattle
     internal void AddToHash(ref StateHasher h)
     {
         h.Add(AdvanceAt);
+        h.Add(LineUpUntil);
         h.Add(Advancing);
     }
 }
