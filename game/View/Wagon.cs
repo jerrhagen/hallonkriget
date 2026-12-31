@@ -62,6 +62,10 @@ public sealed class Wagon
     private Vector2 _offset, _speed;
     private Vector2? _look;
     private int _stood, _halted;
+
+    /// <summary>Åt vilket håll den har börjat vända rakt om (1 eller −1), eller 0.</summary>
+    private int _about;
+
     private bool _hurries, _swings, _pivots;
 
     /// <summary>Var den har stannat, och vart den skulle när den stannade: den som har vänt sig på stället rullar inte tillbaka för det.</summary>
@@ -117,7 +121,7 @@ public sealed class Wagon
     public void Place(Vector2 at, Vector2 way)
     {
         _first = _second = _third = new Pose(at, way == Vector2.Zero ? 0 : way.Angle());
-        (_speed, _offset, _swings, _pivots, _look, _rest, Post) = (Vector2.Zero, Vector2.Zero, false, false, null, null, null);
+        (_speed, _offset, _swings, _pivots, _about, _look, _rest, Post) = (Vector2.Zero, Vector2.Zero, false, false, 0, null, null, null);
         _behind.Clear();
     }
 
@@ -233,11 +237,19 @@ public sealed class Wagon
         _third = new Pose(at, turned);
     }
 
-    /// <summary>Ett stycke mot vinkeln. Rakt om går den över framsidan, mot oss.</summary>
-    private static float Turned(float from, float to, float most)
+    /// <summary>
+    /// Ett stycke mot vinkeln. Rakt om går den över framsidan, mot oss. Hållet väljs en gång: den som pekar rakt mot oss eller rakt bort
+    /// passerar mitten med första stycket, och valde den om i varje tick vred den fram och tillbaka och rullade vidare åt fel håll.
+    /// </summary>
+    private float Turned(float from, float to, float most)
     {
         float d = Mathf.AngleDifference(from, to);
-        if (Mathf.Abs(d) > 3.0f) d = Mathf.Cos(from) > 0 ? Mathf.Abs(d) : -Mathf.Abs(d);
+        if (Mathf.Abs(d) > 3.0f)
+        {
+            if (_about == 0) _about = Mathf.Cos(from) > 0 ? 1 : -1;
+            d = Mathf.Abs(d) * _about;
+        }
+        else _about = 0;
         return Mathf.Wrap(from + Mathf.Clamp(d, -most, most), -Mathf.Pi, Mathf.Pi);
     }
 
