@@ -20,7 +20,8 @@ namespace Hallonkriget.Game.View;
 /// En punkt i ytan är exakt en punkt på skärmen. Därför rastar kartan på hela punkter medan den flyttas, vilket är högst en halv
 /// punkt från där kameran står.
 ///
-/// --malad-mark=ja|nej väljer, och --malad-mark=logg skriver också vad som målas. Går något sönder tar den gamla vägen över.
+/// --malad-mark=ja|nej väljer, --malad-mark=logg skriver också vad som målas, och --malad-mark=syna jämför hela bilden med den gamla vägen
+/// om och om igen medan matchen går. Går något sönder tar den gamla vägen över.
 /// </summary>
 public sealed partial class PaintedGround : Node
 {
@@ -156,6 +157,7 @@ public sealed partial class PaintedGround : Node
     /// <summary>Marken i de här rutorna är ny: det som är målat där gäller inte längre.</summary>
     private void Spoil(Rect2 tiles)
     {
+        if (Looks) GD.Print($"andrad {tiles} kamera {_ground.GetCanvasTransform()}");
         // Vid kartans kant fortsätter marken utanför den som i den yttersta rutan.
         var map = new Vector2(_width, _height) / Relief.Split - Vector2.One * 2 * _margin;
         var (from, to) = (tiles.Position, tiles.End);
@@ -172,6 +174,7 @@ public sealed partial class PaintedGround : Node
             _have[i] = 0;
             count++;
         }
+        _spoiled++;
         if (Wanted == "logg") GD.Print($"Malad mark: marken ändrad i {tiles}, {count} rutor gäller inte längre");
     }
 
@@ -446,9 +449,13 @@ public sealed partial class PaintedGround : Node
 
     // ---- Provet ----
 
-    private const int Patch = 64;
+    private static readonly Vector2I Patch = new(64, 64);
     private bool _tried;
-    private int _asked;
+    private int _asked, _rested, _looked, _worst, _spoiled;
+    private Vector2I _size;
+
+    /// <summary>--malad-mark=syna: hela bilden provas om och om igen medan matchen går, och det som skiljer skrivs ut. Går långsamt.</summary>
+    private static readonly bool Looks = Wanted == "syna";
     private SubViewport[]? _trial;
     private readonly List<Rid> _trialItems = new();
 
@@ -458,12 +465,13 @@ public sealed partial class PaintedGround : Node
     /// </summary>
     private void BeginTrial(Vector2I corner, Vector2I screen)
     {
-        (_tried, _asked) = (true, 0);
+        if (Looks && _rested++ < 3) return;
+        (_tried, _asked, _rested, _size) = (!Looks, 0, 0, Looks ? screen : Patch);
         _trial = new SubViewport[2];
-        var from = corner + screen / 2 - Vector2I.One * Patch / 2;
+        var from = corner + (screen - _size) / 2;
         for (int i = 0; i < 2; i++)
         {
-            var view = _trial[i] = new SubViewport { Name = $"Prov_{i}", Size = new Vector2I(Patch, Patch), TransparentBg = true, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
+            var view = _trial[i] = new SubViewport { Name = $"Prov_{i}", Size = _size, TransparentBg = true, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
             AddChild(view);
             foreach (var node in i == 0 ? new[] { _full } : new[] { _land, _water })
             {
@@ -486,14 +494,29 @@ public sealed partial class PaintedGround : Node
         EndTrial();
         if (one is null || other is null || one.IsEmpty() || other.IsEmpty()) return;
         byte[] a = one.GetData(), b = other.GetData();
-        int most = 0;
+        int most = 0, where = 0, clearly = 0;
         long sum = 0;
         for (int i = 0; i < a.Length; i++)
         {
             int d = Math.Abs(a[i] - b[i]);
-            (most, sum) = (Math.Max(most, d), sum + d);
+            if (d > most) (most, where) = (d, i / 4);
+            if (d > 12) clearly++;
+            sum += d;
         }
         double mean = (double)sum / a.Length;
+        if (Looks)
+        {
+            _looked++;
+            _worst = Math.Max(_worst, most);
+            if (clearly > 0 && _looked % 5 == 0)
+            {
+                one.SavePng($"/tmp/claude-0/s/536909330910/scratchpad/syna/{_looked:000}_a.png");
+                other.SavePng($"/tmp/claude-0/s/536909330910/scratchpad/syna/{_looked:000}_b.png");
+            }
+            if (clearly > 0 || _looked % 20 == 0)
+                GD.Print($"Synad {_looked} gånger: nu {mean:F2} i snitt och {most} som mest vid {where % _size.X},{where / _size.X}, {clearly} tal skiljer mer än 12. Störst hittills {_worst}, och marken har ändrats {_spoiled} gånger");
+            return;
+        }
         GD.Print($"Den målade marken provad: skiljer {mean:F2} av 255 i snitt och {most} som mest, {_grid.X}×{_grid.Y} rutor i en bild.");
         if (mean > 3) GiveUp("bilden blev en annan");
     }

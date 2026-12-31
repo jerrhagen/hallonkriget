@@ -254,7 +254,16 @@ void fragment() {
 	vec4 malat0 = texelFetch(malad0, plats, 0);
 	vec4 malat1 = texelFetch(malad1, plats, 0);
 	vec3 col = malat0.rgb;
+#ifdef VATTEN
+	float e = (texture(brus, har / 6.0).b - 0.5) * 0.75 + (texture(brus, har / 2.3 + 0.31).b - 0.5) * 0.4; // strandens tusch är för fin för det sparade
+#else
 	float e = (malat0.a - 0.5) * E_VIDD;
+	// Målningens kant mot pappret är också för fin. Hur stor en skärmpunkt är tas utanför villkoret: inne i det vet grafikkortet inte det.
+	vec2 at_x = dFdx(ruta), at_y = dFdy(ruta);
+	if (min(kvar.x, kvar.y) + malat < 0.75) {
+		e = (textureGrad(brus, har / 6.0, at_x / 6.0, at_y / 6.0).b - 0.5) * 0.75 + (textureGrad(brus, har / 2.3 + 0.31, at_x / 2.3, at_y / 2.3).b - 0.5) * 0.4;
+	}
+#endif
 	float bergm = malat1.r;
 	float grusat = malat1.g;
 	float oppet_gras = malat1.b;
