@@ -84,6 +84,7 @@ public sealed class AdvisorTurns
         // Medan matchen spolas väntar inget på sin tur: det skulle komma fram långt senare, när spelet syns. Det senaste står kvar.
         if (!IsWatched())
         {
+            if (report) _advisor!.Interrupt(remark.Tick);
             if (remark.Warning is not (WarningKind.ArmyTakes or WarningKind.ArmyToThicket)) Say(remark, report);
             return;
         }
@@ -110,6 +111,8 @@ public sealed class AdvisorTurns
             Missed(remark.Tick, remark.Text);
             return;
         }
+        // Först här är det säkert att raden får en plats. Tar den inte plats på riktigt ska tystnaden inte börja om (Drop).
+        if (report) _advisor!.Interrupt(remark.Tick);
         var next = new Waiting(remark, report, weight == Weight.Alarm || report ? _clock + Attention.Patience : _clock, topic, theirs);
         if (_waiting.Count == 0 && May(next))
         {
@@ -194,8 +197,9 @@ public sealed class AdvisorTurns
     private void Drop(int at)
     {
         if (at < 0) return;
-        var remark = _waiting[at].Remark;
+        var (remark, report, _, _, _) = _waiting[at];
         _waiting.RemoveAt(at);
+        if (report) _advisor!.Withdraw(remark.Tick);
         // Det om ett larm står redan på larmet. Ett råd som är läst, följt eller på väg behöver ingen leta efter.
         if (WeightOf(remark) == Weight.Alarm) return;
         if (_advisor!.Lessons.FirstOrDefault(l => l.Text == remark.Text) is { } lesson && (_book.IsRead(lesson.Text) || _book.IsStanding(lesson.Text) || lesson.IsFollowed(_state!, _player) || lesson.IsOnItsWay(_state!, _player))) return;

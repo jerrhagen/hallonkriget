@@ -18,13 +18,14 @@ public class NothingIsLostTests
         public readonly List<Remark> Said = new();
         public readonly List<string> Log = new();
         public readonly AdvisorTurns Turns;
+        public readonly Advisor Advisor;
         public readonly GameState State = TestMission.Start(""" "start": { "stock": { "brador": 5, "sten": 5 }, "people": { "barare": 3 } }, "buildings": ["brunnen"], "goals": [ { "make": "agg" } ]""");
         private double _shown;
         public bool Watched = true, Fights;
 
         public Corner(IReadOnlyList<Lesson> lessons, Faction faction = Faction.Torpet)
         {
-            var advisor = new Advisor(AdvisorLines.Parse(TestData.Read("radgivare.json"), faction), 0) { Lessons = lessons };
+            var advisor = Advisor = new Advisor(AdvisorLines.Parse(TestData.Read("radgivare.json"), faction), 0) { Lessons = lessons };
             Turns = new AdvisorTurns(() => Order) { Say = Say, Missed = (_, line) => Log.Add(line), Advice = () => null, IsWatched = () => Watched, Fights = () => Fights };
             Turns.Attach(State, 0, advisor);
         }
@@ -164,6 +165,53 @@ public class NothingIsLostTests
         corner.Turns.Tick(null, new BattleWords("Striden vid bodarna är över.", false, "vunnet"));
         corner.Run(Attention.Patience + 2);
         Assert.Single(corner.Said);
+    }
+
+    /// <summary>
+    /// Hur en strid gick sägs inte när samma sak nyss är sagd, eller när spelaren redan har gett en order. Rådgivarens tre minuter började om ändå,
+    /// så en ny spelare kunde sitta i över fyra minuter utan ett ord efter en strid som ingen fick höra om.
+    /// </summary>
+    [Theory, InlineData(false), InlineData(true)]
+    public void AReportThatIsNeverHeardDoesNotStartTheSilenceOver(bool dropped)
+    {
+        var corner = new Corner(Array.Empty<Lesson>());
+        var (s, advisor) = (corner.State, corner.Advisor);
+        int spoke = -1;
+        for (int second = 1; second < 400 && spoke < 0; second++)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                s.Run(1);
+                if (advisor.Update(s) is { } r && advisor.IsChatter(r.Text)) spoke = second;
+            }
+            // Den första hörs. Den andra om samma sak kommer för tätt, eller blir för gammal medan ett larm syns.
+            if (second == 10 && !dropped) corner.Turns.Tick(null, new BattleWords("Striden är över.", false, "vunnet"));
+            if (second == 100) corner.Turns.Tick(null, new BattleWords("Striden är över igen.", false, "vunnet"));
+            corner.Run(1, alarm: dropped && second is > 90 and < 170);
+        }
+        Assert.Equal(dropped ? 0 : 1, corner.Said.Count);
+        Assert.Contains("Striden är över igen.", corner.Log);
+        Assert.InRange(spoke, 180, 195);
+    }
+
+    /// <summary>Den som hörs räknas däremot som om rådgivaren hade sagt den själv.</summary>
+    [Fact]
+    public void AReportThatIsHeardStartsTheSilenceOver()
+    {
+        var corner = new Corner(Array.Empty<Lesson>());
+        int spoke = -1;
+        for (int second = 1; second < 400 && spoke < 0; second++)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                corner.State.Run(1);
+                if (corner.Advisor.Update(corner.State) is { } r && corner.Advisor.IsChatter(r.Text)) spoke = second;
+            }
+            if (second == 100) corner.Turns.Tick(null, new BattleWords("Striden är över.", false, "vunnet"));
+            corner.Run(1);
+        }
+        Assert.Single(corner.Said);
+        Assert.InRange(spoke, 280, 285);
     }
 
     /// <summary>
