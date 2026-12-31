@@ -155,7 +155,8 @@ public class SuccessionTests
     {
         var wrong = new System.Collections.Concurrent.ConcurrentBag<string>();
         int split = 0;
-        Parallel.For(0, Rounds * 40, i =>
+        // De första fyrtio börjar där nummer 138 gick isär innan den nya värden väntade in alla.
+        Parallel.For(130, 130 + Rounds * 40, i =>
         {
             var rng = new Rng((ulong)(i + 1) * 0x9E3779B97F4A7C15);
             var table = Table.Playing(rng.Range(4, 5), (ulong)(500 + i), reorder: rng.Chance(50), minDelay: 10, maxDelay: rng.Range(60, 300));
