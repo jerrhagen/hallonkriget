@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Map;
 
@@ -73,7 +74,32 @@ public partial class GroundView : Node2D
         // Ordlistorna fylls i innan trådarna börjar, så att de bara läses.
         TerrainArt.Load();
         LifeArt.Pick("grushog", 0);
-        for (int i = 0; i < _chunks.Length; i++) AddChild(_chunks[i] = new Node2D { Name = $"Bit_{i % _cw}_{i / _cw}" });
+        WeightTrials.Follow(this, ChooseGround);
+        for (int i = 0; i < _chunks.Length; i++) AddChild(_chunks[i] = WeightTrials.AsPlant(new Node2D { Name = $"Bit_{i % _cw}_{i / _cw}" }));
+    }
+
+    private ShaderMaterial? _plain;
+    private GroundCopy? _copy;
+
+    /// <summary>På en platta kan marken målas i en mindre bild, eller med en enda färg för varje slag av mark (WeightTrials).</summary>
+    private void ChooseGround()
+    {
+        bool half = WeightTrials.Is(WeightTrials.Trial.HalfGround);
+        if (!half && _copy is not null)
+        {
+            _copy.QueueFree();
+            _copy = null;
+        }
+        else if (half && _copy is null) AddChild(_copy = new GroundCopy(_painting, _material, 0.5f));
+        _painting.Material = _copy?.Shown ?? (WeightTrials.Is(WeightTrials.Trial.PlainGround) ? Plain() : _material);
+    }
+
+    /// <summary>Marken i det billigaste utförandet, för att mäta med på en platta (WeightTrials). Den läser samma fält.</summary>
+    private ShaderMaterial Plain()
+    {
+        _plain ??= new ShaderMaterial { Shader = Pictures.Shader("mark_enkel") };
+        foreach (string name in new[] { "falt_a", "falt_b", "falt_c", "falt_stig", "karta", "malat" }) _plain.SetShaderParameter(name, _material.GetShaderParameter(name));
+        return _plain;
     }
 
     /// <summary>Bygger om de bitar som har en ändrad ruta, eller en ändrad granne. Är de många syns de först när Show har räknat dem.</summary>
