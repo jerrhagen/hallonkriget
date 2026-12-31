@@ -63,9 +63,20 @@ public partial class MenuPicture : Node2D
 
         GetViewport().SizeChanged += Fit;
         Fit();
+        Settings.Changed += FitSurface;
+        FitSurface();
     }
 
-    public override void _ExitTree() => GetViewport().SizeChanged -= Fit;
+    public override void _ExitTree()
+    {
+        GetViewport().SizeChanged -= Fit;
+        Settings.Changed -= FitSurface;
+    }
+
+    private WorldSurface? _surface;
+    private CanvasLayer? _paper;
+
+    private void FitSurface() => _surface = WorldSurface.Fit(_surface, this, null, _paper);
 
     /// <summary>Bilden fyller höjden. Ett brett fönster ser mer av Storgården.</summary>
     private void Fit()
@@ -189,7 +200,7 @@ public partial class MenuPicture : Node2D
     /// <summary>Samma papper över bilden som i spelet.</summary>
     private void AddPaper()
     {
-        var layer = new CanvasLayer { Name = "Papper", Layer = 1 };
+        var layer = _paper = new CanvasLayer { Name = "Papper", Layer = 1 };
         AddChild(layer);
         var material = new ShaderMaterial { Shader = Pictures.Shader("papper") };
         material.SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));

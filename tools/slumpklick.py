@@ -17,6 +17,7 @@
     python tools/slumpklick.py match --telefon                likadant i en telefons storlek, med kameran i ena kanten i vartannat spel
     python tools/slumpklick.py match --sikt                   med regeln Bara det man ser (sim/Sight/README.md)
     python tools/slumpklick.py match --platser                med platserna: Algot och Holger skickas till dem och får trycka på det de kan
+    python tools/slumpklick.py match --upplosning halv       kartan i färre punkter än skärmen (game/View/WorldSurface.cs; går i alla lägen)
     python tools/slumpklick.py match --slagfalt               på slagfälten, som inte har några gårdar (sim/Battlefield; går med de andra valen)
 
 Spelet körs utan fönster och går så fort datorn hinner (--fonster visar det). Klicken går genom Regi (tools/spela.py),
@@ -271,7 +272,7 @@ def weather(rng, turn):
 
 def pretend(opts, turn=0):
     """Plattan eller telefonen, som spelet låtsas vara."""
-    return (["--surfplatta"] if opts.surfplatta else []) + (["--telefon"] + ([["--kanter=115,0"], [], ["--kanter=0,115"], []][turn % 4]) if opts.telefon else [])
+    return ([f"--upplosning={opts.upplosning}"] if opts.upplosning else []) + (["--surfplatta"] if opts.surfplatta else []) + (["--telefon"] + ([["--kanter=115,0"], [], ["--kanter=0,115"], []][turn % 4]) if opts.telefon else [])
 
 
 class NewRelease(BaseHTTPRequestHandler):
@@ -440,7 +441,7 @@ def grips(opts, folder):
     # Efter hundrafemtio grepp har så mycket speltid gått att grannen snart kommer och avgör matchen.
     for seed in range(opts.fro, opts.fro + 4):
         command = [os.environ["GODOT"], "--headless", "--path", str(project), "--resolution", "1616x720" if opts.telefon else "1280x720", "--audio-driver", "Dummy", "--fixed-fps", "60",
-                   "--", "--karta=grannarna", "--fro=13", "--utan-gomt", f"--klicka=v10;grepp:150*{seed}"] + (pretend(opts) if opts.telefon else ["--surfplatta", "--storlek=115"])
+                   "--", "--karta=grannarna", "--fro=13", "--utan-gomt", f"--klicka=v10;grepp:150*{seed}"] + pretend(opts) + ([] if opts.telefon else ["--surfplatta", "--storlek=115"])
         result = processer.run(command, 600, env=env)
         found, text = faults(result.stdout + result.stderr)
         count = re.search(r"^Grepp: (\d+) gjorda, (\d+) tappade, (\d+) där", text, re.M)
@@ -585,6 +586,7 @@ def main():
     parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
     parser.add_argument("--surfplatta", action="store_true", help="fingrar, större gränssnitt och lätta bilder")
     parser.add_argument("--telefon", action="store_true", help="fingrar i alla steg, i en telefons storlek")
+    parser.add_argument("--upplosning", choices=["full", "tre-fjardedelar", "tva-tredjedelar", "halv"], help="Kartans upplösning, i alla lägen")
     parser.add_argument("--mapp", help="där spelet har sina filer, i stället för en ny mapp som tas bort")
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")

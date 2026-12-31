@@ -99,6 +99,9 @@ public sealed class Places
     public static Vector2 StoolSeat => new(182, -34);
     public static Vector2 StoolFoot => new(-3, 6);
 
+    /// <summary>Pallens mått för skuggan: bredd, djup och höjd.</summary>
+    public static readonly Vector3 StoolSize = new(14, 6, 9);
+
     private readonly Dictionary<int, (int Table, int Seat)> _seated = new();
 
     /// <summary>Platsen vid bordet för den som äter. Hen behåller den tills hen reser sig.</summary>
