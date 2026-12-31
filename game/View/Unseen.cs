@@ -50,7 +50,7 @@ public sealed partial class Unseen : MeshInstance2D, Lay.IDrawsWholeMap
     public void Advance(float seconds)
     {
         // Strecket är lika brett i gränssnittets mått på varje skärm, annars blir det tunt på en telefon.
-        float points = GetViewport().GetFinalTransform().X.X;
+        float points = GetViewport().GetFinalTransform().X.X * WorldSurface.Share;
         if (points != _points) _material.SetShaderParameter("punkter", _points = points);
         if (!_moving) return;
         _moving = false;
