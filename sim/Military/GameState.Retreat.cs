@@ -10,6 +10,9 @@ namespace Hallonkriget.Sim;
 /// <summary>Kan gruppen göra reträtt nu, och annars varför inte?</summary>
 public enum RetreatStatus : byte { Ready, NotThisUnit, Resting, OnBreak, InChurch, NoFuel, NoFoeNear, NoRoom }
 
+/// <summary>Vad som håller kvar en soldat som får en vanlig order att gå: ingenting, någon som står intill, eller någon att skjuta på.</summary>
+public enum Hold : byte { None, Melee, Shooting }
+
 /// <summary>
 /// Reträtten: en omvänd stormning, och det enda som får loss en grupp som har låst sig i en strid. Alla vänder ryggen till och springer
 /// rakt bort från fienden, var och en för sig, och ställer upp sig igen en bit bort med ansiktet mot fienden. Det tar en stund att vända
@@ -34,16 +37,59 @@ public sealed partial class GameState
         if (TickCount < g.RetreatReadyAt) return RetreatStatus.Resting;
         if (g.StillUntil > TickCount) return RetreatStatus.OnBreak;
         if (IsChurchTime) return RetreatStatus.InChurch;
-        if (!IsFoeNear(g, 0, RetreatReach(g))) return RetreatStatus.NoFoeNear;
+        if (!IsLocked(g) && !IsFoeNear(g, RetreatReach(g))) return RetreatStatus.NoFoeNear;
         if (OutOfFuel(g)) return RetreatStatus.NoFuel;
         return RetreatPlace(g, AwayFromTheFoe(g)) is null ? RetreatStatus.NoRoom : RetreatStatus.Ready;
     }
 
     /// <summary>
-    /// Är det någon i gruppen som inte går på en vanlig order? Den som har en fiende intill sig gör det inte, och inte den som skjuter så
-    /// länge någon är inom skotthåll.
+    /// Är det någon i gruppen som inte går på en vanlig order? Då går det alltid att göra reträtt, om de inte vilar, har rast eller är
+    /// instängda. Knappen, raden om gruppen och krysset på kartan frågar alla efter samma sak (HoldOf).
     /// </summary>
-    public bool IsLocked(Group g) => IsFoeNear(g, 0, 1) || Shoots(g) && IsFoeNear(g, Data.Units[g.Unit].MinRange, Data.Units[g.Unit].Range);
+    public bool IsLocked(Group g)
+    {
+        foreach (int m in g.Members)
+            if (FindPerson(m) is { } p && HoldOf(p) != Hold.None) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Vad som skulle hålla kvar soldaten om gruppen fick order att gå nu. Det ska vara samma svar som UpdateSoldier ger: den som har en
+    /// fiende inom räckhåll står kvar och slåss, den som skjuter står kvar så länge den den siktar på är inom skotthåll, och någon som
+    /// arbetar håller bara kvar den som inte har någon soldat i sikte (FindFoe).
+    /// </summary>
+    public Hold HoldOf(Person p)
+    {
+        if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.RetreatTicks > 0) return Hold.None;
+        var u = Data.Units[p.Unit];
+        if (u.Hero || u.Server || u.Attack <= 0) return Hold.None;
+        bool shoots = u.IsRanged && p.Shots > 0;
+        // Den som inte kan slåss utan skott går, vem som än står intill, och den som har nya skott i närheten.
+        if (u.IsRanged && !shoots && (u.Melee <= 0 || AmmoNearby(p, u))) return Hold.None;
+        bool beside = false, worker = false, seen = false, inRange = false;
+        foreach (var q in _people)
+        {
+            if (!IsTarget(p, q)) continue;
+            int d = Chebyshev(p.Tile, q.Tile);
+            if (q.Role != PersonRole.Soldier)
+            {
+                worker |= d <= CivilianReach;
+                continue;
+            }
+            beside |= d <= u.Reach;
+            seen |= d <= IntMath.Max(Data.Combat.Sight, u.Range) || q.Id == p.Foe;
+            inRange |= d <= u.Range;
+        }
+        if (p.Foe >= 0 && FindPerson(p.Foe) is { } foe && IsTarget(p, foe))
+        {
+            // Den som redan slåss med någon som arbetar fortsätter med det, också när det kommer soldater.
+            if (foe.Role != PersonRole.Soldier) seen &= Chebyshev(p.Tile, foe.Tile) > CivilianReach;
+            // Den som redan siktar på en soldat byter inte, och går när den är utom skotthåll.
+            else if (shoots) beside &= inRange = Chebyshev(p.Tile, foe.Tile) <= u.Range;
+        }
+        if (beside || worker && !seen) return Hold.Melee;
+        return shoots && inRange ? Hold.Shooting : Hold.None;
+    }
 
     /// <summary>Så nära ska fienden vara för att gruppen ska kunna göra reträtt: inom skotthåll för den som skjuter.</summary>
     public int RetreatReach(Group g) => Shoots(g) ? IntMath.Max(Retreating.Reach, Data.Units[g.Unit].Range) : Retreating.Reach;
@@ -57,13 +103,13 @@ public sealed partial class GameState
         return false;
     }
 
-    private bool IsFoeNear(Group g, int from, int reach)
+    private bool IsFoeNear(Group g, int reach)
     {
         foreach (int m in g.Members)
         {
             if (FindPerson(m) is not { Job: PersonJob.Soldiering } p) continue;
             foreach (var q in _people)
-                if (AreEnemies(q.Owner, p.Owner) && TakesRoom(q) && Chebyshev(p.Tile, q.Tile) is var d && d >= from && d <= reach) return true;
+                if (AreEnemies(q.Owner, p.Owner) && TakesRoom(q) && Chebyshev(p.Tile, q.Tile) <= reach) return true;
         }
         return false;
     }
@@ -85,7 +131,9 @@ public sealed partial class GameState
             if (FindPerson(m) is not { Job: PersonJob.Soldiering } p) continue;
             foreach (var q in _people)
             {
-                if (!AreEnemies(q.Owner, p.Owner) || !TakesRoom(q) || Chebyshev(p.Tile, q.Tile) > reach) continue;
+                // En soldat i närheten, eller den som arbetar och står intill.
+                bool soldier = q.Role == PersonRole.Soldier;
+                if (!AreEnemies(q.Owner, p.Owner) || (soldier ? !TakesRoom(q) : !IsTarget(p, q)) || Chebyshev(p.Tile, q.Tile) > (soldier ? reach : CivilianReach)) continue;
                 x += q.Tile.X - p.Tile.X;
                 y += q.Tile.Y - p.Tile.Y;
             }

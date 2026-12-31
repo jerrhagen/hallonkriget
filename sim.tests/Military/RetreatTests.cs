@@ -292,6 +292,73 @@ public class RetreatTests(ITestOutputHelper output)
         Assert.Equal(RetreatStatus.NoFoeNear, Status(farm, a));
     }
 
+    /// <summary>
+    /// HoldOf säger det som händer: en soldat av varje slag får order att gå, med en fiende på varje avstånd, och den som sägs vara låst står
+    /// kvar medan alla andra går. Fienden är en soldat, någon som arbetar, eller båda, och den som skjuter har skott eller inga.
+    /// </summary>
+    [Fact]
+    public void TheOneSaidToBeLockedIsTheOneWhoStays()
+    {
+        var wrong = new List<string>();
+        int stays = 0, goes = 0;
+        var from = new TilePoint(28, 20);
+        foreach (var u in TestData.Game.Units.Where(u => !u.Hero && !u.Server && u.Fixed is null))
+            // Katapulten utan skott väntar på logen och går inte på någon order alls, så den provas bara med.
+            foreach (bool shots in u.IsRanged && u.Melee > 0 ? new[] { true, false } : new[] { true })
+                foreach (int soldier in new[] { 0, 1, 2, 3, 5, 6, 7, 8, 9, 12 })
+                    foreach (int worker in new[] { 0, 1, 2 })
+                        foreach (int notice in new[] { 1, 6, 11 })
+                        {
+                            var farm = new Farm(width: 60, height: 40);
+                            var s = farm.State;
+                            Person Stand(byte owner, UnitDef unit, TilePoint at)
+                            {
+                                var g = s.NewGroupForTest(owner, unit, at, owner == 0 ? 2 : 6, 1);
+                                g.StillUntil = 100_000;
+                                return s.SpawnSoldierIn(g, unit);
+                            }
+                            var a = Stand(0, u, from);
+                            if (u.Fuel is { } fuel) a.Fuel = 5 * fuel.Ticks;
+                            if (!shots) a.Shots = 0;
+                            if (soldier > 0) Stand(1, farm.Data.Unit("hogaffelgardet"), new TilePoint(from.X + soldier, from.Y));
+                            if (worker > 0) s.SpawnPerson(1, PersonRole.Carrier, new TilePoint(from.X, from.Y + worker));
+                            farm.Run(notice);
+                            Assert.Equal(from, a.Tile);
+                            s.Groups[a.Group].StillUntil = 0;
+                            var hold = s.HoldOf(a);
+                            Assert.Equal(hold != Hold.None, s.IsLocked(s.Groups[a.Group]));
+                            farm.Command(CommandType.MoveGroup, a.Group, 8, 20);
+                            farm.Run(8);
+                            bool stayed = a.Tile == from;
+                            if (stayed) stays++;
+                            else goes++;
+                            if (stayed != (hold != Hold.None)) wrong.Add($"{u.Id}, skott {shots}, soldat {soldier}, arbetare {worker}, efter {notice}: {hold}, men {(stayed ? "står kvar" : "går")}");
+                        }
+        output.WriteLine($"{stays} stod kvar och {goes} gick");
+        Assert.True(wrong.Count == 0, $"{wrong.Count} fel\n" + string.Join("\n", wrong));
+        Assert.True(stays > 200 && goes > 200, $"{stays} stod kvar och {goes} gick");
+    }
+
+    /// <summary>Någon som arbetar och står intill låser också, och då går det att göra reträtt, bort från den.</summary>
+    [Theory]
+    [InlineData("rafsbrigaden")]
+    [InlineData("slangbellepojkarna")]
+    public void SomeoneWhoWorksLocksThemToo(string unit)
+    {
+        var farm = new Farm(width: 60, height: 40);
+        var a = farm.State.SpawnSoldier(0, farm.Data.Unit(unit), new TilePoint(28, 20));
+        farm.Run(1);
+        Assert.Equal(RetreatStatus.NoFoeNear, Status(farm, a));
+        farm.State.SpawnPerson(1, PersonRole.Carrier, new TilePoint(29, 20));
+        Assert.Equal(Hold.Melee, farm.State.HoldOf(a));
+        Assert.Equal(RetreatStatus.Ready, Status(farm, a));
+        Retreat(farm, a);
+        Assert.Equal(Hold.None, farm.State.HoldOf(a));
+        var place = farm.State.Groups[a.Group].Anchor;
+        Assert.Equal(28 - Rules.Distance, place.X);
+        farm.RunUntil(() => a.Tile == place && a.StepProgress >= a.StepTotal, 200, "framme");
+    }
+
     /// <summary>Gruppen vilar innan den kan göra om det, och den som delar den eller slår ihop den kommer inte förbi vilan.</summary>
     [Fact]
     public void TheyRestBeforeTheyCanDoItAgain()

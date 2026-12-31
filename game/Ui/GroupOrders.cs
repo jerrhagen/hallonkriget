@@ -83,7 +83,7 @@ public sealed class GroupOrders
     /// </summary>
     public bool ShowsRetreat => EverRetreats && (!EverStorms || _chosen.Any(IsBusy) && !_chosen.Any(g => !IsBusy(g) && _hud.State.CanStorm(_hud.Me, g.Id)));
 
-    private bool IsBusy(Group g) => Runs(g) || _hud.State.IsLocked(g);
+    private bool IsBusy(Group g) => Runs(g) || _hud.Locks.Of(g).IsAny;
 
     /// <summary>Hör det till någon av dem att göra reträtt? Inte Algot, Holger, kaffedrängen och det som står fast.</summary>
     private bool EverRetreats => _chosen.Any(g => _hud.State.RetreatStatusOf(_hud.Me, g.Id) != RetreatStatus.NotThisUnit);
