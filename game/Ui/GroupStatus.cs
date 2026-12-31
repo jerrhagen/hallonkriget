@@ -78,7 +78,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             if (!hud.State.IsCoffeeBreak) return new(Kind.NoCoffeeCame, "Inget kaffe kom. " + (then == "" ? "Står still en stund." : then.Trim()), coffee);
             return members.Any(p => p.CoffeeDue) ? Coffee(hud, members, then) : new(Kind.Rests, "Rast. Alla har druckit." + then, coffee);
         }
-        if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, "Slut på bensin.", Icons.Good(hud.Data, tank.Good));
+        if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, $"Slut på {hud.Data.Goods[tank.Good].Name.ToLowerInvariant()}.", Icons.Good(hud.Data, tank.Good));
         if (hud.IsField && unit.IsRanged && members.All(p => p.Shots == 0)) return new(Kind.OutOfShots, $"Slut på skott. {(unit.Hero ? "Slår med käppen." : "Slår för hand.")}", unit.Ammo is { } used ? Icons.Good(hud.Data, used.Good) : Icons.Symbol("patron"));
         if (unit.IsRanged && members.All(p => p.Shots == 0))
             return new(Kind.OutOfShots, unit.Hero ? HeroWithoutShots(hud.State, members[0]) : IsAmmoLocked(hud, unit) ? $"Slut på skott. Spärrat i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : IsAmmoGone(hud, unit) ? $"Slut på skott. Saknas i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
