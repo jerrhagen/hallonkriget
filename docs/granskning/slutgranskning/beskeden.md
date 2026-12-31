@@ -80,9 +80,10 @@ När matchen är slut töms kön, och raderna står i loggen. Det som väntar f�
 |---|---|---|
 | `main` (3b50716) | 7471, 7861, 8531, 8831, 9441 | 4940, 6740, 7210, 8110, 9340, 9540 |
 | Grenen före rättningen (3e4ee35) | 7201, 7521, 7861, 8301, 8601 | 4940, 6740, 7360, 8110, 8560 |
-| Grenen nu | 7471, 7861, 8531, 8831, 9441 | 4931, 7201, 7582, 7819, 8060, 8301, 8511, 8793, 9221, 9431 |
+| #295, som den slogs ihop | 7471, 7861, 8531, 8831, 9441 | 4931, 7201, 7582, 7819, 8060, 8301, 8511, 8793, 9221, 9431 |
+| Nu (#303) | 7471, 7861, 8531, 8831, 9441 | 4931, 7201, 7819, 8301, 8511, 8793, 9221, 9431 |
 
-Klockan ringer i samma tick som på `main`. Varningen hörs oftare när gården tas, tio gånger mot sex, för nu har också larmen om en armé och om en grupp som snart ger upp ett ljud.
+Klockan ringer i samma tick som på `main`. Varningen hörs oftare när gården tas, åtta gånger mot sex, för nu har också larmen om en armé och om en grupp som snart ger upp ett ljud. Den betyder titta på den röda raden. Därför är rådgivaren tyst när han förklarar ett larm som redan har ljudit, och när han varnar för något annat inom en halv minut från ett larm (`Attention.IsHeard`). Raderna syns som förut.
 
 ## Mätningen efter
 
