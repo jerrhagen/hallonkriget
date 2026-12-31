@@ -406,9 +406,37 @@ public partial class WorldView : Node2D
 
     public static TilePoint TileAt(Vector2 world) => new(Mathf.FloorToInt(world.X / Tile), Mathf.FloorToInt(world.Y / Tile));
 
+    /// <summary>
+    /// Vem som är på vilken ruta det här ticket: den första i varje ruta, och för var och en nästa i samma ruta, som platser i State.People
+    /// (minus ett är ingen). Den som går vill veta vilka som går bredvid, och att fråga alla på kartan om det kostade kvadraten på hur många de är.
+    /// </summary>
+    private int[] _firstOn = System.Array.Empty<int>(), _nextOn = System.Array.Empty<int>();
+
+    private void FindWhoIsWhere(GameState state)
+    {
+        int tiles = state.Map.Width * state.Map.Height, people = state.People.Count;
+        if (_firstOn.Length != tiles) _firstOn = new int[tiles];
+        if (_nextOn.Length < people) _nextOn = new int[people * 2];
+        System.Array.Fill(_firstOn, -1);
+        // Bakifrån, så att de kommer i samma ordning som i listan
+        for (int i = people - 1; i >= 0; i--)
+        {
+            int tile = state.People[i].Tile.Y * state.Map.Width + state.People[i].Tile.X;
+            (_nextOn[i], _firstOn[tile]) = (_firstOn[tile], i);
+        }
+    }
+
+    /// <summary>Alla som är på rutan, i samma ordning som i State.People, som de stod när ticket hade gått.</summary>
+    public IEnumerable<Person> PeopleOn(TilePoint tile)
+    {
+        var people = _match.State.People;
+        for (int i = _firstOn[tile.Y * _match.State.Map.Width + tile.X]; i >= 0; i = _nextOn[i]) yield return people[i];
+    }
+
     private void SyncAll(bool snap)
     {
         var state = _match.State;
+        FindWhoIsWhere(state);
         if (snap) SyncMap(everything: true);
         Order.Update(state, PersonById, ViewOf, _runaways.Where(r => r.Waits).Select(r => r.Position));
 

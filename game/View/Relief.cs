@@ -142,6 +142,8 @@ public sealed partial class Relief : Node
                 _following.RemoveAt(i);
                 continue;
             }
+            // Den som är långt utanför bilden ställs dit när hen kommer in i den
+            if (node is PersonView { IsFar: true }) continue;
             var t = node.Transform;
             t.Origin = new Vector2(t.Origin.X, t.Origin.Y - LiftAt(from + t.Origin));
             RenderingServer.CanvasItemSetTransform(node.GetCanvasItem(), t);
