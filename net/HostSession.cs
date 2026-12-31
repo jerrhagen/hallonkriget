@@ -576,9 +576,9 @@ public sealed partial class HostSession : NetSession
         {
             string name = CleanName(hello.Name), address = Transport.AddressOf(peer);
             bool IsAway(Seat s) => !s.IsComputer && s != _seats[HostSeat] && (s.Peer < 0 || Now - s.LastHeard > QuietMs);
-            // Den som fick heta "Kalle 2" i lobbyn, för att någon annan redan hette Kalle, säger fortfarande bara Kalle. Är båda borta får den
-            // som kommer sin egen gård om den kommer från samma adress som förut. Annars går det inte att veta, och den första Kalle går före.
-            var own = _seats.Where(s => IsAway(s) && (s.Slot.Name == name || IsNumbered(s.Slot.Name, name)))
+            // Den som är mitt i matchen säger hela sitt namn, "Kalle 2", och ska aldrig till någon annans gård. Den som har startat om spelet
+            // säger bara Kalle. Är båda borta får den sin egen gård om den kommer från samma adress som förut, annars går den första Kalle före.
+            var own = _seats.Where(s => IsAway(s) && (s.Slot.Name == name || (hello.NextStep == 0 && IsNumbered(s.Slot.Name, name))))
                 .OrderByDescending(s => address.Length > 0 && s.Address == address).ThenByDescending(s => s.Slot.Name == name).FirstOrDefault();
             player = own is null ? -1 : _seats.IndexOf(own);
         }
