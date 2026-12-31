@@ -57,7 +57,7 @@ Hittades av bokprovet på telefonen: provet blir klart med 0 för breda sidor, o
 | Bokprovet på telefonen, utan fönster, på **main** | 5 av 12 |
 | Samma på den här grenen | 7 av 12 |
 | Samma på grenen, en omgång till | 5 av 8 |
-| Samma, men en väntan på 60 bildrutor före avslutet | 1 av 8 |
+| Samma, men en väntan på 60 bildrutor före avslutet | 2 av 9 |
 | Samma, med fönster | 1 av 8 |
 | Telefonen med boken framme men utan att bläddra | 0 av 8 |
 | Telefonen, en match utan boken | 0 av 10 |
