@@ -75,9 +75,9 @@ Skärmbilder före och efter på 0,8, 0,4 och 0,32 (Slagfältet i strid) och 0,4
 
 ## Så är det provat
 
-Hela listan kördes på slutkoden, 21e910e, med #279, #281 och #284 inne:
+Hela listan kördes på slutkoden, 611f344, med #279, #281, #283 och #284 inne:
 
-- `dotnet test -c Release`: 1 747 i `sim.tests` och 139 i `net.tests`, alla gröna. Bygget: 0 varningar.
+- `dotnet test -c Release`: 1 760 i `sim.tests` och 149 i `net.tests`, alla gröna. Bygget: 0 varningar.
 - `slumpklick.py match`: 4 000 klick med platser på datorn och på telefonen, 4 000 på slagfälten på båda, 3 000 på plattan och 2 500 med Bara det man ser. 0 fel.
 - `sidor` 57 och `sidor --telefon` 84 sidor, `grepp --telefon` 600 grepp, `pynt`: 0 fel.
 - `overblick` på plattan (Slagfältet), före #281: 0 fel av 41 prov.
