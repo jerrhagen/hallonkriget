@@ -53,6 +53,9 @@ public sealed record Bench(string Motion, int Way, float Ground)
     /// <summary>Det hen arbetar vid sitter på huset: ugnen, ässjan, bänken i porten. I en backe följer hen med huset upp.</summary>
     public bool OnHouse { get; init; }
 
+    /// <summary>Något står i vägen mellan det här stället och de andra: hen går om den här punkten, både dit och därifrån.</summary>
+    public Vector2? Around { get; init; }
+
     /// <summary>Hen står bakom det hen arbetar vid, som brunnskaret.</summary>
     public bool Behind { get; init; }
 
@@ -141,7 +144,7 @@ public static class WorkPlaces
         ["uppfinnarverkstan"] = new[]
         {
             new Bench("skruva", 1, 60) { OnHouse = true, X = 121 },
-            new Bench("trampa", 1, 14) { X = 44.6f, Part = "tramphjul", Drives = "slipsten", Tool = "", NoCrate = true },
+            new Bench("trampa", 1, 14) { X = 44.6f, Part = "tramphjul", Drives = "slipsten", Tool = "", NoCrate = true, Around = P(30, 34) },       // bakom slipstenen
         },
         ["maskinhallen"] = new[]
         {
