@@ -53,7 +53,7 @@
       "ingress": "Reglerna är desamma för båda gårdarna.",
       "text": [
         "# Humöret",
-        "Varje slag sänker humöret. De som inte har något humör kvar ger upp och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar de igen, och ingen behöver läras upp på nytt. En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Djur som ger upp går hem till sitt hus och kommer inte ut igen.",
+        "Varje slag sänker humöret. De som inte har något humör kvar ger upp och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar de igen, och ingen behöver läras upp på nytt. En soldat kommer tillbaka som rekryt, utan utrustning och medalj, och rustas på nytt i logen. Bara räfsan följer med hem. Djur som ger upp går hem till sitt hus och kommer inte ut igen.",
         "# Allt görs på gården",
         "En räfsa börjar som en gran, och en mössa som ull på ett får. Det mesta måste du alltså göra själv. I Lanthandeln går det att köpa kaffe, verktyg, bensin och cyklar.",
         "# Kafferast och kyrktid",
@@ -142,7 +142,7 @@
         "En mätt räfsa tål {ord:slag.rafsbrigaden.rafsbrigaden} slag från en annan räfsa, men bara {ord:regel.slag_trott} när humöret har sjunkit till {units.rules.soldier_eat_percent} procent. Mata därför armén före ett anfall, och byt av den som är trött. Klickar du på Mata en gång till ångrar du dig, och den som är på väg till maten vänder tillbaka.",
         "Rasten kommer var {ordning:units.rules.coffee_break_minutes} minut och varar i {units.rules.coffee_break_seconds} sekunder. Den som blir utan kaffe tappar {units.rules.no_coffee_mood} i humör och sitter kvar en stund till. En kaffepyssling eller kaffepiga räcker till {ord:units.rules.tray_coffee} man. Anfall helst strax efter rasten.",
         "# Att ta ett hus",
-        "Ställ en soldat vid dörren. Efter {units.rules.capture_seconds} sekunder är huset taget, också ett förråd, om ingen försvarar det inom {ord:regel.forsvar} rutor. Varorna i huset går förlorade. Ägaren kan ta tillbaka huset på {units.rules.retake_seconds} sekunder. Gäss och höns kan inte ta hus, men de kan skrämma ut den som arbetar där. Algot och Holger tar bara tillbaka gårdens egna.",
+        "Ställ en soldat vid dörren. Efter {units.rules.capture_seconds} sekunder är huset taget, också ett förråd, om ingen försvarar det inom {ord:regel.forsvar} rutor. Varorna i huset går förlorade. Ägaren kan ta tillbaka huset på {units.rules.retake_seconds} sekunder. Gäss och höns kan inte ta hus, men de kan skrämma ut den som arbetar där. Algot och Holger tar bara tillbaka gårdens egna, och det gör också vakten från start tills logen står.",
         "# Förråden och snåret",
         "Gå med hela armén när du ska ta grannens förråd. En grupp som jagar någon vänder efter {ord:units.rules.chase_radius} rutor. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Se till att vakten får mat och kaffe."
       ]
@@ -363,7 +363,7 @@
     { "id": "sagboden", "titel": "Sågboden", "text": "Du börjar med {ord:start.torpet.stock.brador} brädor. Kojan kostar {ord:buildings.skogshuggarkojan.cost.brador} och Sågboden {ord:buildings.sagboden.cost.brador}. Bygg Sågboden nu, så att det kommer nya brädor innan de är slut." },
     { "id": "stigen", "titel": "En stig", "text": "Tryck Q och dra från Sågbodens dörr till stugan. På stigen går alla dubbelt så fort. Tryck Q igen när du är klar." },
     { "id": "veden", "titel": "Ved och sten", "text": "Vedboden klyver timmer till ved. Stenröjarboden ska stå vid den grå, steniga marken. Du har {ord:start.torpet.stock.sten} stenar från början, och de räcker bara till de första husen." },
-    { "id": "maten", "titel": "Kafferepet", "text": "Folk blir hungriga runt minut {ord:regel.forsta_hungriga}, och då ska Kafferepet stå färdigt. Ställ Fiskeboden vid vattnet, så finns det mat på bordet." },
+    { "id": "maten", "titel": "Kafferepet", "text": "Folk blir hungriga runt minut {ord:regel.forsta_hungriga}, och då ska Kafferepet stå färdigt. Ställ Fiskeboden vid vattnet, så finns det mat på bordet. {Ord:start.torpet.guard.rafsbrigaden} man med räfsor står vid stugan från början. Skicka dem till hallonsnåret när de har ätit." },
     { "id": "lillstugan", "titel": "Lillstugan och Lanthandeln", "text": "I Lillstugan lär du upp nytt folk. Var och en kostar kaffe, och de flesta ett verktyg. Du har {ord:start.torpet.stock.verktyg} från början. Lär upp en handlare tidigt, och bygg Lanthandeln intill landsvägen." },
     { "id": "handeln", "titel": "Gårdens eget kaffe", "text": "Torpet har ett rosteri som behöver säd: bygg en åker. Storgården har kor som behöver hö och vatten: bygg äng och brunn. I Lanthandeln köper du verktyg för ved, och sedan kaffe." },
     { "id": "brodet", "titel": "Brödet", "text": "Lär upp {=tre} bärare till och bygg en bod mitt på gården. Bygg sedan åker, brunn, kvarn och bagarstuga nära varandra, och lär upp en mjölnare och en bagare. När brödet står på bordet klarar sig gården, och du kan börja rusta en armé." }
