@@ -22,6 +22,12 @@ public static class Tablet
     /// <summary>Vilken commit spelet är byggt ur, åtta tecken. Versionen är densamma i många byggen. Tomt om det byggdes utan git.</summary>
     public static string Build { get; } = typeof(Tablet).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+') is [_, { Length: >= 8 } commit] ? commit[..8] : "";
 
+    /// <summary>
+    /// Kartans upplösning som ingen har valt själv, i procent av skärmens punkter åt vart håll (Settings.WorldShares). En dator har alltid
+    /// alla. Plattans och telefonens tal står här och bara här.
+    /// </summary>
+    public static int WorldPoints => !IsOn ? 100 : Phone.IsOn ? 100 : 100;
+
     /// <summary>Det senaste som pekade var en mus och inget finger. Bara en mus kan ligga mot kanten och rulla kartan.</summary>
     public static bool HasMouse { get; set; }
 

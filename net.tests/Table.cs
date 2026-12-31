@@ -155,15 +155,18 @@ public sealed class Table
     public List<Seat> Seats { get; } = new();
     public HostSession Host => (HostSession)Seats[0].Session;
 
-    public Table(ulong networkSeed, MapDef map)
+    /// <summary>through lägger något emellan värden och nätet, som ett trasigt spel.</summary>
+    public Table(ulong networkSeed, MapDef map, Func<ITransport, ITransport>? through = null)
     {
         Network = new MemoryNetwork(networkSeed);
-        Seats.Add(new Seat(new HostSession(Network.HostTransport, TestData.Game, "Värden", map), Network.HostTransport));
+        var transport = through?.Invoke(Network.HostTransport) ?? Network.HostTransport;
+        Seats.Add(new Seat(new HostSession(transport, TestData.Game, "Värden", map), transport));
     }
 
-    public Seat Join(string name, int clockRate = 1000)
+    /// <summary>sameMachineAs: någon som har startat om spelet på samma dator.</summary>
+    public Seat Join(string name, int clockRate = 1000, Seat? sameMachineAs = null)
     {
-        var transport = Network.CreateClient();
+        var transport = Network.CreateClient(sameMachineAs?.Transport);
         var seat = new Seat(new ClientSession(transport, TestData.Game, name, Network.HeirsFor(transport)), transport) { ClockRate = clockRate };
         Seats.Add(seat);
         return seat;

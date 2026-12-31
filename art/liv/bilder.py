@@ -358,6 +358,18 @@ def sadkar(c: Duk):
     c.form([(-7, -12.8), (-2, -15.6), (3, -15.2), (7, -12.6), (0, -11.4)], "#edc868", 0.6, skugga=0)
 
 
+@bild("mjolsack")
+def mjolsack(c: Duk):
+    """Säcken som mjölnaren knyter till, 20 hög till halsen, med samma ränder som säckarna i porten. Origo är mitt under den."""
+    c.glaze(oval(1, 0.2, 11, 2.8), "skugga", opacity=0.4, blur=1.6)
+    c.form([(-2.6, -19), (-5, -24.6), (-1.6, -23.6), (1, -25.4), (4.6, -23.8), (2.6, -19)], "#f3ece0", 0.9, skugga=0)
+    c.form([(-2.8, -19.4), (-7.6, -15.6), (-9.2, -7), (-8.4, -0.4), (0, 1), (8.4, -0.4), (9.2, -7), (7.6, -15.6), (2.8, -19.4)], "#f3ece0", 1.0, skugga=0.16)
+    for x in (-2.4, 2.4):
+        c.strek([(x * 0.6, -18), (x * 1.15, -9), (x, 0.2)], 1.3, "#5f86b3", opacity=0.85)
+    c.strek([(-5.4, -14.6), (-6.4, -8)], 0.5, opacity=0.4)
+    c.strek([(-3, -19.4), (0, -18.7), (3, -19.4)], 1.2, "#a8752c")
+
+
 @bild("farsax")
 def farsax(c: Duk):
     """Ullsaxen i handen, i dockans mått: greppet i origo och bladen uppåt."""

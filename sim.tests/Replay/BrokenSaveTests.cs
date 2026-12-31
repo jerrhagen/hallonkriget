@@ -13,9 +13,11 @@ namespace Hallonkriget.Sim.Tests.Replay;
 /// </summary>
 public class BrokenSaveTests(ITestOutputHelper output)
 {
-    private static Sim.Replay.Replay Record()
+    private static MatchSetup Farms => MatchSetup.OnMap(11, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true));
+
+    private static Sim.Replay.Replay Record(MatchSetup? match = null)
     {
-        var setup = MatchSetup.OnMap(11, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true));
+        var setup = match ?? Farms;
         var state = GameState.NewMatch(setup);
         var replay = Sim.Replay.Replay.For(setup);
         var random = new RandomCommands(12, percent: 30);
@@ -62,10 +64,23 @@ public class BrokenSaveTests(ITestOutputHelper output)
 
     /// <summary>Det som går att läsa spelas upp, eller vägras. Inget annat fel än de tre som den som laddar väntar sig.</summary>
     [Fact]
-    public void ABrokenSaveIsPlayedOrRefused()
+    public void ABrokenSaveIsPlayedOrRefused() => PlaysOrRefuses(Farms, 78);
+
+    /// <summary>Slagfältets arméer, platserna, lagen och valet av sikt står också i filen.</summary>
+    [Theory]
+    [InlineData("stora_slaget")]
+    [InlineData("hallonbacken")]
+    public void ABrokenSaveWithArmiesPlacesAndTeamsIsPlayedOrRefused(string id)
     {
-        var bytes = Record().ToBytes();
-        var rng = new Rng(78);
+        var map = TestData.Map(id);
+        var players = map.Starts.Select((_, p) => new PlayerSetup(p % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true, null, Difficulty.Normal, (byte)(p / 2 + 1))).ToArray();
+        PlaysOrRefuses(MatchSetup.OnMap(12, map, TestData.Game, players) with { Start = MatchStart.Quick, Sight = SightRule.Seen, Places = PlaceRule.Places }, 79);
+    }
+
+    private void PlaysOrRefuses(MatchSetup setup, ulong seed)
+    {
+        var bytes = Record(setup).ToBytes();
+        var rng = new Rng(seed);
         var thrown = new Dictionary<string, int>();
         int played = 0;
         for (int i = 0; i < (LongMatchTests.Rounds > 0 ? 3000 : 300); i++)

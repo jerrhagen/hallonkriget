@@ -51,6 +51,17 @@ public class FingerprintCoverageTests(ITestOutputHelper output)
         Check(files, texts, Print, new Dictionary<string, string>());
     }
 
+    /// <summary>Slagfältets tal står i summan för en match på ett slagfält, och bara där: alla andra matcher har samma summor som förut.</summary>
+    [Fact]
+    public void EveryNumberAboutTheBattlefieldChangesItsFingerprint()
+    {
+        var texts = new Dictionary<string, string> { ["slagfalt.json"] = TestData.Read("slagfalt.json") };
+        GameData With(string text) => GameData.Parse(TestData.Read("goods.json"), TestData.Read("buildings.json"), null, TestData.Read("professions.json"), battlefieldJson: text);
+        Check(new[] { "slagfalt.json" }, texts, read => With(read("slagfalt.json")).FingerprintFor(null, battlefield: true), new Dictionary<string, string>());
+        var other = With("""{ "mood_percent": 200, "easy_mood_percent": 50 }""");
+        Assert.Equal(With(texts["slagfalt.json"]).FingerprintFor(null, SightRule.Seen, PlaceRule.Places), other.FingerprintFor(null, SightRule.Seen, PlaceRule.Places));
+    }
+
     /// <summary>Det i ett uppdrag som inte styr matchen: det som står på kartbordet och i breven.</summary>
     private static readonly Dictionary<string, string> NotMissionRules = new()
     {

@@ -7,7 +7,7 @@
   "seed": 1961,
   "pin": [560, 640],
   "before": [
-    "Det är två dagar kvar. I lanthandeln har Holger köpt varje verktyg som fanns, även handsågen som hängde på väggen som prydnad.",
+    "Det är två dagar kvar. I Lanthandeln har Holger köpt varje verktyg som fanns, även handsågen som hängde på väggen som prydnad.",
     "Han betalade kontant och sade inte varför. Tillfrågad om han också ville posta kuvertet han har i fickan svarade han att det inte är något kuvert."
   ],
   "task": [
@@ -77,6 +77,6 @@
     { "when": { "built": "skrotboden" }, "say": "Skrotsamlaren har gett sig ut. Han har fått med sig säck och matsäck." },
     { "when": { "made": { "jarn": 1 } }, "say": "Det första järnet är smält. Det var tidigare en spis." },
     { "when": { "made": { "verktyg": 1 } }, "say": "Det första verktyget har lämnat snickarboden. Fem återstår." },
-    { "minute": 24, "say": "Holger har i lanthandeln begärt att få återlämna en handsåg. Begäran har avslagits." }
+    { "minute": 24, "say": "Holger har i Lanthandeln begärt att få återlämna en handsåg. Begäran har avslagits." }
   ]
 }

@@ -1,6 +1,20 @@
 {
   "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Stil B, kalendern 1958 (docs/beslut.md, 26 december 2026): allt berättas som om det vore viktigt, och ingen låtsas om att det är höns. Sluta när saken är sagd: ingen torr mening på slutet, och inget som blinkar åt läsaren. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. {riktning} är ett väderstreck. {kaffebararen} och {en_kaffebarare} är den som bär ut kaffet på gården. {gubben} är Algot eller Holger, och i plats_ och ficka_ är {plats} en av platserna med sitt namn: Kvarndammen. ficka_ har en rad för varje sak i pocket i gubbarna.json. enhet_ är hur man räknar folket i en enhet: {vilka}. Finns enheten i båda lägren har den som skiljer sig lägrets namn sist. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
 
+  "_larmen": "De korta raderna i den röda ramen överst när något går förlorat nu (game/Ui/AlarmBar.cs). Så korta att de går att läsa mitt i en strid. {grannen} är grannen eller den spelarens namn, {vilka} hur många som kommer, {tid} 'om en minut'.",
+  "larm": {
+    "hus": "{Grannen} står vid dörren till {hus}.",
+    "djur": "{De} står på trappan till {hus}. Folket går snart hem.",
+    "arme": "{Vilka} på marsch hit från {riktning}, framme {tid}.",
+    "arme_falt": "{Vilka} på marsch mot oss från {riktning}.",
+    "arme_hus": "{Vilka} på marsch mot {hus}, framme {tid}.",
+    "arme_snaret": "{Vilka} på marsch mot hallonsnåret, framme {tid}.",
+    "snaret": "{Grannen} håller hallonsnåret och har snart vunnit.",
+    "grupp": "{Vi} ger snart upp {plats}.",
+    "gubben_trott": "{Gubben} ger snart upp {plats}.",
+    "gubben_nere": "{Gubben} har gett upp och går hem."
+  },
+
   "forsta_huset": [
     "Det första huset är rest: {hus}. Det har omedelbart tagits i bruk.",
     "Bygget är klart: {hus}. Arbetet på gården fortsätter utan avbrott."
@@ -263,7 +277,7 @@
     "{Gubben} har fått låna dragspelet vid {plats}. Lånet gäller för ett tillfälle."
   ],
   "kyrktid": [
-    "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Djuren omfattas inte."
+    "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Gäss och höns omfattas inte."
   ],
   "gast": [
     "Grannens soldat blev bjuden på kaffe av {kaffebararen}. Han har stannat för att tacka och deltar så länge inte i striden."

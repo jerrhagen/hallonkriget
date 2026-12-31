@@ -34,11 +34,15 @@ namespace Hallonkriget.Game;
 /// menyprov mäter huvudmenyn i alla storlekar och skriver om något hamnar utanför fönstret (Menyprov.cs).
 /// grepp:400*1 gör så många tryck och drag på kartan och avslutar (GripTrial.cs). Siffran efter stjärnan är slumpens frö.
 /// smatt mäter det som syns och går att trycka på, i millimeter på en telefon, och skriver vad som är mindre än ett finger (TooSmall.cs).
+/// overblick zoomar så långt ut det går och provar varje grupps tecken där, med riktiga klick eller fingrar (TokenTrial.cs), och overblick:minikartan bara orderna på minikartan.
 /// stigprov lägger ut stig, grus och gärdsgård, trycker bort en ruta och drar över den igen, i gång och i paus (TakeBackTrial.cs).
 /// gubben:tom tar skotten från Algot eller Holger, gubben:hem trycker på Hem, gubben:slut låter honom ge upp, och gubben skriver vad
 /// knappen och raden om honom säger (HomeTrial.cs).
 /// trupp:rafsbrigaden,8,30,20 ställer upp så många på rutan, med ett femte tal åt en annan gård, och valda skriver vad som är valt och var kameran är (ArmyTrial.cs).
 /// rutprov trycker på varje hus i byggfliken och skriver var rutan om huset skymmer platsen eller knapparna (HouseCardTrial.cs).
+/// skrapslut avslutar som slut, med tiotusentals saker kvar åt skräpsamlarens städare: det svåraste avslutet som finns (Farewell.cs).
+/// dra:@13,33-@32,33-@32,35*240 drar långsamt genom punkterna, en bit i varje steg (240 steg), och släpper. Med _ sist hålls knappen kvar.
+/// tider:namn börjar en mätning av vad varje bildruta kostar och skriver den förra, tider:slut skriver den sista (FrameTimes.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -323,6 +327,16 @@ public partial class Regi : Node
             });
             return;
         }
+        if (step.StartsWith("tider:"))
+        {
+            _steps.Enqueue(() => FrameTimes.Start(GetTree().Root, step[6..]));
+            return;
+        }
+        if (step.StartsWith("dra:"))
+        {
+            DragSlowly(step[4..]);
+            return;
+        }
         if (step.StartsWith("titta@"))
         {
             _steps.Enqueue(() => Gard.Open?.LookAt(Tile(step[6..])));
@@ -411,7 +425,12 @@ public partial class Regi : Node
         }
         if (step == "siktprov")
         {
-            _steps.Enqueue(() => { if (Gard.Open is { } farm) Siktprov.Print(farm.World); });
+            _steps.Enqueue(() => { if (Gard.Open is { } farm) Siktprov.Print(farm.World, farm.Tokens); });
+            return;
+        }
+        if (step is "overblick" or "overblick:minikartan")
+        {
+            TokenTrial.Queue(_steps, Prepare, minimapOnly: step != "overblick");
             return;
         }
         if (step == "menyprov")
@@ -432,6 +451,15 @@ public partial class Regi : Node
         if (step == "slut")
         {
             _steps.Enqueue(() => GetTree().Quit());
+            return;
+        }
+        if (step == "skrapslut")
+        {
+            _steps.Enqueue(() =>
+            {
+                SlowCleaner.Litter();
+                GetTree().Quit();
+            });
             return;
         }
         if (step.StartsWith("nyp:"))
@@ -505,6 +533,34 @@ public partial class Regi : Node
             _resting = ends.Length > 1 ? Point(ends[1]) : from;
             if (!stays) Touch(0, _resting, false);
         });
+    }
+
+    /// <summary>Ett drag med musen som går lika fort hela vägen: @13,33-@32,33*240 är 240 små rörelser, som från en hand.</summary>
+    private void DragSlowly(string step)
+    {
+        bool stays = step.EndsWith('_');
+        var parts = step.TrimEnd('_').Split('*');
+        var texts = parts[0].Split('-');
+        int moves = int.Parse(parts[1], CultureInfo.InvariantCulture);
+        Vector2 At(float along)
+        {
+            var points = texts.Select(Point).ToArray();
+            float left = along * points.Zip(points.Skip(1), (a, b) => a.DistanceTo(b)).Sum();
+            for (int i = 1; i < points.Length; i++)
+            {
+                float leg = points[i - 1].DistanceTo(points[i]);
+                if (left <= leg && leg > 0) return points[i - 1].Lerp(points[i], left / leg);
+                left -= leg;
+            }
+            return points[^1];
+        }
+        _steps.Enqueue(() => { Move(At(0)); Press(At(0), MouseButton.Left, true); });
+        for (int i = 1; i <= moves; i++)
+        {
+            float along = i / (float)moves;
+            _steps.Enqueue(() => Move(At(along), MouseButton.Left));
+        }
+        if (!stays) _steps.Enqueue(() => Press(At(1), MouseButton.Left, false));
     }
 
     private Vector2 _resting;

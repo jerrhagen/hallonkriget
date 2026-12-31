@@ -112,7 +112,7 @@ public sealed class HeroTricks
             c.Title("Fickan" + key).Line($"Tom. {hero} får något i fickan om han står vid en av våra platser när den ger sin gåva.");
             return;
         }
-        c.Title(trick.Name + key).Line(Describe(trick, hero));
+        c.Title(trick.Name + key).Line(Describe(trick, hero, _hud.State.OnField(trick.Mood)));
         if (slot.IsPocket || _hud.IsField && (trick.FillAtHome || trick.Cost.Length > 0)) c.Line("Räcker en gång.");
         else if (trick.FillAtHome) c.Line($"Räcker en gång. Fylls på hemma och kostar {CostOf(trick)}.");
         else if (trick.Cost.Length > 0) c.Line($"Kostar {CostOf(trick)}.");
@@ -139,16 +139,16 @@ public sealed class HeroTricks
         _ => "Ingen av vårt folk är så nära.",
     };
 
-    private static string Describe(HeroTrick t, string hero)
+    private static string Describe(HeroTrick t, string hero, int mood)
     {
         string near = $"inom {NarratorLines.Word(t.Radius)} rutor", time = $"{(t.Ticks / GameState.TicksPerSecond is <= 12 and var few ? NarratorLines.Word(few) : t.Ticks / GameState.TicksPerSecond)} sekunder";
         return t.Kind switch
         {
-            TrickKind.LineUp => $"Grannens soldater {near} slutar slåss och ställer upp på led i {time}. Under tiden slår vårt folk fritt. Djuren bryr sig inte.",
+            TrickKind.LineUp => $"Grannens soldater {near} slutar slåss och ställer upp på led i {time}. Under tiden slår vårt folk fritt. Gäss och höns bryr sig inte.",
             TrickKind.Sling => $"{hero} bygger en stor mangel på stället. Den skjuter ut vedträn på soldater {near} i {time}, eller tills någon välter den.",
             TrickKind.Charge => $"Vårt folk {near} stormar, och ingen blir andfådd efteråt. Major och hundarna springer med.",
-            TrickKind.Cheer => $"Vårt folk {near} får {t.Mood} i humör.",
-            TrickKind.Eat => $"{hero} får {t.Mood} i humör.",
+            TrickKind.Cheer => $"Vårt folk {near} får {mood} i humör.",
+            TrickKind.Eat => $"{hero} får {mood} i humör.",
             TrickKind.Scare => $"Djuren {near} blir skrämda, och den som stormar stannar.",
             _ => $"Vårt folk {near} går fortare i {time}.",
         };
@@ -209,6 +209,7 @@ public sealed class HeroTricks
     public IconButton Button(Slot slot, Vector2 size, float icon)
     {
         var b = new IconButton(null, size.Y, Style.BigButton) { IconSize = icon, CaptionDim = 0.85f, CustomMinimumSize = size, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter }.OnPress(() => Use(slot));
+        b.KeyName = Keys[KeyOf(slot)].ToString();
         _hud.Card.Explain(b, c => Explain(slot, c));
         // En avstängd knapp svarar inte på tryck, men den får veta om dem.
         b.GuiInput += e => { if (b.Disabled && e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) Refuse(slot); };

@@ -350,6 +350,10 @@ public partial class Minimap : Control
 
     private Vector2 ToMap(Vector2 world) => _paper.Position + world / WorldView.Tile * _tile;
 
+    /// <summary>Punkten på marken under en punkt på skärmen, och tvärtom. För proven, som klickar här.</summary>
+    public Vector2 GroundAt(Vector2 screen) => (screen - GlobalPosition - _paper.Position) / _tile * WorldView.Tile;
+    public Vector2 OnScreen(Vector2 ground) => GlobalPosition + ToMap(ground);
+
     public override void _GuiInput(InputEvent e)
     {
         if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right }) Done?.Invoke();
@@ -358,7 +362,7 @@ public partial class Minimap : Control
         // Hallonsnåret är inringat här och inte på kartan, och det är hit rådgivaren säger att man ska skicka folk.
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } order && _paper.HasPoint(order.Position))
         {
-            _hud.Tools.OrderTo((order.Position - _paper.Position) / _tile * WorldView.Tile);
+            _hud.Tools.OrderTo((order.Position - _paper.Position) / _tile * WorldView.Tile, onMinimap: true);
             AcceptEvent();
             return;
         }
@@ -367,7 +371,7 @@ public partial class Minimap : Control
         if (_hud.Tools.Current == MapTools.Tool.Point)
         {
             var world = (at - _paper.Position) / _tile * WorldView.Tile;
-            if (click) _hud.Tools.Left(true, world, false);
+            if (click) _hud.Tools.PointOnMinimap(world);
             AcceptEvent();
             return;
         }

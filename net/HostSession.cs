@@ -55,6 +55,9 @@ public sealed partial class HostSession : NetSession
         /// <summary>Anslutningen, eller -1 för värden, datorn och den som tappat kontakten.</summary>
         public int Peer { get; set; } = -1;
 
+        /// <summary>Adressen spelaren senast kom från, eller tom.</summary>
+        public string Address { get; set; } = "";
+
         /// <summary>Numret spelaren visar när hen återansluter.</summary>
         public ulong Token { get; set; }
         public long LastHeard { get; set; }
@@ -326,7 +329,7 @@ public sealed partial class HostSession : NetSession
         var players = farms.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty, s.Slot.Team)).ToArray();
         var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory, Sight = _sight, Places = _places };
         var names = _seats.Select(s => s.Slot.Name).ToArray();
-        var replay = new Replay(seed, _map, setup.Players, Data.FingerprintFor(null, _sight, _places))
+        var replay = new Replay(seed, _map, setup.Players, Data.FingerprintFor(null, _sight, _places, _map.IsBattlefield))
         {
             Start = _start, Victory = _victory, Sight = _sight, Places = _places, Colors = farms.Select(s => s.Slot.Color).ToArray(),
             // En gård heter som alla som sitter på den.
@@ -408,6 +411,10 @@ public sealed partial class HostSession : NetSession
         for (int n = 2; _seats.Any(s => s.Slot.Name == unique); n++) unique = $"{wanted} {n}";
         return unique;
     }
+
+    /// <summary>Är unique det namn som UniqueName gav någon som ville heta wanted?</summary>
+    private static bool IsNumbered(string unique, string wanted) =>
+        unique.Length > wanted.Length + 1 && unique.StartsWith(wanted + " ", StringComparison.Ordinal) && unique.AsSpan(wanted.Length + 1).IndexOfAnyExceptInRange('0', '9') < 0;
 
     // ---- Anslutningarna ----
 
@@ -515,9 +522,12 @@ public sealed partial class HostSession : NetSession
     {
         if (Game is not { } game || Phase != SessionPhase.Playing) return;
         if (step > game.NextStep + Lockstep.MaxStepsAhead) throw new InvalidDataException("Listan är för långt fram");
-        // Bara värden ger tillbaka en gård, och bara i sin egen lista.
-        if (commands.Any(c => c.Type == CommandType.HumanReturns)) throw new InvalidDataException("Det bestämmer värden");
-        if (!game.Needed(player, step) || !game.AddBatch(player, step, commands)) return;
+        if (!game.Needed(player, step) || game.HasBatch(player, step)) return;
+        // Bara värden ger tillbaka en gård, och bara i sin egen lista. Och bara värden lämnar över en till datorn, i det första steget som
+        // saknas (TakeOver). Gjorde en gäst det längre fram blev det ett hål före, som ingen fyllde, och matchen stod för alltid. En lista
+        // som vi redan har får innehålla det: då kom den härifrån.
+        if (commands.Any(c => c.Type is CommandType.HumanReturns or CommandType.ComputerTakeover)) throw new InvalidDataException("Det bestämmer värden");
+        if (!game.AddBatch(player, step, commands)) return;
         RecentIsDue();
         SendToOthers(new StepBatch((byte)player, step, commands) { Round = Round }, except: _seats[player].Peer);
     }
@@ -545,7 +555,7 @@ public sealed partial class HostSession : NetSession
             MakeRoom();
             _seats.Add(new Seat
             {
-                Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, SmallerSide(), Difficulty.Normal, Ready: false, 0, FreeColor()), Peer = peer, LastHeard = Now,
+                Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, SmallerSide(), Difficulty.Normal, Ready: false, 0, FreeColor()), Peer = peer, LastHeard = Now, Address = Transport.AddressOf(peer),
                 With = FarmCount >= _map.Starts.Length ? _seats[0].Farm : null,
             });
             RefusedVersion = null;
@@ -564,8 +574,13 @@ public sealed partial class HostSession : NetSession
         int player = hello.Token == 0 ? -1 : _seats.FindIndex(s => s.Token == hello.Token);
         if (player < 0)
         {
-            string name = CleanName(hello.Name);
-            player = _seats.FindIndex(s => !s.IsComputer && s.Slot.Name == name && (s.Peer < 0 || Now - s.LastHeard > QuietMs));
+            string name = CleanName(hello.Name), address = Transport.AddressOf(peer);
+            bool IsAway(Seat s) => !s.IsComputer && s != _seats[HostSeat] && (s.Peer < 0 || Now - s.LastHeard > QuietMs);
+            // Den som är mitt i matchen säger hela sitt namn, "Kalle 2", och ska aldrig till någon annans gård. Den som har startat om spelet
+            // säger bara Kalle. Är båda borta får den sin egen gård om den kommer från samma adress som förut, annars går den första Kalle före.
+            var own = _seats.Where(s => IsAway(s) && (s.Slot.Name == name || (hello.NextStep == 0 && IsNumbered(s.Slot.Name, name))))
+                .OrderByDescending(s => address.Length > 0 && s.Address == address).ThenByDescending(s => s.Slot.Name == name).FirstOrDefault();
+            player = own is null ? -1 : _seats.IndexOf(own);
         }
         if (player < 0 || player == HostSeat || _seats[player].IsComputer)
         {
@@ -576,7 +591,7 @@ public sealed partial class HostSession : NetSession
         // Den gamla anslutningen kan stå kvar en stund innan nätet märker att den är död.
         var seat = _seats[player];
         if (seat.Peer >= 0) Transport.Disconnect(seat.Peer);
-        seat.Peer = peer;
+        (seat.Peer, seat.Address) = (peer, Transport.AddressOf(peer));
         seat.LastHeard = Now;
         _statusDue = true;
         if (!Game!.IsHuman(player))
@@ -697,9 +712,21 @@ public sealed partial class HostSession : NetSession
         var game = Game!;
         if (history.Players != game.SeatCount || history.FirstStep + history.Steps.Count > game.NextStep + 2 * Lockstep.MaxStepsAhead) throw new InvalidDataException("Historien är från en annan match");
         for (int i = 0; i < history.Steps.Count; i++)
+        {
+            int step = history.FirstStep + i;
             for (int p = 0; p < game.SeatCount; p++)
-                if (history.Steps[i][p] is { } commands && game.AddBatch(p, history.FirstStep + i, commands))
-                    SendToOthers(new StepBatch((byte)p, history.FirstStep + i, commands) { Round = Round }, except: _seats[player].Peer);
+            {
+                if (history.Steps[i][p] is not { } commands || step < game.NextStep || game.HasBatch(p, step)) continue;
+                // Den gamla värden kan ha hunnit lämna en gård till datorn utan att vi fick veta det. Det gjorde den i det första steget som
+                // saknades (TakeOver), och stegen före har gästen också. Längre fram blir det ett hål som ingen fyller, som i Accept.
+                bool takeover = commands.Any(c => c.Type == CommandType.ComputerTakeover);
+                if (takeover && !(game.IsHuman(p) && game.FirstMissing(p) == step)) throw new InvalidDataException("Så lämnar ingen värd över en gård");
+                if (!game.AddBatch(p, step, commands)) continue;
+                SendToOthers(new StepBatch((byte)p, step, commands) { Round = Round }, except: _seats[player].Peer);
+                // Har den redan kommit hit väntar den nu på att få börja om, som i TakeOver.
+                if (takeover && p != player && _seats[p].Peer >= 0) StartOver(p);
+            }
+        }
         _seats[player].Gathered = true;
         StopSearch();
         // Har vi suttit ensamma länge ska de andra ändå hinna hit.

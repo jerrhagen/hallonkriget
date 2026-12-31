@@ -1,0 +1,465 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Hallonkriget.Game.View;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Grupperna som tecken på kartan, när kameran står så långt ut att figurerna inte går att läsa (View/Overview.cs). Ett tecken är en lapp
+/// mitt på gruppen, lika stor på skärmen hur man än zoomar:
+///
+/// - ramen är gårdens färg, och en fiendes lapp har avskurna hörn, så att det går att skilja dem åt också utan färgen
+/// - bilden är förbandet, som i arméfliken, och siffran hur många det är
+/// - stapeln är humöret, och under en tredjedel är hela lappen röd: de ger snart upp
+/// - spetsen utanför ramen är hållet gruppen står åt
+/// - den lilla rundeln uppe till höger är vad de gör: slåss, går, väntar på kaffe. Röd ring har den när någon av dem är låst i närstrid (Locks)
+/// - siffran uppe till vänster är tangenten som väljer gruppen (GroupKeys)
+///
+/// Tecken som skulle hamna på varandra skjuts isär, och då går ett streck till platsen. De behåller ordningen de står i på marken, så
+/// de egna blir kvar på sin sida av striden.
+///
+/// När kameran passerar gränsen växer de fram ur gruppen, eller krymper ihop i den, och vimplarna bleknar under tiden.
+///
+/// Tecknen går att klicka på och dra en ruta runt som figurerna (MapTools frågar här). En fiendes tecken finns bara medan någon av oss
+/// ser gruppen, och räknar bara dem vi ser (Eyesight).
+/// </summary>
+public sealed partial class GroupTokens : Control
+{
+    /// <summary>Lappens höjd, i skärmens enheter. På en telefon är den ett finger.</summary>
+    private static float Tall => Phone.Tall(42);
+
+    private const float Pad = 5, Picture = 28, Bar = 5;
+
+    /// <summary>Luften mellan två lappar. Spetsen och rundeln ska få plats, och tangentens siffra när någon har en.</summary>
+    private static readonly Vector2 Gap = new(11, 10);
+
+    /// <summary>Luften mellan raden överst och en lapp: rundeln i hörnet och spetsen sticker upp ovanför den.</summary>
+    private const float UnderBar = 13;
+
+    /// <summary>Så här ofta, i sekunder, läses det som inte följer bilden: hur många, humöret och vad de gör.</summary>
+    private const double Every = 0.2;
+
+    private sealed class Token
+    {
+        public required int Group { get; init; }
+        public required Control Icon { get; init; }
+        public required Color Color { get; init; }
+        public required bool Mine { get; init; }
+        public required bool Foe { get; init; }
+        public readonly List<int> Members = new();
+        public Vector2 Size, Home, Aside, Shown;
+        public bool Placed, OnScreen;
+        public string Count = "", Numbers = "";
+        public string? Doing;
+        public bool Locked, Dying;
+        public int Mood, Facing;
+
+        public Vector2 Middle => (Home + Shown).Round();
+        public Rect2 Box => new(Middle - Size / 2, Size);
+    }
+
+    private readonly Hud _hud;
+    private readonly SortedDictionary<int, Token> _tokens = new();
+    private readonly List<Token> _placed = new();
+    private readonly Control _icons = new() { MouseFilter = MouseFilterEnum.Ignore }, _front = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private readonly InkBatch _ink = new();
+    private double _look;
+    private int _lookedAt = -1, _aimed = -1;
+    private bool _drew, _wanted;
+
+    /// <summary>Så många sekunder tar det för tecknen att växa fram.</summary>
+    private const float Grows = 0.22f;
+
+    /// <summary>Hur långt de har kommit, 0 till 1. Under noll: en ny match, och då är de framme från början.</summary>
+    private float _grown = -1;
+
+    public GroupTokens(Hud hud)
+    {
+        _hud = hud;
+        Name = "Tecken";
+        MouseFilter = MouseFilterEnum.Ignore;
+        SetAnchorsPreset(LayoutPreset.FullRect);
+        AddChild(_icons);
+        AddChild(_front);
+        _front.Draw += DrawFront;
+    }
+
+    private GameState State => _hud.State;
+
+    /// <summary>Hur mycket tecknen har tagit över från figurerna, 0 till 1.</summary>
+    public float Share { get; private set; }
+
+    /// <summary>Är tecknen det man ser, och det man pekar på?</summary>
+    public bool Rules => Share > 0.5f;
+
+    /// <summary>Så många sekunder syns ringen om platsen som en tangent visar.</summary>
+    private const float RingSeconds = 1.4f;
+
+    private Vector2 _ringAt;
+    private float _ringAge = RingSeconds;
+
+    /// <summary>En röd ring som drar ihop sig om platsen, för den som redan ser hela kartan (Hud.GoTo).</summary>
+    public void Ring(Vector2 ground) => (_ringAt, _ringAge) = (ground, 0);
+
+    /// <summary>En ny match: inga tecken från den förra.</summary>
+    public void Reset()
+    {
+        foreach (var t in _tokens.Values) t.Icon.QueueFree();
+        _tokens.Clear();
+        _placed.Clear();
+        (_lookedAt, _look, Share, _grown, _ringAge) = (-1, 0, 0, -1, RingSeconds);
+    }
+
+    public override void _Process(double delta)
+    {
+        _wanted = Overview.ShowsTokens(_hud.Camera.Zoom.X, _wanted);
+        // Den som bygger behöver se marken: då krymper de undan medan verktyget är framme.
+        bool shows = _wanted && _hud.Tools.Current is MapTools.Tool.None or MapTools.Tool.Attack or MapTools.Tool.March or MapTools.Tool.Point;
+        _grown = _grown < 0 ? shows ? 1 : 0 : Mathf.MoveToward(_grown, shows ? 1 : 0, (float)delta / Grows);
+        // Göms gränssnittet (en film, slutet) är det figurerna och vimplarna som ska synas.
+        Share = IsVisibleInTree() ? Mathf.SmoothStep(0, 1, _grown) : 0;
+        _hud.World.TokenShare = Share;
+        _ringAge = Mathf.Min(RingSeconds, _ringAge + (float)delta);
+        if (Share <= 0)
+        {
+            if (!_drew) return;
+            _drew = false;
+            _icons.Visible = false;
+            _placed.Clear();
+            foreach (var t in _tokens.Values) t.Placed = false;
+            QueueRedraw();
+            _front.QueueRedraw();
+            return;
+        }
+        _drew = true;
+        _icons.Visible = true;
+        if ((_look -= delta) <= 0 || _lookedAt < 0 || State.TickCount < _lookedAt) Look();
+        Place((float)delta);
+        _aimed = Rules && _hud.Tools.Shows && (_hud.Tools.Current == MapTools.Tool.Attack || _hud.Tools.Current == MapTools.Tool.None && _hud.SelectedGroups.Count > 0)
+            ? _hud.Tools.TargetAt(_hud.Tools.Hover, _hud.Tools.Mouse)?.Group ?? -1 : -1;
+        QueueRedraw();
+        _front.QueueRedraw();
+    }
+
+    // ---- Vad som står på lapparna ----
+
+    private readonly Dictionary<int, Person> _soldiers = new();
+
+    private void Look()
+    {
+        (_look, _lookedAt) = (Every, State.TickCount);
+        foreach (var t in _tokens.Values) t.Members.Clear();
+        _soldiers.Clear();
+        foreach (var p in State.People)
+        {
+            if (p.Group < 0 || p.Unit < 0 || !_hud.Eyes.Sees(p)) continue;
+            _soldiers[p.Id] = p;
+            if (!_tokens.TryGetValue(p.Group, out var token)) _tokens[p.Group] = token = Make(State.Groups[p.Group]);
+            token.Members.Add(p.Id);
+        }
+        foreach (var t in _tokens.Values.Where(t => t.Members.Count == 0).ToList())
+        {
+            t.Icon.QueueFree();
+            _tokens.Remove(t.Group);
+        }
+        foreach (var t in _tokens.Values) Read(t);
+    }
+
+    private Token Make(Group g)
+    {
+        var icon = Icons.Unit(_hud.Data, _hud.Data.Units[g.Unit], State.Players[g.Owner].Faction, Picture);
+        icon.Size = Vector2.One * Picture;
+        icon.Visible = false;
+        _icons.AddChild(icon);
+        return new Token { Group = g.Id, Icon = icon, Color = PersonView.PlayerColors[g.Owner % PersonView.PlayerColors.Length], Mine = g.Owner == _hud.Me, Foe = State.AreEnemies(g.Owner, _hud.Me) };
+    }
+
+    private void Read(Token t)
+    {
+        var g = State.Groups[t.Group];
+        var members = t.Members.Select(id => _soldiers[id]).ToList();
+        // Den som alltid är ensam har ingen siffra, som i arméfliken.
+        t.Count = members.Count == 1 && _hud.Data.Units[g.Unit] is { Hero: true } or { GroupMax: 1 } ? "" : members.Count.ToString();
+        t.Mood = _hud.MoodPercent(members);
+        // Samma gräns som skylten och listan. Algot och Holger äter hemma och räknas bara på ett slagfält.
+        t.Dying = t.Mood < GroupStatus.HungryBelow && (_hud.IsField || !_hud.Data.Units[g.Unit].Hero);
+        t.Facing = g.Facing;
+        t.Numbers = t.Mine ? _hud.Keys.NumbersOf(g.Id).Replace('\n', ' ') : "";
+        t.Locked = _hud.Locks.Of(g).Locked > 0;
+        t.Doing = t.Mine ? DoingOf(GroupStatus.Of(_hud, g)) : DoingOf(members);
+        float text = t.Count == "" ? 0 : Style.FontOf("").GetStringSize(t.Count, HorizontalAlignment.Left, -1, Style.TextSize).X + 4;
+        t.Size = new Vector2(Mathf.Max(Phone.Tall(0), Pad * 2 + Picture + text), Tall);
+    }
+
+    private static string? DoingOf(GroupStatus status) => status.What == GroupStatus.Kind.Stands ? null : status.Icon;
+
+    /// <summary>Om en annan gård säger lappen bara det som syns på figurerna: att de slåss, eller att de går.</summary>
+    private string? DoingOf(List<Person> members)
+    {
+        if (members.Any(p => p.CombatTicks > 0)) return Icons.Symbol("anfall");
+        return members.Count(p => p.LastStepAt > 0 && State.TickCount - p.LastStepAt < GameState.TicksPerSecond) * 2 > members.Count ? Icons.Symbol("ga") : null;
+    }
+
+    // ---- Var de sitter ----
+
+    private void Place(float seconds)
+    {
+        _placed.Clear();
+        var screen = new Rect2(Vector2.Zero, _hud.ScreenSize).Grow(Tall);
+        bool fresh = false;
+        foreach (var t in _tokens.Values)
+        {
+            var sum = Vector2.Zero;
+            int n = 0;
+            foreach (int id in t.Members)
+                if (_hud.World.PositionOf(id) is { } feet) (sum, n) = (sum + feet, n + 1);
+            t.OnScreen = n > 0 && screen.HasPoint(t.Home = _hud.OnScreen(sum / Math.Max(1, n)));
+            t.Icon.Visible = t.OnScreen;
+            if (!t.OnScreen) t.Placed = false;
+            else
+            {
+                _placed.Add(t);
+                fresh |= !t.Placed;
+                if (!t.Placed) t.Aside = Vector2.Zero;
+            }
+        }
+        // De dras hem hela tiden och skjuts isär så mycket som behövs, och därför ligger de still när grupperna gör det.
+        float keep = Mathf.Exp(-4 * seconds);
+        foreach (var t in _placed) t.Aside *= keep;
+        for (int i = fresh ? 60 : 8; i > 0; i--)
+            if (!(PushApart() | StayBelowBar())) break;
+        float follow = 1 - Mathf.Exp(-seconds / 0.07f);
+        foreach (var t in _placed)
+        {
+            t.Shown = t.Placed ? t.Shown.Lerp(t.Aside, follow) : t.Aside;
+            t.Placed = true;
+            t.Icon.Position = t.Middle + (PictureAt(t) - t.Middle) * Share;
+            t.Icon.Scale = Vector2.One * Share;
+        }
+    }
+
+    private bool PushApart()
+    {
+        bool any = false;
+        for (int i = 0; i < _placed.Count; i++)
+        for (int j = i + 1; j < _placed.Count; j++)
+        {
+            var (a, b) = (_placed[i], _placed[j]);
+            Vector2 between = b.Home + b.Aside - a.Home - a.Aside, home = b.Home - a.Home, room = (a.Size + b.Size) / 2 + Gap + new Vector2(a.Numbers != "" || b.Numbers != "" ? 8 : 0, 0);
+            // Åt det håll de står på marken. Står de på samma ställe avgör numret.
+            var way = new Vector2(home.X < -1 ? -1 : 1, home.Y < -1 ? -1 : 1);
+            var need = room - between * way;
+            if (Mathf.Abs(between.X) >= room.X - 0.5f || Mathf.Abs(between.Y) >= room.Y - 0.5f) continue;
+            any = true;
+            var push = need.X < need.Y ? new Vector2(need.X * way.X, 0) : new Vector2(0, need.Y * way.Y);
+            a.Aside -= push / 2;
+            b.Aside += push / 2;
+        }
+        return any;
+    }
+
+    /// <summary>
+    /// Raden överst får inte ligga över en lapp: den hamnar under raden, och strecket visar var gruppen står. En grupp som lämnar bilden
+    /// uppåt släpper den efter hand, så att lappen inte rycker till när den försvinner.
+    /// </summary>
+    private bool StayBelowBar()
+    {
+        bool any = false;
+        foreach (var t in _placed)
+        {
+            var middle = t.Home + t.Aside;
+            float bar = Mathf.Max(_hud.BarBottom(middle.X - t.Size.X / 2), _hud.BarBottom(middle.X + t.Size.X / 2));
+            float down = (bar + UnderBar + t.Size.Y / 2 - middle.Y) * Mathf.Clamp(1 + t.Home.Y / Tall, 0, 1);
+            if (bar <= 0 || down < 0.5f) continue;
+            t.Aside.Y += down;
+            any = true;
+        }
+        return any;
+    }
+
+    private static Vector2 PictureAt(Token t) => t.Middle + new Vector2(-t.Size.X / 2 + (t.Count == "" ? (t.Size.X - Picture) / 2 : Pad), -t.Size.Y / 2 + 3);
+
+    // ---- Att peka på dem ----
+
+    /// <summary>Lappen under en punkt på marken, eller den närmaste inom reach enheter på skärmen, av dem som räknas. Och hur långt bort den är.</summary>
+    private (Token Token, float Away)? Nearest(Vector2 world, float reach, Func<Person, bool> counts)
+    {
+        if (!Rules) return null;
+        var at = _hud.OnScreen(world);
+        (Token, float)? best = null;
+        float middle = float.MaxValue;
+        foreach (var t in _placed)
+        {
+            float away = at.DistanceTo(at.Clamp(t.Box.Position, t.Box.End)), far = at.DistanceTo(t.Middle);
+            if (away > reach || (best is { } b && (away > b.Item2 || away == b.Item2 && far >= middle)) || Leader(t) is not { } leader || !counts(leader)) continue;
+            (best, middle) = ((t, away), far);
+        }
+        return best;
+    }
+
+    /// <summary>Den som tecknet står för: den främsta i gruppen av dem som syns.</summary>
+    private Person? Leader(Token t) => t.Members.Select(id => _soldiers.GetValueOrDefault(id)).FirstOrDefault(p => p is not null && p.Group == t.Group && _hud.World.PositionOf(p) is not null);
+
+    /// <summary>Någon i gruppen vars tecken ligger under punkten på marken, eller null när tecknen inte är framme.</summary>
+    public Person? PersonAt(Vector2 world) => Nearest(world, 0, _ => true) is { } hit ? Leader(hit.Token) : null;
+
+    /// <summary>Samma sak för ett finger som inte prickar: hur långt från tecknet det är räknas i världens mått, som i WorldView.PersonNear.</summary>
+    public (Person Person, float Away)? PersonNear(Vector2 world, float reach, Func<Person, bool> counts)
+    {
+        float zoom = _hud.Camera.Zoom.X;
+        return Nearest(world, reach * zoom, counts) is { } hit ? (Leader(hit.Token)!, hit.Away / zoom) : null;
+    }
+
+    /// <summary>De egna grupperna vars tecken har sin mitt i rutan på marken.</summary>
+    public IEnumerable<int> In(Rect2 ground) =>
+        Rules ? _placed.Where(t => t.Mine && ground.HasPoint(_hud.GroundAt(t.Middle))).Select(t => t.Group) : Enumerable.Empty<int>();
+
+    /// <summary>Mitt på lappens överkant på skärmen, för det som ska stå ovanför den. Null när den inte är framme.</summary>
+    public Vector2? TopOf(int group) => Rules && _tokens.TryGetValue(group, out var t) && t.OnScreen ? new Vector2(t.Middle.X, t.Box.Position.Y) : null;
+
+    /// <summary>Tecknen som är framme just nu, för proven: gruppen och lappens ruta på skärmen.</summary>
+    public IEnumerable<(int Group, Rect2 Box)> All => Rules ? _placed.Select(t => (t.Group, t.Box)) : Enumerable.Empty<(int, Rect2)>();
+
+    // ---- Att rita ----
+
+    public override void _Draw()
+    {
+        if (!_drew) return;
+        Each(DrawStem);
+        Each(DrawPlate);
+        Each(DrawNose);
+        Each(DrawBadge);
+        _ink.Show(this);
+
+        void Each(Action<Token> draw)
+        {
+            foreach (var t in _placed)
+            {
+                _ink.Grown = (t.Middle, Share);
+                draw(t);
+            }
+        }
+    }
+
+    /// <summary>Strecket från lappen till platsen där gruppen står.</summary>
+    private void DrawStem(Token t)
+    {
+        if (t.Box.Grow(-6).HasPoint(t.Home)) return;
+        _ink.Line(t.Home, t.Middle, Style.Ink, 3.6f);
+        _ink.Line(t.Home, t.Middle, t.Color, 1.8f);
+        _ink.Disc(t.Home, 5, Style.Ink);
+        _ink.Disc(t.Home, 3.6f, t.Color);
+    }
+
+    private void DrawPlate(Token t)
+    {
+        bool chosen = _hud.SelectedGroups.Contains(t.Group);
+        Span<Vector2> edge = stackalloc Vector2[17];
+        if (chosen || t.Group == _aimed)
+        {
+            var around = Outline(t, 5.5f, edge);
+            _ink.Line(around, Style.Ink, 6);
+            _ink.Line(around, chosen ? Style.PaperLight : Style.Pencil, 3.6f);
+        }
+        _ink.Shape(Outline(t, 1.5f, edge)[..^1], Style.Ink);
+        _ink.Line(Outline(t, 1.5f, edge), Style.Ink, 1.5f);
+        _ink.Shape(Outline(t, 0, edge)[..^1], t.Color);
+        _ink.Shape(Outline(t, -3, edge)[..^1], chosen ? Chosen : t.Dying ? Dying : Style.PaperLight);
+        // Humöret, längst ner på lappen
+        var bar = new Rect2(t.Box.Position + new Vector2(Pad + 1, t.Size.Y - Pad - Bar), new Vector2(t.Size.X - Pad * 2 - 2, Bar));
+        Fill(bar.Grow(1), Style.Ink);
+        Fill(bar, Style.Paper);
+        Fill(new Rect2(bar.Position, new Vector2(bar.Size.X * t.Mood / 100, bar.Size.Y)), t.Mood > 60 ? Good : t.Mood >= 30 ? Fair : Style.Pencil);
+        if (t.Dying) _ink.Line(Outline(t, -3.4f, edge), Style.Pencil, 1.8f);
+    }
+
+    private void DrawBadge(Token t)
+    {
+        if (t.Numbers != "")
+        {
+            // En siffra är en rundel, och flera en avlång lapp.
+            Vector2 left = NumberAt(t), right = left + new Vector2(NumberWide(t) - NumberWide("1"), 0);
+            foreach (var (radius, color) in new[] { (10f, Style.Ink), (8.7f, Style.PaperLight) })
+            {
+                _ink.Disc(left, radius, color);
+                if (right.X - left.X < 1) continue;
+                _ink.Disc(right, radius, color);
+                Fill(new Rect2(left.X, left.Y - radius, right.X - left.X, radius * 2), color);
+            }
+        }
+        if (t.Doing is null) return;
+        var badge = BadgeAt(t);
+        _ink.Disc(badge, 11.5f, Style.Ink);
+        _ink.Disc(badge, 10.2f, t.Locked ? Style.Pencil : Style.PaperLight);
+        if (t.Locked) _ink.Disc(badge, 8, Style.PaperLight);
+    }
+
+    private static readonly Color Chosen = new("ffe9a3"), Dying = new("f3b9a4"), Good = new("5d8f3a"), Fair = new("e09a2a");
+
+    /// <summary>Spetsen på det håll gruppen är vänd.</summary>
+    private void DrawNose(Token t)
+    {
+        var (x, y) = Group.Directions[t.Facing];
+        var way = new Vector2(x, y).Normalized();
+        var side = way.Orthogonal();
+        // Där strålen från mitten går ut genom kanten
+        var half = t.Size / 2;
+        float out_ = Mathf.Min(way.X == 0 ? float.MaxValue : half.X / Mathf.Abs(way.X), way.Y == 0 ? float.MaxValue : half.Y / Mathf.Abs(way.Y));
+        if (x != 0 && y != 0) out_ = (half * way.Sign() - Vector2.One * way.Sign() * 3).Dot(way);
+        var from = x != 0 && y != 0 ? t.Middle + (half - Vector2.One * 4) * way.Sign() : t.Middle + way * out_;
+        _ink.Shape(stackalloc[] { from + side * 10.5f, from + way * 14.5f, from - side * 10.5f }, Style.Ink);
+        _ink.Shape(stackalloc[] { from + side * 7.6f, from + way * 11.4f, from - side * 7.6f }, t.Color);
+    }
+
+    private static float NumberWide(string text) => Style.FontOf("").GetStringSize(text, HorizontalAlignment.Left, -1, Style.SmallSize).X;
+    private static float NumberWide(Token t) => NumberWide(t.Numbers);
+
+    /// <summary>Mitten av den första siffran, uppe till vänster.</summary>
+    private static Vector2 NumberAt(Token t) => t.Box.Position + new Vector2(1, 3);
+
+    private static Vector2 BadgeAt(Token t) => new(t.Box.End.X - 1, t.Box.Position.Y + 2);
+
+    private void Fill(Rect2 r, Color color) => _ink.Shape(stackalloc[] { r.Position, new Vector2(r.End.X, r.Position.Y), r.End, new Vector2(r.Position.X, r.End.Y) }, color);
+
+    /// <summary>Lappens kant, så många enheter utanför: rundade hörn, och avskurna på en fiendes. Den sista punkten är den första.</summary>
+    private static Span<Vector2> Outline(Token t, float grow, Span<Vector2> points)
+    {
+        var half = t.Size / 2 + Vector2.One * grow;
+        float cut = Mathf.Max(2, (t.Foe ? 9 : 7) + grow * 0.6f);
+        int n = 0, steps = t.Foe ? 1 : 3;
+        for (int corner = 0; corner < 4; corner++)
+        {
+            float angle = Mathf.Pi + corner * Mathf.Pi / 2;
+            var inner = t.Middle + new Vector2(corner is 0 or 3 ? -half.X + cut : half.X - cut, corner < 2 ? -half.Y + cut : half.Y - cut);
+            for (int i = 0; i <= steps; i++) points[n++] = inner + Vector2.FromAngle(angle + i * Mathf.Pi / 2 / steps) * cut;
+        }
+        points[n++] = points[0];
+        return points[..n];
+    }
+
+    /// <summary>Det som ligger ovanpå bilderna: antalet, tangenten och det de gör.</summary>
+    private void DrawFront()
+    {
+        if (!_drew) return;
+        var font = Style.FontOf("");
+        foreach (var t in _placed)
+        {
+            _front.DrawSetTransform(t.Middle * (1 - Share), 0, Vector2.One * Share);
+            if (t.Count != "")
+                _front.DrawString(font, PictureAt(t) + new Vector2(Picture + 2, Picture * 0.5f + Style.TextSize * 0.36f), t.Count, HorizontalAlignment.Left, -1, Style.TextSize, Style.Ink);
+            if (t.Numbers != "") _front.DrawString(font, NumberAt(t) + new Vector2(-NumberWide("1") / 2, Style.SmallSize * 0.36f), t.Numbers, HorizontalAlignment.Left, -1, Style.SmallSize, Style.Red);
+            if (t.Doing is { } doing) Icons.Draw(_front, doing, new Rect2(BadgeAt(t) - Vector2.One * 8.5f, Vector2.One * 17));
+        }
+        _front.DrawSetTransform(Vector2.Zero);
+        if (_ringAge >= RingSeconds) return;
+        float left = 1 - _ringAge / RingSeconds, radius = 34 + 60 * left * left;
+        _front.DrawArc(_hud.OnScreen(_ringAt), radius, 0, Mathf.Tau, 48, new Color(Style.PaperLight, Mathf.Min(1, left * 3)), 7, true);
+        _front.DrawArc(_hud.OnScreen(_ringAt), radius, 0, Mathf.Tau, 48, new Color(Style.Pencil, Mathf.Min(1, left * 3)), 4, true);
+    }
+}

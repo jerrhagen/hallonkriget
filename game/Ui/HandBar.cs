@@ -34,7 +34,7 @@ public sealed partial class HandBar : Control
     private readonly Hud _hud;
     private readonly PanelContainer _row = new() { MouseFilter = MouseFilterEnum.Stop };
     private readonly Label _text = Style.Text("", Style.SmallSize), _over = Style.Text("", Style.SmallSize);
-    private readonly IconButton _attack, _storm, _halt, _undo, _drop, _done, _no, _yes;
+    private readonly IconButton _attack, _storm, _retreat, _halt, _undo, _drop, _done, _no, _yes;
     private readonly List<(HeroTricks.Slot Slot, IconButton Button)> _tricks = new();
     private readonly HBoxContainer _hero = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly HBoxContainer _face = new() { MouseFilter = MouseFilterEnum.Ignore };
@@ -57,6 +57,7 @@ public sealed partial class HandBar : Control
             new IconButton(Icons.Symbol(icon), Key, Style.BigButton) { IconSize = 34, Caption = name, SizeFlagsVertical = SizeFlags.ShrinkCenter }.OnPress(press);
         _attack = Button("anfall", "Anfall", () => _hud.Tools.Toggle(MapTools.Tool.Attack));
         _storm = Button("storma", "Storma", () => Orders.Storm());
+        _retreat = Button("retratt", "Reträtt", () => Orders.Retreat());
         _halt = Button("halt", "Halt", () => Orders.Give(CommandType.HaltGroup));
         _undo = Button("vand_vanster", "Ångra", () => _hud.Tools.Undo());
         _drop = Button("stang", "Släpp", () => _hud.Cancel());
@@ -71,10 +72,17 @@ public sealed partial class HandBar : Control
         hud.Card.Explain(_storm, c =>
         {
             c.Title("Storma").Line(GroupOrders.StormText);
-            if (_storm.Disabled) c.Line(Orders.WhyNoStorm(), Style.Red);
+            if (!Orders.CanStorm) c.Line(Orders.WhyNoStorm(), Style.Red);
+        });
+        hud.Card.Explain(_retreat, c =>
+        {
+            c.Title("Reträtt").Line(Orders.RetreatText);
+            if (!Orders.CanRetreat) c.Line(Orders.WhyNoRetreat(), Style.Red);
         });
         hud.Card.Explain(_halt, c => c.Title("Halt").Line("Stannar på stället."));
     }
+
+    private readonly OrderSwap _swap = new();
 
     private GroupOrders Orders => new(_hud, GroupOrders.Chosen(_hud));
 
@@ -89,7 +97,7 @@ public sealed partial class HandBar : Control
         rows.AddThemeConstantOverride("separation", 4);
         Style.Wrapped(_text, TextWidth);
         Style.Wrapped(_over, Key * 4 + 21);
-        this.With(_row.With(rows.With(_over, row.With(_text, _face, _hero, _attack, _storm, _halt, _undo, _drop, _done))), _no, _yes);
+        this.With(_row.With(rows.With(_over, row.With(_text, _face, _hero, _attack, _storm, _retreat, _halt, _undo, _drop, _done))), _no, _yes);
         _no.Visible = _yes.Visible = false;
     }
 
@@ -164,12 +172,17 @@ public sealed partial class HandBar : Control
             ShowFace(groups);
             var orders = Orders;
             bool gives = groups && !(hero && Phone.IsOn);
-            (_attack.Visible, _storm.Visible, _halt.Visible) = (gives && orders.CanFight, gives && orders.EverStorms, gives);
+            // Så länge gruppen har låst sig ligger Reträtt på Stormas plats, och hos den som skjuter jämt.
+            bool back = gives && orders.ShowsRetreat;
+            (_attack.Visible, _storm.Visible, _retreat.Visible, _halt.Visible) = (gives && orders.CanFight, gives && !back && orders.EverStorms, back, gives);
+            bool held = _swap.Holds(_hud, back);
             if (groups)
             {
                 _attack.SetChosen(tools.Current == MapTools.Tool.Attack);
-                _storm.Disabled = !orders.CanStorm;
+                _storm.Disabled = held || !orders.CanStorm;
                 _storm.SetChosen(orders.IsStorming);
+                _retreat.Disabled = held || !orders.CanRetreat;
+                _retreat.SetChosen(orders.IsRetreating);
             }
             _undo.Visible = _done.Visible = tools.Draws;
             _drop.Visible = !tools.Draws;
@@ -227,7 +240,7 @@ public sealed partial class HandBar : Control
         var below = _hud.OnScreen(middle + new Vector2(0, half + WorldView.Tile));
         var size = new Vector2(KeysWide, Key);
         var at = new Vector2(below.X - size.X / 2, below.Y + 4);
-        var least = new Vector2(Hud.MapLeft + Edge, 72);
+        var least = new Vector2(Hud.MapLeft + Edge, Mathf.Max(72, _hud.AlarmBottom + 4));
         if (at.Y + size.Y > Size.Y - Edge)
         {
             float above = _hud.OnScreen(middle - new Vector2(0, half)).Y - size.Y - WorldView.Tile * 0.9f * _hud.Camera.Zoom.X;

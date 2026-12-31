@@ -94,8 +94,7 @@ public partial class GoodsPile : Node2D
     public void AddCast(Stamps to, Rect2 near)
     {
         // Högen bleknar bort med ett bygge som ångras (BuildingView.Collapse), och skuggan ska inte ligga kvar efter den
-        if (Modulate.A < 0.6f) return;
-        if (_count == 0 || !near.HasPoint(_ground) || !IsVisibleInTree()) return;
+        if (_count == 0 || !near.HasPoint(_ground) || Modulate.A < 0.6f || !IsVisibleInTree() || Overview.IsLeftOut(this)) return;
         float up = _size * (_machine ? 0.62f : _count >= 3 ? 1.0f : 0.72f);
         to.Add(_ground, Vector2.One, new Color(2 * Half * Scale.X, up * Scale.Y, 3, 0));
     }

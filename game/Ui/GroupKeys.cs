@@ -118,8 +118,8 @@ public sealed class GroupKeys
     private void LookAt(IReadOnlyList<int> groups)
     {
         var at = groups.Select(PlaceOf).ToList();
-        _hud.LookAt(at.Aggregate((a, b) => a + b) / at.Count);
-        if (at.Any(p => !_hud.Shows(p))) _hud.LookAt(at[0]);
+        _hud.GoTo(at.Aggregate((a, b) => a + b) / at.Count);
+        if (at.Any(p => !_hud.Shows(p))) _hud.GoTo(at[0]);
     }
 
     private Vector2 PlaceOf(int group) => WorldView.TileCenter(_hud.State.GroupCenter(_hud.State.Groups[group]));
@@ -135,20 +135,21 @@ public sealed class GroupKeys
         int from = chosen.Count == 0 ? (by > 0 ? -1 : 0) : by > 0 ? chosen.Max() : chosen.Min();
         int next = mine[(from + by + mine.Count) % mine.Count];
         _hud.SelectGroup(next);
-        _hud.LookAt(PlaceOf(next));
+        _hud.GoTo(PlaceOf(next));
     }
 
     // ---- Dit det brinner ----
 
-    /// <summary>Det ställe som R inte har visat än, annars det som det var längst sedan man såg. Det man har valt är valt ändå.</summary>
+    /// <summary>Till larmet som syns överst, det viktigaste först. Annars: det ställe som R inte har visat än, annars det som det var längst sedan man såg. Det man har valt är valt ändå.</summary>
     private void ShowAlarm()
     {
+        if (_hud.FollowAlarm()) return;
         var places = Alarms.Places(_hud);
         if (places.Count == 0) return;
         _shown.RemoveAll(s => places.All(p => Alarms.Apart(p, s) > SamePlace));
         var next = places.MinBy(p => _shown.FindLastIndex(s => Alarms.Apart(p, s) <= SamePlace));
         _shown.RemoveAll(s => Alarms.Apart(next, s) <= SamePlace);
         _shown.Add(next);
-        _hud.LookAt(WorldView.TileCenter(next));
+        _hud.GoTo(WorldView.TileCenter(next));
     }
 }

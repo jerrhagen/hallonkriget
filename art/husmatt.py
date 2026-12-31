@@ -26,7 +26,7 @@ sys.path.insert(0, str(ART))
 
 # rok: skorstenens mynning. hage: rutan (vänster, ner, höger, upp) där djurens fötter håller sig, ovanför det främre
 # staketet så att det inte täcks av dem. Sidornas stängsel, sakerna och huset räknar spelet själv bort (Yard.cs). arbete: var den som arbetar står, om det inte är vid
-# dörren.
+# dörren. rutor: fönstren i det som inte är ett vanligt hus (vänster, ner, höger, upp och biten de sitter på). krok: där lyktan hänger.
 EGNA: dict[str, dict] = {
     "bagarstugan": {"rok": [[44, 280]]},
     "smedjan": {"rok": [[147, 283]]},
@@ -39,6 +39,9 @@ EGNA: dict[str, dict] = {
     "vedtraven": {"arbete": [64, 111]},
     "mangardsbyggnaden": {"krok": [213, 141]},         # lyktan hänger under balkongen
     "hundkojan": {"hage": [78, 34, 86, 38]},
+    "kvarnen": {"krok": [166, 112, 2]},                # på mjölboden: på kvarnhuset hängde lyktan mitt i vingarna
+    # Hallen har välvt tak och inga husmått (bygge), så rutorna som lyser om natten och lyktan bredvid porten står här
+    "maskinhallen": {"rutor": [[61, 122, 83, 148, 1], [158, 192, 192, 207, 1]], "krok": [98, 170, 1]},
 }
 
 SKIP = {"__init__", "byggplats", "honshus"}

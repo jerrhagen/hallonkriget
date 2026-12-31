@@ -51,8 +51,8 @@ float moln_i(vec2 fot) {
 }
 
 // Något litet som ligger eller växer på marken: samma skugga, moln, lampsken och ton som marken under det.
-vec3 pa_marken(vec3 col, vec2 ruta) {
-	vec4 k = kast_i(ruta);
+// k är ljuskartan där (kast_i, eller kast_mjukt för det som är stort).
+vec3 pa_marken_i(vec3 col, vec4 k) {
 	float skugga = max(smoothstep(0.3, 0.7, k.r) * min(1.0, dag_sol.w * 1.1) * 0.9, k.b * MOLNSKUGGA * dag_sol.w);
 	col *= mix(vec3(1.0), dag_skugga.rgb, skugga);
 	vec3 ton = (dag_mark.rgb + dag_mark2.rgb) * 0.5;
@@ -61,6 +61,20 @@ vec3 pa_marken(vec3 col, vec2 ruta) {
 	ton = mix(ton, dot(ton, vec3(0.30, 0.56, 0.14)) * vec3(0.93, 0.97, 1.03), gratt * 0.75);
 	ton = mix(ton, dag_lampa.rgb, clamp(k.g, 0.0, 1.0) * dag_lampa.a * 0.8);
 	return skumt(col, 0.42 * (1.0 - 0.6 * gratt)) * ton * (1.0 - 0.14 * dag_sak.a);
+}
+
+vec3 pa_marken(vec3 col, vec2 ruta) {
+	return pa_marken_i(col, kast_i(ruta));
+}
+
+// Ljuskartan med mjuk kant, för en stor yta: en damm eller en gårdsplan. På långt håll är kartan grov, och utan det här får slagskuggan
+// en kant som en trappa.
+vec4 kast_mjukt(vec2 ruta) {
+	vec2 steg = 1.0 / (vec2(textureSize(kast, 0)) * kastkarta.zw);
+	ruta += steg * 0.9 * vec2(sin(ruta.y * 23.0 + ruta.x * 9.0), sin(ruta.x * 19.0 - ruta.y * 7.0)); // penselns darr, som på marken
+	vec4 nara = kast_i(ruta + steg * vec2(0.8, 0.8)) + kast_i(ruta + steg * vec2(-0.8, 0.8)) + kast_i(ruta + steg * vec2(0.8, -0.8)) + kast_i(ruta - steg * vec2(0.8, 0.8));
+	vec4 runt = kast_i(ruta + vec2(steg.x * 2.0, 0.0)) + kast_i(ruta - vec2(steg.x * 2.0, 0.0)) + kast_i(ruta + vec2(0.0, steg.y * 2.0)) + kast_i(ruta - vec2(0.0, steg.y * 2.0));
+	return (kast_i(ruta) + nara + runt * 0.5) / 7.0;
 }
 
 // Den nötta jorden framför en dörr är halvgenomskinlig och slutar tvärt i husbildens underkant, som ett rakt streck över stigen.

@@ -122,6 +122,8 @@ public sealed partial class GameState
     {
         _events.Clear();
         ApplyCommands(commands);
+        // Smällarna är ett kommando, och en gås utan humör går hem av dem. Hon har ingen grupp längre och får inte vara med när folket går.
+        RemoveLeavers();
         Meter?.Done(TickPart.Commands);
         // Bärarna och de som arbetar ute frågar efter gårdens utrustning innan produktionen har räknat den. Utan den här
         // räkningen svarade förra tickets, och den står inte i Hash().
@@ -208,7 +210,11 @@ public sealed partial class GameState
         Mission?.AddToHash(ref h);
         AddParcelsToHash(ref h);
         AddPlacesToHash(ref h);
-        Battle?.AddToHash(ref h);
+        if (Battle is not null)
+        {
+            Battle.AddToHash(ref h);
+            Data.Battlefield.AddToHash(ref h);
+        }
     }
 
     private void ApplyCommands(IReadOnlyList<Command> commands)
@@ -252,7 +258,11 @@ public sealed partial class GameState
                     OrderUnits(c.Player, c.A, c.B, c.C);
                     break;
                 case CommandType.MoveGroup:
-                    if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop) MoveGroup(c.Player, c.A, stop);
+                    if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop)
+                    {
+                        MoveGroup(c.Player, c.A, stop);
+                        sent.AtOnce = true;
+                    }
                     break;
                 case CommandType.AttackGroup:
                     if (CanAimAtGroup(c.Player, c.B)) AttackGroup(c.Player, c.A, c.B);
@@ -301,6 +311,9 @@ public sealed partial class GameState
                     break;
                 case CommandType.StormGroup:
                     StormGroup(c.Player, c.A);
+                    break;
+                case CommandType.RetreatGroup:
+                    RetreatGroup(c.Player, c.A);
                     break;
                 case CommandType.FeedGroup:
                     FeedGroup(c.Player, c.A);

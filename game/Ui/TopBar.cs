@@ -53,7 +53,7 @@ public partial class TopBar : PanelContainer
         foreach (var (speed, symbol, name) in new[] { (0, "paus", Tablet.Say("Paus (mellanslag)", "Paus")), (1, "hastighet_1", Tablet.Say("Vanlig fart (F)", "Vanlig fart")), (2, "hastighet_2", Tablet.Say("Dubbel fart (F)", "Dubbel fart")) })
         {
             if (Phone.IsOn && speed == 1) continue;
-            var b = new IconButton(Icons.Symbol(symbol), Key) { IconSize = Sign };
+            var b = new IconButton(Icons.Symbol(symbol), Key) { IconSize = Sign, KeyName = speed == 2 ? nameof(Godot.Key.F) : "" };
             // Mot andra gäller pausen alla, och det finns bara en fart.
             b.OnPress(() =>
             {
@@ -95,7 +95,12 @@ public partial class TopBar : PanelContainer
         var book = new IconButton(Icons.Symbol("bok"), Key) { IconSize = Picture };
         book.OnPress(() => _menu.OpenBook(null));
         _hud.Card.Explain(book, c => c.Title("Gårdsboken (B)").Line("Peka på ett hus, en vara eller en soldat och tryck B, så slås sidan upp."));
-        _log.OnPress(_news.Toggle);
+        _log.OnPress(() =>
+        {
+            _news.Toggle();
+            // Knappens ruta låg annars över listan som just kom fram.
+            if (_news.Visible) _hud.Card.PutAway();
+        });
         _hud.Card.Explain(_log, c => c.Title("Vad som har hänt"));
         var right = new HBoxContainer();
         right.AddThemeConstantOverride("separation", Between);

@@ -2,6 +2,105 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-31: Det nya i versionen står på webbsidan
+
+Aron: "Jag tänker att en changelog som är dold men går att expandera är bra att ha direkt på hemsidan, så inte mina otekniska syskon blir rädda av att länkas till GitHub."
+
+- **Vad som är nytt fälls ut på sidan,** ur `CHANGELOG.md`, och länken till GitHub är borta. De äldre versionerna ligger hopfällda under den nyaste. Det som inte är utgivet syns inte.
+- **Det ligger under filerna att hämta,** så att en lång lista aldrig skjuter undan knapparna.
+- Hur det byggs står i `webb/README.md`, och bilden är `docs/granskning/webbsidan/nyheterna.jpg`.
+
+## 2026-12-31: Den som skjuter lyder
+
+Aron, på frågan om slangbellorna ska lyda en order att gå direkt när ingen fiende står intill: "Ja, skytten ska lyda order att gå direkt, alternativt om det ska vara ytterligare en tid ut eller något men kanske onödigt med olika regler?" Alltså den enkla regeln, utan någon extra tid.
+
+- **Den som skjuter går på en gång** när en spelare ger ordern, också med en fiende inom skotthåll. Den skjuter inte på vägen, utan när den är framme vid sin plats (`GameState.GoesAtOnce`). En order att anfalla eller att göra halt gäller i stället så fort den kommer. Förut stod den kvar så länge den hade någon att skjuta på: av 400 slangbellor som fick order att gå gick ingen.
+- **Står någon intill är den låst som alla andra,** och då är det Reträtt som gäller. Det är samma sak om någon hinner ifatt på vägen.
+- **Hus och stängsel håller inte heller kvar den.** En gärdsgård, en vedtrave eller en hundkoja inom skotthåll får stå, så länge det finns en väg. Vedkatapulten kunde annars bli stående tills veden var slut. Är vägen stängd slår den sig igenom som förut, och när det finns en lucka går den.
+- **Någon som arbetar och står intill** låser den bara när ingen fiendesoldat är i sikte, och i sikte är åtta rutor för slangbellorna: så långt bort som den fortsätter att sikta på någon den redan har valt. `IsLocked` och `GoesAtOnce` räknar likadant.
+- **Det kostar att gå förbi en fiende.** Den som har fått order att gå skjuter inte på vägen. Tio slangbellor och tio krattor som marscherar förbi lika många har 2,6 slangbellor kvar i snitt, mot 8,6 när de stannade och sköt (mätt i granskningen). Så är ordern Gå: den som vill slåss ger Anfall.
+- **Så många av tio slangbellor kommer undan** (order efter 2, 6 och 12 sekunder, 100 strider per tal):
+
+| Tio slangbellor mot … | Order att gå, förut | Order att gå, nu | Reträtt och sedan hem, förut | Reträtt och sedan hem, nu |
+| --- | --- | --- | --- | --- |
+| tio krattor | 1,3 / 1,3 / 1,3 | 6,9 / 3,8 / 2,9 | 3,5 / 2,5 / 2,0 | 8,6 / 7,2 / 5,3 |
+| sex suggor | 0,9 / 0,9 / 0,9 | 4,5 / 4,3 / 3,4 | 1,3 / 0,3 / 0,8 | 7,3 / 5,9 / 4,8 |
+| tio suggor | 0 / 0 / 0 | 4,9 / 3,0 / 0,4 | 0,1 / 0 / 0,4 | 7,2 / 3,4 / 0,9 |
+
+- **Var och en av dem som skjuter:** slangbellorna, hönsen och höskrindan följer regeln rakt av. Vedkatapulten når ingen som står närmare än tre rutor och låses därför aldrig av någon: den går, så länge det finns en väg. Algot och Holger lydde redan, också med någon intill. Vedtraven och hundkojan är hus och får inga order.
+- **Den som har skjutit slut** är som förut: den slår för hand och är låst när någon står intill, och katapulten går hem efter ved.
+- **Bara spelarens order.** Datorn flyttar sina grupper utan kommandon, och de skjuter först, som förut. Dess matcher är desamma. Märket på ordern (`Group.AtOnce`) är nytt i tillståndet, så kontrollsummorna är andra än förut. Regelversionen är kvar på 39, som inte är utgiven. En sparfil från ett tidigare bygge av 0.9.2 går därför inte att ladda. Det gäller bara byggen som ingen har fått.
+- **Två småsaker i reträtten,** ur granskningen av den. Backsteg i samma stund som knappen byter från Storma svaldes av spärren vid bytet. Den är till för knappen på skärmen, och tangenten går nu igenom. Och vyn frågar simuleringen om reträtten en gång per tick och grupp (`Locks.RetreatOf`) i stället för i varje bildruta.
+- **Raden "Skjuter först. Går sedan." är borta,** och den som går sin väg står som på väg och inte som i strid.
+- **Uppdragen vinns som förut,** 30 av 30. Spelplanerna för Fläskkavalleriet kommer, Kaffebrist och Mobilisering skickar grupper mitt i striden, och där går det lite annorlunda: några fler av de egna ger upp i Kaffebrist, och vinsten kommer på samma minut eller strax efter.
+- **I bild:** `docs/granskning/dra-sig-ur/skytten_lyder.jpg`, fjorton slangbellor: de skjuter, får order att gå, är på väg, och är framme och skjuter igen. En hade en fiende intill sig och blev kvar.
+
+## 2026-12-31: Slutgranskningen och dagens beslut
+
+Den sista dagen gick sju sessioner igenom spelet var för sig (reglerna och nätet, gränssnittet, rörelserna, husen, texterna, prestandan och helheten), och varje ändring fick en egen granskare som provade den sammanslagen med `main` innan den gick in (`docs/granskning/granskare.md`). Rapporterna ligger i `docs/granskning/slutgranskning/` och helhetens i `docs/granskning/spelupplevelsen.md`. Det som är kvar står i `docs/overlamning.md`.
+
+**Arons beslut den 31 december.**
+- Normal förblir förvald svårighet.
+- Sixtens och Majors andra meningar är kvar som de är: "De kan vara kvar så."
+- Reträtt är en egen order, och en vanlig order att gå är som förut för den som är låst i närstrid.
+- Ingen regel om att soldater behåller räfsan: "ändrar ganska mycket".
+- Ett litet gäng från början, i stället för vanliga enheter: "Typ deras kompisgäng, och något man kan slå av eller på likt platserna". Det heter Kortlaget på Torpet och Jaktlaget på Storgården och följer valet Platser. Mätt med fyra datorer på Hallonbacken blev fler matcher oavgjorda med gänget, och den styrande sessionen ville därför ha det bara när två gårdar möts. Aron: "Har svårt att se varför det inte skulle funka med fyra mänskliga spelare, och känns lite konstigt att det inte finns där" för att man är fler. Gänget är med i alla matcher med gårdar.
+- Skytten lyder en order att gå: "Ja, skytten ska lyda order att gå direkt, alternativt om det ska vara ytterligare en tid ut eller något men kanske onödigt med olika regler?" Den enkla regeln valdes.
+- Prestandan på plattan: "om vi kan bygga det utan att det påverkar spelet negativt på något sätt vill jag att vi sätter igång ASAP".
+
+**Kartans upplösning.** Världen kan ritas i 3/4, 2/3 eller hälften av skärmens punkter i sidled och höjdled och förstoras, medan gränssnittet är skarpt (`game/View/WorldSurface.cs`). Full är förvalet på datorn, plattan och telefonen, och då är allt som förut, punkt för punkt. Plattans förval ändras i `Tablet.WorldPoints` när någon har mätt på en riktig platta. Ytan ritar samma duk som skärmen i stället för att världen flyttas in i den: då hör kameran, musen och fingrarna kvar till skärmen.
+
+**Proven under Inställningar** (Prova vad som tynger, och Mätaren) finns bara på platta och telefon och sparas aldrig. Pappret som färdig bild är prövat och inte taget: det gav inget mätbart och tar 10 MB.
+
+**Planerade vägar ligger på en egen yta** (`game/Ui/StakedOut.cs`) och ritas om bara när en ruta ändras. Det som blir längre med vägen ritas i ett svep med `InkBatch`, som ritar motorns egna linjer hörn för hörn (`Stroke`, `Chain`). `python tools/slumpklick.py vag` faller om en väg på 160 rutor ger mer än en fjärdedel av det motorn tål. Före ändringen ritade 80 rutor grus i paus 32 370 ting, och motorn kraschar vid 32 768.
+
+**Mät trängsel i en varm match.** Med 120 bildrutors uppvärmning kostade den dubbelt så mycket som med 1 500, och vinsten av en rättning såg ut som en fjärdedel när den var nästan ingen.
+
+**Striden på slagfälten är tre, fyra minuter lång.** Alla har tre gånger så mycket humör och skott som i en vanlig match (`data/slagfalt.json`). Mer humör valdes framför svagare slag, för då slår och rör sig alla som de brukar. På lätt börjar datorns soldater med 70 procent av humöret. Det är dag hela slaget, och vädret går som vanligt. Talen ingår bara i slagfältens kontrollsumma, så andra matcher, repriser och sparfiler är desamma. Stormningens extra slag är inte uppräknat, så stormningen är värd mindre på ett slagfält än hemma: se `docs/overlamning.md`.
+
+**Allt som rör sig, slutgranskat.** Fyra fel är rättade, och det som står kvar syns bara om man letar: `docs/granskning/slutgranskning/rorelser.md`. Kafferepets sjätte plats får sin pall av vyn (`BuildingView.Stool`), så husets bild behövde inte ritas om. Ett arbetsställe som har något i vägen anger en punkt att gå om (`Bench.Around`).
+
+**Texterna.** Lanthandeln och Lillstugan behåller stor bokstav också i text som koden sätter ihop. Skriv "gäss och höns", inte "djuren", om det som bara gäller enheter utan folk.
+
+**Gränssnittet.** På plattan rullar Välj alla och Fälla med armélistan när en grupp är vald, som på telefonen.
+
+**Handboken byggs om en gång, sist.** När många grenar bygger om `docs/handbok/` samma dag krockar de i html och pdf varje gång en går in. Grenarna tar då mains filer, och den som slår ihop bygger om häftet när allt är inne.
+
+## 2026-12-31: Reträtt
+
+Arons bror hade svårt att styra trupperna. Mätt: tio krattor mot tio krattor som får order att gå därifrån efter två, sex och tolv sekunder får undan 3, 1 och 1. Det var så det var tänkt: under Strid, Sammanstötning, säger designdokumentet att en grupp inte kan dras tillbaka när den låst sig. Det första försöket ändrade den regeln, så att en vanlig order att gå fick loss dem. Det valdes bort för Arons idé:
+
+"Angående regeln, skulle man kunna tänka sig en ny knapp med "reträtt" eller "bakåt", som gör att alla springer "bakåt" från fienden likt en omvänd charge, för att den gruppera sig igen? Då drar man sig ur striden så gott det går, kanske hamnar lite huller om buller för att några springer snett etc, men får möjlighet att dra sig ur en situation där man är "sax mot sten" för att kanske kunna omgruppera, få fram annat förband etc. Risken är ju att man blir jagad och huggen i ryggen i ännu mer utspridd formaigon och åker på ännu mer stryk"
+
+- **En egen order,** `RetreatGroup`. Alla vänder ryggen till, springer tio rutor rakt bort från fienden, var och en för sig, och ställer upp sig igen med ansiktet mot den. Farten är stormningens, i högst sex sekunder. Är det vatten eller en gärdsgård bakom dem springer de snett bakåt, och går inte det heller är knappen blek. Hållet räknas ut en gång, när ordern ges. Koden ligger i `sim/Military/GameState.Retreat.cs` och siffrorna i `rules.retreat` i `data/units.json`.
+- **Det kostar.** Det tar en halv sekund att vända sig om, och slagen i ryggen är dubbla. Den som träffas stannar och slåss vidare. Den som är snabbare hinner ifatt. Efteråt är de andfådda i åtta sekunder som efter en stormning, och gruppen vilar i fyrtio innan den kan göra om det, också om man delar den eller slår ihop den.
+- **En vanlig order att gå är som förut.** Meningen i designdokumentet gäller, och har fått ett tillägg om reträtten.
+- **Så många av tio kommer undan** (order efter 2, 6 och 12 sekunder, 100 strider per tal; med reträtten får de sedan order att gå hem när de har ställt upp sig):
+
+| Tio … mot … | Order att gå | Reträtt |
+| --- | --- | --- |
+| krattor mot tio krattor | 3,0 / 1,3 / 1,4 | 6,6 / 5,0 / 4,9 |
+| högafflar mot tio högafflar | 3,9 / 3,0 / 2,8 | 7,6 / 7,2 / 6,8 |
+| krattor mot tio högafflar | 3,5 / 0 / 0 | 8,9 / 7,6 / 6,9 |
+| krattor mot sex suggor | 2,9 / 0,1 / 0 | 5,6 / 4,9 / 4,3 |
+| krattor mot tio suggor | 2,4 / 0 / 0 | 4,0 / 3,4 / 2,2 |
+| högafflar mot tio krattor (de vinner om de står kvar) | 9,9 / 10 / 10 | 9,0 / 9,4 / 9,6 |
+| slangbellor mot tio krattor | 1,3 / 1,3 / 1,3 | 3,5 / 2,5 / 2,0 |
+| slangbellor mot sex suggor | 0,9 / 0,9 / 0,9 | 1,3 / 0,3 / 0,8 |
+| slangbellor mot tio suggor | 0 / 0 / 0 | 0,1 / 0 / 0,4 |
+
+- **Den som skjuter gör också reträtt,** så fort en fiende är inom skotthåll och inte först när någon står intill. Den slutar skjuta, vänder och springer på samma villkor som de andra. Slangbellornas rader i tabellen är mätta innan de lydde en vanlig order att gå (se Den som skjuter lyder ovanför): då stannade de på hemvägen och sköt igen.
+- **Det går inte att trycka fel i bytet.** När knappen byter mellan Storma och Reträtt är den nya dämpad i en halv sekund och tar inte emot något, med mus eller finger (`OrderSwap` i `game/Ui/GroupOrders.cs`). Den som väljer en annan grupp får dess knapp direkt, och tangenterna är olika: Y gör aldrig reträtt och Backsteg stormar aldrig.
+- **Hos den som skjuter ligger Reträtt framme jämt,** och hos traktorn och de andra som aldrig stormar, grå när ingen är nära nog. Annars hade knapparna vid tummen flyttat sig varje gång en fiende kom eller gick.
+- **Är gruppen låst går det att göra reträtt.** Vem som är låst avgörs på ett enda ställe (`GameState.IsLocked`). Knappen, raden om gruppen, ordet över den och krysset på kartan frågar alla där. En arbetare intill låser också, om ingen soldat är i sikte, och då finns Reträtt också där. Ett test ställer varje slags förband framför soldater och arbetare på alla avstånd och ser att den som sägs vara låst står kvar och att alla andra går. Vilan, rasten och kyrktiden gäller som förut.
+- **Reträtten räddar ingen ensam.** Fienden kommer efter, och den som bara står kvar där de ställde upp sig förlorar striden som förut. Den ger några sekunder till att skicka fram någon annan eller gå vidare.
+- **Avståndet och tiden är provade.** Med nio rutor och fem sekunder kom 5,8 / 4,3 / 4,1 krattor undan från tio andra. Med tolv rutor och sju sekunder hann inte ens suggorna ifatt: 6,0 / 6,0 / 5,0 av tio kom undan.
+- **Knappen** ligger på Stormas plats så länge gruppen är låst (`GameState.IsLocked`), i arméfliken och vid tummen, så inget flyttar sig. Är flera grupper valda, och någon som inte har låst sig kan storma, ligger Storma kvar. En grupp där bara de främsta slogs kunde förut storma med resten; det går inte längre från knappen. Tangenten är Backsteg, för alla bokstäver är tagna. Den står i rutan och inte på knappen, för ordet ryms inte i hörnet. Rutan säger hur länge gruppen vilar. Algot, Holger, kaffedrängen och det som sitter i vedtraven och hundkojan har den inte.
+- **Det går inte** under kafferasten, i kyrktiden eller med ett fordon utan bensin. Gässen och hönsen går inte i kyrkan och slåss vidare då, så de kan göra reträtt också på söndag förmiddag.
+- **Datorn använder den inte,** så dess matcher är desamma som förut. Det gick att se i det första försöket vad det annars gör: med regeln också för datorn avgjorde snåret 36,5 procent av matcherna på grannarna i stället för 50.
+- **Kommandot är nytt** i repriser, sparfiler och nätet (nummer 32). Regelversionen är kvar på 39, som inte är utgiven, och nätets protokoll på 10: olika regler säger redan nej till varandra i lobbyn.
+- **I bild:** `docs/granskning/dra-sig-ur/retratten.jpg`, tio krattor mot tio: när ordern ges, två och fem sekunder senare. En blev kvar.
+
 ## 2026-12-31: Slagfälten vägda om
 
 Den styrande sessionen mätte dator mot dator efter att Slagfältet hade kommit in: med två arméer på Stora slaget vann Torpet 67 av 100, och på Slagfältet vann en svår dator bara 35 av 100 mot en normal. Min mätning i det förra steget hade bara provat Stora slaget med fyra arméer och aldrig nivåerna mot varandra.
@@ -25,7 +124,12 @@ Arons bror har spelat 0.9.1 på en dator. Arons sammanfattning: "det negativa ja
 - **Ett kryss där var och en ska stå** så länge gruppen är vald och på väg, och ett rött hos den som anfalls. Svaret på en order var ett enda kryss i en dryg sekund, lika stort på marken hur långt ifrån man än tittade: på slagfältens avstånd var det 13 punkter brett. Nu blir det aldrig mindre på skärmen än i den närhet en match börjar i (`MapOverlay.DrawGoals`).
 - **Hungern syns innan det är för sent.** Gränsen är den som raden om gruppen redan hade, 35 procent av humöret (`GroupStatus.IsTired`). I listan såg en utsvulten grupp ut som en som satt och åt, samma skål, så nu ligger den på en lapp med röd kant som skylten på kartan. Uteblivet kaffe gick före hungern i en minut eller mer, mitt i den stund då gruppen borde matas. I strid går det inte att mata, och då är skylten en varning. En order att anfalla får muttret till svar (rösten fanns) och ett ord över gruppen, en gång per order. Inget hindras, och bara egna grupper räknas.
 - **Efter Dela har båda halvorna siffran.** Och Anfall eller Gå som väntar på ett klick släpps när man väljer en annan grupp, också med musen. Med ett finger är det som förut, för där är trycket på kartan själva ordern.
-- **Gruppens order har var sin tangent:** T anfall, Y storma, U gå, N halt, J och K vänder, O och P rader, L dela, I slå ihop, M mata. Den står i knappens ruta och gör precis det knappen gör.
+- **Gruppens order har var sin tangent:** T anfall, Y storma, U gå, N halt, J och K vänder, O och P rader, L dela, I slå ihop, M mata. Den gör precis det knappen gör.
+- **Bokstaven står på knappen,** i övre vänstra hörnet (`IconButton.KeyName`), för Aron frågade hur man ska lära sig dem. Förut stod den bara i rutan när man pekade och i Gårdsboken. Den finns på orderna, Mata, gubbens knappar, flikarna och dubbel fart. Den är i bläck och inte röd som gruppens siffra, för mössorna på Fler rader och Dela är röda i just det hörnet. Plattan och telefonen har inga tangenter att visa och är lika punkt för punkt.
+- **Låst i närstrid syns** (`game/Ui/Locks.cs`). Mätt i simuleringen: av räfsor och högafflar som fick order att gå stod alla 886 som hade en fiende intill sig kvar, och 310 av de 314 andra gick. En arbetare intill låser också, när ingen soldat är i sikte, men vedkatapulten når ingen som står så nära och går. Därför räknas det per soldat, och raden säger Låsta i närstrid eller En del är låsta i närstrid. Får gruppen order att gå muttrar den och ordet står över den, högst en gång var tredje sekund, för den som klickar runt i en strid ska inte få det för varje klick. Krysset kommer inte när alla är låsta, och är öppet i mitten när bara en del går.
+- **Logen från arméfliken** (`Hud.OpenLodge`, tangenten F6). En session som spelade en hel match fick lämna hallonsnåret varje gång den skulle beställa folk. Knappen öppnar logens sida utan att kameran flyttar sig, och när sidan stängs är samma grupper valda. Den öppnar den loge där en ny soldat blir klar fortast: den med flest rekryter över när kön har fått sina, och är det lika den med kortast kö. Den finns inte utan en färdig loge och inte i en repris. På datorn ligger den bredvid fällan, och i ett lågt fönster med en grupp vald rullar den med listan som fällan gör. Med fingrarna står den först på Sixtens eller Majors rad, där platsen var tom. Alla bokstäver var upptagna, så det blev F6, bredvid flikarnas tangenter.
+- **Lappen Paus säger att man kan ge order under tiden.** Den står under berättarens rad så länge den syns, som på telefonen, för annars täcktes den. Det gäller mot datorn och i uppdragen, där orderna ligger i kö tills spelet går igen (`LocalMatch`). Får båda meningarna inte plats blir det två rader, och är det trångt ändå står bara hur man fortsätter. Mot andra är lappen en annan (`NetSign`), och den är oförändrad.
+- **Flikarna på datorn har inga ord.** Provat i 1280×720 och med gränssnittet på 115 %: med ikonerna i sin storlek (38) hamnar orden bakom dem, och de får plats först när ikonerna krymper till 31, som på surfplattan. Namnet och tangenten står i rutan när man pekar (`docs/granskning/truppstyrning/flikarna.jpg`: nu, med ord, och med ord och mindre ikoner).
 
 ## 2026-12-30: Slagfältet, regelversion 39
 

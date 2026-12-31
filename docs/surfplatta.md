@@ -2,7 +2,7 @@
 
 Samma spel på en surfplatta med Android, tänkt för en Lenovo Tab P11 Plus och för en familj med fler spelare än datorer. Det började som ett prov med mus (F42), och nu görs styrningen om för fingrar del för del (F44). Sedan den 27 december hör plattan och telefonen till den första utgåvan (Arons beslut). Hur man installerar det står i [installera.md](installera.md), och varför det är gjort så här i [beslut.md](beslut.md) under F42. Den som vill ändra något själv börjar med [Rätta ett litet fel själv](#rätta-ett-litet-fel-själv).
 
-**Ingen har kört det på en riktig platta än.** På en riktig telefon, en Pixel 9, går det sedan den 27 december 2026. Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
+**På en riktig platta går det, men långsamt.** Aron körde 0.9.1 på sin Lenovo Tab P11 Plus den 31 december 2026: 8 bilder i sekunden i menyn och 6–7 i en match. Grafikkretsen hinner troligen inte med marken (`docs/granskning/slutgranskning/prestanda.md`). På en riktig telefon, en Pixel 9, går det sedan den 27 december 2026. Det som står som provat är provat i en Android-emulator, som har en vanlig datorprocessor och ritar utan grafikkort, och på en dator med `--surfplatta`.
 
 ## Vad som skiljer sig
 
@@ -11,6 +11,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | | På plattan | Var |
 | --- | --- | --- |
 | Kartans bilder | Hela från början, som på en dator. Lätta går att välja under Inställningar: då är figurerna och markens mönster i halva upplösningen. Vad det kostar: [Bilderna och minnet](#bilderna-och-minnet) | `View/LightPictures.cs` |
+| Kartans upplösning | Full från början, som på en dator. 3/4, 2/3 och Halv går att välja under Inställningar: då ritas kartan i färre punkter och förstoras, och gränssnittet är lika skarpt. Förvalet är en rad, `Tablet.WorldPoints`. Hur det är gjort och vad det ger: [rapporten](granskning/slutgranskning/varldens-upplosning.md) | `View/WorldSurface.cs` |
 | Träden i vinden | Löv för löv från början, som på en dator. Enkelt går att välja under Inställningar: då gungar trädet i ett stycke. Det ligger bredvid Kartans bilder, med en rad om att det är dem man ställer ner om spelet hackar | `Shaders/trad.gdshaderinc`, `Ui/Settings.cs` |
 | Markens mönster | Nio lager i en bild i stället för nio bilder: en skuggare får bara läsa sexton | `View/GroundPatterns.cs`, `STAPEL` i `mark.gdshader` |
 | Gränssnittet | Storleken Stor från början | `Ui/Settings.cs` |
@@ -18,12 +19,13 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | Det man har i handen | En rad vid högra tummen: ordrarna till det man har valt, vad ett tryck gör, och kryss, bock och ångra. Bock och kryss under ett hus som ska ställas ut. Syns inte medan man spelar med en mus | `Ui/HandBar.cs` |
 | Skärmtangentbordet | Bilden flyttar sig så att fältet syns | `Scenes/ScreenKeyboard.cs` |
 | Raden överst | Knapparna är 9,5 mm i stället för 7, med mer luft. Lappen om paus är en knapp | `Ui/TopBar.cs`, `Ui/PauseSign.cs` |
-| Arméfliken | Med fingrar: en ruta att kryssa i framför varje grupp, ett porträtt som visar den på kartan, namn under ordrarna och Välj alla. Anfall, Storma och Halt ligger vid tummen i stället | `Ui/ArmyPage.cs`, `Ui/GroupOrders.cs` |
+| Arméfliken | Med fingrar: en ruta att kryssa i framför varje grupp, ett porträtt som visar den på kartan, namn under ordrarna och Välj alla. Anfall, Storma (eller Reträtt) och Halt ligger vid tummen i stället | `Ui/ArmyPage.cs`, `Ui/GroupOrders.cs` |
 | Bakåtknappen | Är Escape | `Scenes/Spel.cs` |
 | Hemknappen, eller skärmen släcks | En match mot datorn sparas och står i paus när man kommer tillbaka | `Gard.PutAside` |
 | Ljudet och bilden när spelet lämnas | Tyst när spelet inte är framme, också för den som ångrar sig medan det startar, och aldrig kvar på svart skärm: [Den som lämnar spelet medan det startar](#den-som-lämnar-spelet-medan-det-startar) | `Scenes/Foreground.cs` |
 | Frågan om ny version | Bara en utgåva som har en apk räknas, och Hämta öppnar [webbsidan](https://jerrhagen.github.io/hallonkriget/) i stället för GitHub | `Ui/NewVersion.cs` |
 | Mätaren | Några rader längst ner: bilder i sekunden och minne, och under dem om spelet är i läget dator, platta eller telefon och varför, vad som styr, språket och bygget. Slås på under Inställningar | `Ui/FrameMeter.cs` |
+| Prova vad som tynger | En knapp i Inställningar (på telefonen fliken Prova) för den som ska mäta på en riktig platta: marken i halv upplösning eller i enkla färger, och utan skuggor, växter, folk eller papper. Hela kartan i färre punkter är inget prov utan inställningen Kartans upplösning, och proven gör samma sak i varje steg av den. Var och en ändrar en enda sak, gäller direkt och sparas aldrig. Mätaren syns så länge något är på, och säger hur lång en bildruta är och hur mycket av den som är spelets kod, ritningen på processorn och väntan på grafikkretsen. `--prova=halvmark,mark,ljus,vaxt,folk,papper` slår på dem från början | `Ui/WeightTrials.cs`, `Ui/FrameMeter.cs`, `View/GroundCopy.cs` |
 
 ## Den som lämnar spelet medan det startar
 
@@ -40,16 +42,18 @@ Provet är `starten` i `tools/surfplatta_prov.py`, och det ingår i `prova`. I A
 
 ## Bilderna och minnet
 
-Bildminnet i MB med telefonens skärm, 2424 gånger 1080, mätt den 27 december 2026, innan platserna och deras bilder fanns. På en platta är det lika till på några få MB när.
+Bildminnet i MB med telefonens skärm, 2424 gånger 1080, mätt den 31 december 2026. På en platta är det lika till på några få MB när. Lätta förut är från den 27 december.
 
 | | Lätta förut | Lätta | Fulla |
 | --- | --- | --- | --- |
 | Huvudmenyn | 109 | 185 | 359 |
-| Två gårdar, 40 minuter | 163 | 318 | 493 |
-| Fyra gårdar, en timme | 173 | 354 | 529 |
-| Fyra gårdar, två timmar | 177 | 376 | 551 |
+| Två gårdar, 40 minuter | 163 | 330 | 505 |
+| Fyra gårdar, en timme | 173 | 370 | 544 |
+| Fyra gårdar, två timmar | 177 | 394 | 568 |
 
 Förut halverades allt på kartan. Husen och träden är ritade med två punkter per enhet, och med en syntes det redan utan att zooma att de var suddiga. Folket och djuren har nästan fem, så hälften av dem är skarpare än huset de står vid. Därför såg bärarna och vedtravarna skarpa ut bredvid suddiga hus.
+
+Sedan den 31 december 2026 målas marken en gång och läses sedan (`docs/granskning/slutgranskning/malad-mark.md`). Det är 46 MB till i plattans storlek, och ungefär 25 till i regn och dis. Talen i tabellen är utan det.
 
 **Räcker 4 GB?** Ja. Med den längsta matchen (fyra gårdar, två timmar), hela bilder och Googles tjänster igång var 1 092 av 3 624 MB lediga i en emulator med 4 GB. Spelet självt tog 511 MB och bilderna 552. Det gick fortfarande när provet hade tagit 1 800 MB till, som var så långt det prövade. Emulatorn ritar på datorns sida, så provet lägger bildernas vikt i plattans minne som slump. En riktig platta har egna appar igång och kan ha mindre ledigt. Provet körs för hand i Actions (`gh workflow run export.yml -f vad=minnet`) och tar ungefär en kvart. Kör det när bilderna har blivit fler eller större.
 
@@ -102,7 +106,7 @@ Ingenting kräver ett tangentbord. Det tangenterna gör går att klicka på:
 
 **Armén**
 
-- **Vid högra tummen**, när en grupp är vald: **Anfall**, **Storma**, **Halt** och **Släpp**. Anfall och ett tryck på en fiende följer efter den, men släpper den som flyr mer än åtta rutor; ett tryck på en fiende utan Anfall går också, men står den i hallonsnåret går gruppen dit och håller snåret. Raden som säger vad ett tryck gör försvinner efter fem order.
+- **Vid högra tummen**, när en grupp är vald: **Anfall**, **Storma**, **Halt** och **Släpp**. Är gruppen låst i strid ligger **Reträtt** på Stormas plats, och hos den som skjuter jämt. Anfall och ett tryck på en fiende följer efter den, men släpper den som flyr mer än åtta rutor; ett tryck på en fiende utan Anfall går också, men står den i hallonsnåret går gruppen dit och håller snåret. Raden som säger vad ett tryck gör försvinner efter fem order.
 - **I arméfliken** har varje grupp en ruta att kryssa i. Ett tryck på gruppen väljer bara den, ett tryck på rutan lägger till eller tar bort den, och ett tryck på porträttet visar var den är. Order som den valda aldrig kan ta emot ligger inte där: ingen Storma för slangbellorna, inga rader för traktorn. **Välj alla** tar alla som slåss, men inte hjälten och den som går runt med kaffet.
 - **Algot och Holger** har sina egna knappar vid tummen: två egenskaper, det de har i fickan och Hem. På plattan ligger de bredvid de vanliga orderna, och på telefonen i stället för Anfall, Storma och Halt när gubben är vald ensam. Går en inte att använda är den blek och säger vad som fattas. Håller man kvar säger rutan vad den gör, och en ring på kartan hur långt den når (`Ui/HeroTricks.cs`).
 - **Paus** släpps med knappen, eller med ett tryck på lappen som säger att det är paus.
@@ -284,7 +288,7 @@ Kartbordet blev klart i del fyra.
 
 **Plats för nya knappar på telefonen**
 
-- *Raden vid tummen* (`Ui/HandBar.cs`) är 65 enheter per knapp. Med lådan ute ryms fem knappar bredvid porträttet, med lådan inne nio. Med lådan ute är fyra tagna när en grupp är vald: Anfall, Storma, Halt och Släpp. När Algot eller Holger är vald ensam är alla fem det: två egenskaper, fickan, Hem och Släpp. Med lådan inne kommer porträttet till.
+- *Raden vid tummen* (`Ui/HandBar.cs`) är 65 enheter per knapp. Med lådan ute ryms fem knappar bredvid porträttet, med lådan inne nio. Med lådan ute är fyra tagna när en grupp är vald: Anfall, Storma (eller Reträtt, på samma plats), Halt och Släpp. När Algot eller Holger är vald ensam är alla fem det: två egenskaper, fickan, Hem och Släpp. Med lådan inne kommer porträttet till.
 - *Lådan* är 252 enheter bred inuti. `Phone.Abreast` säger hur många rutor det blir i en rad, och `Phone.Tall` gör en knapp ett finger hög.
 - *Uppe till höger* ligger lapparna och *nere till höger* bubblan och raden vid tummen. Där ska inget mer ligga hela tiden.
 - `smatt` sist i `--klicka` säger om något blev mindre än 7 mm. Prova med `--storlek=160` också.
@@ -381,6 +385,7 @@ $GODOT --path game --resolution 2000x1200 -- --surfplatta                       
 $GODOT --path game --resolution 2424x1080 -- --telefon --kanter=173,0                # en Pixel 9 med kameran till vänster (0,173 när den är vänd)
 ... --telefon --mus-som-finger                                                     # musens vänsterknapp är ett finger, för den som provar själv
 ... --telefon --flik=folk --klicka="v20;smatt"                                     # skriver vilka knappar som är för små för ett finger
+... --upplosning=halv                                                              # kartan i färre punkter (full, tre-fjardedelar, tva-tredjedelar, halv)
 ... --latta-bilder                                                                 # de lätta bilderna, men allt annat som på en dator
 python3 tools/exportera.py android                                                 # apk:n till plattan (ANDROID_HOME, Java)
 python3 tools/exportera.py emulator                                                # samma till en emulator på en vanlig dator

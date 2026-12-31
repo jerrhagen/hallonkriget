@@ -208,6 +208,7 @@ public partial class Workman : Node2D
         // Det sista varvet blir klart först
         if (_arrived && Doll.Rounds % 1 > 0.2f) return;
         Leave();
+        _around = next.Bench?.Around ?? _post.Bench?.Around;
         _post = next;
         _arrived = false;
     }
@@ -235,12 +236,14 @@ public partial class Workman : Node2D
             _grip = 0;
             Doll.Hold(null, null, 0);
             Doll.TakeOwnTool();
-            var to = _at.MoveToward(goal, Pace * seconds);
+            var aim = _around ?? goal;
+            var to = _at.MoveToward(aim, Pace * seconds);
             step = _at.DistanceTo(to) / PersonView.FigureScale;
-            Doll.Face(goal - _at);
+            Doll.Face(aim - _at);
             Doll.Walk(Pace);
             _at = to;
-            if (_at.DistanceTo(goal) < 0.5f)
+            if (_at.DistanceTo(aim) < 0.5f && _around is not null) _around = null;
+            else if (_at.DistanceTo(goal) < 0.5f)
             {
                 _arrived = true;
                 _shown = _share;
@@ -259,6 +262,9 @@ public partial class Workman : Node2D
     }
 
     private float _shown;
+
+    /// <summary>Punkten som vägen går om, till eller från ett ställe som har något i vägen (Bench.Around). Null när den är passerad.</summary>
+    private Vector2? _around;
 
     private void Work(Bench? bench, float seconds, Vector2 goal)
     {
@@ -404,12 +410,15 @@ public partial class Workman : Node2D
         _halves.Modulate = new Color(1, 1, 1, Mathf.Clamp(_split / 0.4f, 0, 1));
     }
 
+    private bool _present = true;
+
     /// <summary>Visar eller gömmer hen och det som hör till arbetet.</summary>
     public bool Present
     {
-        get => Doll.Visible;
+        get => _present;
         set
         {
+            _present = value;
             Doll.Visible = value;
             foreach (var p in _props) p.Visible = value && !_things.ContainsValue(p) && p != _halves && p != _loaf;
             if (!value) Leave();
@@ -421,6 +430,7 @@ public partial class Workman : Node2D
     {
         _at = door;
         _arrived = false;
+        _around = _post.Bench?.Around;
         Place();
     }
 

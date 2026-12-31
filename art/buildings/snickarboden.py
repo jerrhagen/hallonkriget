@@ -73,7 +73,8 @@ def draw(faction: str, frame: bool):
         props.patch(c, right, 40, 34, 24, 20, "rost", -0.12)
         props.weeds(c, 92, y + 5, n=5)
         props.grass_edge(c, 22, y + 1, w=40)
-    props.shavings(c, 150, b - 34, n=26, spread=26)
+    # Vid sågbocken och inte framför porten: i en backe går trappan ner där, och då låg spånen utanpå stegen
+    props.shavings(c, 222, b - 12, n=24, spread=21)
     props.sawhorse(c, 214, b - 17, s=0.86, sagar=True)
     props.bucket(c, 214, y + 2, s=0.8, water=False)
     return c

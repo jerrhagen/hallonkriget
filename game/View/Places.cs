@@ -92,8 +92,15 @@ public sealed class Places
     /// </summary>
     private static readonly Vector2[] Seats =
     {
-        new(62, -46), new(142, -46), new(218, -48), new(100, -46), new(28, -42), new(182, -34),
+        new(62, -46), new(142, -46), new(218, -48), new(100, -46), new(28, -42), StoolSeat,
     };
+
+    /// <summary>Den sjätte platsen har ingen stol i bilden av bordet: där ställer BuildingView en pall. StoolFoot är pallens fot därifrån.</summary>
+    public static Vector2 StoolSeat => new(182, -34);
+    public static Vector2 StoolFoot => new(-3, 6);
+
+    /// <summary>Pallens mått för skuggan: bredd, djup och höjd.</summary>
+    public static readonly Vector3 StoolSize = new(14, 6, 9);
 
     private readonly Dictionary<int, (int Table, int Seat)> _seated = new();
 
