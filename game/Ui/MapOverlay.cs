@@ -169,9 +169,9 @@ public sealed partial class MapOverlay : Node2D
         FindPlannedPaths();
         FindGravel();
         _staked.Show(new StakedOut.Roads(_plannedTurn, _hud.Tools.Current == MapTools.Tool.Path ? 1 : 0.7f, _hud.Waiting.Paths,
-            _gravelTurn, _hud.Tools.Current == MapTools.Tool.Gravel ? 1 : 0.7f, _hud.Waiting.Gravel), _planned, _gravel);
-        foreach (var p in _hud.Waiting.RemovedPaths) Mark(p, false);
-        foreach (var p in _hud.Tools.Regretted) Mark(p, false);
+            _gravelTurn, _hud.Tools.Current == MapTools.Tool.Gravel ? 1 : 0.7f, _hud.Waiting.Gravel, _hud.Waiting.RemovedPaths), _planned, _gravel);
+        foreach (var p in _hud.Tools.Regretted) Chalk.Cross(_ink, Lay.Point(WorldView.TileCenter(p)), Chalk.Red);
+        _ink.Show(this);
         foreach (var b in _hud.MyBuildings)
             if (b.Stage != BuildingStage.Demolishing && _hud.Waiting.IsDemolishing(b)) Frame(b);
         foreach (var p in _hud.Waiting.Traps)
@@ -231,7 +231,8 @@ public sealed partial class MapOverlay : Node2D
             _old.Clear();
             foreach (var (tile, old) in tools.Trail) if (old && !_gravel.Contains(tile)) _old.Add(tile);
             if (tools.Current == MapTools.Tool.Gravel) Kerbs(_old, alpha);
-            else Chalk.Around(this, _old, new Color(Chalk.White, alpha), 4, dashed: true);
+            else Chalk.Around(_ink, _old, new Color(Chalk.White, alpha), 4, dashed: true);
+            _ink.Show(this);
             return;
         }
         var waiting = _hud.Waiting.Paths;
@@ -242,20 +243,23 @@ public sealed partial class MapOverlay : Node2D
         {
             var (a, b) = (tools.Trail[i - 1].Tile, tools.Trail[i].Tile);
             if (Mathf.Abs(a.X - b.X) + Mathf.Abs(a.Y - b.Y) != 1 || (IsStaked(a) && IsStaked(b))) continue;
-            if (_drawn.Add((a, b)) && _drawn.Add((b, a))) Chalk.String(this, End(a), End(b), alpha);
+            if (_drawn.Add((a, b)) && _drawn.Add((b, a))) Chalk.String(_ink, End(a), End(b), alpha);
         }
+        _ink.Show(this);
     }
 
     /// <summary>Så blekt är strecket där det redan finns en stig, grus eller en gärdsgård.</summary>
     private const float Faint = 0.7f;
 
+    /// <summary>Det som blir långt med vägen ritas i ett svep, så att antalet ting är detsamma för tio rutor och för tusen (StakedOut).</summary>
+    private readonly InkBatch _ink = new();
     private readonly HashSet<TilePoint> _old = new();
     private readonly HashSet<(TilePoint, TilePoint)> _drawn = new();
 
     /// <summary>Var gruset ska ligga: krita längs vägens båda kanter.</summary>
     private void Kerbs(IReadOnlyCollection<TilePoint> tiles, float alpha)
     {
-        if (tiles.Count > 0) Chalk.Around(this, tiles, StakedOut.KerbColor(alpha), 4, dashed: true);
+        if (tiles.Count > 0) Chalk.Around(_ink, tiles, StakedOut.KerbColor(alpha), 4, dashed: true);
     }
 
     private void DrawBox()

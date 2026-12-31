@@ -25,6 +25,7 @@ public sealed partial class FrameTimes : Node
     private string _name = "";
     private long _begins, _ends, _allocated;
     private int _collected, _tick;
+    private TimeSpan _paused;
     private double _things, _calls;
     private bool _draws, _first;
 
@@ -82,6 +83,7 @@ public sealed partial class FrameTimes : Node
             _first = false;
             _allocated = GC.GetAllocatedBytesForCurrentThread();
             _collected = GC.CollectionCount(0);
+            _paused = GC.GetTotalPauseDuration();
         }
         else
         {
@@ -108,7 +110,7 @@ public sealed partial class FrameTimes : Node
         double Mean(bool ticked) => _whole.Where((_, i) => _ticked[i] == ticked).DefaultIfEmpty(0).Average();
         double garbage = (GC.GetAllocatedBytesForCurrentThread() - _allocated) / 1024.0 / _whole.Count;
         GD.Print(string.Create(CultureInfo.InvariantCulture,
-            $"TIDER {_name}: bildrutor {_whole.Count}; kod {Spread(_code)} ms; ihop {Spread(_whole)} ms; tick {Mean(true):F2} ms; mellan {Mean(false):F2} ms; skräp {garbage:F0} kB/bild; städningar {GC.CollectionCount(0) - _collected}")
+            $"TIDER {_name}: bildrutor {_whole.Count}; kod {Spread(_code)} ms; ihop {Spread(_whole)} ms; tick {Mean(true):F2} ms; mellan {Mean(false):F2} ms; skräp {garbage:F0} kB/bild; städningar {GC.CollectionCount(0) - _collected} på {(GC.GetTotalPauseDuration() - _paused).TotalMilliseconds:F1} ms")
             + (_draws ? string.Create(CultureInfo.InvariantCulture, $"; ting {_things}; ritanrop {_calls}") : ""));
     }
 

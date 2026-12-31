@@ -6,7 +6,7 @@ using Hallonkriget.Sim.Map;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Vägarna som är planerade men inte lagda: snören mellan pinnarna och krita längs gruset. De ligger på en egen yta under resten av
+/// Vägarna som är planerade men inte lagda: snören mellan pinnarna, krita längs gruset, och kryss i paus där en väg ska bort. De ligger på en egen yta under resten av
 /// MapOverlay och ritas om bara när de ändras. En väg på åttio rutor är flera tusen streck, och ritades de i varje bildruta kostade
 /// den planerade vägen lika mycket som hela gården tills den var lagd. Grus var dessutom nära det flest ting en bildruta får ha
 /// (item_buffer_size i project.godot). I ett svep är varje slag ett enda.
@@ -14,7 +14,7 @@ namespace Hallonkriget.Game.Ui;
 public sealed class StakedOut
 {
     /// <summary>Det som avgör bilden. Turn räknas upp när rutorna på kartan har ändrats, och det som väntar är en ny mängd varje gång (Waiting).</summary>
-    public readonly record struct Roads(int PathTurn, float PathAlpha, IReadOnlyCollection<TilePoint> Paths, int GravelTurn, float GravelAlpha, IReadOnlyCollection<TilePoint> Gravel);
+    public readonly record struct Roads(int PathTurn, float PathAlpha, IReadOnlyCollection<TilePoint> Paths, int GravelTurn, float GravelAlpha, IReadOnlyCollection<TilePoint> Gravel, IReadOnlyCollection<TilePoint> Removed);
 
     private readonly Rid _item = RenderingServer.CanvasItemCreate();
     private readonly InkBatch _ink = new();
@@ -43,6 +43,8 @@ public sealed class StakedOut
         Strings(roads.Paths, 1, pegs: true);
         Kerbs(gravel, roads.GravelAlpha);
         Kerbs(roads.Gravel, 1);
+        // Rutorna som ska bort. Ett kryss är hundra streck, och en lång väg har ett på varje ruta
+        foreach (var p in roads.Removed) Chalk.Cross(_ink, Lay.Point(WorldView.TileCenter(p)), Chalk.Red);
         _ink.Leave(_item);
     }
 

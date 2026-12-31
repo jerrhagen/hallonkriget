@@ -47,10 +47,12 @@ public static class Chalk
     }
 
     /// <summary>Ett kryss: här går det inte.</summary>
-    public static void Cross(CanvasItem on, Vector2 at, Color color, float reach = 34)
+    public static void Cross(CanvasItem on, Vector2 at, Color color, float reach = 34) => Cross(new Brush(on), at, color, reach);
+
+    public static void Cross<T>(T on, Vector2 at, Color color, float reach = 34) where T : IPen
     {
-        Line(on, at + new Vector2(-reach, -reach * 0.72f), at + new Vector2(reach, reach * 0.78f), color, 9);
-        Line(on, at + new Vector2(reach * 0.94f, -reach * 0.8f), at + new Vector2(-reach * 0.96f, reach * 0.7f), color, 9);
+        Line(on, at + new Vector2(-reach, -reach * 0.72f), at + new Vector2(reach, reach * 0.78f), color, 9, dashed: false);
+        Line(on, at + new Vector2(reach * 0.94f, -reach * 0.8f), at + new Vector2(-reach * 0.96f, reach * 0.7f), color, 9, dashed: false);
     }
 
     /// <summary>Strecket runt en samling rutor, bara i ytterkanten.</summary>

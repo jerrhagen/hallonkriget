@@ -427,10 +427,26 @@ public partial class WorldView : Node2D
     }
 
     /// <summary>Alla som är på rutan, i samma ordning som i State.People, som de stod när ticket hade gått.</summary>
-    public IEnumerable<Person> PeopleOn(TilePoint tile)
+    public OnTile PeopleOn(TilePoint tile) => new(_match.State.People, _nextOn, _firstOn[tile.Y * _match.State.Map.Width + tile.X]);
+
+    /// <summary>För foreach. Den ligger på stacken: var och en på gården frågar i varje tick, och ett objekt var blir skräp att städa.</summary>
+    public struct OnTile
     {
-        var people = _match.State.People;
-        for (int i = _firstOn[tile.Y * _match.State.Map.Width + tile.X]; i >= 0; i = _nextOn[i]) yield return people[i];
+        private readonly IReadOnlyList<Person> _people;
+        private readonly int[] _next;
+        private int _at, _coming;
+
+        public OnTile(IReadOnlyList<Person> people, int[] next, int first) => (_people, _next, _at, _coming) = (people, next, -1, first);
+
+        public readonly OnTile GetEnumerator() => this;
+        public readonly Person Current => _people[_at];
+
+        public bool MoveNext()
+        {
+            if (_coming < 0) return false;
+            (_at, _coming) = (_coming, _next[_coming]);
+            return true;
+        }
     }
 
     private void SyncAll(bool snap)
