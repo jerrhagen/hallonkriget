@@ -181,14 +181,14 @@ Vakten i hallonsnåret blir trött av hunger och av kafferaster den missar. Det 
 
 ## Prov
 
-Allt blev noll fel. Reglerna är provade hopslagna med `main` från klockan 09.44 (UTC); det som har kommit in sedan dess rör inte `sim/`, `net/` eller `data/`.
+Allt blev noll fel. Reglerna är provade hopslagna med `main` från klockan 09.44 (UTC); det som har kommit in sedan dess rör inte reglerna, bara en text i boken.
 
 - Hela testsviten: 1 821 tester, och 149 för nätet.
 - Utan platser: alla 25 kontrollsummor är lika med `main`, och alla 30 uppdrag är vunna på samma sätt rad för rad.
 - `main` slogs ihop en gång till sent, och en del prov är från strax före den hopslagningen: långkörningarna (`NothingGetsStuck` med 14, varuräkningen och sparning mitt i strid med 4), fyra spelare över nätet och slumpklicken i uppdragen (10 000 steg).
 - Två spelare över nätet med platser, och slumpklicken i en match och på sidorna, på datorn och telefonen, och hela Gårdsboken: körda på koden efter den hopslagningen.
 
-Mätningarna i tabellerna är gjorda strax före de sista hopslagningarna. De ändringarna (gränsfall i striden och reträtten, som datorn inte använder) bör inte flytta talen, men tabellerna är inte körda om.
+Mätningarna i tabellerna är gjorda strax före de sista hopslagningarna. De ändringarna (gränsfall i striden och reträtten, som datorn inte använder) bör inte flytta talen, men tabellerna är inte körda om, utom Hallonbacken.
 
 ## Det som återstår
 
