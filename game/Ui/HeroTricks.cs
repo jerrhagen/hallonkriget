@@ -144,7 +144,7 @@ public sealed class HeroTricks
         string near = $"inom {NarratorLines.Word(t.Radius)} rutor", time = $"{(t.Ticks / GameState.TicksPerSecond is <= 12 and var few ? NarratorLines.Word(few) : t.Ticks / GameState.TicksPerSecond)} sekunder";
         return t.Kind switch
         {
-            TrickKind.LineUp => $"Grannens soldater {near} slutar slåss och ställer upp på led i {time}. Under tiden slår vårt folk fritt. Djuren bryr sig inte.",
+            TrickKind.LineUp => $"Grannens soldater {near} slutar slåss och ställer upp på led i {time}. Under tiden slår vårt folk fritt. Gäss och höns bryr sig inte.",
             TrickKind.Sling => $"{hero} bygger en stor mangel på stället. Den skjuter ut vedträn på soldater {near} i {time}, eller tills någon välter den.",
             TrickKind.Charge => $"Vårt folk {near} stormar, och ingen blir andfådd efteråt. Major och hundarna springer med.",
             TrickKind.Cheer => $"Vårt folk {near} får {t.Mood} i humör.",
