@@ -20,7 +20,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     public enum Kind { OutOfFuel, OutOfShots, NoCoffeeCame, WaitsForCoffee, Hungry, Fights, WaitsForFood, Eats, Rests, Takes, Attacks, Moves, Stands }
 
     /// <summary>Under så här många procent av sitt humör är en stillastående grupp nära att ge upp.</summary>
-    private const int HungryBelow = 35;
+    public const int HungryBelow = 35;
 
     public Color Color => What <= Kind.Fights ? Style.Red : Style.Faded;
 
