@@ -180,4 +180,10 @@ Ett hack på ungefär 50 ms syns i molndatorn i samma bildruta efter varje start
 
 ## Prov
 
-PROVLISTAN
+Körda på grenen med dagens `main` inslagen:
+
+- `dotnet build` utan varningar, `dotnet test -c Release`: 1 747 tester i simuleringen och 139 i nätet, alla gröna.
+- `slumpklick.py`: `match --klick 4000 --platser` på datorn och med `--telefon`, `match --klick 3000 --platser --surfplatta`, `match --klick 3000 --slagfalt`, `sidor` (53 sidor), `pynt` och det nya `vag`. 0 fel.
+- `sim/` är orört, så `prestanda summor` har inte körts.
+
+En omgång av `sidor` och `slagfalt` gick sönder på vägen, för att jag byggde om spelet medan de startade det. De är körda om sedan dess, utan fel.
