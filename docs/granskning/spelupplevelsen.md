@@ -20,13 +20,13 @@ En äldre granskning med nästan samma namn finns i `helheten.md`. Den handlar o
 
 **De fem förslag jag tror mest på.**
 
-1. *I dag:* Lätt är förvalt i Nytt spel i stället för Normal. Gjort, som en egen commit som går att ta eller lämna. Och ett råd till den som ska spela första gången: Lätt med Snabbstart.
+1. *I dag:* ett råd till den som ska spela första gången: Lätt med Snabbstart. Jag föreslog också Lätt som förval i Nytt spel. Aron svarade: "Normal kan förbli förval, som nu."
 2. *En vecka:* Kartbordet. Zoomar man ut förbi gränsen blir bilden en karta med träpjäser, där man ser allt och kan ge order.
 3. *En vecka:* Morgontidningen. Varje morgon klockan sex en liten sida om gårdagen, med berättarens röst. Larmen får en egen ruta som ser ut som larm.
 4. *En vecka, och reglerna:* Längre strider som går att läsa. Prova först bara på Slagfältet.
 5. *Det stora:* Låt kriget börja smått och tidigt. Fyra man från start, något att bråka om från minut fem, och den som går hem får behålla räfsan.
 
-Varför, vad det kostar och vad som är gissningar står längst ner.
+Varför, vad det kostar och vad som är gissningar står längre ner. Flera av förslagen började byggas samma dag. Vilka, och på vilka grenar, står under Det som prövades samma dag.
 
 ## När spelet är som bäst
 
@@ -143,7 +143,7 @@ På lätt väntar grannen i ungefär fyra minuter innan han går. Dygnet är åt
 
 ### Det jag inte kunde prova
 
-- **Ljudet.** Jag läste listan: musiken byter mellan gården, mobiliseringen och striden, och under en minut i kriget spelades ett trettiotal olika ljud från arbetet. Hur det låter kan jag inte säga något om.
+- **Ljudet.** Jag kan inte höra. Det jag har läst ur inspelningarna står under Ljudet, läst och inte hört.
 - **Telefonen.** Jag har bara sett en bild. Där har flikarna ord under bilderna (Karta, Bygg, Förråd, Folk, Armé), och den var lättare att läsa än datorns. Datorn skulle må bra av samma ord.
 - **Flera spelare,** och en match som jag vinner.
 
@@ -184,10 +184,10 @@ Hallonkriget har redan en klocka som ingen annan har: dygnet, veckan, kafferaste
 
 ### En timme i dag
 
-**1. Lätt är förvalt i Nytt spel.** Gjort: en rad i `game/Ui/MenuPages.cs`, som en egen commit.
-*Vad spelaren märker:* en ärligare chans i den första matchen. På Normal kommer grannen med 27 man minut 47, och en ny spelare har då en handfull. På Lätt anfaller han inte gården först.
+**1. Lätt som förval i Nytt spel.** Inte gjort. Aron, samma dag: "Normal kan förbli förval, som nu." Raden låg en stund på grenen och är tillbakatagen. Skälet står kvar här för den som vill ta upp det igen.
+*Vad spelaren skulle märka:* en ärligare chans i den första matchen. På Normal kommer grannen med 27 man minut 47, och en ny spelare har då en handfull. På Lätt anfaller han inte gården först.
 *Varför jag tror det:* Aron har förlorat de matcher han har spelat på telefonen. Jag förlorade själv på Lätt, vid snåret, så Lätt är inte lätt. Men Normal är svårare, och den som har spelat förr byter med ett klick.
-*Kostnad och risk:* ingen kostnad. Den som är van får trycka på Normal. Proven står i pull requesten.
+*Kostnad och risk:* ingen kostnad, en rad i `game/Ui/MenuPages.cs`. Den som är van får trycka på Normal.
 
 **2. Säg till kompisarna hur de ska börja.** Inte gjort, det är Arons ord. Tre meningar i `docs/installera.md` eller i meddelandet med länken: "Börja med de två första uppdragen i kampanjen, de tar tio minuter var. Spela sedan en match på Lätt med Snabbstart, och ställ en bärplockarstuga vid hallonsnåret direkt. Vänta med Slagfältet tills du har vunnit en match."
 *Varför:* ordningen man möter saker i avgör mer än något annat, och den kostar ingenting att ändra. Snabbstart med hallonen gav mig bråk vid snåret från minut 13 och en match på 38 minuter. Det var den roligaste.
@@ -235,9 +235,85 @@ Hallonkriget har redan en klocka som ingen annan har: dygnet, veckan, kafferaste
 **11. Veckan som matchens form.** En match är redan sex dagar. Låt dagarna betyda något som spelaren vet i förväg: tidningen på morgonen säger vad som väntar, lördag kväll avgörs något vid snåret, söndag är det fred. Det ger en ny spelare svar på frågan "när kommer kriget?" och gör att spänningen stiger i steg i stället för att komma som en vägg minut 47. Idén om landsfiskalen som matchens klocka, som har legat sedan förr i `overlamning.md`, är samma tanke.
 *Kostnad och risk:* stor, och det är mer en riktning än ett förslag. Jag nämner den för att klockan är det mest egna spelet har och det som används minst.
 
+## En strid som går att läsa: mer än längden
+
+Den styrande sessionen bad om det här. Längre strider räcker inte ensamt. Det här tror jag behövs, det viktigaste först.
+
+1. **Se vem som är vem på långt håll.** Varje slags förband behöver ett eget tecken som syns där man ger order, inte bara en färgad platta. Räfsor, högafflar och slangbellor ska gå att skilja åt utan att zooma in.
+2. **Veta vad grannen har innan man går dit.** Pekar man på en av grannens grupper ska det stå hur många de är, vad de är och hur de mår, och om de egna valda är bra eller dåliga mot dem. Jag skickade sexton räfsor två gånger mot samma snår. Första gången gick sexton hem mot fyra, andra gången tolv mot tretton, och jag vet fortfarande inte varför.
+3. **Leden ska hålla ihop en stund.** I dag blir två uppställda arméer ett moln av prickar på några sekunder. Så länge leden syns ser man var fronten går och vem som viker.
+4. **Humöret ska synas på kartan, inte bara i listan.** En liten stapel vid gruppens flagga. Då ser man vem som vinner utan att flytta blicken till panelen.
+5. **Säg att order går att ge i paus.** Mot datorn går det redan: jag pausade, valde alla och gav order. Rutan säger bara "Paus. Mellanslag fortsätter". En mening till där är den billigaste hjälp en ny spelare kan få.
+6. **De egna hjälper varandra, och det går att dra sig ur.** Båda står redan i `truppstyrning.md`. Utan dem lönar det sig inte att titta, för det finns inget att göra åt det man ser.
+7. **Kameran ska kunna följa det man har valt.** Efter den första ordern på Slagfältet gick armén ur bild.
+8. **Dagsljus när det gäller.** På Slagfältet på lätt står slaget klockan tio på kvällen.
+9. **Striden ska höras också när man tittar på något annat.** Se Ljudet.
+
+## En ordning bland beskeden
+
+Också på den styrande sessionens begäran: vad som får avbryta, vad som bara står i loggen och vad som ska se annorlunda ut. Jag utgår från de fyrtio raderna under elva minuter i datorns match.
+
+**Tre slag av besked.**
+
+*Larm.* Något går förlorat inom en minut om ingen gör något. Egen ruta mitt upptill med röd kant, ett eget ljud, en ring på minikartan, och den ligger kvar tills man har tittat dit eller faran är över. Ur de fyrtio raderna:
+
+- "Nio man och en gås är på väg hit. De är framme strax."
+- "De går mot logen. Försvar bör infinna sig omgående."
+- "Grannen står vid dörren till bärplockarstugan. Utan försvar är huset inom kort förlorat."
+- "Främmande folk vid kafferepet, och ingen som försvarar."
+- "Grannen har kokat sin sylt och håller snåret. Om fem minuter är kriget avgjort där."
+
+*Besked.* Något har hänt som ändrar vad man bör göra, men inte på sekunden. Rutan vid Sixten, som i dag. Den avbryter inte och försvinner av sig själv.
+
+- "Striden är över. Av våra gick fem hem, av deras sex. Platsen är vår."
+- "Hallonsnåret är i våra händer."
+- "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen."
+- "I logen står två rekryter, och där finns utrustning till två."
+- "Kafferast."
+
+*Krönika.* Det som är roligt att veta men inte kräver något. Bara i loggen och i tidningen, med en liten prick på tidningens knapp när det finns något oläst.
+
+- "Sixten är hemma igen, med en potatis. Ägaren har inte tillfrågats."
+- "En bärare har mött en hund. En bräda ligger kvar på marken och kan hämtas av vem som helst."
+- "Grannens hund har jagats av gården. Ordningen är återställd."
+- "En rökt abborre har överlämnats till Algot vid Kvarndammen."
+- Sixtens småprat om regnet och bordet.
+
+**Fyra regler.**
+
+1. *En händelse sägs en gång.* I dag säger Sixten och berättaren ofta samma sak med några sekunders mellanrum: "Grannens folk står i dörren till Bärplockarstugan" och tre sekunder senare "Grannen står vid dörren till bärplockarstugan". Av de fyrtio raderna var ungefär elva sådana dubbletter. Berättaren säger vad som händer. Sixten säger vad man kan göra bara om ingenting har gjorts efter en stund.
+2. *Under strid visas bara larm och stridens utgång.* Råd om gården ("Gåshagen står still utan säd") väntar tills det har varit lugnt i en halv minut, och då visas bara det senaste av varje slag.
+3. *Samma råd kommer högst var tredje minut.* "Det är en början. När grannen kommer är de över tjugo" kom tre gånger på tolv minuter, och "Ställ fyra man i hallonsnåret" tre gånger.
+4. *Krönikan samlas.* Den läses i lugn och ro, helst i en tidning på morgonen (förslag 5).
+
+Med den ordningen hade de elva minuterna gett ungefär sex larm, ett dussin besked som går förbi, och åtta rader i krönikan. Det är min räkning för hand och ungefärlig.
+
+## Ljudet, läst och inte hört
+
+Jag kan inte lyssna. Jag har spelat in två gånger nittio sekunder ur en match dator mot dator, med kameran hemma på gården: en lugn stund minut 20 och en i kriget minut 46. Sedan har jag mätt filerna och läst listan över vilka ljud som spelades (`--ljudprov`, `--stammar`, `--ljudlista`). Det här säger siffrorna:
+
+- **Tätheten.** På gården spelas ett ljud ungefär varje sekund, i kriget ungefär två i sekunden. I kriget var det 27 olika ljud på en och en halv minut.
+- **Musiken är starkast.** Musikens del ligger i snitt ungefär tolv decibel över arbetets ljud, både på gården och i kriget. Arbetets ljud har höga toppar (yxan, dörren), så de hörs som slag ovanpå musiken, men som helhet ligger de långt under. Om det är rätt avvägt kan bara öron avgöra.
+- **Kriget hördes bara i musiken.** Under de nittio sekunderna i kriget bytte musiken till stridens låt. Men alla ljud i listan var arbete nära kameran: yxa, dörr, sågklinga, kaffekoppar. Inget ljud hörde till en strid eller ett larm, fast sex räfsor slogs vid grannens loge under tiden. Jag hittade alltså inget ljud som säger "det händer något där du inte tittar". Finns det ett sådant spelades det inte i min inspelning.
+- **Rösterna** var tysta, för ingen klickade på någon.
+
+Det jag skulle be någon med öron lyssna efter: om musiken dränker arbetets ljud, och om ett larm har ett eget ljud som går att skilja från allt annat.
+
+## Det som prövades samma dag
+
+Den styrande sessionen förde förslagen vidare medan jag skrev, efter Arons ord "kan vi inte göra ett försök att bygga och få in så mycket som möjligt idag?". Så här stod det den 31 december på förmiddagen. Hur det gick står i `docs/beslut.md`, om det kom in.
+
+- **Lätt som förval:** inte gjort. Aron: "Normal kan förbli förval, som nu."
+- **Ordningen bland beskeden** (avsnittet ovan, förslag 5): en egen session på grenen `claude/beskedens-ordning`.
+- **Kriget tidigt och smått, med en vakt från start** (förslag 10): en egen session på grenen `claude/tidigt-krig`.
+- **Gruppernas tecken på långt håll** (det andra av de tre stora, och punkt 1 om läsbara strider): en egen session på grenen `claude/overblicken`.
+- **Längre strider på slagfälten** (förslag 6): Slagfältets session provar ungefär dubbelt så långa strider där.
+- **Logen i arméfliken** (förslag 8): fört vidare till en session som bygger i gränssnittet.
+- **Kartbordet, Morgontidningen, vykortet och veckan som matchens form:** inte påbörjade, så vitt jag vet.
+
 ## Vad jag skulle göra
 
-I den här ordningen: Lätt förvalt i dag. Sedan Kartbordet och Morgontidningen, som inte rör reglerna och svarar direkt på det Arons bror sade. Sedan längre strider på Slagfältet, som är ett litet och avgränsat prov av en stor fråga. Det stora, kriget som börjar smått, först när någon har spelat de andra och fortfarande tycker att det dröjer för länge innan det händer något.
+I den här ordningen: rådet om Lätt och Snabbstart till den som ska börja. Sedan Kartbordet och Morgontidningen, som inte rör reglerna och svarar direkt på det Arons bror sade. Sedan längre strider på Slagfältet, som är ett litet och avgränsat prov av en stor fråga. Det stora, kriget som börjar smått, först när någon har spelat de andra och fortfarande tycker att det dröjer för länge innan det händer något.
 
 ## Smått jag såg på vägen
 
