@@ -89,6 +89,18 @@ class Game:
             time.sleep(0.01)
         raise Stuck(f"spelet svarar inte på {seconds} s")
 
+    def leave(self, step="slut", seconds=60):
+        """
+        Stänger spelet som en spelare gör, och säger vad som gick fel på vägen ut. Allt annat kan ha gått bra och spelet ändå dö när det
+        stängs (docs/granskning/stabilitet.md). skrapslut är det svåraste avslutet, med tiotusentals saker kvar att städa.
+        """
+        try:
+            self.play([step], seconds)
+        except Stuck:
+            return f"spelet var klart men stängdes inte på {seconds} s"
+        code = self.process.wait()
+        return f"spelet var klart men slutade med kod {code}" if code else None
+
     def close(self):
         processer.stop(self.process)
         self.out.close()
@@ -323,7 +335,8 @@ def tour(opts, folder):
     stops += [(farm + ["--flik=forrad", "--utan-papper", *size], ["v5", *show, *whole, "Escape", "v10", "t240", *show, *whole, "valprov", "knapp:Hela matchen", "knapp:Husen", "v5", "f400,110" if opts.telefon else "700,122", "v20", "Escape", "v5"])
               for size in ([], ["--storlek=160"] if opts.telefon else ["--storlek=115"])]
     stops += [(farm + [f"--valj={house}"], ["v5"]) for house in ("lillstugan", "lanthandeln", "logen", "stugan", "!stugan", "folk:barare", "folk:!barare")]
-    stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
+    # Efter hela Gårdsboken finns det mest att städa när spelet stängs.
+    stops += [(farm + ["--bok=stugan"], ["v5"]), (farm + ["--bok=stugan", "--utan-papper"], ["v5", "bokprov"]), (farm + ["--dagbok", "--slut=vinst"], ["v30"])] + [(farm + [f"--slut={end}"], ["v30"]) for end in ("vinst", "forlust", "ute")]
     # Med Bara det man ser får grannens hus inte visa vad som finns i dem (game/Scenes/Siktprov.cs): i en ny match, efter en stund, när
     # Sixten har varit där och när matchen har laddats. Den laddas också medan han är där: då väntar husen han ser på att ställas dit, ett i
     # varje bildruta, och får inte räknas som sedda än. På telefonen sitter porträttet någon annanstans, så där går han inte.
@@ -351,18 +364,23 @@ def tour(opts, folder):
         # På telefonen får raden om att det stängdes oväntat inte plats med de andra. Då går menyn att rulla.
         if (args, steps) == whole and not opts.telefon:
             (kept / "spara/pagar.txt").write_text("0")  # som när spelet har stängts oväntat (AutoSaves.Mark)
-        game, trouble = Game(room, args + pretend(opts), opts.fonster), None
+        # Utan fönster blir bladet i Gårdsboken fel mätt med kameran i kanten (det stämmer med fönster), så där är boken utan.
+        game, trouble = Game(room, args + pretend(opts, 1 if "bokprov" in steps else 0), opts.fonster), None
         try:
             if game.play(steps) is None:
                 trouble = f"spelet dog med {game.process.returncode}"
             elif left := orphans(game):
                 trouble = forgotten(left)
+            else:
+                trouble = game.leave("skrapslut" if args == farm else "slut")
         except Stuck as e:
             trouble = str(e)
         game.close()
         found, text = game.errors()
         if found:
             trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
+        if "bokprov" in steps and not re.search(r"^Gårdsboken: [1-9]\d* sidor, 0 för breda", text, re.M):
+            trouble = (trouble or "Gårdsboken har sidor som är för breda") + ":\n" + "\n".join(re.findall(r"^Gårdsboken: .*", text, re.M))
         if "menyprov" in steps:
             wanted = ["Fortsätt", "Hämta"] + ([] if opts.surfplatta or opts.telefon else ["Journalfilmen"])  # plattan och telefonen har ingen film
             seen = re.search(r"^Menyprov: \d+ storlekar, (\d+) saker utanför fönstret. Knapparna är (.*)", text, re.M)
@@ -412,6 +430,8 @@ def ornaments(opts, folder):
             answer = game.play(["v5"])
             if answer is None or number(can_go_on(game, answer) or "") is None:
                 trouble.append("gården öppnades inte")
+            elif wrong := game.leave():
+                trouble.append(wrong)
         except Stuck as e:
             trouble.append(str(e))
         game.close()
@@ -527,6 +547,8 @@ def click(opts, folder):
                 if opts.sikt and (told := [line for line in re.findall(r"^Siktprov: .*", game.log.read_text(encoding="utf-8", errors="replace"), re.M) if tells(line)]):
                     trouble = "grannens hus visar det man inte har sett: " + told[0]
                     break
+            else:
+                trouble = game.leave("skrapslut")
         except Stuck as e:
             trouble = str(e)
         game.close()

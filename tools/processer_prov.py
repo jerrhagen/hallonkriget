@@ -31,10 +31,10 @@ while True:
     if room is None or os.environ.get("STUM") or not (room / "in.txt").exists():
         continue
     order = (room / "in.txt").read_text()
-    if order == "slut":
+    if order in ("slut", "skrapslut"):
         if os.environ.get("ENVIS"):
             continue
-        sys.exit(0)
+        sys.exit(int(os.environ.get("KOD", 0)))
     seconds += 2
     said = f"Måndag 10:00, {{seconds}} s, hastighet 1\\nMätning: losa 0\\n".encode()
     (room / "ut.txt").write_bytes(b"")
@@ -131,6 +131,13 @@ class Tools(unittest.TestCase):
         said = run.communicate(timeout=30)[0]
         self.assertEqual(run.returncode, 1, said)
         self.assertEqual(len(list(self.temp.glob("*/fel_*.txt"))), 1, said)
+
+    def test_a_game_that_dies_on_its_way_out_is_a_failure(self):
+        # Allt gick bra, spelet sade sig vara klart, och dog sedan när det stängdes.
+        run = self.tool("slumpklick.py", "match", "--klick", 40, KOD="134")
+        said = run.communicate(timeout=30)[0]
+        self.assertEqual(run.returncode, 1, said)
+        self.assertIn("slutade med kod 134", said)
 
     def test_the_folder_one_asks_for_is_used(self):
         run = self.tool("slumpklick.py", "match", "--klick", 40, "--mapp", self.temp / "min")
