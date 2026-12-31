@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim.Buildings;
 
 namespace Hallonkriget.Game.View;
@@ -49,6 +50,7 @@ public sealed class Shadows
         map.Ground.AddChild(_lamps = new Stamps(new ShaderMaterial { Shader = Pictures.Shader("lampsken") }) { Name = "Lampor" });
         foreach (var solid in new[] { _houses, _things, _flags })
             RenderingServer.CanvasItemSetCustomRect(solid.GetCanvasItem(), true, new Rect2(-1e6f, -1e6f, 2e6f, 2e6f));
+        WeightTrials.Follow(_trees, () => _trees.Visible = !WeightTrials.Is(WeightTrials.Trial.NoPlants));
         map.Drawing += Draw;
     }
 
@@ -96,8 +98,11 @@ public sealed class Shadows
         foreach (var h in _world.Houses) h.AddWareCasts(_people, near);
         foreach (var pile in GoodsPile.OnMap) pile.AddCast(_people, near);
         _world.Gear.AddCasts(_people, near);
+        bool nobody = WeightTrials.Is(WeightTrials.Trial.NoPeople);
         foreach (var doll in Klippdocka.OnMap)
         {
+            // Provet Utan folk på en platta: skuggan försvinner med den som kastar den
+            if (nobody) break;
             if (!doll.OnScreen || !doll.IsVisibleInTree()) continue;
             var at = doll.GlobalPosition;
             if (doll.Aloft > 0)
