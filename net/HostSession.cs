@@ -720,8 +720,12 @@ public sealed partial class HostSession : NetSession
                 if (history.Steps[i][p] is not { } commands || step < game.NextStep || game.HasBatch(p, step)) continue;
                 // Den gamla värden kan ha hunnit lämna en gård till datorn utan att vi fick veta det. Det gjorde den i det första steget som
                 // saknades (TakeOver), och stegen före har gästen också. Längre fram blir det ett hål som ingen fyller, som i Accept.
-                if (commands.Any(c => c.Type == CommandType.ComputerTakeover) && !(game.IsHuman(p) && game.FirstMissing(p) == step)) throw new InvalidDataException("Så lämnar ingen värd över en gård");
-                if (game.AddBatch(p, step, commands)) SendToOthers(new StepBatch((byte)p, step, commands) { Round = Round }, except: _seats[player].Peer);
+                bool takeover = commands.Any(c => c.Type == CommandType.ComputerTakeover);
+                if (takeover && !(game.IsHuman(p) && game.FirstMissing(p) == step)) throw new InvalidDataException("Så lämnar ingen värd över en gård");
+                if (!game.AddBatch(p, step, commands)) continue;
+                SendToOthers(new StepBatch((byte)p, step, commands) { Round = Round }, except: _seats[player].Peer);
+                // Har den redan kommit hit väntar den nu på att få börja om, som i TakeOver.
+                if (takeover && p != player && _seats[p].Peer >= 0) StartOver(p);
             }
         }
         _seats[player].Gathered = true;

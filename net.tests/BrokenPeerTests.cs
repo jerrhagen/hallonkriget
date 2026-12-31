@@ -312,6 +312,42 @@ public class BrokenPeerTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// Säger historien att datorn har tagit över en annan gästs gård, just där en riktig värd hade gjort det, så gäller det. Men den gästen
+    /// sitter kvar, och ska få börja om och få gården tillbaka, som när värden själv lämnar över en. Den blev stående för alltid.
+    /// </summary>
+    [Fact]
+    public void TheGuestWhoseFarmWasHandedOverStartsAgainAtTheNewHost()
+    {
+        Table? table = null;
+        int step = 0;
+        table = WithABrokenHistory(26, 60, h =>
+        {
+            step = table!.Host.Game!.FirstMissing(2);
+            var steps = Enumerable.Range(0, Math.Max(h.Steps.Count, step - h.FirstStep + 1)).Select(i => i < h.Steps.Count ? h.Steps[i].ToArray() : new Command[]?[h.Players]).ToArray();
+            steps[step - h.FirstStep][2] = new[] { new Command(step, 2, CommandType.ComputerTakeover, (int)Difficulty.Normal) };
+            return h with { Steps = steps };
+        });
+        table.Run(10_000);
+        var (whole, broken) = (table.Seats[2], table.Seats[3]);
+        table.Host.Dispose();
+        table.Seats.RemoveAt(0);
+        // Den hela kommer fram först, så att det är känt vilka listor som finns från den.
+        table.RunUntil(() => table.Seats[0].Session.IsHost, 10_000, "en ny värd");
+        broken.Frozen = true;
+        table.RunUntil(() => table.Host.GatheringFor.SequenceEqual(new[] { 3 }), 10_000, "framme, den hela");
+        broken.Frozen = false;
+        table.RunUntil(() => step > 0, 10_000, "framme, den trasiga");
+        table.Run(500);
+        broken.Session.Leave();
+        table.Seats.Remove(broken);
+        table.RunUntil(() => whole.ReturnedAt.ContainsKey(2) && whole.Session.InControl, 60_000, "tillbaka på gården");
+        Assert.Equal(step + 1, whole.TakenOverAt[2]);
+        int until = table.Host.Game!.NextStep + 300;
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= until), 60_000, "igång igen");
+        Table.AssertSame(table.Seats, until / 10 * 10);
+    }
+
+    /// <summary>
     /// Slumpade fel i historien till en ny värd: listor, övertaganden och återkomster som ingen har skickat, mest i den trasigas eget namn
     /// och i den gamla värdens. De som är kvar ska kunna spela vidare och räkna lika. Säger den trasiga något annat i en hel spelares namn
     /// än det den själv har räknat med stannar matchen med besked, och det räknas för sig.
