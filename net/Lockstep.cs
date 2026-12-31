@@ -126,7 +126,7 @@ public sealed class Lockstep
     /// </summary>
     public Lockstep(GameData data, Replay setup, byte localSeat, IReadOnlyList<byte>? farms = null)
     {
-        if (setup.DataFingerprint != data.FingerprintFor(null, setup.Sight, setup.Places)) throw new ArgumentException("Matchen har annan speldata");
+        if (setup.DataFingerprint != data.FingerprintFor(null, setup.Sight, setup.Places, setup.Map.IsBattlefield)) throw new ArgumentException("Matchen har annan speldata");
         if (setup.Rules != Replay.RulesVersion) throw new ArgumentException("Matchen har andra regler");
         int players = setup.Players.Count;
         _farms = farms?.ToArray() ?? Enumerable.Range(0, players).Select(p => (byte)p).ToArray();
