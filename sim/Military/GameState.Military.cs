@@ -393,7 +393,7 @@ public sealed partial class GameState
 
     /// <summary>
     /// En soldat utan grupp går in i en stillastående grupp av samma slag i närheten med plats kvar,
-    /// annars blir hen en ny grupp några rutor framför där hen står. Den som hör till följet går till de andra i det, var de än är.
+    /// annars blir hen en ny grupp några rutor framför där hen står. Den som hör till gubbens gäng går till de andra i det, var de än är.
     /// </summary>
     private void JoinGroup(Person p)
     {
@@ -401,7 +401,7 @@ public sealed partial class GameState
         foreach (var g in _groups)
         {
             if (g.Owner != p.Owner || g.Unit != p.Unit || g.IsEmpty || g.Members.Count >= u.GroupMax) continue;
-            if (!u.Retinue && (g.Order != GroupOrder.Idle || Chebyshev(g.Anchor, p.Tile) > 8)) continue;
+            if (!u.Gang && (g.Order != GroupOrder.Idle || Chebyshev(g.Anchor, p.Tile) > 8)) continue;
             g.Members.Add(p.Id);
             p.Group = g.Id;
             return;
@@ -942,10 +942,10 @@ public sealed partial class GameState
 
     private bool IsHero(Person p) => p.Unit >= 0 && Data.Units[p.Unit].Hero;
 
-    /// <summary>Gubben eller någon i hans följe (UnitDef.Household).</summary>
+    /// <summary>Gubben eller någon i hans gäng (UnitDef.Household).</summary>
     private bool IsOfTheHousehold(Person p) => p.Unit >= 0 && Data.Units[p.Unit].Household;
 
-    /// <summary>Gubben och följet bor i stugan och djuren i sina hus, så de räknas inte in i befolkningen.</summary>
+    /// <summary>Gubben bor i stugan, gänget är där på besök och djuren har sina hus, så de räknas inte in i befolkningen.</summary>
     private bool NeedsNoBed(Person p) => p.Unit >= 0 && (Data.Units[p.Unit].Household || Data.Units[p.Unit].Recruits == 0);
 
     private void SpawnHero(byte player, Building home)

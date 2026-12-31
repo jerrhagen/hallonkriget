@@ -23,6 +23,7 @@ public static class FingerWords
         (Rule(@"Dra en ruta runt dem med vänster musknapp och peka ut platsen med höger\."), "Håll kvar på marken och dra en ruta runt dem, och tryck där de ska stå."),
         (Rule(@"klicka två gånger på (\w+), så är den spärrad"), "tryck på $1 och sedan på Spärra, så är den spärrad"),
         (Rule(@"F på tangentbordet får tiden att gå fortare, mellanslag får den att stanna\."), "Med knapparna överst går tiden fortare, eller stannar."),
+        (Rule(@"Ta Grusväg bredvid Stig"), "Ta Grus bredvid Stig"),
         (Rule(@"\bdra en ruta runt"), "håll kvar på marken, dra en ruta runt"),
         (Rule(@"\bDra en ruta runt"), "Håll kvar på marken, dra en ruta runt"),
         // Handboken

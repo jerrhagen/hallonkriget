@@ -1,3 +1,4 @@
+using Hallonkriget.Sim.Ai;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
@@ -10,16 +11,16 @@ using Hallonkriget.Sim.Tests.Campaign;
 namespace Hallonkriget.Sim.Tests.Military;
 
 /// <summary>
-/// Algots och Holgers följe (retinue i data/units.json): finns från start i en vanlig match, tar inga hus, räknas inte i snåret och
-/// kommer tillbaka när det har vilat. Datorns går med gubben till platserna och aldrig till grannens gård.
+/// Kortlaget och Jaktlaget, Algots och Holgers kamrater (gang i data/units.json): finns från start i en match med platser, tar inga hus,
+/// räknas inte i snåret och kommer tillbaka när de har vilat. Datorns går med gubben till platserna och aldrig till grannens gård.
 /// </summary>
-public class RetinueTests
+public class GangTests
 {
     private const int Second = GameState.TicksPerSecond, Minute = 60 * Second;
 
     private static readonly Command[] Nothing = Array.Empty<Command>();
 
-    private static UnitDef Unit => TestData.Game.Unit("foljet");
+    private static UnitDef Unit => TestData.Game.Unit("ganget");
 
     private static GameState Match(string map, bool computer = false, bool places = true, Difficulty level = Difficulty.Normal, ulong seed = 5, MatchStart start = MatchStart.Normal)
     {
@@ -45,23 +46,27 @@ public class RetinueTests
             foreach (var p in s.Players)
             {
                 var own = Of(s, p.Id);
-                Assert.Equal(4, own.Count);
+                Assert.Equal(TestData.Game.Places!.Gang, own.Count);
                 Assert.Single(own.Select(g => g.Group).Distinct());
                 Assert.All(own, g => Assert.True(Apart(g.Tile, Home(s, p.Id).Entrance) <= 12, $"{g.Tile} är långt från {Home(s, p.Id).Entrance}"));
                 // Ingen armé och ingen befolkning: gården har samma sängar och samma väg till de första soldaterna som förut.
-                Assert.Equal((0, 0), (p.Watch, s.ArmySize(p.Id)));
+                Assert.Equal(0, s.ArmySize(p.Id));
             }
         }
     }
 
-    /// <summary>Uppdragen har sina egna spelplaner, en ensam gård har ingen granne, och på ett slagfält står arméerna i kartans fil.</summary>
+    /// <summary>
+    /// Gänget följer valet Platser. Utan platser, i uppdragen och på slagfälten finns det inte, och där är matchen som förut: kontrollsummorna
+    /// i DeterminismTests och reprisen i sim.tests/Replays är spelade innan gänget fanns.
+    /// </summary>
     [Fact]
-    public void MissionsLonelyFarmsAndBattlefieldsHaveNone()
+    public void WithoutPlacesThereIsNoGang()
     {
         foreach (var file in Directory.GetFiles(Path.Combine(ArchitectureTests.RepoRoot(), "data", "maps"), "*.json"))
         {
             var s = Match(Path.GetFileNameWithoutExtension(file), places: false);
-            Assert.All(s.Players, p => Assert.Equal(s.Players.Count > 1 && !s.IsBattlefield ? 4 : 0, Of(s, p.Id).Count));
+            Assert.False(s.HasGang);
+            Assert.All(s.Players, p => Assert.Empty(Of(s, p.Id)));
         }
         foreach (var m in TestData.Game.Campaign.Missions)
         {
@@ -70,7 +75,7 @@ public class RetinueTests
         }
     }
 
-    /// <summary>Den som ger upp vilar hemma, är sedan i följet igen med fullt humör, och går till de andra där de är.</summary>
+    /// <summary>Den som ger upp vilar hemma, är sedan i gänget igen med fullt humör, och går till de andra där de är.</summary>
     [Fact]
     public void TheOneWhoGivesUpRestsAndGoesBackToTheOthers()
     {
@@ -124,14 +129,14 @@ public class RetinueTests
         barn.CompleteAtOnce(Array.Empty<GoodAmount>());
         s.Tick(new[] { new Command(s.TickCount, 0, CommandType.OrderUnits, barn.Id, Unit.Index, 1) });
         Assert.Empty(barn.Orders);
-        Assert.DoesNotContain(TestData.Game.Units, u => u.Retinue && (u.Hero || u.Recruits > 0 || u.Gear.Length > 0));
+        Assert.DoesNotContain(TestData.Game.Units, u => u.Gang && (u.Hero || u.Recruits > 0 || u.Gear.Length > 0));
     }
 
     /// <summary>Som gubben: de tar inte grannens hus, men tillbaka ett eget.</summary>
     [Fact]
     public void TheyTakeNoneOfTheNeighboursHousesButTheirOwnBack()
     {
-        var s = Match("grannarna", places: false);
+        var s = Match("grannarna");
         s.Run(10);
         foreach (var p in s.People.Where(p => p.Owner == 1 && p.Role == PersonRole.Soldier).ToList()) Field.Put(s, p, new TilePoint(Home(s, 0).Entrance.X - 2, Home(s, 0).Entrance.Y + 10));
         var door = Home(s, 1).Entrance;
@@ -142,17 +147,48 @@ public class RetinueTests
         Assert.Equal(-1, s.Winner);
     }
 
-    /// <summary>De räknas inte i snåret: där håller en räfsa det, fast grannens följe står bredvid.</summary>
+    /// <summary>De räknas inte i snåret: där håller en räfsa det, fast grannens gäng står bredvid.</summary>
     [Fact]
     public void TheyDoNotCountInTheThicket()
     {
-        var s = Match("grannarna", places: false);
+        var s = Match("grannarna");
         s.Run(10);
         var middle = new TilePoint((s.Thicket!.Value.X0 + s.Thicket.Value.X1) / 2, (s.Thicket.Value.Y0 + s.Thicket.Value.Y1) / 2);
         foreach (var p in Of(s, 0)) Field.Put(s, p, middle);
         s.Run(2 * Second);
         Assert.Contains(Of(s, 0), p => s.IsAtThicket(p.Tile));
         Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+    }
+
+    /// <summary>De stormar som de enkla förbanden, så att en ny spelare får prova det tidigt.</summary>
+    [Fact]
+    public void TheyCanStorm()
+    {
+        var s = Match("grannarna");
+        s.Run(20 * Second);
+        Assert.InRange(Unit.Storm, 1, TestData.Game.Unit("rafsbrigaden").Storm);
+        var (ours, theirs) = (Of(s, 0), Of(s, 1));
+        var field = new TilePoint(Home(s, 0).Entrance.X + 12, Home(s, 0).Entrance.Y + 4);
+        for (int i = 0; i < 4; i++)
+        {
+            Field.Put(s, ours[i], new TilePoint(field.X, field.Y + i));
+            Field.Put(s, theirs[i], new TilePoint(field.X + 5, field.Y + i));
+        }
+        s.Tick(new[] { new Command(s.TickCount, 0, CommandType.StormGroup, ours[0].Group) });
+        s.Run(3);
+        Assert.Contains(ours, p => p.StormTicks > 0);
+    }
+
+    /// <summary>Var och en ser ut som sig själv: fyra utseenden på varje gård, och numren går i följd.</summary>
+    [Fact]
+    public void NoTwoOfThemLookAlike()
+    {
+        var s = Match("grannarna");
+        foreach (var p in s.Players)
+        {
+            var look = Unit.LookOf(p.Faction);
+            Assert.Equal(TestData.Game.Places!.Gang, Of(s, p.Id).Select(q => look.FigureOf(q.Id)).Distinct().Count());
+        }
     }
 
     /// <summary>De avgör aldrig ett stort slag: fyra av dem förlorar mot fyra räfsor, åt vilket håll de än kommer.</summary>
@@ -183,14 +219,14 @@ public class RetinueTests
     }
 
     /// <summary>
-    /// Datorns följe går med gubben till platserna och hem, och aldrig till grannens gård. Där någon är går ingen av dem till anfall
-    /// tidigare än förut för följets skull.
+    /// Datorns gäng går med gubben till platserna och hem, och aldrig till grannens gård. Där någon är går ingen av dem till anfall
+    /// tidigare än förut för gängets skull.
     /// </summary>
     [Theory, InlineData(Difficulty.Easy), InlineData(Difficulty.Normal), InlineData(Difficulty.Hard)]
     public void TheComputersFollowTheHeroToThePlacesAndNeverToTheNeighbour(Difficulty level)
     {
         var s = Match("grannarna", computer: true, level: level);
-        int there = 0, near = 0, out_ = 0;
+        int there = 0, near = 0, out_ = 0, home = 0, left = 0;
         while (s.TickCount < 20 * Minute)
         {
             s.Tick(Nothing);
@@ -201,31 +237,27 @@ public class RetinueTests
             Assert.DoesNotContain(own, p => p.Group >= 0 && s.Groups[p.Group].Order == GroupOrder.AttackBuilding);
             if (own.Exists(p => s.Places.Any(q => Apart(q.Tile, p.Tile) <= 4))) there++;
             if (s.HeroOf(1) is not { } hero || own.Count == 0) continue;
+            if (s.Computer(1)!.Hero!.Errand is not (HeroErrand.Visit or HeroErrand.Fight))
+            {
+                // Han sitter i tornet, vaktar eller är med armén. Då står de vid stugan, eller är på väg dit.
+                home += own.Count(p => Apart(p.Tile, Home(s, 1).Entrance) <= 12);
+                left += own.Count;
+                continue;
+            }
             out_++;
             if (own.Exists(p => Apart(p.Tile, hero.Tile) <= 12)) near++;
         }
         Assert.True(there > 60, $"bara {there} sekunder vid en plats");
         Assert.True(near * 10 >= out_ * 7, $"hos gubben {near} av {out_} sekunder");
+        Assert.True(home * 10 >= left * 6, $"hemma {home} av {left}");
         Assert.False(s.Computer(1)!.WasAttacked);
     }
 
-    /// <summary>Utan platser står det hemma vid stugan.</summary>
-    [Fact]
-    public void WithoutPlacesTheComputersStayAtHome()
-    {
-        var s = Match("grannarna", computer: true, places: false);
-        while (s.TickCount < 15 * Minute)
-        {
-            s.Tick(Nothing);
-            if (s.TickCount % (10 * Second) == 0) Assert.All(Of(s, 1), p => Assert.True(Apart(p.Tile, Home(s, 1).Entrance) <= 20, $"{p.Tile}"));
-        }
-    }
-
-    /// <summary>Alla förråd tagna och bara följet kvar: då är det slut, som förut. Annars kom de tillbaka i en evighet.</summary>
+    /// <summary>Alla förråd tagna och bara gänget kvar: då är det slut, som förut. Annars kom de tillbaka i en evighet.</summary>
     [Fact]
     public void AFarmWithOnlyThemLeftHasLost()
     {
-        var s = Match("grannarna", places: false);
+        var s = Match("grannarna");
         s.Run(10);
         foreach (var p in s.People.Where(p => p.Owner == 1 && p.Role == PersonRole.Soldier && p.Unit != Unit.Index).ToList()) s.HurtForTest(p, 1000);
         foreach (var b in s.Buildings.Where(b => b.Owner == 1)) b.TakenBy = 0;

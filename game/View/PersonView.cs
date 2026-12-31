@@ -380,7 +380,7 @@ public partial class PersonView : Node2D
             if (_world.Order.InClash(Person.Id) is { } at) return at - sim;
             if (_world.Order.Pull(Person.Id, sim) is { } pull) return pull;
             // Djuren står inte i givakt.
-            bool animal = _data.Units[Person.Unit].Recruits == 0 && !_data.Units[Person.Unit].Hero;
+            bool animal = _data.Units[Person.Unit].Recruits == 0 && !_data.Units[Person.Unit].Household;
             var lean = Person.FoeBuilding >= 0 && Person.Foe < 0 && !_data.Units[Person.Unit].IsRanged
                 ? (WorldView.TileCenter(state.Buildings[Person.FoeBuilding].Origin) - WorldView.TileCenter(Person.Tile)) * 0.42f : Vector2.Zero;
             var group = GroupOf(state);
@@ -475,9 +475,9 @@ public partial class PersonView : Node2D
         Face(x < 0.42f ? new Vector2(0, 1) : x < 0.48f ? new Vector2(0, -1) : new Vector2(x < 0.74f ? 1 : -1, 0));
     }
 
-    private bool Birds => Person.Unit >= 0 && _data.Units[Person.Unit] is { Recruits: 0, Hero: false };
+    private bool Birds => Person.Unit >= 0 && _data.Units[Person.Unit] is { Recruits: 0, Household: false };
 
-    private bool Hen => Person.Unit >= 0 && _data.Units[Person.Unit] is { Recruits: 0, Hero: false, Timid: true };
+    private bool Hen => Person.Unit >= 0 && _data.Units[Person.Unit] is { Recruits: 0, Household: false, Timid: true };
 
     /// <summary>
     /// Så mycket flyttar ett slag på den som får det. Det som har hjul står där det står, och ett tungt djur rör sig knappt.

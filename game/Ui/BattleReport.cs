@@ -42,7 +42,7 @@ public static class BattleReport
 
     /// <summary>
     /// vunnet (vunnet_utan_gard när grannen inte har något hus att gå till), dyrt (vi höll platsen men förlorade fler), hemma, borta och emellan (vi förlorade, på vår mark, deras eller ingens), djuren (bara djur
-    /// sprang hem, och de kommer inte tillbaka), gubben (bara han gick hem, och han är ute igen efter vilan) eller jamnt. Vid hallonsnåret är det viktigaste vems klocka
+    /// sprang hem, och de kommer inte tillbaka), gubben (bara han gick hem, och han är ute igen efter vilan), ganget (bara folk ur hans gäng, som också är ute igen efter vilan) eller jamnt. Vid hallonsnåret är det viktigaste vems klocka
     /// som går: snaret_vi, snaret_de och snaret_tomt när ingen står där, och ..._utan_sylt när den som står där inte har kokat sin första burk. Den som vann slaget kan ha jagat ut ur snåret eller gått hem och ätit.
     /// snaret_delat är när både vi och de är där, och snaret_de_bakat när de står där utan sylt: deras klocka står, men den vi har gått upp går bakåt.
     /// </summary>
@@ -60,7 +60,7 @@ public static class BattleReport
         // Den som blir av med platsen har förlorat, också när lika många gick hem på båda sidor.
         bool lost = b.OursHome > 0 && (b.End == BattleEnd.Theirs || b.End == BattleEnd.Neither && b.OursHome > b.TheirsHome);
         if (!lost && b.End != BattleEnd.Ours) return "jamnt";
-        if (b.MenHome.Count == 0) return b.HeroesHome > 0 && b.HeroesHome == b.OursHome ? "gubben" : "djuren";
+        if (b.MenHome.Count == 0) return b.HeroesHome > 0 && b.HeroesHome == b.OursHome ? "gubben" : b.GangHome > 0 && b.GangHome + b.HeroesHome == b.OursHome ? "ganget" : "djuren";
         if (b.End == BattleEnd.Ours) return "dyrt";
         return IsNear(s, b, o => o == me) ? "hemma" : IsNear(s, b, o => s.AreEnemies(o, me)) ? "borta" : "emellan";
     }
@@ -98,7 +98,7 @@ public static class BattleReport
 
     /// <summary>Står det soldater från ett sådant läger i ringen? Den som bär kaffet håller ingen klocka, och inte Algot eller Holger.</summary>
     private static bool StandsThere(GameState s, Func<byte, bool> whose) => s.People.Any(p => p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering
-        && p.Unit >= 0 && s.Data.Units[p.Unit] is { Server: false, Hero: false } && s.IsAtThicket(p.Tile) && whose(p.Owner));
+        && p.Unit >= 0 && s.Data.Units[p.Unit] is { Server: false, Household: false } && s.IsAtThicket(p.Tile) && whose(p.Owner));
 
     /// <summary>Så många rutor utanför snåret gäller striden fortfarande det.</summary>
     private const int Near = 5;

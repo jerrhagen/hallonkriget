@@ -67,7 +67,7 @@ public partial class ThicketNote : PanelContainer
         if (hud.Data.Thicket is not { } rules || !state.HasThicketVictory) return;
         c.Title("Hallonsnåret");
         c.Line($"Den som har kokat {NarratorLines.Word(rules.Jars)} burkar sylt och hållit snåret i {NarratorLines.Word(rules.HoldTicks / (60 * GameState.TicksPerSecond))} minuter har vunnit.");
-        c.Line($"Tiden går medan bara våra soldater är där, från den första burken, och bakåt medan grannens är det. Djur kan stå i vägen, men inte hålla det. Algot och Holger räknas inte där.");
+        c.Line($"Tiden går medan bara våra soldater är där, från den första burken, och bakåt medan grannens är det. Gäss och höns kan stå i vägen, men inte hålla det. Algot och Holger räknas inte där.");
         if (state.Players[hud.Me].Team > 0) c.Line("Laget har burkarna och tiden gemensamt.");
         c.Line(Now(hud), hud.IsOurSide(state.ThicketHolder) ? Style.Green : state.ThicketHolder != GameMap.NoOwner ? Style.Red : null);
     }
@@ -83,7 +83,7 @@ public partial class ThicketNote : PanelContainer
         bool ours = false, theirs = false;
         foreach (var p in state.People)
         {
-            if (p.Role != Sim.People.PersonRole.Soldier || p.Inside || p.Unit < 0 || hud.Data.Units[p.Unit] is not { Server: false, Hero: false } || !state.IsAtThicket(p.Tile) || !hud.Eyes.Sees(p)) continue;
+            if (p.Role != Sim.People.PersonRole.Soldier || p.Inside || p.Unit < 0 || hud.Data.Units[p.Unit] is not { Server: false, Household: false } || !state.IsAtThicket(p.Tile) || !hud.Eyes.Sees(p)) continue;
             if (hud.IsOurSide(p.Owner)) ours = true;
             else theirs = true;
         }

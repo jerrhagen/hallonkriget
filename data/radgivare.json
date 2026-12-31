@@ -9,6 +9,7 @@
       "slangbellepojkarna": ["en ur Gummibandet", "{antal} ur Gummibandet"],
       "gasskvadronen": ["en gås", "{antal} gäss"],
       "kaffedrangen": ["en kaffepyssling", "{antal} kaffepysslingar"],
+      "ganget": ["en ur Kortlaget", "{antal} ur Kortlaget"],
       "honschocktruppen": ["en höna", "{antal} hönor"],
       "vedkatapulten": ["en från Vedkatapulten", "{antal} från Vedkatapulterna"],
       "rosa": ["Rosas ryttare", "{antal} av Rosas ryttare"],
@@ -23,7 +24,7 @@
       "ho": "Rosa har hittat hö. Nu står hon och tuggar, och pysslingen på ryggen får vänta. Lägg vägen runt ängen och ladugården nästa gång.",
       "bordet": "Det sitter en katt på bordet i vårt kafferep. Det är inte jag. Folket står runt omkring och väntar, och ingen äter förrän han har gått.",
       "bortjagad": "De fick syn på mig, och jag sprang hela vägen hem. Nu ligger jag under stugan i en minut. Soldater och hundar jagar bort mig om jag kommer för nära.",
-      "kyrktid": "Klockorna ringer, och soldaterna har ställt ifrån sig räfsorna. I kyrktid slåss de inte, och inga hus tas. Men gässen slåss som vanligt.",
+      "kyrktid": "Klockorna ringer, och soldaterna har ställt ifrån sig räfsorna. I kyrktid slåss de inte, och inga hus tas. Men gäss och höns slåss som vanligt.",
       "gast": "Kaffepysslingen bjöd en av grannens soldater på en kopp. Soldaten stannade för att tacka. Så länge det pågår blir det inget slagsmål."
     },
     "slaget": {
@@ -58,6 +59,10 @@
       "gubben": [
         "Algot gick hem, och jag gick efter. Nu ligger han på kökssoffan och sover i {vila}. Sedan kommer han ut igen.",
         "Algot har dragit täcket över huvudet, och jag ligger på hans fötter. Han sover i {vila}, och sedan är han ute igen."
+      ],
+      "ganget": [
+        "Kortlaget sitter i Algots kök, och jag ligger under bordet. De vilar i {vila}. Sedan går de tillbaka till de andra.",
+        "Kortlaget kom hem med gräs i håret. De vilar i {vila}, och jag har tagit den bästa stolen. Sedan går de ut igen."
       ],
       "snaret_vi": [
         "Nu är det vårt folk som står i snåret. Lämna några kvar och ge dem mat, så går klockan för oss.",
@@ -304,6 +309,7 @@
       "slangbellepojkarna": ["en av Slangbellepojkarna", "{antal} av Slangbellepojkarna"],
       "gasskvadronen": ["en gås", "{antal} gäss"],
       "kaffedrangen": ["en kaffepiga", "{antal} kaffepigor"],
+      "ganget": ["en ur Jaktlaget", "{antal} ur Jaktlaget"],
       "flaskkavalleriet": ["en ur Fläskkavalleriet", "{antal} ur Fläskkavalleriet"],
       "traktorn": ["en traktorförare", "{antal} traktorförare"],
       "hoskrindan": ["en från Höskrindan", "{antal} från Höskrindorna"],
@@ -317,7 +323,7 @@
       "stulet": "Någon har tagit varor från gården. Jag hittade kattspår hela vägen till grinden. Ställ en soldat eller en hund där, så håller han sig borta. Eller mig, om jag är hemma.",
       "bordet": "Det sitter en katt på vårt bord. Folket står runt omkring med tallrikarna och väntar. Ingen äter förrän han har gått.",
       "bortjagad": "Jag mötte soldater och sprang hem. Nu ligger jag bakom huset och hämtar andan. Om en minut är jag i tjänst igen.",
-      "kyrktid": "Kyrktid. Soldaterna har ställt ifrån sig räfsorna, och inga hus tas förrän klockorna har tystnat. Djuren slåss som vanligt.",
+      "kyrktid": "Kyrktid. Soldaterna har ställt ifrån sig räfsorna, och inga hus tas förrän klockorna har tystnat. Gässen slåss som vanligt.",
       "gast": "Kaffepigan hällde upp en kopp åt fienden också. Nu står han där med mössan i handen och tackar. Så länge slåss han inte."
     },
     "slaget": {
@@ -352,6 +358,10 @@
       "gubben": [
         "Holger fick gå hem, och jag gick bredvid honom hela vägen. Han sover i {vila}, och jag vaktar dörren. Sedan kommer han ut igen.",
         "Holger ligger på soffan med stövlarna på. Han sover i {vila}, och sedan är han ute igen. Jag väntar i farstun."
+      ],
+      "ganget": [
+        "Jaktlaget sitter på förstukvisten med stövlarna bredvid sig. De vilar i {vila}, och jag håller vakt. Sedan går de ut igen.",
+        "Jag gick bredvid Jaktlaget hela vägen hem. De vilar i {vila}. Sedan går de tillbaka till de andra."
       ],
       "snaret_vi": [
         "Snåret är vårt. Lämna en vakt där, med kaffe. Klockan går så länge den står kvar.",
@@ -588,7 +598,7 @@
     ]
   },
   "match": {
-    "_om": "Råden i en vanlig match, med samma villkor som i uppdragen: fram till de första bröden och de första soldaterna. start: rådet sägs bara i en match med vanlig start eller snabbstart. snaret: bara när det går att vinna vid hallonsnåret. sikt: bara när valet Sikt är Bara det man ser. snaret_hos_grannen: true när grannens folk står där nu, false när de inte gör det. ta_plats, vid_plats och nasta_plats: bara när platserna är med. foljet: en mening till, för den gård som har ett följe från start (start.json). vakt: bara med vanliga räfsor där i stället. Rådet kommer när de har ätit, och är följt när de har gått till snåret.",
+    "_om": "Råden i en vanlig match, med samma villkor som i uppdragen: fram till de första bröden och de första soldaterna. start: rådet sägs bara i en match med vanlig start eller snabbstart. snaret: bara när det går att vinna vid hallonsnåret. sikt: bara när valet Sikt är Bara det man ser. snaret_hos_grannen: true när grannens folk står där nu, false när de inte gör det.",
     "sixten": [
       { "vid_plats": "kvarndammen", "text": "Klockan fem på morgonen lägger de upp fisken på bryggan vid Kvarndammen. Är Algot där själv får han en rökt abborre i fickan. Skicka dit honom nu. Jag följer gärna med." },
       { "vid_plats": "hallplatsen", "text": "Bussen kommer klockan nio på förmiddagen. Står Algot vid Hållplatsen då får han en påse smällare i fickan. Skicka dit honom nu. Själv väntar jag under trappan, för de smäller högt." },
@@ -598,13 +608,12 @@
       { "start": "vanlig", "tills": { "placed": "sagboden" }, "text": "Nu Sågboden, som gör brädor av timret. Bygg den innan de sexton är slut. Jag ligger på brädhögen, och den blir lägre för varje hus." },
       { "start": "vanlig", "efter": { "placed": "sagboden" }, "stig_till": "sagboden", "text": "Dra en stig mellan Sågboden och stugan. I gräset lyfter bärarna på fötterna för varje steg. På en stig går alla dubbelt så fort." },
       { "start": "vanlig", "tills": { "placed": { "vedboden": 1, "stenrojarboden": 1} }, "text": "Vedboden klyver ved, och Stenröjarboden tar sten ur den grå marken. Bygg båda. Stenen vi har räcker bara till de första husen." },
-      { "ta_plats": "kvarndammen", "text": "Jag har suttit på bryggan vid Kvarndammen och tittat på abborrarna. Klicka på Algot och högerklicka på dammen, så hissar han vår vimpel. Sedan får vi fisk därifrån varje morgon.", "foljet": "Skicka följet dit också, ifall Holger kommer." },
-      { "ta_plats": "hallplatsen", "text": "Bussen stannar vid Hållplatsen varje morgon utom på söndagen, och den har kaffe med sig. Klicka på Algot och högerklicka på Hållplatsen, så hissar han vår vimpel. Då får vi kaffet.", "foljet": "Skicka följet dit också, ifall Holger kommer." },
-      { "ta_plats": "dansbanan", "text": "På kvällen tänder de lyktorna på Dansbanan, och jag ser dem från taket. Klicka på Algot och högerklicka på Dansbanan, så hissar han vår vimpel. Då får vårt folk dansa, och alla blir gladare.", "foljet": "Skicka följet dit också, ifall Holger kommer." },
+      { "ta_plats": "kvarndammen", "text": "Jag har suttit på bryggan vid Kvarndammen och tittat på abborrarna. Klicka på Algot och högerklicka på dammen, så hissar han vår vimpel. Sedan får vi fisk därifrån varje morgon. Ta med Kortlaget, ifall Holger kommer." },
+      { "ta_plats": "hallplatsen", "text": "Bussen stannar vid Hållplatsen varje morgon utom på söndagen, och den har kaffe med sig. Klicka på Algot och högerklicka på Hållplatsen, så hissar han vår vimpel. Då får vi kaffet. Ta med Kortlaget, ifall Holger kommer." },
+      { "ta_plats": "dansbanan", "text": "På kvällen tänder de lyktorna på Dansbanan, och jag ser dem från taket. Klicka på Algot och högerklicka på Dansbanan, så hissar han vår vimpel. Då får vårt folk dansa, och alla blir gladare. Ta med Kortlaget, ifall Holger kommer." },
+      { "nasta_plats": true, "text": "Vår vimpel hänger där nu, och nästa plats är inringad på kartan. Skicka Algot och Kortlaget dit. Jag hörde Holgers stövlar på vägen i natt." },
       { "start": "vanlig", "tills": { "placed": "kafferepet" }, "text": "Nu Kafferepet, innan någon blir hungrig. Alla äter där. Jag brukar sitta under bordet." },
       { "start": "vanlig", "tills": { "placed": "fiskeboden" }, "text": "Vi har en fiskare utan fiskebod. Masken är redan uppgrävd. Ställ Fiskeboden vid vattnet, så finns det mat tills vi har bröd." },
-      { "nasta_plats": true, "text": "Vår vimpel hänger där nu, och nästa plats är inringad på kartan. Skicka Algot dit. Jag hörde Holgers stövlar på vägen i natt.", "foljet": "Ta med följet." },
-      { "snaret": true, "vakt": true, "efter": { "built": "kafferepet" }, "text": "Fyra av oss har fått räfsor och står vid dörren. Klicka på dem och högerklicka i hallonsnåret. Holgers folk brukar vara där och smaka. Jag sitter på en sten och tittar på." },
       { "start": "vanlig", "tills": { "placed": "akern" }, "text": "Bygg Åkern nu. Säden går till Rosteriet, som gör surrogatkaffe av den. Det räcker också på söndagar, när Lanthandeln har stängt." },
       { "start": "vanlig", "tills": { "placed": "lillstugan" }, "text": "Bygg Lillstugan. Där lär de sig yrken. Varje elev dricker en kopp kaffe, eller två ur Rosteriet, och de flesta behöver ett verktyg." },
       { "start": "vanlig", "tills": { "placed": "lanthandeln" }, "text": "Kaffe gör vi själva, men inte verktyg. De finns i Lanthandeln, som ska stå intill landsvägen." },
@@ -644,13 +653,12 @@
       { "start": "vanlig", "tills": { "placed": "sagboden" }, "text": "Sågboden gör brädor av timret. Bygg den nu, innan brädorna är slut." },
       { "start": "vanlig", "efter": { "placed": "sagboden" }, "stig_till": "sagboden", "text": "Dra en stig mellan Sågboden och mangårdsbyggnaden. Jag har gått sträckan, och gräset är högt. På en stig går alla dubbelt så fort." },
       { "start": "vanlig", "tills": { "placed": { "vedboden": 1, "stenrojarboden": 1} }, "text": "Vedboden klyver ved, och Stenröjarboden tar sten ur den grå marken. Bygg båda. Stenen vi har räcker bara till de första husen." },
-      { "ta_plats": "kvarndammen", "text": "Jag har gått ronden ända bort till Kvarndammen, och där vakar abborrarna. Klicka på Holger och högerklicka på dammen, så hissar han vår vimpel. Sedan får vi fisk därifrån varje morgon.", "foljet": "Skicka följet dit också, ifall Algot dyker upp." },
-      { "ta_plats": "hallplatsen", "text": "Varje morgon utom på söndagen stannar bussen vid Hållplatsen, och den har kaffe med sig. Klicka på Holger och högerklicka på Hållplatsen, så hissar han vår vimpel. Då får vi kaffet.", "foljet": "Skicka följet dit också, ifall Algot dyker upp." },
-      { "ta_plats": "dansbanan", "text": "På kvällen spelar de på Dansbanan, och folket går ut på gården och lyssnar. Klicka på Holger och högerklicka på Dansbanan, så hissar han vår vimpel. Då får vårt folk dansa, och alla blir gladare.", "foljet": "Skicka följet dit också, ifall Algot dyker upp." },
+      { "ta_plats": "kvarndammen", "text": "Jag har gått ronden ända bort till Kvarndammen, och där vakar abborrarna. Klicka på Holger och högerklicka på dammen, så hissar han vår vimpel. Sedan får vi fisk därifrån varje morgon. Ta med Jaktlaget, ifall Algot dyker upp." },
+      { "ta_plats": "hallplatsen", "text": "Varje morgon utom på söndagen stannar bussen vid Hållplatsen, och den har kaffe med sig. Klicka på Holger och högerklicka på Hållplatsen, så hissar han vår vimpel. Då får vi kaffet. Ta med Jaktlaget, ifall Algot dyker upp." },
+      { "ta_plats": "dansbanan", "text": "På kvällen spelar de på Dansbanan, och folket går ut på gården och lyssnar. Klicka på Holger och högerklicka på Dansbanan, så hissar han vår vimpel. Då får vårt folk dansa, och alla blir gladare. Ta med Jaktlaget, ifall Algot dyker upp." },
+      { "nasta_plats": true, "text": "Vimpeln är hissad, och nästa plats är inringad på kartan. Skicka Holger och Jaktlaget dit. Jag kände lukten av katt åt det hållet." },
       { "start": "vanlig", "tills": { "placed": "kafferepet" }, "text": "Bygg Kafferepet. Folket ska ha mat innan det blir hungrigt. Jag har redan valt plats, vid bordets kortsida." },
       { "start": "vanlig", "tills": { "placed": "fiskeboden" }, "text": "Vi har en fiskare utan fiskebod. Ställ Fiskeboden vid vattnet, så finns det mat på bordet." },
-      { "nasta_plats": true, "text": "Vimpeln är hissad, och nästa plats är inringad på kartan. Skicka Holger dit. Jag kände lukten av katt åt det hållet.", "foljet": "Ta med följet." },
-      { "snaret": true, "vakt": true, "efter": { "built": "kafferepet" }, "text": "Fyra man med räfsor är uppställda vid dörren. Jag har räknat dem två gånger. Klicka på dem och högerklicka i hallonsnåret. Algots pysslingar har varit där och plockat." },
       { "start": "vanlig", "tills": { "placed": "lillstugan" }, "text": "Bygg Lillstugan. Där lär vi upp folket. Varje elev kostar en kopp kaffe, och de flesta ett verktyg." },
       { "start": "vanlig", "tills": { "placed": { "angen": 1, "brunnen": 1 } }, "text": "Korna ger mjölk så länge de har hö och vatten. Bygg Ängen och Brunnen. Varje morgon klockan åtta byter mejeribilen mjölken på Mjölkpallen mot kaffe. Jag brukar möta den vid vägen." },
       { "efter": { "built": "angen" }, "tills": { "profession": "slatterkarl" }, "text": "Ängen saknar slåtterkarl. Utbilda en i Lillstugan. Utan hö får vi ingen mjölk, och då får vi inget kaffe av mejeribilen." },
@@ -788,7 +796,7 @@
       { "efter": { "minute": 5 }, "tills": { "equipped": { "hogaffelgardet": 4 } }, "text": "Drängarna kommer längs vägen och ska till rosteriet. Beställ Dörrvakten i Logen. Utrustning till fyra ligger redan där." },
       { "efter": { "minute": 6 }, "tills": { "gone": 1 }, "text": "Ställ alla på ett ställe öster om rosteriet, Dörrvakten längst fram och hönsen bakom. Drängarna kommer minut åtta, och sedan flera gånger till." },
       { "efter": { "gone": 1 }, "turas_om": "snickarboden", "text": "Klicka på Snickarboden, och på räfsan en gång till, så turas den om och gör slangbellor av lädret. Gummibandet når sex rutor. Ställ dem bakom." },
-      { "efter": { "gone": 3 }, "rustade": 14, "tills": { "goal": 2 }, "text": "Nu har Holger inga fler att skicka. Samla minst tjugofem öster om gården. Gå alla på en gång till den inringade pallen, strax efter rasten, och stå där i tjugo sekunder." },
+      { "efter": { "gone": 3 }, "rustade": 14, "tills": { "goal": 2 }, "text": "Nu har Holger inga fler att skicka. Samla minst tjugofem öster om gården. Gå alla på en gång till den inringade pallen, strax efter rasten, och stå där i en minut." },
       { "efter": { "minute": 12 }, "tills": { "placed": "bryggstugan" }, "text": "Bryggstugan gör svagdricka av säd, vatten och ved. Den som har druckit svagdricka arbetar fortare. Vedhuggaren har redan ställt fram sin mugg." }
     ],
     "mobilisering": [

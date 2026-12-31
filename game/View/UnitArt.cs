@@ -17,7 +17,8 @@ public static class UnitArt
     public static string FigureOf(UnitDef unit, Faction faction, int person)
     {
         var look = unit.LookOf(faction);
-        string figure = look.FigureOf((int)(new TileRandom(person, 11, 79).Next() * look.Looks));
+        // Gänget kommer ut genom dörren en i taget och har nummer i följd: var och en är sig själv.
+        string figure = look.FigureOf(unit.Gang ? person : (int)(new TileRandom(person, 11, 79).Next() * look.Looks));
         return DollLibrary.Has(figure) ? figure : Drawn(look.Figure, faction);
     }
 

@@ -24,7 +24,7 @@ public sealed partial class GameState
     private bool StandReady(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, Building home)
     {
         if (ai.StoodReady || level.Squad == 0) return false;
-        int own = Armed(player.Id), squad = SquadWanted(player.Id, ai, level);
+        int own = ArmySize(player.Id), squad = SquadWanted(player.Id, ai, level);
         var barn = NearestOwn(player.Id, b => b.Def.Barracks && b.Stage == BuildingStage.Done);
         if (own >= squad)
         {
@@ -48,7 +48,7 @@ public sealed partial class GameState
     {
         int most = 0;
         foreach (var rival in _players)
-            if (AreEnemies(player, rival.Id) && !rival.Defeated) most = IntMath.Max(most, Armed(rival.Id) + RecruitsOf(rival.Id));
+            if (AreEnemies(player, rival.Id) && !rival.Defeated) most = IntMath.Max(most, ArmySize(rival.Id) + RecruitsOf(rival.Id));
         return level.SquadFor(ai.Behind, most);
     }
 
@@ -99,18 +99,18 @@ public sealed partial class GameState
     /// </summary>
     private bool WantsEarlyRecruits(Player player, ComputerState ai, DifficultyPlan level) =>
         ai.Behind && NearestOwn(player.Id, b => b.Def.Barracks) is { Stage: BuildingStage.Construction }
-        && MissingWorker(player.Id, _ => true) is null && RecruitsComing(player.Id) + Armed(player.Id) < SquadWanted(player.Id, ai, level);
+        && MissingWorker(player.Id, _ => true) is null && RecruitsComing(player.Id) + ArmySize(player.Id) < SquadWanted(player.Id, ai, level);
 
     /// <summary>Så många portioner ska finnas på gården innan en rekryt till lärs upp när det är bråttom.</summary>
     private const int SquadFood = 5;
 
-    /// <summary>Har någon granne en färdig loge, eller redan soldater utom vakten från start?</summary>
+    /// <summary>Har någon granne en färdig loge, eller redan soldater?</summary>
     private bool SeesArms(byte player, DifficultyPlan level)
     {
         foreach (var rival in _players)
         {
             if (!AreEnemies(player, rival.Id) || rival.Defeated) continue;
-            if (Armed(rival.Id) > 0 || (level.Attacks && NearestOwn(rival.Id, b => b.Def.Barracks && b.Stage == BuildingStage.Done) is not null)) return true;
+            if (ArmySize(rival.Id) > 0 || (level.Attacks && NearestOwn(rival.Id, b => b.Def.Barracks && b.Stage == BuildingStage.Done) is not null)) return true;
         }
         return false;
     }

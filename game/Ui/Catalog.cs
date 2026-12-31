@@ -85,7 +85,7 @@ public static class Catalog
 
     /// <summary>Raden om hur matchen börjar, i Nytt spel.</summary>
     public static string Describe(MatchStart start) => start == MatchStart.Quick
-        ? "Alla får en gård som redan går runt. En match tar en dryg halvtimme."
+        ? "Alla får en gård som redan går runt. En match tar ungefär fyrtio minuter."
         : "Från en stuga och två hus. En match tar ungefär en timme.";
 
     /// <summary>I stället för raderna om starten och snåret, när kartan är ett slagfält.</summary>
@@ -100,7 +100,7 @@ public static class Catalog
 
     /// <summary>Vad som skiljer lägrens arméer på ett slagfält.</summary>
     public static string OnField(Faction faction) => faction == Faction.Torpet
-        ? "Har hönschocktrupper, två vedkatapulter, en ångpiska och en sadlad ko."
+        ? "Har chockhöns, två vedkatapulter, en ångpiska och en sadlad ko."
         : "Har fläskkavalleri, en cykelkår, en höskrinda och en traktor.";
 
     /// <summary>Raden om hur matchen går att vinna.</summary>
@@ -235,7 +235,7 @@ public static class Catalog
 
     /// <summary>Vad enheten är bra på, och vad den ska akta sig för. Texten står i data/units.json, en per gård.</summary>
     public static string Describe(UnitDef unit, Faction faction) => unit.LookOf(faction).Line +
-        (unit.Hero ? " Tar inga av grannens hus." : unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men för att ta ett hus krävs det händer.");
+        (unit.Household ? " Tar inga av grannens hus." : unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men kan inte ta hus.");
 
     public static string Strength(UnitDef u) => u.Server ? "" :
         $"Anfall {u.Attack}, försvar {u.Defence}, humör {u.Mood}." + (u.IsRanged ? $" Räckvidd {u.Range} rutor." : "");

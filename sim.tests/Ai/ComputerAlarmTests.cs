@@ -16,7 +16,7 @@ public class ComputerAlarmTests
     private const int Minute = 60 * GameState.TicksPerSecond;
 
     /// <summary>En människa som inte gör något, mot en dator på normal.</summary>
-    private static GameState Against(int seed, Difficulty level = Difficulty.Normal) => GameState.NewMatch(MatchSetup.OnMap((ulong)(500 + seed), TestData.Map("grannarna"), TestData.NoGuard,
+    private static GameState Against(int seed, Difficulty level = Difficulty.Normal) => GameState.NewMatch(MatchSetup.OnMap((ulong)(500 + seed), TestData.Map("grannarna"), TestData.Game,
         new PlayerSetup(seed % 2 == 0 ? Faction.Torpet : Faction.Storgarden, false), new PlayerSetup(seed % 2 == 0 ? Faction.Storgarden : Faction.Torpet, true, null, level)));
 
     private static Building? Barn(GameState s, int player) => s.Buildings.FirstOrDefault(b => b.Owner == player && b.Def.Barracks);

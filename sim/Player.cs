@@ -36,12 +36,6 @@ public sealed class Player
     /// <summary>Soldater och djur som har gett upp i fält.</summary>
     public int SoldiersLost { get; internal set; }
 
-    /// <summary>
-    /// Så många av vakten från start (start.json, snabbstart.json) som ingen har skickat hem än. Datorn räknar dem inte som en
-    /// upprustning, varken sina egna eller grannens.
-    /// </summary>
-    public int Watch { get; internal set; }
-
     /// <summary>Av dem: djuren (höns och gäss).</summary>
     public int AnimalsLost { get; internal set; }
 
@@ -72,8 +66,12 @@ public sealed class Player
     /// <summary>Hur många figurer av varje enhet logen har gjort.</summary>
     public int[] Equipped { get; }
 
-    public Player(byte id, Faction faction, bool isComputer, int goodCount, int unitCount = 0, Difficulty difficulty = Difficulty.Normal, byte team = 0, int abilityCount = 0)
+    /// <summary>Så många av dem finns i alla matcher (GameData.EquippedUnits). Gänget beställs aldrig, och dess plats i listan är alltid noll.</summary>
+    private readonly int _equippedUnits;
+
+    public Player(byte id, Faction faction, bool isComputer, int goodCount, int unitCount = 0, Difficulty difficulty = Difficulty.Normal, byte team = 0, int abilityCount = 0, int? equippedUnits = null)
     {
+        _equippedUnits = equippedUnits ?? unitCount;
         Team = team;
         StartedAsHuman = !isComputer;
         Difficulty = difficulty;
@@ -102,10 +100,9 @@ public sealed class Player
         h.Add(DefeatedAt);
         h.Add(ThicketTicks);
         h.Add(JarsStolen);
-        h.AddSparse(Equipped);
+        h.AddSparse(Equipped, _equippedUnits);
         h.Add(Pocket);
         h.AddSparse(AbilityReadyAt);
         if (Team != 0) h.Add(Team);
-        if (Watch != 0) h.Add(Watch);
     }
 }

@@ -34,6 +34,22 @@ public sealed partial class GameState
             _places.Add(new Place(_places.Count, rules.Find(p.Kind) ?? throw new ArgumentException($"Okänt slags plats på kartan: {p.Kind}"), p.At));
     }
 
+    // ---- Gänget ----
+
+    /// <summary>
+    /// Har gubbarna sina kompisar med sig? Det följer valet Platser, för det är där gänget har något att göra. Ska det bli ett eget val,
+    /// eller alltid vara på, är det här raden att ändra. Kontrollsumman följer också Platser (GameData.AddPlacesToHash).
+    /// </summary>
+    public bool HasGang => _places.Count > 0;
+
+    /// <summary>Gänget kommer ut genom dörren och ställer sig bredvid gubben. Det kostar ingenting och äter inget.</summary>
+    private void SpawnGang(byte player, Building home)
+    {
+        if (!HasGang) return;
+        foreach (var u in Data.Units)
+            for (int i = 0; u.Gang && i < Data.Places!.Gang; i++) MakeSoldier(SpawnPerson(player, PersonRole.Soldier, home.Entrance), u, null);
+    }
+
     // ---- Frågorna ----
 
     /// <summary>Hör rutan till en plats? Där går det att gå men inte att bygga.</summary>
@@ -173,7 +189,7 @@ public sealed partial class GameState
     private void AddPlacesToHash(ref StateHasher h)
     {
         if (PlaceRule == PlaceRule.None) return;
-        Data.Places!.AddToHash(ref h);
+        Data.AddPlacesToHash(ref h);
         h.Add(_places.Count);
         foreach (var p in _places) p.AddToHash(ref h);
     }

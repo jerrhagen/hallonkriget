@@ -94,7 +94,7 @@ public class CampMachinesTests
         Recruits(farm, barn, 1);
         farm.Command(CommandType.OrderUnits, barn.Id, U("rosa").Index, 1);
         farm.RunUntil(() => Count(farm, "rosa") == 1, 1200, "Rosa");
-        Assert.Equal(U("rosa").Index, farm.State.OnlyOneFor(0, farm.G("ko"))?.Index);
+        Assert.Equal(U("rosa"), farm.State.OnlyOneFor(0, farm.G("ko")));
         KeepFed(farm, 3000);
         Assert.Equal(1, cows());
         Assert.Null(farm.State.OnlyOneFor(0, farm.G("jarn")));

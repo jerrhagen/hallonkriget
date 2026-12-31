@@ -50,11 +50,6 @@ public sealed partial class GameState
             }
         }
         if (Start == MatchStart.Quick) SpreadHunger(player);
-        // Vakten går ut genom dörren och ställer sig bredvid gubben, som den som kommer ur logen.
-        foreach (var g in quick.Guard)
-            for (int i = 0; i < g.Count; i++) MakeSoldier(SpawnPerson(player, PersonRole.Soldier, home.Entrance), Data.Units[g.Unit], null);
-        // Följet är ingen vakt: det räknas inte bland soldaterna och minskar aldrig.
-        foreach (var g in quick.Guard) if (!Data.Units[g.Unit].Retinue) _players[player].Watch += g.Count;
         if (_computers[player] is { } ai) _computers[player] = new ComputerState { Inherited = CountBuildings(player), Grudges = ai.Grudges, Taste = ai.Taste };
     }
 

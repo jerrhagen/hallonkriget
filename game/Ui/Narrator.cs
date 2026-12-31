@@ -126,7 +126,7 @@ public partial class Narrator : PanelContainer
 
     private Building? FirstHouse() => _hud.MyBuildings.FirstOrDefault(b => b.Def.Buildable && !b.Def.IsWall && b.Stage == BuildingStage.Done);
 
-    private IEnumerable<Person> Soldiers() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.Unit >= 0 && !_hud.Data.Units[p.Unit].Hero);
+    private IEnumerable<Person> Soldiers() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.Unit >= 0 && !_hud.Data.Units[p.Unit].Household);
 
     private IEnumerable<Person> Fighters() => Alarms.Fighters(_hud);
 

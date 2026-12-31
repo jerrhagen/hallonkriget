@@ -220,7 +220,7 @@ public class ThicketWatchTests
         string file = TestData.Read("radgivare.json");
         var with = Lesson.ParseMatch(file, me, TestData.Game);
         var without = Lesson.ParseMatch(file, me, TestData.Game, thicket: false);
-        Assert.Equal(7, with.Length - without.Length);
+        Assert.Equal(6, with.Length - without.Length);
         Assert.DoesNotContain(without, l => l.Text.Contains("snåret"));
     }
 

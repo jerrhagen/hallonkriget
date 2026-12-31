@@ -222,7 +222,6 @@ public sealed class UnitDef
     /// <summary>Högst så många åt gången på en gård: det finns bara en Rosa. Noll: ingen gräns.</summary>
     public int MostPerFarm { get; init; }
     public GoodAmount[] Gear { get; init; } = Array.Empty<GoodAmount>();
-
     public AmmoDef? Ammo { get; init; }
     public int MaxShots { get; init; }
     public ScareDef? Scare { get; init; }
@@ -254,16 +253,16 @@ public sealed class UnitDef
     public bool Hero { get; init; }
 
     /// <summary>
-    /// Gubbens följe: finns från start i en vanlig match (guard i data/start.json) och går inte att beställa. Den som ger upp vilar
-    /// hemma och kommer tillbaka till de andra.
+    /// Gubbens kompisgäng: finns från start i en match med platser (GameState.HasGang) och går inte att beställa. Den som ger upp vilar
+    /// hemma och går sedan tillbaka till de andra.
     /// </summary>
-    public bool Retinue { get; init; }
+    public bool Gang { get; init; }
 
     /// <summary>
-    /// Bor i stugan: gubben och hans följe. De är aldrig hungriga, får tillbaka humöret hemma, tar inga av grannens hus och räknas
+    /// Hör till stugan: gubben och hans gäng. De är aldrig hungriga, får tillbaka humöret hemma, tar inga av grannens hus och räknas
     /// varken i armén eller i hallonsnåret.
     /// </summary>
-    public bool Household => Hero || Retinue;
+    public bool Household => Hero || Gang;
 
     /// <summary>Gubben: så många tick tar det att ladda om hemma vid stugan, utan att det kostar någon vara. Noll för andra.</summary>
     public int ReloadAtHomeTicks { get; init; }
@@ -285,7 +284,7 @@ public sealed class UnitDef
 
     /// <summary>
     /// Kan enheten ta ett hus? Det krävs en människa vid dörren: gäss och höns jagar ut folket och står i vägen, men
-    /// ett förråd tar de inte. Gubben och följet tar bara tillbaka gårdens egna (GameState.Defence.cs).
+    /// ett förråd tar de inte. Gubben och gänget tar bara tillbaka gårdens egna (GameState.Defence.cs).
     /// </summary>
     public bool TakesHouses => Recruits > 0 || Household;
 
@@ -567,7 +566,7 @@ public sealed class GameData
         else
         {
             seen?.AddToHash(ref h);
-            held?.AddToHash(ref h);
+            if (held is not null) AddPlacesToHash(ref h);
         }
         return h.Value;
     }
@@ -966,7 +965,7 @@ public sealed class GameData
         {
             if (json is null) return null;
             using var doc = JsonDocument.Parse(json);
-            QuickStartDef Farm(string name, Faction side) => QuickStartDef.Parse(doc.RootElement.GetProperty(name), $"{file}, {name}", side, buildings, professions, units, Good, Amounts);
+            QuickStartDef Farm(string name, Faction side) => QuickStartDef.Parse(doc.RootElement.GetProperty(name), $"{file}, {name}", side, buildings, professions, Good, Amounts);
             return (Farm("torpet", Sim.Faction.Torpet), Farm("storgarden", Sim.Faction.Storgarden));
         }
         var heroes = heroesJson is null ? HeroRules.None : HeroRules.Parse(heroesJson, Amounts, everything);
@@ -1067,7 +1066,7 @@ public sealed class GameData
                 Vehicle = Flag("vehicle"),
                 Server = Flag("server"),
                 Hero = Flag("hero"),
-                Retinue = Flag("retinue"),
+                Gang = Flag("gang"),
                 ReloadAtHomeTicks = Int("reload_at_home_seconds") * GameState.TicksPerSecond,
                 HitOneIn = Int("hit_one_in"),
                 HeroHit = Int("hero_hit"),
@@ -1082,6 +1081,7 @@ public sealed class GameData
             // Den som inte sitter i ett hus ska kunna gå, och den som skjuter ska få skott av sin ammunition.
             if (unit.Fixed is null && unit.Speed < 1) throw new GameDataException($"{id}: saknar fart");
             if (unit.Ammo is { ShotsPerGood: < 1 }) throw new GameDataException($"{id}: ammunitionen måste ge minst ett skott");
+            if (units.Exists(x => x.Gang)) throw new GameDataException($"{units[^1].Id} (gang) ska stå sist bland enheterna");
             units.Add(unit);
         }
 
@@ -1161,6 +1161,58 @@ public sealed class GameData
         "cliff" => Terrain.Cliff,
         _ => throw new GameDataException($"{where}: okänd terräng {name}"),
     };
+
+    /// <summary>Så många enheter finns i alla matcher: alla utom gänget, som står sist i units.json.</summary>
+    internal int EquippedUnits => Units.Count > 0 && Units[^1].Gang ? Units.Count - 1 : Units.Count;
+
+    /// <summary>Reglerna för platserna och gängets tal, i en match där valet Platser är på.</summary>
+    internal void AddPlacesToHash(ref StateHasher h)
+    {
+        Places!.AddToHash(ref h);
+        foreach (var u in Units) if (u.Gang) AddUnit(ref h, u);
+    }
+
+    private static void AddUnit(ref StateHasher h, UnitDef u)
+    {
+        AddString(ref h, u.Id);
+        h.Add((byte)u.Faction);
+        h.Add(u.Attack);
+        h.Add(u.Defence);
+        h.Add(u.Mood);
+        h.Add(u.Speed);
+        h.Add(u.Range);
+        h.Add(u.Melee);
+        h.Add(u.Splash);
+        h.Add(u.MinRange);
+        h.Add(u.Reach);
+        h.Add(u.Recruits);
+        h.Add(u.Squad);
+        h.Add(u.GroupMax);
+        h.Add(u.MostPerFarm);
+        AddAmounts(ref h, u.Gear);
+        h.Add(u.Ammo?.Good ?? -1);
+        h.Add(u.Ammo?.ShotsPerGood ?? 0);
+        h.Add(u.MaxShots);
+        h.Add(u.Scare?.Radius ?? 0);
+        h.Add(u.Scare?.PerSecond ?? 0);
+        h.Add(u.Scare?.TimidOnly ?? false);
+        h.Add(u.Fuel?.Good ?? -1);
+        h.Add(u.Fuel?.Ticks ?? 0);
+        h.Add(u.Storm);
+        h.Add(u.Pushes);
+        h.Add(u.Braces);
+        h.Add(u.Timid);
+        h.Add(u.BreaksWalls);
+        h.Add(u.Vehicle);
+        h.Add(u.Server);
+        h.Add(u.Hero);
+        h.Add(u.ReloadAtHomeTicks);
+        h.Add(u.HitOneIn);
+        h.Add(u.HeroHit);
+        h.Add(u.Animal);
+        AddString(ref h, u.Fixed ?? "");
+        h.Add(u.Eats);
+    }
 
     private ulong ComputeFingerprint()
     {
@@ -1257,49 +1309,9 @@ public sealed class GameData
         Trade.AddToHash(ref h);
         h.Add(Computer is not null);
         Computer?.AddToHash(ref h);
-        h.Add(Units.Count);
-        foreach (var u in Units)
-        {
-            AddString(ref h, u.Id);
-            h.Add((byte)u.Faction);
-            h.Add(u.Attack);
-            h.Add(u.Defence);
-            h.Add(u.Mood);
-            h.Add(u.Speed);
-            h.Add(u.Range);
-            h.Add(u.Melee);
-            h.Add(u.Splash);
-            h.Add(u.MinRange);
-            h.Add(u.Reach);
-            h.Add(u.Recruits);
-            h.Add(u.Squad);
-            h.Add(u.GroupMax);
-            h.Add(u.MostPerFarm);
-            AddAmounts(ref h, u.Gear);
-            h.Add(u.Ammo?.Good ?? -1);
-            h.Add(u.Ammo?.ShotsPerGood ?? 0);
-            h.Add(u.MaxShots);
-            h.Add(u.Scare?.Radius ?? 0);
-            h.Add(u.Scare?.PerSecond ?? 0);
-            h.Add(u.Scare?.TimidOnly ?? false);
-            h.Add(u.Fuel?.Good ?? -1);
-            h.Add(u.Fuel?.Ticks ?? 0);
-            h.Add(u.Storm);
-            h.Add(u.Pushes);
-            h.Add(u.Braces);
-            h.Add(u.Timid);
-            h.Add(u.BreaksWalls);
-            h.Add(u.Vehicle);
-            h.Add(u.Server);
-            h.Add(u.Hero);
-            h.Add(u.Retinue);
-            h.Add(u.ReloadAtHomeTicks);
-            h.Add(u.HitOneIn);
-            h.Add(u.HeroHit);
-            h.Add(u.Animal);
-            AddString(ref h, u.Fixed ?? "");
-            h.Add(u.Eats);
-        }
+        // Gänget finns bara i en match med platser, och ingår i summan bara där (AddPlacesToHash).
+        h.Add(EquippedUnits);
+        foreach (var u in Units) if (!u.Gang) AddUnit(ref h, u);
         h.Add(Outdoor.TreeGrowTicks);
         h.Add(Outdoor.CropGrowTicks);
         h.Add(Outdoor.MinWorkTicks);

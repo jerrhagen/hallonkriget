@@ -74,10 +74,10 @@ public static class PersonTexts
     /// <summary>Varför någon beter sig konstigt just nu, eller null när hen inte gör det.</summary>
     public static string? Odd(GameState state, Person p) => p.Pause switch
     {
-        PauseKind.Pipe => $"Röker en pipa. Klar om {p.PauseTicks / 10 + 1} sekunder. Han står i vägen.",
-        PauseKind.Treat when p.Unit >= 0 && state.Data.Units[p.Unit].Id == "rosa" => "Rosa äter hö. Hötappen på metspöet är inte lika intressant längre.",
-        PauseKind.Treat => "Suggan äter potatis. Det går inte att resonera med henne.",
-        PauseKind.Nap => "Sover på stående fot. På för dåligt humör för att vara vaken.",
+        PauseKind.Pipe => $"Röker en pipa på stigen. Klar om {p.PauseTicks / 10 + 1} sekunder.",
+        PauseKind.Treat when p.Unit >= 0 && state.Data.Units[p.Unit].Id == "rosa" => "Rosa äter hö. Hon går vidare när hon är klar.",
+        PauseKind.Treat => "Suggan äter potatis. Hon går vidare när hon är klar.",
+        PauseKind.Nap => "Sover på stående fot. Humöret är dåligt.",
         PauseKind.FullTable => "Väntar på en plats vid bordet.",
         PauseKind.CatOnTable => "Väntar. Det sitter en katt på bordet.",
         _ when state.IsInChurch(p) => "Kyrktid. Slår ingen förrän klockorna har tystnat.",
@@ -139,10 +139,10 @@ public static class PersonTexts
                 return "Har gett upp och går av planen.";
             case PersonJob.ToHome:
                 string rest = $"Har gett upp. Går hem och vilar i {WentHome.Minutes(state.Data.Mood.RestTicks)}, och";
-                return p.Unit >= 0 && state.Data.Units[p.Unit].Hero ? "Går hem." : p.Role == PersonRole.Recruit ? $"{rest} kan sedan rustas i Logen." : $"{rest} sedan är det arbete igen.";
+                return p.Unit >= 0 && state.Data.Units[p.Unit] is { Household: true } home ? home.Hero ? "Går hem." : "Går hem och vilar en stund." : p.Role == PersonRole.Recruit ? $"{rest} kan sedan rustas i logen." : $"{rest} sedan är det arbete igen.";
             case PersonJob.Resting:
                 string left = WentHome.Minutes(p.Timer);
-                return p.Unit >= 0 ? $"Vilar hemma. Tillbaka om {left}." : p.Role == PersonRole.Recruit ? $"Vilar hemma. Kan rustas i Logen om {left}." : $"Vilar hemma. Arbetar igen om {left}.";
+                return p.Unit >= 0 ? $"Vilar hemma. Tillbaka om {left}." : p.Role == PersonRole.Recruit ? $"Vilar hemma. Kan rustas i logen om {left}." : $"Vilar hemma. Arbetar igen om {left}.";
             case PersonJob.InBarracks:
                 return "Väntar i logen på sin utrustning.";
             case PersonJob.Soldiering:
@@ -179,6 +179,7 @@ public static class PersonTexts
     /// <summary>Vad som händer när humöret tar slut. Det är inte samma sak för den som arbetar, en soldat och ett djur (GameState.GiveUp).</summary>
     public static string AtZero(UnitDef? unit) => unit is null ? "Den som når noll ger upp, går hem och vilar. Yrket finns kvar."
         : unit.Hero ? "Vid noll går husbonden hem och vilar."
+        : unit.Gang ? "Den som når noll går hem, vilar och kommer sedan tillbaka till de andra."
         : unit.Recruits > 0 ? "Den som når noll ger upp, går hem och är sedan rekryt igen." : "Ett djur som når noll går hem och kommer inte ut igen.";
 
     /// <summary>

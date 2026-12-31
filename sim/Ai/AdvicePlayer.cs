@@ -99,10 +99,9 @@ public sealed class AdvicePlayer
         if (lesson.PlaceOf(s, _player) is { } place && !lesson.IsFollowed(s, _player))
         {
             foreach (var g in s.Groups)
-                if (g.Owner == _player && !g.IsEmpty && _data.Units[g.Unit].Retinue) Do(s, commands, CommandType.MoveGroup, g.Id, place.Tile.X, place.Tile.Y + 1);
+                if (g.Owner == _player && !g.IsEmpty && _data.Units[g.Unit].Gang) Do(s, commands, CommandType.MoveGroup, g.Id, place.Tile.X, place.Tile.Y + 1);
             return Do(s, commands, CommandType.MoveGroup, s.HeroOf(_player)!.Group, place.Tile.X, place.Tile.Y);
         }
-        if (lesson.Watch && !lesson.IsFollowed(s, _player)) SendWatch(s, commands);
         if (lesson.Choose >= 0 && Choose(s, lesson.Choose, commands)) return true;
         if (lesson.Turns >= 0)
             foreach (var b in s.Buildings)
@@ -351,15 +350,6 @@ public sealed class AdvicePlayer
     }
 
     // ---- Armén ----
-
-    /// <summary>Vakten från start går till snåret, alla på en gång, som rådet säger.</summary>
-    private void SendWatch(GameState s, List<Command> commands)
-    {
-        if (s.Thicket is not { } place) return;
-        foreach (var g in s.Groups)
-            if (g.Owner == _player && !g.IsEmpty && !_data.Units[g.Unit].Household)
-                Do(s, commands, CommandType.MoveGroup, g.Id, (place.X0 + place.X1) / 2, (place.Y0 + place.Y1) / 2);
-    }
 
     /// <summary>Så många fler än de som står i snåret ska hen vara innan hen går dit.</summary>
     private const int MoreThanThem = 2;

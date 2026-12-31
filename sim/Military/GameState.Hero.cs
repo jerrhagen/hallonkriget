@@ -12,11 +12,13 @@ namespace Hallonkriget.Sim;
 /// </summary>
 public sealed partial class GameState
 {
-    /// <summary>Står gubben, eller någon i följet, ute i fält men hemma framför sin egen stuga? Där fylls det som är tomt på.</summary>
+    /// <summary>
+    /// Står gubben, eller någon i gänget, ute i fält men hemma framför sin egen stuga? Där fylls det som är tomt på. Gänget är flera och
+    /// får inte plats på farstukvisten: det är hemma på hela gårdsplanen.
+    /// </summary>
     public bool IsAtHome(Person hero) =>
         hero.Unit >= 0 && Data.Units[hero.Unit] is { Household: true } u && hero.Job == PersonJob.Soldiering && HomeOf(hero.Owner) is { IsTaken: false } home
-        // Följet är flera och får inte plats på farstukvisten: det är hemma på hela gårdsplanen.
-        && Chebyshev(hero.Tile, home.Entrance) <= Data.Heroes.HomeRadius * (u.Retinue ? 2 : 1);
+        && Chebyshev(hero.Tile, home.Entrance) <= Data.Heroes.HomeRadius * (u.Gang ? 2 : 1);
 
     /// <summary>Så långt når soldaten. Gubben når längre uppe i sitt jakttorn.</summary>
     private int RangeOf(Person p, UnitDef u) => u.Hero && TowerOf(p) is { } tower ? tower.Def.TowerRange : u.Range;
@@ -35,7 +37,7 @@ public sealed partial class GameState
         p.Shots == 0 && p.Foe < 0 && g.Order == GroupOrder.Idle && !IsAtPlace(p) && HomeOf(p.Owner) is { IsTaken: false } home && Chebyshev(home.Entrance, g.Anchor) <= AmmoReach;
 
     /// <summary>
-    /// Ett tick för gubben, och för följet: hemma vid stugan får han tillbaka sitt humör och laddar om, och uppe i tornet får han ett skott i taget.
+    /// Ett tick för gubben, och för var och en i gänget: hemma vid stugan får han tillbaka sitt humör och laddar om, och uppe i tornet får han ett skott i taget.
     /// Medan han slåss hemma får han ingetdera.
     /// </summary>
     private void LookAfterHero(Person p, UnitDef u)

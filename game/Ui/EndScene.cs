@@ -277,10 +277,10 @@ public partial class EndPicture : Control
     {
         public int Birds => Geese + Hens;
 
-        /// <summary>Gubben har sin egen kopp, och de som sitter i vedtraven och hundkojan är inte där.</summary>
+        /// <summary>Gubben och hans gäng dricker sitt kaffe hemma i köket, och de som sitter i vedtraven och hundkojan är inte där.</summary>
         public static Left Of(GameState state, int winner)
         {
-            var units = state.People.Where(p => winner >= 0 && !state.AreEnemies(p.Owner, winner) && p.Role == PersonRole.Soldier && p.Unit >= 0).Select(p => state.Data.Units[p.Unit]).Where(u => !u.Hero && u.Speed > 0).ToList();
+            var units = state.People.Where(p => winner >= 0 && !state.AreEnemies(p.Owner, winner) && p.Role == PersonRole.Soldier && p.Unit >= 0).Select(p => state.Data.Units[p.Unit]).Where(u => !u.Household && u.Speed > 0).ToList();
             return new Left(units.Where(u => u.Recruits > 0).Select(u => u.Id).ToList(), units.Count(u => u.Recruits == 0 && !u.Timid), units.Count(u => u.Recruits == 0 && u.Timid));
         }
     }

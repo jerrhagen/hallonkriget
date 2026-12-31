@@ -23,7 +23,6 @@ namespace Hallonkriget.Sim;
 /// Reflex 4, hallonsnåret: en liten vakt står där, och svarar när någon annan gör det (GameState.ComputerThicket.cs).
 /// Reflex 5, beredskap: när en granne har byggt en loge bygger den sin egen och beställer en första trupp (GameState.ComputerAlarm.cs).
 /// Reflex 6, platserna: gubben tar dem och går hem i tid, och några soldater vaktar (GameState.ComputerHero.cs). Bara på kartor med platser.
-/// Reflex 7, vakten från start: några åt gången går till hallonsnåret innan gården har en loge (GameState.ComputerWatch.cs).
 /// </summary>
 public sealed partial class GameState
 {
@@ -62,7 +61,7 @@ public sealed partial class GameState
             ChooseRecipes(player, plan);
             Arm(player, plan, level);
             MergeAtHome(player.Id, home);
-            if (!StandWatch(player, ai, plan, level, home)) HoldThicket(player, ai, plan, level, home);
+            HoldThicket(player, ai, plan, level, home);
             Defend(player, ai, home);
             Attack(player, ai, plan, level, home);
             PlayHero(player, ai, plan, home);
@@ -605,7 +604,7 @@ public sealed partial class GameState
         return n;
     }
 
-    /// <summary>Soldater som kan anfalla: inte gubben och hans följe, och inte kaffedrängarna.</summary>
+    /// <summary>Soldater som kan anfalla: inte gubben och hans gäng, och inte kaffedrängarna.</summary>
     public int ArmySize(byte player)
     {
         int n = 0;
@@ -613,12 +612,6 @@ public sealed partial class GameState
             if (p.Owner == player && p.Role == PersonRole.Soldier && IsFighter(p)) n++;
         return n;
     }
-
-    /// <summary>
-    /// Armén utom det som är kvar av vakten från start. Den har alla, och den är ingen upprustning: datorn anfaller, bygger logen och
-    /// räknar grannens soldater som om vakten inte fanns.
-    /// </summary>
-    private int Armed(byte player) => IntMath.Max(0, ArmySize(player) - _players[player].Watch);
 
     private bool IsFighter(Person p) => p.Unit >= 0 && !Data.Units[p.Unit].Household && !Data.Units[p.Unit].Server;
 
@@ -652,8 +645,7 @@ public sealed partial class GameState
         var foe = _groups[threat.Group];
         if (foe.Order == GroupOrder.AttackBuilding || (foe.Order == GroupOrder.AttackGroup && !ai.Guard.Contains(foe.Target)))
         {
-            // Den som bara kommer med sin vakt från start har inte börjat kriget.
-            if (Armed(foe.Owner) > 0) ai.WasAttacked = true;
+            ai.WasAttacked = true;
             CallGuardsHome(player.Id, ai);
         }
         var stand = LastStand(player.Id, ai, home);
@@ -711,7 +703,7 @@ public sealed partial class GameState
     /// </summary>
     private void Attack(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, Building home)
     {
-        int army = Armed(player.Id) - Guards(player.Id), theirs = ArmyAgainst(player.Id, home);
+        int army = ArmySize(player.Id) - Guards(player.Id), theirs = ArmyAgainst(player.Id, home);
         if (!ai.Attacking)
         {
             // När striden väl har börjat räcker en mindre armé, och den som är dubbelt så stark går till motanfall med ännu färre.
@@ -795,7 +787,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Soldaterna hos den spelare armén ska möta härnäst.</summary>
-    private int ArmyAgainst(byte player, Building home) => EnemyToAttack(player, home) is var enemy && enemy != GameMap.NoOwner ? Armed(enemy) : 0;
+    private int ArmyAgainst(byte player, Building home) => EnemyToAttack(player, home) is var enemy && enemy != GameMap.NoOwner ? ArmySize(enemy) : 0;
 
     /// <summary>
     /// Hinner de som väntar hemma fram och slåss innan nästa kafferast? Annars står de stilla framför fienden
@@ -1086,10 +1078,6 @@ public sealed class ComputerState
     /// <summary>Några har gått till snåret för att störa grannens klocka. Det görs en gång, tills klockan har gått tillbaka en bit och kommer dit igen.</summary>
     internal bool HasDisturbed { get; set; }
 
-    /// <summary>Några ur vakten från start har gått till snåret innan gården hade en loge, och ticket då nästa får gå (StandWatch).</summary>
-    internal bool OnWatch { get; set; }
-    internal int WatchNext { get; set; }
-
     /// <summary>Vem som anfalls först av två grannar som är lika nära: den med lägst tal. Dras när datorn börjar spela.</summary>
     internal int[] Grudges { get; init; } = System.Array.Empty<int>();
 
@@ -1138,12 +1126,6 @@ public sealed class ComputerState
         h.Add(AttackedAt);
         h.Add(JamAt);
         h.Add(HasDisturbed);
-        // Bara i en match med en vakt från start: uppdragens summor är desamma som innan den fanns.
-        if (WatchNext != 0)
-        {
-            h.Add(OnWatch);
-            h.Add(WatchNext);
-        }
         foreach (int g in Grudges) h.Add(g);
         h.Add(Taste);
         Hero?.AddToHash(ref h);

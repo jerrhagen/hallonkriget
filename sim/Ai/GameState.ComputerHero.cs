@@ -15,7 +15,7 @@ namespace Hallonkriget.Sim;
 /// datorn gör exakt som förut.
 ///
 /// Gubben gör en sak i taget, den första i listan som gäller (Decide): går hem när han är slut eller när de är för många, hjälper
-/// till när gården anfalls, går med när armén anfaller, och går annars till en plats. Följet går med honom överallt utom till grannens gård. Han väljer den som snabbast ger något: vägen
+/// till när gården anfalls, går med när armén anfaller, och går annars till en plats. Han väljer den som snabbast ger något: vägen
 /// dit, tiden det tar att hissa vimpeln och en del av tiden tills den betalar. En egen plats som snart betalar går före.
 ///
 /// Soldater som blir över vaktar en plats på den egna sidan (GuardPlaces), och går dit och röjer när någon annan står där.
@@ -59,7 +59,7 @@ public sealed partial class GameState
         var level = HeroLevel.For(player.Difficulty);
         var state = ai.Hero ??= new ComputerHero();
         SendHeroOut(player, ai, state, plan, level, home);
-        LeadRetinue(player.Id, state, level, home);
+        LeadGang(player.Id, state, level, home);
     }
 
     private void SendHeroOut(Player player, ComputerState ai, ComputerHero state, ComputerPlan plan, HeroLevel level, Building home)
@@ -106,22 +106,23 @@ public sealed partial class GameState
         MoveGroup(player.Id, g.Id, to);
     }
 
-    /// <summary>Så många rutor före gubben står följet, åt grannens håll, och så lite spelar det ingen roll att de står fel.</summary>
-    private const int RetinueAhead = 2, RetinueSlack = 2;
+    /// <summary>Så många rutor före gubben står gänget, åt grannens håll, och så lite spelar det ingen roll att de står fel.</summary>
+    private const int GangAhead = 2, GangSlack = 2;
 
     /// <summary>
-    /// Följet går med gubben till platserna, strax före honom, och hem igen. När han är med armén, sitter i tornet eller vilar står det
-    /// vid stugan: det är till för platserna och de små mötena där. Den som är trött går hem till dess att den är pigg, som han.
+    /// Gänget går med gubben till platserna, strax före honom, och hem igen. När han är med armén, sitter i tornet eller vilar står det
+    /// vid stugan: det är till för platserna och de små mötena där. När det gick med honom överallt förlorade den låtsade nybörjaren
+    /// oftare. Den som är trött går hem tills den är pigg, som han.
     /// </summary>
-    private void LeadRetinue(byte player, ComputerHero state, HeroLevel level, Building home)
+    private void LeadGang(byte player, ComputerHero state, HeroLevel level, Building home)
     {
-        if (!_groups.Exists(g => g.Owner == player && !g.IsEmpty && Data.Units[g.Unit].Retinue)) return;
+        if (!HasGang) return;
         var his = HeroOf(player) is { Group: >= 0 } hero ? _groups[hero.Group] : null;
         bool withHim = his is not null && state.Errand is HeroErrand.Visit or HeroErrand.Fight;
         var rival = EnemyToAttack(player, home) is var enemy && enemy != GameMap.NoOwner ? HomeOf(enemy)!.Entrance : home.Entrance;
         foreach (var g in _groups)
         {
-            if (g.Owner != player || g.IsEmpty || !Data.Units[g.Unit].Retinue) continue;
+            if (g.Owner != player || g.IsEmpty || !Data.Units[g.Unit].Gang) continue;
             bool goes = withHim && AverageMood(g) >= (WaitsAtHome(g, home) ? level.FitPercent : level.HomePercent);
             if (goes && his!.Order == GroupOrder.AttackGroup)
             {
@@ -130,8 +131,8 @@ public sealed partial class GameState
             }
             // Den som slåss där gubben är slåss klart.
             if (goes && g.InBattle && g.Order == GroupOrder.Idle) continue;
-            var to = Towards(goes ? his!.Anchor : Doorstep(home), rival, RetinueAhead);
-            if (g.Order is GroupOrder.Idle or GroupOrder.Move && Chebyshev(g.Anchor, to) <= RetinueSlack) continue;
+            var to = Towards(goes ? his!.Anchor : Doorstep(home), rival, GangAhead);
+            if (g.Order is GroupOrder.Idle or GroupOrder.Move && Chebyshev(g.Anchor, to) <= GangSlack) continue;
             MoveGroup(player, g.Id, to);
         }
     }
@@ -249,15 +250,15 @@ public sealed partial class GameState
 
     // ---- Striden ----
 
-    /// <summary>De som är emot honom vid rutan, mot honom själv, det egna folket där och följet som går med honom dit.</summary>
+    /// <summary>De som är emot honom vid rutan, mot honom själv, det egna folket där och gänget som går med honom dit.</summary>
     private bool Dares(byte player, TilePoint at, int own, HeroLevel level)
     {
         int foes = 0, friends = own;
-        var hero = HeroOf(player);
+        var hero = HasGang ? HeroOf(player) : null;
         foreach (var p in _people)
         {
             if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.Unit < 0 || Data.Units[p.Unit].Server) continue;
-            bool along = p.Owner == player && Data.Units[p.Unit].Retinue && hero is not null && Chebyshev(p.Tile, hero.Tile) <= DangerRadius;
+            bool along = hero is not null && p.Owner == player && Data.Units[p.Unit].Gang && Chebyshev(p.Tile, hero.Tile) <= DangerRadius;
             if (!along && Chebyshev(p.Tile, at) > DangerRadius) continue;
             if (AreEnemies(p.Owner, player)) foes += WorthOf(p);
             else if (!IsHero(p)) friends += WorthOf(p);

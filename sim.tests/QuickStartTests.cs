@@ -193,8 +193,7 @@ public class QuickStartTests
     {
         var s = Quick("grannarna", computer: true);
         for (int i = 0; i < 15 * 600; i++) s.Tick(Array.Empty<Command>());
-        // Vakterna från start slåss vid snåret, och de som ger upp där är inte hungriga.
-        Assert.All(s.Players, p => Assert.Equal(0, p.GaveUp - p.SoldiersLost));
+        Assert.All(s.Players, p => Assert.Equal(0, p.GaveUp));
         Assert.All(s.Players, p => Assert.True(p.Produced[s.Data.GoodIndex("knackebrod")] > 0));
     }
 }

@@ -130,15 +130,12 @@ public class PlaceLessonTests
         Assert.DoesNotContain(Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game), l => l.NextPlace);
     }
 
-    /// <summary>Den som har ett följe får höra att det ska med. Med räfsor från start i stället säger ingen något om ett följe.</summary>
+    /// <summary>Gänget ska med till platserna, och rådet säger vad det heter på gården.</summary>
     [Theory]
     [InlineData(Faction.Torpet)]
     [InlineData(Faction.Storgarden)]
-    public void TheRetinueIsInTheAdviceOnlyWhenThereIsOne(Faction faction)
-    {
-        Assert.All(Of(faction).Where(l => l.TakePlace >= 0 || l.NextPlace), l => Assert.Contains("följet", l.Text));
-        Assert.DoesNotContain(Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.RakeGuard, places: PlaceRule.Places), l => l.Text.Contains("följet"));
-    }
+    public void TheGangIsInTheAdvice(Faction faction) =>
+        Assert.All(Of(faction).Where(l => l.TakePlace >= 0 || l.NextPlace), l => Assert.Contains(TestData.Game.Unit("ganget").NameIn(faction), l.Text));
 
     /// <summary>Strax innan platsen ger något ska gubben dit. Inte när han är där, inte när fickan är full, och aldrig efteråt.</summary>
     [Fact]

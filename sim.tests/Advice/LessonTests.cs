@@ -428,7 +428,7 @@ public class LessonTests
     [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
     public void ASecondCoffeeBearerIsAskedForWhenThereAreMoreThanTen(Faction me)
     {
-        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.NoGuard, (me, false), (me == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, false)));
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (me, false), (me == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, false)));
         int bearer = TestData.Game.Unit("kaffedrangen").Index;
         var second = Lesson.ParseMatch(TestData.Read("radgivare.json"), me, TestData.Game).Single(l => l.Until.Any(c => c.Index == bearer && c.Count == 2));
         s.Players[0].Equipped[bearer] = 1;
@@ -557,10 +557,9 @@ public class LessonTests
     public void AMatchStartsWithAdvice(Faction faction)
     {
         var lessons = Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game);
-        Assert.InRange(lessons.Length, 10, 38);
+        Assert.InRange(lessons.Length, 10, 37);
         var farm = new Farm(start: new TilePoint(5, 5));
-        // Gården i provet har ingen vakt från start, så rådet om den är redan förbi.
-        foreach (var l in lessons) Assert.Equal(l.Watch, l.IsFollowed(farm.State, 0));
+        foreach (var l in lessons) Assert.False(l.IsFollowed(farm.State, 0), l.Text);
         foreach (var c in lessons.SelectMany(l => l.Until).Where(c => c.Kind == ConditionKind.Placed))
             Assert.True(TestData.Game.Buildings[c.Index].AllowedFor(faction), TestData.Game.Buildings[c.Index].Id);
         Assert.Equal(lessons[0].Text, Listen(farm.State, Teacher(lessons), 100)[0].Text);

@@ -255,7 +255,7 @@ public partial class BuildingPage : Page
         });
         Hud.Card.Explain(button, c =>
         {
-            if (_asked == b.Id) c.Title($"Riv {b.Def.Name.ToLowerInvariant()}?").Line("Klicka en gång till.", Style.Red);
+            if (_asked == b.Id) c.Title($"Riv {NarratorLines.Small(b.Def.Name)}?").Line("Klicka en gång till.", Style.Red);
             else c.Title("Riv").Line(b.Stage == BuildingStage.Construction || b.Def.IsWall ? "Försvinner genast. Materialet kommer inte tillbaka."
                 : "Tar en halv minut. Bärarna hinner hämta en del av det som ligger här. Materialet kommer inte tillbaka.");
         });
@@ -878,7 +878,7 @@ public partial class BuildingPage : Page
         var list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 1);
         var recruit = Data.Professions[Data.ProfessionIndex("rekryt")];
-        foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Hero && u.Fixed is null && Hud.State.IsUnlocked(Hud.Me, u)))
+        foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Household && u.Fixed is null && Hud.State.IsUnlocked(Hud.Me, u)))
         {
             // Nio enheter ska få plats utan att rulla.
             var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 32), Phone.Tall(37));

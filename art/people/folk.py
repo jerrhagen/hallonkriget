@@ -126,6 +126,14 @@ ANSIKTEN = {
     "t_slangbellepojkarna": _p(RAG, 0.8, frakn=True, bryn=0.8),
     "t_slangbellepojkarna_2": _p(RAG, 0.98, frakn=True, bryn=1.0),
     "t_kaffedrangen": _p(HO, 0.98, bryn=0.9),
+    "t_ganget": _p("#efe7d6", 1.06, bryn=1.5, glasogon=True),
+    "t_ganget_2": _p(DAMM, 1.02, bryn=1.6),
+    "t_ganget_3": _p(SOT, 1.05, bryn=1.4),
+    "t_ganget_4": _p("#efe7d6", 0.9, harform="flator", bryn=1.0),
+    "s_ganget": Ansikte("potatis", 1.15, har=GRA, skagg=GRA, skaggform="valross", rynkor=2, kind=1.3, rod=0.8, bryn=1.5),
+    "s_ganget_2": Ansikte("lang", 1.15, har=GRA, skaggform="stubb", rynkor=2, haka=0.6, lang=2, kind=-0.7, bryn=1.3),
+    "s_ganget_3": Ansikte("trubb", 1.1, har=VIT, skagg=VIT, skaggform="stort", rynkor=2, kind=0.5, bryn=1.7),
+    "s_ganget_4": Ansikte("krok", 1.1, har=BRUN, skagg=BRUN, skaggform="polis", glasogon=True, rynkor=1, haka=0.4, bryn=1.2),
     "s_kusk": Ansikte("potatis", 1.1, har=VIT, skagg=VIT, skaggform="polis", kind=1.2, rynkor=2, rod=0.85, bryn=1.5),
     "s_cyklist": Ansikte("spets", 1.1, har=GUL, rynkor=0, lang=1, haka=-0.7, bryn=0.7, frakn=True, glasogon=True),
     "s_cyklist_2": Ansikte("trubb", 1.0, har=ROD, skagg=ROD, skaggform="borst", haka=0.5, kind=0.4, bryn=1.2),
@@ -371,6 +379,18 @@ SOLDATER: dict[str, tuple[Soldat, ...]] = {
         Soldat(Sida(POJKDRAKT, "keps_bak", POJKE), "slangbella", "hand", "skjut_slang"),
         Soldat(Sida(_k(POJKDRAKT, farg="#8fa5bd", monster=None, byxor="#4f5d70", ficka=None, knappar="#e9e2cf"), "skolmossa", POJKE), "slangbella", "hand", "skjut_slang")),
     # Kaffepigan
+    # Kortlaget: Algots kamrater, var och en i sina egna kläder och med det som stod närmast dörren
+    "t_ganget": (
+        Soldat(Sida(_t("#e6d9b8", rutigt("#8a4a34", 7, 1.8), byxor="#4f5a66", vast="#6b4a3a", knappar="#e0b84a", snore=False, rand=None), "kapsyl", P_RUND), "kratta", "vapen", "rafsslag"),
+        Soldat(Sida(_t("#6d9484", byxor="#5d6d78", skor="stovel", sko="#3f4a52", scarf="#d8ab4e", snore=False), "ulltuss", P_LANG), "herdestav", "vapen", "rafsslag"),
+        Soldat(Sida(_t("#b98d7c", tvarrandigt("#f3ead6", 9, 2.6), byxor="#6d5a45", haklapp=True, hangslen="#6d5a45", snore=False), "notskal", PYSSLING), "spade", "vapen", "rafsslag"),
+        Soldat(Sida(_kl("#8f6d8a", prickigt("#f3ead6", 7, 1.2), forklade="#eee4cc", scarf="#a5553f"), "duk_gul", P_LITEN), "jordhacka", "vapen", "rafsslag")),
+    # Jaktlaget: Holgers kamrater, i det de har på sig när de jagar
+    "s_ganget": (
+        Soldat(Sida(Drakt("#7d8a5a", byxor="#5b5f58", vast="#5a4a34", knappar="#c9a24a", balte="#4a3424", skor="stovel", sko="#3a302a"), "fjallhatt", RUND), "rafsa", "vapen", "rafsslag"),
+        Soldat(Sida(Drakt("#a5553f", rutigt("#5b2a20", 8, 2.4), byxor="#6b5a44", byxliv=True, hangslen="#3f3a35", skor="stovel", sko="#4a3a2c"), "skinnmossa", LANG), "spade", "vapen", "rafsslag"),
+        Soldat(Sida(Drakt("#b8ab92", STICKAT, byxor="#5b4a3a", scarf="#66774a", skor="stovel", sko="#3a3230", rand="ja"), "sloka", BRED), "rafsa", "vapen", "rafsslag"),
+        Soldat(Sida(Drakt("#cfc6b0", byxor="#4f5a48", vast="#66774a", knappar="#d6c9a4", ficka="klocka", strumpa="#b8ab92", skor="kanga", sko="#4a3a2c"), "filthatt_gra", MANNISKA), "herdestav", "vapen", "rafsslag")),
     "s_kaffedrangen": (Soldat(Sida(_k(PIGKLADD, farg="#4a5f80", kjol="#4a5f80", bindel=True), "hatta", SMAL), "bricka", "bricka", "bjud_bricka"),),
 }
 

@@ -40,6 +40,9 @@ public sealed record PlaceDef(int Index, string Id, string Name)
 /// <summary>Reglerna för platserna, från data/platser.json. De används i sim/Places.</summary>
 public sealed record PlaceRules(int TakeTicks, int TakeRadius, int ClearRadius, int Room, PlaceDef[] Kinds)
 {
+    /// <summary>Så många är gubbens gäng på varje gård (enheten med gang i units.json). Noll: inget gäng.</summary>
+    public int Gang { get; init; }
+
     /// <summary>Slaget med det här id:t, som i places i kartans fil, eller null.</summary>
     public PlaceDef? Find(string id)
     {
@@ -73,7 +76,7 @@ public sealed record PlaceRules(int TakeTicks, int TakeRadius, int ClearRadius, 
             kinds.Add(k);
         }
         int Rule(string name, int most) => root.GetProperty(name).GetInt32() is var n && n >= 0 && n <= most ? n : throw new GameDataException($"{where}: {name} ska vara 0 till {most}");
-        var rules = new PlaceRules(Rule("take_seconds", 600) * GameState.TicksPerSecond, Rule("take_radius", 10), Rule("clear_radius", 40), Rule("room", 5), kinds.ToArray());
+        var rules = new PlaceRules(Rule("take_seconds", 600) * GameState.TicksPerSecond, Rule("take_radius", 10), Rule("clear_radius", 40), Rule("room", 5), kinds.ToArray()) { Gang = Rule("gang", 10) };
         return rules.TakeTicks > 0 ? rules : throw new GameDataException($"{where}: take_seconds ska vara minst 1");
     }
 
@@ -83,6 +86,7 @@ public sealed record PlaceRules(int TakeTicks, int TakeRadius, int ClearRadius, 
         h.Add(TakeRadius);
         h.Add(ClearRadius);
         h.Add(Room);
+        h.Add(Gang);
         h.Add(Kinds.Length);
         foreach (var k in Kinds)
         {

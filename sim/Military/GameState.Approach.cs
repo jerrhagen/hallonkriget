@@ -24,8 +24,8 @@ public sealed partial class GameState
     /// </summary>
     internal bool IsApproaching(Group g, byte player)
     {
-        // Gubbens följe tar aldrig ett hus. Det är ute vid platserna, och det är inget anfall.
-        if (g.IsEmpty || !AreEnemies(g.Owner, player) || Data.Units[g.Unit] is { Server: true } or { Retinue: true }) return false;
+        // Gubbens gäng tar aldrig ett hus. Det är ute vid platserna, och det är inget anfall.
+        if (g.IsEmpty || !AreEnemies(g.Owner, player) || Data.Units[g.Unit] is { Server: true } or { Gang: true }) return false;
         if (IsBattlefield) return IsAdvancing(g, player);
         // Med platser på kartan är gubben ute och går jämt, ofta förbi någons gård. Det är inget anfall förrän han ska ta ett hus.
         if (PlaceRule == PlaceRule.Places && Data.Units[g.Unit].Hero && g.Order != GroupOrder.AttackBuilding) return false;
