@@ -48,6 +48,9 @@ public sealed partial class AlarmBar : VBoxContainer
         GrowHorizontal = GrowDirection.Both;
         OffsetTop = Narrator.Top;
         AddThemeConstantOverride("separation", 2);
+        // En text som bryts vet sin höjd först när den har fått sin bredd: första gången är den en bokstav bred och högre än skärmen. Krympte
+        // rutan först vid nästa uppdatering hoppade det som läser hur långt ner den når (tecknen, knapparna vid ett husbygge) ut ur bild.
+        MinimumSizeChanged += () => Size = Vector2.Zero;
     }
 
     public override void _Ready()
