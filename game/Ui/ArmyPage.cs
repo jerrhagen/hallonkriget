@@ -13,7 +13,8 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Arméfliken: alla grupper, och överst de valda med humör, skott, bränsle, medaljer, kaffet under rasten
 /// och formationens kommandon. Är flera valda gäller kommandona alla. Algot, Holger och kaffedrängen har bara de order de har nytta av
-/// (IsLoner). Först i listan står Sixten eller Major (PetRow), som inte är någon soldat men skickas härifrån också. Fällan ligger längst ner, vad som än är valt.
+/// (IsLoner). Först i listan står Sixten eller Major (PetRow), som inte är någon soldat men skickas härifrån också. Fällan och logen ligger längst ner, vad som än är valt.
+/// Är det lågt eller spelar man med fingrarna står logen först på Sixtens eller Majors rad i stället, för den raden rullar aldrig undan.
 /// </summary>
 public partial class ArmyPage : Page
 {
@@ -66,7 +67,7 @@ public partial class ArmyPage : Page
 
     private List<Group> Chosen => GroupOrders.Chosen(Hud);
 
-    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups) + "/" + Hud.SelectedSoldier?.Id + "/" + Low + "/" + Tablet.Fingers + "/" + (Hud.Home.Away is not null) + "/" + (Chosen.All(IsLoner) && CanRegroup(Chosen)) + "/" + Hud.Ticking + "/" + (Hud.Pet is not null);
+    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups) + "/" + Hud.SelectedSoldier?.Id + "/" + Low + "/" + Tablet.Fingers + "/" + (Hud.Home.Away is not null) + "/" + (Chosen.All(IsLoner) && CanRegroup(Chosen)) + "/" + Hud.Ticking + "/" + (Hud.Pet is not null) + "/" + (Hud.Lodge is not null);
 
     protected override void Build()
     {
@@ -107,7 +108,9 @@ public partial class ArmyPage : Page
         // Sixten eller Major ligger ovanför det som rullar: listan går till den valda gruppen, men honom ska man alltid hitta.
         var rows = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         rows.AddThemeConstantOverride("separation", 3);
-        if (Hud.Pet is not null) rows.AddChild(PetRow());
+        var lodge = LodgeInTop ? LodgeButton(Tick) : null;
+        if (Hud.Pet is not null) rows.AddChild(PetRow(lodge));
+        else if (lodge is not null) rows.AddChild(Row(3).With(lodge));
         AddChild(rows.With(scroll.Rolling(list)));
         KeepPlace(scroll, person ?? first, touched);
         // Med musen är det skift som samlar ihop dem, och när den släpps är det klart.
@@ -123,7 +126,7 @@ public partial class ArmyPage : Page
     {
         var trap = Hud.IsField ? null : TrapButton(Tablet.Fingers ? Named : Low ? Command : Cell);
         if (trap is not null) trap.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        if (!Tablet.Fingers) return trap;
+        if (!Tablet.Fingers) return !LodgeInTop && LodgeButton(Cell) is { } lodge ? trap is null ? lodge : Row(3).With(trap, lodge) : trap;
         // Utan skift och med ett finger är det svårare att samla ihop hela armén.
         var all = new IconButton(Icons.Symbol("folk", Hud.Faction), Named, Style.BigButton) { IconSize = 34, Caption = "Välj alla" };
         all.OnPress(() => Hud.SelectGroups(Fighters().Select(g => g.Id).ToList(), ticking: InList));
@@ -215,6 +218,27 @@ public partial class ArmyPage : Page
             .Line("Läggs ut på en ruta och gillras av en hantlangare. Fienden ser den inte.")
             .Line($"{Hud.State.Traps.Count(t => t.Owner == Hud.Me)} av högst {GameState.MaxTraps}."));
         return trap;
+    }
+
+    /// <summary>Öppnar logen, också från de andra flikarna.</summary>
+    public const Key LodgeKey = Key.F6;
+
+    /// <summary>Det som ligger längst ner rullar med listan i ett lågt fönster, och med fingrarna är det fullt där.</summary>
+    private bool LodgeInTop => Low || Tablet.Fingers;
+
+    /// <summary>Till logens beställningar, utan att kameran lämnar det man tittar på. Finns inte utan en färdig loge.</summary>
+    private IconButton? LodgeButton(float side)
+    {
+        if (Hud.Lodge is not { } any) return null;
+        var b = new IconButton(Icons.House(any.Def, Hud.Faction), side, Style.BigButton) { IconSize = side * 0.8f, KeyName = LodgeKey.ToString(), SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        b.OnPress(Hud.OpenLodge);
+        Hud.Card.Explain(b, c =>
+        {
+            if (Hud.Lodge is not { } lodge) return;
+            int waits = Hud.Waiting.Orders(lodge).Sum(o => o.Count);
+            c.Title(WithKey(lodge.Def.Name, LodgeKey)).Line("Beställ nya soldater. Kartan ligger kvar där du tittar.").Line(waits > 0 ? $"{waits} i kö." : "");
+        });
+        return b;
     }
 
     private IEnumerable<Person> Members(Group g) => GroupStatus.Members(Hud, g);
@@ -333,7 +357,7 @@ public partial class ArmyPage : Page
     /// Sixten eller Major: vad han gör just nu, i två rader så att det mesta får plats. Ett klick visar honom på kartan och väljer honom,
     /// så att nästa klick på kartan skickar honom.
     /// </summary>
-    private Control PetRow()
+    private Control PetRow(Control? before)
     {
         var (b, row) = LongRow();
         b.OnPress(() =>
@@ -365,7 +389,8 @@ public partial class ArmyPage : Page
             says.Text = pet.Doing;
             MenuParts.SetChosen(b, Hud.ScoutSelected);
         });
-        return InLine(b);
+        // Med fingrarna är platsen framför raden tom annars, för honom kryssar man inte i.
+        return before is null ? InLine(b) : Row(3).With(before, b.Fill());
     }
 
     private void ShowPet()
