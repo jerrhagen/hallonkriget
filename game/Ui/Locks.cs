@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
+using System.Collections.Generic;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
@@ -8,10 +8,9 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Vilka i en grupp som inte går fast gruppen får order att gå. Den som har en fiende intill sig är låst i närstrid och stannar tills
-/// fienden är borta, också när det är någon som arbetar (CivilianReach), och den som skjuter stannar så länge någon är inom räckhåll (UpdateSoldier i sim/Military/GameState.Military.cs).
-/// Vedkatapulten når ingen som står för nära och går ifrån den (IsTarget). Algot, Holger och den som bär kaffet går alltid. Raden om gruppen, ordet över den, krysset på kartan och
-/// ringen på gruppens tecken (GroupTokens) frågar alla här, så ändras regeln i simuleringen ändras den här på ett ställe. Av andras grupper räknas bara de som syns.
+/// Vilka i en grupp som inte går fast gruppen får order att gå. Vem som hålls kvar, och av vad, säger simuleringen (GameState.HoldOf); här
+/// räknas de bara. Raden om gruppen, ordet över den, krysset på kartan, knappen Reträtt och ringen på gruppens tecken (GroupTokens) frågar alla här. Av andras grupper räknas bara
+/// de som syns, och bara när den som håller dem kvar också gör det.
 /// </summary>
 public sealed class Locks
 {
@@ -51,22 +50,29 @@ public sealed class Locks
 
     private Count Look(Group g)
     {
-        var unit = _hud.Data.Units[g.Unit];
         bool mine = g.Owner == _hud.Me;
-        var members = GroupStatus.Members(_hud, g).Where(p => p.Job == PersonJob.Soldiering && (mine || _hud.Eyes.Sees(p))).ToList();
-        if (unit.Hero || unit.Server) return new(0, 0, members.Count);
-        // De som är ute på kartan, soldater och andra. Den som har gett upp och är på väg hem är inte i vägen för någon.
-        var foes = _hud.State.People.Where(q => !q.Inside && q.Mood > 0 && q.Job is not (PersonJob.ToHome or PersonJob.Resting) && _hud.State.AreEnemies(q.Owner, g.Owner) && (mine || _hud.Eyes.Sees(q))).ToList();
-        int locked = 0, shooting = 0;
-        foreach (var p in members)
+        int locked = 0, shooting = 0, all = 0;
+        foreach (var p in GroupStatus.Members(_hud, g))
         {
-            // Den som inte kan slåss utan skott går, vem som än står intill.
-            if (unit.IsRanged && p.Shots <= 0 && unit.Melee <= 0) continue;
-            if (foes.Any(q => Apart(p, q) is var far && far <= 1 && far >= unit.MinRange)) locked++;
-            else if (unit.IsRanged && p.Shots > 0 && p.Foe >= 0 && foes.Find(q => q.Id == p.Foe) is { } foe && Apart(p, foe) is var away && away <= unit.Range && away >= unit.MinRange) shooting++;
+            if (p.Job != PersonJob.Soldiering || !mine && !_hud.Eyes.Sees(p)) continue;
+            all++;
+            var hold = _hud.State.HoldOf(p);
+            if (hold != Hold.None && !mine && !SeesHolder(p, hold)) continue;
+            switch (hold)
+            {
+                case Hold.Melee: locked++; break;
+                case Hold.Shooting: shooting++; break;
+            }
         }
-        return new(locked, shooting, members.Count);
+        return new(locked, shooting, all);
     }
 
-    private static int Apart(Person p, Person q) => Math.Max(Math.Abs(p.Tile.X - q.Tile.X), Math.Abs(p.Tile.Y - q.Tile.Y));
+    /// <summary>Syns någon som kan vara den som håller kvar grannens soldat?</summary>
+    private bool SeesHolder(Person p, Hold hold)
+    {
+        var unit = _hud.Data.Units[p.Unit];
+        int far = hold == Hold.Shooting ? unit.Range : Math.Max(2, unit.Reach);
+        return !_hud.Eyes.IsOn || _hud.State.People.Any(q => !q.Inside && _hud.State.AreEnemies(q.Owner, p.Owner)
+            && Math.Max(Math.Abs(p.Tile.X - q.Tile.X), Math.Abs(p.Tile.Y - q.Tile.Y)) <= far && _hud.Eyes.Sees(q));
+    }
 }

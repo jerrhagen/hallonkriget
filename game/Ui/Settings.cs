@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Game.Audio;
 using Hallonkriget.Game.View;
@@ -55,6 +56,19 @@ public static class Settings
     public static bool LivelyTrees { get; private set; } = true;
     private static bool HasOwnTrees => Tablet.IsOn && !Phone.IsOn;
 
+    /// <summary>
+    /// [skarm] kartans_upplosning: så stor del av skärmens punkter, i procent åt vart håll, som kartan ritas i (WorldSurface). Gränssnittet
+    /// är alltid skarpt. Bara den som har valt något annat än förvalet (Tablet.WorldPoints) har det i filen, så att ett nytt förval når alla
+    /// andra. --upplosning=halv går före.
+    /// </summary>
+    public static readonly int[] WorldShares = { 100, 75, 67, 50 };
+    public static int WorldPoints { get; private set; } = AskedPoints ?? Tablet.WorldPoints;
+
+    private static int? AskedPoints => Arguments.Parse().GetValueOrDefault("upplosning") switch
+    {
+        "full" => 100, "tre-fjardedelar" => 75, "tva-tredjedelar" => 67, "halv" => 50, _ => (int?)null,
+    };
+
     /// <summary>[skarm] helskarm och storlek.</summary>
     public static bool Fullscreen { get; private set; } = Tablet.IsOn;
     public static int Scale { get; private set; } = Phone.IsOn ? 180 : Tablet.IsOn ? 115 : 100;
@@ -102,6 +116,9 @@ public static class Settings
             Fullscreen = file.GetValue("skarm", "helskarm", Fullscreen).AsBool();
             Scale = file.GetValue("skarm", "storlek", Scale).AsInt32();
             if (Array.IndexOf(Scales, Scale) < 0) Scale = Phone.IsOn ? 180 : 100;
+            // En skärmbild från kommandoraden har alla punkter, vad spelaren än har valt, om den inte ber om annat.
+            if (AskedPoints is null && window is not null) WorldPoints = file.GetValue("skarm", "kartans_upplosning", WorldPoints).AsInt32();
+            if (Array.IndexOf(WorldShares, WorldPoints) < 0) WorldPoints = Tablet.WorldPoints;
             LargeText = file.GetValue("skarm", "stor_text", LargeText).AsBool();
             DayAndNight = file.GetValue("skarm", "dygn", DayAndNight).AsBool();
             LivelyTrees = HasOwnTrees ? file.GetValue("platta", "traden", "").AsString() != "enkelt" : file.GetValue("skarm", "levande_trad", LivelyTrees).AsBool();
@@ -148,6 +165,7 @@ public static class Settings
     public static void SetFilmSeen() => Store(() => FilmSeen = true);
     public static void SetFullscreen(bool on) => Store(() => Fullscreen = on, window: true);
     public static void SetScale(int percent) => Store(() => Scale = percent, window: true);
+    public static void SetWorldPoints(int percent) => Store(() => WorldPoints = percent);
     public static void SetLargeText(bool on) => Store(() => LargeText = on);
     public static void SetDayAndNight(bool on)
     {
@@ -182,6 +200,7 @@ public static class Settings
         }
         file.SetValue("skarm", "helskarm", Fullscreen);
         file.SetValue("skarm", "storlek", Scale);
+        if (WorldPoints != Tablet.WorldPoints) file.SetValue("skarm", "kartans_upplosning", WorldPoints);
         file.SetValue("skarm", "stor_text", LargeText);
         file.SetValue("skarm", "dygn", DayAndNight);
         if (!HasOwnTrees) file.SetValue("skarm", "levande_trad", LivelyTrees);

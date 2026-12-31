@@ -195,6 +195,8 @@ public sealed class Waiting
 
     public bool IsStorming(Group g) => Of(CommandType.StormGroup).Any(c => c.A == g.Id);
 
+    public bool IsRetreating(Group g) => Of(CommandType.RetreatGroup).Any(c => c.A == g.Id);
+
     /// <summary>Lillstugans kö med det som är beställt och borttaget.</summary>
     public IReadOnlyList<ProfessionDef> Queue(Building b)
     {

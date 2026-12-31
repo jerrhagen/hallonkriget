@@ -6,6 +6,7 @@
     python tools/matspelet.py ny timme --sikt          det här bygget två gånger: med Allt syns, och med Bara det man ser
     python tools/matspelet.py utzoomat                 hur många ting ritas med hela den största kartan i bild? Elva sena matcher, dag och natt.
                                                        Faller vid en tredjedel av det motorn tål (tio minuter, --samtidigt 3; med --mot också det andra bygget)
+    python tools/matspelet.py ny --platta --upplosning tva-tredjedelar halv   också med Kartans upplösning lägre, en spalt för varje
     python tools/matspelet.py ny --telefon             som på telefonen (ny och timme; de andra går också)
 
 Bygg med "dotnet build --no-incremental -p:Optimize=true" i båda, som i det färdiga spelet (utan --no-incremental byggs det som
@@ -89,6 +90,9 @@ def run(project, more, view, opts, quiet=False):
     if opts.telefon:
         args += ["--telefon", "--kanter=173,0"]
         size = "2424x1080"
+    if opts.platta:
+        args.append("--surfplatta")
+        size = "2000x1200"
     screen = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", f"-screen 0 {size}x24"]
     line = [*screen, os.environ.get("GODOT", "godot"), "--path", str(project), "--audio-driver", "Dummy", "--rendering-driver", "opengl3",
             "--fixed-fps", "60", "--resolution", size, "--", *args]
@@ -114,6 +118,8 @@ def main():
     parser.add_argument("--uppvarmning", type=int, default=120)
     parser.add_argument("--natt", action="store_true", help="klockan elva på kvällen i hällande regn, med alla lyktor tända")
     parser.add_argument("--telefon", action="store_true", help="i måltelefonens storlek och med dess gränssnitt")
+    parser.add_argument("--platta", action="store_true", help="i barnens plattas storlek och med dess gränssnitt")
+    parser.add_argument("--upplosning", nargs="+", default=[], choices=["tre-fjardedelar", "tva-tredjedelar", "halv"], help="en spalt till för varje steg av Kartans upplösning")
     parser.add_argument("--kamera", help="rutan i mitten, 24,12")
     parser.add_argument("--sikt", action="store_true", help="sista spalten är med regeln Bara det man ser")
     parser.add_argument("--samtidigt", type=int, default=3, help="så många spel åt gången i utzoomat, som räknar ting och inte tid")
@@ -122,7 +128,7 @@ def main():
     here = Path(__file__).resolve().parent.parent / "game"
     if "utzoomat" in opts.vyer:
         return far(([opts.mot.resolve()] if opts.mot else []) + [here], opts)
-    builds = ([(opts.mot.resolve(), [])] if opts.mot else []) + [(here, [])] + ([(here, ["--sikt=ser"])] if opts.sikt else [])
+    builds = ([(opts.mot.resolve(), [])] if opts.mot else []) + [(here, [])] + ([(here, ["--sikt=ser"])] if opts.sikt else []) + [(here, [f"--upplosning={step}"]) for step in opts.upplosning]
     for view in opts.vyer or VIEWS:
         zooms = VIEWS[view][1] or [None]
         laps = [[run(*build, view, opts) for build in builds] for _ in range(opts.varv)]

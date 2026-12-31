@@ -16,7 +16,7 @@ namespace Hallonkriget.Game.Ui;
 /// annars titta. Vad det blir står vid musen innan man klickar. De andra får en ring på kartan och på minikartan, ett ljud
 /// och en rad i pratet som går att klicka på. Det man ser av den som delar gård med en står i MapMarks.Mates.cs.
 /// </summary>
-public sealed partial class MapMarks : Node2D
+public sealed partial class MapMarks : Node2D, IStaysSharp
 {
     private const double Seconds = 8;
 
