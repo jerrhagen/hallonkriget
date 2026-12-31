@@ -63,15 +63,15 @@ Mätt den 31 december 2026, 200 slag per ruta med två arméer (±7), men 600 ti
 
 | | Slagfältet | Stora slaget |
 |---|---|---|
-| Torpet vinner på lätt, normal och svår | 56, 53, 64 | 36, 43, 51 |
-| Svår mot normal | 64 | 63 |
+| Torpet vinner på lätt, normal och svår | 56, 53, 64 | 40, 43, 47 |
+| Svår mot normal | 64 | 64 |
 | Normal mot lätt | 100 | 100 |
 | Svår mot lätt | 100 | 100 |
-| Striden på normal, från första slaget till sista man | 3,4 minuter | 3,4 minuter |
+| Striden på normal, från första slaget till sista man | 3,4 minuter | 3,3 minuter |
 | Hela slaget på normal | 7,2 minuter | 6,9 minuter |
 
 Fyra arméer på Stora slaget slåss i 5,5 minuter, två mot två i 4,6. Samma arméer väger olika beroende på hur många de är: på Stora slaget vinner Torpet 43 av 100 när två möts (1 000 slag, ±3) och 55 när fyra slåss och lägren turas om runt kartan, som i en match mot datorn (`--varannan`, 400 slag, ±5). Uppställningen är vald mitt emellan, så mät båda när den ändras.
 
-En låtsad nybörjare som väntar in datorn på lätt och sedan flyttar en grupp var tjugonde sekund vinner 99 av 100 på Slagfältet och 77 på Stora slaget. Skickar den i stället fram en grupp i taget från början vinner den 46 och 14.
+En låtsad nybörjare som väntar in datorn på lätt och sedan flyttar en grupp var tjugonde sekund vinner 99 av 100 på Slagfältet och 78 på Stora slaget. Skickar den i stället fram en grupp i taget från början vinner den 46 och 10.
 
 Små ändringar gör stor skillnad: en enda gris till åt Storgården på Stora slaget tog Torpet från 67 segrar av 100 till 41. Mät om när en armé, striden eller datorn ändras. `sim.tests/Battlefield` spelar ett hundratal slag med vida gränser och kräver att inget blir oavgjort.
