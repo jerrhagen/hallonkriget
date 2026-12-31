@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Events;
@@ -40,7 +41,7 @@ public sealed partial class Mascots
     private MascotPost Errand(Keeper k, Scout s)
     {
         var house = s.House >= 0 ? State.Buildings[s.House] : null;
-        string name = house?.Def.Name.ToLowerInvariant() ?? "";
+        string name = NarratorLines.Small(house?.Def.Name ?? "");
         string loot = s.Carrying >= 0 ? _match.Data.Goods[s.Carrying].Name.ToLowerInvariant() : "";
         string other = s.Quarry >= 0 && ScoutPet(s.Quarry) is { } prey ? prey.Called : "någon";
         var at = WorldView.TileCenter(s.Tile);
