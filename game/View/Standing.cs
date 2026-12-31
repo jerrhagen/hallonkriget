@@ -49,6 +49,13 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
     private readonly (float[] Data, int Count)?[] _casts;
     private readonly int[] _version;
 
+    /// <summary>Hur mycket som är gallrat i varje bit (Overview.Thinning), och hur mycket det ska vara.</summary>
+    private readonly int[] _thinned;
+    private int _thinning;
+
+    /// <summary>Så många millisekunder i en bildruta får gallringen ta. På väg in ska allt vara tillbaka med en gång.</summary>
+    private const float ThinTime = 1.5f;
+
     public Standing(GameMap map, Action<TilePoint, List<Sprite2D>> grow)
     {
         _map = map;
@@ -64,6 +71,7 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
         _waiting = new int[_chunks.Length];
         _casts = new (float[], int)?[_chunks.Length];
         _version = new int[_chunks.Length];
+        _thinned = new int[_chunks.Length];
         for (int i = 0; i < _chunks.Length; i++) AddChild(_chunks[i] = new Node2D { YSortEnabled = true, Visible = false });
     }
 
@@ -125,6 +133,7 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
         foreach (var sprite in sprites)
         {
             _chunks[chunk].AddChild(sprite);
+            if (_thinned[chunk] > 0) sprite.VisibilityLayer = Stays(tile, sprites.IndexOf(sprite), sprite, _thinned[chunk]) ? 1u : 0;
             Lay.Stand(sprite, lean);
             // Bara utåt: att ett träd har blivit stubbe gör biten högst lite för stor.
             var covers = (sprite.Transform * sprite.GetRect()).Grow(Sway);
@@ -205,9 +214,43 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
         return (data, count);
     }
 
-    /// <summary>Visar de bitar som når in i bilden och gömmer de andra. area är det som syns, i världens mått.</summary>
-    public void Show(Rect2 area)
+    // ---- På långt håll ----
+
+    /// <summary>
+    /// Står den kvar när så mycket är gallrat? Platsen avgör, så att det är samma varje gång. Det som betyder något (hallonen, plommonen,
+    /// stenen och skrotet) står alltid kvar. Skördarna gömmer bilder med Visible, så här används lagret i stället.
+    /// </summary>
+    private bool Stays(TilePoint tile, int index, Sprite2D sprite, int thinning)
     {
+        int turn = tile.X + tile.Y * 2 + index;
+        switch (_map.TerrainAt(tile))
+        {
+            case Terrain.RaspberryThicket or Terrain.PlumTree or Terrain.Stony or Terrain.ScrapHeap: return true;
+            case Terrain.Field: return thinning < 2 || index % 3 != 1 && (thinning == 2 || index % 3 != 0);
+        }
+        // Skogen: vartannat träd när hela den största kartan syns. Det är så tätt att kronorna ändå går ihop.
+        if (sprite.RegionRect.Size.Y * sprite.Scale.Y > 110) return thinning < 3 || turn % 2 == 0;
+        return thinning switch { 1 => turn % 2 == 0, 2 => turn % 4 == 0, _ => false };
+    }
+
+    private void Thin(int chunk)
+    {
+        _thinned[chunk] = _thinning;
+        int x0 = chunk % _across * Chunk, y0 = chunk / _across * Chunk;
+        for (int y = y0; y < y0 + Chunk && y < _map.Height; y++)
+        for (int x = x0; x < x0 + Chunk && x < _map.Width; x++)
+        {
+            var tile = new TilePoint(x, y);
+            if (_tiles[_map.Index(tile)] is not { } sprites) continue;
+            for (int i = 0; i < sprites.Count; i++)
+                if (IsInstanceValid(sprites[i])) sprites[i].VisibilityLayer = _thinning == 0 || Stays(tile, i, sprites[i], _thinning) ? 1u : 0;
+        }
+    }
+
+    /// <summary>Visar de bitar som når in i bilden och gömmer de andra. area är det som syns, i världens mått, och thinning hur mycket av det som gallras.</summary>
+    public void Show(Rect2 area, int thinning)
+    {
+        _thinning = thinning;
         if (_left > 0)
         {
             // En ruta utan bilder har inget som den täcker än, så här går det efter bitens rutor. Träden är högre än sin ruta.
@@ -215,9 +258,11 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
             for (int i = 0; i < _chunks.Length; i++)
                 if (_waiting[i] > 0 && tiles.Intersects(new Rect2(new Vector2(i % _across, i / _across) * Chunk * WorldView.Tile, Vector2.One * Chunk * WorldView.Tile))) FillChunk(i);
         }
+        ulong until = Time.GetTicksUsec() + (ulong)(ThinTime * 1000);
         for (int i = 0; i < _chunks.Length; i++)
         {
             bool seen = _bounds[i].Intersects(area);
+            if (seen && _thinned[i] != thinning && (thinning == 0 || !_seen[i] || Time.GetTicksUsec() < until)) Thin(i);
             // Frågan till motorn kostar mer än jämförelsen, så den görs bara när något ändras.
             if (seen == _seen[i]) continue;
             _seen[i] = seen;

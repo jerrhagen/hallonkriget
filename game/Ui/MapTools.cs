@@ -571,6 +571,8 @@ public sealed partial class MapTools
     /// </summary>
     public Person? PersonUnder()
     {
+        // På långt håll är det tecknet man pekar på.
+        if (_hud.Tokens.PersonAt(Mouse) is { } sign) return sign;
         if (_hud.World.PersonAt(Mouse) is not { } p) return null;
         return p.Group >= 0 || BuildingAt(Hover) is null ? p : _hud.World.PersonAt(Mouse, WorldView.Tile * 0.2f);
     }
@@ -607,6 +609,8 @@ public sealed partial class MapTools
             // Mitt på kroppen, inte fötterna.
             if (_hud.World.PositionOf(p) is { } feet && box.HasPoint(feet - new Vector2(0, WorldView.Tile * 0.2f))) found.Add(p.Group);
         }
+        // På långt håll drar man rutan runt tecknen, och de kan ligga en bit från gruppen.
+        found.AddRange(_hud.Tokens.In(box).Except(found).ToList());
         if (found.Count > 0) _hud.SelectGroups(found);
     }
 
@@ -731,7 +735,7 @@ public sealed partial class MapTools
     /// <summary>Fiendegruppen eller fiendehuset under musen, det som ett högerklick skulle anfalla.</summary>
     public (int Group, int Building)? TargetAt(TilePoint tile, Vector2 world)
     {
-        var under = Tablet.Fingers ? EnemyNear(world) : _hud.World.PersonAt(world);
+        var under = Tablet.Fingers ? EnemyNear(world) : _hud.Tokens.PersonAt(world) ?? _hud.World.PersonAt(world);
         if (under is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me) && _hud.CanFight) return (enemy.Group, -1);
         if (_hud.TakesHouses && EnemyHouseAt(tile) is { } b) return (-1, b.Id);
         return null;

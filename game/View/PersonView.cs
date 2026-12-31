@@ -1411,6 +1411,8 @@ public partial class PersonView : Node2D
             if (_exhaust is not null) MoveChild(_exhaust, 0);
         }
         flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
+        // På långt håll har gruppen ett tecken i stället (Ui/GroupTokens.cs).
+        if (!Mathf.IsEqualApprox(flag.Modulate.A, 1 - _world.TokenShare)) flag.Modulate = new Color(1, 1, 1, 1 - _world.TokenShare);
         flag.Advance(seconds);
     }
 }

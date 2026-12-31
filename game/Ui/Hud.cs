@@ -32,6 +32,7 @@ namespace Hallonkriget.Game.Ui;
 ///     PersonPage, PersonNames, PersonTexts          en vald person: vem det är och vad hen gör (namnen i data/namn.json)
 ///     MapTools, MapOverlay                          det man gör på kartan
 ///     MapTools.Fingers, HandBar                     samma sak med fingrarna på en surfplatta, och knapparna som hör till
+///     GroupTokens                                   grupperna som tecken på kartan, när kameran står långt ut (View/Overview.cs)
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
 ///     Staffing                                      de egna husen som står utan arbetare, och vilka som har en elev på väg
@@ -169,6 +170,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Namnen och pekningarna på kartan, när flera spelar.</summary>
     public MapMarks? Marks { get; private set; }
 
+    /// <summary>Gruppernas tecken på långt håll.</summary>
+    public GroupTokens Tokens { get; }
+
     public GameState State => Match.State;
     public GameData Data => Match.Data;
     public byte Me => Match.LocalPlayer;
@@ -293,6 +297,7 @@ public partial class Hud : CanvasLayer
         Tools.Changed += RefreshSoon;
         Card = new Card(this);
         PlaceWatch = new PlaceWatch(this);
+        Tokens = new GroupTokens(this);
         Tricks = new HeroTricks(this);
         Home = new HeroHome(this);
         Keys = new GroupKeys(this);
@@ -317,6 +322,7 @@ public partial class Hud : CanvasLayer
         match.Ticked += CountIdle;
         Tricks.Attach(match);
         Tools.Reset();
+        Tokens.Reset();
         CloseEnd();
         _watching = false;
         if (_overlay is not null && IsInstanceValid(_overlay)) _overlay.QueueFree();
@@ -411,6 +417,9 @@ public partial class Hud : CanvasLayer
         if (Tablet.IsOn) _overMap.AddChild(Hand = new HandBar(this) { Name = "Handen" });
         _overMap.With(_narrator, _news, _bar, _notice, new MapHint(this) { Name = "Varfor" });
         root.With(_overMap, _menu, Card);
+        // Tecknen underst, också under panelen: de hör till kartan.
+        root.AddChild(Tokens);
+        root.MoveChild(Tokens, 0);
         if (_mapSheet is not null)
         {
             // Över allt som hör till kartan, men under flikarna: de går att trycka på medan den är framme.
@@ -892,7 +901,7 @@ public partial class Hud : CanvasLayer
         // Över panelen pekar musen inte på kartan, fast den ligger bakom.
         if (GetViewport().GuiGetHoveredControl() is null)
         {
-            if (World.PersonAt(Tools.Mouse) is { } p)
+            if ((Tokens.PersonAt(Tools.Mouse) ?? World.PersonAt(Tools.Mouse)) is { } p)
                 return p.Unit >= 0 ? BookTopic.Of(Data.Units[p.Unit]) : Data.Professions.FirstOrDefault(x => x.Role == p.Role && (p.Role != Sim.People.PersonRole.Worker || x.Id == p.Profession)) is { } job ? BookTopic.Of(job) : null;
             if (World.DroppedAt(Tools.Mouse) is { } lost) return BookTopic.Of(Data.Goods[lost.Good]);
             if (Tools.HoveredHouse is { } house) return BookTopic.Of(house.Def);

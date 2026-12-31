@@ -419,6 +419,8 @@ public partial class Gard : Node2D
             _hud.LetMapBe();
         }
         _hud.KeepUp(delta);
+        // På telefonen räknas det utan lådan, så att det inte ändras när den öppnas.
+        _glide.Farthest = Overview.Farthest(_match.State.Map, GetViewportRect().Size - new Vector2(Phone.IsOn ? Phone.Left + Phone.Right : Hud.MapLeft, 0));
         _glide.Advance((float)delta, pan, 7 * Settings.MapSpeed);
         var free = _camera.Position;
         // Stängs lådan på telefonen glider kartans kant tillbaka i stället för att hoppa.

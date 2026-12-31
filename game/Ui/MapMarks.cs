@@ -66,7 +66,7 @@ public sealed partial class MapMarks : Node2D
     public MarkKind KindAt(TilePoint tile, Vector2 world)
     {
         var s = _hud.State;
-        int owner = _hud.World.PersonAt(world)?.Owner ?? (_hud.Tools.BuildingAt(tile)?.Owner ?? _hud.Eyes.Map.OwnerAt(tile));
+        int owner = (_hud.Tokens.PersonAt(world) ?? _hud.World.PersonAt(world))?.Owner ?? (_hud.Tools.BuildingAt(tile)?.Owner ?? _hud.Eyes.Map.OwnerAt(tile));
         if (owner == GameMap.NoOwner) return MarkKind.Look;
         // Den som bara har någon på samma gård att peka för står redan där, så det finns ingen att kalla på.
         if (owner == _hud.Me) return SharesFarm && !s.Players.Any(p => s.AreTeammates(p.Id, _hud.Me)) ? MarkKind.Look : MarkKind.Help;
@@ -135,13 +135,14 @@ public sealed partial class MapMarks : Node2D
     private void DrawNames()
     {
         if (_hud.NameOf(0) is null) return;
-        var armies = new List<(byte Owner, Vector2 At, int Size)>();
+        var armies = new List<(byte Owner, Vector2 At, int Group)>();
         foreach (var g in _hud.State.Groups.Where(g => g.Owner != _hud.Me && !g.IsEmpty && !_hud.Data.Units[g.Unit].Hero).OrderByDescending(g => g.Members.Count).ThenBy(g => g.Id))
         {
             if (_hud.World.PositionOf(g.Members[0]) is not { } feet || armies.Any(a => a.Owner == g.Owner && a.At.DistanceTo(feet) < Pen(Together))) continue;
-            armies.Add((g.Owner, feet, g.Members.Count));
+            armies.Add((g.Owner, feet, g.Id));
         }
-        foreach (var (owner, at, _) in armies) Label(at - new Vector2(0, 92 + Pen(12)), _hud.Called(owner), ColorOf(owner), Style.SmallSize, 1);
+        foreach (var (owner, at, group) in armies)
+            Label(_hud.Tokens.TopOf(group) is { } top ? _hud.GroundAt(top - new Vector2(0, 16)) : at - new Vector2(0, 92 + Pen(12)), _hud.Called(owner), ColorOf(owner), Style.SmallSize, 1);
     }
 
     /// <summary>En papperslapp med ett streck i spelarens färg, lika stor hur man än har zoomat. at är mitten av underkanten.</summary>

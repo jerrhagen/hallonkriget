@@ -16,8 +16,8 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public sealed partial class LightMap : SubViewport
 {
-    /// <summary>Bildpunkter per ruta. Hela tal, så att en ruta alltid hamnar lika i bilden.</summary>
-    private static readonly int[] Densities = { 6, 8, 11, 16, 23, 32, 45, 64, 90, 128, 181 };
+    /// <summary>Bildpunkter per ruta. Hela tal, så att en ruta alltid hamnar lika i bilden. De två första är för en hel karta (Overview).</summary>
+    private static readonly int[] Densities = { 3, 4, 6, 8, 11, 16, 23, 32, 45, 64, 90, 128, 181 };
 
     private readonly MeshInstance2D _sky = new() { Name = "Himmel", Mesh = new ArrayMesh() };
     private readonly Func<Rect2> _seen;

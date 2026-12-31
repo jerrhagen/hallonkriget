@@ -273,7 +273,12 @@ public sealed partial class MapOverlay : Node2D
             // Ruta för ruta, så att strecket följer marken över kullarna.
             int pieces = Mathf.Max(1, Mathf.RoundToInt(a.DistanceTo(b) / T));
             for (int i = 0; i < pieces; i++)
-                Chalk.Line(this, Lay.Point(a.Lerp(b, i / (float)pieces)), Lay.Point(a.Lerp(b, (i + 1) / (float)pieces)), color, Mathf.Max(5, Pen(3)), dashed: true);
+            {
+                var (one, next) = (Lay.Point(a.Lerp(b, i / (float)pieces)), Lay.Point(a.Lerp(b, (i + 1) / (float)pieces)));
+                // På långt håll syns inte kritans korn, och de är tusentals streck. Då är varannan ruta ett streck.
+                if (_hud.Camera.Zoom.X > Overview.Usual - 0.001f) Chalk.Line(this, one, next, color, Mathf.Max(5, Pen(3)), dashed: true);
+                else if (i % 2 == 0) DrawLine(one, next, color, Pen(2.2f));
+            }
         }
     }
 
@@ -322,6 +327,8 @@ public sealed partial class MapOverlay : Node2D
     /// </summary>
     private void DrawSigns()
     {
+        // På långt håll står det på gruppens tecken i stället (GroupTokens), siffran också.
+        if (_hud.Tokens.Rules) return;
         foreach (var g in _hud.MyGroups)
         {
             if (_hud.Data.Units[g.Unit].Hero || GroupStatus.Of(_hud, g) is not { HasSign: true } status) continue;
@@ -339,6 +346,7 @@ public sealed partial class MapOverlay : Node2D
     /// <summary>Siffran som väljer gruppen (GroupKeys), ovanför flaggan eller bredvid skylten där. Lika stor på skärmen hur man än har zoomat.</summary>
     private void DrawNumbers()
     {
+        if (_hud.Tokens.Rules) return;
         foreach (var g in _hud.MyGroups)
         {
             if (_hud.Keys.NumbersOf(g.Id).Replace('\n', ' ') is not { Length: > 0 } text) continue;
