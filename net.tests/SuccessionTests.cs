@@ -238,7 +238,8 @@ public class SuccessionTests
             string how = $"{i} ({(isLate ? "någon är sen" : "alla kom")}, plats {seat})";
             if (table.Seats.Any(s => s.Session.Phase == SessionPhase.Desynced)) wrong.Add($"{how}: isär vid {table.Seats.Max(s => s.Session.DesyncTick)}");
             else if (table.Seats.Any(s => s.Session.Phase != SessionPhase.Playing)) wrong.Add($"{how}: {string.Join(", ", table.Seats.Select(s => $"{s.Session.Phase} {s.Session.EndReason}"))}");
-            else if (stood > NetSession.PatienceMs + 5_000) wrong.Add($"{how}: matchen stod {stood} ms");
+            // En halv minut, och tio sekunder till för de andra när någon hittar till en värd som har suttit ensam så länge.
+            else if (stood > NetSession.PatienceMs + 15_000) wrong.Add($"{how}: matchen stod {stood} ms");
             else if (!restarts && !table.Host.Game!.State.Players[seat].IsComputer) wrong.Add($"{how}: datorn har inte gården");
             else if (restarts && table.Seats.Any(s => s.State.Players[seat].IsComputer)) wrong.Add($"{how}: gården är inte tillbaka");
             else Table.AssertSame(table.Seats, table.Seats.Min(s => s.Ticks) / 10 * 10);
