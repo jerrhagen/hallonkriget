@@ -36,7 +36,7 @@ En ändring av reglerna (allt i `sim/` som ändrar vad som händer) höjer `Rule
 
 ## Till nästa utgåva (Arons önskemål)
 
-- **Slagfältet** finns sedan 0.9.2 (`sim/Battlefield/README.md`, beslutet den 30 december). Att bygga vidare på: datorn ordnar inte om sina led innan den anfaller, rådgivaren säger inget där, och man kan inte välja själv vilka förband som ska vara med.
+- **Slagfältet** finns sedan 0.9.2 (`sim/Battlefield/README.md`, beslutet den 30 december). Att bygga vidare på: datorn går alltid rakt på (svår stannar en gång på vägen och ordnar leden) och går aldrig runt, arméerna på Stora slaget är jämna med två men lutar åt Storgården med fyra (55 av 100, på svår 60), rådgivaren säger inget där, och man kan inte välja själv vilka förband som ska vara med.
 - **Hus som slås sönder** som ett eget läge (stycket i beslutet från F55 i `docs/beslut.md`). Aron: "att bara ta dom duger gott", "kanske lägga till det senare som ett eget läge".
 - **Filmens klipp "bordet"** (18,8 till 22,3 sekunder i `docs/trailer/utkast.mp4`, som också är webbsidans film) visar kafferepets träd med de gamla skarvarna i stammen. Det är det enda klippet där det syns. Ta om det när filmen ändå spelas om (`tools/trailer.py`).
 - **Rösterna:** Aron tycker att bärarna och de andra låter låga och enformiga. Varje slag ska ha sin egen röst, småfolket ljusare, och man och kvinna tydligt olika. En session arbetade med det den 29 december; finns det inte i `main` ligger det på sin gren med en film att lyssna på.
