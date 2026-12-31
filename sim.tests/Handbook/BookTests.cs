@@ -212,16 +212,26 @@ public class BookTests
     public void NumbersCanBeWrittenInMoreThanOneWay()
     {
         // Egen data, så att provet inte bryr sig om vad spelets siffror är.
-        string File(string name) => name == "humor.json" ? """{"en":1,"tre":3,"tid":180,"lista":[{"id":"a","n":[7,40]}]}""" : "{}";
+        string File(string name) => name == "humor.json" ? """{"en":1,"tre":3,"tid":180,"halv":150,"lista":[{"id":"a","n":[7,40]}]}""" : "{}";
         var n = new Numbers(TestData.Game, File, maps: 5);
         Assert.Equal("Tre och tre", n.Fill("{Ord:humor.tre} och {ord:humor.tre}"));
         Assert.Equal("var tredje, 3 minuter, tre minuter", n.Fill("var {ordning:humor.tre}, {minuter:humor.tid} minuter, {ord:minuter:humor.tid} minuter"));
+        Assert.Equal("tre, två och en halv", n.Fill("{halvminuter:humor.tid}, {halvminuter:humor.halv}"));
         Assert.Equal("ett en", n.Fill("{ord:humor.en} {en:humor.en}"));
         Assert.Equal("7 fyrtio 1889", n.Fill("{humor.a.n.0} {ord:humor.lista.a.n.1} {=1889}"));
         Assert.Equal("5 fem", n.Fill("{antal.kartor} {ord:antal.kartor}"));
         Assert.Equal("[humor.tre=3] 4", n.Fill("{humor.tre} {=4}", (path, value) => $"[{path}={value}]"));
-        foreach (string wrong in new[] { "{humor.inte}", "{humor.a}", "{inte.alls}", "{konstigt:humor.tre}", "{regel.inte}", "{humor.tre", "{minuter:humor.tre}" })
+        foreach (string wrong in new[] { "{humor.inte}", "{humor.a}", "{inte.alls}", "{konstigt:humor.tre}", "{regel.inte}", "{humor.tre", "{minuter:humor.tre}", "{halvminuter:humor.tre}" })
             Assert.Throws<GameDataException>(() => n.Fill(wrong));
+    }
+
+    /// <summary>"Tre gånger så mycket humör" går bara att skriva när det är hela gånger. Annars ska det märkas, inte avrundas.</summary>
+    [Fact]
+    public void HowMuchMoreTheyLastOnABattlefieldIsNeverRounded()
+    {
+        static GameData With(int percent) => GameData.FromFiles(name => name == "slagfalt.json" ? $$"""{"mood_percent":{{percent}},"easy_mood_percent":60}""" : TestData.Read(name));
+        Assert.Equal("fyra", new Numbers(With(400), TestData.Read, maps: 5).Fill("{ord:regel.slagfalt_ork}"));
+        Assert.Throws<GameDataException>(() => new Numbers(With(250), TestData.Read, maps: 5).Fill("{ord:regel.slagfalt_ork}"));
     }
 
     /// <summary>Det som sägs om när folk blir hungriga stämmer med en riktig match: den första lämnar sitt arbete den minuten.</summary>

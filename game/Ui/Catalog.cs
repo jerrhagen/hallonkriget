@@ -96,7 +96,7 @@ public static class Catalog
 
     /// <summary>Raden om datorn på ett slagfält.</summary>
     public static string OnField(Difficulty difficulty) =>
-        $"Grannen går till anfall efter ungefär {NarratorLines.Word(GameState.BattleWaitTicks(difficulty) / (60 * GameState.TicksPerSecond))} minuter.";
+        $"Grannen går till anfall efter ungefär {Hallonkriget.Sim.Handbook.Numbers.HalfMinutes(GameState.BattleWaitTicks(difficulty) / GameState.TicksPerSecond)} minuter.";
 
     /// <summary>Vad som skiljer lägrens arméer på ett slagfält.</summary>
     public static string OnField(Faction faction) => faction == Faction.Torpet

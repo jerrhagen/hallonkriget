@@ -40,7 +40,7 @@ public sealed partial class GameState
     public static int BattleWaitTicks(Difficulty d) => TicksPerSecond * d switch
     {
         Difficulty.Easy => 240,
-        Difficulty.Hard => 120,
+        Difficulty.Hard => 150,
         _ => 180,
     };
 
@@ -49,7 +49,7 @@ public sealed partial class GameState
         var state = ai.Battle ??= new ComputerBattle { AdvanceAt = IntMath.Max(TickCount + LookAroundTicks, BattleWaitTicks(player.Difficulty) * Rng.Range(90, 110) / 100) };
         if (!state.Advancing && (FoeIsNear(player.Id) || (TickCount >= state.AdvanceAt && !IsLiningUp(player, state)))) (state.Advancing, state.AdvanceAt) = (true, TickCount);
         if (state.Advancing && (player.Difficulty != Difficulty.Easy || (TickCount - state.AdvanceAt) % SlowOrderTicks == 0)) Advance(player.Id);
-        if (player.Difficulty == Difficulty.Normal) StormWhenItPays(player.Id);
+        if (player.Difficulty != Difficulty.Easy) StormWhenItPays(player.Id, onlyBusy: player.Difficulty == Difficulty.Hard);
         var level = HeroLevel.For(player.Difficulty);
         if (IsTurnOf(player, level.LookTicks) && HeroOf(player.Id) is { Group: >= 0 } hero) PlayTricks(player.Id, level, hero);
     }

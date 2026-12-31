@@ -17,6 +17,7 @@ namespace Hallonkriget.Sim.Handbook;
 ///     {en:...}                             som ord, men en i stället för ett
 ///     {ordning:units.gubben.hit_one_in}    tredje
 ///     {minuter:food.mood.rest_seconds}     sekunder som minuter. Går att sätta ihop: {ord:minuter:...}
+///     {halvminuter:regel.slagfalt_svar}    sekunder som minuter med bokstäver, på en halv när: två och en halv
 ///     {regel.stig_folk}, {antal.kartor}    tal som står i koden, se <see cref="Rule"/>
 ///     {byggtid.boden}, {sangar.boden}      sekunder att bygga och sängar, också när datan inte säger något om dem
 ///     {slag.rafsbrigaden.hogaffelgardet}   så många slag tar det för den första att få den andra att ge upp
@@ -123,6 +124,10 @@ public sealed class Numbers
                     value /= 60;
                     result = Digits(value);
                     break;
+                case "halvminuter":
+                    if (value % 30 != 0) throw new GameDataException($"handboken: {path} är {value} sekunder, inte hela halvminuter");
+                    result = HalfMinutes(value);
+                    break;
                 case "ord": result = Word(value); break;
                 case "Ord": result = Capital(Word(value)); break;
                 case "en": result = value == 1 ? "en" : Word(value); break;
@@ -144,6 +149,9 @@ public sealed class Numbers
         100 => "hundra",
         _ => Digits(n),
     };
+
+    /// <summary>Sekunder som minuter, på en halv när: tre, två och en halv.</summary>
+    public static string HalfMinutes(int seconds) => seconds % 60 == 0 ? Word(seconds / 60) : $"{Word(seconds / 60)} och en halv";
 
     private static string Capital(string s) => char.ToUpper(s[0], CultureInfo.InvariantCulture) + s[1..];
 
@@ -222,9 +230,9 @@ public sealed class Numbers
         "regel.slag_trott" => Links.StrikesToBeat(_data.Unit("rafsbrigaden"), _data.Unit("rafsbrigaden"), _data.Combat.SoldierEatAt),
         "regel.forsta_hungriga" => FirstHungryMinute(),
         "regel.dragspelet_fortare" => (Find("gubbarna.dragspelet.speed_percent") ?? 100) - 100,
-        "regel.slagfalt_latt" => GameState.BattleWaitTicks(Difficulty.Easy) / (60 * GameState.TicksPerSecond),
-        "regel.slagfalt_normal" => GameState.BattleWaitTicks(Difficulty.Normal) / (60 * GameState.TicksPerSecond),
-        "regel.slagfalt_svar" => GameState.BattleWaitTicks(Difficulty.Hard) / (60 * GameState.TicksPerSecond),
+        "regel.slagfalt_latt" => GameState.BattleWaitTicks(Difficulty.Easy) / GameState.TicksPerSecond,
+        "regel.slagfalt_normal" => GameState.BattleWaitTicks(Difficulty.Normal) / GameState.TicksPerSecond,
+        "regel.slagfalt_svar" => GameState.BattleWaitTicks(Difficulty.Hard) / GameState.TicksPerSecond,
         "regel.slagfalt_ork" => _data.Battlefield.MoodPercent % 100 == 0 ? _data.Battlefield.MoodPercent / 100
             : throw new GameDataException($"handboken: mood_percent i slagfalt.json är {_data.Battlefield.MoodPercent}, inte hela gånger"),
         "antal.hus" => CountHouses(),

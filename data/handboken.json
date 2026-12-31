@@ -260,9 +260,9 @@
       "text": [
         "Slagfältet är för {=två} arméer och Stora slaget för {=fyra}. Välj någon av dem bland kartorna i Nytt spel eller i lobbyn. Alla soldater står uppställda från början, och det kommer inga fler. Torpet och Storgården har olika förband, men arméerna är lika starka.",
         "# Ställ upp leden",
-        "Det är långt mellan arméerna, så du hinner ordna leden som du vill ha dem. Välj en grupp, högerklicka på platsen och dra åt det håll den ska stå. Datorn står still i ungefär {ord:regel.slagfalt_latt} minuter på lätt, {ord:regel.slagfalt_normal} på normal och {ord:regel.slagfalt_svar} på svår. Går någon nära innan dess anfaller den direkt.",
+        "Det är långt mellan arméerna, så du hinner ordna leden som du vill ha dem. Välj en grupp, högerklicka på platsen och dra åt det håll den ska stå. Datorn står still i ungefär {halvminuter:regel.slagfalt_latt} minuter på lätt, {halvminuter:regel.slagfalt_normal} på normal och {halvminuter:regel.slagfalt_svar} på svår. Går någon nära innan dess anfaller den direkt.",
         "# Den sista som är kvar",
-        "Den som når noll i humör ger upp och går av planen. En armé som inte har någon kvar är ute, och den sista som har någon kvar har vunnit. Alla har {ord:regel.slagfalt_ork} gånger så mycket humör som hemma på gården, och den som stormar slår {ord:regel.slagfalt_ork} gånger så hårt. På lätt är datorns soldater trötta redan från början. I lag vinner ni tillsammans, och det räcker att en av er har någon kvar. Överst på skärmen står hur många som är kvar på varje sida.",
+        "Den som når noll i humör ger upp och går av planen. En armé som inte har någon kvar är ute, och den sista som har någon kvar har vunnit. Alla har {ord:regel.slagfalt_ork} gånger så mycket humör som hemma på gården, och en stormning tar {ord:regel.slagfalt_ork} gånger så hårt. På lätt är datorns soldater trötta redan från början. I lag vinner ni tillsammans, och det räcker att en av er har någon kvar. Överst på skärmen står hur många som är kvar på varje sida.",
         "# Skotten och maten",
         "- Ingen blir hungrig, och det är inga kafferaster.",
         "- De som skjuter har {ord:regel.slagfalt_ork} gånger så många skott med sig, men det går inte att hämta fler. Den som har skjutit slut slår för hand, och en vedkatapult utan ved går av planen.",

@@ -40,6 +40,7 @@ Häftets sidor är fulla. En vara får plats på två rader, och blir ett avsnit
 | `{ord:...}`, `{Ord:...}`, `{en:...}` | med bokstäver, med stor bokstav, eller med en i stället för ett |
 | `{ordning:...}` | tredje, tionde |
 | `{minuter:...}` | sekunder som minuter. Går att sätta ihop: `{ord:minuter:...}` |
+| `{halvminuter:...}` | sekunder som minuter med bokstäver, på en halv när: två och en halv |
 | `{regel.stig_folk}`, `{antal.kartor}` | tal som står i koden (`Numbers.Rule`) |
 | `{=1889}` | ett tal som inte finns i spelet |
 
