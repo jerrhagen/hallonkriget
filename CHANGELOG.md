@@ -31,6 +31,7 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 - **Texterna är genomgångna.** Boken, råden och rutorna säger rätt om gäss och höns i snåret och i kyrktid, om hur länge man ska stå vid mjölkpallen och om vad Ångpiskan går på. Farten i en repris står bland tangenterna.
 - **Escape stänger dagboken** efter en match, och på en surfplatta syns den valda gruppen i armélistan.
 - **Spelet stänger rent.** Ibland blev ett ljud kvar hos motorn när spelet stängdes. Nu väntar spelet tills det är släppt.
+- **Spelet kunde dö mitt i en match på en mycket upptagen dator.** Det var ljudet som läste något som redan var borta. Det är rättat.
 
 ## 0.9.1
 

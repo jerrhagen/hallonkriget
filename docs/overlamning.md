@@ -57,7 +57,6 @@ Inkommet i 0.9.1: rösterna (varje slag av folk och soldater har sin egen) och l
 ## Känt och inte rättat
 
 - **Gården startade inte, en gång av ungefär 140 starter i proven utan fönster:** bilden med stigarnas brus var tom när matchen startade (`MarkField.cs`). Nu ritas stigarna utan brus i det fallet och spelet skriver en rad i loggen, men orsaken är inte hittad. Står raden "Markens brus gick inte att läsa" i en logg från en riktig dator eller telefon är det värt att leta vidare.
-- **En krasch i motorns ljudtråd** (signal 11 i `servers/audio_server.cpp`, `docs/granskning/stabilitet.md`). Den 31 december kom den tre gånger till hos granskare vars maskiner var hårt överlastade (last kring 190 på fyra kärnor), två av dem mitt i en nätmatch, och aldrig när samma prov kördes om för sig. Ingen av dagens ändringar syns i felspåret. Det är det troligaste sättet för spelet att dö på en svag dator, och det är inte utrett.
 - **"malloc(): corrupted top size"** en enda gång, mitt i ett bokprov på telefonen utan fönster med rättningen av avslutet, inte i avslutet. Inte återskapat på över 300 körningar. Okänd orsak.
 - **Ett bygge av 0.9.2 läser inte en sparfil eller repris från ett annat bygge av 0.9.2** om reglerna har ändrats emellan (regelversionen är 39 i båda). Sparfilerna från 0.9.1 berörs inte av det: de har regelversion 38 och får det vanliga beskedet.
 - **Längst utzoomat** (hela kartan i bild, nytt i 0.9.2 om överblicken är inne) ritas mer än förut. `python tools/matspelet.py utzoomat` faller om det går över en tredjedel av vad motorn tål.
