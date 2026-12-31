@@ -61,6 +61,19 @@ dotnet run --project sim.cli -c Release -- dator 200 svar normal --karta=slagfal
 dotnet run --project sim.cli -c Release -- slaget slagfaltet 200 latt --nyborjare=alla --hand=20   # vinner den som bara klickar på närmaste fiende, en grupp var tjugonde sekund?
 ```
 
-@@TAL@@
+Mätt den 31 december 2026 med två arméer: 800 slag för normal mot normal (±3,5) och 200 till 300 för resten (±7):
+
+| | Slagfältet | Stora slaget |
+|---|---|---|
+| Torpet vinner på lätt, normal och svår | 58, 51, 45 | 38, 55, 54 |
+| Svår mot normal | 65 | 57 |
+| Normal mot lätt | 100 | 100 |
+| Svår mot lätt | 100 | 100 |
+| Striden på normal, från första slaget till sista man | 3,4 minuter | 3,2 minuter |
+| Hela slaget på normal | 7,1 minuter | 6,8 minuter |
+
+Samma arméer väger olika beroende på hur många de är, så mät alla fyra lägena på Stora slaget när något ändras. Torpet vinner 55 av 100 när två möts, 54 när fyra slåss och lägren turas om runt kartan som i en match mot datorn (`--varannan`), 46 när fyra slåss och alla sätt att dela platserna räknas, och 49 två mot två (`--lag`). De norra platserna vinner 48 och de södra 52. Fyra arméer slåss i 5,3 minuter, två mot två i 4,4.
+
+En låtsad nybörjare på lätt som väntar in datorn, eller skickar alla på en gång, och sedan flyttar en grupp var tjugonde sekund vinner 100 av 100 på Slagfältet och 91 och 100 på Stora slaget. Skickar den i stället fram en grupp i taget från början vinner den 48 av 100 som Torpet och 98 som Storgården på Slagfältet, och 36 och 23 på Stora slaget. Orken på lätt (`easy_mood_percent`) är vald efter det. Med 60 procent eller mindre vinner Torpet nio slag av tio när två datorer på lätt möts, och med 70 vinner nybörjaren som Torpet bara vart tionde.
 
 Små ändringar gör stor skillnad: en enda gris till åt Storgården på Stora slaget tog Torpet från 67 segrar av 100 till 41. Mät om när en armé, striden eller datorn ändras. `sim.tests/Battlefield` spelar ett hundratal slag med vida gränser och kräver att inget blir oavgjort.
