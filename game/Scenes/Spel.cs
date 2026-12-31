@@ -74,6 +74,7 @@ public partial class Spel : Node
             GetTree().QuitOnGoBack = false;
             AddChild(new Fingers());
             AddChild(new FrameMeter());
+            WeightTrials.Read(args);
             AddChild(new ScreenKeyboard());
         }
 
