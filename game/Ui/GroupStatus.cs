@@ -25,7 +25,21 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     public Color Color => What <= Kind.Fights ? Style.Red : Style.Faded;
 
     /// <summary>Står gruppen still, eller är den på väg att göra det, av ett skäl som inte syns på den? Då får den en skylt på kartan.</summary>
-    public bool HasSign => What is <= Kind.Hungry or Kind.WaitsForFood or Kind.Eats;
+    public bool HasSign => What is <= Kind.Hungry or Kind.WaitsForFood or Kind.Eats || GivesUp;
+
+    /// <summary>Slåss gruppen med så lite humör kvar att den snart går hem? Den går inte att mata då, och skylten är en annan.</summary>
+    public bool GivesUp { get; private init; }
+
+    /// <summary>Ska raden i listan synas lika tydligt som skylten på kartan? Skålen ensam säger bara att det handlar om mat, som hos dem som äter.</summary>
+    public bool IsUrgent => What == Kind.Hungry || GivesUp;
+
+    /// <summary>
+    /// Har gruppen så lite humör kvar att den snart går hem? Algot och Holger äter hemma och räknas bara på ett slagfält, där ingen kan äta.
+    /// </summary>
+    public static bool IsTired(Hud hud, Group g) => !g.IsEmpty && (hud.IsField || !hud.Data.Units[g.Unit].Hero) && hud.MoodPercent(Members(hud, g)) < HungryBelow;
+
+    /// <summary>Det korta ordet över en trött grupp som får order att anfalla. Resten står på sidan om den.</summary>
+    public static string TiredWord(Hud hud) => hud.IsField ? "Trötta" : "Trötta och hungriga";
 
     public static IEnumerable<Person> Members(Hud hud, Group g) => hud.State.People.Where(p => p.Group == g.Id);
 
@@ -34,12 +48,12 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     /// <summary>För flera grupper: det de gör om det är samma, annars det viktigaste, med namnet på dem det gäller.</summary>
     public static GroupStatus Of(Hud hud, IReadOnlyList<Group> groups)
     {
-        var each = groups.Select(g => (Group: g, Status: One(hud, g))).OrderBy(x => x.Status.What).ToList();
+        var each = groups.Select(g => (Group: g, Status: One(hud, g))).OrderBy(x => x.Status.What).ThenByDescending(x => x.Status.GivesUp).ToList();
         var first = each[0];
-        if (each.All(x => x.Status.What == first.Status.What))
+        if (each.All(x => x.Status.What == first.Status.What && x.Status.GivesUp == first.Status.GivesUp))
             return first.Status.What == Kind.WaitsForCoffee ? Coffee(hud, groups.SelectMany(g => Members(hud, g)).ToList(), Then(hud, groups)) : first.Status;
         // Med namnet framför får bara det första av två besked plats.
-        string text = first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame or Kind.Hungry ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
+        string text = first.Status.GivesUp ? "Ger snart upp." : first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame or Kind.Hungry ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
         return first.Status with { Text = $"{Catalog.UnitName(hud.Data.Units[first.Group.Unit], hud.Faction)}: {NarratorLines.Small(text)}" };
     }
 
@@ -48,8 +62,9 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         var unit = hud.Data.Units[g.Unit];
         var members = Members(hud, g).ToList();
         string coffee = Icons.Good(hud.Data, hud.Data.GoodIndex("kaffe")), food = Icons.Symbol("mata"), attack = Icons.Symbol("anfall");
+        bool tired = IsTired(hud, g);
         if (members.Any(p => p.StormTicks > 0)) return new(Kind.Fights, "Stormar.", Icons.Symbol("storma"));
-        if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, members.Count(p => p.WindedTicks > 0) * 2 > members.Count ? "I strid. Andfådda." : "I strid.", attack);
+        if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, tired ? "I strid. De ger snart upp." : members.Count(p => p.WindedTicks > 0) * 2 > members.Count ? "I strid. Andfådda." : "I strid.", tired ? Icons.Symbol("varning") : attack) { GivesUp = tired };
         if (g.StillUntil > hud.State.TickCount)
         {
             string then = Then(hud, new[] { g });
@@ -57,6 +72,8 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             // Den som blev bjuden av grannen står kvar kortare än den som blev utan.
             int since = hud.State.TickCount - hud.State.TickCount % hud.Data.Combat.BreakEveryTicks;
             if (!hud.State.IsCoffeeBreak && g.StillUntil < since + 2 * hud.Data.Combat.BreakTicks) return new(Kind.Rests, "Tackar grannen för kaffet. " + (then == "" ? "Det tar en stund." : then.Trim()), coffee);
+            // Kaffet är det för sent att göra något åt, men hungern går att mätta medan de står här.
+            if (!hud.State.IsCoffeeBreak && tired) return Tired(then);
             if (!hud.State.IsCoffeeBreak) return new(Kind.NoCoffeeCame, "Inget kaffe kom. " + (then == "" ? "Står still en stund." : then.Trim()), coffee);
             return members.Any(p => p.CoffeeDue) ? Coffee(hud, members, then) : new(Kind.Rests, "Rast. Alla har druckit." + then, coffee);
         }
@@ -67,8 +84,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         if (members.Any(p => p.Job is PersonJob.ToEat or PersonJob.Eating))
             return members.All(p => p.Job is PersonJob.ToEat or PersonJob.Eating) ? new(Kind.Eats, members.All(p => p.Job == PersonJob.Eating) ? "Sitter och äter." : "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
         if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
-        if (hud.IsField && hud.MoodPercent(members) < HungryBelow) return new(Kind.Hungry, "Trötta. De ger snart upp.", Icons.Symbol("varning"));
-        if (!unit.Hero && hud.MoodPercent(members) < HungryBelow) return new(Kind.Hungry, "Trötta och hungriga. Mata dem.", food);
+        if (tired) return Tired("");
         // Det man vill veta om den som bär kaffet är hur mycket det är kvar.
         if (unit.Server && hud.Waiting.Order(g) == GroupOrder.Idle)
         {
@@ -85,6 +101,8 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             GroupOrder.AttackBuilding => new(Kind.Takes, Taking(hud, g), attack),
             _ => new(Kind.Stands, "Står still.", Icons.Symbol("halt")),
         };
+
+        GroupStatus Tired(string then) => hud.IsField ? new(Kind.Hungry, "Trötta. De ger snart upp." + then, Icons.Symbol("varning")) : new(Kind.Hungry, "Trötta och hungriga. Mata dem." + then, food);
     }
 
     /// <summary>Vad den gör som har skjutit slut på ett slagfält, där det inte finns något att hämta.</summary>
