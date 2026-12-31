@@ -179,6 +179,12 @@ public sealed partial class PaintedGround : Node
         if (Wanted == "logg") GD.Print($"Malad mark: marken ändrad i {tiles}, {count} rutor gäller inte längre");
     }
 
+    /// <summary>Den som har varit i ett annat program får allt målat på nytt: ingen lovar att grafikkretsen har kvar det.</summary>
+    public override void _Notification(int what)
+    {
+        if (what == NotificationApplicationResumed) Array.Clear(_have);
+    }
+
     public override void _Process(double delta)
     {
         if (_broken) return;
@@ -356,6 +362,7 @@ public sealed partial class PaintedGround : Node
     private void Paint(int now, byte need)
     {
         int painted = 0;
+        ulong began = Time.GetTicksUsec();
         for (int layer = 0; layer < Layers; layer++)
         {
             var bit = (byte)(1 << layer);
@@ -368,7 +375,7 @@ public sealed partial class PaintedGround : Node
             painted++;
         }
         for (int k = 0; k < now; k++) _have[_missing[k]] |= need;
-        if (Wanted == "logg") GD.Print($"Malad mark: målar {now} rutor i {painted} lager");
+        if (Wanted == "logg") GD.Print($"Malad mark: målar {now} rutor i {painted} lager, {(Time.GetTicksUsec() - began) / 1000f:F2} ms att säga till om, bildminnet {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576f:F0} MB");
     }
 
     /// <summary>
