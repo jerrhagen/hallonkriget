@@ -59,18 +59,18 @@ dotnet run --project sim.cli -c Release -- dator 200 svar normal --karta=slagfal
 dotnet run --project sim.cli -c Release -- slaget slagfaltet 200 latt --nyborjare=alla --hand=20   # vinner den som bara klickar på närmaste fiende, en grupp var tjugonde sekund?
 ```
 
-Mätt den 31 december 2026, 200 slag per ruta med två arméer (±7), men 600 för normal mot normal (±4):
+Mätt den 31 december 2026, 200 slag per ruta med två arméer (±7), men 600 till 1 000 för normal mot normal:
 
 | | Slagfältet | Stora slaget |
 |---|---|---|
-| Torpet vinner på lätt, normal och svår | 56, 53, 64 | 39, 47, 57 |
-| Svår mot normal | 64 | 67 |
+| Torpet vinner på lätt, normal och svår | 56, 53, 64 | 36, 43, 51 |
+| Svår mot normal | 64 | 63 |
 | Normal mot lätt | 100 | 100 |
 | Svår mot lätt | 100 | 100 |
 | Striden på normal, från första slaget till sista man | 3,4 minuter | 3,4 minuter |
 | Hela slaget på normal | 7,2 minuter | 6,9 minuter |
 
-Fyra arméer på Stora slaget slåss i 5,5 minuter, två mot två i 4,6. Räknat på alla sätt att dela platserna vinner Torpet 51 av 100 (1 002 slag). Turas lägren om runt kartan, som i en match mot datorn (`--varannan`), blir det 59 (540 slag), och de två norra platserna vinner lite mer sällan än de två södra.
+Fyra arméer på Stora slaget slåss i 5,5 minuter, två mot två i 4,6. Samma arméer väger olika beroende på hur många de är: på Stora slaget vinner Torpet 43 av 100 när två möts (1 000 slag, ±3) och 55 när fyra slåss och lägren turas om runt kartan, som i en match mot datorn (`--varannan`, 400 slag, ±5). Uppställningen är vald mitt emellan, så mät båda när den ändras.
 
 En låtsad nybörjare som väntar in datorn på lätt och sedan flyttar en grupp var tjugonde sekund vinner 99 av 100 på Slagfältet och 77 på Stora slaget. Skickar den i stället fram en grupp i taget från början vinner den 46 och 14.
 
