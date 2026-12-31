@@ -74,6 +74,26 @@ public class LastReviewTests
         Assert.InRange(Loss(1), 0, 1);
     }
 
+    /// <summary>Fienden som blir bjuden på kaffe stannar och tackar. En lagkamrat dricker och slåss vidare.</summary>
+    [Theory, InlineData(0), InlineData(1)]
+    public void ATeammateWhoIsGivenCoffeeIsNotHeldThere(byte team)
+    {
+        var s = TwoFarms(team);
+        while (!s.IsCoffeeBreak) s.Tick(None);
+        var server = s.SpawnSoldier(1, s.Data.Unit("kaffedrangen"), new TilePoint(41, 30));
+        var guest = s.SpawnSoldier(0, s.Data.Unit("rafsbrigaden"), new TilePoint(40, 30));
+        for (int i = 0; i < 100 && s.Players[0].Eaten[s.Data.GoodIndex("kaffe")] == 0; i++)
+        {
+            Field.Put(s, server, new TilePoint(41, 30));
+            Field.Put(s, guest, new TilePoint(40, 30));
+            (guest.Mood, server.Mood, guest.CoffeeDue, server.TrayCoffee) = (50, 50, true, 4);
+            s.Tick(None);
+        }
+        Assert.Equal(1, s.Players[0].Eaten[s.Data.GoodIndex("kaffe")]);
+        int breakTicks = s.Data.Combat.BreakTicks, ends = s.TickCount / s.Data.Combat.BreakEveryTicks * s.Data.Combat.BreakEveryTicks + breakTicks;
+        Assert.Equal(team == 0, s.Groups[guest.Group].StillUntil > ends + 10);
+    }
+
     /// <summary>Den som har stormat måste vila, också den halva som delas av.</summary>
     [Fact]
     public void SplittingAGroupDoesNotGiveItANewStorm()
