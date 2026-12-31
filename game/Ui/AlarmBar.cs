@@ -84,7 +84,7 @@ public sealed partial class AlarmBar : VBoxContainer
         _since = 0;
         ShowRows();
         if (!raised) return;
-        GameAudio.Instance?.Play("vallingklocka");
+        GameAudio.Instance?.Play(Attention.AlarmSound);
         if (Visible) Spoken?.Invoke($"{Catalog.ShortClock(_hud.State.Clock)} Larm: {Said}");
     }
 

@@ -62,6 +62,18 @@ public sealed class Attention
         "potatis", "ho", "gast", "gast_hos_oss",
     };
 
+    /// <summary>Det som kriget handlar om. Under ett anfall ligger ett larm framme i minuter, och de här raderna väntar tills det är över.</summary>
+    private static readonly HashSet<string> LastingLines = new() { "slag_slut", "forlorat_forrad", "tagit_forrad", "forlorat_hus" };
+
+    /// <summary>Väntar raden på sin tur hur länge som helst? Annars är den gammal efter en stund (Stale).</summary>
+    public static bool Keeps(string line) => LastingLines.Contains(line);
+
+    /// <summary>
+    /// Ljudet när ett larm kommer upp. Vällingklockan hör till dörren och ringer i samma stund som någon börjar ta huset (MatchListener). Den
+    /// hörs högst var trettionde sekund, så ringde den för annat också vore den tyst just då. Strax efter klockan hörs inte varningen.
+    /// </summary>
+    public const string AlarmSound = "varning";
+
     public static Weight Of(string line) => AlarmLines.Contains(line) ? Weight.Alarm : SmallLines.Contains(line) ? Weight.SmallTalk : Weight.News;
 
     /// <summary>Rådgivarens varningar. De om striden handlar om samma sak som ett larm, utom de om logen och om grannens sylt.</summary>

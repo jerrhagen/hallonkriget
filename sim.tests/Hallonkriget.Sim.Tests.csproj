@@ -29,7 +29,7 @@
     <Compile Include="..\game\Net\SaveFile.cs" LinkBase="Replay\Net" />
     <!-- Personens namn och det som sägs om hen. -->
     <Compile Include="..\game\Ui\PersonNames.cs;..\game\Ui\PersonTexts.cs;..\game\Ui\Staffing.cs;..\game\Ui\StandstillText.cs;..\game\Ui\Idleness.cs;..\game\Ui\Bottlenecks.cs;..\game\Ui\FarmBooks.cs" LinkBase="Diary\Ui" />
-    <Compile Include="..\game\Ui\Attention.cs;..\game\Ui\AlarmBook.cs;..\game\Ui\AdviceBook.cs" LinkBase="Advice\Ui" />
+    <Compile Include="..\game\Ui\Attention.cs;..\game\Ui\AlarmBook.cs;..\game\Ui\AdviceBook.cs;..\game\Ui\AdvisorTurns.cs;..\game\Ui\WaitingLine.cs" LinkBase="Advice\Ui" />
     <!-- Likadant med det spelet säger när två versioner möts, och det som sparas av sig självt, i Release/. -->
     <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs;..\game\Ui\WonMatches.cs" LinkBase="Release\Ui" />
     <!-- Texterna när man spelar med fingrarna, i Handbook/. -->

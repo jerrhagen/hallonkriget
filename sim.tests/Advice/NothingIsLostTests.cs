@@ -1,0 +1,204 @@
+using Hallonkriget.Game.Ui;
+using Hallonkriget.Sim.Advice;
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Tests.Campaign;
+using System.Text.Json;
+
+namespace Hallonkriget.Sim.Tests.Advice;
+
+/// <summary>Det som får vänta på sin tur ska komma fram eller stå i loggen (game/Ui/WaitingLine.cs och AdvisorTurns.cs).</summary>
+public class NothingIsLostTests
+{
+    private const double Frame = 0.1;
+
+    /// <summary>Hörnet utan Godot: det som syntes, det som hamnade i loggen, och ett larm som går att tända.</summary>
+    private sealed class Corner
+    {
+        public readonly Attention Order = new();
+        public readonly List<Remark> Said = new();
+        public readonly List<string> Log = new();
+        public readonly AdvisorTurns Turns;
+        public readonly GameState State = TestMission.Start(""" "start": { "stock": { "brador": 5, "sten": 5 }, "people": { "barare": 3 } }, "buildings": ["brunnen"], "goals": [ { "make": "agg" } ]""");
+        private double _shown;
+
+        public Corner(IReadOnlyList<Lesson> lessons, Faction faction = Faction.Torpet)
+        {
+            var advisor = new Advisor(AdvisorLines.Parse(TestData.Read("radgivare.json"), faction), 0) { Lessons = lessons };
+            Turns = new AdvisorTurns(() => Order) { Say = Say, Missed = (_, line) => Log.Add(line), Advice = () => null };
+            Turns.Attach(State, 0, advisor);
+        }
+
+        private bool Say(Remark r, bool report)
+        {
+            if (Said.Count > 0) Turns.Replaced(Said[^1], _shown);
+            Said.Add(r);
+            _shown = 0;
+            return true;
+        }
+
+        public void Run(double seconds, bool alarm = false, bool running = true)
+        {
+            for (double t = 0; t < seconds; t += Frame)
+            {
+                Order.Update(Frame, alarm, alarm, running);
+                Turns.Update(Frame, running);
+                if (Said.Count > 0 && !alarm && running)
+                {
+                    _shown += Frame;
+                    Turns.Stands(Frame, _shown < 14 ? Said[^1].Text : null);
+                }
+            }
+        }
+    }
+
+    public static IEnumerable<object[]> OnceLessons()
+    {
+        string file = TestData.Read("radgivare.json");
+        using var doc = JsonDocument.Parse(file);
+        var lists = doc.RootElement.GetProperty("uppdrag").EnumerateObject().Where(m => m.Value.ValueKind == JsonValueKind.Array).Select(m => (m.Name, Lessons: (IReadOnlyList<Lesson>)Lesson.Parse(file, m.Name, TestData.Game))).ToList();
+        foreach (var faction in new[] { Faction.Torpet, Faction.Storgarden }) lists.Add((faction.ToString(), Lesson.ParseMatch(file, faction, TestData.Game, MatchStart.Normal, true)));
+        foreach (var (name, lessons) in lists)
+            foreach (var l in lessons.Where(l => l.Once)) yield return new object[] { name, l.Text };
+    }
+
+    [Fact]
+    public void ThereAreSuchLessonsInMissionsAndInMatches() => Assert.True(OnceLessons().Select(o => o[0]).Distinct().Count() >= 5);
+
+    /// <summary>Rådgivaren glömmer ett sådant råd i samma stund som han ger det. Ligger ett larm framme länge ska det komma efteråt.</summary>
+    [Theory]
+    [MemberData(nameof(OnceLessons))]
+    public void AnAdviceGivenOnceComesWhenTheAlarmIsOver(string where, string text)
+    {
+        var corner = new Corner(new[] { new Lesson(Array.Empty<Hallonkriget.Sim.Campaign.MissionCondition>(), Array.Empty<Hallonkriget.Sim.Campaign.MissionCondition>(), text) });
+        corner.Run(1, alarm: true);
+        corner.Turns.Tick(new Remark(0, text, null), null);
+        corner.Run(200, alarm: true);
+        Assert.Empty(corner.Said);
+        // Annat som väntar tränger inte ut det.
+        for (int i = 0; i < 4; i++) corner.Turns.Tick(new Remark(i, $"Annat {i}.", null), null);
+        corner.Run(60);
+        Assert.True(corner.Said.Any(r => r.Text == text), where);
+        Assert.DoesNotContain(text, corner.Log);
+    }
+
+    [Fact]
+    public void AnAdviceGivenOnceThatWasCutShortComesBack()
+    {
+        const string once = "Alla på en gång, annars går de hem en i taget.";
+        var corner = new Corner(new[] { new Lesson(Array.Empty<Hallonkriget.Sim.Campaign.MissionCondition>(), Array.Empty<Hallonkriget.Sim.Campaign.MissionCondition>(), once) });
+        corner.Run(1);
+        corner.Turns.Tick(new Remark(0, once, null), null);
+        corner.Run(1);
+        // Hur en strid gick tar platsen när det är dess tur, och rådet är inte läst.
+        corner.Order.Stops(Voice.Advisor);
+        corner.Turns.Tick(new Remark(1, "Tio äpplen till.", null), null);
+        corner.Run(40);
+        Assert.Equal(new[] { once, "Tio äpplen till.", once }, corner.Said.Select(r => r.Text));
+    }
+
+    [Fact]
+    public void WhatTheAdvisorNeverSaysIsInTheLog()
+    {
+        var corner = new Corner(Array.Empty<Lesson>());
+        corner.Run(1, alarm: true);
+        corner.Turns.Tick(new Remark(0, "Något om bodarna.", null), null);
+        corner.Run(Attention.Stale + 2, alarm: true);
+        corner.Run(20);
+        Assert.Empty(corner.Said);
+        Assert.Equal(new[] { "Något om bodarna." }, corner.Log);
+    }
+
+    [Fact]
+    public void NothingGetsOldForTheAdvisorWhileTheMatchIsPaused()
+    {
+        var corner = new Corner(Array.Empty<Lesson>());
+        corner.Run(1, alarm: true);
+        corner.Turns.Tick(new Remark(0, "Något om bodarna.", null), null);
+        corner.Run(Attention.Stale * 3, alarm: true, running: false);
+        corner.Run(5);
+        Assert.Single(corner.Said);
+        Assert.Empty(corner.Log);
+    }
+
+    /// <summary>Ljudet följer med det som sägs (AdvisorCorner.Say). Det hörnet håller inne ska alltså inte höras, inte ens när det kommer på det.</summary>
+    [Fact]
+    public void AWarningIsSaidWhenItsTurnComesAndNotBefore()
+    {
+        var corner = new Corner(Array.Empty<Lesson>());
+        corner.Run(1, alarm: true);
+        corner.Turns.Tick(new Remark(0, "De går mot stugan.", WarningKind.ArmyTakes), null);
+        corner.Turns.Tick(new Remark(0, "Det är tomt i logen.", WarningKind.GearWithoutRecruits), null);
+        Assert.Empty(corner.Said);
+        corner.Run(20);
+        Assert.DoesNotContain(corner.Said, r => r.Warning == WarningKind.ArmyTakes);
+    }
+
+    // ---- Berättarens kö ----
+
+    private static readonly Func<Queued<string>, bool> No = _ => false, Yes = _ => true;
+
+    [Fact]
+    public void NewsGetsOldWhileTheMatchRunsButNotInAPause()
+    {
+        var line = new WaitingLine<string>();
+        line.Add("Drabbat samman");
+        line.Update(Attention.Stale * 2, running: false);
+        Assert.Null(line.Take(No));
+        Assert.Single(line.Line);
+        line.Update(Attention.Stale + 1, running: true);
+        Assert.Null(line.Take(Yes));
+        Assert.Empty(line.Line);
+    }
+
+    [Fact]
+    public void HowABattleEndedAndALostStoreWaitUntilTheAlarmIsOver()
+    {
+        foreach (string key in new[] { "slag_slut", "forlorat_forrad", "tagit_forrad", "forlorat_hus" })
+        {
+            Assert.True(Attention.Keeps(key), key);
+            Assert.Contains($"\"{key}\"", TestData.Read("berattaren.json"));
+        }
+        var line = new WaitingLine<string>();
+        line.Add("Boden är förlorad", keeps: true);
+        line.Add("Första slaget", first: true, keeps: true);
+        line.Add("Andra slaget", first: true, keeps: true);
+        for (int i = 0; i < 5; i++) line.Add($"Annat {i}");
+        for (int s = 0; s < 300; s++)
+        {
+            line.Update(1, running: true);
+            Assert.Null(line.Take(No));
+        }
+        Assert.Equal(new[] { "Första slaget", "Andra slaget", "Boden är förlorad" }, new[] { line.Take(Yes)!.Item, line.Take(Yes)!.Item, line.Take(Yes)!.Item });
+        Assert.Null(line.Take(Yes));
+    }
+
+    // ---- Ljuden ----
+
+    /// <summary>Klockan hörs högst var trettionde sekund. Ringer den för något annat än dörren är den tyst när någon ställer sig där.</summary>
+    [Fact]
+    public void OnlyTheDoorRingsTheBell()
+    {
+        Assert.NotEqual("vallingklocka", Attention.AlarmSound);
+        var rings = Source().Where(f => f.Text.Contains("Play(\"vallingklocka\")") || f.Text.Contains("Invoke(\"vallingklocka\")")).ToList();
+        var only = Assert.Single(rings);
+        Assert.Equal("MatchListener.cs", only.Name);
+        int at = only.Text.IndexOf("Invoke(\"vallingklocka\")", StringComparison.Ordinal);
+        Assert.Contains("GameEventKind.CaptureStarted", only.Text[(at - 250)..at]);
+    }
+
+    /// <summary>Den som lyssnar på matchen vet inte vad hörnet håller inne, så varningen hörs bara därifrån den syns.</summary>
+    [Fact]
+    public void TheWarningIsHeardOnlyWhereItIsSeen()
+    {
+        Assert.DoesNotContain("\"varning\"", Source().Single(f => f.Name == "MatchListener.cs").Text);
+        string say = Source().Single(f => f.Name == "AdvisorCorner.cs").Text;
+        Assert.Contains("Play(\"varning\")", say[say.IndexOf("private bool Say(", StringComparison.Ordinal)..say.IndexOf("public override void _Ready()", StringComparison.Ordinal)]);
+    }
+
+    private static IEnumerable<(string Name, string Text)> Source()
+    {
+        string root = Path.Combine(ArchitectureTests.RepoRoot(), "game");
+        foreach (string dir in new[] { "Ui", "Audio" })
+            foreach (string f in Directory.GetFiles(Path.Combine(root, dir), "*.cs", SearchOption.AllDirectories)) yield return (Path.GetFileName(f), File.ReadAllText(f));
+    }
+}
