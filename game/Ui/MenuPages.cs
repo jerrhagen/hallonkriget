@@ -23,7 +23,7 @@ public partial class NewGamePage : Sheet
     private LineEdit? _seed;
     private int _neighbours = 3;
     private Faction _faction = Faction.Torpet;
-    private Difficulty _difficulty = Difficulty.Easy;
+    private Difficulty _difficulty = Difficulty.Normal;
     private MatchStart _start = MatchStart.Normal;
     private VictoryRule _victory = VictoryRule.ThicketOrStores;
     private SightRule _sight = SightRule.All;
