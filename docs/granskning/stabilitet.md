@@ -64,7 +64,7 @@ Fyra spel gick samtidigt. Ett enda avslut som går bra säger inget: låt minst 
 - **Fyra spel hängde sig samtidigt på main** (kod 124, efter 200 sekunder) när loggen redan var färdig, och ett av dem hade kraschat som ovan. De var alla i samma omgång om fyra, medan ett bygge gick bredvid. Det kom inte igen i 42 nya försök på main med gdb redo, och inte i de 120 avsluten på main efter det, så det är inte förklarat. Med rättningen har det inte hänt.
 - **Ett spel dog mitt i boken**, inte i avslutet: `malloc(): corrupted top size` tio sekunder in, en gång när rättningen granskades, utan fönster och utan minnesdump. Det kom inte igen: 0 av 200 på grenen med samma argument (100 här och 100 hos granskaren, med minnesdump påslagen), och på main 0 av 230. En enda gång räcker inte för att säga om det hör till grenen. Den troliga orsaken, inte visad, är låtsasritaren igen: dess bildregister växer med `memrealloc` utan lås, medan flera trådar läser bilder. Det gör main också. Det enda i rättningen som rör en pågående match är kvittona: medan huvudtråden väntar på en beställd bild vid starten tömmer `LoadThreadedGet` ritarens kö, vilket `GD.Load` inte gör. `HousePictures` har alltid hämtat så. Med fönster har registret ett lås. Kommer det igen: slå på minnesdump (`ulimit -c unlimited`) och se efter om det är en lästråd.
 - **Den tomma brusbilden** (`MarkField`) hör inte hit, för den kommer när matchen startar. Den troliga orsaken, som inte är visad: utan fönster har motorns låtsasritare inget lås på sitt bildregister (`RID_PtrOwner` utan `THREAD_SAFE` i `servers/rendering/dummy`), så en fråga medan andra bilder läses kan få ett tomt svar. Den riktiga ritaren har låset. Det är samma sak som i `HouseArt.AddParts` längre ner.
-- **Kraschen i ljudtråden** hände mitt i ett spel och har inte kommit igen. Inget här förklarar den.
+- **Kraschen i ljudtråden** hände mitt i ett spel och hör inte hit. Den är förklarad och rättad senare samma dag (sök på "ljudtråden är förklarad").
 - **På en riktig telefon är rättningen inte provad.** Android har en annan .NET, och vägen utan `TryStartNoGCRegion` är bara provad på Linux.
 
 ---
@@ -142,6 +142,27 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 
 **En krasch i motorns ljudtråd, inte förklarad (29 december).** Ett slumpklick på telefonen utan fönster (`match --platser --telefon`, frö 9326) dog efter 1 120 steg med `signal 11` och raden om `/root`, men utan `rc_owner`. I stacken finns bara motorn, och adresserna ligger vid `servers/audio_server.cpp`: tråden som blandar ljudet. Med samma frö dog sedan inget av 46 spel på grenen och inget av 46 på main, så det går inte att säga om den är gammal. Grenen ändrade inget i ljudet. Kommer den igen: jämför stacken (`0x38efc6c`, `0x393ef8f`, `0x4c85aa1` i 4.4.1 för Linux) och se vad som slutade spela just då.
 
+**Kraschen i ljudtråden är förklarad och rättad (31 december).** Den kom minst åtta gånger till, hos granskare med överlastade datorer. Det är ett fel i motorn som spelet kan gå runt.
+
+*Vad det var.* Varje ljud som spelas har en liten lista med sina bussar och volymer (`bus_details` i `servers/audio_server.cpp`). När en volym ändras, och varje gång ett ljud på kartan panoreras om, lägger huvudtråden dit en ny lista och ställer den gamla på kö. Den kastas i den andra bildrutan efter bytet (`AudioServer::update`). Tråden som blandar ljudet läser pekaren till listan och kopierar den sedan (`_mix_step`), utan lås, och ingen frågar om den är klar. Är datorn så upptagen att tråden får stå still mitt i kopian medan två bildrutor går, läser den minne som inte längre är listans. Det är alltså volymerna som utlöser det, inte hur bussarna är uppställda, och spelet ändrar volymer i varje bildruta: musiken, bakgrunden, motorerna och allt som låter från en plats på kartan. Utan fönster är bildrutorna korta, och därför kom det i proven.
+
+*Hur det är visat.* Motorn utan symboler går att läsa som maskinkod (`objdump -d`). `0x393ef08` är stället efter anropet som kopierar ett bussnamn, i en slinga om sex namn, och det är just den listan. `0x38efc6c` från den 29 december är uppslaget av en buss med ett namn ur samma kopia, så det var samma krasch. `0x4c85aa1` är blandningen som kallar på den. `docs/granskning/ljudlucka.c` är ett litet bibliotek som låter tråden sova i tjugo tusendelar just där, i den vanliga motorn. Då kommer samma felspår (`47abd78 393ef08 4c85aa1 3bdd497`) när man vill, både i spelet och i ett tomt Godotprojekt som bara ändrar volymer.
+
+*Rättningen.* `GameAudio.LetTheMixerPass` går först i varje bildruta och väntar tills blandaren är klar med det varv den är i. Mellan bytet av en lista och kastandet ligger alltid en sådan väntan, så när listan kastas kan ingen läsa den längre. Det är inte en mindre lucka utan ingen alls. Frågan den ställer (`AudioServer.GetTimeSinceLastMix`) är bara ett sätt att ta och släppa blandarens lås.
+
+*En sak till på vägen.* `AudioServer.AddBus` lägger in bussen utan lås, medan blandaren kan gå igenom dem. Radions och filmens bussar lades till mitt i spelet. Nu läggs alla till vid starten medan blandaren står still, och därefter ändras bara volymer. När filmen är slut väntar spelet också in blandaren innan den tas bort, för den frågas direkt från den tråden. Ingen krasch har setts av något av det. `MixerTests` vaktar både väntan och bussarna.
+
+| Dator mot dator med snabbstart och platser, 20 sekunders spel, utan fönster | Före | Efter |
+| --- | --- | --- |
+| Vanliga motorn med luckan öppen (`ljudlucka.c`) | 26 av 100 dog | körs just nu |
+| Vanliga motorn, under vanlig last | inte kört än | inte kört än |
+
+*Priset.* Bildrutornas tid är inte mätt än. På Mac och Android hoppar motorn över ett varv om låset är upptaget just när ljudkortet frågar. Spelet håller det några hundradels mikrosekunder per bildruta, så räknat blir det ett hack på en hundradels sekund ungefär varannan timme. Det är räknat och inte hört: ingen av dem har funnits att prova på.
+
+*Ljudet är lika.* Två inspelningar i filmläget (`--write-movie`, där ljudet blandas i takt med bildrutorna och blir detsamma varje gång) med `--ljudprov --ljudfro=7 --stammar`: en match på tjugo sekunder, och radion i fönstret (`--gomt=radion`). Hela mixen, musiken, rösterna och resten är lika byte för byte före och efter.
+
+*Kvar att veta.* Kopian räknar också upp ett tal i det som namnet pekar på. Pekar det på skräp skriver den i någon annans minne, så kraschen kan ha sett ut som något annat, till exempel `malloc(): corrupted top size` i boken (ovan). Det är en möjlighet och inte visat. Felet finns kvar i Godot 4.5, 4.6 och i motorns huvudgren den 31 december 2026 (läst i källkoden), så väntan ska vara kvar om motorn byts. Den rätta lagningen hör hemma där: `AudioServer::update` ska inte kasta en lista förrän ett helt varv har gått. Adresserna i `ljudlucka.c` gäller bara 4.4.1 för Linux.
+
 **Ljud som blev kvar när spelet stängdes (30 december, rättat).** Ungefär en gång av fyra skrev spelet "resources still in use at exit" i proven utan fönster. Det som var kvar var de uppspelningar som lät när spelet stängdes: bakgrundens slingor, musiken och ibland ett läte. Spelarna stannade och släppte sina ljud i `GameAudio._ExitTree`, men motorn håller en egen lista över det som låter, och den töms bara av tråden som blandar ljudet, nästa gång den går ett varv. Utan fönster går den ett varv ungefär var nittionde millisekund, så det var en kapplöpning med resten av avslutet. Därför hjälpte det inte att tysta ljuden först. Nu väntar `GameAudio.LetTheMixerFinish` in ett helt varv, högst 0,4 sekunder. Det gäller alla plattformar och alla vägar ut, för det är där ljudet lämnar trädet.
 
 | 30 avslut av varje | Före | Efter |
@@ -149,7 +170,7 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 | En match (`--klicka="v60;slut"`) | 9 | 0 |
 | Bokprovet | 6 | 0 |
 
-Kraschen i ljudtråden ovanför hände mitt i ett spel och inte när det stängdes, så den är fortfarande inte förklarad.
+Kraschen i ljudtråden ovanför hände mitt i ett spel och inte när det stängdes. Den var något annat.
 
 Vid varje avslut sade motorn också "ObjectDB instances leaked at exit". Det var 24 kvitton på bilder som beställdes med `LoadThreadedRequest` och hämtades med `GD.Load`. De hämtas nu med `LoadThreadedGet` (överst i det här dokumentet).
 
