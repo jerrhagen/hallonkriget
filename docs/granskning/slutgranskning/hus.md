@@ -21,7 +21,7 @@ Tolv fel är rättade. Det som är kvar står längre ner, och inget av det mär
 | **Skuggorna på dammens vatten hade en kant som en trappa** på håll, likaså på den nötta marken framför husen | ibland | Kanten är mjuk | `Stridsprov.tscn -- --visa=platser --zoom=0.8 --vimpel=0,1,-,0` | [bild](bilder/dammen.jpg) |
 | **Kvastarna vid lanthandeln stod rakt upp i luften:** tunnan de står i saknades i ett av utseendena | ibland | Tunnan är tillbaka | `husark.py lanthandeln --mark plan --lagen stangd` | [bild](bilder/kvastarna.jpg) |
 | **Hyvelspånen vid snickarboden låg på trappan i en backe**, tvärs över stenarna | ibland | De ligger på marken under trappan | `husark.py snickarboden --mark sidled --lagen stangd` | [bild](bilder/hyvelspan.jpg) |
-| **Den borttappade stöveln i gräset var halvt så hög som en dörr** | letar | Den är ungefär 60 % så stor | `husark.py --mark plan` (bakom stenröjarboden) | [före](bilder/stoveln_fore.jpg) |
+| **Den borttappade stöveln i gräset var halvt så hög som en dörr** | letar | Den är ungefär 60 % så stor | `husark.py --mark plan` (bakom stenröjarboden och skogshuggarkojan) | [bild](bilder/stoveln.jpg) |
 
 `husark.py` körs med `python3 tools/husark.py …`, och scenerna med `$GODOT --path game res://Scenes/…` som i `CLAUDE.md`.
 
@@ -35,6 +35,7 @@ Ingenting här är rättat. Det är sådant som syns bara om man letar, eller so
 - **Vattnet i tråget lutar med backen.** Vattentråget vid ladugården följer marken som ett staket gör. Det syns bara i den brantaste backen. `husark.py ladugarden --mark sidled --lagen stangd`.
 - **Hundkojans kedja når inte fram till stolpen i en backe.** `husark.py hundkojan --mark sidled --lagen stangd`.
 - **Några småstenar och en buskgren vid bärplockarstugan har ingen skugga.** `husark.py barplockarstugan --skugga`.
+- **Uppfinnarverkstans skopa står färdig redan när taket bara är reglar**, och har ingenting under sig. Den är ritad så med flit (`frame` i `art/buildings/uppfinnarverkstan.py`). `husark.py uppfinnarverkstan --lagen bygge55`.
 - **En cykel som vänder på stället lämnar en liten ring i gruset.** `Viltprov.tscn -- --visa=hjulspar`.
 - **Den steniga marken har raka sidor på Grannarna.** Det är kartans rutor som syns. `Vyprov.tscn -- --karta=grannarna --spola=0 --vyer=70,20,0.5`. Det ändras i kartans fil, och då måste kartan mätas om.
 
