@@ -64,7 +64,7 @@ public partial class LobbyTable : VBoxContainer
             : Style.Text(lobby.Start == MatchStart.Quick ? "Snabbstart" : "Vanlig");
         Control victory = _host is not null ? new Choice<VictoryRule>(lobby.Victory, _host.SetVictory, 108, (VictoryRule.ThicketOrStores, "Med hallonen"), (VictoryRule.StoresOnly, "Bara bodarna"))
             : Style.Text(lobby.Victory == VictoryRule.StoresOnly ? "Bara bodarna" : "Med hallonen");
-        var meaning = Style.Small((lobby.Start == MatchStart.Quick ? "Alla får en färdig gård. En dryg halvtimme. " : "Från en stuga och två hus. Ungefär en timme. ")
+        var meaning = Style.Small((lobby.Start == MatchStart.Quick ? "Alla får en färdig gård. Ungefär fyrtio minuter. " : "Från en stuga och två hus. Ungefär en timme. ")
             + (lobby.Victory == VictoryRule.StoresOnly ? "Ta alla fiendernas förråd." : "Ta fiendernas förråd, eller håll snåret och koka sylt."));
         var rules = new VBoxContainer();
         rules.AddThemeConstantOverride("separation", 4);
