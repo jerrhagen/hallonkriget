@@ -464,7 +464,9 @@ public partial class Hud : CanvasLayer
         // Folket på Storgården är inga pysslingar.
         string picture = tab == Tab.People ? Icons.Symbol(symbol, Faction) : Icons.Symbol(symbol);
         var b = Phone.IsOn ? new IconButton(picture, RailKey, Style.BigButton) { IconSize = 38, Caption = name }
-            : new IconButton(picture, 52, Style.TabButton) { IconSize = 31, Caption = name, RingBelow = Tablet.IsOn ? 0 : 5 }.Fill();
+            : Tablet.IsOn ? new IconButton(picture, 52, Style.TabButton) { IconSize = 31, Caption = name, RingBelow = 5 }.Fill()
+            // Med större bilder skymmer de orden i någon av gränssnittets storlekar.
+            : new IconButton(picture, 52, Style.TabButton) { IconSize = 28, Shift = new Vector2(0, -1.5f), Caption = name, CaptionLift = 1, RingBelow = 5 }.Fill();
         b.KeyName = key;
         b.OnPress(() => PressTab(tab));
         // På en telefon står namnet redan på knappen, och lappen skulle ligga över kartan.
