@@ -11,6 +11,7 @@ Allt frågar `Tablet.IsOn` (`game/Scenes/Tablet.cs`), som är sant på Android o
 | | På plattan | Var |
 | --- | --- | --- |
 | Kartans bilder | Hela från början, som på en dator. Lätta går att välja under Inställningar: då är figurerna och markens mönster i halva upplösningen. Vad det kostar: [Bilderna och minnet](#bilderna-och-minnet) | `View/LightPictures.cs` |
+| Kartans upplösning | Full från början, som på en dator. 3/4, 2/3 och Halv går att välja under Inställningar: då ritas kartan i färre punkter och förstoras, och gränssnittet är lika skarpt. Förvalet är en rad, `Tablet.WorldPoints`. Hur det är gjort och vad det ger: [rapporten](granskning/slutgranskning/varldens-upplosning.md) | `View/WorldSurface.cs` |
 | Träden i vinden | Löv för löv från början, som på en dator. Enkelt går att välja under Inställningar: då gungar trädet i ett stycke. Det ligger bredvid Kartans bilder, med en rad om att det är dem man ställer ner om spelet hackar | `Shaders/trad.gdshaderinc`, `Ui/Settings.cs` |
 | Markens mönster | Nio lager i en bild i stället för nio bilder: en skuggare får bara läsa sexton | `View/GroundPatterns.cs`, `STAPEL` i `mark.gdshader` |
 | Gränssnittet | Storleken Stor från början | `Ui/Settings.cs` |
@@ -381,6 +382,7 @@ $GODOT --path game --resolution 2000x1200 -- --surfplatta                       
 $GODOT --path game --resolution 2424x1080 -- --telefon --kanter=173,0                # en Pixel 9 med kameran till vänster (0,173 när den är vänd)
 ... --telefon --mus-som-finger                                                     # musens vänsterknapp är ett finger, för den som provar själv
 ... --telefon --flik=folk --klicka="v20;smatt"                                     # skriver vilka knappar som är för små för ett finger
+... --upplosning=halv                                                              # kartan i färre punkter (full, tre-fjardedelar, tva-tredjedelar, halv)
 ... --latta-bilder                                                                 # de lätta bilderna, men allt annat som på en dator
 python3 tools/exportera.py android                                                 # apk:n till plattan (ANDROID_HOME, Java)
 python3 tools/exportera.py emulator                                                # samma till en emulator på en vanlig dator
