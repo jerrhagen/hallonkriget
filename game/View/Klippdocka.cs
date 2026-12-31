@@ -682,6 +682,7 @@ public partial class Klippdocka : Node2D
     }
 
     private bool _asked;
+    private Rid _item;
 
     private void RedrawIfNew()
     {
@@ -734,6 +735,7 @@ public partial class Klippdocka : Node2D
     public override void _Draw()
     {
         _asked = false;
+        if (!_item.IsValid) _item = GetCanvasItem();
         var motion = _once ?? _motion;
         _drawnMotion = motion;
         int frame = _drawnFrame = Frame();
@@ -754,15 +756,32 @@ public partial class Klippdocka : Node2D
         bool behind = view is (int)DollView.Front or (int)DollView.F45;
         if (flag && behind) DrawFlag(root * new Transform2D(-0.12f, new Vector2(-Breadth * 0.3f, -_figure.Height * 0.55f)), _flag!.Value);
         _drawnEdge = Edged;
+        (_posed, _reuses) = (0, false);
         if (_drawnEdge)
         {
             _edgePass = true;
             DrawFigure(_figure, motion, frame, view, root, _good is not null);
             _edgePass = false;
+            (_posed, _reuses) = (0, true);
         }
         DrawFigure(_figure, motion, frame, view, root, _good is not null);
         if (flag && !behind) DrawFlag(root * new Transform2D(-0.12f, new Vector2(-Breadth * 0.3f, -_figure.Height * 0.45f)), _flag!.Value);
         DrawSetTransformMatrix(Transform2D.Identity);
+    }
+
+    /// <summary>
+    /// Var lederna är i figuren som ritas just nu, och i dem som sitter på den. Ytterkonturen och figuren ritas var för sig men i samma
+    /// ordning, så det andra varvet läser det första räknade.
+    /// </summary>
+    private static readonly List<Transform2D[]> Joints = new();
+    private static int _posed;
+    private static bool _reuses;
+
+    private static System.Span<Transform2D> Room(int bones)
+    {
+        if (_posed == Joints.Count) Joints.Add(new Transform2D[bones]);
+        if (Joints[_posed].Length < bones) Joints[_posed] = new Transform2D[bones];
+        return System.MemoryExtensions.AsSpan(Joints[_posed++], 0, bones);
     }
 
     /// <summary>Vyn som går att visa: saknar figuren eller rörelsen den som önskas visas den från sidan.</summary>
@@ -802,19 +821,21 @@ public partial class Klippdocka : Node2D
         var before = from is null ? default : from[_glideFrame];
         float glided = Mathf.SmoothStep(0, 1, (_glided + 1f) / (Glide + 1));
 
-        System.Span<Transform2D> world = stackalloc Transform2D[bones.Rest.Length];
-        foreach (int i in bones.Order)
-        {
-            var b = from is null ? pose[i] : Mix(before[i], pose[i], glided);
-            if (moves is not null && moves[i]) b = Mix(b, gesture[i], weight);
-            float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(_slump * Mathf.Max(0.4f, sideways)) : 0;
-            var joint = bones.Rest[i] + b.Offset;
-            if (hang != 0 && view > 0 && !figure.IsPerson) (hang, joint) = (0, joint + new Vector2(0, _slump * 0.25f));
-            if (posture != 0) hang += bones.Names[i] switch { "kropp" => posture, "huvud" => -posture * 0.7f, _ => 0 };
-            var parent = bones.Parents[i] < 0 ? root : world[bones.Parents[i]];
-            if (_held > 0 && view == 0 && figure == _figure) hang += Reach(bones, i, parent, joint, b.Rotation, world);
-            world[i] = parent * new Transform2D(b.Rotation + hang, b.Scale, 0, joint);
-        }
+        var world = Room(bones.Rest.Length);
+        // Ytterkonturen är redan ritad, och då är lederna uträknade
+        if (!_reuses)
+            foreach (int i in bones.Order)
+            {
+                var b = from is null ? pose[i] : Mix(before[i], pose[i], glided);
+                if (moves is not null && moves[i]) b = Mix(b, gesture[i], weight);
+                float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(_slump * Mathf.Max(0.4f, sideways)) : 0;
+                var joint = bones.Rest[i] + b.Offset;
+                if (hang != 0 && view > 0 && !figure.IsPerson) (hang, joint) = (0, joint + new Vector2(0, _slump * 0.25f));
+                if (posture != 0) hang += bones.Names[i] switch { "kropp" => posture, "huvud" => -posture * 0.7f, _ => 0 };
+                var parent = bones.Parents[i] < 0 ? root : world[bones.Parents[i]];
+                if (_held > 0 && view == 0 && figure == _figure) hang += Reach(bones, i, parent, joint, b.Rotation, world);
+                world[i] = parent * new Transform2D(b.Rotation + hang, b.Scale, 0, joint);
+            }
 
         string mood = over is { Mood: not "" } && weight > 0.5f ? over.Mood : motion.Mood != "" ? motion.Mood : _slump > 0 ? "ledsen" : _happy && figure == _figure ? "lycklig" : "";
         foreach (var slot in motion.Slots[view] ?? bones.Slots)
@@ -931,16 +952,20 @@ public partial class Klippdocka : Node2D
         }
     }
 
+    /// <summary>
+    /// En bit är två anrop, och hela gården i bild är tiotusentals i sekunden. Därför rakt till motorn: DrawTextureRectRegion går samma väg,
+    /// men frågar först bilden var den ligger.
+    /// </summary>
     private void DrawPiece(Transform2D at, DollPiece piece, Color tone)
     {
-        DrawSetTransformMatrix(at * new Transform2D(0, new Vector2(piece.Scale, piece.Scale), 0, piece.Offset));
+        RenderingServer.CanvasItemAddSetTransform(_item, at * new Transform2D(new Vector2(piece.Scale, 0), new Vector2(0, piece.Scale), piece.Offset));
         DrawPart(piece.Part, tone);
     }
 
     private void DrawPart(DollPart part, Color tone)
     {
-        if (!_edgePass) DrawTextureRectRegion(part.Texture, part.Target, part.Region, tone);
-        else if (part.Edge is { } edge) DrawTextureRectRegion(edge.Texture, edge.Target, edge.Region, Colors.White);
+        if (!_edgePass) RenderingServer.CanvasItemAddTextureRectRegion(_item, part.Target, part.Sheet.Rid, part.Region, tone);
+        else if (part.Edge is { } edge) RenderingServer.CanvasItemAddTextureRectRegion(_item, edge.Target, edge.Sheet.Rid, edge.Region, Colors.White);
     }
 
     /// <summary>Varan vilar med underkanten på mesens hylla eller på axeln. G5:s bilder är 128 px med nederkanten på 122.</summary>
