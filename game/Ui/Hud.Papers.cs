@@ -16,11 +16,20 @@ public partial class Hud
         get
         {
             if (!_overMap.IsVisibleInTree()) yield break;
+            if (_alarms.Visible) yield return ("larm", _alarms.GetGlobalRect());
             if (_narrator.Visible) yield return ("berättaren", _narrator.GetGlobalRect());
             if (_notice.Visible) yield return ("besked", _notice.GetGlobalRect());
             if (Bubble?.Invoke() is { } said) yield return ("rådgivaren", said);
         }
     }
+
+    /// <summary>Hur bråttom det är med det som står på en av lapparna. Sätts av gården för rådgivarens del.</summary>
+    public Weight WeightOf(string paper) => paper switch { "berättaren" => _narrator.Shown, "rådgivaren" => BubbleWeight?.Invoke() ?? Weight.News, "larm" => Weight.Alarm, _ => Weight.News };
+
+    public System.Func<Weight>? BubbleWeight;
+
+    /// <summary>Det som står i bubblan nu.</summary>
+    public System.Func<string>? BubbleText;
 
     /// <summary>Finns det något att läsa just nu: en lapp, loggen, en ruta, Gårdsboken eller menyn?</summary>
     public bool HasWords => Blocked || Reading || IsOpening || NewsOpen || Card.Visible || MapOpen || Papers.Any();

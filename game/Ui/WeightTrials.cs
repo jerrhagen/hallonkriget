@@ -45,7 +45,12 @@ public static class WeightTrials
     public static void Read(Dictionary<string, string> args)
     {
         if (!Tablet.IsOn || !args.TryGetValue("prova", out var wanted)) return;
-        foreach (string key in wanted.Split(',')) On[Array.FindIndex(Names, n => n.Key == key)] = true;
+        foreach (string key in wanted.Split(','))
+        {
+            int at = Array.FindIndex(Names, n => n.Key == key);
+            if (at < 0) GD.Print($"--prova: det finns inget prov som heter \"{key}\". Välj bland {string.Join(", ", Names.Select(n => n.Key))}.");
+            else On[at] = true;
+        }
         Apply();
     }
 

@@ -65,6 +65,12 @@ public sealed class Group
     /// <summary>Högst så fort går soldaterna medan marschen pågår, eller noll. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
     internal int Pace { get; set; }
 
+    /// <summary>
+    /// Kom ordern att gå från en spelare? Då går den som skjuter på en gång, också med en fiende inom skotthåll (GameState.GoesAtOnce).
+    /// Datorn flyttar sina grupper utan kommandon, och de skjuter först, som förut.
+    /// </summary>
+    public bool AtOnce { get; internal set; }
+
     /// <summary>Tidigast då kan gruppen storma igen.</summary>
     public int StormReadyAt { get; internal set; }
 
@@ -166,6 +172,7 @@ public sealed class Group
         h.Add(Anchor.X);
         h.Add(Anchor.Y);
         h.Add((byte)Order);
+        h.Add(AtOnce);
         h.Add(Target);
         h.Add(StillUntil);
         h.Add(StormReadyAt);

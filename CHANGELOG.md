@@ -8,7 +8,7 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 - **Trupperna från tangentbordet.** Ctrl och en siffra sparar de valda grupperna, siffran väljer dem, och siffran en gång till visar var de är. Tab går till nästa grupp, och R går dit det brinner. Anfall, Storma, Halt och de andra orderna har var sin tangent, som står i hörnet på knappen. Farten har flyttat från 1 och 2 till F, som växlar mellan vanlig och dubbel. Alla tangenter står i Gårdsboken, under Råd.
 - **Grupperna får plats bredvid varandra.** Skickar du flera grupper till ett ställe där det är trångt, som hemma på gården eller vid skogen, letar var och en upp en egen plats i närheten. Förut kunde de hamna i en hög på samma ruta.
 - **Man ser vart grupperna är på väg.** Så länge en grupp är vald står det ett kryss där den ska ställa sig, och ett rött hos den som den anfaller. Krysset efter ett klick syns nu också när man tittar på långt håll.
-- **Beställ soldater där du är.** I arméfliken finns en knapp till logen, med tangenten F6. Kartan ligger kvar där du tittar, och när du stänger logens sida är samma grupper valda. Har gården flera loger öppnas den där nya soldater blir klara fortast.
+- **Beställ soldater där du är.** I arméfliken finns en knapp till logen, med tangenten F6. Kartan ligger kvar där du tittar, och när du stänger logens sida är samma grupper valda. Har gården flera loger öppnas den som har flest rekryter över.
 - **Lappen Paus säger att det går att ge order under tiden.** Mot datorn och i uppdragen gör grupperna det du har sagt så fort spelet går igen.
 - **Hungriga grupper syns.** Skålen i arméfliken får en röd ram när en grupp snart ger upp, och den döljs inte längre av att kaffet uteblev. Mitt i en strid får gruppen en varningsskylt vid flaggan. Får en trött grupp order att anfalla muttrar den, och det står Trötta och hungriga över den. Den går ändå.
 - **Man ser när en grupp är låst i närstrid.** Den som har en fiende intill sig står kvar och slåss, också när gruppen får order att gå. Nu står det i arméfliken och över gruppen. Kan ingen gå kommer det inget kryss, och kan bara en del gå är krysset öppet i mitten.
@@ -16,6 +16,20 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 - **Sixten och Major i arméfliken.** Raden ligger kvar överst också när du har valt en grupp, och orderknapparna ligger still när du klickar på en soldat. Ringen kring den du har valt följer med upp på vedtraven.
 - **Kurvorna i Hela gården och Statistik visar samma tal som tabellen.** På Torpet heter kaffets kurva Kaffe och surrogat, för båda är räknade.
 - **Reträtt.** Har en grupp låst sig i en strid ligger det en ny knapp där Storma brukar ligga (Backsteg på tangentbordet). Alla vänder ryggen till, springer tio rutor bort från fienden och ställer upp sig igen. Den som får ett slag i ryggen blir kvar och slåss, och de andra är andfådda när de är framme. Slangbellorna och de andra som skjuter kan göra det så fort en fiende är inom skotthåll. Ge ordern i tid, och ha någon annan att skicka fram: fienden kommer efter, och suggorna hinner ifatt.
+- **Slangbellorna går när du säger till.** De och de andra som skjuter stod kvar så länge de hade någon att skjuta på. Nu går de på en gång när de får order att gå, om ingen fiende står intill, och skjuter igen när de är framme.
+- **Slagen på slagfälten varar längre.** Alla orkar tre gånger så mycket där som hemma på gården, och det är dag hela slaget. På lätt är datorns soldater trötta redan från början.
+- **Kartans upplösning.** Går spelet trögt på en platta eller en telefon: sänk Kartans upplösning i Inställningar. Kartan blir lite mjukare, och knappar och text är lika skarpa som förut.
+- **Mätaren.** På en platta och en telefon finns Prova vad som tynger under Inställningar, och mätaren säger var tiden går.
+- **Långa vägar tynger inte spelet.** En lång väg gör inte längre spelet långsammare medan den väntar på att bli trampad, och spelet gör mindre arbete för det som inte syns. Att lägga grus på en mycket lång väg, eller riva den, medan spelet var pausat kunde krascha spelet. Det är rättat.
+- **Smällarna stannar inte matchen.** Använde gubben smällarna när en gås eller höna intill nästan hade gett upp stod matchen still för gott.
+- **Halt står stilla.** Grupperna på gården till höger på kartan tog några steg åt sidan när de fick order om halt.
+- **Det går att komma tillbaka också för den som heter som någon annan.** Två Kalle i samma match får båda tillbaka sin gård om spelet startas om, och den som har startat om kan välja som vanligt i nästa lobby.
+- **Lagkamraterna är vänner på riktigt.** Deras gäss skrämmer inte ditt folk, och den som får kaffe av din kaffedräng behöver inte stå kvar.
+- **En instängd grupp slår sig igenom en hundkoja** som står i den enda vägen, och en grupp som delas får inte en extra stormning.
+- **Småfel hos folket och ekipagen.** Den sjätte vid kafferepet har fått en pall att sitta på. Traktorn, höskrindan, Ångpiskan, vedkatapulten och cyklarna vänder ordentligt när de ska rakt om, i stället för att vingla vidare åt fel håll. Mjölnaren har en säck att knyta till, och uppfinnaren går runt slipstenen.
+- **Husens små saker och deras skuggor står där de ska,** också i en backe. Kvarnens lykta hänger vid dörren, maskinhallen lyser om natten, och pappret över kartan har inga skarvar längre.
+- **Texterna är genomgångna.** Boken, råden och rutorna säger rätt om gäss och höns i snåret och i kyrktid, om hur länge man ska stå vid mjölkpallen och om vad Ångpiskan går på. Farten i en repris står bland tangenterna.
+- **Escape stänger dagboken** efter en match, och på en surfplatta syns den valda gruppen i armélistan.
 - **Spelet stänger rent.** Ibland blev ett ljud kvar hos motorn när spelet stängdes. Nu väntar spelet tills det är släppt.
 
 ## 0.9.1

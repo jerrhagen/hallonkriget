@@ -56,14 +56,28 @@ public sealed class Waiting
     /// </summary>
     private HashSet<TilePoint>? _paths, _removed, _gravel;
 
-    private void Forget() => _paths = _removed = _gravel = null;
+    private List<(BuildingDef Def, TilePoint Origin)>? _houses, _walls;
+    private List<Building>? _razed;
+
+    private void Forget()
+    {
+        _paths = _removed = _gravel = null;
+        (_houses, _walls, _razed) = (null, null, null);
+    }
 
     private IEnumerable<Given> Of(CommandType type) => _given.Where(g => g.Type == type);
 
     // ---- På kartan ----
 
-    public IEnumerable<(BuildingDef Def, TilePoint Origin)> Houses =>
-        Of(CommandType.PlaceBuilding).Select(g => (State.Data.Buildings[g.A], new TilePoint(g.B, g.C)));
+    /// <summary>Husen och murarna som är givna, i den ordning de gavs.</summary>
+    public IReadOnlyList<(BuildingDef Def, TilePoint Origin)> Houses =>
+        _houses ??= Of(CommandType.PlaceBuilding).Select(g => (State.Data.Buildings[g.A], new TilePoint(g.B, g.C))).ToList();
+
+    /// <summary>Bara gärdsgårdarna och staketen av dem.</summary>
+    public IReadOnlyCollection<(BuildingDef Def, TilePoint Origin)> Walls => _walls ??= Houses.Where(h => h.Def.IsWall).ToList();
+
+    /// <summary>De egna husen och murarna som ska rivas.</summary>
+    public IReadOnlyCollection<Building> Razed => _razed ??= Of(CommandType.Demolish).Select(g => State.Buildings[g.A]).Distinct().ToList();
 
     /// <summary>Stigrutor som är planerade och inte borttagna igen.</summary>
     public IReadOnlyCollection<TilePoint> Paths => _paths ??= PathsLeft(CommandType.PlanPath);

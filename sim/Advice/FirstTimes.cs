@@ -65,6 +65,13 @@ public sealed class FirstTimes
         foreach (var l in _lines) if (l.Key == key) _waiting.Enqueue(l.Text);
     }
 
+    /// <summary>Vad raden handlar om, eller null när den inte är en av de här.</summary>
+    public string? KeyOf(string text)
+    {
+        foreach (var l in _lines) if (l.Text == text) return l.Key;
+        return null;
+    }
+
     /// <summary>Raden som är på tur, eller null.</summary>
     public string? Next() => _waiting.Count > 0 ? _waiting.Dequeue() : null;
 }

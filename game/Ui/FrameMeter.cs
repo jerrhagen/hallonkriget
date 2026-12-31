@@ -107,7 +107,9 @@ public sealed partial class FrameMeter : CanvasLayer
         _all += _frames;
         string memory = $"Bilder {Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed) / 1e6:F0} MB, hela spelet {System.Environment.WorkingSet / 1e6:F0} MB.";
         string where = Where(_second);
-        if (Visible) _text.Text = $"{_frames / _second:F0} bilder i sekunden, den sämsta senaste minuten {worst * 1000:F0} ms. {memory}\n{where}\n{About("\n")}";
+        string pace = $"{_frames / _second:F0} bilder i sekunden, den sämsta senaste minuten {worst * 1000:F0} ms.";
+        bool cramped = Visible && Phone.IsOn && !StepAside();
+        if (Visible) _text.Text = cramped ? $"{pace}{(WeightTrials.Any ? $"\nProv: {WeightTrials.Named}." : "")}" : $"{pace} {memory}\n{where}\n{About("\n")}";
         if (now - _told > 60_000_000)
         {
             GD.Print($"Mätare: {_all * 1e6 / (now - _told):F1} bilder i sekunden, den sämsta {worst * 1000:F0} ms. {memory} {where.Replace('\n', ' ')} {About(" ")}");
@@ -117,6 +119,25 @@ public sealed partial class FrameMeter : CanvasLayer
         MeasureViews();
         _at = (_at + 1) % _worst.Length;
         _worst[_at] = 0;
+    }
+
+    /// <summary>
+    /// På en telefon når raderna över hela bredden och täckte det rådgivaren säger. Där bryts de i stället, så att de får plats mellan
+    /// flikarna och bubblan i hörnet. I menyn finns ingen bubbla, och där ligger de mitt på. Svarar false när lådan är öppen och det bara
+    /// finns plats för det viktigaste: takten och proven.
+    /// </summary>
+    private bool StepAside()
+    {
+        if (Gard.Open is null)
+        {
+            (_strip.AnchorLeft, _strip.AnchorRight, _strip.OffsetLeft, _strip.OffsetRight, _strip.GrowHorizontal) = (0.5f, 0.5f, 0, 0, Control.GrowDirection.Both);
+            (_text.AutowrapMode, _text.CustomMinimumSize) = (TextServer.AutowrapMode.Off, Vector2.Zero);
+            return true;
+        }
+        float left = Hud.MapLeft + 4, room = GetViewport().GetVisibleRect().Size.X - Phone.Right - AdvisorCorner.Width - left;
+        (_strip.AnchorLeft, _strip.AnchorRight, _strip.OffsetLeft, _strip.OffsetRight, _strip.GrowHorizontal) = (0, 0, left, left, Control.GrowDirection.End);
+        Style.Wrapped(_text, Math.Max(120, room - 28));
+        return room > 300;
     }
 
     /// <summary>Vilket läge spelet är i och varför, vad som styr, och vilket bygge det är: det som behövs för att hitta ett fel på en apparat som ingen annan har.</summary>

@@ -318,7 +318,7 @@ public sealed partial class Fingers : CanvasLayer
     private static bool IsOnNote(Node? at)
     {
         for (; at is not null; at = at.GetParent())
-            if (at is ThicketNote or GoalNote or PlayersNote or Narrator or AdvisorCorner) return true;
+            if (at is ThicketNote or GoalNote or PlayersNote or Narrator or AlarmBar or AdvisorCorner) return true;
         return false;
     }
 
