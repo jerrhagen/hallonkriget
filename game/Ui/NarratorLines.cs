@@ -100,7 +100,7 @@ public sealed class NarratorLines
 
     public static string Capital(string text) => text.Length == 0 ? "" : char.ToUpper(text[0]) + text[1..];
 
-    public static string Small(string text) => text.Length == 0 ? "" : char.ToLower(text[0]) + text[1..];
+    public static string Small(string text) => text is "" or "Lanthandeln" or "Lillstugan" ? text : char.ToLower(text[0]) + text[1..];
 
     /// <summary>
     /// Var på kartan det hände, som man skulle säga det: i hallonsnåret, annars vid ett hus, annars vid något i terrängen, annars på
