@@ -25,6 +25,7 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 - **Vapnen hålls redo.** Räfsorna, Fläskkavalleriet och Cykelkåren gör sig redo när en fiende är så nära att det går att storma, och Ångpiskan får upp ångan och vänder nosen mot fienden när den står redo att ta emot en stormning. Det syns också på grannen.
 - **Gaffeln sänks.** Högaffelgardet och Dörrvakten fäller gaffeln framåt när de står redo att ta emot en stormning, så att det syns innan någon springer på den.
 - **Slangbellorna går när du säger till.** De och de andra som skjuter stod kvar så länge de hade någon att skjuta på. Nu går de på en gång när de får order att gå, om ingen fiende står intill, och skjuter igen när de är framme.
+- **Lätt är lättare på slagfälten.** Skickar du fram en grupp i taget möter du bara dem som står närmast, och inte hela armén på en gång.
 - **Slagen på slagfälten varar längre.** Alla orkar tre gånger så mycket där som hemma på gården, och det är dag hela slaget. På lätt är datorns soldater trötta redan från början.
 - **Kartans upplösning.** Går spelet trögt på en platta eller en telefon: sänk Kartans upplösning i Inställningar. Kartan blir lite mjukare, och knappar och text är lika skarpa som förut.
 - **Mätaren.** På en platta och en telefon finns Prova vad som tynger under Inställningar, och mätaren säger var tiden går.
@@ -33,6 +34,7 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 - **Spelet går lättare när du har soldater valda,** mest när hallonsnåret är i bild eller hela armén är vald. Att dra eller riva en lång gärdsgård eller ett långt staket, eller ställa ut många hus, medan spelet var pausat kunde krascha spelet. Det är rättat.
 - **Marken ritas snabbare på platta och telefon.**
 - **Spelet kunde krascha när det stängdes,** oftast på telefonen efter en stund i Gårdsboken. Det är rättat.
+- **När någon försvinner ur en match med flera.** Försvinner båda på en gård tar datorn över den när spelet säger det, och det räcker att trycka en gång. När någon ny blir värd säger spelet samma sak hos alla om vem ni väntar på, och matchen kan fortsätta i fler fall när värden försvinner strax efter att datorn har tagit över en gård.
 - **Två som heter lika hittar hem.** Har båda varit borta får var och en sin egen gård när de kommer tillbaka, också med långa namn och när värden försvinner. Beskedet när någon försvinner säger rätt om datorn tar över gården eller om matchen går vidare.
 - **Smällarna stannar inte matchen.** Använde gubben smällarna när en gås eller höna intill nästan hade gett upp stod matchen still för gott.
 - **Halt står stilla.** Grupperna på gården till höger på kartan tog några steg åt sidan när de fick order om halt.
