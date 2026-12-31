@@ -109,6 +109,7 @@ class Sheet(Canvas):
         self._mur: tuple | None = None
         self.variant = Sheet.VARIANT
         self.ground_props: list[Point] = []       # var det står saker på gården
+        self.i_en_sak = False                     # det som ritas hör till en sak som redan har fått sin plats
         self.krafs: list[tuple] = []      # det som en variant ställer vid väggen: (vad, x, y)
         self.karta = Sheet.KARTA
         # Bilden i bitar (kit/bitar.py): marken, husen och sakerna för sig
@@ -211,7 +212,7 @@ class Sheet(Canvas):
         b = self.pa_hus((x, y))
         if b is None:
             b = self._ny(bitar.Bit(bitar.SAK, [(x, y)], tid=self._saker * 0.618 % 1, namn=namn))
-            for q in reversed(self.bitar[:-1]):
+            for q in reversed(self.bitar[:-1]) if namn not in bitar.VAXER else ():
                 if q.slag == bitar.SAK and (r := q.ram()) and r[0] <= x <= r[2] and r[1] - 4 <= y < q.fot[0][1] - 8:
                     b.fot, b.fast = q.fot, True      # den står på den andra
                     break
