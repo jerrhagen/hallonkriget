@@ -9,8 +9,9 @@ namespace Hallonkriget.Game.View;
 ///
 /// - Högaffelgardet och Ångpiskan tar emot den som stormar rakt på dem (GameState.IsBraced), och det ska synas innan någon springer:
 ///   gaffeln fälls framåt, och Ångpiskan får upp ångan medan han bakom tar spjärn.
-/// - De som själva kan storma är på sin vakt: räfsan lyfts ur backen, ryttaren sänker lansen halvvägs och suggan krafsar, och cyklisten
-///   lutar sig över styret med ena foten på en hög trampa.
+/// - De som själva kan storma just nu är på sin vakt (GameState.IsPoised, som säger nej medan gruppen vilar efter en stormning eller
+///   har rast): räfsan lyfts ur backen, ryttaren sänker lansen halvvägs och suggan krafsar, och cyklisten lutar sig över styret med
+///   ena foten på en hög trampa.
 ///
 /// Hemma på gården står de som vanligt. De som skjuter har ingen egen hållning: ser de någon inom skotthåll skjuter de, och annars ska
 /// de inte se ut att sikta.
@@ -39,18 +40,11 @@ public partial class PersonView
     private string? StanceFor(GameState state)
     {
         if (Person.Unit < 0 || Person.Job != PersonJob.Soldiering || Person.FoeBuilding >= 0) return null;
-        var u = _data.Units[Person.Unit];
-        string stance;
-        if (u.Braces)
-        {
-            stance = _doll.HasShield ? Lowered : FullSteam;
-            if (!_doll.Can(stance) || !state.IsBraced(Person)) return null;
-        }
-        else
-        {
-            stance = Alert;
-            if (u.Storm <= 0 || Person.WindedTicks > 0 || Person.StepProgress < Person.StepTotal || !_doll.Can(stance)) return null;
-        }
+        bool braces = _data.Units[Person.Unit].Braces;
+        string stance = !braces ? Alert : _doll.HasShield ? Lowered : FullSteam;
+        if (!_doll.Can(stance) || !(braces ? state.IsBraced(Person) : state.IsPoised(Person))) return null;
+        // Den som har en fiende intill sig slåss, och stormar inte
+        if (!braces && _world.Muster.HasFoeNear(state, Person, 1, _world.Eyes)) return null;
         return _world.Muster.HasFoeNear(state, Person, _data.Combat.Storm.Reach, _world.Eyes) ? stance : null;
     }
 }

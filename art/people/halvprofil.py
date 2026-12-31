@@ -266,8 +266,8 @@ def ur_sidan(rita, m: Matt, hall: str, gar: bool, lock: bool = False, ekipage: b
 TAKTER = ("ga", "lunka", "spring")
 
 
-# Lutar skaftet både framåt och utåt hamnar det snett framifrån mitt för ansiktet. Här lutar det i stället så här mycket utåt där.
-INAT = {"vaken": -0.9}
+# Räfsan och lansen: lutar skaftet både framåt och utåt hamnar det snett framifrån mitt för ansiktet. Här lutar det i stället så här mycket utåt där.
+INAT = {"vaken": -0.9, "rida_vaken": -0.6}
 
 
 def koppla(sk, rorelser: dict[str, Rorelse], m: Matt) -> None:
