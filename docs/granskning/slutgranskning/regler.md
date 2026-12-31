@@ -2,7 +2,7 @@
 
 En genomläsning av `sim/` och `net/` som bara letar fel, sista dagen för sessionerna. Den utgick från main vid `8aaf00a` (regelversion 39). Tidigare genomgångar står i `docs/granskning/felsokning.md`, `kod.md` och `stabilitet.md`, och det som står där är inte upprepat här.
 
-Nio fel är rättade, vart och ett med ett test som föll före och går igenom efter. Raderna gäller filerna som de är efter rättningen. Testerna körs med `dotnet test sim.tests -c Release --filter <namn>` (eller `net.tests`).
+Tio fel är rättade, vart och ett med ett test som föll före och går igenom efter. Raderna gäller filerna som de är efter rättningen. Testerna körs med `dotnet test sim.tests -c Release --filter <namn>` (eller `net.tests`).
 
 Graderna: **kraschar eller hänger**, **fel resultat** (reglerna gör något annat än de ska) och **skönhetsfel**.
 
@@ -12,23 +12,34 @@ Graderna: **kraschar eller hänger**, **fel resultat** (reglerna gör något ann
 |---|---|---|---|---|
 | 1 | **Smällarna stannade matchen för gott.** Gubben använder smällarna, och en gås eller höna intill har så lite humör kvar att hon ger upp. Hon lämnade sin grupp men stod kvar i listan över folket, och senare i samma tick frågade koden efter hennes grupp: `ArgumentOutOfRangeException` i `UpdateSoldier`. Ticket blev aldrig klart, och varje nytt försök kastade samma fel (provat 500 gånger). Över nätet utförs kommandot hos alla, så där borde den ha stannat för alla samtidigt (det följer av låsteget och är inte provat). Datorn drabbades inte, för den använder egenskaperna sist i ticket | `sim/GameState.cs:126` | Kraschar och hänger | `TheCrackersSendATiredAnimalHome` |
 | 2 | **En gäst kunde stoppa matchen för alla, för gott.** Bara värden får lämna över en gård till datorn. En gäst som skickade kommandot `ComputerTakeover` för ett steg längre fram gjorde ett hål i sina egna steg som ingen fyllde. Matchen stod kvar på samma tick också efter att gästen hade kopplats från. Det riktiga spelet skickar det aldrig, så det krävs ett trasigt eller ändrat spel. Hittat av det slumpade testet med trasiga gäster | `net/HostSession.cs:527` | Hänger | `AGuestCannotHandOverItsFarmFurtherOnAndStopTheMatch` |
-| 3 | **Den som hette som någon annan kom inte tillbaka till sin gård.** Den andra Kalle får heta "Kalle 2" i matchen, men spelet säger fortfarande "Kalle" när det har startats om. Värden jämförde hela namnet och svarade att matchen redan är igång. Samma sak för en gäst som heter som värden. Gården gick till datorn efter trettio sekunder | `net/HostSession.cs:576` | Fel resultat | `TheSecondWithTheSameNameAlsoGetsTheFarmBack` |
-| 4 | **Den som startade om spelet mitt i en match kunde inte välja i nästa lobby.** Valen numreras, och värden hör bara på ett högre nummer än det senaste. Det omstartade spelet började om från ett, så läger, färg och Klar tog inte förrän efter lika många tryck som förra gången | `net/ClientSession.cs:409` | Fel resultat | `TheOneWhoRestartedTheGameCanChooseInTheNextLobby` |
-| 5 | **Halt flyttade grupperna för gården i öster.** Den gården ställer upp spegelvänt, med ledaren på andra flanken, men Halt räknade som om ledaren stod på samma flank som i väster. Fem man i bredd klev fyra rutor åt sidan när de skulle stå stilla | `sim/Military/GameState.Military.cs:347` | Fel resultat | `AHaltedGroupStaysOnBothSidesOfTheMap` |
-| 6 | **En ny stormning av att dela gruppen.** Vilan efter en stormning och kaffepausen stod bara på den gamla gruppen. Den halva som delades av kunde storma igen direkt och slapp stå still på rasten, och en sammanslagning tappade den andra gruppens vila. Datorn delar och slår också ihop | `sim/Military/GameState.Military.cs:365` och `:382` | Fel resultat | `SplittingAGroupDoesNotGiveItANewStorm`, `MergingAGroupDoesNotGiveItANewStorm` |
-| 7 | **En hundkoja i den enda vägen gick inte att slå sig igenom.** Den som är instängd slår sönder det som står i vägen. Mot en koja gick bara hunden hem, och kojan stod kvar: efter tio minuter var gruppen fortfarande inte igenom | `sim/Military/GameState.Defence.cs:113` | Hänger (för gruppen) | `AKennelInTheOnlyWayIsBrokenDown` |
-| 8 | **Lagkamratens gäss skrämde ens eget folk.** Gässen, traktorn och hunden tar humör av fiender i närheten. Koden frågade om ägaren var en annan, inte om det var en fiende | `sim/Military/GameState.Combat.cs:190` | Fel resultat | `TheGeeseOfATeammateScareNobody` |
-| 9 | **En lagkamrat som fick kaffe hölls kvar.** Fiender som blir bjudna på rasten står kvar en halv minut och tackar. Det gällde också lagkamrater. De får fortfarande kaffet, men kan gå när rasten är slut | `sim/Humor/GameState.Humor.cs:221` | Fel resultat | `ATeammateWhoIsGivenCoffeeIsNotHeldThere` |
+| 3 | **En trasig värd fick gästens spel att hänga och fylla minnet.** Värden säger hur långt försprång alla ska ha, och gästen gör sina listor färdiga för hela försprånget på en gång. Sa värden elva dygn blev det miljontals listor. Värden går aldrig över en sekund, så det krävs ett trasigt eller ändrat spel hos den. Nu vägrar gästen och lämnar matchen. Hittat av det slumpade provet med trasiga värdar, som fastnade i tre fall av 1 600 | `net/ClientSession.cs:342` | Hänger | `AGuestDoesNotBelieveInAnUnreasonableLead` |
+| 4 | **Den som hette som någon annan kom inte tillbaka till sin gård.** Den andra Kalle får heta "Kalle 2" i matchen, men spelet säger fortfarande "Kalle" när det har startats om. Värden jämförde hela namnet och svarade att matchen redan är igång. Samma sak för en gäst som heter som värden. Gården gick till datorn efter trettio sekunder | `net/HostSession.cs:576` | Fel resultat | `TheSecondWithTheSameNameAlsoGetsTheFarmBack` |
+| 5 | **Den som startade om spelet mitt i en match kunde inte välja i nästa lobby.** Valen numreras, och värden hör bara på ett högre nummer än det senaste. Det omstartade spelet började om från ett, så läger, färg och Klar tog inte förrän efter lika många tryck som förra gången | `net/ClientSession.cs:411` | Fel resultat | `TheOneWhoRestartedTheGameCanChooseInTheNextLobby` |
+| 6 | **Halt flyttade grupperna för gården i öster.** Den gården ställer upp spegelvänt, med ledaren på andra flanken, men Halt räknade som om ledaren stod på samma flank som i väster. Fem man i bredd klev fyra rutor åt sidan när de skulle stå stilla | `sim/Military/GameState.Military.cs:347` | Fel resultat | `AHaltedGroupStaysOnBothSidesOfTheMap` |
+| 7 | **En ny stormning av att dela gruppen.** Vilan efter en stormning och kaffepausen stod bara på den gamla gruppen. Den halva som delades av kunde storma igen direkt och slapp stå still på rasten, och en sammanslagning tappade den andra gruppens vila. Datorn delar och slår också ihop | `sim/Military/GameState.Military.cs:365` och `:382` | Fel resultat | `SplittingAGroupDoesNotGiveItANewStorm`, `MergingAGroupDoesNotGiveItANewStorm` |
+| 8 | **En hundkoja i den enda vägen gick inte att slå sig igenom.** Den som är instängd slår sönder det som står i vägen. Mot en koja gick bara hunden hem, och kojan stod kvar: efter tio minuter var gruppen fortfarande inte igenom | `sim/Military/GameState.Defence.cs:113` | Hänger (för gruppen) | `AKennelInTheOnlyWayIsBrokenDown` |
+| 9 | **Lagkamratens gäss skrämde ens eget folk.** Gässen, traktorn och hunden tar humör av fiender i närheten. Koden frågade om ägaren var en annan, inte om det var en fiende | `sim/Military/GameState.Combat.cs:190` | Fel resultat | `TheGeeseOfATeammateScareNobody` |
+| 10 | **En lagkamrat som fick kaffe hölls kvar.** Fiender som blir bjudna på rasten står kvar en halv minut och tackar. Det gällde också lagkamrater. De får fortfarande kaffet, men kan gå när rasten är slut | `sim/Humor/GameState.Humor.cs:221` | Fel resultat | `ATeammateWhoIsGivenCoffeeIsNotHeldThere` |
 
-Testerna till 1 och 5–9 ligger i `sim.tests/Stability/LastReviewTests.cs`, de till 2–4 i `net.tests/BrokenPeerTests.cs`, `MatchTests.cs` och `EveningTests.cs`.
+Testerna till 1 och 6–10 ligger i `sim.tests/Stability/LastReviewTests.cs`, de till 2–5 i `net.tests/BrokenPeerTests.cs`, `MatchTests.cs` och `EveningTests.cs`.
 
 ### Vad det ändrar i en match
 
-Rättningarna av 1 och 5–9 ändrar vad som kan hända, så en match med samma frö går annorlunda från första gången en grupp delas, slås ihop eller något av det andra händer. `Replay.RulesVersion` är 39 och har inte varit i någon utgåva, så den är inte höjd. De sparade kontrollsummorna i testerna och byggordningen `brodgarden` är oförändrade.
+Rättningarna av 1 och 6–10 ändrar vad som kan hända, så en match med samma frö går annorlunda från första gången en grupp delas, slås ihop eller något av det andra händer. `Replay.RulesVersion` är 39 och har inte varit i någon utgåva, så den är inte höjd. De sparade kontrollsummorna i testerna och byggordningen `brodgarden` är oförändrade.
 
 `sim.cli prestanda summor` före och efter: alla tio uppdragen har samma summor. Alla femton vanliga matcher skiljer sig, efter en stund.
 
-@@MATNING@@
+`sim.cli dator 200 normal` på Grannarna, före och efter. Med 200 matcher är felmarginalen ungefär sju procentenheter, så inget av det här är en ändrad balans:
+
+| | Utan platser, före | efter | Med platser, före | efter |
+|---|---|---|---|---|
+| Torpet / Storgården vann | 47 / 53 % | 47 / 53 % | 51,5 / 48 % | 51 / 49 % |
+| Startplats 1 / 2 vann | 52 / 48 % | 56 / 44 % | 56 / 43,5 % | 52 / 48 % |
+| Matchens längd i snitt | 62 min | 61 min | 61 min | 63 min |
+| Avgjorda vid snåret | 50 % | 46 % | 40,5 % | 42 % |
+| Matchens första anfall | minut 47 | minut 47 | minut 47 | minut 46 |
+
+`sim.cli uppdrag`: 30 vunna av 30.
 
 ## Hittat men inte rättat
 
@@ -52,7 +63,7 @@ Det som är mest värt att titta på står först. Inget av det stör en vanlig 
 ## Letat efter utan att hitta något
 
 - **Determinism.** Ingen `Dictionary` eller `HashSet` gås igenom där ordningen spelar roll, inga flyttal, ingen klocka. Vakterna för `Hash()`, arbetsminnet och speldatans fingeravtryck går igenom.
-- **Lag.** Varje jämförelse av ägare i `sim/` är läst. Bara 8 och 9 ovan frågade fel.
+- **Lag.** Varje jämförelse av ägare i `sim/` är läst. Bara 9 och 10 ovan frågade fel.
 - **Kommandon på någon annans gård**, på hus och grupper som inte finns och med orimliga tal: vägras.
 - **Slagfälten och platserna**: uppställning, seger, vimplarna, egenskaperna och betalningen, också i lag.
 - **Hus som rivs, tas eller slås sönder medan någon är på väg**, tomma grupper och den sista i en grupp som går hem.
@@ -65,6 +76,5 @@ Läst: hela `net/` och `sim/`, utom början av `sim/Data/GameData.cs` (beskrivni
 
 - `RandomCommandTests.AnythingCanBePressedAndSavedWithEveryRule`: slumpade kommandon med platserna, Bara det man ser, lag och slagfälten, som slumptestet inte hade med förut. Lång körning med `HALLON_LANGKORNING=1`: tio matcher på en timme var, inget fel. Vakthunden noterade tre byggen som ingen hade byggt på i tio minuter. De är undersökta: det slumpade trycket ställer ut hus fortare än fyra hantlangare hinner med, och alla fyra arbetar hela tiden.
 - `BrokenSaveTests.ABrokenSaveWithArmiesPlacesAndTeamsIsPlayedOrRefused`: trasiga sparfiler från Stora slaget och från Hallonbacken med lag och platser. 600 filer, varav 45 gick att spela och resten vägrades som de ska.
-- `net.tests/BrokenPeerTests.cs` (ny): en gäst eller en värd skickar meddelanden som går att läsa men inte stämmer, och en del som inte går att läsa, till riktiga sessioner. De andra får inte krascha, de ska räkna lika, och de ska kunna spela vidare när den trasiga har gått. Hittade fel 2.
+- `net.tests/BrokenPeerTests.cs` (ny): en gäst eller en värd skickar meddelanden som går att läsa men inte stämmer, och en del som inte går att läsa, till riktiga sessioner. De andra får inte krascha, de ska räkna lika, och de ska kunna spela vidare när den trasiga har gått. Hittade fel 2 och 3.
 
-@@LANGA@@
