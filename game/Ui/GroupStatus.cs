@@ -30,6 +30,9 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     /// <summary>Slåss gruppen med så lite humör kvar att den snart går hem? Den går inte att mata då, och skylten är en annan.</summary>
     public bool GivesUp { get; private init; }
 
+    /// <summary>Handlar raden om att gruppen inte går, fast den får order om det (Locks)?</summary>
+    public bool IsLocked { get; private init; }
+
     /// <summary>Ska raden i listan synas lika tydligt som skylten på kartan? Skålen ensam säger bara att det handlar om mat, som hos dem som äter.</summary>
     public bool IsUrgent => What == Kind.Hungry || GivesUp;
 
@@ -48,9 +51,9 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     /// <summary>För flera grupper: det de gör om det är samma, annars det viktigaste, med namnet på dem det gäller.</summary>
     public static GroupStatus Of(Hud hud, IReadOnlyList<Group> groups)
     {
-        var each = groups.Select(g => (Group: g, Status: One(hud, g))).OrderBy(x => x.Status.What).ThenByDescending(x => x.Status.GivesUp).ToList();
+        var each = groups.Select(g => (Group: g, Status: One(hud, g))).OrderBy(x => x.Status.What).ThenByDescending(x => x.Status.GivesUp).ThenByDescending(x => x.Status.IsLocked).ToList();
         var first = each[0];
-        if (each.All(x => x.Status.What == first.Status.What && x.Status.GivesUp == first.Status.GivesUp))
+        if (each.All(x => x.Status.What == first.Status.What && x.Status.GivesUp == first.Status.GivesUp && x.Status.IsLocked == first.Status.IsLocked))
             return first.Status.What == Kind.WaitsForCoffee ? Coffee(hud, groups.SelectMany(g => Members(hud, g)).ToList(), Then(hud, groups)) : first.Status;
         // Med namnet framför får bara det första av två besked plats.
         string text = first.Status.GivesUp ? "Ger snart upp." : first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame or Kind.Hungry ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
@@ -65,7 +68,15 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         bool tired = IsTired(hud, g);
         if (members.Any(p => p.StormTicks > 0)) return new(Kind.Fights, "Stormar.", Icons.Symbol("storma"));
         if (members.Any(p => p.RetreatTicks > 0)) return new(Kind.Fights, "Reträtt.", Icons.Symbol("retratt"));
-        if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, tired ? "I strid. De ger snart upp." : members.Count(p => p.WindedTicks > 0) * 2 > members.Count ? "I strid. Andfådda." : "I strid.", tired ? Icons.Symbol("varning") : attack) { GivesUp = tired };
+        if (members.Any(p => p.CombatTicks > 0))
+        {
+            if (tired) return new(Kind.Fights, "I strid. De ger snart upp.", Icons.Symbol("varning")) { GivesUp = true };
+            if (members.Count(p => p.WindedTicks > 0) * 2 > members.Count) return new(Kind.Fights, "I strid. Andfådda.", attack);
+            var locks = hud.Locks.Of(g);
+            // Den som skjuter står still för att den vill det, tills någon ber gruppen gå.
+            string stays = locks.InMelee != "" ? locks.InMelee + "." : locks.Shooting > 0 && hud.Waiting.GoesTo(g) is not null ? "Skjuter först. Går sedan." : "";
+            return new(Kind.Fights, stays == "" ? "I strid." : stays, attack) { IsLocked = stays != "" };
+        }
         if (g.StillUntil > hud.State.TickCount)
         {
             string then = Then(hud, new[] { g });
