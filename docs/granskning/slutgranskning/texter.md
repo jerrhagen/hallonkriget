@@ -2,7 +2,7 @@
 
 Allt spelaren läser är läst mot reglerna (`sim/`), talen (`data/`) och stilbeslutet från den 26 december (`docs/beslut.md`). Radnumren är de som gällde före rättningarna (8aaf00a).
 
-**Kort:** elva sakfel, alla rättade. Husens och platsernas namn skrivs lika överallt. Fem torra kvickheter om folket är bytta mot raka rader. Två saker väntar på Aron: raderna om vad Sixten och Major gör, och tolv rader i det gömda (`data/gomt.json`). Inget hus, ingen vara, inget yrke och ingen enhet saknar text i boken.
+**Kort:** elva sakfel, alla rättade. Husens och platsernas namn skrivs lika överallt. Fem torra kvickheter om folket är bytta mot raka rader. Raderna om vad Sixten och Major gör är kvar som de var, efter Arons svar. Tolv rader i det gömda (`data/gomt.json`) väntar på Aron. Inget hus, ingen vara, inget yrke och ingen enhet saknar text i boken.
 
 ## Sakfel
 
@@ -60,7 +60,7 @@ Raden om folket på personens sida, och rutan om gäss och höns. De nya är lik
 
 ## Tonen: förslag, inte ändrade
 
-**Sixten och Major.** Raderna om vad de gör, som syns när man pekar på dem. De står som förut. Många slutar med en torr andra mening, men det är också rösten som Aron valde för de två den 26 december, och raderna har visats i bild sedan dess. Frågan är om de ska vara kvar eller bli raka.
+**Sixten och Major.** Raderna om vad de gör, som syns när man pekar på dem. De står som förut. Många slutar med en torr andra mening, men det är också rösten som Aron valde för de två den 26 december, och raderna har visats i bild sedan dess. **Arons svar den 31 december 2026, genom den styrande sessionen: "De kan vara kvar så."** Tabellen står kvar bara för att visa vad som föreslogs.
 
 | Var | Före | Efter |
 | --- | --- | --- |

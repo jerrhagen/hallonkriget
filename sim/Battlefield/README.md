@@ -28,7 +28,15 @@ Kyrktiden på söndagen, sikten, lagen och att lämna och komma tillbaka fungera
 
 ## Datorn
 
-`GameState.ComputerBattle.cs`. Datorn står uppställd i ungefär fyra minuter på lätt, tre på normal och två på svår (`BattleWaitTicks`, en tiondel mer eller mindre), så att den andra hinner ordna sina led. Kommer en fiende inom fjorton rutor går den till anfall då. Sedan slutar den inte: varje sekund får den grupp som inte har någon att slåss med den närmaste fienden, tills ingen är kvar. Långt ifrån går alla i samma marsch. På normal och svår stormar den när det lönar sig, och gubben använder det han kan.
+`GameState.ComputerBattle.cs`. Datorn står uppställd i ungefär fyra minuter på lätt, tre på normal och två på svår (`BattleWaitTicks`, en tiondel mer eller mindre), så att den andra hinner ordna sina led. Kommer en fiende inom fjorton rutor går den till anfall då. Sedan slutar den inte: den grupp som inte har någon att slåss med får den närmaste fienden, tills ingen är kvar. Långt ifrån går alla i samma marsch, och gubben använder det han kan.
+
+| Nivå | Så slåss den |
+|---|---|
+| Lätt | ger nya order en gång i minuten, så en grupp som har slagit sin fiende blir stående. Stormar inte |
+| Normal | ger nya order varje sekund, och stormar när det är nära (`StormWhenItPays`, som i andra matcher) |
+| Svår | ger nya order varje sekund och stormar inte. Är det mer än fyrtio rutor till fienden stannar den arton rutor ifrån, ordnar leden och går sedan till anfall med alla på en gång |
+
+Att storma förlorar på ett slagfält: leden löses upp och alla blir andfådda. När svår stormade vann den bara 38 av 100 mot normal på Slagfältet. På Stora slaget är det 37 rutor mellan arméerna. Där går svår rakt på, för där förlorade den på att stanna.
 
 ## Lika starka
 
@@ -37,6 +45,16 @@ Arméerna har olika förband och är vägda mot varandra genom att spela många 
 ```
 dotnet run --project sim.cli -c Release -- slaget slagfaltet 400           # vem vinner, per startplats och läger, och hur länge varar det?
 dotnet run --project sim.cli -c Release -- slaget stora_slaget 300 --lag   # två mot två (--byt, --visa och --fil=: se sim.cli/Battle.cs)
+dotnet run --project sim.cli -c Release -- dator 200 svar normal --karta=slagfaltet   # nivåerna mot varandra, alltid två arméer, också på stora_slaget (--fil=: en annan fil)
 ```
 
-Mät om när en armé, striden eller datorn ändras. `sim.tests/Battlefield` spelar ett hundratal slag med vida gränser och kräver att inget blir oavgjort.
+Mätt den 31 december 2026, 200 slag per ruta med två arméer (±7):
+
+| | Slagfältet | Stora slaget |
+|---|---|---|
+| Torpet vinner på lätt, normal och svår | 47, 54, 52 | 43, 50, 44 |
+| Svår mot normal | 66 | 60 |
+| Normal mot lätt | 57 | 55 |
+| Svår mot lätt | 77 | 63 |
+
+Små ändringar gör stor skillnad: en enda gris till åt Storgården på Stora slaget tog Torpet från 67 segrar av 100 till 41. Mät om när en armé, striden eller datorn ändras. `sim.tests/Battlefield` spelar ett hundratal slag med vida gränser och kräver att inget blir oavgjort.
