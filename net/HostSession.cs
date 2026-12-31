@@ -690,8 +690,8 @@ public sealed partial class HostSession : NetSession
     private readonly List<int> _gatheringFor = new();
 
     /// <summary>
-    /// Det som var och en säger om sin egen plats medan de andra är på väg hit, och som ingen annan har hört. Den gamla värden kan ha lämnat
-    /// platsen till datorn precis innan den försvann, och någon som inte har kommit än kan ha räknat med det. Då gäller det och inte det här.
+    /// Det som var och en säger om sin egen plats medan de andra är på väg hit. Har någon annan också hört det gäller det på en gång. Annars
+    /// väntar det: den gamla värden kan ha lämnat platsen till datorn precis innan den försvann, och den som vet det kan ha räknat med det.
     /// </summary>
     private readonly SortedDictionary<(int Player, int Step), Command[]> _held = new();
 
@@ -725,8 +725,11 @@ public sealed partial class HostSession : NetSession
     /// <summary>Spelarna som en ny värd fortfarande väntar på, eller ingen.</summary>
     public IReadOnlyList<int> GatheringFor => _gathering ? _gatheringFor.Where(p => !_seats[p].Gathered).ToList() : Array.Empty<int>();
 
-    /// <summary>Den som hann hit och försvann igen är också borta, och det vet gästerna.</summary>
-    public override IReadOnlyList<int> Awaited => GatheringFor.Count > 0 ? _gatheringFor.Where(p => !_seats[p].Gathered || LinkOf(p).State == LinkState.Gone).ToList() : WaitingFor;
+    /// <summary>
+    /// De som är borta, efter det läge som gästerna också har fått: också den som hann hit och försvann igen, men inte den som har kommit
+    /// och strax har berättat vad den har hört.
+    /// </summary>
+    public override IReadOnlyList<int> Awaited => GatheringFor is not { Count: > 0 } coming ? WaitingFor : _gatheringFor.Where(IsGone).ToList() is { Count: > 0 } gone ? gone : coming;
 
     protected override bool IsGathering => _gathering;
 
