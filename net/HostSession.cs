@@ -66,6 +66,9 @@ public sealed partial class HostSession : NetSession
         /// <summary>Har spelaren kommit till den nya värden och skickat sina listor?</summary>
         public bool Gathered { get; set; }
 
+        /// <summary>Lämnade spelaren medan den nya värden väntade in de andra? Datorn får platsen när alla har kommit.</summary>
+        public bool Left { get; set; }
+
         /// <summary>Det spelaren senast sa om sig själv: rundresan, hur långt hen har räknat, och försprånget hen behöver.</summary>
         public int Rtt { get; set; }
         public int Position { get; set; }
@@ -374,6 +377,7 @@ public sealed partial class HostSession : NetSession
         foreach (var seat in _seats) seat.Slot = seat.Slot with { Ready = seat == host || seat.IsComputer };
         HostSeat = 0;
         _gathering = false;
+        _held.Clear();
         StopSearch();
         EnterLobbyAgain((byte)(Round + 1));
         PublishLobby();
@@ -519,7 +523,9 @@ public sealed partial class HostSession : NetSession
             case Hallonkriget.Net.Leave:
                 Transport.Disconnect(peer);
                 OnDisconnected(peer);
-                if (Phase == SessionPhase.Playing) TakeOver(player);
+                if (Phase != SessionPhase.Playing) break;
+                if (_gathering) LeaveWhileGathering(player);
+                else TakeOver(player);
                 break;
             default:
                 throw new InvalidDataException($"Värden väntar sig inte {message.GetType().Name}");
@@ -536,6 +542,11 @@ public sealed partial class HostSession : NetSession
         // saknas (TakeOver). Gjorde en gäst det längre fram blev det ett hål före, som ingen fyllde, och matchen stod för alltid. En lista
         // som vi redan har får innehålla det: då kom den härifrån.
         if (commands.Any(c => c.Type is CommandType.HumanReturns or CommandType.ComputerTakeover)) throw new InvalidDataException("Det bestämmer värden");
+        if (_gathering)
+        {
+            _held.TryAdd((player, step), commands);
+            return;
+        }
         if (!game.AddBatch(player, step, commands)) return;
         RecentIsDue();
         SendToOthers(new StepBatch((byte)player, step, commands) { Round = Round }, except: _seats[player].Peer);
@@ -603,6 +614,7 @@ public sealed partial class HostSession : NetSession
         (seat.Peer, seat.Address) = (peer, Transport.AddressOf(peer));
         seat.LastHeard = Now;
         _statusDue = true;
+        seat.Left = false;
         if (!Game!.IsHuman(player))
         {
             StartOver(player);
@@ -611,6 +623,15 @@ public sealed partial class HostSession : NetSession
         seat.Position = hello.NextStep * TickMs;
         SendStart(player, fresh: false);
         foreach (var part in Game.HistoryFrom(hello.NextStep)) Send(peer, part with { Round = Round });
+        // Den som har startat om spelet har inte kvar det den redan har sagt, och det kan någon annan ha räknat med. Egna listor läser den
+        // bara ur en historia.
+        foreach (var ((who, step), commands) in _held)
+        {
+            if (who != player) continue;
+            var lists = new Command[]?[_seats.Count];
+            lists[player] = commands;
+            Send(peer, new History(step, _seats.Count, new[] { lists }) { Round = Round });
+        }
         SendHeirs();
     }
 
@@ -627,8 +648,16 @@ public sealed partial class HostSession : NetSession
         SendHeirs();
     }
 
+    /// <summary>Det första steget där vi inte har hört spelarens egen lista, inte heller en som väntar.</summary>
+    private int FirstUnheard(int player)
+    {
+        int step = Game!.FirstMissing(player);
+        while (Game.IsHuman(player) && (!Game.Needed(player, step) || Game.HasBatch(player, step) || _held.ContainsKey((player, step)))) step++;
+        return step;
+    }
+
     private void SendStart(int player, bool fresh) =>
-        Send(_seats[player].Peer, new StartMatch((byte)player, _seats[player].Token, Game!.FirstMissing(player), Names, _setup, (byte)HostSeat, Game.NextStep, fresh, _farms) { Round = Round });
+        Send(_seats[player].Peer, new StartMatch((byte)player, _seats[player].Token, FirstUnheard(player), Names, _setup, (byte)HostSeat, Game!.NextStep, fresh, _farms) { Round = Round });
 
     /// <summary>
     /// Adressen hit utifrån, om någon vet den. De som sitter i samma hem som vi har samma, och behöver den av de andra om vi
@@ -681,6 +710,12 @@ public sealed partial class HostSession : NetSession
     private long _gatheringSince = -1;
     private readonly List<int> _gatheringFor = new();
 
+    /// <summary>
+    /// Det som var och en säger om sin egen plats medan de andra är på väg hit. Har någon annan också hört det gäller det på en gång. Annars
+    /// väntar det: den gamla värden kan ha lämnat platsen till datorn precis innan den försvann, och den som vet det kan ha räknat med det.
+    /// </summary>
+    private readonly SortedDictionary<(int Player, int Step), Command[]> _held = new();
+
     /// <summary>Letandet efter de andra, tills någon har kommit hit eller spelaren har bestämt sig för att gå vidare.</summary>
     private Search? _search;
 
@@ -711,7 +746,13 @@ public sealed partial class HostSession : NetSession
     /// <summary>Spelarna som en ny värd fortfarande väntar på, eller ingen.</summary>
     public IReadOnlyList<int> GatheringFor => _gathering ? _gatheringFor.Where(p => !_seats[p].Gathered).ToList() : Array.Empty<int>();
 
-    protected override IReadOnlyList<int> Awaited => GatheringFor is { Count: > 0 } coming ? coming : WaitingFor;
+    /// <summary>
+    /// De som är borta, efter det läge som gästerna också har fått: också den som hann hit och försvann igen, men inte den som har kommit
+    /// och strax har berättat vad den har hört.
+    /// </summary>
+    public override IReadOnlyList<int> Awaited => GatheringFor is not { Count: > 0 } coming ? WaitingFor : _gatheringFor.Where(IsGone).ToList() is { Count: > 0 } gone ? gone : coming;
+
+    protected override bool IsGathering => _gathering;
 
     /// <summary>
     /// En spelare har kommit och skickar allt den har hört från alla. Den gamla värden kan ha hunnit skicka en lista till
@@ -722,6 +763,8 @@ public sealed partial class HostSession : NetSession
         if (!_gathering || _seats[player].Gathered) return;
         var game = Game!;
         if (history.Players != game.SeatCount || history.FirstStep + history.Steps.Count > game.NextStep + 2 * Lockstep.MaxStepsAhead) throw new InvalidDataException("Historien är från en annan match");
+        // Vet den redan att den gamla värden lämnade över dess egen gård? Då fanns alla dess listor före det hos den värden, och gäller.
+        bool isOver = history.Steps.Any(s => s[player]?.Any(c => c.Type == CommandType.ComputerTakeover) == true);
         for (int i = 0; i < history.Steps.Count; i++)
         {
             int step = history.FirstStep + i;
@@ -732,6 +775,11 @@ public sealed partial class HostSession : NetSession
                 // saknades (TakeOver), och stegen före har gästen också. Längre fram blir det ett hål som ingen fyller, som i Accept.
                 bool takeover = commands.Any(c => c.Type == CommandType.ComputerTakeover);
                 if (takeover && !(game.IsHuman(p) && game.FirstMissing(p) == step)) throw new InvalidDataException("Så lämnar ingen värd över en gård");
+                if (p == player && !isOver)
+                {
+                    _held.TryAdd((p, step), commands);
+                    continue;
+                }
                 if (!game.AddBatch(p, step, commands)) continue;
                 SendToOthers(new StepBatch((byte)p, step, commands) { Round = Round }, except: _seats[player].Peer);
                 // Har den redan kommit hit väntar den nu på att få börja om, som i TakeOver.
@@ -758,8 +806,30 @@ public sealed partial class HostSession : NetSession
         }
         if (GatheringFor.Count > 0 && Now - _gatheringSince < PatienceMs + _extraPatience) return;
         _gathering = false;
+        Release();
         for (int p = 0; p < _seats.Count; p++)
             if (p != HostSeat && !_seats[p].IsComputer && !_seats[p].Gathered) TakeOver(p);
+    }
+
+    /// <summary>
+    /// Någon lämnar medan vi väntar på de andra. Datorn får platsen först när alla har kommit: någon av dem kan ha räknat med listor härifrån
+    /// som vi inte har lagt in än. Vi väntar inte på den som har gått, och ingen säger att vi gör det.
+    /// </summary>
+    private void LeaveWhileGathering(int player)
+    {
+        (_seats[player].Gathered, _seats[player].Left) = (false, true);
+        _gatheringFor.Remove(player);
+        _statusDue = true;
+    }
+
+    /// <summary>Nu har alla berättat vad de har hört. Den som inte har blivit av med sin gård får sina listor vidare till de andra.</summary>
+    private void Release()
+    {
+        foreach (var ((player, step), commands) in _held)
+            if (Game!.Needed(player, step) && Game.AddBatch(player, step, commands))
+                SendToOthers(new StepBatch((byte)player, step, commands) { Round = Round }, except: _seats[player].Peer);
+        _held.Clear();
+        RecentIsDue();
     }
 
     // ---- Den som försvinner ----

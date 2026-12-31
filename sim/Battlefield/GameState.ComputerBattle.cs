@@ -9,10 +9,11 @@ namespace Hallonkriget.Sim;
 
 /// <summary>
 /// Datorn på ett slagfält. Den står uppställd en stund, så att den andra hinner ordna sina led, och går sedan till anfall med hela armén
-/// på en gång. Kommer någon nära före det går den till anfall då. När den väl har börjat slutar den inte: den grupp som inte har någon
+/// på en gång. Kommer någon nära före det går den till anfall då, utom på lätt. När den väl har börjat slutar den inte: den grupp som inte har någon
 /// att slåss med får den närmaste fienden, tills ingen är kvar.
 ///
-///     Lätt      ger nya order en gång i minuten, så den grupp som har slagit sin fiende blir stående
+///     Lätt      ger nya order en gång i minuten, så den grupp som har slagit sin fiende blir stående. Kommer någon nära innan den har
+///               brutit upp går bara de närmaste grupperna till anfall, och resten står kvar
 ///     Normal    ger nya order varje sekund, och stormar när det är nära
 ///     Svår      stannar på vägen när det är långt, ordnar leden och går sedan samlat. Den stormar inte: i en stor strid förlorar den som
 ///               löser upp sina led och blir andfådd
@@ -30,6 +31,19 @@ public sealed partial class GameState
     /// <summary>Lätt: så långt är det mellan orderna. Att hålla tillbaka några grupper gav ett av lägren åtta slag av tio.</summary>
     private const int SlowOrderTicks = 60 * TicksPerSecond;
 
+    /// <summary>
+    /// Lätt: så ofta ser den efter vilka grupper som har fått en fiende nära sig, medan resten av armén står kvar. När hela armén gick mot
+    /// den första som kom vann nybörjaren som skickar en grupp i taget 43 slag av 100 som Torpet och 99 som Storgården.
+    /// </summary>
+    private const int LookForFoeTicks = 5 * TicksPerSecond;
+
+    /// <summary>
+    /// Lätt: börjar arméerna nära varandra, som på Stora slaget, tar den grupp som är på väg den fiende den möter, och så ofta ser den efter.
+    /// Annars gick alla mot samma grupp, och av två datorer på lätt vann Torpet 38 slag av 100. På Slagfältet är det tvärtom: där gör samma
+    /// sak Torpet starkare.
+    /// </summary>
+    private const int LookOnTheWayTicks = 2 * TicksPerSecond;
+
     /// <summary>Svår: är det längre än så här till fienden stannar armén på vägen, så långt ifrån, och väntar högst så länge på de sista.</summary>
     private const int LongMarchTiles = 40, LineUpTiles = 18, LineUpTicks = 90 * TicksPerSecond;
 
@@ -42,6 +56,21 @@ public sealed partial class GameState
     /// <summary>Den som tar över en armé mitt i en match ser sig om så länge först.</summary>
     private const int LookAroundTicks = 10 * TicksPerSecond;
 
+    /// <summary>Så länge står datorn uppställd på den här kartan. Svår står längre där arméerna börjar nära varandra.</summary>
+    public static int BattleWaitTicks(Difficulty d, MapDef map) => d == Difficulty.Hard && StartsClose(map) ? HardWaitWhenClose : BattleWaitTicks(d);
+
+    /// <summary>Så länge står svår på en sådan karta.</summary>
+    internal static int HardWaitWhenClose => BattleWaitTicks(Difficulty.Hard) + StandTicks;
+
+    /// <summary>Är det så nära mellan arméernas främsta led från början att ingen behöver marschera fram först?</summary>
+    private static bool StartsClose(MapDef map)
+    {
+        foreach (var a in map.Troops)
+            foreach (var b in map.Troops)
+                if (a.Start < b.Start && Chebyshev(a.At, b.At) <= LongMarchTiles) return true;
+        return false;
+    }
+
     /// <summary>Så länge står datorn uppställd, räknat från matchens början, på en tiondel när.</summary>
     public static int BattleWaitTicks(Difficulty d) => TicksPerSecond * d switch
     {
@@ -53,9 +82,13 @@ public sealed partial class GameState
     private void PlayBattle(Player player, ComputerState ai)
     {
         var state = ai.Battle ??= new ComputerBattle { AdvanceAt = IntMath.Max(TickCount + LookAroundTicks, BattleWaitTicks(player.Difficulty) * Rng.Range(90, 110) / 100) };
-        if (!state.Advancing && (FoeIsNear(player.Id) || (TickCount >= state.AdvanceAt && !IsLiningUp(player, state)))) (state.Advancing, state.AdvanceAt) = (true, TickCount);
-        if (state.Advancing && (player.Difficulty != Difficulty.Easy || (TickCount - state.AdvanceAt) % SlowOrderTicks == 0)) Advance(player.Id);
-        if (player.Difficulty != Difficulty.Easy) StormWhenItPays(player.Id, onlyBusy: player.Difficulty == Difficulty.Hard);
+        bool easy = player.Difficulty == Difficulty.Easy;
+        if (!state.Advancing && (!easy && FoeIsNear(player.Id) || (TickCount >= state.AdvanceAt && !IsLiningUp(player, state)))) (state.Advancing, state.AdvanceAt) = (true, TickCount);
+        int since = TickCount - state.AdvanceAt;
+        if (state.Advancing && (!easy || since % SlowOrderTicks == 0)) Advance(player.Id);
+        else if (state.Advancing && Battle!.StartsClose && since % LookOnTheWayTicks == 0) MeetThoseNear(player.Id, onTheWay: true);
+        else if (!state.Advancing && easy && IsTurnOf(player, LookForFoeTicks)) MeetThoseNear(player.Id, onTheWay: false);
+        if (!easy) StormWhenItPays(player.Id, onlyBusy: player.Difficulty == Difficulty.Hard);
         var level = HeroLevel.For(player.Difficulty);
         if (IsTurnOf(player, level.LookTicks) && HeroOf(player.Id) is { Group: >= 0 } hero) PlayTricks(player.Id, level, hero);
     }
@@ -134,6 +167,22 @@ public sealed partial class GameState
             // Den som redan har sin fiende nära byter inte, och den som är på väg går vidare.
             if (has && (!close || Chebyshev(from, GroupMiddle(_groups[g.Target])) <= OwnFoeTiles)) continue;
             AttackGroup(player, g.Id, (close ? near : common).Id);
+        }
+    }
+
+    /// <summary>
+    /// Lätt: den grupp som har en fiende nära anfaller den, och de andra gör som förut. onTheWay: bara de som redan är på väg mot någon
+    /// annan längre bort.
+    /// </summary>
+    private void MeetThoseNear(byte player, bool onTheWay)
+    {
+        foreach (var g in _groups)
+        {
+            if (g.Owner != player || g.IsEmpty || Data.Units[g.Unit].Server || NearestEnemyOf(g) is not { } near) continue;
+            var from = GroupMiddle(g);
+            bool has = g.Order == GroupOrder.AttackGroup && !_groups[g.Target].IsEmpty;
+            if (Chebyshev(from, GroupMiddle(near)) > OwnFoeTiles || (has ? Chebyshev(from, GroupMiddle(_groups[g.Target])) <= OwnFoeTiles : onTheWay)) continue;
+            AttackGroup(player, g.Id, near.Id);
         }
     }
 

@@ -19,7 +19,10 @@ public sealed class BattleState
     /// <summary>Där varje armé kom in på planen, per spelare. Dit går den som har gett upp, och ut.</summary>
     public TilePoint[] Exits { get; }
 
-    internal BattleState(int players) => Exits = new TilePoint[players];
+    /// <summary>Står arméerna nära varandra från början (GameState.StartsClose)?</summary>
+    internal bool StartsClose { get; }
+
+    internal BattleState(int players, bool startsClose) => (Exits, StartsClose) = (new TilePoint[players], startsClose);
 
     internal void AddToHash(ref StateHasher h)
     {

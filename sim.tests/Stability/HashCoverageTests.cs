@@ -32,6 +32,7 @@ public class HashCoverageTests(ITestOutputHelper output)
         ["GameState._doors"] = "följer av husen (Inspector räknar efter)",
         ["GameState._targets"] = "följer av husen (Inspector räknar efter)",
         ["GameState.Thicket"] = "platsen runt snåret: följer av kartan, ändras inte under matchen, och står i reprisfilen",
+        ["BattleState.StartsClose"] = "hur nära arméerna börjar varandra på ett slagfält: följer av kartan, ändras inte under matchen, och kartan står i reprisfilen",
         ["GameState._jam"] = "syltens nummer i speldatan, uppslaget en gång",
         ["GameState._gear"] = "räknas om i början av varje tick (ScratchTests fyller det med skräp mellan tickarna)",
         ["GameState._soldierAt"] = "soldaten på rutan: räknas om i början av varje tick (NoteSoldiers, ScratchTests)",

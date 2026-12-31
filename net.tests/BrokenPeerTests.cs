@@ -329,6 +329,40 @@ public class BrokenPeerTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// Berättar gästen att datorn har tagit dess egen gård, precis efter dess sista lista, gäller också listorna före, fast den nya värden
+    /// inte har hört dem.
+    /// </summary>
+    [Fact]
+    public void AGuestCanTellOfItsOwnHandover()
+    {
+        int step = 0, known = 0;
+        Table? table = null;
+        table = WithABrokenHistory(24, 60, h =>
+        {
+            known = table!.Host.Game!.FirstMissing(3);
+            int own = Enumerable.Range(0, h.Steps.Count).Last(i => h.Steps[i][3] is not null) + 3;
+            step = h.FirstStep + own;
+            var steps = Enumerable.Range(0, Math.Max(h.Steps.Count, own + 1)).Select(i => i < h.Steps.Count ? h.Steps[i].ToArray() : new Command[]?[h.Players]).ToArray();
+            for (int i = 0; i < own; i++) steps[i][3] ??= Array.Empty<Command>();
+            steps[own][3] = new[] { new Command(step, 3, CommandType.ComputerTakeover, (int)Difficulty.Normal) };
+            return h with { Steps = steps };
+        });
+        table.Run(10_000);
+        var broken = table.Seats[3];
+        table.Host.Dispose();
+        table.Seats.RemoveAt(0);
+        table.RunUntil(() => step > 0, 10_000, "framme hos den nya värden");
+        table.Run(2_000);
+        Assert.True(known < step, $"värden hade redan listorna till {step}");
+        Assert.NotEqual(GoodbyeReason.BadMessage, broken.Session.EndReason);
+        table.Seats.Remove(broken);
+        table.RunUntil(() => table.Seats.All(s => s.TakenOverAt.ContainsKey(3)), 10_000, "överlämnad hos alla");
+        Assert.All(table.Seats, s => Assert.Equal(step + 1, s.TakenOverAt[3]));
+        table.Run(20_000);
+        Table.AssertSame(table.Seats, table.Seats.Min(s => s.Ticks) / 10 * 10);
+    }
+
+    /// <summary>
     /// Säger historien att datorn har tagit över en annan gästs gård, just där en riktig värd hade gjort det, så gäller det. Men den gästen
     /// sitter kvar, och ska få börja om och få gården tillbaka, som när värden själv lämnar över en. Den blev stående för alltid.
     /// </summary>
