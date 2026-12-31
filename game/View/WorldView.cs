@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Game.Net;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Events;
@@ -58,6 +59,9 @@ public partial class WorldView : Node2D
     public Afloat Afloat { get; private set; } = null!;
     private Fish? _fish;
     private LightMap _light = null!;
+
+    /// <summary>Den mindre ytan världen ritas på när Kartans upplösning inte är Full. Annars null.</summary>
+    private WorldSurface? _surface;
 
     /// <summary>Skuggan över det som ingen av de egna ser. Null när allt syns.</summary>
     private Unseen? _unseen;
@@ -270,10 +274,17 @@ public partial class WorldView : Node2D
         if (_landmarks.Count > 0) _payday = Ornaments.Lay("bussen", this, () => new Payday(this));
         // Djuren frågar det målade fältet var vattnet går, så marken måste vara läst.
         Wild = new Vilt.Wildlife(match, this, _field, _objects);
+        _surface = null;
+        Settings.Changed -= FitSurface;
+        Settings.Changed += FitSurface;
+        FitSurface();
     }
+
+    private void FitSurface() => _surface = WorldSurface.Fit(_surface, this, _light, _rain, _rainbow);
 
     public override void _ExitTree()
     {
+        Settings.Changed -= FitSurface;
         if (_match is not null) _match.Ticked -= OnTicked;
         if (Audio.GameAudio.World == this) Audio.GameAudio.World = null;
     }
@@ -322,7 +333,7 @@ public partial class WorldView : Node2D
         float alpha = Mathf.Clamp(_match.Alpha, 0, 1);
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
         float zoom = GetCanvasTransform().X.Length();
-        Klippdocka.WorldZoom = zoom * GetViewport().GetFinalTransform().X.X;
+        Klippdocka.WorldZoom = zoom * GetViewport().GetFinalTransform().X.X * WorldSurface.Share;
         bool dabs = Underfoot.ShowsDabs(zoom);
         // Det som syns, räknat på marken: den som står på en kulle nedanför bildens kant lyfts in i bilden.
         var view = Lay.Reach(GetCanvasTransform().AffineInverse() * GetViewportRect());

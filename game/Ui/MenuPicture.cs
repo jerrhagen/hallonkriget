@@ -63,9 +63,19 @@ public partial class MenuPicture : Node2D
 
         GetViewport().SizeChanged += Fit;
         Fit();
+        Settings.Changed += FitSurface;
+        FitSurface();
     }
 
-    public override void _ExitTree() => GetViewport().SizeChanged -= Fit;
+    public override void _ExitTree()
+    {
+        GetViewport().SizeChanged -= Fit;
+        Settings.Changed -= FitSurface;
+    }
+
+    private WorldSurface? _surface;
+
+    private void FitSurface() => _surface = WorldSurface.Fit(_surface, this, null);
 
     /// <summary>Bilden fyller höjden. Ett brett fönster ser mer av Storgården.</summary>
     private void Fit()
