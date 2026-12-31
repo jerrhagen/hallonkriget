@@ -233,6 +233,7 @@ public sealed class Numbers
         "regel.slagfalt_latt" => GameState.BattleWaitTicks(Difficulty.Easy) / GameState.TicksPerSecond,
         "regel.slagfalt_normal" => GameState.BattleWaitTicks(Difficulty.Normal) / GameState.TicksPerSecond,
         "regel.slagfalt_svar" => GameState.BattleWaitTicks(Difficulty.Hard) / GameState.TicksPerSecond,
+        "regel.slagfalt_svar_nara" => GameState.HardWaitWhenClose / GameState.TicksPerSecond,
         "regel.slagfalt_ork" => _data.Battlefield.MoodPercent % 100 == 0 ? _data.Battlefield.MoodPercent / 100
             : throw new GameDataException($"handboken: mood_percent i slagfalt.json är {_data.Battlefield.MoodPercent}, inte hela gånger"),
         "antal.hus" => CountHouses(),

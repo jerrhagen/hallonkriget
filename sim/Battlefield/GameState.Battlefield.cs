@@ -50,7 +50,7 @@ public sealed partial class GameState
     /// <summary>Ställer ut arméerna. Startplatsen hör till spelaren, så två på en karta för fyra får var sin.</summary>
     private void SetUpBattlefield(MapDef map, IReadOnlyList<PlayerSetup> players)
     {
-        Battle = new BattleState(players.Count);
+        Battle = new BattleState(players.Count, StartsClose(map));
         for (byte i = 0; i < players.Count; i++)
         {
             int start = players[i].Start is { } at ? Array.IndexOf(map.Starts, at) : -1;

@@ -94,17 +94,28 @@ public static class Catalog
     /// <summary>Samma sak i lobbyn, på en rad.</summary>
     public const string OnTheFieldShort = "Arméerna står uppställda från början. Den sista som har någon kvar på fältet vinner.";
 
-    /// <summary>Raden om datorn på ett slagfält.</summary>
-    public static string OnField(Difficulty difficulty)
+    /// <summary>Raden om datorn på ett slagfält. På Stora slaget står den svåra en halv minut till.</summary>
+    public static string OnField(Difficulty difficulty, MapDef map)
     {
-        int seconds = GameState.BattleWaitTicks(difficulty) / GameState.TicksPerSecond;
+        int seconds = GameState.BattleWaitTicks(difficulty, map) / GameState.TicksPerSecond;
         return $"Grannen går till anfall efter ungefär {Hallonkriget.Sim.Handbook.Numbers.HalfMinutes(seconds)} {(seconds % 60 == 0 ? "minuter" : "minut")}.";
     }
 
-    /// <summary>Vad som skiljer lägrens arméer på ett slagfält.</summary>
-    public static string OnField(Faction faction) => faction == Faction.Torpet
-        ? "Har chockhöns, två vedkatapulter, en ångpiska och en sadlad ko."
-        : "Har fläskkavalleri, en cykelkår, en höskrinda och en traktor.";
+    /// <summary>Förbanden som bara det ena lägret har, i raden om arméerna. Den som är ensam skrivs med antalet om de är flera.</summary>
+    private static readonly (string Unit, string One, string Several)[] OwnTroops =
+    {
+        ("honschocktruppen", "chockhöns", "chockhöns"), ("vedkatapulten", "en vedkatapult", "vedkatapulter"), ("angpiskan", "en ångpiska", "ångpiskor"), ("rosa", "en sadlad ko", "sadlade kor"),
+        ("flaskkavalleriet", "fläskkavalleri", "fläskkavalleri"), ("cykelkaren", "en cykelkår", "cykelkårer"), ("hoskrindan", "en höskrinda", "höskrindor"), ("traktorn", "en traktor", "traktorer"),
+    };
+
+    /// <summary>Vad som skiljer lägrens arméer på ett slagfält, ur kartans fil.</summary>
+    public static string OnField(Faction faction, MapDef map)
+    {
+        var troops = map.Troops.Where(t => t.Start == 0 && t.Faction == faction).ToList();
+        var words = OwnTroops.Select(o => (o.One, o.Several, Groups: troops.Count(t => t.Unit == o.Unit))).Where(o => o.Groups > 0)
+            .Select(o => o.Groups == 1 || o.One == o.Several ? o.One : $"{NarratorLines.Word(o.Groups)} {o.Several}").ToList();
+        return words.Count == 0 ? "" : $"Har {(words.Count == 1 ? words[0] : string.Join(", ", words.SkipLast(1)) + " och " + words[^1])}.";
+    }
 
     /// <summary>Raden om hur matchen går att vinna.</summary>
     public static string Describe(GameData data, VictoryRule victory) => victory == VictoryRule.StoresOnly
