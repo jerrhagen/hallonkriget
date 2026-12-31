@@ -28,7 +28,7 @@
 
 ## Det som kräver en regeländring
 
-Ett förslag per rad. Inget av det är gjort.
+Ett förslag per rad. Det första är löst på ett annat sätt, med en egen order (Reträtt, se `docs/beslut.md`). De andra är inte gjorda.
 
 - **Det går knappt att dra sig ur en strid.** Tio krattor mot tio krattor som får order att gå därifrån två, sex eller tolv sekunder in: tre av tio kommer undan. Mot högafflar en eller ingen efter sex sekunder. Förslag: den som har fått order att gå får inga slag i ryggen de första två sekunderna.
 - **Den som skjuter går inte sin väg** så länge en fiende är inom skotthåll. Av 400 slangbellor som fick order att gå gick ingen. Det syns nu på raden, men de står kvar. Förslag: en order att gå gäller på en gång för den som inte har någon intill sig.
