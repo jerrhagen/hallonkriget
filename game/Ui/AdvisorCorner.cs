@@ -41,6 +41,9 @@ public partial class AdvisorCorner : CanvasLayer
 
     private static readonly float BubbleWidth = Phone.IsOn ? 262 : 280;
 
+    /// <summary>Så mycket av skärmens nederkant, från höger, som porträttet och bubblan bredvid det tar på en telefon. Mätaren håller sig utanför (FrameMeter).</summary>
+    internal static float Width => BubbleWidth - Beside.X;
+
     private static readonly int LetterSize = Phone.IsOn ? Style.TextSize : Style.TextSize + 1;
 
     private IMatch? _match;
