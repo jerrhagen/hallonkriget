@@ -86,7 +86,8 @@ public partial class ArmyPage : Page
         // Många grupper rullar för sig, så att kommandona står kvar.
         SizeFlagsVertical = SizeFlags.ExpandFill;
         // I ett lågt fönster behöver listan platsen när en grupp är vald, och då rullar det som annars ligger längst ner med den.
-        bool endsList = Low && chosen.Count > 0;
+        // Med fingrarna är orderknapparna högre, och på en platta syntes annars bara en halv rad av listan.
+        bool endsList = (Low || Tablet.Fingers) && chosen.Count > 0;
         var list = new VBoxContainer().Fill();
         list.AddThemeConstantOverride("separation", 3);
         // Den man klickade på rullar med listan i stället för att tränga undan den, och då ligger orderna stilla.
