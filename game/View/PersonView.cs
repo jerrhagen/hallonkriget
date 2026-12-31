@@ -1251,12 +1251,15 @@ public partial class PersonView : Node2D
             case PersonJob.Soldiering when Person.WindedTicks > 0 && _doll.Can("andfadd") && !(Person.Foe >= 0 && FoeIsClose(state)):
                 _doll.Play("andfadd");
                 break;
+            case PersonJob.Soldiering when LowersFork(state):
+                _doll.Play(Lowered, glide: true);
+                break;
             // Den som slåss står i gard. I ledet bakom är ungefär varannan det, och de andra väntar.
             case PersonJob.Soldiering when _doll.Figure.Hold == "vapen" && _doll.Can("beredd") && Person.Foe >= 0 && (fighting && FoeIsClose(state) || Person.Id % 2 == 0):
                 _doll.Play(_doll.HasShield ? "beredd_lock" : "beredd");
                 break;
             default:
-                _doll.Rest();
+                _doll.Rest(glide: _doll.Playing == Lowered);
                 break;
         }
     }

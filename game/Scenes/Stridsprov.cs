@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), riktningar_slinga|riktningar_kolonn (Stridsprov.Riktningar.cs), hjul_cyklar|... (Stridsprov.Hjul.cs), strid_cyklar|... (Stridsprov.Strid.cs) vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs), film_monstring|... (Stridsprov.Film.cs) och platser|platser_hissar|... (Stridsprov.Platser.cs)
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), riktningar_slinga|riktningar_kolonn (Stridsprov.Riktningar.cs), hjul_cyklar|... (Stridsprov.Hjul.cs), strid_cyklar|... (Stridsprov.Strid.cs) vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs), film_monstring|... (Stridsprov.Film.cs), platser|platser_hissar|... (Stridsprov.Platser.cs) och tar_emot|tar_emot_sida|tar_emot_hall|tar_emot_ensamma (Stridsprov.Falld.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --glest ritar bara det som blir en bild, --zoom=1, --folj=traktorn följer den enheten (striden: där flest slåss), --flytta=x,y rutor från
@@ -93,6 +93,7 @@ public partial class Stridsprov : Node2D
             case var tricks when FlourishScene(tricks, args): break;
             case var noticed when NoticeScene(noticed): break;
             case var places when PlaceScene(places, args): break;
+            case var forks when ForkScene(forks, args): break;
             default: Rakes(); break;
         }
         // --humor=55: alla börjar med så många procent, så att man hinner se någon ge upp i ett kort klipp.
@@ -490,6 +491,7 @@ public partial class Stridsprov : Node2D
         if (Perform() || Counted()) GetTree().Quit();
         PlayNotices();
         PlayPlaces();
+        PlayForks();
         OrderLaps();
         WalkOn((float)delta);
         // --folj=traktorn: kameran sitter på den första av den enheten

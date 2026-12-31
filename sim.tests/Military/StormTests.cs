@@ -271,4 +271,88 @@ public class StormTests
         farm.State.StormWhenItPays(0);
         Assert.Contains(pigs, p => p.StormTicks > 0);
     }
+
+    /// <summary>
+    /// Bilden frågar IsBraced och regeln frågar IsMetByForks. I vart och ett av fallen ska de vara ense: säger frågan ja får den som stormar
+    /// framifrån slaget, och säger den nej går stormningen fram.
+    /// </summary>
+    [Theory]
+    [InlineData("stått länge", true)]
+    [InlineData("stått kort", false)]
+    [InlineData("precis så länge som krävs", true)]
+    [InlineData("andfådd", false)]
+    [InlineData("i strid med en annan", false)]
+    [InlineData("i strid med den som stormar", true)]
+    [InlineData("motståndaren är borta", true)]
+    [InlineData("uppställd i paus", false)]
+    [InlineData("inget garde", false)]
+    public void TheQuestionAndTheRuleAgree(string now, bool braced)
+    {
+        var (farm, man, guard) = Face(now == "inget garde" ? "rafsbrigaden" : "hogaffelgardet", manAt: new TilePoint(21, 20));
+        var other = farm.State.SpawnSoldier(0, farm.Data.Unit("rafsbrigaden"), new TilePoint(26, 20));
+        guard.LastStepAt = farm.State.TickCount - (now == "stått kort" ? 14 : now.StartsWith("precis") ? 15 : 100);
+        if (now == "andfådd") guard.WindedTicks = 5;
+        if (now == "uppställd i paus") guard.Pause = PauseKind.LinedUp;
+        if (now is "i strid med en annan" or "motståndaren är borta") (guard.Foe, guard.CombatTicks) = (other.Id, 20);
+        if (now == "motståndaren är borta") other.Tile = new TilePoint(40, 20);
+        if (now == "i strid med den som stormar") (guard.Foe, guard.CombatTicks) = (man.Id, 20);
+        man.Tile = new TilePoint(24, 20);
+
+        ulong before = farm.State.Hash();
+        bool asked = farm.State.IsBraced(guard);
+        Assert.Equal(before, farm.State.Hash());
+        // Den som redan slåss har gaffeln till det, och syns inte ta emot. Kommer just den i språng tar hen ändå emot.
+        Assert.Equal(braced && now != "i strid med den som stormar", asked);
+        int mood = man.Mood;
+        Assert.Equal(braced, farm.State.IsMetByForks(man, guard));
+        Assert.Equal(braced, man.Mood < mood);
+    }
+
+    /// <summary>Gaffeln pekar åt ett håll. Den är fälld, men den som kommer från sidan eller bakifrån springer inte på den.</summary>
+    [Theory]
+    [InlineData(24, 20, true)]
+    [InlineData(24, 19, true)]
+    [InlineData(24, 21, true)]
+    [InlineData(25, 19, false)]
+    [InlineData(25, 21, false)]
+    [InlineData(26, 20, false)]
+    public void OnlyTheFrontIsCovered(int x, int y, bool met)
+    {
+        var (farm, man, guard) = Face("hogaffelgardet", manAt: new TilePoint(x, y));
+        Assert.True(farm.State.IsBraced(guard));
+        Assert.Equal(met, farm.State.IsMetByForks(man, guard));
+    }
+
+    /// <summary>I en riktig stormning säger frågan ja hela vägen tills den första är framme, och nej medan gardet går.</summary>
+    [Fact]
+    public void TheForksAreDownUntilTheStormArrives()
+    {
+        var farm = Field();
+        var man = Squad(farm, 0, "rafsbrigaden", 1, 20, 20, 2)[0];
+        var guard = Squad(farm, 1, "hogaffelgardet", 1, 27, 20, 6)[0];
+        farm.Command(CommandType.MoveGroup, guard.Group, 26, 20, player: 1);
+        farm.RunUntil(() => guard.StepProgress < guard.StepTotal, 50, "gardet går");
+        Assert.False(farm.State.IsBraced(guard));
+        farm.RunUntil(() => farm.State.IsBraced(guard), 100, "gardet står");
+        farm.Command(CommandType.StormGroup, man.Group);
+        while (man.StormTicks > 0 && Apart(man, guard) > 1)
+        {
+            Assert.True(farm.State.IsBraced(guard));
+            farm.Run(1);
+        }
+        farm.RunUntil(() => man.Mood < 60, 20, "mötet");
+        Assert.Equal(90, guard.Mood);
+        Assert.False(farm.State.IsBraced(guard), "nu slåss gardet");
+    }
+
+    /// <summary>En som stormar, och en på (25, 20) som är vänd åt vänster.</summary>
+    private static (Farm Farm, Person Man, Person Guard) Face(string unit, TilePoint manAt)
+    {
+        var farm = Field();
+        var man = Squad(farm, 0, "rafsbrigaden", 1, manAt.X, manAt.Y, 2)[0];
+        var guard = Squad(farm, 1, unit, 1, 25, 20, 6)[0];
+        farm.Run(1);
+        (guard.LastStepAt, guard.Foe, guard.CombatTicks, guard.Facing) = (farm.State.TickCount - 100, -1, 0, 6);
+        return (farm, man, guard);
+    }
 }
