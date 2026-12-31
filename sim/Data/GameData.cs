@@ -169,6 +169,9 @@ public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int M
     /// <summary>Stormningens regler. Utan dem stormar ingen.</summary>
     public StormRules Storm { get; init; } = new(0, 100, 0, 100, 0, 0, 0, 0);
 
+    /// <summary>Reträttens regler. Utan dem kommer ingen loss ur en strid.</summary>
+    public RetreatRules Retreat { get; init; } = new(0, 0, 0, 0, 0);
+
     public static readonly CombatRules Default = new(20, 6, 20, 10, 150, 200, 3, 200, 20);
 }
 
@@ -178,6 +181,12 @@ public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int M
 /// det man tappar av att springa in i en gärdsgård.
 /// </summary>
 public sealed record StormRules(int Ticks, int SpeedPercent, int WindedTicks, int WindedSpeedPercent, int WindedDefence, int Reach, int RestTicks, int CrashMood);
+
+/// <summary>
+/// Reträtten: så länge tar det att vända sig om, så länge varar den allt som allt, så många rutor bort ställer de upp sig, så nära ska
+/// fienden vara, och så länge måste gruppen vila innan den kan göra om det. Farten och andfåddheten är stormningens.
+/// </summary>
+public sealed record RetreatRules(int TurnTicks, int Ticks, int Distance, int Reach, int RestTicks);
 
 /// <summary>
 /// En stridsenhet från units.json. Attack och Defence är humör per slag, Mood enhetens max.
@@ -1004,6 +1013,14 @@ public sealed class GameData
             if (combat.Storm.Ticks <= 0 || combat.Storm.SpeedPercent < 100 || combat.Storm.WindedSpeedPercent is < 1 or > 100 || combat.Storm.RestTicks < combat.Storm.Ticks)
                 throw new GameDataException("units.json: stormningens siffror går inte ihop");
         }
+        if (r.TryGetProperty("retreat", out var rt))
+        {
+            int Of(string name) => rt.GetProperty(name).GetInt32();
+            int turn = Of("turn_tenths") * GameState.TicksPerSecond / 10;
+            combat = combat with { Retreat = new RetreatRules(turn, turn + Of("seconds") * GameState.TicksPerSecond, Of("distance"), Of("reach"), Of("rest_seconds") * GameState.TicksPerSecond) };
+            if (turn < 0 || combat.Retreat.Ticks <= turn || combat.Retreat.Distance < 2 || combat.Retreat.Reach < 1 || combat.Retreat.RestTicks < combat.Retreat.Ticks || combat.Storm.Ticks <= 0)
+                throw new GameDataException("units.json: reträttens siffror går inte ihop");
+        }
         // ChaseOutTicks: hönsen vid en dörr räknas i jämna sådana tider, så noll vore en division med noll.
         if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0
             || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1 || combat.HouseStrength < 1 || combat.CaptureTicks < 1
@@ -1304,7 +1321,8 @@ public sealed class GameData
         h.Add(Combat.SurrogateMood);
         h.Add(Combat.HouseStrength);
         foreach (int n in new[] { Combat.Storm.Ticks, Combat.Storm.SpeedPercent, Combat.Storm.WindedTicks, Combat.Storm.WindedSpeedPercent, Combat.Storm.WindedDefence,
-            Combat.Storm.Reach, Combat.Storm.RestTicks, Combat.Storm.CrashMood }) h.Add(n);
+            Combat.Storm.Reach, Combat.Storm.RestTicks, Combat.Storm.CrashMood,
+            Combat.Retreat.TurnTicks, Combat.Retreat.Ticks, Combat.Retreat.Distance, Combat.Retreat.Reach, Combat.Retreat.RestTicks }) h.Add(n);
         foreach (int n in Combat.GearEnough) h.Add(n);
         Trade.AddToHash(ref h);
         h.Add(Computer is not null);

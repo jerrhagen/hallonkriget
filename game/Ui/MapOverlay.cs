@@ -14,7 +14,7 @@ namespace Hallonkriget.Game.Ui;
 /// Det som ritas ovanpå kartan medan man arbetar: huset som ska placeras, stigrutan, rutan som väljer
 /// grupper, givna order och det som väntar på att spelet ska gå vidare.
 /// </summary>
-public sealed partial class MapOverlay : Node2D
+public sealed partial class MapOverlay : Node2D, IStaysSharp
 {
     private const int T = WorldView.Tile;
     private static readonly Color Bad = new(0.62f, 0.18f, 0.12f);

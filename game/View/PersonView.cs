@@ -1181,6 +1181,8 @@ public partial class PersonView : Node2D
                 if ((state.TickCount + Person.Id) % (heavy ? 2 : 3) == 0) _world.Effects.KickUp(_to - (_to - _from).Normalized() * (heavy ? 22 : 9), heavy ? 1.1f : 0.6f);
                 return;
             }
+            // Reträtten är en språngmarsch, och det yr lite efter den också.
+            if (Person.RetreatTicks > 0 && (state.TickCount + Person.Id) % 3 == 0) _world.Effects.KickUp(_to - (_to - _from).Normalized() * 9, 0.5f);
             _doll.Shouldered = Person.Foe < 0 && Person.CombatTicks == 0;
             _doll.Walk(_pace / _size);
             return;

@@ -519,12 +519,26 @@ def hem(c: Ikon) -> None:
         c.streck([(x + 8, 75), (x + 8, 91)], 2.2, slut=False)
 
 
+def retratt(c: Ikon) -> None:
+    # Stöveln från storma åt andra hållet, med pilen bakåt över sig.
+    _pil(c, "M122,26 L10,26", GRON, 17, 24)
+    with c.group("translate(66,82) rotate(16) scale(-.66,.66) translate(-70,-56)"):
+        c.form("M34,10 L74,8 L74,62 C84,70 104,70 114,82 L116,96 L34,98 Z", "#8a5230", skugga=(9, -7))
+        c.form("M31,95 L117,93 L117,104 L84,105 L82,110 L32,110 Z", "#3a2c26", 3.0, skugga=None)
+        c.form("M31,8 L77,6 L77,22 L31,24 Z", "#b67a4c", 3.4, skugga=(4, 0))
+        c.streck("M74,62 Q66,70 58,72", STRECK)
+    for x, y, r in ((114, 110, 11), (98, 116, 8)):
+        c.form(oval(x, y, r, r * .72), "knutvirke", 2.8, skugga=(-2, -2))
+    for y, x, l in ((58, 98, 20), (76, 104, 16), (94, 100, 18)):
+        c.streck([(x, y), (x + l, y)], 5)
+
+
 SYMBOLER: list[Callable[[Ikon], None]] = [
     bygg, forrad, folk_torpet, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
     hastighet_2, spara, ladda, meny, utbilda_torpet, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
     dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag, storma,
     # Nya läggs sist: platsen i listan är fröet, och en som läggs emellan ritar om alla efter sig.
-    folk_storgarden, utbilda_storgarden, folj, bok, tass, hem]
+    folk_storgarden, utbilda_storgarden, folj, bok, tass, hem, retratt]
 
 ZOOMS = (1,)
 

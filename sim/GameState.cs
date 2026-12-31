@@ -305,6 +305,9 @@ public sealed partial class GameState
                 case CommandType.StormGroup:
                     StormGroup(c.Player, c.A);
                     break;
+                case CommandType.RetreatGroup:
+                    RetreatGroup(c.Player, c.A);
+                    break;
                 case CommandType.FeedGroup:
                     FeedGroup(c.Player, c.A);
                     break;

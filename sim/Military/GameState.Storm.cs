@@ -73,6 +73,7 @@ public sealed partial class GameState
     private void StartStorm(Person p, bool signal)
     {
         EndPause(p);
+        p.RetreatTicks = 0;
         p.StormTicks = Storming.Ticks;
         p.OnSignal = signal;
         p.WindedTicks = p.StrikeTimer = p.Timer = p.WaitTicks = 0;
@@ -98,11 +99,13 @@ public sealed partial class GameState
         return false;
     }
 
-    /// <summary>Ett tick av språnget eller av att hämta andan.</summary>
+    /// <summary>Ett tick av språnget, framåt eller bakåt, eller av att hämta andan.</summary>
     private void CatchBreath(Person p)
     {
         if (p.WindedTicks > 0) p.WindedTicks--;
         if (p.StormTicks > 0 && --p.StormTicks == 0) EndStorm(p);
+        if (p.RetreatTicks == 1) EndRetreat(p);
+        else if (p.RetreatTicks > 0) p.RetreatTicks--;
     }
 
     private void EndStorm(Person p)
