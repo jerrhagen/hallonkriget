@@ -217,6 +217,8 @@ public sealed partial class GameState
             StopWalking(p);
             p.TrayCoffee--;
             Drink(guest, p);
+            // En lagkamrat får gärna en kopp, men är ingen fiende som måste stå kvar och tacka.
+            if (!AreEnemies(guest.Owner, p.Owner)) return true;
             if (guest.Group >= 0)
             {
                 var g = _groups[guest.Group];

@@ -109,7 +109,8 @@ public sealed partial class GameState
 
     private void HitBuilding(Person p, UnitDef u, Building b)
     {
-        if (b.Id == p.Breach && MaxStrength(b) == 0)
+        // Kojan i vägen rivs som vilket hus som helst. Annars gick bara hunden hem, och kojan stod kvar där hur länge någon än slog.
+        if (b.Id == p.Breach && (MaxStrength(b) == 0 || IsKennel(b)))
         {
             HitObstacle(p, u, b);
             return;
