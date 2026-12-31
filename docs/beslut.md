@@ -2,6 +2,40 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-31: Gubbens kamrater
+
+En session som spelade som ny tyckte att kriget kom sent. Aron valde att platserna ska vara det tidiga kriget, och ville ha "en liten enhet med 3-5 gubbar som mer eller mindre blir obetydlig senare i spelet, men gör att man har något att kommendera runt från start".
+
+- **Kortlaget och Jaktlaget**, fyra var, är med i alla matcher med gårdar när valet Platser är på (`GameState.HasGang`), oavsett hur många som spelar. Utan platser är matchen densamma som förut, med samma kontrollsummor, samma bild och samma bildminne: gängets figurer ligger på ett eget ark, som bara läses när de är med.
+- **De hör till stugan som gubben** (`UnitDef.Household`): ingen mat, inget kaffe, inga sängar, räknas inte i snåret, vilar hemma när de har gett upp. Till skillnad från gubben räknas de inte vid husen.
+- **De är svaga med flit:** fyra av dem förlorar alltid mot fyra räfsor, och tolv räfsor blir inte av med någon.
+- **Datorn har dem med gubben bara till platserna.** När de följde honom överallt vann den låtsade nybörjaren 76 av 100 på normal i stället för ungefär 90.
+- **De är det tidiga kriget och ska inte störa det sena.** Datorns gäng är hemma när gården har soldater, och den som har vilat går ut igen bara fram till minut 30 (`gang_returns_minutes` i `data/platser.json`). När gänget kom tillbaka hela matchen blev datormatcherna längre, och med fyra datorer på Hallonbacken slutade 39 av 100 oavgjort. Nu är det 28, mot 24,5 utan gäng (408 matcher).
+- **Med fyra gårdar också.** Den styrande sessionen ville först ha gänget bara när två gårdar möts, för talen från Hallonbacken. Aron: "Har svårt att se varför det inte skulle funka med fyra mänskliga spelare, och känns lite konstigt att det inte finns där" för att man är fler. Talen är mätta dator mot dator, inte med människor.
+- **Vanliga räfsor från start provades och togs bort:** den som gick rakt mot grannen direkt kunde vinna på det. Att störa grannens arbetare med gänget bromsar hans bygge men lönar sig inte (81 vinster av 100 mot datorn i stället för 83).
+- Talen står i `docs/granskning/slutgranskning/tidigt-krig.md`.
+
+## 2026-12-31: En ordning bland beskeden
+
+Berättaren, Sixten och larmen talade när de ville. I krig kom raderna upp till nio gånger så tätt som i lugn, och samma sak sades från två håll 41 gånger i sex matcher. Bara vy: reglerna är orörda.
+
+- **Tre steg:** larm, besked och småprat (`game/Ui/Attention.cs`). Medan ett larm syns börjar inget annat. Besked kommer ett åt gången, småprat bara när det har varit lugnt i 30 sekunder. Det som inte hinner fram står i loggen, och det viktigaste väntar tills larmet är över: råd som sägs en enda gång, hur en strid gick och ett förlorat hus eller förråd försvinner aldrig.
+- **Larmen har en egen rad** överst på kartan (`AlarmBar.cs`, `AlarmBook.cs`). Den ligger kvar tills läget är över eller spelaren har varit där. Datorn visar tre, telefonen en.
+- **En händelse sägs en gång.** Berättaren eller larmet säger vad som händer. Rådgivaren säger vad man kan göra femton sekunder senare, och bara om ingen order har getts.
+- **Samma råd högst var tredje minut** (`AdviceBook.cs`), om det inte avbröts innan det gick att läsa. Råden om gården väntar medan någon av spelarens soldater slåss.
+- **Vällingklockan hör till dörren:** den ringer bara när ett hus börjar tas, som förut. De andra larmen har varningens ljud, och rådgivaren är tyst när han förklarar ett larm som redan har ljudit.
+- **Larmen har tio nya korta texter.** De gamla är oförändrade.
+
+## 2026-12-31: Överblicken, den målade marken, kritan och avslutet
+
+**Överblicken.** På långt håll är en grupp ett tecken, eftersom figurerna där är några punkter höga. Gränsen är 0,30 ut och 0,315 in (telefonen 0,36 och 0,38) och står bara i `game/View/Overview.cs`. Kameran går så långt ut att hela kartan ryms. Det lilla i landskapet gallras bara bortom den gamla gränsen 0,2, och längst ut ritas varken folk, djur, rök, varuhögar eller småsaker vid husen: `python tools/matspelet.py utzoomat` faller om bilden där ritar mer än en tredjedel av vad motorn tål. En fiendes tecken säger bara det som syns på figurerna. Husen har inga tecken.
+
+**Marken målas en gång, på platta och telefon** (`game/View/PaintedGround.cs`): den del av marken som inte ändras målas till en bild i skärmens mått, i rutor om 128 punkter som går runt när kartan flyttas, och varje bildruta lägger bara på ljus, skuggor, vind och väder. På datorn är den av, och allt är som förut punkt för punkt (`--malad-mark=ja` slår på den). Går målningen sönder tar den gamla vägen över och säger det i loggen.
+
+**All krita på kartan ritas i svep** (`Chalk`). Motorn gör ett par dussin ting av varje mjukt streck, så det som ritas sak för sak når gränsen fort. Det som ligger stilla ritas bara om när det ändras (`StakedOut`), och det som är likadant på många ställen är en form (`InkBatch.Form`), för ett svep lämnar alla hörn på nytt i varje bildruta. En form får sin plats med `DrawSetTransform`: motorn räknar inte med platsen i `DrawMesh` när den avgör vad som är i bild. `python tools/slumpklick.py vag` provar vägar, gärdsgårdar, staket, snårets streck, en strid vid snåret och hus som rivs.
+
+**Avslutet** (`game/Scenes/Farewell.cs`): när trädet är borta stänger motorn av C# och släpper allt som C# har haft, på huvudtråden, medan skräpsamlarens städare gör samma sak på sin egen tråd. Ett autoload väntar in trådarna, hämtar beställda bilder och låter städaren bli klar. Före: 41 av 130 avslut dog efter Gårdsboken på telefonen utan fönster. Efter: 0 av 230.
+
 ## 2026-12-31: Det nya i versionen står på webbsidan
 
 Aron: "Jag tänker att en changelog som är dold men går att expandera är bra att ha direkt på hemsidan, så inte mina otekniska syskon blir rädda av att länkas till GitHub."
@@ -56,7 +90,7 @@ Den sista dagen gick sju sessioner igenom spelet var för sig (reglerna och nät
 
 **Mät trängsel i en varm match.** Med 120 bildrutors uppvärmning kostade den dubbelt så mycket som med 1 500, och vinsten av en rättning såg ut som en fjärdedel när den var nästan ingen.
 
-**Striden på slagfälten är tre, fyra minuter lång.** Alla har tre gånger så mycket humör och skott som i en vanlig match (`data/slagfalt.json`). Mer humör valdes framför svagare slag, för då slår och rör sig alla som de brukar. På lätt börjar datorns soldater med 70 procent av humöret. Det är dag hela slaget, och vädret går som vanligt. Talen ingår bara i slagfältens kontrollsumma, så andra matcher, repriser och sparfiler är desamma. Stormningens extra slag är inte uppräknat, så stormningen är värd mindre på ett slagfält än hemma: se `docs/overlamning.md`.
+**Striden på slagfälten är tre, fyra minuter lång.** Alla har tre gånger så mycket humör och skott som i en vanlig match (`data/slagfalt.json`). Mer humör valdes framför svagare slag, för då slår och rör sig alla som de brukar. På lätt börjar datorns soldater med 63 procent av humöret. Det är dag hela slaget, och vädret går som vanligt. Talen ingår bara i slagfältens kontrollsumma, så andra matcher, repriser och sparfiler är desamma. Stormningens slag räknas upp lika mycket, så att förbanden är värda ungefär lika mycket mot varandra som hemma. Svår stormar en fiende som redan slåss eller själv kommer i språng, och står en halv minut längre när fienden är nära från början. Arméer i söder ställer upp som en spegelbild av dem i norr.
 
 **Allt som rör sig, slutgranskat.** Fyra fel är rättade, och det som står kvar syns bara om man letar: `docs/granskning/slutgranskning/rorelser.md`. Kafferepets sjätte plats får sin pall av vyn (`BuildingView.Stool`), så husets bild behövde inte ritas om. Ett arbetsställe som har något i vägen anger en punkt att gå om (`Bench.Around`).
 
