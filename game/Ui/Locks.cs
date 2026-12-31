@@ -9,8 +9,8 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Vilka i en grupp som inte går fast gruppen får order att gå. Den som har en fiende intill sig är låst i närstrid och stannar tills
-/// fienden är borta, och den som skjuter stannar så länge någon är inom räckhåll (UpdateSoldier i sim/Military/GameState.Military.cs).
-/// Algot, Holger och den som bär kaffet går alltid. Raden om gruppen, ordet över den och krysset på kartan frågar alla här, så ändras
+/// fienden är borta, också när det är någon som arbetar (CivilianReach), och den som skjuter stannar så länge någon är inom räckhåll (UpdateSoldier i sim/Military/GameState.Military.cs).
+/// Vedkatapulten når ingen som står för nära och går ifrån den (IsTarget). Algot, Holger och den som bär kaffet går alltid. Raden om gruppen, ordet över den och krysset på kartan frågar alla här, så ändras
 /// regeln i simuleringen ändras den här på ett ställe.
 /// </summary>
 public sealed class Locks
@@ -54,13 +54,15 @@ public sealed class Locks
         var unit = _hud.Data.Units[g.Unit];
         var members = GroupStatus.Members(_hud, g).Where(p => p.Job == PersonJob.Soldiering).ToList();
         if (unit.Hero || unit.Server) return new(0, 0, members.Count);
-        // De som är ute på kartan. Den som har gett upp och är på väg hem är inte i vägen för någon.
-        var foes = _hud.State.People.Where(q => q.Role == PersonRole.Soldier && !q.Inside && q.Job is not (PersonJob.ToHome or PersonJob.Resting) && _hud.State.AreEnemies(q.Owner, g.Owner)).ToList();
+        // De som är ute på kartan, soldater och andra. Den som har gett upp och är på väg hem är inte i vägen för någon.
+        var foes = _hud.State.People.Where(q => !q.Inside && q.Mood > 0 && q.Job is not (PersonJob.ToHome or PersonJob.Resting) && _hud.State.AreEnemies(q.Owner, g.Owner)).ToList();
         int locked = 0, shooting = 0;
         foreach (var p in members)
         {
-            if (foes.Any(q => Apart(p, q) <= 1)) locked++;
-            else if (unit.IsRanged && p.Shots > 0 && p.Foe >= 0 && foes.Find(q => q.Id == p.Foe) is { } foe && Apart(p, foe) <= unit.Range) shooting++;
+            // Den som inte kan slåss utan skott går, vem som än står intill.
+            if (unit.IsRanged && p.Shots <= 0 && unit.Melee <= 0) continue;
+            if (foes.Any(q => Apart(p, q) is var far && far <= 1 && far >= unit.MinRange)) locked++;
+            else if (unit.IsRanged && p.Shots > 0 && p.Foe >= 0 && foes.Find(q => q.Id == p.Foe) is { } foe && Apart(p, foe) is var away && away <= unit.Range && away >= unit.MinRange) shooting++;
         }
         return new(locked, shooting, members.Count);
     }

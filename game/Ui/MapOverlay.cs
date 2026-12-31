@@ -391,7 +391,8 @@ public sealed partial class MapOverlay : Node2D
             if (_hud.Waiting.GoesTo(g) is { } to)
             {
                 var locks = _hud.Locks.Of(g);
-                if (!locks.IsStuck) Cross(Lay.Point(WorldView.TileCenter(to)), new Color(Style.PaperLight, 0.85f), MarkSize * 0.7f, open: locks.IsAny);
+                // Det öppna krysset har bara armarnas ändar och är större, så att det syns lika bra på långt håll.
+                if (!locks.IsStuck) Cross(Lay.Point(WorldView.TileCenter(to)), new Color(Style.PaperLight, 0.85f), MarkSize * (locks.IsAny ? 1.1f : 0.7f), open: locks.IsAny);
             }
             else if (Attacked(g) is { } foe) Cross(Lay.Point(foe), new Color(Bad, 0.85f), MarkSize * 0.7f);
         }
@@ -420,8 +421,8 @@ public sealed partial class MapOverlay : Node2D
                 // Bara armarnas yttersta bitar: mitten är tom.
                 foreach (var end in new[] { from, to })
                 {
-                    DrawLine(end * 0.55f, end, new Color(Style.Ink, color.A), 16);
-                    DrawLine(end * 0.6f, end * 0.94f, color, 9);
+                    DrawLine(end * 0.4f, end, new Color(Style.Ink, color.A), 16);
+                    DrawLine(end * 0.47f, end * 0.94f, color, 9);
                 }
                 continue;
             }
