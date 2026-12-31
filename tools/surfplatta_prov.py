@@ -705,14 +705,18 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     game.go_home(empty)
     try_mouse(game, empty)
 
-    before = game.look()
+    before = game.still()
     shell("input keyevent HOME")
     game.until("att matchen ska sparas när spelet läggs i bakgrunden", lambda: "/spara/lamnad.hkr" in game.log(), 60)
     shell(f"am start -n {APP}/com.godot.game.GodotApp")
     time.sleep(6 * patience)
     game.sound()
     back = game.picture("tillbaka-efter-hemknappen")
-    print(f"    tillbaka-efter-hemknappen: kartan skiljer {differs(before, back, MAP):.1f} mot strax före", flush=True)
+    # Matchen är pausad nu, och lapparna Paus och Sparat ligger överst på kartan. Under dem ska bara folket ha hunnit gå.
+    how = differs(before, back, UNDER_NOTES)
+    game.tell(f"Efter hemknappen skiljer kartan {how:.1f} mot strax före, får vara högst 8")
+    if how > 8:
+        raise Failure("kartan såg inte ut som förut efter hemknappen")
     game.tell("Hemknappen sparar matchen, och spelet finns kvar när man kommer tillbaka")
     try_leaving(game)
     try_ground(game)
@@ -1106,6 +1110,7 @@ def try_mouse(game: Game, start: Image.Image) -> None:
 # Var saker är i try_out, i gränssnittets enheter: skärmen är 1113 gånger 668 med en plattas större gränssnitt.
 MAP_LEFT, MAP_TOP, KEY = 288, 68, 58  # där kartan börjar, och så bred är knappen Bygg här (HandBar.Key)
 PANEL, MAP, GAME_MENU = (11, 184, 267, 652), (334, 67, 824, 390), (590, 200, 775, 470)
+UNDER_NOTES = (334, 150, 800, 390)  # kartan under lapparna som kommer när en match pausas och sparas
 NEW_GAME, START = (144, 198), (911, 615)
 COTTAGE, FIELD, PLOT = (701, 323), (928, 122), (690, 139)  # PLOT är tom mark ovanför stugan, i båda matcherna
 BUILD_TAB, STOCK_TAB, FIRST_HOUSE = (48, 217), (111, 217), (40, 331)

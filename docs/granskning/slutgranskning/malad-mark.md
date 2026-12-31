@@ -33,15 +33,21 @@ Antalet punkter är detsamma. Det är vad var och en kostar som har ändrats.
 - **Vattnet räknas i varje bildruta**, men bara i de fyrkanter av nätet där det finns vatten i närheten.
 - **En enda skuggare.** Alla utföranden är `mark.gdshader` med olika ord påslagna, så en ändring av marken gäller i alla.
 
-För att punkterna ska stämma rastar kartan på hela skärmpunkter medan den flyttas. Det är högst en halv punkt från där kameran står, och en kamera som står still flyttas inte alls.
+För att punkterna ska stämma rastar kartan på hela skärmpunkter medan den flyttas. Den kan också bli stående så när den har stannat: allt på kartan ligger då upp till en halv skärmpunkt från där kameran egentligen står, tills zoomen ändras. En kamera som inte har rört sig sedan målningen flyttas inte alls.
 
 ### När den inte går
 
-Första gången allt är målat ritas 64 × 64 punkter mitt i bilden på båda sätten och jämförs. Loggen säger `Den målade marken provad: skiljer 0,15 av 255 i snitt …`. Skiljer det mer än 3 i snitt, eller går något sönder, tar den gamla vägen över och loggen säger `Den målade marken fungerar inte här (…)`.
+Det målade visas inte förrän det har klarat ett prov. När allt är målat ritas sex bitar om 64 × 64 punkter på båda sätten och jämförs: mitten, en i varje fjärdedel, och en i det som målades sist. När något har målats om görs provet en gång till. Loggen säger `Den målade marken provad: skiljer 0,17 av 255 i snitt på 6 ställen …`.
+
+Skiljer någon av bitarna mer än 3 i snitt, eller går något sönder, tar den gamla vägen över och loggen säger `Den målade marken fungerar inte här (…)`. Det gäller tills spelet startas om, också i nästa match. `--malad-mark=fel` låtsas att det händer.
+
+Provat i 1280 × 720 på grannarna: sju gårdar i följd med `fel` ger ett prov och en rad i loggen, inte sju. Sju gårdar som lämnas mitt i provet lämnar inget kvar i motorn (utan städningen 210 `CanvasItem`). Slås den av medan spelet går lämnar ytorna tillbaka sitt minne, 445 till 426 MB, och bilden blir den gamla vägens till sista punkten.
+
+Den som öppnar gård efter gård har mer i bildminnet tills skräpsamlaren går, som förut: över 24 gårdar som mest 552 MB, och 490 med den gamla vägen. Det växer inte vidare.
 
 ## Är bilden densamma?
 
-Ja, så nära att det inte syns. Talen är steg av 255. Med `--malad-mark=nej` är bilden lika med `main` punkt för punkt (provat i en vy av gården och i menyn).
+Ja, så nära att det inte syns i de här bilderna. Talen är steg av 255. Granskaren jämförde fler bilder och hittade enstaka punkter som skiljer 23 till 33, så tabellens största tal är inte ett tak. Med `--malad-mark=nej` är bilden lika med `main` punkt för punkt (provat i en vy av gården och i menyn).
 
 | Prov | Bilder | Störst skillnad | I snitt |
 |---|---|---|---|
@@ -122,6 +128,17 @@ Att säga till om en målning tar 0,03–0,12 ms på processorn, och 3–7 ms al
 
 **Minnet:** 46 MB till i plattans storlek (392 mot 438 MB bilder i mätversionens mätare) och ungefär 25 MB till medan det är blött eller disigt och en halv minut efteråt.
 
+### I Androids emulator
+
+Android 12, 2000 × 1200, OpenGL ES utan grafikkort (Export, körning 52932989318). Talen är ur jobbets logg:
+
+| | Förut | Nu |
+|---|---|---|
+| Bilder i sekunden, en gård | 0,3 | 0,6 |
+| Bilder i minnet | 448 MB | 495 MB |
+
+Provet i spelet gav 0,00–0,24 i snitt och 1 som mest. Gården med och utan den målade marken skilde 0,8, där folket har hunnit gå. Efter hemknappen skilde kartan 10,7 mot strax före. Gjort om här, med samma besked som Android skickar, är det lapparna Paus och Sparat som skiljer: 9,1 med dem, lika mycket med den gamla vägen, och 0,0 under dem.
+
 ## Vad som är att vänta på plattan
 
 **En beräkning, ingen mätning.** Den antar att plattan vinner lika stor andel som den här datorn:
@@ -136,9 +153,9 @@ En Mali kan väga läsningar och räkning helt annorlunda, åt båda hållen. Ka
 
 ## Kvar
 
-- **Mätningen på plattan.** Titta efter raden i loggen först: står det att den inte fungerar är det den gamla vägen man mäter. Prova också hemknappen och tillbaka, och att nypa.
+- **Mätningen på plattan.** Titta efter raden i loggen först: står det att den inte fungerar är det den gamla vägen man mäter. Prova också att nypa.
 - **På datorn är den av.** `--malad-mark=ja` slår på den. Mät på ett riktigt grafikkort innan den blir förval där: ett sådant hinner redan med, och då är 46 MB kanske inte värda det.
 - **Medan man nyper** går det lika långsamt som förut.
-- **Emulatorns bilder** har den här sessionen inte sett. Nätet släppte inte fram till dem.
+- **Emulatorns bilder** har den här sessionen inte sett. Nätet släppte inte fram till dem. Talen ovan är ur jobbets logg.
 - **Lägre precision i skuggaren** (`mediump`) är inte prövat. Den här datorn räknar likadant oavsett, så det går inte att visa här att bilden blir densamma.
 - Fem punkter på en rad i 2000 × 1128 skiljer 11 steg. De ligger i den skarpa kanten på en stig och syns inte i fem gångers förstoring. Orsaken är inte utredd.
