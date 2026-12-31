@@ -98,7 +98,7 @@ public sealed class Shadows
         _world.Gear.AddCasts(_people, near);
         foreach (var doll in Klippdocka.OnMap)
         {
-            if (!doll.OnScreen || !doll.IsVisibleInTree()) continue;
+            if (!doll.OnScreen || !doll.IsVisibleInTree() || Overview.IsLeftOut(doll.GetParent() as CanvasItem)) continue;
             var at = doll.GlobalPosition;
             if (doll.Aloft > 0)
             {

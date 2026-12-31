@@ -228,8 +228,10 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
             case Terrain.RaspberryThicket or Terrain.PlumTree or Terrain.Stony or Terrain.ScrapHeap: return true;
             case Terrain.Field: return thinning < 2 || index % 3 != 1 && (thinning == 2 || index % 3 != 0);
         }
-        // Skogen: vartannat träd när hela den största kartan syns. Det är så tätt att kronorna ändå går ihop.
-        if (sprite.RegionRect.Size.Y * sprite.Scale.Y > 110) return thinning < 3 || turn % 2 == 0;
+        // Skogen: vartannat träd och vart fjärde av de små, och bara hälften så många när hela den största kartan syns. Kronorna är bredare än
+        // rutorna, så de går ihop ändå.
+        float tall = sprite.RegionRect.Size.Y * sprite.Scale.Y;
+        if (tall > 110) return thinning < 3 || turn % (tall > 150 ? thinning == 3 ? 2 : 4 : thinning == 3 ? 4 : 8) == 0;
         return thinning switch { 1 => turn % 2 == 0, 2 => turn % 4 == 0, _ => false };
     }
 

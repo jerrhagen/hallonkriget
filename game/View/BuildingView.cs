@@ -1107,7 +1107,25 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
 
     // ---- Varje bildruta ----
 
-    public void Animate(float seconds, Rect2 view)
+    /// <summary>Hur nära kameran stod när det lilla vid huset sist gallrades. Närmare än så är inget utelämnat.</summary>
+    private float _thinned = Overview.Fades;
+
+    /// <summary>Det lilla vid huset, som inte ritas när kameran står längst ut. En ny hög eller höna kommer när som helst, så där ses de över jämt.</summary>
+    private void Thin(float zoom)
+    {
+        if (zoom >= Overview.Fades && _thinned >= Overview.Fades) return;
+        _thinned = zoom;
+        int id = Building.Id * 13;
+        if (_man is not null) Overview.Leave(_man, Overview.Draws(zoom, id++));
+        if (_dog is not null) Overview.Leave(_dog, Overview.Draws(zoom, id++));
+        foreach (var a in _animals) Overview.Leave(a, Overview.Draws(zoom, id++));
+        foreach (var s in _smoke) Overview.Leave(s, Overview.Draws(zoom, id++));
+        foreach (var pile in _in.Values) Overview.Leave(pile, Overview.Draws(zoom, id++));
+        foreach (var pile in _out.Values) Overview.Leave(pile, Overview.Draws(zoom, id++));
+        _life?.Thin(zoom, id);
+    }
+
+    public void Animate(float seconds, Rect2 view, float zoom = 1)
     {
         bool was = _onScreen;
         _onScreen = view.Intersects(Bounds);
@@ -1115,6 +1133,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         if (_onScreen && !was) Light?.Settle();
         if (Visible != _onScreen) Visible = _onScreen;
         if (!_onScreen) return;
+        Thin(zoom);
         Site?.Advance(seconds);
         if (_stage is not (BuildingStage.Done or BuildingStage.Demolishing)) return;
         DrawWares();

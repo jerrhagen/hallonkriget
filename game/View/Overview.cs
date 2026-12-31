@@ -21,10 +21,39 @@ public static class Overview
     public const float Usual = 0.2f;
 
     /// <summary>
-    /// Hur mycket av det lilla som gallras bort, 0 till 3. Bortom den gamla gränsen ryms så mycket i en bild att den blir för dyr, och
+    /// Hur mycket av det lilla som gallras bort, 0 till 4. Bortom den gamla gränsen ryms så mycket i en bild att den blir för dyr, och
     /// annars är det bara några punkter högt.
     /// </summary>
-    public static int Thinning(float zoom) => zoom >= 0.15f ? 0 : zoom >= 0.105f ? 1 : zoom >= 0.07f ? 2 : 3;
+    public static int Thinning(float zoom) => zoom >= 0.15f ? 0 : zoom >= 0.105f ? 1 : zoom >= 0.07f ? 2 : zoom >= 0.052f ? 3 : 4;
+
+    /// <summary>
+    /// Mellan de här inzoomningarna löses det minsta upp: först gårdens folk, djuren, varuhögarna, röken och småsakerna vid husen, och sist
+    /// förbanden, som då bara är sina tecken. Gränserna ligger så att ingen karta för två stannar mitt i: slagfältet slutar på 0,087 och
+    /// gårdarna för två på 0,08, och där står förbanden kvar.
+    /// </summary>
+    public const float Fades = 0.12f, Faded = 0.088f, TroopsFade = 0.076f, TroopsFaded = 0.056f;
+
+    /// <summary>
+    /// Ritas den här av de små? En figur är då tio punkter hög eller mindre. Var och en försvinner vid sin egen inzoomning, som id bestämmer, så att det tunnas ut i stället för att slockna på en gång.
+    /// </summary>
+    public static bool Draws(float zoom, int id, bool troops = false)
+    {
+        var (from, to) = troops ? (TroopsFade, TroopsFaded) : (Fades, Faded);
+        return zoom >= from || zoom > to && (uint)(id * 61) % 100 < (zoom - to) / (from - to) * 100;
+    }
+
+    /// <summary>
+    /// Låter bli att rita noden, eller ritar den igen. Lagret används, för Visible betyder redan något för var och en av dem. Skuggan
+    /// frågar IsLeftOut.
+    /// </summary>
+    public static void Leave(CanvasItem node, bool draws)
+    {
+        uint layer = draws ? 1u : 0;
+        if (node.VisibilityLayer != layer) node.VisibilityLayer = layer;
+    }
+
+    /// <summary>Är noden utelämnad? Närmare än överblicken är svaret alltid nej, och då frågas inte motorn.</summary>
+    public static bool IsLeftOut(CanvasItem? node) => Klippdocka.Tiny && node is { VisibilityLayer: 0 };
 
     /// <summary>Ska grupperna visas som tecken? now är om de gör det redan: den som stannar mitt på gränsen ska inte få dem att blinka.</summary>
     public static bool ShowsTokens(float zoom, bool now) => zoom < (now ? Above : Below);

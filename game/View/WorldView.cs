@@ -346,7 +346,7 @@ public partial class WorldView : Node2D
         foreach (var p in _people.Values)
         {
             p.Interpolate(alpha, seconds, zoom, near);
-            if (!p.Visible) continue;
+            if (!p.Visible || p.LeftOut) continue;
             if (p.Gloom > 0) _clouds.Add((Lay.Point(p.Position, p.Tall + 7), 0.32f + 0.5f * p.Gloom));
             bool selected = p.Person == SelectedPerson || p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
@@ -378,7 +378,7 @@ public partial class WorldView : Node2D
                 seen |= b.IsNear(near);
                 b.Sync();
             }
-            b.Animate(seconds, view);
+            b.Animate(seconds, view, zoom);
         }
         FillsInFarAway = placed && !seen;
         Ornaments.Let("fisken", _fish, (seconds, view, zoom), static (it, s) => it!.Advance(s.seconds, s.view, s.zoom));
