@@ -10,7 +10,7 @@ namespace Hallonkriget.Game.Ui;
 /// Trupperna från tangentbordet. Ctrl och en siffra sparar de valda grupperna under siffran, siffran väljer dem, siffran en gång till
 /// flyttar kameran till dem och skift och siffran lägger till dem. Tab går till nästa grupp i arméflikens ordning och skift och Tab
 /// till den förra. R går dit det brinner (Alarms), och varje tryck till nästa ställe. Gruppens order har var sin tangent som står på
-/// knappen i arméfliken (ArmyPage).
+/// knappen i arméfliken (ArmyPage). F är farten: siffrorna, som var den förut, är gruppernas.
 ///
 /// Bara vy: det som sparas är gruppernas nummer. En grupp som inte finns längre faller bort, och ingen annan får veta något.
 /// </summary>
@@ -18,6 +18,9 @@ public sealed class GroupKeys
 {
     /// <summary>Dit det brinner.</summary>
     public const Key Alarm = Key.R;
+
+    /// <summary>Vanlig fart och dubbel, och från paus går det igång med dubbel.</summary>
+    public const Key Speed = Key.F;
 
     /// <summary>Så nära ett ställe man redan har sett är det samma ställe: striden har flyttat sig lite.</summary>
     private const int SamePlace = 9;
@@ -46,6 +49,7 @@ public sealed class GroupKeys
             else Pick(digit, key.ShiftPressed);
         }
         else if (ctrl) return;
+        else if (key.Keycode == Speed) _hud.Match.Speed = _hud.Match.Speed == 2 ? 1 : 2;
         else if (key.Keycode is Key.Tab or Key.Backtab) Step(key.ShiftPressed || key.Keycode == Key.Backtab ? -1 : 1);
         else if (_hud.SelectedGroups.Count > 0) _hud.PressOrder(key.Keycode);
     }

@@ -607,15 +607,15 @@ public partial class ArmyPage : Page
         void Order(CommandType type, Func<Group, int>? a = null) => orders.Give(type, a);
 
         IconButton? attack = null, storm = null;
-        if (!fingers && orders.CanFight) attack = Add("anfall", "Anfall", Key.F, orders.AttackText(), () => Hud.Tools.Toggle(MapTools.Tool.Attack));
+        if (!fingers && orders.CanFight) attack = Add("anfall", "Anfall", Key.T, orders.AttackText(), () => Hud.Tools.Toggle(MapTools.Tool.Attack));
         // Den som aldrig stormar har en tom plats, så att Gå och de andra ligger där de brukar.
         if (!fingers && !loner && !orders.EverStorms) grid.AddChild(new Control { CustomMinimumSize = new Vector2(Command, 0), MouseFilter = MouseFilterEnum.Ignore });
         if (!fingers && !loner && orders.EverStorms)
         {
-            storm = Add("storma", "Storma", Key.T, "", orders.Storm);
+            storm = Add("storma", "Storma", Key.Y, "", orders.Storm);
             Hud.Card.Explain(storm, c =>
             {
-                c.Title(WithKey("Storma", Key.T)).Line(GroupOrders.StormText);
+                c.Title(WithKey("Storma", Key.Y)).Line(GroupOrders.StormText);
                 if (storm.Disabled) c.Line(orders.WhyNoStorm(), Style.Red);
             });
         }
@@ -626,7 +626,7 @@ public partial class ArmyPage : Page
             Add("vand_hoger", "Höger om", Key.K, "", () => Order(CommandType.TurnGroup, g => (Hud.Waiting.Facing(g) + 1) % 8));
         }
         // Vid tummen på telefonen står husbondens egenskaper där Halt annars är.
-        if (!fingers || Phone.IsOn && Hud.HeroAlone) Add("halt", "Halt", Key.Y, "Stannar på stället.", () => Order(CommandType.HaltGroup));
+        if (!fingers || Phone.IsOn && Hud.HeroAlone) Add("halt", "Halt", Key.N, "Stannar på stället.", () => Order(CommandType.HaltGroup));
         var deeper = !lines ? null : Add("fler_rader", "Fler rader", Key.O, "Smalare och djupare.", () => Order(CommandType.SetFormation, g => Math.Max(1, Width(g) - 1)));
         var wider = !lines ? null : Add("farre_rader", "Färre rader", Key.P, "Bredare och grundare.", () => Order(CommandType.SetFormation, g => Math.Min(g.Members.Count, Width(g) + 1)));
         bool regroup = loner ? CanRegroup(chosen) : lines;

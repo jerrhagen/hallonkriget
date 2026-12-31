@@ -4,7 +4,7 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 
 ## 0.9.2
 
-- **Trupperna från tangentbordet.** Ctrl och en siffra sparar de valda grupperna, siffran väljer dem, och siffran en gång till visar var de är. Tab går till nästa grupp, och R går dit det brinner. Anfall, Storma, Halt och de andra orderna har var sin tangent, som står i rutan när du pekar på knappen. Hastigheten har flyttat från 1 och 2 till plus och minus. Alla tangenter står i Gårdsboken, under Råd.
+- **Trupperna från tangentbordet.** Ctrl och en siffra sparar de valda grupperna, siffran väljer dem, och siffran en gång till visar var de är. Tab går till nästa grupp, och R går dit det brinner. Anfall, Storma, Halt och de andra orderna har var sin tangent, som står i rutan när du pekar på knappen. Farten har flyttat från 1 och 2 till F, som växlar mellan vanlig och dubbel. Alla tangenter står i Gårdsboken, under Råd.
 - **Sixten och Major i arméfliken.** Raden ligger kvar överst också när du har valt en grupp, och orderknapparna ligger still när du klickar på en soldat. Ringen kring den du har valt följer med upp på vedtraven.
 - **Kurvorna i Hela gården och Statistik visar samma tal som tabellen.** På Torpet heter kaffets kurva Kaffe och surrogat, för båda är räknade.
 - **Spelet stänger rent.** Ibland blev ett ljud kvar hos motorn när spelet stängdes. Nu väntar spelet tills det är släppt.

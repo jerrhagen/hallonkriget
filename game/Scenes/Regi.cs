@@ -17,7 +17,7 @@ namespace Hallonkriget.Game;
 /// --klicka=x,y;x,y klickar och --peka=x,y håller musen där (i enheter, fönstret är 720 högt). I listan
 /// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, v90 en väntan på
 /// 90 bildrutor och ett ord en tangent (Escape, Space, Ctrl+1, Shift+Tab). x,y-x,y_ drar och håller kvar knappen. @24,12 i stället för x,y är en ruta på kartan, p före
-/// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
+/// punkten flyttar musen utan att klicka, fart:2 är dubbel fart (0 är paus), t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. ner:h300,200 och
 /// upp:h300,200 håller och släpper högerknappen medan annat händer (utan h den vänstra). Med --tatt går det ett steg i varje bildruta.
@@ -275,6 +275,11 @@ public partial class Regi : Node
             // Kullarna, ljuset och skuggorna ligger en bildruta efter, så några ritas före den som sparas.
             _steps.Enqueue(() => { _drawing = true; _pause = _sparing ? 4 : 0; });
             _steps.Enqueue(() => { Save(step[5..]); _drawing = false; });
+            return;
+        }
+        if (step.StartsWith("fart:"))
+        {
+            _steps.Enqueue(() => { if (Gard.Open is { } farm) farm.Match.Speed = int.Parse(step[5..]); });
             return;
         }
         if (step.StartsWith("gomt:"))

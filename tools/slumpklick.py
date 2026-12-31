@@ -40,7 +40,7 @@ MISSIONS = ["midsommar", "stenbacken", "prasten", "skrothogen", "gassen", "kalla
 MAPS = ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"]
 WRONG = re.compile(r"SCRIPT ERROR|Unhandled|Exception|^\s*ERROR:|USER ERROR|Parameter \"|Condition \"", re.M)
 KEYS = ["Escape", "Escape", "Space", "1", "2", "H", "Q", "G", "B", "F1", "F2", "F3", "F4", "F5", "F9", "Plus", "Minus", "Up", "Down", "W", "A", "Enter", "Tab",
-        "Ctrl+1", "Ctrl+2", "Shift+1", "3", "Shift+Tab", "R", "Ctrl+Plus", "F", "T", "U", "J", "K", "Y", "O", "P", "L", "I", "M"]
+        "Ctrl+1", "Ctrl+2", "Shift+1", "3", "Shift+Tab", "R", "F", "T", "U", "J", "K", "Y", "N", "O", "P", "L", "I", "M"]
 
 
 class Stuck(Exception):
@@ -165,7 +165,7 @@ def step(rng, mode):
     if kind < 0.83: return f"{rng.choice(['', 'h'])}{ground()}-{ground()}"
     if kind < 0.86: return "p" + rng.choice([panel, ground])()
     if kind < 0.88: return f"hjul:{rng.choice([-4, -2, 2, 4])}"
-    if kind < 0.90: return "1;t" + str(rng.randint(1, 8))
+    if kind < 0.90: return "F;t" + str(rng.randint(1, 8))
     return rng.choice(KEYS)
 
 
@@ -232,7 +232,7 @@ def can_go_on(game, answer):
         if answer is None or number(answer) is None or ", slutet" in answer.splitlines()[0]:
             return answer
         before = number(answer)
-        answer = game.play(["1", "t2"])
+        answer = game.play(["F", "t2"])
         if answer is None or number(answer) is None or number(answer) > before or ", slutet" in answer.splitlines()[0]:
             return answer
         answer = game.play(["Escape", "v3"])
@@ -316,7 +316,7 @@ def tour(opts, folder):
     # Med Bara det man ser får grannens hus inte visa vad som finns i dem (game/Scenes/Siktprov.cs): i en ny match, efter en stund, när
     # Sixten har varit där och när matchen har laddats. Den laddas också medan han är där: då väntar husen han ser på att ställas dit, ett i
     # varje bildruta, och får inte räknas som sedda än. På telefonen sitter porträttet någon annanstans, så där går han inte.
-    visit = [] if opts.surfplatta or opts.telefon else ["p1220,655", "v5", "1220,655", "v5", "h@74,28", "t40", "siktprov", "F5", "v5", "F9"] + ["siktprov"] * 12 + ["1", "t60", "siktprov"]
+    visit = [] if opts.surfplatta or opts.telefon else ["p1220,655", "v5", "1220,655", "v5", "h@74,28", "t40", "siktprov", "F5", "v5", "F9"] + ["siktprov"] * 12 + ["fart:1", "t60", "siktprov"]
     stops += [(farm + ["--sikt=ser"], ["v5", "siktprov", "t60", "siktprov", *visit, "F5", "v5", "F9", "v60", "siktprov"])]
     # Hela gården på slutscenen: fram och tillbaka, med krysset och med Escape.
     after = ["knapp:Statistik", "v5", *whole, "knapp:Husen", "v5", "f400,110" if opts.telefon else "640,122", "v5"]

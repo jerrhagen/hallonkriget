@@ -6,11 +6,11 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Arons bror har spelat 0.9.1 på en dator. Arons sammanfattning: "det negativa jag snappat upp är typ att det är svårt att på en överblick av allt som händer överallt, och att det är lite svårt att styra och kontrollera trupperna". Bara tangenter och vy: `sim/` och `net/` är orörda, och musen, telefonen och plattan är som förut. Koden ligger i `game/Ui/GroupKeys.cs`.
 
-- **Ctrl och 1–9 sparar de valda grupperna,** siffran väljer dem och en gång till visar dem, och skift lägger till. Siffran står vid gruppens bild i arméfliken. Det sparade finns bara i vyn och följer inte med i sparfilen.
-- **1 och 2 blev plus och minus.** Hastigheten låg på siffrorna. Plus och minus zoomade förut, och det gör de nu med Ctrl. I en repris finns inga grupper att välja, så där är 1–4 farten och plus och minus zoomen, som förut.
+- **Ctrl och 1–9 sparar de valda grupperna,** siffran väljer dem och en gång till visar dem, och skift lägger till. Siffran står vid gruppens bild i arméfliken och vid flaggan på kartan. Det sparade finns bara i vyn och följer inte med i sparfilen.
+- **1 och 2 blev F,** som växlar mellan vanlig och dubbel fart. Farten låg på siffrorna. Plus och minus var tänkta, men de zoomar redan och gör det som förut. I en repris finns inga grupper att välja, så där är 1–4 farten som förut. Rådgivarens mening om Tvåan säger nu F (`data/radgivare.json`).
 - **Tab** går till nästa grupp i arméflikens ordning och skift och Tab till den förra. Kameran följer med.
 - **R** visar det som är inringat på minikartan, ett ställe per tryck: först det man inte har sett. Det valda är valt ändå, så ett högerklick skickar dit dem.
-- **Gruppens order har var sin tangent:** F anfall, T storma, Y halt, U gå, J och K vänder, O och P rader, L dela, I slå ihop, M mata. Den står i knappens ruta och gör precis det knappen gör.
+- **Gruppens order har var sin tangent:** T anfall, Y storma, U gå, N halt, J och K vänder, O och P rader, L dela, I slå ihop, M mata. Den står i knappens ruta och gör precis det knappen gör.
 
 ## 2026-12-30: Det nya trädet i filmen (F8)
 
