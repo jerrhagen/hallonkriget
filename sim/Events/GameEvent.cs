@@ -116,6 +116,9 @@ public enum GameEventKind : byte
     /// <summary>Person sprang in i en gärdsgård eller rakt på Targets högaffel, på rutan At.</summary>
     Crash,
 
+    /// <summary>Player har gett Target (en grupp) order om reträtt. At är där gruppen är.</summary>
+    Retreat,
+
     // ---- Lag ----
 
     /// <summary>Player skickade Count av Good till lagkamraten Target.</summary>
