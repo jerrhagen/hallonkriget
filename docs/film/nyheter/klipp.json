@@ -1,0 +1,178 @@
+{
+ "musik": [
+  "garden_2.ogg",
+  "schottis.ogg"
+ ],
+ "musikniva": 0.32,
+ "gardsniva": 1.0,
+ "delar": [
+  {
+   "skylt": "Reträtt: en grupp som är låst i närstrid kan springa därifrån",
+   "tag": [
+    {
+     "fil": "a2",
+     "fran": 85,
+     "till": 475,
+     "texter": [
+      [
+       "Låsta i närstrid",
+       185,
+       248
+      ],
+      [
+       "Reträtt",
+       256,
+       330
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "skylt": "Den som skjuter går genast på en vanlig order",
+   "tag": [
+    {
+     "fil": "b2",
+     "fran": 70,
+     "till": 330
+    }
+   ]
+  },
+  {
+   "skylt": "Kortlaget och Jaktlaget är med från start",
+   "blek": "när valet Platser är på",
+   "skylt_s": 2.8,
+   "tag": [
+    {
+     "fil": "c1",
+     "fran": 20,
+     "till": 115,
+     "texter": [
+      [
+       "Kortlaget",
+       30,
+       110
+      ]
+     ]
+    },
+    {
+     "fil": "c2",
+     "fran": 20,
+     "till": 115,
+     "texter": [
+      [
+       "Jaktlaget",
+       30,
+       110
+      ]
+     ]
+    },
+    {
+     "fil": "c3a",
+     "fran": 60,
+     "till": 400,
+     "texter": [
+      [
+       "Storma",
+       92,
+       160
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "skylt": "Larmet: vällingklockan ringer när grannen tar ett hus",
+   "skylt_s": 2.6,
+   "musik": 0.0,
+   "tag": [
+    {
+     "fil": "d1",
+     "fran": 10,
+     "till": 450,
+     "texter": [
+      [
+       "Varningen: grannen är på väg",
+       22,
+       130
+      ],
+      [
+       "Vällingklockan ringer",
+       154,
+       282
+      ],
+      [
+       "Tangenten R går dit",
+       293,
+       370,
+       118
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "skylt": "Överblicken: hela kartan, med en lapp för varje grupp",
+   "tag": [
+    {
+     "fil": "e1",
+     "fran": 34,
+     "till": 500
+    }
+   ]
+  },
+  {
+   "skylt": "Trupperna från tangentbordet",
+   "tag": [
+    {
+     "fil": "f1",
+     "fran": 60,
+     "till": 535,
+     "texter": [
+      [
+       "Ctrl och 1 sparar gruppen",
+       92,
+       165
+      ],
+      [
+       "Ctrl och 2",
+       175,
+       208
+      ],
+      [
+       "1 väljer gruppen",
+       214,
+       258
+      ],
+      [
+       "Krysset visar vart den går",
+       264,
+       318
+      ],
+      [
+       "2 väljer nästa",
+       323,
+       400
+      ],
+      [
+       "F6: logens beställningar",
+       442,
+       530
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "skylt": "Längre strider på slagfälten",
+   "musik": 0.5,
+   "tag": [
+    {
+     "fil": "g1",
+     "fran": 135,
+     "till": 418
+    }
+   ]
+  }
+ ]
+}
