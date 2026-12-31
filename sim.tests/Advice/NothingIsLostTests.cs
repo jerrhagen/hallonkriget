@@ -20,11 +20,12 @@ public class NothingIsLostTests
         public readonly AdvisorTurns Turns;
         public readonly GameState State = TestMission.Start(""" "start": { "stock": { "brador": 5, "sten": 5 }, "people": { "barare": 3 } }, "buildings": ["brunnen"], "goals": [ { "make": "agg" } ]""");
         private double _shown;
+        public bool Watched = true;
 
         public Corner(IReadOnlyList<Lesson> lessons, Faction faction = Faction.Torpet)
         {
             var advisor = new Advisor(AdvisorLines.Parse(TestData.Read("radgivare.json"), faction), 0) { Lessons = lessons };
-            Turns = new AdvisorTurns(() => Order) { Say = Say, Missed = (_, line) => Log.Add(line), Advice = () => null };
+            Turns = new AdvisorTurns(() => Order) { Say = Say, Missed = (_, line) => Log.Add(line), Advice = () => null, IsWatched = () => Watched };
             Turns.Attach(State, 0, advisor);
         }
 
@@ -94,6 +95,25 @@ public class NothingIsLostTests
         corner.Turns.Tick(new Remark(1, "Tio äpplen till.", null), null);
         corner.Run(40);
         Assert.Equal(new[] { once, "Tio äpplen till.", once }, corner.Said.Select(r => r.Text));
+    }
+
+    /// <summary>Med --spola går matchen fram innan hörnet syns. Då ska inget gammalt komma tillbaka: bilderna till handboken och webbsidan tas så.</summary>
+    [Fact]
+    public void WhatWasSaidWhileTheMatchWasSpooledDoesNotComeBack()
+    {
+        const string first = "Allt det här stod när jag vaknade.", later = "Ta fler soldater.";
+        var none = Array.Empty<Hallonkriget.Sim.Campaign.MissionCondition>();
+        var corner = new Corner(new[] { new Lesson(none, none, first) }) { Watched = false };
+        corner.Turns.Tick(new Remark(0, first, null), null);
+        corner.Turns.Tick(new Remark(1, "Ett slag.", null), new BattleWords("Striden är över.", false, "vunnet"));
+        corner.Turns.Tick(new Remark(2, first, null), new BattleWords("Striden är över igen.", false, "vunnet"));
+        corner.Turns.Tick(new Remark(600, later, null), null);
+        Assert.Equal(later, corner.Said[^1].Text);
+        Assert.False(corner.Turns.IsAnyWaiting);
+        int said = corner.Said.Count;
+        corner.Watched = true;
+        corner.Run(120);
+        Assert.Equal(said, corner.Said.Count);
     }
 
     [Fact]
