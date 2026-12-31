@@ -228,11 +228,12 @@ public sealed partial class GameState
     }
 
     /// <summary>Vad en soldat är värd i strid, räknat som i Worth: en mätt räfsa är hundra.</summary>
-    private int WorthOf(Person p)
+    internal int WorthOf(Person p)
     {
         var u = Data.Units[p.Unit];
         if (u.Hero) return (TowerOf(p) is not null ? TowerRakes : p.Shots > 0 ? HeroRakes : CaneRakes) * Rake * p.Mood / MaxMood(p);
-        return p.Mood * IntMath.Max(u.Attack + u.Defence, u.Scare is { TimidOnly: false } ? 5 : 1) * Rake / 300;
+        // Humöret mot det enheten har hemma på gården: på ett slagfält har alla mer, och gubben räknas i delar av sitt.
+        return p.Mood * u.Mood / MaxMood(p) * IntMath.Max(u.Attack + u.Defence, u.Scare is { TimidOnly: false } ? 5 : 1) * Rake / 300;
     }
 
     /// <summary>

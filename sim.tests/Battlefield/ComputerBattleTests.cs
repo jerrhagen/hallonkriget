@@ -14,7 +14,7 @@ public class ComputerBattleTests(ITestOutputHelper output)
 {
     private static readonly Command[] None = Array.Empty<Command>();
 
-    private static GameState AgainstHuman(Difficulty level, ulong seed = 1) => GameState.NewMatch(MatchSetup.OnMap(seed, TestData.Map("slagfaltet"), TestData.Game,
+    private static GameState AgainstHuman(Difficulty level, ulong seed = 1, string map = "slagfaltet") => GameState.NewMatch(MatchSetup.OnMap(seed, TestData.Map(map), TestData.Game,
         new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, level)));
 
     private static bool IsAdvancing(GameState s, int player) => s.Computer(player)?.Battle is { Advancing: true };
@@ -65,6 +65,22 @@ public class ComputerBattleTests(ITestOutputHelper output)
         Assert.DoesNotContain(s.People, p => p.CombatTicks > 0);
         // Den som ändå blir anfallen på vägen slåss på en gång.
         Assert.Single(s.Groups.Where(g => g.Owner == 1 && !g.IsEmpty).Select(g => (g.Order, g.March)).Distinct());
+    }
+
+    /// <summary>Är det nära från början har svår ingenstans att marschera. Då står den en halv minut till och går sedan rakt på.</summary>
+    [Fact]
+    public void OnHardItStandsALittleLongerWhenTheEnemyIsNearFromTheStart()
+    {
+        for (ulong seed = 1; seed <= 4; seed++)
+        {
+            var s = AgainstHuman(Difficulty.Hard, seed, "stora_slaget");
+            while (!IsAdvancing(s, 1) && s.TickCount < 1800)
+            {
+                Assert.All(s.Groups.Where(g => g.Owner == 1), g => Assert.Equal(GroupOrder.Idle, g.Order));
+                s.Tick(None);
+            }
+            Assert.InRange(s.TickCount / GameState.TicksPerSecond, 135, 165);
+        }
     }
 
     /// <summary>
@@ -163,7 +179,7 @@ public class ComputerBattleTests(ITestOutputHelper output)
     /// </summary>
     [Theory]
     [InlineData("slagfaltet", Difficulty.Normal, 48, false)]
-    [InlineData("slagfaltet", Difficulty.Easy, 8, false)]
+    [InlineData("slagfaltet", Difficulty.Easy, 48, false)]
     [InlineData("slagfaltet", Difficulty.Hard, 8, false)]
     [InlineData("stora_slaget", Difficulty.Normal, 48, false)]
     [InlineData("stora_slaget", Difficulty.Hard, 6, true)]

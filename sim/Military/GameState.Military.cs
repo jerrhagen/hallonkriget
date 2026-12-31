@@ -403,7 +403,7 @@ public sealed partial class GameState
 
     private Group NewGroup(byte owner, int unit, TilePoint anchor, int facing)
     {
-        var g = new Group(_groups.Count, owner, unit, anchor, facing, IntMath.Min(DefaultColumns, Data.Units[unit].GroupMax)) { Mirrored = IsInTheEast(owner) };
+        var g = new Group(_groups.Count, owner, unit, anchor, facing, IntMath.Min(DefaultColumns, Data.Units[unit].GroupMax)) { Mirrored = IsInTheEast(owner) != IsInTheSouth(owner), FromTheEast = IsInTheEast(owner) };
         _groups.Add(g);
         return g;
     }
@@ -460,7 +460,7 @@ public sealed partial class GameState
             n++;
         }
         // Avrundat till närmaste ruta, och mitt emellan två till den på gårdens egen sida.
-        return n == 0 ? g.Anchor : new TilePoint((2 * x + (g.Mirrored ? n : n - 1)) / (2 * n), (2 * y + n) / (2 * n));
+        return n == 0 ? g.Anchor : new TilePoint((2 * x + (g.FromTheEast ? n : n - 1)) / (2 * n), (2 * y + n) / (2 * n));
     }
 
     private void AimAtTarget(Group g)
