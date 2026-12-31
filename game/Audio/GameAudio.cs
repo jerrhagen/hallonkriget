@@ -225,12 +225,7 @@ public partial class GameAudio : Node
     {
         Instance = this;
         ProcessMode = ProcessModeEnum.Always;
-        AddBus(SoundBus, "Master");
-        AddBus(BackgroundBus, SoundBus);
-        AddBus(VoiceBus, SoundBus);
-        AddBus(MusicBus, "Master");
-        // Skyddet om mycket händer samtidigt.
-        AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -1 });
+        SetUpBuses();
         GetTree().NodeAdded += OnNodeAdded;
     }
 
@@ -270,6 +265,39 @@ public partial class GameAudio : Node
             before = since;
         }
     }
+
+    /// <summary>
+    /// Alla bussar läggs till här och aldrig mitt i spelet: motorn lägger in en ny buss utan att vänta på tråden som blandar ljudet, så det
+    /// görs medan den står still (docs/granskning/stabilitet.md). Därefter ändras bara volymer. En buss som ingen spelar på kostar inget.
+    /// </summary>
+    private static void SetUpBuses()
+    {
+        AudioServer.Lock();
+        try
+        {
+            AddBus(SoundBus, "Master");
+            AddBus(BackgroundBus, SoundBus);
+            AddBus(VoiceBus, SoundBus);
+            AddBus(MusicBus, "Master");
+            AddBus(FilmBus, "Master");
+            AddRadioBus();
+            // Skyddet om mycket händer samtidigt.
+            AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -1 });
+        }
+        finally
+        {
+            AudioServer.Unlock();
+        }
+    }
+
+    /// <summary>
+    /// Väntar tills tråden som blandar ljudet är klar med det varv den är i. Varje ny volym, och varje panorering, byter ut en lista som
+    /// den tråden läser utan lås, och motorn kastar den gamla två bildrutor senare (Godot 4.4.1). På en dator som är så upptagen att
+    /// tråden står still så länge läste den i minne som inte längre var listans, och spelet dog. En väntan i varje bildruta ligger alltid
+    /// mellan bytet och kastandet. Den är nästan jämt ingen alls, och högst resten av ett varv. Frågan själv betyder inget: motorn tar
+    /// trådens lås för att svara, och håller det kortare än Lock och Unlock gör. Provet står i docs/granskning/stabilitet.md.
+    /// </summary>
+    private static void LetTheMixerPass() => _ = AudioServer.GetTimeSinceLastMix();
 
     private static void AddBus(string name, string send)
     {
@@ -370,6 +398,7 @@ public partial class GameAudio : Node
 
     public override void _Process(double delta)
     {
+        LetTheMixerPass();
         _clock += delta;
         _crowd *= Math.Exp(-delta / CrowdFades);
         if (_dirty && (_untilSave -= delta) <= 0) SaveSettings();
