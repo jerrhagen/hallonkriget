@@ -123,6 +123,9 @@ public partial class PersonView : Node2D
         }
     }
 
+    /// <summary>Så långt utanför bilden att motorn inte vet var hen är.</summary>
+    public bool IsFar => !_near;
+
     /// <summary>Kan någon del av hen synas i bild?</summary>
     private bool Near
     {
@@ -367,7 +370,7 @@ public partial class PersonView : Node2D
         if (_world.Life.Offset(Person, sim, _to) is { } led)
         {
             if (Person.Inside) return led;
-            if (Person.IsMoving) return led + InCompany(state);
+            if (Person.IsMoving) return led + InCompany();
             _world.Places.Reserve(Person.Id, _world.Life.Goal(Person.Id) ?? sim + led, _world.Life.Swings(Person.Id) ? Half + 30 : Half, Height);
             return led;
         }
@@ -405,8 +408,8 @@ public partial class PersonView : Node2D
         if (IsHammering(Person))
         {
             int before = 0;
-            foreach (var p in state.People)
-                if (p.Id < Person.Id && !p.Inside && p.Tile == Person.Tile && IsHammering(p)) before++;
+            foreach (var p in _world.PeopleOn(Person.Tile))
+                if (p.Id < Person.Id && !p.Inside && IsHammering(p)) before++;
             // De som sätter en gärdsgård står på var sin sida om den. Den ena slår, den andra räcker sten.
             var at = new Vector2((before % 2 == 0 ? -1 : 1) * (32 + before / 2 * 38), before / 2 * 14);
             _world.Places.Reserve(Person.Id, sim + at, Half, Height);
@@ -433,13 +436,13 @@ public partial class PersonView : Node2D
     /// varandra. Följet drar ihop sig på slutet, så att ingen försvinner in genom dörren långt ifrån den. Läggs till linjen som hen går
     /// (PathWalk), och är noll för den som går ensam.
     /// </summary>
-    private Vector2 InCompany(GameState state)
+    private Vector2 InCompany()
     {
         if (Person.StepProgress >= Person.StepTotal || Person.From == Person.Tile) return Vector2.Zero;
         int before = 0, all = 0;
-        foreach (var p in state.People)
+        foreach (var p in _world.PeopleOn(Person.Tile))
         {
-            if (p.Tile != Person.Tile || p.From != Person.From || p.Inside || p.Role == PersonRole.Soldier || Math.Abs(p.StepProgress - Person.StepProgress) * 5 > Person.StepTotal) continue;
+            if (p.From != Person.From || p.Inside || p.Role == PersonRole.Soldier || Math.Abs(p.StepProgress - Person.StepProgress) * 5 > Person.StepTotal) continue;
             all++;
             if (p.Id < Person.Id) before++;
         }
@@ -1181,6 +1184,8 @@ public partial class PersonView : Node2D
                 if ((state.TickCount + Person.Id) % (heavy ? 2 : 3) == 0) _world.Effects.KickUp(_to - (_to - _from).Normalized() * (heavy ? 22 : 9), heavy ? 1.1f : 0.6f);
                 return;
             }
+            // Reträtten är en språngmarsch, och det yr lite efter den också.
+            if (Person.RetreatTicks > 0 && (state.TickCount + Person.Id) % 3 == 0) _world.Effects.KickUp(_to - (_to - _from).Normalized() * 9, 0.5f);
             _doll.Shouldered = Person.Foe < 0 && Person.CombatTicks == 0;
             _doll.Walk(_pace / _size);
             return;

@@ -149,6 +149,7 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 Kraschen i ljudtråden ovanför hände mitt i ett spel och inte när det stängdes, så den är fortfarande inte förklarad.
 
 Vid varje avslut sade motorn också "ObjectDB instances leaked at exit". Det var 24 kvitton på bilder som beställdes med `LoadThreadedRequest` och hämtades med `GD.Load`. De hämtas nu med `LoadThreadedGet` (överst i det här dokumentet).
+
 ---
 
 # Håller spelet i längden? (F7, 24 december 2026)

@@ -23,6 +23,7 @@ public sealed partial class Glow : Sprite2D
     public const int Layer = 60;
 
     private readonly float _strength, _flicker, _phase;
+    private bool _lit;
 
     /// <summary>Hur mörkt det är, 0 till 1.</summary>
     public static float Darkness => Daylight.Darkness;
@@ -41,8 +42,10 @@ public sealed partial class Glow : Sprite2D
 
     public override void _Process(double delta)
     {
-        Visible = Darkness > 0.01f;
-        if (!Visible) return;
+        // På dagen är det mörkt i alla, och de är många: motorn får bara veta när de tänds och släcks
+        bool lit = Darkness > 0.01f;
+        if (lit != _lit) Visible = _lit = lit;
+        if (!lit) return;
         float t = Wind.Time * 7 + _phase, flame = 1 - _flicker * (0.5f + 0.3f * Mathf.Sin(t) + 0.2f * Mathf.Sin(t * 2.7f));
         Modulate = Modulate with { A = _strength * flame * Darkness };
     }

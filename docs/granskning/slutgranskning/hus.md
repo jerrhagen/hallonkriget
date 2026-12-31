@@ -20,7 +20,7 @@ Tolv fel är rättade. Det som är kvar står längre ner, och inget av det mär
 | **Låga saker kastade en skugga som en hög låda:** stensläden, plogen, hundens skål och skon | ibland | Skuggan är så låg som saken är | `husark.py stenrojarboden akern hundkojan --skugga` | [bild](bilder/platta_saker.jpg) |
 | **Skuggorna på dammens vatten hade en kant som en trappa** på håll, likaså på den nötta marken framför husen | ibland | Kanten är mjuk | `Stridsprov.tscn -- --visa=platser --zoom=0.8 --vimpel=0,1,-,0` | [bild](bilder/dammen.jpg) |
 | **Kvastarna vid lanthandeln stod rakt upp i luften:** tunnan de står i saknades i ett av utseendena | ibland | Tunnan är tillbaka | `husark.py lanthandeln --mark plan --lagen stangd` | [bild](bilder/kvastarna.jpg) |
-| **Hyvelspånen vid snickarboden låg på trappan i en backe**, tvärs över stenarna | ibland | De ligger på marken under trappan | `husark.py snickarboden --mark sidled --lagen stangd` | [bild](bilder/hyvelspan.jpg) |
+| **Hyvelspånen vid snickarboden låg på trappan i en backe**, tvärs över stenarna | ibland | De ligger under sågbocken, bredvid trappan | `husark.py snickarboden --mark sidled --lagen stangd` | [bild](bilder/hyvelspan.jpg) |
 | **Den borttappade stöveln i gräset var halvt så hög som en dörr** | letar | Den är ungefär 60 % så stor | `husark.py --mark plan` (bakom stenröjarboden och skogshuggarkojan) | [bild](bilder/stoveln.jpg) |
 
 `husark.py` körs med `python3 tools/husark.py …`, och scenerna med `$GODOT --path game res://Scenes/…` som i `CLAUDE.md`.
