@@ -113,6 +113,28 @@ def beredd(lock: bool):
     return rita
 
 
+# Den fällda gaffeln: handen vid höften, skaftet vågrätt. Från sidan som `stall`, annars som `stall_djup`.
+FALLD = (0.44, 0.62, 89, 14, 20, -5)
+# Handen i sidled och höjdled, v, vridning, knäna och bredden: det som pekar mot oss är närmare och ritas lite större.
+FALLD_D = {"fram": (0.42, 0.50, -0.52, 5, 20, 1.14), "bak": (0.92, 0.34, 0.56, 7, 18, 0.88)}
+
+
+def falld(p: Pose, t: float):
+    """Tar emot: brett isär med fötterna, gaffeln fälld rakt fram som en pik och locket framför bröstet. Står stadigt och bara andas."""
+    g, h = math.sin(TAU * t * 2), math.sin(TAU * t)
+    if p.vy == "sida":
+        hx, hy, vi, lut, kna, huv = FALLD
+        stall(p, hx + 0.015 * h, hy + 0.012 * g, vi + 1.2 * h, lut + 0.8 * g, kna + 1.2 * g, huv, None, LOCK, 27)
+    else:
+        hx, hy, v, vr, kna, bredd = FALLD_D[p.vy]
+        stall_djup(p, hx, hy + 0.012 * g, v + 0.02 * h, vr + 1.2 * h, kna + 1.4 * g, None, LOCK)
+        p.skala("verktyg", bredd, djup(v + 0.02 * h))
+        for s, d in (("F", ut_f(p)), ("B", -ut_f(p))):
+            p.vrid(f"ben{s}_o", -d * 13)
+            p.vrid(f"ben{s}_u", d * 9)
+        marken(p)
+
+
 # Språnget: långa kliv, mycket luft och framåtlutad.
 SPRANG = {"pyssling": Takt(1.85, 0.25, 9, 24, 0, 108), "manniska": Takt(1.42, 0.25, 10, 22, 0, 104)}
 
@@ -271,6 +293,8 @@ def strid(m) -> dict[str, Rorelse]:
         ut[f"beredd{namn}"] = Rorelse(beredd(lock), 24, humor="arg", hallen=VAPEN)
         ut[f"parera{namn}"] = Rorelse(parera(lock), 9, om=False, humor="arg", hallen=VAPEN)
         ut[f"storma{namn}"] = Rorelse(storma(lock), 12, SPRANG["pyssling" if m.namn == "pyssling" else "manniska"].varv(m), humor="arg", hallen=VAPEN)
+    # Bara den som bär lock har högaffel, och bara den tar emot en stormning (braces i data/units.json)
+    ut["beredd_falld_lock"] = Rorelse(falld, 24, humor="arg", hallen=("vapen_lock",))
     ut["andfadd"] = Rorelse(andfadd, 18, humor="ledsen", hallen=VAPEN, fart=12)
     rita, n = slanga(False)
     ut["slanga"] = Rorelse(rita, n, om=False, humor="arg", slag=7, tappar=7, hallen=("vapen", "hand", "hang", "bar", "bricka", "gevar"))

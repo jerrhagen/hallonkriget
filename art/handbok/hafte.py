@@ -52,6 +52,7 @@ UPPSTALLNING = {
     "flaskkavalleriet": [("flaskkavalleriet", "ga", 2, False), ("flaskkavalleriet", "sla", 5, False)],
     "traktorn": [("traktorn", "ga", 0, False)],
     "gubben": [("t_gubben", "skjut_bossa", 6, False), ("s_gubben", "skjut_bossa", 6, False)],
+    "ganget": [("t_ganget", "vila_vapen", 0, False), ("t_ganget_4", "rafsslag", 0, False), ("t_ganget_2", "vila_vapen", 0, False), ("s_ganget_3", "vila_vapen", 0, False), ("s_ganget", "rafsslag", 6, False), ("s_ganget_2", "vila_vapen", 0, False)],
     "rosa": [("rosa", "ga", 2, False)],
     "angpiskan": [("angpiskan", "sla", 5, False)],
     "hoskrindan": [("hoskrindan", "sla", 9, False)],
@@ -410,7 +411,7 @@ class Hafte:
         gear = self.antal(u["gear"], v + "gear.")
         folk = f'{self.tal(v + "recruits", u["recruits"])} {"rekryter" if u["recruits"] > 1 else "rekryt"}' if u["recruits"] else ""
         blir = f'var, {self.tal(v + "squad", u["squad"])} åt gången' if u["squad"] > 1 else ""
-        kostar = f'<div class="kostar">{gear}<span>{folk}{blir}</span></div>' if gear or folk else '<div class="kostar">Går inte att beställa</div>' if u["hero"] else '<div class="kostar">Byggs som ett hus</div>'
+        kostar = f'<div class="kostar">{gear}<span>{folk}{blir}</span></div>' if gear or folk else '<div class="kostar">Går inte att beställa</div>' if u["hero"] or u["gang"] else '<div class="kostar">Byggs som ett hus</div>'
         return (f'<div class="trupp">{self.trupp(u["id"], 58, 21)}<h2>{namn}</h2><p>{self.text(u["text"])}</p><dl>{dl}</dl>'
                 f'<p>{self.text(u["strong"])} <i>{self.text(u["weak"])}</i></p>{kostar}</div>')
 
@@ -427,7 +428,7 @@ class Hafte:
         return self.kapitel("armen") + f'<div class="spalter" style="font-size:8.7pt;line-height:10.8pt;margin-bottom:3mm">{self.stycken(self.kap["armen"]["lines"])}</div><div class="trupper" style="--h:66mm">' + "".join(self.en_trupp(u) for u in self.armen("")[:4]) + "</div>"
 
     def armen2(self) -> str:
-        return self.fortsatt(self.kap["armen"]["title"]) + '<div class="trupper tatt">' + "".join(self.en_trupp(u) for u in self.armen("")[4:]) + "</div>" + self.ensam("torpet")
+        return self.fortsatt(self.kap["armen"]["title"]) + '<div class="trupper tatt">' + "".join(self.en_trupp(u) for u in self.armen("")[4:] if not u["gang"]) + "</div>" + self.ensam("torpet")
 
     def armen3(self) -> str:
         """Storgårdens egna, och under dem Sixten och Major."""
@@ -447,7 +448,8 @@ class Hafte:
                 f'<div class="sist">{sixten}{major}{self.kapitel("spejarna")}{forst}<div class="spejare">{tva}</div>{rest}</div>')
 
     def slagen(self) -> str:
-        fotfolk = [u for u in self.d["units"]]
+        # Gänget möter mest det andra gänget, och en rad till får inte plats
+        fotfolk = [u for u in self.d["units"] if not u["gang"]]
         kol = [u for u in fotfolk if not u["fixed"]]
         def huvud(u, stil=""):
             if u["id"] not in UPPSTALLNING:
@@ -481,14 +483,18 @@ class Hafte:
                         figur = self.bild("vem-" + n["figure"], lambda f=n["figure"]: klipp(f, _hall(f), 0), 10, 10, "", n["name"])
                         yield f'<div>{figur}<p><b>{self.text(n["name"])}.</b> {self.text(n["story"])}</p></div>'
         def gard(lager, a, b):
-            return (f'<div>{self.stycken(rader[a:b])}{self.foto(lager, "height:13mm", ruta=(8, 22, 84, 48))}<div class="uppbad">{"".join(folk_(lager))}</div></div>')
+            return (f'<div>{self.stycken(rader[a:b])}{self.foto(lager, "height:8mm", ruta=(8, 26, 84, 47))}<div class="uppbad">{"".join(folk_(lager))}</div></div>')
         return self.kapitel("lagren") + f'<div class="gardar">{gard("torpet", *delar[:2])}{gard("storgarden", *delar[1:3])}</div>'
 
     def platserna1(self) -> str:
-        """Hur man tar en plats. Vad de ger står på sidan bredvid."""
+        """Hur man tar en plats, och gubbens kamrater, som bara är med när platserna är det. Vad platserna ger står på sidan bredvid."""
         rader = self.kap["platserna"]["lines"]
-        return (self.kapitel("platserna") + f'<figure>{self.foto("platsen_dansbanan", "height:78mm", 86)}<figcaption>Algot hissar vimpeln vid Dansbanan.</figcaption></figure>'
-                f'<div class="storre" style="margin-top:5mm">{self.stycken(rader[:rader.index("# Det platserna ger")])}</div>')
+        rader = rader[:rader.index("# Det platserna ger")]
+        kamrater = next(u for u in self.d["units"] if u["gang"])
+        om_dem = [r for r in rader if kamrater["names"][0]["name"] in r]
+        return (self.kapitel("platserna") + f'<figure>{self.foto("platsen_dansbanan", "height:42mm", 86, ruta=(0, 25, 100, 77))}<figcaption>Algot hissar vimpeln vid Dansbanan.</figcaption></figure>'
+                f'<div style="margin:4mm 0">{self.stycken([r for r in rader if r not in om_dem])}</div>'
+                f'<div class="trupper tatt">{self.en_trupp(kamrater)}<div class="trupp"><h2>Gubbens kamrater</h2>{self.stycken(om_dem)}</div></div>')
 
     def platserna2(self) -> str:
         """En rad med bild för varje plats som ger något, och sist jakttornet."""
@@ -715,7 +721,7 @@ SIDOR = [
 
 def _hall(figur: str) -> str:
     from people import folk
-    f = folk.RIGG.figurer.get(figur)
+    f = folk.riggen(figur).figurer.get(figur)
     return "vila_" + f.hall if f else "vila"
 
 

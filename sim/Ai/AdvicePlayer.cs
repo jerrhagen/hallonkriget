@@ -80,6 +80,7 @@ public sealed class AdvicePlayer
         }
         if (s.Players[_player].Defeated) return commands;
         if (s.TickCount % LookTicks == 0) LeadArmy(s, commands);
+        if (_storms && s.TickCount % LookTicks == 0) Storm(s, commands);
         if (s.TickCount % Hand != 0) return commands;
         if (_advisor.Current is { } lesson && Follow(s, lesson, commands)) return commands;
         foreach (var kind in _advisor.Active)
@@ -91,12 +92,28 @@ public sealed class AdvicePlayer
     /// <summary>Rådet och varningarna som gäller just nu, för den som undrar vad hen väntar på.</summary>
     public string Doing => $"Råd: {(_advisor.Current is { } l ? l.Text[..System.Math.Min(40, l.Text.Length)] : "inget")}. Varningar: {string.Join(", ", _advisor.Active)}";
 
+    /// <summary>Har rådgivaren sagt att gänget får storma?</summary>
+    private bool _storms;
+
+    /// <summary>Gänget stormar när knappen går att trycka på.</summary>
+    private void Storm(GameState s, List<Command> commands)
+    {
+        foreach (var g in s.Groups)
+            if (g.Owner == _player && !g.IsEmpty && _data.Units[g.Unit].Gang && s.CanStorm(_player, g.Id)) Do(s, commands, CommandType.StormGroup, g.Id);
+    }
+
     // ---- Råden ----
 
     /// <summary>Gör nästa sak som rådet ber om. Svarar nej när det bara är att vänta.</summary>
     private bool Follow(GameState s, Lesson lesson, List<Command> commands)
     {
-        if (lesson.PlaceOf(s, _player) is { } place && !lesson.IsFollowed(s, _player)) return Do(s, commands, CommandType.MoveGroup, s.HeroOf(_player)!.Group, place.Tile.X, place.Tile.Y);
+        _storms |= lesson.NextPlace;
+        if (lesson.PlaceOf(s, _player) is { } place && !lesson.IsFollowed(s, _player))
+        {
+            foreach (var g in s.Groups)
+                if (g.Owner == _player && !g.IsEmpty && _data.Units[g.Unit].Gang) Do(s, commands, CommandType.MoveGroup, g.Id, place.Tile.X, place.Tile.Y + 1);
+            return Do(s, commands, CommandType.MoveGroup, s.HeroOf(_player)!.Group, place.Tile.X, place.Tile.Y);
+        }
         if (lesson.Choose >= 0 && Choose(s, lesson.Choose, commands)) return true;
         if (lesson.Turns >= 0)
             foreach (var b in s.Buildings)
@@ -355,7 +372,7 @@ public sealed class AdvicePlayer
         int foes = 0, ours = 0;
         foreach (var p in s.People)
         {
-            if (p.Role != PersonRole.Soldier || p.Unit < 0 || _data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
+            if (p.Role != PersonRole.Soldier || p.Unit < 0 || _data.Units[p.Unit] is { Household: true } or { Server: true }) continue;
             if (p.Owner == _player) ours++;
             else if (s.IsAtThicket(p.Tile) && s.AreEnemies(p.Owner, _player)) foes++;
         }
@@ -371,7 +388,7 @@ public sealed class AdvicePlayer
         int men = 0, away = 0;
         foreach (var p in s.People)
         {
-            if (p.Owner != _player || p.Role != PersonRole.Soldier || p.Group < 0 || _data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
+            if (p.Owner != _player || p.Role != PersonRole.Soldier || p.Group < 0 || _data.Units[p.Unit] is { Household: true } or { Server: true }) continue;
             var g = s.Groups[p.Group];
             if (g.Order != GroupOrder.Idle || !s.IsAtThicket(g.Anchor)) continue;
             men++;
@@ -401,7 +418,7 @@ public sealed class AdvicePlayer
         var going = new List<Group>();
         foreach (var g in s.Groups)
         {
-            if (g.Owner != _player || g.IsEmpty || g.Order is GroupOrder.AttackGroup or GroupOrder.AttackBuilding || _data.Units[g.Unit].Hero) continue;
+            if (g.Owner != _player || g.IsEmpty || g.Order is GroupOrder.AttackGroup or GroupOrder.AttackBuilding || _data.Units[g.Unit].Household) continue;
             if (g.Order == GroupOrder.Move && s.IsAtThicket(g.Anchor)) continue;
             if (g.Order == GroupOrder.Idle && s.IsNearThicket(g.Anchor)) continue;
             going.Add(g);

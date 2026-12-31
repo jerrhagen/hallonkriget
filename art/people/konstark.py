@@ -30,8 +30,8 @@ GRON = "#96a45f"
 
 
 def _rigg(figur: str):
-    if figur in folk.RIGG.figurer:
-        return folk.RIGG, [folk.RIGG]
+    if figur in (egen := folk.riggen(figur)).figurer:
+        return egen, [egen, folk.RIGG]
     from animals import djur
     return djur.RIGG, [djur.RIGG, folk.RIGG]
 

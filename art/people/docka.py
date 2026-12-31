@@ -273,10 +273,13 @@ class Rorelse:
 
 
 class Rigg:
-    """Allt för en atlas: samlar delar, skelett, rörelser och figurer."""
+    """
+    Allt för en atlas: samlar delar, skelett, rörelser och figurer. Med en grund delar riggen kroppar med en annan, och då står bara
+    de rörelser som grunden saknar i filen: spelet tar resten därifrån (DollLibrary i game/View/Dockrigg.cs).
+    """
 
-    def __init__(self, namn: str, atlas: str):
-        self.namn, self.atlas = namn, atlas
+    def __init__(self, namn: str, atlas: str, grund: "Rigg | None" = None):
+        self.namn, self.atlas, self.grund = namn, atlas, grund
         self.delar: dict[str, tuple] = {"skugga": (_skugga, 40)}
         self.skelett: dict[str, Skelett] = {}
         self.rorelser: dict[str, dict[str, Rorelse]] = {}
@@ -317,6 +320,23 @@ class Rigg:
             self._poser[nyckel] = ut
         return self._poser[nyckel]
 
+    def behover(self, n: str) -> list[str]:
+        """Rörelserna som någon med den kroppen kan komma att göra."""
+        behovs = {f.hall for f in self.figurer.values() if f.skelett == n} | {"fri", "bar"}
+        if "vapen" in behovs:
+            behovs.add("axel")      # på marsch bärs räfsan på axeln
+            if any("andra" in f.delar["sida"] for f in self.figurer.values() if f.skelett == n and f.hall == "vapen"):
+                behovs.add("vapen_lock")
+        ut = []
+        for rn, r in self.rorelser[n].items():
+            if r.hallen and not behovs & set(r.hallen) or r.slagen and not any(f.slag in r.slagen for f in self.figurer.values() if f.skelett == n):
+                continue
+            takt, _, hall = rn.partition("_")
+            if takt in ("ga", "lunka", "spring", "vila") and hall and hall not in behovs:
+                continue        # ingen med den kroppen håller något så
+            ut.append(rn)
+        return ut
+
     def data(self, plats: dict) -> dict:
         ut = {"atlas": self.atlas, "zoom": ZOOM, "delar": {k: [round(x) for x in plats[k]] for k in sorted(plats)}}
         ut["skelett"] = {}
@@ -329,17 +349,11 @@ class Rigg:
             }
             if sk.speglat:
                 ut["skelett"][n]["speglat"] = {v: {"ben": {k: [round(x, 2), round(y, 2)] for k, (x, y) in s["ben"].items()}, "ordning": s["ordning"]} for v, s in sk.speglat.items()}
-            behovs = {f.hall for f in self.figurer.values() if f.skelett == n} | {"fri", "bar"}
-            if "vapen" in behovs:
-                behovs.add("axel")      # på marsch bärs räfsan på axeln
-                if any("andra" in f.delar["sida"] for f in self.figurer.values() if f.skelett == n and f.hall == "vapen"):
-                    behovs.add("vapen_lock")
-            for rn, r in self.rorelser[n].items():
-                if r.hallen and not behovs & set(r.hallen) or r.slagen and not any(f.slag in r.slagen for f in self.figurer.values() if f.skelett == n):
+            finns = set(self.grund.behover(n)) if self.grund else ()
+            for rn in self.behover(n):
+                if rn in finns:
                     continue
-                takt, _, hall = rn.partition("_")
-                if takt in ("ga", "lunka", "spring", "vila") and hall and hall not in behovs:
-                    continue        # ingen med den kroppen håller något så
+                r = self.rorelser[n][rn]
                 q = {"bilder": r.bilder}
                 if r.langd:
                     q["langd"] = round(r.langd, 1)

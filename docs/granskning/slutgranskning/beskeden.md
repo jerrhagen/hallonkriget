@@ -38,14 +38,17 @@ Spelaren får veta saker från fyra håll: berättaren överst, Sixten eller Maj
 **Larmen** (`AlarmBar.cs`, reglerna i `AlarmBook.cs`)
 - En rad per slag, det viktigaste överst: förråd, snåret, hus, fåglar, armé, gubben, grupp. Datorn visar tre rader, telefonen en och hur många det finns till.
 - Hus och snåret räknar ner sin tid i raden.
+- Den som bara går förbi en dörr larmar inte: någon ska ha stått där i sex sekunder. Har det redan larmats om en armé på väg mot just det huset kommer dörrens larm i stället genast, i samma stund som klockan ringer, och tar marschens plats.
 - Ett klick på raden går dit. Det gör R också, som annars fungerar som förut.
 - "Har varit där" är att platsen har varit i bild i tre sekunder. Ett förråd larmar en gång till när en tredjedel av tiden är kvar, och snåret när det är en minut.
 - En rad byter inte text förrän dess larm är över. Grupp efter grupp i samma slag är ett larm, högst ett på 90 sekunder. Fåglar som går från trappa till trappa likadant.
 - En grupp larmar vid samma gräns som skylten över den (35 procent).
 - Ljudet är varningen. Vällingklockan hör till dörren och ringer i samma stund som någon börjar ta ett hus, som förut. Den hörs högst var trettionde sekund, så ringde den för annat också vore den tyst just då. Strax efter klockan hörs inte varningen.
+- Den som spelar genom `tools/spela.py` får varje larm en gång i listan, när det får en rad. Förut skrevs alla raderna som syntes ut igen varje gång ett nytt larm kom, så samma larm stod två gånger med några sekunders mellanrum. På skärmen var det en enda rad.
 - En repris har inga larm. Där säger berättaren sina rader som förut.
 
 **En händelse sägs en gång.** Berättaren eller larmet säger vad som händer. Sixten eller Major säger vad man kan göra åt det femton sekunder senare, och bara om ingen grupp har fått en order sedan dess.
+- Slåss någon av våra, i bild eller inte, kommer bara det som handlar om striden (`Attention.IsAboutFight`). Råden, pratet och varningarna om gården, som utrustningen i logen, väntar tills den är över. Blir de för gamla står de i loggen, utom råden som bara sägs en gång: de väntar.
 - Varje slags larm förklaras en gång per match. Vart en armé går säger bara larmet, för där har hörnet inget eget att säga.
 - Vad en strid betyder sägs högst var tredje minut, så länge samma gård står i snåret. Att de står i snåret räknas ihop, vare sig det är rådet eller striden som säger det.
 - Det som både berättaren och Sixten talar om första gången (hunden, stölden, klockorna) sägs av den som hinner först. Den andras rad står i loggen.
@@ -80,9 +83,10 @@ När matchen är slut töms kön, och raderna står i loggen. Det som väntar f�
 |---|---|---|
 | `main` (3b50716) | 7471, 7861, 8531, 8831, 9441 | 4940, 6740, 7210, 8110, 9340, 9540 |
 | Grenen före rättningen (3e4ee35) | 7201, 7521, 7861, 8301, 8601 | 4940, 6740, 7360, 8110, 8560 |
-| Grenen nu | 7471, 7861, 8531, 8831, 9441 | 4931, 7201, 7582, 7819, 8060, 8301, 8511, 8793, 9221, 9431 |
+| #295, som den slogs ihop | 7471, 7861, 8531, 8831, 9441 | 4931, 7201, 7582, 7819, 8060, 8301, 8511, 8793, 9221, 9431 |
+| Nu, med tystare rådgivare | 7471, 7861, 8531, 8831, 9441 | 4931, 7201, 7819, 8301, 8511, 8793, 9221, 9431 |
 
-Klockan ringer i samma tick som på `main`. Varningen hörs oftare när gården tas, tio gånger mot sex, för nu har också larmen om en armé och om en grupp som snart ger upp ett ljud.
+Klockan ringer i samma tick som på `main`. Varningen hörs oftare när gården tas, åtta gånger mot sex, för nu har också larmen om en armé och om en grupp som snart ger upp ett ljud. Den betyder titta på den röda raden. Därför är rådgivaren tyst när han förklarar ett larm som redan har ljudit, och när han varnar för något annat inom en halv minut från ett larm (`Attention.IsHeard`). Raderna syns som förut.
 
 ## Mätningen efter
 
@@ -146,6 +150,9 @@ Inte provat: på en riktig telefon eller platta, och med en människa som spelar
 ## Kvar
 
 - **Ett engångsråd som väntar när man sparar är borta efter laddning.** Rådgivaren räknar det som sagt i samma stund som han kommer på det, och kön följer inte med i sparfilen. Det gäller bara den som sparar medan ett larm eller kriget håller rådet inne.
+- **När ingen slåss kommer raderna om gården**, också om en armé är på väg och spelaren har varit vid larmet. Då kan rådet om logen fortfarande vara det som hjälper.
+- **Småpratet om regnet kommer i rutan när det är lugnt**, som det andra småpratet: tidigast 30 sekunder efter en strid eller ett larm, och högst en gång på 90 sekunder. Under en strid kommer det inte.
+- **Gubbens gäng håller inte inne råden.** Med platserna slåss gänget från början av matchen. Rådgivaren och hörnet frågar samma regel (`Advisor.HoldsAdvice`): bara soldaterna ur logen och gubben gör att råden om gården väntar. En låtsad nybörjare, 24 matcher per karta, de första 20 minuterna: hörnet väntar i snitt 86 sekunder på Slätten (128 förut) och 69 på Grannarna (85), och den längsta stunden i ett är som mest 109 och 117 sekunder (243 och 117). Rådgivaren blir ändå tyst i ungefär tre minuter som längst, lika före och efter. Den tystnaden är längre än någon stund av strid i matcherna, så den har en annan orsak också. Den är inte undersökt.
 
 ## Så provas det
 

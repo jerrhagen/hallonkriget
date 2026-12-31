@@ -33,9 +33,10 @@ public enum AlarmKind
 /// <summary>
 /// Ett läge där något går förlorat nu. Key säger vilket det är, så att samma läge är samma larm nästa gång det räknas. Left är sekunderna som
 /// är kvar, eller -1. Går Stage upp är det så mycket mer bråttom att det ska synas igen, också för den som har varit där. Most är hur länge
-/// det syns som mest, i sekunder, när det inte går att göra något åt det.
+/// det syns som mest, i sekunder, när det inte går att göra något åt det. House är huset det gäller, eller -1: står någon vid dörren är det
+/// inte längre viktigt att de var på väg dit.
 /// </summary>
-public sealed record Alarm(AlarmKind Kind, string Key, TilePoint At, string Text, int Left = -1, int Stage = 0, double Most = double.MaxValue);
+public sealed record Alarm(AlarmKind Kind, string Key, TilePoint At, string Text, int Left = -1, int Stage = 0, double Most = double.MaxValue, int House = -1);
 
 /// <summary>
 /// Vilka larm som syns just nu. Ett larm syns tills läget är över eller spelaren har varit där, och minst så länge att det går att läsa. Den
@@ -59,7 +60,7 @@ public sealed class AlarmBook
     {
         public required Alarm Alarm;
         public double Shown, Seen, Absent;
-        public bool Done;
+        public bool Done, Told;
     }
 
     private readonly List<Entry> _entries = new();
@@ -100,10 +101,32 @@ public sealed class AlarmBook
             raised = true;
         }
         foreach (var e in _entries)
-            e.Done |= e.Shown >= Least && (e.Absent > 0 || e.Seen >= Visit) || e.Shown >= e.Alarm.Most;
+            e.Done |= IsOutrun(e, now) || e.Shown >= Least && (e.Absent > 0 || e.Seen >= Visit) || e.Shown >= e.Alarm.Most;
         _entries.RemoveAll(e => e.Done && e.Absent >= Fresh);
         Sort();
         return raised;
+    }
+
+    /// <summary>Ett viktigare larm om samma hus tar platsen genast, också från en rad som nyss kom upp.</summary>
+    private static bool IsOutrun(Entry e, IReadOnlyList<Alarm> now) => e.Alarm.House >= 0 && now.Any(a => a.House == e.Alarm.House && a.Kind < e.Alarm.Kind);
+
+    /// <summary>Har det nyss varnats för en armé på väg mot huset? Då är den som ställer sig vid dörren ingen som bara går förbi.</summary>
+    public bool IsExpected(int house) => _entries.Any(e => e.Alarm.Kind == AlarmKind.Army && e.Alarm.House == house && e.Absent < Fresh);
+
+    /// <summary>
+    /// Larmen på de översta raderna som inte har berättats än. Vart och ett svarar den med en gång, när det först får en rad: kommer det ett
+    /// till medan det förra ligger kvar är bara det nya något att säga.
+    /// </summary>
+    public IReadOnlyList<Alarm> Untold(int rows)
+    {
+        var fresh = new List<Alarm>();
+        foreach (var (alarm, _) in Rows.Take(rows))
+        {
+            if (_entries.Find(e => e.Alarm.Key == alarm.Key) is not { Told: false } e) continue;
+            e.Told = true;
+            fresh.Add(alarm);
+        }
+        return fresh;
     }
 
     /// <summary>Spelaren har tryckt på larmet och är på väg dit.</summary>

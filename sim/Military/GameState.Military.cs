@@ -37,7 +37,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Gör spelarens loge enheten alls?</summary>
-    private bool CanOrder(byte player, UnitDef u) => u.Fixed is null && !u.Hero && u.AllowedFor(_players[player].Faction) && IsUnlocked(player, u);
+    private bool CanOrder(byte player, UnitDef u) => u.Fixed is null && !u.Household && u.AllowedFor(_players[player].Faction) && IsUnlocked(player, u);
 
     /// <summary>Rekryterna som väntar inne i logen, äldst först. Katapultens andra man är upptagen redan samma tick.</summary>
     public List<Person> RecruitsIn(Building barracks)
@@ -403,22 +403,22 @@ public sealed partial class GameState
 
     private Group NewGroup(byte owner, int unit, TilePoint anchor, int facing)
     {
-        var g = new Group(_groups.Count, owner, unit, anchor, facing, IntMath.Min(DefaultColumns, Data.Units[unit].GroupMax)) { Mirrored = IsInTheEast(owner) };
+        var g = new Group(_groups.Count, owner, unit, anchor, facing, IntMath.Min(DefaultColumns, Data.Units[unit].GroupMax)) { Mirrored = IsInTheEast(owner) != IsInTheSouth(owner), FromTheEast = IsInTheEast(owner) };
         _groups.Add(g);
         return g;
     }
 
     /// <summary>
     /// En soldat utan grupp går in i en stillastående grupp av samma slag i närheten med plats kvar,
-    /// annars blir hen en ny grupp några rutor framför där hen står.
+    /// annars blir hen en ny grupp några rutor framför där hen står. Den som hör till gubbens gäng går till de andra i det, var de än är.
     /// </summary>
     private void JoinGroup(Person p)
     {
         var u = Data.Units[p.Unit];
         foreach (var g in _groups)
         {
-            if (g.Owner != p.Owner || g.Unit != p.Unit || g.IsEmpty || g.Order != GroupOrder.Idle) continue;
-            if (g.Members.Count >= u.GroupMax || Chebyshev(g.Anchor, p.Tile) > 8) continue;
+            if (g.Owner != p.Owner || g.Unit != p.Unit || g.IsEmpty || g.Members.Count >= u.GroupMax) continue;
+            if (!u.Gang && (g.Order != GroupOrder.Idle || Chebyshev(g.Anchor, p.Tile) > 8)) continue;
             g.Members.Add(p.Id);
             p.Group = g.Id;
             return;
@@ -460,7 +460,7 @@ public sealed partial class GameState
             n++;
         }
         // Avrundat till närmaste ruta, och mitt emellan två till den på gårdens egen sida.
-        return n == 0 ? g.Anchor : new TilePoint((2 * x + (g.Mirrored ? n : n - 1)) / (2 * n), (2 * y + n) / (2 * n));
+        return n == 0 ? g.Anchor : new TilePoint((2 * x + (g.FromTheEast ? n : n - 1)) / (2 * n), (2 * y + n) / (2 * n));
     }
 
     private void AimAtTarget(Group g)
@@ -585,7 +585,7 @@ public sealed partial class GameState
     {
         var u = Data.Units[p.Unit];
         CatchBreath(p);
-        if (u.Hero) LookAfterHero(p, u);
+        if (u.Household) LookAfterHero(p, u);
         if (p.Job == PersonJob.Idle)
         {
             p.Job = PersonJob.Soldiering;
@@ -653,7 +653,7 @@ public sealed partial class GameState
         }
 
         if (p.MealDue && p.Foe < 0 && p.RetreatTicks == 0 && GoForMeal(p)) return;
-        if (p.Foe < 0 && p.RetreatTicks == 0 && g.Order != GroupOrder.Move && !u.Hero && SoldierWantsFood(p, g) && TryGoEat(p)) return;
+        if (p.Foe < 0 && p.RetreatTicks == 0 && g.Order != GroupOrder.Move && !u.Household && SoldierWantsFood(p, g) && TryGoEat(p)) return;
 
         var slot = PlaceFor(p, g);
         if (p.Tile == slot)
@@ -1001,8 +1001,11 @@ public sealed partial class GameState
 
     private bool IsHero(Person p) => p.Unit >= 0 && Data.Units[p.Unit].Hero;
 
-    /// <summary>Gubben bor i stugan och djuren i sina hus, så de räknas inte in i befolkningen.</summary>
-    private bool NeedsNoBed(Person p) => p.Unit >= 0 && (Data.Units[p.Unit].Hero || Data.Units[p.Unit].Recruits == 0);
+    /// <summary>Gubben eller någon i hans gäng (UnitDef.Household).</summary>
+    private bool IsOfTheHousehold(Person p) => p.Unit >= 0 && Data.Units[p.Unit].Household;
+
+    /// <summary>Gubben bor i stugan, gänget är där på besök och djuren har sina hus, så de räknas inte in i befolkningen.</summary>
+    private bool NeedsNoBed(Person p) => p.Unit >= 0 && (Data.Units[p.Unit].Household || Data.Units[p.Unit].Recruits == 0);
 
     private void SpawnHero(byte player, Building home)
     {

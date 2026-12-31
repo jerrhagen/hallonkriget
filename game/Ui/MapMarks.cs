@@ -130,13 +130,13 @@ public sealed partial class MapMarks : Node2D, IStaysSharp
 
     /// <summary>
     /// Namnet vid de andras arméer, ovanför den största gruppens flagga. Grupper som står tillsammans har ett namn, och ju längre
-    /// ut man har zoomat desto fler är det. Gubbarna hemma räknas inte.
+    /// ut man har zoomat desto fler är det. Gubbarna och deras gäng räknas inte.
     /// </summary>
     private void DrawNames()
     {
         if (_hud.NameOf(0) is null) return;
         var armies = new List<(byte Owner, Vector2 At, int Group)>();
-        foreach (var g in _hud.State.Groups.Where(g => g.Owner != _hud.Me && !g.IsEmpty && !_hud.Data.Units[g.Unit].Hero).OrderByDescending(g => g.Members.Count).ThenBy(g => g.Id))
+        foreach (var g in _hud.State.Groups.Where(g => g.Owner != _hud.Me && !g.IsEmpty && !_hud.Data.Units[g.Unit].Household).OrderByDescending(g => g.Members.Count).ThenBy(g => g.Id))
         {
             if (_hud.World.PositionOf(g.Members[0]) is not { } feet || armies.Any(a => a.Owner == g.Owner && a.At.DistanceTo(feet) < Pen(Together))) continue;
             armies.Add((g.Owner, feet, g.Id));

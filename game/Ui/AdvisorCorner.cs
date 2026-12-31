@@ -90,6 +90,9 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Syns en strid på skärmen? Då viker råden och pratet undan, så att det går att se vem som slår vem.</summary>
     public System.Func<bool>? Busy { get; set; }
 
+    /// <summary>Slåss någon av våra, i bild eller inte?</summary>
+    public System.Func<bool>? Fights { get; set; }
+
     /// <summary>
     /// Ger spelaren order till en grupp på en telefon? Då ligger orderna vid tummen där bubblan annars är, och råden väntar tills gruppen är
     /// släppt. Varningarna och hur striden gick kommer ändå.
@@ -128,7 +131,7 @@ public partial class AdvisorCorner : CanvasLayer
 
     public AdvisorCorner() => _turns = new AdvisorTurns(() => Turn)
     {
-        Say = Say, Missed = (tick, line) => Missed?.Invoke(tick, line), Advice = () => Advice, Busy = () => Busy?.Invoke() == true, IsCommanding = () => IsCommanding, IsWatched = IsInsideTree,
+        Say = Say, Missed = (tick, line) => Missed?.Invoke(tick, line), Advice = () => Advice, Busy = () => Busy?.Invoke() == true, Fights = () => Fights?.Invoke() == true, IsCommanding = () => IsCommanding, IsWatched = IsInsideTree,
     };
 
     /// <summary>Det som står i bubblan nu, för den som mäter (TextPressure).</summary>
@@ -222,8 +225,8 @@ public partial class AdvisorCorner : CanvasLayer
         (_last, _report) = (remark, report);
         _shown = 0;
         _hushed = _asked = false;
-        // Varningen hörs när den syns. Innan hörnet finns i trädet spolas matchen fram.
-        if (remark.Warning is not null && IsInsideTree()) GameAudio.Instance?.Play("varning");
+        // Varningen hörs när den syns, om inte ett larm nyss har låtit likadant. Innan hörnet finns i trädet spolas matchen fram.
+        if (remark.Warning is { } about && IsInsideTree() && Turn.IsHeard(about)) GameAudio.Instance?.Play("varning");
         Spoken?.Invoke($"{Catalog.ShortClock(_match!.State.ClockAt(remark.Tick))} {_advisor!.Name}{(remark.Warning is { } kind ? $" ({kind})" : "")}: {remark.Text}");
         if (IsInsideTree()) Refresh();
         return true;
