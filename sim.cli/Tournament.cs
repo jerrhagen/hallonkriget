@@ -13,7 +13,7 @@ using Hallonkriget.Sim.People;
 /// vinstandel per läger och svårighetsgrad, matchlängd, arméerna när de anfaller och vad i
 /// produktionsträdet som används.
 ///
-///   dotnet run --project sim.cli -c Release -- dator [matcher] [svårighet] [svårighet 2] [--karta=grannarna] [--minuter=120] [--snabb] [--bara-bodarna] [--sikt=ser] [--visa] [--fro=0]
+///   dotnet run --project sim.cli -c Release -- dator [matcher] [svårighet] [svårighet 2] [--karta=grannarna] [--fil=/tmp/prov.json] [--minuter=120] [--snabb] [--bara-bodarna] [--sikt=ser] [--visa] [--fro=0]
 ///   dotnet run --project sim.cli -c Release -- dator 1000 normal
 ///   dotnet run --project sim.cli -c Release -- dator 400 svar normal      (svår mot normal, lägren byts varannan match)
 ///   dotnet run --project sim.cli -c Release -- dator 200 normal --sikt=6,10,12   (Bara det man ser, med folk, hus och spejare som ser så långt: när kommer varslet?)
@@ -62,7 +62,7 @@ public static class Tournament
         var sight = Sight(args);
         var places = Places(args);
         var data = DataWith(args, dataDir);
-        var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
+        var map = MapDef.Parse(File.ReadAllText(Option(args, "fil") ?? Path.Combine(dataDir, "maps", mapId + ".json")));
         Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}{(start == MatchStart.Quick ? ", snabbstart" : "")}{(victory == VictoryRule.StoresOnly ? ", bara bodarna" : "")}{SightName(sight, data)}{PlacesName(places)}{HousesName(args, data)}, högst {maxMinutes} minuter");
 
         var sw = Stopwatch.StartNew();

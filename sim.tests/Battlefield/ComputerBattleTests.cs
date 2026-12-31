@@ -30,7 +30,8 @@ public class ComputerBattleTests(ITestOutputHelper output)
         {
             var s = AgainstHuman(level, seed);
             var before = s.People.ToDictionary(p => p.Id, p => p.Tile);
-            while (!IsAdvancing(s, 1))
+            List<Group> Off() => s.Groups.Where(g => g.Owner == 1 && !g.IsEmpty && g.Order != GroupOrder.Idle).ToList();
+            while (Off().Count == 0)
             {
                 Assert.All(s.People, p => Assert.Equal(before[p.Id], p.Tile));
                 s.Tick(None);
@@ -40,9 +41,59 @@ public class ComputerBattleTests(ITestOutputHelper output)
             s.Tick(None);
             // Hela armén på en gång, och i samma marsch.
             var groups = s.Groups.Where(g => g.Owner == 1 && !g.IsEmpty).ToList();
-            Assert.All(groups, g => Assert.Equal(GroupOrder.AttackGroup, g.Order));
-            Assert.Single(groups.Select(g => g.March).Distinct());
+            var off = Off();
+            Assert.All(off, g => Assert.Equal(level == Difficulty.Hard ? GroupOrder.Move : GroupOrder.AttackGroup, g.Order));
+            Assert.Single(off.Select(g => g.March).Distinct());
+            Assert.Equal(groups.Count, off.Count);
         }
+    }
+
+    /// <summary>På svår stannar armén en bit från fienden, ordnar leden och går sedan till anfall, alla på en gång.</summary>
+    [Fact]
+    public void OnHardItLinesUpAgainBeforeItAttacks()
+    {
+        var s = AgainstHuman(Difficulty.Hard);
+        while (s.Groups.All(g => g.Owner == 0 || g.Order == GroupOrder.Idle) && s.TickCount < 2700) s.Tick(None);
+        // Berättarens varsel kommer när armén bryter upp, och räknar alla.
+        var army = s.Groups.Where(g => g.Owner == 1 && !g.IsEmpty).ToList();
+        Assert.All(army, g => Assert.True(s.IsApproaching(g, 0), $"{s.Data.Units[g.Unit].Id} vid {g.Anchor}"));
+        while (!IsAdvancing(s, 1) && s.TickCount < 2700) s.Tick(None);
+        Assert.InRange(s.TickCount, 1300, 2699);
+        var foes = s.People.Where(p => p.Owner == 0).ToList();
+        var own = s.People.Where(p => p.Owner == 1).ToList();
+        Assert.InRange(own.Min(p => foes.Min(q => Math.Max(Math.Abs(p.Tile.X - q.Tile.X), Math.Abs(p.Tile.Y - q.Tile.Y)))), 15, 24);
+        Assert.DoesNotContain(s.People, p => p.CombatTicks > 0);
+        // Den som ändå blir anfallen på vägen slåss på en gång.
+        Assert.Single(s.Groups.Where(g => g.Owner == 1 && !g.IsEmpty).Select(g => (g.Order, g.March)).Distinct());
+    }
+
+    /// <summary>
+    /// Den svårare datorn är inte sämre än den lättare, på något av fälten. Slagen är få, så gränsen är vid: mät med sim.cli dator 200 svar
+    /// normal --karta=slagfaltet när datorn, arméerna eller striden ändras.
+    /// </summary>
+    [Theory]
+    [InlineData("slagfaltet", Difficulty.Hard, Difficulty.Normal)]
+    [InlineData("slagfaltet", Difficulty.Normal, Difficulty.Easy)]
+    [InlineData("slagfaltet", Difficulty.Hard, Difficulty.Easy)]
+    [InlineData("stora_slaget", Difficulty.Hard, Difficulty.Normal)]
+    [InlineData("stora_slaget", Difficulty.Normal, Difficulty.Easy)]
+    [InlineData("stora_slaget", Difficulty.Hard, Difficulty.Easy)]
+    public void TheHarderOneIsNotTheWeaker(string mapId, Difficulty harder, Difficulty easier)
+    {
+        const int Battles = 48;
+        var map = TestData.Map(mapId);
+        int won = 0;
+        Parallel.For(0, Battles, i =>
+        {
+            // Läger och plats turas om.
+            byte better = (byte)(i % 2);
+            var players = Enumerable.Range(0, 2).Select(k => new PlayerSetup((Faction)((k + i / 2) % 2), true, null, k == better ? harder : easier)).ToArray();
+            var s = GameState.NewMatch(MatchSetup.OnMap((ulong)(300 + i), map, TestData.Game, players));
+            while (s.Winner < 0 && s.TickCount < 20 * 600) s.Tick(None);
+            if (s.Winner == better) Interlocked.Increment(ref won);
+        });
+        output.WriteLine($"{mapId}: {harder} vann {won} av {Battles} mot {easier}");
+        Assert.InRange(won * 100 / Battles, 45, 100);
     }
 
     [Fact]
