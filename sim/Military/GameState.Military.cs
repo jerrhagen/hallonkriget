@@ -343,6 +343,8 @@ public sealed partial class GameState
         var leader = GroupCenter(g);
         var (fx, fy) = Group.Directions[g.Facing];
         int side = (IntMath.Max(1, IntMath.Min(g.Columns, g.Members.Count)) - 1) / 2;
+        // Spegelvänt står hen på den andra flanken.
+        if (g.Mirrored) side = -side;
         var middle = new TilePoint(leader.X - side * fy, leader.Y + side * fx);
         g.Anchor = Map.Inside(middle) && Map.IsWalkable(middle, MoveClass.Foot) ? middle : leader;
         g.Order = GroupOrder.Idle;
@@ -359,6 +361,8 @@ public sealed partial class GameState
         if (!Map.Inside(anchor)) anchor = g.Anchor;
         var split = NewGroup(g.Owner, g.Unit, anchor, g.Facing);
         split.Columns = g.Columns;
+        // Rasten och vilan efter en stormning följer med. Annars slapp den halva man delade av båda.
+        (split.StillUntil, split.StormReadyAt) = (g.StillUntil, g.StormReadyAt);
         int keep = (g.Members.Count + 1) / 2;
         while (g.Members.Count > keep)
         {
@@ -375,6 +379,7 @@ public sealed partial class GameState
     {
         if (id == other || OwnGroup(player, id) is not { } g || OwnGroup(player, other) is not { } o || o.Unit != g.Unit) return;
         int max = Data.Units[g.Unit].GroupMax;
+        if (g.Members.Count < max) (g.StillUntil, g.StormReadyAt) = (IntMath.Max(g.StillUntil, o.StillUntil), IntMath.Max(g.StormReadyAt, o.StormReadyAt));
         while (o.Members.Count > 0 && g.Members.Count < max)
         {
             int m = o.Members[0];
