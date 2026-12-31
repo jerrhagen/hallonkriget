@@ -719,7 +719,7 @@ public sealed partial class MapTools
         }
         if (stays.Count > 0) LineUp(stays, State.IsAtThicket(tile) ? tile : State.GroupCenter(State.Groups[target.Group]), -1);
         _marks.Add(new OrderMark { Tile = target.Group >= 0 ? State.GroupCenter(State.Groups[target.Group]) : State.Buildings[target.Building].Entrance, Attack = true });
-        foreach (int id in _hud.SelectedGroups) _hud.Answered(id);
+        foreach (int id in _hud.SelectedGroups) _hud.AnsweredAttack(id, target.Group, target.Building);
         OrdersGiven++;
         return true;
     }
