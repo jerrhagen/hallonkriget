@@ -50,7 +50,7 @@ public sealed class FarmLife
             Wind.Follow(match);
             Wind.Advance(s);
         });
-        _ways.Advance(seconds, State.TickCount);
+        _ways.Advance(seconds, State.TickCount, view);
         _debris.Advance(seconds);
         Critters.Advance(seconds, view, zoom);
         for (int i = _entering.Count - 1; i >= 0; i--)

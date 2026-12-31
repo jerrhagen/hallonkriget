@@ -228,7 +228,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Vad en soldat är värd i strid, räknat som i Worth: en mätt räfsa är hundra.</summary>
-    private int WorthOf(Person p)
+    internal int WorthOf(Person p)
     {
         var u = Data.Units[p.Unit];
         if (u.Hero) return (TowerOf(p) is not null ? TowerRakes : p.Shots > 0 ? HeroRakes : CaneRakes) * Rake * p.Mood / MaxMood(p);

@@ -21,5 +21,8 @@ void fragment() {
 		+ vec4(textureLod(TEXTURE, t12, 0.0).rgb, 1.0) * (w12.x * w12.y)
 		+ vec4(textureLod(TEXTURE, vec2(t3.x, t12.y), 0.0).rgb, 1.0) * (w3.x * w12.y)
 		+ vec4(textureLod(TEXTURE, vec2(t12.x, t3.y), 0.0).rgb, 1.0) * (w12.x * w3.y);
-	COLOR = vec4(clamp(s.rgb / s.a, 0.0, 1.0) * papper(FRAGCOORD.xy, SCREEN_UV), 1.0);
+	vec3 farg = clamp(s.rgb / s.a, 0.0, 1.0);
+	// Utan papper ska det inte heller kosta något.
+	if (strength + pigment_noise + vignette > 0.0) farg *= papper(FRAGCOORD.xy, SCREEN_UV);
+	COLOR = vec4(farg, 1.0);
 }

@@ -1,5 +1,5 @@
 {
   "_kommentar": "Det som är annorlunda på ett slagfält, en karta med arméer och inga gårdar (sim/Battlefield). mood_percent: så mycket humör har alla mot hemma på gården, i procent. De som skjuter har lika mycket fler skott, och slaget som någon stormar in med och det som bara går att göra en gång hjälper eller skadar lika mycket mer. Det bestämmer hur länge en strid varar: mät med sim.cli slaget slagfaltet 200. easy_mood_percent: så mycket av humöret har datorns folk från början på lätt. Filen ingår i speldatans kontrollsumma bara i en match på ett slagfält.",
   "mood_percent": 300,
-  "easy_mood_percent": 70
+  "easy_mood_percent": 60
 }
