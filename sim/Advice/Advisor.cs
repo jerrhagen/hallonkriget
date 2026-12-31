@@ -444,7 +444,7 @@ public sealed class Advisor
             if (done || !l.IsDue(s, _player)) continue;
             if (waiting < 0) waiting = i;
             // Det som nyss sades får stå färdigt innan nästa tar vid.
-            if (Told(i) < TimesFor(l) || (i == _lesson && tick - _lessonSaid < (l.TakePlace >= 0 ? OncePause : LessonRepeat))) next = i;
+            if (Told(i) < TimesFor(l) || (i == _lesson && tick - _lessonSaid < (l.TakePlace >= 0 || l.NextPlace ? OncePause : LessonRepeat))) next = i;
         }
         if (next < 0)
         {
@@ -477,7 +477,7 @@ public sealed class Advisor
     }
 
     /// <summary>En plats går det att klara sig utan. Rådet om den sägs en gång och håller inte upp bygget.</summary>
-    private static int TimesFor(Lesson lesson) => lesson.TakePlace >= 0 ? 1 : MostTimes;
+    private static int TimesFor(Lesson lesson) => lesson.TakePlace >= 0 || lesson.NextPlace ? 1 : MostTimes;
 
     private int Told(int lesson) => lesson >= 0 && lesson < _told.Count ? _told[lesson] : 0;
 

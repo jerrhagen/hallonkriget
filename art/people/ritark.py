@@ -35,7 +35,7 @@ RORELSER = [(f, r, v[0] if v else None) for f, r, *v in (
 def _rigg(figur: str):
     from animals import djur
     from people import folk
-    return (folk.RIGG if figur in folk.RIGG.figurer else djur.RIGG), [folk.RIGG, djur.RIGG]
+    return (egen if figur in (egen := folk.riggen(figur)).figurer else djur.RIGG), [folk.RIGG, folk.GANGET, djur.RIGG]
 
 
 def _text(im, x, y, text, storlek=15, mitt=True):
@@ -93,7 +93,8 @@ def lagg(rutor, kol):
 def main():
     from animals import djur
     from people import folk
-    namn = [*(n for n in folk.RIGG.figurer if n.startswith("t_")), *(n for n in folk.RIGG.figurer if n.startswith("s_")), *djur.RIGG.figurer]
+    alla = [*folk.RIGG.figurer, *folk.GANGET.figurer]
+    namn = [*(n for n in alla if n.startswith("t_")), *(n for n in alla if n.startswith("s_")), *djur.RIGG.figurer]
     with ProcessPoolExecutor(6) as pool:
         a = pool.map(ruta, namn, chunksize=6)
         b = pool.map(rad, RORELSER, chunksize=2)

@@ -155,7 +155,7 @@ public partial class GameMenu : Control
         ShowPage(new FarmPage(_hud, Close));
     }
 
-    private void ShowBook(BookTopic? topic) => ShowPage(new BookPage(_hud.Data, _hud.Faction, topic, Back, _hud.IsField));
+    private void ShowBook(BookTopic? topic) => ShowPage(new BookPage(_hud.Data, _hud.Faction, topic, Back, _hud.IsField, _hud.State.HasGang));
 
     private void Stop()
     {

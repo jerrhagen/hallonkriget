@@ -108,6 +108,42 @@ public class PlaceLessonTests
         Assert.False(advice.IsFollowed(s, 1));
     }
 
+    /// <summary>När den första vimpeln är uppe är det nästa plats: den närmaste som är kvar. Rådet är följt när gubben är på väg dit.</summary>
+    [Theory]
+    [InlineData(Faction.Torpet, 0)]
+    [InlineData(Faction.Storgarden, 1)]
+    public void AfterTheFirstFlagComesTheNextPlace(Faction faction, byte me)
+    {
+        var s = Match(new MapPlace("kvarndammen", Far), new MapPlace("dansbanan", Near), new MapPlace("jakttornet", new TilePoint(50, 20)));
+        s.Run(1);
+        var next = Of(faction).Single(l => l.NextPlace);
+        Assert.False(next.IsDue(s, me));
+        int first = me == 0 ? 1 : 0;
+        Raise(s, first, me);
+        Assert.True(next.IsDue(s, me));
+        Assert.Equal(1 - first, next.PlaceOf(s, me)!.Id);
+        Assert.False(next.IsFollowed(s, me));
+        s.Tick(new[] { new Command(s.TickCount, me, CommandType.MoveGroup, s.HeroOf(me)!.Group, s.Places[1 - first].Tile.X, s.Places[1 - first].Tile.Y) });
+        Assert.True(next.IsFollowed(s, me));
+        Raise(s, 1 - first, me);
+        Assert.True(next.IsFollowed(s, me));
+        Assert.DoesNotContain(Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game), l => l.NextPlace);
+    }
+
+    /// <summary>Gänget ska med till platserna, och rådet säger vad det heter på gården.</summary>
+    [Theory]
+    [InlineData(Faction.Torpet)]
+    [InlineData(Faction.Storgarden)]
+    public void TheGangIsInTheAdvice(Faction faction) =>
+        Assert.All(Of(faction).Where(l => l.TakePlace >= 0 || l.NextPlace), l => Assert.Contains(TestData.Game.Unit("ganget").NameIn(faction), l.Text));
+
+    /// <summary>Grannen kan ha samma läger som vi, eller vara flera. Då finns det ingen som heter så som i det andra lägret.</summary>
+    [Theory]
+    [InlineData(Faction.Torpet, "Holger", "Jaktlaget", "Storgården")]
+    [InlineData(Faction.Storgarden, "Algot", "Kortlaget", "katt")]
+    public void TheAdviceAboutTheGangDoesNotGuessWhoTheNeighbourIs(Faction faction, params string[] theirs) =>
+        Assert.All(Of(faction).Where(l => l.TakePlace >= 0 || l.NextPlace), l => Assert.All(theirs, name => Assert.DoesNotContain(name, l.Text)));
+
     /// <summary>Strax innan platsen ger något ska gubben dit. Inte när han är där, inte när fickan är full, och aldrig efteråt.</summary>
     [Fact]
     public void HeIsSentThereJustBeforeItGives()
