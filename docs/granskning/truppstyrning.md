@@ -13,6 +13,7 @@
 | Syns det vad som är valt? | Ja: ringar under folket, rutan i listan och en ring på minikartan. |
 | Ser man egna och grannens på minikartan? | Ja, röda prickar och svarta kryss, och flaggor för grupperna. |
 | Vet man när något händer utanför bild? | Ja: berättaren säger till, stället ringas in på minikartan och R går dit. |
+| Syns det att en grupp är för hungrig för att slåss? | För sent. I snåret gick tretton man hem utan att grannen förlorade någon. De två största grupperna som var kvar mitt i striden hade 32 och 20 procents humör, och skylten sade bara att kaffet hade uteblivit. **Rättat:** röd ram i listan, skylt också i strid och svar på en anfallsorder (`truppstyrning/hungern.jpg`). |
 
 ## Kvar i vyn
 
@@ -29,4 +30,3 @@ Ett förslag per rad. Inget av det är gjort.
 - **Det går knappt att dra sig ur en strid.** Tio krattor mot tio krattor som får order att gå därifrån två, sex eller tolv sekunder in: tre av tio kommer undan. Mot högafflar en eller ingen efter sex sekunder. Förslag: den som har fått order att gå får inga slag i ryggen de första två sekunderna.
 - **En grupp står still bredvid en annan grupps strid.** Förslag: en grupp utan order hjälper en egen grupp som slåss inom sex rutor.
 - **Slangbellorna går hem över hela kartan när de har skjutit slut** och skiljs från dem de är sparade med. Förslag: de ställer sig bakom gruppen de kom med och går hem först när spelaren säger till.
-- **Hungern avgör striden, och det märks för sent.** I snåret gick tretton man hem utan att grannen förlorade någon. De två största grupperna som var kvar mitt i striden hade 32 och 20 procents humör, och kaffet hade inte räckt. Förslag: grupper under en tredjedel säger ifrån när de får order att anfalla. Det går kanske att göra bara i vyn.

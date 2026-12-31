@@ -745,7 +745,7 @@ public partial class WorldView : Node2D
     public void Answer(Hallonkriget.Sim.Military.Group g, Audio.VoiceMood mood)
     {
         if (g.IsEmpty || !_people.TryGetValue(g.Members[0], out var leader)) return;
-        if (mood == Audio.VoiceMood.Ordered) leader.Dip();
+        if (mood != Audio.VoiceMood.Picked) leader.Dip();
         Answer(leader.Person, mood);
     }
 
