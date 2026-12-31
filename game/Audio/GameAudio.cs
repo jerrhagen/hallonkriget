@@ -294,7 +294,8 @@ public partial class GameAudio : Node
     /// Väntar tills tråden som blandar ljudet är klar med det varv den är i. Varje ny volym, och varje panorering, byter ut en lista som
     /// den tråden läser utan lås, och motorn kastar den gamla två bildrutor senare (Godot 4.4.1). På en dator som är så upptagen att
     /// tråden står still så länge läste den i minne som inte längre var listans, och spelet dog. En väntan i varje bildruta ligger alltid
-    /// mellan bytet och kastandet. Den är nästan jämt ingen alls, och högst resten av ett varv. Frågan själv betyder inget: motorn tar
+    /// mellan bytet och kastandet. Den är nästan jämt ingen alls, och annars resten av ett varv. Men står datorns ljudsystem still, eller
+    /// byts ljudkortet på Windows, står spelet still lika länge (docs/overlamning.md, Känt). Frågan själv betyder inget: motorn tar
     /// trådens lås för att svara, och håller det kortare än Lock och Unlock gör. Provet står i docs/granskning/stabilitet.md.
     /// </summary>
     private static void LetTheMixerPass() => _ = AudioServer.GetTimeSinceLastMix();

@@ -176,7 +176,7 @@ public class BookTests
     public void TheGangIsOnlyInTheBookWhenItIsInTheMatch()
     {
         var book = Book;
-        bool Named(string text) => text.Contains(" kamrater") || text.Contains("Kortlaget") || text.Contains("Jaktlaget");
+        bool Named(string text) => text.Contains(" kamrater") || text.Contains("Kortgänget") || text.Contains("Jaktlaget");
         Assert.Contains(book.Steps, e => Named(e.Read(withPlaces: true)));
         Assert.DoesNotContain(book.Steps.Concat(book.Advice).Concat(book.Screen).Concat(book.People), e => Named(e.Read(withPlaces: false)));
         Assert.All(book.Chapters.Where(c => c.Id != "platserna"), c => Assert.DoesNotContain(c.Lines, Named));
