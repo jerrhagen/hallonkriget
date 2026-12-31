@@ -40,7 +40,7 @@ Talen står inte i `GameData.Fingerprint` utan i `FingerprintFor(…, battlefiel
 
 ## Datorn
 
-`GameState.ComputerBattle.cs`. Datorn står uppställd i ungefär fyra minuter på lätt, tre på normal och två och en halv på svår (`BattleWaitTicks`, en tiondel mer eller mindre), så att den andra hinner ordna sina led. Kommer en fiende inom fjorton rutor går den till anfall då. Sedan slutar den inte: den grupp som inte har någon att slåss med får den närmaste fienden, tills ingen är kvar. Långt ifrån går alla i samma marsch, och gubben använder det han kan.
+`GameState.ComputerBattle.cs`. Datorn står uppställd i ungefär fyra minuter på lätt, tre på normal och två på svår (`BattleWaitTicks`, en tiondel mer eller mindre), så att den andra hinner ordna sina led. Kommer en fiende inom fjorton rutor går den till anfall då. Sedan slutar den inte: den grupp som inte har någon att slåss med får den närmaste fienden, tills ingen är kvar. Långt ifrån går alla i samma marsch, och gubben använder det han kan.
 
 | Nivå | Så slåss den |
 |---|---|
@@ -48,7 +48,7 @@ Talen står inte i `GameData.Fingerprint` utan i `FingerprintFor(…, battlefiel
 | Normal | ger nya order varje sekund, och stormar när det är nära (`StormWhenItPays`, som i andra matcher) |
 | Svår | ger nya order varje sekund, och stormar bara en fiende som redan slåss eller själv kommer i språng. Är det mer än fyrtio rutor till fienden stannar den arton rutor ifrån, ordnar leden och går sedan till anfall med alla på en gång |
 
-På Stora slaget är det 37 rutor mellan arméerna. Där går svår rakt på, för där förlorade den på att stanna. Bröt svår upp efter två minuter, eller stormade som normal, vann den bara hälften av slagen mot normal eller färre.
+På Stora slaget är det 37 rutor mellan arméerna. Där går svår rakt på, för där förlorade den på att stanna, men står en halv minut till först (`StandTicks`): annars vann den 42 av 100 mot normal. På Slagfältet gjorde samma halva minut att den vann 43 av 100 som Torpet och 83 som Storgården. Läs därför raden per läger när svår mäts, inte bara medeltalet.
 
 ## Lika starka
 
@@ -65,8 +65,8 @@ Mätt den 31 december 2026 med två arméer: 800 slag för normal mot normal (±
 
 | | Slagfältet | Stora slaget |
 |---|---|---|
-| Torpet vinner på lätt, normal och svår | 58, 51, 45 | 38, 55, 54 |
-| Svår mot normal | 65 | 57 |
+| Torpet vinner på lätt, normal och svår | 58, 51, 46 | 38, 55, 56 |
+| Svår mot normal, som Torpet och som Storgården (1 000 slag) | 54 och 64 | 54 och 57 |
 | Normal mot lätt | 100 | 100 |
 | Svår mot lätt | 100 | 100 |
 | Striden på normal, från första slaget till sista man | 3,4 minuter | 3,2 minuter |

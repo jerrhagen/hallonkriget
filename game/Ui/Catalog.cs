@@ -95,8 +95,11 @@ public static class Catalog
     public const string OnTheFieldShort = "Arméerna står uppställda från början. Den sista som har någon kvar på fältet vinner.";
 
     /// <summary>Raden om datorn på ett slagfält.</summary>
-    public static string OnField(Difficulty difficulty) =>
-        $"Grannen går till anfall efter ungefär {Hallonkriget.Sim.Handbook.Numbers.HalfMinutes(GameState.BattleWaitTicks(difficulty) / GameState.TicksPerSecond)} minuter.";
+    public static string OnField(Difficulty difficulty)
+    {
+        int seconds = GameState.BattleWaitTicks(difficulty) / GameState.TicksPerSecond;
+        return $"Grannen går till anfall efter ungefär {Hallonkriget.Sim.Handbook.Numbers.HalfMinutes(seconds)} {(seconds % 60 == 0 ? "minuter" : "minut")}.";
+    }
 
     /// <summary>Vad som skiljer lägrens arméer på ett slagfält.</summary>
     public static string OnField(Faction faction) => faction == Faction.Torpet

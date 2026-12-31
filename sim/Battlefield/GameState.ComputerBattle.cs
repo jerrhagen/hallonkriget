@@ -33,6 +33,12 @@ public sealed partial class GameState
     /// <summary>Svår: är det längre än så här till fienden stannar armén på vägen, så långt ifrån, och väntar högst så länge på de sista.</summary>
     private const int LongMarchTiles = 40, LineUpTiles = 18, LineUpTicks = 90 * TicksPerSecond;
 
+    /// <summary>
+    /// Svår: är det nära redan från början, som på Stora slaget, står armén så länge till innan den går rakt på. På Slagfältet, där den
+    /// marscherar fram först, gjorde samma väntan att den vann 43 slag av 100 mot normal som Torpet och 83 som Storgården.
+    /// </summary>
+    private const int StandTicks = 30 * TicksPerSecond;
+
     /// <summary>Den som tar över en armé mitt i en match ser sig om så länge först.</summary>
     private const int LookAroundTicks = 10 * TicksPerSecond;
 
@@ -40,7 +46,7 @@ public sealed partial class GameState
     public static int BattleWaitTicks(Difficulty d) => TicksPerSecond * d switch
     {
         Difficulty.Easy => 240,
-        Difficulty.Hard => 150,
+        Difficulty.Hard => 120,
         _ => 180,
     };
 
@@ -66,14 +72,17 @@ public sealed partial class GameState
         return false;
     }
 
-    /// <summary>Är armén på väg till platsen där den ordnar leden? Första gången frågan ställs ger den sig av, om det är långt nog.</summary>
+    /// <summary>Är armén på väg till platsen där den ordnar leden? Första gången frågan ställs ger den sig av om det är
+    /// långt nog, och annars står den kvar en stund till.</summary>
     private bool IsLiningUp(Player player, ComputerBattle state)
     {
         if (player.Difficulty != Difficulty.Hard) return false;
         if (state.LineUpUntil == 0)
         {
-            state.LineUpUntil = TickCount + LineUpTicks;
-            return MarchCloser(player.Id);
+            bool marches = MarchCloser(player.Id);
+            state.LineUpUntil = TickCount + (marches ? LineUpTicks : 1);
+            if (!marches) state.AdvanceAt = TickCount + StandTicks;
+            return true;
         }
         if (TickCount >= state.LineUpUntil) return false;
         foreach (var g in _groups)
