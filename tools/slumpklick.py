@@ -361,7 +361,8 @@ def tour(opts, folder):
         # På telefonen får raden om att det stängdes oväntat inte plats med de andra. Då går menyn att rulla.
         if (args, steps) == whole and not opts.telefon:
             (kept / "spara/pagar.txt").write_text("0")  # som när spelet har stängts oväntat (AutoSaves.Mark)
-        game, trouble = Game(room, args + pretend(opts), opts.fonster), None
+        # Utan fönster blir bladet i Gårdsboken fel mätt med kameran i kanten (det stämmer med fönster), så där är boken utan.
+        game, trouble = Game(room, args + pretend(opts, 1 if "bokprov" in steps else 0), opts.fonster), None
         try:
             if game.play(steps) is None:
                 trouble = f"spelet dog med {game.process.returncode}"

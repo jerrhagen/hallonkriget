@@ -34,7 +34,15 @@ Efter hela Gårdsboken tar avskedet knappt två tiondelar när datorn inte gör 
 
 ## Räkningen
 
-@@TABELL@@
+| 30 avslut av varje | Före | Efter |
+| --- | --- | --- |
+| Bokprovet på telefonen, utan fönster | 14 dog (en tidigare omgång: 6) | 0 |
+| Bokprovet på telefonen, med fönster (xvfb) | 14 dog | 0 |
+| Bokprovet på plattan | 0 | 0 |
+| Bokprovet på datorn | 0 | 0 |
+| Bokprovet på telefonen, bara de tio första sidorna | 0 | inte kört |
+
+Gränsen går alltså vid hur mycket som ligger och väntar, inte vid telefonen som sådan: ett slagfält på telefonen, avslutat med knappen Avsluta, har också dött så här på main, och med `skrapslut` (nedan) dör datorns gård.
 
 `$GODOT --headless --path game --fixed-fps 10 --resolution 2424x1080 -- --karta=grannarna --telefon --bok=stugan --klicka="v5;bokprov;slut"; echo $?`
 
