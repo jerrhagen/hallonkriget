@@ -83,6 +83,22 @@ public class ComputerBattleTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Det menyn säger om hur länge datorn står still stämmer på var karta och nivå, på en tiondel när.</summary>
+    [Theory]
+    [InlineData("slagfaltet", 240, 180, 120)]
+    [InlineData("stora_slaget", 240, 180, 150)]
+    public void TheMenuKnowsHowLongItStands(string mapId, int easy, int normal, int hard)
+    {
+        var map = TestData.Map(mapId);
+        foreach (var (level, seconds) in new[] { (Difficulty.Easy, easy), (Difficulty.Normal, normal), (Difficulty.Hard, hard) })
+        {
+            Assert.Equal(seconds, GameState.BattleWaitTicks(level, map) / GameState.TicksPerSecond);
+            var s = AgainstHuman(level, 3, mapId);
+            while (s.TickCount < 3000 && s.Groups.All(g => g.Owner != 1 || g.Order == GroupOrder.Idle)) s.Tick(None);
+            Assert.InRange(s.TickCount / GameState.TicksPerSecond, seconds * 9 / 10, seconds * 11 / 10 + 1);
+        }
+    }
+
     /// <summary>
     /// Den svårare datorn är inte sämre än den lättare, på något av fälten. Slagen är få, så gränsen är vid: mät med sim.cli dator 200 svar
     /// normal --karta=slagfaltet när datorn, arméerna eller striden ändras.
@@ -143,17 +159,71 @@ public class ComputerBattleTests(ITestOutputHelper output)
         Assert.InRange(won * 100 / Battles, 55, 100);
     }
 
-    [Fact]
-    public void ItMeetsTheOneWhoComesBefore()
+    /// <summary>
+    /// Den som skickar en grupp i taget från början, var tjugonde sekund, ska inte möta hela armén med den första. Förut vann den 43 slag av
+    /// 100 som Torpet och 99 som Storgården på Slagfältet, och 36 och 28 på Stora slaget.
+    /// </summary>
+    [Theory]
+    [InlineData("slagfaltet")]
+    [InlineData("stora_slaget")]
+    public void SendingOneGroupAtATimeWorksOnEasyForBothCamps(string mapId)
     {
-        var s = AgainstHuman(Difficulty.Easy);
+        const int Battles = 24;
+        var map = TestData.Map(mapId);
+        var won = new int[2];
+        Parallel.For(0, Battles, i =>
+        {
+            byte me = (byte)(i / 2 % 2);
+            var s = GameState.NewMatch(MatchSetup.OnMap((ulong)(500 + i), map, TestData.Game,
+                Enumerable.Range(0, 2).Select(k => new PlayerSetup((Faction)((k + i) % 2), k != me, null, Difficulty.Easy)).ToArray()));
+            while (s.Winner < 0 && s.TickCount < 20 * 600)
+            {
+                // Den som inget gör och inte slåss får den närmaste fienden, en grupp åt gången.
+                var g = s.TickCount >= 600 && s.TickCount % 200 == 0 ? s.Groups.FirstOrDefault(x => x.Owner == me && !x.IsEmpty && x.Order == GroupOrder.Idle && !s.People.Any(p => p.Group == x.Id && p.CombatTicks > 0)) : null;
+                var foe = g is null ? null : s.People.Where(p => p.Owner != me && p.Group >= 0 && p.Mood > 0)
+                    .MinBy(p => Math.Max(Math.Abs(p.Tile.X - s.GroupCenter(g).X), Math.Abs(p.Tile.Y - s.GroupCenter(g).Y)));
+                s.Tick(foe is null ? None : new[] { new Command(s.TickCount, me, CommandType.AttackGroup, g!.Id, foe.Group) });
+            }
+            if (s.Winner == me) Interlocked.Increment(ref won[(int)s.Players[me].Faction]);
+        });
+        output.WriteLine($"{mapId}: en grupp i taget vann {won[0]} av {Battles / 2} som Torpet och {won[1]} av {Battles / 2} som Storgården på lätt");
+        Assert.All(won, n => Assert.InRange(n, Battles / 2 * 3 / 4, Battles / 2));
+    }
+
+    /// <summary>Kommer någon nära innan datorn har brutit upp går normal till anfall med alla. På lätt går bara den närmaste gruppen, och de andra väntar.</summary>
+    [Theory]
+    [InlineData(Difficulty.Normal)]
+    [InlineData(Difficulty.Easy)]
+    public void ItMeetsTheOneWhoComesBefore(Difficulty level)
+    {
+        var s = AgainstHuman(level);
         for (int i = 0; i < 50; i++) s.Tick(None);
         var g = s.Groups.First(x => x.Owner == 0 && s.Data.Units[x.Unit].Id == "rafsbrigaden");
         var foe = s.Groups.First(x => x.Owner == 1 && s.Data.Units[x.Unit].Id == "rafsbrigaden");
         s.Tick(new[] { new Command(s.TickCount, 0, CommandType.AttackGroup, g.Id, foe.Id) });
-        while (!IsAdvancing(s, 1) && s.TickCount < 900) s.Tick(None);
+        List<Group> Off() => s.Groups.Where(x => x.Owner == 1 && !x.IsEmpty && x.Order == GroupOrder.AttackGroup).ToList();
+        while (Off().Count == 0 && s.TickCount < 900) s.Tick(None);
         Assert.InRange(s.TickCount, 200, 899);
-        Assert.DoesNotContain(s.People, p => p.Owner == 1 && p.CombatTicks > 0);
+        int groups = s.Groups.Count(x => x.Owner == 1 && !x.IsEmpty);
+        if (level == Difficulty.Normal)
+        {
+            Assert.DoesNotContain(s.People, p => p.Owner == 1 && p.CombatTicks > 0);
+            Assert.Equal(groups, Off().Count);
+            return;
+        }
+        Assert.InRange(Off().Count, 1, 3);
+        Assert.Contains(foe, Off());
+        // En halv minut senare slåss de, och de som står längst bort har inte rört sig.
+        for (int i = 0; i < 300; i++) s.Tick(None);
+        Assert.False(IsAdvancing(s, 1));
+        Assert.InRange(s.Groups.Count(x => x.Owner == 1 && !x.IsEmpty && x.Order == GroupOrder.Idle), groups / 2, groups);
+        // Berättaren säger att armén har brutit upp först när den har gjort det.
+        Assert.DoesNotContain(s.Groups, x => s.IsApproaching(x, 0));
+        // När dess egen tid är inne kommer alla.
+        while (!IsAdvancing(s, 1) && s.TickCount < 2700) s.Tick(None);
+        Assert.InRange(s.TickCount / GameState.TicksPerSecond, 210, 270);
+        s.Tick(None);
+        Assert.Contains(s.Groups, x => s.IsApproaching(x, 0));
     }
 
     /// <summary>Den som lämnar ett nätspel mitt i slaget får sin armé skött av datorn, och får den tillbaka.</summary>
@@ -182,6 +252,7 @@ public class ComputerBattleTests(ITestOutputHelper output)
     [InlineData("slagfaltet", Difficulty.Easy, 48, false)]
     [InlineData("slagfaltet", Difficulty.Hard, 8, false)]
     [InlineData("stora_slaget", Difficulty.Normal, 48, false)]
+    [InlineData("stora_slaget", Difficulty.Easy, 48, false)]
     [InlineData("stora_slaget", Difficulty.Hard, 6, true)]
     public void EveryBattleIsDecidedAndTheSidesAreEven(string mapId, Difficulty level, int battles, bool teams)
     {

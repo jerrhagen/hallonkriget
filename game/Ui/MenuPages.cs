@@ -6,6 +6,7 @@ using Hallonkriget.Game.Audio;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -15,7 +16,7 @@ public partial class NewGamePage : Sheet
     private readonly MapPicker _maps;
     private readonly VBoxContainer _several = new();
     private readonly Dictionary<Faction, Button> _factions = new();
-    private readonly Dictionary<Faction, ChoiceLine<bool>> _camps = new();
+    private readonly Dictionary<Faction, ChoiceLine<string>> _camps = new();
     private readonly ChoiceColumn<Difficulty> _level;
     /// <summary>Starten, hur man vinner och platserna. På ett slagfält gäller de inte.</summary>
     private readonly Covered _begin, _taken;
@@ -36,7 +37,8 @@ public partial class NewGamePage : Sheet
         _level = new ChoiceColumn<Difficulty>("Svårighet", _difficulty, d => _difficulty = d, 258, 84, 0,
             (Difficulty.Easy, "Lätt", "Grannen bygger långsamt och anfaller inte först."),
             (Difficulty.Normal, "Normal", "Grannen anfaller när han har folk nog."),
-            (Difficulty.Hard, "Svår", "Grannen bygger fort, samlar en större styrka och har en reserv hemma.")) { OnField = Catalog.OnField };
+            (Difficulty.Hard, "Svår", "Grannen bygger fort, samlar en större styrka och har en reserv hemma.")) 
+            { Fields = (MapInfo.ForMatch().Select(m => m.Map).Where(m => m.IsBattlefield).ToList(), Catalog.OnField) };
         _several.AddThemeConstantOverride("separation", 6);
         _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
         // Den smalaste telefonen har plats för två spalter på 280.
@@ -145,7 +147,7 @@ public partial class NewGamePage : Sheet
         picture.AddChild(new DollIcon(faction == Faction.Torpet ? "t_gubben" : "s_gubben", 56, whole: true) { Position = new Vector2(52, 22) });
         var words = new VBoxContainer();
         words.AddThemeConstantOverride("separation", 0);
-        words.With(Style.Heading(Catalog.Name(faction)), _camps[faction] = new(room - house - 26 - 28, new[] { (false, Catalog.Describe(faction)), (true, Catalog.OnField(faction)) }));
+        words.With(Style.Heading(Catalog.Name(faction)), _camps[faction] = new(room - house - 26 - 28, MapInfo.ForMatch().Where(m => m.Map.IsBattlefield).Select(m => (m.Map.Id, Catalog.OnField(faction, m.Map))).Prepend(("", Catalog.Describe(faction)))));
         b.Containing(new HBoxContainer().With(picture, words), 8);
         b.OnPress(() => { _faction = faction; Mark(); });
         b.AddToGroup(Valprov.Group);
@@ -157,8 +159,8 @@ public partial class NewGamePage : Sheet
     {
         // På en karta för två finns bara en granne.
         _several.Visible = _maps.Chosen?.Map.Starts.Length > 2;
-        bool field = _maps.Chosen?.Map.IsBattlefield == true;
-        _begin.IsCovered = _taken.IsCovered = _level.IsField = field;
+        string field = _maps.Chosen?.Map is { IsBattlefield: true } map ? map.Id : "";
+        (_begin.IsCovered, _taken.IsCovered, _level.Field) = (field != "", field != "", field);
         foreach (var line in _camps.Values) line.Chosen = field;
         foreach (var (faction, b) in _factions) MenuParts.SetChosen(b, faction == _faction);
     }
@@ -171,7 +173,7 @@ public partial class ChoiceColumn<[MustBeVariant] T> : VBoxContainer where T : n
     private readonly MarginContainer _lines = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly T[] _options;
     private readonly float _width;
-    private ChoiceLine<T>? _onField;
+    private readonly List<(string Map, ChoiceLine<T> Line)> _onFields = new();
     private T _chosen;
 
     public ChoiceColumn(string heading, T chosen, Action<T> choose, float width, float button, float widenLast, params (T Value, string Text, string Meaning)[] options)
@@ -183,24 +185,33 @@ public partial class ChoiceColumn<[MustBeVariant] T> : VBoxContainer where T : n
         void Choose(T value)
         {
             _meaning.Chosen = _chosen = value;
-            if (_onField is not null) _onField.Chosen = value;
+            foreach (var (_, line) in _onFields) line.Chosen = value;
             choose(value);
         }
         this.With(Style.Heading(heading), new Choice<T>(chosen, Choose, button, options.Select(o => (o.Value, o.Text)).ToArray()).WidenLast(widenLast), _lines.With(_meaning));
     }
 
-    /// <summary>Raderna när kartan är ett slagfält. De ligger på samma plats som de andra.</summary>
-    public Func<T, string> OnField
+    /// <summary>Raderna när kartan är ett slagfält, för varje sådan karta. De ligger på samma plats som de andra.</summary>
+    public (IReadOnlyList<MapDef> Maps, Func<T, MapDef, string> Line) Fields
     {
-        init => _lines.AddChild(_onField = new ChoiceLine<T>(_width, _options.Select(o => (o, value(o)))) { Chosen = _chosen, Visible = false });
+        init
+        {
+            foreach (var map in value.Maps)
+            {
+                var line = new ChoiceLine<T>(_width, _options.Select(o => (o, value.Line(o, map)))) { Chosen = _chosen, Modulate = Colors.Transparent };
+                _onFields.Add((map.Id, line));
+                _lines.AddChild(line);
+            }
+        }
     }
 
-    public bool IsField
+    /// <summary>Slagfältet som är valt, eller ingenting när kartan har gårdar.</summary>
+    public string Field
     {
         set
         {
-            if (_onField is null) return;
-            (_meaning.Modulate, _onField.Modulate, _onField.Visible) = value ? (Colors.Transparent, Colors.White, true) : (Colors.White, Colors.Transparent, true);
+            foreach (var (map, line) in _onFields) line.Modulate = map == value ? Colors.White : Colors.Transparent;
+            _meaning.Modulate = _onFields.Exists(f => f.Map == value) ? Colors.Transparent : Colors.White;
         }
     }
 }
