@@ -110,8 +110,14 @@ public abstract class NetSession : IDisposable
     /// <summary>Spelarna vi väntar på just nu.</summary>
     public IReadOnlyList<int> WaitingFor => StalledSince >= 0 && Game is not null ? Game.Missing() : Array.Empty<int>();
 
-    /// <summary>Spelarna som datorn får ta över efter när tiden är ute: en ny värd väntar på dem som kan komma dit.</summary>
-    protected virtual IReadOnlyList<int> Awaited => WaitingFor;
+    /// <summary>
+    /// Spelarna vi väntar på, så som det ska sägas för spelaren. En ny värd väntar bara på dem som kan komma dit, och gästerna hos den
+    /// ska säga samma sak som den.
+    /// </summary>
+    public virtual IReadOnlyList<int> Awaited => WaitingFor;
+
+    /// <summary>Väntar en ny värd in de andra? Då saknas också listor från dem som redan har kommit.</summary>
+    protected virtual bool IsGathering => false;
 
     /// <summary>
     /// Sitter någon kvar på gården hos var och en av dem vi väntar på? Då går matchen vidare när tiden är ute, och annars tar datorn över.
@@ -121,12 +127,15 @@ public abstract class NetSession : IDisposable
     {
         get
         {
-            var missing = Awaited;
-            var away = missing.Union(WaitingFor).ToList();
-            bool IsLeft(int p) => Game!.IsHuman(p) && !away.Contains(p) && (p >= Status.Players.Count || Status.Players[p].State != LinkState.Gone);
-            return missing.Count > 0 && missing.All(p => Game!.MatesOf(p).Any(IsLeft));
+            var awaited = Awaited;
+            var away = IsGathering ? awaited : awaited.Union(WaitingFor).ToList();
+            bool IsLeft(int p) => Game!.IsHuman(p) && !away.Contains(p) && (p >= Status.Players.Count || Status.Players[p].State is not (LinkState.Gone or LinkState.Computer));
+            return awaited.Count > 0 && awaited.All(p => Game!.MatesOf(p).Any(IsLeft));
         }
     }
+
+    /// <summary>Har värden sagt att spelaren har tappat kontakten?</summary>
+    protected bool IsGone(int player) => player < Status.Players.Count && Status.Players[player].State == LinkState.Gone;
 
     /// <summary>Spelaren som pausade, eller -1.</summary>
     public int PausedBy => Phase == SessionPhase.Playing ? Status.PausedBy : -1;
