@@ -60,8 +60,9 @@ public partial class ArmyPage : Page
     public void Press(Key key)
     {
         if (Hud.Ticking) Hud.DoneTicking();
-        _swap.Release();
         Refresh();
+        // Spärren vid bytet mellan Storma och Reträtt är för den som är på väg att trycka på skärmen. Tangenterna är olika.
+        if (_swap.Release()) Refresh();
         if (_keyed.GetValueOrDefault(key) is { Disabled: false, Visible: true } b) b.EmitSignal(BaseButton.SignalName.Pressed);
     }
 

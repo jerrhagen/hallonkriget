@@ -86,9 +86,9 @@ public sealed class GroupOrders
     private bool IsBusy(Group g) => Runs(g) || _hud.Locks.Of(g).IsAny;
 
     /// <summary>Hör det till någon av dem att göra reträtt? Inte Algot, Holger, kaffedrängen och det som står fast.</summary>
-    private bool EverRetreats => _chosen.Any(g => _hud.State.RetreatStatusOf(_hud.Me, g.Id) != RetreatStatus.NotThisUnit);
+    private bool EverRetreats => _chosen.Any(g => _hud.Locks.RetreatOf(g) != RetreatStatus.NotThisUnit);
 
-    public bool CanRetreat => _chosen.Any(g => _hud.State.CanRetreat(_hud.Me, g.Id));
+    public bool CanRetreat => _chosen.Any(g => _hud.Locks.RetreatOf(g) == RetreatStatus.Ready);
 
     public bool IsRetreating => _chosen.Any(Runs);
 
@@ -96,13 +96,13 @@ public sealed class GroupOrders
 
     public void Retreat()
     {
-        foreach (var g in _chosen.Where(g => _hud.State.CanRetreat(_hud.Me, g.Id))) _hud.Submit(CommandType.RetreatGroup, g.Id);
+        foreach (var g in _chosen.Where(g => _hud.Locks.RetreatOf(g) == RetreatStatus.Ready)) _hud.Submit(CommandType.RetreatGroup, g.Id);
     }
 
     /// <summary>Varför ingen av de valda kan göra reträtt.</summary>
     public string WhyNoRetreat()
     {
-        var best = _chosen.Select(g => (Group: g, Why: _hud.State.RetreatStatusOf(_hud.Me, g.Id))).Where(x => x.Why != RetreatStatus.NotThisUnit).ToList();
+        var best = _chosen.Select(g => (Group: g, Why: _hud.Locks.RetreatOf(g))).Where(x => x.Why != RetreatStatus.NotThisUnit).ToList();
         if (best.Count == 0) return "De här gör inte reträtt.";
         return best.Min(x => x.Why) switch
         {
@@ -140,5 +140,11 @@ public sealed class OrderSwap
         return Time.GetTicksMsec() < _until;
     }
 
-    public void Release() => _until = 0;
+    /// <summary>Släpper spärren. Svaret är om den höll något.</summary>
+    public bool Release()
+    {
+        bool held = Time.GetTicksMsec() < _until;
+        _until = 0;
+        return held;
+    }
 }

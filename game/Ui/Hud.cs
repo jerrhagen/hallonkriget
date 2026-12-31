@@ -724,7 +724,7 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>
-    /// En order att gå till rutan. Den som är låst i närstrid stannar vad ordern än säger, och den som skjuter går sedan. Då muttrar gruppen
+    /// En order att gå till rutan. Den som är låst i närstrid stannar vad ordern än säger. Då muttrar gruppen
     /// och det står ett ord över den, en gång per order. Den som klickar runt i en strid får det inte för varje klick.
     /// </summary>
     public void AnsweredMove(int group, TilePoint to)

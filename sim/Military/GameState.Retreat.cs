@@ -10,17 +10,14 @@ namespace Hallonkriget.Sim;
 /// <summary>Kan gruppen göra reträtt nu, och annars varför inte?</summary>
 public enum RetreatStatus : byte { Ready, NotThisUnit, Resting, OnBreak, InChurch, NoFuel, NoFoeNear, NoRoom }
 
-/// <summary>Vad som håller kvar en soldat som får en vanlig order att gå: ingenting, någon som står intill, eller någon att skjuta på.</summary>
-public enum Hold : byte { None, Melee, Shooting }
-
 /// <summary>
 /// Reträtten: en omvänd stormning, och det enda som får loss en grupp som har låst sig i en strid. Alla vänder ryggen till och springer
 /// rakt bort från fienden, var och en för sig, och ställer upp sig igen en bit bort med ansiktet mot fienden. Det tar en stund att vända
 /// sig om, och då slår fienden fritt i ryggen: den som träffas stannar och slåss igen. Den som är snabbare hinner ifatt på vägen, och
 /// efteråt är de andfådda som efter en stormning. Gruppen måste vila innan den kan göra om det.
 ///
-/// Den som skjuter går inte heller på en vanlig order, så länge en fiende är inom skotthåll. Därför kan den göra reträtt redan på det
-/// avståndet, och då hinner den ofta undan innan någon är framme. Annars gäller detsamma för den som för de andra.
+/// Den som skjuter kan göra reträtt så fort en fiende är inom skotthåll, och då hinner den ofta undan innan någon är framme. På det
+/// avståndet går den också på en vanlig order, men inte lika fort (GoesAtOnce). Annars gäller detsamma för den som för de andra.
 ///
 /// Farten och andfåddheten är stormningens (rules.storm i data/units.json), resten står i rules.retreat. En vanlig order att gå får ingen
 /// loss, och datorn använder inte reträtten (docs/beslut.md, 31 december 2026).
@@ -35,8 +32,9 @@ public sealed partial class GameState
     {
         if (OwnGroup(player, group) is not { } g || Data.Units[g.Unit] is { Hero: true } or { Server: true } or { Fixed: not null } || Retreating.Ticks <= 0) return RetreatStatus.NotThisUnit;
         if (TickCount < g.RetreatReadyAt) return RetreatStatus.Resting;
+        // Kyrktiden håller också grupperna stilla, så den kommer före rasten. Gässen och hönsen går inte dit och slåss vidare.
+        if (IsInChurch(g)) return RetreatStatus.InChurch;
         if (g.StillUntil > TickCount) return RetreatStatus.OnBreak;
-        if (IsChurchTime) return RetreatStatus.InChurch;
         if (!IsLocked(g) && !IsFoeNear(g, RetreatReach(g))) return RetreatStatus.NoFoeNear;
         if (OutOfFuel(g)) return RetreatStatus.NoFuel;
         return RetreatPlace(g, AwayFromTheFoe(g)) is null ? RetreatStatus.NoRoom : RetreatStatus.Ready;
@@ -44,51 +42,47 @@ public sealed partial class GameState
 
     /// <summary>
     /// Är det någon i gruppen som inte går på en vanlig order? Då går det alltid att göra reträtt, om de inte vilar, har rast eller är
-    /// instängda. Knappen, raden om gruppen och krysset på kartan frågar alla efter samma sak (HoldOf).
+    /// instängda. Knappen, raden om gruppen och krysset på kartan frågar alla efter samma sak.
     /// </summary>
     public bool IsLocked(Group g)
     {
         foreach (int m in g.Members)
-            if (FindPerson(m) is { } p && HoldOf(p) != Hold.None) return true;
+            if (FindPerson(m) is { } p && IsLocked(p)) return true;
         return false;
     }
 
     /// <summary>
-    /// Vad som skulle hålla kvar soldaten om gruppen fick order att gå nu. Det ska vara samma svar som UpdateSoldier ger: den som har en
-    /// fiende inom räckhåll står kvar och slåss, den som skjuter står kvar så länge den den siktar på är inom skotthåll, och någon som
-    /// arbetar håller bara kvar den som inte har någon soldat i sikte (FindFoe).
+    /// Skulle soldaten stå kvar och slåss om spelaren gav gruppen order att gå nu? Det ska vara samma svar som UpdateSoldier ger: den som
+    /// har en fiende intill sig är låst, också den som skjuter (GoesAtOnce), och någon som arbetar låser bara den som inte har någon
+    /// soldat i sikte (FindFoe).
     /// </summary>
-    public Hold HoldOf(Person p)
+    public bool IsLocked(Person p)
     {
-        if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.RetreatTicks > 0) return Hold.None;
+        if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.RetreatTicks > 0) return false;
         var u = Data.Units[p.Unit];
-        if (u.Hero || u.Server || u.Attack <= 0) return Hold.None;
+        if (u.Hero || u.Server || u.Attack <= 0) return false;
         bool shoots = u.IsRanged && p.Shots > 0;
         // Den som inte kan slåss utan skott går, vem som än står intill, och den som har nya skott i närheten.
-        if (u.IsRanged && !shoots && (u.Melee <= 0 || AmmoNearby(p, u))) return Hold.None;
-        bool beside = false, worker = false, seen = false, inRange = false;
+        if (u.IsRanged && !shoots && (u.Melee <= 0 || AmmoNearby(p, u))) return false;
+        bool worker = false, seen = false;
         foreach (var q in _people)
         {
             if (!IsTarget(p, q)) continue;
             int d = Chebyshev(p.Tile, q.Tile);
-            if (q.Role != PersonRole.Soldier)
-            {
-                worker |= d <= CivilianReach;
-                continue;
-            }
-            beside |= d <= u.Reach;
-            seen |= d <= IntMath.Max(Data.Combat.Sight, u.Range) || q.Id == p.Foe;
-            inRange |= d <= u.Range;
+            if (q.Role != PersonRole.Soldier) worker |= d <= CivilianReach;
+            else if (d <= u.Reach) return true;
+            else seen |= shoots ? d <= KeepsInSight(u) : d <= IntMath.Max(Data.Combat.Sight, u.Range) || q.Id == p.Foe;
         }
-        if (p.Foe >= 0 && FindPerson(p.Foe) is { } foe && IsTarget(p, foe))
-        {
-            // Den som redan slåss med någon som arbetar fortsätter med det, också när det kommer soldater.
-            if (foe.Role != PersonRole.Soldier) seen &= Chebyshev(p.Tile, foe.Tile) > CivilianReach;
-            // Den som redan siktar på en soldat byter inte, och går när den är utom skotthåll.
-            else if (shoots) beside &= inRange = Chebyshev(p.Tile, foe.Tile) <= u.Range;
-        }
-        if (beside || worker && !seen) return Hold.Melee;
-        return shoots && inRange ? Hold.Shooting : Hold.None;
+        // Den som slår för hand och redan slåss med någon som arbetar fortsätter med det, också när det kommer soldater.
+        return worker && (!seen || !shoots && p.Foe >= 0 && FindPerson(p.Foe) is { } foe && foe.Role != PersonRole.Soldier && IsTarget(p, foe) && Chebyshev(p.Tile, foe.Tile) <= CivilianReach);
+    }
+
+    private bool IsInChurch(Group g)
+    {
+        if (!IsChurchTime) return false;
+        foreach (int m in g.Members)
+            if (FindPerson(m) is { } p && IsInChurch(p)) return true;
+        return false;
     }
 
     /// <summary>Så nära ska fienden vara för att gruppen ska kunna göra reträtt: inom skotthåll för den som skjuter.</summary>
@@ -200,7 +194,7 @@ public sealed partial class GameState
         if (RetreatPlace(g, back) is not { } place) return;
         // En marsch för sig, också när flera grupper får ordern på en gång: ingen håller takten med någon annan, och ingen ställer upp sig på vägen.
         (g.Order, g.Target, g.Anchor, g.Facing) = (GroupOrder.Move, -1, place, (back + 4) % 8);
-        (g.March, g.OrderedAt, g.IsNewOrder) = (++_marches, -1, false);
+        (g.March, g.OrderedAt, g.IsNewOrder, g.AtOnce) = (++_marches, -1, false, true);
         DropRoute(g);
         g.RetreatReadyAt = TickCount + Retreating.RestTicks;
         // Först när de har hämtat andan går det att storma.
