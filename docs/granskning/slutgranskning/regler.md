@@ -121,7 +121,7 @@ Efter rättningarna 17–19, som bara rör `net/` och beskedet i spelet:
 
 | Körning | Före | Efter |
 |---|---|---|
-| `dotnet test -c Release` | | 1 979 och 185 av alla, inget fel |
+| `dotnet test -c Release` | | 1 979 i `sim.tests` och 185 i `net.tests`, inget fel |
 | `natprov.py --fall alla`, utan och med `--platser` | Alla tretton godkända, båda | Alla tretton godkända, båda |
 | `HALLON_LANGKORNING=40`, `ChaosTests` | 11 av 11 | 11 av 11 |
 | `tools/internetprov.py`, åtta fall | Alla som väntat | Alla som väntat |
