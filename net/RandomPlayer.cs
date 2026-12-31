@@ -87,7 +87,7 @@ public sealed class RandomPlayer(byte player, ulong seed)
             case 12: submit(CommandType.SplitGroup, group, 0, 0); break;
             case 13: submit(CommandType.MergeGroups, group, other, 0); break;
             case 14: submit(CommandType.HaltGroup, group, 0, 0); break;
-            case 15: submit(CommandType.StormGroup, group, 0, 0); break;
+            case 15: submit(state.CanRetreat(player, group) ? CommandType.RetreatGroup : CommandType.StormGroup, group, 0, 0); break;
             case 16: submit(CommandType.UseAbility, _rng.Next(state.Data.Heroes.Abilities.Length), 0, 0); break;
             case 17: submit(CommandType.UsePocket, 0, 0, 0); break;
             default:
@@ -131,7 +131,7 @@ public sealed class RandomPlayer(byte player, ulong seed)
             case 4: submit(CommandType.MergeGroups, group, other, 0); break;
             case 5: submit(CommandType.HaltGroup, group, 0, 0); break;
             case 6: submit(state.IsBeingFed(own[0].Owner, group) ? CommandType.CancelFeeding : CommandType.FeedGroup, group, 0, 0); break;
-            case 7: submit(CommandType.StormGroup, group, 0, 0); break;
+            case 7: submit(state.CanRetreat(own[0].Owner, group) ? CommandType.RetreatGroup : CommandType.StormGroup, group, 0, 0); break;
             default: submit(CommandType.MoveGroup, group, _rng.Next(state.MapWidth), _rng.Next(state.MapHeight)); break;
         }
     }

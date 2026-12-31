@@ -136,6 +136,8 @@
         "Ett slag från sidan eller bakifrån tar dubbelt så mycket humör, och den som redan slåss med någon har ryggen bar. Håll därför kvar fienden med en grupp och gå runt med en annan. Skott tar lika mycket från alla håll.",
         "# Storma",
         "Räfsor, högafflar, ryttare och cyklister kan storma, med knappen bredvid Anfall i fliken Armé. De springer i {ord:units.rules.storm.seconds} sekunder, och första slaget tar mycket hårdare. Sedan är de andfådda i {ord:units.rules.storm.winded_seconds}. Vänta tills fienden är nära. Storma inte rakt på högafflar som står stilla, för de stoppar den som kommer springande.",
+        "# Reträtt",
+        "Den som är låst i närstrid lyder inte en order att gå, och inte den som skjuter, så länge någon är inom skotthåll. Reträtt, på Stormas plats, får loss dem: de springer {ord:units.rules.retreat.distance} rutor bakåt och ställer upp sig igen. Den som får ett slag i ryggen blir kvar, och de andra är andfådda.",
         "# Medaljen",
         "Den som har klarat {ord:units.rules.medal_after} sammanstötningar får medalj och slår hårdare.",
         "# Mat och kafferast",
@@ -310,7 +312,7 @@
         "Välj ett hus under Bygg, så ligger det mitt på kartan. Tryck där det ska stå, eller ta tag i det och dra det dit. Bocken intill ställer ut det, och krysset lägger undan det. Är bocken blek går det inte att bygga där, och ovanför huset står varför.",
         "Stigar, grus, gärdsgårdar och staket drar du med ett finger. Så länge flyttar du kartan med {=två}. Blev det fel trycker du på Ångra, och när du är färdig på Klar.",
         "# Ge order",
-        "Välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Vid högra tummen ligger Anfall, Storma, Halt och Släpp så länge gruppen är vald. På telefonen ligger gruppens porträtt först i raden, med Fler order under. Det öppnar Armé med gruppen vald, och det gör också ett dubbeltryck på gruppen.",
+        "Välj en grupp och tryck dit den ska gå, eller på fienden den ska anfalla. Vid högra tummen ligger Anfall, Storma (Reträtt för den som är låst i strid), Halt och Släpp så länge gruppen är vald. På telefonen ligger gruppens porträtt först i raden, med Fler order under. Det öppnar Armé med gruppen vald, och det gör också ett dubbeltryck på gruppen.",
         "Håll kvar fingret på marken tills ringen är hel, och dra sedan, för att bestämma åt vilket håll gruppen ska stå. Är ingen grupp vald blir det i stället en ruta, och alla grupper i den blir valda. Under Armé kan du också kryssa i dem, och Fler order visar resten av knapparna. Ett tryck på ett porträtt där visar var gruppen är på kartan.",
         "Skicka, ovanför Sixtens eller Majors porträtt, väljer katten eller hunden. Tryck sedan på ett hus eller en ruta. Raden överst under Armé gör samma sak. Ett tryck på porträttet lägger undan rådet eller tar fram det igen.",
         "# Paus och tillbaka",
@@ -579,6 +581,7 @@
       ["Tab", "Nästa grupp. Skift och Tab: den förra"],
       ["R", "Dit det brinner. En gång till: nästa ställe"],
       ["T Y U", "Med en grupp vald: Anfall, Storma, Gå"],
+      ["Backsteg", "Reträtt, när gruppen är låst i strid"],
       ["J K N", "Vänster om, Höger om, Halt"],
       ["O P", "Fler rader, Färre rader"],
       ["L I M", "Dela, Slå ihop, Mata"]
@@ -622,7 +625,7 @@
       ["Dubbeltryck", "På en egen grupp, på telefonen: öppnar arméfliken med gruppen vald"],
       ["Rutan att kryssa i", "I arméfliken: lägger till en grupp"],
       ["Porträttet", "I arméfliken: visar var gruppen är på kartan. Vid tummen på telefonen: öppnar arméfliken"],
-      ["Knapparna vid tummen", "Anfall, Storma och Halt. Är Algot eller Holger vald: det han kan göra, och Hem. Krysset släpper gruppen"],
+      ["Knapparna vid tummen", "Anfall, Storma (eller Reträtt) och Halt. Är Algot eller Holger vald: det han kan göra, och Hem. Krysset släpper gruppen"],
       ["Skicka vid porträttet", "Väljer Sixten eller Major. Tryck sedan på ett hus eller en ruta"]
     ] },
     { "titel": "Bygget", "rader": [
