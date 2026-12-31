@@ -152,6 +152,7 @@ Inte provat: på en riktig telefon eller platta, och med en människa som spelar
 - **Ett engångsråd som väntar när man sparar är borta efter laddning.** Rådgivaren räknar det som sagt i samma stund som han kommer på det, och kön följer inte med i sparfilen. Det gäller bara den som sparar medan ett larm eller kriget håller rådet inne.
 - **När ingen slåss kommer raderna om gården**, också om en armé är på väg och spelaren har varit vid larmet. Då kan rådet om logen fortfarande vara det som hjälper.
 - **Småpratet om regnet kommer i rutan när det är lugnt**, som det andra småpratet: tidigast 30 sekunder efter en strid eller ett larm, och högst en gång på 90 sekunder. Under en strid kommer det inte.
+- **Gubbens gäng håller inte inne råden.** Med platserna slåss gänget från början av matchen. Rådgivaren och hörnet frågar samma regel (`Advisor.HoldsAdvice`): bara soldaterna ur logen och gubben gör att råden om gården väntar. En låtsad nybörjare, 24 matcher per karta, de första 20 minuterna: hörnet väntar i snitt 86 sekunder på Slätten (128 förut) och 69 på Grannarna (85), och den längsta stunden i ett är som mest 109 och 117 sekunder (243 och 117). Rådgivaren blir ändå tyst i ungefär tre minuter som längst, lika före och efter. Den tystnaden är längre än någon stund av strid i matcherna, så den har en annan orsak också. Den är inte undersökt.
 
 ## Så provas det
 

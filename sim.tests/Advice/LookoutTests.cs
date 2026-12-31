@@ -171,6 +171,30 @@ public class LookoutTests
     }
 
     /// <summary>
+    /// Med platserna slåss gubbens gäng från början av matchen. Tystnade rådgivaren då fick den som är ny inga råd om gården i flera minuter.
+    /// </summary>
+    [Theory, InlineData("ganget", false), InlineData("gubben", true), InlineData("hogaffelgardet", true)]
+    public void OnlyTheGangFightsWithoutHoldingBackTheAdvice(string unit, bool holds)
+    {
+        var s = new Farm(start: new TilePoint(5, 5)).State;
+        var never = new Lesson(Array.Empty<Sim.Campaign.MissionCondition>(), new[] { new Sim.Campaign.MissionCondition(Sim.Campaign.ConditionKind.Traps, -1, 9) }, "Bygg fiskeboden.");
+        var advisor = Sixten(never);
+        Listen(s, advisor, 50);
+        var ourMen = Send(s, unit, unit == "gubben" ? 1 : 5, 0, new TilePoint(26, 20));
+        var theirMen = Send(s, "hogaffelgardet", 5, 1, new TilePoint(30, 20));
+        int fought = 0, war = 0;
+        Listen(s, advisor, 600, () =>
+        {
+            foreach (var p in s.People) if (p.Group == ourMen.Id || p.Group == theirMen.Id) p.Mood = 90;
+            if (s.People.Any(p => p.Group == ourMen.Id && p.CombatTicks > 0 && p.Foe >= 0)) fought++;
+            if (advisor.IsWar) war++;
+        });
+        Assert.True(fought > 200, $"de slogs i {fought} tick");
+        Assert.Equal(holds, war > 200);
+        if (!holds) Assert.Equal((0, never), (war, advisor.Current));
+    }
+
+    /// <summary>
     /// Sjätte speltestet, uppdrag 6: tre dörrvakter var beställda och väntade på lock, och Sixten bad om att få rekryterna till räfsor.
     /// </summary>
     [Theory]

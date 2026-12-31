@@ -512,7 +512,7 @@ public partial class Hud : CanvasLayer
         ShowPointer();
         KeepPhone();
         _overMap.Visible = !Reading;
-        Order.Update(delta, _alarms.Visible, Fights || _alarms.Any, Match.Speed > 0);
+        Order.Update(delta, _alarms.Visible, _anyFights || _alarms.Any, Match.Speed > 0);
         _refresh -= delta;
         if (_refresh > 0) return;
         _refresh = RefreshSeconds;
@@ -539,7 +539,8 @@ public partial class Hud : CanvasLayer
         if (_mapSheet is null || MapOpen) _minimap.Refresh();
         CircleMap();
         var fighters = Alarms.Fighters(this).ToList();
-        Fights = fighters.Count > 0;
+        _anyFights = fighters.Count > 0;
+        Fights = fighters.Any(p => p.Unit < 0 || Advisor.HoldsAdvice(Data.Units[p.Unit]));
         SeesFight = fighters.Any(p => World.PositionOf(p) is { } at && Sees(at));
         _alarms.Refresh(fighters);
         CircleTab();
@@ -1161,8 +1162,11 @@ public partial class Hud : CanvasLayer
     /// <summary>Slåss våra soldater på den del av kartan som syns?</summary>
     public bool SeesFight { get; private set; }
 
-    /// <summary>Slåss någon av våra, i bild eller inte?</summary>
+    /// <summary>Slåss någon av våra soldater eller gubben, i bild eller inte? Gubbens gäng räknas inte (Advisor.HoldsAdvice).</summary>
     public bool Fights { get; private set; }
+
+    /// <summary>Också gubbens gäng. Då är det inte lugnt nog för småprat.</summary>
+    private bool _anyFights;
 
     /// <summary>R och ett tryck på larmet: till det viktigaste som syns. Svarar false när inga larm gör det.</summary>
     public bool FollowAlarm() => _alarms.Follow();
