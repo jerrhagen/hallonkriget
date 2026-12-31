@@ -95,7 +95,12 @@ public partial class TopBar : PanelContainer
         var book = new IconButton(Icons.Symbol("bok"), Key) { IconSize = Picture };
         book.OnPress(() => _menu.OpenBook(null));
         _hud.Card.Explain(book, c => c.Title("Gårdsboken (B)").Line("Peka på ett hus, en vara eller en soldat och tryck B, så slås sidan upp."));
-        _log.OnPress(_news.Toggle);
+        _log.OnPress(() =>
+        {
+            _news.Toggle();
+            // Knappens ruta låg annars över listan som just kom fram.
+            if (_news.Visible) _hud.Card.PutAway();
+        });
         _hud.Card.Explain(_log, c => c.Title("Vad som har hänt"));
         var right = new HBoxContainer();
         right.AddThemeConstantOverride("separation", Between);
