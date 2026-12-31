@@ -512,7 +512,7 @@ public partial class Hud : CanvasLayer
         ShowPointer();
         KeepPhone();
         _overMap.Visible = !Reading;
-        Order.Update(delta, _alarms.Visible, _fights || _alarms.Any, Match.Speed > 0);
+        Order.Update(delta, _alarms.Visible, Fights || _alarms.Any, Match.Speed > 0);
         _refresh -= delta;
         if (_refresh > 0) return;
         _refresh = RefreshSeconds;
@@ -539,7 +539,7 @@ public partial class Hud : CanvasLayer
         if (_mapSheet is null || MapOpen) _minimap.Refresh();
         CircleMap();
         var fighters = Alarms.Fighters(this).ToList();
-        _fights = fighters.Count > 0;
+        Fights = fighters.Count > 0;
         SeesFight = fighters.Any(p => World.PositionOf(p) is { } at && Sees(at));
         _alarms.Refresh(fighters);
         CircleTab();
@@ -1162,7 +1162,7 @@ public partial class Hud : CanvasLayer
     public bool SeesFight { get; private set; }
 
     /// <summary>Slåss någon av våra, i bild eller inte?</summary>
-    private bool _fights;
+    public bool Fights { get; private set; }
 
     /// <summary>R och ett tryck på larmet: till det viktigaste som syns. Svarar false när inga larm gör det.</summary>
     public bool FollowAlarm() => _alarms.Follow();

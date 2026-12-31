@@ -124,6 +124,51 @@ public class AlarmBookTests
         Assert.False(_book.Any);
     }
 
+    /// <summary>Kommer ett larm till medan ett ligger kvar är bara det nya något att säga. Förut kom det gamla en gång till på köpet.</summary>
+    [Fact]
+    public void AnAlarmIsToldOnceAlsoWhenOthersComeAfterIt()
+    {
+        var hero = new Alarm(AlarmKind.Hero, "gubben", There, "Algot ger snart upp");
+        var group = new Alarm(AlarmKind.Group, "grupp1", There, "gruppen");
+        var told = new List<string>();
+        void Go(int seconds, params Alarm[] now)
+        {
+            for (int i = 0; i < seconds; i++)
+            {
+                _book.Update(1, now, _ => false);
+                told.AddRange(_book.Untold(3).Select(a => a.Text));
+            }
+        }
+        Go(3, hero);
+        Go(3, hero, group);
+        Go(3, hero, group, House);
+        Assert.Equal(new[] { "Algot ger snart upp", "gruppen", "huset" }, told);
+        // Humöret pendlar kring gränsen: det är samma larm, och det kommer inte igen.
+        for (int i = 0; i < 10; i++)
+        {
+            Go(4);
+            Go(4, hero);
+        }
+        Assert.Equal(3, told.Count);
+        Go((int)AlarmBook.Fresh + 1);
+        Go(1, hero);
+        Assert.Equal("Algot ger snart upp", told[^1]);
+        Assert.Equal(4, told.Count);
+    }
+
+    /// <summary>På telefonen finns en rad. Det andra larmet berättas när det får den, och inte det första en gång till.</summary>
+    [Fact]
+    public void AnAlarmWithoutARowIsToldWhenItGetsOne()
+    {
+        var group = new Alarm(AlarmKind.Group, "grupp1", There, "gruppen");
+        _book.Update(1, new[] { House }, _ => false);
+        Assert.Equal("huset", Assert.Single(_book.Untold(1)).Text);
+        _book.Update(1, new[] { House, group }, _ => false);
+        Assert.Empty(_book.Untold(1));
+        Run((int)AlarmBook.Least, false, group);
+        Assert.Equal("gruppen", Assert.Single(_book.Untold(1)).Text);
+    }
+
     [Fact]
     public void ANewMatchStartsQuiet()
     {

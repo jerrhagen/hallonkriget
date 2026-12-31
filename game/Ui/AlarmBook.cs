@@ -59,7 +59,7 @@ public sealed class AlarmBook
     {
         public required Alarm Alarm;
         public double Shown, Seen, Absent;
-        public bool Done;
+        public bool Done, Told;
     }
 
     private readonly List<Entry> _entries = new();
@@ -104,6 +104,22 @@ public sealed class AlarmBook
         _entries.RemoveAll(e => e.Done && e.Absent >= Fresh);
         Sort();
         return raised;
+    }
+
+    /// <summary>
+    /// Larmen på de översta raderna som inte har berättats än. Vart och ett svarar den med en gång, när det först får en rad: kommer det ett
+    /// till medan det förra ligger kvar är bara det nya något att säga.
+    /// </summary>
+    public IReadOnlyList<Alarm> Untold(int rows)
+    {
+        var fresh = new List<Alarm>();
+        foreach (var (alarm, _) in Rows.Take(rows))
+        {
+            if (_entries.Find(e => e.Alarm.Key == alarm.Key) is not { Told: false } e) continue;
+            e.Told = true;
+            fresh.Add(alarm);
+        }
+        return fresh;
     }
 
     /// <summary>Spelaren har tryckt på larmet och är på väg dit.</summary>

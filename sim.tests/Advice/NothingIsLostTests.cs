@@ -20,12 +20,12 @@ public class NothingIsLostTests
         public readonly AdvisorTurns Turns;
         public readonly GameState State = TestMission.Start(""" "start": { "stock": { "brador": 5, "sten": 5 }, "people": { "barare": 3 } }, "buildings": ["brunnen"], "goals": [ { "make": "agg" } ]""");
         private double _shown;
-        public bool Watched = true;
+        public bool Watched = true, Fights;
 
         public Corner(IReadOnlyList<Lesson> lessons, Faction faction = Faction.Torpet)
         {
             var advisor = new Advisor(AdvisorLines.Parse(TestData.Read("radgivare.json"), faction), 0) { Lessons = lessons };
-            Turns = new AdvisorTurns(() => Order) { Say = Say, Missed = (_, line) => Log.Add(line), Advice = () => null, IsWatched = () => Watched };
+            Turns = new AdvisorTurns(() => Order) { Say = Say, Missed = (_, line) => Log.Add(line), Advice = () => null, IsWatched = () => Watched, Fights = () => Fights };
             Turns.Attach(State, 0, advisor);
         }
 
@@ -41,7 +41,7 @@ public class NothingIsLostTests
         {
             for (double t = 0; t < seconds; t += Frame)
             {
-                Order.Update(Frame, alarm, alarm, running);
+                Order.Update(Frame, alarm, alarm || Fights, running);
                 Turns.Update(Frame, running);
                 if (Said.Count > 0 && !alarm && running)
                 {
@@ -114,6 +114,72 @@ public class NothingIsLostTests
         corner.Watched = true;
         corner.Run(120);
         Assert.Equal(said, corner.Said.Count);
+    }
+
+    private static readonly Hallonkriget.Sim.Campaign.MissionCondition[] None = Array.Empty<Hallonkriget.Sim.Campaign.MissionCondition>();
+
+    /// <summary>Medan någon av våra slåss är det striden som ska synas. Rådet om gården kommer när den är över.</summary>
+    [Fact]
+    public void AdviceAboutTheFarmWaitsWhileOurOwnAreFighting()
+    {
+        const string loge = "Det finns utrustning till sex, men inte en enda rekryt.", once = "Alla på en gång, annars går de hem en i taget.";
+        var corner = new Corner(new[] { new Lesson(None, None, once) }) { Fights = true };
+        corner.Run(1);
+        corner.Turns.Tick(new Remark(0, "Något om kafferepet.", null), null);
+        corner.Turns.Tick(new Remark(0, once, null), null);
+        corner.Run(20);
+        Assert.Empty(corner.Said);
+        corner.Fights = false;
+        corner.Run(40);
+        Assert.Equal(new[] { "Något om kafferepet.", once }, corner.Said.Select(r => r.Text));
+        Assert.Empty(corner.Log);
+
+        // Varar striden länge står det i loggen i stället. Rådet som bara sägs en gång väntar ändå.
+        corner = new Corner(new[] { new Lesson(None, None, once) }) { Fights = true };
+        corner.Run(1);
+        corner.Turns.Tick(new Remark(0, loge, null), null);
+        corner.Turns.Tick(new Remark(0, once, null), null);
+        corner.Run(300);
+        Assert.Empty(corner.Said);
+        Assert.Equal(new[] { loge }, corner.Log);
+        corner.Fights = false;
+        corner.Run(40);
+        Assert.Equal(new[] { once }, corner.Said.Select(r => r.Text));
+    }
+
+    /// <summary>Det Sixten sade i logen är en varning, och de fick komma mitt i en strid. Bara de som handlar om striden får det.</summary>
+    [Fact]
+    public void OnlyWarningsAboutTheFightComeInIt()
+    {
+        var inFight = Enum.GetValues<WarningKind>().Where(Attention.IsAboutFight);
+        Assert.Equal(new[] { WarningKind.HouseFalls, WarningKind.ThicketFalls, WarningKind.ThicketJam, WarningKind.ArmyComes, WarningKind.ArmyTakes, WarningKind.ArmyToThicket }, inFight);
+        var corner = new Corner(Array.Empty<Lesson>()) { Fights = true };
+        corner.Run(1);
+        corner.Turns.Tick(new Remark(0, "Sex utan rekryt.", WarningKind.GearWithoutRecruits), null);
+        corner.Turns.Tick(new Remark(0, "De har ingen sylt.", WarningKind.ThicketJam), null);
+        Assert.DoesNotContain(corner.Said, r => r.Warning == WarningKind.GearWithoutRecruits);
+        // Hur en annan strid gick får komma som förut.
+        corner = new Corner(Array.Empty<Lesson>()) { Fights = true };
+        corner.Run(1);
+        corner.Turns.Tick(null, new BattleWords("Striden vid bodarna är över.", false, "vunnet"));
+        corner.Run(Attention.Patience + 2);
+        Assert.Single(corner.Said);
+    }
+
+    /// <summary>Pratet om regnet går samma väg: inte i en strid, och inte förrän det har varit lugnt en stund.</summary>
+    [Fact]
+    public void SmallTalkWaitsUntilTheFightHasBeenOverForAWhile()
+    {
+        string rain = AdvisorLines.Parse(TestData.Read("radgivare.json"), Faction.Torpet).Chatter.Single(l => l.StartsWith("När det regnar", StringComparison.Ordinal));
+        var corner = new Corner(Array.Empty<Lesson>()) { Fights = true };
+        corner.Run(1);
+        corner.Turns.Tick(new Remark(0, rain, null), null);
+        corner.Run(60);
+        corner.Fights = false;
+        corner.Run(Attention.Calm - 1);
+        Assert.Empty(corner.Said);
+        corner.Run(3);
+        Assert.Equal(rain, Assert.Single(corner.Said).Text);
     }
 
     [Fact]

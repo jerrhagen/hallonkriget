@@ -80,6 +80,11 @@ public sealed class Attention
     public static Weight Of(WarningKind kind) => kind is WarningKind.HouseFalls or WarningKind.ThicketFalls or WarningKind.ArmyComes or WarningKind.ArmyTakes or WarningKind.ArmyToThicket
         ? Weight.Alarm : Weight.News;
 
+    /// <summary>
+    /// Handlar varningen om striden? De andra, som utrustningen i logen, väntar medan någon av våra slåss: då är det striden som ska synas.
+    /// </summary>
+    public static bool IsAboutFight(WarningKind kind) => Of(kind) == Weight.Alarm || kind == WarningKind.ThicketJam;
+
     // ---- Vad raderna handlar om ----
 
     /// <summary>Snåret och striden: där har rådgivaren något att säga om vad man gör.</summary>

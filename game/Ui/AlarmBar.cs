@@ -83,9 +83,9 @@ public sealed partial class AlarmBar : VBoxContainer
         bool raised = _book.Update(_since, Now(fighters), at => !_hud.Blocked && !_hud.Reading && !_hud.MapOpen && _hud.Sees(WorldView.TileCenter(at)));
         _since = 0;
         ShowRows();
-        if (!raised) return;
-        GameAudio.Instance?.Play(Attention.AlarmSound);
-        if (Visible) Spoken?.Invoke($"{Catalog.ShortClock(_hud.State.Clock)} Larm: {Said}");
+        if (raised) GameAudio.Instance?.Play(Attention.AlarmSound);
+        // Bara det som är nytt. Det som redan stod där har den som läser listan fått en gång.
+        foreach (var alarm in _book.Untold(_rows.Count)) Spoken?.Invoke($"{Catalog.ShortClock(_hud.State.Clock)} Larm: {alarm.Text}");
     }
 
     private void ShowRows()
