@@ -100,6 +100,7 @@ I ett vanligt fönster syns två rader, och med Algot vald en och en halv, för 
 ## Ser ut som fel men är det inte
 
 - **"Räkningen har just börjat" och 100 % på alla rader** i Hela gården efter `--spola`: räkningen börjar när gränssnittet kopplas på, och spolningen går utan det.
+- **Dagboken säger 65 minuter och slutscenen en vecka och två dagar** i kommandot under punkt 1: `--spola=80` spolar femton minuter förbi vinsten. I en vanlig match står allt still när den är avgjord.
 - **Escape stänger inte lobbyn.** Det är med flit, för där sitter fler och väntar. Man går med Lämna.
 - **Q med en grupp vald** tar fram stigen utan att något syns i arméfliken. Muspekaren blir en spade.
 - **Hus som står still visar högst fem** (`Bottlenecks.Most`).
