@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Game.Net;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
@@ -268,7 +269,7 @@ public sealed partial class Mascots
         if (k.AskedHouse != b.Id) (k.AskedHouse, k.AskedAt) = (b.Id, Now);
         // Den som får vänta länge lägger sig.
         bool tired = !warning && Now - k.AskedAt > 100 * Second;
-        string name = b.Def.Name;
+        string name = NarratorLines.Small(b.Def.Name);
         var post = Yardside(b, $"rad{b.Id}", -60, 30, tired ? MascotPose.Lie : MascotPose.Sit,
             tired ? $"Väntar vid {name}. Har lagt sig." : k.Pet.IsCat ? $"Sitter vid {name}. Har sagt vad som behövs." : $"Vaktar {name} tills det är åtgärdat.", 1) with { Going = $"På väg till {name}.", Pace = MascotPace.Trot };
         if (warning) (k.Errand, k.ErrandUntil) = (post, Now + 40 * Second);
