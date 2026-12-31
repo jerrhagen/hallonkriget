@@ -28,7 +28,8 @@ public sealed partial class Relief : Node
     private readonly int _cw, _ch;
     private readonly float[] _lift;
 
-    private readonly List<(Node2D Node, Vector2 From)> _following = new();
+    /// <summary>Noden, var dess förälder står och dess rityta, som är densamma så länge noden finns.</summary>
+    private readonly List<(Node2D Node, Vector2 From, Rid Item)> _following = new();
     private readonly HashSet<ulong> _known = new();
 
     /// <summary>Den högsta lyftningen på kartan, i världspixlar: så långt under bildens kant kan något stå och ändå synas.</summary>
@@ -114,7 +115,7 @@ public sealed partial class Relief : Node
     internal void Follow(Node2D node, Vector2 from)
     {
         if (node is Lay.ILiftsItself) return;
-        if (_known.Add(node.GetInstanceId())) _following.Add((node, from));
+        if (_known.Add(node.GetInstanceId())) _following.Add((node, from, node.GetCanvasItem()));
     }
 
     /// <summary>Ställer en nod som står still (Lay.Stand): lyft efter marken under dess Position, och skjuvad efter lutningen över bredden lean.</summary>
@@ -136,20 +137,22 @@ public sealed partial class Relief : Node
     {
         for (int i = _following.Count - 1; i >= 0; i--)
         {
-            var (node, from) = _following[i];
-            if (!IsInstanceValid(node) || node.IsQueuedForDeletion())
+            var (node, from, item) = _following[i];
+            if (!IsInstanceValid(node))
             {
                 _following.RemoveAt(i);
                 continue;
             }
+            // Den som är långt utanför bilden ställs dit när hen kommer in i den
+            if (node is PersonView { IsFar: true }) continue;
             var t = node.Transform;
             t.Origin = new Vector2(t.Origin.X, t.Origin.Y - LiftAt(from + t.Origin));
-            RenderingServer.CanvasItemSetTransform(node.GetCanvasItem(), t);
+            RenderingServer.CanvasItemSetTransform(item, t);
         }
         if (_known.Count > _following.Count * 2 + 64)
         {
             _known.Clear();
-            foreach (var (node, _) in _following) _known.Add(node.GetInstanceId());
+            foreach (var (node, _, _) in _following) _known.Add(node.GetInstanceId());
         }
     }
 

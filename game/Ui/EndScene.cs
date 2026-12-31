@@ -53,7 +53,8 @@ public partial class EndScene : CanvasLayer
         ShowPicture();
     }
 
-    private bool _showsFarm;
+    /// <summary>Ligger dagboken eller statistiken framme, i stället för bilden?</summary>
+    private bool _onPage;
 
     /// <summary>Statistiken handlar om husen och varorna, så efter ett slagfält finns den inte.</summary>
     private (string, Action)? Statistics => _hud.IsField ? null : ("Statistik", ShowFarm);
@@ -61,22 +62,22 @@ public partial class EndScene : CanvasLayer
     /// <summary>Statistiken: bladet Hela gården, för den som vill se i lugn och ro hur det gick till.</summary>
     private void ShowFarm()
     {
-        _showsFarm = true;
+        _onPage = true;
         // Lobbyns knapp försvinner med bladet.
         (_lobby, _lobbyLine) = (null, null);
         _place.Clear();
         _place.AddChild(new FarmPage(_hud, ShowPicture, over: true));
     }
 
-    /// <summary>Escape.</summary>
-    public void PutAwayFarm()
+    /// <summary>Escape, och telefonens bakåt: från dagboken eller statistiken till bilden.</summary>
+    public void PutAwayPage()
     {
-        if (_showsFarm) ShowPicture();
+        if (_onPage) ShowPicture();
     }
 
     private void ShowPicture()
     {
-        _showsFarm = false;
+        _onPage = false;
         var left = EndPicture.Left.Of(_hud.State, Decided ? _winner : -1);
         _place.Clear();
         if (Phone.IsOn)
@@ -155,6 +156,9 @@ public partial class EndScene : CanvasLayer
 
     public void ShowDiary()
     {
+        _onPage = true;
+        // Lobbyns knapp försvinner med bilden, och dagboken får en egen.
+        (_lobby, _lobbyLine) = (null, null);
         _place.Clear();
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 10);
