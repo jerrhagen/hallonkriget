@@ -1,23 +1,21 @@
 # Kriget börjar tidigare: gubbens kamrater
 
-31 december 2026, grenen `claude/tidigt-krig`. Ett försök: det går in bara om Aron säger ja.
+31 december 2026, grenen `claude/tidigt-krig`. Aron har sagt ja till namnen och till att gänget följer valet Platser.
 
 ## Kort svar
 
-**Det håller för två gårdar. Med fyra datorer finns en nackdel att ta ställning till.** Algot och Holger har fyra kamrater var från start: **Kortlaget** på Torpet och **Jaktlaget** på Storgården. Den som skickar dem till en plats med gubben får på normal sitt första slagsmål efter några minuter i stället för nästan en halvtimme. Den låtsade nybörjaren vinner ungefär lika ofta som förut och förlorar aldrig ett hus före minut 20.
+**Det håller när två gårdar möts, och bara där finns det.** Algot och Holger har fyra kamrater var från start: **Kortlaget** på Torpet och **Jaktlaget** på Storgården. Den som skickar dem till en plats med gubben får på normal sitt första slagsmål efter några minuter i stället för nästan en halvtimme. Den låtsade nybörjaren vinner ungefär lika ofta som förut och förlorar aldrig ett hus före minut 20.
 
-Nackdelen: på **Hallonbacken**, med fyra datorer mot varandra, är fler matcher oavgjorda efter två timmar än förut, 39 av hundra mot 25. Mer om det längre ner.
+**Med fyra gårdar är matchen som förut.** Där blev för många matcher mellan datorer oavgjorda med gänget. Det är nästa steg, och talen står längre ner. Det enda nya är att rådgivaren också visar nästa plats.
 
 Gänget följer valet **Platser**. Utan platser är spelet exakt som förut.
 
 ![Överst Kortlaget, underst Jaktlaget](bilder/kortlaget_och_jaktlaget.jpg)
 
-## Att säga ja eller nej till
+## Det som är bestämt
 
-1. **Ska det in?** Jag föreslår ja.
-2. **Namnen.** Kortlaget och Jaktlaget är förslag. De står i `data/units.json` och nämns i råden, berättarens rader och handboken.
-3. **Följa valet Platser?** Så är det byggt. Ett eget val, eller att de alltid är med, är en liten ändring på ett ställe (`GameState.HasGang`).
-4. **Hallonbacken.** Tre vägar: ta det som det är, låta gänget bara finnas på kartorna för två (en rad i `GameState.HasGang`, och så ska två råd och en mening i boken ändras), eller låta grenen vänta. Jag föreslår att ta det som det är, för det är mätt med fyra datorer mot varandra. En människa mot tre datorer, eller fyra kompisar, är inte mätt.
+- **Namnen** är Kortlaget och Jaktlaget. De står i `data/units.json` och nämns i råden, berättarens rader och handboken.
+- **Valet Platser** avgör om de är med, tillsammans med antalet gårdar i matchen. Regeln står på ett ställe (`GameState.HasGang`). Två gårdar på en karta för fyra har sina gäng, och två mot två har inga.
 
 ## Vad de gör
 
@@ -117,27 +115,9 @@ Första slaget kommer före minut 15 i alla matcher, utom på Grannarna där det
 
 **Svår mot normal på Slätten:** svår vinner 86 av hundra, på 61 minuter. Så ska det vara. (Före, mätt utan platser: 80.)
 
-**Hallonbacken, fyra datorer**
-
-204 matcher före. Efter är det två mätningar på 204 var, den andra på den slutliga koden, och de säger samma sak.
-
-| Av hundra | Före | Efter, första | Efter, andra |
-|---|---|---|---|
-| Startplats 1 | 13,2 | 17,2 | 12,3 |
-| Startplats 2 | 19,6 | 14,7 | 13,7 |
-| Startplats 3 | 23,5 | 18,1 | 25 |
-| Startplats 4 | 19,1 | 11,8 | 9,3 |
-| Torpet | 35,8 | 30,4 | 29,9 |
-| Storgården | 39,7 | 31,4 | 30,4 |
-| **Oavgjort efter 120 minuter** | **24,5** | **38,2** | **39,7** |
-
-Lägren är jämna. Startplatserna är inte det: plats 3 vinner ungefär dubbelt så ofta som plats 4. Före var det plats 1 som låg sämst, med ungefär lika stort avstånd till plats 3.
-
-Det oavgjorda har ökat mer än slumpen kan förklara. Utan platser var det 28,9 före. Oavgjort betyder att mätningen slutar efter två timmar, inte att spelet gör det. De matcher som avgörs är lika långa som förut, 89 minuter.
-
 ## Felet jag hittade på vägen
 
-I min första version var gänget med hela matchen, och mellan datorer märktes det sent. På Grannarna blev matcherna sex minuter längre, och på Hallonbacken slutade 46 av hundra oavgjort i stället för 25. Jag trodde först att det var för att de räknades som försvarare vid husen, men det hjälpte inte att ta bort det. Då stängde jag av en sak i taget (200 matcher på Grannarna per rad):
+I min första version var gänget med hela matchen, och mellan datorer märktes det sent. På Grannarna blev matcherna sex minuter längre, och på Hallonbacken, med fyra datorer, slutade 46 av hundra oavgjort i stället för 25. Jag trodde först att det var för att de räknades som försvarare vid husen, men det hjälpte inte att ta bort det. Då stängde jag av en sak i taget (200 matcher på Grannarna per rad):
 
 | | Avgörs med förråden, av hundra | Längd |
 |---|---|---|
@@ -149,9 +129,25 @@ I min första version var gänget med hela matchen, och mellan datorer märktes 
 | Datorns stannar hemma när armén finns | 44 | 65 min |
 | Och går inte ut mitt i ett anfall | 47,5 | 65 min |
 
-De fyra sista raderna har också regeln om husen, och den allra sista är den som är byggd. Det var alltså mest det sena gänget som störde, inte de tidiga mötena. Med de här reglerna sjönk det oavgjorda på Hallonbacken från 46 till 39 av hundra, men inte ända ner till 25.
+De fyra sista raderna har också regeln om husen, och den allra sista är den som är byggd. Det var alltså mest det sena gänget som störde, inte de tidiga mötena. Matcherna avgörs också oftare vid snåret än förut. På Grannarna avgörs 48 av hundra med förråden (600 matcher), mot 57 före (800 matcher), och de är tre minuter längre. Den sista biten har jag ingen säker förklaring till.
 
-Matcherna avgörs också oftare vid snåret än förut. På Grannarna avgörs 48 av hundra med förråden (600 matcher), mot 57 före (800 matcher), och de är tre minuter längre. Den sista biten har jag ingen säker förklaring till.
+## Fyra gårdar: nästa steg
+
+Gänget är inte med där i dag. Så här blev Hallonbacken med fyra datorer när det var med, i två mätningar på 204 matcher var:
+
+| Av hundra | Utan gäng | Med, första | Med, andra |
+|---|---|---|---|
+| Startplats 1 | 13,2 | 17,2 | 12,3 |
+| Startplats 2 | 19,6 | 14,7 | 13,7 |
+| Startplats 3 | 23,5 | 18,1 | 25 |
+| Startplats 4 | 19,1 | 11,8 | 9,3 |
+| Torpet | 35,8 | 30,4 | 29,9 |
+| Storgården | 39,7 | 31,4 | 30,4 |
+| **Oavgjort efter 120 minuter** | **24,5** | **38,2** | **39,7** |
+
+Det oavgjorda ökade mer än slumpen kan förklara. Plats 3 vann ungefär dubbelt så ofta som plats 4. Utan gäng är det plats 1 som ligger sämst, med ungefär lika stort avstånd.
+
+**Att pröva:** gänget kommer tillbaka från stugan bara i början av matchen. Den som ger upp efter minut 20 eller 30 stannar hemma för gott. Det ändrar också matcherna med två gårdar, så då behöver allt mätas om.
 
 ## Hur starka de är
 
@@ -181,17 +177,19 @@ Vakten i hallonsnåret blir trött av hunger och av kafferaster den missar. Det 
 
 ## Prov
 
-Allt blev noll fel. Reglerna är provade hopslagna med `main` från klockan 09.44 (UTC); det som har kommit in sedan dess rör inte reglerna, bara en text i boken.
+Allt blev noll fel.
 
-- Hela testsviten: 1 821 tester, och 149 för nätet.
-- Utan platser: alla 25 kontrollsummor är lika med `main`, och alla 30 uppdrag är vunna på samma sätt rad för rad.
-- `main` slogs ihop en gång till sent, och en del prov är från strax före den hopslagningen: långkörningarna (`NothingGetsStuck` med 14, varuräkningen och sparning mitt i strid med 4), fyra spelare över nätet och slumpklicken i uppdragen (10 000 steg).
-- Två spelare över nätet med platser, och slumpklicken i en match och på sidorna, på datorn och telefonen, och hela Gårdsboken: körda på koden efter den hopslagningen.
+- **Fyra gårdar med platser är exakt som i `main`:** samma kontrollsummor på Hallonbacken på lätt, normal och svår, nittio minuter var.
+- **Utan platser är allt exakt som i `main`:** alla 25 summor, och alla 30 uppdrag vunna på samma sätt rad för rad.
+- **Två gårdar med platser** har samma summor före och efter att fyra gårdar togs bort. Tabellerna gäller alltså fortfarande.
+- Hela testsviten, på reglerna som de är nu.
+- Två spelare över nätet med platser, och slumpklicken i en match och på sidorna, på datorn och telefonen. De är körda strax innan fyra gårdar togs bort.
+- Långkörningarna (`NothingGetsStuck` med 14, varuräkningen och sparning mitt i strid med 4), fyra spelare över nätet och slumpklicken i uppdragen. De är körda innan reträtten kom in i `main`.
 
-Mätningarna i tabellerna är gjorda strax före de sista hopslagningarna. De ändringarna (gränsfall i striden och reträtten, som datorn inte använder) bör inte flytta talen, men tabellerna är inte körda om, utom Hallonbacken.
+Mätningarna i tabellerna är gjorda strax före de sista hopslagningarna. De ändringarna (gränsfall i striden och reträtten, som datorn inte använder) bör inte flytta talen, men tabellerna är inte körda om.
 
 ## Det som återstår
 
-- Ingen människa har spelat med dem än. Mätningarna säger att balansen mellan två gårdar håller, inte att det är roligt.
+- Ingen människa har spelat med dem än. Mätningarna säger att balansen håller, inte att det är roligt.
 - På Slätten kan de första mötas efter två minuter på normal, om båda går raka vägen. Det går bara att förlora mötet, inte något hus.
 - Bilden med allt folk har vuxit med 1,6 MB, eftersom det är åtta nya figurer.

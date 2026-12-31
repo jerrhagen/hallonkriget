@@ -200,7 +200,7 @@
         "Platserna finns på alla kartor med gårdar. Vill du spela utan dem väljer du Utan vid Platser innan matchen börjar. I kampanjen finns inga.",
         "# Så tar du en plats",
         "Klicka på Algot eller Holger och högerklicka på platsen. När han har stått där i {ord:platser.take_seconds} sekunder, utan någon fiende inom {ord:platser.clear_radius} rutor, hissar han gårdens vimpel. Den hänger kvar när han går.",
-        "När två gårdar möts har gubben sina kamrater med sig från start: Kortlaget på Torpet och Jaktlaget på Storgården. De är {ord:platser.gang} på varje gård, och du väljer dem som en vanlig grupp. Skicka dem till platsen tillsammans med gubben, så är han inte ensam när grannen kommer. De kan storma, men de tar inga hus.",
+        "När {=två} gårdar möts har gubben sina kamrater med sig från start: Kortlaget på Torpet och Jaktlaget på Storgården. De är {ord:platser.gang} på varje gård, och du väljer dem som en vanlig grupp. Skicka dem till platsen tillsammans med gubben, så är han inte ensam när grannen kommer. De kan storma, men de tar inga hus.",
         "Vill du ha en plats som är grannens gör du likadant. Då byts vimpeln. Soldater kan inte ta en plats, men så länge de står där kommer grannens gubbe inte åt den.",
         "# Det platserna ger",
         "Gården vars vimpel hänger där får en gåva om dagen, alltid vid samma klockslag:",
@@ -532,7 +532,7 @@
     "gubben": { "text": "Algot eller Holger, med salthagelbössa. Träffar var {ordning:units.gubben.hit_one_in} gång, och den som träffas går hem direkt. Den andra gubben tappar {units.gubben.hero_hit} i humör i stället.", "bra": "Ha honom nära hemmet, där han laddar om.", "akta": "Har {ord:units.gubben.max_shots} skott. Sedan har han bara käppen." },
     "vedtraven": { "text": "En vedkastare står bakom traven och kastar ved på fiender inom {ord:units.vedtraven.range} rutor.", "bra": "Bygg den där vägen är smal.", "akta": "Vedkatapulten når längre." },
     "hundkojan": { "text": "En hund i kedja, som biter fiender inom {ord:units.hundkojan.reach} rutor.", "bra": "Ställ den vid varor som katten brukar ta.", "akta": "Hunden behöver korv för att återhämta sig efter ett slagsmål." },
-    "ganget": { "text": "{Ord:platser.gang} kamrater till gubben, som är med från start när två gårdar möts med Platser. De kostar varken mat, kaffe eller sängar.", "bra": "Skicka dem med gubben till platserna, och låt dem storma.", "akta": "De tar inga hus och hindrar ingen från att ta ett. De förlorar mot riktiga soldater. Den som ger upp vilar hemma, och går ut igen när det är lugnt på gården." }
+    "ganget": { "text": "{Ord:platser.gang} kamrater till gubben, som är med från start när {=två} gårdar möts med Platser. De kostar varken mat, kaffe eller sängar.", "bra": "Skicka dem med gubben till platserna, och låt dem storma.", "akta": "De tar inga hus och hindrar ingen från att ta ett. De förlorar mot riktiga soldater. Den som ger upp vilar hemma, och går ut igen när det är lugnt på gården." }
   },
 
   "byt": { "kaffe": "ved" },
