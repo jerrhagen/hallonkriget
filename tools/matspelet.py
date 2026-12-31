@@ -49,7 +49,7 @@ FAR = {
     "sikt, svår, frö 2, 70 min, natt": [*LONG[:2], "--fro=2", "--bara-bodarna", "--svarighet=svar", "--sikt=ser", "--spola=70"] + NIGHT,
     "stora slaget, 1 min, natt": ["--karta=stora_slaget", "--dator", "--fro=71", "--spola=1"] + NIGHT,
 }
-FAR_ZOOMS = [0.2, 0.15, 0.1, 0.076, 0.06, 0.044]
+FAR_ZOOMS = [0.2, 0.15, 0.1, 0.076, 0.053, 0.044]  # längst ut, och strax före varje steg i gallringen (View/Overview.cs)
 PARTS = {
     "första bilden": r"första bilden (\d+) ms",
     "kod": r" kod ([\d.]+)/", "omritning": r"omritning ([\d.]+)/",
