@@ -313,6 +313,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Kopplar gränssnittet till en match. Görs om när ett sparat spel laddas.</summary>
     public void Attach(IMatch match, WorldView world, Camera2D camera)
     {
+        _objected.Clear();
         (Match, World, Camera) = (match, world, camera);
         // Vyn ritar kritringarna och läser samma lista som sidorna.
         World.SelectedGroups = _selectedGroups;
@@ -689,8 +690,36 @@ public partial class Hud : CanvasLayer
     /// </summary>
     public void Answered(int group)
     {
+        if (group >= 0) _objected.Remove(group);
+        Answer(group, VoiceMood.Ordered);
+    }
+
+    /// <summary>
+    /// En order att anfalla. Är gruppen så trött att den snart går hem muttrar den i stället, och det står ett ord över den. Den går ändå.
+    /// Bara en gång per order: den som klickar på samma fiende igen har redan fått svaret.
+    /// </summary>
+    public void AnsweredAttack(int group, int foe, int house)
+    {
+        var g = State.Groups[group];
+        if (Data.Units[g.Unit].Server || !GroupStatus.IsTired(this, g))
+        {
+            Answered(group);
+            return;
+        }
+        // Den som står still har fått ny order sedan dess, om den inte bara väntar på att den ska köras.
+        bool again = _objected.TryGetValue(group, out var last) && (last.Group, last.House) == (foe, house) && (g.Order != GroupOrder.Idle || State.TickCount - last.Tick < 2 * GameState.TicksPerSecond);
+        _objected[group] = (foe, house, State.TickCount);
+        Answer(group, again ? VoiceMood.Ordered : VoiceMood.Grumbling);
+        if (!again) PlaceWatch.Show(new PlaceWatch.Sign(g.Members[0], State.GroupCenter(g), "", Style.PaperLight) { Text = GroupStatus.TiredWord(this), Above = true });
+    }
+
+    /// <summary>Vad de trötta grupperna senast fick order att anfalla, och när.</summary>
+    private readonly Dictionary<int, (int Group, int House, int Tick)> _objected = new();
+
+    private void Answer(int group, VoiceMood mood)
+    {
         GameAudio.Instance?.Play("klick");
-        if (group >= 0) World.Answer(State.Groups[group], VoiceMood.Ordered);
+        if (group >= 0) World.Answer(State.Groups[group], mood);
     }
 
     /// <summary>En rad som bara står i loggen.</summary>
