@@ -135,7 +135,7 @@
         "# Flanken",
         "Ett slag från sidan eller bakifrån tar dubbelt så mycket humör, och den som redan slåss med någon har ryggen bar. Håll därför kvar fienden med en grupp och gå runt med en annan. Skott tar lika mycket från alla håll.",
         "# Storma",
-        "Räfsor, högafflar, ryttare och cyklister kan storma, med knappen bredvid Anfall i fliken Armé. De springer i {ord:units.rules.storm.seconds} sekunder, och första slaget tar mycket hårdare. Sedan är de andfådda i {ord:units.rules.storm.winded_seconds}. Vänta tills fienden är nära. Storma inte rakt på högafflar som står stilla, för de stoppar den som kommer springande.",
+        "Räfsor, högafflar, ryttare och cyklister kan storma, med knappen bredvid Anfall i fliken Armé. De springer i {ord:units.rules.storm.seconds} sekunder, och första slaget tar mycket hårdare. Sedan är de andfådda i {ord:units.rules.storm.winded_seconds}. Vänta tills fienden är nära. Storma inte rakt på högafflar som är sänkta framåt, för de stoppar den som kommer springande.",
         "# Reträtt",
         "Den som har en fiende intill sig är låst och lyder inte en order att gå. De andra går, och skjuter först när de är framme. Reträtt, på Stormas plats, får loss de låsta: gruppen springer {ord:units.rules.retreat.distance} rutor bakåt och ställer upp sig igen. Den som får ett slag i ryggen blir kvar, och de andra är andfådda.",
         "# Medaljen",
