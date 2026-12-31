@@ -2,7 +2,7 @@
 
 Allt spelaren läser är läst mot reglerna (`sim/`), talen (`data/`) och stilbeslutet från den 26 december (`docs/beslut.md`). Radnumren är de som gällde före rättningarna (8aaf00a).
 
-**Kort:** elva sakfel, alla rättade. Namnen är lika överallt. Tjugosex torra kvickheter om Sixten, Major och folket är bytta mot raka rader. Tolv förslag väntar på Aron, alla i det gömda (`data/gomt.json`). Inget hus, ingen vara, inget yrke och ingen enhet saknar text i boken.
+**Kort:** elva sakfel, alla rättade. Husens och platsernas namn skrivs lika överallt. Tjugosex torra kvickheter om Sixten, Major och folket är bytta mot raka rader. Tolv förslag väntar på Aron, alla i det gömda (`data/gomt.json`). Inget hus, ingen vara, inget yrke och ingen enhet saknar text i boken.
 
 ## Sakfel
 
@@ -30,7 +30,6 @@ Allt spelaren läser är läst mot reglerna (`sim/`), talen (`data/`) och stilbe
 | `game/Ui/SchoolView.cs:213` | Arbetar i Åkern, Arbetar i Ängen | Arbetar på åkern, Arbetar på ängen |
 | `game/View/Mascots.cs:271` | På väg till Boden. | På väg till boden. |
 | `game/Ui/Catalog.cs`, slagfälten | hönschocktrupper | chockhöns |
-| `data/berattaren.json:395` | en pyssling ur gummibandet | en pyssling ur Gummibandet, som rådgivaren |
 | `data/handboken.json:209`, `:210` | jakttornet | Jakttornet, som de andra platserna |
 | `data/handboken.json`, Tangenter | G: Grus | G: Grusväg, som rutan vid knappen |
 | `game/Ui/FingerWords.cs` | Rådet i Stenbacken säger "Ta Grusväg bredvid Stig", men på plattan står det Grus på knappen | Med fingrar säger rådet Grus |
@@ -98,6 +97,7 @@ Det gömda har en egen ton, som någon har valt ("fullt allvar", överst i `data
 
 - På plattan står det **Gärde** på knappen för gärdsgården (`game/Ui/BuildPage.cs:169`). Ett gärde är ett fält, inte en mur, men hela ordet är bredare än knappen. Rubriken i rutan säger Gärdsgård.
 - Knappen heter **Utbilda** och boken säger **lära upp**. Båda går att förstå.
+- Rådgivaren skriver förbandens namn med stor bokstav ("en ur Gummibandet"), och berättaren och dagboken med liten ("en pyssling ur gummibandet", "mellan räfsbrigaden och krattkompaniet"). Berättarens sätt är ett val i koden (`NarratorLines.UnitName`, och ett test vaktar det).
 - Raden överst på webbsidan ("Ett värdekedjebaserat grannkrig …") är inte ändrad. Den ser ut att vara vald med flit.
 
 ## Läst
