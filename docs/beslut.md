@@ -21,11 +21,13 @@ Arons bror hade svårt att styra trupperna. Mätt: tio krattor mot tio krattor s
 | krattor mot tio suggor | 2,4 / 0 / 0 | 5,5 / 3,6 / 2,1 |
 | högafflar mot tio krattor (de vinner om de står kvar) | 9,9 / 10 / 10 | 9,1 / 9,4 / 9,7 |
 
-- **Att klicka om och om igen hjälper inte,** för den som blev kvar måste vila först. Utan vilan kom nio av tio undan för den som klickade en gång i sekunden.
-- **Prövat och inte valt:** att alla går i ett visst antal sekunder utan att kunna stoppas. Är fienden lika snabb följer den ett steg bakom utan att hinna slå, så allt hängde på om tiden räckte: med nio sekunder kom 2 av 10 undan (order efter sex sekunder), med tolv kom alla.
-- **Bara spelarens order,** alltså kommandona, också mot andra och i repriser. Datorn drar sig ur närstrider ibland, till exempel när den kallar hem vakten från snåret, men dess grupper stannar som förut. Med regeln också för datorn vann Torpet 43,5 procent i stället för 47 på grannarna, och 46,5 i stället för 51,5 med platserna, och snåret avgjorde 36,5 procent av matcherna i stället för 50 (200 matcher var, så vinstandelarna kan vara slump). Det går inte att ställa om datorn i dag. Ska den också få göra det räcker det att flytta anropet av `LeaveTheFight` in i `MoveGroup`, och sedan mäta om.
+- **Att klicka om och om igen hjälper inte,** för den som blev kvar måste vila först. Utan vilan kom nio av tio krattor undan från tio andra för den som klickade en gång i sekunden.
+- **Prövat och inte valt:** att alla går i ett visst antal sekunder utan att kunna stoppas. Är fienden lika snabb följer den ett steg bakom utan att hinna slå, så allt hängde på om tiden räckte: med nio sekunder kom 2,5 av 10 krattor undan (order efter sex sekunder), med tolv 9,9.
+- **Bara spelarens order,** alltså kommandona, också mot andra och i repriser. Datorn drar sig ur närstrider ibland, till exempel när den kallar hem vakten från snåret, men dess grupper stannar som förut. Med regeln också för datorn vann Torpet 43,5 procent i stället för 47 på grannarna, och 46,5 i stället för 51,5 med platserna, och på grannarna avgjorde snåret 36,5 procent av matcherna i stället för 50. Det är 200 matcher var, så vinstandelarna kan vara slump. Det går inte att ställa om datorn i dag. Ska den också få göra det räcker det att flytta anropet av `LeaveTheFight` in i `MoveGroup`, och sedan mäta om.
 - **Datorns matcher är desamma som förut.** `prestanda summor` ger lika summor med och utan regeln i alla 25 raderna. Mot den förra versionen ser alla summor olika ut, för speldatan och soldaten har fått nya fält. Regelversionen är kvar på 39, som inte är utgiven.
-- **Gubben** lyder alltid, som förut. **Den som skjuter** och inte har någon fiende intill sig stannar och skjuter som förut.
+- **Gubben** lyder alltid, som förut. **En grupp som skjuter på håll,** utan någon fiende intill sig, stannar och skjuter som förut.
+- **Den låtsade nybörjaren** vinner lika ofta: 79 procent på normal, förut 79,5 (200 matcher). Alla uppdragen vinns med sina spelplaner, 30 av 30.
+- **I bild:** `docs/granskning/dra-sig-ur/slagfaltet.jpg`, tio krattor som får order att gå efter sju sekunder: när ordern ges, två och åtta sekunder senare. Två blev kvar. Den sista rutan visar också att det gäller att gå långt nog: de som stannade nio rutor bort blev upphunna.
 
 ## 2026-12-30: Slagfältet, regelversion 39
 
