@@ -46,6 +46,8 @@ public static class Siktprov
         // På långt håll: en grupp som ingen ser ska inte ha något tecken
         foreach (var (group, _) in tokens.All)
             if (!world.Match.State.People.Any(p => p.Group == group && world.Eyes.Sees(p))) telling.Add($"tecknet för grupp {group}");
+        foreach (var (pet, _) in tokens.Pets)
+            if (!pet.Visible) telling.Add($"tecknet för {pet.Called}");
         GD.Print($"Siktprov: {hidden} hus man inte ser, varor i {stocked} av dem, {known} har synts förut, {queued} av grannens syns men väntar på att ställas dit, {telling.Count} visar det man inte vet{(telling.Count > 0 ? ": " + string.Join(", ", telling) : "")}");
     }
 }

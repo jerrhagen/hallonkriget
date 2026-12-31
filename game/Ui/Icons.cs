@@ -103,7 +103,7 @@ public static class Icons
     }
 
     /// <summary>Bilden så stor att den får plats i en ruta med sidan pixels, i skärmpunkter.</summary>
-    private static Texture2D? At(string path, int pixels)
+    public static Texture2D? At(string path, int pixels)
     {
         if (Scaled.TryGetValue((path, pixels), out var known)) return known;
         Texture2D? texture = null;
@@ -275,5 +275,62 @@ public partial class DollIcon : Control
         // De står lite till höger, så att det de bär får plats till vänster.
         float aside = _broad ? _size * (_front ? 0.1f : 0.2f) : 0;
         _doll.Position = new Vector2(Size.X / 2 + aside, Size.Y / 2 + feet);
+    }
+}
+
+/// <summary>Ansiktet på en figur, framifrån och beskuret vid axlarna: gubben på långt håll (GroupTokens).</summary>
+public sealed partial class FaceIcon : Control
+{
+    private readonly string _figure;
+    private readonly float _size;
+
+    public FaceIcon(string figure, float size)
+    {
+        (_figure, _size) = (figure, size);
+        CustomMinimumSize = Vector2.One * size;
+        MouseFilter = MouseFilterEnum.Ignore;
+        ClipContents = true;
+    }
+
+    public override void _Ready()
+    {
+        var doll = new Klippdocka(_figure) { Plain = true };
+        // Huvudet är den översta tredjedelen av figuren, och mössan sticker upp lite till.
+        doll.Scale = Vector2.One * (_size / (doll.Figure.Height * 0.44f));
+        doll.Face(new Vector2(0, 1));
+        doll.Position = new Vector2(_size / 2, _size + doll.Figure.Height * doll.Scale.Y * 0.62f);
+        AddChild(doll);
+    }
+}
+
+/// <summary>Sixtens eller Majors porträtt utan sin träram, runt som tecknet det ligger på. En fiendes har åtta hörn.</summary>
+public sealed partial class PetIcon : Control
+{
+    /// <summary>Så stor del av bildens bredd är huvudet, och så långt ovanför bildens mitt sitter det.</summary>
+    private const float Head = 0.66f, Above = 0.055f;
+
+    private readonly string _path;
+    private readonly int _corners;
+
+    public PetIcon(string path, float size, bool foe)
+    {
+        (_path, _corners) = (path, foe ? 8 : 28);
+        CustomMinimumSize = Vector2.One * size;
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    public override void _Draw()
+    {
+        float radius = Size.X / 2;
+        if (Icons.At(_path, Mathf.RoundToInt(Size.X / Head * Icons.PixelScale(this))) is not { } picture) return;
+        var points = new Vector2[_corners];
+        var on = new Vector2[_corners];
+        for (int i = 0; i < _corners; i++)
+        {
+            var way = Vector2.FromAngle((i + 0.5f) * Mathf.Tau / _corners) / (_corners == 8 ? Mathf.Cos(Mathf.Pi / 8) : 1);
+            points[i] = Size / 2 + way * radius;
+            on[i] = new Vector2(0.5f, 0.5f - Above) + way * Head / 2;
+        }
+        DrawColoredPolygon(points, Colors.White, on, picture);
     }
 }

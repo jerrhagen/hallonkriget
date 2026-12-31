@@ -14,7 +14,7 @@ namespace Hallonkriget.Game;
 /// (Ui/GroupTokens.cs) med riktiga klick, eller med fingrar när spelet är en platta: ett tryck på ett eget tecken ska välja gruppen, en
 /// ruta runt alla ska välja alla, en order på gräset ska få dem att gå och en order på en fiendes tecken ska få dem att anfalla just den.
 /// En order på minikartan gäller platsen och aldrig ett tecken.
-/// Det säger också om tecknen är mindre än ett finger, om de ligger på varandra eller under raden överst, och om något visar en grupp som ingen av oss ser.
+/// Det säger också om tecknen är mindre än ett finger, om de ligger på varandra eller under raden överst eller ett larm, och om något visar en grupp som ingen av oss ser.
 /// Behöver egna grupper på kartan, och helst någon annans.
 /// </summary>
 public sealed class TokenTrial
@@ -75,6 +75,7 @@ public sealed class TokenTrial
                 if (!Fingers) Surround(mine);
                 foreach (var (group, _) in foes.Take(6)) Attack(group);
                 if (mine.Count > 0) Walk(mine[0].Group);
+                TapPet();
             }
             if (!Fingers) Minimap(mine);
             _jobs.Enqueue(() => End(mine.Count, foes.Count));
@@ -98,13 +99,18 @@ public sealed class TokenTrial
         var all = Farm.Tokens.All.ToList();
         Check(all.Count > 0, "inga tecken");
         float unit = 65 / size.Y;
+        var pets = Farm.Tokens.Pets.ToList();
+        if (Phone.IsOn) foreach (var (pet, box) in pets) Check(Mathf.Min(box.Size.X, box.Size.Y) * unit >= 6.9f, $"tecknet för {pet.Called} är {box.Size * unit} mm");
+        foreach (var (pet, box) in pets)
+            foreach (var (group, other) in all) if (box.Grow(-3).Intersects(other.Grow(-3))) Check(false, $"{pet.Called} och grupp {group} ligger på varandra");
         if (Phone.IsOn) foreach (var (group, box) in all) Check(Mathf.Min(box.Size.X, box.Size.Y) * unit >= 6.9f, $"tecknet för grupp {group} är {box.Size * unit} mm");
         for (int i = 0; i < all.Count; i++)
         for (int j = i + 1; j < all.Count; j++)
             if (all[i].Box.Grow(-3).Intersects(all[j].Box.Grow(-3))) Check(false, $"grupp {all[i].Group} och {all[j].Group} ligger på varandra");
-        foreach (var (group, box) in all) Check(box.Position.Y >= Farm.BarBottom(box.GetCenter().X), $"grupp {group} ligger under raden överst");
+        // Den som är på väg ut ur bilden uppåt släpper raden.
+        foreach (var (group, box) in all) Check(box.End.Y < box.Size.Y || box.Position.Y >= Farm.CoverBottom(box), $"grupp {group} ligger under raden överst eller ett larm");
         foreach (var (group, _) in all) Check(state.People.Any(p => p.Group == group && Farm.World.Eyes.Sees(p)), $"grupp {group} syns inte men har ett tecken");
-        GD.Print($"Överblicken: zoom {zoom:F3}, {all.Count} tecken, de är {all.Select(t => t.Box.Size.Y).DefaultIfEmpty().Min():F0} höga");
+        GD.Print($"Överblicken: zoom {zoom:F3}, {all.Count} tecken och {pets.Count} för Sixten och Major, de är {all.Select(t => t.Box.Size.Y).DefaultIfEmpty().Min():F0} höga");
     }
 
     /// <summary>Var tecknet är just nu. Det flyttar sig medan matchen går.</summary>
@@ -118,6 +124,19 @@ public sealed class TokenTrial
         Tap(at);
         Wait(3);
         _steps.Enqueue(() => Check(Farm.SelectedGroups.SequenceEqual(new[] { group }), $"trycket på grupp {group} vid {At(at)} valde {string.Join(",", Farm.SelectedGroups)}"));
+    });
+
+    /// <summary>Ett tryck på den egnas tecken väljer Sixten eller Major.</summary>
+    private void TapPet() => _jobs.Enqueue(() =>
+    {
+        if (Own() is not { } box) return;
+        Farm.DropScout();
+        Tap(box.GetCenter());
+        Wait(3);
+        _steps.Enqueue(() => Check(Farm.ScoutSelected, $"trycket på Sixtens eller Majors tecken vid {At(box.GetCenter())} valde {string.Join(",", Farm.SelectedGroups)}"));
+        _steps.Enqueue(Farm.DropScout);
+
+        Rect2? Own() => Farm.Tokens.Pets.Where(p => p.Pet.Player == Farm.Match.LocalPlayer && !Farm.Papers.Any(q => q.HasPoint(p.Box.GetCenter()))).Select(p => (Rect2?)p.Box).FirstOrDefault();
     });
 
     private void Surround(List<(int Group, Rect2 Box)> mine)

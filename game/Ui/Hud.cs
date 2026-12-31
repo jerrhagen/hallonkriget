@@ -102,6 +102,13 @@ public partial class Hud : CanvasLayer
     /// <summary>Hur långt ner raden överst når vid x på skärmen, eller noll bredvid den.</summary>
     public float BarBottom(float x) => x > _bar.Position.X - 30 && x < _bar.Position.X + _bar.Size.X + 30 ? _bar.Position.Y + _bar.Size.Y : 0;
 
+    /// <summary>Hur långt ner det som ligger överst når någonstans mellan två x på skärmen: raden, larmen och lappen om snåret. Noll vid sidan av dem.</summary>
+    public float CoverBottom(float left, float right)
+    {
+        float corner = TopNote is { } note && right > note.Position.X ? note.End.Y : 0;
+        return Mathf.Max(corner, Mathf.Max(Mathf.Max(BarBottom(left), BarBottom(right)), _alarms.BottomBetween(left, right)));
+    }
+
     /// <summary>Är Algot eller Holger bland de valda?</summary>
     public bool HeroSelected => _selectedGroups.Any(id => State.Groups[id] is { IsEmpty: false } g && Data.Units[g.Unit].Hero);
 
@@ -1216,7 +1223,7 @@ public partial class Hud : CanvasLayer
     public IReadOnlyList<Sim.People.Person> SeenOf(Group g) => State.People.Where(p => p.Group == g.Id && p.Unit >= 0 && (g.Owner == Me || Eyes.Sees(p))).ToList();
 
     /// <summary>Sixten eller Major under musen. Långt ifrån behöver man inte pricka dem på pixeln.</summary>
-    public Mascot? MascotAt(Vector2 world) => World.Mascots.At(world, Mathf.Max(24, 13 / Camera.Zoom.X));
+    public Mascot? MascotAt(Vector2 world) => Tokens.PetAt(world) ?? World.Mascots.At(world, Mathf.Max(24, 13 / Camera.Zoom.X));
 
     /// <summary>Är det redan gjort men inte kört, i paus?</summary>
     private bool IsGiven(MissionCondition c) => c.Kind switch

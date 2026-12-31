@@ -142,7 +142,7 @@ public sealed partial class MapTools
             if (Draws) EndStroke();
             return true;
         }
-        if (!State.Map.Inside(Hover) && _hud.Tokens.PersonNear(at, Near, _ => true) is null)
+        if (!State.Map.Inside(Hover) && _hud.Tokens.PersonNear(at, Near, _ => true) is null && !IsOnOwnPet(at))
         {
             // Dit går ingen. Då var det inte en order, och Sixten släpps.
             _hud.DropScout();
@@ -156,6 +156,11 @@ public sealed partial class MapTools
     /// <summary>Den eller det närmaste. Egna soldater går före allt, och ett hus före den som går förbi framför det.</summary>
     private bool Pick(Vector2 at)
     {
+        if (IsOnOwnPet(at))
+        {
+            _hud.SelectScout();
+            return true;
+        }
         if (OwnSoldierNear(at) is { } own)
         {
             Picked(own.Person, at);
@@ -178,6 +183,9 @@ public sealed partial class MapTools
     }
 
     private (Person Person, float Away)? OwnSoldierNear(Vector2 at) => PersonNear(at, Near, p => p.Group >= 0 && p.Owner == _hud.Me);
+
+    /// <summary>Mitt på Sixtens eller Majors tecken. Det är litet, så en grupp intill får inte ta trycket.</summary>
+    private bool IsOnOwnPet(Vector2 at) => _hud.Tokens.PetAt(at) is { } pet && pet.Player == _hud.Me;
 
     private bool OwnScoutNear(Vector2 at) => _hud.MascotAt(at) is { } mascot && mascot.Player == _hud.Me;
 
@@ -203,6 +211,12 @@ public sealed partial class MapTools
     /// </summary>
     private void Order(Vector2 at)
     {
+        if (IsOnOwnPet(at))
+        {
+            if (_hud.ScoutSelected) _hud.DropScout();
+            else _hud.SelectScout();
+            return;
+        }
         var enemy = PersonNear(at, Near, IsEnemy);
         // En av de valda blir ensam vald, men är en fiende inom räckhåll var det den man menade: de står tätt i en strid.
         if (PersonNear(at, enemy?.Away ?? Near, p => p.Group >= 0 && p.Owner == _hud.Me && (enemy is null || !_hud.SelectedGroups.Contains(p.Group))) is { } other)
