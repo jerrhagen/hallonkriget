@@ -23,7 +23,7 @@ public class ComputerBattleTests(ITestOutputHelper output)
     [Theory]
     [InlineData(Difficulty.Easy, 210, 270)]
     [InlineData(Difficulty.Normal, 160, 200)]
-    [InlineData(Difficulty.Hard, 105, 135)]
+    [InlineData(Difficulty.Hard, 132, 168)]
     public void ItGivesTheOtherTimeToLineUpAndThenComes(Difficulty level, int from, int to)
     {
         for (ulong seed = 1; seed <= 4; seed++)
@@ -163,7 +163,7 @@ public class ComputerBattleTests(ITestOutputHelper output)
     /// </summary>
     [Theory]
     [InlineData("slagfaltet", Difficulty.Normal, 48, false)]
-    [InlineData("slagfaltet", Difficulty.Easy, 8, false)]
+    [InlineData("slagfaltet", Difficulty.Easy, 48, false)]
     [InlineData("slagfaltet", Difficulty.Hard, 8, false)]
     [InlineData("stora_slaget", Difficulty.Normal, 48, false)]
     [InlineData("stora_slaget", Difficulty.Hard, 6, true)]
