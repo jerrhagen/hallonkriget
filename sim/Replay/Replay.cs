@@ -106,7 +106,7 @@ public sealed class Replay
 
     /// <summary>En ny inspelning av matchen.</summary>
     public static Replay For(MatchSetup setup) =>
-        new(setup.Seed, setup.Map!, setup.Players, setup.Data!.FingerprintFor(setup.Mission, setup.Sight, setup.Places)) { MissionId = setup.Mission?.Id ?? "", Start = setup.Start, Victory = setup.Victory, Sight = setup.Sight, Places = setup.Places };
+        new(setup.Seed, setup.Map!, setup.Players, setup.Data!.FingerprintFor(setup.Mission, setup.Sight, setup.Places, setup.Map!.IsBattlefield)) { MissionId = setup.Mission?.Id ?? "", Start = setup.Start, Victory = setup.Victory, Sight = setup.Sight, Places = setup.Places };
 
     /// <summary>Går reprisen att spela upp med den här datan och de här reglerna?</summary>
     public bool Fits(GameData data) => Rules == RulesVersion && FitsData(data);
@@ -114,7 +114,7 @@ public sealed class Replay
     private bool FitsData(GameData data)
     {
         var mission = Mission(data);
-        return (MissionId.Length == 0 || mission is not null) && DataFingerprint == data.FingerprintFor(mission, Sight, Places);
+        return (MissionId.Length == 0 || mission is not null) && DataFingerprint == data.FingerprintFor(mission, Sight, Places, Map.IsBattlefield);
     }
 
     /// <summary>Lägger till ett ticks kommandon. Anropas före GameState.Tick, med samma lista.</summary>

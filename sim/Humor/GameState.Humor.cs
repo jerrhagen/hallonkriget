@@ -167,7 +167,7 @@ public sealed partial class GameState
     /// <summary>En höna som är på för dåligt humör somnar där hon står, om ingen slåss med henne.</summary>
     private bool FallsAsleep(Person p, UnitDef u)
     {
-        if (!u.Timid || Data.Humor?.Nap is not { } rules || p.Foe >= 0 || p.CombatTicks > 0 || TickCount < p.SatedUntil || p.Mood * 100 > u.Mood * rules.BelowPercent) return false;
+        if (!u.Timid || Data.Humor?.Nap is not { } rules || p.Foe >= 0 || p.CombatTicks > 0 || TickCount < p.SatedUntil || p.Mood * 100 > MaxMood(p) * rules.BelowPercent) return false;
         p.SatedUntil = TickCount + rules.Ticks + rules.AgainTicks;
         StartPause(p, PauseKind.Nap, rules.Ticks);
         Emit(new GameEvent(GameEventKind.FellAsleep, p.Owner, p.Id, At: p.Tile, Unit: p.Unit));

@@ -17,14 +17,24 @@ Startplatsen (`starts`) är där armén kom in på planen. Dit går den som har 
 | Vem som är kvar | `FightersLeft(spelare)`: soldater, djur, maskiner och gubben som inte har gett upp |
 | Vem som vinner | `CheckLastStanding`: en armé utan någon kvar är ute, och när bara ett lag är kvar har det vunnit. Tar de sista slut i samma tick lottas det med matchens slump |
 | Den som ger upp | går mot sin kant och tas bort där. Den kan ingen slå, och den räknas som hemgången (`Player.SoldiersLost`) |
+| Orken | alla har tre gånger så mycket humör som hemma på gården (`mood_percent` i `data/slagfalt.json`, `GameState.OnField`), så att en strid tar minuter och inte sekunder. Datorns folk har 70 procent av det från början på lätt (`easy_mood_percent`) |
 | Hunger och raster | finns inte. Humöret sjunker bara av slag och skott |
-| Skotten | går inte att fylla på. Den som har slut slår för hand, och en vedkatapult utan ved ger upp |
+| Skotten | tre gånger så många, men de går inte att fylla på. Den som har slut slår för hand, och en vedkatapult utan ved ger upp |
 | Bensinen | räcker hela slaget |
 | Algot och Holger | är med, med sina skott. De vilar och laddar inte. Det som kostar varor (vedmangeln och termosen) går att göra en gång, skolklockan och visselpipan som vanligt |
+| Ljuset | det är dag hela slaget (`Daylight.StaysDay` i `game/View`), och vädret går som vanligt. Klockan går också, och kyrktiden följer den |
 | Sixten och Major, snåret, platserna | finns inte |
 | Bygga, stigar, fällor | svarar inte på kommandon |
 
 Kyrktiden på söndagen, sikten, lagen och att lämna och komma tillbaka fungerar som i andra matcher.
+
+## Hur länge en strid varar
+
+Från det första slaget till sista man ska det ta tre, fyra minuter med två arméer, så att det går att se vad som händer, flytta en reserv och falla någon i flanken. Med gårdens humör var det en och en halv. Mer humör är valt framför svagare slag och längre mellan slagen, för då slår och rör sig alla som de gör på gården, och varje förband är värt lika mycket mot de andra.
+
+Det som bara går att göra en gång räknas upp lika mycket som humöret (`OnField`), annars vore det värt en tredjedel: termosen, vedmangelns träffar, gubbens skott mot den andra gubben och det alla förlorar när en gubbe går hem. Gubbens salthagel skickar hem den som träffas hur mycket humör den än har, så skotten är lika många som annars. Det som får vila och kommer igen (att storma, skolklockan, visselpipan, det som skrämmer) är orört: det hinner användas fler gånger.
+
+Talen står inte i `GameData.Fingerprint` utan i `FingerprintFor(…, battlefield: true)`, så alla andra matcher har samma kontrollsummor som före, och bara slagfältens gamla repriser och sparfiler slutar gälla när de ändras.
 
 ## Datorn
 
