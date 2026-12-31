@@ -610,7 +610,7 @@ public partial class ArmyPage : Page
         IconButton? attack = null, storm = null, retreat = null;
         Control? empty = null;
         if (!fingers && orders.CanFight) attack = Add("anfall", "Anfall", Key.T, orders.AttackText(), () => Hud.Tools.Toggle(MapTools.Tool.Attack));
-        // Den som aldrig stormar har en tom plats, så att Gå och de andra ligger där de brukar.
+        // Den som varken stormar eller gör reträtt har en tom plats, så att Gå och de andra ligger där de brukar.
         if (!fingers && !loner && !orders.EverStorms) grid.AddChild(empty = new Control { CustomMinimumSize = new Vector2(Command, 0), MouseFilter = MouseFilterEnum.Ignore });
         if (!fingers && !loner && orders.EverStorms)
         {
@@ -621,7 +621,7 @@ public partial class ArmyPage : Page
                 if (storm.Disabled) c.Line(orders.WhyNoStorm(), Style.Red);
             });
         }
-        // Så länge gruppen är i närstrid ligger Reträtt på samma plats, så att inget flyttar sig.
+        // Så länge gruppen har låst sig ligger Reträtt på samma plats, så att inget flyttar sig. Hos den som skjuter ligger den där jämt.
         if (!fingers && !loner)
         {
             retreat = Add("retratt", "Reträtt", Key.Backspace, "", orders.Retreat);

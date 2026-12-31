@@ -21,10 +21,15 @@ Arons bror hade svårt att styra trupperna. Mätt: tio krattor mot tio krattor s
 | krattor mot sex suggor | 2,9 / 0,1 / 0 | 5,6 / 4,9 / 4,3 |
 | krattor mot tio suggor | 2,4 / 0 / 0 | 4,0 / 3,4 / 2,2 |
 | högafflar mot tio krattor (de vinner om de står kvar) | 9,9 / 10 / 10 | 9,0 / 9,4 / 9,6 |
+| slangbellor mot tio krattor | 1,3 / 1,3 / 1,3 | 3,5 / 2,5 / 2,0 |
+| slangbellor mot sex suggor | 0,9 / 0,9 / 0,9 | 1,3 / 0,3 / 0,8 |
+| slangbellor mot tio suggor | 0 / 0 / 0 | 0,1 / 0 / 0,4 |
 
+- **Den som skjuter gör också reträtt,** så fort en fiende är inom skotthåll och inte först när någon står intill. På en vanlig order går den nämligen inte så länge den har någon att skjuta på. Den slutar skjuta, vänder och springer på samma villkor som de andra. Av tio slangbellor mot tio krattor är 8,6 / 7,3 / 5,8 loss åtta sekunder efter ordern, mot 0,4 / 0,1 / 0,5 med en vanlig order att gå. Men får de sedan order att gå hem stannar de och skjuter igen när krattorna är inom sex rutor, och därför kommer så få undan i tabellen. Mot suggorna hjälper det inte alls. De behöver någon framför sig. Regeln för en vanlig order är inte ändrad.
+- **Hos den som skjuter ligger Reträtt framme jämt,** och hos traktorn och de andra som aldrig stormar, grå när ingen är nära nog. Annars hade knapparna vid tummen flyttat sig varje gång en fiende kom eller gick.
 - **Reträtten räddar ingen ensam.** Fienden kommer efter, och den som bara står kvar där de ställde upp sig förlorar striden som förut. Den ger några sekunder till att skicka fram någon annan eller gå vidare.
 - **Avståndet och tiden är provade.** Med nio rutor och fem sekunder kom 5,8 / 4,3 / 4,1 krattor undan från tio andra. Med tolv rutor och sju sekunder hann inte ens suggorna ifatt: 6,0 / 6,0 / 5,0 av tio kom undan.
-- **Knappen** ligger på Stormas plats så länge en fiende är intill gruppen, i arméfliken och vid tummen, så inget flyttar sig. Är flera grupper valda, och någon som inte har låst sig kan storma, ligger Storma kvar. En grupp där bara de främsta slogs kunde förut storma med resten; det går inte längre från knappen. Den som aldrig stormar har en tom plats där, och får också den. Tangenten är Backsteg, för alla bokstäver är tagna. Rutan säger hur länge gruppen vilar. Algot, Holger, kaffedrängen och det som sitter i vedtraven och hundkojan har den inte.
+- **Knappen** ligger på Stormas plats så länge gruppen är låst (`GameState.IsLocked`), i arméfliken och vid tummen, så inget flyttar sig. Är flera grupper valda, och någon som inte har låst sig kan storma, ligger Storma kvar. En grupp där bara de främsta slogs kunde förut storma med resten; det går inte längre från knappen. Tangenten är Backsteg, för alla bokstäver är tagna. Rutan säger hur länge gruppen vilar. Algot, Holger, kaffedrängen och det som sitter i vedtraven och hundkojan har den inte.
 - **Det går inte** under kafferasten, i kyrktiden eller med ett fordon utan bensin.
 - **Datorn använder den inte,** så dess matcher är desamma som förut. Det gick att se i det första försöket vad det annars gör: med regeln också för datorn avgjorde snåret 36,5 procent av matcherna på grannarna i stället för 50.
 - **Kommandot är nytt** i repriser, sparfiler och nätet (nummer 32). Regelversionen är kvar på 39, som inte är utgiven, och nätets protokoll på 10: olika regler säger redan nej till varandra i lobbyn.

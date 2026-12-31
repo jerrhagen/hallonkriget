@@ -12,7 +12,7 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 - **Anfall ligger inte kvar i handen** när du väljer en annan grupp i listan. Nästa högerklick är en order direkt.
 - **Sixten och Major i arméfliken.** Raden ligger kvar överst också när du har valt en grupp, och orderknapparna ligger still när du klickar på en soldat. Ringen kring den du har valt följer med upp på vedtraven.
 - **Kurvorna i Hela gården och Statistik visar samma tal som tabellen.** På Torpet heter kaffets kurva Kaffe och surrogat, för båda är räknade.
-- **Reträtt.** Har en grupp låst sig i en strid ligger det en ny knapp där Storma brukar ligga (Backsteg på tangentbordet). Alla vänder ryggen till, springer tio rutor bort från fienden och ställer upp sig igen. Den som får ett slag i ryggen blir kvar och slåss, och de andra är andfådda när de är framme. Ge ordern i tid, och ha någon annan att skicka fram: fienden kommer efter, och suggorna hinner ifatt.
+- **Reträtt.** Har en grupp låst sig i en strid ligger det en ny knapp där Storma brukar ligga (Backsteg på tangentbordet). Alla vänder ryggen till, springer tio rutor bort från fienden och ställer upp sig igen. Den som får ett slag i ryggen blir kvar och slåss, och de andra är andfådda när de är framme. Slangbellorna och de andra som skjuter kan göra det så fort en fiende är inom skotthåll. Ge ordern i tid, och ha någon annan att skicka fram: fienden kommer efter, och suggorna hinner ifatt.
 - **Spelet stänger rent.** Ibland blev ett ljud kvar hos motorn när spelet stängdes. Nu väntar spelet tills det är släppt.
 
 ## 0.9.1

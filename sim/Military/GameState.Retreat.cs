@@ -16,6 +16,9 @@ public enum RetreatStatus : byte { Ready, NotThisUnit, Resting, OnBreak, InChurc
 /// sig om, och då slår fienden fritt i ryggen: den som träffas stannar och slåss igen. Den som är snabbare hinner ifatt på vägen, och
 /// efteråt är de andfådda som efter en stormning. Gruppen måste vila innan den kan göra om det.
 ///
+/// Den som skjuter går inte heller på en vanlig order, så länge en fiende är inom skotthåll. Därför kan den göra reträtt redan på det
+/// avståndet, och då hinner den ofta undan innan någon är framme. Annars gäller detsamma för den som för de andra.
+///
 /// Farten och andfåddheten är stormningens (rules.storm i data/units.json), resten står i rules.retreat. En vanlig order att gå får ingen
 /// loss, och datorn använder inte reträtten (docs/beslut.md, 31 december 2026).
 /// </summary>
@@ -31,21 +34,36 @@ public sealed partial class GameState
         if (TickCount < g.RetreatReadyAt) return RetreatStatus.Resting;
         if (g.StillUntil > TickCount) return RetreatStatus.OnBreak;
         if (IsChurchTime) return RetreatStatus.InChurch;
-        if (!IsFoeNear(g, Retreating.Reach)) return RetreatStatus.NoFoeNear;
+        if (!IsFoeNear(g, 0, RetreatReach(g))) return RetreatStatus.NoFoeNear;
         if (OutOfFuel(g)) return RetreatStatus.NoFuel;
         return RetreatPlace(g, AwayFromTheFoe(g)) is null ? RetreatStatus.NoRoom : RetreatStatus.Ready;
     }
 
-    /// <summary>Står det en fiende intill någon i gruppen? Då kommer den inte loss med en vanlig order.</summary>
-    public bool IsLocked(Group g) => IsFoeNear(g, 1);
+    /// <summary>
+    /// Är det någon i gruppen som inte går på en vanlig order? Den som har en fiende intill sig gör det inte, och inte den som skjuter så
+    /// länge någon är inom skotthåll.
+    /// </summary>
+    public bool IsLocked(Group g) => IsFoeNear(g, 0, 1) || Shoots(g) && IsFoeNear(g, Data.Units[g.Unit].MinRange, Data.Units[g.Unit].Range);
 
-    private bool IsFoeNear(Group g, int reach)
+    /// <summary>Så nära ska fienden vara för att gruppen ska kunna göra reträtt: inom skotthåll för den som skjuter.</summary>
+    public int RetreatReach(Group g) => Shoots(g) ? IntMath.Max(Retreating.Reach, Data.Units[g.Unit].Range) : Retreating.Reach;
+
+    /// <summary>Har någon i gruppen skott kvar?</summary>
+    private bool Shoots(Group g)
+    {
+        if (!Data.Units[g.Unit].IsRanged) return false;
+        foreach (int m in g.Members)
+            if (FindPerson(m) is { Job: PersonJob.Soldiering, Shots: > 0 }) return true;
+        return false;
+    }
+
+    private bool IsFoeNear(Group g, int from, int reach)
     {
         foreach (int m in g.Members)
         {
             if (FindPerson(m) is not { Job: PersonJob.Soldiering } p) continue;
             foreach (var q in _people)
-                if (AreEnemies(q.Owner, p.Owner) && TakesRoom(q) && Chebyshev(p.Tile, q.Tile) <= reach) return true;
+                if (AreEnemies(q.Owner, p.Owner) && TakesRoom(q) && Chebyshev(p.Tile, q.Tile) is var d && d >= from && d <= reach) return true;
         }
         return false;
     }
@@ -61,13 +79,13 @@ public sealed partial class GameState
     /// <summary>Hållet rakt bort från fienderna som är nära, räknat från var och en i gruppen. Står de runt om är det bort från dit gruppen är vänd.</summary>
     private int AwayFromTheFoe(Group g)
     {
-        int x = 0, y = 0;
+        int x = 0, y = 0, reach = RetreatReach(g);
         foreach (int m in g.Members)
         {
             if (FindPerson(m) is not { Job: PersonJob.Soldiering } p) continue;
             foreach (var q in _people)
             {
-                if (!AreEnemies(q.Owner, p.Owner) || !TakesRoom(q) || Chebyshev(p.Tile, q.Tile) > Retreating.Reach) continue;
+                if (!AreEnemies(q.Owner, p.Owner) || !TakesRoom(q) || Chebyshev(p.Tile, q.Tile) > reach) continue;
                 x += q.Tile.X - p.Tile.X;
                 y += q.Tile.Y - p.Tile.Y;
             }

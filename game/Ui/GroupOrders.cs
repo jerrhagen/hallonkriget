@@ -76,11 +76,11 @@ public sealed class GroupOrders
     public string RetreatText => $"Springer bort från fienden, {NarratorLines.Word(_hud.Data.Combat.Retreat.Distance)} rutor, och ställer upp sig igen. Den som träffas i ryggen blir kvar och slåss, och efteråt är de andfådda.";
 
     /// <summary>
-    /// Ligger Reträtt där Storma annars ligger? Ja när någon av dem har en fiende intill sig, och medan de springer. Den som bara har en
-    /// fiende i närheten kan gå, storma eller anfalla, och en vanlig order räcker. Är flera valda, och någon som inte har låst sig kan
-    /// storma, ligger Storma kvar.
+    /// Ligger Reträtt där Storma annars ligger? Ja när någon av dem har låst sig, och medan de springer. Den som bara har en fiende i
+    /// närheten kan gå, storma eller anfalla, och en vanlig order räcker. Är flera valda, och någon som inte har låst sig kan storma,
+    /// ligger Storma kvar. Den som aldrig stormar, som de som skjuter, har Reträtt där jämt, så att knapparna ligger still.
     /// </summary>
-    public bool ShowsRetreat => EverRetreats && _chosen.Any(IsBusy) && !_chosen.Any(g => !IsBusy(g) && _hud.State.CanStorm(_hud.Me, g.Id));
+    public bool ShowsRetreat => EverRetreats && (!EverStorms || _chosen.Any(IsBusy) && !_chosen.Any(g => !IsBusy(g) && _hud.State.CanStorm(_hud.Me, g.Id)));
 
     private bool IsBusy(Group g) => Runs(g) || _hud.State.IsLocked(g);
 
@@ -110,7 +110,7 @@ public sealed class GroupOrders
             RetreatStatus.InChurch => "Det är kyrktid.",
             RetreatStatus.NoFuel => "Slut på bensin.",
             RetreatStatus.NoRoom => "Det finns ingenstans att springa.",
-            _ => $"Ingen fiende inom {_hud.Data.Combat.Retreat.Reach} rutor.",
+            _ => $"Ingen fiende inom {_chosen.Max(_hud.State.RetreatReach)} rutor.",
         };
     }
 }

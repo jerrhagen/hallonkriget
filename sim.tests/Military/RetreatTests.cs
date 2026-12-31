@@ -109,6 +109,11 @@ public class RetreatTests(ITestOutputHelper output)
         { "hogaffelgardet", "rafsbrigaden", 10 },
         { "rafsbrigaden", "flaskkavalleriet", 6 },
         { "rafsbrigaden", "flaskkavalleriet", 10 },
+        { "slangbellepojkarna", "rafsbrigaden", 10 },
+        { "slangbellepojkarna", "flaskkavalleriet", 6 },
+        { "slangbellepojkarna", "flaskkavalleriet", 10 },
+        { "honschocktruppen", "rafsbrigaden", 10 },
+        { "vedkatapulten", "rafsbrigaden", 10 },
     };
 
     /// <summary>Mot samma slags fotfolk kommer de flesta undan i början, och det är mycket fler än med en vanlig order.</summary>
@@ -237,6 +242,54 @@ public class RetreatTests(ITestOutputHelper output)
         Assert.Equal(from, a.Tile);
         Assert.Equal(b.Id, a.Foe);
         Assert.Equal(0, a.RetreatTicks);
+    }
+
+    /// <summary>
+    /// Den som skjuter står kvar på en vanlig order så länge någon är inom skotthåll. Med reträtten slutar den skjuta, vänder och springer,
+    /// på samma villkor som de andra, och den kan ge sig av innan fienden är framme.
+    /// </summary>
+    [Fact]
+    public void ThoseWhoShootStopShootingAndRun()
+    {
+        (Farm, Person, Person) Range()
+        {
+            var farm = new Farm(width: 60, height: 40);
+            var a = farm.State.SpawnSoldier(0, farm.Data.Unit("slangbellepojkarna"), new TilePoint(28, 20));
+            var b = farm.State.SpawnSoldier(1, farm.Data.Unit("hogaffelgardet"), new TilePoint(33, 20));
+            farm.Run(1);
+            farm.State.Groups[b.Group].StillUntil = 100_000;
+            farm.RunUntil(() => a.Foe == b.Id && a.CombatTicks > 0, 100, "skjuter");
+            return (farm, a, b);
+        }
+        var (farm, a, b) = Range();
+        var from = a.Tile;
+        Assert.True(farm.State.IsLocked(farm.State.Groups[a.Group]));
+        farm.Command(CommandType.MoveGroup, a.Group, 8, 20);
+        farm.Run(40);
+        Assert.Equal(from, a.Tile);
+        Assert.Equal(b.Id, a.Foe);
+
+        (farm, a, b) = Range();
+        int shots = a.Shots;
+        Assert.Equal(RetreatStatus.Ready, Status(farm, a));
+        Retreat(farm, a);
+        Assert.Equal(-1, a.Foe);
+        Assert.Equal(farm.State.TickCount - 1 + Rules.RestTicks, farm.State.Groups[a.Group].RetreatReadyAt);
+        farm.Run(Rules.TurnTicks - 2);
+        Assert.Equal(from, a.Tile);
+        var place = farm.State.Groups[a.Group].Anchor;
+        farm.RunUntil(() => a.Tile == place && a.StepProgress >= a.StepTotal, 200, "framme");
+        farm.Run(2);
+        Assert.Equal(shots, a.Shots);
+        Assert.Equal(from.X - Rules.Distance, a.Tile.X);
+        Assert.True(a.WindedTicks > 0);
+        Assert.False(farm.State.IsLocked(farm.State.Groups[a.Group]));
+
+        // Den som har skjutit slut går på en vanlig order, och är inte låst förrän någon står intill.
+        (farm, a, b) = Range();
+        a.Shots = 0;
+        Assert.False(farm.State.IsLocked(farm.State.Groups[a.Group]));
+        Assert.Equal(RetreatStatus.NoFoeNear, Status(farm, a));
     }
 
     /// <summary>Gruppen vilar innan den kan göra om det, och den som delar den eller slår ihop den kommer inte förbi vilan.</summary>

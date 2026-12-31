@@ -170,7 +170,7 @@ public sealed partial class HandBar : Control
             ShowFace(groups);
             var orders = Orders;
             bool gives = groups && !(hero && Phone.IsOn);
-            // Så länge gruppen är i närstrid ligger Reträtt på Stormas plats.
+            // Så länge gruppen har låst sig ligger Reträtt på Stormas plats, och hos den som skjuter jämt.
             bool back = gives && orders.ShowsRetreat;
             (_attack.Visible, _storm.Visible, _retreat.Visible, _halt.Visible) = (gives && orders.CanFight, gives && !back && orders.EverStorms, back, gives);
             if (groups)
