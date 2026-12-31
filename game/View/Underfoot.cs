@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.Ui;
 
 namespace Hallonkriget.Game.View;
 
@@ -17,6 +18,7 @@ public partial class Underfoot : Node2D
     private readonly List<(Vector2 At, float Width, Color Color, bool Selected)> _feet = new();
     private float _dab, _thick = 1;
     private bool _drew;
+    private readonly InkBatch _ink = new();
 
     public Underfoot()
     {
@@ -46,11 +48,31 @@ public partial class Underfoot : Node2D
     public static float Thick(float zoom) => Mathf.Clamp(0.55f / zoom, 1, 2.5f);
 
     /// <summary>Hela ringen kring en figurs fötter.</summary>
-    public static void Circle(CanvasItem on, Vector2 at, float width, float thick)
+    public static void Circle(CanvasItem on, Vector2 at, float width, float thick) => ChalkRing.Stroke(on, Around(at, width, thick), thick * 0.75f);
+
+    /// <summary>
+    /// Ringen som en form, en för varje bredd på fötterna. Med hela armén vald är ringarna flera hundra, och motorn gör femtio ting av
+    /// var och en som ritas som linjer. De görs om när kritan byter tjocklek med zoomen. Bredden glider medan någon vänder sig, så den
+    /// avrundas till en åttondel: annars blev det en ny form i varje bildruta.
+    /// </summary>
+    private ArrayMesh RingFor(float width)
+    {
+        if (_ringThick != _thick) _rings.Clear();
+        _ringThick = _thick;
+        width = Mathf.Round(width * 8) / 8;
+        if (_rings.TryGetValue(width, out var ring)) return ring;
+        ChalkRing.Stroke(_ink, Around(Vector2.Zero, width, _thick), _thick * 0.75f);
+        return _rings[width] = _ink.Form();
+    }
+
+    private readonly Dictionary<float, ArrayMesh> _rings = new();
+    private float _ringThick;
+
+    private static Vector2[] Around(Vector2 at, float width, float thick)
     {
         var line = new Vector2[Ring.Length];
         for (int i = 0; i < line.Length; i++) line[i] = at + Ring[i] * width * (1 + (thick - 1) * 0.4f);
-        ChalkRing.Stroke(on, line, thick * 0.75f);
+        return line;
     }
 
     /// <summary>En ring dragen med krita för hand: lite ojämn, och ändarna går om varandra.</summary>
@@ -78,15 +100,20 @@ public partial class Underfoot : Node2D
         DrawSetTransformMatrix(Transform2D.Identity);
         foreach (var (at, width, _, selected) in _feet)
         {
-            if (selected) Circle(this, at, width, _thick);
+            if (!selected) continue;
+            // Platsen sätts här och inte i DrawMesh: motorn räknar inte med den där när den avgör vad som är i bild, och då försvann alla ringar på nära håll.
+            DrawSetTransform(at);
+            DrawMesh(RingFor(width), null);
         }
+        DrawSetTransform(Vector2.Zero);
         foreach (var (at, width) in Mates)
             for (int d = 0; d < 5; d++)
             {
                 // Ringen är ett varv på 27 punkter, och sedan går ändarna om varandra. Strecken håller sig till varvet.
                 var dash = new Vector2[4];
                 for (int j = 0; j < dash.Length; j++) dash[j] = at + Ring[d * 27 / 5 + j] * width * (1 + (_thick - 1) * 0.4f);
-                ChalkRing.Stroke(this, dash, _thick * 0.75f);
+                ChalkRing.Stroke(_ink, dash, _thick * 0.75f);
             }
+        _ink.Show(this);
     }
 }

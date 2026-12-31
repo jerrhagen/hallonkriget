@@ -1,52 +1,65 @@
 using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Game.View;
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Vägarna som är planerade men inte lagda: snören mellan pinnarna, krita längs gruset, och kryss i paus där en väg ska bort. De ligger på en egen yta under resten av
-/// MapOverlay och ritas om bara när de ändras. En väg på åttio rutor är flera tusen streck, och ritades de i varje bildruta kostade
+/// Det som dras ut ruta för ruta och väntar: vägarnas snören mellan pinnarna, krita längs gruset, gärdsgårdarna och staketen som är givna i paus,
+/// kryssen där en väg ska bort och kritan runt det som ska rivas. Det ligger på en egen yta under resten av
+/// MapOverlay och ritas om bara när något ändras. En väg på åttio rutor är flera tusen streck, och ritades de i varje bildruta kostade
 /// den planerade vägen lika mycket som hela gården tills den var lagd. Grus var dessutom nära det flest ting en bildruta får ha
-/// (item_buffer_size i project.godot). I ett svep är varje slag ett enda.
+/// (item_buffer_size i project.godot). I ett svep är varje slag av väg ett enda, och
+/// en ruta mur två: kritan och bilden.
 /// </summary>
 public sealed class StakedOut
 {
     /// <summary>Det som avgör bilden. Turn räknas upp när rutorna på kartan har ändrats, och det som väntar är en ny mängd varje gång (Waiting).</summary>
-    public readonly record struct Roads(int PathTurn, float PathAlpha, IReadOnlyCollection<TilePoint> Paths, int GravelTurn, float GravelAlpha, IReadOnlyCollection<TilePoint> Gravel, IReadOnlyCollection<TilePoint> Removed);
+    public readonly record struct Roads(int PathTurn, float PathAlpha, IReadOnlyCollection<TilePoint> Paths, int GravelTurn, float GravelAlpha, IReadOnlyCollection<TilePoint> Gravel, IReadOnlyCollection<TilePoint> Removed,
+        IReadOnlyCollection<(BuildingDef Def, TilePoint Origin)> Walls, IReadOnlyCollection<Building> Razed);
 
-    private readonly Rid _item = RenderingServer.CanvasItemCreate();
-    private readonly InkBatch _ink = new();
+    private readonly KeptInk _kept;
+    private readonly InkBatch _ink;
     private Roads _shown;
 
-    public StakedOut(CanvasItem under)
-    {
-        RenderingServer.CanvasItemSetParent(_item, under.GetCanvasItem());
-        RenderingServer.CanvasItemSetDrawBehindParent(_item, true);
-        RenderingServer.CanvasItemSetUseParentMaterial(_item, true);
-        // Efter noderna som ligger där
-        RenderingServer.CanvasItemSetDrawIndex(_item, 1000);
-        RenderingServer.CanvasItemSetDefaultTextureFilter(_item, RenderingServer.CanvasItemTextureFilter.LinearWithMipmaps);
-        RenderingServer.CanvasItemSetDefaultTextureRepeat(_item, RenderingServer.CanvasItemTextureRepeat.Enabled);
-    }
+    /// <summary>Efter noderna som ligger där.</summary>
+    public StakedOut(CanvasItem under) => _ink = (_kept = new KeptInk(under, 1000)).Ink;
 
-    public void Free() => RenderingServer.FreeRid(_item);
+    public void Free() => _kept.Free();
 
     /// <summary>planned och gravel är rutorna som simuleringen vet om. Det som väntar i paus är det i roads.</summary>
     public void Show(Roads roads, IReadOnlyCollection<TilePoint> planned, IReadOnlyCollection<TilePoint> gravel)
     {
         if (roads == _shown) return;
         _shown = roads;
-        RenderingServer.CanvasItemClear(_item);
+        _kept.Clear();
+        foreach (var (def, origin) in roads.Walls) Wall(def, origin);
         Strings(planned, roads.PathAlpha, pegs: false);
         Strings(roads.Paths, 1, pegs: true);
         Kerbs(gravel, roads.GravelAlpha);
         Kerbs(roads.Gravel, 1);
         // Rutorna som ska bort. Ett kryss är hundra streck, och en lång väg har ett på varje ruta
         foreach (var p in roads.Removed) Chalk.Cross(_ink, Lay.Point(WorldView.TileCenter(p)), Chalk.Red);
-        _ink.Leave(_item);
+        foreach (var b in roads.Razed)
+            if (b.Stage != BuildingStage.Demolishing) Chalk.Around(_ink, MapOverlay.Footprint(b.Def, b.Origin), Chalk.Red, 8);
+        _kept.Leave();
     }
+
+    /// <summary>En ruta gärdsgård eller staket som väntar: utstakad som ett hus, och genomskinlig.</summary>
+    private void Wall(BuildingDef def, TilePoint origin)
+    {
+        MapOverlay.Stake(_ink, def, origin);
+        _kept.Leave();
+        var s = WallLook(def);
+        RenderingServer.CanvasItemAddTextureRectRegion(_kept.Item, WallPlace(s, origin), s.Texture.GetRid(), s.Region, new Color(1, 1, 1, 0.75f));
+    }
+
+    public static TerrainSprite WallLook(BuildingDef def) => TerrainArt.Get(def.Id == "staket" ? "staket_bygge" : "mur_bygge");
+
+    public static Rect2 WallPlace(TerrainSprite s, TilePoint tile) => new(Lay.Point(WorldView.TileCenter(tile)) - s.Foot, s.Size);
 
     private void Kerbs(IReadOnlyCollection<TilePoint> tiles, float alpha)
     {
@@ -72,9 +85,9 @@ public sealed class StakedOut
                     Chalk.String(_ink, at, Peg(q), alpha);
             if (!pegs) continue;
             // Pinnen är en bild och ligger ovanpå de snören som redan är dragna
-            _ink.Leave(_item);
+            _kept.Leave();
             var s = Chalk.PegLook(p.X + p.Y);
-            RenderingServer.CanvasItemAddTextureRectRegion(_item, new Rect2(at + new Vector2(0, PegTall) - s.Foot, s.Size), s.Texture.GetRid(), s.Region, new Color(1, 1, 1, alpha));
+            RenderingServer.CanvasItemAddTextureRectRegion(_kept.Item, new Rect2(at + new Vector2(0, PegTall) - s.Foot, s.Size), s.Texture.GetRid(), s.Region, new Color(1, 1, 1, alpha));
         }
     }
 
