@@ -188,11 +188,11 @@ public class RetreatTests(ITestOutputHelper output)
         farm.Run(Turning - 1);
         Assert.Equal(from, a.Tile);
         farm.Run(20);
-        Assert.True(GameState.Chebyshev(a.Tile, foe) > 1, "hen gick inte");
+        Assert.True(GameState.Chebyshev(a.Tile, foe) > 1, "soldaten gick inte");
         farm.RunUntil(() => a.Tile == new TilePoint(8, 20), 400, "framme");
     }
 
-    /// <summary>Den som träffas medan hen vänder sig får ett slag i ryggen, stannar och slår tillbaka.</summary>
+    /// <summary>Den som träffas mitt i vändningen får ett slag i ryggen, stannar och slår tillbaka.</summary>
     [Fact]
     public void ABlowInTheBackStopsHim()
     {
@@ -208,7 +208,7 @@ public class RetreatTests(ITestOutputHelper output)
         Assert.Equal(1, GameState.Chebyshev(a.Tile, b.Tile));
     }
 
-    /// <summary>Den som blev kvar kan inte försöka igen förrän hen har vilat.</summary>
+    /// <summary>Den som blev kvar kan försöka igen först efter en vila.</summary>
     [Fact]
     public void HeCanNotTryAgainAtOnce()
     {
@@ -261,7 +261,7 @@ public class RetreatTests(ITestOutputHelper output)
         var guard = farm.State.SpawnSoldier(1, farm.Data.Unit("hogaffelgardet"), new TilePoint(30, 18));
         farm.Run(60);
         farm.Command(CommandType.MoveGroup, walker.Group, 45, guard.Tile.Y);
-        farm.RunUntil(() => walker.Foe == guard.Id && walker.CombatTicks > 0, 300, "hen stannar för vakten");
+        farm.RunUntil(() => walker.Foe == guard.Id && walker.CombatTicks > 0, 300, "soldaten stannar för vakten");
         Assert.Equal(0, walker.LeavesUntil);
     }
 }

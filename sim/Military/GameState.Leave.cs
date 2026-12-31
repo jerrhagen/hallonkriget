@@ -18,7 +18,7 @@ public sealed partial class GameState
 {
     private LeaveRules Leaving => Data.Combat.Leave;
 
-    /// <summary>Är soldaten på väg ur en strid? Då stannar hen inte för den som står intill.</summary>
+    /// <summary>Är soldaten på väg ur en strid? Då går soldaten förbi den som står intill, utan att stanna.</summary>
     private bool LeavesFight(Person p) => TickCount < p.LeavesUntil;
 
     /// <summary>Har soldaten fått order att gå men inte hunnit vända sig om än?</summary>

@@ -181,7 +181,7 @@ public sealed class Person
 
     /// <summary>
     /// Fram till det ticket går soldaten sin väg ur en strid, i stället för att stanna för den som står intill (GameState.Leave.cs). Ligger
-    /// det bakåt i tiden är det då hen blev upphunnen eller var framme. Noll: har aldrig dragit sig ur en strid.
+    /// det bakåt i tiden är det då soldaten blev upphunnen eller var framme. Noll: har aldrig dragit sig ur en strid.
     /// </summary>
     public int LeavesUntil { get; internal set; }
 
