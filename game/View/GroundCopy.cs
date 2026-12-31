@@ -1,4 +1,5 @@
 using Godot;
+using Hallonkriget.Game.Ui;
 
 namespace Hallonkriget.Game.View;
 
@@ -40,8 +41,7 @@ public sealed partial class GroundCopy : SubViewport
 
     private void Fit()
     {
-        var screen = _shown.GetViewport();
-        var size = (Vector2I)(screen.GetVisibleRect().Size * screen.GetFinalTransform().X.X * _share).Ceil();
+        var size = (Vector2I)((Vector2)WeightTrials.Points(_shown.GetWindow()) * _share).Ceil();
         if (Size != size) Size = size;
     }
 

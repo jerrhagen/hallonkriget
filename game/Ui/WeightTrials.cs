@@ -54,6 +54,12 @@ public static class WeightTrials
         Apply();
     }
 
+    /// <summary>
+    /// Så många punkter som ritas, bredd och höjd: fönstrets, eller gränssnittets mått med provet Halv upplösning. Gränssnittets mått
+    /// gånger skalan duger inte, för det är avrundat till hela enheter.
+    /// </summary>
+    public static Vector2I Points(Window window) => Is(Trial.Coarse) ? (Vector2I)window.GetVisibleRect().Size : window.Size;
+
     private static void Apply()
     {
         Any = On.Contains(true);

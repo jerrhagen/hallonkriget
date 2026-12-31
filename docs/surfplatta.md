@@ -41,14 +41,14 @@ Provet är `starten` i `tools/surfplatta_prov.py`, och det ingår i `prova`. I A
 
 ## Bilderna och minnet
 
-Bildminnet i MB med telefonens skärm, 2424 gånger 1080, mätt den 27 december 2026, innan platserna och deras bilder fanns. På en platta är det lika till på några få MB när.
+Bildminnet i MB med telefonens skärm, 2424 gånger 1080, mätt den 31 december 2026. På en platta är det lika till på några få MB när. Lätta förut är från den 27 december.
 
 | | Lätta förut | Lätta | Fulla |
 | --- | --- | --- | --- |
 | Huvudmenyn | 109 | 185 | 359 |
-| Två gårdar, 40 minuter | 163 | 318 | 493 |
-| Fyra gårdar, en timme | 173 | 354 | 529 |
-| Fyra gårdar, två timmar | 177 | 376 | 551 |
+| Två gårdar, 40 minuter | 163 | 330 | 505 |
+| Fyra gårdar, en timme | 173 | 370 | 544 |
+| Fyra gårdar, två timmar | 177 | 394 | 568 |
 
 Förut halverades allt på kartan. Husen och träden är ritade med två punkter per enhet, och med en syntes det redan utan att zooma att de var suddiga. Folket och djuren har nästan fem, så hälften av dem är skarpare än huset de står vid. Därför såg bärarna och vedtravarna skarpa ut bredvid suddiga hus.
 

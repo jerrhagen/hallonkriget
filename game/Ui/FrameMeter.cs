@@ -67,13 +67,12 @@ public sealed partial class FrameMeter : CanvasLayer
     private string Where(double seconds)
     {
         double whole = seconds * 1000 / _frames, code = _code / _frames, drawing = _drawing / _frames;
-        // Fönstrets punkter, eller gränssnittets mått när provet Halv upplösning är på.
-        var size = WeightTrials.Is(WeightTrials.Trial.Coarse) ? GetViewport().GetVisibleRect().Size : (Vector2)GetWindow().Size;
+        var size = WeightTrials.Points(GetWindow());
         double Of(Performance.Monitor m) => Performance.GetMonitor(m);
         string map = _map > 0 ? $" (ljuskartan {_map / _frames:F0})" : "";
         double gpu = RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid());
         return $"En bildruta {whole:F0} ms: spelets kod {code:F0}, ritning på processorn {drawing:F0}{map}, väntan {Math.Max(0, whole - code - drawing):F0}.{(gpu > 0 ? $" Grafikkretsen {gpu:F0}." : "")}\n"
-            + $"Ritar {size.X:F0} x {size.Y:F0} punkter, {Of(Performance.Monitor.RenderTotalObjectsInFrame):F0} ting i {Of(Performance.Monitor.RenderTotalDrawCallsInFrame):F0} anrop. {RenderingServer.GetVideoAdapterName()}, {RenderingServer.GetVideoAdapterApiVersion()}."
+            + $"Ritar {size.X} x {size.Y} punkter, {Of(Performance.Monitor.RenderTotalObjectsInFrame):F0} ting i {Of(Performance.Monitor.RenderTotalDrawCallsInFrame):F0} anrop. {RenderingServer.GetVideoAdapterName()}, {RenderingServer.GetVideoAdapterApiVersion()}."
             + (WeightTrials.Named is { Length: > 0 } tried ? $"\nProv: {tried}." : "");
     }
 
