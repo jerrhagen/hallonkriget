@@ -106,11 +106,11 @@ public class PersonTextTests
         foreach (var p in new[] { baker, soldier }) p.Mood = p.MoodTimer = 1;
         farm.Run(1);
         Assert.Equal("Har gett upp. Går hem och vilar i tre minuter, och sedan är det arbete igen.", PersonTexts.Doing(s, baker));
-        Assert.Equal("Har gett upp. Går hem och vilar i tre minuter, och kan sedan rustas i Logen.", PersonTexts.Doing(s, soldier));
+        Assert.Equal("Har gett upp. Går hem och vilar i tre minuter, och kan sedan rustas i logen.", PersonTexts.Doing(s, soldier));
         farm.RunUntil(() => baker.Job == PersonJob.Resting && soldier.Job == PersonJob.Resting, 600, "hemma");
         baker.Timer = soldier.Timer = 1100;
         Assert.Equal("Vilar hemma. Arbetar igen om två minuter.", PersonTexts.Doing(s, baker));
-        Assert.Equal("Vilar hemma. Kan rustas i Logen om två minuter.", PersonTexts.Doing(s, soldier));
+        Assert.Equal("Vilar hemma. Kan rustas i logen om två minuter.", PersonTexts.Doing(s, soldier));
         baker.Timer = 600;
         Assert.Equal("Vilar hemma. Arbetar igen om en minut.", PersonTexts.Doing(s, baker));
     }
