@@ -68,6 +68,12 @@ public partial class IconButton : Button
     /// <summary>Inringad med rödpenna: det är den här rådgivaren talar om.</summary>
     public bool Circled { get => _circled; set => Set(ref _circled, value); }
 
+    /// <summary>Så långt nedanför sin vanliga plats går ringens underkant. Flikarnas ord når ner till kanten, och ringen gick över g:na i Bygg.</summary>
+    public float RingBelow { get; init; }
+
+    /// <summary>Så mycket högre upp än vanligt står ordet. På flikarna stod g:na annars på kantlinjen när gränssnittet är stort.</summary>
+    public float CaptionLift { get; init; }
+
     private void Set<T>(ref T field, T value)
     {
         if (Equals(field, value)) return;
@@ -105,7 +111,7 @@ public partial class IconButton : Button
             var font = GetThemeDefaultFont();
             int size = CaptionSize;
             while (size > 9 && font.GetStringSize(Caption, HorizontalAlignment.Left, -1, size).X > Size.X - 8) size--;
-            DrawString(font, new Vector2(0, inner.End.Y - 1), Caption, HorizontalAlignment.Center, Size.X, size, new Color(Style.Ink, Disabled ? CaptionDim : 1));
+            DrawString(font, new Vector2(0, inner.End.Y - 1 - CaptionLift), Caption, HorizontalAlignment.Center, Size.X, size, new Color(Style.Ink, Disabled ? CaptionDim : 1));
             inner.Size -= new Vector2(0, CaptionSize - 1);
         }
         float alpha = Disabled && !_bright ? Style.Dim : _dim ? DimTo : 1;
@@ -127,7 +133,8 @@ public partial class IconButton : Button
         top.Draw += () =>
         {
             if (Badge is not null) Icons.Draw(top, Badge, new Rect2(Size.X - BadgeSize - 1, 1, BadgeSize, BadgeSize), Disabled && !_bright ? 0.6f : 1);
-            if (_circled) top.DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One * 2, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
+            var below = new Vector2(0, RingBelow / 2);
+            if (_circled) top.DrawPolyline(Style.PencilRing(Size / 2 + below, Size / 2 - Vector2.One * 2 + below, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
             var font = GetThemeDefaultFont();
             if (KeyName != "" && !Tablet.IsOn)
             {
