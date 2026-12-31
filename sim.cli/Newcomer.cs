@@ -25,6 +25,8 @@ public static class Newcomer
     private sealed class Notes
     {
         public Faction Faction;
+        public WarNotes War = new(2);
+        public byte Me;
         public int Winner = -1, Minutes, Rake = -1, MenAt31, FoesThere = -1, FoesHeld = -1, OursHeld = -1, ClockThen, FoesFirstJar = -1, OursJar = -1, OursTen = -1, Warned = -1, Hit = -1, Lookout = -1, Worker = -1;
         public bool LookoutLost, Manned;
         /// <summary>Då grannen ställde sig vid första dörren, tog det första huset och det första förrådet, och matchens slut.</summary>
@@ -74,6 +76,7 @@ public static class Newcomer
             Console.WriteLine($"  Grannen står i snåret från {When(n => n.FoesThere)}, håller det från {When(n => n.FoesHeld)} och har sin första burk {When(n => n.FoesFirstJar)}. Hans klocka när vi först håller snåret: {When(n => n.OursHeld >= 0 ? n.ClockThen : -1)}.");
             var curve = Enumerable.Range(0, 8).Select(k => (Minute: 25 + 5 * k, Now: those.Where(n => n.Curve.Count > k).Select(n => n.Curve[k]).ToList())).Where(x => x.Now.Count >= those.Count / 4 && x.Now.Count > 0);
             Console.WriteLine("  Soldater, vi mot grannen (och våra hus): " + string.Join(", ", curve.Select(x => $"{x.Minute}: {x.Now.Average(c => c.Ours):F0} mot {x.Now.Average(c => c.Foes):F0} ({x.Now.Average(c => c.Houses):F0})")) + ".");
+            WarNotes.Report(those.Select(n => n.War).ToList(), i => those[i].Me);
             Console.WriteLine($"  Varslet om första anfallet mot gården: {Notice(those, n => n.Warned)}.");
             string Between(Func<Notes, int> from, Func<Notes, int> to) => those.Where(n => from(n) >= 0 && to(n) >= from(n)).Select(n => to(n) - from(n)).Order().ToList() is { Count: > 0 } gaps ? $"{gaps[gaps.Count / 2] / 60}:{gaps[gaps.Count / 2] % 60:00}" : "-";
             int Stores(Notes n) => n.Winner == 1 && !n.AtThicket ? n.Warned : -1;
@@ -99,7 +102,7 @@ public static class Newcomer
         var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data, east ? foe : player, east ? player : foe) with { Start = start, Sight = sight, Places = places };
         var s = GameState.NewMatch(setup);
         var newcomer = new AdvicePlayer(data, advice, ours, me, start, sight: sight, places: places) { Breath = breath, LookoutTiles = utkik };
-        var notes = new Notes { Faction = ours };
+        var notes = new Notes { Faction = ours, Me = me };
         var heroes = new HeroNotes[2];
         (heroes[me], heroes[other]) = (notes.Own, notes.Foe);
         int heard = 0;
@@ -117,6 +120,7 @@ public static class Newcomer
                 if (unarmed) commands.RemoveAll(c => c.Type is Hallonkriget.Sim.Commands.CommandType.OrderUnits or Hallonkriget.Sim.Commands.CommandType.Equip);
                 s.Tick(commands);
                 HeroNotes.Listen(s, heroes);
+                notes.War.Listen(s);
                 if (t % GameState.TicksPerSecond != 0) continue;
                 int second = s.TickCount / GameState.TicksPerSecond;
                 foreach (var e in s.Events)
@@ -159,6 +163,7 @@ public static class Newcomer
             notes.Minutes = minute + 1;
             if (minute >= 24 && (minute + 1) % 5 == 0) notes.Curve.Add((s.ArmySize(me), s.ArmySize(other), s.Buildings.Count(b => b.Owner == me && b.Stage == Hallonkriget.Sim.Buildings.BuildingStage.Done)));
         }
+        notes.War.End();
         notes.Winner = s.Winner < 0 ? -1 : s.Winner == me ? 0 : 1;
         notes.AtThicket = s.WonAtThicket;
         notes.End = s.TickCount / GameState.TicksPerSecond;

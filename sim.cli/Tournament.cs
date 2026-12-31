@@ -43,7 +43,7 @@ public static class Tournament
     }
 
     /// <summary>Winner är spelarens nummer, eller -1.</summary>
-    public sealed record Result(int Winner, int Minutes, Side[] Sides, bool AtThicket = false, int Swings = 0);
+    public sealed record Result(int Winner, int Minutes, Side[] Sides, WarNotes War, bool AtThicket = false, int Swings = 0);
 
     public static void Run(string[] args, string dataDir)
     {
@@ -98,6 +98,7 @@ public static class Tournament
             Console.WriteLine($"Matchlängd när någon vann: snitt {lengths.Average():F0} minuter ({lengths[0]}–{lengths[^1]}), " +
                 $"en fjärdedel under {lengths[lengths.Count / 4]}, en fjärdedel över {lengths[lengths.Count * 3 / 4]}.");
         }
+        WarNotes.Report(results.Select(r => r.War).ToList());
         Thicket(results);
         // Vem gick till anfall först, och hjälpte det?
         var opening = results.Select(r => r.Sides.Where(x => x.AttackMinute >= 0).OrderBy(x => x.AttackTick).FirstOrDefault()).OfType<Side>().ToList();
@@ -190,6 +191,7 @@ public static class Tournament
         var state = GameState.NewMatch(setup);
         var sides = state.Players.Select(p => new Side { Faction = p.Faction, Difficulty = p.Difficulty }).ToArray();
         var heroes = sides.Select(s => s.Hero).ToArray();
+        var war = new WarNotes(state.Players.Count);
         var none = Array.Empty<Command>();
         var lookouts = state.Players.Select(p => new Lookout(p.Id)).ToArray();
         int minute = 0, swings = 0;
@@ -200,6 +202,7 @@ public static class Tournament
             {
                 state.Tick(none);
                 HeroNotes.Listen(state, heroes);
+                war.Listen(state);
                 foreach (var q in state.People) if (q.WaitTicks > 0) sides[q.Owner].Waited++;
                 if (t % GameState.TicksPerSecond != 0) continue;
                 foreach (var q in state.People)
@@ -263,7 +266,8 @@ public static class Tournament
                 }
         }
         if (show) ShowEnd(state, minute);
-        return new Result(state.Winner, minute, sides, state.WonAtThicket, swings);
+        war.End();
+        return new Result(state.Winner, minute, sides, war, state.WonAtThicket, swings);
     }
 
     /// <summary>
