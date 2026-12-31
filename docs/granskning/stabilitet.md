@@ -46,6 +46,8 @@ Gränsen går alltså vid hur mycket som ligger och väntar, inte vid telefonen 
 
 `$GODOT --headless --path game --fixed-fps 10 --resolution 2424x1080 -- --karta=grannarna --telefon --bok=stugan --klicka="v5;bokprov;slut"; echo $?`
 
+En större omgång senare samma dag, med samma argument: 41 av 100 dog på main och 0 av 100 med rättningen. Med Kartans upplösning på Halv, som ritar världen på en egen `SubViewport`, dog 0 av 30 utan fönster och 0 av 30 med.
+
 Fyra spel gick samtidigt. Ett enda avslut som går bra säger inget: låt minst tolv gå.
 
 **Kvittona.** `Pictures` och `HousePictures` hämtar nu allt de har beställt. Raden om ObjectDB kommer ändå kvar ibland, med ett enda litet kvitto. Det är motorns: blir lästråden den sista som släpper kvittot tar den inte bort det (`resource_loader.cpp:489` i 4.4.1). Därför tål slumpklicken raden fortfarande.
@@ -60,6 +62,7 @@ Fyra spel gick samtidigt. Ett enda avslut som går bra säger inget: låt minst 
 
 - **Ljudets mixer, ritaren och en `SubViewport`** är inte med i spåret, och inget av det ändrades. Bilder på väg in är inte heller orsaken: motorn väntar själv in alla läsningar innan den stänger av C# (`ResourceLoader::clear_thread_load_tasks`).
 - **Fyra spel hängde sig samtidigt på main** (kod 124, efter 200 sekunder) när loggen redan var färdig, och ett av dem hade kraschat som ovan. De var alla i samma omgång om fyra, medan ett bygge gick bredvid. Det kom inte igen i 42 nya försök på main med gdb redo, och inte i de 120 avsluten på main efter det, så det är inte förklarat. Med rättningen har det inte hänt.
+- **Ett spel dog mitt i boken**, inte i avslutet: `malloc(): corrupted top size` tio sekunder in, en gång när rättningen granskades, utan fönster och utan minnesdump. Det kom inte igen: 0 av 200 på grenen med samma argument (100 här och 100 hos granskaren, med minnesdump påslagen), och på main 0 av 230. En enda gång räcker inte för att säga om det hör till grenen. Den troliga orsaken, inte visad, är låtsasritaren igen: dess bildregister växer med `memrealloc` utan lås, medan flera trådar läser bilder. Det gör main också. Det enda i rättningen som rör en pågående match är kvittona: medan huvudtråden väntar på en beställd bild vid starten tömmer `LoadThreadedGet` ritarens kö, vilket `GD.Load` inte gör. `HousePictures` har alltid hämtat så. Med fönster har registret ett lås. Kommer det igen: slå på minnesdump (`ulimit -c unlimited`) och se efter om det är en lästråd.
 - **Den tomma brusbilden** (`MarkField`) hör inte hit, för den kommer när matchen startar. Den troliga orsaken, som inte är visad: utan fönster har motorns låtsasritare inget lås på sitt bildregister (`RID_PtrOwner` utan `THREAD_SAFE` i `servers/rendering/dummy`), så en fråga medan andra bilder läses kan få ett tomt svar. Den riktiga ritaren har låset. Det är samma sak som i `HouseArt.AddParts` längre ner.
 - **Kraschen i ljudtråden** hände mitt i ett spel och har inte kommit igen. Inget här förklarar den.
 - **På en riktig telefon är rättningen inte provad.** Android har en annan .NET, och vägen utan `TryStartNoGCRegion` är bara provad på Linux.
