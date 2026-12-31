@@ -8,6 +8,9 @@ Aron, på frågan om slangbellorna ska lyda en order att gå direkt när ingen f
 
 - **Den som skjuter går på en gång** när en spelare ger ordern, också med en fiende inom skotthåll. Den skjuter inte på vägen, utan när den är framme vid sin plats (`GameState.GoesAtOnce`). En order att anfalla eller att göra halt gäller i stället så fort den kommer. Förut stod den kvar så länge den hade någon att skjuta på: av 400 slangbellor som fick order att gå gick ingen.
 - **Står någon intill är den låst som alla andra,** och då är det Reträtt som gäller. Det är samma sak om någon hinner ifatt på vägen.
+- **Hus och stängsel håller inte heller kvar den.** En gärdsgård, en vedtrave eller en hundkoja inom skotthåll får stå, så länge det finns en väg. Vedkatapulten kunde annars bli stående tills veden var slut. Är vägen stängd slår den sig igenom som förut, och när det finns en lucka går den.
+- **Någon som arbetar och står intill** låser den bara när ingen fiendesoldat är i sikte, och i sikte är åtta rutor: så långt bort som den fortsätter att sikta på någon den redan har valt. `IsLocked` och `GoesAtOnce` räknar likadant.
+- **Det kostar att gå förbi en fiende.** Den som har fått order att gå skjuter inte på vägen. Tio slangbellor och tio krattor som marscherar förbi lika många har 2,6 slangbellor kvar i snitt, mot 8,6 när de stannade och sköt (mätt i granskningen). Så är ordern Gå: den som vill slåss ger Anfall.
 - **Så många av tio slangbellor kommer undan** (order efter 2, 6 och 12 sekunder, 100 strider per tal):
 
 | Tio slangbellor mot … | Order att gå, förut | Order att gå, nu | Reträtt och sedan hem, förut | Reträtt och sedan hem, nu |
@@ -16,9 +19,9 @@ Aron, på frågan om slangbellorna ska lyda en order att gå direkt när ingen f
 | sex suggor | 0,9 / 0,9 / 0,9 | 4,5 / 4,3 / 3,4 | 1,3 / 0,3 / 0,8 | 7,3 / 5,9 / 4,8 |
 | tio suggor | 0 / 0 / 0 | 4,9 / 3,0 / 0,4 | 0,1 / 0 / 0,4 | 7,2 / 3,4 / 0,9 |
 
-- **Var och en av dem som skjuter:** slangbellorna, hönsen och höskrindan följer regeln rakt av. Vedkatapulten når ingen som står närmare än tre rutor och låses därför aldrig: den går alltid. Algot och Holger lydde redan, också med någon intill. Vedtraven och hundkojan är hus och får inga order.
+- **Var och en av dem som skjuter:** slangbellorna, hönsen och höskrindan följer regeln rakt av. Vedkatapulten når ingen som står närmare än tre rutor och låses därför aldrig av någon: den går, så länge det finns en väg. Algot och Holger lydde redan, också med någon intill. Vedtraven och hundkojan är hus och får inga order.
 - **Den som har skjutit slut** är som förut: den slår för hand och är låst när någon står intill, och katapulten går hem efter ved.
-- **Bara spelarens order.** Datorn flyttar sina grupper utan kommandon, och de skjuter först, som förut. Dess matcher är desamma. Märket på ordern (`Group.AtOnce`) är nytt i tillståndet, så kontrollsummorna är andra än förut. Regelversionen är kvar på 39, som inte är utgiven.
+- **Bara spelarens order.** Datorn flyttar sina grupper utan kommandon, och de skjuter först, som förut. Dess matcher är desamma. Märket på ordern (`Group.AtOnce`) är nytt i tillståndet, så kontrollsummorna är andra än förut. Regelversionen är kvar på 39, som inte är utgiven. En sparfil från ett tidigare bygge av 0.9.2 går därför inte att ladda. Det gäller bara byggen som ingen har fått.
 - **Två småsaker i reträtten,** ur granskningen av den. Backsteg i samma stund som knappen byter från Storma svaldes av spärren vid bytet. Den är till för knappen på skärmen, och tangenten går nu igenom. Och vyn frågar simuleringen om reträtten en gång per tick och grupp (`Locks.RetreatOf`) i stället för i varje bildruta.
 - **Raden "Skjuter först. Går sedan." är borta,** och den som går sin väg står som på väg och inte som i strid.
 - **Uppdragen vinns som förut,** 30 av 30. Spelplanerna för Fläskkavalleriet kommer, Kaffebrist och Mobilisering skickar grupper mitt i striden, och där går det lite annorlunda: några fler av de egna ger upp i Kaffebrist, och vinsten kommer på samma minut eller strax efter.

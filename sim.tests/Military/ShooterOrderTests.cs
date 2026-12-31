@@ -1,3 +1,4 @@
+using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
@@ -111,6 +112,59 @@ public class ShooterOrderTests
         var at = a.Tile;
         farm.Run(10);
         Assert.Equal(at, a.Tile);
+    }
+
+    private static Building Put(Farm farm, string id, int x, int y)
+    {
+        var b = farm.State.PlaceForTest(1, farm.Data.Building(id), new TilePoint(x, y));
+        b.CompleteAtOnce(Array.Empty<Hallonkriget.Sim.Data.GoodAmount>());
+        return b;
+    }
+
+    /// <summary>Hus och stängsel inom skotthåll håller inte kvar någon som har fått order att gå, om det finns en väg.</summary>
+    [Theory]
+    [InlineData("vedkatapulten", "gardsgard", 1)]
+    [InlineData("vedkatapulten", "gardsgard", 4)]
+    [InlineData("vedkatapulten", "gardsgard", 10)]
+    [InlineData("vedkatapulten", "vedtraven", 1)]
+    [InlineData("vedkatapulten", "hundkojan", 1)]
+    [InlineData("slangbellepojkarna", "hundkojan", 1)]
+    [InlineData("honschocktruppen", "hundkojan", 1)]
+    [InlineData("hoskrindan", "hundkojan", 1)]
+    public void HousesAndFencesDoNotHoldThem(string unit, string house, int count)
+    {
+        var farm = new Farm(width: 60, height: 40);
+        var a = Stand(farm, 0, unit, Start);
+        int away = farm.Data.Unit(unit).Range;
+        var built = new List<Building>();
+        for (int i = 0; i < count; i++) built.Add(Put(farm, house, Start.X + Math.Min(away, 6), Start.Y + i - count / 2));
+        farm.RunUntil(() => a.FoeBuilding >= 0, 60, "siktar på det");
+        // Förbi det, på samma avstånd: det är inom skotthåll en lång bit av vägen.
+        Go(farm, a, Start.X, Start.Y - 12);
+        int shots = a.Shots, damage = built.Sum(b => b.Damage);
+        farm.Run(3);
+        Assert.NotEqual(Start, a.Tile);
+        int took = farm.RunUntil(() => a.Tile == new TilePoint(Start.X, Start.Y - 12) && a.StepProgress >= a.StepTotal, 400, "framme");
+        Assert.Equal((shots, damage), (a.Shots, built.Sum(b => b.Damage)));
+        // Och tillbaka, in mot det: framme skjuter den igen.
+        Go(farm, a, Start.X, Start.Y);
+        farm.RunUntil(() => a.Tile == Start && a.StepProgress >= a.StepTotal, 400, "tillbaka");
+        farm.RunUntil(() => a.FoeBuilding >= 0, 60, "siktar igen");
+    }
+
+    /// <summary>Stänger ett stängsel eller en hundkoja den enda vägen slår katapulten sig igenom. När det finns en lucka går den, och låter resten stå.</summary>
+    [Theory, InlineData("gardsgard", 1), InlineData("gardsgard", 4), InlineData("hundkojan", 1), InlineData("vedtraven", 1)]
+    public void TheOnlyWayIsStillBrokenOpen(string gate, int wide)
+    {
+        var farm = new Farm(width: 60, height: 13);
+        for (int y = 0; y < 13; y++)
+            if (y < 6 || y >= 6 + wide) farm.State.Map.SetTerrain(new TilePoint(20, y), Terrain.Water);
+        var closed = Enumerable.Range(6, wide).Select(y => Put(farm, gate, 20, y)).ToList();
+        var a = Stand(farm, 0, "vedkatapulten", new TilePoint(40, 6));
+        farm.Run(2);
+        Go(farm, a, 8, 6);
+        farm.RunUntil(() => a.Tile == new TilePoint(8, 6), 3000, "igenom och framme");
+        Assert.Single(closed, b => b.Stage == BuildingStage.Ruined || farm.State.Map.OccupantAt(b.Origin) == 0);
     }
 
     /// <summary>En order att anfalla eller att stå still gäller i stället, och då skjuter de.</summary>

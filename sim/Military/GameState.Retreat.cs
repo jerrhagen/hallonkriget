@@ -71,7 +71,7 @@ public sealed partial class GameState
             int d = Chebyshev(p.Tile, q.Tile);
             if (q.Role != PersonRole.Soldier) worker |= d <= CivilianReach;
             else if (d <= u.Reach) return true;
-            else seen |= d <= IntMath.Max(Data.Combat.Sight, u.Range) || q.Id == p.Foe;
+            else seen |= shoots ? d <= KeepsInSight(u) : d <= IntMath.Max(Data.Combat.Sight, u.Range) || q.Id == p.Foe;
         }
         // Den som slår för hand och redan slåss med någon som arbetar fortsätter med det, också när det kommer soldater.
         return worker && (!seen || !shoots && p.Foe >= 0 && FindPerson(p.Foe) is { } foe && foe.Role != PersonRole.Soldier && IsTarget(p, foe) && Chebyshev(p.Tile, foe.Tile) <= CivilianReach);

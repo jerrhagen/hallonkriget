@@ -338,6 +338,40 @@ public class RetreatTests(ITestOutputHelper output)
                             else goes++;
                             if (stayed != locked) wrong.Add($"{u.Id}, skott {shots}, soldat {soldier}, arbetare {worker}, efter {notice}: {(locked ? "låst" : "fri")}, men {(stayed ? "står kvar" : "går")}");
                         }
+        // Och när soldaten de redan siktar på har gått en bit, så att den bara är kvar i sikte för den som inte släpper den.
+        foreach (var u in TestData.Game.Units.Where(u => !u.Hero && !u.Server && u.Fixed is null))
+            foreach (bool shots in u.IsRanged && u.Melee > 0 ? new[] { true, false } : new[] { true })
+                foreach (int soldier in new[] { 3, 5, 6 })
+                    foreach (int then in new[] { 6, 7, 8, 9, 10, 11 })
+                        foreach (int worker in new[] { 0, 1, 2 })
+                        {
+                            var farm = new Farm(width: 60, height: 40);
+                            var s = farm.State;
+                            var g = s.NewGroupForTest(0, u, from, 2, 1);
+                            g.StillUntil = 100_000;
+                            var a = s.SpawnSoldierIn(g, u);
+                            if (u.Fuel is { } fuel) a.Fuel = 5 * fuel.Ticks;
+                            if (!shots) a.Shots = 0;
+                            var h = s.NewGroupForTest(1, farm.Data.Unit("hogaffelgardet"), new TilePoint(from.X + soldier, from.Y), 6, 1);
+                            h.StillUntil = 100_000;
+                            var b = s.SpawnSoldierIn(h, farm.Data.Unit("hogaffelgardet"));
+                            farm.Run(8);
+                            // Den som arbetar kommer medan de siktar.
+                            if (worker > 0) s.SpawnPerson(1, PersonRole.Carrier, new TilePoint(from.X, from.Y + worker));
+                            s.PeopleOnTile[s.Map.Index(b.Tile)]--;
+                            b.Tile = b.From = new TilePoint(from.X + then, from.Y);
+                            s.PeopleOnTile[s.Map.Index(b.Tile)]++;
+                            farm.Run(1);
+                            Assert.Equal(from, a.Tile);
+                            g.StillUntil = 0;
+                            bool locked = s.IsLocked(a);
+                            farm.Command(CommandType.MoveGroup, a.Group, 8, 20);
+                            farm.Run(8);
+                            bool stayed = a.Tile == from;
+                            if (stayed) stays++;
+                            else goes++;
+                            if (stayed != locked) wrong.Add($"{u.Id}, skott {shots}, soldat {soldier} och sedan {then}, arbetare {worker}: {(locked ? "låst" : "fri")}, men {(stayed ? "står kvar" : "går")}");
+                        }
         output.WriteLine($"{stays} stod kvar och {goes} gick");
         Assert.True(wrong.Count == 0, $"{wrong.Count} fel\n" + string.Join("\n", wrong));
         Assert.True(stays > 200 && goes > 200, $"{stays} stod kvar och {goes} gick");
