@@ -141,19 +141,29 @@ def kropparna(c, bilden: list[dict], ark: Image.Image, delar: list[dict], delark
         if abs(gy - fy) > abs(gx - fx):                      # ett staket som går bakåt
             ut.append([k, round(fx), round(fy), round(gx), round(gy), round((vy - gy) * 0.85)])
             continue
-        for d in egna:
-            if d["namn"] not in ("vimpel", "lykta") and delark is not None:
-                a, b, dw, dh = d["ark"]
-                hel = Image.new("RGBA", bild.size)
-                hel.paste(delark.crop((2 * a, 2 * b, 2 * (a + dw), 2 * (b + dh))), (2 * (d["vid"][0] - vx), 2 * (vy - d["vid"][1])))
-                bild = Image.alpha_composite(bild, hel)
+        ror = [d for d in egna if d["namn"] not in ("vimpel", "lykta")] if delark is not None else []
+        # Delen som rör sig kan räcka långt utanför det som står still: fågelskrämman är en påle och en liten fläck jord utan den
+        x0, y0 = min([vx, *(d["vid"][0] for d in ror)]), max([vy, *(d["vid"][1] for d in ror)])
+        x1, y1 = max([vx + w, *(d["vid"][0] + d["ark"][2] for d in ror)]), vy - h
+        if (x0, y0, x1) != (vx, vy, vx + w):
+            stor = Image.new("RGBA", (2 * (x1 - x0), 2 * (y0 - y1)))
+            stor.paste(bild, (2 * (vx - x0), 2 * (y0 - vy)))
+            bild, vx, vy, h = stor, x0, y0, y0 - y1
+        for d in ror:
+            a, b, dw, dh = d["ark"]
+            hel = Image.new("RGBA", bild.size)
+            hel.paste(delark.crop((2 * a, 2 * b, 2 * (a + dw), 2 * (b + dh))), (2 * (d["vid"][0] - vx), 2 * (vy - d["vid"][1])))
+            bild = Image.alpha_composite(bild, hel)
         fot = min(fy, gy)
         fram = framfor(bild, fot - (vy - h))
-        for x0, x1, lag, t0, t1, hog in skivor(bild, fot - (vy - h)):
+        delat = skivor(bild, fot - (vy - h))
+        hogst = max((s[5] for s in delat), default=0)
+        for x0, x1, lag, t0, t1, hog in delat:
             if hog < LAGST:
                 continue
-            # Saker är ungefär hälften så djupa som breda, och ett långt bord är inte djupare för att det är långt
-            djup = max(SMALAST - 1, min(0.5 * max(x1 - x0, t1 - t0), 22 if fram == 0 else 2 * fram))
+            # Saker är ungefär hälften så djupa som breda, ett långt bord är inte djupare för att det är långt, och det som ligger
+            # platt på marken (en släde, en plog, en matskål) har ingen baksida som sticker upp långt bakom det
+            djup = max(SMALAST - 1, min(0.5 * max(x1 - x0, t1 - t0), min(22, hogst) if fram == 0 else 2 * fram))
             x0, x1, t0, t1 = *_bred(x0, x1), *_bred(t0, t1)
             ut.append([k, vx + x0, vx + x1, round(fot - (djup / 2 if fram else 0)), lag, vx + t0, vx + t1, hog, round(djup)])
     return ut
