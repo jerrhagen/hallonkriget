@@ -128,7 +128,7 @@ public partial class AdvisorCorner : CanvasLayer
 
     public AdvisorCorner() => _turns = new AdvisorTurns(() => Turn)
     {
-        Say = Say, Missed = (tick, line) => Missed?.Invoke(tick, line), Advice = () => Advice, Busy = () => Busy?.Invoke() == true, IsCommanding = () => IsCommanding,
+        Say = Say, Missed = (tick, line) => Missed?.Invoke(tick, line), Advice = () => Advice, Busy = () => Busy?.Invoke() == true, IsCommanding = () => IsCommanding, IsWatched = IsInsideTree,
     };
 
     /// <summary>Det som står i bubblan nu, för den som mäter (TextPressure).</summary>

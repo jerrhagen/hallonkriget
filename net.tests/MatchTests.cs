@@ -206,6 +206,79 @@ public class MatchTests
         table.RunUntil(() => table.Seats.All(s => s.Ticks >= stopped + 100), 30_000, "igång igen");
     }
 
+    /// <summary>
+    /// Är både "Kalle" och "Kalle 2" borta säger båda Kalle när de kommer tillbaka. Var och en ska ändå få sin egen gård, vem som än
+    /// kommer först: värden känner igen datorn de satt vid.
+    /// </summary>
+    [Theory, InlineData(1), InlineData(2)]
+    public void BothWithTheSameNameGetTheirOwnFarmBack(int first)
+    {
+        var table = new Table(99, TestData.FourFarms);
+        for (int i = 0; i < 2; i++)
+        {
+            table.Join("Kalle");
+            table.Run(1000);
+        }
+        foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose(Sim.Faction.Torpet, ready: true);
+        table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
+        Assert.True(table.Host.Start(99));
+        table.Run(20_000);
+        var gone = table.Seats.ToArray();
+        foreach (var seat in gone.Skip(1))
+        {
+            table.Network.Cut(seat.Transport);
+            table.Seats.Remove(seat);
+        }
+        table.Run(5_000);
+        int stopped = table.Seats[0].Ticks;
+
+        foreach (int seat in new[] { first, 3 - first })
+        {
+            var back = table.Join("Kalle", sameMachineAs: gone[seat]);
+            table.RunUntil(() => back.Ticks >= stopped, 20_000, "ikapp");
+            Assert.Equal(seat, back.Session.Game!.LocalPlayer);
+        }
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= stopped + 100), 30_000, "igång igen");
+        Table.AssertSame(table.Seats, stopped / 10 * 10);
+    }
+
+    /// <summary>
+    /// Kalle och Kalle 2 sitter bakom samma router när värden går, och en tredje blir värd. Den nya värden känner inte deras nummer, bara
+    /// namnen. Den ena kommer fram och är sedan tyst en stund, och då kommer den andra. Var och en ska till sin egen gård: ingen får den
+    /// andras, och ingen får hej då.
+    /// </summary>
+    [Theory, InlineData(2), InlineData(3)]
+    public void TwoWithTheSameNameAndAddressKeepTheirFarmsAtANewHost(int first)
+    {
+        var table = new Table(97, TestData.FourFarms);
+        table.Join("Spelare 1");
+        table.Run(1000);
+        var kalle = table.Join("Kalle");
+        table.Run(1000);
+        table.Join("Kalle", sameMachineAs: kalle);
+        table.Run(1000);
+        foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose(Sim.Faction.Torpet, ready: true);
+        table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
+        Assert.Equal("Kalle 2", table.Host.Lobby.Slots[3].Name);
+        Assert.True(table.Host.Start(97));
+        table.Run(20_000);
+        var (one, two) = (table.Seats[first], table.Seats[5 - first]);
+        two.Frozen = true;
+        table.Host.Dispose();
+        table.Seats.RemoveAt(0);
+        table.RunUntil(() => table.Seats[0].Session.IsHost && !table.Host.GatheringFor.Contains(first), 10_000, "framme, den första");
+        one.Frozen = true;
+        table.Run(4_000);
+        two.Frozen = false;
+        table.Run(3_000);
+        one.Frozen = false;
+        int until = table.Seats.Max(s => s.Ticks) + 300;
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= until), 90_000, "igång igen");
+        Assert.Equal(new[] { first, 5 - first }, new[] { one.Session.Game!.LocalSeat, two.Session.Game!.LocalSeat }.Select(s => (int)s));
+        Assert.All(table.Seats, s => Assert.Equal(new[] { 0 }, s.TakenOverAt.Keys));
+        Table.AssertSame(table.Seats, until / 10 * 10);
+    }
+
     [Fact]
     public void TheComputerTakesOverAfterThirtySecondsOnTheSameTickForAll()
     {
