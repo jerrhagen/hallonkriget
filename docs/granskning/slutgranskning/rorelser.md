@@ -19,13 +19,15 @@ Hur ofta det syns i en vanlig match: **ofta**, **ibland** eller **bara om man le
 
 ### 1. Kafferepet: den sjätte satt i luften
 
-Bordet har sex platser, men bilden av det har bara sittplatser för fem på framsidan. Den som kom sist till ett fullt bord satt i luften, på båda gårdarna och i alla utseenden. Nu står en trebent pall där, samma som den vid mjölkningen (`BuildingView.Stool`, platsen i `Places.StoolSeat`). Husets bild är orörd.
+Bordet har sex platser, men bilden av det har bara sittplatser för fem på framsidan. Den som kom sist till ett fullt bord satt i luften, på båda gårdarna och i alla utseenden. Nu står en trebent pall där, samma som den vid mjölkningen (`BuildingView.Stool`, platsen i `Places.StoolSeat`). Den kastar skugga och blir grå som bordet när grannen har tagit huset. Husets bild är orörd.
 
 ```
 $GODOT --path game --fixed-fps 10 res://Scenes/Vyprov.tscn -- --spola=40 --fro=5 --bord=6 --vyer=0,0,2.2 --timme=13 --skarmbild=/tmp/bord.png
 ```
 
 Den femte från vänster. ![Kafferepet före och efter](bilder/kafferepet_pallen.jpg)
+
+När grannen har tagit huset (`tools/arbetsark.py kafferepet --lage taget`): ![Pallen fri och tagen](bilder/kafferepet_taget.jpg)
 
 ### 2. Ekipagen som skulle rakt om
 
@@ -61,13 +63,13 @@ python3 tools/arbetsark.py kvarnen --plats 1
 
 ### 4. Uppfinnaren och slipstenen
 
-På väg från porten till slipstenen gick uppfinnaren rakt igenom stenen. Nu går hen bakom ställningen och kommer från andra sidan (`Bench.Around` i `WorkPlaces.cs`). Hen byter ställe var tjugosjätte sekund, så serien måste vara lång. Sett på plan mark och i två backar.
+På väg från porten till slipstenen gick uppfinnaren rakt igenom stenen. Nu går vägen längs väggen och fram till sadeln från andra sidan (`Bench.Around` i `WorkPlaces.cs`), också för den som just har kommit ut genom dörren. Ställningen är målad i husets bild och kan inte skymma någon, så fötterna måste hålla sig ovanför den i bild. Bytet av ställe sker var tjugosjätte sekund, så serien måste vara lång. Sett på plan mark och i en backe.
 
 ```
 python3 tools/arbetsark.py uppfinnarverkstan --lager torpet --bilder 78 --var 10
 ```
 
-Bild 66 och 67. ![Uppfinnaren före och efter](bilder/uppfinnaren_slipstenen.jpg)
+Bytet kommer efter bild 62. ![Uppfinnaren före och efter](bilder/uppfinnaren_slipstenen.jpg)
 
 ### 5. Rosteriets vev (kvar)
 
@@ -91,7 +93,7 @@ python3 tools/arbetsark.py smedjan --lager torpet --plats 2
 
 ### 7. Den som hämtar virke på ett bygge (kvar)
 
-Hen böjer sig bakom virkeshögen, och en pyssling syns då bara till hälften. Det varar i ett par sekunder.
+Den som hämtar virke böjer sig bakom högen, och en pyssling syns då bara till hälften. Det varar i ett par sekunder.
 
 ```
 $GODOT --path game --fixed-fps 10 res://Scenes/Vyprov.tscn -- --scen=bygge:smedjan --spola=0 --agare=0 --vyer=0,0,1.6 --steg=12 --vanta=3 --sekunder=16 --hastighet=3 --timme=13 --skarmbild=/tmp/bygge.png
@@ -101,7 +103,7 @@ Bild 7. ![Bakom virket](bilder/bygget_bakom_hogen.jpg)
 
 ### 8. Uppfinnaren kliver upp (kvar)
 
-Hen står bredvid ställningen i en bild och sitter på sadeln i nästa. Det behöver en egen rörelse för att kliva upp. Samma kommando som i nummer 4, bild 68 och 69.
+Uppfinnaren står bredvid ställningen i en bild och sitter på sadeln i nästa. Det behöver en egen rörelse för att kliva upp. Samma kommando som i nummer 4, strax efter bytet.
 
 ### Känt sedan tidigare
 

@@ -9,7 +9,7 @@ namespace Hallonkriget.Game;
 /// Letar efter det man inte borde veta, med regeln Bara det man ser: ett hus som ingen av mina ser får inte visa vad som finns i det.
 /// Har det inte synts sedan det ställdes dit ska det vara tomt på varor, både i bilden och på gården. Har det synts ska det se ut
 /// som då, hur mycket som än har hänt. Det andra jämförs med förra gången provet gjordes. På vattnet får det inte finnas ringar där
-/// ingen ser vattnet eller den som fiskar. Steget heter siktprov (Regi.cs), och tools/slumpklick.py sidor gör det i en ny match, efter
+/// ingen ser vattnet eller den som fiskar, och på långt håll inget tecken för en grupp som ingen ser. Steget heter siktprov (Regi.cs), och tools/slumpklick.py sidor gör det i en ny match, efter
 /// en stund, när Sixten har varit där, när matchen har laddats medan han är där, och när den har laddats efteråt.
 ///
 /// Husen långt bort ställs dit ett i varje bildruta när en match öppnas. Den som väntar på sin tur har inget i bild och får inte räknas
@@ -20,7 +20,7 @@ public static class Siktprov
     private static readonly Dictionary<int, (int SeenAt, ulong Wares, int Heaps, Sim.Buildings.BuildingStage? Stage, int TakenBy)> Before = new();
     private static WorldView? _world;
 
-    public static void Print(WorldView world)
+    public static void Print(WorldView world, Ui.GroupTokens tokens)
     {
         if (_world != world) Before.Clear();
         _world = world;
@@ -43,6 +43,9 @@ public static class Siktprov
         }
         // Fiskaren vid grannens tjärn: ringarna runt flötet får inte ligga kvar när ingen ser den som fiskar
         if (world.Afloat.Telling is > 0 and var rings) telling.Add($"{rings} ringar på vattnet");
+        // På långt håll: en grupp som ingen ser ska inte ha något tecken
+        foreach (var (group, _) in tokens.All)
+            if (!world.Match.State.People.Any(p => p.Group == group && world.Eyes.Sees(p))) telling.Add($"tecknet för grupp {group}");
         GD.Print($"Siktprov: {hidden} hus man inte ser, varor i {stocked} av dem, {known} har synts förut, {queued} av grannens syns men väntar på att ställas dit, {telling.Count} visar det man inte vet{(telling.Count > 0 ? ": " + string.Join(", ", telling) : "")}");
     }
 }

@@ -58,6 +58,13 @@ details:last-of-type { border-bottom: 2px solid var(--black); margin-bottom: 1.2
 summary { padding: .5rem 0; font-weight: 700; font-size: 1.4rem; cursor: pointer; }
 ol { margin: 0 0 1.25rem; padding-left: 1.6em; max-width: 40em; }
 li { margin-bottom: .4rem; }
+/* Det nya i versionen, och de äldre versionerna hopfällda under det */
+#nytt h3 { margin: 1.25rem 0 .4rem; font-size: 1.3rem; }
+#nytt ul { margin: 0 0 1.25rem; padding-left: 1.1em; max-width: 40em; }
+#nytt li { margin-bottom: .6rem; }
+#nytt details { border-width: 1px 0 0; margin: 0; }
+#nytt details summary { font-size: 1.25rem; }
+code { font-family: "Alegreya Sans", sans-serif; }
 .lankar { margin: 0; padding-left: 1.1em; }
 
 @media (max-width: 40rem) {

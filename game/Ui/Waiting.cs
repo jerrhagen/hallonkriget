@@ -31,48 +31,72 @@ public sealed class Waiting
         if (_match is not null) _match.Ticked -= OnTick;
         _match = match;
         _given.Clear();
+        Forget();
         match.Ticked += OnTick;
     }
 
-    private void OnTick() => _given.RemoveAll(g => State.TickCount >= g.Until);
+    private void OnTick()
+    {
+        if (_given.RemoveAll(g => State.TickCount >= g.Until) > 0) Forget();
+    }
 
     /// <summary>I en egen match körs kommandot i nästa tick, mot andra när försprånget har gått.</summary>
     public void Add(CommandType type, int a, int b, int c)
     {
         int runs = _match is NetMatch { Session.Game: { } game } ? game.NextCommandTick : State.TickCount;
         _given.Add(new Given(type, a, b, c, runs + 1));
+        Forget();
     }
 
     private GameState State => _match!.State;
+
+    /// <summary>
+    /// Rutorna som väntar, uträknade en gång för varje nytt kommando: kartan och pekaren frågar efter dem många gånger i varje
+    /// bildruta, och en lång väg i paus är hundra rutor. En ny mängd varje gång, så att den som har den gamla ser att något har ändrats.
+    /// </summary>
+    private HashSet<TilePoint>? _paths, _removed, _gravel;
+
+    private List<(BuildingDef Def, TilePoint Origin)>? _houses, _walls;
+    private List<Building>? _razed;
+
+    private void Forget()
+    {
+        _paths = _removed = _gravel = null;
+        (_houses, _walls, _razed) = (null, null, null);
+    }
 
     private IEnumerable<Given> Of(CommandType type) => _given.Where(g => g.Type == type);
 
     // ---- På kartan ----
 
-    public IEnumerable<(BuildingDef Def, TilePoint Origin)> Houses =>
-        Of(CommandType.PlaceBuilding).Select(g => (State.Data.Buildings[g.A], new TilePoint(g.B, g.C)));
+    /// <summary>Husen och murarna som är givna, i den ordning de gavs.</summary>
+    public IReadOnlyList<(BuildingDef Def, TilePoint Origin)> Houses =>
+        _houses ??= Of(CommandType.PlaceBuilding).Select(g => (State.Data.Buildings[g.A], new TilePoint(g.B, g.C))).ToList();
+
+    /// <summary>Bara gärdsgårdarna och staketen av dem.</summary>
+    public IReadOnlyCollection<(BuildingDef Def, TilePoint Origin)> Walls => _walls ??= Houses.Where(h => h.Def.IsWall).ToList();
+
+    /// <summary>De egna husen och murarna som ska rivas.</summary>
+    public IReadOnlyCollection<Building> Razed => _razed ??= Of(CommandType.Demolish).Select(g => State.Buildings[g.A]).Distinct().ToList();
 
     /// <summary>Stigrutor som är planerade och inte borttagna igen.</summary>
-    public IEnumerable<TilePoint> Paths => PathsLeft(CommandType.PlanPath);
+    public IReadOnlyCollection<TilePoint> Paths => _paths ??= PathsLeft(CommandType.PlanPath);
 
     /// <summary>Stigrutor på kartan som ska bort.</summary>
-    public IEnumerable<TilePoint> RemovedPaths => PathsLeft(CommandType.RemovePath);
+    public IReadOnlyCollection<TilePoint> RemovedPaths => _removed ??= PathsLeft(CommandType.RemovePath);
 
     /// <summary>Stigrutor som ska grusas.</summary>
-    public IEnumerable<TilePoint> Gravel => Of(CommandType.PlanGravel).Select(g => new TilePoint(g.A, g.B));
+    public IReadOnlyCollection<TilePoint> Gravel => _gravel ??= Of(CommandType.PlanGravel).Select(g => new TilePoint(g.A, g.B)).ToHashSet();
 
     /// <summary>Rutorna där det sista som sades om stigen var det här kommandot.</summary>
-    private List<TilePoint> PathsLeft(CommandType wanted)
+    private HashSet<TilePoint> PathsLeft(CommandType wanted)
     {
-        var tiles = new List<TilePoint>();
-        foreach (var g in _given)
-        {
-            if (g.Type is not (CommandType.PlanPath or CommandType.RemovePath)) continue;
-            var tile = new TilePoint(g.A, g.B);
-            tiles.Remove(tile);
-            if (g.Type == wanted) tiles.Add(tile);
-        }
-        return tiles;
+        // Bakifrån, så att det sista om varje ruta kommer först. De ligger i den ordning de sades.
+        var (seen, tiles) = (new HashSet<TilePoint>(), new List<TilePoint>());
+        for (int i = _given.Count - 1; i >= 0; i--)
+            if (_given[i] is { Type: CommandType.PlanPath or CommandType.RemovePath } g && seen.Add(new TilePoint(g.A, g.B)) && g.Type == wanted) tiles.Add(new TilePoint(g.A, g.B));
+        tiles.Reverse();
+        return tiles.ToHashSet();
     }
 
     public bool IsDemolishing(Building b) => b.Stage == BuildingStage.Demolishing || Of(CommandType.Demolish).Any(g => g.A == b.Id);
@@ -194,6 +218,8 @@ public sealed class Waiting
     }
 
     public bool IsStorming(Group g) => Of(CommandType.StormGroup).Any(c => c.A == g.Id);
+
+    public bool IsRetreating(Group g) => Of(CommandType.RetreatGroup).Any(c => c.A == g.Id);
 
     /// <summary>Lillstugans kö med det som är beställt och borttaget.</summary>
     public IReadOnlyList<ProfessionDef> Queue(Building b)

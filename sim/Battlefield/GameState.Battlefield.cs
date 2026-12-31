@@ -14,6 +14,7 @@ namespace Hallonkriget.Sim;
 /// från en vanlig frågar IsBattlefield, och på en karta med gårdar är svaret nej.
 ///
 ///     Början       arméerna ur kartans fil, i raka led. Inga hus, inget annat folk, ingen Sixten och ingen Major
+///     Orken        alla har flera gånger så mycket humör som på gården, och datorns folk är trötta från början på lätt
 ///     Hungern      ingen blir hungrig, och det är ingen kafferast
 ///     Skotten      var och en har dem som räcker från början, och ingenstans att hämta nya. Bränslet tar inte slut
 ///     Gubben       är med. Det som kostar något ur förrådet kan han göra en gång, och resten som vanligt
@@ -27,6 +28,21 @@ public sealed partial class GameState
 
     /// <summary>Slåss arméerna till sista man, utan gårdar?</summary>
     public bool IsBattlefield => Battle is not null;
+
+    // ---- Orken ----
+
+    /// <summary>
+    /// Så mycket är humöret värt här. På ett slagfält har alla flera gånger så mycket, för att en strid ska ta minuter och inte sekunder.
+    /// Det som bara går att göra en gång räknas upp lika mycket, annars vore det värt mindre än på gården: termosen, vedmangeln, skottet
+    /// mot den andra gubben och att en gubbe går hem. Slagen, det som skrämmer och att storma är som annars, för de hinner bli fler.
+    /// </summary>
+    public int OnField(int mood) => IsBattlefield ? mood * Data.Battlefield.MoodPercent / 100 : mood;
+
+    /// <summary>Så många skott bär soldaten som mest.</summary>
+    public int MaxShots(Person p) => p.Unit < 0 ? 0 : MaxShots(Data.Units[p.Unit]);
+
+    /// <summary>Den som träffas av gubbens salthagel ger upp hur mycket humör den än har, så han har inte fler skott än annars.</summary>
+    private int MaxShots(UnitDef u) => u.HitOneIn > 0 ? u.MaxShots : OnField(u.MaxShots);
 
     // ---- Början ----
 
@@ -106,6 +122,7 @@ public sealed partial class GameState
         MakeSoldier(p, u, null);
         // I fält från början: gubben ska finnas redan innan det första ticket.
         p.Job = PersonJob.Soldiering;
+        if (_players[g.Owner] is { IsComputer: true, Difficulty: Difficulty.Easy }) p.Mood = p.Mood * Data.Battlefield.EasyMoodPercent / 100;
         p.Target = -1;
         p.Group = g.Id;
         p.Facing = g.Facing;

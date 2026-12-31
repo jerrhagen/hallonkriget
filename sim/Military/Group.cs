@@ -9,7 +9,7 @@ public enum GroupOrder : byte
     /// <summary>Står i formation på sin plats. Fiender inom synhåll anfalls, men jagas inte längre bort än CombatRules.HoldRadius.</summary>
     Idle,
 
-    /// <summary>Marscherar till Anchor och struntar i fiender som inte står intill.</summary>
+    /// <summary>Marscherar till Anchor och struntar i fiender som inte står intill. Reträtten är också en marsch, men då springer de förbi också dem (GameState.Retreat.cs).</summary>
     Move,
 
     /// <summary>Anfaller gruppen Target, tills den är slagen eller har flytt mer än CombatRules.ChaseRadius.</summary>
@@ -65,8 +65,17 @@ public sealed class Group
     /// <summary>Högst så fort går soldaterna medan marschen pågår, eller noll. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
     internal int Pace { get; set; }
 
+    /// <summary>
+    /// Kom ordern att gå från en spelare? Då går den som skjuter på en gång, också med en fiende inom skotthåll (GameState.GoesAtOnce).
+    /// Datorn flyttar sina grupper utan kommandon, och de skjuter först, som förut.
+    /// </summary>
+    public bool AtOnce { get; internal set; }
+
     /// <summary>Tidigast då kan gruppen storma igen.</summary>
     public int StormReadyAt { get; internal set; }
+
+    /// <summary>Tidigast då kan gruppen göra reträtt igen.</summary>
+    public int RetreatReadyAt { get; internal set; }
 
     /// <summary>Är någon i gruppen i strid? Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
     internal bool InBattle { get; set; }
@@ -157,9 +166,11 @@ public sealed class Group
         h.Add(Anchor.X);
         h.Add(Anchor.Y);
         h.Add((byte)Order);
+        h.Add(AtOnce);
         h.Add(Target);
         h.Add(StillUntil);
         h.Add(StormReadyAt);
+        h.Add(RetreatReadyAt);
         h.Add(March);
         h.Add(OrderedAt);
         h.Add(OrderedFrom.X);

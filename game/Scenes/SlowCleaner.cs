@@ -28,13 +28,16 @@ internal sealed class SlowCleaner
 
     public static void Start(int hold)
     {
+        Thread? collecting = null;
         ((SceneTree)Engine.GetMainLoop()).Root.TreeExiting += () =>
         {
             _over = true;
+            // Farewell stänger av skräpsamlingen strax, och då får ingen begära en till.
+            collecting?.Join(1_000);
             GC.Collect();
             GC.WaitForPendingFinalizers();
         };
-        new Thread(() =>
+        collecting = new Thread(() =>
         {
             while (!_over)
             {
@@ -42,8 +45,27 @@ internal sealed class SlowCleaner
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
             }
-        }) { IsBackground = true, Name = "Skräp" }.Start();
+        }) { IsBackground = true, Name = "Skräp" };
+        collecting.Start();
         ((SceneTree)Engine.GetMainLoop()).Root.CallDeferred(Node.MethodName.AddChild, new PictureWear { Name = "Slitage" });
+    }
+
+    /// <summary>
+    /// Så många saker lämnas åt städaren strax innan spelet stängs (steget skrapslut i Regi). Det är många fler än efter hela Gårdsboken,
+    /// med flit: städaren hinner inte undan av sig själv, så väntar spelet inte in den (Farewell) dör det varje gång.
+    /// </summary>
+    private const int Pile = 600_000;
+
+    public static void Litter()
+    {
+        Drop();
+        GC.Collect();
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void Drop()
+    {
+        for (int i = 0; i < Pile; i++) _ = new StyleBoxFlat();
     }
 
     private static void Leave(int hold) => _ = new SlowCleaner(hold);

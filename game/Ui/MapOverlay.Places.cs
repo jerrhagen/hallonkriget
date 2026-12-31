@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Map;
@@ -42,7 +43,7 @@ public sealed partial class MapOverlay
     private void RingPlace(Place place)
     {
         int near = _hud.Data.Places!.TakeRadius;
-        Chalk.Around(this, Around(place.Tile, near), new Color(Chalk.White, 0.6f), Mathf.Max(4, Pen(2)), dashed: true);
+        Chalk.Around(_beneath, Around(place.Tile, near), new Color(Chalk.White, 0.6f), Mathf.Max(4, Pen(2)), dashed: true);
     }
 
     private HashSet<TilePoint> Around(TilePoint middle, int radius)
@@ -69,35 +70,35 @@ public sealed partial class MapOverlay
         var (screen, front) = (view * foot, view * (ground + new Vector2(0, 1.5f * T)));
         float least = _hud.BarBottom(screen.X) + SignTall + 6;
         if (screen.Y < least && front.Y > least) foot.Y += Pen(least - screen.Y);
-        DrawSetTransform(foot, 0, Vector2.One * Pen(1));
+        _beneath.DrawSetTransform(foot, 0, Vector2.One * Pen(1));
         var box = new Rect2(-wide / 2, -SignTall, wide, SignTall);
         bool danger = taken && _hud.IsOurSide(place.Flag);
         Paper(box, danger ? Bad : Style.Ink);
-        DrawTextureRect(Pictures.Get(PlaceArt.Icon(_hud.Data, place.Def)), new Rect2(box.Position + Vector2.One * 3, Vector2.One * (SignTall - 6)), false);
+        _beneath.DrawTextureRect(Pictures.Get(PlaceArt.Icon(_hud.Data, place.Def)), new Rect2(box.Position + Vector2.One * 3, Vector2.One * (SignTall - 6)), false);
         if (taken)
         {
             // Strecket fylls medan gubben står där, i hans gårds färg.
             var bar = new Rect2(box.Position.X + SignTall, box.Position.Y + 9, 40, SignTall - 18);
-            DrawRect(bar, new Color(Style.Ink, 0.18f));
-            DrawRect(new Rect2(bar.Position, bar.Size.X * _hud.PlaceWatch.ShareTaken(place), bar.Size.Y), PersonView.PlayerColors[place.Taker % PersonView.PlayerColors.Length]);
-            DrawRect(bar, Style.Ink, false, 1.2f);
+            _beneath.DrawRect(bar, new Color(Style.Ink, 0.18f));
+            _beneath.DrawRect(new Rect2(bar.Position, bar.Size.X * _hud.PlaceWatch.ShareTaken(place), bar.Size.Y), PersonView.PlayerColors[place.Taker % PersonView.PlayerColors.Length]);
+            _beneath.DrawRect(bar, Style.Ink, false, 1.2f);
         }
-        else if (text != "") DrawString(font, new Vector2(box.Position.X + SignTall + 1, box.Position.Y + SignTall / 2 + size * 0.36f), text, HorizontalAlignment.Left, -1, size, Style.Ink);
-        DrawSetTransform(Vector2.Zero);
+        else if (text != "") _beneath.DrawString(font, new Vector2(box.Position.X + SignTall + 1, box.Position.Y + SignTall / 2 + size * 0.36f), text, HorizontalAlignment.Left, -1, size, Style.Ink);
+        _beneath.DrawSetTransform(Vector2.Zero);
     }
 
     private void Paper(Rect2 box, Color edge)
     {
         var paper = new[] { box.Position + new Vector2(0, 1), new Vector2(box.End.X, box.Position.Y), box.End - new Vector2(1, 0), new Vector2(box.Position.X + 1, box.End.Y - 1), box.Position + new Vector2(0, 1) };
-        DrawColoredPolygon(paper[..4], Style.PaperLight);
-        DrawPolyline(paper, edge, 1.8f, true);
+        _beneath.DrawColoredPolygon(paper[..4], Style.PaperLight);
+        _beneath.DrawPolyline(paper, edge, 1.8f, true);
     }
 
     /// <summary>Så långt når det som gubben gör, medan man pekar på knappen.</summary>
     private void DrawTrickReach()
     {
         if (_hud.Tricks.Pointed is not { } slot || _hud.Tricks.TrickOf(slot) is not { Radius: > 0 and var radius } || _hud.State.HeroOf(_hud.Me) is not { } hero) return;
-        Chalk.Around(this, Around(hero.Tile, radius), new Color(Chalk.White, 0.8f), Mathf.Max(4, Pen(2)));
+        Chalk.Around(_beneath, Around(hero.Tile, radius), new Color(Chalk.White, 0.8f), Mathf.Max(4, Pen(2)));
     }
 
     /// <summary>Ett tecken som stiger och bleknar: en plats bytte vimpel, eller gubben fick något.</summary>
@@ -108,26 +109,28 @@ public sealed partial class MapOverlay
         // Platsens tecken syns för alla, för det gör vimpeln också.
         var ground = place ? WorldView.TileCenter(sign.At) : _hud.World.PositionOf(sign.Person) ?? WorldView.TileCenter(sign.At);
         var at = Lay.Point(ground) - new Vector2(0, place ? 1.75f * T : FlagTop);
-        DrawSetTransform(at, 0, Vector2.One * Pen(1));
+        // På långt håll ligger gruppens tecken över kartan, och då stiger det ur det.
+        if (!place && _hud.State.People.FirstOrDefault(p => p.Id == sign.Person) is { Group: >= 0 } who && _hud.Tokens.TopOf(who.Group) is { } top) at = Lay.Point(_hud.GroundAt(top));
+        _beneath.DrawSetTransform(at, 0, Vector2.One * Pen(1));
         var middle = new Vector2(0, -20 - 34 * Mathf.Ease(t, 0.4f));
         float radius = 19 * Mathf.Min(1, t * 8);
         if (sign.Icon != "") DrawDisc();
         float side = radius * 1.35f;
-        if (sign.Icon != "") DrawTextureRect(Pictures.Get(sign.Icon), new Rect2(middle - Vector2.One * side / 2, Vector2.One * side), false, new Color(1, 1, 1, alpha));
+        if (sign.Icon != "") _beneath.DrawTextureRect(Pictures.Get(sign.Icon), new Rect2(middle - Vector2.One * side / 2, Vector2.One * side), false, new Color(1, 1, 1, alpha));
         if (sign.Text != "")
         {
             var font = Style.FontOf("");
             var under = new Vector2(-font.GetStringSize(sign.Text, HorizontalAlignment.Left, -1, Style.SmallSize).X / 2, sign.Above ? middle.Y : middle.Y + radius + 15);
-            DrawStringOutline(font, under, sign.Text, HorizontalAlignment.Left, -1, Style.SmallSize, 6, new Color(Style.PaperLight, alpha));
-            DrawString(font, under, sign.Text, HorizontalAlignment.Left, -1, Style.SmallSize, new Color(Style.Ink, alpha));
+            _beneath.DrawStringOutline(font, under, sign.Text, HorizontalAlignment.Left, -1, Style.SmallSize, 6, new Color(Style.PaperLight, alpha));
+            _beneath.DrawString(font, under, sign.Text, HorizontalAlignment.Left, -1, Style.SmallSize, new Color(Style.Ink, alpha));
         }
-        DrawSetTransform(Vector2.Zero);
+        _beneath.DrawSetTransform(Vector2.Zero);
 
         void DrawDisc()
         {
-            DrawCircle(middle, radius, new Color(place ? sign.Color : Style.PaperLight, alpha), true, -1, true);
-            DrawCircle(middle, radius, new Color(Style.Ink, alpha), false, 1.8f, true);
-            if (place) DrawCircle(middle, radius - 4, new Color(Style.PaperLight, alpha), true, -1, true);
+            _beneath.DrawCircle(middle, radius, new Color(place ? sign.Color : Style.PaperLight, alpha), true, -1, true);
+            _beneath.DrawCircle(middle, radius, new Color(Style.Ink, alpha), false, 1.8f, true);
+            if (place) _beneath.DrawCircle(middle, radius - 4, new Color(Style.PaperLight, alpha), true, -1, true);
         }
     }
 }

@@ -4,6 +4,8 @@ name: Webbsidan
 # i main, och när en utgåva publiceras eller tas bort, så att knapparna alltid leder till den senaste. Går bygget inte ligger
 # den förra sidan kvar. Pages ska vara påslaget i repots inställningar med GitHub Actions som källa. Mer i webb/README.md.
 #
+# CHANGELOG.md står inte bland filerna nedan: den ändras för en version som inte är utgiven, och sidan visar bara de utgivna.
+#
 # Startas för hand med `gh workflow run webbsidan.yml`. På en annan gren än main byggs sidan men läggs inte ut.
 on:
   push:
@@ -51,6 +53,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /webb/
+            /CHANGELOG.md
             /tools/utgava.py
             /docs/handbok/
             /docs/trailer/

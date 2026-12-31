@@ -115,7 +115,12 @@ public enum CommandType : byte
     /// </summary>
     CancelFeeding = 31,
 
-    // 32–39 är lediga för reglerna. Från 40: det som bara finns när flera spelar.
+    /// <summary>
+    /// Reträtt: gruppen kommer loss ur en strid, springer rakt bort från fienden och ställer upp sig igen med ansiktet mot den. A: gruppen.
+    /// </summary>
+    RetreatGroup = 32,
+
+    // 33–39 är lediga för reglerna. Från 40: det som bara finns när flera spelar.
 
     /// <summary>
     /// En människa som tappade kontakten får tillbaka gården av datorn. A: spelaren. Värden lägger det i sin egen lista när

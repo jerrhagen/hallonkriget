@@ -212,6 +212,8 @@ Striden är KaM:s: långsam, formationsbunden och avgjord innan den börjar. Mik
 
 **Sammanstötning.** När två grupper möts låser sig de främsta raderna mot varandra. Varje enhet slår var 2:a sekund mot den närmaste fienden. Skada = anfall minus försvar, minst 1, dras från humöret. En grupp kan inte dras tillbaka när den låst sig, bara de bakre raderna lyder order. Flanker och rygg ger dubbel skada. Allt detta är KaM.
 
+**Reträtt** (tillägg 31 december 2026, Arons idé, se `beslut.md`). Den som har låst sig kommer bara loss med en egen order, en omvänd stormning: alla vänder ryggen till, springer tio rutor bort från fienden och ställer upp sig igen med ansiktet mot den. Det kostar: slagen i ryggen är dubbla, den som träffas blir kvar och slåss, kavalleriet hinner ifatt, de som kommer undan är andfådda, och gruppen måste vila innan den kan göra om det. En vanlig order att gå får fortfarande ingen loss. Den som skjuter och inte har någon intill sig går däremot på en gång.
+
 **Avståndsenheter** skjuter över egna led men träffar slumpmässigt inom en ruta från målet, så en tät fiendeformation är ett bra mål och ett spritt hönsgäng ett dåligt. Kart, ägg och ved tar slut: varje enhet bär 10 skott och måste fyllas på av en kaffedräng eller gå hem.
 
 **Skräms.** Vissa saker sänker humör utan att slå: gäss som väser, traktorns buller, en hund som skallar. Höns och pysslingar är extra känsliga. Det ger sten-sax-påse: höns slår slangbellepojkar, hundar slår höns, högafflar slår hundar.
