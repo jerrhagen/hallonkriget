@@ -45,7 +45,7 @@ Först såg alla som inte är en grupp likadana ut: en liten ruta med en liten f
 - **Algot och Holger** är en rund medaljong med ansiktet i en guldring, lite större än de andra ensamma. Inget annat med ett humör är runt.
 - **Katapulten, Ångpiskan, Grållen och höskrindan** har en större bild och två hjul under lappen.
 - **Rosa** har samma stora bild och inga hjul.
-- **Sixten och Major** är ett litet runt porträtt utan stapel och spets. Ett tryck väljer den egna, som på porträttet i hörnet. De flyttar sig för alla andra tecken. På ett slagfält går de inte att skicka, och där har de inget tecken.
+- **Sixten och Major** är ett litet runt porträtt utan stapel och spets. Ett tryck väljer den egna, som på porträttet i hörnet. De får sin plats sist: den lediga som ligger närmast där de står, också i sidled. På ett slagfält går de inte att skicka, och där har de inget tecken.
 
 Fiendens har avskurna hörn också när de är runda: de blir åttkanter.
 
@@ -53,7 +53,7 @@ Fiendens har avskurna hörn också när de är runda: de blir åttkanter.
 
 ![Larmen, förut och nu](bilder/overblicken_larmen.jpg)
 
-Larmraderna låg över tecknen högst upp på kartan. Nu skjuts tecknen ner under dem, som de gör för varandra, och ett streck går till platsen. Raden behåller sin bredd, för den som läser ett larm behöver hela meningen. Samma sak gäller lappen om snåret uppe till höger. När larmet är borta går tecknen tillbaka.
+Larmraderna låg över tecknen högst upp på kartan. Nu skjuts tecknen ner under dem, som de gör för varandra, och ett streck går till platsen. Raden behåller sin bredd, för den som läser ett larm behöver hela meningen. Samma sak gäller lapparna om snåret och platsen uppe till höger. Vid sidorna går tecknen däremot in under panelen, som kartan gör. När larmet är borta går tecknen tillbaka.
 
 **Kameran går så långt ut att hela kartan ryms.** Gränsen räknas ur kartan och fönstret (`game/View/Overview.cs`) och är aldrig närmare än förut: 0,087 på Slagfältet, 0,08 på Grannarna, 0,053 på Stora slaget och 0,044 på Hallonbacken i ett fönster på 1280 × 720.
 
@@ -116,7 +116,7 @@ Motorn kraschar när en bildruta ritar precis 32 768 ting. Den första versionen
 | sikt, svår, frö 2, 70 min, natt | 4 034 | 4 802 | 5 632 | 7 046 | 5 772 | 6 168 | 6 466 | 5 845 |
 | stora slaget, 1 min, natt | 2 140 | 2 221 | 2 508 | 3 013 | 3 756 | 4 206 | 2 085 | 1 721 |
 
-Det mesta är 8 017, 24 procent av det motorn tål, och det är strax innan det sista steget i gallringen. Hela kartan är som mest 7 719.
+Det mesta är 8 017, 24 procent av det motorn tål, och det är strax innan det sista steget i gallringen. Hela kartan är som mest 7 719. Mätt om efter #316, #318, #319 och #320, som ändrar matcherna lite: högst 8 213, 25 procent.
 
 **Från 0,30 till 0,20 är det som i 0.9.1.** Spelet strax före överblicken (2d5ddac2) och överblicken med den nya gränsen (50e83078 med dagens `Overview.cs`) ritar exakt lika många ting i alla elva matcherna på 0,3, 0,25, 0,21 och 0,2, som mest 6 247. Gallringen börjar först på 0,15 och behövde inte flyttas: mellan 0,20 och 0,15 är allt kvar under tecknen.
 
@@ -141,16 +141,22 @@ Kritstrecket runt snåret var ensamt över tiotusen ting på Grannarna och är e
 
 Med den nya gränsen är skärmbilden med hela gränssnittet lika på varje punkt från 0,36 till och med 0,20. Slagfältet i strid jämfördes i sju steg med hjulet (0,36 till 0,203) och på exakt 0,20, och Grannarna efter fyrtio minuter på 0,20. Jämförelsen är gjord två gånger: spelet strax före överblicken mot överblicken, och `main` (5df343ff) mot det här steget. Det första som skiljer är tecknen, utanför 0,20.
 
+De nya tecknen kostar inget som går att mäta. `matspelet.py hela --varv 3` mot `main` (4dc483f5): lika många ting på 0,2 och högst fem till längst ut, och ritningen tar 1,00 gånger så lång tid på 0,2 och 1,01 längre ut. Spelets egen tid är 1,7 ms på 0,2, som förut, och 4,1 mot 3,7 ms med hela kartan i bild.
+
 ## Så är det provat
 
 Andra omgången, med gränsen 0,20, de ensammas tecken och larmen:
 
-- `dotnet test -c Release`: 1 979 i `sim.tests` och 173 i `net.tests`, alla gröna. Bygget: 0 varningar.
-- `slumpklick.py match`: 25 000 klick med platser på datorn, 13 000 på slagfälten, 16 000 på telefonen, 10 000 på plattan och 10 000 med Bara det man ser. `sidor` 58 och `sidor --telefon` 85 sidor, som båda innehåller `overblick`, `grepp --telefon` 600 grepp, `pynt` och `vag`. Det som står nedan rättades på vägen. Datorn, slagfälten, telefonen, `sidor` och `pynt` är omkörda efter den sista rättningen, utan fel. Plattan, Bara det man ser, `grepp`, `vag` och hela `dotnet test` gick strax före den.
+- `dotnet test -c Release`: 2 004 i `sim.tests` och 187 i `net.tests`, alla gröna. Bygget: 0 varningar.
+- Efter granskningen, på slutkoden med `main` till och med 4dc483f5: `slumpklick.py match` med 10 000 klick med platser på datorn och 6 000 vardera på slagfälten, telefonen, plattan och med Bara det man ser. `sidor` 61 och `sidor --telefon` 88 sidor, som båda innehåller `overblick`, `grepp --telefon` 600 grepp, `pynt` och `vag`. 0 fel.
+- Skärmbilden är lika på varje punkt mot `main` från 0,36 till 0,203, på Slagfältet i strid och på Grannarna med platser.
 - `overblick` provar nu också att inget tecken ligger under ett larm eller lappen om snåret, och att ett tryck på den egna Sixten eller Major väljer honom. `siktprov` letar efter tecken för Sixten och Major hos en granne som ingen ser.
 
 Det proven hittade:
 
+- Granskaren såg att Sixtens tecken blev liggande på Algots när larmen stängde vägen uppåt. I 24 lägen på Hallonbacken med två larm hände det Sixten eller Major i 14, och nu i inget. Tre lägen med larm ligger i `sidor`, varav ett där den gamla koden faller.
+- `siktprov` frågade efter Sixten och Major på samma sätt som tecknet självt och kunde aldrig slå larm. Nu räknar det ur `Eyesight` när de syntes sist. Det är provat med ett fel som lades dit med flit.
+- `overblick` tryckte ibland fel när larmen gick bort mellan siktet och trycket, eller när berättarens remsa kom fram där. Det var provets fel, och det väntar nu tills tecknen ligger still.
 - Höskrindans första bild blev kvar i minnet när den fick sin bredare.
 - Sixten och Major fick tecken på slagfälten, där de bara sitter vid sidan av.
 - En larmrad som bröts på två rader var högre än skärmen de första 13 bildrutorna (1 044 punkter, nu 133). Felet är från #295. På telefonen gick knapparna vid ett husbygge sönder av det, och tecknen hade hoppat ut ur bild.
