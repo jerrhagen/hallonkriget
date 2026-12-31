@@ -22,10 +22,11 @@ namespace Hallonkriget.Sim.Advice;
 /// om en granne har folk i hallonsnåret när rådet är aktuellt, eller inte har det. Utan det spelar det ingen roll.
 /// UnderArms är så många soldater som ska finnas just nu, till skillnad från Men som räknar alla som någonsin har rustats.
 /// OurClock är om klockan vid snåret går för oss när rådet är aktuellt, eller inte gör det.
+/// Watch är rådet om vakten från start: det gäller när den har ätit, och är följt när den har gått till snåret.
 /// TakePlace är ett slag av plats (PlaceDef.Index) som gubben ska ta: rådet gäller när den närmaste som ger något är av det slaget, och är
 /// följt när han är på väg till en plats eller en vimpel är vår. BeAtPlace är ett slag av plats där han ska stå när den ger något.
 /// </summary>
-public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null, int UnderArms = 0, bool? OurClock = null, int TakePlace = -1, int BeAtPlace = -1)
+public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null, int UnderArms = 0, bool? OurClock = null, int TakePlace = -1, int BeAtPlace = -1, bool Watch = false)
 {
     /// <summary>Så långt innan platsen ger något sägs det att gubben ska dit. Han hinner över halva kartan, och spelaren hinner läsa.</summary>
     public const int BeThereTicks = 90 * GameState.TicksPerSecond;
@@ -34,18 +35,18 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
     private const int HandTicks = 15 * GameState.TicksPerSecond;
 
     /// <summary>Sägs rådet bara en gång, i stället för tills det är följt?</summary>
-    public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0 && Turns < 0 && !IsAboutAPlace;
+    public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0 && Turns < 0 && !IsAboutAPlace && !Watch;
 
     private bool IsAboutAPlace => TakePlace >= 0 || BeAtPlace >= 0;
 
     /// <summary>Är det dags för rådet?</summary>
     public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men && CanBeTaught(s, player) && (UnderArms == 0 || Soldiers(s, player) >= UnderArms) &&
         (NeighbourInThicket is not { } taken || taken == IsNeighbourInThicket(s, player)) && (OurClock is not { } ours || ours == IsOurClockRunning(s, player)) &&
-        (!IsAboutAPlace || PlaceOf(s, player) is not null);
+        (!IsAboutAPlace || PlaceOf(s, player) is not null) && (!Watch || IsWatchFed(s, player));
 
     public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
         (PathTo < 0 || Roads.Reaches(s, player, PathTo) || Roads.IsOutOfReach(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player)) &&
-        (!IsAboutAPlace || HasGone(s, player));
+        (!IsAboutAPlace || HasGone(s, player)) && (!Watch || IsWatchOut(s, player));
 
     /// <summary>Är tillfället förbi? Klockan har slagit på platsen där gubben skulle stå, och då ska rådet inte stå kvar.</summary>
     public bool IsPast(GameState s, byte player) => BeAtPlace >= 0 && !IsDue(s, player);
@@ -197,6 +198,31 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
     private static bool IsInThicket(GameState s, Person p) =>
         p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && s.Data.Units[p.Unit] is { TakesHouses: true, Hero: false } && s.IsAtThicket(p.Tile);
 
+    /// <summary>Så mycket humör i snitt ska vakten från start ha när rådet skickar den till snåret, i procent.</summary>
+    private const int FedPercent = 75;
+
+    private static bool IsWatchFed(GameState s, byte player)
+    {
+        if (s.Players[player].Watch == 0) return false;
+        int mood = 0, most = 0;
+        foreach (var p in s.People)
+        {
+            if (p.Owner != player || p.Role != PersonRole.Soldier || p.Unit < 0 || s.Data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
+            mood += p.Mood;
+            most += s.MaxMood(p);
+        }
+        return mood * 100 >= most * FedPercent;
+    }
+
+    /// <summary>Har vakten från start gått till snåret, eller är den slagen? Då finns det inget mer att säga om den.</summary>
+    private static bool IsWatchOut(GameState s, byte player)
+    {
+        if (s.Players[player].Watch == 0) return true;
+        foreach (var g in s.Groups)
+            if (g.Owner == player && !g.IsEmpty && s.Data.Units[g.Unit] is { Hero: false, Server: false } && s.IsNearThicket(g.Anchor)) return true;
+        return false;
+    }
+
     private static int CalledUp(GameState s, byte player)
     {
         // De som är soldater nu och de som är rekryter nu. Den som har gett upp är rekryt igen, och räknades två gånger när
@@ -208,7 +234,8 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
             if (p.Role == PersonRole.Recruit) n++;
             else if (p.Role == PersonRole.Soldier && p.Unit >= 0 && !s.Data.Units[p.Unit].Hero) n += s.Data.Units[p.Unit].Recruits;
         }
-        // De som stod där när uppdraget började är inte inkallade.
+        // Vakten från start är inte inkallad, och inte de som stod där när uppdraget började.
+        n -= s.Players[player].Watch;
         if (s.Mission is { } mission && player == 0)
             foreach (var there in mission.Mission.Player.Soldiers) n -= there.Count * s.Data.Units[there.Unit].Recruits;
         foreach (var b in s.Buildings)
@@ -263,7 +290,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
             bool? neighbour = !e.TryGetProperty("snaret_hos_grannen", out var holder) ? null : holder.GetBoolean();
             bool? clock = !e.TryGetProperty("var_klocka_gar", out var runs) ? null : runs.GetBoolean();
             int Number(string name) => e.TryGetProperty(name, out var n) ? n.GetInt32() : 0;
-            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns, neighbour, Number("under_vapen"), clock, take, beAt));
+            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns, neighbour, Number("under_vapen"), clock, take, beAt, e.TryGetProperty("vakt", out var watch) && watch.GetBoolean()));
         }
         return lessons.ToArray();
     }

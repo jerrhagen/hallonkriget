@@ -216,6 +216,7 @@ public sealed partial class GameState
         p.Foe = -1;
         p.CombatTicks = 0;
         _players[p.Owner].SoldiersLost++;
+        if (IsFighter(p) && _players[p.Owner].Watch > 0) _players[p.Owner].Watch--;
         if (u.Hero)
         {
             p.StormTicks = p.WindedTicks = 0;
@@ -231,6 +232,8 @@ public sealed partial class GameState
         }
         p.Role = PersonRole.Recruit;
         p.Unit = -1;
+        // Räfsan följer med hem och läggs i stugan, som det en bärare hade i händerna. Uppdragen är räknade utan det.
+        if (u.KeepsGear && Mission is null && !IsBattlefield) (p.Carrying, p.CarryingCount) = (u.Gear[0].Good, u.Gear[0].Count);
         p.Speed = WalkSpeed;
         p.Shots = 0;
         p.Fuel = 0;

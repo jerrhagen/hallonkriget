@@ -28,7 +28,7 @@ public class ComputerHeroTests
             Places = places.Select(p => new MapPlace(p.Kind, new TilePoint(p.X, p.Y))).ToArray(),
         };
         var players = new[] { new PlayerSetup(Faction.Torpet, true, map.Starts[0], level), new PlayerSetup(Faction.Storgarden, false, map.Starts[1]) };
-        var s = GameState.NewMatch(new MatchSetup(5, 120, 40, players, TestData.Game, map) { Places = rule });
+        var s = GameState.NewMatch(new MatchSetup(5, 120, 40, players, TestData.NoGuard, map) { Places = rule });
         // Ingen byggordning: då rustar ingen, och bara gubben har något för sig.
         s.Computer(0)!.NextStep = 10_000;
         s.Tick(None);
@@ -189,7 +189,7 @@ public class ComputerHeroTests
         {
             new PlayerSetup(Faction.Torpet, true, map.Starts[0], Difficulty.Hard, Team: 1), new PlayerSetup(Faction.Storgarden, false, map.Starts[1], Team: 2),
             new PlayerSetup(Faction.Storgarden, true, map.Starts[2], Difficulty.Hard, Team: 1),
-        }, TestData.Game, map) { Places = PlaceRule.Places });
+        }, TestData.NoGuard, map) { Places = PlaceRule.Places });
         foreach (int p in new[] { 0, 2 }) s.Computer(p)!.NextStep = 10_000;
         Run(s, 3 * Minute, () => s.Places.All(p => p.Flag != GameMap.NoOwner));
         Assert.Equal(new byte[] { 0, 2 }, s.Places.Select(p => p.Flag));

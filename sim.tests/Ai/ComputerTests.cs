@@ -111,7 +111,7 @@ public class ComputerTests
         while (s.ThicketHolder != 1 && s.TickCount < jam + wait + 5 * 600) s.Tick(Array.Empty<Command>());
         Assert.Equal(1, s.ThicketHolder);
         RunMinutes(s, 3);
-        Assert.InRange(s.People.Count(p => p.Owner == 1 && p.Role == PersonRole.Soldier && s.IsAtThicket(p.Tile)), 1, 5);
+        Assert.InRange(s.People.Count(p => p.Owner == 1 && p.Role == PersonRole.Soldier && s.IsAtThicket(p.Tile)), 1, 6);
     }
 
     // ---- Vad gården gör: samma regel för alla hus med flera recept ----

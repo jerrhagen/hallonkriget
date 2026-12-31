@@ -36,6 +36,12 @@ public sealed class Player
     /// <summary>Soldater och djur som har gett upp i fält.</summary>
     public int SoldiersLost { get; internal set; }
 
+    /// <summary>
+    /// Så många av vakten från start (start.json, snabbstart.json) som ingen har skickat hem än. Datorn räknar dem inte som en
+    /// upprustning, varken sina egna eller grannens.
+    /// </summary>
+    public int Watch { get; internal set; }
+
     /// <summary>Av dem: djuren (höns och gäss).</summary>
     public int AnimalsLost { get; internal set; }
 
@@ -100,5 +106,6 @@ public sealed class Player
         h.Add(Pocket);
         h.AddSparse(AbilityReadyAt);
         if (Team != 0) h.Add(Team);
+        if (Watch != 0) h.Add(Watch);
     }
 }

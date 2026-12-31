@@ -310,12 +310,23 @@ public sealed partial class GameState
     private readonly List<Person> _inTheField = new();
 
     /// <summary>
+    /// Har gården bara vakten från start att ställa upp med? Den slåss vid snåret och vid platserna, men tar inga hus och har ingen
+    /// kafferast. Det gör först de som gården har rustat i en egen loge, och då räknas vakten till dem. Annars gick den som ville vinna
+    /// på två minuter rakt på grannens stuga med alla fem från start.
+    /// </summary>
+    public bool HasOnlyTheWatch(byte player) => _players[player].Watch > 0 && Armed(player) == 0 && !HasBarn(player);
+
+    /// <summary>Har gården en färdig loge? En som är tagen räknas.</summary>
+    private bool HasBarn(byte player) => _buildings.Exists(b => b.Owner == player && b.Def.Barracks && b.Stage == BuildingStage.Done);
+
+    /// <summary>
     /// Var sekund: en fiendesoldat vid dörren och ingen försvarare inom fyra rutor räknar upp mot tiden i units.json (TicksToTake),
     /// och då är byggnaden tagen. En tagen byggnad blir ägarens igen när en egen soldat har stått vid den i 20 sekunder utan att någon
     /// fiende synts.
     ///
     /// Bara människor tar hus, och tar tillbaka dem. Djuren kan stå i vägen för det ena och det andra, och jaga ut folk
-    /// (Besiege), men tio gäss blir aldrig ägare till en bod. Gubben försvarar och återtar gårdens hus, men tar inga av grannens.
+    /// (Besiege), men tio gäss blir aldrig ägare till en bod. Gubben försvarar och återtar gårdens hus, men tar inga av grannens,
+    /// och vakten från start gör som han (HasOnlyTheWatch).
     /// </summary>
     private void Captures()
     {
@@ -343,7 +354,7 @@ public sealed partial class GameState
                 {
                     enemyNear = true;
                     // Gubben tar platser, och folket tar hus. Annars är matchen slut när den ena gubben har slagit den andra vid stugan.
-                    if (d > 1 || Data.Units[q.Unit].Hero) continue;
+                    if (d > 1 || Data.Units[q.Unit].Hero || (takes && HasOnlyTheWatch(q.Owner))) continue;
                     if (takes) attacker = q.Owner;
                     else (herd, animal) = (q.Owner, q.Unit);
                 }

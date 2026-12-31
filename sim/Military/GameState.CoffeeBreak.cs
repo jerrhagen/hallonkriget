@@ -34,11 +34,12 @@ public sealed partial class GameState
 
     /// <summary>
     /// Rasten gäller den som kan rusta en kaffedräng. I kampanjens första strider är han låst, och då finns ingen
-    /// som kan komma med kaffet. På ett slagfält är det ingen rast.
+    /// som kan komma med kaffet. Det gör det inte heller för vakten från start innan gården har en loge att rusta honom i.
+    /// På ett slagfält är det ingen rast.
     /// </summary>
     public bool HasCoffeeBreak(byte player)
     {
-        if (IsBattlefield) return false;
+        if (IsBattlefield || HasOnlyTheWatch(player)) return false;
         foreach (var u in Data.Units)
             if (u.Server && u.AllowedFor(_players[player].Faction) && IsUnlocked(player, u)) return true;
         return false;

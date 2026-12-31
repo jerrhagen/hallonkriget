@@ -35,6 +35,7 @@ public sealed partial class GameState
         int guard = level.Guard;
         if (guard == 0 || !HasThicketVictory) return;
         ai.Guard.RemoveAll(id => _groups[id].IsEmpty);
+        if (ai.OnWatch) EndWatch(player.Id, ai, level, home);
         int rival = RivalClock(player.Id), need = Data.Thicket!.HoldTicks;
         bool halfway = level.Disturb > 0 && rival * 100 >= need * level.DisturbPercent;
         if (!halfway) ai.HasDisturbed = false;
@@ -46,16 +47,8 @@ public sealed partial class GameState
         bool worried = rival * 100 >= need * level.WorriedPercent, desperate = level.DesperatePercent > 0 && rival * 100 >= need * level.DesperatePercent;
         if (worried && (ThicketHolder == GameMap.NoOwner || AreEnemies(ThicketHolder, player.Id))) CallToArms(player, ai, level, home);
 
-        // De som är där, vems de än är, räknat i räfsor.
-        int foes = 0;
-        Group? enemy = null;
         var middle = ThicketMiddle(home);
-        foreach (var g in _groups)
-        {
-            if (!AreEnemies(g.Owner, player.Id) || g.IsEmpty || Data.Units[g.Unit].Server || !IsAtThicket(GroupCenter(g))) continue;
-            foes += Worth(g);
-            if (enemy is null || Distance(GroupCenter(g), middle) < Distance(GroupCenter(enemy), middle)) enemy = g;
-        }
+        var (foes, enemy) = FoesInThicket(player.Id, middle);
 
         // Avlösning: den som är halvhungrig går hem och äter, och hör till armén igen.
         int guards = 0;
@@ -105,21 +98,40 @@ public sealed partial class GameState
         }
         // Där det finns platser har gubben sitt eget att göra (PlayHero).
         if (desperate && atHome == 0 && guards < wanted && ai.Hero is null) SendHero(player.Id, ai, middle);
+        LeadGuards(player.Id, ai, enemy, middle);
+    }
 
+    /// <summary>De som är där, vems de än är, räknat i räfsor, och den av grupperna som står närmast mitten.</summary>
+    private (int Foes, Group? Enemy) FoesInThicket(byte player, TilePoint middle)
+    {
+        int foes = 0;
+        Group? enemy = null;
+        foreach (var g in _groups)
+        {
+            if (!AreEnemies(g.Owner, player) || g.IsEmpty || Data.Units[g.Unit].Server || !IsAtThicket(GroupCenter(g))) continue;
+            foes += Worth(g);
+            if (enemy is null || Distance(GroupCenter(g), middle) < Distance(GroupCenter(enemy), middle)) enemy = g;
+        }
+        return (foes, enemy);
+    }
+
+    /// <summary>Vakten går till mitten av snåret och slåss med den som är där.</summary>
+    private void LeadGuards(byte player, ComputerState ai, Group? enemy, TilePoint middle)
+    {
         foreach (int id in ai.Guard)
         {
             var g = _groups[id];
             if (Data.Units[g.Unit].Server)
             {
-                if (g.Order == GroupOrder.Idle && Chebyshev(g.Anchor, middle) > 3) MoveGroup(player.Id, id, middle);
+                if (g.Order == GroupOrder.Idle && Chebyshev(g.Anchor, middle) > 3) MoveGroup(player, id, middle);
                 continue;
             }
-            if (g.Order == GroupOrder.AttackGroup && !IsAtThicket(GroupCenter(_groups[g.Target]))) MoveGroup(player.Id, id, middle);
+            if (g.Order == GroupOrder.AttackGroup && !IsAtThicket(GroupCenter(_groups[g.Target]))) MoveGroup(player, id, middle);
             // Framme möter de fienden i led och med vapnet redo. Den som bara går dit får alla de första slagen på sig.
-            if (g.Order == GroupOrder.Move && enemy is not null && Chebyshev(GroupCenter(g), GroupCenter(enemy)) <= ReadyTiles) AttackGroup(player.Id, id, enemy.Id);
+            if (g.Order == GroupOrder.Move && enemy is not null && Chebyshev(GroupCenter(g), GroupCenter(enemy)) <= ReadyTiles) AttackGroup(player, id, enemy.Id);
             if (g.Order != GroupOrder.Idle) continue;
-            if (enemy is not null && IsAtThicket(GroupCenter(g))) AttackGroup(player.Id, id, enemy.Id);
-            else if (Chebyshev(g.Anchor, middle) > 4) MoveGroup(player.Id, id, middle);
+            if (enemy is not null && IsAtThicket(GroupCenter(g))) AttackGroup(player, id, enemy.Id);
+            else if (Chebyshev(g.Anchor, middle) > 4) MoveGroup(player, id, middle);
         }
     }
 

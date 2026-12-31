@@ -588,7 +588,7 @@
     ]
   },
   "match": {
-    "_om": "Råden i en vanlig match, med samma villkor som i uppdragen: fram till de första bröden och de första soldaterna. start: rådet sägs bara i en match med vanlig start eller snabbstart. snaret: bara när det går att vinna vid hallonsnåret. sikt: bara när valet Sikt är Bara det man ser. snaret_hos_grannen: true när grannens folk står där nu, false när de inte gör det.",
+    "_om": "Råden i en vanlig match, med samma villkor som i uppdragen: fram till de första bröden och de första soldaterna. start: rådet sägs bara i en match med vanlig start eller snabbstart. snaret: bara när det går att vinna vid hallonsnåret. sikt: bara när valet Sikt är Bara det man ser. snaret_hos_grannen: true när grannens folk står där nu, false när de inte gör det. vakt: rådet gäller vakten från start (start.json), när den har ätit, och är följt när den har gått till snåret.",
     "sixten": [
       { "vid_plats": "kvarndammen", "text": "Klockan fem på morgonen lägger de upp fisken på bryggan vid Kvarndammen. Är Algot där själv får han en rökt abborre i fickan. Skicka dit honom nu. Jag följer gärna med." },
       { "vid_plats": "hallplatsen", "text": "Bussen kommer klockan nio på förmiddagen. Står Algot vid Hållplatsen då får han en påse smällare i fickan. Skicka dit honom nu. Själv väntar jag under trappan, för de smäller högt." },
@@ -603,6 +603,7 @@
       { "ta_plats": "dansbanan", "text": "På kvällen tänder de lyktorna på Dansbanan, och jag ser dem från taket. Klicka på Algot och högerklicka på Dansbanan, så hissar han vår vimpel. Då får vårt folk dansa, och alla blir gladare." },
       { "start": "vanlig", "tills": { "placed": "kafferepet" }, "text": "Nu Kafferepet, innan någon blir hungrig. Alla äter där. Jag brukar sitta under bordet." },
       { "start": "vanlig", "tills": { "placed": "fiskeboden" }, "text": "Vi har en fiskare utan fiskebod. Masken är redan uppgrävd. Ställ Fiskeboden vid vattnet, så finns det mat tills vi har bröd." },
+      { "snaret": true, "vakt": true, "efter": { "built": "kafferepet" }, "text": "Fyra av oss har fått räfsor och står vid dörren. Klicka på dem och högerklicka i hallonsnåret. Holgers folk brukar vara där och smaka. Jag sitter på en sten och tittar på." },
       { "start": "vanlig", "tills": { "placed": "akern" }, "text": "Bygg Åkern nu. Säden går till Rosteriet, som gör surrogatkaffe av den. Det räcker också på söndagar, när Lanthandeln har stängt." },
       { "start": "vanlig", "tills": { "placed": "lillstugan" }, "text": "Bygg Lillstugan. Där lär de sig yrken. Varje elev dricker en kopp kaffe, eller två ur Rosteriet, och de flesta behöver ett verktyg." },
       { "start": "vanlig", "tills": { "placed": "lanthandeln" }, "text": "Kaffe gör vi själva, men inte verktyg. De finns i Lanthandeln, som ska stå intill landsvägen." },
@@ -647,6 +648,7 @@
       { "ta_plats": "dansbanan", "text": "På kvällen spelar de på Dansbanan, och folket går ut på gården och lyssnar. Klicka på Holger och högerklicka på Dansbanan, så hissar han vår vimpel. Då får vårt folk dansa, och alla blir gladare." },
       { "start": "vanlig", "tills": { "placed": "kafferepet" }, "text": "Bygg Kafferepet. Folket ska ha mat innan det blir hungrigt. Jag har redan valt plats, vid bordets kortsida." },
       { "start": "vanlig", "tills": { "placed": "fiskeboden" }, "text": "Vi har en fiskare utan fiskebod. Ställ Fiskeboden vid vattnet, så finns det mat på bordet." },
+      { "snaret": true, "vakt": true, "efter": { "built": "kafferepet" }, "text": "Fyra man med räfsor är uppställda vid dörren. Jag har räknat dem två gånger. Klicka på dem och högerklicka i hallonsnåret. Algots pysslingar har varit där och plockat." },
       { "start": "vanlig", "tills": { "placed": "lillstugan" }, "text": "Bygg Lillstugan. Där lär vi upp folket. Varje elev kostar en kopp kaffe, och de flesta ett verktyg." },
       { "start": "vanlig", "tills": { "placed": { "angen": 1, "brunnen": 1 } }, "text": "Korna ger mjölk så länge de har hö och vatten. Bygg Ängen och Brunnen. Varje morgon klockan åtta byter mejeribilen mjölken på Mjölkpallen mot kaffe. Jag brukar möta den vid vägen." },
       { "efter": { "built": "angen" }, "tills": { "profession": "slatterkarl" }, "text": "Ängen saknar slåtterkarl. Utbilda en i Lillstugan. Utan hö får vi ingen mjölk, och då får vi inget kaffe av mejeribilen." },

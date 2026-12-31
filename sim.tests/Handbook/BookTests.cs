@@ -224,7 +224,7 @@ public class BookTests
             Assert.Throws<GameDataException>(() => n.Fill(wrong));
     }
 
-    /// <summary>Det som sägs om när folk blir hungriga stämmer med en riktig match: den första lämnar sitt arbete den minuten.</summary>
+    /// <summary>Det som sägs om när folk blir hungriga stämmer med en riktig match: den första lämnar sitt arbete den minuten. Vakten från start äter tidigare.</summary>
     [Fact]
     public void TheFirstHungryLeavesWhenTheBookSays()
     {
@@ -232,7 +232,7 @@ public class BookTests
         var map = TestData.Map("grannarna");
         var state = GameState.NewMatch(MatchSetup.OnMap(1, map, TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, false)));
         int eatAt = TestData.Game.Mood.EatAt;
-        while (state.People.All(p => p.Mood > eatAt) && state.TickCount < 30 * 600) state.Tick(Array.Empty<Hallonkriget.Sim.Commands.Command>());
+        while (state.People.All(p => p.Role == Hallonkriget.Sim.People.PersonRole.Soldier || p.Mood > eatAt) && state.TickCount < 30 * 600) state.Tick(Array.Empty<Hallonkriget.Sim.Commands.Command>());
         Assert.InRange(state.TickCount / 600.0, minute - 0.75, minute + 0.75);
     }
 

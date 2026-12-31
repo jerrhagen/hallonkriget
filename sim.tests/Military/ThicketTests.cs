@@ -16,7 +16,7 @@ public class ThicketTests
     private static int Jam => TestData.Game.GoodIndex("sylt");
 
     private static GameState Match(VictoryRule victory = VictoryRule.ThicketOrStores, bool computer = false, ulong seed = 3) =>
-        GameState.NewMatch(MatchSetup.OnMap(seed, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, computer)) with { Victory = victory });
+        GameState.NewMatch(MatchSetup.OnMap(seed, TestData.Map("grannarna"), TestData.NoGuard, (Faction.Torpet, false), (Faction.Storgarden, computer)) with { Victory = victory });
 
     private static void Run(GameState s, int ticks)
     {
@@ -287,7 +287,7 @@ public class ThicketTests
         int[] held = new int[2], jam = new int[2];
         for (ulong seed = 11; seed < 11 + matches; seed++)
         {
-            var s = GameState.NewMatch(MatchSetup.OnMap(seed, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)));
+            var s = GameState.NewMatch(MatchSetup.OnMap(seed, TestData.Map("grannarna"), TestData.NoGuard, (Faction.Torpet, true), (Faction.Storgarden, true)));
             while (s.TickCount < 60 * Minute && s.Winner < 0)
             {
                 s.Tick(Array.Empty<Command>());
@@ -344,7 +344,7 @@ public class ThicketTests
     [Theory, InlineData(Difficulty.Normal, false), InlineData(Difficulty.Hard, true)]
     public void OnlyHardSendsThoseWhoAreTooFew(Difficulty level, bool goes)
     {
-        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, level)));
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.NoGuard, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, level)));
         s.Computer(1)!.StoodReady = true;
         var theirs = s.Buildings.First(b => b.Owner == 1).Entrance;
         s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 6, Here);
@@ -367,7 +367,7 @@ public class ThicketTests
     [Fact]
     public void AHandfulDisturbsTheClockHalfway()
     {
-        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Normal)));
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.NoGuard, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Normal)));
         s.Computer(1)!.StoodReady = true;
         var theirs = s.Buildings.First(b => b.Owner == 1).Entrance;
         s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 15, Here);
@@ -398,7 +398,7 @@ public class ThicketTests
     [Fact]
     public void TheHandfulIsNotSentOneAfterTheOther()
     {
-        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Normal)));
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.NoGuard, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Normal)));
         var ai = s.Computer(1)!;
         ai.StoodReady = true;
         var theirs = s.Buildings.First(b => b.Owner == 1).Entrance;
@@ -420,7 +420,7 @@ public class ThicketTests
     [Fact]
     public void ASmallGuardIsLeftInPeace()
     {
-        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Normal)));
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.NoGuard, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, Difficulty.Normal)));
         var ai = s.Computer(1)!;
         ai.StoodReady = true;
         var theirs = s.Buildings.First(b => b.Owner == 1).Entrance;

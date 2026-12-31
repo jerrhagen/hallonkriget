@@ -20,7 +20,7 @@ public class HeroTests
     {
         var map = new MapDef("prov", 120, 40, new[] { new TilePoint(5, 12), new TilePoint(105, 12) }, Array.Empty<TerrainArea>()) { Places = tower ? new[] { new MapPlace("jakttornet", Middle) } : Array.Empty<MapPlace>() };
         var players = new List<PlayerSetup> { new(Faction.Torpet, false, map.Starts[0]), new(Faction.Storgarden, false, map.Starts[1]) };
-        var s = GameState.NewMatch(new MatchSetup(seed, 120, 40, players, TestData.Game, map) { Places = tower ? PlaceRule.Places : PlaceRule.None });
+        var s = GameState.NewMatch(new MatchSetup(seed, 120, 40, players, TestData.NoGuard, map) { Places = tower ? PlaceRule.Places : PlaceRule.None });
         s.Tick(None);
         if (flag >= 0) s.Places[0].Flag = (byte)flag;
         return (s, s.HeroOf(0)!, s.HeroOf(1)!);
@@ -310,7 +310,7 @@ public class HeroTests
     public void NobodyWinsByRushingTheCottageWithTheHero(int seed, int me)
     {
         var players = new[] { new PlayerSetup(Faction.Torpet, me != 0, null, Difficulty.Normal), new PlayerSetup(Faction.Storgarden, me != 1, null, Difficulty.Normal) };
-        var s = GameState.NewMatch(MatchSetup.OnMap((ulong)seed, TestData.Map("slatten"), TestData.Game, players));
+        var s = GameState.NewMatch(MatchSetup.OnMap((ulong)seed, TestData.Map("slatten"), TestData.NoGuard, players));
         var home = s.Buildings.First(b => b.Owner == 1 - me);
         bool beaten = false;
         while (s.Winner < 0 && s.TickCount < 10 * 60 * Second)

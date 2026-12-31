@@ -23,7 +23,7 @@ public class ComputerAttackTests
             new PlayerSetup(Faction.Torpet, true, new TilePoint(8, 14)),
             new PlayerSetup(Faction.Storgarden, false, new TilePoint(44, 14)),
             new PlayerSetup(Faction.Storgarden, false, new TilePoint(98, 14)),
-        }, TestData.Game));
+        }, TestData.NoGuard));
         s.Computer(0)!.NextStep = 10_000;
         return s;
     }

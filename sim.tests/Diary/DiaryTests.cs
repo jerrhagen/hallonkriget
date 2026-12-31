@@ -266,7 +266,7 @@ public class DiaryTests
     [InlineData(1, "major", "Holger")]
     public void WhenOnlyTheHeroWentHomeTheAdvisorTalksAboutHim(byte me, string voice, string name)
     {
-        var s = GameState.NewMatch(MatchSetup.OnMap(1, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false)));
+        var s = GameState.NewMatch(MatchSetup.OnMap(1, TestData.Map("grannarna"), TestData.NoGuard, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false)));
         var hero = s.People.Single(p => p.Owner == me && p.Unit >= 0 && s.Data.Units[p.Unit].Hero);
         var at = new TilePoint(hero.Tile.X, hero.Tile.Y + 6);
         Field.Put(s, hero, at);
@@ -385,7 +385,7 @@ public class DiaryTests
         TilePoint here = new(48, 19), away = new(20, 30);
         string Lost(Action<GameState, Action<int>> play)
         {
-            var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, false)) with { Victory = VictoryRule.ThicketOrStores });
+            var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.NoGuard, (Faction.Torpet, false), (Faction.Storgarden, false)) with { Victory = VictoryRule.ThicketOrStores });
             var memory = new MatchMemory(s, 0);
             void Play(int ticks)
             {

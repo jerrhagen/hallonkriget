@@ -11,6 +11,15 @@ public static class TestData
 
     public static GameData Game => Real.Value;
 
+    private static readonly Lazy<GameData> Unguarded = new(() => GameData.FromFiles(name =>
+        name is "start.json" or "snabbstart.json" ? System.Text.RegularExpressions.Regex.Replace(Read(name), "\"guard\": \\{[^}]*\\},?", "") : Read(name)));
+
+    /// <summary>
+    /// Samma speldata utan vakten från start, för det som ställer upp sina egna soldater och räknar dem. Det som handlar om hur en
+    /// match börjar ska ha <see cref="Game"/>.
+    /// </summary>
+    public static GameData NoGuard => Unguarded.Value;
+
     public static string Read(string name) => File.ReadAllText(Path.Combine(ArchitectureTests.RepoRoot(), "data", name));
 
     public static MapDef Map(string id) => MapDef.Parse(Read(Path.Combine("maps", id + ".json")));

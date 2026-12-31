@@ -98,7 +98,7 @@
     }
   },
   "units": [
-    { "id": "rafsbrigaden", "name": "Räfsbrigaden", "faction": "both", "attack": 4, "defence": 1, "mood": 60, "speed": 10, "storm": 8, "recruits": 1, "gear": { "rafsa": 1 } },
+    { "id": "rafsbrigaden", "name": "Räfsbrigaden", "faction": "both", "attack": 4, "defence": 1, "mood": 60, "speed": 10, "storm": 8, "recruits": 1, "gear": { "rafsa": 1 }, "keeps_gear": true },
     { "id": "hogaffelgardet", "name": "Högaffelgardet", "faction": "both", "attack": 7, "defence": 4, "mood": 90, "speed": 8, "storm": 8, "braces": true, "recruits": 1, "gear": { "hogaffel": 1, "kastrullock": 1, "stickad_mossa": 1 } },
     { "id": "slangbellepojkarna", "name": "Slangbellepojkarna", "faction": "both", "attack": 13, "melee": 3, "range": 6, "defence": 0, "mood": 50, "speed": 11, "recruits": 1, "gear": { "slangbella": 1 }, "ammo": { "good": "kart", "shots": 1 } },
     { "id": "gasskvadronen", "name": "Gässen", "animal": true, "faction": "both", "attack": 2, "defence": 0, "mood": 40, "speed": 15, "recruits": 0, "squad": 5, "gear": { "gas": 1 }, "scare": { "radius": 2, "per_second": 2 } },

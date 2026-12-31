@@ -222,6 +222,9 @@ public sealed class UnitDef
     /// <summary>Högst så många åt gången på en gård: det finns bara en Rosa. Noll: ingen gräns.</summary>
     public int MostPerFarm { get; init; }
     public GoodAmount[] Gear { get; init; } = Array.Empty<GoodAmount>();
+
+    /// <summary>Den som ger upp bär hem det första av utrustningen, så att den räcker till en soldat till. Bara i vanliga matcher.</summary>
+    public bool KeepsGear { get; init; }
     public AmmoDef? Ammo { get; init; }
     public int MaxShots { get; init; }
     public ScareDef? Scare { get; init; }
@@ -953,7 +956,7 @@ public sealed class GameData
         {
             if (json is null) return null;
             using var doc = JsonDocument.Parse(json);
-            QuickStartDef Farm(string name, Faction side) => QuickStartDef.Parse(doc.RootElement.GetProperty(name), $"{file}, {name}", side, buildings, professions, Good, Amounts);
+            QuickStartDef Farm(string name, Faction side) => QuickStartDef.Parse(doc.RootElement.GetProperty(name), $"{file}, {name}", side, buildings, professions, units, Good, Amounts);
             return (Farm("torpet", Sim.Faction.Torpet), Farm("storgarden", Sim.Faction.Storgarden));
         }
         var heroes = heroesJson is null ? HeroRules.None : HeroRules.Parse(heroesJson, Amounts, everything);
@@ -1041,6 +1044,7 @@ public sealed class GameData
                 Squad = Int("squad", 1),
                 GroupMax = Int("group_max", combat.GroupMax),
                 MostPerFarm = Int("most_per_farm"),
+                KeepsGear = u.TryGetProperty("keeps_gear", out var keeps) && keeps.GetBoolean(),
                 Gear = amounts(u, "gear", id),
                 Ammo = ammo,
                 MaxShots = ammo is null && Int("reload_at_home_seconds") == 0 ? 0 : Int("max_shots", combat.MaxShots),
@@ -1261,6 +1265,7 @@ public sealed class GameData
             h.Add(u.Squad);
             h.Add(u.GroupMax);
             h.Add(u.MostPerFarm);
+            h.Add(u.KeepsGear);
             AddAmounts(ref h, u.Gear);
             h.Add(u.Ammo?.Good ?? -1);
             h.Add(u.Ammo?.ShotsPerGood ?? 0);
