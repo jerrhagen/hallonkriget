@@ -39,6 +39,7 @@ namespace Hallonkriget.Game;
 /// knappen och raden om honom säger (HomeTrial.cs).
 /// trupp:rafsbrigaden,8,30,20 ställer upp så många på rutan, med ett femte tal åt en annan gård, och valda skriver vad som är valt och var kameran är (ArmyTrial.cs).
 /// rutprov trycker på varje hus i byggfliken och skriver var rutan om huset skymmer platsen eller knapparna (HouseCardTrial.cs).
+/// skrapslut avslutar som slut, med tiotusentals saker kvar åt skräpsamlarens städare: det svåraste avslutet som finns (Farewell.cs).
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -432,6 +433,15 @@ public partial class Regi : Node
         if (step == "slut")
         {
             _steps.Enqueue(() => GetTree().Quit());
+            return;
+        }
+        if (step == "skrapslut")
+        {
+            _steps.Enqueue(() =>
+            {
+                SlowCleaner.Litter();
+                GetTree().Quit();
+            });
             return;
         }
         if (step.StartsWith("nyp:"))
