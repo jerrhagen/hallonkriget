@@ -11,7 +11,7 @@ using Hallonkriget.Sim.Tests.Campaign;
 namespace Hallonkriget.Sim.Tests.Military;
 
 /// <summary>
-/// Kortlaget och Jaktlaget, Algots och Holgers kamrater (gang i data/units.json): finns från start i en match med platser, tar inga hus,
+/// Kortlaget och Jaktlaget, Algots och Holgers kamrater (gang i data/units.json): finns från start när två gårdar möts med platser, tar inga hus,
 /// räknas inte vid husen eller i snåret och kommer tillbaka när de har vilat. Datorns går med gubben till platserna och aldrig till grannens gård.
 /// </summary>
 public class GangTests
@@ -22,10 +22,10 @@ public class GangTests
 
     private static UnitDef Unit => TestData.Game.Unit("ganget");
 
-    private static GameState Match(string map, bool computer = false, bool places = true, Difficulty level = Difficulty.Normal, ulong seed = 5, MatchStart start = MatchStart.Normal)
+    private static GameState Match(string map, bool computer = false, bool places = true, Difficulty level = Difficulty.Normal, ulong seed = 5, MatchStart start = MatchStart.Normal, int farms = 2, GameData? data = null)
     {
         var def = TestData.Map(map);
-        return GameState.NewMatch(MatchSetup.OnMap(seed, def, TestData.Game, def.Starts.Select((_, i) => new PlayerSetup((Faction)(i % 2), computer && i > 0, null, level)).ToArray()) with
+        return GameState.NewMatch(MatchSetup.OnMap(seed, def, data ?? TestData.Game, def.Starts.Take(farms).Select((_, i) => new PlayerSetup((Faction)(i % 2), computer && i > 0, null, level)).ToArray()) with
         {
             Start = start,
             Places = places ? PlaceRule.Places : PlaceRule.None,
@@ -52,6 +52,33 @@ public class GangTests
                 // Ingen armé och ingen befolkning: gården har samma sängar och samma väg till de första soldaterna som förut.
                 Assert.Equal(0, s.ArmySize(p.Id));
             }
+        }
+    }
+
+    /// <summary>
+    /// Med fler än två gårdar är gubbarna ensamma, och matchen är som om gänget inte fanns i speldatan: samma summor hur många och hur starka
+    /// de än är. Det är antalet gårdar i matchen som räknas, inte kartan: två på Hallonbacken har sina gäng (EveryFarmHasItsOwnFromTheStart).
+    /// </summary>
+    [Theory, InlineData(3), InlineData(4)]
+    public void WithMoreThanTwoFarmsThereIsNoGang(int farms)
+    {
+        var other = GameData.FromFiles(file => file switch
+        {
+            "platser.json" => TestData.Read(file).Replace("\"gang\": 4", "\"gang\": 9"),
+            "units.json" => TestData.Read(file).Replace("\"id\": \"ganget\", \"name\": \"Gänget\", \"faction\": \"both\", \"attack\": 3", "\"id\": \"ganget\", \"name\": \"Gänget\", \"faction\": \"both\", \"attack\": 9"),
+            _ => TestData.Read(file),
+        });
+        Assert.NotEqual(Unit.Attack, other.Unit("ganget").Attack);
+        Assert.Equal(9, other.Places!.Gang);
+        GameState a = Match("hallonbacken", computer: true, farms: farms), b = Match("hallonbacken", computer: true, farms: farms, data: other);
+        Assert.False(a.HasGang);
+        Assert.NotEmpty(a.Places);
+        for (int minute = 0; minute < 8; minute++)
+        {
+            a.Run(Minute);
+            b.Run(Minute);
+            Assert.All(a.Players, p => Assert.Empty(Of(a, p.Id)));
+            Assert.Equal(a.Hash(), b.Hash());
         }
     }
 

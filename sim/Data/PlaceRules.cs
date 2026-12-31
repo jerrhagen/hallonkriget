@@ -80,13 +80,13 @@ public sealed record PlaceRules(int TakeTicks, int TakeRadius, int ClearRadius, 
         return rules.TakeTicks > 0 ? rules : throw new GameDataException($"{where}: take_seconds ska vara minst 1");
     }
 
-    internal void AddToHash(ref StateHasher h)
+    internal void AddToHash(ref StateHasher h, bool gang)
     {
         h.Add(TakeTicks);
         h.Add(TakeRadius);
         h.Add(ClearRadius);
         h.Add(Room);
-        h.Add(Gang);
+        if (gang) h.Add(Gang);
         h.Add(Kinds.Length);
         foreach (var k in Kinds)
         {

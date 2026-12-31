@@ -239,14 +239,15 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
     /// i en match som började så: en snabbstartad gård har redan husen som den vanliga ska börja med.
     /// Ett råd med "snaret" sägs bara när det går att vinna vid hallonsnåret, ett med "sikt" bara när man inte ser hela kartan, och ett
     /// med "ta_plats" eller "vid_plats" bara när platserna är med. "nasta_plats" kommer när gården har en vimpel uppe och gäller den närmaste som är kvar.
+    /// Ett råd med "ganget" sägs bara när gubben har sina kamrater med sig (true) eller bara när han är ensam (false).
     /// </summary>
-    public static Lesson[] ParseMatch(string json, Faction faction, GameData data, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None)
+    public static Lesson[] ParseMatch(string json, Faction faction, GameData data, MatchStart start = MatchStart.Normal, bool thicket = true, SightRule sight = SightRule.All, PlaceRule places = PlaceRule.None, bool gang = false)
     {
         using var doc = JsonDocument.Parse(json);
-        return Read(doc.RootElement.GetProperty("match").GetProperty(faction == Faction.Torpet ? "sixten" : "major"), data, start, thicket, sight == SightRule.Seen, places == PlaceRule.Places);
+        return Read(doc.RootElement.GetProperty("match").GetProperty(faction == Faction.Torpet ? "sixten" : "major"), data, start, thicket, sight == SightRule.Seen, places == PlaceRule.Places, gang);
     }
 
-    private static Lesson[] Read(JsonElement list, GameData data, MatchStart start = MatchStart.Normal, bool thicket = false, bool seen = false, bool places = false)
+    private static Lesson[] Read(JsonElement list, GameData data, MatchStart start = MatchStart.Normal, bool thicket = false, bool seen = false, bool places = false, bool gang = false)
     {
         var lessons = new List<Lesson>();
         foreach (var e in list.EnumerateArray())
@@ -259,6 +260,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
                 }) continue;
             if (!thicket && e.TryGetProperty("snaret", out var berries) && berries.GetBoolean()) continue;
             if (!seen && e.TryGetProperty("sikt", out var sight) && sight.GetBoolean()) continue;
+            if (e.TryGetProperty("ganget", out var mates) && mates.GetBoolean() != gang) continue;
             int Place(string name) => !e.TryGetProperty(name, out var kind) ? -1 : data.Places?.Find(kind.GetString()!)?.Index ?? throw new GameDataException($"radgivare.json: {name} är {kind}, som inte finns i platser.json");
             int take = Place("ta_plats"), beAt = Place("vid_plats");
             bool nextPlace = e.TryGetProperty("nasta_plats", out var another) && another.GetBoolean();
