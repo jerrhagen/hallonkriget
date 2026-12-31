@@ -229,3 +229,9 @@ Körda på grenen med dagens `main` inslagen:
 - `sim/` är orört, så `prestanda summor` har inte körts.
 
 En omgång av `sidor` och `slagfalt` gick sönder på vägen, för att jag byggde om spelet medan de startade det. De är körda om sedan dess, utan fel.
+
+Andra steget är provat för sig:
+
+- `dotnet build` utan varningar. `dotnet test -c Release`: 1 793 tester i simuleringen och 149 i nätet, alla gröna, körda strax innan `main` med #282, #288, #289, #290 och #294 slogs ihop. `sim/`, `net/` och `data/` är orörda här.
+- Efter sammanslagningen: `vag`, `pynt`, `sidor`, `match --klick 4000 --platser` på datorn och med `--telefon`, `match --klick 3000 --platser --surfplatta` och `match --klick 3000 --slagfalt`. 0 fel. Elva bilder är jämförda mot `main` vid samma tillfälle.
+- Tiderna är mätta före sammanslagningen.
