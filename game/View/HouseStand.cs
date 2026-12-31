@@ -34,6 +34,9 @@ public sealed class HouseStand
     /// <summary>Så långt fram ligger varje sten från den ovanför, och så mycket bredare är den åt vardera hållet.</summary>
     private const float Tread = 11, Wider = 5;
 
+    /// <summary>Så nära framväggens fot hör en sak till väggen, i världspixlar.</summary>
+    private const float Near = 16;
+
     /// <summary>Lägre fot än så här syns inte: husets egen bild har redan en låg stenfot.</summary>
     private const float Least = 1.5f;
 
@@ -113,10 +116,24 @@ public sealed class HouseStand
     {
         if (b.IsHouse) return Level(b.House, at.X);
         if (b.IsGround || b.Feet.Length == 0) return Ground(at);
-        if (b.Feet.Length == 1) return Ground(b.Feet[0]);
+        if (b.Feet.Length == 1) return Mathf.Min(Ground(b.Feet[0]), AtWall(b.Feet[0]));
         Vector2 from = b.Feet[0], to = b.Feet[1];
         // Det som är brett följer marken i sidled, som ett staket gör
         return Mathf.Abs(to.X - from.X) < 6 ? (Ground(from) + Ground(to)) / 2 : Ground(from.Lerp(to, Mathf.Clamp((at.X - from.X) / (to.X - from.X), 0, 1)));
+    }
+
+    /// <summary>
+    /// Så högt får det stå som är ställt vid en framvägg. Bredvid öppningen i ett skjul går väggen in i backen men syns ändå ända
+    /// ner till golvet, och då står lådan vid väggens fot: på marken där skulle den hänga mitt på väggen.
+    /// </summary>
+    private float AtWall(Vector2 foot)
+    {
+        for (int i = 0; i < _houses.Length; i++)
+        {
+            if (_houses[i].Open is null || _houses[i].Walls is not [var (from, to, _), ..] || foot.X < from.X || foot.X > to.X) continue;
+            if (foot.Y - Mathf.Lerp(from.Y, to.Y, (foot.X - from.X) / (to.X - from.X)) is > -4 and < Near) return _level[i];
+        }
+        return float.MaxValue;
     }
 
     /// <summary>Där farstutrapporna ligger på marken, för dem som inte ska stå på dem.</summary>

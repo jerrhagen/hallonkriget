@@ -484,7 +484,7 @@ public partial class ArmyPage : Page
         if (alone && first.IsRanged)
             shots = Fact(first.Ammo is { } ammo ? Icons.Good(Hud.Data, ammo.Good) : Icons.Symbol("patron"), "Skott kvar",
                 Hud.IsField ? $"Räcker hela slaget. {GroupStatus.OutOnTheField(first)}" : first.Hero ? "Den som har skjutit slut går hem till stugan och laddar." : "Den som har skjutit slut går till logen och hämtar.");
-        if (!Hud.IsField && alone && first.Fuel is { } tank) fuel = Fact(Icons.Good(Hud.Data, tank.Good), "Bensin kvar", "Går åt när den kör. Tankar vid en egen loge.");
+        if (!Hud.IsField && alone && first.Fuel is { } tank) fuel = Fact(Icons.Good(Hud.Data, tank.Good), $"{Hud.Data.Goods[tank.Good].Name} kvar", "Går åt när den kör. Fylls på vid en egen loge.");
         var coffee = Fact(Icons.Good(Hud.Data, Hud.Data.GoodIndex("kaffe")), "Kaffe på rasten", "Så många har fått sin kopp. Den som blir utan tappar humöret.");
         var medals = Fact(Icons.Symbol("medalj"), "Medaljer", "Har klarat tre sammanstötningar och slår hårdare.");
 
@@ -546,6 +546,7 @@ public partial class ArmyPage : Page
     {
         var feed = new IconButton(Icons.Symbol("mata"), Cell, Style.BigButton) { IconSize = Tablet.IsOn ? 28 : 36, Caption = Tablet.IsOn ? "Mata" : "", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         _keyed[Key.M] = feed;
+        feed.KeyName = nameof(Key.M);
         bool Fed() => chosen.Any(Hud.Waiting.IsBeingFed);
         feed.OnPress(() =>
         {
@@ -600,6 +601,7 @@ public partial class ArmyPage : Page
         IconButton Add(string symbol, string title, Key key, string line, Action action)
         {
             var b = _keyed[key] = Button(symbol, title);
+            b.KeyName = key.ToString();
             b.OnPress(action);
             Hud.Card.Explain(b, c => c.Title(WithKey(title, key)).Line(line));
             grid.AddChild(b);

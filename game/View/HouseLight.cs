@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 
 namespace Hallonkriget.Game.View;
@@ -47,13 +48,11 @@ public sealed class HouseLight
         float height = art.Look.Size.Y;
         var windows = new System.Collections.Generic.List<Rect2>();
         var panes = new System.Collections.Generic.List<Vector2>();
-        foreach (var shape in art.Shapes)
-            foreach (var w in shape.Windows)
-            {
-                if (windows.Count == Most) break;
-                windows.Add(w);
-                panes.Add(corner + stand.Seen(shape.Bit, w.GetCenter()));
-            }
+        foreach (var (w, bit) in art.Shapes.SelectMany(s => s.Windows.Select(w => (w, s.Bit))).Concat(art.Panes).Take(Most))
+        {
+            windows.Add(w);
+            panes.Add(corner + stand.Seen(bit, w.GetCenter()));
+        }
         (_windows, _panes) = (windows.ToArray(), panes.ToArray());
         _lit = new float[_windows.Length];
         _habits = Array.ConvertAll(_windows, _ => (random.Range(0.20f, 0.62f), random.Chance(Awake / 100f) ? 99 : random.Range(22.4f, 25.2f)));
@@ -85,13 +84,14 @@ public sealed class HouseLight
         holder.AddChild(_lamp);
     }
 
-    /// <summary>Var lyktan hänger, från husets hörn: vid dörren på den sida där den inte slår, annars under takfoten i högra hörnet.</summary>
+    /// <summary>Var lyktan hänger, från husets hörn: vid dörren på den sida där den inte slår, annars på husets egen krok eller under takfoten i högra hörnet.</summary>
     private static HouseArt.OnBit? HookOf(HouseArt art)
     {
         foreach (var p in art.Parts)
             if (p.Name == "lykta") return new HouseArt.OnBit(p.Pivot, p.Bit);
         foreach (var p in art.Parts)
             if (p.IsDoor) return new HouseArt.OnBit(art.Hook ?? p.Pivot + new Vector2(p.Width + Mathf.Sign(p.Width) * 11, -58), p.Bit);
+        if (art.OwnHook is { } own) return own;
         if (art.Shapes.Length == 0) return null;
         var s = art.Shapes[0];
         return new HouseArt.OnBit(new Vector2(s.Right.X - 9, Mathf.Max(s.EaveRight.Y + 12, s.Right.Y - 62)), s.Bit);
