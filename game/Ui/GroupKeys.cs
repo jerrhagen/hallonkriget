@@ -49,6 +49,8 @@ public sealed class GroupKeys
         if (key.AltPressed) return;
         bool ctrl = key.CtrlPressed || key.MetaPressed;
         if (!ctrl && key.Keycode == Alarm) ShowAlarm();
+        // Från paus går det igång, också i en repris.
+        if (!ctrl && key.Keycode == Speed) _hud.Match.Speed = _hud.Match.Speed == 2 ? 1 : 2;
         // I en repris finns inga grupper att välja, och siffrorna är farten.
         if (_hud.IsReplay) return;
         if (DigitOf(key) is { } digit)
@@ -57,7 +59,6 @@ public sealed class GroupKeys
             else Pick(digit, key.ShiftPressed);
         }
         else if (ctrl) return;
-        else if (key.Keycode == Speed) _hud.Match.Speed = _hud.Match.Speed == 2 ? 1 : 2;
         else if (key.Keycode is Key.Tab or Key.Backtab) Step(key.ShiftPressed || key.Keycode == Key.Backtab ? -1 : 1);
         else if (_hud.SelectedGroups.Count > 0) _hud.PressOrder(key.Keycode);
     }

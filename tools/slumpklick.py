@@ -234,7 +234,7 @@ def can_go_on(game, answer):
         if answer is None or number(answer) is None or ", slutet" in answer.splitlines()[0]:
             return answer
         before = number(answer)
-        answer = game.play(["F", "t2"])
+        answer = game.play(["fart:1", "t2"])
         if answer is None or number(answer) is None or number(answer) > before or ", slutet" in answer.splitlines()[0]:
             return answer
         answer = game.play(["Escape", "v3"])
