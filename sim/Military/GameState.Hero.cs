@@ -27,6 +27,20 @@ public sealed partial class GameState
     /// </summary>
     public bool GangReturns => Data.Places is { } rules && TickCount < rules.GangReturnTicks;
 
+    /// <summary>
+    /// Kommer den i gänget ut igen om den ger upp nu, eller när den som redan är hemma har vilat ut? Vilan och vägen hem räknas med: den
+    /// som ger upp strax innan gänget slutar gå ut igen kommer aldrig ut. Det är för texterna, och ändrar ingenting i tillståndet. Utan
+    /// person räknas bara vilan.
+    /// </summary>
+    public bool ComesBack(Person? p = null)
+    {
+        if (Data.Places is not { } rules) return false;
+        if (p is { Job: PersonJob.Resting }) return TickCount + p.Timer < rules.GangReturnTicks;
+        // Vägen är ungefärlig, och hellre några sekunder för mycket än ett löfte som inte hålls.
+        int walk = p is not null && HomeOf(p.Owner) is { } home ? WalkTicks(p, home.Entrance) + 10 * TicksPerSecond : 0;
+        return TickCount + walk + Data.Mood.RestTicks < rules.GangReturnTicks;
+    }
+
     /// <summary>Stannar den här hemma för gott? Den som blir av med stugan går ut som alla andra.</summary>
     private bool StaysInside(Person p) => p.Unit >= 0 && Data.Units[p.Unit].Gang && !GangReturns && HomeOf(p.Owner) is not null;
 

@@ -137,6 +137,13 @@ public class PlaceLessonTests
     public void TheGangIsInTheAdvice(Faction faction) =>
         Assert.All(Of(faction).Where(l => l.TakePlace >= 0 || l.NextPlace), l => Assert.Contains(TestData.Game.Unit("ganget").NameIn(faction), l.Text));
 
+    /// <summary>Grannen kan ha samma läger som vi, eller vara flera. Då finns det ingen som heter så som i det andra lägret.</summary>
+    [Theory]
+    [InlineData(Faction.Torpet, "Holger", "Jaktlaget", "Storgården")]
+    [InlineData(Faction.Storgarden, "Algot", "Kortlaget", "katt")]
+    public void TheAdviceAboutTheGangDoesNotGuessWhoTheNeighbourIs(Faction faction, params string[] theirs) =>
+        Assert.All(Of(faction).Where(l => l.TakePlace >= 0 || l.NextPlace), l => Assert.All(theirs, name => Assert.DoesNotContain(name, l.Text)));
+
     /// <summary>Strax innan platsen ger något ska gubben dit. Inte när han är där, inte när fickan är full, och aldrig efteråt.</summary>
     [Fact]
     public void HeIsSentThereJustBeforeItGives()

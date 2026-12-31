@@ -24,8 +24,10 @@ public sealed partial class GameState
     /// </summary>
     internal bool IsApproaching(Group g, byte player)
     {
-        // Gubbens gäng tar aldrig ett hus. Det är ute vid platserna, och det är inget anfall.
-        if (g.IsEmpty || !AreEnemies(g.Owner, player) || Data.Units[g.Unit] is { Server: true } or { Gang: true }) return false;
+        if (g.IsEmpty || !AreEnemies(g.Owner, player) || Data.Units[g.Unit].Server) return false;
+        // Gubbens gäng tar aldrig ett hus, men en människa kan skicka det på folket som arbetar, och det är det första som kommer. På väg
+        // till en plats är det inget anfall, också när platsen ligger nära någons gård, och datorns går bara dit (LeadGang).
+        if (Data.Units[g.Unit].Gang && (Computer(g.Owner) is not null || g.Order == GroupOrder.Move && IsNearPlace(g.Anchor))) return false;
         if (IsBattlefield) return IsAdvancing(g, player);
         // Med platser på kartan är gubben ute och går jämt, ofta förbi någons gård. Det är inget anfall förrän han ska ta ett hus.
         if (PlaceRule == PlaceRule.Places && Data.Units[g.Unit].Hero && g.Order != GroupOrder.AttackBuilding) return false;
@@ -61,6 +63,14 @@ public sealed partial class GameState
         if (g.Order == GroupOrder.AttackGroup) return _groups[g.Target] is { IsEmpty: false } o && o.Owner == player;
         if (g.Order == GroupOrder.Move && Computer(g.Owner)?.Battle is { Advancing: false, LineUpUntil: > 0 }) return true;
         return g.Order == GroupOrder.Move && Chebyshev(g.Anchor, Battle!.Exits[player]) < Chebyshev(g.Anchor, Battle.Exits[g.Owner]);
+    }
+
+    /// <summary>Ligger rutan så nära en plats att den som står där är där för platsens skull?</summary>
+    private bool IsNearPlace(TilePoint t)
+    {
+        foreach (var p in _places)
+            if (Chebyshev(p.Tile, t) <= Data.Places!.ClearRadius) return true;
+        return false;
     }
 
     private bool IsWave(Group g) => Mission is { } m && m.Waves.Exists(w => w.Group == g.Id);

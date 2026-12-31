@@ -1,3 +1,5 @@
+using Hallonkriget.Game.Ui;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Ai;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
@@ -182,6 +184,77 @@ public class GangTests
         Assert.Equal(TestData.Game.Places!.Gang, Of(s, 0).Count);
         Assert.Equal(PersonJob.Soldiering, own[0].Job);
         Assert.All(own.Skip(1), p => Assert.True(p.Job == PersonJob.Resting && p.Inside && p.Group < 0, $"{p.Job}"));
+    }
+
+    /// <summary>
+    /// Vilan räknas med i det spelaren får läsa: den som ger upp en minut innan gänget slutar gå ut igen kommer aldrig ut, och då ska
+    /// ingen text säga det. Det som står om var och en jämförs här med det som sedan händer.
+    /// </summary>
+    [Theory, InlineData(24, true), InlineData(26, true), InlineData(27, false), InlineData(29, false)]
+    public void NobodyIsPromisedBackWhoNeverComes(int minute, bool back)
+    {
+        var s = Match("grannarna");
+        s.Run(minute * Minute);
+        var p = Of(s, 0)[0];
+        string Now() => PersonTexts.Doing(s, p);
+        var atZero = PersonTexts.AtZero(s, Unit, p);
+        Assert.Equal(back, atZero.Contains("tillbaka"));
+        Assert.Equal(!back, atZero.Contains("stannar där"));
+        s.HurtForTest(p, 1000);
+        s.Run(1);
+        Assert.Equal(PersonJob.ToHome, p.Job);
+        Assert.Equal(back ? "Går hem och vilar en stund." : "Går hem.", Now());
+        var battle = new Battle { Tick = s.TickCount, Place = "", Foe = 1, At = p.Tile, End = BattleEnd.Theirs, OursHome = 1, GangHome = 1 };
+        Assert.Equal(back ? "ganget" : "ganget_stannar", BattleReport.Meaning(s, battle, 0));
+        while (p.Job != PersonJob.Resting) s.Tick(Nothing);
+        for (int i = 0; i < 2 * Minute; i += 10 * Second)
+        {
+            Assert.Equal(back, Now().Contains("Tillbaka om"));
+            Assert.Equal(!back, Now().Contains("går inte ut mer"));
+            Assert.Equal(back ? "ganget" : "ganget_stannar", BattleReport.Meaning(s, battle, 0));
+            s.Run(10 * Second);
+        }
+        s.Run(3 * Minute);
+        Assert.Equal(back ? PersonJob.Soldiering : PersonJob.Resting, p.Job);
+    }
+
+    /// <summary>En människas gäng som skickas mot gården larmar, för det är det första som kommer. Till en plats är det inget anfall, och datorns går bara dit.</summary>
+    [Fact]
+    public void AnotherPlayersGangOnItsWayToTheFarmIsSeen()
+    {
+        var s = Match("grannarna");
+        s.Run(20 * Second);
+        var (ours, theirs) = (Home(s, 0).Entrance, Of(s, 1));
+        var gang = s.Groups[theirs[0].Group];
+        var door = new TilePoint(ours.X + 3, ours.Y + 3);
+        Assert.False(s.IsApproaching(gang, 0));
+        // Till platserna går de jämt, också till den som ligger närmast vår gård.
+        foreach (var place in s.Places)
+        {
+            s.Tick([new Command(s.TickCount, 1, CommandType.MoveGroup, gang.Id, place.Tile.X, place.Tile.Y + 1)]);
+            foreach (var p in theirs) Field.Put(s, p, new TilePoint((ours.X + Home(s, 1).Entrance.X) / 2, ours.Y));
+            Assert.False(s.IsApproaching(gang, 0), place.Def.Id);
+        }
+        s.Tick([new Command(s.TickCount, 1, CommandType.MoveGroup, gang.Id, door.X, door.Y)]);
+        Assert.True(s.IsApproaching(gang, 0));
+        Assert.False(s.IsApproaching(gang, 1));
+        var army = Assert.Single(Lookout.Approaching(s, 0));
+        Assert.Equal((1, theirs.Count, 0, -1), (army.Enemy, army.Men, army.Animals, army.House));
+        // Larmet visar det (AlarmBar tar bort det som är färre än Least), och rådgivaren säger till en gång.
+        Assert.True(army.Count >= Lookout.Least);
+        Assert.True(new Lookout(0).Update(s, Lookout.Approaching(s, 0)) is { IsNew: true });
+        Assert.Equal("fyra man", Advisor.Force(s, army));
+    }
+
+    [Fact]
+    public void TheComputersGangIsNeverAnAttack()
+    {
+        var s = Match("grannarna", computer: true, level: Difficulty.Hard);
+        for (int i = 0; i < 25 * 60; i++)
+        {
+            s.Run(Second);
+            Assert.DoesNotContain(s.Groups, g => !g.IsEmpty && s.Data.Units[g.Unit].Gang && s.IsApproaching(g, 0));
+        }
     }
 
     /// <summary>Också när fler än två gårdar möts, och när kartan har fler platser än gårdar.</summary>
