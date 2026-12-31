@@ -4,9 +4,9 @@
 
 ## Kort
 
-- **Vägen var ett riktigt fel.** Snörena över alla planerade rutor ritades om i varje bildruta så länge de låg kvar, också långt efter att man hade släppt. Med 80 rutor blev varje bildruta ungefär dubbelt så dyr (1,9 till 3,7 ms), och det höll i sig tills vägen var trampad. Nu ritas de bara när något ändras, och en utlagd väg kostar inget som går att mäta.
-- **En lång grusväg i paus låg 398 ting från en krasch.** 80 rutor gav 32 370 ritade ting i en bildruta, och motorn kraschar när det blir precis 32 768. Nu är det 2 285.
-- **Trängseln kostar en fjärdedel mindre i de tunga bildrutorna**, de där simuleringen tar ett steg och alla räknas om (tio i sekunden). De andra är ungefär som förut. Resten av kostnaden är att dockorna ritas, bit för bit, och den är kvar.
+- **Vägen var ett riktigt fel, och det är rättat.** Snörena över alla planerade rutor ritades om i varje bildruta så länge de låg kvar, också långt efter att man hade släppt. Med 80 rutor blev varje bildruta nästan dubbelt så dyr (1,9 till 3,4 ms), och det höll i sig tills vägen var trampad. Nu ritas de bara när något ändras, och en utlagd väg kostar nästan inget.
+- **En lång väg kunde krascha spelet.** Motorn kraschar när en bildruta ritar precis 32 768 ting. 80 rutor grus i paus gav 32 370, och att riva 160 rutor i paus 73 979. Den som drog en så lång väg passerade alltså gränsen, och det var slumpen som avgjorde om någon bildruta hamnade precis på den. Nu är det omkring 2 200 och 700. Ett nytt prov, `python tools/slumpklick.py vag`, faller om det går över en fjärdedel av gränsen.
+- **Trängseln är i stort sett som förut.** Tre onödiga saker är borta, och nära torpet är de tunga bildrutorna omkring en åttondel lättare. På långt håll går det inte att mäta någon säker skillnad. Det finns ingen enskild bov kvar i spelets kod: 431 personer kostar 1,2 ms i ett steg. **Jag kan inte lova att brorsan märker något där.**
 - **Hantlangarna letar inte dyrt.** 80 planerade rutor gör inte simuleringen långsammare. Inget i `sim/` är ändrat.
 
 ## Vad som är mätt och vad som är en slutsats
@@ -15,30 +15,33 @@ Allt är mätt i en molndator med fyra kärnor och utan grafikkort. Talen är ti
 
 Slutsatser, alltså inte mätta:
 
-- En äldre dator är kanske två till tre gånger långsammare på en tråd. Då tog en bildruta med 80 rutor väg 7 till 11 ms av de 16,7 som finns vid 60 bilder i sekunden, före grafikkortet, och nu 4 till 5.
-- I trängseln tog de tunga bildrutorna då 25 till 38 ms, tio gånger i sekunden. Det är så det ser ut när något "laggar lite". Nu är det 19 till 28 ms: **bättre, men fortfarande över gränsen på en sådan dator**, i en match så stor som den i mätfallet. En vanlig match har färre: en snabbstart på `grannarna` hade 181 efter 40 minuter.
-- Ritanropen kostar mest på ett gammalt grafikkort med gammal drivrutin. Vägen gick från 911 till 453 av dem i paus. Det bör märkas mer där än i talen här.
+- En äldre dator är kanske två till tre gånger långsammare på en tråd. Då tog en bildruta med 80 rutor väg 7 till 10 ms av de 16,7 som finns vid 60 bilder i sekunden, före grafikkortet, och bildrutorna där simuleringen tar ett steg 11 till 16. Det stämmer med att det "laggade lite". Nu är det 4 till 6 och 7 till 11.
+- I trängseln tar de tunga bildrutorna då 12 till 19 ms, tio gånger i sekunden, både före och efter. Det är på gränsen. Matchen i mätfallet är stor, 431 på kartan; en snabbstart på `grannarna` hade 181 efter 40 minuter.
+- Brorsan nämnde vägen och pysslingarna i samma mening. En lång väg som låg utlagd gjorde varje bildruta dyrare tills den var trampad, också när man tittade på något annat, så en del av det som kändes som trängsel kan ha varit vägen. Är det fortfarande trögt med mycket folk kan det vara grafikkortet, som jag inte kan mäta här.
+- Ritanropen kostar mest på ett gammalt grafikkort med gammal drivrutin. Vägen gick från 896 till 438 av dem i paus. Det bör märkas mer där än i talen här.
 
 ## Mätfallen
 
 Mätningen är steg i `--klicka` (`game/Scenes/FrameTimes.cs`): `tider:namn` börjar en ny del och `tider:slut` skriver ut. `tider:rita:namn` ritar också bilden på riktigt och räknar ting och ritanrop. `dra:@x,y-@x,y*steg` drar med musen över kartans rutor, och ett `_` sist håller kvar knappen. Bygg först med `dotnet build game --no-incremental -p:Optimize=true` och kör inget annat samtidigt.
 
-Vägdraget, 80 rutor (för 20 och 40: ta bort svängar, och ta fem steg per ruta):
+**Låt matchen gå 1 500 bildrutor innan mätningen börjar** (`v1500`). Jag började med 120 och fick då en trängsel som kostade dubbelt så mycket och en vinst på en fjärdedel. Det mesta var .NET som inte hade översatt koden färdigt, och gården som fylldes i utanför bilden. `DOTNET_GCgen0size=0x800000` ger skräpsamlaren en vanlig dators gräns i stället för serverns (`docs/beslut.md`, Prestanda).
+
+Vägdraget, 80 rutor:
 
 ```
 xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path game --audio-driver Dummy --rendering-driver opengl3 --fixed-fps 60 --resolution 1280x720 -- \
   --utan-gomt --karta=grannarna --fro=1958 --spola=30 --dator --zoom=0.35 --kamera=31,34 --timme=12 --regn=0 --tatt \
-  --klicka="tider:varm;v150;Q;tider:innan;v120;tider:drag;dra:@24,31-@43,31-@43,33-@24,33-@24,35-@43,35-@43,37-@24,37*400_;tider:hall;v60;tider:slapp;upp:@24,33;v30;tider:efter;v300;tider:slut;v1;slut"
+  --klicka="tider:varm;v1500;Q;tider:innan;v120;tider:drag;dra:@24,31-@43,31-@43,33-@24,33-@24,35-@43,35-@43,37-@24,37*400_;tider:hall;v60;tider:slapp;upp:@24,33;v30;tider:efter;v300;tider:slut;v1;slut"
 ```
 
 Lägg till `Space;` före `Q` för paus och byt `Q` mot `G` för grus.
 
-Trängseln vid torpet: 430 på kartan, 111 av dem torpets, i en match som har gått i 100 minuter. `--zoom=0.35` är långt håll och `--zoom=1.2` nära:
+Trängseln vid torpet: 431 på kartan, 111 av dem torpets, i en match som har gått i 100 minuter. `--zoom=0.35` är långt håll och `--zoom=1.2` nära:
 
 ```
 xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path game --audio-driver Dummy --rendering-driver opengl3 --fixed-fps 60 --resolution 1280x720 -- \
   --utan-gomt --karta=hallonbacken --fro=71 --spola=100 --bara-bodarna --dator --lager=torpet --zoom=0.35 --timme=12 --regn=0 --tatt \
-  --klicka="tider:varm;v120;tider:folket;v240;tider:slut;v1;slut"
+  --klicka="tider:varm;v1500;tider:folket;v600;tider:slut;v1;slut"
 ```
 
 Hantlangarna och vägen i simuleringen: `dotnet run --project sim.cli -c Release -- prestanda vag grannarna 80 --fro=1958`
@@ -47,50 +50,81 @@ Med `--spola=30` behövs `--dator`, annars är gården tom.
 
 ## Före och efter
 
-Före är `main` med bara mätstegen tillagda, efter är den här grenen. Båda är körda direkt efter varandra. Talen är millisekunder per bildruta.
+Före är `main` med bara mätstegen tillagda, efter är den här grenen. Båda är körda turvis, två gånger var, och talen är medeltal av de två. Millisekunder per bildruta.
 
-### Vägdraget
+### Vägdraget, 80 rutor
 
-| Rutor | Del | Före | Efter |
-|---|---|---|---|
-| 20 | medan man drar | 3,06 | 2,75 |
-| 20 | efter att man har släppt | 2,26 | 1,78 |
-| 40 | medan man drar | 2,93 | 2,48 |
-| 40 | efter att man har släppt | 2,59 | 1,79 |
-| 80 | innan man börjar | 1,90 | 1,71 |
-| 80 | medan man drar | 3,34 | 2,58 |
-| 80 | knappen nere, stilla | 3,20 | 1,74 |
-| 80 | i ögonblicket man släpper | 3,24 | 1,64 |
-| 80 | efter att man har släppt | 3,70 | 1,78 |
+| Del | Före | Efter |
+|---|---|---|
+| innan man börjar | 1,88 | 1,81 |
+| medan man drar | 3,52 | 2,85 |
+| knappen nere, stilla | 3,44 | 2,04 |
+| i ögonblicket man släpper | 3,82 | 2,09 |
+| efter att man har släppt | 3,42 | 2,03 |
+| efter, bildrutor med ett steg i simuleringen | 5,26 | 3,72 |
 
-Före växte kostnaden med vägens längd. Efter är den densamma för 20, 40 och 80 rutor när man har släppt. Den värsta enskilda bildrutan medan man drar är oförändrad inom slumpen (10,0 före, 12,2 efter; i en tidigare körning 10,1 och 7,0).
+Den värsta enskilda bildrutan medan man drar är som förut (11 till 12 ms före, 9 till 12 efter).
 
-I paus, där allt väntar på att få bli till:
+### I paus
+
+Där väntar allt på att få bli till. En körning med 160 rutor och två med 80:
+
+| | Före, 80 | Efter, 80 | Före, 160 | Efter, 160 |
+|---|---|---|---|---|
+| innan | 1,04 | 1,06 | 0,86 | 0,88 |
+| stig, medan man drar | 2,49 | 1,96 | 4,59 | 2,46 |
+| stig, stilla | 2,80 | 1,13 | 4,94 | 1,31 |
+| grus, medan man drar | 3,04 | 2,32 | 5,85 | 2,80 |
+| grus, stilla | 2,92 | 1,02 | 5,30 | 0,91 |
+| river, medan man drar | | | 4,67 | 2,95 |
+| river, stilla | | | 2,40 | 1,20 |
+
+Ritade ting i en bildruta. Gränsen är 32 768, och i provet en fjärdedel av den, 8 192:
 
 | | Före | Efter |
 |---|---|---|
-| 80 rutor stig, medan man drar | 2,47 | 2,01 |
-| 80 rutor stig, stilla | 2,61 | 1,12 |
-| 80 rutor grus, medan man drar | 2,98 | 2,05 |
-| 80 rutor grus, stilla | 2,98 | 0,94 |
-| ritade ting, stig | 2 742 | 2 284 |
-| ritade ting, grus | **32 370** | 2 285 |
-| ritanrop | 911 | 453 |
+| utan väg | 713 | 713 |
+| 80 rutor grus, i slingor med mellanrum | **32 370** | 2 285 |
+| 160 rutor stig, tätt | 3 624 | 2 201 |
+| 160 rutor grus, tätt | **17 088** | 2 202 |
+| 160 rutor rivs | **73 979** | 714 |
+
+Av de 2 200 är 1 500 stigverktygets egna märken och beror inte på hur lång vägen är.
 
 ### Trängseln
 
-Två körningar av varje, medeltal.
-
 | | Före | Efter |
 |---|---|---|
-| långt håll, alla bildrutor | 7,28 | 6,40 |
-| långt håll, bildrutor med ett steg i simuleringen | 12,7 | 9,4 |
-| långt håll, 99 % är under | 16,3 | 12,9 |
-| nära, alla bildrutor | 5,93 | 5,37 |
-| nära, bildrutor med ett steg i simuleringen | 10,9 | 8,1 |
-| nära, 99 % är under | 14,8 | 12,0 |
+| långt håll, alla bildrutor | 3,83 | 3,99 |
+| långt håll, bildrutor med ett steg i simuleringen | 6,54 | 6,19 |
+| nära, alla bildrutor | 3,02 | 2,88 |
+| nära, bildrutor med ett steg i simuleringen | 5,64 | 4,91 |
 
-Bildrutorna mellan stegen är 6,2 före och 5,8 efter på långt håll, och 4,9 och 4,8 nära: där är vinsten liten eller ingen.
+Två körningar av samma sak skiljer sig med upp till 0,6 ms. Bara den sista raden är säkert bättre.
+
+### Matchens början
+
+De första sekunderna efter att en match har öppnats, mätt efter 120 bildrutor, är dyrare: 7,3 ms i medel på långt håll före och 6,4 efter, och 12,7 och 9,4 i de tunga bildrutorna. Där gör rättningarna alltså nytta. Men det färdiga spelet är förkompilerat (`PublishReadyToRun`), så hos en spelare är början troligen lindrigare än här. Jag har inte mätt ett exporterat paket.
+
+Skräpsamlaren gick sex gånger på tio sekunder i trängseln och stod i vägen omkring 3 ms varje gång, lika före och efter. Det är inget som märks.
+
+### Hela spelet
+
+`python tools/matspelet.py --mot` en kopia av `main`, bästa varvet av varje. `ihop` är hela kostnaden utom ritningen, i millisekunder:
+
+Den här mätningen har 120 bildrutors uppvärmning, som verktyget alltid har haft.
+
+| Vy | ihop, före | ihop, efter | 99 %, före | 99 %, efter |
+|---|---|---|---|---|
+| menyn | 0,2 | 0,1 | 0,3 | 0,3 |
+| ny match | 2,4 | 2,3 | 7,0 | 6,6 |
+| efter en timme, nära | 4,1 | 3,8 | 11,6 | 9,5 |
+| efter en timme, mellan | 3,0 | 2,8 | 8,6 | 8,5 |
+| efter en timme, långt håll | 3,5 | 3,4 | 8,8 | 8,7 |
+| efter två timmar, nära | 4,5 | 4,2 | 10,4 | 9,0 |
+| efter två timmar, långt håll | 4,1 | 3,9 | 11,0 | 9,9 |
+
+Ingen vy är sämre i medel. Den värsta enskilda bildrutan är som förut (109,8 och 113,3 ms efter två timmar, nära). Det stämmer med det som redan står i `docs/beslut.md` om skräpsamlaren på en server med stort cacheminne: i en egen körning kom ett lika långt hack i en bildruta där ingen fil lästes, i den enda skräpsamlingen. Med en vanlig dators gräns var den värsta bildrutan i trängseln 8 till 13 ms. Minnet varierar några procent åt båda hållen.
 
 ### Simuleringen
 
@@ -109,32 +143,36 @@ Raderna gäller `main` vid `330280f`, utan den här grenen.
 
 - **Snörena ritades om i varje bildruta** (`game/Ui/MapOverlay.cs:172` letade igenom kartan efter planerade rutor, `:186` och `:216` ritade varje pinne och snöre som ett eget ritanrop). Nu ligger de på ett eget lager, `game/Ui/StakedOut.cs`, som ritas om bara när en ruta kommer till eller försvinner, och i ett svep. Kritstrecken runt gruset likadant.
 - **Det som väntar i paus räknades kvadratiskt** (`PathsLeft` i `game/Ui/Waiting.cs:65`): för varje ruta söktes alla de andra igenom, flera gånger per bildruta. Nu räknas det en gång per ändring.
-- **Folk som går i led frågade alla på kartan** (`InCompany` i `game/View/PersonView.cs:436`, och samma sak för den som hamrar): varje person gick igenom varje person. Nu vet `WorldView.PeopleOn` vilka som står på en ruta.
-- **Växterna som viker undan frågade motorn om sitt material** för varje växt nära varje person (`game/View/Undergrowth.cs`). Nu jämförs platsen först, som är billig. Det gick från 1,70 till 0,35 ms i ett steg.
-- **Folket långt utanför bilden fick relief och nya bilder** (`game/View/Relief.cs:140`, `PersonView`). Nu hoppas de över tills de närmar sig.
+- **Kryssen över det som rivs i paus** var hundra ting per ruta (`Mark` i `game/Ui/MapOverlay.cs`). De ligger nu på samma yta som vägen. Spåret efter pekaren ritas i ett svep.
+- **Folk som går i led frågade alla på kartan** (`InCompany` i `game/View/PersonView.cs:436`, och samma sak för den som hamrar): varje person gick igenom varje person. Nu vet `WorldView.PeopleOn` vilka som står på en ruta. I en varm match var det billigt också förut, men det växte med kvadraten på folket.
+- **Växterna som viker undan frågade motorn om sitt material** för varje växt nära varje person (`game/View/Undergrowth.cs`). Nu jämförs platsen först.
+- **Folket långt utanför bilden ställdes på marken** i varje bildruta (`game/View/Relief.cs:140`). Nu hoppas de över tills de närmar sig.
 - **En docka kunde begära att få ritas om flera gånger i samma bildruta** (`game/View/Klippdocka.cs`). Nu en gång.
 - **Småsaker som frågade motorn i onödan i varje bildruta:** husens synlighet, lamporna, varuhögarna, redskapet i handen och minikartans prickar.
 
 ## Är bilden densamma?
 
-Tolv bilder före och efter, med samma klockslag, väder och frö: mitt i ett drag, efter, grus, båda i paus på närmare håll, folket tre gånger, ett hus och en väg som väntar, och platserna med ring och skylt.
+Sexton bilder före och efter, med samma klockslag, väder och frö: mitt i ett drag, efter, grus, båda i paus på närmare håll, en väg som rivs och en ny som dras bredvid, folket tre gånger, ett hus och en väg som väntar, platserna med ring och skylt, en kväll med lamporna tända och en gård med regeln Bara det man ser.
 
-- **Tre är lika punkt för punkt**: huset som väntar i paus, och platserna med och utan ring.
-- **De nio andra skiljer sig i 2 till 84 punkter av 921 600, och aldrig mer än 1 steg av 255.** Alla ligger på snören och kritstreck. Strecken är desamma, men ritade i ett svep avrundar rastreringen en och annan kantpunkt annorlunda. Det går inte att se, men det är inte bokstavligt noll, som uppdraget bad om.
+- **Fem är lika punkt för punkt**: huset som väntar i paus, platserna med och utan ring, kvällen och Bara det man ser.
+- **De elva andra skiljer sig i 2 till 84 punkter av 921 600, och aldrig mer än 1 steg av 255.** Alla ligger på snören, kritstreck och kryss. Strecken är desamma, men ritade i ett svep avrundar rastreringen en och annan kantpunkt annorlunda. Det går inte att se, men det är inte bokstavligt noll, som uppdraget bad om.
 - Folket är lika punkt för punkt.
 
 Bilderna är tagna med en programvara som ritar i stället för ett grafikkort.
 
 ## Det som är kvar
 
-Ur en profil av trängseln på långt håll. Uppskattningarna är mina.
+En varm match, långt håll, i ett steg av simuleringen (6 ms). Uppskattningarna är mina.
 
-| Vad | Andel av tiden | Vad det skulle ge | Risk |
+| Vad | Kostar | Vad det skulle ge | Risk |
 |---|---|---|---|
-| Dockorna ritas med två anrop till motorn per bit (`DrawPiece` i `game/View/Klippdocka.cs`), ett tiotal bitar per person | 23 % | 10 till 15 % om bitarna läggs i ett svep per docka | Kanterna kan bli annorlunda på allt folk. Behöver en egen genomgång av figurerna |
-| Slagskuggorna frågar motorn om läge och storlek för varje sak (`game/View/Shadows.cs`) | 10 % | 5 % | Liten, men många ställen |
-| Minikartan frågar var musen är i varje bildruta (`MapHint`) | 4 % | Troligen inget på Windows, där frågan är billig | Liten |
-| Skyltarna över grupperna räknas om i varje bildruta | 2 % | 1 % | Liten |
+| Allt folk räknas om, 431 personer (`PersonView.Sync`) | 1,2 ms | Lite: det är 3 µs var | Medel, det är hela figurernas logik |
+| Dockorna som syns ritas med två anrop till motorn per bit (`DrawPiece` i `game/View/Klippdocka.cs`), omkring 34 i varje bildruta | 0,85 ms, i varje bildruta | Kanske hälften, om bitarna läggs i ett svep per docka | Kanterna kan bli annorlunda på allt folk |
+| Växterna som viker undan (`Undergrowth.Tick`) | 0,55 ms | Hälften | Liten |
+| Minikartans prickar | 0,33 ms | Lite | Liten |
+| Slagskuggorna (`game/View/Shadows.cs`) | 0,3 ms, i varje bildruta | Hälften | Liten |
+
+Vill man veta mer om trängseln är nästa steg inte mer kod, utan en mätning på en riktig dator med ett svagt grafikkort. `--matare` och mätstegen här går att köra där också.
 
 Medan man drar kostar det fortfarande omkring en halv millisekund när vägen växer, eftersom lagret då ritas om. Det är inte värt mer kod.
 
