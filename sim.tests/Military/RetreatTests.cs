@@ -234,6 +234,18 @@ public class RetreatTests(ITestOutputHelper output)
         Assert.NotEqual(stood, a.Tile);
     }
 
+    /// <summary>Under kafferasten går ingen någonstans, och då slåss de med den som står intill i stället för att vända ryggen till.</summary>
+    [Fact]
+    public void OnTheirBreakTheyFightOn()
+    {
+        var (farm, a, b) = Duel();
+        farm.State.Groups[a.Group].StillUntil = farm.State.TickCount + 100;
+        farm.Command(CommandType.MoveGroup, a.Group, 8, 20);
+        farm.Run(10);
+        Assert.Equal(b.Id, a.Foe);
+        Assert.Equal(Group.DirectionTo(a.Tile, b.Tile, -1), a.Facing);
+    }
+
     /// <summary>En order att anfalla är ingen order att gå: då slåss de som förut. Och den som marscherar förbi en fiende utan att ha varit i strid stannar.</summary>
     [Fact]
     public void OnlyAnOrderToGoLetsThemLeave()

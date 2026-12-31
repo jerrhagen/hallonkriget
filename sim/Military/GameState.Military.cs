@@ -587,7 +587,9 @@ public sealed partial class GameState
 
         if (StopsToEat(p) || FallsAsleep(p, u)) return;
         var g = _groups[p.Group];
-        bool canMove = u.Fuel is null || p.Fuel > 0 || TryRefuel(p, u), leaves = WalksAway(p);
+        bool canMove = u.Fuel is null || p.Fuel > 0 || TryRefuel(p, u);
+        // Den som har rast eller har slut på bränsle kommer ingenstans, och slåss hellre än att bara stå där.
+        bool leaves = WalksAway(p) && (u.Hero || (canMove && g.StillUntil <= TickCount));
 
         if (leaves) p.Foe = -1;
         else if (u.Attack > 0)
