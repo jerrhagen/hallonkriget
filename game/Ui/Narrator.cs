@@ -12,8 +12,13 @@ using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>En rad i loggen: när och var det hände. Front är en rapport om en strid; den skrivs på maskin.</summary>
-public sealed record NewsItem(int Tick, string Text, TilePoint? At, bool Front = false);
+/// <summary>
+/// En rad i loggen: när och var det hände. Front är en rapport om en strid; den skrivs på maskin. Weight är hur bråttom det är (Attention).
+/// </summary>
+public sealed record NewsItem(int Tick, string Text, TilePoint? At, bool Front = false)
+{
+    public Weight Weight { get; init; } = Weight.News;
+}
 
 /// <summary>
 /// Berättarrösten: en rad i journalfilmsstil överst på skärmen när något händer. Den jämför
@@ -64,6 +69,9 @@ public partial class Narrator : PanelContainer
     public event Action<string>? Spoken;
 
     public NarratorLines Lines { get; } = NarratorLines.Parse(GameFiles.ReadText("berattaren.json"));
+
+    /// <summary>Slaget av raden som syns.</summary>
+    public Weight Shown => _shown?.Weight ?? Weight.News;
 
     /// <summary>Det som har hänt, äldst först.</summary>
     public IReadOnlyList<NewsItem> News => _news;
@@ -318,7 +326,7 @@ public partial class Narrator : PanelContainer
 
     /// <summary>quiet: bara i loggen.</summary>
     private void Tell(string key, TilePoint? at, bool quiet, params (string, string)[] fill) =>
-        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at, IsFront(key)), quiet);
+        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at, IsFront(key)) { Weight = Attention.Of(key) }, quiet);
 
     /// <summary>Raderna om en strid: en rapport från fronten, som börjar med klockslag och plats.</summary>
     private static bool IsFront(string key) => key.StartsWith("sammanstotning") || key.StartsWith("overfall") || key.StartsWith("anfall_");

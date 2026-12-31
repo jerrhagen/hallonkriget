@@ -308,6 +308,13 @@ public sealed class Advisor
         Array.Fill(_subject, -1);
     }
 
+    /// <summary>Är det en av raderna som bara är prat, och inte ett råd eller en varning?</summary>
+    public bool IsChatter(string text)
+    {
+        foreach (var line in _lines.Chatter) if (line == text) return true;
+        return false;
+    }
+
     /// <summary>Gränssnittet har låtit honom säga något annat (hur striden gick). Råden och pratet väntar som om han hade sagt det själv.</summary>
     public void Interrupt(int tick) => _lastBubble = tick;
 

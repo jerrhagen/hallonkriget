@@ -48,6 +48,9 @@ public static class Alarms
     /// <summary>Våra hus med djur på trappan: ingen tar dem, men folket där inne ger sig snart av.</summary>
     public static bool IsBesieged(Building b) => !b.IsTaken && b.HasWorker && b.SiegeBy != GameMap.NoOwner && b.SiegeTicks >= PassingTicks;
 
+    /// <summary>Slåss någon av våra, står någon vid en av våra dörrar, eller är en armé på väg hit?</summary>
+    public static bool IsWar(Hud hud) => hud.Approaching.Count > 0 || Fighters(hud).Any() || Threatened(hud).Any();
+
     /// <summary>Platserna att ringa in på minikartan.</summary>
     public static List<TilePoint> Places(Hud hud)
     {

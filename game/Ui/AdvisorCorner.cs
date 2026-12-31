@@ -105,6 +105,11 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Bubblan, medan han säger något. Hörnet kan bli tillfrågat innan det har ställts upp: då finns ingen bubbla.</summary>
     public Rect2? Bubble => _bubble is { Visible: true } ? _bubble.GetGlobalRect() : null;
 
+    /// <summary>Slaget av det som står i bubblan: varningen eller pratet han sade sist, annars rådet som väntar.</summary>
+    public Weight Shown => _last is null || _text.Text != Tablet.Words(_last.Text) ? Weight.News : WeightOf(_last);
+
+    private Weight WeightOf(Remark r) => r.Warning is { } kind ? Attention.Of(kind) : _advisor!.IsChatter(r.Text) ? Weight.SmallTalk : Weight.News;
+
     /// <summary>Rådet som väntar på att bli följt, eller null. Det som redan är beställt sägs bara till den som frågar.</summary>
     public Lesson? Advice => _advisor is { Chatter: true } a ? _asked ? a.Current : a.Pointed : null;
 

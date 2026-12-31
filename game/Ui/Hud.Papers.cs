@@ -22,6 +22,11 @@ public partial class Hud
         }
     }
 
+    /// <summary>Hur bråttom det är med det som står på en av lapparna. Sätts av gården för rådgivarens del.</summary>
+    public Weight WeightOf(string paper) => paper switch { "berättaren" => _narrator.Shown, "rådgivaren" => BubbleWeight?.Invoke() ?? Weight.News, "larm" => Weight.Alarm, _ => Weight.News };
+
+    public System.Func<Weight>? BubbleWeight;
+
     /// <summary>Finns det något att läsa just nu: en lapp, loggen, en ruta, Gårdsboken eller menyn?</summary>
     public bool HasWords => Blocked || Reading || IsOpening || NewsOpen || Card.Visible || MapOpen || Papers.Any();
 

@@ -16,6 +16,9 @@ namespace Hallonkriget.Game;
 /// som är ny: tittar nära på det egna huset, på hela gården och på det som byggs, tjugo sekunder var. Lådan är inskjuten på en telefon,
 /// och ingen klickar bort något, så det är mer än en riktig spelare ser av råden och mindre än den ser av det den slår upp själv.
 ///
+/// Varje rad får också sitt slag (Attention): larm, besked eller småprat. Krig är när någon av våra slåss, någon står vid en av våra dörrar
+/// eller en armé är på väg hit, och femton sekunder efter det. En match med krig: --snabbstart --textmatt=30, eller --spola=30 --textmatt=45.
+///
 /// --nara=2 tittar så nära det går på huset (1,3 annars), och med --kamera= står kameran där den står. --hand=25 är en spelare som gör en
 /// sak var tjugofemte sekund (6 annars).
 ///
@@ -26,7 +29,10 @@ public partial class TextPressure : Node
     private const float Wide = 0.5f, Site = 0.8f;
     private const int Look = 20;
 
-    private sealed record Shown(string By, int From, string Text)
+    /// <summary>Så länge efter det sista slaget är det fortfarande krig, i sekunder.</summary>
+    private const double WarLasts = 15;
+
+    private sealed record Shown(string By, int From, string Text, Weight Weight, bool War, double Since)
     {
         public double Seconds;
         public float Most;
@@ -39,6 +45,7 @@ public partial class TextPressure : Node
     private readonly List<string> _said = new();
     private readonly List<Shown> _all = new();
     private readonly Dictionary<string, Shown> _now = new();
+    private double _war, _sinceWar = double.MaxValue, _sinceAlarm = double.MaxValue, _warTwo, _alarmed;
     private double _any, _two, _whole, _quiet, _longestQuiet;
     private int _look = -1;
 
@@ -59,10 +66,18 @@ public partial class TextPressure : Node
         var view = _hud.World.GetViewport().GetCanvasTransform();
         var seen = _hud.Papers.Concat((_hud.World.Secrets?.Words ?? Array.Empty<(string Name, Rect2 At)>()).Select(w => (w.Name, At: view * w.At)))
             .Select(p => (p.Name, At: p.At.Intersection(map))).Where(p => p.At.HasArea()).ToList();
+        _sinceWar = Alarms.IsWar(_hud) ? 0 : _sinceWar + delta;
+        bool war = _sinceWar < WarLasts;
+        if (war) _war += delta;
+        if (war && seen.Count > 1) _warTwo += delta;
+        bool alarm = seen.Any(p => _hud.WeightOf(p.Name) == Weight.Alarm);
+        double since = _sinceAlarm;
+        _sinceAlarm = alarm ? 0 : _sinceAlarm + delta;
+        if (alarm) _alarmed += delta;
         foreach (var (name, at) in seen)
         {
             string text = TextOf(name);
-            if (!_now.TryGetValue(name, out var shown) || shown.Text != text) _all.Add(_now[name] = shown = new Shown(name, s.TickCount, text));
+            if (!_now.TryGetValue(name, out var shown) || shown.Text != text) _all.Add(_now[name] = shown = new Shown(name, s.TickCount, text, _hud.WeightOf(name), war, since));
             shown.Seconds += delta;
             shown.Most = Math.Max(shown.Most, at.Area / map.Area);
         }
@@ -106,10 +121,22 @@ public partial class TextPressure : Node
         static int Words(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
         // "mån 07:12 Sixten: Bygg ..." är inte ord att läsa förrän efter kolonet.
         static string Said(string text) => text.IndexOf(": ", StringComparison.Ordinal) is > 0 and var at ? text[(at + 2)..] : text;
-        foreach (var t in _all) GD.Print($"Text: {t.From / 600,2}:{t.From / 10 % 60:00} {t.By} {N(t.Seconds)} s, {N(t.Most * 100)} % av kartan. {Said(t.Text)}");
+        foreach (var t in _all) GD.Print($"Text: {t.From / 600,2}:{t.From / 10 % 60:00} {t.By} {N(t.Seconds)} s, {N(t.Most * 100)} % av kartan, {NameOf(t.Weight)}{(t.War ? ", krig" : "")}. {Said(t.Text)}");
+        static string NameOf(Weight w) => w switch { Weight.Alarm => "larm", Weight.News => "besked", _ => "småprat" };
+        static string Bare(Shown t) => string.Concat(Said(t.Text).Where(c => !char.IsDigit(c)));
         double minutes = _whole / 60;
         foreach (var by in _all.GroupBy(t => t.By).OrderByDescending(g => g.Sum(t => t.Seconds)))
             GD.Print($"Texter: {by.Key} {by.Count()} gånger, {N(by.Sum(t => t.Seconds))} s ({N(by.Sum(t => t.Seconds) / _whole * 100)} % av tiden), {N(by.Sum(t => Words(Said(t.Text))))} ord, täcker som mest {N(by.Max(t => t.Most) * 100)} %");
+        foreach (bool war in new[] { false, true })
+        {
+            double time = (war ? _war : _whole - _war) / 60;
+            var rows = _all.Where(t => t.War == war).ToList();
+            if (time > 0.1) GD.Print($"Texter, {(war ? "krig" : "lugn")}: {rows.Count} på {N(time, "F1")} minuter, {N(rows.Count / time, "F1")} i minuten. " +
+                string.Join(", ", new[] { Weight.Alarm, Weight.News, Weight.SmallTalk }.Select(w => $"{NameOf(w)} {rows.Count(t => t.Weight == w)}")) + $". Två på en gång {N(war ? _warTwo : _two - _warTwo)} s.");
+        }
+        var alarms = _all.Where(t => t.Weight == Weight.Alarm).ToList();
+        GD.Print($"Texter, larm: {alarms.Count} rader, något av dem syntes {N(_alarmed)} s. Annat som kom upp medan ett larm syntes: {_all.Count(t => t.Weight != Weight.Alarm && t.Since == 0)}. Småprat inom en halv minut från ett larm: {_all.Count(t => t.Weight == Weight.SmallTalk && t.Since < 30)}. " +
+            $"Lika rader inom en minut: {_all.Where((t, i) => _all.Take(i).Any(o => t.From - o.From < 600 && Bare(o) == Bare(t))).Count()}.");
         GD.Print($"Texter, summa: {_all.Count} på {N(minutes, "F1")} minuter. Text över kartan {N(_any / _whole * 100)} % av tiden, två på en gång {N(_two)} s, som längst fritt {N(_longestQuiet)} s. Loggen har {_hud.News.Count} rader.");
         foreach (var line in _hud.News) GD.Print($"Loggen: {line.Tick / 600,2}:{line.Tick / 10 % 60:00} {line.Text}");
     }
