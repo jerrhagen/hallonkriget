@@ -6,7 +6,7 @@
 
 **Det håller när två gårdar möts, och med fyra är det bättre än i mitt första försök.** Algot och Holger har fyra kamrater var från start: **Kortlaget** på Torpet och **Jaktlaget** på Storgården. Den som skickar dem till en plats med gubben får på normal sitt första slagsmål efter några minuter i stället för nästan en halvtimme. Den låtsade nybörjaren vinner ungefär lika ofta som förut och förlorar aldrig ett hus före minut 20.
 
-**De är med också när tre eller fyra gårdar möts.** Mellan fyra datorer blev för många matcher oavgjorda när gänget kom tillbaka hela matchen. Nu går det ut igen bara fram till minut 30. Då blev 30 av hundra oavgjorda i stället för 39. Utan gäng var det 24,5.
+**De är med också när tre eller fyra gårdar möts.** Mellan fyra datorer blev för många matcher oavgjorda när gänget kom tillbaka hela matchen. Nu går det ut igen bara fram till minut 30. Då blev 28 av hundra oavgjorda i stället för 39. Utan gäng var det 24,5.
 
 Gänget följer valet **Platser**. Utan platser är spelet exakt som förut.
 
@@ -143,21 +143,23 @@ De fem sista raderna har också regeln om husen. Den allra sista är den som är
 
 ## Fyra gårdar
 
-Hallonbacken med fyra datorer och platser, 204 matcher per spalt. "Hela matchen" är två mätningar, 408 matcher.
+Hallonbacken med fyra datorer och platser. Spalten utan gäng är 204 matcher, de andra 408.
 
 | Av hundra | Utan gäng | Kommer tillbaka hela matchen | Till minut 30 (byggt) |
 |---|---|---|---|
-| Startplats 1 | 13,2 | 14,8 | 15,2 |
-| Startplats 2 | 19,6 | 14,2 | 14,2 |
-| Startplats 3 | 23,5 | 21,6 | 27 |
-| Startplats 4 | 19,1 | 10,6 | 13,2 |
-| Torpet | 35,8 | 30,2 | 30,9 |
-| Storgården | 39,7 | 30,9 | 38,7 |
-| **Oavgjort efter 120 minuter** | **24,5** | **39** | **30,4** |
+| Startplats 1 | 13,2 | 14,8 | 16,2 |
+| Startplats 2 | 19,6 | 14,2 | 15,7 |
+| Startplats 3 | 23,5 | 21,6 | 24,5 |
+| Startplats 4 | 19,1 | 10,6 | 15,4 |
+| Torpet | 35,8 | 30,2 | 31,9 |
+| Storgården | 39,7 | 30,9 | 40 |
+| **Oavgjort efter 120 minuter** | **24,5** | **39** | **28,2** |
 
-**Slumpen är stor här.** Först provade jag en enklare version av regeln, med gränsen vid minut 20 och 30. Den gav 28,9 och 21,1 av hundra oavgjorda på 204 matcher var. Den byggda har också minut 30 och gav 30,4. Alla tre tillsammans ger 27 av hundra. Regeln hjälper alltså, men jag kan inte säga att det blev lika få oavgjorda som utan gäng. Jag valde 30, för då har gårdarna fått sina första soldater.
+Regeln hjälper tydligt. Skillnaden som är kvar mot utan gäng är inte större än slumpen, och startplats 3 vinner lika ofta som förut. Den byggda versionen gav 30,4 i den första mätningen och 26 i den andra.
 
-**Det här vet jag inte:** allt är mätt med datorer som spelar mot varandra. Fyra människor har inte provat. Startplats 3 vinner fortfarande ungefär dubbelt så ofta som de andra: 27 av hundra mot 13 till 15. Utan gäng var det nästan lika snett, med plats 1 sämst.
+Gränsen vid minut 20 provade jag bara i en enklare version: 28,9 av hundra på 204 matcher, alltså ungefär lika bra. Jag valde 30, för då har gårdarna fått sina första soldater.
+
+**Det här vet jag inte:** allt är mätt med datorer som spelar mot varandra. Fyra människor har inte provat.
 
 ## Hur starka de är
 
