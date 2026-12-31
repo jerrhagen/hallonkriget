@@ -78,3 +78,15 @@ Läst: hela `net/` och `sim/`, utom början av `sim/Data/GameData.cs` (beskrivni
 - `BrokenSaveTests.ABrokenSaveWithArmiesPlacesAndTeamsIsPlayedOrRefused`: trasiga sparfiler från Stora slaget och från Hallonbacken med lag och platser. 600 filer, varav 45 gick att spela och resten vägrades som de ska.
 - `net.tests/BrokenPeerTests.cs` (ny): en gäst eller en värd skickar meddelanden som går att läsa men inte stämmer, och en del som inte går att läsa, till riktiga sessioner. De andra får inte krascha, de ska räkna lika, och de ska kunna spela vidare när den trasiga har gått. Hittade fel 2 och 3.
 
+## De långa körningarna
+
+| Körning | Kod | Resultat |
+|---|---|---|
+| `HALLON_LANGKORNING=14`, `NothingGetsStuck`: 210 datormatcher | grenen | Inget fastnade. Två matcher på Hallonbacken med lätta datorer fick ingen vinnare på fyra timmar. I `stabilitet.md` var det sex av 210 |
+| `HALLON_LANGKORNING=40`, `ChaosTests` | före rättningarna | 11 av 11 |
+| `HALLON_LANGKORNING=10`, `ChaosTests` | grenen | 11 av 11 |
+| `HALLON_LANGKORNING=6`, vakterna (varuräkning, inspektion, frågor, trasiga sparfiler, arbetsminnet, ögonblicksbilden, främmande kommandon) | före rättningarna | 26 av 26 |
+| `HALLON_LANGKORNING=2`, samma vakter | grenen | Går när det här skrivs |
+| `BrokenPeerTests`, trasiga gäster: 600 matcher, 10 906 trasiga meddelanden | grenen | Inget fel |
+| `BrokenPeerTests`, trasiga värdar: 3 000 matcher som inte hade spelats förut | grenen | Inget fel |
+| `natprov.py --fall alla`: riktiga spel mot varandra, tretton fall | grenen | Alla godkända |
