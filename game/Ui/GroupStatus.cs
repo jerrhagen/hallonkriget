@@ -30,6 +30,9 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     /// <summary>Slåss gruppen med så lite humör kvar att den snart går hem? Den går inte att mata då, och skylten är en annan.</summary>
     public bool GivesUp { get; private init; }
 
+    /// <summary>Handlar raden om att gruppen inte går, fast den får order om det (Locks)?</summary>
+    public bool IsLocked { get; private init; }
+
     /// <summary>Ska raden i listan synas lika tydligt som skylten på kartan? Skålen ensam säger bara att det handlar om mat, som hos dem som äter.</summary>
     public bool IsUrgent => What == Kind.Hungry || GivesUp;
 
@@ -48,9 +51,9 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
     /// <summary>För flera grupper: det de gör om det är samma, annars det viktigaste, med namnet på dem det gäller.</summary>
     public static GroupStatus Of(Hud hud, IReadOnlyList<Group> groups)
     {
-        var each = groups.Select(g => (Group: g, Status: One(hud, g))).OrderBy(x => x.Status.What).ThenByDescending(x => x.Status.GivesUp).ToList();
+        var each = groups.Select(g => (Group: g, Status: One(hud, g))).OrderBy(x => x.Status.What).ThenByDescending(x => x.Status.GivesUp).ThenByDescending(x => x.Status.IsLocked).ToList();
         var first = each[0];
-        if (each.All(x => x.Status.What == first.Status.What && x.Status.GivesUp == first.Status.GivesUp))
+        if (each.All(x => x.Status.What == first.Status.What && x.Status.GivesUp == first.Status.GivesUp && x.Status.IsLocked == first.Status.IsLocked))
             return first.Status.What == Kind.WaitsForCoffee ? Coffee(hud, groups.SelectMany(g => Members(hud, g)).ToList(), Then(hud, groups)) : first.Status;
         // Med namnet framför får bara det första av två besked plats.
         string text = first.Status.GivesUp ? "Ger snart upp." : first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame or Kind.Hungry ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
@@ -64,7 +67,15 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         string coffee = Icons.Good(hud.Data, hud.Data.GoodIndex("kaffe")), food = Icons.Symbol("mata"), attack = Icons.Symbol("anfall");
         bool tired = IsTired(hud, g);
         if (members.Any(p => p.StormTicks > 0)) return new(Kind.Fights, "Stormar.", Icons.Symbol("storma"));
-        if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, tired ? "I strid. De ger snart upp." : members.Count(p => p.WindedTicks > 0) * 2 > members.Count ? "I strid. Andfådda." : "I strid.", tired ? Icons.Symbol("varning") : attack) { GivesUp = tired };
+        if (members.Any(p => p.CombatTicks > 0))
+        {
+            if (tired) return new(Kind.Fights, "I strid. De ger snart upp.", Icons.Symbol("varning")) { GivesUp = true };
+            if (members.Count(p => p.WindedTicks > 0) * 2 > members.Count) return new(Kind.Fights, "I strid. Andfådda.", attack);
+            var locks = hud.Locks.Of(g);
+            // Den som skjuter står still för att den vill det, tills någon ber gruppen gå.
+            string stays = locks.InMelee != "" ? locks.InMelee + "." : locks.Shooting > 0 && hud.Waiting.GoesTo(g) is not null ? "Skjuter först. Går sedan." : "";
+            return new(Kind.Fights, stays == "" ? "I strid." : stays, attack) { IsLocked = stays != "" };
+        }
         if (g.StillUntil > hud.State.TickCount)
         {
             string then = Then(hud, new[] { g });
@@ -77,7 +88,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             if (!hud.State.IsCoffeeBreak) return new(Kind.NoCoffeeCame, "Inget kaffe kom. " + (then == "" ? "Står still en stund." : then.Trim()), coffee);
             return members.Any(p => p.CoffeeDue) ? Coffee(hud, members, then) : new(Kind.Rests, "Rast. Alla har druckit." + then, coffee);
         }
-        if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, "Slut på bensin.", Icons.Good(hud.Data, tank.Good));
+        if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, $"Slut på {hud.Data.Goods[tank.Good].Name.ToLowerInvariant()}.", Icons.Good(hud.Data, tank.Good));
         if (hud.IsField && unit.IsRanged && members.All(p => p.Shots == 0)) return new(Kind.OutOfShots, $"Slut på skott. {(unit.Hero ? "Slår med käppen." : "Slår för hand.")}", unit.Ammo is { } used ? Icons.Good(hud.Data, used.Good) : Icons.Symbol("patron"));
         if (unit.IsRanged && members.All(p => p.Shots == 0))
             return new(Kind.OutOfShots, unit.Hero ? HeroWithoutShots(hud.State, members[0]) : IsAmmoLocked(hud, unit) ? $"Slut på skott. Spärrat i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : IsAmmoGone(hud, unit) ? $"Slut på skott. Saknas i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
