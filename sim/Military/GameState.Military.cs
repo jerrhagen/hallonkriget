@@ -209,6 +209,7 @@ public sealed partial class GameState
         g.Facing = Group.DirectionTo(GroupMiddle(g), to, g.Facing);
         g.Anchor = to;
         g.Order = GroupOrder.Move;
+        g.AtOnce = false;
         g.Target = -1;
         JoinMarch(g);
     }
@@ -375,6 +376,8 @@ public sealed partial class GameState
             split.Members.Add(m);
             if (FindPerson(m) is { } p) p.Group = split.Id;
         }
+        // Den som delas på vägen fortsätter gå. Annars är det ingen order att gå, och den som skjuter skjuter klart först.
+        split.AtOnce = g.Order == GroupOrder.Move && g.AtOnce;
         split.Order = GroupOrder.Move;
     }
 
@@ -524,6 +527,8 @@ public sealed partial class GameState
             if (p.Tile == slot) continue;
             // Gubben går hela vägen när han är tillsagd.
             if (p.Foe < 0 || IsHero(p)) return false;
+            // Den som skjuter siktar fortfarande på någon när ordern kommer, men ska gå på en gång, också ett kort stycke.
+            if (g.AtOnce && p.Shots > 0 && Data.Units[p.Unit].IsRanged && !IsLocked(p)) return false;
             if (Chebyshev(p.Tile, slot) > Data.Combat.Sight) behind++;
         }
         return behind * 2 < g.Members.Count || behind == 0;
@@ -604,8 +609,10 @@ public sealed partial class GameState
         bool canMove = u.Fuel is null || p.Fuel > 0 || TryRefuel(p, u);
         // Den som har rast eller har slut på bränsle kommer ingenstans, och slåss hellre än att bara stå där.
         bool leaves = WalksAway(p) && (u.Hero || (canMove && g.StillUntil <= TickCount));
+        int aimedAt = p.Foe;
+        bool goes = !leaves && GoesAtOnce(p, u, g);
 
-        if (leaves) p.Foe = -1;
+        if (leaves || goes) p.Foe = -1;
         else if (u.Attack > 0)
         {
             // Den som står uppe i tornet klättrar inte ner för att komma åt någon.
@@ -661,9 +668,28 @@ public sealed partial class GameState
         {
             StopWalking(p);
             p.MealTrip = MealTrip.None;
+            // Den som inte kommer fram skjuter där den står.
+            if (goes)
+            {
+                p.Foe = aimedAt;
+                FightFromAfar(p, u, mayMove: false);
+            }
             return;
         }
         FollowPath(p, u);
+    }
+
+    /// <summary>
+    /// Har den som skjuter fått order att gå av en spelare? Då går den på en gång, fast någon är inom skotthåll, och skjuter igen när den
+    /// är framme. Står någon intill är den låst som alla andra, och slåss med den.
+    /// </summary>
+    private bool GoesAtOnce(Person p, UnitDef u, Group g)
+    {
+        if (!g.AtOnce || g.Order != GroupOrder.Move || !u.IsRanged || p.Shots <= 0 || g.StillUntil > TickCount) return false;
+        if (p.Tile == (PlaceOnRoute(g, p) ?? SlotFor(g, g.Members.IndexOf(p.Id), p))) return false;
+        if (FindFoe(p, u, IntMath.Max(Data.Combat.Sight, u.Range)) is not { } near || Chebyshev(p.Tile, near.Tile) > IntMath.Max(u.Reach, CivilianReach)) return true;
+        p.Foe = near.Id;
+        return false;
     }
 
     /// <summary>

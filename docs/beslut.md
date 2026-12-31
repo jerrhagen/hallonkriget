@@ -2,6 +2,25 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-31: Den som skjuter lyder
+
+Aron, på frågan om slangbellorna ska lyda en order att gå direkt när ingen fiende står intill: "Ja, skytten ska lyda order att gå direkt, alternativt om det ska vara ytterligare en tid ut eller något men kanske onödigt med olika regler?" Alltså den enkla regeln, utan någon extra tid.
+
+- **Den som skjuter går på en gång** när en spelare ger ordern, också med en fiende inom skotthåll. Den skjuter inte på vägen, utan när den är framme vid sin plats (`GameState.GoesAtOnce`). En order att anfalla eller att göra halt gäller i stället så fort den kommer. Förut stod den kvar så länge den hade någon att skjuta på: av 400 slangbellor som fick order att gå gick ingen.
+- **Står någon intill är den låst som alla andra,** och då är det Reträtt som gäller. Det är samma sak om någon hinner ifatt på vägen.
+- **Så många av tio slangbellor kommer undan** (order efter 2, 6 och 12 sekunder, 100 strider per tal):
+
+| Tio slangbellor mot … | Order att gå, förut | Order att gå, nu | Reträtt och sedan hem, förut | Reträtt och sedan hem, nu |
+| --- | --- | --- | --- | --- |
+| tio krattor | 1,3 / 1,3 / 1,3 | 6,9 / 3,8 / 2,9 | 3,5 / 2,5 / 2,0 | 8,6 / 7,2 / 5,3 |
+| sex suggor | 0,9 / 0,9 / 0,9 | 4,5 / 4,3 / 3,4 | 1,3 / 0,3 / 0,8 | 7,3 / 5,9 / 4,8 |
+| tio suggor | 0 / 0 / 0 | 4,9 / 3,0 / 0,4 | 0,1 / 0 / 0,4 | 7,2 / 3,4 / 0,9 |
+
+- **Var och en av dem som skjuter:** slangbellorna, hönsen och höskrindan följer regeln rakt av. Vedkatapulten når ingen som står närmare än tre rutor och låses därför aldrig: den går alltid. Algot och Holger lydde redan, också med någon intill. Vedtraven och hundkojan är hus och får inga order.
+- **Den som har skjutit slut** är som förut: den slår för hand och är låst när någon står intill, och katapulten går hem efter ved.
+- **Bara spelarens order.** Datorn flyttar sina grupper utan kommandon, och de skjuter först, som förut. Dess matcher är desamma. Märket på ordern (`Group.AtOnce`) är nytt i tillståndet, så kontrollsummorna är andra än förut. Regelversionen är kvar på 39, som inte är utgiven.
+- **Raden "Skjuter först. Går sedan." är borta,** och den som går sin väg står som på väg och inte som i strid.
+
 ## 2026-12-31: Reträtt
 
 Arons bror hade svårt att styra trupperna. Mätt: tio krattor mot tio krattor som får order att gå därifrån efter två, sex och tolv sekunder får undan 3, 1 och 1. Det var så det var tänkt: under Strid, Sammanstötning, säger designdokumentet att en grupp inte kan dras tillbaka när den låst sig. Det första försöket ändrade den regeln, så att en vanlig order att gå fick loss dem. Det valdes bort för Arons idé:
@@ -25,10 +44,10 @@ Arons bror hade svårt att styra trupperna. Mätt: tio krattor mot tio krattor s
 | slangbellor mot sex suggor | 0,9 / 0,9 / 0,9 | 1,3 / 0,3 / 0,8 |
 | slangbellor mot tio suggor | 0 / 0 / 0 | 0,1 / 0 / 0,4 |
 
-- **Den som skjuter gör också reträtt,** så fort en fiende är inom skotthåll och inte först när någon står intill. På en vanlig order går den nämligen inte så länge den har någon att skjuta på. Den slutar skjuta, vänder och springer på samma villkor som de andra. Av tio slangbellor mot tio krattor är 8,6 / 7,3 / 5,8 loss åtta sekunder efter ordern, mot 0,4 / 0,1 / 0,5 med en vanlig order att gå. Men får de sedan order att gå hem stannar de och skjuter igen när krattorna är inom sex rutor, och därför kommer så få undan i tabellen. Provat i en kopia: går de hem utan att stanna och skjuta blir det 8,5 / 7,2 / 5,3 mot krattorna och 7,3 / 5,8 / 4,8 mot sex suggor. Regeln för en vanlig order är inte ändrad, för det är Arons fråga. Tills vidare behöver de någon framför sig.
+- **Den som skjuter gör också reträtt,** så fort en fiende är inom skotthåll och inte först när någon står intill. Den slutar skjuta, vänder och springer på samma villkor som de andra. Slangbellornas rader i tabellen är mätta innan de lydde en vanlig order att gå (se Den som skjuter lyder ovanför): då stannade de på hemvägen och sköt igen.
 - **Det går inte att trycka fel i bytet.** När knappen byter mellan Storma och Reträtt är den nya dämpad i en halv sekund och tar inte emot något, med mus eller finger (`OrderSwap` i `game/Ui/GroupOrders.cs`). Den som väljer en annan grupp får dess knapp direkt, och tangenterna är olika: Y gör aldrig reträtt och Backsteg stormar aldrig.
 - **Hos den som skjuter ligger Reträtt framme jämt,** och hos traktorn och de andra som aldrig stormar, grå när ingen är nära nog. Annars hade knapparna vid tummen flyttat sig varje gång en fiende kom eller gick.
-- **Är gruppen låst går det att göra reträtt.** Vem som är låst, och av vad, avgörs på ett enda ställe (`GameState.HoldOf`). Knappen, raden om gruppen, ordet över den och krysset på kartan frågar alla där. En arbetare intill låser också, om ingen soldat är i sikte, och då finns Reträtt också där. Ett test ställer varje slags förband framför soldater och arbetare på alla avstånd och ser att den som sägs vara låst står kvar och att alla andra går. Vilan, rasten och kyrktiden gäller som förut.
+- **Är gruppen låst går det att göra reträtt.** Vem som är låst avgörs på ett enda ställe (`GameState.IsLocked`). Knappen, raden om gruppen, ordet över den och krysset på kartan frågar alla där. En arbetare intill låser också, om ingen soldat är i sikte, och då finns Reträtt också där. Ett test ställer varje slags förband framför soldater och arbetare på alla avstånd och ser att den som sägs vara låst står kvar och att alla andra går. Vilan, rasten och kyrktiden gäller som förut.
 - **Reträtten räddar ingen ensam.** Fienden kommer efter, och den som bara står kvar där de ställde upp sig förlorar striden som förut. Den ger några sekunder till att skicka fram någon annan eller gå vidare.
 - **Avståndet och tiden är provade.** Med nio rutor och fem sekunder kom 5,8 / 4,3 / 4,1 krattor undan från tio andra. Med tolv rutor och sju sekunder hann inte ens suggorna ifatt: 6,0 / 6,0 / 5,0 av tio kom undan.
 - **Knappen** ligger på Stormas plats så länge gruppen är låst (`GameState.IsLocked`), i arméfliken och vid tummen, så inget flyttar sig. Är flera grupper valda, och någon som inte har låst sig kan storma, ligger Storma kvar. En grupp där bara de främsta slogs kunde förut storma med resten; det går inte längre från knappen. Tangenten är Backsteg, för alla bokstäver är tagna. Den står i rutan och inte på knappen, för ordet ryms inte i hörnet. Rutan säger hur länge gruppen vilar. Algot, Holger, kaffedrängen och det som sitter i vedtraven och hundkojan har den inte.
@@ -63,7 +82,6 @@ Arons bror har spelat 0.9.1 på en dator. Arons sammanfattning: "det negativa ja
 - **Gruppens order har var sin tangent:** T anfall, Y storma, U gå, N halt, J och K vänder, O och P rader, L dela, I slå ihop, M mata. Den gör precis det knappen gör.
 - **Bokstaven står på knappen,** i övre vänstra hörnet (`IconButton.KeyName`), för Aron frågade hur man ska lära sig dem. Förut stod den bara i rutan när man pekade och i Gårdsboken. Den finns på orderna, Mata, gubbens knappar, flikarna och dubbel fart. Den är i bläck och inte röd som gruppens siffra, för mössorna på Fler rader och Dela är röda i just det hörnet. Plattan och telefonen har inga tangenter att visa och är lika punkt för punkt.
 - **Låst i närstrid syns** (`game/Ui/Locks.cs`). Mätt i simuleringen: av räfsor och högafflar som fick order att gå stod alla 886 som hade en fiende intill sig kvar, och 310 av de 314 andra gick. En arbetare intill låser också, när ingen soldat är i sikte, men vedkatapulten når ingen som står så nära och går. Därför räknas det per soldat, och raden säger Låsta i närstrid eller En del är låsta i närstrid. Får gruppen order att gå muttrar den och ordet står över den, högst en gång var tredje sekund, för den som klickar runt i en strid ska inte få det för varje klick. Krysset kommer inte när alla är låsta, och är öppet i mitten när bara en del går.
-- **Den som skjuter går inte heller** så länge en fiende är inom skotthåll: av 400 slangbellor som fick order att gå gick ingen. Då står det Skjuter först. Går sedan. Regeln är inte ändrad.
 
 ## 2026-12-30: Slagfältet, regelversion 39
 
