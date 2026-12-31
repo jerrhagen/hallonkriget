@@ -154,10 +154,12 @@ Kvar att veta om: det som är sagt om lästrådarna gäller Godot 4.4.1. Byts mo
 
 | Dator mot dator med snabbstart och platser, 20 sekunders spel, utan fönster | Före | Efter |
 | --- | --- | --- |
-| Vanliga motorn med luckan öppen (`ljudlucka.c`) | 26 av 100 dog | körs just nu |
-| Vanliga motorn, under vanlig last | inte kört än | inte kört än |
+| Vanliga motorn med luckan öppen (`ljudlucka.c`) | 26 av 100 dog | 0 av 100 |
+| Vanliga motorn, last 46–47 på fyra kärnor, 4 × 30 spel varvat | 0 av 120 | 0 av 120 |
 
-*Priset.* Bildrutornas tid är inte mätt än. På Mac och Android hoppar motorn över ett varv om låset är upptaget just när ljudkortet frågar. Spelet håller det några hundradels mikrosekunder per bildruta, så räknat blir det ett hack på en hundradels sekund ungefär varannan timme. Det är räknat och inte hört: ingen av dem har funnits att prova på.
+Den vanliga motorn dog alltså inte heller före rättningen i det här lastprovet, så den raden visar ingenting om rättningen. Granskarna hade en last omkring 190 och fick 5 av drygt 330. Det som visar rättningen är den översta raden och att en väntan alltid ligger mellan bytet och kastandet.
+
+*Priset.* Väntan är mätt i spelet (dator mot dator, 6 000 bildrutor utan fönster): 0,015 millisekunder i snitt och 0,003 i mitten. Ungefär femtio bildrutor av tre tusen väntar längre än 0,05, och den längsta väntade 2,1. `tools/matspelet.py ny timme` före och efter ger lika många ritanrop, ting, noder och megabyte. Tiderna svänger åt båda hållen med upp till en tiondel, också för det som ändringen inte rör, och det är brus. På Mac och Android hoppar motorn över ett varv om låset är upptaget just när ljudkortet frågar. Spelet håller det några hundradels mikrosekunder per bildruta, så räknat blir det ett hack på en hundradels sekund ungefär varannan timme. Det är räknat och inte hört: ingen av dem har funnits att prova på.
 
 *Ljudet är lika.* Två inspelningar i filmläget (`--write-movie`, där ljudet blandas i takt med bildrutorna och blir detsamma varje gång) med `--ljudprov --ljudfro=7 --stammar`: en match på tjugo sekunder, och radion i fönstret (`--gomt=radion`). Hela mixen, musiken, rösterna och resten är lika byte för byte före och efter.
 
