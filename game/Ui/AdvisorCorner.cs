@@ -212,7 +212,6 @@ public partial class AdvisorCorner : CanvasLayer
         {
             words = new BattleWords(BattleReport.Explain(_voice ??= VoiceOf(_match), _match.State, battle, _match.LocalPlayer, _battles++), BattleReport.IsAtThicket(_match.State, battle),
                 BattleReport.Meaning(_match.State, battle, _match.LocalPlayer));
-            _advisor.Interrupt(_match.State.TickCount);
         }
         _turns.Tick(said, words);
     }
