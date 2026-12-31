@@ -149,6 +149,58 @@ public class BattlefieldTests
         Assert.Throws<ArgumentException>(() => GameState.NewMatch(MatchSetup.OnMap(1, def, TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, false))));
     }
 
+    // ---- Orken ----
+
+    /// <summary>Alla orkar lika mycket mer, så att förbanden är värda lika mycket mot varandra som på gården.</summary>
+    [Fact]
+    public void EveryoneLastsLongerThanAtHome()
+    {
+        var s = Start();
+        int percent = s.Data.Battlefield.MoodPercent;
+        Assert.InRange(percent, 200, 400);
+        Assert.All(s.People, p =>
+        {
+            var u = s.Data.Units[p.Unit];
+            Assert.Equal((u.Mood * percent / 100, u.Mood * percent / 100), (p.Mood, s.MaxMood(p)));
+            // Den som träffas av salthagel går hem direkt hur mycket humör den än har, så gubben har samma skott som annars.
+            Assert.Equal(u.Hero ? u.MaxShots : u.MaxShots * percent / 100, p.Shots);
+            Assert.Equal(p.Shots, s.MaxShots(p));
+        });
+
+        var home = GameState.NewMatch(MatchSetup.OnMap(1, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false)));
+        Assert.All(home.People.Where(p => p.Unit >= 0), p => Assert.Equal((home.Data.Units[p.Unit].Mood, home.Data.Units[p.Unit].MaxShots), (home.MaxMood(p), home.MaxShots(p))));
+    }
+
+    /// <summary>Datorns folk är trötta från början på lätt. Den som spelar själv har alltid utvilat folk.</summary>
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Normal)]
+    [InlineData(Difficulty.Hard)]
+    public void OnEasyTheComputersMenAreTiredFromTheStart(Difficulty level)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(1, TestData.Map("slagfaltet"), TestData.Game, new PlayerSetup(Faction.Torpet, false, null, level), new PlayerSetup(Faction.Storgarden, true, null, level)));
+        Assert.All(Army(s, 0), p => Assert.Equal(s.MaxMood(p), p.Mood));
+        int percent = level == Difficulty.Easy ? s.Data.Battlefield.EasyMoodPercent : 100;
+        Assert.All(Army(s, 1), p => Assert.Equal(s.MaxMood(p) * percent / 100, p.Mood));
+        Assert.InRange(s.Data.Battlefield.EasyMoodPercent, 50, 90);
+    }
+
+    /// <summary>Termosen går att använda en gång, så den ska räcka lika långt som på gården.</summary>
+    [Fact]
+    public void TheThermosHelpsAsMuchAsAtHome()
+    {
+        var s = Start();
+        s.Tick(None);
+        var thermos = s.Data.Heroes.Abilities.Single(a => a.Kind == TrickKind.Cheer);
+        var hero = s.HeroOf(1)!;
+        var near = Army(s, 1).Where(p => Math.Max(Math.Abs(p.Tile.X - hero.Tile.X), Math.Abs(p.Tile.Y - hero.Tile.Y)) <= thermos.Radius && s.MaxMood(p) > 100).ToList();
+        Assert.NotEmpty(near);
+        foreach (var p in near) s.HurtForTest(p, 90);
+        var before = near.ToDictionary(p => p.Id, p => p.Mood);
+        Give(s, 1, CommandType.UseAbility, thermos.Index);
+        Assert.All(near, p => Assert.Equal(before[p.Id] + thermos.Mood * s.Data.Battlefield.MoodPercent / 100, p.Mood));
+    }
+
     // ---- Medan det pågår ----
 
     [Fact]
@@ -163,7 +215,7 @@ public class BattlefieldTests
             Assert.False(s.IsCoffeeBreak);
             Assert.False(s.HasCoffeeBreak(0));
         }
-        Assert.All(s.People, p => Assert.Equal((s.Data.Units[p.Unit].Mood, PersonJob.Soldiering, fuel[p.Id]), (p.Mood, p.Job, p.Fuel)));
+        Assert.All(s.People, p => Assert.Equal((s.MaxMood(p), PersonJob.Soldiering, fuel[p.Id]), (p.Mood, p.Job, p.Fuel)));
         Assert.Equal(-1, s.Winner);
     }
 
