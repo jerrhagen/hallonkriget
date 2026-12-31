@@ -171,6 +171,17 @@ public class BookTests
         Assert.Contains("slår inte tillbaka", men.Split('\n').Single(l => l.StartsWith("- Skolklockan")));
     }
 
+    /// <summary>Gubbens kamrater finns bara i en match med platser. I en annan står det ingenting om dem i stegen eller kapitlen, utom i det om platserna.</summary>
+    [Fact]
+    public void TheGangIsOnlyInTheBookWhenItIsInTheMatch()
+    {
+        var book = Book;
+        bool Named(string text) => text.Contains(" kamrater") || text.Contains("Kortgänget") || text.Contains("Jaktlaget");
+        Assert.Contains(book.Steps, e => Named(e.Read(withPlaces: true)));
+        Assert.DoesNotContain(book.Steps.Concat(book.Advice).Concat(book.Screen).Concat(book.People), e => Named(e.Read(withPlaces: false)));
+        Assert.All(book.Chapters.Where(c => c.Id != "platserna"), c => Assert.DoesNotContain(c.Lines, Named));
+    }
+
     /// <summary>
     /// Aron har frågat tre gånger hur det går till vid snåret. Allt om att vinna står på ett ställe, och de ord som inte hämtas ur datan
     /// ska stämma med den: halv fart, och att klockan börjar gå före den sista burken.

@@ -238,7 +238,7 @@ public static class Catalog
 
     /// <summary>Vad enheten är bra på, och vad den ska akta sig för. Texten står i data/units.json, en per gård.</summary>
     public static string Describe(UnitDef unit, Faction faction) => unit.LookOf(faction).Line +
-        (unit.Hero ? " Tar inga av grannens hus." : unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men kan inte ta hus.");
+        (unit.Gang ? " Tar inga hus, och hindrar ingen från att ta ett." : unit.Household ? " Tar inga av grannens hus." : unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men kan inte ta hus.");
 
     /// <summary>Hur stark enheten är. Mood är humöret i den här matchen (<see cref="GameState.OnField"/>), utan det är det gårdens.</summary>
     public static string Strength(UnitDef u, int? mood = null) => u.Server ? "" :

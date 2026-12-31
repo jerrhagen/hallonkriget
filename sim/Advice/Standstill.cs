@@ -159,7 +159,7 @@ public sealed record Standstill(StandstillKind Kind, Building House, int Good, B
         bool gear = false;
         foreach (var u in s.Data.Units)
         {
-            if (u.Hero || !u.AllowedFor(s.Players[house.Owner].Faction) || !s.IsUnlocked(house.Owner, u)) continue;
+            if (u.Household || !u.AllowedFor(s.Players[house.Owner].Faction) || !s.IsUnlocked(house.Owner, u)) continue;
             if (u.Ammo?.Good == good || u.Fuel?.Good == good) return false;
             if (!System.Array.Exists(u.Gear, a => a.Good == good)) continue;
             gear = true;

@@ -164,6 +164,7 @@ public partial class Gard : Node2D
         _advisor.Covered = () => _hud.Blocked || Phone.IsOn && _hud.Card.Visible;
         _advisor.Away = () => _hud.Reading || _hud.MapOpen || _hud.GiftCoversCorner || _hud.CornerNoteReaches(_advisor.Bubble);
         _advisor.Busy = () => _hud.SeesFight;
+        _advisor.Fights = () => _hud.Fights;
         _advisor.Crowded = () => _hud.Papers.Any();
         _advisor.Commands = () => Phone.IsOn && _hud.SelectedGroups.Count > 0;
         (_advisor.Order, _advisor.Missed) = (() => _hud.Order, _hud.Missed);

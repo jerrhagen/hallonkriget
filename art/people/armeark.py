@@ -68,7 +68,7 @@ def _rader(d, text: str, font, bredd: float) -> list[str]:
 def _riggar():
     from animals import djur
     from people import folk
-    return [folk.RIGG, djur.RIGG]
+    return [folk.RIGG, folk.GANGET, djur.RIGG]
 
 
 def _figur(riggar, figur):

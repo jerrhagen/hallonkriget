@@ -604,7 +604,7 @@ public sealed partial class GameState
         return n;
     }
 
-    /// <summary>Soldater som kan anfalla: inte gubben och inte kaffedrängarna.</summary>
+    /// <summary>Soldater som kan anfalla: inte gubben och hans gäng, och inte kaffedrängarna.</summary>
     public int ArmySize(byte player)
     {
         int n = 0;
@@ -613,9 +613,9 @@ public sealed partial class GameState
         return n;
     }
 
-    private bool IsFighter(Person p) => p.Unit >= 0 && !Data.Units[p.Unit].Hero && !Data.Units[p.Unit].Server;
+    private bool IsFighter(Person p) => p.Unit >= 0 && !Data.Units[p.Unit].Household && !Data.Units[p.Unit].Server;
 
-    private bool IsFightingGroup(Group g) => !Data.Units[g.Unit].Hero && !Data.Units[g.Unit].Server;
+    private bool IsFightingGroup(Group g) => !Data.Units[g.Unit].Household && !Data.Units[g.Unit].Server;
 
     // ---- Reflex 2: försvar ----
 
@@ -675,7 +675,7 @@ public sealed partial class GameState
         int bestDistance = int.MaxValue;
         foreach (var g in _groups)
         {
-            if (g.Owner != player || g.IsEmpty || g.Order != GroupOrder.Idle || Data.Units[g.Unit].Server || !Data.Units[g.Unit].TakesHouses) continue;
+            if (g.Owner != player || g.IsEmpty || g.Order != GroupOrder.Idle || Data.Units[g.Unit] is { Server: true } or { TakesHouses: false } or { Gang: true }) continue;
             int d = Distance(g.Anchor, taken.Entrance);
             if (d > 10 * CaptureRadius && !WaitsAtHome(g, home)) continue;
             if (IsFightingGroup(g)) d -= 1_000_000;

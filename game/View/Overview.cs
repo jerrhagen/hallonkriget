@@ -12,10 +12,12 @@ namespace Hallonkriget.Game.View;
 public static class Overview
 {
     /// <summary>
-    /// Under den första inzoomningen tar tecknen över, och över den andra går de undan. Vid 0,3 är en räfsa en streckgubbe på en dutt,
-    /// och ett slagfält börjar på 0,25. En telefon är så liten att figurerna slutar gå att läsa tidigare.
+    /// Under den första inzoomningen tar tecknen över, och över den andra går de undan. På datorn och plattan är det där kameran
+    /// stannade förut (Usual): så långt ut som det alltid har gått att se ett slag ser man folket och inga tecken, och tecknen hör
+    /// till det nya, där hela kartan ryms. Aron, 31 december 2026: tecknen fick inte ta "det episka och vackra i att se slaget
+    /// utzoomat". En telefon är så liten att figurerna slutar gå att läsa tidigare.
     /// </summary>
-    private static readonly float Below = Phone.IsOn ? 0.36f : 0.30f, Above = Phone.IsOn ? 0.38f : 0.315f;
+    private static readonly float Below = Phone.IsOn ? 0.36f : Usual, Above = Phone.IsOn ? 0.38f : Usual + 0.01f;
 
     /// <summary>Så långt ut gick kameran på varje karta innan överblicken fanns.</summary>
     public const float Usual = 0.2f;

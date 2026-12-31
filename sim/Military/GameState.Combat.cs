@@ -211,7 +211,7 @@ public sealed partial class GameState
 
     /// <summary>
     /// En soldat som ger upp lämnar sin grupp. Djur går hem till sitt hus och syns inte mer. Den som
-    /// red eller körde blir en rekryt utan utrustning, som först vilar hemma. Gubben kommer tillbaka som gubbe.
+    /// red eller körde blir en rekryt utan utrustning, som först vilar hemma. Gubben kommer tillbaka som gubbe, och de i gänget till gänget.
     /// </summary>
     private void SoldierGivesUp(Person p)
     {
@@ -220,11 +220,11 @@ public sealed partial class GameState
         p.Foe = -1;
         p.CombatTicks = 0;
         _players[p.Owner].SoldiersLost++;
-        if (u.Hero)
+        if (u.Household)
         {
             p.StormTicks = p.WindedTicks = p.RetreatTicks = 0;
             p.OnSignal = false;
-            HeroLeaves(p);
+            if (u.Hero) HeroLeaves(p);
             return;
         }
         if (u.Recruits == 0)

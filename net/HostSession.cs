@@ -408,13 +408,22 @@ public sealed partial class HostSession : NetSession
     private string UniqueName(string name)
     {
         string wanted = CleanName(name), unique = wanted;
-        for (int n = 2; _seats.Any(s => s.Slot.Name == unique); n++) unique = $"{wanted} {n}";
+        for (int n = 2; _seats.Any(s => s.Slot.Name == unique); n++) unique = Numbered(wanted, $" {n}");
         return unique;
     }
 
+    /// <summary>
+    /// Ett långt namn kortas så att siffran får plats. Den som kommer till en ny värd säger hela sitt namn, och klipptes siffran bort där
+    /// skulle den heta som den första.
+    /// </summary>
+    private static string Numbered(string wanted, string number) => Clean(wanted, NetCodec.MaxNameLength - number.Length) + number;
+
     /// <summary>Är unique det namn som UniqueName gav någon som ville heta wanted?</summary>
-    private static bool IsNumbered(string unique, string wanted) =>
-        unique.Length > wanted.Length + 1 && unique.StartsWith(wanted + " ", StringComparison.Ordinal) && unique.AsSpan(wanted.Length + 1).IndexOfAnyExceptInRange('0', '9') < 0;
+    private static bool IsNumbered(string unique, string wanted)
+    {
+        int space = unique.LastIndexOf(' ');
+        return space > 0 && space < unique.Length - 1 && unique.AsSpan(space + 1).IndexOfAnyExceptInRange('0', '9') < 0 && unique == Numbered(wanted, unique[space..]);
+    }
 
     // ---- Anslutningarna ----
 
@@ -701,6 +710,8 @@ public sealed partial class HostSession : NetSession
 
     /// <summary>Spelarna som en ny värd fortfarande väntar på, eller ingen.</summary>
     public IReadOnlyList<int> GatheringFor => _gathering ? _gatheringFor.Where(p => !_seats[p].Gathered).ToList() : Array.Empty<int>();
+
+    protected override IReadOnlyList<int> Awaited => GatheringFor is { Count: > 0 } coming ? coming : WaitingFor;
 
     /// <summary>
     /// En spelare har kommit och skickar allt den har hört från alla. Den gamla värden kan ha hunnit skicka en lista till

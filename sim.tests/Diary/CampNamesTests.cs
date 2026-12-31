@@ -73,6 +73,6 @@ public class CampNamesTests
         foreach (var u in GameData.FromFiles(TestData.Read, everything: true).Units.Where(u => !u.Hero))
             foreach (var camp in new[] { Faction.Torpet, Faction.Storgarden }.Where(u.AllowedFor))
                 foreach (int n in new[] { 1, 7 })
-                    Assert.Matches(new Regex(@"^[a-zåäö -]+$"), Lines.Units(u, camp, n));
+                    Assert.Matches(new Regex(@"^[a-zåäö][a-zåäöA-ZÅÄÖ -]+$"), Lines.Units(u, camp, n));
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.People;
 
@@ -444,7 +445,7 @@ public sealed class Advisor
             if (done || !l.IsDue(s, _player)) continue;
             if (waiting < 0) waiting = i;
             // Det som nyss sades får stå färdigt innan nästa tar vid.
-            if (Told(i) < TimesFor(l) || (i == _lesson && tick - _lessonSaid < (l.TakePlace >= 0 ? OncePause : LessonRepeat))) next = i;
+            if (Told(i) < TimesFor(l) || (i == _lesson && tick - _lessonSaid < (l.TakePlace >= 0 || l.NextPlace ? OncePause : LessonRepeat))) next = i;
         }
         if (next < 0)
         {
@@ -477,7 +478,7 @@ public sealed class Advisor
     }
 
     /// <summary>En plats går det att klara sig utan. Rådet om den sägs en gång och håller inte upp bygget.</summary>
-    private static int TimesFor(Lesson lesson) => lesson.TakePlace >= 0 ? 1 : MostTimes;
+    private static int TimesFor(Lesson lesson) => lesson.TakePlace >= 0 || lesson.NextPlace ? 1 : MostTimes;
 
     private int Told(int lesson) => lesson >= 0 && lesson < _told.Count ? _told[lesson] : 0;
 
@@ -705,10 +706,16 @@ public sealed class Advisor
     /// <summary>Den som bara går förbi en dörr räknas inte. Så länge ska någon ha stått där.</summary>
     public const int DoorTicks = 6 * GameState.TicksPerSecond;
 
-    /// <summary>Slåss någon av våra? Den som är slagen räknas en stund efteråt av kärnan.</summary>
+    /// <summary>
+    /// Väntar råden om gården medan den här slåss? Det gör de för soldaterna ur logen och för gubben. Gubbens gäng slåss från första stund,
+    /// tidigt och länge, och just då behöver den som är ny råden om gården.
+    /// </summary>
+    public static bool HoldsAdvice(UnitDef unit) => !unit.Gang;
+
+    /// <summary>Slåss någon av våra som räknas (HoldsAdvice)? Den som är slagen räknas en stund efteråt av kärnan.</summary>
     private bool IsFighting(GameState s)
     {
-        foreach (var p in s.People) if (p.Owner == _player && p.Role == PersonRole.Soldier && p.CombatTicks > 0 && p.Foe >= 0) return true;
+        foreach (var p in s.People) if (p.Owner == _player && p.Role == PersonRole.Soldier && p.CombatTicks > 0 && p.Foe >= 0 && (p.Unit < 0 || HoldsAdvice(s.Data.Units[p.Unit]))) return true;
         return false;
     }
 

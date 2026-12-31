@@ -21,7 +21,7 @@ namespace Hallonkriget.Game.View;
 /// punkt från där kameran står.
 ///
 /// --malad-mark=ja|nej väljer, --malad-mark=logg skriver också vad som målas, och --malad-mark=syna jämför hela bilden med den gamla vägen
-/// om och om igen medan matchen går. Går något sönder tar den gamla vägen över.
+/// om och om igen medan matchen går. Går något sönder tar den gamla vägen över, och --malad-mark=fel låtsas att det gör det.
 /// </summary>
 public sealed partial class PaintedGround : Node
 {
@@ -40,7 +40,13 @@ public sealed partial class PaintedGround : Node
     private static readonly string? Wanted = Arguments.Parse().GetValueOrDefault("malad-mark");
 
     /// <summary>På för plattan och telefonen. På en dator räknas marken som förut tills någon har mätt på ett riktigt grafikkort.</summary>
-    public static bool IsOn { get; } = Wanted is null ? Tablet.IsOn : Wanted != "nej";
+    public static bool IsOn => !_fails && (Wanted is null ? Tablet.IsOn : Wanted != "nej");
+
+    /// <summary>
+    /// Grafikkretsen är densamma i menyn och i varje match. Har det målade blivit fel en gång räknas marken som förut så länge spelet är
+    /// igång, och ingen gård efter den gör några ytor. Och det målade visas aldrig förrän det har klarat provet en gång.
+    /// </summary>
+    private static bool _fails, _passed;
 
     /// <summary>Låter den gamla vägen rita så länge det är sant, för den som vill jämföra medan spelet går (en mätare på en platta).</summary>
     public static bool Off { get; set; }
@@ -78,7 +84,7 @@ public sealed partial class PaintedGround : Node
     private Vector2 _phase;
     private int _still, _waterSeen = -1;
     private float _dry;
-    private bool _wetNow, _broken, _nudged, _moved;
+    private bool _wetNow, _nudged, _moved;
     private SubViewport? _eye;
 
     /// <summary>Alla material som målar marken, för den som ger dem ljuset (Sun.Apply).</summary>
@@ -140,6 +146,7 @@ public sealed partial class PaintedGround : Node
     {
         RenderingServer.FramePreDraw -= Prepare;
         _field.Changed -= Spoil;
+        EndTrial();
         foreach (var strokes in _strokes)
         {
             foreach (var (clip, item) in strokes)
@@ -192,7 +199,7 @@ public sealed partial class PaintedGround : Node
 
     public override void _Process(double delta)
     {
-        if (_broken) return;
+        if (_fails) return;
         if (_waterSeen != _field.WaterVersion)
         {
             _waterSeen = _field.WaterVersion;
@@ -232,11 +239,12 @@ public sealed partial class PaintedGround : Node
     /// <summary>Strax innan bilden ritas, när kameran står där den ska.</summary>
     private void Prepare()
     {
-        if (_broken || !IsInsideTree() || !_ground.IsVisibleInTree()) return;
+        if (_fails && _grid != Vector2I.Zero) LetGo(); // en annan gård gav upp medan den här fanns
+        if (_fails || !IsInsideTree() || !_ground.IsVisibleInTree()) return;
         try
         {
             if (_trial is not null) Judge();
-            if (!_broken) Work();
+            if (!_fails) Work();
         }
         catch (Exception e)
         {
@@ -246,11 +254,20 @@ public sealed partial class PaintedGround : Node
 
     private void GiveUp(string why)
     {
-        _broken = true;
+        _fails = true;
         GD.Print($"Den målade marken fungerar inte här ({why}). Marken räknas som förut.");
+        LetGo();
+    }
+
+    /// <summary>Den gamla vägen ritar, och ytorna lämnar tillbaka sitt minne. Nästa gång de behövs målas allt på nytt.</summary>
+    private void LetGo()
+    {
         ShowFull();
-        foreach (var surface in _surfaces) surface.Size = new Vector2I(2, 2);
+        if (_grid == Vector2I.Zero) return;
         EndTrial();
+        foreach (var surface in _surfaces) surface.Size = new Vector2I(2, 2);
+        _grid = Vector2I.Zero;
+        (_where, _have) = (Array.Empty<(int, int)>(), Array.Empty<byte>());
     }
 
     private void Work()
@@ -258,7 +275,7 @@ public sealed partial class PaintedGround : Node
         // Den som ger marken ett annat material (ett prov på en platta) ska få se det, och den gamla vägen går att jämföra med medan spelet går.
         if (Off || _full.Material != _plain)
         {
-            ShowFull();
+            LetGo();
             return;
         }
         var window = _ground.GetViewport();
@@ -321,9 +338,14 @@ public sealed partial class PaintedGround : Node
             _missing.Sort(_nearest);
             _missing.Sort(0, now, _inOrder);
         }
-        if (now > 0) Paint(now, need);
+        if (now > 0)
+        {
+            _fresh = _where[_missing[0]];
+            _repainted |= _tried == 1 && now < count;
+            Paint(now, need);
+        }
         Show(count, _missing.Count - now, need, first);
-        if (_trial is null && !_tried && _missing.Count == now) BeginTrial(corner, screen);
+        if (_trial is null && _missing.Count == now && (Looks || _tried == 0 || _tried == 1 && _repainted)) BeginTrial(corner, screen);
     }
 
     /// <summary>Ytan som världen ritas på i stället för skärmen, om den finns (WorldSurface, med namnet Yta).</summary>
@@ -500,14 +522,18 @@ public sealed partial class PaintedGround : Node
             m.SetShaderParameter("delad", split);
             if (split) m.SetShaderParameter("malade", _bits);
         }
-        Choose(split, true, _rest);
+        if (_passed || Looks) Choose(split, true, _rest);
+        else ShowFull();
     }
 
     // ---- Provet ----
 
-    private static readonly Vector2I Patch = new(64, 64);
-    private bool _tried;
-    private int _asked, _rested, _looked, _worst, _spoiled;
+    /// <summary>Så stora är bitarna som provas, i skärmens punkter, och så många: mitten, en i varje fjärdedel, och en i det som målades sist.</summary>
+    private const int Patch = 64, Patches = 6;
+
+    private int _tried, _asked, _rested, _looked, _worst, _spoiled;
+    private bool _repainted;
+    private (int X, int Y) _fresh;
     private Vector2I _size;
 
     /// <summary>--malad-mark=syna: hela bilden provas om och om igen medan matchen går, och det som skiljer skrivs ut. Går långsamt.</summary>
@@ -516,30 +542,51 @@ public sealed partial class PaintedGround : Node
     private readonly List<Rid> _trialItems = new();
 
     /// <summary>
-    /// En gång, när allt är målat: en bit mitt i bilden ritas på båda sätten och jämförs. En grafikkrets som inte klarar det målade ger en
-    /// annan bild, och då räknas marken som förut. Talen står i loggen.
+    /// När allt är målat ritas några bitar av bilden på båda sätten och jämförs, och en gång till när något har målats om. En grafikkrets som
+    /// inte klarar det målade ger en annan bild, och då räknas marken som förut. Talen står i loggen.
     /// </summary>
     private void BeginTrial(Vector2I corner, Vector2I screen)
     {
         if (Looks && _rested++ < 3) return;
-        (_tried, _asked, _rested, _size) = (!Looks, 0, 0, Looks ? screen : Patch);
+        (_asked, _rested, _size) = (0, 0, Looks ? screen : new Vector2I(Patch * Patches, Patch));
         _trial = new SubViewport[2];
-        var from = corner + (screen - _size) / 2;
         for (int i = 0; i < 2; i++)
         {
             var view = _trial[i] = new SubViewport { Name = $"Prov_{i}", Size = _size, TransparentBg = true, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
             AddChild(view);
-            foreach (var node in i == 0 ? new[] { _full } : new[] { _land, _water })
-            {
-                if (node.Mesh is null) continue;
-                var item = RenderingServer.CanvasItemCreate();
-                RenderingServer.CanvasItemSetParent(item, view.FindWorld2D().Canvas);
-                RenderingServer.CanvasItemSetMaterial(item, (i == 0 ? _plain : node.Material).GetRid());
-                RenderingServer.CanvasItemSetTransform(item, new Transform2D(_scale.X, 0, 0, _scale.Y, _phase.X - from.X, _phase.Y - from.Y));
-                RenderingServer.CanvasItemAddMesh(item, node.Mesh.GetRid());
-                _trialItems.Add(item);
-            }
+            if (Looks) Copy(view, i == 1, corner, new Rect2I(Vector2I.Zero, screen));
+            else for (int k = 0; k < Patches; k++) Copy(view, i == 1, corner + PlaceOf(k, corner, screen), new Rect2I(k * Patch, 0, Patch, Patch));
         }
+    }
+
+    /// <summary>Var i bild den k:e biten ligger.</summary>
+    private Vector2I PlaceOf(int k, Vector2I corner, Vector2I screen)
+    {
+        var room = (screen - new Vector2I(Patch, Patch)).Max(Vector2I.Zero);
+        if (k == 0) return room / 2;
+        if (k < 5) return new Vector2I(room.X * (k % 2 == 0 ? 3 : 1) / 4, room.Y * (k < 3 ? 1 : 3) / 4);
+        return (new Vector2I(_fresh.X, _fresh.Y) * Cell + new Vector2I(Cell - Patch, Cell - Patch) / 2 - corner).Clamp(Vector2I.Zero, room);
+    }
+
+    /// <summary>Lägger en bit av marken i en provyta, målad eller som förut. from är bitens hörn i det målade, och area var i provytan den ska ligga.</summary>
+    private void Copy(SubViewport view, bool painted, Vector2I from, Rect2I area)
+    {
+        var clip = RenderingServer.CanvasItemCreate();
+        RenderingServer.CanvasItemSetParent(clip, view.FindWorld2D().Canvas);
+        RenderingServer.CanvasItemSetClip(clip, true);
+        RenderingServer.CanvasItemSetCustomRect(clip, true, area);
+        foreach (var node in painted ? new[] { _land, _water } : new[] { _full })
+        {
+            if (node.Mesh is null) continue;
+            var item = RenderingServer.CanvasItemCreate();
+            RenderingServer.CanvasItemSetParent(item, clip);
+            RenderingServer.CanvasItemSetMaterial(item, (painted ? node.Material : _plain).GetRid());
+            var origin = _phase - from + area.Position;
+            RenderingServer.CanvasItemSetTransform(item, new Transform2D(_scale.X, 0, 0, _scale.Y, origin.X, origin.Y));
+            RenderingServer.CanvasItemAddMesh(item, node.Mesh.GetRid());
+            _trialItems.Add(item);
+        }
+        _trialItems.Add(clip);
     }
 
     private void Judge()
@@ -548,18 +595,25 @@ public sealed partial class PaintedGround : Node
         using var one = _trial![0].GetTexture().GetImage();
         using var other = _trial[1].GetTexture().GetImage();
         EndTrial();
-        if (one is null || other is null || one.IsEmpty() || other.IsEmpty()) return;
+        _tried++;
+        if (one is null || other is null || one.IsEmpty() || other.IsEmpty())
+        {
+            _passed = true; // utan fönster finns ingen bild att jämföra
+            return;
+        }
         byte[] a = one.GetData(), b = other.GetData();
         int most = 0, where = 0, clearly = 0;
-        long sum = 0;
+        long all = 0;
+        var sums = new long[Patches];
         for (int i = 0; i < a.Length; i++)
         {
             int d = Math.Abs(a[i] - b[i]);
             if (d > most) (most, where) = (d, i / 4);
             if (d > 12) clearly++;
-            sum += d;
+            all += d;
+            if (!Looks) sums[i / 4 % _size.X / Patch] += d;
         }
-        double mean = (double)sum / a.Length;
+        double mean = (double)all / a.Length;
         if (Looks)
         {
             _looked++;
@@ -568,12 +622,17 @@ public sealed partial class PaintedGround : Node
                 GD.Print($"Synad {_looked} gånger: nu {mean:F2} i snitt och {most} som mest vid {where % _size.X},{where / _size.X}, {clearly} tal skiljer mer än 12. Störst hittills {_worst}, och marken har ändrats {_spoiled} gånger");
             return;
         }
-        GD.Print($"Den målade marken provad: skiljer {mean:F2} av 255 i snitt och {most} som mest, {_grid.X}×{_grid.Y} rutor i en bild.");
-        if (mean > 3) GiveUp("bilden blev en annan");
+        // Var bit för sig: en som är helt fel ska inte försvinna bland fem som är rätt.
+        double worst = 0;
+        foreach (long sum in sums) worst = Math.Max(worst, sum / (4.0 * Patch * Patch));
+        GD.Print($"Den målade marken provad{(_tried > 1 ? " igen efter en ommålning" : "")}: skiljer {mean:F2} av 255 i snitt på {Patches} ställen, {worst:F2} på det sämsta och {most} som mest, {_grid.X}×{_grid.Y} rutor i en bild.");
+        if (worst > 3 || Wanted == "fel") GiveUp("bilden blev en annan");
+        else _passed = true;
     }
 
     private void EndTrial()
     {
+        // Det som ligger i ett annat har lagts till före det.
         foreach (var item in _trialItems) RenderingServer.FreeRid(item);
         _trialItems.Clear();
         if (_trial is not null) foreach (var view in _trial) view.QueueFree();

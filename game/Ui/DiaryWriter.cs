@@ -232,7 +232,7 @@ public sealed class DiaryWriter
     };
 
     /// <summary>Djuren springer sin väg och kommer inte tillbaka. De andra går hem.</summary>
-    private bool GoesHome(int unit) => unit >= 0 && _state.Data.Units[unit] is { } u && (u.Hero || u.Recruits > 0);
+    private bool GoesHome(int unit) => unit >= 0 && _state.Data.Units[unit] is { } u && (u.Household || u.Recruits > 0);
 
     /// <summary>Stod en ensam av oss kvar till sist, och var det i den striden allt tog slut?</summary>
     private bool IsLastStand(Battle? b) => b is { Ours: 1, OursHome: > 0 } && GoesHome(b.OurUnit) && !Won && _me.Defeated

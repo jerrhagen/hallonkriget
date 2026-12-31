@@ -116,15 +116,24 @@ public sealed partial class GameState
     }
 
     /// <summary>
+    /// Står soldaten så att en stormning framifrån får högafflarna emot sig? Bilden visar det med den fällda gaffeln (PersonView), och
+    /// IsMetByForks frågar samma sak när någon kommer springande, så att de aldrig säger olika. Den som redan måttar mot en som är på väg fram i språng är fortfarande beredd på den. Frågan ändrar ingenting.
+    /// </summary>
+    public bool IsBraced(Person p) => IsBraced(p, against: p.Foe >= 0 && FindPerson(p.Foe) is { StormTicks: > 0 } comes ? comes : null);
+
+    /// <summary>against: den som kommer springande. Den som redan slåss med någon annan har inte tid, men med just den går det bra.</summary>
+    private bool IsBraced(Person p, Person? against) =>
+        p.Role == PersonRole.Soldier && Data.Units[p.Unit].Braces && p.StepProgress >= p.StepTotal && TickCount - p.LastStepAt >= BraceTicks
+        && p.WindedTicks == 0 && p.Pause != PauseKind.LinedUp
+        && !(p.Foe >= 0 && p.Foe != against?.Id && p.CombatTicks > 0 && FindPerson(p.Foe) is { } other && Chebyshev(other.Tile, p.Tile) <= 1);
+
+    /// <summary>
     /// Fram till fienden i språng. Svarar ja när den andre tog emot med vapnet: då är det den som sprang som får slaget, och hens eget
     /// blir inget av.
     /// </summary>
-    private bool IsMetByForks(Person p, Person foe)
+    internal bool IsMetByForks(Person p, Person foe)
     {
-        if (foe.Role != PersonRole.Soldier || !Data.Units[foe.Unit].Braces || foe.StepProgress < foe.StepTotal || TickCount - foe.LastStepAt < BraceTicks
-            || foe.WindedTicks > 0 || foe.Pause == PauseKind.LinedUp || IsFlanked(foe, p.Tile)) return false;
-        // Den som redan slåss med någon annan har inte tid.
-        if (foe.Foe >= 0 && foe.Foe != p.Id && FindPerson(foe.Foe) is { } other && Chebyshev(other.Tile, foe.Tile) <= 1 && foe.CombatTicks > 0) return false;
+        if (!IsBraced(foe, against: p) || IsFlanked(foe, p.Tile)) return false;
         Emit(new GameEvent(GameEventKind.Crash, p.Owner, p.Id, foe.Id, At: p.Tile));
         Emit(new GameEvent(GameEventKind.Strike, foe.Owner, foe.Id, p.Id, At: p.Tile));
         foe.CombatTicks = CombatHold;

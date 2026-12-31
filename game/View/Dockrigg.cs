@@ -47,7 +47,19 @@ public static class DollLibrary
     private static readonly string[] Rigs = { "res://art/people/folk", "res://art/animals/djur", "res://art/gomt/figurer", "res://art/vilt/vilt" };
     private static readonly string[] ViewNames = DollViews.Names;
 
-    private sealed record Library(Dictionary<string, DollFigure> Figures, Dictionary<string, DollPart> Parts, List<DollSheet> Sheets);
+    /// <summary>
+    /// Gubbens kamrater har ett eget ark, som läses först när någon av dem ska ritas. De finns bara i matcher med platser, och
+    /// alla andra ska slippa bilderna i minnet.
+    /// </summary>
+    private const string Gang = "res://art/people/ganget";
+
+    private static bool _gangIsRead;
+
+    private sealed record Library(Dictionary<string, DollFigure> Figures, Dictionary<string, DollPart> Parts, List<DollSheet> Sheets)
+    {
+        /// <summary>Folkets kroppar, som kamraterna delar.</summary>
+        public Dictionary<string, DollSkeleton> People { get; } = new();
+    }
 
     private static Task<Library>? _reading;
     private static Library? _library;
@@ -72,10 +84,25 @@ public static class DollLibrary
         return library;
     }
 
-    public static bool Has(string figure) => Figures.ContainsKey(figure);
+    public static bool Has(string figure) => Figures.ContainsKey(figure) || ReadGang(figure) && Figures.ContainsKey(figure);
+
+    /// <summary>
+    /// Läser kamraternas ark om figuren är en av dem. Svarar om det lästes nu. Bara på huvudtråden. De finns från start, så det sker
+    /// medan gården läses in och inte mitt i matchen.
+    /// </summary>
+    private static bool ReadGang(string figure)
+    {
+        if (_gangIsRead || !figure.Contains("_ganget", StringComparison.Ordinal)) return false;
+        _gangIsRead = true;
+        _ = Figures;
+        int before = _library!.Sheets.Count;
+        Read(Gang, _library);
+        foreach (var sheet in _library.Sheets.GetRange(before, _library.Sheets.Count - before)) sheet.Load();
+        return true;
+    }
 
     public static DollFigure Get(string figure) =>
-        Figures.TryGetValue(figure, out var f) ? f : throw new KeyNotFoundException($"Figuren {figure} finns inte i någon rigg.");
+        Has(figure) && Figures.TryGetValue(figure, out var f) ? f : throw new KeyNotFoundException($"Figuren {figure} finns inte i någon rigg.");
 
     public static DollPart? Part(string name)
     {
@@ -85,38 +112,45 @@ public static class DollLibrary
 
     private static Library Load()
     {
-        var figures = new Dictionary<string, DollFigure>();
-        var parts = new Dictionary<string, DollPart>();
-        var sheets = new List<DollSheet>();
-        foreach (var rig in Rigs)
+        var library = new Library(new(), new(), new());
+        foreach (var rig in Rigs) Read(rig, library);
+        return library;
+    }
+
+    private static void Read(string rig, Library library)
+    {
+        // Som bytes: att göra text av tjugo megabyte tar lika lång tid som att tolka dem. Rörelserna är nästan allt, och de tolkas
+        // en i taget (ReadSkeleton): som ett enda dokument tog filen över hundra megabyte till, och de blev kvar i .NET:s förråd.
+        var file = Split(FileAccess.GetFileAsBytes(rig + "_rig.json"));
+        using var doc = JsonDocument.Parse(Join(file, except: "skelett"));
+        var root = doc.RootElement;
+        var sheet = new DollSheet($"{rig[..rig.LastIndexOf('/')]}/{root.GetProperty("atlas").GetString()}");
+        library.Sheets.Add(sheet);
+        float zoom = root.GetProperty("zoom").GetSingle();
+
+        // En del heter ibland likadant i båda atlaserna (skuggan); inom riggen gäller den egna.
+        var own = new Dictionary<string, DollPart>();
+        var edges = ReadEdges(root, rig, library.Sheets);
+        foreach (var p in root.GetProperty("delar").EnumerateObject())
         {
-            // Som bytes: att göra text av tjugo megabyte tar lika lång tid som att tolka dem. Rörelserna är nästan allt, och de tolkas
-            // en i taget (ReadSkeleton): som ett enda dokument tog filen över hundra megabyte till, och de blev kvar i .NET:s förråd.
-            var file = Split(FileAccess.GetFileAsBytes(rig + "_rig.json"));
-            using var doc = JsonDocument.Parse(Join(file, except: "skelett"));
-            var root = doc.RootElement;
-            var sheet = new DollSheet($"{rig[..rig.LastIndexOf('/')]}/{root.GetProperty("atlas").GetString()}");
-            sheets.Add(sheet);
-            float zoom = root.GetProperty("zoom").GetSingle();
-
-            // En del heter ibland likadant i båda atlaserna (skuggan); inom riggen gäller den egna.
-            var own = new Dictionary<string, DollPart>();
-            var edges = ReadEdges(root, rig, sheets);
-            foreach (var p in root.GetProperty("delar").EnumerateObject())
-            {
-                var v = p.Value;
-                var region = new Rect2(v[0].GetSingle(), v[1].GetSingle(), v[2].GetSingle(), v[3].GetSingle());
-                var part = new DollPart(sheet, region, new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) / zoom, region.Size / zoom)) { Edge = edges.GetValueOrDefault(p.Name) };
-                own[p.Name] = part;
-                parts.TryAdd(p.Name, part);
-            }
-
-            var skeletons = new Dictionary<string, DollSkeleton>();
-            foreach (var (name, json) in Split(file.Find(p => p.Name == "skelett").Json)) skeletons[name] = ReadSkeleton(json);
-            foreach (var f in root.GetProperty("figurer").EnumerateObject())
-                figures[f.Name] = ReadFigure(f.Name, f.Value, skeletons, own);
+            var v = p.Value;
+            var region = new Rect2(v[0].GetSingle(), v[1].GetSingle(), v[2].GetSingle(), v[3].GetSingle());
+            var part = new DollPart(sheet, region, new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) / zoom, region.Size / zoom)) { Edge = edges.GetValueOrDefault(p.Name) };
+            own[p.Name] = part;
+            library.Parts.TryAdd(p.Name, part);
         }
-        return new Library(figures, parts, sheets);
+
+        var skeletons = new Dictionary<string, DollSkeleton>();
+        foreach (var (name, json) in Split(file.Find(p => p.Name == "skelett").Json))
+        {
+            var body = skeletons[name] = ReadSkeleton(json);
+            if (rig == Rigs[0]) library.People[name] = body;
+            // Kamraternas fil har bara de rörelser som folkets saknar för samma kropp (Rigg.grund i art/people/docka.py).
+            else if (rig == Gang)
+                foreach (var (motion, m) in library.People[name].Motions) body.Motions.TryAdd(motion, m);
+        }
+        foreach (var f in root.GetProperty("figurer").EnumerateObject())
+            library.Figures[f.Name] = ReadFigure(f.Name, f.Value, skeletons, own);
     }
 
     /// <summary>

@@ -2,6 +2,7 @@
 
     python3 art/people/bara_rorelser.py          # skriver filen (tio sekunder)
     python3 art/people/bara_rorelser.py djur     # djur_rig.json: djuren, maskinerna och cyklarna
+    python3 art/people/bara_rorelser.py ganget   # ganget_rig.json: gubbens kamrater, som följer med när folkets skrivs om
     python3 art/people/bara_rorelser.py --prov   # säger bara om den är gammal
 
 För den som har ändrat en rörelse, eller vem som håller vad, men inte har ritat om någon del. render.py folk (eller djur)
@@ -20,10 +21,20 @@ from people.docka import _json  # noqa: E402
 
 
 def main():
-    vilka = "djur" if "djur" in sys.argv else "folk"
+    if "djur" in sys.argv or "ganget" in sys.argv:
+        skriv("djur" if "djur" in sys.argv else "ganget")
+        return
+    # Kamraterna har samma kroppar som folket, så de två filerna hör ihop.
+    skriv("folk")
+    skriv("ganget")
+
+
+def skriv(vilka: str):
     if vilka == "djur":
         from animals import djur
         rigg, fil = djur.RIGG, ROT / "game/art/animals/djur_rig.json"
+    elif vilka == "ganget":
+        rigg, fil = folk.GANGET, ROT / "game/art/people/ganget_rig.json"
     else:
         rigg, fil = folk.RIGG, ROT / "game/art/people/folk_rig.json"
     fore = fil.read_text(encoding="utf-8")
