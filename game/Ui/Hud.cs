@@ -1220,6 +1220,13 @@ public partial class Hud : CanvasLayer
         Camera.Position = Beside(world);
     }
 
+    /// <summary>Visar en plats som en tangent har bett om. Syns hela kartan flyttar sig inget, och då får platsen en ring.</summary>
+    public void GoTo(Vector2 world)
+    {
+        LookAt(world);
+        Tokens.Ring(world);
+    }
+
     /// <summary>Kamerans plats när punkten ska vara mitt i det som syns bredvid panelen.</summary>
     private Vector2 Beside(Vector2 world) => Lay.Point(world) - new Vector2(MapLeft / 2 / Camera.Zoom.X, 0);
 }

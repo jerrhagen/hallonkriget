@@ -275,6 +275,7 @@ public partial class WorldView : Node2D
     public override void _ExitTree()
     {
         if (_match is not null) _match.Ticked -= OnTicked;
+        Klippdocka.Tiny = false;
         if (Audio.GameAudio.World == this) Audio.GameAudio.World = null;
     }
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Map;
@@ -108,6 +109,8 @@ public sealed partial class MapOverlay
         // Platsens tecken syns för alla, för det gör vimpeln också.
         var ground = place ? WorldView.TileCenter(sign.At) : _hud.World.PositionOf(sign.Person) ?? WorldView.TileCenter(sign.At);
         var at = Lay.Point(ground) - new Vector2(0, place ? 1.75f * T : FlagTop);
+        // På långt håll ligger gruppens tecken över kartan, och då stiger det ur det.
+        if (!place && _hud.State.People.FirstOrDefault(p => p.Id == sign.Person) is { Group: >= 0 } who && _hud.Tokens.TopOf(who.Group) is { } top) at = Lay.Point(_hud.GroundAt(top));
         DrawSetTransform(at, 0, Vector2.One * Pen(1));
         var middle = new Vector2(0, -20 - 34 * Mathf.Ease(t, 0.4f));
         float radius = 19 * Mathf.Min(1, t * 8);

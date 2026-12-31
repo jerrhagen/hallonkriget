@@ -42,9 +42,6 @@ public sealed partial class GroupTokens : Control
     /// <summary>Så här ofta, i sekunder, läses det som inte följer bilden: hur många, humöret och vad de gör.</summary>
     private const double Every = 0.2;
 
-    /// <summary>Under så många procent av humöret ger de snart upp, som i GroupStatus.</summary>
-    private const int NearlyDone = 35;
-
     private sealed class Token
     {
         public required int Group { get; init; }
@@ -57,7 +54,7 @@ public sealed partial class GroupTokens : Control
         public bool Placed, OnScreen;
         public string Count = "", Numbers = "";
         public string? Doing;
-        public bool Locked;
+        public bool Locked, Dying;
         public int Mood, Facing;
 
         public Vector2 Middle => (Home + Shown).Round();
@@ -98,22 +95,34 @@ public sealed partial class GroupTokens : Control
     /// <summary>Är tecknen det man ser, och det man pekar på?</summary>
     public bool Rules => Share > 0.5f;
 
+    /// <summary>Så många sekunder syns ringen om platsen som en tangent visar.</summary>
+    private const float RingSeconds = 1.4f;
+
+    private Vector2 _ringAt;
+    private float _ringAge = RingSeconds;
+
+    /// <summary>En röd ring som drar ihop sig om platsen, för den som redan ser hela kartan (Hud.GoTo).</summary>
+    public void Ring(Vector2 ground) => (_ringAt, _ringAge) = (ground, 0);
+
     /// <summary>En ny match: inga tecken från den förra.</summary>
     public void Reset()
     {
         foreach (var t in _tokens.Values) t.Icon.QueueFree();
         _tokens.Clear();
         _placed.Clear();
-        (_lookedAt, _look, Share, _grown) = (-1, 0, 0, -1);
+        (_lookedAt, _look, Share, _grown, _ringAge) = (-1, 0, 0, -1, RingSeconds);
     }
 
     public override void _Process(double delta)
     {
         _wanted = Overview.ShowsTokens(_hud.Camera.Zoom.X, _wanted);
-        _grown = _grown < 0 ? _wanted ? 1 : 0 : Mathf.MoveToward(_grown, _wanted ? 1 : 0, (float)delta / Grows);
+        // Den som bygger behöver se marken: då krymper de undan medan verktyget är framme.
+        bool shows = _wanted && _hud.Tools.Current is MapTools.Tool.None or MapTools.Tool.Attack or MapTools.Tool.March or MapTools.Tool.Point;
+        _grown = _grown < 0 ? shows ? 1 : 0 : Mathf.MoveToward(_grown, shows ? 1 : 0, (float)delta / Grows);
         // Göms gränssnittet (en film, slutet) är det figurerna och vimplarna som ska synas.
         Share = IsVisibleInTree() ? Mathf.SmoothStep(0, 1, _grown) : 0;
         _hud.World.TokenShare = Share;
+        _ringAge = Mathf.Min(RingSeconds, _ringAge + (float)delta);
         if (Share <= 0)
         {
             if (!_drew) return;
@@ -175,6 +184,8 @@ public sealed partial class GroupTokens : Control
         // Den som alltid är ensam har ingen siffra, som i arméfliken.
         t.Count = members.Count == 1 && _hud.Data.Units[g.Unit] is { Hero: true } or { GroupMax: 1 } ? "" : members.Count.ToString();
         t.Mood = _hud.MoodPercent(members);
+        // Samma gräns som skylten och listan. Algot och Holger äter hemma och räknas bara på ett slagfält.
+        t.Dying = t.Mood < GroupStatus.HungryBelow && (_hud.IsField || !_hud.Data.Units[g.Unit].Hero);
         t.Facing = g.Facing;
         t.Numbers = t.Mine ? _hud.Keys.NumbersOf(g.Id).Replace('\n', ' ') : "";
         t.Locked = members.Count(IsLocked) * 3 >= members.Count;
@@ -183,7 +194,7 @@ public sealed partial class GroupTokens : Control
         t.Size = new Vector2(Mathf.Max(Phone.Tall(0), Pad * 2 + Picture + text), Tall);
     }
 
-    /// <summary>Står hen intill den hen slåss med? Då kommer hen inte därifrån hur som helst.</summary>
+    /// <summary>Står de intill varandra, den här och motståndaren? Då går det inte att ta sig därifrån hur som helst.</summary>
     private bool IsLocked(Person p) => p.Foe >= 0 && _soldiers.TryGetValue(p.Foe, out var foe) && Alarms.Apart(p.Tile, foe.Tile) <= 1;
 
     private static string? DoingOf(GroupStatus status) => status.What == GroupStatus.Kind.Stands ? null : status.Icon;
@@ -329,7 +340,7 @@ public sealed partial class GroupTokens : Control
 
     private void DrawPlate(Token t)
     {
-        bool chosen = _hud.SelectedGroups.Contains(t.Group), dying = t.Mood < NearlyDone;
+        bool chosen = _hud.SelectedGroups.Contains(t.Group);
         Span<Vector2> edge = stackalloc Vector2[17];
         if (chosen || t.Group == _aimed)
         {
@@ -340,13 +351,13 @@ public sealed partial class GroupTokens : Control
         _ink.Shape(Outline(t, 1.5f, edge)[..^1], Style.Ink);
         _ink.Line(Outline(t, 1.5f, edge), Style.Ink, 1.5f);
         _ink.Shape(Outline(t, 0, edge)[..^1], t.Color);
-        _ink.Shape(Outline(t, -3, edge)[..^1], chosen ? Chosen : dying ? Dying : Style.PaperLight);
+        _ink.Shape(Outline(t, -3, edge)[..^1], chosen ? Chosen : t.Dying ? Dying : Style.PaperLight);
         // Humöret, längst ner på lappen
         var bar = new Rect2(t.Box.Position + new Vector2(Pad + 1, t.Size.Y - Pad - Bar), new Vector2(t.Size.X - Pad * 2 - 2, Bar));
         Fill(bar.Grow(1), Style.Ink);
         Fill(bar, Style.Paper);
         Fill(new Rect2(bar.Position, new Vector2(bar.Size.X * t.Mood / 100, bar.Size.Y)), t.Mood > 60 ? Good : t.Mood >= 30 ? Fair : Style.Pencil);
-        if (dying) _ink.Line(Outline(t, -3.4f, edge), Style.Pencil, 1.8f);
+        if (t.Dying) _ink.Line(Outline(t, -3.4f, edge), Style.Pencil, 1.8f);
     }
 
     private void DrawBadge(Token t)
@@ -413,5 +424,10 @@ public sealed partial class GroupTokens : Control
             }
             if (t.Doing is { } doing) Icons.Draw(_front, doing, new Rect2(BadgeAt(t) - Vector2.One * 8.5f, Vector2.One * 17));
         }
+        _front.DrawSetTransform(Vector2.Zero);
+        if (_ringAge >= RingSeconds) return;
+        float left = 1 - _ringAge / RingSeconds, radius = 34 + 60 * left * left;
+        _front.DrawArc(_hud.OnScreen(_ringAt), radius, 0, Mathf.Tau, 48, new Color(Style.PaperLight, Mathf.Min(1, left * 3)), 7, true);
+        _front.DrawArc(_hud.OnScreen(_ringAt), radius, 0, Mathf.Tau, 48, new Color(Style.Pencil, Mathf.Min(1, left * 3)), 4, true);
     }
 }
