@@ -156,6 +156,7 @@ Det proven hittade:
 
 - Granskaren såg att Sixtens tecken blev liggande på Algots när larmen stängde vägen uppåt. I 24 lägen på Hallonbacken med två larm hände det Sixten eller Major i 14, och nu i inget. Tre lägen med larm ligger i `sidor`, varav ett där den gamla koden faller.
 - `siktprov` frågade efter Sixten och Major på samma sätt som tecknet självt och kunde aldrig slå larm. Nu räknar det ur `Eyesight` när de syntes sist. Det är provat med ett fel som lades dit med flit.
+- När den sista i en grupp gav upp låg gruppens tecken kvar i högst en femtedels sekund, tills lapparna lästes om. Den som gav upp var på väg hem och syntes hela tiden, så ingenting avslöjades. Det har varit så sedan överblicken kom (#286), och slumpklicken fann det en gång. Nu är tecknet borta i samma bildruta, och `siktprov` ser efter i varje bildruta i stället för bara när steget görs. En grupp som går ur sikte tappade redan sitt tecken i samma tick (25 av 25).
 - `overblick` tryckte ibland fel när larmen gick bort mellan siktet och trycket, eller när berättarens remsa kom fram där. Det var provets fel, och det väntar nu tills tecknen ligger still.
 - Höskrindans första bild blev kvar i minnet när den fick sin bredare.
 - Sixten och Major fick tecken på slagfälten, där de bara sitter vid sidan av.

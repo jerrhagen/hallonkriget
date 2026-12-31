@@ -91,7 +91,7 @@ public sealed partial class GroupTokens : Control
     private readonly Control _icons = new() { MouseFilter = MouseFilterEnum.Ignore }, _front = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly InkBatch _ink = new(), _over = new();
     private double _look;
-    private int _lookedAt = -1, _aimed = -1;
+    private int _lookedAt = -1, _checkedAt = -1, _aimed = -1;
     private bool _drew, _wanted;
 
     /// <summary>Så många sekunder tar det för tecknen att växa fram.</summary>
@@ -160,7 +160,8 @@ public sealed partial class GroupTokens : Control
         }
         _drew = true;
         _icons.Visible = true;
-        if ((_look -= delta) <= 0 || _lookedAt < 0 || State.TickCount < _lookedAt) Look();
+        if ((_look -= delta) <= 0 || _lookedAt < 0 || State.TickCount < _lookedAt || State.TickCount != _checkedAt && HasLostOne()) Look();
+        _checkedAt = State.TickCount;
         Place((float)delta);
         _aimed = Rules && _hud.Tools.Shows && (_hud.Tools.Current == MapTools.Tool.Attack || _hud.Tools.Current == MapTools.Tool.None && _hud.SelectedGroups.Count > 0)
             ? _hud.Tools.TargetAt(_hud.Tools.Hover, _hud.Tools.Mouse)?.Group ?? -1 : -1;
@@ -171,6 +172,17 @@ public sealed partial class GroupTokens : Control
     // ---- Vad som står på lapparna ----
 
     private readonly Dictionary<int, Person> _soldiers = new();
+
+    /// <summary>
+    /// Har någon lapp ingen kvar att stå för? När den sista i en grupp ger upp går den hem och syns fortfarande, men gruppen finns inte
+    /// längre. Då läses allt om genast, så att lappen är borta i samma bildruta. Det räcker att fråga en gång per tick.
+    /// </summary>
+    private bool HasLostOne()
+    {
+        foreach (var t in _tokens.Values)
+            if (t.Pet is null && !t.Members.Exists(id => _soldiers[id].Group == t.Group && _hud.Eyes.Sees(_soldiers[id]))) return true;
+        return false;
+    }
 
     private void Look()
     {
