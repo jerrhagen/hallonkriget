@@ -26,6 +26,7 @@ namespace Hallonkriget.Game;
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --glest ritar bara det som blir en bild, --zoom=1, --folj=traktorn följer den enheten (striden: där flest slåss), --flytta=x,y rutor från
 /// scenens mitt, --humor=55 procent humör från början, --valj=0 markerar en grupp, --matt=5 mäter bilder per sekund, --lista skriver ut soldaterna,
+/// --sikt=ser är regeln Bara det man ser, från Torpets håll,
 /// --smasaker skriver ut varje småsak den som väntar gör, med ticket och var i fönstret (Fidgets).
 /// </summary>
 public partial class Stridsprov : Node2D
@@ -61,7 +62,7 @@ public partial class Stridsprov : Node2D
         if (args.TryGetValue("sekunder", out var playFor)) _playFor = Number(playFor);
         if (args.TryGetValue("slag", out var beat)) _beat = Number(beat);
         StagePlaces(scene);
-        _match = Empty(ShowsPlanned(scene) || scene == "platser_egenskap", args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1);
+        _match = Empty(ShowsPlanned(scene) || scene == "platser_egenskap", args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1, args.GetValueOrDefault("sikt") == "ser");
         if (scene.StartsWith("riktningar")) Middle = Flattest();
         if (args.GetValueOrDefault("visa") == "matt") Uppvisning.Fill(_match, "klara");
         // Filmens scener röjer själva, var och en på sitt ställe (Stridsprov.Film.cs)
@@ -372,14 +373,14 @@ public partial class Stridsprov : Node2D
     private static TilePoint At(int dx, int dy) => new(Middle.X + dx, Middle.Y + dy);
 
     /// <summary>En match utan datorspelare. En sparfil är det enda sättet att få en sådan.</summary>
-    private static LocalMatch Empty(bool everything, ulong seed = 1)
+    private static LocalMatch Empty(bool everything, ulong seed = 1, bool seen = false)
     {
         var data = GameFiles.LoadData(everything);
         var map = GameFiles.LoadMap("grannarna");
         if (_staged is not null) map = map with { Places = _staged };
-        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false)) with { Places = _staged is null ? PlaceRule.None : PlaceRule.Places };
+        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false)) with { Places = _staged is null ? PlaceRule.None : PlaceRule.Places, Sight = seen ? SightRule.Seen : SightRule.All };
         var path = Path.Combine(OS.GetUserDataDir(), $"stridsprov_{OS.GetProcessId()}.sparat");
-        File.WriteAllBytes(path, (_staged is null ? new SimReplay(seed, map, setup.Players, data.Fingerprint) : SimReplay.For(setup)).ToBytes());
+        File.WriteAllBytes(path, (_staged is null && !seen ? new SimReplay(seed, map, setup.Players, data.Fingerprint) : SimReplay.For(setup)).ToBytes());
         var match = LocalMatch.Load(path, data);
         File.Delete(path);
         return match;
