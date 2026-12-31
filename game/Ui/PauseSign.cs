@@ -43,7 +43,7 @@ public partial class PauseSign : PanelContainer
         Visible = _hud.Match is { Speed: 0, IsNetwork: false } && !_hud.IsReplay && !_hud.Blocked && !_hud.NewsOpen && !_hud.IsOpening;
         if (!Visible) return;
         Say(_hud.CornerLeft - Position.X - 6, _hud.Player.Defeated);
-        // Berättarens rad ligger ovanpå och täckte det som står här. Så länge den syns står lappen under den.
+        // Berättarens rad ligger ovanpå och täckte det som står här. Så länge den syns står lappen under den, och under larmen.
         Position = new Vector2(Position.X, Mathf.Max(Top, _hud.NarratorBottom + 4));
     }
 

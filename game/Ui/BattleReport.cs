@@ -93,7 +93,7 @@ public static class BattleReport
     private static Battle? Biggest(GameState s, MatchMemory m) =>
         m.Battles.Where(b => b.Ours > 0 && b.Theirs > 0 && IsAtThicket(s, b)).OrderByDescending(b => b.Ours + b.Theirs).ThenBy(b => b.Tick).FirstOrDefault();
 
-    private static bool IsAtThicket(GameState s, Battle b) => s.HasThicketVictory && s.Thicket is { } t
+    public static bool IsAtThicket(GameState s, Battle b) => s.HasThicketVictory && s.Thicket is { } t
         && b.At.X >= t.X0 - Near && b.At.X <= t.X1 + Near && b.At.Y >= t.Y0 - Near && b.At.Y <= t.Y1 + Near;
 
     /// <summary>Står det soldater från ett sådant läger i ringen? Den som bär kaffet håller ingen klocka, och inte Algot eller Holger.</summary>

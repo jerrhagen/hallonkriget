@@ -42,7 +42,6 @@ public sealed class MatchListener
     private const int CockcrowHour = 5;
 
     private readonly IMatch _match;
-    private readonly Advisor _advisor;
     private readonly List<BuildingStage> _stages = new();
 
     /// <summary>Husen där någon har börjat arbeta. En tomt där inget är gjort städas undan utan ett ljud.</summary>
@@ -73,11 +72,7 @@ public sealed class MatchListener
     public MatchListener(IMatch match)
     {
         _match = match;
-        var faction = match.State.Players[match.LocalPlayer].Faction;
-        var lines = AdvisorLines.Parse(File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json")), faction);
-        // En egen rådgivare som bara läser. Den säger samma sak i samma tick som den i hörnet.
         _held = new int[match.State.Players.Count];
-        _advisor = new Advisor(lines, match.LocalPlayer) { Chatter = false };
         Observe(silent: true);
         match.Ticked += OnTick;
     }
@@ -104,7 +99,7 @@ public sealed class MatchListener
         int hour = View.Daylight.Pace == 1 ? GameClock.Hour(s.Clock) : (int)View.Daylight.Hour;
         if (!silent && hour != _hour && hour == CockcrowHour && HasHens(s)) Announced?.Invoke("tupp");
         _hour = hour;
-        if (_advisor.Update(s) is { Warning: not null } && !silent) Announced?.Invoke("varning");
+        // Varningen hörs när den syns: AdvisorCorner och AlarmBar säger till själva.
 
         while (_strikes.Count > 0 && s.TickCount - _strikes.Peek() > FightWindow) _strikes.Dequeue();
         if (_strikes.Count >= FightStrikes) _fighting = true;
