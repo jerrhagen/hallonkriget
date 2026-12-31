@@ -1,4 +1,3 @@
-using System;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.People;
 
@@ -52,19 +51,6 @@ public partial class PersonView
             stance = Alert;
             if (u.Storm <= 0 || Person.WindedTicks > 0 || Person.StepProgress < Person.StepTotal || !_doll.Can(stance)) return null;
         }
-        return SeesFoeWithin(state, _data.Combat.Storm.Reach) ? stance : null;
-    }
-
-    private bool SeesFoeWithin(GameState state, int reach)
-    {
-        // Den hen redan har siktet på är oftast nära, och då behöver ingen leta
-        if (Person.Foe >= 0 && _world.PersonById(Person.Foe) is { } foe && IsNearFoe(foe)) return true;
-        foreach (var q in state.People)
-            if (IsNearFoe(q)) return true;
-        return false;
-
-        bool IsNearFoe(Person q) =>
-            q.Role == PersonRole.Soldier && !q.Inside && q.Job is not (PersonJob.ToHome or PersonJob.Resting) && state.AreEnemies(q.Owner, Person.Owner)
-            && Math.Max(Math.Abs(q.Tile.X - Person.Tile.X), Math.Abs(q.Tile.Y - Person.Tile.Y)) <= reach && _world.Eyes.Sees(q);
+        return _world.Muster.HasFoeNear(state, Person, _data.Combat.Storm.Reach, _world.Eyes) ? stance : null;
     }
 }
