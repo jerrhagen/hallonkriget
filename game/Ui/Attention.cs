@@ -41,6 +41,12 @@ public sealed class Attention
     /// <summary>Samma sak sägs högst en gång på så många sekunder. De andra står i loggen.</summary>
     public const double Again = 60;
 
+    /// <summary>
+    /// Berättaren säger vad som hände. Rådgivaren säger vad man kan göra åt det först så många sekunder senare, och bara om ingen order har
+    /// getts under tiden. Annars sade de samma sak två gånger med några sekunders mellanrum.
+    /// </summary>
+    public const double Patience = 15;
+
     // ---- Vilket slag varje rad är ----
 
     /// <summary>Berättarens rader om det som AlarmBar visar. De står i loggen, och sägs bara där det inte finns några larm: i en repris.</summary>
@@ -61,6 +67,34 @@ public sealed class Attention
     /// <summary>Rådgivarens varningar. De om striden handlar om samma sak som ett larm, utom de om logen och om grannens sylt.</summary>
     public static Weight Of(WarningKind kind) => kind is WarningKind.HouseFalls or WarningKind.ThicketFalls or WarningKind.ArmyComes or WarningKind.ArmyTakes or WarningKind.ArmyToThicket
         ? Weight.Alarm : Weight.News;
+
+    // ---- Vad raderna handlar om ----
+
+    /// <summary>Snåret och striden: där har rådgivaren något att säga om vad man gör.</summary>
+    public const string Thicket = "snaret", Battle = "slaget";
+
+    /// <summary>Det rådgivaren har sagt om snåret sist: att de står där. Rådet och hur striden gick säger det var för sig.</summary>
+    public const string TheirThicket = "snaret_de";
+
+    /// <summary>Det som rådgivaren också berättar om första gången det händer (FirstTimes), och vad det heter där.</summary>
+    private static readonly Dictionary<string, string> Firsts = new()
+    {
+        ["hund_skramde"] = "tappat", ["hund_verkade"] = "tappat", ["stulet"] = "stulet", ["ho"] = "ho", ["vart_bord"] = "bordet", ["gast"] = "gast", ["bortjagad"] = "bortjagad", ["kyrktid"] = "kyrktid",
+    };
+
+    /// <summary>Händelsen bakom en av berättarens rader, eller null när ingen annan talar om den.</summary>
+    public static string? TopicOf(string line) => line == "slag_slut" ? Battle : line.StartsWith("snaret_", StringComparison.Ordinal) ? Thicket : Firsts.GetValueOrDefault(line);
+
+    private readonly Dictionary<(string, Voice), double> _topics = new();
+
+    /// <summary>Raden syns nu, och det här var vad den handlade om.</summary>
+    public void Tells(Voice voice, string? topic)
+    {
+        if (topic is not null) _topics[(topic, voice)] = _clock;
+    }
+
+    /// <summary>Så många sekunder sedan rösten berättade om det.</summary>
+    public double Since(Voice voice, string topic) => _topics.TryGetValue((topic, voice), out double at) ? _clock - at : double.PositiveInfinity;
 
     // ---- Vem som får tala nu ----
 

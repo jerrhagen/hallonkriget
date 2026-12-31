@@ -133,6 +133,46 @@ public class AttentionTests
         Assert.True(order.IsNew("slag", 1));
     }
 
+    [Fact]
+    public void WhatOneVoiceHasToldTheOtherKnows()
+    {
+        var order = Calm();
+        Assert.Equal(double.PositiveInfinity, order.Since(Voice.Narrator, Attention.Thicket));
+        order.Tells(Voice.Narrator, Attention.TopicOf("snaret_grannen"));
+        order.Tells(Voice.Narrator, Attention.TopicOf("forlorat_hus"));
+        order.Update(5, alarm: false, trouble: false);
+        Assert.Equal(5, order.Since(Voice.Narrator, Attention.Thicket));
+        Assert.Equal(double.PositiveInfinity, order.Since(Voice.Advisor, Attention.Thicket));
+        Assert.True(Attention.Patience > 5);
+    }
+
+    [Theory]
+    [InlineData("slag_slut", Attention.Battle)]
+    [InlineData("snaret_borjar_grannen", Attention.Thicket)]
+    [InlineData("hund_skramde", "tappat")]
+    [InlineData("kyrktid", "kyrktid")]
+    [InlineData("forlorat_hus", null)]
+    public void EachLineSaysWhatItIsAbout(string key, string? topic) => Assert.Equal(topic, Attention.TopicOf(key));
+
+    /// <summary>Det berättaren och rådgivaren båda talar om heter likadant i rådgivarens fil. Hunden och höet förklarar bara Sixten.</summary>
+    [Fact]
+    public void EveryFirstTimeIsInBothFiles()
+    {
+        using var narrator = JsonDocument.Parse(TestData.Read("berattaren.json"));
+        using var advisor = JsonDocument.Parse(TestData.Read("radgivare.json"));
+        foreach (var (line, first) in (Dictionary<string, string>)typeof(Attention).GetField("Firsts", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!)
+        {
+            Assert.True(narrator.RootElement.TryGetProperty(line, out _), line);
+            Assert.True(advisor.RootElement.GetProperty("sixten").GetProperty("forsta").TryGetProperty(first, out _), first);
+        }
+    }
+
+    [Theory]
+    [InlineData("Tio man är på väg hit. De är framme om en minut.", 30, "Tio man är på väg hit. De är framme om en halv minut.")]
+    [InlineData("Tio man är på väg hit. De är framme om en halv minut.", 10, "Tio man är på väg hit. De är framme strax.")]
+    [InlineData("Ställ någon vid dörren.", 10, "Ställ någon vid dörren.")]
+    public void AWarningThatHasWaitedSaysTheTimeAsItIsNow(string text, int seconds, string now) => Assert.Equal(now, Advisor.Retimed(text, seconds));
+
     /// <summary>En rad som byter namn i filen får inte tyst bli ett besked.</summary>
     [Fact]
     public void EveryLineInTheListsIsInTheFile()

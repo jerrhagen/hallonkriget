@@ -611,6 +611,14 @@ public sealed class Advisor
     /// <summary>"om en minut", i hela stycken så att raden inte ändrar sig varje sekund.</summary>
     public static string When(int seconds) => seconds switch { <= 15 => "strax", <= 40 => "om en halv minut", <= 80 => "om en minut", _ => "om ett par minuter" };
 
+    /// <summary>Samma rad om en armé, med tiden som den är nu. Den som har väntat en stund ska inte säga hur långt borta de var då.</summary>
+    public static string Retimed(string text, int seconds)
+    {
+        foreach (int s in new[] { 100, 60, 30, 0 })
+            if (text.Contains(When(s))) return text.Replace(When(s), When(seconds));
+        return text;
+    }
+
     /// <summary>
     /// Det som gäller striden: en armé på väg, husen som någon håller på att ta, och vad som väntar i logen. Rekryterna och
     /// räfsorna står där inne och syns inte, och ingen annan säger till när det är bråttom.

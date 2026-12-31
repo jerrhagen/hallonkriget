@@ -13,11 +13,13 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// En rad i loggen: när och var det hände. Front är en rapport om en strid; den skrivs på maskin. Weight är hur bråttom det är (Attention).
+/// En rad i loggen: när och var det hände. Front är en rapport om en strid; den skrivs på maskin. Weight är hur bråttom det är och Topic vad
+/// den handlar om, för den som annars skulle säga samma sak (Attention).
 /// </summary>
 public sealed record NewsItem(int Tick, string Text, TilePoint? At, bool Front = false)
 {
     public Weight Weight { get; init; } = Weight.News;
+    public string? Topic { get; init; }
 }
 
 /// <summary>
@@ -185,7 +187,7 @@ public partial class Narrator : PanelContainer
         TellComing();
         foreach (var b in _hud.Match.Memory.JustEnded)
             if (BattleReport.IsWorthTelling(b))
-                Add(new NewsItem(tick, BattleReport.Tell(Lines, b, ClockNow()), b.At, Front: true), quiet: !_hud.Order.IsNew("slag_slut", b.OursHome + b.TheirsHome), first: true);
+                Add(new NewsItem(tick, BattleReport.Tell(Lines, b, ClockNow()), b.At, Front: true) { Topic = BattleReport.IsAtThicket(_hud.State, b) ? Attention.Thicket : Attention.Battle }, quiet: !_hud.Order.IsNew("slag_slut", b.OursHome + b.TheirsHome), first: true);
         TellThicket();
         foreach (var b in Alarms.Threatened(_hud))
         {
@@ -347,7 +349,7 @@ public partial class Narrator : PanelContainer
     private void Tell(string key, TilePoint? at, bool quiet, params (string, string)[] fill) => Tell(key, at, quiet, Attention.Of(key), fill);
 
     private void Tell(string key, TilePoint? at, bool quiet, Weight weight, params (string, string)[] fill) =>
-        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at, IsFront(key)) { Weight = weight },
+        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at, IsFront(key)) { Weight = weight, Topic = Attention.TopicOf(key) },
             // Larmet visar det själv, utom i en repris, där det inte finns några.
             quiet || weight == Weight.Alarm && !_hud.IsReplay);
 
@@ -368,6 +370,8 @@ public partial class Narrator : PanelContainer
     {
         _news.Add(item);
         if (_news.Count > MostNews) _news.RemoveAt(0);
+        // Har Sixten eller Major just förklarat samma sak räcker det.
+        quiet |= item.Topic is { } topic && _hud.Order.Since(Voice.Advisor, topic) < Attention.Again && topic is not (Attention.Thicket or Attention.Battle);
         if (quiet || item.Weight == Weight.SmallTalk && (_left > 0 || _waiting.Count > 0 || !_hud.Order.May(Voice.Narrator, Weight.SmallTalk))) return;
         _waiting.Insert(first ? 0 : _waiting.Count, new Waiting(item, _clock, now, keeps));
         while (_waiting.Count(w => !w.Keeps && !w.Now) > MostWaiting) _waiting.Remove(_waiting.Where(w => !w.Keeps && !w.Now).MinBy(w => w.At)!);
@@ -449,6 +453,7 @@ public partial class Narrator : PanelContainer
         // Ett besked läses på ett ögonblick.
         _left = _shown.At is null && _shown.Text.Length < 30 ? Seconds / 3 : Seconds;
         _hud.Order.Speaks(Voice.Narrator, _shown.Weight, _left);
+        _hud.Order.Tells(Voice.Narrator, _shown.Topic);
         PutUnder();
     }
 
