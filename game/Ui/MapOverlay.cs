@@ -56,6 +56,7 @@ public sealed partial class MapOverlay : Node2D
             if (army.House >= 0) Circle(_hud.State.Buildings[army.House]);
         foreach (var b in Alarms.Threatened(_hud)) DrawThreat(b);
         DrawSigns();
+        DrawNumbers();
         DrawTrail();
         DrawBox();
         DrawOrders();
@@ -330,6 +331,25 @@ public sealed partial class MapOverlay : Node2D
             DrawColoredPolygon(paper, Style.PaperLight);
             DrawPolyline(paper.Append(paper[0]).ToArray(), status.What <= GroupStatus.Kind.Hungry ? Bad : Style.Ink, Pen(1.8f), true);
             DrawTextureRect(Pictures.Get(status.Icon), box.Grow(-Pen(3.5f)), false);
+        }
+    }
+
+    /// <summary>Siffran som väljer gruppen (GroupKeys), ovanför flaggan eller bredvid skylten där. Lika stor på skärmen hur man än har zoomat.</summary>
+    private void DrawNumbers()
+    {
+        foreach (var g in _hud.MyGroups)
+        {
+            if (_hud.Keys.NumbersOf(g.Id).Replace('\n', ' ') is not { Length: > 0 } text) continue;
+            if (_hud.State.People.FirstOrDefault(p => p.Id == g.Members[0]) is not { } leader || _hud.World.PositionOf(leader) is not { } ground) continue;
+            bool sign = !_hud.Data.Units[g.Unit].Hero && GroupStatus.Of(_hud, g).HasSign;
+            var font = Style.FontOf("");
+            const int size = Style.TextSize;
+            float width = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+            DrawSetTransform(Lay.Point(ground) - new Vector2(0, FlagTop), 0, Vector2.One * Pen(1));
+            var at = sign ? new Vector2(-18 - width, -8) : new Vector2(-width / 2, -3);
+            DrawStringOutline(font, at, text, HorizontalAlignment.Left, -1, size, 7, Style.PaperLight);
+            DrawString(font, at, text, HorizontalAlignment.Left, -1, size, Style.Red);
+            DrawSetTransform(Vector2.Zero);
         }
     }
 

@@ -306,7 +306,9 @@ public partial class ArmyPage : Page
         // Siffran som väljer den, i luften till vänster om bilden. Den ligger för sig, så att inget flyttar sig när den kommer.
         var number = Style.Text("", Style.SmallSize, Style.Red);
         number.MouseFilter = MouseFilterEnum.Ignore;
-        number.Position = new Vector2(6, 0);
+        number.SetAnchorsPreset(LayoutPreset.LeftWide);
+        (number.OffsetLeft, number.OffsetTop, number.OffsetBottom) = (5, 4, -3);
+        number.VerticalAlignment = VerticalAlignment.Center;
         number.AddThemeConstantOverride("outline_size", 5);
         number.AddThemeConstantOverride("line_spacing", -7);
         number.AddThemeColorOverride("font_outline_color", Style.PaperLight);

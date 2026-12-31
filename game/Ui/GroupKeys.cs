@@ -72,9 +72,16 @@ public sealed class GroupKeys
         var saved = _saved[digit];
         if (saved.Count == 0) return;
         var now = _hud.SelectedGroups;
-        if (add) _hud.SelectGroups(now.Union(saved).ToList());
+        if (add) Select(now.Union(saved));
         else if (now.Count == saved.Count && now.All(saved.Contains)) LookAt(saved);
-        else _hud.SelectGroups(saved.ToList());
+        else Select(saved);
+    }
+
+    /// <summary>Anfall eller Gå som väntar på ett klick gällde de förra. Låg den kvar skulle nästa högerklick bara avbryta den.</summary>
+    private void Select(IEnumerable<int> groups)
+    {
+        if (_hud.Tools.Current is MapTools.Tool.March or MapTools.Tool.Attack) _hud.Tools.Use(MapTools.Tool.None);
+        _hud.SelectGroups(groups.ToList());
     }
 
     /// <summary>Mitt emellan dem. Står de så långt isär att någon hamnar utanför bilden är det den första man får se.</summary>
@@ -97,7 +104,7 @@ public sealed class GroupKeys
         // Från den sista av de valda framåt, och från den första bakåt.
         int from = chosen.Count == 0 ? (by > 0 ? -1 : 0) : by > 0 ? chosen.Max() : chosen.Min();
         int next = mine[(from + by + mine.Count) % mine.Count];
-        _hud.SelectGroup(next);
+        Select(new[] { next });
         _hud.LookAt(PlaceOf(next));
     }
 
