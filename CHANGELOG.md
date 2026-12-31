@@ -9,6 +9,8 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 - **Sixten och Major säger vart gubben kan gå härnäst.** När den första vimpeln är uppe ringar de in nästa plats på kartan.
 - **Flikarna har namn på datorn.** Bygg, Förråd, Folk och Armé står under bilderna.
 - **Hela kartan i en bild.** Rulla ut längre än förut, så ryms hela kartan. Där ute blir varje grupp ett tecken som visar förbandet, hur många de är, hur de mår och vad de gör. Tecknen går att klicka på, ringa in och ge order till, också med fingrarna.
+- **De ensamma går att känna igen på långt håll.** Algot och Holger är runda med en guldring, det som kör har hjul, och Sixten och Major har fått egna små porträtt som går att klicka på.
+- **Larmen skymmer inte grupperna.** Är hela kartan i bild flyttar sig tecknen under den röda raden, och ett streck visar var de hör hemma.
 - **Det viktiga syns först.** När något kräver dig nu, som grannen vid en dörr eller en armé på väg, kommer en röd rad överst på kartan. Den ligger kvar tills det är över eller du har varit där, och ett klick på den visar var det är. Hunden och kaffet väntar tills det är lugnt.
 - **Samma sak sägs en gång.** Berättaren säger vad som har hänt. Sixten eller Major säger vad du kan göra åt det, om du inte redan har gjort något. Samma råd kommer högst var tredje minut, och råden om gården väntar medan dina soldater slåss. Sixten och Major blir inte längre tysta i över fyra minuter efter en strid som de inte berättar om.
 - **Trupperna från tangentbordet.** Ctrl och en siffra sparar de valda grupperna, siffran väljer dem, och siffran en gång till visar var de är. Tab går till nästa grupp, och R går dit det brinner. Anfall, Storma, Halt och de andra orderna har var sin tangent, som står i hörnet på knappen. Farten har flyttat från 1 och 2 till F, som växlar mellan vanlig och dubbel. Alla tangenter står i Gårdsboken, under Råd.
@@ -33,6 +35,7 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 - **Det går lättare att dra en lång gärdsgård i paus,** och när hela gården är i bild med mycket folk.
 - **Spelet går lättare när du har soldater valda,** mest när hallonsnåret är i bild eller hela armén är vald. Att dra eller riva en lång gärdsgård eller ett långt staket, eller ställa ut många hus, medan spelet var pausat kunde krascha spelet. Det är rättat.
 - **Marken ritas snabbare på platta och telefon.**
+- **Knapparna vid ett husbygge** kunde gå sönder på telefonen just när ett långt larm kom. Det är rättat.
 - **Spelet kunde krascha när det stängdes,** oftast på telefonen efter en stund i Gårdsboken. Det är rättat.
 - **När någon försvinner ur en match med flera.** Försvinner båda på en gård tar datorn över den när spelet säger det, och det räcker att trycka en gång. När någon ny blir värd säger spelet samma sak hos alla om vem ni väntar på, och matchen kan fortsätta i fler fall när värden försvinner strax efter att datorn har tagit över en gård.
 - **Två som heter lika hittar hem.** Har båda varit borta får var och en sin egen gård när de kommer tillbaka, också med långa namn och när värden försvinner. Beskedet när någon försvinner säger rätt om datorn tar över gården eller om matchen går vidare.
