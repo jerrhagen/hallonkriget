@@ -26,6 +26,7 @@ Aron frågade om stilla högafflar hålls framåt som pikar, och skrev sedan: "S
 
 En session som spelade som ny tyckte att kriget kom sent. Aron valde att platserna ska vara det tidiga kriget, och ville ha "en liten enhet med 3-5 gubbar som mer eller mindre blir obetydlig senare i spelet, men gör att man har något att kommendera runt från start".
 
+- **Valet Platser säger att gängen följer med.** Aron, den 1 januari, efter att ha provat ett utkast: "när man startar ett spel, stod det inget om att inställningen för platser även gäller gängen?" Raden under valet i Nytt spel och i lobbyn nämner nu gänget (`Catalog.Describe(PlaceRule)` och `Short`).
 - **Namnen:** först Kortlaget och Jaktlaget. Aron samma kväll: "Funderar på det är tråkigt med laget och laget, kan vi byta till kortgänget?" Torpets heter därför Kortgänget. Jaktlaget är kvar, för det är ordet för dem som jagar ihop.
 - **Kortgänget och Jaktlaget**, fyra var, är med i alla matcher med gårdar när valet Platser är på (`GameState.HasGang`), oavsett hur många som spelar. Utan platser är matchen densamma som förut, med samma kontrollsummor, samma bild och samma bildminne: gängets figurer ligger på ett eget ark, som bara läses när de är med.
 - **De hör till stugan som gubben** (`UnitDef.Household`): ingen mat, inget kaffe, inga sängar, räknas inte i snåret, vilar hemma när de har gett upp. Till skillnad från gubben räknas de inte vid husen.

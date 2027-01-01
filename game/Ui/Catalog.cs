@@ -131,13 +131,13 @@ public static class Catalog
 
     public static string Name(PlaceRule places) => places == PlaceRule.Places ? "Med platser" : "Utan";
 
-    /// <summary>Raden om platserna på kartan.</summary>
+    /// <summary>Raden om platserna på kartan. Gängen följer samma val (GameState.HasGang), så de står här också.</summary>
     public static string Describe(PlaceRule places) => places == PlaceRule.Places
-        ? "Algot och Holger tar platser på kartan. De flesta ger gården något varje dag."
-        : "Det finns inget att ta ute på kartan.";
+        ? "Algot och Holger tar platser på kartan och har sitt gäng med sig från start. De flesta platser ger gården något varje dag."
+        : "Det finns inget att ta ute på kartan, och ingen har något gäng.";
 
     /// <summary>Samma sak i lobbyn, där den ska få plats bredvid raden om sikten.</summary>
-    public static string Short(PlaceRule places) => places == PlaceRule.Places ? "Algot och Holger tar platser på kartan." : "";
+    public static string Short(PlaceRule places) => places == PlaceRule.Places ? "Platser att ta, och ett gäng var från start." : "";
 
     /// <summary>Algot eller Holger.</summary>
     public static string HeroName(GameData data, Faction faction) => data.Units.First(u => u.Hero).NameIn(faction);
