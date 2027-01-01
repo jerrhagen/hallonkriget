@@ -15,9 +15,10 @@ public static class Overview
     /// Under den första inzoomningen tar tecknen över, och över den andra går de undan. På datorn och plattan är det där kameran
     /// stannade förut (Usual): så långt ut som det alltid har gått att se ett slag ser man folket och inga tecken, och tecknen hör
     /// till det nya, där hela kartan ryms. Aron, 31 december 2026: tecknen fick inte ta "det episka och vackra i att se slaget
-    /// utzoomat". En telefon är så liten att figurerna slutar gå att läsa tidigare.
+    /// utzoomat". En telefon är så liten att figurerna slutar gå att läsa tidigare: där är gränsen 0,30, som Aron valde
+    /// efter ett ark med samma slag på 0,40, 0,36 och 0,30 (docs/granskning/slutgranskning/bilder/overblicken_telefonens_grans.jpg).
     /// </summary>
-    private static readonly float Below = Phone.IsOn ? 0.36f : Usual, Above = Phone.IsOn ? 0.38f : Usual + 0.01f;
+    private static readonly float Below = Phone.IsOn ? 0.30f : Usual, Above = Phone.IsOn ? 0.315f : Usual + 0.01f;
 
     /// <summary>Så långt ut gick kameran på varje karta innan överblicken fanns.</summary>
     public const float Usual = 0.2f;
