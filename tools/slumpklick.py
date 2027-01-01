@@ -344,6 +344,9 @@ def tour(opts, folder):
     # varje bildruta, och får inte räknas som sedda än. På telefonen sitter porträttet någon annanstans, så där går han inte.
     visit = [] if opts.surfplatta or opts.telefon else ["p1220,655", "v5", "1220,655", "v5", "h@74,28", "t40", "siktprov", "F5", "v5", "F9"] + ["siktprov"] * 12 + ["fart:1", "t60", "siktprov"]
     stops += [(farm + ["--sikt=ser"], ["v5", "siktprov", "t60", "siktprov", *visit, "F5", "v5", "F9", "v60", "siktprov"])]
+    # Längst ut, när den sista i en grupp ger upp och går hem: tecknet ska vara borta i samma bildruta.
+    stops += [(["--karta=grannarna", "--sikt=ser", "--utan-papper", "--utan-gomt"], ["v10", *[f"trupp:rafsbrigaden,1,{40 + 3 * i},{20 + side},{side},{1 + i}" for i in range(4) for side in (0, 1)],
+                                                                                  "nyp:640,360*0.1" if opts.telefon or opts.surfplatta else "hjul:-20", "v30", "t60", "siktprov"])]
     # Hela gården på slutscenen: fram och tillbaka, med krysset och med Escape.
     after = ["knapp:Statistik", "v5", *whole, "knapp:Husen", "v5", "f400,110" if opts.telefon else "640,122", "v5"]
     stops += [(farm + ["--utan-papper", f"--slut={end}"], ["v30", *after, "Escape", "v5", *after, "Escape", "v5", "knapp:Dagboken", "v5", "knapp:Tillbaka", "v5"]) for end in ("forlust", "ute")]
@@ -402,7 +405,7 @@ def tour(opts, folder):
         looks = re.findall(r"^Siktprov: .*", text, re.M)
         if len(looks) < steps.count("siktprov") or any("varor i 0 av" in line or tells(line) for line in looks):
             trouble = (trouble or "grannens hus visar det man inte har sett, eller hade ingenting att visa") + ":\n" + "\n".join(looks)
-        if looks and visit and not any(re.search(r"[1-9]\d* av grannens syns men väntar", line) for line in looks):
+        if looks and visit and set(visit) <= set(steps) and not any(re.search(r"[1-9]\d* av grannens syns men väntar", line) for line in looks):
             trouble = (trouble or "siktprovet kom aldrig åt grannens hus medan de väntar på att ställas dit") + ":\n" + "\n".join(looks)
         if "overblick" in steps and not re.search(r"^Överblicken, summa: 0 fel av [1-9]\d+ prov, [1-9]", text, re.M):
             trouble = (trouble or "tecknen längst ut gör inte som de ska") + ":\n" + "\n".join(re.findall(r"^Överblicken.*", text, re.M))
